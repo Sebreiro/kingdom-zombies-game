@@ -64,7 +64,9 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         _root = root;
         _gateway = gateway;
         _coordinator = coordinator;
-        _layout = new FoundationCampLayout(gateway: gateway);
+        PaneLayout = new InventoryPaneLayout(owner: this, gateway: gateway, root: root);
+        PanePopup = new InventoryPanePopup(owner: this, gateway: gateway, root: root, model: _model,
+                layout: PaneLayout);
     }
 
     /// <summary>Gets whether the workspace is the camp window's Stash tab.</summary>
@@ -73,6 +75,10 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     internal int VisibleSlotCount => _targets.Count(predicate: region =>
             region.Kind is "equipment" && region.Token == 0);
     internal bool FocusDetailsVisible => _grid?.FocusDetailsVisible == true;
+    internal FoundationInventoryArt? Art => _art;
+    internal Control? Layer => _layer;
+    internal InventoryPaneLayout PaneLayout { get; }
+    internal InventoryPanePopup PanePopup { get; }
 
     internal void Observe(FoundationRunReadback? readback, string? owner, long epoch, bool connected)
     {
@@ -86,7 +92,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         }
 
         _readback = connected ? readback : null;
-        UpdateNotice();
+        PanePopup.UpdateNotice();
         if (!_model.Open)
         {
             return;
@@ -114,7 +120,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         _epoch = 0;
         _owner = "";
         _campHeader = null;
-        RemoveNotice();
+        PanePopup.RemoveNotice();
     }
 
     /// <summary>
@@ -130,7 +136,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         }
 
         _campHeader = header;
-        _model.Limit = CampWindowChrome.StashLimit(bounds: Bounds());
+        _model.Limit = CampWindowChrome.StashLimit(bounds: PaneLayout.Bounds());
         _model.Show(external: true);
         SelectStash();
         _dirty = true;
@@ -153,7 +159,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
 
         _campHeader = null;
         _campStripLeft = 0;
-        RemoveNotice();
+        PanePopup.RemoveNotice();
     }
 
     internal void LoseFocus()
@@ -169,17 +175,13 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     private readonly MainThreadGateway _gateway;
     private readonly Func<FoundationCoordinator?> _coordinator;
     private readonly Model _model = new();
-    private readonly FoundationCampLayout _layout;
     private readonly List<InventoryPaneTargetRegion> _targets = [];
     private readonly Dictionary<long, Control> _bagPanels = [];
     private FoundationInventoryArt? _art;
     private FoundationInventoryGrid? _grid;
     private Control? _layer;
     private Control? _content;
-    private Control? _popup;
     private Label? _message;
-    private Label? _notice;
-    private ulong _noticeUntil;
     private Control? _opener;
     private ColorRect? _preview;
     private Label? _previewGlyph;
@@ -214,7 +216,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
                 or InvalidOperationException)
         {
             Close();
-            ShowNotice(text: "Inventory unavailable. Reopen it to try again.");
+            PanePopup.ShowNotice(text: "Inventory unavailable. Reopen it to try again.");
         }
     }
 
@@ -253,11 +255,11 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         using NodePath? focused = _content is not null && control is not null && _content.IsAncestorOf(node: control)
                 ? _content.GetPathTo(node: control) : null;
         _grid?.HideFocusDetails();
-        Retire(node: _content);
+        PaneLayout.Retire(node: _content);
         _targets.Clear();
         _bagPanels.Clear();
-        InventoryModelRect bounds = Bounds();
-        _content = Surface(parent: _layer, name: "InventoryPanels", frame: bounds, opacity: 0.88f);
+        InventoryModelRect bounds = PaneLayout.Bounds();
+        _content = PaneLayout.Surface(parent: _layer, name: "InventoryPanels", frame: bounds, opacity: 0.88f);
         Button close;
         if (_campHeader is { } header)
         {
@@ -265,13 +267,14 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         }
         else
         {
-            close = ButtonAt(parent: _content, name: "CloseInventory", text: "Close inventory",
+            close = PaneLayout.ButtonAt(parent: _content, name: "CloseInventory", text: "Close inventory",
                     at: new InventoryModelRect(x: bounds.Width - 166, y: 4, width: 156, height: 40), action: Close);
-            Flow(left: bounds.Width - 8 - Math.Max(val1: close.Size.X, val2: close.GetCombinedMinimumSize().X),
+            PaneLayout.Flow(
+                    left: bounds.Width - 8 - Math.Max(val1: close.Size.X, val2: close.GetCombinedMinimumSize().X),
                     top: 4, height: 40, controls: [close]);
         }
 
-        _message = LabelAt(parent: _content, text: _feedback, at: new InventoryModelRect(x: 336, y: 464,
+        _message = PaneLayout.LabelAt(parent: _content, text: _feedback, at: new InventoryModelRect(x: 336, y: 464,
                 width: (_model.External ? NearbyLeft : bounds.Width) - 352, height: 46));
         Button? headwear = DrawEquipment();
         DrawStorage();
@@ -309,7 +312,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     private void RestoreFocus(string? previous, Button fallback)
     {
         _gateway.RequireThread();
-        if (_popup is not null || _content is null)
+        if (PanePopup.Menu is not null || _content is null)
         {
             return;
         }
@@ -326,8 +329,8 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
             return null;
         }
 
-        LabelAt(parent: _content, text: "Equipment", at: new InventoryModelRect(x: 16, y: 4, width: 300, height: 36),
-                heading: true);
+        PaneLayout.LabelAt(parent: _content, text: "Equipment",
+                at: new InventoryModelRect(x: 16, y: 4, width: 300, height: 36), heading: true);
         var silhouette = new TextureRect
         {
             Texture = _art.Silhouette(),
@@ -340,7 +343,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         _content.AddChild(node: silhouette);
         ImmutableArray<InventoryModelItem> equipment = Items(view: Own);
         Font font = _art.Theme.DefaultFont;
-        int[] tops = [EquipmentTop, EquipmentTop];
+        int[] tops = [InventoryPaneLayout.EquipmentTop, InventoryPaneLayout.EquipmentTop];
         Button? first = null;
         for (int index = 0; index < Model.Slots.Length; index++)
         {
@@ -348,8 +351,9 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
             InventoryModelItem? item = equipment.FirstOrDefault(predicate: entry =>
                     StringComparer.Ordinal.Equals(x: entry.Location.Slot, y: slot));
             int column = index < 6 ? 0 : 1;
-            InventoryModelRect rect = EquipmentFrame(column: column, top: tops[column], wrapped: font.GetStringSize(
-                    text: SlotName(slot: slot), fontSize: SlotFontSize).X > EquipmentWidth - 8);
+            InventoryModelRect rect = InventoryPaneLayout.EquipmentFrame(column: column, top: tops[column],
+                    wrapped: font.GetStringSize(text: SlotName(slot: slot),
+                            fontSize: InventoryPaneLayout.SlotFontSize).X > InventoryPaneLayout.EquipmentWidth - 8);
             tops[column] = rect.Y + rect.Height + 4;
             Button button = DrawSlot(parent: _content, slot: slot, item: item, owner: _owner,
                     kind: "equipment", token: 0, frame: rect);
@@ -368,25 +372,26 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
             return;
         }
 
-        int width = _model.External ? 416 : Bounds().Width - 348;
+        int width = _model.External ? 416 : PaneLayout.Bounds().Width - 348;
         const int Left = 336;
         if (CampMode)
         {
-            _ = _layout.BoundedHeading(parent: _content, text: "Carried storage", left: Left, top: 4,
+            _ = PaneLayout.BoundedHeading(parent: _content, text: "Carried storage", left: Left, top: 4,
                     limit: CampWindowChrome.CarriedLimit(stripLeft: _campStripLeft));
         }
         else
         {
-            LabelAt(parent: _content, text: "Carried storage",
+            PaneLayout.LabelAt(parent: _content, text: "Carried storage",
                     at: new InventoryModelRect(x: Left, y: 4, width: width, height: 36), heading: true);
         }
 
-        VBoxContainer content = ScrollFlow(parent: _content, name: "CarriedStorage",
+        VBoxContainer content = PaneLayout.ScrollFlow(parent: _content, name: "CarriedStorage",
                 at: new InventoryModelRect(x: Left, y: 50, width: width, height: 400));
         InventoryModelItem[] storage = [.. Items(view: Own).Where(predicate: item => item.StorageWidth.HasValue)];
         if (storage.Length == 0)
         {
-            TextLine(parent: content, text: "No storage equipped.\nEquip clothing, a belt or a backpack with storage.");
+            PaneLayout.TextLine(parent: content,
+                    text: "No storage equipped.\nEquip clothing, a belt or a backpack with storage.");
         }
 
         foreach (InventoryModelItem item in storage)
@@ -411,7 +416,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
             AccessibilityName = item is null ? label + " empty"
                     : label + " · " + (_art?.Name(item: item) ?? item.Definition),
         };
-        Put(control: button, frame: frame);
+        PaneLayout.Put(control: button, frame: frame);
         parent.AddChild(node: button);
         var title = new Label
         {
@@ -421,13 +426,14 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
             HorizontalAlignment = HorizontalAlignment.Center,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
-        title.AddThemeFontSizeOverride(name: "font_size", fontSize: SlotFontSize);
+        title.AddThemeFontSizeOverride(name: "font_size", fontSize: InventoryPaneLayout.SlotFontSize);
         button.AddChild(node: title);
         title.Position = new Vector2(x: 4, y: 2);
-        title.Size = new Vector2(x: frame.Width - 8, y: frame.Height - SlotIconRegion - 4);
+        title.Size = new Vector2(x: frame.Width - 8, y: frame.Height - InventoryPaneLayout.SlotIconRegion - 4);
         if (item is null)
         {
-            var region = new Rect2(x: 4, y: frame.Height - SlotIconRegion, width: frame.Width - 8, height: 24);
+            var region = new Rect2(x: 4, y: frame.Height - InventoryPaneLayout.SlotIconRegion, width: frame.Width - 8,
+                    height: 24);
             button.AddChild(node: new TextureRect
             {
                 Name = "Icon",
@@ -483,7 +489,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
                 TooltipText = reference.ValueKind == JsonValueKind.Object
                         ? "Slot " + title + " assigned" : "Slot " + title + " empty. Drag carried food here.",
             };
-            Put(control: button, frame: new InventoryModelRect(x: 16 + (slot - 1) * 58, y: 464,
+            PaneLayout.Put(control: button, frame: new InventoryModelRect(x: 16 + (slot - 1) * 58, y: 464,
                     width: 52, height: 46));
             _content.AddChild(node: button);
             _targets.Add(item: new InventoryPaneTargetRegion(control: button, clip: null, grid: null, slot: null,
@@ -495,12 +501,13 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     {
         _gateway.RequireThread();
         FoundationRunView? view = WindowView(id: item.Id, external: external);
-        TextLine(parent: parent, text: _art?.Name(item: item) ?? item.Definition);
+        PaneLayout.TextLine(parent: parent, text: _art?.Name(item: item) ?? item.Definition);
         if (view is null)
         {
             bool requested = DesiredWindows(root: external ? External : Own, external: external)
                     .Contains(item: item.Id);
-            TextLine(parent: parent, text: requested ? "Opening inventory…" : "Close a bag to see this inventory.");
+            PaneLayout.TextLine(parent: parent,
+                    text: requested ? "Opening inventory…" : "Close a bag to see this inventory.");
             return;
         }
 
@@ -546,29 +553,29 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
             return;
         }
 
-        InventoryModelRect frame = Local(frame: window.Frame, origin: Bounds());
-        Control panel = Surface(parent: _content, name: "Bag_" + window.Item.Id.ToString(
+        InventoryModelRect frame = InventoryPaneLayout.Local(frame: window.Frame, origin: PaneLayout.Bounds());
+        Control panel = PaneLayout.Surface(parent: _content, name: "Bag_" + window.Item.Id.ToString(
                 provider: CultureInfo.InvariantCulture), frame: frame, opacity: 0.88f);
         panel.ZIndex = 2;
         _bagPanels[window.Item.Id] = panel;
         string title = _art?.Name(item: window.Item) ?? window.Item.Definition;
         var grip = new Button { Name = "MoveBag", Text = title, TooltipText = "Move " + title };
-        Put(control: grip, frame: new InventoryModelRect(x: 8, y: 4, width: frame.Width - 98, height: 38));
+        PaneLayout.Put(control: grip, frame: new InventoryModelRect(x: 8, y: 4, width: frame.Width - 98, height: 38));
         panel.AddChild(node: grip);
         grip.GuiInput += input => Grip(window: window, input: input);
-        Button close = ButtonAt(parent: panel, name: "CloseBag_" + window.Item.Id.ToString(
+        Button close = PaneLayout.ButtonAt(parent: panel, name: "CloseBag_" + window.Item.Id.ToString(
                 provider: CultureInfo.InvariantCulture), text: "Close bag",
                 at: new InventoryModelRect(x: frame.Width - 88, y: 4, width: 82, height: 38),
                 action: () => CloseBag(id: window.Item.Id));
         float closeLeft = frame.Width - 8 - Math.Max(val1: close.Size.X, val2: close.GetCombinedMinimumSize().X);
-        grip.Size = new Vector2(x: closeLeft - RowGap - 8, y: grip.Size.Y);
-        Flow(left: 8, top: 4, height: 40, controls: [grip]);
-        Flow(left: closeLeft, top: 4, height: 40, controls: [close]);
+        grip.Size = new Vector2(x: closeLeft - InventoryPaneLayout.RowGap - 8, y: grip.Size.Y);
+        PaneLayout.Flow(left: 8, top: 4, height: 40, controls: [grip]);
+        PaneLayout.Flow(left: closeLeft, top: 4, height: 40, controls: [close]);
         ImmutableArray<long> ancestors = Ancestors(window: window);
-        LabelAt(parent: panel, text: (window.External ? "Nearby" : "Carried") + " / " + title + " · Depth "
+        PaneLayout.LabelAt(parent: panel, text: (window.External ? "Nearby" : "Carried") + " / " + title + " · Depth "
                 + ancestors.Length.ToString(provider: CultureInfo.InvariantCulture),
                 at: new InventoryModelRect(x: 12, y: 46, width: frame.Width - 24, height: 28));
-        VBoxContainer content = ScrollFlow(parent: panel, name: "BagStorage",
+        VBoxContainer content = PaneLayout.ScrollFlow(parent: panel, name: "BagStorage",
                 at: new InventoryModelRect(x: 12, y: 76, width: frame.Width - 24, height: frame.Height - 88));
         if (WindowView(id: window.Item.Id, external: window.External) is { } view)
         {
@@ -576,12 +583,12 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
                     ancestors: ancestors), external: window.External);
             if (view.Rows.IsEmpty)
             {
-                TextLine(parent: content, text: "Empty container");
+                PaneLayout.TextLine(parent: content, text: "Empty container");
             }
         }
         else
         {
-            TextLine(parent: content, text: "Opening inventory…");
+            PaneLayout.TextLine(parent: content, text: "Opening inventory…");
         }
     }
 

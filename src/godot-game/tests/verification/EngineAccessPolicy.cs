@@ -282,8 +282,8 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Foundation.Hud.FoundationHud|SetText(Label?,string)",
         "KingdomZombies.Foundation.Hud.FoundationHud|Fill(Control,string,Rect2,Color)",
         "KingdomZombies.Foundation.Hud.FoundationHud|Place(Control,Rect2)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|ShowNotice(string)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|UpdateNotice()",
+        "KingdomZombies.Foundation.Inventory.InventoryPanePopup|ShowNotice(string)",
+        "KingdomZombies.Foundation.Inventory.InventoryPanePopup|UpdateNotice()",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryArt|Dispose()",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryArt|FoundationInventoryArt(MainThreadGateway)",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryArt|Atlas(string,string,string)",
@@ -331,25 +331,25 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|MoveBag(long,Vector2)",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|RemovePopup()",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|Feedback(string)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|Bounds()",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|"
+        "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|Bounds()",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|"
                 + "Surface(Control,string,InventoryModelRect,float)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|Put(Control,InventoryModelRect)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|"
+        "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|Put(Control,InventoryModelRect)",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|"
                 + "ScrollFlow(Control,string,InventoryModelRect)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|"
+        "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|"
                 + "ButtonAt(Control,string,string,InventoryModelRect,Action)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|"
+        "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|"
                 + "LabelAt(Control,string,InventoryModelRect,bool)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|TextLine(Control,string)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|Option(VBoxContainer,string,Action)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|Popup(string,Rect2)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|FocusFirst(VBoxContainer)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|Retire(Control?)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|From(Rect2)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|Flow(float,float,float,Control[])",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|Compact(Button)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|Caption(Control,string,int)",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|TextLine(Control,string)",
+        "KingdomZombies.Foundation.Inventory.InventoryPanePopup|Option(VBoxContainer,string,Action)",
+        "KingdomZombies.Foundation.Inventory.InventoryPanePopup|Popup(string,Rect2)",
+        "KingdomZombies.Foundation.Inventory.InventoryPanePopup|FocusFirst(VBoxContainer)",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|Retire(Control?)",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|From(Rect2)",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|Flow(float,float,float,Control[])",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|Compact(Button)",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|Caption(Control,string,int)",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|UpdateTargetMarker(Node2D)",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|DrawExternal()",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|DrawNearbySelector(Control)",

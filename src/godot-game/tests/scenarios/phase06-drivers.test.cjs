@@ -314,7 +314,7 @@ test('SettledView_PendingOrClipped_Rejected', async t => {
   });
 });
 
-// The 1280×720 screen and the inventory workspace panel (FoundationInventoryWorkspace.Bounds) at that size.
+// The 1280×720 screen and the inventory workspace panel (InventoryPaneLayout.Bounds) at that size.
 const screen = {left: 0, top: 0, right: 1280, bottom: 720};
 const workspacePanel = {left: 24, top: 112, right: 1256, bottom: 640};
 // An interactive control placed by its rect edges, as FoundationDrawObserver reports it (center and size), with the
@@ -555,17 +555,17 @@ test('SettledView_OutsidePanel_Rejected', async t => {
   });
 });
 
-// FoundationInventoryWorkspace.Flow gives a control the larger of its current and minimum widths. A control placed
+// InventoryPaneLayout.Flow gives a control the larger of its current and minimum widths. A control placed
 // from its minimum alone passes its right margin whenever it was created wider (06-26 GC-04: Close inventory was
 // created 156 px wide, Close bag 82 px).
 test('WorkspaceLayout_RightAligned_UsesFlowWidth', () => {
   const sources = ['FoundationInventoryWorkspace.cs', 'FoundationInventoryWorkspace.External.cs',
-    'FoundationInventoryWorkspace.Layout.cs'].map(name => sourceFile(name)).join('\n');
+    'InventoryPaneLayout.cs'].map(name => sourceFile(name)).join('\n');
   const used = [...sources.matchAll(/- Math\.Max\(val1: (\w+)\.Size\.X, val2: (\w+)\.GetCombinedMinimumSize\(\)\.X\)/g)];
   assert.deepEqual(used.map(([, size, minimum]) => size === minimum ? size : size + '/' + minimum),
     ['close', 'close', 'next', 'next'], 'Close inventory, Close bag and both pager Next buttons');
   assert.doesNotMatch(sources, /- \w+\.GetCombinedMinimumSize\(\)\.X/, 'no right edge from the minimum alone');
-  assert.match(sources, /private void Flow\(float left, float top, float height, Control\[\] controls\)/);
+  assert.match(sources, /internal void Flow\(float left, float top, float height, Control\[\] controls\)/);
   assert.doesNotMatch(sources, /_ = Flow\(/);
 });
 
@@ -576,7 +576,7 @@ test('CampHeader_RightAligned_UsesFlowWidth', () => {
   const read = name => sourceFile(name);
   const layout = read('FoundationCampLayout.cs');
   const window = read('FoundationCampWindow.cs');
-  const workspace = read('FoundationInventoryWorkspace.Layout.cs');
+  const workspace = read('InventoryPaneLayout.cs');
   assert.ok(layout.includes('Math.Max(val1: control.Size.X, val2: control.GetCombinedMinimumSize().X)'),
     'the shared Width rule is the Flow width');
   for (const [name, source] of [['FoundationCampLayout.cs', layout], ['FoundationCampWindow.cs', window]]) {
@@ -586,7 +586,7 @@ test('CampHeader_RightAligned_UsesFlowWidth', () => {
   assert.match(window, /using Model = KingdomZombies\.Foundation\.Camp\.FoundationCampInteraction;/);
   assert.match(window, /\bCampWindowChrome\.Layout\(/,
     'the camp header places through the engine-free CampWindowChrome.Layout');
-  assert.match(workspace, /private void Flow\(float left, float top, float height, Control\[\] controls\)\s*\{\s*_gateway\.RequireThread\(\);\s*_layout\.Flow\(/,
+  assert.match(workspace, /internal void Flow\(float left, float top, float height, Control\[\] controls\)\s*\{\s*_gateway\.RequireThread\(\);\s*_layout\.Flow\(/,
     'the workspace Flow delegates to the shared layout');
 });
 

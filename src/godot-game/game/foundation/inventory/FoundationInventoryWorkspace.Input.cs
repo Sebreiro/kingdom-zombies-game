@@ -137,7 +137,7 @@ internal sealed partial class FoundationInventoryWorkspace
             ReportAction(text: Copy(reason: placement.Reason), nearby: _externalDestination);
         }
 
-        Retire(node: _preview);
+        PaneLayout.Retire(node: _preview);
         _preview = null;
         _previewGlyph = null;
         _externalDestination = false;
@@ -205,7 +205,7 @@ internal sealed partial class FoundationInventoryWorkspace
             };
             _layer.AddChild(node: _preview);
             _preview.Draw += DrawPreviewOutline;
-            _previewGlyph = TextLine(parent: _preview, text: "");
+            _previewGlyph = PaneLayout.TextLine(parent: _preview, text: "");
             _previewGlyph.AddThemeFontSizeOverride(name: "font_size", fontSize: 22);
         }
         int pitch = FoundationInventoryGrid.Pitch;
@@ -273,30 +273,31 @@ internal sealed partial class FoundationInventoryWorkspace
         _opener = button;
         _menuItem = item;
         Rect2 source = button.GetGlobalRect();
-        VBoxContainer options = Popup(title: _art?.Name(item: item) ?? item.Definition, source: source);
+        VBoxContainer options = PanePopup.Popup(title: _art?.Name(item: item) ?? item.Definition, source: source);
         if (item.StorageWidth.HasValue)
         {
-            Option(parent: options, text: "Open", action: () =>
+            PanePopup.Option(parent: options, text: "Open", action: () =>
                     OpenBag(button: button, item: item, external: external));
         }
 
         if (!external && item.Food)
         {
-            Option(parent: options, text: "Assign to quick slot", action: () => AssignMenu(item: item, source: source));
-            Option(parent: options, text: "Consume",
+            PanePopup.Option(parent: options, text: "Assign to quick slot",
+                    action: () => AssignMenu(item: item, source: source));
+            PanePopup.Option(parent: options, text: "Consume",
                     action: () => MenuAction(command: InventoryRequests.Consume(item: item)))
                     .TooltipText = "Consume one " + (_art?.Name(item: item) ?? item.Definition);
         }
         if (!external)
         {
-            TextLine(parent: options, text: "Quantity " + item.Quantity.ToString(
+            PaneLayout.TextLine(parent: options, text: "Quantity " + item.Quantity.ToString(
                     provider: CultureInfo.InvariantCulture));
-            Option(parent: options, text: "Drop",
+            PanePopup.Option(parent: options, text: "Drop",
                     action: () => MenuAction(command: InventoryRequests.Drop(item: item)));
         }
 
-        Option(parent: options, text: "Close", action: RemovePopup);
-        FocusFirst(options: options);
+        PanePopup.Option(parent: options, text: "Close", action: RemovePopup);
+        PanePopup.FocusFirst(options: options);
     }
 
     private void AssignMenu(InventoryModelItem item, Rect2 source)
@@ -304,15 +305,15 @@ internal sealed partial class FoundationInventoryWorkspace
         _gateway.RequireThread();
         RemovePopup();
         _menuItem = item;
-        VBoxContainer options = Popup(title: "Assign to quick slot", source: source);
+        VBoxContainer options = PanePopup.Popup(title: "Assign to quick slot", source: source);
         for (int index = 1; index <= 4; index++)
         {
             int slot = index;
-            Option(parent: options, text: "Slot " + slot.ToString(provider: CultureInfo.InvariantCulture),
+            PanePopup.Option(parent: options, text: "Slot " + slot.ToString(provider: CultureInfo.InvariantCulture),
                     action: () => MenuAction(command: InventoryRequests.Assign(item: item, slot: slot)));
         }
 
-        FocusFirst(options: options);
+        PanePopup.FocusFirst(options: options);
     }
 
     private void MenuAction(InventoryModelCommand command)
@@ -327,7 +328,7 @@ internal sealed partial class FoundationInventoryWorkspace
         _gateway.RequireThread();
         RemovePopup();
         Vector2 pointer = _root.GetViewport().GetMousePosition();
-        VBoxContainer options = Popup(title: "Split stack",
+        VBoxContainer options = PanePopup.Popup(title: "Split stack",
                 source: new Rect2(position: pointer, size: Vector2.Zero));
         _amountField = new LineEdit
         {
@@ -340,9 +341,9 @@ internal sealed partial class FoundationInventoryWorkspace
         options.AddChild(node: _amountText);
         _amountField.TextChanged += value => UpdateSplit(text: value, total: item.Quantity);
         _amountField.TextSubmitted += value => ConfirmSplit(text: value, total: item.Quantity);
-        Option(parent: options, text: "Half", action: () => Half(total: item.Quantity));
-        Option(parent: options, text: "Move quantity", action: () => ConfirmSplitField(total: item.Quantity));
-        Option(parent: options, text: "Cancel split", action: CancelPreview);
+        PanePopup.Option(parent: options, text: "Half", action: () => Half(total: item.Quantity));
+        PanePopup.Option(parent: options, text: "Move quantity", action: () => ConfirmSplitField(total: item.Quantity));
+        PanePopup.Option(parent: options, text: "Cancel split", action: CancelPreview);
         UpdateSplit(text: _amountField.Text, total: item.Quantity);
         _amountField.GrabFocus();
         _amountField.SelectAll();
@@ -404,8 +405,8 @@ internal sealed partial class FoundationInventoryWorkspace
             return;
         }
 
-        if (_model.OpenBag(item: item, parent: parent, external: external, source: From(rect: source),
-                bounds: Bounds()) is not null)
+        if (_model.OpenBag(item: item, parent: parent, external: external, source: PaneLayout.From(rect: source),
+                bounds: PaneLayout.Bounds()) is not null)
         {
             _dirty = true;
             RefreshWindows();
@@ -428,11 +429,11 @@ internal sealed partial class FoundationInventoryWorkspace
     private void MoveBag(long id, Vector2 point)
     {
         _gateway.RequireThread();
-        InventoryModelRect bounds = Bounds();
+        InventoryModelRect bounds = PaneLayout.Bounds();
         if (_model.MoveBag(id: id, x: (int)point.X, y: (int)point.Y, bounds: bounds) is { } moved
                 && _bagPanels.TryGetValue(key: id, value: out Control? panel))
         {
-            Put(control: panel, frame: Local(frame: moved.Frame, origin: bounds));
+            PaneLayout.Put(control: panel, frame: InventoryPaneLayout.Local(frame: moved.Frame, origin: bounds));
         }
     }
 
@@ -455,7 +456,7 @@ internal sealed partial class FoundationInventoryWorkspace
         {
             CancelPreview();
         }
-        else if (_popup is not null)
+        else if (PanePopup.Menu is not null)
         {
             RemovePopup();
         }
@@ -496,7 +497,7 @@ internal sealed partial class FoundationInventoryWorkspace
         _press = null;
         _externalDestination = false;
         PaintSlots(item: null);
-        Retire(node: _preview);
+        PaneLayout.Retire(node: _preview);
         _preview = null;
         _previewGlyph = null;
         if (_amountField is not null)
@@ -509,8 +510,8 @@ internal sealed partial class FoundationInventoryWorkspace
     {
         _gateway.RequireThread();
         Control? previous = _opener;
-        Retire(node: _popup);
-        _popup = null;
+        PaneLayout.Retire(node: PanePopup.Menu);
+        PanePopup.Menu = null;
         _amountField = null;
         _amountText = null;
         _menuItem = null;
@@ -527,7 +528,7 @@ internal sealed partial class FoundationInventoryWorkspace
         _grid?.HideFocusDetails();
         CancelPreview();
         RemovePopup();
-        Retire(node: _layer);
+        PaneLayout.Retire(node: _layer);
         _layer = null;
         _content = null;
         _message = null;

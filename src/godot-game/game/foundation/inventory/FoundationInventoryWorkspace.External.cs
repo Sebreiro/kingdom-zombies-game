@@ -157,7 +157,7 @@ internal sealed partial class FoundationInventoryWorkspace
             DrawNearbyContents(view: view, parent: _content);
         }
 
-        _nearbyMessage = LabelAt(parent: _content, text: NearbyStatus(),
+        _nearbyMessage = PaneLayout.LabelAt(parent: _content, text: NearbyStatus(),
                 at: new InventoryModelRect(x: NearbyLeft + 16, y: 460, width: 414, height: 49));
         _nearbyMessage.Name = "NearbyFeedback";
     }
@@ -167,7 +167,7 @@ internal sealed partial class FoundationInventoryWorkspace
         _gateway.RequireThread();
         if (!CampMode)
         {
-            LabelAt(parent: parent, text: "Nearby inventories",
+            PaneLayout.LabelAt(parent: parent, text: "Nearby inventories",
                     at: new InventoryModelRect(x: NearbyLeft + 16, y: 4, width: 235, height: 36), heading: true);
         }
 
@@ -179,7 +179,7 @@ internal sealed partial class FoundationInventoryWorkspace
 
         if (_selected is { } target && External is not null)
         {
-            Button current = ButtonAt(parent: parent, name: "NearbyTarget",
+            Button current = PaneLayout.ButtonAt(parent: parent, name: "NearbyTarget",
                     text: TargetLabel(target: target, distinguish: NearbyCount > 1),
                     at: new InventoryModelRect(x: NearbyLeft + 16, y: TargetTop, width: NearbyWidth, height: 40),
                     action: ToggleTargetList);
@@ -193,18 +193,18 @@ internal sealed partial class FoundationInventoryWorkspace
         string empty = Own is null ? "Opening inventories…" : NearbyCount == 0
                 ? "No nearby inventories.\nMove closer to a reachable stash, survivor or loot."
                 : "Opening inventory…";
-        LabelAt(parent: parent, text: empty, at: new InventoryModelRect(x: NearbyLeft + 16, y: 95,
+        PaneLayout.LabelAt(parent: parent, text: empty, at: new InventoryModelRect(x: NearbyLeft + 16, y: 95,
                 width: 414, height: 62));
     }
 
     private void DrawNearbyChoices(Control parent, ImmutableArray<(string kind, string id)> targets)
     {
         _gateway.RequireThread();
-        LabelAt(parent: parent, text: "Choose a nearby inventory", at: new InventoryModelRect(
+        PaneLayout.LabelAt(parent: parent, text: "Choose a nearby inventory", at: new InventoryModelRect(
                 x: NearbyLeft + 16, y: CampMode ? TargetTop : 42, width: 414, height: 38));
         int pages = NearbyPages;
         int page = NearbyPage;
-        VBoxContainer rows = ScrollFlow(parent: parent, name: "NearbyChoices",
+        VBoxContainer rows = PaneLayout.ScrollFlow(parent: parent, name: "NearbyChoices",
                 at: new InventoryModelRect(x: NearbyLeft + 16, y: 85, width: 414, height: pages > 1 ? 322 : 370));
         if (pages > 1)
         {
@@ -216,7 +216,7 @@ internal sealed partial class FoundationInventoryWorkspace
             (string kind, string id) target = targets[index];
             bool duplicate = targets.Count(predicate: other =>
                     StringComparer.Ordinal.Equals(x: other.kind, y: target.kind)) > 1;
-            Button choice = Option(parent: rows, text: TargetLabel(target: target, distinguish: duplicate),
+            Button choice = PanePopup.Option(parent: rows, text: TargetLabel(target: target, distinguish: duplicate),
                     action: () => SelectNearby(target: target));
             choice.Name = TargetControl(target: target);
             choice.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -236,18 +236,20 @@ internal sealed partial class FoundationInventoryWorkspace
         _gateway.RequireThread();
         const int Left = NearbyLeft + 16;
         string suffix = items ? "NearbyItemsPage" : "NearbyPage";
-        Button back = ButtonAt(parent: parent, name: "Previous" + suffix, text: "Previous",
+        Button back = PaneLayout.ButtonAt(parent: parent, name: "Previous" + suffix, text: "Previous",
                 at: new InventoryModelRect(x: Left, y: 414, width: 95, height: 36),
                 action: () => change(obj: page - 1));
         back.Disabled = page <= 1;
-        Label count = Caption(parent: parent, text: Count(value: page) + " of " + Count(value: pages), height: 36);
-        Button next = ButtonAt(parent: parent, name: "Next" + suffix, text: "Next",
+        Label count = PaneLayout.Caption(parent: parent, text: Count(value: page) + " of " + Count(value: pages),
+                height: 36);
+        Button next = PaneLayout.ButtonAt(parent: parent, name: "Next" + suffix, text: "Next",
                 at: new InventoryModelRect(x: Left, y: 414, width: 95, height: 36),
                 action: () => change(obj: page + 1));
         next.Disabled = page >= pages;
-        Flow(left: Left, top: 414, height: 36, controls: [back, count]);
-        Flow(left: Left + NearbyWidth - Math.Max(val1: next.Size.X, val2: next.GetCombinedMinimumSize().X), top: 414,
-                height: 36, controls: [next]);
+        PaneLayout.Flow(left: Left, top: 414, height: 36, controls: [back, count]);
+        PaneLayout.Flow(
+                left: Left + NearbyWidth - Math.Max(val1: next.Size.X, val2: next.GetCombinedMinimumSize().X),
+                top: 414, height: 36, controls: [next]);
     }
 
     private void RequestNearbyPage(int page)
@@ -286,7 +288,7 @@ internal sealed partial class FoundationInventoryWorkspace
         int itemsCount = itemCount.ValueKind == JsonValueKind.Number ? itemCount.GetInt32() : 0;
         const int Size = FoundationSession.ExternalItemsPageSize;
         int pages = itemsCount == 0 ? 1 : 1 + (itemsCount - 1) / Size;
-        VBoxContainer rows = ScrollFlow(parent: parent, name: "NearbyStorage", at: new InventoryModelRect(
+        VBoxContainer rows = PaneLayout.ScrollFlow(parent: parent, name: "NearbyStorage", at: new InventoryModelRect(
                 x: NearbyLeft + 16, y: top, width: 414, height: (pages > 1 ? 407 : 458) - top));
         if (kind is "Stash")
         {
@@ -314,7 +316,7 @@ internal sealed partial class FoundationInventoryWorkspace
         }
         if (items.IsEmpty)
         {
-            TextLine(parent: rows, text: kind is "Corpse" ? "Empty corpse"
+            PaneLayout.TextLine(parent: rows, text: kind is "Corpse" ? "Empty corpse"
                     : kind is "Pile" ? "Empty loot pile" : "No items equipped.");
         }
     }
@@ -334,7 +336,7 @@ internal sealed partial class FoundationInventoryWorkspace
         int page = view.Header.GetProperty(propertyName: "Page").GetInt32();
         int total = view.Header.GetProperty(propertyName: "PageCount").GetInt32();
         const int Left = NearbyLeft + 16;
-        Button previous = ButtonAt(parent: parent, name: "PreviousStashPage", text: "Previous",
+        Button previous = PaneLayout.ButtonAt(parent: parent, name: "PreviousStashPage", text: "Previous",
                 at: new InventoryModelRect(x: Left, y: PagerTop, width: 0, height: 0),
                 action: () => Browse(text: Count(value: page - 1), view: view));
         previous.Disabled = page <= 1 || _externalPending;
@@ -350,22 +352,22 @@ internal sealed partial class FoundationInventoryWorkspace
         input.AddThemeConstantOverride(name: "minimum_character_width", constant: 2);
         parent.AddChild(node: input);
         input.TextSubmitted += text => Browse(text: text, view: view);
-        Label of = Caption(parent: parent, text: "of " + Count(value: total), height: PagerHeight);
-        Button go = ButtonAt(parent: parent, name: "GoToStashPage", text: "Go to page",
+        Label of = PaneLayout.Caption(parent: parent, text: "of " + Count(value: total), height: PagerHeight);
+        Button go = PaneLayout.ButtonAt(parent: parent, name: "GoToStashPage", text: "Go to page",
                 at: new InventoryModelRect(x: Left, y: PagerTop, width: 0, height: 0),
                 action: () => BrowseEntry(input: input, view: view));
         go.Disabled = _externalPending;
-        Button next = ButtonAt(parent: parent, name: "NextStashPage", text: "Next",
+        Button next = PaneLayout.ButtonAt(parent: parent, name: "NextStashPage", text: "Next",
                 at: new InventoryModelRect(x: Left, y: PagerTop, width: 0, height: 0),
                 action: () => Browse(text: Count(value: page + 1), view: view));
         next.Disabled = page >= total || _externalPending;
         foreach (Button button in new[] { previous, go, next })
         {
-            Compact(button: button);
+            PaneLayout.Compact(button: button);
         }
 
-        Flow(left: Left, top: PagerTop, height: PagerHeight, controls: [previous, input, of, go]);
-        Flow(left: Left + NearbyWidth - Math.Max(val1: next.Size.X, val2: next.GetCombinedMinimumSize().X),
+        PaneLayout.Flow(left: Left, top: PagerTop, height: PagerHeight, controls: [previous, input, of, go]);
+        PaneLayout.Flow(left: Left + NearbyWidth - Math.Max(val1: next.Size.X, val2: next.GetCombinedMinimumSize().X),
                 top: PagerTop, height: PagerHeight, controls: [next]);
     }
 
@@ -381,7 +383,7 @@ internal sealed partial class FoundationInventoryWorkspace
                 external: true, highlights: _highlight?.cells ?? []);
         if (view.Rows.IsEmpty)
         {
-            TextLine(parent: rows, text: "Empty stash page");
+            PaneLayout.TextLine(parent: rows, text: "Empty stash page");
         }
     }
 
@@ -519,7 +521,7 @@ internal sealed partial class FoundationInventoryWorkspace
         NearbyFeedback(text: text);
         if (!siblings)
         {
-            ShowNotice(text: "Move closer to a reachable inventory.");
+            PanePopup.ShowNotice(text: "Move closer to a reachable inventory.");
         }
     }
 
