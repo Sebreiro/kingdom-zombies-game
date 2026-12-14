@@ -39,7 +39,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         _model.Show(external: command is FoundationInput.WorkspaceCommand.Interact);
         if (command is FoundationInput.WorkspaceCommand.Interact)
         {
-            OpenNearby();
+            PaneExternal.OpenNearby();
         }
 
         _dirty = true;
@@ -73,6 +73,9 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
                 layout: PaneLayout, send: PaneSend, bags: PaneBags);
         PaneMenu = new InventoryPaneMenu(owner: this, gateway: gateway, root: root, model: _model,
                 layout: PaneLayout, popup: PanePopup, send: PaneSend);
+        PaneExternal = new InventoryPaneExternal(owner: this, gateway: gateway, model: _model,
+                coordinator: coordinator);
+        PaneTarget = new InventoryPaneTarget(owner: this, gateway: gateway, model: _model, external: PaneExternal);
     }
 
     /// <summary>Gets whether the workspace is the camp window's Stash tab.</summary>
@@ -94,9 +97,11 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     internal string OwnerId => _owner;
     internal long Epoch => _epoch;
     internal FoundationRunView? Own => View(scope: "own");
-    internal FoundationRunView? External => AuthorizedExternal();
+    internal FoundationRunView? External => PaneExternal.AuthorizedExternal();
     internal FoundationInventoryGrid? Grid => _grid;
     internal InventoryPaneMenu PaneMenu { get; }
+    internal InventoryPaneExternal PaneExternal { get; }
+    internal InventoryPaneTarget PaneTarget { get; }
 
     internal void Observe(FoundationRunReadback? readback, string? owner, long epoch, bool connected)
     {
@@ -128,7 +133,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     internal void Release()
     {
         _gateway.RequireThread();
-        ResetExternal();
+        PaneExternal.ResetExternal();
         _model.Reset();
         RemoveLayer();
         _readback = null;
@@ -218,6 +223,12 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
                 width: view.Header.GetProperty(propertyName: "Width").GetInt32(),
                 height: view.Header.GetProperty(propertyName: "Height").GetInt32(), container: container,
                 token: token, items: Items(view: view), ancestors: ancestors);
+    }
+
+    internal FoundationRunView? View(string scope)
+    {
+        return _readback?.Views.TryGetValue(key: scope, value: out FoundationRunView? view) == true
+                && view.Epoch == _epoch ? view : null;
     }
 
     private readonly Control _root;
@@ -312,7 +323,8 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         DrawExternal();
         PaneBags.DrawBags();
         PanePointer.PaintSlots(item: _model.Drag?.Item);
-        RestoreFocus(previous: focused?.ToString(), fallback: CampMode ? close : _nearbyFocus ?? headwear ?? close);
+        RestoreFocus(previous: focused?.ToString(),
+                fallback: CampMode ? close : PaneExternal.NearbyFocus ?? headwear ?? close);
         _model.Projected(version: InventoryReadback.Version(readback: _readback));
         _dirty = false;
     }
@@ -328,15 +340,15 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
             return;
         }
 
-        _showNearbyChoices = false;
+        PaneExternal.ShowNearbyChoices = false;
         _dirty = true;
-        if (_selected == FoundationCampInteraction.StashTarget)
+        if (PaneExternal.Selected == FoundationCampInteraction.StashTarget)
         {
             return;
         }
 
-        DepartExternal(keepOpen: true);
-        _selecting = FoundationCampInteraction.StashTarget;
+        PaneExternal.DepartExternal(keepOpen: true);
+        PaneExternal.Selecting = FoundationCampInteraction.StashTarget;
         PaneSend.Send(command: InventoryRequests.SelectTarget(target: FoundationCampInteraction.StashTarget));
     }
 
@@ -544,12 +556,6 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
 
         AddBoard(parent: parent, grid: Board(view: view, container: item, token: token, ancestors: [item.Id]),
                 external: external);
-    }
-
-    private FoundationRunView? View(string scope)
-    {
-        return _readback?.Views.TryGetValue(key: scope, value: out FoundationRunView? view) == true
-                && view.Epoch == _epoch ? view : null;
     }
 
     private static string SlotName(string slot)

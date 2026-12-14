@@ -353,7 +353,7 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|Flow(float,float,float,Control[])",
         "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|Compact(Button)",
         "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|Caption(Control,string,int)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|UpdateTargetMarker(Node2D)",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneTarget|UpdateTargetMarker(Node2D)",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|DrawExternal()",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|DrawNearbySelector(Control)",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|"
@@ -366,9 +366,10 @@ internal static class EngineAccessPolicy
                 + "DrawNearbyGear(VBoxContainer,FoundationRunView,ImmutableArray<InventoryModelItem>)",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|"
                 + "DrawGroundItem(VBoxContainer,InventoryModelItem,long)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|InspectExternal()",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|RemoveTargetMarker()",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|NearbyFeedback(string)",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneTarget|InspectExternal()",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneTarget|RemoveTargetMarker()",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneTarget|MarkerPolygon()",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneExternal|NearbyFeedback(string)",
         "KingdomZombies.Foundation.World.FoundationActorArt|Dispose()",
         "KingdomZombies.Foundation.World.FoundationActorArt|"
                 + "FoundationActorArt(Node2D,MainThreadGateway,FoundationAppearanceAssets,string,bool)",

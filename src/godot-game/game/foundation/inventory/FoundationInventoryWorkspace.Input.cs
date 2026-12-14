@@ -75,7 +75,7 @@ internal sealed partial class FoundationInventoryWorkspace
     private void Close()
     {
         _gateway.RequireThread();
-        CloseExternal();
+        PaneExternal.CloseExternal();
         _model.Close();
         RemoveLayer();
         PaneSend.Pending = null;
@@ -102,7 +102,7 @@ internal sealed partial class FoundationInventoryWorkspace
     private void InspectSurfaces()
     {
         _gateway.RequireThread();
-        InspectExternal();
+        PaneTarget.InspectExternal();
         if (PaneMenu.Item is { } selected && !PaneSend.Current(item: selected))
         {
             PaneMenu.RemovePopup();

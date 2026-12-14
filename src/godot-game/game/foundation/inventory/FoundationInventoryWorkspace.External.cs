@@ -2,7 +2,6 @@ using System;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
-using System.Text;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Core.Session;
@@ -19,75 +18,9 @@ internal sealed partial class FoundationInventoryWorkspace
     internal int ExternalPage => External is { } view && ExternalKind is "Stash"
             ? view.Header.GetProperty(propertyName: "Page").GetInt32() : 0;
 
-    internal (string kind, string id)? Selected => _selected;
-    internal (string kind, string id)? Selecting { get => _selecting; set => _selecting = value; }
-    internal (long sequence, (string kind, string id) target)? Deposit { get => _deposit; set => _deposit = value; }
-    internal (ImmutableArray<(int x, int y)> cells, int more)? Highlight
-    {
-        get => _highlight;
-        set => _highlight = value;
-    }
-    internal bool ExternalPending { get => _externalPending; set => _externalPending = value; }
-
     internal void UpdateTargetMarker(Node2D world)
     {
-        _gateway.RequireThread();
-        if (!_model.Open || External is not { } view || _readback?.World is not { } data
-                || WorldTarget(world: data,
-                        target: InventoryReadback.ExternalTarget(header: view.Header)) is not { } point)
-        {
-            RemoveTargetMarker();
-            return;
-        }
-
-        if (_targetMarker is null)
-        {
-            _targetMarker = new Polygon2D
-            {
-                Name = "NearbySelection",
-                Polygon = [new Vector2(x: -9, y: -17), new Vector2(x: 0, y: -12),
-                    new Vector2(x: 9, y: -17), new Vector2(x: 0, y: -7)],
-                Color = new Color(r: 0.941f, g: 0.769f, b: 0.416f),
-                ZIndex = 56,
-            };
-            world.AddChild(node: _targetMarker);
-            var outline = new Line2D
-            {
-                Name = "NearbyOutline",
-                DefaultColor = _targetMarker.Color,
-                Width = 1.5f,
-                Closed = true,
-                Antialiased = true,
-            };
-            _targetMarker.AddChild(node: outline);
-        }
-
-        (string kind, string id) target = InventoryReadback.ExternalTarget(header: view.Header);
-        _targetMarker.SetMeta(name: "subject", value: target.id);
-        Line2D outlineNode = _targetMarker.GetNode<Line2D>(path: "NearbyOutline");
-        if (!StringComparer.Ordinal.Equals(x: outlineNode.GetMeta(name: "kind", @default: "").AsString(),
-                y: target.kind))
-        {
-            (float width, float height) size = OutlineSize(kind: target.kind);
-            outlineNode.Points = [new Vector2(x: -size.width, y: -size.height),
-                new Vector2(x: size.width, y: -size.height),
-                new Vector2(x: size.width, y: 2), new Vector2(x: -size.width, y: 2)];
-            outlineNode.SetMeta(name: "kind", value: target.kind);
-        }
-
-        _targetMarker.Position = new Vector2(x: (float)((point.x
-                - data.GetProperty(propertyName: "OriginX").GetDouble()) * 16 / 1000),
-                y: 540 - (float)((point.y - data.GetProperty(propertyName: "Ground").GetDouble()) * 16 / 1000));
-    }
-
-    internal void NearbyFeedback(string text)
-    {
-        _gateway.RequireThread();
-        _externalFeedback = text;
-        if (_nearbyMessage is not null)
-        {
-            _nearbyMessage.Text = NearbyStatus();
-        }
+        PaneTarget.UpdateTargetMarker(world: world);
     }
 
     private const int NearbyLeft = 784;
@@ -96,75 +29,12 @@ internal sealed partial class FoundationInventoryWorkspace
     private const int TargetTop = 46;
     private const int PagerTop = 90;
     private const int PagerHeight = 40;
-    private (string kind, string id)? _selected;
-    private (string kind, string id)? _selecting;
-    private long _externalToken;
-    private (long sequence, (string kind, string id) target)? _deposit;
-    private (ImmutableArray<(int x, int y)> cells, int more)? _highlight;
-    private ulong _highlightUntil;
-    private bool _externalPending;
-    private bool _showNearbyChoices;
-    private string _externalFeedback = "";
-    private Label? _nearbyMessage;
-    private Button? _nearbyFocus;
-    private Polygon2D? _targetMarker;
-
-    private ImmutableArray<(string kind, string id)> Nearby =>
-            InventoryReadback.Nearby(rows: View(scope: "nearby")?.Rows ?? []);
-    private int NearbyCount => View(scope: "nearby")?.Header.GetProperty(propertyName: "Count").GetInt32() ?? 0;
-    private int NearbyPage => View(scope: "nearby")?.Header.GetProperty(propertyName: "Page").GetInt32() ?? 1;
-    private int NearbyPages => NearbyCount == 0 ? 1 : 1 + (NearbyCount - 1) / FoundationSession.NearbyPageSize;
-
-    private FoundationRunView? AuthorizedExternal()
-    {
-        FoundationRunView? view = View(scope: "external");
-        if (!_model.External || view is null)
-        {
-            return null;
-        }
-
-        (string kind, string id) target = InventoryReadback.ExternalTarget(header: view.Header);
-        long selected = View(scope: "nearby")?.Header.GetProperty(propertyName: "SelectedToken").GetInt64() ?? 0;
-        return view.Token == selected && (_selecting is null || _selecting == target) ? view : null;
-    }
-
-    private void OpenNearby()
-    {
-        ImmutableArray<(string kind, string id)> targets = Nearby;
-        if (External is null && NearbyCount == 1 && targets.Length == 1)
-        {
-            SelectNearby(target: targets[0]);
-        }
-        else if (NearbyCount > 1)
-        {
-            _showNearbyChoices = true;
-        }
-    }
-
-    private void SelectNearby((string kind, string id) target)
-    {
-        if (!Nearby.Contains(item: target) || PaneSend.Pending.HasValue)
-        {
-            return;
-        }
-
-        _showNearbyChoices = false;
-        _dirty = true;
-        if (target == _selected)
-        {
-            return;
-        }
-
-        DepartExternal(keepOpen: true);
-        _selecting = target;
-        PaneSend.Send(command: InventoryRequests.SelectTarget(target: target));
-    }
 
     private void DrawExternal()
     {
         _gateway.RequireThread();
-        _nearbyFocus = null;
-        _nearbyMessage = null;
+        PaneExternal.NearbyFocus = null;
+        PaneExternal.NearbyMessage = null;
         if (_content is null || !_model.External)
         {
             return;
@@ -176,9 +46,9 @@ internal sealed partial class FoundationInventoryWorkspace
             DrawNearbyContents(view: view, parent: _content);
         }
 
-        _nearbyMessage = PaneLayout.LabelAt(parent: _content, text: NearbyStatus(),
+        PaneExternal.NearbyMessage = PaneLayout.LabelAt(parent: _content, text: PaneExternal.NearbyStatus(),
                 at: new InventoryModelRect(x: NearbyLeft + 16, y: 460, width: 414, height: 49));
-        _nearbyMessage.Name = "NearbyFeedback";
+        PaneExternal.NearbyMessage.Name = "NearbyFeedback";
     }
 
     private void DrawNearbySelector(Control parent)
@@ -192,24 +62,24 @@ internal sealed partial class FoundationInventoryWorkspace
 
         if (ShowingTargetList())
         {
-            DrawNearbyChoices(parent: parent, targets: Nearby);
+            DrawNearbyChoices(parent: parent, targets: PaneExternal.Nearby);
             return;
         }
 
-        if (_selected is { } target && External is not null)
+        if (PaneExternal.Selected is { } target && External is not null)
         {
             Button current = PaneLayout.ButtonAt(parent: parent, name: "NearbyTarget",
-                    text: TargetLabel(target: target, distinguish: NearbyCount > 1),
+                    text: InventoryPaneTarget.TargetLabel(target: target, distinguish: PaneExternal.NearbyCount > 1),
                     at: new InventoryModelRect(x: NearbyLeft + 16, y: TargetTop, width: NearbyWidth, height: 40),
                     action: ToggleTargetList);
             current.Modulate = new Color(r: 0.941f, g: 0.769f, b: 0.416f);
-            current.Disabled = NearbyCount <= 1 || _externalPending;
+            current.Disabled = PaneExternal.NearbyCount <= 1 || PaneExternal.ExternalPending;
             current.TooltipText = current.Disabled ? current.Text : current.Text + ". Choose another inventory.";
-            _nearbyFocus = current;
+            PaneExternal.NearbyFocus = current;
             return;
         }
 
-        string empty = Own is null ? "Opening inventories…" : NearbyCount == 0
+        string empty = Own is null ? "Opening inventories…" : PaneExternal.NearbyCount == 0
                 ? "No nearby inventories.\nMove closer to a reachable stash, survivor or loot."
                 : "Opening inventory…";
         PaneLayout.LabelAt(parent: parent, text: empty, at: new InventoryModelRect(x: NearbyLeft + 16, y: 95,
@@ -221,8 +91,8 @@ internal sealed partial class FoundationInventoryWorkspace
         _gateway.RequireThread();
         PaneLayout.LabelAt(parent: parent, text: "Choose a nearby inventory", at: new InventoryModelRect(
                 x: NearbyLeft + 16, y: CampMode ? TargetTop : 42, width: 414, height: 38));
-        int pages = NearbyPages;
-        int page = NearbyPage;
+        int pages = PaneExternal.NearbyPages;
+        int page = PaneExternal.NearbyPage;
         VBoxContainer rows = PaneLayout.ScrollFlow(parent: parent, name: "NearbyChoices",
                 at: new InventoryModelRect(x: NearbyLeft + 16, y: 85, width: 414, height: pages > 1 ? 322 : 370));
         if (pages > 1)
@@ -235,15 +105,16 @@ internal sealed partial class FoundationInventoryWorkspace
             (string kind, string id) target = targets[index];
             bool duplicate = targets.Count(predicate: other =>
                     StringComparer.Ordinal.Equals(x: other.kind, y: target.kind)) > 1;
-            Button choice = PanePopup.Option(parent: rows, text: TargetLabel(target: target, distinguish: duplicate),
-                    action: () => SelectNearby(target: target));
-            choice.Name = TargetControl(target: target);
+            Button choice = PanePopup.Option(parent: rows,
+                    text: InventoryPaneTarget.TargetLabel(target: target, distinguish: duplicate),
+                    action: () => PaneExternal.SelectNearby(target: target));
+            choice.Name = InventoryPaneTarget.TargetControl(target: target);
             choice.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-            if (index == 0 || target == _selected)
+            if (index == 0 || target == PaneExternal.Selected)
             {
-                _nearbyFocus = choice;
+                PaneExternal.NearbyFocus = choice;
             }
-            if (target == _selected)
+            if (target == PaneExternal.Selected)
             {
                 choice.Modulate = new Color(r: 0.941f, g: 0.769f, b: 0.416f);
             }
@@ -259,7 +130,8 @@ internal sealed partial class FoundationInventoryWorkspace
                 at: new InventoryModelRect(x: Left, y: 414, width: 95, height: 36),
                 action: () => change(obj: page - 1));
         back.Disabled = page <= 1;
-        Label count = PaneLayout.Caption(parent: parent, text: Count(value: page) + " of " + Count(value: pages),
+        Label count = PaneLayout.Caption(parent: parent,
+                text: InventoryPaneTarget.Count(value: page) + " of " + InventoryPaneTarget.Count(value: pages),
                 height: 36);
         Button next = PaneLayout.ButtonAt(parent: parent, name: "Next" + suffix, text: "Next",
                 at: new InventoryModelRect(x: Left, y: 414, width: 95, height: 36),
@@ -278,19 +150,19 @@ internal sealed partial class FoundationInventoryWorkspace
 
     private bool ShowingTargetList()
     {
-        return !_externalPending && !_selecting.HasValue && !Nearby.IsEmpty
-                && (_showNearbyChoices || External is null);
+        return !PaneExternal.ExternalPending && !PaneExternal.Selecting.HasValue && !PaneExternal.Nearby.IsEmpty
+                && (PaneExternal.ShowNearbyChoices || External is null);
     }
 
     private void ToggleTargetList()
     {
-        _showNearbyChoices = !_showNearbyChoices;
+        PaneExternal.ShowNearbyChoices = !PaneExternal.ShowNearbyChoices;
         _dirty = true;
     }
 
     private bool LeaveTargetList()
     {
-        if (!_showNearbyChoices || External is null)
+        if (!PaneExternal.ShowNearbyChoices || External is null)
         {
             return false;
         }
@@ -345,7 +217,7 @@ internal sealed partial class FoundationInventoryWorkspace
         if (!PaneSend.Pending.HasValue && token == External?.Token
                 && _coordinator()?.RequestExternalItemsPage(token: token, page: page) == true)
         {
-            ClearExternalPreview();
+            PaneExternal.ClearExternalPreview();
         }
     }
 
@@ -357,29 +229,30 @@ internal sealed partial class FoundationInventoryWorkspace
         const int Left = NearbyLeft + 16;
         Button previous = PaneLayout.ButtonAt(parent: parent, name: "PreviousStashPage", text: "Previous",
                 at: new InventoryModelRect(x: Left, y: PagerTop, width: 0, height: 0),
-                action: () => Browse(text: Count(value: page - 1), view: view));
-        previous.Disabled = page <= 1 || _externalPending;
+                action: () => Browse(text: InventoryPaneTarget.Count(value: page - 1), view: view));
+        previous.Disabled = page <= 1 || PaneExternal.ExternalPending;
         var input = new LineEdit
         {
             Name = "StashPage",
-            Text = Count(value: page),
+            Text = InventoryPaneTarget.Count(value: page),
             PlaceholderText = "Page number",
             TooltipText = "Page number",
-            Editable = !_externalPending,
+            Editable = !PaneExternal.ExternalPending,
             SelectAllOnFocus = true
         };
         input.AddThemeConstantOverride(name: "minimum_character_width", constant: 2);
         parent.AddChild(node: input);
         input.TextSubmitted += text => Browse(text: text, view: view);
-        Label of = PaneLayout.Caption(parent: parent, text: "of " + Count(value: total), height: PagerHeight);
+        Label of = PaneLayout.Caption(parent: parent, text: "of " + InventoryPaneTarget.Count(value: total),
+                height: PagerHeight);
         Button go = PaneLayout.ButtonAt(parent: parent, name: "GoToStashPage", text: "Go to page",
                 at: new InventoryModelRect(x: Left, y: PagerTop, width: 0, height: 0),
                 action: () => BrowseEntry(input: input, view: view));
-        go.Disabled = _externalPending;
+        go.Disabled = PaneExternal.ExternalPending;
         Button next = PaneLayout.ButtonAt(parent: parent, name: "NextStashPage", text: "Next",
                 at: new InventoryModelRect(x: Left, y: PagerTop, width: 0, height: 0),
-                action: () => Browse(text: Count(value: page + 1), view: view));
-        next.Disabled = page >= total || _externalPending;
+                action: () => Browse(text: InventoryPaneTarget.Count(value: page + 1), view: view));
+        next.Disabled = page >= total || PaneExternal.ExternalPending;
         foreach (Button button in new[] { previous, go, next })
         {
             PaneLayout.Compact(button: button);
@@ -399,7 +272,7 @@ internal sealed partial class FoundationInventoryWorkspace
     private void DrawStash(VBoxContainer rows, FoundationRunView view)
     {
         AddBoard(parent: rows, grid: Board(view: view, container: null, token: view.Token, ancestors: []),
-                external: true, highlights: _highlight?.cells ?? []);
+                external: true, highlights: PaneExternal.Highlight?.cells ?? []);
         if (view.Rows.IsEmpty)
         {
             PaneLayout.TextLine(parent: rows, text: "Empty stash page");
@@ -459,205 +332,13 @@ internal sealed partial class FoundationInventoryWorkspace
         int total = view.Header.GetProperty(propertyName: "PageCount").GetInt32();
         if (InventoryRequests.PageRequest(text: text, current: page, total: total, token: view.Token) is { } command)
         {
-            ClearExternalPreview();
+            PaneExternal.ClearExternalPreview();
             PaneSend.Send(command: command);
         }
         else
         {
-            NearbyFeedback(text: InventoryInputRules.Number(text: text, maximum: total) == page ? ""
-                    : "Enter a whole page number from 1 to " + Count(value: total) + ".");
+            PaneExternal.NearbyFeedback(text: InventoryInputRules.Number(text: text, maximum: total) == page ? ""
+                    : "Enter a whole page number from 1 to " + InventoryPaneTarget.Count(value: total) + ".");
         }
-    }
-
-    private void InspectExternal()
-    {
-        _gateway.RequireThread();
-        if (!_model.External)
-        {
-            return;
-        }
-
-        if (External is not { } view)
-        {
-            InspectMissingTarget();
-        }
-        else
-        {
-            (string kind, string id) target = InventoryReadback.ExternalTarget(header: view.Header);
-            if (_externalToken != 0 && (_externalToken != view.Token || _selected != target))
-            {
-                DepartExternal(keepOpen: true);
-            }
-
-            _selected = target;
-            _selecting = null;
-            _externalToken = view.Token;
-            if (_deposit is { } expected && InventoryReadback.DepositHighlight(header: view.Header,
-                    target: expected.target, sequence: expected.sequence) is { } effect)
-            {
-                _highlight = effect;
-                _highlightUntil = Time.GetTicksMsec() + 2000;
-                _deposit = null;
-                _dirty = true;
-            }
-        }
-
-        if (_highlight.HasValue && Time.GetTicksMsec() >= _highlightUntil)
-        {
-            _highlight = null;
-            _dirty = true;
-        }
-    }
-
-    private void InspectMissingTarget()
-    {
-        if (_selected is not { } target || View(scope: "nearby") is not { } current)
-        {
-            return;
-        }
-
-        bool available = current.Header.GetProperty(propertyName: "SelectedToken").GetInt64() == _externalToken;
-        bool lost = !available || current.Header.GetProperty(propertyName: "Availability").GetString() is "AccessLost";
-        if (!lost || _selecting.HasValue && _selecting != target)
-        {
-            if (!_selecting.HasValue)
-            {
-                ClearExternalPreview();
-            }
-            return;
-        }
-
-        bool siblings = NearbyCount > 0;
-        bool disappeared = target.kind is "Corpse" or "Pile" && _readback?.World is { } world
-                && WorldTarget(world: world, target: target) is null;
-        string title = TargetLabel(target: target, distinguish: false);
-        string text = disappeared ? title + " is no longer available. Choose another nearby target."
-                : title + " is out of reach. Move closer to reopen.";
-        DepartExternal(keepOpen: siblings);
-        _selected = null;
-        _selecting = null;
-        _externalToken = 0;
-        _deposit = null;
-        NearbyFeedback(text: text);
-        if (!siblings)
-        {
-            PanePopup.ShowNotice(text: "Move closer to a reachable inventory.");
-        }
-    }
-
-    private void ClearExternalPreview()
-    {
-        if (_model.Drag is { External: true } || PanePointer.ExternalDestination
-                || PanePointer.Press is { External: true })
-        {
-            PanePointer.CancelPreview();
-        }
-    }
-
-    private void DepartExternal(bool keepOpen)
-    {
-        ClearExternalPreview();
-        if (PaneMenu.Item is { } item && !OwnItem(item: item))
-        {
-            PaneMenu.RemovePopup();
-        }
-        if (PaneBags.Moving is { } moving && _model.Windows.Any(predicate: window =>
-                window.Item.Id == moving.id && window.External))
-        {
-            PaneBags.Moving = null;
-        }
-
-        _model.AccessLost(keepExternal: keepOpen);
-        _highlight = null;
-        RemoveTargetMarker();
-        _dirty = true;
-    }
-
-    private void CloseExternal()
-    {
-        if (External is { } view)
-        {
-            _ = _coordinator()?.SubmitRunAction(kind: "close", request: JsonSerializer.SerializeToElement(
-                    value: new { view.Token }));
-        }
-
-        ResetExternal();
-    }
-
-    private void ResetExternal()
-    {
-        RemoveTargetMarker();
-        _selected = null;
-        _selecting = null;
-        _externalToken = 0;
-        _externalFeedback = "";
-        _nearbyMessage = null;
-        _nearbyFocus = null;
-        _deposit = null;
-        _highlight = null;
-        _externalPending = false;
-        PanePointer.ExternalDestination = false;
-        _showNearbyChoices = false;
-    }
-
-    private void RemoveTargetMarker()
-    {
-        _gateway.RequireThread();
-        if (_targetMarker is not null)
-        {
-            _targetMarker.GetParent()?.RemoveChild(node: _targetMarker);
-            _targetMarker.QueueFree();
-            _targetMarker = null;
-        }
-    }
-
-    private bool OwnItem(InventoryModelItem item)
-    {
-        return item.Location.Kind is "equipment" && StringComparer.Ordinal.Equals(
-                x: item.Location.TargetId, y: _owner) || item.Location.Kind is "container"
-                        && item.Location.GridId is { } id && PaneBags.WindowView(id: id, external: false) is not null;
-    }
-
-    private string NearbyStatus()
-    {
-        return _highlight?.more is > 0 and { } count && _externalFeedback.Length == 0
-                ? Count(value: count) + (count == 1 ? " more page affected." : " more pages affected.")
-                : _externalFeedback;
-    }
-
-    private static string TargetLabel((string kind, string id) target, bool distinguish)
-    {
-        string label = target.kind switch { "Npc" => "Survivor", "Pile" => "Loot pile", _ => target.kind };
-        return distinguish ? label + " · " + target.id : label;
-    }
-
-    private static string TargetControl((string kind, string id) target)
-    {
-        return "NearbyChoice_" + (target.kind is "Stash" ? "Stash" : target.kind + "_"
-                + Convert.ToHexString(inArray: Encoding.UTF8.GetBytes(s: target.id)));
-    }
-
-    private static (float width, float height) OutlineSize(string kind)
-    {
-        return kind switch
-        {
-            "Npc" => (15, 42),
-            "Corpse" => (22, 12),
-            _ => (12, 10),
-        };
-    }
-
-    private static (double x, double y)? WorldTarget(JsonElement world, (string kind, string id) target)
-    {
-        string scope = target.kind switch { "Npc" => "Actors", "Corpse" => "Corpses", _ => "Loot" };
-        JsonElement row = world.GetProperty(propertyName: scope).EnumerateArray().FirstOrDefault(predicate: entry =>
-                StringComparer.Ordinal.Equals(x: entry.GetProperty(propertyName: "Id").GetString(), y: target.id));
-        return row.ValueKind == JsonValueKind.Object ? (row.GetProperty(propertyName: "X").GetDouble(),
-                row.GetProperty(propertyName: "Y").GetDouble()) : null;
-    }
-
-    private static string Count(int value)
-    {
-        return value.ToString(provider: CultureInfo.InvariantCulture);
     }
 }

@@ -100,7 +100,8 @@ internal sealed class InventoryPanePointer
                     right: mouse.ButtonIndex == MouseButton.Right, ctrlFlag: mouse.CtrlPressed,
                     ctrlHeld: Godot.Input.IsKeyPressed(keycode: Key.Ctrl), shiftFlag: mouse.ShiftPressed,
                     shiftHeld: Godot.Input.IsKeyPressed(keycode: Key.Shift), drawnToken: token,
-                    externalToken: target?.Token, pending: _send.Pending, externalPending: _owner.ExternalPending,
+                    externalToken: target?.Token, pending: _send.Pending,
+                    externalPending: _owner.PaneExternal.ExternalPending,
                     externalKind: target is null ? null : InventoryReadback.ExternalTarget(header: target.Header).kind);
             LastPress = press;
             switch (press.Branch)

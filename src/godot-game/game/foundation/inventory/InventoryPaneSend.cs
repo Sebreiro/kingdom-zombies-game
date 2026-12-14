@@ -52,14 +52,15 @@ internal sealed class InventoryPaneSend
         }
 
         nearby |= command.Kind is "select" or "browse";
-        _owner.Highlight = null;
-        _owner.Deposit = command.Kind is "quick" && command.Request.GetProperty(propertyName: "Deposit").GetBoolean()
-                && _owner.Selected is { } stash ? (receipt.sequence, stash) : null;
+        _owner.PaneExternal.Highlight = null;
+        _owner.PaneExternal.Deposit = command.Kind is "quick"
+                && command.Request.GetProperty(propertyName: "Deposit").GetBoolean()
+                && _owner.PaneExternal.Selected is { } stash ? (receipt.sequence, stash) : null;
         _owner.Dirty = true;
         if (receipt.status is "Pending")
         {
             _pending = receipt.sequence;
-            _owner.ExternalPending = nearby;
+            _owner.PaneExternal.ExternalPending = nearby;
             ReportAction(text: command.Kind switch
             {
                 "select" => "Opening inventory…",
@@ -80,8 +81,8 @@ internal sealed class InventoryPaneSend
         if (_pending is { } pending && _owner.Readback?.Feedback is { } feedback && feedback.sequence == pending)
         {
             _pending = null;
-            CompleteAction(status: feedback.status, nearby: _owner.ExternalPending);
-            _owner.ExternalPending = false;
+            CompleteAction(status: feedback.status, nearby: _owner.PaneExternal.ExternalPending);
+            _owner.PaneExternal.ExternalPending = false;
             _owner.Dirty = true;
         }
     }
@@ -90,7 +91,7 @@ internal sealed class InventoryPaneSend
     {
         if (nearby)
         {
-            _owner.NearbyFeedback(text: text);
+            _owner.PaneExternal.NearbyFeedback(text: text);
         }
         else
         {
@@ -127,8 +128,8 @@ internal sealed class InventoryPaneSend
     {
         if (nearby && status is not ("Ready" or "Accepted" or "Applied"))
         {
-            _owner.Selecting = null;
-            _owner.Deposit = null;
+            _owner.PaneExternal.Selecting = null;
+            _owner.PaneExternal.Deposit = null;
         }
 
         ReportAction(text: Copy(reason: status), nearby: nearby);

@@ -1,0 +1,213 @@
+using System;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
+using Godot;
+using KingdomZombies.Proofs;
+
+namespace KingdomZombies.Foundation.Inventory;
+
+/// <summary>
+/// The target inspection of the inventory workspace: the marker drawn over the selected nearby target in the world, the
+/// check that the selected target is still within reach, and the labels and control names of the nearby targets.
+/// </summary>
+internal sealed class InventoryPaneTarget
+{
+    internal InventoryPaneTarget(FoundationInventoryWorkspace owner, MainThreadGateway gateway,
+            FoundationInventoryInteraction model, InventoryPaneExternal external)
+    {
+        _owner = owner;
+        _gateway = gateway;
+        _model = model;
+        _external = external;
+    }
+
+    internal void UpdateTargetMarker(Node2D world)
+    {
+        _gateway.RequireThread();
+        if (!_model.Open || _owner.External is not { } view || _owner.Readback?.World is not { } data
+                || WorldTarget(world: data,
+                        target: InventoryReadback.ExternalTarget(header: view.Header)) is not { } point)
+        {
+            RemoveTargetMarker();
+            return;
+        }
+
+        if (_targetMarker is null)
+        {
+            _targetMarker = MarkerPolygon();
+            world.AddChild(node: _targetMarker);
+            var outline = new Line2D
+            {
+                Name = "NearbyOutline",
+                DefaultColor = _targetMarker.Color,
+                Width = 1.5f,
+                Closed = true,
+                Antialiased = true,
+            };
+            _targetMarker.AddChild(node: outline);
+        }
+
+        (string kind, string id) target = InventoryReadback.ExternalTarget(header: view.Header);
+        _targetMarker.SetMeta(name: "subject", value: target.id);
+        Line2D outlineNode = _targetMarker.GetNode<Line2D>(path: "NearbyOutline");
+        if (!StringComparer.Ordinal.Equals(x: outlineNode.GetMeta(name: "kind", @default: "").AsString(),
+                y: target.kind))
+        {
+            (float width, float height) size = OutlineSize(kind: target.kind);
+            outlineNode.Points = [new Vector2(x: -size.width, y: -size.height),
+                new Vector2(x: size.width, y: -size.height),
+                new Vector2(x: size.width, y: 2), new Vector2(x: -size.width, y: 2)];
+            outlineNode.SetMeta(name: "kind", value: target.kind);
+        }
+
+        _targetMarker.Position = new Vector2(x: (float)((point.x
+                - data.GetProperty(propertyName: "OriginX").GetDouble()) * 16 / 1000),
+                y: 540 - (float)((point.y - data.GetProperty(propertyName: "Ground").GetDouble()) * 16 / 1000));
+    }
+
+    internal void InspectExternal()
+    {
+        _gateway.RequireThread();
+        if (!_model.External)
+        {
+            return;
+        }
+
+        if (_owner.External is not { } view)
+        {
+            InspectMissingTarget();
+        }
+        else
+        {
+            (string kind, string id) target = InventoryReadback.ExternalTarget(header: view.Header);
+            if (_external.ExternalToken != 0 && (_external.ExternalToken != view.Token || _external.Selected != target))
+            {
+                _external.DepartExternal(keepOpen: true);
+            }
+
+            _external.Selected = target;
+            _external.Selecting = null;
+            _external.ExternalToken = view.Token;
+            if (_external.Deposit is { } expected && InventoryReadback.DepositHighlight(header: view.Header,
+                    target: expected.target, sequence: expected.sequence) is { } effect)
+            {
+                _external.Highlight = effect;
+                _highlightUntil = Time.GetTicksMsec() + 2000;
+                _external.Deposit = null;
+                _owner.Dirty = true;
+            }
+        }
+
+        if (_external.Highlight.HasValue && Time.GetTicksMsec() >= _highlightUntil)
+        {
+            _external.Highlight = null;
+            _owner.Dirty = true;
+        }
+    }
+
+    internal void RemoveTargetMarker()
+    {
+        _gateway.RequireThread();
+        if (_targetMarker is not null)
+        {
+            _targetMarker.GetParent()?.RemoveChild(node: _targetMarker);
+            _targetMarker.QueueFree();
+            _targetMarker = null;
+        }
+    }
+
+    internal static string TargetLabel((string kind, string id) target, bool distinguish)
+    {
+        string label = target.kind switch { "Npc" => "Survivor", "Pile" => "Loot pile", _ => target.kind };
+        return distinguish ? label + " · " + target.id : label;
+    }
+
+    internal static string TargetControl((string kind, string id) target)
+    {
+        return "NearbyChoice_" + (target.kind is "Stash" ? "Stash" : target.kind + "_"
+                + Convert.ToHexString(inArray: Encoding.UTF8.GetBytes(s: target.id)));
+    }
+
+    internal static string Count(int value)
+    {
+        return value.ToString(provider: CultureInfo.InvariantCulture);
+    }
+
+    private readonly FoundationInventoryWorkspace _owner;
+    private readonly MainThreadGateway _gateway;
+    private readonly FoundationInventoryInteraction _model;
+    private readonly InventoryPaneExternal _external;
+    private Polygon2D? _targetMarker;
+    private ulong _highlightUntil;
+
+    private void InspectMissingTarget()
+    {
+        if (_external.Selected is not { } target || _owner.View(scope: "nearby") is not { } current)
+        {
+            return;
+        }
+
+        bool available = current.Header.GetProperty(propertyName: "SelectedToken").GetInt64()
+                == _external.ExternalToken;
+        bool lost = !available || current.Header.GetProperty(propertyName: "Availability").GetString() is "AccessLost";
+        if (!lost || _external.Selecting.HasValue && _external.Selecting != target)
+        {
+            if (!_external.Selecting.HasValue)
+            {
+                _external.ClearExternalPreview();
+            }
+            return;
+        }
+
+        bool siblings = _external.NearbyCount > 0;
+        bool disappeared = target.kind is "Corpse" or "Pile" && _owner.Readback?.World is { } world
+                && WorldTarget(world: world, target: target) is null;
+        string title = TargetLabel(target: target, distinguish: false);
+        string text = disappeared ? title + " is no longer available. Choose another nearby target."
+                : title + " is out of reach. Move closer to reopen.";
+        _external.DepartExternal(keepOpen: siblings);
+        _external.Selected = null;
+        _external.Selecting = null;
+        _external.ExternalToken = 0;
+        _external.Deposit = null;
+        _external.NearbyFeedback(text: text);
+        if (!siblings)
+        {
+            _owner.PanePopup.ShowNotice(text: "Move closer to a reachable inventory.");
+        }
+    }
+
+    private static (float width, float height) OutlineSize(string kind)
+    {
+        return kind switch
+        {
+            "Npc" => (15, 42),
+            "Corpse" => (22, 12),
+            _ => (12, 10),
+        };
+    }
+
+    private static (double x, double y)? WorldTarget(JsonElement world, (string kind, string id) target)
+    {
+        string scope = target.kind switch { "Npc" => "Actors", "Corpse" => "Corpses", _ => "Loot" };
+        JsonElement row = world.GetProperty(propertyName: scope).EnumerateArray().FirstOrDefault(predicate: entry =>
+                StringComparer.Ordinal.Equals(x: entry.GetProperty(propertyName: "Id").GetString(), y: target.id));
+        return row.ValueKind == JsonValueKind.Object ? (row.GetProperty(propertyName: "X").GetDouble(),
+                row.GetProperty(propertyName: "Y").GetDouble()) : null;
+    }
+
+    private Polygon2D MarkerPolygon()
+    {
+        _gateway.RequireThread();
+        return new Polygon2D
+        {
+            Name = "NearbySelection",
+            Polygon = [new Vector2(x: -9, y: -17), new Vector2(x: 0, y: -12),
+                new Vector2(x: 9, y: -17), new Vector2(x: 0, y: -7)],
+            Color = new Color(r: 0.941f, g: 0.769f, b: 0.416f),
+            ZIndex = 56,
+        };
+    }
+}
