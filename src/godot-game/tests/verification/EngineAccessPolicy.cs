@@ -426,6 +426,9 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Foundation.Camp.Audio.CampAudioPlayer|Stop(long)",
         "KingdomZombies.Foundation.Camp.Audio.CampAudioPlayer|ObserveWork(FoundationRunReadback?,string?,Node)",
         "KingdomZombies.Foundation.Camp.Audio.CampAudioPlayer|Interface(ImmutableArray<string>,Node)",
+        "KingdomZombies.Foundation.RootResources|Load(MainThreadGateway)",
+        "KingdomZombies.Foundation.RootObservation|"
+                + "Write(Control,MainThreadGateway,string,FoundationCoordinator?,long,int)",
         "KingdomZombies.Foundation.Camp.Cues.FoundationCampCues|Dispose()",
         "KingdomZombies.Foundation.Camp.Cues.FoundationCampCues|"
                 + "Observe(FoundationRunReadback?,Node2D?,string?,CampArtCatalog?,double)",

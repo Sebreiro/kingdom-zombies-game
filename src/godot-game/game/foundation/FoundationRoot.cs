@@ -1,23 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.Immutable;
-using System.Globalization;
 using System.IO;
-using System.Text.Json;
 using Godot;
-using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Automation;
-using KingdomZombies.Foundation.Camp;
-using KingdomZombies.Foundation.Camp.Audio;
-using KingdomZombies.Foundation.Camp.Cues;
-using KingdomZombies.Foundation.Camp.Tabs;
-using KingdomZombies.Foundation.Hud;
-using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
-using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation;
@@ -29,25 +18,9 @@ public sealed partial class FoundationRoot : Control
     public FoundationRoot()
     {
         _gateway.RequireThread();
-        _spectator = new FoundationSpectatorPanel(root: this, gateway: _gateway, authority: () => _coordinator);
-        _worldInput = new FoundationWorldInput(root: this, gateway: _gateway, input: _input,
-                coordinator: () => _coordinator, workspace: () => WorkspaceInput,
-                controlVisible: () => _spectator.State.CanDrive);
-        _inventory = new FoundationInventoryWorkspace(root: this, gateway: _gateway, coordinator: () => _coordinator);
-        _campCopy = CampCopyLoader.Load(gateway: _gateway);
-        _camp = new FoundationCampWindow(root: this, gateway: _gateway, coordinator: () => _coordinator,
-                inventory: _inventory, copy: _campCopy);
-        _campAudio = CampAudioPlayer.Load(gateway: _gateway);
-        _campCues = new FoundationCampCues(root: this, gateway: _gateway, copy: _campCopy);
-        _hud = new FoundationHud(root: this, gateway: _gateway, copy: _campCopy, open: () =>
-        {
-            if (_camp.Handle(command: InputWorkspaceCommand.Inventory))
-            {
-                _worldInput.Refresh(popup: false);
-                _worldInput.Move();
-            }
-        });
-        WorkspaceInput = _camp;
+        _scene = new RootScene(root: this, gateway: _gateway, input: _input, coordinator: () => _coordinator,
+                workspace: () => WorkspaceInput);
+        WorkspaceInput = _scene.Workspace;
     }
 
     /// <summary>Connects guarded callbacks and starts in the ordinary menu.</summary>
@@ -83,7 +56,7 @@ public sealed partial class FoundationRoot : Control
         _menu.Attach();
         _diagnostics.Attach(root: this, gateway: _gateway);
         GetWindow().FocusExited += LoseFocus;
-        GetWindow().FocusEntered += _worldInput.GainFocus;
+        GetWindow().FocusEntered += _scene.GainFocus;
         ReturnToMenu();
     }
 
@@ -101,13 +74,13 @@ public sealed partial class FoundationRoot : Control
                     echo: received.Echo);
         }
 
-        bool handled = _camp.Input(input: @event);
+        bool handled = _scene.Route(input: @event);
         if (handled)
         {
             GetViewport().SetInputAsHandled();
         }
         bool popup = _menu?.PopupOpen() == true;
-        _worldInput.Refresh(popup: popup);
+        _scene.Refresh(popup: popup);
         if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left } mouse)
         {
             _input.Mouse(pressed: mouse.Pressed);
@@ -127,7 +100,7 @@ public sealed partial class FoundationRoot : Control
         {
             _input.Set(key: (int)key.PhysicalKeycode, pressed: key.Pressed);
         }
-        if (_worldInput.HandleKey(key: key))
+        if (_scene.HandleKey(key: key))
         {
             GetViewport().SetInputAsHandled();
             return;
@@ -160,12 +133,12 @@ public sealed partial class FoundationRoot : Control
 #if DEBUG
         FoundationAutomation.Tick(root: this, gateway: _gateway, coordinator: _coordinator);
 #endif
-        _worldInput.Refresh(popup: _menu?.PopupOpen() == true);
+        _scene.Refresh(popup: _menu?.PopupOpen() == true);
         PollKeys();
         double exact = delta * 1000 + _remainder;
         long elapsed = checked((long)exact);
         _remainder = exact - elapsed;
-        _worldInput.Move();
+        _scene.Move();
         _coordinator?.Update(elapsedMilliseconds: elapsed);
         _closing?.Update(elapsedMilliseconds: 0);
         _runtime.TickRetired();
@@ -194,17 +167,10 @@ public sealed partial class FoundationRoot : Control
         _menu?.Tick(nowMilliseconds: _runtime.NowMilliseconds);
 
         _lastDirection = _input.Direction;
-        _diagnostics.Observe(coordinator: _coordinator, inputEvents: _inputEvents, direction: _lastDirection,
-                nativeActors: GetTree().GetNodesInGroup(group: "foundation-actor").Count,
+        _scene.Report(diagnostics: _diagnostics, coordinator: _coordinator, inputEvents: _inputEvents,
+                direction: _lastDirection, nativeActors: GetTree().GetNodesInGroup(group: "foundation-actor").Count,
                 polledRight: Input.IsPhysicalKeyPressed(keycode: Key.D), feedback: _runtime.Feedback,
-                nowMilliseconds: _runtime.NowMilliseconds, services: _services, appearance: _appearance?.Frame,
-                attackAim: _worldInput.LastAttackAim, inventoryOpen: _inventory.CapturesWorld,
-                inventorySlots: _inventory.VisibleSlotCount,
-                nearby: (_inventory.ExternalKind, _inventory.ExternalPage),
-                inventoryDetails: _inventory.FocusDetailsVisible, hud: _hud.Current, spectator: _spectator.State,
-                itemPress: _inventory.LastPress, clock: _hud.Clock, cues: _campAudio.Played,
-                camp: _camp.Observation, worldCues: _campCues.Visible, cueShown: _campCues.Shown,
-                campArt: _appearance?.CampArt);
+                nowMilliseconds: _runtime.NowMilliseconds, services: _services);
         Observe();
     }
 
@@ -212,15 +178,7 @@ public sealed partial class FoundationRoot : Control
     public override void _ExitTree()
     {
         _gateway.RequireThread();
-        _camp.Dispose();
-        _inventory.Dispose();
-        _hud.Dispose();
-        _campAudio.Dispose();
-        _campCues.Dispose();
-        _spectator.Dispose();
-        _worldInput.Dispose();
-        _appearance?.Dispose();
-        _appearance = null;
+        _scene.Dispose();
         _coordinator?.Close();
         _closing?.Close();
         _runtime.CloseRetired();
@@ -234,7 +192,7 @@ public sealed partial class FoundationRoot : Control
         GetNode<Button>(path: "Browser/JoinAddress").Pressed -= JoinAddress;
         _menu?.Detach();
         GetWindow().FocusExited -= LoseFocus;
-        GetWindow().FocusEntered -= _worldInput.GainFocus;
+        GetWindow().FocusEntered -= _scene.GainFocus;
         if (_capture is not null)
         {
             RenderingServer.FramePostDraw -= Capture;
@@ -245,21 +203,13 @@ public sealed partial class FoundationRoot : Control
 
     private readonly MainThreadGateway _gateway = new();
     private readonly FoundationInput _input = new();
-    private readonly FoundationWorldInput _worldInput;
-    private readonly FoundationInventoryWorkspace _inventory;
-    private readonly FoundationCampWindow _camp;
-    private readonly FoundationCampCopy _campCopy;
-    private readonly CampAudioPlayer _campAudio;
-    private readonly FoundationCampCues _campCues;
-    private readonly FoundationHud _hud;
-    private readonly FoundationSpectatorPanel _spectator;
+    private readonly RootScene _scene;
     private FoundationCoordinator? _coordinator;
     private FoundationCoordinator? _closing;
     private readonly FoundationRuntimeState _runtime = new();
     private readonly FoundationDiagnostics _diagnostics = new();
     private FoundationServices? _services;
     private FoundationMenu? _menu;
-    private FoundationAppearance? _appearance;
     private int _lastDirection = int.MinValue;
     private long _generation;
     private long _inputEvents;
@@ -296,23 +246,7 @@ public sealed partial class FoundationRoot : Control
                     .Create(connected: host, nowMilliseconds: () => _runtime.NowMilliseconds);
             bool observeWorld = !host && FoundationCoordinator.UseObservedWorld(generation: _generation)
                     && DisplayServer.GetName() is "headless";
-            var resources = new Dictionary<string, byte[]?>(comparer: StringComparer.Ordinal);
-            (ImmutableArray<string> paths, int limit) = FoundationSession.RequiredRunResources;
-            foreach (string path in paths)
-            {
-                using var file = Godot.FileAccess.Open(path: "res://" + path,
-                        flags: Godot.FileAccess.ModeFlags.Read);
-                ulong length = file?.GetLength() ?? 0;
-                if (file is null || length is 0 || length > (ulong)limit)
-                {
-                    continue;
-                }
-
-                int expected = checked((int)length);
-                byte[] bytes = file.GetBuffer(length: expected);
-                resources.Add(key: path, value: bytes.Length == expected
-                        && file.GetError() is Error.Ok or Error.FileEof ? bytes : null);
-            }
+            Dictionary<string, byte[]?> resources = RootResources.Load(gateway: _gateway);
 
             string? fixture = null;
 #if DEBUG
@@ -414,49 +348,22 @@ public sealed partial class FoundationRoot : Control
             world.Name = "World";
             AddChild(node: world);
             MoveChild(childNode: world, toIndex: 1);
-            _worldInput.AttachWorld(world: world);
+            _scene.AttachWorld(world: world);
         }
 
         FoundationRunReadback? readback = _coordinator.ReadRunRender();
         (string survivorId, long generation, long deathGeneration)? control = _coordinator.LocalRunControl;
-        _spectator.Observe(world: world, readback: readback, coordinator: _coordinator, now: _runtime.NowMilliseconds);
-        _inventory.Observe(readback: readback, owner: control?.survivorId, epoch: control?.generation ?? 0,
-                connected: _spectator.State.CanDrive && !_coordinator.WaitingForHost);
-        _camp.Observe(readback: readback, epoch: control?.generation ?? 0,
-                connected: _spectator.State.CanDrive && !_coordinator.WaitingForHost, now: _runtime.NowMilliseconds);
-        _inventory.UpdateTargetMarker(world: world);
-        (double x, double y)? aim = _worldInput.Point(readback: readback, frame: _appearance?.Frame);
-        if (readback is not null && (readback.World.HasValue || _appearance is not null))
-        {
-            if (_appearance is null)
-            {
-                _appearance = new FoundationAppearance(world: world, gateway: _gateway);
-            }
-            else
-            {
-                _appearance.RetiredLocal = _spectator.State.RetiredSurvivor;
-                _appearance.Project(readback: readback, local: _coordinator.LocalRunControl?.survivorId, aim: aim);
-            }
-        }
-        FoundationView.ProjectRoster(world: world, snapshot: snapshot, bindingId: _coordinator.BindingId,
-                gateway: _gateway, camera: _spectator.State.Camera, ownLiving: _spectator.State.CanDrive);
-        _spectator.Remember(world: world);
+        _scene.ProjectWorld(world: world, coordinator: _coordinator, snapshot: snapshot, readback: readback,
+                control: control, now: _runtime.NowMilliseconds);
         GetNode<Control>(path: "Menu/Error").Visible = false;
         GetNode<Control>(path: "Menu").Visible = false;
         GetNode<Control>(path: "Browser").Visible = false;
-        FoundationHud.Project(root: this, snapshot: snapshot, bindingId: _coordinator.BindingId,
-                hosting: _runtime.Hosting, waitingForHost: _coordinator.WaitingForHost, gateway: _gateway);
-        string? local = _spectator.State.CanDrive ? control?.survivorId : null;
-        _campCues.Observe(readback: readback, world: world, local: local, art: _appearance?.Art,
-                viewportWidth: GetViewportRect().Size.X);
-        _campAudio.ObserveWork(readback: readback, local: local, parent: this);
-        _campAudio.Interface(keys: _camp.Sounds.Take(), parent: this);
-        _hud.Observe(readback: readback, coordinator: _coordinator, browsing: WorkspaceInput?.CapturesWorld == true,
-                now: _runtime.NowMilliseconds, visible: _spectator.State.CanDrive, capture: _camp.CaptureReason);
-        _campAudio.Observe(readback: readback, parent: this);
+        _scene.ProjectCues(root: this, world: world, coordinator: _coordinator, snapshot: snapshot,
+                readback: readback, control: control, hosting: _runtime.Hosting,
+                viewportWidth: GetViewportRect().Size.X, now: _runtime.NowMilliseconds);
         Label hint = GetNode<Label>(path: "Hint");
-        hint.Text = _coordinator.WorldHint(instructions: hint.Text, reach: _camp.ReachHint);
-        hint.Visible = _spectator.State.CanDrive && WorkspaceInput?.CapturesWorld != true;
+        hint.Text = _coordinator.WorldHint(instructions: hint.Text, reach: _scene.ReachHint);
+        hint.Visible = _scene.CanDrive && WorkspaceInput?.CapturesWorld != true;
         _coordinator.ObserveWorldHint(hint: hint.Text, visible: hint.IsVisibleInTree());
     }
 
@@ -494,16 +401,7 @@ public sealed partial class FoundationRoot : Control
     private void ReturnToMenu()
     {
         _gateway.RequireThread();
-        _camp.Release();
-        _inventory.Release();
-        _hud.Hide();
-        _campAudio.Reset();
-        _campCues.Hide();
-        _campCues.Reset();
-        _spectator.Reset();
-        _worldInput.DetachWorld();
-        _appearance?.Dispose();
-        _appearance = null;
+        _scene.Reset();
         _runtime.Retire(current: ref _coordinator, closing: ref _closing);
         _services?.Discovery.Advertise(advertisement: null);
         _input.Clear();
@@ -538,45 +436,16 @@ public sealed partial class FoundationRoot : Control
     {
         _gateway.RequireThread();
         _diagnostics.LostFocus();
-        _inventory.LoseFocus();
-        _worldInput.LoseFocus();
+        _scene.LoseFocus();
     }
 
     private void Observe()
     {
         _gateway.RequireThread();
-        string? nonce = System.Environment.GetEnvironmentVariable(variable: "PHASE2_NONCE");
-        string? output = System.Environment.GetEnvironmentVariable(variable: "PHASE2_OUTPUT");
-        if (nonce is null || output is null || _capture is not null)
+        string? checkpoint = RootObservation.Request(coordinator: _coordinator, capturing: _capture is not null);
+        if (checkpoint is null)
         {
             return;
-        }
-
-        string request = Path.Combine(path1: output, path2: "observe.request");
-        if (!File.Exists(path: request))
-        {
-            return;
-        }
-
-        string[] parts;
-        try
-        {
-            parts = File.ReadAllText(path: request).Trim().Split(separator: '@');
-        }
-        catch (IOException)
-        {
-            return;
-        }
-        string checkpoint = parts[0];
-        if (parts.Length == 2 && _coordinator?.LocalActor is FoundationActorState observed
-                && observed.ElapsedMilliseconds < long.Parse(s: parts[1], provider: CultureInfo.InvariantCulture))
-        {
-            return;
-        }
-        File.Delete(path: request);
-        if (!FoundationObservationScope.ValidCheckpoint(value: checkpoint, maximumLength: 48))
-        {
-            throw new InvalidOperationException(message: "OBSERVATION_CHECKPOINT");
         }
 
         _capture = checkpoint;
@@ -588,40 +457,8 @@ public sealed partial class FoundationRoot : Control
         _gateway.RequireThread();
         RenderingServer.FramePostDraw -= Capture;
         string checkpoint = _capture ?? throw new InvalidOperationException(message: "OBSERVATION_CAPTURE");
-        string output = System.Environment.GetEnvironmentVariable(variable: "PHASE2_OUTPUT")
-                ?? throw new InvalidOperationException(message: "OBSERVATION_OUTPUT");
-        using Image image = GetViewport().GetTexture().GetImage();
-        Error result = image.SavePng(path: Path.Combine(path1: output, path2: checkpoint + ".png"));
-        if (result != Error.Ok)
-        {
-            throw new InvalidOperationException(message: "OBSERVATION_IMAGE: " + result);
-        }
-
-        string observation = Path.Combine(path1: output, path2: checkpoint + ".json");
-        File.WriteAllText(path: observation + ".tmp", contents:
-                JsonSerializer.Serialize(value: new
-                {
-                    nonce = System.Environment.GetEnvironmentVariable(variable: "PHASE2_NONCE"),
-                    checkpoint,
-                    actors = GetTree().GetNodesInGroup(group: "foundation-actor").Count,
-                    actor = _coordinator?.LocalActor,
-                    inputEvents = _inputEvents,
-                    direction = _input.Direction,
-                    startFocused = GetNode<Button>(path: "Menu/Start").HasFocus(),
-                    quitFocused = GetNode<Button>(path: "Menu/Quit").HasFocus(),
-                    focusedControl = GetViewport().GuiGetFocusOwner()?.Name.ToString(),
-                    startX = GetNode<Button>(path: "Menu/Start").GetGlobalRect().GetCenter().X,
-                    startY = GetNode<Button>(path: "Menu/Start").GetGlobalRect().GetCenter().Y,
-                    quitX = GetNode<Button>(path: "Menu/Quit").GetGlobalRect().GetCenter().X,
-                    quitY = GetNode<Button>(path: "Menu/Quit").GetGlobalRect().GetCenter().Y,
-                    errorVisible = GetNode<Control>(path: "Menu/Error").Visible,
-                    menuVisible = GetNode<Control>(path: "Menu").Visible,
-                    cameraX = _coordinator?.LocalActor is null ? 0 : 640 - GetNode<Node2D>(path: "World").Position.X,
-                    focused = GetWindow().HasFocus(),
-                    width = image.GetWidth(),
-                    height = image.GetHeight(),
-                }));
-        File.Move(sourceFileName: observation + ".tmp", destFileName: observation);
+        RootObservation.Write(root: this, gateway: _gateway, checkpoint: checkpoint, coordinator: _coordinator,
+                inputEvents: _inputEvents, direction: _input.Direction);
         _capture = null;
     }
 }
