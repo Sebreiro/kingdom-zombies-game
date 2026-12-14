@@ -67,6 +67,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         PaneLayout = new InventoryPaneLayout(owner: this, gateway: gateway, root: root);
         PanePopup = new InventoryPanePopup(owner: this, gateway: gateway, root: root, model: _model,
                 layout: PaneLayout);
+        PaneSend = new InventoryPaneSend(owner: this, gateway: gateway, coordinator: coordinator);
     }
 
     /// <summary>Gets whether the workspace is the camp window's Stash tab.</summary>
@@ -79,6 +80,12 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     internal Control? Layer => _layer;
     internal InventoryPaneLayout PaneLayout { get; }
     internal InventoryPanePopup PanePopup { get; }
+    internal InventoryPaneSend PaneSend { get; }
+    internal FoundationRunReadback? Readback => _readback;
+    internal bool Dirty { get => _dirty; set => _dirty = value; }
+    internal string OwnerId => _owner;
+    internal FoundationRunView? Own => View(scope: "own");
+    internal FoundationRunView? External => AuthorizedExternal();
 
     internal void Observe(FoundationRunReadback? readback, string? owner, long epoch, bool connected)
     {
@@ -98,7 +105,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
             return;
         }
 
-        UpdateFeedback();
+        PaneSend.UpdateFeedback();
         InspectSurfaces();
         RefreshWindows();
         if (_dirty || _model.Stale(version: InventoryReadback.Version(readback: _readback)))
@@ -116,7 +123,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         _readback = null;
         _requestedOwn = [];
         _requestedExternal = [];
-        _pending = null;
+        PaneSend.Pending = null;
         _epoch = 0;
         _owner = "";
         _campHeader = null;
@@ -171,6 +178,15 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         _movingBag = null;
     }
 
+    internal FoundationRunView? WindowView(long id, bool external)
+    {
+        long? token = external ? External?.Token : 0;
+        return _readback?.Views.FirstOrDefault(predicate: entry =>
+                FoundationProtocol.WindowScope(scope: entry.Key, external: external)
+                        && entry.Value.Epoch == _epoch && entry.Value.Token == token
+                        && entry.Value.Header.GetProperty(propertyName: "ContainerId").GetInt64() == id).Value;
+    }
+
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
     private readonly Func<FoundationCoordinator?> _coordinator;
@@ -181,7 +197,6 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     private FoundationInventoryGrid? _grid;
     private Control? _layer;
     private Control? _content;
-    private Label? _message;
     private Control? _opener;
     private ColorRect? _preview;
     private Label? _previewGlyph;
@@ -191,9 +206,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     private FoundationRunReadback? _readback;
     private string _owner = "";
     private long _epoch;
-    private long? _pending;
     private bool _dirty;
-    private string _feedback = "";
     private InventoryPanePress? _press;
     private InventoryModelItem? _menuItem;
     private (long id, Vector2 offset)? _movingBag;
@@ -201,9 +214,6 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     private ImmutableArray<long> _requestedExternal = [];
     private Func<Control, (float stripLeft, Button active)>? _campHeader;
     private float _campStripLeft;
-
-    private FoundationRunView? Own => View(scope: "own");
-    private FoundationRunView? External => AuthorizedExternal();
 
     private void Project()
     {
@@ -274,8 +284,9 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
                     top: 4, height: 40, controls: [close]);
         }
 
-        _message = PaneLayout.LabelAt(parent: _content, text: _feedback, at: new InventoryModelRect(x: 336, y: 464,
-                width: (_model.External ? NearbyLeft : bounds.Width) - 352, height: 46));
+        PaneSend.MessageLabel = PaneLayout.LabelAt(parent: _content, text: PaneSend.FeedbackText,
+                at: new InventoryModelRect(x: 336, y: 464, width: (_model.External ? NearbyLeft : bounds.Width) - 352,
+                        height: 46));
         Button? headwear = DrawEquipment();
         DrawStorage();
         DrawExternal();
@@ -292,7 +303,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     /// </summary>
     private void SelectStash()
     {
-        if (_pending.HasValue)
+        if (PaneSend.Pending.HasValue)
         {
             return;
         }
@@ -306,7 +317,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
 
         DepartExternal(keepOpen: true);
         _selecting = FoundationCampInteraction.StashTarget;
-        Send(command: InventoryRequests.SelectTarget(target: FoundationCampInteraction.StashTarget));
+        PaneSend.Send(command: InventoryRequests.SelectTarget(target: FoundationCampInteraction.StashTarget));
     }
 
     private void RestoreFocus(string? previous, Button fallback)
@@ -594,7 +605,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
 
     private void RefreshWindows()
     {
-        if (!_model.Open || _pending.HasValue || _coordinator() is not { } coordinator)
+        if (!_model.Open || PaneSend.Pending.HasValue || _coordinator() is not { } coordinator)
         {
             return;
         }
@@ -620,15 +631,6 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     {
         return _readback?.Views.TryGetValue(key: scope, value: out FoundationRunView? view) == true
                 && view.Epoch == _epoch ? view : null;
-    }
-
-    private FoundationRunView? WindowView(long id, bool external)
-    {
-        long? token = external ? External?.Token : 0;
-        return _readback?.Views.FirstOrDefault(predicate: entry =>
-                FoundationProtocol.WindowScope(scope: entry.Key, external: external)
-                        && entry.Value.Epoch == _epoch && entry.Value.Token == token
-                        && entry.Value.Header.GetProperty(propertyName: "ContainerId").GetInt64() == id).Value;
     }
 
     private static ImmutableArray<InventoryModelItem> Items(FoundationRunView? view)

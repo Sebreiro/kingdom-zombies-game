@@ -55,7 +55,7 @@ internal sealed partial class FoundationInventoryWorkspace
                     right: mouse.ButtonIndex == MouseButton.Right, ctrlFlag: mouse.CtrlPressed,
                     ctrlHeld: Godot.Input.IsKeyPressed(keycode: Key.Ctrl), shiftFlag: mouse.ShiftPressed,
                     shiftHeld: Godot.Input.IsKeyPressed(keycode: Key.Shift), drawnToken: token,
-                    externalToken: target?.Token, pending: _pending, externalPending: _externalPending,
+                    externalToken: target?.Token, pending: PaneSend.Pending, externalPending: _externalPending,
                     externalKind: target is null ? null : InventoryReadback.ExternalTarget(header: target.Header).kind);
             LastPress = press;
             switch (press.Branch)
@@ -66,7 +66,7 @@ internal sealed partial class FoundationInventoryWorkspace
                     ItemMenu(button: button, item: item, external: external);
                     break;
                 case InventoryModelItemPressBranch.Quick:
-                    Send(command: InventoryRequests.Quick(item: item, token: target?.Token
+                    PaneSend.Send(command: InventoryRequests.Quick(item: item, token: target?.Token
                             ?? throw new InvalidOperationException(message: "ITEM_PRESS_QUICK_WITHOUT_EXTERNAL"),
                             deposit: !external), nearby: true);
                     break;
@@ -79,7 +79,7 @@ internal sealed partial class FoundationInventoryWorkspace
                     throw new InvalidOperationException(message: "ITEM_PRESS_BRANCH");
             }
         }
-        else if (!_pending.HasValue && (!external || token == External?.Token)
+        else if (!PaneSend.Pending.HasValue && (!external || token == External?.Token)
                 && input is InputEventKey { Pressed: true, Echo: false } key
                 && (key.Keycode == Key.Menu || key.ShiftPressed && key.Keycode == Key.F10))
         {
@@ -130,11 +130,11 @@ internal sealed partial class FoundationInventoryWorkspace
         (InventoryModelPlacement placement, _) = PlacementAt(point: point);
         if (_model.Release(placement: placement) is { } action)
         {
-            Send(command: action, nearby: _externalDestination || action.CarriesExternalToken);
+            PaneSend.Send(command: action, nearby: _externalDestination || action.CarriesExternalToken);
         }
         else if (placement.Reason is not "Outside")
         {
-            ReportAction(text: Copy(reason: placement.Reason), nearby: _externalDestination);
+            PaneSend.ReportAction(text: InventoryPaneSend.Copy(reason: placement.Reason), nearby: _externalDestination);
         }
 
         PaneLayout.Retire(node: _preview);
@@ -320,7 +320,7 @@ internal sealed partial class FoundationInventoryWorkspace
     {
         _gateway.RequireThread();
         RemovePopup();
-        Send(command: command);
+        PaneSend.Send(command: command);
     }
 
     private void SplitMenu(InventoryModelItem item)
@@ -401,7 +401,7 @@ internal sealed partial class FoundationInventoryWorkspace
         ImmutableArray<long> requested = DesiredWindows(root: external ? External : Own, external: external);
         if (requested.Length >= FoundationProtocol.MaximumWindowSelectors && !requested.Contains(item: item.Id))
         {
-            ReportAction(text: "Close a bag before opening another.", nearby: external);
+            PaneSend.ReportAction(text: "Close a bag before opening another.", nearby: external);
             return;
         }
 
@@ -482,8 +482,8 @@ internal sealed partial class FoundationInventoryWorkspace
         CloseExternal();
         _model.Close();
         RemoveLayer();
-        _pending = null;
-        _feedback = "";
+        PaneSend.Pending = null;
+        PaneSend.FeedbackText = "";
         _requestedOwn = [];
         _requestedExternal = [];
         _ = _coordinator()?.RequestRunWorkspace(own: [], external: []);
@@ -531,7 +531,7 @@ internal sealed partial class FoundationInventoryWorkspace
         PaneLayout.Retire(node: _layer);
         _layer = null;
         _content = null;
-        _message = null;
+        PaneSend.MessageLabel = null;
         _opener = null;
         _targets.Clear();
         _bagPanels.Clear();
@@ -541,14 +541,14 @@ internal sealed partial class FoundationInventoryWorkspace
     {
         _gateway.RequireThread();
         InspectExternal();
-        if (_menuItem is { } selected && !Current(item: selected))
+        if (_menuItem is { } selected && !PaneSend.Current(item: selected))
         {
             RemovePopup();
         }
-        if (_model.Drag is { } drag && !Current(item: drag.Item))
+        if (_model.Drag is { } drag && !PaneSend.Current(item: drag.Item))
         {
             CancelPreview();
-            ReportAction(text: Copy(reason: "StaleItem"), nearby: drag.External);
+            PaneSend.ReportAction(text: InventoryPaneSend.Copy(reason: "StaleItem"), nearby: drag.External);
         }
 
         foreach (InventoryModelWindow bag in _model.Windows.ToArray())
@@ -556,118 +556,11 @@ internal sealed partial class FoundationInventoryWorkspace
             bool authorizedGround = bag.External && bag.Item.Location.Kind is "ground"
                     && WindowView(id: bag.Item.Id, external: true)?.Header.GetProperty(propertyName: "Ground")
                             .GetBoolean() == true;
-            if (!authorizedGround && !Current(item: bag.Item, stamp: false))
+            if (!authorizedGround && !PaneSend.Current(item: bag.Item, stamp: false))
             {
                 CloseBag(id: bag.Item.Id);
             }
         }
-    }
-
-    private bool Current(InventoryModelItem item, bool stamp = true)
-    {
-        bool owned = item.Location.Kind is "equipment" && StringComparer.Ordinal.Equals(
-                x: item.Location.TargetId, y: _owner);
-        FoundationRunView? view = item.Location.GridId is { } grid && item.Location.Kind is "container"
-                ? WindowView(id: grid, external: false) ?? WindowView(id: grid, external: true)
-                : owned ? Own : External;
-        return view?.Rows.Any(predicate: row => row.GetProperty(propertyName: "Id").GetInt64() == item.Id
-                && (!stamp || StringComparer.Ordinal.Equals(
-                        x: row.GetProperty(propertyName: "Stamp").GetString(), y: item.Stamp))) == true;
-    }
-
-    private void Send(InventoryModelCommand command, bool nearby = false)
-    {
-        _gateway.RequireThread();
-        if (_pending.HasValue || _coordinator()?.SubmitRunAction(kind: command.Kind, request: command.Request)
-                is not { } receipt)
-        {
-            return;
-        }
-
-        nearby |= command.Kind is "select" or "browse";
-        _highlight = null;
-        _deposit = command.Kind is "quick" && command.Request.GetProperty(propertyName: "Deposit").GetBoolean()
-                && _selected is { } stash ? (receipt.sequence, stash) : null;
-        _dirty = true;
-        if (receipt.status is "Pending")
-        {
-            _pending = receipt.sequence;
-            _externalPending = nearby;
-            ReportAction(text: command.Kind switch
-            {
-                "select" => "Opening inventory…",
-                "browse" => "Opening stash page…",
-                "food" => "Consuming food…",
-                _ => "Moving item…",
-            }, nearby: nearby);
-        }
-        else
-        {
-            CompleteAction(status: receipt.status, nearby: nearby);
-        }
-    }
-
-    private void UpdateFeedback()
-    {
-        _gateway.RequireThread();
-        if (_pending is { } pending && _readback?.Feedback is { } feedback && feedback.sequence == pending)
-        {
-            _pending = null;
-            CompleteAction(status: feedback.status, nearby: _externalPending);
-            _externalPending = false;
-            _dirty = true;
-        }
-    }
-
-    private void CompleteAction(string status, bool nearby)
-    {
-        if (nearby && status is not ("Ready" or "Accepted" or "Applied"))
-        {
-            _selecting = null;
-            _deposit = null;
-        }
-
-        ReportAction(text: Copy(reason: status), nearby: nearby);
-    }
-
-    private void ReportAction(string text, bool nearby)
-    {
-        if (nearby)
-        {
-            NearbyFeedback(text: text);
-        }
-        else
-        {
-            Feedback(text: text);
-        }
-    }
-
-    private void Feedback(string text)
-    {
-        _gateway.RequireThread();
-        _feedback = text;
-        if (_message is not null)
-        {
-            _message.Text = text;
-        }
-    }
-
-    private static string Copy(string reason)
-    {
-        return reason switch
-        {
-            "Ready" or "Accepted" or "Applied" or "Consumed" => "",
-            "StaleItem" or "StaleRequest" or "StaleFood" =>
-                    "That item moved. Choose an item from the updated inventory.",
-            "AccessLost" => "Move closer to a reachable inventory.",
-            "Occupied" => "Unequip the current item before replacing it.",
-            "Capacity" => "No room in this storage. Make space or choose another stack.",
-            "InvalidPage" => "That stash page is unavailable. Choose a page from the updated inventory.",
-            "Cycle" => "A container cannot hold itself. Choose another container.",
-            "Nesting" => "Container nesting limit reached. Choose a shallower grid.",
-            "Cooldown" => "Food cooling down.",
-            _ => "Item does not fit. Rotate it or choose another grid.",
-        };
     }
 
 }

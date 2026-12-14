@@ -19,6 +19,16 @@ internal sealed partial class FoundationInventoryWorkspace
     internal int ExternalPage => External is { } view && ExternalKind is "Stash"
             ? view.Header.GetProperty(propertyName: "Page").GetInt32() : 0;
 
+    internal (string kind, string id)? Selected => _selected;
+    internal (string kind, string id)? Selecting { get => _selecting; set => _selecting = value; }
+    internal (long sequence, (string kind, string id) target)? Deposit { get => _deposit; set => _deposit = value; }
+    internal (ImmutableArray<(int x, int y)> cells, int more)? Highlight
+    {
+        get => _highlight;
+        set => _highlight = value;
+    }
+    internal bool ExternalPending { get => _externalPending; set => _externalPending = value; }
+
     internal void UpdateTargetMarker(Node2D world)
     {
         _gateway.RequireThread();
@@ -68,6 +78,16 @@ internal sealed partial class FoundationInventoryWorkspace
         _targetMarker.Position = new Vector2(x: (float)((point.x
                 - data.GetProperty(propertyName: "OriginX").GetDouble()) * 16 / 1000),
                 y: 540 - (float)((point.y - data.GetProperty(propertyName: "Ground").GetDouble()) * 16 / 1000));
+    }
+
+    internal void NearbyFeedback(string text)
+    {
+        _gateway.RequireThread();
+        _externalFeedback = text;
+        if (_nearbyMessage is not null)
+        {
+            _nearbyMessage.Text = NearbyStatus();
+        }
     }
 
     private const int NearbyLeft = 784;
@@ -124,7 +144,7 @@ internal sealed partial class FoundationInventoryWorkspace
 
     private void SelectNearby((string kind, string id) target)
     {
-        if (!Nearby.Contains(item: target) || _pending.HasValue)
+        if (!Nearby.Contains(item: target) || PaneSend.Pending.HasValue)
         {
             return;
         }
@@ -138,7 +158,7 @@ internal sealed partial class FoundationInventoryWorkspace
 
         DepartExternal(keepOpen: true);
         _selecting = target;
-        Send(command: InventoryRequests.SelectTarget(target: target));
+        PaneSend.Send(command: InventoryRequests.SelectTarget(target: target));
     }
 
     private void DrawExternal()
@@ -323,7 +343,7 @@ internal sealed partial class FoundationInventoryWorkspace
 
     private void RequestExternalItemsPage(long token, int page)
     {
-        if (!_pending.HasValue && token == External?.Token
+        if (!PaneSend.Pending.HasValue && token == External?.Token
                 && _coordinator()?.RequestExternalItemsPage(token: token, page: page) == true)
         {
             ClearExternalPreview();
@@ -430,7 +450,7 @@ internal sealed partial class FoundationInventoryWorkspace
 
     private void Browse(string text, FoundationRunView view)
     {
-        if (_pending.HasValue || view.Token != External?.Token)
+        if (PaneSend.Pending.HasValue || view.Token != External?.Token)
         {
             return;
         }
@@ -440,7 +460,7 @@ internal sealed partial class FoundationInventoryWorkspace
         if (InventoryRequests.PageRequest(text: text, current: page, total: total, token: view.Token) is { } command)
         {
             ClearExternalPreview();
-            Send(command: command);
+            PaneSend.Send(command: command);
         }
         else
         {
@@ -595,16 +615,6 @@ internal sealed partial class FoundationInventoryWorkspace
         return item.Location.Kind is "equipment" && StringComparer.Ordinal.Equals(
                 x: item.Location.TargetId, y: _owner) || item.Location.Kind is "container"
                         && item.Location.GridId is { } id && WindowView(id: id, external: false) is not null;
-    }
-
-    private void NearbyFeedback(string text)
-    {
-        _gateway.RequireThread();
-        _externalFeedback = text;
-        if (_nearbyMessage is not null)
-        {
-            _nearbyMessage.Text = NearbyStatus();
-        }
     }
 
     private string NearbyStatus()

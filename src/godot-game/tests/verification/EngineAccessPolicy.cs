@@ -330,7 +330,7 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|Grip(InventoryModelWindow,InputEvent)",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|MoveBag(long,Vector2)",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|RemovePopup()",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|Feedback(string)",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneSend|Feedback(string)",
         "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|Bounds()",
         "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|"
                 + "Surface(Control,string,InventoryModelRect,float)",

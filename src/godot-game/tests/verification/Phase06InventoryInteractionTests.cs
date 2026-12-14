@@ -125,7 +125,7 @@ public sealed class Phase06InventoryInteractionTests
     {
         MethodDeclarationSyntax release = InputMethod(name: "PointerRelease");
         release.DescendantNodes().OfType<InvocationExpressionSyntax>().Where(predicate: call =>
-                call.Expression.ToString() is "Send").Select(selector: call => call.ArgumentList.ToString())
+                call.Expression.ToString() is "PaneSend.Send").Select(selector: call => call.ArgumentList.ToString())
                 .ShouldBe(expected:
                         ["(command: action, nearby: _externalDestination || action.CarriesExternalToken)"]);
         release.DescendantNodes().OfType<IdentifierNameSyntax>().Any(predicate: name => StringComparer.Ordinal.Equals(
