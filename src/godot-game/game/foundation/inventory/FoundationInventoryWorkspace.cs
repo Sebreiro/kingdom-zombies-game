@@ -68,6 +68,8 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         PanePopup = new InventoryPanePopup(owner: this, gateway: gateway, root: root, model: _model,
                 layout: PaneLayout);
         PaneSend = new InventoryPaneSend(owner: this, gateway: gateway, coordinator: coordinator);
+        PaneMenu = new InventoryPaneMenu(owner: this, gateway: gateway, root: root, model: _model,
+                layout: PaneLayout, popup: PanePopup, send: PaneSend);
     }
 
     /// <summary>Gets whether the workspace is the camp window's Stash tab.</summary>
@@ -86,6 +88,8 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     internal string OwnerId => _owner;
     internal FoundationRunView? Own => View(scope: "own");
     internal FoundationRunView? External => AuthorizedExternal();
+    internal FoundationInventoryGrid? Grid => _grid;
+    internal InventoryPaneMenu PaneMenu { get; }
 
     internal void Observe(FoundationRunReadback? readback, string? owner, long epoch, bool connected)
     {
@@ -174,7 +178,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         _gateway.RequireThread();
         _grid?.HideFocusDetails();
         CancelPreview();
-        RemovePopup();
+        PaneMenu.RemovePopup();
         _movingBag = null;
     }
 
@@ -197,18 +201,14 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     private FoundationInventoryGrid? _grid;
     private Control? _layer;
     private Control? _content;
-    private Control? _opener;
     private ColorRect? _preview;
     private Label? _previewGlyph;
     private bool _previewLegal;
-    private LineEdit? _amountField;
-    private Label? _amountText;
     private FoundationRunReadback? _readback;
     private string _owner = "";
     private long _epoch;
     private bool _dirty;
     private InventoryPanePress? _press;
-    private InventoryModelItem? _menuItem;
     private (long id, Vector2 offset)? _movingBag;
     private ImmutableArray<long> _requestedOwn = [];
     private ImmutableArray<long> _requestedExternal = [];

@@ -556,9 +556,9 @@ internal sealed partial class FoundationInventoryWorkspace
     private void DepartExternal(bool keepOpen)
     {
         ClearExternalPreview();
-        if (_menuItem is { } item && !OwnItem(item: item))
+        if (PaneMenu.Item is { } item && !OwnItem(item: item))
         {
-            RemovePopup();
+            PaneMenu.RemovePopup();
         }
         if (_movingBag is { } moving && _model.Windows.Any(predicate: window =>
                 window.Item.Id == moving.id && window.External))
