@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using KingdomZombies.Core;
+using KingdomZombies.Inspection.World;
 
 namespace KingdomZombies.Inspection;
 
@@ -16,7 +17,7 @@ internal sealed class InspectionLoad
     internal Dictionary<string, (string Query, string Status, double Scroll)> Views { get; } = new(
             comparer: StringComparer.Ordinal);
 
-    internal WorldPreview.ItemScenes Scenes { get; } = new();
+    internal WorldItemScenes Scenes { get; } = new();
 
     internal ContentPack Pack { get; set; } = ContentPack.Load(index: null, expectations: null, read: _ => null);
 
