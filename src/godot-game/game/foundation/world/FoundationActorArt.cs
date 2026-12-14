@@ -56,7 +56,7 @@ internal sealed class FoundationActorArt : IDisposable
     /// Applies one subject. A living, standing survivor that is not striking, aiming or flinching poses with the
     /// work-special <paramref name="work"/> action (AN-11 to AN-13) and its tool; otherwise the delivered pose stays.
     /// </summary>
-    internal void Apply(FoundationEquipmentProjection.Subject subject, long elapsed, Vector2 at,
+    internal void Apply(EquipmentProjectionSubject subject, long elapsed, Vector2 at,
             (double x, double y)? cursor, string? work = null)
     {
         _gateway.RequireThread();
@@ -99,7 +99,7 @@ internal sealed class FoundationActorArt : IDisposable
     private readonly Sprite2D _crown;
     private readonly FoundationAppearanceAssets _assets;
     private readonly double _collapse;
-    private ImmutableArray<FoundationEquipmentProjection.Layer> _layers;
+    private ImmutableArray<EquipmentProjectionLayer> _layers;
     private ImmutableHashSet<string> _broken = [];
     private JsonElement _wear;
     private long _lastElapsed = -1;
@@ -119,12 +119,12 @@ internal sealed class FoundationActorArt : IDisposable
         return age >= _collapse ? "corpse" : age < _collapse / 2 ? "collapse-a" : "collapse-b";
     }
 
-    private void DrawLiving(FoundationEquipmentProjection.Subject subject, long elapsed,
+    private void DrawLiving(EquipmentProjectionSubject subject, long elapsed,
             (double x, double y)? cursor, bool wear)
     {
         string movement = subject.Movement is "jump" && subject.Body is not "CH-01" ? "idle" : subject.Movement;
-        FoundationEquipmentProjection.Layer left = subject.Left;
-        FoundationEquipmentProjection.Layer right = subject.Right;
+        EquipmentProjectionLayer left = subject.Left;
+        EquipmentProjectionLayer right = subject.Right;
         (double x, double y)? target = subject.Aim ?? cursor;
         bool bow = target.HasValue && FoundationEquipmentProjection.HasBow(subject: subject);
         string action = bow ? "bow" : subject.StrikeAt.HasValue && !subject.Aim.HasValue ? "melee" : "none";
@@ -176,7 +176,7 @@ internal sealed class FoundationActorArt : IDisposable
     }
 
     /// <summary>Draws the work pose and tool when working, otherwise the delivered pose without a tool.</summary>
-    private void Finish(FoundationEquipmentProjection.Subject subject, JsonElement sample, string upper, int facing,
+    private void Finish(EquipmentProjectionSubject subject, JsonElement sample, string upper, int facing,
             (string Pose, double Angle, string? Tool)? work, bool wear)
     {
         string lower = Text(sample: sample, field: "lowerPose");
@@ -249,7 +249,7 @@ internal sealed class FoundationActorArt : IDisposable
         _tool.Rotation = (float)(facing * angle);
     }
 
-    private void Draw(FoundationEquipmentProjection.Subject subject, string upper, string lower, int facing,
+    private void Draw(EquipmentProjectionSubject subject, string upper, string lower, int facing,
             JsonElement track, bool wear)
     {
         _gateway.RequireThread();

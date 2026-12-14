@@ -12,7 +12,7 @@ namespace KingdomZombies.Foundation.Inventory;
 internal sealed partial class FoundationInventoryWorkspace
 {
     /// <summary>Gets the last left or right item press and the branch it took, for read-only observation.</summary>
-    internal Model.ItemPress? LastPress { get; private set; }
+    internal InventoryModelItemPress? LastPress { get; private set; }
 
     internal bool Input(InputEvent input)
     {
@@ -45,13 +45,14 @@ internal sealed partial class FoundationInventoryWorkspace
         return false;
     }
 
-    private void ItemInput(Button button, Model.Item item, bool external, long token, InputEvent input)
+    private void ItemInput(Button button, InventoryModelItem item, bool external, long token, InputEvent input)
     {
         _gateway.RequireThread();
         if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } mouse)
         {
             FoundationRunView? target = External;
-            var press = new Model.ItemPress(sequence: (LastPress?.Sequence ?? 0) + 1, item: item.Id, external: external,
+            var press = new InventoryModelItemPress(sequence: (LastPress?.Sequence ?? 0) + 1, item: item.Id,
+                    external: external,
                     right: mouse.ButtonIndex == MouseButton.Right, ctrlFlag: mouse.CtrlPressed,
                     ctrlHeld: Godot.Input.IsKeyPressed(keycode: Key.Ctrl), shiftFlag: mouse.ShiftPressed,
                     shiftHeld: Godot.Input.IsKeyPressed(keycode: Key.Shift), drawnToken: token,
@@ -60,18 +61,18 @@ internal sealed partial class FoundationInventoryWorkspace
             LastPress = press;
             switch (press.Branch)
             {
-                case Model.ItemPressBranch.Pending or Model.ItemPressBranch.Token:
+                case InventoryModelItemPressBranch.Pending or InventoryModelItemPressBranch.Token:
                     break;
-                case Model.ItemPressBranch.Menu:
+                case InventoryModelItemPressBranch.Menu:
                     ItemMenu(button: button, item: item, external: external);
                     break;
-                case Model.ItemPressBranch.Quick:
+                case InventoryModelItemPressBranch.Quick:
                     Send(command: Model.Quick(item: item, token: target?.Token
                             ?? throw new InvalidOperationException(message: "ITEM_PRESS_QUICK_WITHOUT_EXTERNAL"),
                             deposit: !external), nearby: true);
                     break;
-                case Model.ItemPressBranch.Split or Model.ItemPressBranch.Drag or Model.ItemPressBranch.NoExternal
-                        or Model.ItemPressBranch.NotStash:
+                case InventoryModelItemPressBranch.Split or InventoryModelItemPressBranch.Drag
+                        or InventoryModelItemPressBranch.NoExternal or InventoryModelItemPressBranch.NotStash:
                     _press = new Press(opener: button, item: item, external: external, token: token,
                             at: mouse.GlobalPosition, split: press.Split);
                     break;
@@ -127,7 +128,7 @@ internal sealed partial class FoundationInventoryWorkspace
             return false;
         }
 
-        (Model.Placement placement, _) = PlacementAt(point: point);
+        (InventoryModelPlacement placement, _) = PlacementAt(point: point);
         if (_model.Release(placement: placement) is { } action)
         {
             Send(command: action, nearby: _externalDestination || action.CarriesExternalToken);
@@ -145,20 +146,20 @@ internal sealed partial class FoundationInventoryWorkspace
         return true;
     }
 
-    private (Model.Placement placement, Vector2 origin) PlacementAt(Vector2 point)
+    private (InventoryModelPlacement placement, Vector2 origin) PlacementAt(Vector2 point)
     {
         _gateway.RequireThread();
         TargetRegion? target = _targets.LastOrDefault(predicate: region => Hits(region: region, point: point));
         _externalDestination = target?.Token > 0;
         if (target is null || _model.Drag is not { } drag)
         {
-            return (new Model.Placement(reason: "Outside"), point);
+            return (new InventoryModelPlacement(reason: "Outside"), point);
         }
 
         Rect2 box = target.Control.GetGlobalRect();
         if (target.Quick is { } slot)
         {
-            return (new Model.Placement(reason: "Incompatible", action: drag.Item.Food && !drag.External
+            return (new InventoryModelPlacement(reason: "Incompatible", action: drag.Item.Food && !drag.External
                     && drag.Amount is null ? Model.Assign(item: drag.Item, slot: slot) : null), box.Position);
         }
         if (target.Slot is { } equipment)
@@ -168,7 +169,7 @@ internal sealed partial class FoundationInventoryWorkspace
         }
         if (target.Grid is not { } grid)
         {
-            return (new Model.Placement(reason: "Outside"), box.Position);
+            return (new InventoryModelPlacement(reason: "Outside"), box.Position);
         }
 
         Vector2 offset = point - box.Position;
@@ -192,7 +193,7 @@ internal sealed partial class FoundationInventoryWorkspace
             return;
         }
 
-        (Model.Placement placement, Vector2 origin) = PlacementAt(point: point);
+        (InventoryModelPlacement placement, Vector2 origin) = PlacementAt(point: point);
         if (_preview is null)
         {
             _preview = new ColorRect
@@ -207,7 +208,8 @@ internal sealed partial class FoundationInventoryWorkspace
             _previewGlyph.AddThemeFontSizeOverride(name: "font_size", fontSize: 22);
         }
         int pitch = FoundationInventoryGrid.Pitch;
-        Model.Rect area = placement.Area ?? new Model.Rect(x: 0, y: 0, width: drag.Width, height: drag.Height);
+        InventoryModelRect area = placement.Area ?? new InventoryModelRect(x: 0, y: 0, width: drag.Width,
+                height: drag.Height);
         _preview.Position = origin + new Vector2(x: area.X * pitch, y: area.Y * pitch);
         _preview.Size = new Vector2(x: area.Width * pitch, y: area.Height * pitch);
         _previewLegal = placement.Action is not null;
@@ -246,7 +248,7 @@ internal sealed partial class FoundationInventoryWorkspace
         preview.DrawDashedLine(from: bottom, to: Vector2.Zero, color: Colors.LightCoral, width: 3, dash: 6);
     }
 
-    private void PaintSlots(Model.Item? item)
+    private void PaintSlots(InventoryModelItem? item)
     {
         _gateway.RequireThread();
         foreach (TargetRegion region in _targets)
@@ -261,7 +263,7 @@ internal sealed partial class FoundationInventoryWorkspace
         }
     }
 
-    private void ItemMenu(Button button, Model.Item item, bool external)
+    private void ItemMenu(Button button, InventoryModelItem item, bool external)
     {
         _gateway.RequireThread();
         _grid?.HideFocusDetails();
@@ -294,7 +296,7 @@ internal sealed partial class FoundationInventoryWorkspace
         FocusFirst(options: options);
     }
 
-    private void AssignMenu(Model.Item item, Rect2 source)
+    private void AssignMenu(InventoryModelItem item, Rect2 source)
     {
         _gateway.RequireThread();
         RemovePopup();
@@ -310,14 +312,14 @@ internal sealed partial class FoundationInventoryWorkspace
         FocusFirst(options: options);
     }
 
-    private void MenuAction(Model.Command command)
+    private void MenuAction(InventoryModelCommand command)
     {
         _gateway.RequireThread();
         RemovePopup();
         Send(command: command);
     }
 
-    private void SplitMenu(Model.Item item)
+    private void SplitMenu(InventoryModelItem item)
     {
         _gateway.RequireThread();
         RemovePopup();
@@ -386,7 +388,7 @@ internal sealed partial class FoundationInventoryWorkspace
         }
     }
 
-    private void OpenBag(Button button, Model.Item item, bool external)
+    private void OpenBag(Button button, InventoryModelItem item, bool external)
     {
         _gateway.RequireThread();
         Rect2 source = button.GetGlobalRect();
@@ -407,7 +409,7 @@ internal sealed partial class FoundationInventoryWorkspace
         }
     }
 
-    private void Grip(Model.Window window, InputEvent input)
+    private void Grip(InventoryModelWindow window, InputEvent input)
     {
         _gateway.RequireThread();
         if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mouse)
@@ -423,7 +425,7 @@ internal sealed partial class FoundationInventoryWorkspace
     private void MoveBag(long id, Vector2 point)
     {
         _gateway.RequireThread();
-        Model.Rect bounds = Bounds();
+        InventoryModelRect bounds = Bounds();
         if (_model.MoveBag(id: id, x: (int)point.X, y: (int)point.Y, bounds: bounds) is { } moved
                 && _bagPanels.TryGetValue(key: id, value: out Control? panel))
         {
@@ -545,7 +547,7 @@ internal sealed partial class FoundationInventoryWorkspace
             ReportAction(text: Copy(reason: "StaleItem"), nearby: drag.External);
         }
 
-        foreach (Model.Window bag in _model.Windows.ToArray())
+        foreach (InventoryModelWindow bag in _model.Windows.ToArray())
         {
             bool authorizedGround = bag.External && bag.Item.Location.Kind is "ground"
                     && WindowView(id: bag.Item.Id, external: true)?.Header.GetProperty(propertyName: "Ground")
@@ -557,7 +559,7 @@ internal sealed partial class FoundationInventoryWorkspace
         }
     }
 
-    private bool Current(Model.Item item, bool stamp = true)
+    private bool Current(InventoryModelItem item, bool stamp = true)
     {
         bool owned = item.Location.Kind is "equipment" && StringComparer.Ordinal.Equals(
                 x: item.Location.TargetId, y: _owner);
@@ -569,7 +571,7 @@ internal sealed partial class FoundationInventoryWorkspace
                         x: row.GetProperty(propertyName: "Stamp").GetString(), y: item.Stamp))) == true;
     }
 
-    private void Send(Model.Command command, bool nearby = false)
+    private void Send(InventoryModelCommand command, bool nearby = false)
     {
         _gateway.RequireThread();
         if (_pending.HasValue || _coordinator()?.SubmitRunAction(kind: command.Kind, request: command.Request)

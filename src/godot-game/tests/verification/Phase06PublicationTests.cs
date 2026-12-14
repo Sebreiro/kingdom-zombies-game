@@ -14,6 +14,7 @@ using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
@@ -235,9 +236,9 @@ public sealed class Phase06PublicationTests
         room.Exchange(sender: 2, guest: guest);
         guest.RunActionFeedback.ShouldNotBeNull().status.ShouldBe(expected: "AccessLost");
         ExternalView(coordinator: guest).ShouldBeSameAs(expected: external);
-        Model.Item item = guest.ReadRunRender().ShouldNotBeNull().Views["own"].Rows.Select(
+        InventoryModelItem item = guest.ReadRunRender().ShouldNotBeNull().Views["own"].Rows.Select(
                 selector: Model.ReadItem).Single(predicate: row => row.Id == sword.Id);
-        Model.Command deposit = Model.Quick(item: item, token: external.Token, deposit: true);
+        InventoryModelCommand deposit = Model.Quick(item: item, token: external.Token, deposit: true);
         long sequence = guest.SubmitRunAction(kind: deposit.Kind, request: deposit.Request).ShouldNotBeNull().sequence;
         room.Exchange(sender: 2, guest: guest);
         guest.RunActionFeedback.ShouldNotBeNull().status.ShouldBe(expected: "Applied");
@@ -761,7 +762,7 @@ public sealed class Phase06PublicationTests
 
     private static void OpenGuestPile(Room room, FoundationCoordinator guest)
     {
-        Model.Command select = Model.SelectTarget(target: ("Pile", RunCombatFixture.Remains));
+        InventoryModelCommand select = Model.SelectTarget(target: ("Pile", RunCombatFixture.Remains));
         _ = guest.SubmitRunAction(kind: select.Kind, request: select.Request).ShouldNotBeNull();
         room.Exchange(sender: 2, guest: guest);
         guest.RunActionFeedback.ShouldNotBeNull().status.ShouldBe(expected: "Ready");
@@ -807,8 +808,8 @@ public sealed class Phase06PublicationTests
     private static void AssertLoosePageActions(Room room, FoundationCoordinator guest, FoundationSession session,
             FoundationRunView second)
     {
-        Model.Item chosen = Model.ReadItem(row: second.Rows[0]);
-        Model.Command withdraw = Model.Quick(item: chosen, token: second.Token, deposit: false);
+        InventoryModelItem chosen = Model.ReadItem(row: second.Rows[0]);
+        InventoryModelCommand withdraw = Model.Quick(item: chosen, token: second.Token, deposit: false);
         _ = guest.SubmitRunAction(kind: withdraw.Kind, request: withdraw.Request).ShouldNotBeNull();
         room.Exchange(sender: 2, guest: guest);
         guest.RunActionFeedback.ShouldNotBeNull().status.ShouldBe(expected: "Applied");

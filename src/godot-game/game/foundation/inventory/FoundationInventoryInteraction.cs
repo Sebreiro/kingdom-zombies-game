@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Text.Json;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
@@ -15,15 +14,15 @@ internal sealed partial class FoundationInventoryInteraction
 {
     internal bool Open { get; private set; }
     internal bool External { get; private set; }
-    internal Preview? Drag { get; private set; }
-    internal IReadOnlyList<Window> Windows => _windows;
+    internal InventoryModelPreview? Drag { get; private set; }
+    internal IReadOnlyList<InventoryModelWindow> Windows => _windows;
 
     /// <summary>
     /// Gets or sets the frame that bag windows clamp to instead of the caller's bounds. The camp Stash tab sets it
     /// below its header row; closing or resetting the workspace clears it, while remembered positions keep their
     /// delivered lifetime.
     /// </summary>
-    internal Rect? Limit { get; set; }
+    internal InventoryModelRect? Limit { get; set; }
 
     internal static ImmutableArray<string> Slots { get; } =
     [
@@ -81,30 +80,31 @@ internal sealed partial class FoundationInventoryInteraction
     /// press. A modified click that falls back names why: no external view, or a deposit into a view that is not a
     /// stash.
     /// </summary>
-    internal static ItemPressBranch PressBranch(ItemPress press)
+    internal static InventoryModelItemPressBranch PressBranch(InventoryModelItemPress press)
     {
         if (press.Pending.HasValue)
         {
-            return ItemPressBranch.Pending;
+            return InventoryModelItemPressBranch.Pending;
         }
 
         if (press.External && press.DrawnToken != press.ExternalToken)
         {
-            return ItemPressBranch.Token;
+            return InventoryModelItemPressBranch.Token;
         }
 
         if (press.Right)
         {
-            return ItemPressBranch.Menu;
+            return InventoryModelItemPressBranch.Menu;
         }
 
         if (!Modifier(flagged: press.CtrlFlag, held: press.CtrlHeld))
         {
-            return press.Split ? ItemPressBranch.Split : ItemPressBranch.Drag;
+            return press.Split ? InventoryModelItemPressBranch.Split : InventoryModelItemPressBranch.Drag;
         }
 
-        return press.ExternalKind is null ? ItemPressBranch.NoExternal
-                : press.External || press.ExternalKind is "Stash" ? ItemPressBranch.Quick : ItemPressBranch.NotStash;
+        return press.ExternalKind is null ? InventoryModelItemPressBranch.NoExternal
+                : press.External || press.ExternalKind is "Stash" ? InventoryModelItemPressBranch.Quick
+                        : InventoryModelItemPressBranch.NotStash;
     }
 
     /// <summary>
@@ -129,14 +129,14 @@ internal sealed partial class FoundationInventoryInteraction
         _positions.Clear();
     }
 
-    internal bool Begin(Item item, bool external, long token, bool split)
+    internal bool Begin(InventoryModelItem item, bool external, long token, bool split)
     {
         if (!Open || Drag is not null || external && token <= 0)
         {
             return false;
         }
 
-        Drag = new Preview(item: item, external: external, token: token, rotated: item.Location.Rotated,
+        Drag = new InventoryModelPreview(item: item, external: external, token: token, rotated: item.Location.Rotated,
                 amount: null, choosingAmount: split && item.MaxStack > 1 && item.Quantity > 1);
         return true;
     }
@@ -176,10 +176,10 @@ internal sealed partial class FoundationInventoryInteraction
                         result: out int amount) && amount >= 1 && amount <= maximum ? amount : null;
     }
 
-    internal static Command? PageRequest(string text, int current, int total, long token)
+    internal static InventoryModelCommand? PageRequest(string text, int current, int total, long token)
     {
         return token > 0 && Number(text: text, maximum: total) is { } page && page != current
-                ? new Command(kind: "browse", request: JsonSerializer.SerializeToElement(
+                ? new InventoryModelCommand(kind: "browse", request: JsonSerializer.SerializeToElement(
                         value: new { Token = token, Page = page })) : null;
     }
 
@@ -193,9 +193,9 @@ internal sealed partial class FoundationInventoryInteraction
         return (Text(row: header, field: "Kind"), Text(row: header, field: "TargetId"));
     }
 
-    internal static Command SelectTarget((string kind, string id) target)
+    internal static InventoryModelCommand SelectTarget((string kind, string id) target)
     {
-        return new Command(kind: "select", request: JsonSerializer.SerializeToElement(
+        return new InventoryModelCommand(kind: "select", request: JsonSerializer.SerializeToElement(
                 value: new { TargetKind = target.kind, TargetId = target.id }));
     }
 
@@ -226,60 +226,61 @@ internal sealed partial class FoundationInventoryInteraction
         return (cells, effect.GetProperty(propertyName: "MorePages").GetInt32());
     }
 
-    internal Placement CheckGrid(Grid grid, int x, int y)
+    internal InventoryModelPlacement CheckGrid(InventoryModelGrid grid, int x, int y)
     {
         if (Drag is not { ChoosingAmount: false } drag)
         {
-            return new Placement(reason: "Inactive");
+            return new InventoryModelPlacement(reason: "Inactive");
         }
 
-        var area = new Rect(x: x, y: y, width: drag.Width, height: drag.Height);
+        var area = new InventoryModelRect(x: x, y: y, width: drag.Width, height: drag.Height);
         string? reason = x < 0 || y < 0 || x + drag.Width > grid.Width || y + drag.Height > grid.Height
                 ? "DoesNotFit" : grid.Ancestors.Contains(item: drag.Item.Id) ? "Cycle"
                         : drag.Item.StorageWidth.HasValue && grid.Ancestors.Length >= 3 ? "Nesting" : null;
         if (reason is not null)
         {
-            return new Placement(reason: reason, area: area);
+            return new InventoryModelPlacement(reason: reason, area: area);
         }
 
-        ImmutableArray<Item> occupied = [.. grid.Items.Where(predicate: item =>
+        ImmutableArray<InventoryModelItem> occupied = [.. grid.Items.Where(predicate: item =>
                 (item.Id != drag.Item.Id || drag.Amount.HasValue) && area.Intersects(other: item.Location.Area))];
         if (occupied.IsEmpty)
         {
-            var at = new Location(kind: grid.Kind, gridId: grid.Id, x: x, y: y, rotated: drag.Rotated,
+            var at = new InventoryModelLocation(kind: grid.Kind, gridId: grid.Id, x: x, y: y, rotated: drag.Rotated,
                     width: drag.Width, height: drag.Height);
-            return new Placement(reason: "Ready", area: area, action: Place(drag: drag, destination: at,
+            return new InventoryModelPlacement(reason: "Ready", area: area, action: Place(drag: drag, destination: at,
                     container: grid.Container, token: grid.Token));
         }
 
         return Merge(drag: drag, occupied: occupied, area: area, token: grid.Token);
     }
 
-    internal Placement CheckSlot(string slot, string owner, string kind, Item? occupied, long token)
+    internal InventoryModelPlacement CheckSlot(string slot, string owner, string kind, InventoryModelItem? occupied,
+            long token)
     {
         if (Drag is not { ChoosingAmount: false } drag)
         {
-            return new Placement(reason: "Inactive");
+            return new InventoryModelPlacement(reason: "Inactive");
         }
 
         bool fits = Compatible(item: drag.Item, slot: slot) && drag.Amount is null;
         if (!fits || occupied is not null && occupied.Id != drag.Item.Id)
         {
-            return new Placement(reason: fits ? "Occupied" : "Incompatible");
+            return new InventoryModelPlacement(reason: fits ? "Occupied" : "Incompatible");
         }
 
-        var location = new Location(kind: kind, targetId: owner, slot: slot);
-        return new Placement(reason: "Ready", action: Place(drag: drag, destination: location,
+        var location = new InventoryModelLocation(kind: kind, targetId: owner, slot: slot);
+        return new InventoryModelPlacement(reason: "Ready", action: Place(drag: drag, destination: location,
                 container: null, token: token));
     }
 
-    internal static bool Compatible(Item item, string slot)
+    internal static bool Compatible(InventoryModelItem item, string slot)
     {
         return StringComparer.Ordinal.Equals(x: slot, y: item.EquipmentSlot)
                 || item.EquipmentSlot is "either-logical-hand" && slot is "left-hand" or "right-hand";
     }
 
-    internal Command? Release(Placement placement)
+    internal InventoryModelCommand? Release(InventoryModelPlacement placement)
     {
         if (Drag?.ChoosingAmount == true)
         {
@@ -290,36 +291,36 @@ internal sealed partial class FoundationInventoryInteraction
         return placement.Action;
     }
 
-    internal static Command Assign(Item item, int slot)
+    internal static InventoryModelCommand Assign(InventoryModelItem item, int slot)
     {
-        return new Command(kind: "assign", request: JsonSerializer.SerializeToElement(value: new
+        return new InventoryModelCommand(kind: "assign", request: JsonSerializer.SerializeToElement(value: new
         {
             Item = Reference(item: item),
             Slot = slot,
         }));
     }
 
-    internal static Command Consume(Item item)
+    internal static InventoryModelCommand Consume(InventoryModelItem item)
     {
-        return new Command(kind: "food", request: JsonSerializer.SerializeToElement(value: new
+        return new InventoryModelCommand(kind: "food", request: JsonSerializer.SerializeToElement(value: new
         {
             Item = Reference(item: item),
             QuickSlot = (int?)null,
         }));
     }
 
-    internal static Command Drop(Item item)
+    internal static InventoryModelCommand Drop(InventoryModelItem item)
     {
-        return new Command(kind: "drop", request: JsonSerializer.SerializeToElement(value: new
+        return new InventoryModelCommand(kind: "drop", request: JsonSerializer.SerializeToElement(value: new
         {
             Item = Reference(item: item),
             TargetId = (string?)null,
         }));
     }
 
-    internal static Command Quick(Item item, long token, bool deposit)
+    internal static InventoryModelCommand Quick(InventoryModelItem item, long token, bool deposit)
     {
-        return new Command(kind: "quick", request: JsonSerializer.SerializeToElement(value: new
+        return new InventoryModelCommand(kind: "quick", request: JsonSerializer.SerializeToElement(value: new
         {
             Item = Reference(item: item),
             Token = token,
@@ -334,7 +335,8 @@ internal sealed partial class FoundationInventoryInteraction
                 .Take(count: FoundationProtocol.MaximumWindowSelectors)];
     }
 
-    internal Window? OpenBag(Item item, long? parent, bool external, Rect source, Rect bounds)
+    internal InventoryModelWindow? OpenBag(InventoryModelItem item, long? parent, bool external,
+            InventoryModelRect source, InventoryModelRect bounds)
     {
         if (!Open || item.StorageWidth is null || item.StorageHeight is null
                 || !RequestedWindows(external: external, equipped: [item.Id]).Contains(item: item.Id))
@@ -344,29 +346,29 @@ internal sealed partial class FoundationInventoryInteraction
 
         int width = Math.Clamp(value: item.StorageWidth.Value * 32 + 28, min: MinimumBagWidth, max: 390);
         int height = Math.Clamp(value: item.StorageHeight.Value * 32 + 92, min: 184, max: 392);
-        Rect limit = Limit ?? bounds;
+        InventoryModelRect limit = Limit ?? bounds;
         int right = source.X + source.Width + 8;
         int x = right + width <= limit.X + limit.Width ? right : source.X - width - 8;
-        Rect start = _positions.GetValueOrDefault(key: item.Id,
-                defaultValue: new Rect(x: x, y: source.Y, width: width, height: height));
-        var window = new Window(item: item, parent: parent, external: external, frame: Clamp(frame: start,
+        InventoryModelRect start = _positions.GetValueOrDefault(key: item.Id,
+                defaultValue: new InventoryModelRect(x: x, y: source.Y, width: width, height: height));
+        var window = new InventoryModelWindow(item: item, parent: parent, external: external, frame: Clamp(frame: start,
                 bounds: limit));
         _windows.RemoveAll(match: candidate => candidate.Item.Id == item.Id);
         _windows.Add(item: window);
         return window;
     }
 
-    internal Window? MoveBag(long id, int x, int y, Rect bounds)
+    internal InventoryModelWindow? MoveBag(long id, int x, int y, InventoryModelRect bounds)
     {
-        Window? current = _windows.Find(match: window => window.Item.Id == id);
+        InventoryModelWindow? current = _windows.Find(match: window => window.Item.Id == id);
         if (current is null)
         {
             return null;
         }
 
-        Rect frame = Clamp(frame: current.Frame with { X = x, Y = y }, bounds: Limit ?? bounds);
+        InventoryModelRect frame = Clamp(frame: current.Frame with { X = x, Y = y }, bounds: Limit ?? bounds);
         _positions[id] = frame;
-        Window moved = current with { Frame = frame };
+        InventoryModelWindow moved = current with { Frame = frame };
         _windows.Remove(item: current);
         _windows.Add(item: moved);
         return moved;
@@ -374,7 +376,7 @@ internal sealed partial class FoundationInventoryInteraction
 
     internal void CloseBag(long id)
     {
-        foreach (Window child in _windows.Where(predicate: window => window.Parent == id).ToArray())
+        foreach (InventoryModelWindow child in _windows.Where(predicate: window => window.Parent == id).ToArray())
         {
             CloseBag(id: child.Item.Id);
         }
@@ -397,10 +399,10 @@ internal sealed partial class FoundationInventoryInteraction
         External = keepExternal && Open;
     }
 
-    internal static Item ReadItem(JsonElement row)
+    internal static InventoryModelItem ReadItem(JsonElement row)
     {
         JsonElement position = row.GetProperty(propertyName: "Location");
-        var location = new Location(kind: Text(row: position, field: "Kind"), targetId: Text(
+        var location = new InventoryModelLocation(kind: Text(row: position, field: "Kind"), targetId: Text(
                 row: position, field: "TargetId"), slot: Text(row: position, field: "Slot"),
                 gridId: Integer(row: position, field: "GridId"), x: (int?)Integer(row: position, field: "X"),
                 y: (int?)Integer(row: position, field: "Y"), rotated: Flag(row: position, field: "Rotated"),
@@ -413,7 +415,8 @@ internal sealed partial class FoundationInventoryInteraction
         int height = row.GetProperty(propertyName: "FootprintHeight").GetInt32();
         int? storageWidth = (int?)Integer(row: row, field: "StorageWidth");
         int? storageHeight = (int?)Integer(row: row, field: "StorageHeight");
-        return new Item(id: row.GetProperty(propertyName: "Id").GetInt64(), stamp: Text(row: row, field: "Stamp"),
+        return new InventoryModelItem(id: row.GetProperty(propertyName: "Id").GetInt64(),
+                stamp: Text(row: row, field: "Stamp"),
                 definition: Text(row: row, field: "DefinitionId"), name: Text(row: row, field: "Name"),
                 icon: Text(row: row, field: "CanonicalIcon"), quantity: quantity, maxStack: maximum, weight: weight,
                 condition: Decimal(row: row, field: "Condition"), maximumCondition: Decimal(row: row,
@@ -428,13 +431,14 @@ internal sealed partial class FoundationInventoryInteraction
     /// (Belt with pouches) and Close bag, each at its themed minimum size, inside the 8 px panel border.
     /// </summary>
     private const int MinimumBagWidth = 352;
-    private readonly List<Window> _windows = [];
-    private readonly Dictionary<long, Rect> _positions = [];
+    private readonly List<InventoryModelWindow> _windows = [];
+    private readonly Dictionary<long, InventoryModelRect> _positions = [];
     private string? _projected;
 
-    private static Command Place(Preview drag, Location destination, Item? container, long token)
+    private static InventoryModelCommand Place(InventoryModelPreview drag, InventoryModelLocation destination,
+            InventoryModelItem? container, long token)
     {
-        return new Command(kind: "place", request: JsonSerializer.SerializeToElement(value: new
+        return new InventoryModelCommand(kind: "place", request: JsonSerializer.SerializeToElement(value: new
         {
             Item = Reference(item: drag.Item),
             Token = Token(drag: drag, token: token),
@@ -453,42 +457,43 @@ internal sealed partial class FoundationInventoryInteraction
         }));
     }
 
-    private static Placement Merge(Preview drag, ImmutableArray<Item> occupied, Rect area, long token)
+    private static InventoryModelPlacement Merge(InventoryModelPreview drag,
+            ImmutableArray<InventoryModelItem> occupied, InventoryModelRect area, long token)
     {
         if (occupied.Length != 1 || occupied[0] is not { } target || target.Id == drag.Item.Id
                 || !StringComparer.Ordinal.Equals(x: target.Definition, y: drag.Item.Definition)
                 || target.Condition != drag.Item.Condition
                 || target.StorageWidth.HasValue || target.MaxStack < 2)
         {
-            return new Placement(reason: "DoesNotFit", area: area);
+            return new InventoryModelPlacement(reason: "DoesNotFit", area: area);
         }
 
         if (target.Quantity >= target.MaxStack)
         {
-            return new Placement(reason: "Capacity", area: area);
+            return new InventoryModelPlacement(reason: "Capacity", area: area);
         }
 
-        var command = new Command(kind: "merge", request: JsonSerializer.SerializeToElement(value: new
+        var command = new InventoryModelCommand(kind: "merge", request: JsonSerializer.SerializeToElement(value: new
         {
             Item = Reference(item: drag.Item),
             Token = Token(drag: drag, token: token),
             Target = Reference(item: target),
             Amount = drag.Amount,
         }));
-        return new Placement(reason: "Ready", area: area, action: command);
+        return new InventoryModelPlacement(reason: "Ready", area: area, action: command);
     }
 
-    private static long? Token(Preview drag, long token)
+    private static long? Token(InventoryModelPreview drag, long token)
     {
         return token > 0 ? token : drag.External ? drag.Token : null;
     }
 
-    private static object Reference(Item item)
+    private static object Reference(InventoryModelItem item)
     {
         return new { item.Id, item.Stamp };
     }
 
-    private static Rect Clamp(Rect frame, Rect bounds)
+    private static InventoryModelRect Clamp(InventoryModelRect frame, InventoryModelRect bounds)
     {
         return frame with
         {
@@ -520,259 +525,5 @@ internal sealed partial class FoundationInventoryInteraction
     {
         return row.TryGetProperty(propertyName: field, value: out JsonElement value)
                 && value.ValueKind is JsonValueKind.True;
-    }
-
-    internal sealed record Command
-    {
-        internal Command(string kind, JsonElement request)
-        {
-            Kind = kind;
-            Request = request;
-        }
-
-        internal string Kind { get; init; }
-        internal JsonElement Request { get; init; }
-
-        /// <summary>
-        /// Whether the request names a positive external token. A request inside the player's own inventory carries
-        /// no token or a JSON null one, so it never counts as external.
-        /// </summary>
-        internal bool CarriesExternalToken => Request.TryGetProperty(propertyName: "Token",
-                value: out JsonElement token) && token.ValueKind is JsonValueKind.Number
-                && token.TryGetInt64(value: out long value) && value > 0;
-    }
-
-    internal sealed record Item
-    {
-        internal Item(long id, string stamp, string definition, string name, string icon, int quantity,
-                int maxStack, decimal weight, decimal? condition, decimal? maximumCondition, int width, int height,
-                int? storageWidth, int? storageHeight, string equipmentSlot, bool food, bool rotatable,
-                Location location)
-        {
-            Id = id;
-            Stamp = stamp;
-            Definition = definition;
-            Name = name;
-            Icon = icon;
-            Quantity = quantity;
-            MaxStack = maxStack;
-            Weight = weight;
-            Condition = condition;
-            MaximumCondition = maximumCondition;
-            Width = width;
-            Height = height;
-            StorageWidth = storageWidth;
-            StorageHeight = storageHeight;
-            EquipmentSlot = equipmentSlot;
-            Food = food;
-            Rotatable = rotatable;
-            Location = location;
-        }
-
-        internal long Id { get; init; }
-        internal string Stamp { get; init; }
-        internal string Definition { get; init; }
-        internal string Name { get; init; }
-        internal string Icon { get; init; }
-        internal int Quantity { get; init; }
-        internal int MaxStack { get; init; }
-        internal decimal Weight { get; init; }
-        internal decimal? Condition { get; init; }
-        internal decimal? MaximumCondition { get; init; }
-        internal int Width { get; init; }
-        internal int Height { get; init; }
-        internal int? StorageWidth { get; init; }
-        internal int? StorageHeight { get; init; }
-        internal string EquipmentSlot { get; init; }
-        internal bool Food { get; init; }
-        internal bool Rotatable { get; init; }
-        internal Location Location { get; init; }
-    }
-
-    internal sealed record Location
-    {
-        internal Location(string kind, string? targetId = null, string? slot = null, long? gridId = null,
-                int? x = null, int? y = null, bool rotated = false, int? width = null, int? height = null)
-        {
-            Kind = kind;
-            TargetId = targetId;
-            Slot = slot;
-            GridId = gridId;
-            X = x;
-            Y = y;
-            Rotated = rotated;
-            Width = width;
-            Height = height;
-        }
-
-        internal string Kind { get; init; }
-        internal string? TargetId { get; init; }
-        internal string? Slot { get; init; }
-        internal long? GridId { get; init; }
-        internal int? X { get; init; }
-        internal int? Y { get; init; }
-        internal bool Rotated { get; init; }
-        internal int? Width { get; init; }
-        internal int? Height { get; init; }
-
-        internal Rect Area => new(x: X ?? 0, y: Y ?? 0, width: Width ?? 1, height: Height ?? 1);
-    }
-
-    internal sealed record Grid
-    {
-        internal Grid(string kind, long id, int width, int height, Item? container, long token,
-                ImmutableArray<Item> items, ImmutableArray<long> ancestors)
-        {
-            Kind = kind;
-            Id = id;
-            Width = width;
-            Height = height;
-            Container = container;
-            Token = token;
-            Items = items;
-            Ancestors = ancestors;
-        }
-
-        internal string Kind { get; init; }
-        internal long Id { get; init; }
-        internal int Width { get; init; }
-        internal int Height { get; init; }
-        internal Item? Container { get; init; }
-        internal long Token { get; init; }
-        internal ImmutableArray<Item> Items { get; init; }
-        internal ImmutableArray<long> Ancestors { get; init; }
-    }
-
-    internal sealed record Preview
-    {
-        internal Preview(Item item, bool external, long token, bool rotated, int? amount, bool choosingAmount)
-        {
-            Item = item;
-            External = external;
-            Token = token;
-            Rotated = rotated;
-            Amount = amount;
-            ChoosingAmount = choosingAmount;
-        }
-
-        internal Item Item { get; init; }
-        internal bool External { get; init; }
-        internal long Token { get; init; }
-        internal bool Rotated { get; init; }
-        internal int? Amount { get; init; }
-        internal bool ChoosingAmount { get; init; }
-
-        internal int Width => Rotated ? Item.Height : Item.Width;
-        internal int Height => Rotated ? Item.Width : Item.Height;
-    }
-
-    internal sealed record Placement
-    {
-        internal Placement(string reason, Rect? area = null, Command? action = null)
-        {
-            Reason = reason;
-            Area = area;
-            Action = action;
-        }
-
-        internal string Reason { get; init; }
-        internal Rect? Area { get; init; }
-        internal Command? Action { get; init; }
-    }
-    internal sealed record Window
-    {
-        internal Window(Item item, long? parent, bool external, Rect frame)
-        {
-            Item = item;
-            Parent = parent;
-            External = external;
-            Frame = frame;
-        }
-
-        internal Item Item { get; init; }
-        internal long? Parent { get; init; }
-        internal bool External { get; init; }
-        internal Rect Frame { get; init; }
-    }
-
-    /// <summary>The branch a left or right item press takes; item input dispatches on every member.</summary>
-    internal enum ItemPressBranch
-    {
-        Pending,
-        Token,
-        Menu,
-        Quick,
-        Split,
-        Drag,
-        NoExternal,
-        NotStash,
-    }
-
-    /// <summary>
-    /// One left or right item press as item input read it and the branch it takes: the click's Ctrl and Shift flags
-    /// beside the held keys, the token the cell was drawn with beside the current authorized external token, the
-    /// pending request and the external view's kind (null without one). The split choice and the branch are derived
-    /// from these fields on every read, so they cannot disagree with them. The last press is exposed for read-only
-    /// observation.
-    /// </summary>
-    internal sealed record ItemPress
-    {
-        internal ItemPress(long sequence, long item, bool external, bool right, bool ctrlFlag, bool ctrlHeld,
-                bool shiftFlag, bool shiftHeld, long drawnToken, long? externalToken, long? pending,
-                bool externalPending, string? externalKind)
-        {
-            Sequence = sequence;
-            Item = item;
-            External = external;
-            Right = right;
-            CtrlFlag = ctrlFlag;
-            CtrlHeld = ctrlHeld;
-            ShiftFlag = shiftFlag;
-            ShiftHeld = shiftHeld;
-            DrawnToken = drawnToken;
-            ExternalToken = externalToken;
-            Pending = pending;
-            ExternalPending = externalPending;
-            ExternalKind = externalKind;
-        }
-
-        internal long Sequence { get; init; }
-        internal long Item { get; init; }
-        internal bool External { get; init; }
-        internal bool Right { get; init; }
-        internal bool CtrlFlag { get; init; }
-        internal bool CtrlHeld { get; init; }
-        internal bool ShiftFlag { get; init; }
-        internal bool ShiftHeld { get; init; }
-        internal long DrawnToken { get; init; }
-        internal long? ExternalToken { get; init; }
-        internal long? Pending { get; init; }
-        internal bool ExternalPending { get; init; }
-        internal string? ExternalKind { get; init; }
-        internal bool Split => Modifier(flagged: ShiftFlag, held: ShiftHeld);
-        internal ItemPressBranch Branch => PressBranch(press: this);
-    }
-
-    [StructLayout(layoutKind: LayoutKind.Auto)]
-    internal readonly record struct Rect
-    {
-        internal Rect(int x, int y, int width, int height)
-        {
-            X = x;
-            Y = y;
-            Width = width;
-            Height = height;
-        }
-
-        internal int X { get; init; }
-        internal int Y { get; init; }
-        internal int Width { get; init; }
-        internal int Height { get; init; }
-
-        internal bool Intersects(Rect other)
-        {
-            return X < other.X + other.Width && X + Width > other.X && Y < other.Y + other.Height
-                    && Y + Height > other.Y;
-        }
     }
 }

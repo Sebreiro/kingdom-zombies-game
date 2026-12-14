@@ -130,7 +130,7 @@ internal sealed class FoundationAppearanceAssets : IDisposable
 
         CampArtCatalog art = CampArt();
         string path = art.Atlas(pack: pack) ?? throw new InvalidDataException(message: "RUN_APPEARANCE_ATLAS " + pack);
-        FoundationInventoryInteraction.Rect rect = art.Region(pack: pack, key: key)
+        InventoryModelRect rect = art.Region(pack: pack, key: key)
                 ?? throw new InvalidDataException(message: "RUN_APPEARANCE_ATLAS_REGION " + key);
         Texture2D texture = ResourceLoader.Load<Texture2D>(path: path)
                 ?? throw new InvalidDataException(message: "RUN_APPEARANCE_ATLAS " + path);

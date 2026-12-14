@@ -7,7 +7,7 @@ using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
-using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
+using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
 using Roster = KingdomZombies.Foundation.Camp.FoundationCampRoster;
 
 namespace KingdomZombies.Foundation.Camp.Tabs;

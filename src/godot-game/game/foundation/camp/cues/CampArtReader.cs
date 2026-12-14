@@ -8,7 +8,7 @@ using System.Text.Json;
 using static KingdomZombies.Foundation.Camp.Cues.CampArtCatalog;
 using static KingdomZombies.Foundation.Camp.Cues.CampArtJson;
 using static KingdomZombies.Foundation.Camp.Cues.CampCueReadback;
-using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
+using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
 
 namespace KingdomZombies.Foundation.Camp.Cues;
 

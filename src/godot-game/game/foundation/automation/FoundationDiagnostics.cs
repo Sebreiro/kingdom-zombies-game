@@ -59,10 +59,10 @@ internal sealed class FoundationDiagnostics
 
     internal void Observe(FoundationCoordinator? coordinator, long inputEvents, int direction,
             int nativeActors, bool polledRight, string? feedback = null, long nowMilliseconds = 0,
-            FoundationServices? services = null, FoundationEquipmentProjection.Frame? appearance = null,
+            FoundationServices? services = null, EquipmentProjectionFrame? appearance = null,
             (decimal x, decimal y)? attackAim = null, bool inventoryOpen = false, int inventorySlots = 0,
             (string kind, int page)? nearby = null, bool inventoryDetails = false, FoundationHudState? hud = null,
-            FoundationSpectator? spectator = null, FoundationInventoryInteraction.ItemPress? itemPress = null,
+            FoundationSpectator? spectator = null, InventoryModelItemPress? itemPress = null,
             FoundationHudState.ClockView? clock = null, IReadOnlyList<string>? cues = null,
             CampWindowObservation? camp = null, IReadOnlyList<string>? worldCues = null,
             IReadOnlyList<string>? cueShown = null, IReadOnlyList<string>? campArt = null)
@@ -75,7 +75,7 @@ internal sealed class FoundationDiagnostics
         }
 
         string? local = coordinator?.LocalRunControl?.survivorId;
-        FoundationEquipmentProjection.Subject? subject = appearance?.Actors.FirstOrDefault(predicate: actor =>
+        EquipmentProjectionSubject? subject = appearance?.Actors.FirstOrDefault(predicate: actor =>
                 StringComparer.Ordinal.Equals(x: actor.Id, y: local));
         (long sequence, string kind, string status, bool replayed)? authority = coordinator?.RunActionFeedback;
         string record = JsonSerializer.Serialize(value: new
@@ -135,7 +135,7 @@ internal sealed class FoundationDiagnostics
     private FoundationDrawObserver? _draw;
 
     private static object? ReadPhase06(FoundationCoordinator? coordinator,
-            FoundationInventoryInteraction.ItemPress? itemPress)
+            InventoryModelItemPress? itemPress)
     {
 #if DEBUG
         if (!FoundationAutomation.OwnedPhase() || coordinator?.ReadRunRender() is not { } current)
@@ -146,14 +146,14 @@ internal sealed class FoundationDiagnostics
         string? branch = itemPress?.Branch switch
         {
             null => null,
-            FoundationInventoryInteraction.ItemPressBranch.Pending => "pending",
-            FoundationInventoryInteraction.ItemPressBranch.Token => "token",
-            FoundationInventoryInteraction.ItemPressBranch.Menu => "menu",
-            FoundationInventoryInteraction.ItemPressBranch.Quick => "quick",
-            FoundationInventoryInteraction.ItemPressBranch.Split => "split",
-            FoundationInventoryInteraction.ItemPressBranch.Drag => "drag",
-            FoundationInventoryInteraction.ItemPressBranch.NoExternal => "no-external",
-            FoundationInventoryInteraction.ItemPressBranch.NotStash => "not-stash",
+            InventoryModelItemPressBranch.Pending => "pending",
+            InventoryModelItemPressBranch.Token => "token",
+            InventoryModelItemPressBranch.Menu => "menu",
+            InventoryModelItemPressBranch.Quick => "quick",
+            InventoryModelItemPressBranch.Split => "split",
+            InventoryModelItemPressBranch.Drag => "drag",
+            InventoryModelItemPressBranch.NoExternal => "no-external",
+            InventoryModelItemPressBranch.NotStash => "not-stash",
             _ => throw new InvalidOperationException(message: "ITEM_PRESS_BRANCH"),
         };
         return new
@@ -195,8 +195,8 @@ internal sealed class FoundationDiagnostics
 #endif
     }
 
-    private static object? RunPose(FoundationEquipmentProjection.Subject? subject,
-            FoundationEquipmentProjection.Frame? appearance)
+    private static object? RunPose(EquipmentProjectionSubject? subject,
+            EquipmentProjectionFrame? appearance)
     {
         return subject is null || appearance is null ? null : new
         {

@@ -7,6 +7,7 @@ using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Network;
 using Shouldly;
 using Xunit;
@@ -42,7 +43,8 @@ public sealed class Phase06ExternalInteractionTests
         }
 
         Model.PageRequest(text: pageText, current: page, total: total, token: 0).ShouldBeNull();
-        Model.Command next = Model.PageRequest(text: pageText, current: page, total: total, token: 1).ShouldNotBeNull();
+        InventoryModelCommand next = Model.PageRequest(text: pageText, current: page, total: total,
+                token: 1).ShouldNotBeNull();
         Dispatch(session: session, sequence: 2, command: next).ShouldBe(expected: "Ready");
         Scope(session: session, scope: "external").rows.ShouldBeEmpty();
         Dispatch(session: session, sequence: 3, command: Model.PageRequest(text: "1", current: newPage, total: total,
@@ -83,15 +85,15 @@ public sealed class Phase06ExternalInteractionTests
     {
         FoundationSession session = Start();
         InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
-        Model.Item personal = Model.ReadItem(row: Scope(session: session, scope: "own").rows.Single(predicate: row =>
-                row.GetProperty(propertyName: "Id").GetInt64() == bag.Id));
+        InventoryModelItem personal = Model.ReadItem(row: Scope(session: session, scope: "own")
+                .rows.Single(predicate: row => row.GetProperty(propertyName: "Id").GetInt64() == bag.Id));
         Dispatch(session: session, sequence: 1, command: Model.SelectTarget(target: _stash))
                 .ShouldBe(expected: "Ready");
-        Model.Item nearby = Scope(session: session, scope: "external").rows.Select(selector: Model.ReadItem)
+        InventoryModelItem nearby = Scope(session: session, scope: "external").rows.Select(selector: Model.ReadItem)
                 .First(predicate: item => item.StorageWidth.HasValue);
         RunInventory before = session.Inventory;
         var workspace = new Model();
-        var bounds = new Model.Rect(x: 24, y: 112, width: 1232, height: 528);
+        var bounds = new InventoryModelRect(x: 24, y: 112, width: 1232, height: 528);
         workspace.Show(external: true);
         workspace.OpenBag(item: personal, parent: null, external: false, source: bounds, bounds: bounds)
                 .ShouldNotBeNull();
@@ -113,10 +115,10 @@ public sealed class Phase06ExternalInteractionTests
     {
         FoundationSession session = Start();
         InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
-        Model.Item personal = Scope(session: session, scope: "own").rows.Select(selector: Model.ReadItem)
+        InventoryModelItem personal = Scope(session: session, scope: "own").rows.Select(selector: Model.ReadItem)
                 .Single(predicate: item => item.Id == bag.Id);
         var workspace = new Model();
-        var bounds = new Model.Rect(x: 24, y: 112, width: 1232, height: 528);
+        var bounds = new InventoryModelRect(x: 24, y: 112, width: 1232, height: 528);
         workspace.Show(external: true);
         int limit = FoundationProtocol.MaximumWindowSelectors;
         long[] ids = [.. Enumerable.Range(start: 1, count: limit).Select(selector: index => (long)index)];
@@ -143,8 +145,8 @@ public sealed class Phase06ExternalInteractionTests
     {
         FoundationSession session = Start();
         InventoryItem item = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
-        Model.Item personal = Model.ReadItem(row: Scope(session: session, scope: "own").rows.Single(predicate: row =>
-                row.GetProperty(propertyName: "Id").GetInt64() == item.Id));
+        InventoryModelItem personal = Model.ReadItem(row: Scope(session: session, scope: "own")
+                .rows.Single(predicate: row => row.GetProperty(propertyName: "Id").GetInt64() == item.Id));
         Dispatch(session: session, sequence: 1, command: Model.SelectTarget(target: _stash))
                 .ShouldBe(expected: "Ready");
         Dispatch(session: session, sequence: 2, command: Model.Quick(item: personal, token: 1, deposit: true))
@@ -180,7 +182,7 @@ public sealed class Phase06ExternalInteractionTests
         long? container = SeedExternalBerries(session: session, kind: kind, targetId: targetId);
         Dispatch(session: session, sequence: 1, command: Model.SelectTarget(target: (kind, targetId)))
                 .ShouldBe(expected: "Ready");
-        Model.Item selected = Scope(session: session, scope: "external", container: container)
+        InventoryModelItem selected = Scope(session: session, scope: "external", container: container)
                 .rows.Select(selector: Model.ReadItem)
                 .First(predicate: entry => entry.Definition is "IT-08");
         RunInventory before = session.Inventory;
@@ -252,7 +254,7 @@ public sealed class Phase06ExternalInteractionTests
                 ?? throw new InvalidOperationException(message: "WORKSPACE");
     }
 
-    private static string Dispatch(FoundationSession session, long sequence, Model.Command command)
+    private static string Dispatch(FoundationSession session, long sequence, InventoryModelCommand command)
     {
         return session.DispatchRunAction(identity: Identity(session: session), key: (Owner, 1, sequence),
                 kind: command.Kind, request: command.Request).status;

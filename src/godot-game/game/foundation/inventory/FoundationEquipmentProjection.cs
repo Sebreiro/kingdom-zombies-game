@@ -11,7 +11,7 @@ namespace KingdomZombies.Foundation.Inventory;
 /// <summary>Maps the committed public appearance into bounded authored composition values.</summary>
 internal static class FoundationEquipmentProjection
 {
-    internal static Frame Read(long revision, JsonElement world)
+    internal static EquipmentProjectionFrame Read(long revision, JsonElement world)
     {
         long elapsed = world.GetProperty(propertyName: "Elapsed").GetInt64();
         if (elapsed < 0)
@@ -19,11 +19,11 @@ internal static class FoundationEquipmentProjection
             throw new InvalidDataException(message: "RUN_APPEARANCE_ELAPSED");
         }
 
-        ImmutableArray<Subject> actors = [.. world.GetProperty(propertyName: "Actors").EnumerateArray()
-                .Select(selector: Live)];
-        ImmutableArray<Subject> corpses = [.. world.GetProperty(propertyName: "Corpses").EnumerateArray()
-                .Select(selector: Dead)];
-        ImmutableArray<Arrow> arrows = [.. world.GetProperty(propertyName: "Arrows").EnumerateArray()
+        ImmutableArray<EquipmentProjectionSubject> actors = [.. world.GetProperty(propertyName: "Actors")
+                .EnumerateArray().Select(selector: Live)];
+        ImmutableArray<EquipmentProjectionSubject> corpses = [.. world.GetProperty(propertyName: "Corpses")
+                .EnumerateArray().Select(selector: Dead)];
+        ImmutableArray<EquipmentProjectionArrow> arrows = [.. world.GetProperty(propertyName: "Arrows").EnumerateArray()
                 .Select(selector: ArrowFrom)];
         int actorCount = actors.Select(selector: actor => actor.Id).Distinct(comparer: StringComparer.Ordinal).Count();
         int corpseCount = corpses.Select(selector: corpse => corpse.Id)
@@ -34,7 +34,7 @@ internal static class FoundationEquipmentProjection
             throw new InvalidDataException(message: "RUN_APPEARANCE_DUPLICATE");
         }
 
-        return new Frame(revision: revision, elapsed: elapsed,
+        return new EquipmentProjectionFrame(revision: revision, elapsed: elapsed,
                 origin: world.GetProperty(propertyName: "OriginX").GetInt64(),
                 ground: world.GetProperty(propertyName: "Ground").GetInt64(),
                 actors: actors, corpses: corpses, arrows: arrows);
@@ -50,19 +50,19 @@ internal static class FoundationEquipmentProjection
         return (Math.Atan2(y: dy, x: Math.Abs(value: dx)), dx < 0 ? -1 : dx > 0 ? 1 : facing);
     }
 
-    internal static bool HasBow(Subject subject)
+    internal static bool HasBow(EquipmentProjectionSubject subject)
     {
         return subject.Left.Item is "IT-07" || subject.Right.Item is "IT-07";
     }
 
-    internal static JsonElement Fits(Subject subject)
+    internal static JsonElement Fits(EquipmentProjectionSubject subject)
     {
         var map = subject.Layers.ToDictionary(keySelector: layer => layer.Slot,
                 elementSelector: layer => layer.Item, comparer: StringComparer.Ordinal);
         return JsonSerializer.SerializeToElement(value: map);
     }
 
-    internal static JsonElement Wear(Subject subject)
+    internal static JsonElement Wear(EquipmentProjectionSubject subject)
     {
         var map = subject.Layers.ToDictionary(keySelector: layer => layer.Slot,
                 elementSelector: layer => layer.Item, comparer: StringComparer.Ordinal);
@@ -79,7 +79,7 @@ internal static class FoundationEquipmentProjection
     private static readonly string[] _bodies =
             ["CH-01", "CH-02", "CH-03", "CH-04", "CH-05", "CH-06", "CH-07", "CH-08"];
 
-    private static Subject Live(JsonElement data)
+    private static EquipmentProjectionSubject Live(JsonElement data)
     {
         string id = Text(data: data, field: "Id");
         bool hostile = data.GetProperty(propertyName: "Hostile").GetBoolean();
@@ -93,7 +93,7 @@ internal static class FoundationEquipmentProjection
             throw new InvalidDataException(message: "RUN_APPEARANCE_ACTOR");
         }
 
-        return new Subject(id: id, body: Body(id: id, hostile: hostile), at: Contact(data: data),
+        return new EquipmentProjectionSubject(id: id, body: Body(id: id, hostile: hostile), at: Contact(data: data),
                 facing: Facing(data: data), layers: Layers(data: data),
                 crowned: binding is JsonValueKind.String && !hostile, hostile: hostile,
                 movement: movement, strikeAt: Number(data: data, field: "StrikeAt"),
@@ -102,29 +102,31 @@ internal static class FoundationEquipmentProjection
                 arrowReady: data.GetProperty(propertyName: "ArrowReady").GetBoolean());
     }
 
-    private static Subject Dead(JsonElement data)
+    private static EquipmentProjectionSubject Dead(JsonElement data)
     {
         bool hostile = data.GetProperty(propertyName: "Hostile").GetBoolean();
-        return new Subject(id: Text(data: data, field: "Id"), body: Body(id: Text(data: data, field: "SurvivorId"),
-                hostile: hostile), at: Contact(data: data), facing: Facing(data: data), layers: Layers(data: data),
-                crowned: false, hostile: hostile, movement: "idle", diedAt: Finite(data: data, field: "At"));
+        return new EquipmentProjectionSubject(id: Text(data: data, field: "Id"),
+                body: Body(id: Text(data: data, field: "SurvivorId"), hostile: hostile), at: Contact(data: data),
+                facing: Facing(data: data), layers: Layers(data: data), crowned: false, hostile: hostile,
+                movement: "idle", diedAt: Finite(data: data, field: "At"));
     }
 
-    private static Arrow ArrowFrom(JsonElement data)
+    private static EquipmentProjectionArrow ArrowFrom(JsonElement data)
     {
-        return new Arrow(id: data.GetProperty(propertyName: "Id").GetInt64(), at: Contact(data: data),
+        return new EquipmentProjectionArrow(id: data.GetProperty(propertyName: "Id").GetInt64(),
+                at: Contact(data: data),
                 velocity: (Finite(data: data, field: "VelocityX"), Finite(data: data, field: "VelocityY")));
     }
 
-    private static ImmutableArray<Layer> Layers(JsonElement data)
+    private static ImmutableArray<EquipmentProjectionLayer> Layers(JsonElement data)
     {
-        var recognized = new Dictionary<string, Layer>(comparer: StringComparer.Ordinal);
+        var recognized = new Dictionary<string, EquipmentProjectionLayer>(comparer: StringComparer.Ordinal);
         foreach (JsonElement item in data.GetProperty(propertyName: "Equipment").EnumerateArray())
         {
             string slot = FitSlot(slot: Text(data: item, field: "Slot"));
             string definition = Text(data: item, field: "DefinitionId");
             if (!Allowed(slot: slot, item: definition) || !recognized.TryAdd(key: slot,
-                    value: new Layer(slot: slot, item: definition,
+                    value: new EquipmentProjectionLayer(slot: slot, item: definition,
                             broken: item.GetProperty(propertyName: "Broken").GetBoolean())))
             {
                 throw new InvalidDataException(message: "RUN_APPEARANCE_FIT " + slot + " " + definition);
@@ -212,103 +214,5 @@ internal static class FoundationEquipmentProjection
     private static (double x, double y) Contact(JsonElement data)
     {
         return (Finite(data: data, field: "X"), Finite(data: data, field: "Y"));
-    }
-
-    internal sealed class Frame
-    {
-        internal Frame(long revision, long elapsed, long origin, long ground, ImmutableArray<Subject> actors,
-                ImmutableArray<Subject> corpses, ImmutableArray<Arrow> arrows)
-        {
-            Revision = revision;
-            Elapsed = elapsed;
-            Origin = origin;
-            Ground = ground;
-            Actors = actors;
-            Corpses = corpses;
-            Arrows = arrows;
-        }
-
-        internal long Revision { get; }
-        internal long Elapsed { get; }
-        internal long Origin { get; }
-        internal long Ground { get; }
-        internal ImmutableArray<Subject> Actors { get; }
-        internal ImmutableArray<Subject> Corpses { get; }
-        internal ImmutableArray<Arrow> Arrows { get; }
-    }
-
-    internal sealed class Subject
-    {
-        internal Subject(string id, string body, (double x, double y) at, int facing, ImmutableArray<Layer> layers,
-                bool crowned, bool hostile, string movement, double? strikeAt = null, double? strikeUntil = null,
-                (double x, double y)? aim = null, double? flinchAt = null, bool arrowReady = false,
-                double? diedAt = null)
-        {
-            Id = id;
-            Body = body;
-            At = at;
-            Facing = facing;
-            Layers = layers;
-            Crowned = crowned;
-            Hostile = hostile;
-            Movement = movement;
-            StrikeAt = strikeAt;
-            StrikeUntil = strikeUntil;
-            Aim = aim;
-            FlinchAt = flinchAt;
-            ArrowReady = arrowReady;
-            DiedAt = diedAt;
-        }
-
-        internal string Id { get; }
-        internal string Body { get; }
-        internal (double x, double y) At { get; }
-        internal int Facing { get; }
-        internal ImmutableArray<Layer> Layers { get; }
-        internal bool Crowned { get; }
-        internal bool Hostile { get; }
-        internal string Movement { get; }
-        internal double? StrikeAt { get; }
-        internal double? StrikeUntil { get; }
-        internal (double x, double y)? Aim { get; }
-        internal double? FlinchAt { get; }
-        internal bool ArrowReady { get; }
-        internal double? DiedAt { get; }
-        internal Layer Left => Hand(slot: "left");
-        internal Layer Right => Hand(slot: "right");
-
-        private Layer Hand(string slot)
-        {
-            return Layers.FirstOrDefault(predicate: layer => StringComparer.Ordinal.Equals(x: layer.Slot, y: slot))
-                    ?? new Layer(slot: slot, item: "Empty", broken: false);
-        }
-    }
-
-    internal sealed record Layer
-    {
-        internal Layer(string slot, string item, bool broken)
-        {
-            Slot = slot;
-            Item = item;
-            Broken = broken;
-        }
-
-        internal string Slot { get; }
-        internal string Item { get; }
-        internal bool Broken { get; }
-    }
-
-    internal sealed record Arrow
-    {
-        internal Arrow(long id, (double x, double y) at, (double x, double y) velocity)
-        {
-            Id = id;
-            At = at;
-            Velocity = velocity;
-        }
-
-        internal long Id { get; }
-        internal (double x, double y) At { get; }
-        internal (double x, double y) Velocity { get; }
     }
 }

@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Camp;
-using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
 namespace KingdomZombies.Foundation.Inventory;
 
@@ -20,24 +19,25 @@ internal sealed partial class FoundationInventoryWorkspace
     /// <see cref="SlotIconRegion"/> px (24 px icon, 4 px condition bar). A label that wraps gets one more 24 px body
     /// line, so the wrapped label never reaches the icon region.
     /// </summary>
-    private static Model.Rect EquipmentFrame(int column, int top, bool wrapped)
+    private static InventoryModelRect EquipmentFrame(int column, int top, bool wrapped)
     {
-        return new Model.Rect(x: column == 0 ? 16 : 208, y: top, width: EquipmentWidth, height: wrapped ? 84 : 60);
+        return new InventoryModelRect(x: column == 0 ? 16 : 208, y: top, width: EquipmentWidth,
+                height: wrapped ? 84 : 60);
     }
 
-    private Model.Rect Bounds()
+    private InventoryModelRect Bounds()
     {
         _gateway.RequireThread();
         return _layout.Bounds(root: _root);
     }
 
-    private Panel Surface(Control parent, string name, Model.Rect frame, float opacity)
+    private Panel Surface(Control parent, string name, InventoryModelRect frame, float opacity)
     {
         _gateway.RequireThread();
         return _layout.Surface(parent: parent, name: name, frame: frame, opacity: opacity, theme: _art?.Theme);
     }
 
-    private void Put(Control control, Model.Rect frame)
+    private void Put(Control control, InventoryModelRect frame)
     {
         _gateway.RequireThread();
         _layout.Put(control: control, frame: frame);
@@ -68,19 +68,19 @@ internal sealed partial class FoundationInventoryWorkspace
         return _layout.Caption(parent: parent, text: text, height: height);
     }
 
-    private VBoxContainer ScrollFlow(Control parent, string name, Model.Rect at)
+    private VBoxContainer ScrollFlow(Control parent, string name, InventoryModelRect at)
     {
         _gateway.RequireThread();
         return _layout.ScrollFlow(parent: parent, name: name, at: at);
     }
 
-    private Button ButtonAt(Control parent, string name, string text, Model.Rect at, Action action)
+    private Button ButtonAt(Control parent, string name, string text, InventoryModelRect at, Action action)
     {
         _gateway.RequireThread();
         return _layout.ButtonAt(parent: parent, name: name, text: text, at: at, action: action);
     }
 
-    private Label LabelAt(Control parent, string text, Model.Rect at, bool heading = false)
+    private Label LabelAt(Control parent, string text, InventoryModelRect at, bool heading = false)
     {
         _gateway.RequireThread();
         return _layout.LabelAt(parent: parent, text: text, at: at, heading: heading);
@@ -110,12 +110,12 @@ internal sealed partial class FoundationInventoryWorkspace
     {
         _gateway.RequireThread();
         Control parent = _layer ?? throw new InvalidOperationException(message: "INVENTORY_LAYER");
-        Model.Rect bounds = _model.Limit ?? Bounds();
+        InventoryModelRect bounds = _model.Limit ?? Bounds();
         int left = Math.Clamp(value: (int)source.End.X + 6, min: bounds.X,
                 max: Math.Max(val1: bounds.X, val2: bounds.X + bounds.Width - 278));
         int top = Math.Clamp(value: (int)source.Position.Y, min: bounds.Y,
                 max: Math.Max(val1: bounds.Y, val2: bounds.Y + bounds.Height - 290));
-        _popup = Surface(parent: parent, name: "ItemMenu", frame: new Model.Rect(x: left, y: top,
+        _popup = Surface(parent: parent, name: "ItemMenu", frame: new InventoryModelRect(x: left, y: top,
                 width: 272, height: 280), opacity: 1);
         _popup.ZIndex = 20;
         var rows = new VBoxContainer
@@ -141,14 +141,14 @@ internal sealed partial class FoundationInventoryWorkspace
         _layout.Retire(node: node);
     }
 
-    private Model.Rect From(Rect2 rect)
+    private InventoryModelRect From(Rect2 rect)
     {
         _gateway.RequireThread();
-        return new Model.Rect(x: (int)rect.Position.X, y: (int)rect.Position.Y,
+        return new InventoryModelRect(x: (int)rect.Position.X, y: (int)rect.Position.Y,
                 width: (int)rect.Size.X, height: (int)rect.Size.Y);
     }
 
-    private static Model.Rect Local(Model.Rect frame, Model.Rect origin)
+    private static InventoryModelRect Local(InventoryModelRect frame, InventoryModelRect origin)
     {
         return frame with { X = frame.X - origin.X, Y = frame.Y - origin.Y };
     }
@@ -157,7 +157,7 @@ internal sealed partial class FoundationInventoryWorkspace
     {
         _gateway.RequireThread();
         RemoveNotice();
-        _notice = LabelAt(parent: _root, text: text, at: new Model.Rect(x: 24, y: 76, width: 580, height: 36));
+        _notice = LabelAt(parent: _root, text: text, at: new InventoryModelRect(x: 24, y: 76, width: 580, height: 36));
         _notice.ZIndex = 52;
         _noticeUntil = Time.GetTicksMsec() + 2000;
     }

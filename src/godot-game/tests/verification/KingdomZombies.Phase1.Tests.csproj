@@ -11,6 +11,10 @@
     <Compile Include="../../game/foundation/world/FoundationPresentation.cs" Link="FoundationPresentation.cs" />
     <Compile Include="../../game/foundation/world/FoundationActorNode.cs" Link="FoundationActorNode.cs" />
     <Compile Include="../../game/foundation/inventory/FoundationEquipmentProjection.cs" Link="FoundationEquipmentProjection.cs" />
+    <Compile Include="../../game/foundation/inventory/EquipmentProjectionFrame.cs" Link="EquipmentProjectionFrame.cs" />
+    <Compile Include="../../game/foundation/inventory/EquipmentProjectionSubject.cs" Link="EquipmentProjectionSubject.cs" />
+    <Compile Include="../../game/foundation/inventory/EquipmentProjectionLayer.cs" Link="EquipmentProjectionLayer.cs" />
+    <Compile Include="../../game/foundation/inventory/EquipmentProjectionArrow.cs" Link="EquipmentProjectionArrow.cs" />
     <Compile Include="../../game/foundation/automation/FoundationCapturePublication.cs" Link="FoundationCapturePublication.cs" />
     <Compile Include="../../game/foundation/automation/FoundationDrawRequest.cs" Link="FoundationDrawRequest.cs" />
     <Compile Include="../../game/foundation/automation/FoundationObservationScope.cs" Link="FoundationObservationScope.cs" />
@@ -26,6 +30,16 @@
     <Compile Include="../../multiplayer-abstractions/SessionAdvertisement.cs" Link="SessionAdvertisement.cs" />
     <Compile Include="../../game/foundation/FoundationInput.cs" Link="FoundationInput.cs" />
     <Compile Include="../../game/foundation/inventory/FoundationInventoryInteraction.cs" Link="FoundationInventoryInteraction.cs" />
+    <Compile Include="../../game/foundation/inventory/InventoryModelCommand.cs" Link="InventoryModelCommand.cs" />
+    <Compile Include="../../game/foundation/inventory/InventoryModelItem.cs" Link="InventoryModelItem.cs" />
+    <Compile Include="../../game/foundation/inventory/InventoryModelLocation.cs" Link="InventoryModelLocation.cs" />
+    <Compile Include="../../game/foundation/inventory/InventoryModelGrid.cs" Link="InventoryModelGrid.cs" />
+    <Compile Include="../../game/foundation/inventory/InventoryModelPreview.cs" Link="InventoryModelPreview.cs" />
+    <Compile Include="../../game/foundation/inventory/InventoryModelPlacement.cs" Link="InventoryModelPlacement.cs" />
+    <Compile Include="../../game/foundation/inventory/InventoryModelWindow.cs" Link="InventoryModelWindow.cs" />
+    <Compile Include="../../game/foundation/inventory/InventoryModelItemPressBranch.cs" Link="InventoryModelItemPressBranch.cs" />
+    <Compile Include="../../game/foundation/inventory/InventoryModelItemPress.cs" Link="InventoryModelItemPress.cs" />
+    <Compile Include="../../game/foundation/inventory/InventoryModelRect.cs" Link="InventoryModelRect.cs" />
     <Compile Include="../../game/foundation/camp/FoundationCampInteraction.cs" Link="FoundationCampInteraction.cs" />
     <Compile Include="../../game/foundation/camp/CampWindowChrome.cs" Link="CampWindowChrome.cs" />
     <Compile Include="../../game/foundation/camp/CampWindowSiteState.cs" Link="CampWindowSiteState.cs" />

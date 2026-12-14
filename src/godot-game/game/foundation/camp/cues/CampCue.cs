@@ -1,4 +1,4 @@
-using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
+using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
 
 namespace KingdomZombies.Foundation.Camp.Cues;
 

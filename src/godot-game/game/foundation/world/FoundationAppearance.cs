@@ -42,7 +42,7 @@ internal sealed class FoundationAppearance : IDisposable
         _camp = new FoundationCampWorld(world: world, gateway: gateway, assets: _assets);
     }
 
-    internal FoundationEquipmentProjection.Frame? Frame => _cursor.Current;
+    internal EquipmentProjectionFrame? Frame => _cursor.Current;
     internal string? RetiredLocal { get; set; }
 
     /// <summary>Gets the camp produced-art catalog once camp rows were projected, otherwise null.</summary>
@@ -119,12 +119,12 @@ internal sealed class FoundationAppearance : IDisposable
     }
 
     private void ProjectActors(Dictionary<string, FoundationActorArt> art,
-            IEnumerable<FoundationEquipmentProjection.Subject> expected, FoundationEquipmentProjection.Frame frame,
+            IEnumerable<EquipmentProjectionSubject> expected, EquipmentProjectionFrame frame,
             string? local, (double x, double y)? aim, ref int remaining)
     {
         _gateway.RequireThread();
         var present = new HashSet<string>(comparer: StringComparer.Ordinal);
-        foreach (FoundationEquipmentProjection.Subject subject in expected)
+        foreach (EquipmentProjectionSubject subject in expected)
         {
             if (ReferenceEquals(objA: art, objB: _actors)
                     && StringComparer.Ordinal.Equals(x: subject.Id, y: RetiredLocal))
@@ -160,10 +160,10 @@ internal sealed class FoundationAppearance : IDisposable
         }
     }
 
-    private void ProjectArrows(FoundationEquipmentProjection.Frame frame)
+    private void ProjectArrows(EquipmentProjectionFrame frame)
     {
         _gateway.RequireThread();
-        foreach (FoundationEquipmentProjection.Arrow arrow in frame.Arrows)
+        foreach (EquipmentProjectionArrow arrow in frame.Arrows)
         {
             if (!_arrows.TryGetValue(key: arrow.Id, value: out Sprite2D? node))
             {
@@ -191,7 +191,7 @@ internal sealed class FoundationAppearance : IDisposable
         }
     }
 
-    private Vector2 Point(FoundationEquipmentProjection.Frame frame, (double x, double y) position)
+    private Vector2 Point(EquipmentProjectionFrame frame, (double x, double y) position)
     {
         _gateway.RequireThread();
         return new Vector2(x: (float)((position.x - frame.Origin) * 16 / 1000),

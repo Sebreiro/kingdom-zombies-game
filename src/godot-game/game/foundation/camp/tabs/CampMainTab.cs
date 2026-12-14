@@ -5,7 +5,7 @@ using Godot;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
-using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
+using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
 using Sites = KingdomZombies.Foundation.Camp.FoundationCampSites;
 
 namespace KingdomZombies.Foundation.Camp.Tabs;

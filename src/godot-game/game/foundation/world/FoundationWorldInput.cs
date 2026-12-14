@@ -173,12 +173,12 @@ internal sealed class FoundationWorldInput : IDisposable
     }
 
     internal (double x, double y)? Point(FoundationRunReadback? readback,
-            FoundationEquipmentProjection.Frame? frame)
+            EquipmentProjectionFrame? frame)
     {
         _gateway.RequireThread();
         _readback = readback;
         _frame = frame;
-        FoundationEquipmentProjection.Subject? actor = frame?.Actors.FirstOrDefault(predicate: subject =>
+        EquipmentProjectionSubject? actor = frame?.Actors.FirstOrDefault(predicate: subject =>
                 StringComparer.Ordinal.Equals(x: subject.Id, y: _identity?.id));
         (decimal x, decimal y)? aim = _input.Gameplay && actor is not null
                 && FoundationEquipmentProjection.HasBow(subject: actor) ? Aim() : null;
@@ -202,7 +202,7 @@ internal sealed class FoundationWorldInput : IDisposable
     private Node2D? _world;
     private Node2D? _crosshair;
     private FoundationRunReadback? _readback;
-    private FoundationEquipmentProjection.Frame? _frame;
+    private EquipmentProjectionFrame? _frame;
     private (string id, long epoch)? _identity;
     private (int direction, bool sprint)? _lastMotion;
     private Input.MouseModeEnum? _previousMouseMode;

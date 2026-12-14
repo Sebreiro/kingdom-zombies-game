@@ -38,7 +38,7 @@ internal sealed class FoundationInventoryArt : IDisposable
 
     internal Theme Theme { get; }
 
-    internal string Name(FoundationInventoryInteraction.Item item)
+    internal string Name(InventoryModelItem item)
     {
         return Name(definition: item.Definition);
     }
@@ -48,7 +48,7 @@ internal sealed class FoundationInventoryArt : IDisposable
         return _names.GetValueOrDefault(key: definition, defaultValue: definition);
     }
 
-    internal Texture2D Icon(FoundationInventoryInteraction.Item item)
+    internal Texture2D Icon(InventoryModelItem item)
     {
         _gateway.RequireThread();
         return Icon(definition: item.Definition, icon: item.Icon);

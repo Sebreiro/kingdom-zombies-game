@@ -19,9 +19,9 @@ internal sealed class FoundationInventoryGrid
 
     internal bool FocusDetailsVisible => _focusedDetails is not null;
 
-    internal Control Add(Control parent, FoundationInventoryInteraction.Grid grid,
+    internal Control Add(Control parent, InventoryModelGrid grid,
             ImmutableArray<(int x, int y)> highlights,
-            Action<Button, FoundationInventoryInteraction.Item, InputEvent> itemInput)
+            Action<Button, InventoryModelItem, InputEvent> itemInput)
     {
         _gateway.RequireThread();
         var board = new Control
@@ -32,9 +32,9 @@ internal sealed class FoundationInventoryGrid
         };
         parent.AddChild(node: board);
         board.Draw += () => DrawCells(board: board, width: grid.Width, height: grid.Height);
-        foreach (FoundationInventoryInteraction.Item item in grid.Items)
+        foreach (InventoryModelItem item in grid.Items)
         {
-            FoundationInventoryInteraction.Rect at = item.Location.Area;
+            InventoryModelRect at = item.Location.Area;
             var button = new Button
             {
                 Name = "Item_" + item.Id.ToString(provider: CultureInfo.InvariantCulture),
@@ -54,7 +54,7 @@ internal sealed class FoundationInventoryGrid
         return board;
     }
 
-    internal void Decorate(Button button, FoundationInventoryInteraction.Item item, bool equipment = false)
+    internal void Decorate(Button button, InventoryModelItem item, bool equipment = false)
     {
         _gateway.RequireThread();
         string details = Details(item: item);
@@ -90,7 +90,7 @@ internal sealed class FoundationInventoryGrid
         }
     }
 
-    internal string Details(FoundationInventoryInteraction.Item item)
+    internal string Details(InventoryModelItem item)
     {
         string result = _art.Name(item: item) + "\nWeight " + Exact(value: item.Weight * item.Quantity) + " kg";
         if (item.MaxStack > 1)

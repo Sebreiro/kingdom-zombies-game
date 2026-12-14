@@ -5,7 +5,7 @@ using System.Globalization;
 using System.Linq;
 using static KingdomZombies.Foundation.Camp.Cues.CampArtCatalog;
 using static KingdomZombies.Foundation.Camp.Cues.CampCueReadback;
-using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
+using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
 
 namespace KingdomZombies.Foundation.Camp.Cues;
 

@@ -7,7 +7,7 @@ using KingdomZombies.Foundation.Session;
 using Interaction = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Lines = KingdomZombies.Foundation.Camp.CampOrderLines;
 using Reader = KingdomZombies.Foundation.Camp.CampOrderReader;
-using Rect = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction.Rect;
+using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
 
 namespace KingdomZombies.Foundation.Camp;
 

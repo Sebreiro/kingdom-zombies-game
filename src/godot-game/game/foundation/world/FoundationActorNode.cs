@@ -17,7 +17,7 @@ internal static class FoundationActorNode
 
     internal sealed class AppearanceCursor
     {
-        internal FoundationEquipmentProjection.Frame? Current => _current;
+        internal EquipmentProjectionFrame? Current => _current;
 
         internal bool Install(long revision, JsonElement world)
         {
@@ -28,7 +28,7 @@ internal static class FoundationActorNode
                     return false;
                 }
 
-                FoundationEquipmentProjection.Frame candidate = FoundationEquipmentProjection.Read(
+                EquipmentProjectionFrame candidate = FoundationEquipmentProjection.Read(
                         revision: revision, world: world);
                 if (candidate.Elapsed < (_current?.Elapsed ?? 0))
                 {
@@ -41,6 +41,6 @@ internal static class FoundationActorNode
         }
 
         private readonly Lock _gate = new();
-        private volatile FoundationEquipmentProjection.Frame? _current;
+        private volatile EquipmentProjectionFrame? _current;
     }
 }

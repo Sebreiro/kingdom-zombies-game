@@ -1,8 +1,8 @@
 using System;
 using Godot;
 using KingdomZombies.Foundation.Camp.Audio;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Proofs;
-using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
 namespace KingdomZombies.Foundation.Camp;
 
@@ -22,16 +22,16 @@ internal sealed class FoundationCampLayout
     }
 
     /// <summary>Gets the delivered Phase 6 workspace frame: (24, 112, 1232, 528) at 1280x720.</summary>
-    internal Model.Rect Bounds(Control root)
+    internal InventoryModelRect Bounds(Control root)
     {
         _gateway.RequireThread();
         Vector2 size = root.GetViewportRect().Size;
-        return new Model.Rect(x: 24, y: 112, width: Math.Max(val1: 320, val2: (int)size.X - 48),
+        return new InventoryModelRect(x: 24, y: 112, width: Math.Max(val1: 320, val2: (int)size.X - 48),
                 height: Math.Max(val1: 240, val2: (int)size.Y - 192));
     }
 
     /// <summary>Builds the wood panel with its #18252B backing inset 8 px at the given opacity.</summary>
-    internal Panel Surface(Control parent, string name, Model.Rect frame, float opacity, Theme? theme)
+    internal Panel Surface(Control parent, string name, InventoryModelRect frame, float opacity, Theme? theme)
     {
         _gateway.RequireThread();
         var panel = new Panel { Name = name, MouseFilter = Control.MouseFilterEnum.Stop };
@@ -54,7 +54,7 @@ internal sealed class FoundationCampLayout
         return panel;
     }
 
-    internal void Put(Control control, Model.Rect frame)
+    internal void Put(Control control, InventoryModelRect frame)
     {
         _gateway.RequireThread();
         control.Position = new Vector2(x: frame.X, y: frame.Y);
@@ -156,7 +156,7 @@ internal sealed class FoundationCampLayout
         return label;
     }
 
-    internal VBoxContainer ScrollFlow(Control parent, string name, Model.Rect at)
+    internal VBoxContainer ScrollFlow(Control parent, string name, InventoryModelRect at)
     {
         _gateway.RequireThread();
         var scroll = new ScrollContainer { Name = name };
@@ -167,7 +167,7 @@ internal sealed class FoundationCampLayout
         return flow;
     }
 
-    internal Button ButtonAt(Control parent, string name, string text, Model.Rect at, Action action)
+    internal Button ButtonAt(Control parent, string name, string text, InventoryModelRect at, Action action)
     {
         _gateway.RequireThread();
         var button = new Button { Name = name, Text = text, TooltipText = text };
@@ -196,7 +196,7 @@ internal sealed class FoundationCampLayout
         }
     }
 
-    internal Label LabelAt(Control parent, string text, Model.Rect at, bool heading = false)
+    internal Label LabelAt(Control parent, string text, InventoryModelRect at, bool heading = false)
     {
         _gateway.RequireThread();
         Label label = TextLine(parent: parent, text: text);
@@ -210,7 +210,7 @@ internal sealed class FoundationCampLayout
     }
 
     /// <summary>Places an empty label named for the caller at a frame; the camp tabs set its text later.</summary>
-    internal Label TextAt(Control content, string name, Model.Rect at, bool heading)
+    internal Label TextAt(Control content, string name, InventoryModelRect at, bool heading)
     {
         _gateway.RequireThread();
         Label label = LabelAt(parent: content, text: "", at: at, heading: heading);

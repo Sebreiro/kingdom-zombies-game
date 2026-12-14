@@ -21,6 +21,7 @@ using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;
 using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
@@ -966,7 +967,7 @@ public sealed class Phase07WildlifeTests
         }
     }
 
-    private static string Dispatch(FoundationSession session, long sequence, Model.Command command)
+    private static string Dispatch(FoundationSession session, long sequence, InventoryModelCommand command)
     {
         return session.DispatchRunAction(identity: Identity(session: session), key: (Phase06MeleeTests.Owner, 1,
                 sequence), kind: command.Kind, request: command.Request).status;

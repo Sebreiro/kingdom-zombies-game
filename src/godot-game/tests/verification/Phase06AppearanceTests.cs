@@ -26,9 +26,9 @@ public sealed class Phase06AppearanceTests
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-18", slot: "headwear", condition: 0);
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "right-hand", condition: 0);
-        FoundationEquipmentProjection.Frame frame = Read(session: session);
-        FoundationEquipmentProjection.Subject bound = Owner(frame: frame);
-        FoundationEquipmentProjection.Subject neighbor = frame.Actors.Single(predicate: actor =>
+        EquipmentProjectionFrame frame = Read(session: session);
+        EquipmentProjectionSubject bound = Owner(frame: frame);
+        EquipmentProjectionSubject neighbor = frame.Actors.Single(predicate: actor =>
                 actor.Id is "survivor-02");
         bound.Crowned.ShouldBeTrue();
         neighbor.Crowned.ShouldBeFalse();
@@ -57,7 +57,7 @@ public sealed class Phase06AppearanceTests
                 world: after.world), cancellationToken: TestContext.Current.CancellationToken);
         _ = await Task.WhenAll(tasks: [old, current]);
         (await current).ShouldBeTrue();
-        FoundationEquipmentProjection.Frame frame = cursor.Current.ShouldNotBeNull();
+        EquipmentProjectionFrame frame = cursor.Current.ShouldNotBeNull();
         frame.Revision.ShouldBe(expected: after.roster.Revision);
         Owner(frame: frame).Left.Broken.ShouldBeTrue();
         Owner(frame: frame).Right.Item.ShouldBe(expected: "IT-04");
@@ -72,13 +72,13 @@ public sealed class Phase06AppearanceTests
                 [.. inventory.Items.Where(predicate: item => item.Location
                         is not Equipment { SurvivorId: Phase06MeleeTests.Owner })],
                 nextItemId: inventory.NextItemId)).ShouldBeTrue();
-        FoundationEquipmentProjection.Frame fresh = Read(session: session);
+        EquipmentProjectionFrame fresh = Read(session: session);
         Owner(frame: fresh).Layers.ShouldBeEmpty();
         fresh.Arrows.ShouldBeEmpty();
         fresh.Corpses.ShouldBeEmpty();
         InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
         AddPouch(session: session, bag: bag);
-        FoundationEquipmentProjection.Subject worn = Owner(frame: Read(session: session));
+        EquipmentProjectionSubject worn = Owner(frame: Read(session: session));
         worn.Layers.Single().Slot.ShouldBe(expected: "backpack");
         worn.Layers.Single().Item.ShouldBe(expected: "IT-23");
         FoundationEquipmentProjection.Fits(subject: worn).EnumerateObject().Count().ShouldBe(expected: 1);
@@ -99,8 +99,8 @@ public sealed class Phase06AppearanceTests
         session.AttackUncontrolled(survivorId: "enemy", sequence: 1).Replayed.ShouldBeTrue();
         cursor.Install(revision: death.roster.Revision, world: death.world).ShouldBeFalse();
         session.Step(elapsedMilliseconds: 180001);
-        FoundationEquipmentProjection.Frame settled = Read(session: session);
-        FoundationEquipmentProjection.Subject corpse = settled.Corpses.Single();
+        EquipmentProjectionFrame settled = Read(session: session);
+        EquipmentProjectionSubject corpse = settled.Corpses.Single();
         corpse.Left.Broken.ShouldBeTrue();
         corpse.Crowned.ShouldBeFalse();
         corpse.DiedAt.ShouldBe(expected: 0);
@@ -122,14 +122,14 @@ public sealed class Phase06AppearanceTests
         var cursor = new FoundationActorNode.AppearanceCursor();
         cursor.Install(revision: moved.roster.Revision, world: moved.world).ShouldBeTrue();
         cursor.Install(revision: moved.roster.Revision + 1, world: original.world).ShouldBeFalse();
-        FoundationEquipmentProjection.Frame installed = cursor.Current.ShouldNotBeNull();
+        EquipmentProjectionFrame installed = cursor.Current.ShouldNotBeNull();
         using var invalid = JsonDocument.Parse(json: moved.world.GetRawText().Replace(
                 oldValue: "\"Movement\":\"idle\"", newValue: "\"Movement\":\"unknown\"",
                 comparisonType: StringComparison.Ordinal));
         Should.Throw<InvalidDataException>(actual: () => cursor.Install(revision: moved.roster.Revision + 1,
                 world: invalid.RootElement));
         cursor.Current.ShouldBeSameAs(expected: installed);
-        FoundationEquipmentProjection.Subject actor = Owner(frame: installed);
+        EquipmentProjectionSubject actor = Owner(frame: installed);
         actor.Layers.Select(selector: layer => layer.Slot)
                 .ShouldBe(expected: ["torso", "legs", "boots", "left", "right"]);
         actor.Left.Item.ShouldBe(expected: "IT-07");
@@ -146,13 +146,13 @@ public sealed class Phase06AppearanceTests
         return session.ReadRunPublic() ?? throw new InvalidOperationException(message: "RUN_APPEARANCE_FIXTURE");
     }
 
-    private static FoundationEquipmentProjection.Frame Read(FoundationSession session)
+    private static EquipmentProjectionFrame Read(FoundationSession session)
     {
         (FoundationSnapshot roster, JsonElement world) publication = Public(session: session);
         return FoundationEquipmentProjection.Read(revision: publication.roster.Revision, world: publication.world);
     }
 
-    private static FoundationEquipmentProjection.Subject Owner(FoundationEquipmentProjection.Frame frame)
+    private static EquipmentProjectionSubject Owner(EquipmentProjectionFrame frame)
     {
         return frame.Actors.Single(predicate: actor => actor.Id is Phase06MeleeTests.Owner);
     }

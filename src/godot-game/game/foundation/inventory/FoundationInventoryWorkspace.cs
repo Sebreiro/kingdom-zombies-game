@@ -193,7 +193,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     private bool _dirty;
     private string _feedback = "";
     private Press? _press;
-    private Model.Item? _menuItem;
+    private InventoryModelItem? _menuItem;
     private (long id, Vector2 offset)? _movingBag;
     private ImmutableArray<long> _requestedOwn = [];
     private ImmutableArray<long> _requestedExternal = [];
@@ -256,7 +256,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         Retire(node: _content);
         _targets.Clear();
         _bagPanels.Clear();
-        Model.Rect bounds = Bounds();
+        InventoryModelRect bounds = Bounds();
         _content = Surface(parent: _layer, name: "InventoryPanels", frame: bounds, opacity: 0.88f);
         Button close;
         if (_campHeader is { } header)
@@ -266,12 +266,12 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         else
         {
             close = ButtonAt(parent: _content, name: "CloseInventory", text: "Close inventory",
-                    at: new Model.Rect(x: bounds.Width - 166, y: 4, width: 156, height: 40), action: Close);
+                    at: new InventoryModelRect(x: bounds.Width - 166, y: 4, width: 156, height: 40), action: Close);
             Flow(left: bounds.Width - 8 - Math.Max(val1: close.Size.X, val2: close.GetCombinedMinimumSize().X),
                     top: 4, height: 40, controls: [close]);
         }
 
-        _message = LabelAt(parent: _content, text: _feedback, at: new Model.Rect(x: 336, y: 464,
+        _message = LabelAt(parent: _content, text: _feedback, at: new InventoryModelRect(x: 336, y: 464,
                 width: (_model.External ? NearbyLeft : bounds.Width) - 352, height: 46));
         Button? headwear = DrawEquipment();
         DrawStorage();
@@ -326,7 +326,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
             return null;
         }
 
-        LabelAt(parent: _content, text: "Equipment", at: new Model.Rect(x: 16, y: 4, width: 300, height: 36),
+        LabelAt(parent: _content, text: "Equipment", at: new InventoryModelRect(x: 16, y: 4, width: 300, height: 36),
                 heading: true);
         var silhouette = new TextureRect
         {
@@ -338,17 +338,17 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         _content.AddChild(node: silhouette);
-        ImmutableArray<Model.Item> equipment = Items(view: Own);
+        ImmutableArray<InventoryModelItem> equipment = Items(view: Own);
         Font font = _art.Theme.DefaultFont;
         int[] tops = [EquipmentTop, EquipmentTop];
         Button? first = null;
         for (int index = 0; index < Model.Slots.Length; index++)
         {
             string slot = Model.Slots[index];
-            Model.Item? item = equipment.FirstOrDefault(predicate: entry =>
+            InventoryModelItem? item = equipment.FirstOrDefault(predicate: entry =>
                     StringComparer.Ordinal.Equals(x: entry.Location.Slot, y: slot));
             int column = index < 6 ? 0 : 1;
-            Model.Rect rect = EquipmentFrame(column: column, top: tops[column], wrapped: font.GetStringSize(
+            InventoryModelRect rect = EquipmentFrame(column: column, top: tops[column], wrapped: font.GetStringSize(
                     text: SlotName(slot: slot), fontSize: SlotFontSize).X > EquipmentWidth - 8);
             tops[column] = rect.Y + rect.Height + 4;
             Button button = DrawSlot(parent: _content, slot: slot, item: item, owner: _owner,
@@ -378,18 +378,18 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         else
         {
             LabelAt(parent: _content, text: "Carried storage",
-                    at: new Model.Rect(x: Left, y: 4, width: width, height: 36), heading: true);
+                    at: new InventoryModelRect(x: Left, y: 4, width: width, height: 36), heading: true);
         }
 
         VBoxContainer content = ScrollFlow(parent: _content, name: "CarriedStorage",
-                at: new Model.Rect(x: Left, y: 50, width: width, height: 400));
-        Model.Item[] storage = [.. Items(view: Own).Where(predicate: item => item.StorageWidth.HasValue)];
+                at: new InventoryModelRect(x: Left, y: 50, width: width, height: 400));
+        InventoryModelItem[] storage = [.. Items(view: Own).Where(predicate: item => item.StorageWidth.HasValue)];
         if (storage.Length == 0)
         {
             TextLine(parent: content, text: "No storage equipped.\nEquip clothing, a belt or a backpack with storage.");
         }
 
-        foreach (Model.Item item in storage)
+        foreach (InventoryModelItem item in storage)
         {
             AddStorage(parent: content, item: item, external: false, token: 0);
         }
@@ -399,8 +399,8 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     /// Draws one equipment slot. Its title is a mouse-ignored child label, so the button itself carries the slot name:
     /// as its accessible name and ahead of the item details in its tooltip (UI-SPEC accessible names).
     /// </summary>
-    private Button DrawSlot(Control parent, string slot, Model.Item? item, string owner, string kind, long token,
-            Model.Rect frame, ScrollContainer? clip = null)
+    private Button DrawSlot(Control parent, string slot, InventoryModelItem? item, string owner, string kind,
+            long token, InventoryModelRect frame, ScrollContainer? clip = null)
     {
         _gateway.RequireThread();
         string label = SlotName(slot: slot);
@@ -483,7 +483,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
                 TooltipText = reference.ValueKind == JsonValueKind.Object
                         ? "Slot " + title + " assigned" : "Slot " + title + " empty. Drag carried food here.",
             };
-            Put(control: button, frame: new Model.Rect(x: 16 + (slot - 1) * 58, y: 464,
+            Put(control: button, frame: new InventoryModelRect(x: 16 + (slot - 1) * 58, y: 464,
                     width: 52, height: 46));
             _content.AddChild(node: button);
             _targets.Add(item: new TargetRegion(control: button, clip: null, grid: null, slot: null,
@@ -491,7 +491,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         }
     }
 
-    private void AddStorage(VBoxContainer parent, Model.Item item, bool external, long token)
+    private void AddStorage(VBoxContainer parent, InventoryModelItem item, bool external, long token)
     {
         _gateway.RequireThread();
         FoundationRunView? view = WindowView(id: item.Id, external: external);
@@ -508,7 +508,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
                 external: external);
     }
 
-    private void AddBoard(VBoxContainer parent, Model.Grid grid, bool external,
+    private void AddBoard(VBoxContainer parent, InventoryModelGrid grid, bool external,
             ImmutableArray<(int x, int y)> highlights = default)
     {
         _gateway.RequireThread();
@@ -532,13 +532,13 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
             return;
         }
 
-        foreach (Model.Window window in _model.Windows)
+        foreach (InventoryModelWindow window in _model.Windows)
         {
             DrawBag(window: window);
         }
     }
 
-    private void DrawBag(Model.Window window)
+    private void DrawBag(InventoryModelWindow window)
     {
         _gateway.RequireThread();
         if (_content is null || _layer is null)
@@ -546,19 +546,19 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
             return;
         }
 
-        Model.Rect frame = Local(frame: window.Frame, origin: Bounds());
+        InventoryModelRect frame = Local(frame: window.Frame, origin: Bounds());
         Control panel = Surface(parent: _content, name: "Bag_" + window.Item.Id.ToString(
                 provider: CultureInfo.InvariantCulture), frame: frame, opacity: 0.88f);
         panel.ZIndex = 2;
         _bagPanels[window.Item.Id] = panel;
         string title = _art?.Name(item: window.Item) ?? window.Item.Definition;
         var grip = new Button { Name = "MoveBag", Text = title, TooltipText = "Move " + title };
-        Put(control: grip, frame: new Model.Rect(x: 8, y: 4, width: frame.Width - 98, height: 38));
+        Put(control: grip, frame: new InventoryModelRect(x: 8, y: 4, width: frame.Width - 98, height: 38));
         panel.AddChild(node: grip);
         grip.GuiInput += input => Grip(window: window, input: input);
         Button close = ButtonAt(parent: panel, name: "CloseBag_" + window.Item.Id.ToString(
                 provider: CultureInfo.InvariantCulture), text: "Close bag",
-                at: new Model.Rect(x: frame.Width - 88, y: 4, width: 82, height: 38),
+                at: new InventoryModelRect(x: frame.Width - 88, y: 4, width: 82, height: 38),
                 action: () => CloseBag(id: window.Item.Id));
         float closeLeft = frame.Width - 8 - Math.Max(val1: close.Size.X, val2: close.GetCombinedMinimumSize().X);
         grip.Size = new Vector2(x: closeLeft - RowGap - 8, y: grip.Size.Y);
@@ -567,9 +567,9 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         ImmutableArray<long> ancestors = Ancestors(window: window);
         LabelAt(parent: panel, text: (window.External ? "Nearby" : "Carried") + " / " + title + " · Depth "
                 + ancestors.Length.ToString(provider: CultureInfo.InvariantCulture),
-                at: new Model.Rect(x: 12, y: 46, width: frame.Width - 24, height: 28));
+                at: new InventoryModelRect(x: 12, y: 46, width: frame.Width - 24, height: 28));
         VBoxContainer content = ScrollFlow(parent: panel, name: "BagStorage",
-                at: new Model.Rect(x: 12, y: 76, width: frame.Width - 24, height: frame.Height - 88));
+                at: new InventoryModelRect(x: 12, y: 76, width: frame.Width - 24, height: frame.Height - 88));
         if (WindowView(id: window.Item.Id, external: window.External) is { } view)
         {
             AddBoard(parent: content, grid: Board(view: view, container: window.Item, token: view.Token,
@@ -624,25 +624,25 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
                         && entry.Value.Header.GetProperty(propertyName: "ContainerId").GetInt64() == id).Value;
     }
 
-    private static ImmutableArray<Model.Item> Items(FoundationRunView? view)
+    private static ImmutableArray<InventoryModelItem> Items(FoundationRunView? view)
     {
         return view is null ? [] : [.. view.Rows.Select(selector: Model.ReadItem)];
     }
 
-    private static Model.Grid Board(FoundationRunView view, Model.Item? container, long token,
+    private static InventoryModelGrid Board(FoundationRunView view, InventoryModelItem? container, long token,
             ImmutableArray<long> ancestors)
     {
-        return new Model.Grid(kind: container is null ? "stash" : "container",
+        return new InventoryModelGrid(kind: container is null ? "stash" : "container",
                 id: container?.Id ?? view.Header.GetProperty(propertyName: "Page").GetInt32() - 1,
                 width: view.Header.GetProperty(propertyName: "Width").GetInt32(),
                 height: view.Header.GetProperty(propertyName: "Height").GetInt32(), container: container,
                 token: token, items: Items(view: view), ancestors: ancestors);
     }
 
-    private ImmutableArray<long> Ancestors(Model.Window window)
+    private ImmutableArray<long> Ancestors(InventoryModelWindow window)
     {
         ImmutableArray<long>.Builder path = ImmutableArray.CreateBuilder<long>();
-        Model.Window? current = window;
+        InventoryModelWindow? current = window;
         while (current is not null && path.Count < 4)
         {
             path.Add(item: current.Item.Id);
@@ -671,8 +671,8 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
 
     private sealed record TargetRegion
     {
-        internal TargetRegion(Control control, ScrollContainer? clip, Model.Grid? grid, string? slot, string owner,
-                string kind, Model.Item? occupied, long token, int? quick)
+        internal TargetRegion(Control control, ScrollContainer? clip, InventoryModelGrid? grid, string? slot,
+                string owner, string kind, InventoryModelItem? occupied, long token, int? quick)
         {
             Control = control;
             Clip = clip;
@@ -687,18 +687,18 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
 
         internal Control Control { get; init; }
         internal ScrollContainer? Clip { get; init; }
-        internal Model.Grid? Grid { get; init; }
+        internal InventoryModelGrid? Grid { get; init; }
         internal string? Slot { get; init; }
         internal string Owner { get; init; }
         internal string Kind { get; init; }
-        internal Model.Item? Occupied { get; init; }
+        internal InventoryModelItem? Occupied { get; init; }
         internal long Token { get; init; }
         internal int? Quick { get; init; }
     }
 
     private sealed record Press
     {
-        internal Press(Button opener, Model.Item item, bool external, long token, Vector2 at, bool split)
+        internal Press(Button opener, InventoryModelItem item, bool external, long token, Vector2 at, bool split)
         {
             Opener = opener;
             Item = item;
@@ -709,7 +709,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         }
 
         internal Button Opener { get; init; }
-        internal Model.Item Item { get; init; }
+        internal InventoryModelItem Item { get; init; }
         internal bool External { get; init; }
         internal long Token { get; init; }
         internal Vector2 At { get; init; }
