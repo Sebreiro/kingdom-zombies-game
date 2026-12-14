@@ -32,6 +32,8 @@ internal static class FoundationLinkedSources
         "src/godot-game/multiplayer-abstractions/PlayerProfile.cs",
         "src/godot-game/multiplayer-abstractions/SessionAdvertisement.cs",
         "src/godot-game/game/foundation/FoundationInput.cs",
+        "src/godot-game/game/foundation/InputWorkspaceCommand.cs",
+        "src/godot-game/game/foundation/IInputWorkspace.cs",
         "src/godot-game/game/foundation/inventory/FoundationInventoryInteraction.cs",
         "src/godot-game/game/foundation/inventory/InventoryModelCommand.cs",
         "src/godot-game/game/foundation/inventory/InventoryModelItem.cs",

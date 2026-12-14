@@ -178,21 +178,21 @@ internal sealed class FoundationCampInteraction
     /// row never opens the window. Every other command keeps its delivered Phase 6 route. Open, E is consumed and I
     /// closes (D-03).
     /// </summary>
-    internal CampWindowRoute Decide(FoundationInput.WorkspaceCommand command, bool workspaceOpen,
+    internal CampWindowRoute Decide(InputWorkspaceCommand command, bool workspaceOpen,
             bool worldAtMainBuilding = false)
     {
         if (!Open)
         {
             bool atMain = Current is { AtMainBuilding: true } || Current is null && Connected && worldAtMainBuilding;
-            return command is FoundationInput.WorkspaceCommand.Interact && !workspaceOpen && atMain
+            return command is InputWorkspaceCommand.Interact && !workspaceOpen && atMain
                     ? CampWindowRoute.Open : CampWindowRoute.Delegate;
         }
 
         return command switch
         {
-            FoundationInput.WorkspaceCommand.Interact => CampWindowRoute.Consume,
-            FoundationInput.WorkspaceCommand.Inventory => CampWindowRoute.Close,
-            FoundationInput.WorkspaceCommand.Escape => Active is CampWindowTab.Stash ? CampWindowRoute.EscapeStash
+            InputWorkspaceCommand.Interact => CampWindowRoute.Consume,
+            InputWorkspaceCommand.Inventory => CampWindowRoute.Close,
+            InputWorkspaceCommand.Escape => Active is CampWindowTab.Stash ? CampWindowRoute.EscapeStash
                     : CampWindowRoute.EscapeTab,
             _ => CampWindowRoute.Delegate,
         };
@@ -204,19 +204,19 @@ internal sealed class FoundationCampInteraction
     /// the camp window and the own workspace closed and at least one site in reach; every other case gives None, so
     /// the window's route (main building, then the Phase 6 nearby workspace) keeps the rest.
     /// </summary>
-    internal CampWindowSiteRoute DecideSite(FoundationInput.WorkspaceCommand command, bool workspaceOpen)
+    internal CampWindowSiteRoute DecideSite(InputWorkspaceCommand command, bool workspaceOpen)
     {
         if (Site is not null)
         {
             return command switch
             {
-                FoundationInput.WorkspaceCommand.Inventory => CampWindowSiteRoute.Close,
-                FoundationInput.WorkspaceCommand.Escape => CampWindowSiteRoute.Escape,
+                InputWorkspaceCommand.Inventory => CampWindowSiteRoute.Close,
+                InputWorkspaceCommand.Escape => CampWindowSiteRoute.Escape,
                 _ => CampWindowSiteRoute.Consume,
             };
         }
 
-        return command is FoundationInput.WorkspaceCommand.Interact && !Open && !workspaceOpen
+        return command is InputWorkspaceCommand.Interact && !Open && !workspaceOpen
                 && Current is { AtMainBuilding: false } && !Sites.IsEmpty ? CampWindowSiteRoute.Open
                 : CampWindowSiteRoute.None;
     }

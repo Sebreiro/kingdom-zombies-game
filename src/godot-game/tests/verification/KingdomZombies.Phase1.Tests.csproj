@@ -31,6 +31,8 @@
     <Compile Include="../../multiplayer-abstractions/PlayerProfile.cs" Link="PlayerProfile.cs" />
     <Compile Include="../../multiplayer-abstractions/SessionAdvertisement.cs" Link="SessionAdvertisement.cs" />
     <Compile Include="../../game/foundation/FoundationInput.cs" Link="FoundationInput.cs" />
+    <Compile Include="../../game/foundation/InputWorkspaceCommand.cs" Link="InputWorkspaceCommand.cs" />
+    <Compile Include="../../game/foundation/IInputWorkspace.cs" Link="IInputWorkspace.cs" />
     <Compile Include="../../game/foundation/inventory/FoundationInventoryInteraction.cs" Link="FoundationInventoryInteraction.cs" />
     <Compile Include="../../game/foundation/inventory/InventoryModelCommand.cs" Link="InventoryModelCommand.cs" />
     <Compile Include="../../game/foundation/inventory/InventoryModelItem.cs" Link="InventoryModelItem.cs" />

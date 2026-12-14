@@ -12,12 +12,12 @@ using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
 namespace KingdomZombies.Foundation.Camp.Tabs;
 
 /// <summary>
-/// Presents the camp window in the single <see cref="FoundationInput.IWorkspace"/> slot and wraps the delivered
+/// Presents the camp window in the single <see cref="IInputWorkspace"/> slot and wraps the delivered
 /// inventory workspace (B-13). It is the single requester of the private camp scope. The engine-free
 /// <see cref="FoundationCampInteraction"/> decides every route, tab, closing and Escape step; this class only draws
 /// the frame, the header row and the tab content, and the Stash tab is the delivered workspace in camp mode.
 /// </summary>
-internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDisposable
+internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
 {
     public bool CapturesWorld => _model.Open || _model.Site is not null || _inventory.CapturesWorld;
 
@@ -25,7 +25,7 @@ internal sealed class FoundationCampWindow : FoundationInput.IWorkspace, IDispos
     /// Routes E, I and Escape through the model: the site panel's route first (UA-3: the main building, then a site,
     /// then the Phase 6 nearby workspace), then the window's; closed, the delivered workspace keeps its routes.
     /// </summary>
-    public bool Handle(FoundationInput.WorkspaceCommand command)
+    public bool Handle(InputWorkspaceCommand command)
     {
         _gateway.RequireThread();
         switch (_model.DecideSite(command: command, workspaceOpen: !_model.Open && _inventory.CapturesWorld))

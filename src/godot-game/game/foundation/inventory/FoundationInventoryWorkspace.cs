@@ -12,14 +12,14 @@ using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction
 namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>Connects the normal game's inventory surfaces to current recipient-authorized state.</summary>
-internal sealed class FoundationInventoryWorkspace : FoundationInput.IWorkspace, IDisposable
+internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposable
 {
     public bool CapturesWorld => _model.Open;
 
-    public bool Handle(FoundationInput.WorkspaceCommand command)
+    public bool Handle(InputWorkspaceCommand command)
     {
         _gateway.RequireThread();
-        if (command is FoundationInput.WorkspaceCommand.Escape)
+        if (command is InputWorkspaceCommand.Escape)
         {
             return Escape();
         }
@@ -29,13 +29,13 @@ internal sealed class FoundationInventoryWorkspace : FoundationInput.IWorkspace,
             return false;
         }
 
-        if (command is FoundationInput.WorkspaceCommand.Inventory && _model.Open)
+        if (command is InputWorkspaceCommand.Inventory && _model.Open)
         {
             return Escape();
         }
 
-        _model.Show(external: command is FoundationInput.WorkspaceCommand.Interact);
-        if (command is FoundationInput.WorkspaceCommand.Interact)
+        _model.Show(external: command is InputWorkspaceCommand.Interact);
+        if (command is InputWorkspaceCommand.Interact)
         {
             PaneExternal.OpenNearby();
         }

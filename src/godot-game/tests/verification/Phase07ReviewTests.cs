@@ -368,7 +368,7 @@ public sealed class Phase07ReviewTests
         model.Observe(signal: Model.Read(readback: early, epoch: epoch), epoch: epoch, connected: true)
                 .ShouldBe(expected: CampWindowClosing.None);
         model.Current.ShouldBeNull();
-        model.Decide(command: FoundationInput.WorkspaceCommand.Interact, workspaceOpen: false,
+        model.Decide(command: InputWorkspaceCommand.Interact, workspaceOpen: false,
                 worldAtMainBuilding: Model.WorldAtMainBuilding(readback: early, survivor: owner)).ShouldBe(
                         expected: CampWindowRoute.Open);
         model.Show(epoch: epoch);
@@ -376,7 +376,7 @@ public sealed class Phase07ReviewTests
         model.Observe(signal: Model.Read(readback: readback, epoch: epoch), epoch: epoch, connected: true)
                 .ShouldBe(expected: CampWindowClosing.None);
         (model.Open, model.Pending).ShouldBe(expected: (true, false));
-        new Model().Decide(command: FoundationInput.WorkspaceCommand.Interact, workspaceOpen: false,
+        new Model().Decide(command: InputWorkspaceCommand.Interact, workspaceOpen: false,
                 worldAtMainBuilding: false).ShouldBe(expected: CampWindowRoute.Delegate);
     }
 
@@ -390,11 +390,11 @@ public sealed class Phase07ReviewTests
     {
         var model = new Model();
         model.Observe(signal: null, epoch: 1, connected: false).ShouldBe(expected: CampWindowClosing.None);
-        model.Decide(command: FoundationInput.WorkspaceCommand.Interact, workspaceOpen: false,
+        model.Decide(command: InputWorkspaceCommand.Interact, workspaceOpen: false,
                 worldAtMainBuilding: true).ShouldBe(expected: CampWindowRoute.Delegate);
         model.Open.ShouldBeFalse();
         model.Observe(signal: null, epoch: 1, connected: true).ShouldBe(expected: CampWindowClosing.None);
-        model.Decide(command: FoundationInput.WorkspaceCommand.Interact, workspaceOpen: false,
+        model.Decide(command: InputWorkspaceCommand.Interact, workspaceOpen: false,
                 worldAtMainBuilding: true).ShouldBe(expected: CampWindowRoute.Open);
     }
 

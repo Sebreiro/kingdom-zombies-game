@@ -17,7 +17,7 @@ internal sealed class FoundationWorldInput : IDisposable
     }
 
     internal FoundationWorldInput(Control root, MainThreadGateway gateway, FoundationInput input,
-            Func<FoundationCoordinator?> coordinator, Func<FoundationInput.IWorkspace?> workspace,
+            Func<FoundationCoordinator?> coordinator, Func<IInputWorkspace?> workspace,
             Func<bool> controlVisible)
     {
         _root = root;
@@ -196,7 +196,7 @@ internal sealed class FoundationWorldInput : IDisposable
     private readonly MainThreadGateway _gateway;
     private readonly FoundationInput _input;
     private readonly Func<FoundationCoordinator?> _coordinator;
-    private readonly Func<FoundationInput.IWorkspace?> _workspace;
+    private readonly Func<IInputWorkspace?> _workspace;
     private readonly Func<bool> _controlVisible;
     private Control? _surface;
     private Node2D? _world;
@@ -217,10 +217,10 @@ internal sealed class FoundationWorldInput : IDisposable
             return false;
         }
 
-        FoundationInput.IWorkspace? workspace = _workspace();
-        FoundationInput.WorkspaceCommand command = key.Keycode is Key.Escape
-                ? FoundationInput.WorkspaceCommand.Escape : key.PhysicalKeycode is Key.E
-                        ? FoundationInput.WorkspaceCommand.Interact : FoundationInput.WorkspaceCommand.Inventory;
+        IInputWorkspace? workspace = _workspace();
+        InputWorkspaceCommand command = key.Keycode is Key.Escape
+                ? InputWorkspaceCommand.Escape : key.PhysicalKeycode is Key.E
+                        ? InputWorkspaceCommand.Interact : InputWorkspaceCommand.Inventory;
         if ((_identity.HasValue || workspace?.CapturesWorld == true)
                 && key.Pressed && !key.Echo && _input.FreshPress)
         {
@@ -230,14 +230,14 @@ internal sealed class FoundationWorldInput : IDisposable
                 Move();
                 return true;
             }
-            if (_input.Gameplay && command is FoundationInput.WorkspaceCommand.Interact)
+            if (_input.Gameplay && command is InputWorkspaceCommand.Interact)
             {
                 SelectNearby();
             }
         }
 
         return workspace?.CapturesWorld == true || _input.Gameplay
-                && command is not FoundationInput.WorkspaceCommand.Escape;
+                && command is not InputWorkspaceCommand.Escape;
     }
 
     private void Click(InputEvent inputEvent)

@@ -41,7 +41,7 @@ public sealed partial class FoundationRoot : Control
         _campCues = new FoundationCampCues(root: this, gateway: _gateway, copy: _campCopy);
         _hud = new FoundationHud(root: this, gateway: _gateway, copy: _campCopy, open: () =>
         {
-            if (_camp.Handle(command: FoundationInput.WorkspaceCommand.Inventory))
+            if (_camp.Handle(command: InputWorkspaceCommand.Inventory))
             {
                 _worldInput.Refresh(popup: false);
                 _worldInput.Move();
@@ -241,7 +241,7 @@ public sealed partial class FoundationRoot : Control
         }
     }
 
-    internal FoundationInput.IWorkspace? WorkspaceInput { get; set; }
+    internal IInputWorkspace? WorkspaceInput { get; set; }
 
     private readonly MainThreadGateway _gateway = new();
     private readonly FoundationInput _input = new();
