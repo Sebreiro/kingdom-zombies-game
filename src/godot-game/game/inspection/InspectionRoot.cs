@@ -58,7 +58,8 @@ public sealed partial class InspectionRoot : Node2D
     public InspectionRoot()
     {
         _gateway.RequireThread();
-        _browser = new ResourceBrowser(root: this);
+        _browser = new InspectionBrowser(gateway: _gateway, load: _load, previews: _previews, rows: Rows,
+                selection: Selection);
     }
 
     /// <summary>Wires guarded invocation callbacks and begins the naturally selected real bow inspection.</summary>
@@ -162,7 +163,7 @@ public sealed partial class InspectionRoot : Node2D
     private readonly MainThreadGateway _gateway = new();
     private readonly InspectionPreviews _previews = new();
     private readonly InspectionLoad _load = new();
-    private readonly ResourceBrowser _browser;
+    private readonly InspectionBrowser _browser;
     private byte[]? _index;
     private byte[]? _expectations;
     private string[] _rows = [];
@@ -304,7 +305,7 @@ public sealed partial class InspectionRoot : Node2D
             }
         }
 
-        _browser.ReconcileSelection(chooseFirst: true, refresh: true);
+        _browser.ReconcileSelection(chooseFirst: true, refresh: true, selected: ref _selected, accepting: _accepting);
         GetNode<ItemList>(path: Browser + "Resources").GetVScrollBar().Value = scroll;
     }
 
@@ -312,14 +313,14 @@ public sealed partial class InspectionRoot : Node2D
     {
         _gateway.RequireThread();
         _status = GetNode<OptionButton>(path: Browser + "Status").GetItemText(idx: (int)index);
-        _browser.ApplyFilters();
+        _browser.ApplyFilters(category: _category, selected: ref _selected, accepting: _accepting);
     }
 
     private void Filter(string query)
     {
         _gateway.RequireThread();
         _query = query;
-        _browser.ApplyFilters();
+        _browser.ApplyFilters(category: _category, selected: ref _selected, accepting: _accepting);
     }
 
     private void Select(long index)
@@ -383,7 +384,7 @@ public sealed partial class InspectionRoot : Node2D
                         + "/180 source-ready · 0/180 accepted · " + _load.Pack.Status;
         GetNode<Button>(path: "Shell/Toolbar/Cancel").Disabled = true;
         GetNode<Label>(path: "Shell/Toolbar/Operation").Text = "Validated; visual/listening acceptance pending";
-        _browser.ReconcileSelection(chooseFirst: true, refresh: true);
+        _browser.ReconcileSelection(chooseFirst: true, refresh: true, selected: ref _selected, accepting: _accepting);
     }
 
     private void Rows()
@@ -391,9 +392,10 @@ public sealed partial class InspectionRoot : Node2D
         _gateway.RequireThread();
         ItemList list = GetNode<ItemList>(path: Browser + "Resources");
         list.Clear();
-        List<(string Id, string Text)> rows = _browser.VisibleResources();
+        List<(string Id, string Text)> rows = _browser.VisibleResources(categoryFilter: _category,
+                statusFilter: _status, queryFilter: _query);
         _rows = [.. rows.Select(selector: row => row.Id)];
-        _browser.ResolveRows();
+        _browser.ResolveRows(category: _category, rows: _rows, selected: ref _selected);
         foreach ((string id, string text) in rows)
         {
             int row = list.AddItem(text: text);
@@ -411,7 +413,7 @@ public sealed partial class InspectionRoot : Node2D
     private void Selection()
     {
         _gateway.RequireThread();
-        _browser.RetireSelection();
+        _browser.RetireSelection(generation: ref _generation);
         _load.ReadErrors.Clear();
         GetNode<TextEdit>(path: "Shell/Workspace/Preview/Failures").Text = WorldPreview.InspectorDiagnostics(
                 diagnostics: _load.Pack.Diagnostics, readErrors: _load.ReadErrors, category: _category,
@@ -455,222 +457,15 @@ public sealed partial class InspectionRoot : Node2D
             }
         }
 
-        _browser.RecordPreviewError(status: previewStatus);
+        _browser.RecordPreviewError(status: previewStatus, selected: ref _selected, rows: ref _rows,
+                generation: ref _generation);
         bool found = _load.Pack.Entries.TryGetValue(key: _selected, value: out JsonElement entry);
         GetNode<Label>(path: "Summary/ResourceId").Text = _selected;
-        GetNode<Label>(path: "Summary/ResourceName").Text = _browser.SelectionName(found: found);
+        GetNode<Label>(path: "Summary/ResourceName").Text = _browser.SelectionName(found: found, selected: _selected);
         GetNode<Label>(path: "Summary/Status").Text = _browser.SelectionStatus(id: _selected);
         GetNode<Sprite2D>(path: "Bow").Visible = found && _selected is "common.bow";
         GetNode<TextEdit>(path: "Shell/Workspace/Preview/Metadata").Text = found ? entry.GetRawText()
                 + DataTextPreview.Shared + string.Join(separator: ", ", values: ContentPack.Mappings(entry: entry))
                 : _load.Pack.Expected.GetValueOrDefault(key: _selected, defaultValue: "No validated definition");
-    }
-
-    private sealed class ResourceBrowser
-    {
-        internal ResourceBrowser(InspectionRoot root)
-        {
-            _root = root;
-        }
-
-        internal bool StartupSelection { get; set; } = true;
-        internal bool OpenIncomplete { get; private set; } = true;
-
-        internal void ClearErrors()
-        {
-            _previewErrors.Clear();
-        }
-
-        internal void ApplyFilters()
-        {
-            _root._gateway.RequireThread();
-            if (StartupSelection)
-            {
-                _root._load.Selections[_root._category] = _root._selected;
-            }
-
-            StartupSelection = false;
-            ReconcileSelection(chooseFirst: false, refresh: false);
-        }
-
-        internal void ReconcileSelection(bool chooseFirst, bool refresh)
-        {
-            string previous = _root._selected;
-            _chooseFirst = chooseFirst;
-            _root.Rows();
-            if (_root._load.Pending is null && _root._accepting
-                    && (refresh || !StringComparer.Ordinal.Equals(x: previous, y: _root._selected)))
-            {
-                OpenIncomplete = false;
-                try
-                {
-                    _root.Selection();
-                }
-                finally
-                {
-                    OpenIncomplete = true;
-                }
-            }
-        }
-
-        internal void ResolveRows()
-        {
-            bool? chooseFirst = _chooseFirst;
-            _chooseFirst = null;
-            if (StartupSelection || !chooseFirst.HasValue)
-            {
-                return;
-            }
-
-            string preferred = _root._load.Selections.GetValueOrDefault(key: _root._category, defaultValue: "");
-            _root._selected = _root._rows.Contains(value: preferred, comparer: StringComparer.Ordinal) ? preferred
-                    : chooseFirst.Value ? _root._rows.FirstOrDefault() ?? "" : "";
-            if (preferred.Length == 0 && _root._selected.Length > 0)
-            {
-                _root._load.Selections[_root._category] = _root._selected;
-            }
-        }
-
-        internal List<(string Id, string Text)> VisibleResources()
-        {
-            string category = _root._category is "Register" or "Known issues" ? "" : _root._category;
-            IEnumerable<string> outputs = _root._load.Pack.Search(query: "", category: category, status: "");
-            IEnumerable<string> expected = _root._load.Pack.Expected.Where(predicate: pair =>
-                    category.Length == 0 || StringComparer.Ordinal.Equals(x: ContentPack.Category(id: pair.Key),
-                            y: category))
-                    .Select(selector: pair => pair.Key);
-            if ((category is "" or "Items") && HasSourceError(id: "common.bow"))
-            {
-                outputs = outputs.Append(element: "common.bow");
-            }
-
-            var rows = new List<(string Id, string Text)>();
-            foreach (string id in outputs.Concat(second: expected).Concat(second: WorldPreview.InspectorIds(
-                    category: category)).Distinct(comparer: StringComparer.Ordinal)
-                    .Order(comparer: StringComparer.Ordinal))
-            {
-                string name = ResourceName(id: id), status = SourceStatus(id: id);
-                if ((_root._status is "All statuses" || StringComparer.Ordinal.Equals(x: _root._status, y: status))
-                        && (id.Contains(value: _root._query, comparisonType: StringComparison.OrdinalIgnoreCase)
-                                || name.Contains(value: _root._query,
-                                        comparisonType: StringComparison.OrdinalIgnoreCase)))
-                {
-                    rows.Add(item: (id, id + " · " + name + " · " + status));
-                }
-            }
-
-            return rows;
-        }
-
-        internal void RecordPreviewError(string? status)
-        {
-            string id = _root._selected;
-            if (status is null || SourceStatus(id: id) is "Incomplete"
-                    || (!status.StartsWith(value: "Error", comparisonType: StringComparison.Ordinal)
-                            && !status.StartsWith(value: "Unavailable", comparisonType: StringComparison.Ordinal)))
-            {
-                return;
-            }
-
-            _previewErrors[id] = status.StartsWith(value: "Error", comparisonType: StringComparison.Ordinal)
-                    ? status : "Error — " + id + " — " + status;
-            _root.Rows();
-            if (!StartupSelection && !_root._rows.Contains(value: id, comparer: StringComparer.Ordinal))
-            {
-                _root._selected = "";
-                RetireSelection();
-            }
-        }
-
-        internal string SelectionName(bool found)
-        {
-            string id = _root._selected;
-            if (_root._previews.World is not null)
-            {
-                return "Authored world/item view · " + id;
-            }
-
-            string name = found ? ResourceName(id: id) : _root._load.Pack.Expected.GetValueOrDefault(key: id,
-                    defaultValue: DataTextPreview.Unknown);
-            return id.Length == 0 ? "No resource selected" : name;
-        }
-
-        internal string ResourceName(string id)
-        {
-            return _root._load.Pack.Entries.TryGetValue(key: id, value: out JsonElement entry)
-                    ? entry.GetProperty(propertyName: "name").GetString() ?? "Invalid name"
-                    : _root._load.Pack.Expected.GetValueOrDefault(key: id, defaultValue: "Authored inspection view")
-                            .Split(separator: '\n')[0];
-        }
-
-        internal string SourceStatus(string id)
-        {
-            if (_previewErrors.ContainsKey(key: id) || HasSourceError(id: id))
-            {
-                return "Error";
-            }
-
-            if (_root._load.Pack.Entries.ContainsKey(key: id))
-            {
-                return "Partial";
-            }
-
-            if (id is "world.assembled" or "world.portals" or "world.effects" or "world.wildlife")
-            {
-                string[] paths = ["content/fixtures/world-states.json", "content/world/portal-assemblies.json",
-                    "content/packs/world.json", "content/world/map.json", "content/packs/effects-portals.json",
-                    "content/packs/common.json", "content/audio/events.json", "assets/world/environment.png",
-                    "assets/effects/effects.png"];
-                if (paths.Any(predicate: path => _root._load.Pack.Diagnostics.Any(predicate: error =>
-                        error.Contains(value: ": res://" + path + ", field ",
-                                comparisonType: StringComparison.Ordinal))))
-                {
-                    return "Error";
-                }
-
-                if (paths.All(predicate: path => _root._load.Files.GetValueOrDefault(key: path) is not null))
-                {
-                    return "Partial";
-                }
-            }
-
-            return "Incomplete";
-        }
-
-        internal void RetireSelection()
-        {
-            _root._gateway.RequireThread();
-            _root._generation++;
-            _root._previews.Retire();
-        }
-
-        internal string SelectionStatus(string id)
-        {
-            if (id.Length == 0)
-            {
-                return "Unavailable — choose a matching resource";
-            }
-
-            return SourceStatus(id: id) switch
-            {
-                "Partial" => "Partial — validated bytes; native/visual/listening acceptance pending",
-                "Error" => _previewErrors.GetValueOrDefault(key: id,
-                        defaultValue: "Error — " + id + "; choose another resource or Recheck"),
-                _ => "Incomplete — required resource or current evidence missing",
-            };
-        }
-
-        private readonly InspectionRoot _root;
-        private readonly Dictionary<string, string> _previewErrors = new(comparer: StringComparer.Ordinal);
-        private bool? _chooseFirst;
-
-        private bool HasSourceError(string id)
-        {
-            string prefix = id + ": ";
-            string acceptance = id + ": res://" + ContentPack.ExpectedPath + ", field acceptance, value ";
-            return _root._load.Pack.Diagnostics.Any(predicate: error => error.StartsWith(value: prefix,
-                    comparisonType: StringComparison.Ordinal) && !error.StartsWith(value: acceptance,
-                            comparisonType: StringComparison.Ordinal));
-        }
     }
 }
