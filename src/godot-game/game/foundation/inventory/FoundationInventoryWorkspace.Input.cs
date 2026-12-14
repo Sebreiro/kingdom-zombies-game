@@ -72,7 +72,7 @@ internal sealed partial class FoundationInventoryWorkspace
                     break;
                 case InventoryModelItemPressBranch.Split or InventoryModelItemPressBranch.Drag
                         or InventoryModelItemPressBranch.NoExternal or InventoryModelItemPressBranch.NotStash:
-                    _press = new Press(opener: button, item: item, external: external, token: token,
+                    _press = new InventoryPanePress(opener: button, item: item, external: external, token: token,
                             at: mouse.GlobalPosition, split: press.Split);
                     break;
                 default:
@@ -148,7 +148,8 @@ internal sealed partial class FoundationInventoryWorkspace
     private (InventoryModelPlacement placement, Vector2 origin) PlacementAt(Vector2 point)
     {
         _gateway.RequireThread();
-        TargetRegion? target = _targets.LastOrDefault(predicate: region => Hits(region: region, point: point));
+        InventoryPaneTargetRegion? target = _targets.LastOrDefault(
+                predicate: region => Hits(region: region, point: point));
         _externalDestination = target?.Token > 0;
         if (target is null || _model.Drag is not { } drag)
         {
@@ -178,7 +179,7 @@ internal sealed partial class FoundationInventoryWorkspace
         return (_model.CheckGrid(grid: grid, x: x, y: y), box.Position);
     }
 
-    private bool Hits(TargetRegion region, Vector2 point)
+    private bool Hits(InventoryPaneTargetRegion region, Vector2 point)
     {
         _gateway.RequireThread();
         return region.Control.GetGlobalRect().HasPoint(point: point)
@@ -251,7 +252,7 @@ internal sealed partial class FoundationInventoryWorkspace
     private void PaintSlots(InventoryModelItem? item)
     {
         _gateway.RequireThread();
-        foreach (TargetRegion region in _targets)
+        foreach (InventoryPaneTargetRegion region in _targets)
         {
             if (region.Slot is not { } slot)
             {

@@ -170,7 +170,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     private readonly Func<FoundationCoordinator?> _coordinator;
     private readonly Model _model = new();
     private readonly FoundationCampLayout _layout;
-    private readonly List<TargetRegion> _targets = [];
+    private readonly List<InventoryPaneTargetRegion> _targets = [];
     private readonly Dictionary<long, Control> _bagPanels = [];
     private FoundationInventoryArt? _art;
     private FoundationInventoryGrid? _grid;
@@ -192,7 +192,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     private long? _pending;
     private bool _dirty;
     private string _feedback = "";
-    private Press? _press;
+    private InventoryPanePress? _press;
     private InventoryModelItem? _menuItem;
     private (long id, Vector2 offset)? _movingBag;
     private ImmutableArray<long> _requestedOwn = [];
@@ -455,8 +455,8 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
                     token: token, input: input);
         }
 
-        _targets.Add(item: new TargetRegion(control: button, clip: clip, grid: null, slot: slot, owner: owner,
-                kind: kind, occupied: item, token: token, quick: null));
+        _targets.Add(item: new InventoryPaneTargetRegion(control: button, clip: clip, grid: null, slot: slot,
+                owner: owner, kind: kind, occupied: item, token: token, quick: null));
         return button;
     }
 
@@ -486,7 +486,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
             Put(control: button, frame: new InventoryModelRect(x: 16 + (slot - 1) * 58, y: 464,
                     width: 52, height: 46));
             _content.AddChild(node: button);
-            _targets.Add(item: new TargetRegion(control: button, clip: null, grid: null, slot: null,
+            _targets.Add(item: new InventoryPaneTargetRegion(control: button, clip: null, grid: null, slot: null,
                     owner: "", kind: "", occupied: null, token: 0, quick: slot));
         }
     }
@@ -520,7 +520,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         Control board = _grid.Add(parent: parent, grid: grid, highlights: highlights,
                 itemInput: (button, item, input) => ItemInput(button: button, item: item, external: external,
                         token: grid.Token, input: input));
-        _targets.Add(item: new TargetRegion(control: board, clip: parent.GetParent() as ScrollContainer,
+        _targets.Add(item: new InventoryPaneTargetRegion(control: board, clip: parent.GetParent() as ScrollContainer,
                 grid: grid, slot: null, owner: "", kind: "", occupied: null, token: grid.Token, quick: null));
     }
 
@@ -667,52 +667,5 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
             "right-hand" => "Right hand",
             _ => char.ToUpperInvariant(c: slot[0]) + slot[1..],
         };
-    }
-
-    private sealed record TargetRegion
-    {
-        internal TargetRegion(Control control, ScrollContainer? clip, InventoryModelGrid? grid, string? slot,
-                string owner, string kind, InventoryModelItem? occupied, long token, int? quick)
-        {
-            Control = control;
-            Clip = clip;
-            Grid = grid;
-            Slot = slot;
-            Owner = owner;
-            Kind = kind;
-            Occupied = occupied;
-            Token = token;
-            Quick = quick;
-        }
-
-        internal Control Control { get; init; }
-        internal ScrollContainer? Clip { get; init; }
-        internal InventoryModelGrid? Grid { get; init; }
-        internal string? Slot { get; init; }
-        internal string Owner { get; init; }
-        internal string Kind { get; init; }
-        internal InventoryModelItem? Occupied { get; init; }
-        internal long Token { get; init; }
-        internal int? Quick { get; init; }
-    }
-
-    private sealed record Press
-    {
-        internal Press(Button opener, InventoryModelItem item, bool external, long token, Vector2 at, bool split)
-        {
-            Opener = opener;
-            Item = item;
-            External = external;
-            Token = token;
-            At = at;
-            Split = split;
-        }
-
-        internal Button Opener { get; init; }
-        internal InventoryModelItem Item { get; init; }
-        internal bool External { get; init; }
-        internal long Token { get; init; }
-        internal Vector2 At { get; init; }
-        internal bool Split { get; init; }
     }
 }

@@ -316,7 +316,7 @@ internal static class EngineAccessPolicy
                 + "ItemInput(Button,InventoryModelItem,bool,long,InputEvent)",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|PointerMove(Vector2)",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|PlacementAt(Vector2)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|Hits(TargetRegion,Vector2)",
+        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|Hits(InventoryPaneTargetRegion,Vector2)",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|PaintPreview(Vector2)",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|DrawPreviewOutline()",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|PaintSlots(InventoryModelItem?)",
