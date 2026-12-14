@@ -1056,7 +1056,7 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.WorldPreview|Project()")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|ProjectAnimation(JsonElement,Sprite2D,double,string)")]
+            "KingdomZombies.Inspection.World.WorldPortalScene|ProjectAnimation(JsonElement,Sprite2D,double,string)")]
     [InlineData(
             "KingdomZombies.Inspection.World.WorldMapScene|ProjectClearingMarkers(string)")]
     [InlineData(
@@ -1070,7 +1070,7 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.WorldPreview|ProjectInspectorItem()")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|ProjectInterior(string,float,bool)")]
+            "KingdomZombies.Inspection.World.WorldPortalScene|ProjectInterior(string,float,bool,double)")]
     [InlineData(
             "KingdomZombies.Inspection.WorldPreview|ProjectLibrarySites(Node2D)")]
     [InlineData(
@@ -1085,11 +1085,11 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.WorldPreview|ProjectParticles(EffectState,JsonElement,double)")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|ProjectPortalClip(JsonElement,string,float)")]
+            "KingdomZombies.Inspection.World.WorldPortalScene|ProjectPortalClip(JsonElement,string,float,double)")]
     [InlineData(
             "KingdomZombies.Inspection.WorldPreview|ProjectPortals(string)")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|ProjectRuin(JsonElement,float)")]
+            "KingdomZombies.Inspection.World.WorldPortalScene|ProjectRuin(JsonElement,float)")]
     [InlineData(
             "KingdomZombies.Inspection.WorldPreview|ProjectWarning(EffectState,JsonElement)")]
     [InlineData(

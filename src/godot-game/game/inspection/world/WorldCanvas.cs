@@ -5,7 +5,7 @@ using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Inspection.World;
 
-/// <summary>Creates the sprites, atlas textures and colors of a world preview and holds what it must retire.</summary>
+/// <summary>Creates sprites, textures and colors, finds effect rows and holds what a world preview retires.</summary>
 internal sealed class WorldCanvas
 {
     internal WorldCanvas(MainThreadGateway gateway, JsonElement world, JsonElement effects)
@@ -58,6 +58,11 @@ internal sealed class WorldCanvas
     {
         _gateway.RequireThread();
         return new Color(r: row[0].GetSingle(), g: row[1].GetSingle(), b: row[2].GetSingle(), a: row[3].GetSingle());
+    }
+
+    internal JsonElement Effect(string id)
+    {
+        return WorldJson.Find(rows: _effects.GetProperty(propertyName: "effects"), key: "id", value: id);
     }
 
     private readonly MainThreadGateway _gateway;
