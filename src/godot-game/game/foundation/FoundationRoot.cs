@@ -37,7 +37,7 @@ public sealed partial class FoundationRoot : Control
         _campCopy = CampCopyLoader.Load(gateway: _gateway);
         _camp = new FoundationCampWindow(root: this, gateway: _gateway, coordinator: () => _coordinator,
                 inventory: _inventory, copy: _campCopy);
-        _campAudio = FoundationCampAudio.Load(gateway: _gateway);
+        _campAudio = CampAudioPlayer.Load(gateway: _gateway);
         _campCues = new FoundationCampCues(root: this, gateway: _gateway, copy: _campCopy);
         _hud = new FoundationHud(root: this, gateway: _gateway, copy: _campCopy, open: () =>
         {
@@ -249,7 +249,7 @@ public sealed partial class FoundationRoot : Control
     private readonly FoundationInventoryWorkspace _inventory;
     private readonly FoundationCampWindow _camp;
     private readonly FoundationCampCopy _campCopy;
-    private readonly FoundationCampAudio _campAudio;
+    private readonly CampAudioPlayer _campAudio;
     private readonly FoundationCampCues _campCues;
     private readonly FoundationHud _hud;
     private readonly FoundationSpectatorPanel _spectator;

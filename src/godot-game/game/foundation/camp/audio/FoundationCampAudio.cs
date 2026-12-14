@@ -2,20 +2,20 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
+using Json = KingdomZombies.Foundation.Camp.Audio.CampAudioJson;
 
 namespace KingdomZombies.Foundation.Camp.Audio;
 
 /// <summary>
 /// Holds the camp AU cue table and the committed one-shot rules (AC-41, A-15): strict catalog and pack parsing,
-/// canonical PCM bank checks, catalog mix decisions and a ledger that plays each committed camp event at most once.
-/// This half is engine-free; the Godot player lives in the Player partial.
+/// canonical PCM bank checks and catalog mix decisions. It is engine-free and keeps no state; the ledger that plays
+/// each committed camp event at most once is <see cref="CampAudioLedger"/>, the JSON reads are
+/// <see cref="CampAudioJson"/> and the Godot player is CampAudioPlayer in the game project.
 /// </summary>
-internal sealed partial class FoundationCampAudio
+internal static class FoundationCampAudio
 {
     internal const string CatalogPath = "content/audio/events.json";
     internal const int MaximumDocumentBytes = 2_097_152;
@@ -125,29 +125,29 @@ internal sealed partial class FoundationCampAudio
     /// <summary>Parses the sound catalog strictly and returns every table route and the default mix.</summary>
     internal static CampAudioCatalog ParseCatalog(ReadOnlySpan<byte> catalog)
     {
-        using JsonDocument document = Open(bytes: catalog);
+        using JsonDocument document = Json.Open(bytes: catalog);
         JsonElement root = document.RootElement;
-        if (!StringComparer.Ordinal.Equals(x: Text(parent: root, name: "id", code: "CAMP_AUDIO_IDENTITY"),
-                y: "sound-events") || Integer(parent: root, name: "version", minimum: 1, maximum: 1,
+        if (!StringComparer.Ordinal.Equals(x: Json.Text(parent: root, name: "id", code: "CAMP_AUDIO_IDENTITY"),
+                y: "sound-events") || Json.Integer(parent: root, name: "version", minimum: 1, maximum: 1,
                         code: "CAMP_AUDIO_IDENTITY") != 1)
         {
-            throw Fail(code: "CAMP_AUDIO_IDENTITY", detail: "sound-events");
+            throw Json.Fail(code: "CAMP_AUDIO_IDENTITY", detail: "sound-events");
         }
 
-        JsonElement defaults = Field(parent: root, name: "defaults", code: "CAMP_AUDIO_ROUTE");
-        var mix = new CampAudioMix(masterPercent: Percent(parent: defaults, name: "masterPercent"),
-                effectsPercent: Percent(parent: defaults, name: "effectsPercent"),
-                ambiencePercent: Percent(parent: defaults, name: "ambiencePercent"),
-                concurrentLimit: (int)Integer(parent: defaults, name: "gameplayConcurrentLimit", minimum: 1,
+        JsonElement defaults = Json.Field(parent: root, name: "defaults", code: "CAMP_AUDIO_ROUTE");
+        var mix = new CampAudioMix(masterPercent: Json.Percent(parent: defaults, name: "masterPercent"),
+                effectsPercent: Json.Percent(parent: defaults, name: "effectsPercent"),
+                ambiencePercent: Json.Percent(parent: defaults, name: "ambiencePercent"),
+                concurrentLimit: (int)Json.Integer(parent: defaults, name: "gameplayConcurrentLimit", minimum: 1,
                         maximum: 256, code: "CAMP_AUDIO_ROUTE"));
-        JsonElement events = Field(parent: root, name: "events", code: "CAMP_AUDIO_ROUTE");
+        JsonElement events = Json.Field(parent: root, name: "events", code: "CAMP_AUDIO_ROUTE");
         var routes = new Dictionary<string, CampAudioRoute>(comparer: StringComparer.Ordinal);
         foreach (CampAudioCue cue in Cues)
         {
             CampAudioRoute route = FindRoute(events: events, cue: cue);
             if (BoundKeys.Contains(value: cue.Key, comparer: StringComparer.Ordinal) && route.Variants.Length != 1)
             {
-                throw Fail(code: "CAMP_AUDIO_VARIANT", detail: route.Id);
+                throw Json.Fail(code: "CAMP_AUDIO_VARIANT", detail: route.Id);
             }
 
             routes.Add(key: route.Id, value: route);
@@ -160,29 +160,29 @@ internal sealed partial class FoundationCampAudio
     /// <summary>Parses one sample pack strictly and returns its bank and every sample's bank region.</summary>
     internal static CampAudioPack ParsePack(ReadOnlySpan<byte> pack)
     {
-        using JsonDocument document = Open(bytes: pack);
-        JsonElement bankRow = Field(parent: document.RootElement, name: "bank", code: "CAMP_AUDIO_BANK");
-        string path = Text(parent: bankRow, name: "path", code: "CAMP_AUDIO_BANK");
+        using JsonDocument document = Json.Open(bytes: pack);
+        JsonElement bankRow = Json.Field(parent: document.RootElement, name: "bank", code: "CAMP_AUDIO_BANK");
+        string path = Json.Text(parent: bankRow, name: "path", code: "CAMP_AUDIO_BANK");
         if (path is not ("assets/audio/actions.wav" or "assets/audio/interface-ambience.wav")
-                || Integer(parent: bankRow, name: "channels", minimum: 2, maximum: 2, code: "CAMP_AUDIO_BANK") != 2
-                || Integer(parent: bankRow, name: "rate", minimum: 44100, maximum: 44100,
+                || Json.Integer(parent: bankRow, name: "channels", minimum: 2, maximum: 2, code: "CAMP_AUDIO_BANK") != 2
+                || Json.Integer(parent: bankRow, name: "rate", minimum: 44100, maximum: 44100,
                         code: "CAMP_AUDIO_BANK") != 44100
-                || Integer(parent: bankRow, name: "sampleWidth", minimum: 2, maximum: 2,
+                || Json.Integer(parent: bankRow, name: "sampleWidth", minimum: 2, maximum: 2,
                         code: "CAMP_AUDIO_BANK") != 2)
         {
-            throw Fail(code: "CAMP_AUDIO_BANK", detail: path);
+            throw Json.Fail(code: "CAMP_AUDIO_BANK", detail: path);
         }
 
-        var bank = new CampAudioBank(path: path, frames: Integer(parent: bankRow, name: "frames", minimum: 1,
+        var bank = new CampAudioBank(path: path, frames: Json.Integer(parent: bankRow, name: "frames", minimum: 1,
                 maximum: int.MaxValue / 4, code: "CAMP_AUDIO_BANK"));
         var samples = new Dictionary<string, CampAudioSample>(comparer: StringComparer.Ordinal);
-        foreach (JsonElement row in Field(parent: document.RootElement, name: "samples", code: "CAMP_AUDIO_REGION")
+        foreach (JsonElement row in Json.Field(parent: document.RootElement, name: "samples", code: "CAMP_AUDIO_REGION")
                 .EnumerateArray())
         {
             CampAudioSample sample = ReadSample(row: row, bank: bank);
             if (!samples.TryAdd(key: sample.Id, value: sample))
             {
-                throw Fail(code: "CAMP_AUDIO_REGION", detail: sample.Id);
+                throw Json.Fail(code: "CAMP_AUDIO_REGION", detail: sample.Id);
             }
         }
 
@@ -202,7 +202,7 @@ internal sealed partial class FoundationCampAudio
                     y: variant))];
             if (matches.Length != 1)
             {
-                throw Fail(code: "CAMP_AUDIO_VARIANT", detail: variant);
+                throw Json.Fail(code: "CAMP_AUDIO_VARIANT", detail: variant);
             }
 
             bound[variant] = matches[0];
@@ -230,7 +230,7 @@ internal sealed partial class FoundationCampAudio
                 && BinaryPrimitives.ReadUInt32LittleEndian(source: header.Slice(start: 40, length: 4)) == data;
         if (!valid)
         {
-            throw Fail(code: "CAMP_AUDIO_HEADER", detail: bank.Path);
+            throw Json.Fail(code: "CAMP_AUDIO_HEADER", detail: bank.Path);
         }
     }
 
@@ -240,7 +240,7 @@ internal sealed partial class FoundationCampAudio
         if (pcm.Length != sample.Length || !StringComparer.Ordinal.Equals(
                 x: Convert.ToHexStringLower(inArray: SHA256.HashData(source: pcm)), y: sample.PcmSha256))
         {
-            throw Fail(code: "CAMP_AUDIO_PCM", detail: sample.Id);
+            throw Json.Fail(code: "CAMP_AUDIO_PCM", detail: sample.Id);
         }
     }
 
@@ -273,36 +273,16 @@ internal sealed partial class FoundationCampAudio
         return pool.Where(predicate: play => play.Priority == lowest).Min(selector: play => play.Serial);
     }
 
-    private static JsonDocument Open(ReadOnlySpan<byte> bytes)
-    {
-        if (bytes.Length is 0 or > MaximumDocumentBytes)
-        {
-            throw Fail(code: "CAMP_AUDIO_SIZE", detail: bytes.Length.ToString(provider: CultureInfo.InvariantCulture));
-        }
-
-        try
-        {
-            return JsonDocument.Parse(utf8Json: bytes.ToArray(), options: new JsonDocumentOptions
-            {
-                MaxDepth = 16,
-                AllowDuplicateProperties = false,
-            });
-        }
-        catch (JsonException error)
-        {
-            throw new InvalidDataException(message: "CAMP_AUDIO_JSON " + error.Message, innerException: error);
-        }
-    }
-
     private static CampAudioRoute FindRoute(JsonElement events, CampAudioCue cue)
     {
         CampAudioRoute? found = null;
         foreach (JsonElement item in events.EnumerateArray())
         {
-            string category = Text(parent: item, name: "category", code: "CAMP_AUDIO_ROUTE");
-            foreach (JsonElement row in Field(parent: item, name: "routes", code: "CAMP_AUDIO_ROUTE").EnumerateArray())
+            string category = Json.Text(parent: item, name: "category", code: "CAMP_AUDIO_ROUTE");
+            foreach (JsonElement row in Json.Field(parent: item, name: "routes", code: "CAMP_AUDIO_ROUTE")
+                    .EnumerateArray())
             {
-                if (!StringComparer.Ordinal.Equals(x: Text(parent: row, name: "id", code: "CAMP_AUDIO_ROUTE"),
+                if (!StringComparer.Ordinal.Equals(x: Json.Text(parent: row, name: "id", code: "CAMP_AUDIO_ROUTE"),
                         y: cue.RouteId))
                 {
                     continue;
@@ -310,88 +290,59 @@ internal sealed partial class FoundationCampAudio
 
                 if (found is not null || !StringComparer.Ordinal.Equals(x: category, y: cue.Category))
                 {
-                    throw Fail(code: "CAMP_AUDIO_ROUTE", detail: cue.RouteId);
+                    throw Json.Fail(code: "CAMP_AUDIO_ROUTE", detail: cue.RouteId);
                 }
 
                 found = ReadRoute(row: row, category: category);
             }
         }
 
-        return found ?? throw Fail(code: "CAMP_AUDIO_ROUTE", detail: cue.RouteId);
+        return found ?? throw Json.Fail(code: "CAMP_AUDIO_ROUTE", detail: cue.RouteId);
     }
 
     private static CampAudioRoute ReadRoute(JsonElement row, string category)
     {
-        string id = Text(parent: row, name: "id", code: "CAMP_AUDIO_ROUTE");
-        ImmutableArray<string> variants = [.. Field(parent: row, name: "variants", code: "CAMP_AUDIO_ROUTE")
+        string id = Json.Text(parent: row, name: "id", code: "CAMP_AUDIO_ROUTE");
+        ImmutableArray<string> variants = [.. Json.Field(parent: row, name: "variants", code: "CAMP_AUDIO_ROUTE")
                 .EnumerateArray().Select(selector: item => item.GetString() ?? "")];
-        string bus = Text(parent: row, name: "bus", code: "CAMP_AUDIO_ROUTE");
-        JsonElement repetition = Field(parent: row, name: "repetition", code: "CAMP_AUDIO_ROUTE");
-        bool valid = Field(parent: row, name: "gainLinear", code: "CAMP_AUDIO_ROUTE").TryGetDouble(
+        string bus = Json.Text(parent: row, name: "bus", code: "CAMP_AUDIO_ROUTE");
+        JsonElement repetition = Json.Field(parent: row, name: "repetition", code: "CAMP_AUDIO_ROUTE");
+        bool valid = Json.Field(parent: row, name: "gainLinear", code: "CAMP_AUDIO_ROUTE").TryGetDouble(
                 value: out double gain) && double.IsFinite(d: gain) && gain is >= 0 and <= 1
                 && bus is "Effects" or "Ambience" && variants.Length > 0
                 && variants.All(predicate: variant => variant.Length > 0)
-                && StringComparer.Ordinal.Equals(x: Text(parent: repetition, name: "overflow",
+                && StringComparer.Ordinal.Equals(x: Json.Text(parent: repetition, name: "overflow",
                         code: "CAMP_AUDIO_ROUTE"), y: "steal-oldest-lowest-priority");
         if (!valid)
         {
-            throw Fail(code: "CAMP_AUDIO_ROUTE", detail: id);
+            throw Json.Fail(code: "CAMP_AUDIO_ROUTE", detail: id);
         }
 
         return new CampAudioRoute(id: id, category: category, variants: variants, bus: bus, gain: gain,
-                priority: (int)Integer(parent: row, name: "priority", minimum: 0, maximum: 100,
+                priority: (int)Json.Integer(parent: row, name: "priority", minimum: 0, maximum: 100,
                         code: "CAMP_AUDIO_ROUTE"),
-                cooldownMilliseconds: Integer(parent: row, name: "cooldownMilliseconds", minimum: 0,
+                cooldownMilliseconds: Json.Integer(parent: row, name: "cooldownMilliseconds", minimum: 0,
                         maximum: 60_000, code: "CAMP_AUDIO_ROUTE"),
-                maximumOverlap: (int)Integer(parent: repetition, name: "maximumOverlap", minimum: 1, maximum: 64,
+                maximumOverlap: (int)Json.Integer(parent: repetition, name: "maximumOverlap", minimum: 1, maximum: 64,
                         code: "CAMP_AUDIO_ROUTE"));
     }
 
     private static CampAudioSample ReadSample(JsonElement row, CampAudioBank bank)
     {
-        string id = Text(parent: row, name: "id", code: "CAMP_AUDIO_REGION");
-        JsonElement region = Field(parent: row, name: "regionFrames", code: "CAMP_AUDIO_REGION");
-        string hash = Text(parent: row, name: "pcmSha256", code: "CAMP_AUDIO_REGION");
-        long frames = Integer(parent: row, name: "frames", minimum: 1, maximum: bank.Frames, code: "CAMP_AUDIO_REGION");
+        string id = Json.Text(parent: row, name: "id", code: "CAMP_AUDIO_REGION");
+        JsonElement region = Json.Field(parent: row, name: "regionFrames", code: "CAMP_AUDIO_REGION");
+        string hash = Json.Text(parent: row, name: "pcmSha256", code: "CAMP_AUDIO_REGION");
+        long frames = Json.Integer(parent: row, name: "frames", minimum: 1, maximum: bank.Frames,
+                code: "CAMP_AUDIO_REGION");
         if (region.ValueKind != JsonValueKind.Array || region.GetArrayLength() != 2
                 || !region[0].TryGetInt64(value: out long first) || !region[1].TryGetInt64(value: out long last)
                 || first < 0 || last > bank.Frames || last - first != frames || hash.Length != 64
                 || !hash.All(predicate: unit => unit is (>= '0' and <= '9') or (>= 'a' and <= 'f')))
         {
-            throw Fail(code: "CAMP_AUDIO_REGION", detail: id);
+            throw Json.Fail(code: "CAMP_AUDIO_REGION", detail: id);
         }
 
         return new CampAudioSample(id: id, bankPath: bank.Path, offset: checked(HeaderBytes + (first * 4)),
                 length: checked((int)((last - first) * 4)), pcmSha256: hash);
-    }
-
-    private static double Percent(JsonElement parent, string name)
-    {
-        return Integer(parent: parent, name: name, minimum: 0, maximum: 100, code: "CAMP_AUDIO_ROUTE");
-    }
-
-    private static JsonElement Field(JsonElement parent, string name, string code)
-    {
-        return parent.ValueKind == JsonValueKind.Object && parent.TryGetProperty(propertyName: name,
-                value: out JsonElement value) ? value : throw Fail(code: code, detail: name);
-    }
-
-    private static string Text(JsonElement parent, string name, string code)
-    {
-        JsonElement value = Field(parent: parent, name: name, code: code);
-        return value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : throw Fail(code: code,
-                detail: name);
-    }
-
-    private static long Integer(JsonElement parent, string name, long minimum, long maximum, string code)
-    {
-        JsonElement value = Field(parent: parent, name: name, code: code);
-        return value.ValueKind == JsonValueKind.Number && value.TryGetInt64(value: out long number)
-                && number >= minimum && number <= maximum ? number : throw Fail(code: code, detail: name);
-    }
-
-    private static InvalidDataException Fail(string code, string detail)
-    {
-        return new InvalidDataException(message: code + " " + detail);
     }
 }

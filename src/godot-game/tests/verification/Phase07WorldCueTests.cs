@@ -706,7 +706,7 @@ public sealed class Phase07WorldCueTests
         }
 
         odd.ShouldAllBe(elementPredicate: count => count > 900);
-        Source(name: "FoundationCampAudio.Player.cs").ShouldNotContain(expected: "Random(");
+        Source(name: "CampAudioPlayer.cs").ShouldNotContain(expected: "Random(");
     }
 
     /// <summary>

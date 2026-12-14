@@ -7,6 +7,8 @@ using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
+using CampAudio = KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio;
+using Json = KingdomZombies.Foundation.Camp.Audio.CampAudioJson;
 
 namespace KingdomZombies.Foundation.Camp.Audio;
 
@@ -14,7 +16,7 @@ namespace KingdomZombies.Foundation.Camp.Audio;
 /// Loads the bound camp cues once at composition through guarded reads and plays the ledger's one-shots on the main
 /// thread. Only the verified bank regions are read; any defect fails closed before an instance exists.
 /// </summary>
-internal sealed partial class FoundationCampAudio : IDisposable
+internal sealed class CampAudioPlayer : IDisposable
 {
     public void Dispose()
     {
@@ -34,19 +36,20 @@ internal sealed partial class FoundationCampAudio : IDisposable
     internal IReadOnlyList<string> Played => _played.AsReadOnly();
 
     /// <summary>Reads the catalog, both packs and every bound sample region, then composes the player.</summary>
-    internal static FoundationCampAudio Load(MainThreadGateway gateway)
+    internal static CampAudioPlayer Load(MainThreadGateway gateway)
     {
         gateway.RequireThread();
-        CampAudioCatalog catalog = ParseCatalog(catalog: ReadDocument(gateway: gateway, path: CatalogPath));
+        CampAudioCatalog catalog = CampAudio.ParseCatalog(catalog: ReadDocument(gateway: gateway,
+                path: CampAudio.CatalogPath));
         List<CampAudioPack> packs = [];
-        foreach (string path in PackPaths)
+        foreach (string path in CampAudio.PackPaths)
         {
-            packs.Add(item: ParsePack(pack: ReadDocument(gateway: gateway, path: path)));
+            packs.Add(item: CampAudio.ParsePack(pack: ReadDocument(gateway: gateway, path: path)));
         }
 
         var streams = new Dictionary<string, AudioStreamWav>(comparer: StringComparer.Ordinal);
-        var samples = new Dictionary<string, CampAudioSample>(dictionary: BoundSamples(catalog: catalog, packs: packs),
-                comparer: StringComparer.Ordinal);
+        var samples = new Dictionary<string, CampAudioSample>(
+                dictionary: CampAudio.BoundSamples(catalog: catalog, packs: packs), comparer: StringComparer.Ordinal);
         foreach (KeyValuePair<string, CampAudioSample> trigger in TriggerSamples(catalog: catalog, packs: packs))
         {
             _ = samples.TryAdd(key: trigger.Key, value: trigger.Value);
@@ -63,7 +66,7 @@ internal sealed partial class FoundationCampAudio : IDisposable
                 }
 
                 streams.Add(key: bound.Key, value: ReadSample(gateway: gateway, sample: bound.Value,
-                        bank: bank ?? throw Fail(code: "CAMP_AUDIO_BANK", detail: bound.Value.BankPath)));
+                        bank: bank ?? throw Json.Fail(code: "CAMP_AUDIO_BANK", detail: bound.Value.BankPath)));
             }
         }
         catch (InvalidDataException)
@@ -76,7 +79,7 @@ internal sealed partial class FoundationCampAudio : IDisposable
             throw;
         }
 
-        return new FoundationCampAudio(gateway: gateway, catalog: catalog, streams: streams,
+        return new CampAudioPlayer(gateway: gateway, catalog: catalog, streams: streams,
                 seed: (int)(Time.GetTicksUsec() % int.MaxValue));
     }
 
@@ -122,7 +125,7 @@ internal sealed partial class FoundationCampAudio : IDisposable
         long now = (long)Time.GetTicksMsec();
         foreach (string key in keys)
         {
-            CampAudioRoute route = _catalog.Routes[CueOf(key: key).RouteId];
+            CampAudioRoute route = _catalog.Routes[CampAudio.CueOf(key: key).RouteId];
             if (_interfaceAt.TryGetValue(key: route.Id, value: out long last)
                     && now - last < route.CooldownMilliseconds)
             {
@@ -165,7 +168,7 @@ internal sealed partial class FoundationCampAudio : IDisposable
     private long _serial;
     private long _draws;
 
-    private FoundationCampAudio(MainThreadGateway gateway, CampAudioCatalog catalog,
+    private CampAudioPlayer(MainThreadGateway gateway, CampAudioCatalog catalog,
             Dictionary<string, AudioStreamWav> streams, int seed)
     {
         _gateway = gateway;
@@ -182,12 +185,12 @@ internal sealed partial class FoundationCampAudio : IDisposable
     {
         CampAudioSample[] all = [.. packs.SelectMany(selector: pack => pack.Samples)];
         var samples = new Dictionary<string, CampAudioSample>(comparer: StringComparer.Ordinal);
-        foreach (string variant in TriggerKeys.SelectMany(selector: key => catalog.Routes[CueOf(key: key).RouteId]
-                .Variants))
+        foreach (string variant in CampAudio.TriggerKeys.SelectMany(
+                selector: key => catalog.Routes[CampAudio.CueOf(key: key).RouteId].Variants))
         {
             CampAudioSample[] matches = [.. all.Where(predicate: sample => StringComparer.Ordinal.Equals(x: sample.Id,
                     y: variant))];
-            samples[variant] = matches.Length == 1 ? matches[0] : throw Fail(code: "CAMP_AUDIO_VARIANT",
+            samples[variant] = matches.Length == 1 ? matches[0] : throw Json.Fail(code: "CAMP_AUDIO_VARIANT",
                     detail: variant);
         }
 
@@ -202,12 +205,15 @@ internal sealed partial class FoundationCampAudio : IDisposable
                 sampleId: Pick(routeId: play.RouteId, units: 0), priority: play.Priority) : play;
     }
 
-    /// <summary>Picks a route's sample with the presentation-only <see cref="Draw"/>, never host state.</summary>
+    /// <summary>
+    /// Picks a route's sample with the presentation-only <see cref="CampAudio.Draw"/>, never host state.
+    /// </summary>
     private string Pick(string routeId, int units)
     {
         _ = units;
-        string sample = Variant(route: _catalog.Routes[routeId], previous: _lastVariant.GetValueOrDefault(key: routeId),
-                draw: Draw(seed: _seed, serial: _draws++));
+        string sample = CampAudio.Variant(route: _catalog.Routes[routeId],
+                previous: _lastVariant.GetValueOrDefault(key: routeId),
+                draw: CampAudio.Draw(seed: _seed, serial: _draws++));
         _lastVariant[routeId] = sample;
         return sample;
     }
@@ -218,15 +224,15 @@ internal sealed partial class FoundationCampAudio : IDisposable
         using var file = Godot.FileAccess.Open(path: "res://" + path,
                 flags: Godot.FileAccess.ModeFlags.Read);
         ulong length = file?.GetLength() ?? 0;
-        if (file is null || length is 0 or > MaximumDocumentBytes)
+        if (file is null || length is 0 or > CampAudio.MaximumDocumentBytes)
         {
-            throw Fail(code: "CAMP_AUDIO_SIZE", detail: path);
+            throw Json.Fail(code: "CAMP_AUDIO_SIZE", detail: path);
         }
 
         byte[] bytes = file.GetBuffer(length: checked((long)length));
         if ((ulong)bytes.Length != length || file.GetError() is not (Error.Ok or Error.FileEof))
         {
-            throw Fail(code: "CAMP_AUDIO_SIZE", detail: path);
+            throw Json.Fail(code: "CAMP_AUDIO_SIZE", detail: path);
         }
 
         return bytes;
@@ -239,25 +245,25 @@ internal sealed partial class FoundationCampAudio : IDisposable
                 flags: Godot.FileAccess.ModeFlags.Read);
         if (file is null)
         {
-            throw Fail(code: "CAMP_AUDIO_BANK", detail: sample.BankPath);
+            throw Json.Fail(code: "CAMP_AUDIO_BANK", detail: sample.BankPath);
         }
 
         long length = checked((long)file.GetLength());
-        byte[] header = file.GetBuffer(length: HeaderBytes);
-        if (header.Length != HeaderBytes || file.GetError() != Error.Ok)
+        byte[] header = file.GetBuffer(length: CampAudio.HeaderBytes);
+        if (header.Length != CampAudio.HeaderBytes || file.GetError() != Error.Ok)
         {
-            throw Fail(code: "CAMP_AUDIO_HEADER", detail: sample.BankPath);
+            throw Json.Fail(code: "CAMP_AUDIO_HEADER", detail: sample.BankPath);
         }
 
-        ValidHeader(header: header, fileLength: length, bank: bank);
+        CampAudio.ValidHeader(header: header, fileLength: length, bank: bank);
         file.Seek(position: checked((ulong)sample.Offset));
         byte[] pcm = file.GetBuffer(length: sample.Length);
         if (pcm.Length != sample.Length || file.GetError() is not (Error.Ok or Error.FileEof))
         {
-            throw Fail(code: "CAMP_AUDIO_PCM", detail: sample.Id);
+            throw Json.Fail(code: "CAMP_AUDIO_PCM", detail: sample.Id);
         }
 
-        VerifyPcm(pcm: pcm, sample: sample);
+        CampAudio.VerifyPcm(pcm: pcm, sample: sample);
         return new AudioStreamWav
         {
             Data = pcm,
@@ -278,7 +284,7 @@ internal sealed partial class FoundationCampAudio : IDisposable
             active.Add(item: (item.Serial, item.RouteId, item.Priority));
         }
 
-        if (Victim(active: active, incoming: route, limit: _catalog.Mix.ConcurrentLimit) is long victim)
+        if (CampAudio.Victim(active: active, incoming: route, limit: _catalog.Mix.ConcurrentLimit) is long victim)
         {
             Stop(serial: victim);
         }
@@ -294,7 +300,7 @@ internal sealed partial class FoundationCampAudio : IDisposable
         {
             Name = "Cue" + _serial.ToString(provider: CultureInfo.InvariantCulture),
             Stream = _streams[play.SampleId],
-            VolumeDb = (float)VolumeDb(route: route, mix: _catalog.Mix),
+            VolumeDb = (float)CampAudio.VolumeDb(route: route, mix: _catalog.Mix),
             MaxPolyphony = 1,
         };
         _container.AddChild(node: player);
@@ -302,9 +308,9 @@ internal sealed partial class FoundationCampAudio : IDisposable
         player.Play(fromPosition: 0);
         _played.Add(item: play.EventId.ToString(provider: CultureInfo.InvariantCulture) + ":" + play.Kind + ":"
                 + play.RouteId);
-        if (_played.Count > MaximumPlayed)
+        if (_played.Count > CampAudio.MaximumPlayed)
         {
-            _played.RemoveRange(index: 0, count: _played.Count - MaximumPlayed);
+            _played.RemoveRange(index: 0, count: _played.Count - CampAudio.MaximumPlayed);
         }
     }
 

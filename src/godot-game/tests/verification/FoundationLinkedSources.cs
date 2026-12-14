@@ -105,6 +105,7 @@ internal static class FoundationLinkedSources
         "src/godot-game/game/foundation/camp/CampCopyArgument.cs",
         "src/godot-game/game/foundation/camp/CampCopyRow.cs",
         "src/godot-game/game/foundation/camp/audio/FoundationCampAudio.cs",
+        "src/godot-game/game/foundation/camp/audio/CampAudioJson.cs",
         "src/godot-game/game/foundation/camp/audio/CampAudioLedger.cs",
         "src/godot-game/game/foundation/camp/audio/CampAudioProgress.cs",
         "src/godot-game/game/foundation/camp/audio/CampAudioRequests.cs",

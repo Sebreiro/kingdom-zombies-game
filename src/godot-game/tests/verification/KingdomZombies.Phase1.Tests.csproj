@@ -104,6 +104,7 @@
     <Compile Include="../../game/foundation/camp/CampCopyArgument.cs" Link="CampCopyArgument.cs" />
     <Compile Include="../../game/foundation/camp/CampCopyRow.cs" Link="CampCopyRow.cs" />
     <Compile Include="../../game/foundation/camp/audio/FoundationCampAudio.cs" Link="FoundationCampAudio.cs" />
+    <Compile Include="../../game/foundation/camp/audio/CampAudioJson.cs" Link="CampAudioJson.cs" />
     <Compile Include="../../game/foundation/camp/audio/CampAudioLedger.cs" Link="CampAudioLedger.cs" />
     <Compile Include="../../game/foundation/camp/audio/CampAudioProgress.cs" Link="CampAudioProgress.cs" />
     <Compile Include="../../game/foundation/camp/audio/CampAudioRequests.cs" Link="CampAudioRequests.cs" />
