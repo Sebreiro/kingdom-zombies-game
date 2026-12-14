@@ -75,9 +75,9 @@ public sealed partial class InspectionRoot : Node2D
                                         assembly: GetType().Assembly),
                                 objB: System.Runtime.Loader.AssemblyLoadContext.GetLoadContext(
                                         assembly: typeof(ContentPack).Assembly)));
-        _shell = new InspectionShell(root: this, gateway: _gateway);
-        _input = new InspectionInput(root: this, gateway: _gateway);
-        _shell.Attach();
+        _previews.Shell = new InspectionShell(root: this, gateway: _gateway);
+        _previews.Input = new InspectionInput(root: this, gateway: _gateway);
+        _previews.Shell.Attach();
         GetNode<OptionButton>(path: "Shell/Workspace/Navigation/Category").ItemSelected += ChangeCategory;
         GetNode<LineEdit>(path: Browser + "Search").TextChanged += Filter;
         GetNode<OptionButton>(path: Browser + "Status").ItemSelected += ChangeStatus;
@@ -93,31 +93,27 @@ public sealed partial class InspectionRoot : Node2D
     public override void _Process(double delta)
     {
         _gateway.RequireThread();
-        _shell?.Tick(delta: delta);
-        _audio?.Tick(delta: delta);
-        _data?.Tick(delta: delta);
-        _resource?.Tick(delta: delta);
-        _input?.ReconcileFocus();
-        if (_pending is null)
+        _previews.Tick(delta: delta);
+        if (_load.Pending is null)
         {
             return;
         }
 
-        if (_pending.TryDequeue(result: out string? path))
+        if (_load.Pending.TryDequeue(result: out string? path))
         {
-            _files[path] = Read(path: path);
-            _loadedBytes += _files[path]?.Length ?? 0;
+            _load.Files[path] = Read(path: path);
+            _loadedBytes += _load.Files[path]?.Length ?? 0;
             GetNode<Label>(path: "Summary/Status").Text = "Loading " + path + "…";
             return;
         }
 
         int accepted = _loadGeneration;
         var candidate = ContentPack.Load(index: _index, expectations: _expectations,
-                read: path => _files.GetValueOrDefault(key: path));
+                read: path => _load.Files.GetValueOrDefault(key: path));
         if (_accepting && accepted == _loadGeneration)
         {
-            _pack = candidate;
-            _pending = null;
+            _load.Pack = candidate;
+            _load.Pending = null;
             Project();
         }
     }
@@ -129,18 +125,8 @@ public sealed partial class InspectionRoot : Node2D
         _accepting = false;
         _generation++;
         _loadGeneration++;
-        _pending = null;
-        _resource?.Close();
-        _resource = null;
-        _data?.Close();
-        _data = null;
-        _audio?.Close();
-        _audio = null;
-        _world?.Close();
-        _world = null;
-        _character?.Detach();
-        _character = null;
-        _shell?.Detach();
+        _load.Pending = null;
+        _previews.Dispose();
         GetNode<OptionButton>(path: "Shell/Workspace/Navigation/Category").ItemSelected -= ChangeCategory;
         GetNode<LineEdit>(path: Browser + "Search").TextChanged -= Filter;
         GetNode<OptionButton>(path: Browser + "Status").ItemSelected -= ChangeStatus;
@@ -156,7 +142,7 @@ public sealed partial class InspectionRoot : Node2D
     public override void _Input(InputEvent @event)
     {
         _gateway.RequireThread();
-        _input?.Dismiss(input: @event);
+        _previews.Input?.Dismiss(input: @event);
     }
 
     /// <summary>Installs a detached native preview only while its exact selection generation accepts results.</summary>
@@ -169,27 +155,14 @@ public sealed partial class InspectionRoot : Node2D
             return;
         }
 
-        _shell?.Install(preview: preview);
+        _previews.Shell?.Install(preview: preview);
     }
 
     private const string Browser = "Shell/Workspace/Controls/Browser/";
     private readonly MainThreadGateway _gateway = new();
-    private readonly Dictionary<string, byte[]?> _files = new(comparer: StringComparer.Ordinal);
-    private readonly Dictionary<string, string> _selections = new(comparer: StringComparer.Ordinal);
+    private readonly InspectionPreviews _previews = new();
+    private readonly InspectionLoad _load = new();
     private readonly ResourceBrowser _browser;
-    private readonly WorldPreview.ItemScenes _itemScenes = new();
-    private readonly List<string> _readErrors = [];
-    private readonly Dictionary<string, (string Query, string Status, double Scroll)> _views = new(
-            comparer: StringComparer.Ordinal);
-    private InspectionShell? _shell;
-    private InspectionInput? _input;
-    private CharacterPreview? _character;
-    private WorldPreview? _world;
-    private AudioPreview? _audio;
-    private DataTextPreview? _data;
-    private IdentityKit.ResourceView? _resource;
-    private ContentPack _pack = ContentPack.Load(index: null, expectations: null, read: _ => null);
-    private Queue<string>? _pending;
     private byte[]? _index;
     private byte[]? _expectations;
     private string[] _rows = [];
@@ -208,21 +181,11 @@ public sealed partial class InspectionRoot : Node2D
         _accepting = false;
         _generation++;
         _loadGeneration++;
-        _files.Clear();
+        _load.Files.Clear();
         _browser.ClearErrors();
-        _pending = null;
-        _resource?.Close();
-        _resource = null;
-        _data?.Close();
-        _data = null;
-        _audio?.Close();
-        _audio = null;
-        _world?.Close();
-        _world = null;
-        _character?.Detach();
-        _character = null;
-        _shell?.Retire();
-        _readErrors.Clear();
+        _load.Pending = null;
+        _previews.Retire();
+        _load.ReadErrors.Clear();
         _loadedBytes = 0;
         _index = null;
         _expectations = null;
@@ -230,8 +193,8 @@ public sealed partial class InspectionRoot : Node2D
         _loadedBytes += _index?.Length ?? 0;
         _expectations = Read(path: ContentPack.ExpectedPath);
         _loadedBytes += _expectations?.Length ?? 0;
-        _pack = ContentPack.Load(index: null, expectations: _expectations, read: _ => null);
-        _pending = new Queue<string>(collection: ContentPack.Paths(index: _index));
+        _load.Pack = ContentPack.Load(index: null, expectations: _expectations, read: _ => null);
+        _load.Pending = new Queue<string>(collection: ContentPack.Paths(index: _index));
         _accepting = true;
         GetNode<Sprite2D>(path: "Bow").Visible = false;
         GetNode<Label>(path: "Summary/Status").Text = "Loading common.bow…";
@@ -248,21 +211,11 @@ public sealed partial class InspectionRoot : Node2D
         _accepting = false;
         _generation++;
         _loadGeneration++;
-        _pending = null;
-        _resource?.Close();
-        _resource = null;
-        _data?.Close();
-        _data = null;
-        _audio?.Close();
-        _audio = null;
-        _world?.Close();
-        _world = null;
-        _character?.Detach();
-        _character = null;
-        _shell?.Retire();
-        _files.Clear();
+        _load.Pending = null;
+        _previews.Retire();
+        _load.Files.Clear();
         _loadedBytes = (_index?.LongLength ?? 0) + (_expectations?.LongLength ?? 0);
-        _pack = ContentPack.Load(index: null, expectations: _expectations, read: _ => null);
+        _load.Pack = ContentPack.Load(index: null, expectations: _expectations, read: _ => null);
         GetNode<Sprite2D>(path: "Bow").Visible = false;
         GetNode<Label>(path: "Summary/Status").Text = "Unavailable — validation cancelled; choose Recheck resources";
         GetNode<Label>(path: "Summary/PackStatus").Text = "0/180 obligations · Pack incomplete — Cancelled";
@@ -275,7 +228,7 @@ public sealed partial class InspectionRoot : Node2D
     {
         _gateway.RequireThread();
         string native = "res://" + path;
-        _readErrors.RemoveAll(match: error => error.StartsWith(value: native + ", field bytes, value read — ",
+        _load.ReadErrors.RemoveAll(match: error => error.StartsWith(value: native + ", field bytes, value read — ",
                 comparisonType: StringComparison.Ordinal));
         try
         {
@@ -310,15 +263,17 @@ public sealed partial class InspectionRoot : Node2D
             byte[] complete = WorldPreview.InspectorReadComplete(bytes: bytes, expected: expected,
                     successful: file.GetError() is Error.Ok or Error.FileEof);
             GetNode<TextEdit>(path: "Shell/Workspace/Preview/Failures").Text = WorldPreview.InspectorDiagnostics(
-                    diagnostics: _pack.Diagnostics, readErrors: _readErrors, category: _category, selected: _selected);
+                    diagnostics: _load.Pack.Diagnostics, readErrors: _load.ReadErrors, category: _category,
+                    selected: _selected);
             return complete;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or FormatException
                 or InvalidDataException)
         {
-            _readErrors.Add(item: native + ", field bytes, value read — " + error.Message);
+            _load.ReadErrors.Add(item: native + ", field bytes, value read — " + error.Message);
             GetNode<TextEdit>(path: "Shell/Workspace/Preview/Failures").Text = WorldPreview.InspectorDiagnostics(
-                    diagnostics: _pack.Diagnostics, readErrors: _readErrors, category: _category, selected: _selected);
+                    diagnostics: _load.Pack.Diagnostics, readErrors: _load.ReadErrors, category: _category,
+                    selected: _selected);
             return null;
         }
     }
@@ -328,14 +283,14 @@ public sealed partial class InspectionRoot : Node2D
         _gateway.RequireThread();
         if (_browser.StartupSelection)
         {
-            _selections[_category] = _selected;
+            _load.Selections[_category] = _selected;
         }
 
         _browser.StartupSelection = false;
-        _views[_category] = (_query, _status, GetNode<ItemList>(path: Browser + "Resources")
+        _load.Views[_category] = (_query, _status, GetNode<ItemList>(path: Browser + "Resources")
                 .GetVScrollBar().Value);
         _category = GetNode<OptionButton>(path: "Shell/Workspace/Navigation/Category").GetItemText(idx: (int)index);
-        (string query, string status, double scroll) = _views.GetValueOrDefault(key: _category,
+        (string query, string status, double scroll) = _load.Views.GetValueOrDefault(key: _category,
                 defaultValue: ("", "All statuses", 0));
         _query = query;
         _status = status;
@@ -374,8 +329,8 @@ public sealed partial class InspectionRoot : Node2D
         {
             _browser.StartupSelection = false;
             _selected = _rows[index];
-            _selections[_category] = _selected;
-            if (_pending is null && _accepting)
+            _load.Selections[_category] = _selected;
+            if (_load.Pending is null && _accepting)
             {
                 Selection();
             }
@@ -411,7 +366,7 @@ public sealed partial class InspectionRoot : Node2D
     {
         _gateway.RequireThread();
         int sourceReady = 0;
-        foreach (JsonElement entry in _pack.Entries.Values)
+        foreach (JsonElement entry in _load.Pack.Entries.Values)
         {
             if (entry.TryGetProperty(propertyName: "sourceStatus", value: out JsonElement status)
                     && status.GetString() is "runtime-definition-validated; authoring source proof separate")
@@ -421,10 +376,11 @@ public sealed partial class InspectionRoot : Node2D
         }
 
         GetNode<Label>(path: "Summary/PackStatus").Text = sourceReady == 0
-                ? "0/180 obligations · " + _pack.Status + " · "
-                        + _pack.Entries.Count.ToString(provider: CultureInfo.InvariantCulture) + " inspectable outputs"
+                ? "0/180 obligations · " + _load.Pack.Status + " · "
+                        + _load.Pack.Entries.Count.ToString(provider: CultureInfo.InvariantCulture)
+                        + " inspectable outputs"
                 : sourceReady.ToString(provider: CultureInfo.InvariantCulture)
-                        + "/180 source-ready · 0/180 accepted · " + _pack.Status;
+                        + "/180 source-ready · 0/180 accepted · " + _load.Pack.Status;
         GetNode<Button>(path: "Shell/Toolbar/Cancel").Disabled = true;
         GetNode<Label>(path: "Shell/Toolbar/Operation").Text = "Validated; visual/listening acceptance pending";
         _browser.ReconcileSelection(chooseFirst: true, refresh: true);
@@ -456,54 +412,58 @@ public sealed partial class InspectionRoot : Node2D
     {
         _gateway.RequireThread();
         _browser.RetireSelection();
-        _readErrors.Clear();
+        _load.ReadErrors.Clear();
         GetNode<TextEdit>(path: "Shell/Workspace/Preview/Failures").Text = WorldPreview.InspectorDiagnostics(
-                diagnostics: _pack.Diagnostics, readErrors: _readErrors, category: _category, selected: _selected);
+                diagnostics: _load.Pack.Diagnostics, readErrors: _load.ReadErrors, category: _category,
+                selected: _selected);
         string? previewStatus = null;
         if (_selected.Length > 0
                 && (_browser.OpenIncomplete || _browser.SourceStatus(id: _selected) is not "Incomplete"))
         {
             if (IdentityKit.ResourceView.Handles(id: _selected))
             {
-                _resource = IdentityKit.ResourceView.Open(shell: _shell, gateway: _gateway, read: Read, id: _selected);
-                previewStatus = _resource.Status;
+                _previews.Resource = IdentityKit.ResourceView.Open(shell: _previews.Shell, gateway: _gateway,
+                        read: Read, id: _selected);
+                previewStatus = _previews.Resource.Status;
             }
             else if (AudioPreview.Handles(id: _selected))
             {
-                _audio = AudioPreview.Open(shell: _shell, gateway: _gateway, read: Read, category: _selected);
-                previewStatus = _audio.Status;
+                _previews.Audio = AudioPreview.Open(shell: _previews.Shell, gateway: _gateway, read: Read,
+                        category: _selected);
+                previewStatus = _previews.Audio.Status;
             }
             else if (WorldPreview.InspectorHandles(id: _selected))
             {
                 var preview = new Node2D { Name = "WorldItems" };
-                _shell?.Install(preview: preview);
-                _world = WorldPreview.OpenInspector(root: preview, gateway: _gateway, read: Read, id: _selected,
-                        choices: _selections, itemScenes: _itemScenes);
-                previewStatus = _world.InspectorStatus;
+                _previews.Shell?.Install(preview: preview);
+                _previews.World = WorldPreview.OpenInspector(root: preview, gateway: _gateway, read: Read,
+                        id: _selected, choices: _load.Selections, itemScenes: _load.Scenes);
+                previewStatus = _previews.World.InspectorStatus;
             }
             else if (_selected is "CH-01" or "CH-02" or "CH-03" or "CH-04" or "CH-05" or "CH-06" or "CH-07" or "CH-08"
                     || CharacterPreview.HandlesObligation(id: _selected))
             {
-                _character = CharacterPreview.TryOpenAttached(shell: _shell, gateway: _gateway, read: Read,
-                        id: _selected, owner: this);
-                previewStatus = _character is null ? GetNode<Label>(path: "Summary/Status").Text : null;
+                _previews.Character = CharacterPreview.TryOpenAttached(shell: _previews.Shell, gateway: _gateway,
+                        read: Read, id: _selected, owner: this);
+                previewStatus = _previews.Character is null ? GetNode<Label>(path: "Summary/Status").Text : null;
             }
             else
             {
-                _data = DataTextPreview.Open(shell: _shell, gateway: _gateway, read: Read, id: _selected, owner: this);
-                previewStatus = _data?.Status;
+                _previews.Data = DataTextPreview.Open(shell: _previews.Shell, gateway: _gateway, read: Read,
+                        id: _selected, owner: this);
+                previewStatus = _previews.Data?.Status;
             }
         }
 
         _browser.RecordPreviewError(status: previewStatus);
-        bool found = _pack.Entries.TryGetValue(key: _selected, value: out JsonElement entry);
+        bool found = _load.Pack.Entries.TryGetValue(key: _selected, value: out JsonElement entry);
         GetNode<Label>(path: "Summary/ResourceId").Text = _selected;
         GetNode<Label>(path: "Summary/ResourceName").Text = _browser.SelectionName(found: found);
         GetNode<Label>(path: "Summary/Status").Text = _browser.SelectionStatus(id: _selected);
         GetNode<Sprite2D>(path: "Bow").Visible = found && _selected is "common.bow";
         GetNode<TextEdit>(path: "Shell/Workspace/Preview/Metadata").Text = found ? entry.GetRawText()
                 + DataTextPreview.Shared + string.Join(separator: ", ", values: ContentPack.Mappings(entry: entry))
-                : _pack.Expected.GetValueOrDefault(key: _selected, defaultValue: "No validated definition");
+                : _load.Pack.Expected.GetValueOrDefault(key: _selected, defaultValue: "No validated definition");
     }
 
     private sealed class ResourceBrowser
@@ -526,7 +486,7 @@ public sealed partial class InspectionRoot : Node2D
             _root._gateway.RequireThread();
             if (StartupSelection)
             {
-                _root._selections[_root._category] = _root._selected;
+                _root._load.Selections[_root._category] = _root._selected;
             }
 
             StartupSelection = false;
@@ -538,7 +498,7 @@ public sealed partial class InspectionRoot : Node2D
             string previous = _root._selected;
             _chooseFirst = chooseFirst;
             _root.Rows();
-            if (_root._pending is null && _root._accepting
+            if (_root._load.Pending is null && _root._accepting
                     && (refresh || !StringComparer.Ordinal.Equals(x: previous, y: _root._selected)))
             {
                 OpenIncomplete = false;
@@ -562,20 +522,20 @@ public sealed partial class InspectionRoot : Node2D
                 return;
             }
 
-            string preferred = _root._selections.GetValueOrDefault(key: _root._category, defaultValue: "");
+            string preferred = _root._load.Selections.GetValueOrDefault(key: _root._category, defaultValue: "");
             _root._selected = _root._rows.Contains(value: preferred, comparer: StringComparer.Ordinal) ? preferred
                     : chooseFirst.Value ? _root._rows.FirstOrDefault() ?? "" : "";
             if (preferred.Length == 0 && _root._selected.Length > 0)
             {
-                _root._selections[_root._category] = _root._selected;
+                _root._load.Selections[_root._category] = _root._selected;
             }
         }
 
         internal List<(string Id, string Text)> VisibleResources()
         {
             string category = _root._category is "Register" or "Known issues" ? "" : _root._category;
-            IEnumerable<string> outputs = _root._pack.Search(query: "", category: category, status: "");
-            IEnumerable<string> expected = _root._pack.Expected.Where(predicate: pair =>
+            IEnumerable<string> outputs = _root._load.Pack.Search(query: "", category: category, status: "");
+            IEnumerable<string> expected = _root._load.Pack.Expected.Where(predicate: pair =>
                     category.Length == 0 || StringComparer.Ordinal.Equals(x: ContentPack.Category(id: pair.Key),
                             y: category))
                     .Select(selector: pair => pair.Key);
@@ -625,21 +585,21 @@ public sealed partial class InspectionRoot : Node2D
         internal string SelectionName(bool found)
         {
             string id = _root._selected;
-            if (_root._world is not null)
+            if (_root._previews.World is not null)
             {
                 return "Authored world/item view · " + id;
             }
 
-            string name = found ? ResourceName(id: id) : _root._pack.Expected.GetValueOrDefault(key: id,
+            string name = found ? ResourceName(id: id) : _root._load.Pack.Expected.GetValueOrDefault(key: id,
                     defaultValue: DataTextPreview.Unknown);
             return id.Length == 0 ? "No resource selected" : name;
         }
 
         internal string ResourceName(string id)
         {
-            return _root._pack.Entries.TryGetValue(key: id, value: out JsonElement entry)
+            return _root._load.Pack.Entries.TryGetValue(key: id, value: out JsonElement entry)
                     ? entry.GetProperty(propertyName: "name").GetString() ?? "Invalid name"
-                    : _root._pack.Expected.GetValueOrDefault(key: id, defaultValue: "Authored inspection view")
+                    : _root._load.Pack.Expected.GetValueOrDefault(key: id, defaultValue: "Authored inspection view")
                             .Split(separator: '\n')[0];
         }
 
@@ -650,7 +610,7 @@ public sealed partial class InspectionRoot : Node2D
                 return "Error";
             }
 
-            if (_root._pack.Entries.ContainsKey(key: id))
+            if (_root._load.Pack.Entries.ContainsKey(key: id))
             {
                 return "Partial";
             }
@@ -661,14 +621,14 @@ public sealed partial class InspectionRoot : Node2D
                     "content/packs/world.json", "content/world/map.json", "content/packs/effects-portals.json",
                     "content/packs/common.json", "content/audio/events.json", "assets/world/environment.png",
                     "assets/effects/effects.png"];
-                if (paths.Any(predicate: path => _root._pack.Diagnostics.Any(predicate: error =>
+                if (paths.Any(predicate: path => _root._load.Pack.Diagnostics.Any(predicate: error =>
                         error.Contains(value: ": res://" + path + ", field ",
                                 comparisonType: StringComparison.Ordinal))))
                 {
                     return "Error";
                 }
 
-                if (paths.All(predicate: path => _root._files.GetValueOrDefault(key: path) is not null))
+                if (paths.All(predicate: path => _root._load.Files.GetValueOrDefault(key: path) is not null))
                 {
                     return "Partial";
                 }
@@ -681,17 +641,7 @@ public sealed partial class InspectionRoot : Node2D
         {
             _root._gateway.RequireThread();
             _root._generation++;
-            _root._resource?.Close();
-            _root._resource = null;
-            _root._data?.Close();
-            _root._data = null;
-            _root._audio?.Close();
-            _root._audio = null;
-            _root._world?.Close();
-            _root._world = null;
-            _root._character?.Detach();
-            _root._character = null;
-            _root._shell?.Retire();
+            _root._previews.Retire();
         }
 
         internal string SelectionStatus(string id)
@@ -718,7 +668,7 @@ public sealed partial class InspectionRoot : Node2D
         {
             string prefix = id + ": ";
             string acceptance = id + ": res://" + ContentPack.ExpectedPath + ", field acceptance, value ";
-            return _root._pack.Diagnostics.Any(predicate: error => error.StartsWith(value: prefix,
+            return _root._load.Pack.Diagnostics.Any(predicate: error => error.StartsWith(value: prefix,
                     comparisonType: StringComparison.Ordinal) && !error.StartsWith(value: acceptance,
                             comparisonType: StringComparison.Ordinal));
         }
