@@ -70,7 +70,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     private Label? _following;
     private VBoxContainer? _choices;
     private Label? _transfer;
-    private ImmutableArray<FoundationSpectator.Teammate> _displayed = [];
+    private ImmutableArray<SpectatorTeammate> _displayed = [];
     private float _choiceHeight = 36;
 
     private void Build()
@@ -219,7 +219,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
             }
 
             _displayed = State.Teammates;
-            foreach (FoundationSpectator.Teammate player in _displayed)
+            foreach (SpectatorTeammate player in _displayed)
             {
                 var row = new Button
                 {
@@ -262,7 +262,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         Draw();
     }
 
-    private void Follow(FoundationSpectator.Teammate player)
+    private void Follow(SpectatorTeammate player)
     {
         _ = State.Follow(choice: player);
         Draw();
@@ -314,7 +314,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         control.Size = at.Size;
     }
 
-    private static string NameOf(FoundationSpectator.Teammate player)
+    private static string NameOf(SpectatorTeammate player)
     {
         return "P" + player.Slot.ToString(provider: CultureInfo.InvariantCulture) + " · " + player.Label;
     }

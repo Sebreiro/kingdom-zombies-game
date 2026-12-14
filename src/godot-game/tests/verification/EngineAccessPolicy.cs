@@ -274,7 +274,7 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Foundation.Hud.FoundationHud|UpdateActions(FoundationHudState,string?,bool)",
         "KingdomZombies.Foundation.Hud.FoundationHud|AddMeter(Control,string,Rect2,Color)",
         "KingdomZombies.Foundation.Hud.FoundationHud|AddTile(Control,string,int,int)",
-        "KingdomZombies.Foundation.Hud.FoundationHud|DrawTile(Tile?,Item?,decimal,bool)",
+        "KingdomZombies.Foundation.Hud.FoundationHud|DrawTile(Tile?,HudStateItem?,decimal,bool)",
         "KingdomZombies.Foundation.Hud.FoundationHud|UpdateAmmo(int?)",
         "KingdomZombies.Foundation.Hud.FoundationHud|UpdateMeter(Meter?,string,decimal,decimal)",
         "KingdomZombies.Foundation.Hud.FoundationHud|Emphasize(Label?,bool)",

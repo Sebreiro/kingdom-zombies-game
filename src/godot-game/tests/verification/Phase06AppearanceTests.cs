@@ -50,7 +50,7 @@ public sealed class Phase06AppearanceTests
         (FoundationSnapshot roster, JsonElement world) before = Public(session: session);
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand", condition: 0);
         (FoundationSnapshot roster, JsonElement world) after = Public(session: session);
-        var cursor = new FoundationActorNode.AppearanceCursor();
+        var cursor = new ActorNodeAppearanceCursor();
         Task<bool> old = Task.Run(function: () => cursor.Install(revision: before.roster.Revision,
                 world: before.world), cancellationToken: TestContext.Current.CancellationToken);
         Task<bool> current = Task.Run(function: () => cursor.Install(revision: after.roster.Revision,
@@ -94,7 +94,7 @@ public sealed class Phase06AppearanceTests
         session.TryUpdateVitals(survivorId: Phase06MeleeTests.Owner, health: 5, stamina: 100).ShouldBeTrue();
         session.AttackUncontrolled(survivorId: "enemy", sequence: 1).Hits.Single().Lethal.ShouldBeTrue();
         (FoundationSnapshot roster, JsonElement world) death = Public(session: session);
-        var cursor = new FoundationActorNode.AppearanceCursor();
+        var cursor = new ActorNodeAppearanceCursor();
         cursor.Install(revision: death.roster.Revision, world: death.world).ShouldBeTrue();
         session.AttackUncontrolled(survivorId: "enemy", sequence: 1).Replayed.ShouldBeTrue();
         cursor.Install(revision: death.roster.Revision, world: death.world).ShouldBeFalse();
@@ -119,7 +119,7 @@ public sealed class Phase06AppearanceTests
         (FoundationSnapshot roster, JsonElement world) original = Public(session: session);
         session.Step(elapsedMilliseconds: 10);
         (FoundationSnapshot roster, JsonElement world) moved = Public(session: session);
-        var cursor = new FoundationActorNode.AppearanceCursor();
+        var cursor = new ActorNodeAppearanceCursor();
         cursor.Install(revision: moved.roster.Revision, world: moved.world).ShouldBeTrue();
         cursor.Install(revision: moved.roster.Revision + 1, world: original.world).ShouldBeFalse();
         EquipmentProjectionFrame installed = cursor.Current.ShouldNotBeNull();

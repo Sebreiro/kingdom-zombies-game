@@ -9,7 +9,9 @@
   <ItemGroup>
     <Compile Include="../../game/foundation/FoundationDisplay.cs" Link="FoundationDisplay.cs" />
     <Compile Include="../../game/foundation/world/FoundationPresentation.cs" Link="FoundationPresentation.cs" />
+    <Compile Include="../../game/foundation/world/PresentationTextAlignment.cs" Link="PresentationTextAlignment.cs" />
     <Compile Include="../../game/foundation/world/FoundationActorNode.cs" Link="FoundationActorNode.cs" />
+    <Compile Include="../../game/foundation/world/ActorNodeAppearanceCursor.cs" Link="ActorNodeAppearanceCursor.cs" />
     <Compile Include="../../game/foundation/inventory/FoundationEquipmentProjection.cs" Link="FoundationEquipmentProjection.cs" />
     <Compile Include="../../game/foundation/inventory/EquipmentProjectionFrame.cs" Link="EquipmentProjectionFrame.cs" />
     <Compile Include="../../game/foundation/inventory/EquipmentProjectionSubject.cs" Link="EquipmentProjectionSubject.cs" />
@@ -115,6 +117,8 @@
     <Compile Include="../../game/foundation/camp/cues/CampGuardPost.cs" Link="CampGuardPost.cs" />
     <Compile Include="../../game/foundation/camp/cues/CampGuardFrame.cs" Link="CampGuardFrame.cs" />
     <Compile Include="../../game/foundation/hud/FoundationHudState.cs" Link="FoundationHudState.cs" />
+    <Compile Include="../../game/foundation/hud/HudStateClockView.cs" Link="HudStateClockView.cs" />
+    <Compile Include="../../game/foundation/hud/HudStateItem.cs" Link="HudStateItem.cs" />
     <Compile Include="../../game/foundation/camp/FoundationCampCopy.cs" Link="FoundationCampCopy.cs" />
     <Compile Include="../../game/foundation/camp/CampCopyReader.cs" Link="CampCopyReader.cs" />
     <Compile Include="../../game/foundation/camp/CampCopyFormat.cs" Link="CampCopyFormat.cs" />
@@ -134,6 +138,7 @@
     <Compile Include="../../game/foundation/camp/audio/CampAudioPack.cs" Link="CampAudioPack.cs" />
     <Compile Include="../../game/foundation/camp/audio/CampAudioPlay.cs" Link="CampAudioPlay.cs" />
     <Compile Include="../../game/foundation/hud/FoundationSpectator.cs" Link="FoundationSpectator.cs" />
+    <Compile Include="../../game/foundation/hud/SpectatorTeammate.cs" Link="SpectatorTeammate.cs" />
     <Compile Include="../../game/foundation/session/FoundationCoordinator.cs" Link="FoundationCoordinator.cs" />
     <Compile Include="../../game/foundation/session/FoundationPeerLink.cs" Link="FoundationPeerLink.cs" />
     <Compile Include="../../game/foundation/session/FoundationRunRequests.cs" Link="FoundationRunRequests.cs" />

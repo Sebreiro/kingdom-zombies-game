@@ -35,7 +35,7 @@ public sealed class Phase07ClockTests
         FoundationHudState.ReadClock(world: World(session: session), copy: Copy()).ShouldBeNull();
         session.Step(elapsedMilliseconds: 1000);
         Header(session: session).ShouldBe(expected: (1, false, 0L, (long?)600_000));
-        FoundationHudState.ClockView clock = FoundationHudState.ReadClock(world: World(session: session),
+        HudStateClockView clock = FoundationHudState.ReadClock(world: World(session: session),
                 copy: Copy()).ShouldNotBeNull();
         (clock.Day, clock.Night, clock.RemainingMilliseconds, clock.Warning, clock.Text).ShouldBe(
                 expected: (1, false, 599_000L, false, "Day 1 · Night in 9:59"));
@@ -73,7 +73,7 @@ public sealed class Phase07ClockTests
         {
             session.Step(elapsedMilliseconds: at - elapsed);
             elapsed = at;
-            FoundationHudState.ClockView clock = FoundationHudState.ReadClock(world: World(session: session),
+            HudStateClockView clock = FoundationHudState.ReadClock(world: World(session: session),
                     copy: copy).ShouldNotBeNull();
             (clock.Text, clock.Warning).ShouldBe(expected: (text, warning), customMessage: at.ToString(
                     provider: CultureInfo.InvariantCulture));

@@ -14,16 +14,16 @@ internal static class FoundationPresentation
     /// spacing between them, capped at the rect height and placed at the label's vertical alignment as Godot's Label
     /// lays it out. Fill, and a label with no visible line, keep the whole rect. Returns the band's top and height.
     /// </summary>
-    internal static (float Top, float Height) TextBand(float top, float height, TextAlignment alignment, int lines,
-            float lineHeight, float lineSpacing, float marginTop, float marginBottom)
+    internal static (float Top, float Height) TextBand(float top, float height, PresentationTextAlignment alignment,
+            int lines, float lineHeight, float lineSpacing, float marginTop, float marginBottom)
     {
-        if (alignment is TextAlignment.Fill || lines <= 0) { return (top, height); }
+        if (alignment is PresentationTextAlignment.Fill || lines <= 0) { return (top, height); }
         float band = Math.Min(val1: height,
                 val2: marginTop + (lines * lineHeight) + ((lines - 1) * lineSpacing) + marginBottom);
         return alignment switch
         {
-            TextAlignment.Center => (top + ((height - band) / 2), band),
-            TextAlignment.Bottom => (top + height - band, band),
+            PresentationTextAlignment.Center => (top + ((height - band) / 2), band),
+            PresentationTextAlignment.Bottom => (top + height - band, band),
             _ => (top, band),
         };
     }
@@ -82,14 +82,5 @@ internal static class FoundationPresentation
 
         throw new ArgumentException(message: "Marker actor is not a ready participant.",
                 paramName: nameof(participant));
-    }
-
-    /// <summary>A Label's vertical alignment without the engine type (the observer maps VerticalAlignment).</summary>
-    internal enum TextAlignment
-    {
-        Top,
-        Center,
-        Bottom,
-        Fill,
     }
 }

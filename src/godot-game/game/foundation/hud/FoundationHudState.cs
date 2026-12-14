@@ -33,15 +33,15 @@ internal sealed class FoundationHudState
     internal decimal Speed { get; private init; }
     internal decimal Cost { get; private init; }
     internal long Money { get; private init; }
-    internal Item? Left { get; private init; }
-    internal Item? Right { get; private init; }
+    internal HudStateItem? Left { get; private init; }
+    internal HudStateItem? Right { get; private init; }
     internal bool LeftAttack { get; private init; }
     internal bool RightAttack { get; private init; }
     internal int? Ammo { get; private init; }
     internal decimal? FlinchAt { get; private init; }
     internal decimal AttackShade { get; private init; }
     internal decimal FoodShade { get; private init; }
-    internal ImmutableArray<Item?> Food { get; private init; } = [];
+    internal ImmutableArray<HudStateItem?> Food { get; private init; } = [];
     internal string SprintBlock { get; private init; } = "";
 
     internal string WeightText
@@ -103,7 +103,7 @@ internal sealed class FoundationHudState
     /// Reads the public camp clock header and world time into the TXT-01 countdown, or null while no phase is
     /// scheduled. The countdown rounds up to the whole second, and only daylight warns.
     /// </summary>
-    internal static ClockView? ReadClock(JsonElement? world, FoundationCampCopy copy)
+    internal static HudStateClockView? ReadClock(JsonElement? world, FoundationCampCopy copy)
     {
         if (world is not { ValueKind: JsonValueKind.Object } root
                 || !root.TryGetProperty(propertyName: "Clock", value: out JsonElement clock)
@@ -122,7 +122,8 @@ internal sealed class FoundationHudState
         string text = copy.Format(id: night ? "camp.clock.night" : "camp.clock.day",
                 arguments: [CampCopyArgument.Integer(name: "day", value: day),
                     CampCopyArgument.Countdown(name: "remaining", milliseconds: remaining)]);
-        return new ClockView(day: day, night: night, remainingMilliseconds: remaining, warning: warning, text: text);
+        return new HudStateClockView(day: day, night: night, remainingMilliseconds: remaining, warning: warning,
+                text: text);
     }
 
     internal static bool ShowsDamage(FoundationHudState? previous, FoundationHudState next)
@@ -189,9 +190,9 @@ internal sealed class FoundationHudState
                 ? Math.Clamp(value: (end - elapsed) / (end - start), min: 0, max: 1) : 1;
     }
 
-    private static Item? ReadItem(JsonElement value)
+    private static HudStateItem? ReadItem(JsonElement value)
     {
-        return value.ValueKind == JsonValueKind.Null ? null : new Item(
+        return value.ValueKind == JsonValueKind.Null ? null : new HudStateItem(
                 id: value.GetProperty(propertyName: "Id").GetInt64(), definition: Text(value: value,
                         field: "DefinitionId"), icon: Text(value: value, field: "CanonicalIcon"),
                 quantity: value.GetProperty(propertyName: "Quantity").GetInt32(),
@@ -213,44 +214,5 @@ internal sealed class FoundationHudState
     {
         JsonElement result = value.GetProperty(propertyName: field);
         return result.ValueKind == JsonValueKind.Null ? null : result.GetDecimal();
-    }
-
-    /// <summary>The display-only camp clock: day, phase, time left in the phase, warning and text.</summary>
-    internal sealed record ClockView
-    {
-        internal ClockView(int day, bool night, long remainingMilliseconds, bool warning, string text)
-        {
-            Day = day;
-            Night = night;
-            RemainingMilliseconds = remainingMilliseconds;
-            Warning = warning;
-            Text = text;
-        }
-
-        internal int Day { get; }
-        internal bool Night { get; }
-        internal long RemainingMilliseconds { get; }
-        internal bool Warning { get; }
-        internal string Text { get; }
-    }
-
-    internal sealed record Item
-    {
-        internal Item(long id, string definition, string icon, int quantity, decimal? condition, decimal? maximum)
-        {
-            Id = id;
-            Definition = definition;
-            Icon = icon;
-            Quantity = quantity;
-            Condition = condition;
-            Maximum = maximum;
-        }
-
-        internal long Id { get; }
-        internal string Definition { get; }
-        internal string Icon { get; }
-        internal int Quantity { get; }
-        internal decimal? Condition { get; }
-        internal decimal? Maximum { get; }
     }
 }

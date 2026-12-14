@@ -12,7 +12,7 @@ using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.World;
 using Shouldly;
 using Xunit;
-using Align = KingdomZombies.Foundation.World.FoundationPresentation.TextAlignment;
+using Align = KingdomZombies.Foundation.World.PresentationTextAlignment;
 using Art = KingdomZombies.Foundation.Camp.Cues.CampArtCatalog;
 using CampAudio = KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio;
 using Cue = KingdomZombies.Foundation.Camp.Cues.CampCue;

@@ -31,7 +31,7 @@ internal sealed partial class FoundationHud
     internal HudState? Current { get; private set; }
 
     /// <summary>The camp clock the HUD shows, or null while it is hidden or no phase is scheduled.</summary>
-    internal HudState.ClockView? Clock { get; private set; }
+    internal HudStateClockView? Clock { get; private set; }
 
     /// <summary>
     /// Projects the committed HUD state. While a panel captures input, <paramref name="capture"/> names why Open
@@ -284,7 +284,7 @@ internal sealed partial class FoundationHud
         UpdateAmmo(count: state.Ammo);
         for (int index = 0; index < _food.Length; index++)
         {
-            HudState.Item? item = state.Food[index];
+            HudStateItem? item = state.Food[index];
             DrawTile(tile: _food[index], item: item, shade: item is null ? 0 : state.FoodShade);
         }
 
@@ -370,7 +370,7 @@ internal sealed partial class FoundationHud
                 width: width);
     }
 
-    private void DrawTile(Tile? tile, HudState.Item? item, decimal shade, bool quietEmpty = false)
+    private void DrawTile(Tile? tile, HudStateItem? item, decimal shade, bool quietEmpty = false)
     {
         _gateway.RequireThread();
         if (tile is null)

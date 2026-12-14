@@ -88,7 +88,7 @@ internal sealed class FoundationAppearance : IDisposable
     private readonly Node2D _root;
     private readonly MainThreadGateway _gateway;
     private readonly FoundationAppearanceAssets _assets;
-    private readonly FoundationActorNode.AppearanceCursor _cursor = new();
+    private readonly ActorNodeAppearanceCursor _cursor = new();
     private readonly Dictionary<string, FoundationActorArt> _actors = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<string, FoundationActorArt> _corpses = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<long, Sprite2D> _arrows = [];

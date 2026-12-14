@@ -142,7 +142,7 @@ public sealed class Phase06UiStateTests
         state.Teammates.Select(selector: option => option.Slot).ShouldBe(expected: [2, 3]);
         state.Cycle(previous: false).ShouldBeTrue();
         state.Followed?.Slot.ShouldBe(expected: 3);
-        FoundationSpectator.Teammate departed = state.Followed.ShouldNotBeNull();
+        SpectatorTeammate departed = state.Followed.ShouldNotBeNull();
         session.RemoveParticipant(bindingId: departed.Binding).ShouldBeTrue();
         state.Observe(readback: Readback(session: session), binding: "local", now: 4, center: -128, span: 1280);
         state.Followed.ShouldBeNull();
@@ -211,7 +211,7 @@ public sealed class Phase06UiStateTests
         state.CanRespawn.ShouldBeFalse();
         state.BeginRequest(epoch: 1, sequence: 2).ShouldBeFalse();
         state.Cycle(previous: true).ShouldBeTrue();
-        FoundationSpectator.Teammate teammate = state.Followed.ShouldNotBeNull();
+        SpectatorTeammate teammate = state.Followed.ShouldNotBeNull();
         session.RemoveParticipant(bindingId: teammate.Binding).ShouldBeTrue();
         state.Observe(readback: Readback(session: session), binding: "local", now: 1002, center: -128, span: 1280);
         state.CanDrive.ShouldBeTrue();

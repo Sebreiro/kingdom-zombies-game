@@ -259,10 +259,10 @@ internal sealed class FoundationDrawObserver
             band = FoundationPresentation.TextBand(top: rect.Position.Y, height: rect.Size.Y,
                     alignment: words.VerticalAlignment switch
                     {
-                        VerticalAlignment.Center => FoundationPresentation.TextAlignment.Center,
-                        VerticalAlignment.Bottom => FoundationPresentation.TextAlignment.Bottom,
-                        VerticalAlignment.Fill => FoundationPresentation.TextAlignment.Fill,
-                        _ => FoundationPresentation.TextAlignment.Top,
+                        VerticalAlignment.Center => PresentationTextAlignment.Center,
+                        VerticalAlignment.Bottom => PresentationTextAlignment.Bottom,
+                        VerticalAlignment.Fill => PresentationTextAlignment.Fill,
+                        _ => PresentationTextAlignment.Top,
                     }, lines: words.GetVisibleLineCount(), lineHeight: words.GetLineHeight(),
                     lineSpacing: words.GetThemeConstant(name: "line_spacing"),
                     marginTop: style.GetMargin(margin: Side.Top), marginBottom: style.GetMargin(margin: Side.Bottom));

@@ -63,7 +63,7 @@ internal sealed class FoundationDiagnostics
             (decimal x, decimal y)? attackAim = null, bool inventoryOpen = false, int inventorySlots = 0,
             (string kind, int page)? nearby = null, bool inventoryDetails = false, FoundationHudState? hud = null,
             FoundationSpectator? spectator = null, InventoryModelItemPress? itemPress = null,
-            FoundationHudState.ClockView? clock = null, IReadOnlyList<string>? cues = null,
+            HudStateClockView? clock = null, IReadOnlyList<string>? cues = null,
             CampWindowObservation? camp = null, IReadOnlyList<string>? worldCues = null,
             IReadOnlyList<string>? cueShown = null, IReadOnlyList<string>? campArt = null)
     {
@@ -238,7 +238,7 @@ internal sealed class FoundationDiagnostics
         };
     }
 
-    private static object? CampClock(FoundationHudState.ClockView? clock)
+    private static object? CampClock(HudStateClockView? clock)
     {
         return clock is null ? null : new
         {

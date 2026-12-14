@@ -47,8 +47,8 @@ internal sealed class FoundationSpectator
     internal double? Camera { get; private set; }
     internal bool Smoothing => _handover.HasValue;
     internal string? RetiredSurvivor { get; private set; }
-    internal ImmutableArray<Teammate> Teammates { get; private set; } = [];
-    internal Teammate? Followed { get; private set; }
+    internal ImmutableArray<SpectatorTeammate> Teammates { get; private set; } = [];
+    internal SpectatorTeammate? Followed { get; private set; }
     internal string FollowNotice { get; private set; } = "";
     internal string TransferNotice { get; private set; } = "";
 
@@ -142,7 +142,7 @@ internal sealed class FoundationSpectator
         return Follow(choice: Teammates[index]);
     }
 
-    internal bool Follow(Teammate choice)
+    internal bool Follow(SpectatorTeammate choice)
     {
         if (!Visible || !Teammates.Contains(item: choice))
         {
@@ -268,7 +268,7 @@ internal sealed class FoundationSpectator
     {
         if (Followed is { } followed)
         {
-            Teammate? current = Teammates.FirstOrDefault(predicate: choice => choice.Same(other: followed));
+            SpectatorTeammate? current = Teammates.FirstOrDefault(predicate: choice => choice.Same(other: followed));
             if (current is null)
             {
                 FollowNotice = followed.Label + " is no longer available to follow. Choose a living teammate.";
@@ -354,9 +354,10 @@ internal sealed class FoundationSpectator
         return (contact - _origin) * PixelsPerUnit / 1000;
     }
 
-    private static ImmutableArray<Teammate> ReadTeammates(JsonElement data, FoundationSnapshot roster, string binding)
+    private static ImmutableArray<SpectatorTeammate> ReadTeammates(JsonElement data, FoundationSnapshot roster,
+            string binding)
     {
-        ImmutableArray<Teammate>.Builder rows = ImmutableArray.CreateBuilder<Teammate>();
+        ImmutableArray<SpectatorTeammate>.Builder rows = ImmutableArray.CreateBuilder<SpectatorTeammate>();
         foreach (JsonElement row in data.GetProperty(propertyName: nameof(Teammates)).EnumerateArray())
         {
             string key = Text(value: row, field: "BindingId");
@@ -365,7 +366,7 @@ internal sealed class FoundationSpectator
                     player.Ready && player.Slot == slot && StringComparer.Ordinal.Equals(x: player.BindingId, y: key));
             if (ready is not null && !StringComparer.Ordinal.Equals(x: key, y: binding))
             {
-                rows.Add(item: new Teammate(binding: key, survivor: Text(value: row, field: "SurvivorId"),
+                rows.Add(item: new SpectatorTeammate(binding: key, survivor: Text(value: row, field: "SurvivorId"),
                         slot: slot, label: ready.Label));
             }
         }
@@ -387,27 +388,5 @@ internal sealed class FoundationSpectator
     private static string Text(JsonElement value, string field)
     {
         return value.GetProperty(propertyName: field).GetString() ?? "";
-    }
-
-    internal sealed record Teammate
-    {
-        internal Teammate(string binding, string survivor, int slot, string label)
-        {
-            Binding = binding;
-            Survivor = survivor;
-            Slot = slot;
-            Label = label;
-        }
-
-        internal string Binding { get; }
-        internal string Survivor { get; }
-        internal int Slot { get; }
-        internal string Label { get; }
-
-        internal bool Same(Teammate other)
-        {
-            return StringComparer.Ordinal.Equals(x: Binding, y: other.Binding)
-                    && StringComparer.Ordinal.Equals(x: Survivor, y: other.Survivor);
-        }
     }
 }
