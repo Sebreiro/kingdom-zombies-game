@@ -75,9 +75,10 @@ public sealed class FoundationLanPermissionTests
         ("FoundationNativeRegression", ["Browser", "Projection"]),
         ("FoundationDrawObserver", ["Start", "Stop", "Draw", "ObserveActor", "ObserveControl", "ObserveControls",
             "Capture", "Write"]),
-        ("FoundationMenu", ["Attach", "Detach", "CommitName", "Browse", "Tick", "Attempt", "Recover", "Activate",
-            "PopupOpen", "Escape", "Profiles", "Feedback", "Refresh", "Back", "Lock", "Rows", "AddRow", "Detail",
-            "RowLabel", "HideDetail"]),
+        ("FoundationMenu", ["Attach", "Detach", "Browse", "Tick", "Attempt", "Recover", "Activate", "PopupOpen",
+            "Escape", "Refresh", "Back"]),
+        ("MenuProfilePane", ["CommitName", "Profiles", "Feedback"]),
+        ("MenuBrowserPane", ["Lock", "Rows", "AddRow", "Detail", "RowLabel", "HideDetail"]),
         ("FoundationHud", ["Project"]),
     ];
     private static readonly (string Type, int Project, string Space)[] _public =
