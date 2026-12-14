@@ -36,7 +36,7 @@ internal sealed class InventoryPaneMenu
     {
         _gateway.RequireThread();
         _owner.Grid?.HideFocusDetails();
-        _owner.CancelPreview();
+        _owner.PanePointer.CancelPreview();
         RemovePopup();
         _opener = button;
         _menuItem = item;
@@ -83,7 +83,7 @@ internal sealed class InventoryPaneMenu
         _amountField.TextSubmitted += value => ConfirmSplit(text: value, total: item.Quantity);
         _popup.Option(parent: options, text: "Half", action: () => Half(total: item.Quantity));
         _popup.Option(parent: options, text: "Move quantity", action: () => ConfirmSplitField(total: item.Quantity));
-        _popup.Option(parent: options, text: "Cancel split", action: _owner.CancelPreview);
+        _popup.Option(parent: options, text: "Cancel split", action: _owner.PanePointer.CancelPreview);
         UpdateSplit(text: _amountField.Text, total: item.Quantity);
         _amountField.GrabFocus();
         _amountField.SelectAll();
@@ -175,7 +175,7 @@ internal sealed class InventoryPaneMenu
         if (_model.Amount(text: text))
         {
             RemovePopup();
-            _owner.PaintPreview(point: _root.GetViewport().GetMousePosition());
+            _owner.PanePointer.PaintPreview(point: _root.GetViewport().GetMousePosition());
         }
         else
         {

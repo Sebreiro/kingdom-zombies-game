@@ -103,7 +103,6 @@ internal sealed partial class FoundationInventoryWorkspace
     private (ImmutableArray<(int x, int y)> cells, int more)? _highlight;
     private ulong _highlightUntil;
     private bool _externalPending;
-    private bool _externalDestination;
     private bool _showNearbyChoices;
     private string _externalFeedback = "";
     private Label? _nearbyMessage;
@@ -445,7 +444,8 @@ internal sealed partial class FoundationInventoryWorkspace
         };
         parent.AddChild(node: row);
         _grid?.Decorate(button: row, item: item, equipment: true);
-        row.GuiInput += input => ItemInput(button: row, item: item, external: true, token: token, input: input);
+        row.GuiInput += input => PanePointer.ItemInput(button: row, item: item, external: true, token: token,
+                input: input);
     }
 
     private void Browse(string text, FoundationRunView view)
@@ -547,9 +547,10 @@ internal sealed partial class FoundationInventoryWorkspace
 
     private void ClearExternalPreview()
     {
-        if (_model.Drag is { External: true } || _externalDestination || _press is { External: true })
+        if (_model.Drag is { External: true } || PanePointer.ExternalDestination
+                || PanePointer.Press is { External: true })
         {
-            CancelPreview();
+            PanePointer.CancelPreview();
         }
     }
 
@@ -595,7 +596,7 @@ internal sealed partial class FoundationInventoryWorkspace
         _deposit = null;
         _highlight = null;
         _externalPending = false;
-        _externalDestination = false;
+        PanePointer.ExternalDestination = false;
         _showNearbyChoices = false;
     }
 

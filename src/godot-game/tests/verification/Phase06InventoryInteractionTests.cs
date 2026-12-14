@@ -125,7 +125,7 @@ public sealed class Phase06InventoryInteractionTests
     {
         MethodDeclarationSyntax release = InputMethod(name: "PointerRelease");
         release.DescendantNodes().OfType<InvocationExpressionSyntax>().Where(predicate: call =>
-                call.Expression.ToString() is "PaneSend.Send").Select(selector: call => call.ArgumentList.ToString())
+                call.Expression.ToString() is "_send.Send").Select(selector: call => call.ArgumentList.ToString())
                 .ShouldBe(expected:
                         ["(command: action, nearby: _externalDestination || action.CarriesExternalToken)"]);
         release.DescendantNodes().OfType<IdentifierNameSyntax>().Any(predicate: name => StringComparer.Ordinal.Equals(
@@ -385,7 +385,7 @@ public sealed class Phase06InventoryInteractionTests
     private static MethodDeclarationSyntax InputMethod(string name)
     {
         string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: RuntimeSources.File(
-                project: "game", fileName: "FoundationInventoryWorkspace.Input.cs")));
+                project: "game", fileName: "InventoryPanePointer.cs")));
         return CSharpSyntaxTree.ParseText(text: source, cancellationToken: TestContext.Current.CancellationToken)
                 .GetRoot(cancellationToken: TestContext.Current.CancellationToken).DescendantNodes()
                 .OfType<MethodDeclarationSyntax>().Single(predicate: method => StringComparer.Ordinal.Equals(

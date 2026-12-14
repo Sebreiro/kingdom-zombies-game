@@ -69,6 +69,8 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         PaneSend = new InventoryPaneSend(owner: this, gateway: gateway, coordinator: coordinator);
         PaneBags = new InventoryPaneBags(owner: this, gateway: gateway, model: _model, layout: PaneLayout,
                 send: PaneSend, coordinator: coordinator);
+        PanePointer = new InventoryPanePointer(owner: this, gateway: gateway, root: root, model: _model,
+                layout: PaneLayout, send: PaneSend, bags: PaneBags);
         PaneMenu = new InventoryPaneMenu(owner: this, gateway: gateway, root: root, model: _model,
                 layout: PaneLayout, popup: PanePopup, send: PaneSend);
     }
@@ -76,7 +78,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     /// <summary>Gets whether the workspace is the camp window's Stash tab.</summary>
     internal bool CampMode => _campHeader is not null;
 
-    internal int VisibleSlotCount => _targets.Count(predicate: region =>
+    internal int VisibleSlotCount => PanePointer.Targets.Count(predicate: region =>
             region.Kind is "equipment" && region.Token == 0);
     internal bool FocusDetailsVisible => _grid?.FocusDetailsVisible == true;
     internal FoundationInventoryArt? Art => _art;
@@ -86,6 +88,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     internal InventoryPanePopup PanePopup { get; }
     internal InventoryPaneSend PaneSend { get; }
     internal InventoryPaneBags PaneBags { get; }
+    internal InventoryPanePointer PanePointer { get; }
     internal FoundationRunReadback? Readback => _readback;
     internal bool Dirty { get => _dirty; set => _dirty = value; }
     internal string OwnerId => _owner;
@@ -180,7 +183,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     {
         _gateway.RequireThread();
         _grid?.HideFocusDetails();
-        CancelPreview();
+        PanePointer.CancelPreview();
         PaneMenu.RemovePopup();
         PaneBags.Moving = null;
     }
@@ -195,10 +198,11 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         }
 
         Control board = _grid.Add(parent: parent, grid: grid, highlights: highlights,
-                itemInput: (button, item, input) => ItemInput(button: button, item: item, external: external,
-                        token: grid.Token, input: input));
-        _targets.Add(item: new InventoryPaneTargetRegion(control: board, clip: parent.GetParent() as ScrollContainer,
-                grid: grid, slot: null, owner: "", kind: "", occupied: null, token: grid.Token, quick: null));
+                itemInput: (button, item, input) => PanePointer.ItemInput(button: button, item: item,
+                        external: external, token: grid.Token, input: input));
+        PanePointer.Targets.Add(item: new InventoryPaneTargetRegion(control: board,
+                clip: parent.GetParent() as ScrollContainer, grid: grid, slot: null, owner: "", kind: "",
+                occupied: null, token: grid.Token, quick: null));
     }
 
     internal static ImmutableArray<InventoryModelItem> Items(FoundationRunView? view)
@@ -220,19 +224,14 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     private readonly MainThreadGateway _gateway;
     private readonly Func<FoundationCoordinator?> _coordinator;
     private readonly Model _model = new();
-    private readonly List<InventoryPaneTargetRegion> _targets = [];
     private FoundationInventoryArt? _art;
     private FoundationInventoryGrid? _grid;
     private Control? _layer;
     private Control? _content;
-    private ColorRect? _preview;
-    private Label? _previewGlyph;
-    private bool _previewLegal;
     private FoundationRunReadback? _readback;
     private string _owner = "";
     private long _epoch;
     private bool _dirty;
-    private InventoryPanePress? _press;
     private Func<Control, (float stripLeft, Button active)>? _campHeader;
     private float _campStripLeft;
 
@@ -287,7 +286,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
                 ? _content.GetPathTo(node: control) : null;
         _grid?.HideFocusDetails();
         PaneLayout.Retire(node: _content);
-        _targets.Clear();
+        PanePointer.Targets.Clear();
         PaneBags.Panels.Clear();
         InventoryModelRect bounds = PaneLayout.Bounds();
         _content = PaneLayout.Surface(parent: _layer, name: "InventoryPanels", frame: bounds, opacity: 0.88f);
@@ -312,7 +311,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         DrawStorage();
         DrawExternal();
         PaneBags.DrawBags();
-        PaintSlots(item: _model.Drag?.Item);
+        PanePointer.PaintSlots(item: _model.Drag?.Item);
         RestoreFocus(previous: focused?.ToString(), fallback: CampMode ? close : _nearbyFocus ?? headwear ?? close);
         _model.Projected(version: InventoryReadback.Version(readback: _readback));
         _dirty = false;
@@ -489,11 +488,11 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         {
             _grid?.Decorate(button: button, item: item, equipment: true);
             button.TooltipText = button.TooltipText.Length > 0 ? label + "\n" + button.TooltipText : label;
-            button.GuiInput += input => ItemInput(button: button, item: item, external: token > 0,
+            button.GuiInput += input => PanePointer.ItemInput(button: button, item: item, external: token > 0,
                     token: token, input: input);
         }
 
-        _targets.Add(item: new InventoryPaneTargetRegion(control: button, clip: clip, grid: null, slot: slot,
+        PanePointer.Targets.Add(item: new InventoryPaneTargetRegion(control: button, clip: clip, grid: null, slot: slot,
                 owner: owner, kind: kind, occupied: item, token: token, quick: null));
         return button;
     }
@@ -524,8 +523,8 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
             PaneLayout.Put(control: button, frame: new InventoryModelRect(x: 16 + (slot - 1) * 58, y: 464,
                     width: 52, height: 46));
             _content.AddChild(node: button);
-            _targets.Add(item: new InventoryPaneTargetRegion(control: button, clip: null, grid: null, slot: null,
-                    owner: "", kind: "", occupied: null, token: 0, quick: slot));
+            PanePointer.Targets.Add(item: new InventoryPaneTargetRegion(control: button, clip: null, grid: null,
+                    slot: null, owner: "", kind: "", occupied: null, token: 0, quick: slot));
         }
     }
 
