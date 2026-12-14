@@ -853,6 +853,11 @@ internal sealed class Promote
                 continue;
             }
 
+            if (node.Ancestors().Any(ancestor => ancestor is UsingDirectiveSyntax { Alias: not null }))
+            {
+                continue;
+            }
+
             if (dropped.Any(site => site.Path == path && node.SpanStart >= site.Start && node.Span.End <= site.End))
             {
                 continue;
