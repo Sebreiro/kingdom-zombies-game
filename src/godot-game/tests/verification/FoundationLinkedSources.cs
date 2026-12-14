@@ -100,6 +100,8 @@ internal static class FoundationLinkedSources
         "src/godot-game/game/foundation/camp/cues/CampGuardFrame.cs",
         "src/godot-game/game/foundation/hud/FoundationHudState.cs",
         "src/godot-game/game/foundation/camp/FoundationCampCopy.cs",
+        "src/godot-game/game/foundation/camp/CampCopyReader.cs",
+        "src/godot-game/game/foundation/camp/CampCopyFormat.cs",
         "src/godot-game/game/foundation/camp/CampCopyArgument.cs",
         "src/godot-game/game/foundation/camp/CampCopyRow.cs",
         "src/godot-game/game/foundation/camp/audio/FoundationCampAudio.cs",

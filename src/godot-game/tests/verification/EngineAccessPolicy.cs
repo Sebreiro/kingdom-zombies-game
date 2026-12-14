@@ -400,7 +400,7 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|Place(string,Vector2)",
         "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|Sprite(Node2D,AtlasTexture,Vector2,int)",
         "KingdomZombies.Foundation.Camp.Cues.FoundationCampWorld|Prune()",
-        "KingdomZombies.Foundation.Camp.FoundationCampCopy|Load(MainThreadGateway)",
+        "KingdomZombies.Foundation.Camp.CampCopyLoader|Load(MainThreadGateway)",
         "KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio|Load(MainThreadGateway)",
         "KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio|ReadDocument(MainThreadGateway,string)",
         "KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio|ReadSample(MainThreadGateway,Sample,Bank)",

@@ -34,7 +34,7 @@ public sealed partial class FoundationRoot : Control
                 coordinator: () => _coordinator, workspace: () => WorkspaceInput,
                 controlVisible: () => _spectator.State.CanDrive);
         _inventory = new FoundationInventoryWorkspace(root: this, gateway: _gateway, coordinator: () => _coordinator);
-        _campCopy = FoundationCampCopy.Load(gateway: _gateway);
+        _campCopy = CampCopyLoader.Load(gateway: _gateway);
         _camp = new FoundationCampWindow(root: this, gateway: _gateway, coordinator: () => _coordinator,
                 inventory: _inventory, copy: _campCopy);
         _campAudio = FoundationCampAudio.Load(gateway: _gateway);
