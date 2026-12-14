@@ -151,6 +151,9 @@
     <Compile Include="../../game/foundation/session/FoundationConnectionLifetime.cs" Link="FoundationConnectionLifetime.cs" />
     <Compile Include="../../game/foundation/session/FoundationGuestReplica.cs" Link="FoundationGuestReplica.cs" />
     <Compile Include="../../game/foundation/network/FoundationProtocol.cs" Link="FoundationProtocol.cs" />
+    <Compile Include="../../game/foundation/network/ProtocolFrame.cs" Link="ProtocolFrame.cs" />
+    <Compile Include="../../game/foundation/network/ProtocolScope.cs" Link="ProtocolScope.cs" />
+    <Compile Include="../../game/foundation/network/ProtocolHud.cs" Link="ProtocolHud.cs" />
     <Compile Include="../../game/foundation/camp/FoundationCampProtocol.cs" Link="FoundationCampProtocol.cs" />
     <Compile Include="../../game/foundation/network/FoundationWireFrame.cs" Link="FoundationWireFrame.cs" />
     <Compile Include="../../game/foundation/network/FoundationEnvelope.cs" Link="FoundationEnvelope.cs" />
