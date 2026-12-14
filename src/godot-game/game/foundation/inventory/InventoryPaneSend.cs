@@ -34,7 +34,8 @@ internal sealed class InventoryPaneSend
         bool owned = item.Location.Kind is "equipment" && StringComparer.Ordinal.Equals(
                 x: item.Location.TargetId, y: _owner.OwnerId);
         FoundationRunView? view = item.Location.GridId is { } grid && item.Location.Kind is "container"
-                ? _owner.WindowView(id: grid, external: false) ?? _owner.WindowView(id: grid, external: true)
+                ? _owner.PaneBags.WindowView(id: grid, external: false)
+                        ?? _owner.PaneBags.WindowView(id: grid, external: true)
                 : owned ? _owner.Own : _owner.External;
         return view?.Rows.Any(predicate: row => row.GetProperty(propertyName: "Id").GetInt64() == item.Id
                 && (!stamp || StringComparer.Ordinal.Equals(

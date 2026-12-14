@@ -310,7 +310,7 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|DrawQuick()",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|"
                 + "AddBoard(VBoxContainer,InventoryModelGrid,bool,ImmutableArray<(int x, int y)>)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|DrawBag(InventoryModelWindow)",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneBags|DrawBag(InventoryModelWindow)",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|Input(InputEvent)",
         "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|"
                 + "ItemInput(Button,InventoryModelItem,bool,long,InputEvent)",
@@ -326,10 +326,12 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Foundation.Inventory.InventoryPaneMenu|ConfirmSplitField(int)",
         "KingdomZombies.Foundation.Inventory.InventoryPaneMenu|UpdateSplit(string,int)",
         "KingdomZombies.Foundation.Inventory.InventoryPaneMenu|ConfirmSplit(string,int)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|OpenBag(Button,InventoryModelItem,bool)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|Grip(InventoryModelWindow,InputEvent)",
-        "KingdomZombies.Foundation.Inventory.FoundationInventoryWorkspace|MoveBag(long,Vector2)",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneBags|OpenBag(Button,InventoryModelItem,bool)",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneBags|Grip(InventoryModelWindow,InputEvent)",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneBags|MoveBag(long,Vector2)",
         "KingdomZombies.Foundation.Inventory.InventoryPaneMenu|RemovePopup()",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneMenu|AmountField(int)",
+        "KingdomZombies.Foundation.Inventory.InventoryPaneMenu|AmountText()",
         "KingdomZombies.Foundation.Inventory.InventoryPaneSend|Feedback(string)",
         "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|Bounds()",
         "KingdomZombies.Foundation.Inventory.InventoryPaneLayout|"

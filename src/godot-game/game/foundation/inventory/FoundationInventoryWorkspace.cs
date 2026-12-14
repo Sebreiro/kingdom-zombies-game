@@ -7,7 +7,6 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Camp;
-using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
@@ -44,7 +43,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         }
 
         _dirty = true;
-        RefreshWindows();
+        PaneBags.RefreshWindows();
         Project();
         return true;
     }
@@ -68,6 +67,8 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         PanePopup = new InventoryPanePopup(owner: this, gateway: gateway, root: root, model: _model,
                 layout: PaneLayout);
         PaneSend = new InventoryPaneSend(owner: this, gateway: gateway, coordinator: coordinator);
+        PaneBags = new InventoryPaneBags(owner: this, gateway: gateway, model: _model, layout: PaneLayout,
+                send: PaneSend, coordinator: coordinator);
         PaneMenu = new InventoryPaneMenu(owner: this, gateway: gateway, root: root, model: _model,
                 layout: PaneLayout, popup: PanePopup, send: PaneSend);
     }
@@ -80,12 +81,15 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     internal bool FocusDetailsVisible => _grid?.FocusDetailsVisible == true;
     internal FoundationInventoryArt? Art => _art;
     internal Control? Layer => _layer;
+    internal Control? Content => _content;
     internal InventoryPaneLayout PaneLayout { get; }
     internal InventoryPanePopup PanePopup { get; }
     internal InventoryPaneSend PaneSend { get; }
+    internal InventoryPaneBags PaneBags { get; }
     internal FoundationRunReadback? Readback => _readback;
     internal bool Dirty { get => _dirty; set => _dirty = value; }
     internal string OwnerId => _owner;
+    internal long Epoch => _epoch;
     internal FoundationRunView? Own => View(scope: "own");
     internal FoundationRunView? External => AuthorizedExternal();
     internal FoundationInventoryGrid? Grid => _grid;
@@ -111,7 +115,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
 
         PaneSend.UpdateFeedback();
         InspectSurfaces();
-        RefreshWindows();
+        PaneBags.RefreshWindows();
         if (_dirty || _model.Stale(version: InventoryReadback.Version(readback: _readback)))
         {
             Project();
@@ -125,8 +129,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         _model.Reset();
         RemoveLayer();
         _readback = null;
-        _requestedOwn = [];
-        _requestedExternal = [];
+        PaneBags.ResetRequests();
         PaneSend.Pending = null;
         _epoch = 0;
         _owner = "";
@@ -151,7 +154,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         _model.Show(external: true);
         SelectStash();
         _dirty = true;
-        RefreshWindows();
+        PaneBags.RefreshWindows();
         Project();
         return true;
     }
@@ -179,16 +182,38 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         _grid?.HideFocusDetails();
         CancelPreview();
         PaneMenu.RemovePopup();
-        _movingBag = null;
+        PaneBags.Moving = null;
     }
 
-    internal FoundationRunView? WindowView(long id, bool external)
+    internal void AddBoard(VBoxContainer parent, InventoryModelGrid grid, bool external,
+            ImmutableArray<(int x, int y)> highlights = default)
     {
-        long? token = external ? External?.Token : 0;
-        return _readback?.Views.FirstOrDefault(predicate: entry =>
-                FoundationProtocol.WindowScope(scope: entry.Key, external: external)
-                        && entry.Value.Epoch == _epoch && entry.Value.Token == token
-                        && entry.Value.Header.GetProperty(propertyName: "ContainerId").GetInt64() == id).Value;
+        _gateway.RequireThread();
+        if (_grid is null)
+        {
+            return;
+        }
+
+        Control board = _grid.Add(parent: parent, grid: grid, highlights: highlights,
+                itemInput: (button, item, input) => ItemInput(button: button, item: item, external: external,
+                        token: grid.Token, input: input));
+        _targets.Add(item: new InventoryPaneTargetRegion(control: board, clip: parent.GetParent() as ScrollContainer,
+                grid: grid, slot: null, owner: "", kind: "", occupied: null, token: grid.Token, quick: null));
+    }
+
+    internal static ImmutableArray<InventoryModelItem> Items(FoundationRunView? view)
+    {
+        return view is null ? [] : [.. view.Rows.Select(selector: InventoryReadback.ReadItem)];
+    }
+
+    internal static InventoryModelGrid Board(FoundationRunView view, InventoryModelItem? container, long token,
+            ImmutableArray<long> ancestors)
+    {
+        return new InventoryModelGrid(kind: container is null ? "stash" : "container",
+                id: container?.Id ?? view.Header.GetProperty(propertyName: "Page").GetInt32() - 1,
+                width: view.Header.GetProperty(propertyName: "Width").GetInt32(),
+                height: view.Header.GetProperty(propertyName: "Height").GetInt32(), container: container,
+                token: token, items: Items(view: view), ancestors: ancestors);
     }
 
     private readonly Control _root;
@@ -196,7 +221,6 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     private readonly Func<FoundationCoordinator?> _coordinator;
     private readonly Model _model = new();
     private readonly List<InventoryPaneTargetRegion> _targets = [];
-    private readonly Dictionary<long, Control> _bagPanels = [];
     private FoundationInventoryArt? _art;
     private FoundationInventoryGrid? _grid;
     private Control? _layer;
@@ -209,9 +233,6 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     private long _epoch;
     private bool _dirty;
     private InventoryPanePress? _press;
-    private (long id, Vector2 offset)? _movingBag;
-    private ImmutableArray<long> _requestedOwn = [];
-    private ImmutableArray<long> _requestedExternal = [];
     private Func<Control, (float stripLeft, Button active)>? _campHeader;
     private float _campStripLeft;
 
@@ -267,7 +288,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         _grid?.HideFocusDetails();
         PaneLayout.Retire(node: _content);
         _targets.Clear();
-        _bagPanels.Clear();
+        PaneBags.Panels.Clear();
         InventoryModelRect bounds = PaneLayout.Bounds();
         _content = PaneLayout.Surface(parent: _layer, name: "InventoryPanels", frame: bounds, opacity: 0.88f);
         Button close;
@@ -290,7 +311,7 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
         Button? headwear = DrawEquipment();
         DrawStorage();
         DrawExternal();
-        DrawBags();
+        PaneBags.DrawBags();
         PaintSlots(item: _model.Drag?.Item);
         RestoreFocus(previous: focused?.ToString(), fallback: CampMode ? close : _nearbyFocus ?? headwear ?? close);
         _model.Projected(version: InventoryReadback.Version(readback: _readback));
@@ -511,11 +532,11 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
     private void AddStorage(VBoxContainer parent, InventoryModelItem item, bool external, long token)
     {
         _gateway.RequireThread();
-        FoundationRunView? view = WindowView(id: item.Id, external: external);
+        FoundationRunView? view = PaneBags.WindowView(id: item.Id, external: external);
         PaneLayout.TextLine(parent: parent, text: _art?.Name(item: item) ?? item.Definition);
         if (view is null)
         {
-            bool requested = DesiredWindows(root: external ? External : Own, external: external)
+            bool requested = PaneBags.DesiredWindows(root: external ? External : Own, external: external)
                     .Contains(item: item.Id);
             PaneLayout.TextLine(parent: parent,
                     text: requested ? "Opening inventory…" : "Close a bag to see this inventory.");
@@ -526,144 +547,10 @@ internal sealed partial class FoundationInventoryWorkspace : FoundationInput.IWo
                 external: external);
     }
 
-    private void AddBoard(VBoxContainer parent, InventoryModelGrid grid, bool external,
-            ImmutableArray<(int x, int y)> highlights = default)
-    {
-        _gateway.RequireThread();
-        if (_grid is null)
-        {
-            return;
-        }
-
-        Control board = _grid.Add(parent: parent, grid: grid, highlights: highlights,
-                itemInput: (button, item, input) => ItemInput(button: button, item: item, external: external,
-                        token: grid.Token, input: input));
-        _targets.Add(item: new InventoryPaneTargetRegion(control: board, clip: parent.GetParent() as ScrollContainer,
-                grid: grid, slot: null, owner: "", kind: "", occupied: null, token: grid.Token, quick: null));
-    }
-
-    private void DrawBags()
-    {
-        _gateway.RequireThread();
-        if (_layer is null)
-        {
-            return;
-        }
-
-        foreach (InventoryModelWindow window in _model.Windows)
-        {
-            DrawBag(window: window);
-        }
-    }
-
-    private void DrawBag(InventoryModelWindow window)
-    {
-        _gateway.RequireThread();
-        if (_content is null || _layer is null)
-        {
-            return;
-        }
-
-        InventoryModelRect frame = InventoryPaneLayout.Local(frame: window.Frame, origin: PaneLayout.Bounds());
-        Control panel = PaneLayout.Surface(parent: _content, name: "Bag_" + window.Item.Id.ToString(
-                provider: CultureInfo.InvariantCulture), frame: frame, opacity: 0.88f);
-        panel.ZIndex = 2;
-        _bagPanels[window.Item.Id] = panel;
-        string title = _art?.Name(item: window.Item) ?? window.Item.Definition;
-        var grip = new Button { Name = "MoveBag", Text = title, TooltipText = "Move " + title };
-        PaneLayout.Put(control: grip, frame: new InventoryModelRect(x: 8, y: 4, width: frame.Width - 98, height: 38));
-        panel.AddChild(node: grip);
-        grip.GuiInput += input => Grip(window: window, input: input);
-        Button close = PaneLayout.ButtonAt(parent: panel, name: "CloseBag_" + window.Item.Id.ToString(
-                provider: CultureInfo.InvariantCulture), text: "Close bag",
-                at: new InventoryModelRect(x: frame.Width - 88, y: 4, width: 82, height: 38),
-                action: () => CloseBag(id: window.Item.Id));
-        float closeLeft = frame.Width - 8 - Math.Max(val1: close.Size.X, val2: close.GetCombinedMinimumSize().X);
-        grip.Size = new Vector2(x: closeLeft - InventoryPaneLayout.RowGap - 8, y: grip.Size.Y);
-        PaneLayout.Flow(left: 8, top: 4, height: 40, controls: [grip]);
-        PaneLayout.Flow(left: closeLeft, top: 4, height: 40, controls: [close]);
-        ImmutableArray<long> ancestors = Ancestors(window: window);
-        PaneLayout.LabelAt(parent: panel, text: (window.External ? "Nearby" : "Carried") + " / " + title + " · Depth "
-                + ancestors.Length.ToString(provider: CultureInfo.InvariantCulture),
-                at: new InventoryModelRect(x: 12, y: 46, width: frame.Width - 24, height: 28));
-        VBoxContainer content = PaneLayout.ScrollFlow(parent: panel, name: "BagStorage",
-                at: new InventoryModelRect(x: 12, y: 76, width: frame.Width - 24, height: frame.Height - 88));
-        if (WindowView(id: window.Item.Id, external: window.External) is { } view)
-        {
-            AddBoard(parent: content, grid: Board(view: view, container: window.Item, token: view.Token,
-                    ancestors: ancestors), external: window.External);
-            if (view.Rows.IsEmpty)
-            {
-                PaneLayout.TextLine(parent: content, text: "Empty container");
-            }
-        }
-        else
-        {
-            PaneLayout.TextLine(parent: content, text: "Opening inventory…");
-        }
-    }
-
-    private void RefreshWindows()
-    {
-        if (!_model.Open || PaneSend.Pending.HasValue || _coordinator() is not { } coordinator)
-        {
-            return;
-        }
-
-        ImmutableArray<long> own = DesiredWindows(root: Own, external: false);
-        ImmutableArray<long> external = _model.External ? DesiredWindows(root: External, external: true) : [];
-        if ((!own.SequenceEqual(second: _requestedOwn) || !external.SequenceEqual(second: _requestedExternal))
-                && coordinator.RequestRunWorkspace(own: own, external: external))
-        {
-            _requestedOwn = own;
-            _requestedExternal = external;
-        }
-    }
-
-    private ImmutableArray<long> DesiredWindows(FoundationRunView? root, bool external)
-    {
-        IEnumerable<long> equipped = Items(view: root).Where(predicate: item => item.StorageWidth.HasValue
-                && item.Location.Kind is "equipment" or "corpse").Select(selector: item => item.Id);
-        return _model.RequestedWindows(external: external, equipped: equipped);
-    }
-
     private FoundationRunView? View(string scope)
     {
         return _readback?.Views.TryGetValue(key: scope, value: out FoundationRunView? view) == true
                 && view.Epoch == _epoch ? view : null;
-    }
-
-    private static ImmutableArray<InventoryModelItem> Items(FoundationRunView? view)
-    {
-        return view is null ? [] : [.. view.Rows.Select(selector: InventoryReadback.ReadItem)];
-    }
-
-    private static InventoryModelGrid Board(FoundationRunView view, InventoryModelItem? container, long token,
-            ImmutableArray<long> ancestors)
-    {
-        return new InventoryModelGrid(kind: container is null ? "stash" : "container",
-                id: container?.Id ?? view.Header.GetProperty(propertyName: "Page").GetInt32() - 1,
-                width: view.Header.GetProperty(propertyName: "Width").GetInt32(),
-                height: view.Header.GetProperty(propertyName: "Height").GetInt32(), container: container,
-                token: token, items: Items(view: view), ancestors: ancestors);
-    }
-
-    private ImmutableArray<long> Ancestors(InventoryModelWindow window)
-    {
-        ImmutableArray<long>.Builder path = ImmutableArray.CreateBuilder<long>();
-        InventoryModelWindow? current = window;
-        while (current is not null && path.Count < 4)
-        {
-            path.Add(item: current.Item.Id);
-            long? parent = current.Parent;
-            current = _model.Windows.FirstOrDefault(predicate: candidate => candidate.Item.Id == parent);
-            if (current is null && parent.HasValue)
-            {
-                path.Add(item: parent.Value);
-            }
-        }
-
-        return path.ToImmutable();
     }
 
     private static string SlotName(string slot)

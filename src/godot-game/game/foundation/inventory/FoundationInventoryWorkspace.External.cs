@@ -560,10 +560,10 @@ internal sealed partial class FoundationInventoryWorkspace
         {
             PaneMenu.RemovePopup();
         }
-        if (_movingBag is { } moving && _model.Windows.Any(predicate: window =>
+        if (PaneBags.Moving is { } moving && _model.Windows.Any(predicate: window =>
                 window.Item.Id == moving.id && window.External))
         {
-            _movingBag = null;
+            PaneBags.Moving = null;
         }
 
         _model.AccessLost(keepExternal: keepOpen);
@@ -614,7 +614,7 @@ internal sealed partial class FoundationInventoryWorkspace
     {
         return item.Location.Kind is "equipment" && StringComparer.Ordinal.Equals(
                 x: item.Location.TargetId, y: _owner) || item.Location.Kind is "container"
-                        && item.Location.GridId is { } id && WindowView(id: id, external: false) is not null;
+                        && item.Location.GridId is { } id && PaneBags.WindowView(id: id, external: false) is not null;
     }
 
     private string NearbyStatus()

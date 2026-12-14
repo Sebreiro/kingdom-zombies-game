@@ -45,7 +45,7 @@ internal sealed class InventoryPaneMenu
         if (item.StorageWidth.HasValue)
         {
             _popup.Option(parent: options, text: "Open", action: () =>
-                    _owner.OpenBag(button: button, item: item, external: external));
+                    _owner.PaneBags.OpenBag(button: button, item: item, external: external));
         }
 
         if (!external && item.Food)
@@ -183,8 +183,9 @@ internal sealed class InventoryPaneMenu
         }
     }
 
-    private static LineEdit AmountField(int quantity)
+    private LineEdit AmountField(int quantity)
     {
+        _gateway.RequireThread();
         return new LineEdit
         {
             Name = "QuantityToMove",
@@ -193,8 +194,9 @@ internal sealed class InventoryPaneMenu
         };
     }
 
-    private static Label AmountText()
+    private Label AmountText()
     {
+        _gateway.RequireThread();
         return new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
     }
 }

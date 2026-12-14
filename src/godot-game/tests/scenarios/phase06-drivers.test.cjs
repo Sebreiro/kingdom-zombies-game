@@ -559,8 +559,8 @@ test('SettledView_OutsidePanel_Rejected', async t => {
 // from its minimum alone passes its right margin whenever it was created wider (06-26 GC-04: Close inventory was
 // created 156 px wide, Close bag 82 px).
 test('WorkspaceLayout_RightAligned_UsesFlowWidth', () => {
-  const sources = ['FoundationInventoryWorkspace.cs', 'FoundationInventoryWorkspace.External.cs',
-    'InventoryPaneLayout.cs'].map(name => sourceFile(name)).join('\n');
+  const sources = ['FoundationInventoryWorkspace.cs', 'InventoryPaneBags.cs',
+    'FoundationInventoryWorkspace.External.cs', 'InventoryPaneLayout.cs'].map(name => sourceFile(name)).join('\n');
   const used = [...sources.matchAll(/- Math\.Max\(val1: (\w+)\.Size\.X, val2: (\w+)\.GetCombinedMinimumSize\(\)\.X\)/g)];
   assert.deepEqual(used.map(([, size, minimum]) => size === minimum ? size : size + '/' + minimum),
     ['close', 'close', 'next', 'next'], 'Close inventory, Close bag and both pager Next buttons');

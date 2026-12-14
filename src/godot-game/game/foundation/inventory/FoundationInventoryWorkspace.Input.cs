@@ -1,8 +1,6 @@
 using System;
-using System.Collections.Immutable;
 using System.Linq;
 using Godot;
-using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation.Inventory;
@@ -33,7 +31,7 @@ internal sealed partial class FoundationInventoryWorkspace
         if (input is InputEventMouseMotion motion)
         {
             PointerMove(point: motion.Position);
-            return _model.Drag is not null || _movingBag.HasValue;
+            return _model.Drag is not null || PaneBags.Moving.HasValue;
         }
         if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } release)
         {
@@ -82,32 +80,11 @@ internal sealed partial class FoundationInventoryWorkspace
         PaintSlots(item: drag.Item);
     }
 
-    internal void OpenBag(Button button, InventoryModelItem item, bool external)
-    {
-        _gateway.RequireThread();
-        Rect2 source = button.GetGlobalRect();
-        long? parent = item.Location.Kind is "container" ? item.Location.GridId : null;
-        PaneMenu.RemovePopup();
-        ImmutableArray<long> requested = DesiredWindows(root: external ? External : Own, external: external);
-        if (requested.Length >= FoundationProtocol.MaximumWindowSelectors && !requested.Contains(item: item.Id))
-        {
-            PaneSend.ReportAction(text: "Close a bag before opening another.", nearby: external);
-            return;
-        }
-
-        if (_model.OpenBag(item: item, parent: parent, external: external, source: PaneLayout.From(rect: source),
-                bounds: PaneLayout.Bounds()) is not null)
-        {
-            _dirty = true;
-            RefreshWindows();
-        }
-    }
-
     internal void CancelPreview()
     {
         _gateway.RequireThread();
         _model.Cancel();
-        _movingBag = null;
+        PaneBags.Moving = null;
         _press = null;
         _externalDestination = false;
         PaintSlots(item: null);
@@ -167,9 +144,9 @@ internal sealed partial class FoundationInventoryWorkspace
     private void PointerMove(Vector2 point)
     {
         _gateway.RequireThread();
-        if (_movingBag is { } bag)
+        if (PaneBags.Moving is { } bag)
         {
-            MoveBag(id: bag.id, point: point - bag.offset);
+            PaneBags.MoveBag(id: bag.id, point: point - bag.offset);
             return;
         }
 
@@ -192,9 +169,9 @@ internal sealed partial class FoundationInventoryWorkspace
     {
         _gateway.RequireThread();
         _press = null;
-        if (_movingBag.HasValue)
+        if (PaneBags.Moving.HasValue)
         {
-            _movingBag = null;
+            PaneBags.Moving = null;
             _dirty = true;
             return true;
         }
@@ -301,37 +278,6 @@ internal sealed partial class FoundationInventoryWorkspace
         }
     }
 
-    private void Grip(InventoryModelWindow window, InputEvent input)
-    {
-        _gateway.RequireThread();
-        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mouse)
-        {
-            _movingBag = (window.Item.Id, mouse.GlobalPosition - new Vector2(x: window.Frame.X, y: window.Frame.Y));
-            if (_bagPanels.TryGetValue(key: window.Item.Id, value: out Control? panel))
-            {
-                panel.GetParent().MoveChild(childNode: panel, toIndex: -1);
-            }
-        }
-    }
-
-    private void MoveBag(long id, Vector2 point)
-    {
-        _gateway.RequireThread();
-        InventoryModelRect bounds = PaneLayout.Bounds();
-        if (_model.MoveBag(id: id, x: (int)point.X, y: (int)point.Y, bounds: bounds) is { } moved
-                && _bagPanels.TryGetValue(key: id, value: out Control? panel))
-        {
-            PaneLayout.Put(control: panel, frame: InventoryPaneLayout.Local(frame: moved.Frame, origin: bounds));
-        }
-    }
-
-    private void CloseBag(long id)
-    {
-        _model.CloseBag(id: id);
-        _dirty = true;
-        RefreshWindows();
-    }
-
     private bool Escape()
     {
         _gateway.RequireThread();
@@ -340,7 +286,7 @@ internal sealed partial class FoundationInventoryWorkspace
             return false;
         }
 
-        if (_model.Drag is not null || _movingBag.HasValue)
+        if (_model.Drag is not null || PaneBags.Moving.HasValue)
         {
             CancelPreview();
         }
@@ -354,7 +300,7 @@ internal sealed partial class FoundationInventoryWorkspace
         }
         else if (_model.Windows.Count > 0)
         {
-            CloseBag(id: _model.Windows[^1].Item.Id);
+            PaneBags.CloseBag(id: _model.Windows[^1].Item.Id);
         }
         else
         {
@@ -372,8 +318,7 @@ internal sealed partial class FoundationInventoryWorkspace
         RemoveLayer();
         PaneSend.Pending = null;
         PaneSend.FeedbackText = "";
-        _requestedOwn = [];
-        _requestedExternal = [];
+        PaneBags.ResetRequests();
         _ = _coordinator()?.RequestRunWorkspace(own: [], external: []);
     }
 
@@ -389,7 +334,7 @@ internal sealed partial class FoundationInventoryWorkspace
         PaneSend.MessageLabel = null;
         PaneMenu.Opener = null;
         _targets.Clear();
-        _bagPanels.Clear();
+        PaneBags.Panels.Clear();
     }
 
     private void InspectSurfaces()
@@ -409,11 +354,11 @@ internal sealed partial class FoundationInventoryWorkspace
         foreach (InventoryModelWindow bag in _model.Windows.ToArray())
         {
             bool authorizedGround = bag.External && bag.Item.Location.Kind is "ground"
-                    && WindowView(id: bag.Item.Id, external: true)?.Header.GetProperty(propertyName: "Ground")
+                    && PaneBags.WindowView(id: bag.Item.Id, external: true)?.Header.GetProperty(propertyName: "Ground")
                             .GetBoolean() == true;
             if (!authorizedGround && !PaneSend.Current(item: bag.Item, stamp: false))
             {
-                CloseBag(id: bag.Item.Id);
+                PaneBags.CloseBag(id: bag.Item.Id);
             }
         }
     }
