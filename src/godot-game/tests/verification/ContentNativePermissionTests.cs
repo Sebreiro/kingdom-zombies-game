@@ -758,7 +758,7 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterWork|CancelWork()")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|CloseComposition()")]
+            "KingdomZombies.Inspection.Character.CharacterStaging|CloseComposition()")]
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterGear|Contact(Node2D,JsonElement,int)")]
     [InlineData(
@@ -773,7 +773,7 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterArchery|GuardArrow(Node2D,Vector2,int,float)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|"
+            "KingdomZombies.Inspection.Character.CharacterStaging|"
                     + "DrawComposition(JsonElement,JsonElement,JsonElement,int,JsonElement)")]
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterArchery|"
@@ -783,7 +783,7 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterControlPanel|ObligationChoice(string,string)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|"
+            "KingdomZombies.Inspection.Character.CharacterStaging|"
                     + "OpenAttached(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string)")]
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|"
@@ -808,20 +808,20 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterControlPanel|Reset()")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|"
+            "KingdomZombies.Inspection.Character.CharacterStaging|"
                     + "RestoreComposition(string,string,int,JsonElement,string?,JsonElement,IReadOnlySet<string>?)")]
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterArt|RetireArt()")]
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterArt|SegmentOffset(bool)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|SelectObligation(string)")]
+            "KingdomZombies.Inspection.Character.CharacterStaging|SelectObligation(string)")]
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterSelectors|Selected(string)")]
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterArt|Texture(JsonElement,JsonElement,string)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|"
+            "KingdomZombies.Inspection.Character.CharacterStaging|"
                     + "TryOpenAttached(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string,Node2D)")]
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterArchery|UpdateAim(bool)")]
