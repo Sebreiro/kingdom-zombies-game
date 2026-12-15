@@ -756,7 +756,7 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|BowPose(JsonElement)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|CancelWork()")]
+            "KingdomZombies.Inspection.Character.CharacterWork|CancelWork()")]
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|CloseComposition()")]
     [InlineData(
@@ -794,14 +794,14 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|Project()")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|ProjectBurst(Node2D,int)")]
+            "KingdomZombies.Inspection.Character.CharacterWork|ProjectBurst(Node2D,int)")]
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|"
                     + "ProjectGear(Node2D,JsonElement,JsonElement,JsonElement,int,string)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|ProjectSpit(Node2D,JsonElement,int)")]
+            "KingdomZombies.Inspection.Character.CharacterWork|ProjectSpit(Node2D,JsonElement,int)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|ProjectWork(Node2D,JsonElement,JsonElement,int)")]
+            "KingdomZombies.Inspection.Character.CharacterWork|ProjectWork(Node2D,JsonElement,JsonElement,int)")]
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|ReconcileHands()")]
     [InlineData(
@@ -825,13 +825,13 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|UpdateAim(bool)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|WorkPayload(Node2D,JsonElement,int)")]
+            "KingdomZombies.Inspection.Character.CharacterWork|WorkPayload(Node2D,JsonElement,int)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|WorkPose(JsonElement,JsonElement,JsonElement)")]
+            "KingdomZombies.Inspection.Character.CharacterWork|WorkPose(JsonElement,JsonElement,JsonElement)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|WorkSprite(Node2D,string,string,Vector2,int,float)")]
+            "KingdomZombies.Inspection.Character.CharacterWork|WorkSprite(Node2D,string,string,Vector2,int,float)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|WorkTool(Node2D,JsonElement,int)")]
+            "KingdomZombies.Inspection.Character.CharacterWork|WorkTool(Node2D,JsonElement,int)")]
     [InlineData(
             "KingdomZombies.Inspection.CorpsePreview|Close()")]
     [InlineData(
