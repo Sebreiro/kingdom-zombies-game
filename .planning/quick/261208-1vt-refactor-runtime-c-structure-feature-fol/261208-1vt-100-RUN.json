@@ -1,0 +1,3134 @@
+{
+ "schemaVersion": 1,
+ "headRevision": "8dc9d8a23a36424c5aa1d51cdc889d28aace9c61",
+ "endRevision": "8dc9d8a23a36424c5aa1d51cdc889d28aace9c61",
+ "baselineRevision": "13a969f0",
+ "gate": {
+  "label": "plan-100",
+  "verdict": "GATE FAIL NEW_FAILURE",
+  "totals": {
+   "total": 2376,
+   "passed": 2009,
+   "failed": 367,
+   "skipped": 0
+  },
+  "pr": {
+   "exitCode": 0,
+   "status": "pass",
+   "report": ".local/runs/game-tests/fb3adb64-3f0f-406e-9aa6-dbe2a28bd93f/summary.json"
+  },
+  "surfaces": {
+   "ok": 32,
+   "bad": 0,
+   "missing": 0
+  },
+  "timings": {
+   "prMs": 133130,
+   "wholeMs": 7044982,
+   "aloneMs": 35955
+  },
+  "endCodeEqual": true
+ },
+ "baselineCounts": {
+  "total": 2350,
+  "passed": 1987,
+  "failed": 363,
+  "skipped": 0
+ },
+ "classification": {
+  "baseline": 363,
+  "drift": 3,
+  "interference": 0,
+  "repeated": 0,
+  "new": 1,
+  "newSkips": 0,
+  "interferenceAll": 0,
+  "reasons": 1
+ },
+ "failures": [
+  {
+   "name": "KingdomZombies.Phase1.Tests.CharacterBowTests.Native_BowMatrix_RespectsIndependentBoundaries",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.InvalidOperationException : BOW_NATIVE_REPORT_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.CharacterBowTests.Native_IntrinsicAmmunition_SustainsAndRevokes",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.InvalidOperationException : BOW_NATIVE_REPORT_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.CharacterBowTests.Native_UsableBow_OffersBowAction",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.InvalidOperationException : BOW_NATIVE_REPORT_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.CharacterFitTests.Native_H13_OverlapAndNearbyBodiesRemainIndependent",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.InvalidOperationException : CHARACTER_NATIVE_REPORT_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.CharacterFitTests.Native_Matrix_PreservesEveryFittedItem",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.InvalidOperationException : CHARACTER_NATIVE_REPORT_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.CharacterFitTests.Selected_Coat_ReturnsAfterArmorRemoval",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.InvalidOperationException : CHARACTER_NATIVE_REPORT_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.CharacterPresentationTests.Native_CharacterStates_AreCompleteAndDistinct",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.InvalidOperationException : ANIMATION_NATIVE_REPORT_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.CharacterPresentationTests.Native_InvalidDefinition_KeepsVisibleErrorAndTransport",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.InvalidOperationException : ANIMATION_NATIVE_REPORT_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.CharacterPresentationTests.Native_Melee_KeepsStride",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.InvalidOperationException : ANIMATION_NATIVE_REPORT_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.CharacterPresentationTests.Native_MeleeMatrix_ExposesEveryCombination",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.InvalidOperationException : ANIMATION_NATIVE_REPORT_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.CharacterPresentationTests.Native_ReplacementControls_HaveIndependentObservations",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.InvalidOperationException : ANIMATION_NATIVE_REPORT_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ActualFonts_ValidatesCurrentBytesAndDependencies(path: \"assets/ui/Fallback.ttf\", expectedBytes: 350200)",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ActualFonts_ValidatesCurrentBytesAndDependencies(path: \"assets/ui/LiberationSans.ttf\", expectedBytes: 350200)",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ActualFonts_ValidatesCurrentBytesAndDependencies(path: \"assets/ui/PerfectDOSVGA437.ttf\", expectedBytes: 81192)",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegion_RejectsReboundWrongSourceAndCoordinates(kind: \"item-icon\", reason: \"/items/17\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegion_RejectsReboundWrongSourceAndCoordinates(kind: \"item-identity\", reason: \"/items/17\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegion_RejectsReboundWrongSourceAndCoordinates(kind: \"item-outside\", reason: \"/items/17\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegion_RejectsReboundWrongSourceAndCoordinates(kind: \"item-region\", reason: \"/items/17\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegion_RejectsReboundWrongSourceAndCoordinates(kind: \"item-rgba\", reason: \"/items/17\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegion_RejectsReboundWrongSourceAndCoordinates(kind: \"item-string\", reason: \"/items/17\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegion_RejectsReboundWrongSourceAndCoordinates(kind: \"item-texture\", reason: \"/items/17\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegion_RejectsReboundWrongSourceAndCoordinates(kind: \"item-unsafe\", reason: \"/items/17\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegion_RejectsReboundWrongSourceAndCoordinates(kind: \"local-outside\", reason: \"/regions/\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegion_RejectsReboundWrongSourceAndCoordinates(kind: \"source-dependency\", reason: \"contextual authenticated source definition unavail\"···)",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegion_RejectsReboundWrongSourceAndCoordinates(kind: \"theme-identity\", reason: \"/theme/frames/0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegion_RejectsReboundWrongSourceAndCoordinates(kind: \"theme-member\", reason: \"/theme/frames/0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegion_RejectsReboundWrongSourceAndCoordinates(kind: \"theme-negative\", reason: \"/theme/frames/0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegion_RejectsReboundWrongSourceAndCoordinates(kind: \"theme-outside\", reason: \"/theme/frames/0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegion_RejectsReboundWrongSourceAndCoordinates(kind: \"theme-png\", reason: \"/theme/frames/0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegion_RejectsReboundWrongSourceAndCoordinates(kind: \"theme-region\", reason: \"/theme/frames/0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegion_RejectsReboundWrongSourceAndCoordinates(kind: \"theme-rgba\", reason: \"/theme/frames/0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegion_RejectsReboundWrongSourceAndCoordinates(kind: \"theme-unsafe\", reason: \"/theme/frames/0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegion_RejectsReboundWrongSourceAndCoordinates(kind: \"theme-valid-source\", reason: \"/theme/frames/0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_ContextualRegions_PreservesAllSourcesAndRuntimePaths",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentAtlas_RejectsWrongValidMediaWithReboundFileHash",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentDependency_RejectsReboundStaleSource(path: \"content/fixtures/crowds.json\", field: \"bindings\", index: 1, stale: \"c482e9a52b796b416b11b7bb73fa49aa6926c3b85bcb15cb47\"···)",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentDependency_RejectsReboundStaleSource(path: \"content/fixtures/world-states.json\", field: \"bindings\", index: 8, stale: \"1ca169e2bd8818fac84b4ff19d282aa9d6ed8b19b91adb70a8\"···)",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentDependency_RejectsReboundStaleSource(path: \"content/fixtures/world-states.json\", field: \"bindings\", index: 9, stale: \"e8ec43336aa2c79c8b52539bc300d5918c3acc75df8b0506b7\"···)",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentDependency_RejectsReboundStaleSource(path: \"content/packs/player-identities.json\", field: \"sourceBindings\", index: 0, stale: \"324f6c05f57112cbdb87a58f1c5975fcdfd7ba4d7cc1d6ea9c\"···)",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentDependency_RejectsReboundStaleSource(path: \"content/packs/ui-camp.json\", field: \"bindings\", index: 4, stale: \"5d0dbde0ed6964996f3c5fbab4334c5c50d732c3e08d82515e\"···)",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentDependency_RejectsReboundStaleSource(path: \"content/packs/ui-camp.json\", field: \"bindings\", index: 5, stale: \"324f6c05f57112cbdb87a58f1c5975fcdfd7ba4d7cc1d6ea9c\"···)",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentDependency_RejectsReboundStaleSource(path: \"content/packs/ui-inventory.json\", field: \"bindings\", index: 2, stale: \"324f6c05f57112cbdb87a58f1c5975fcdfd7ba4d7cc1d6ea9c\"···)",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentDependency_RejectsReboundStaleSource(path: \"content/packs/ui-legacy-stash.json\", field: \"bindings\", index: 2, stale: \"324f6c05f57112cbdb87a58f1c5975fcdfd7ba4d7cc1d6ea9c\"···)",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentDependency_RejectsReboundStaleSource(path: \"content/packs/ui-map-warnings.json\", field: \"bindings\", index: 1, stale: \"5d0dbde0ed6964996f3c5fbab4334c5c50d732c3e08d82515e\"···)",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentDependency_RejectsReboundStaleSource(path: \"content/packs/ui-map-warnings.json\", field: \"bindings\", index: 2, stale: \"324f6c05f57112cbdb87a58f1c5975fcdfd7ba4d7cc1d6ea9c\"···)",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentIcon_RejectsReboundDirectoryAndPngDefects",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentMedia_RejectsReboundSemanticDefects(path: \"assets/audio/actions.wav\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentMedia_RejectsReboundSemanticDefects(path: \"assets/common/bow.png\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentMedia_RejectsReboundSemanticDefects(path: \"assets/ui/LiberationSans.ttf\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentModel_RejectsIndependentIdentityAndDependencyDefects(kind: \"dependency-missing\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentModel_RejectsIndependentIdentityAndDependencyDefects(kind: \"dependency-order\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentModel_RejectsIndependentIdentityAndDependencyDefects(kind: \"duplicate-file\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentModel_RejectsIndependentIdentityAndDependencyDefects(kind: \"duplicate-output\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentModel_RejectsIndependentIdentityAndDependencyDefects(kind: \"missing-output\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentModel_RejectsIndependentIdentityAndDependencyDefects(kind: \"runtime-role\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentModel_RejectsIndependentIdentityAndDependencyDefects(kind: \"selector-order\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentModel_RejectsIndependentIdentityAndDependencyDefects(kind: \"shared-identity\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentModel_RejectsIndependentIdentityAndDependencyDefects(kind: \"unsafe-version\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentModel_RejectsIndependentIdentityAndDependencyDefects(kind: \"wrong-contract\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentModel_RejectsIndependentIdentityAndDependencyDefects(kind: \"wrong-valid-selector\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentQueries_PreserveRuntimeRolesAndIndependentMappings",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_CurrentTypedModel_PreservesIndependentDefinitionsAndPendingAcceptance",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_FontSemantics_RejectsReboundInvalidMappingsAndOutlines(kind: \"cmap-glyph\", reason: \"nonexistent glyph\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_FontSemantics_RejectsReboundInvalidMappingsAndOutlines(kind: \"cmap-offset\", reason: \"cmap duplicate encoding/subtable offset\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_FontSemantics_RejectsReboundInvalidMappingsAndOutlines(kind: \"cmap-order\", reason: \"segment ordering\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_FontSemantics_RejectsReboundInvalidMappingsAndOutlines(kind: \"glyph-contours\", reason: \"contour/instruction extent\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_FontSemantics_RejectsReboundInvalidMappingsAndOutlines(kind: \"glyph-cycle\", reason: \"glyph dependency cycle\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_FontSemantics_RejectsReboundInvalidMappingsAndOutlines(kind: \"glyph-reference\", reason: \"composite glyph reference\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_FontSemantics_RejectsReboundInvalidMappingsAndOutlines(kind: \"loca\", reason: \"loca ordering\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_FontSemantics_RejectsReboundInvalidMappingsAndOutlines(kind: \"metrics\", reason: \"glyph/metric count\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_FontSemantics_RejectsReboundInvalidMappingsAndOutlines(kind: \"table-checksum\", reason: \"table checksum\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_FontSemantics_RejectsReboundInvalidMappingsAndOutlines(kind: \"whole-checksum\", reason: \"whole-font checksum\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_FontSource_RejectsWrongValidFontAndMapping(kind: \"font\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_FontSource_RejectsWrongValidFontAndMapping(kind: \"mapping\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_KnownHeader_RejectsReboundInvalidAuthority(path: \"content/fixtures/audio-states.json\", required: \"states\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_KnownHeader_RejectsReboundInvalidAuthority(path: \"content/schema/fields-foundation.json\", required: \"files\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_KnownHeader_RejectsReboundInvalidAuthority(path: \"content/schema/fields-items-combat.json\", required: \"files\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_KnownHeader_RejectsReboundInvalidAuthority(path: \"content/ui/camp-panels.json\", required: \"samples\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_KnownHeader_RejectsReboundInvalidAuthority(path: \"content/ui/legacy-stash-targets.json\", required: \"samples\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_KnownHeader_RejectsReboundInvalidAuthority(path: \"content/ui/map-spectator-warnings.json\", required: \"samples\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_KnownHeader_RejectsReboundInvalidAuthority(path: \"content/ui/session-save-outcomes.json\", required: \"samples\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_KnownHeader_RejectsReboundInvalidAuthority(path: \"content/ui/settings-errors.json\", required: \"samples\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_NativeLayout_RejectsReboundInvalidGraphAndFontSource(kind: \"connection\", reason: \"native connection source/target/signal/method\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_NativeLayout_RejectsReboundInvalidGraphAndFontSource(kind: \"font-bytes\", reason: \"native actual embedded/source font bytes mismatch\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_NativeLayout_RejectsReboundInvalidGraphAndFontSource(kind: \"font-role\", reason: \"native embedded-font source role mismatch\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_NativeLayout_RejectsReboundInvalidGraphAndFontSource(kind: \"missing-reference\", reason: \"native resource reference unavailable\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_NativeLayout_RejectsReboundInvalidGraphAndFontSource(kind: \"node-parent\", reason: \"native node parent/path unavailable\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_NativeLayout_RejectsReboundInvalidGraphAndFontSource(kind: \"region\", reason: \"native bounded integer source texture region\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_NativeLayout_RejectsReboundInvalidGraphAndFontSource(kind: \"resource-cycle\", reason: \"native resource dependency cycle\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_NativeLayout_RejectsReboundInvalidGraphAndFontSource(kind: \"resource-type\", reason: \"native node resource type mismatch\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_NativeLayout_RejectsReboundInvalidGraphAndFontSource(kind: \"source-texture\", reason: \"native exact source texture/type mismatch\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_SelectedDomain_RejectsReboundForeignIdentity(path: \"content/config/items.json\", id: \"DT-04\", other: \"DT-05\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_SelectedDomain_RejectsReboundForeignIdentity(path: \"content/packs/ui-inventory.json\", id: \"UI-05\", other: \"UI-12\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Load_SelectedDomain_RejectsReboundForeignIdentity(path: \"content/text/en.json\", id: \"TXT-01\", other: \"TXT-02\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.ResourcePath_CurrentCanonical_RejectsAdjacentAliases(path: \"assets/ui/Fallback.ttf\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.ResourcePath_CurrentCanonical_RejectsAdjacentAliases(path: \"assets/ui/InspectionTheme.tres\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.ResourcePath_CurrentCanonical_RejectsAdjacentAliases(path: \"assets/ui/LiberationSans.ttf\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.ResourcePath_CurrentCanonical_RejectsAdjacentAliases(path: \"assets/ui/PerfectDOSVGA437.ttf\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.ResourcePath_CurrentCanonical_RejectsAdjacentAliases(path: \"inspection/ItemsWeaponsPreview.tscn\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ContentNativePermissionTests.ResourcePath_CurrentCanonical_RejectsAdjacentAliases(path: \"inspection/ItemsWearablesPreview.tscn\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.DirectoryNotFoundException : Could not find a part of the path '<TEMP>'."
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_EmittedEngineSpans_RequiresAuthenticatedOrigin",
+   "status": "failed",
+   "class": "DRIFT",
+   "alone": null,
+   "message": "Shouldly.ShouldAssertException : Hash(bytes: File.ReadAllBytes(path: Local(path: AssetPipelinePaths.Current("
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_EngineSpanPermissions_RejectsAdjacentImpostors",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-calls-cohort-0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-calls-cohort-1\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-calls-cohort-2\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-calls-cohort-3\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-calls-cohort-4\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-calls-cohort-5\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-calls-shape\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-extra-call\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-inventory-borrowed-row\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-inventory-column\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-inventory-diagnostic\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-inventory-extra-row\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-inventory-length\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-inventory-line\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-inventory-member\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-inventory-missing-observations\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-inventory-missing-package\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-inventory-missing-row\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-inventory-missing-source\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-inventory-package\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-inventory-packageSha256\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-inventory-sha256\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-inventory-source-input\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-inventory-surface\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-inventory-wrong-case\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-reproduction-changed\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-reproduction-historical\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-reproduction-live\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-sealing\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-spans-cohort-0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-spans-cohort-1\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-spans-cohort-2\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-spans-cohort-3\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-spans-shape\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-warm-calls-borrowed-row\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-warm-calls-missing-observations\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-warm-calls-missing-package\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-warm-calls-missing-source\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-warm-calls-package\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-warm-calls-snapshot-borrowed\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-warm-calls-snapshot-bytes\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-warm-calls-snapshot-missing\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-warm-calls-source-input\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-warm-spans-borrowed-row\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-warm-spans-missing-observations\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-warm-spans-missing-package\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-warm-spans-missing-source\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-warm-spans-package\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-warm-spans-snapshot-borrowed\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-warm-spans-snapshot-bytes\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-warm-spans-snapshot-missing\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"boundary-warm-spans-source-input\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"origin-build\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"origin-cohort-0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"origin-cohort-1\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"origin-cohort-2\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"origin-cohort-3\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"origin-fixed\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.EngineGeneratedTests.Check_ProducerStage_RequiresCompleteOriginalPredicate(stageId: \"origin-shape\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Build_GenuineGodotAndHandwrittenCompanion_AcceptsExactOutput",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Build_HandwrittenGodotBody_RetainsExactDiagnostic",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"companion-baseline\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"companion-calls-0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"companion-calls-1\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"companion-calls-2\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"companion-calls-3\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"companion-calls-4\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"companion-calls-5\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"companion-negative-baseline\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"companion-negative-calls-0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"companion-negative-calls-1\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"companion-negative-calls-2\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"companion-negative-calls-3\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"companion-negative-calls-4\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"companion-negative-calls-5\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-bypass-restored\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-auth\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-shape\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-1\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-10\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-11\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-12\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-13\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-14\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-15\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-16\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-17\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-18\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-19\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-2\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-20\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-21\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-22\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-23\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-24\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-3\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-4\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-5\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-6\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-7\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-8\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"exempt-repository-sources-9\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-calls-cohort-0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-calls-cohort-1\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-calls-cohort-2\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-calls-cohort-3\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-calls-cohort-4\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-calls-cohort-5\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-calls-shape\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-extra-call\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-inventory-borrowed-row\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-inventory-column\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-inventory-diagnostic\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-inventory-extra-row\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-inventory-length\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-inventory-line\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-inventory-member\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-inventory-missing-observations\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-inventory-missing-package\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-inventory-missing-row\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-inventory-missing-source\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-inventory-package\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-inventory-packageSha256\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-inventory-sha256\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-inventory-source-input\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-inventory-surface\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-inventory-wrong-case\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-reproduction-changed\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-reproduction-historical\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-reproduction-live\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-sealing\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-spans-cohort-0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-spans-cohort-1\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-spans-cohort-2\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-spans-cohort-3\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-spans-shape\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-warm-calls-borrowed-row\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-warm-calls-missing-package\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-warm-calls-missing-source\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-warm-calls-package\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-warm-calls-snapshot-borrowed\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-warm-calls-snapshot-bytes\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-warm-calls-snapshot-missing\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-warm-calls-source-input\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-warm-spans-borrowed-row\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-warm-spans-missing-package\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-warm-spans-missing-source\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-warm-spans-package\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-warm-spans-snapshot-borrowed\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-warm-spans-snapshot-bytes\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-warm-spans-snapshot-missing\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-boundary-warm-spans-source-input\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-godot-adjacent-restored\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-godot-calls-0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-godot-calls-1\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-godot-calls-2\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-godot-calls-3\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-godot-calls-4\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-godot-calls-5\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-godot-collision-restored\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-godot-game-build\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-native-event\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-native-methods\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-native-neighbors\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-native-visibility\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-origin-build\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-origin-cohort-0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-origin-cohort-1\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-origin-cohort-2\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-origin-cohort-3\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-origin-fixed\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-origin-shape\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-warm-calls-missing-observations\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"foundation-warm-spans-missing-observations\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"godot-adjacent-restored\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"godot-calls-0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"godot-calls-1\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"godot-calls-2\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"godot-calls-3\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"godot-calls-4\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"godot-calls-5\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"godot-collision-restored\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"godot-game-build\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-game-build\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-auth\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-shape\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-1\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-10\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-11\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-12\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-13\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-14\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-15\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-16\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-17\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-18\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-19\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-2\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-20\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-21\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-22\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-23\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-24\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-3\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-4\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-5\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-6\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-7\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-8\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_CallerStage_RequiresCompleteOriginalConjunction(stageId: \"r50-repository-sources-9\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : CALLER_CASE_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-auth\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-companion-cohort-0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-companion-cohort-1\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-companion-cohort-2\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-companion-cohort-3\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-companion-cohort-4\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-companion-cohort-5\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-companion-shape\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-newline\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-shape\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-0\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-1\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-10\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-11\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-12\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-13\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-14\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-15\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-16\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-17\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-18\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-19\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-2\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-20\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-21\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-22\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-23\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-24\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-3\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-4\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-5\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-6\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-7\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-8\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction(stageId: \"repository-sources-9\")",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : REPOSITORY_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Generate_ExactObservedPermissions_AcceptsOwnedSources",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Suppress_DuplicateObservedAttribute_RejectsOverlap",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Validate_BoundedExemptions_RequiresActualEngineBoundary",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Validate_OverlappingOrAdjacentScopes_RetainsExactBoundaries",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.ExemptionTests.Validate_RealSuppressionBypass_RequiresSourceGuard",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.FoundationLanRunnerTests.Evidence_MalformedSubjects_AreRejected",
+   "status": "failed",
+   "class": "NEW",
+   "alone": "failed",
+   "message": "Shouldly.ShouldAssertException : result.Exit"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.FoundationPermissionTests.EventAccess_ProductionCalls_RequireAuthenticPrecedingGuard",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.GeneratedCallSiteAdapterTests.Check_GeneratedCallSites_HavePinnedOrigin",
+   "status": "failed",
+   "class": "DRIFT",
+   "alone": null,
+   "message": "Shouldly.ShouldAssertException : Hash(bytes: File.ReadAllBytes(path: Local(path: AssetPipelinePaths.Current("
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.GodotCallSiteAdapterTests.Analyze_GodotCallSitePermissions_RejectsOutsideMembers",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.RunnerContractTests.Assert_DeliberateFailure_ReportsExpectedAssertion",
+   "status": "pending",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "Not run (due to explicit test filtering)"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.RunnerContractTests.Reconcile_WrongAndEmptySelections_Rejected",
+   "status": "failed",
+   "class": "DRIFT",
+   "alone": null,
+   "message": "Shouldly.ShouldAssertException : result.Exit"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.RunnerProcessFixture.Run_Descendant_WaitsForCleanup",
+   "status": "pending",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "Not run (due to explicit test filtering)"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.RunnerProcessFixture.Run_ExplicitChild_EmitsSelectedResult",
+   "status": "pending",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "Not run (due to explicit test filtering)"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.RunnerProcessFixture.Run_ExplicitSkipped_IsRejectedByParent",
+   "status": "pending",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "Not run (due to explicit test filtering)"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.RunnerProcessFixture.Run_WrongSelection_IsRejectedByParent",
+   "status": "pending",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "Not run (due to explicit test filtering)"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.SuppressionTests.Scan_ActualRepository_AcceptsExactPermissions",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.IO.InvalidDataException : PRODUCER_STAGE_DIRECTORY"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.WorldInspectorTests.Native_Backstops_HaveSixIndependentOutcomes",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.InvalidOperationException : WORLD_INSPECTOR_REPORT_REQUIRED"
+  },
+  {
+   "name": "KingdomZombies.Phase1.Tests.WorldInspectorTests.Native_ValidNeighbors_RestoresAuthoredPositions",
+   "status": "failed",
+   "class": "BASELINE",
+   "alone": null,
+   "message": "System.InvalidOperationException : WORLD_INSPECTOR_REPORT_REQUIRED"
+  }
+ ],
+ "notFailingNow": [],
+ "headless": {
+  "command": "src/godot-game/tools/game-tests/check.cjs --tier 2",
+  "status": "fail",
+  "revision": "8dc9d8a23a36424c5aa1d51cdc889d28aace9c61",
+  "sourceChanged": false,
+  "invocation": "2970bd5e-f4d4-4fd5-b457-e4344d645400",
+  "results": [
+   {
+    "id": "basic.headless",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase06.headless.world",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase06.headless.start",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase06.headless.inventory",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase06.headless.combat",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase06.headless.lifecycle",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase06.headless.lan-privacy",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase06.packaged",
+    "status": "fail",
+    "message": "SUPPORT_SOURCE_IDENTITY src/godot-game/foundation/FoundationInput.cs"
+   },
+   {
+    "id": "phase07.headless.clock",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase07.headless.sales",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase07.headless.roles",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase07.headless.gathering",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase07.headless.hunting",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase07.headless.safety",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase07.headless.hauling",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase07.headless.walls",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase07.headless.repairs",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase07.headless.main-tiers",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase07.headless.guards",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase07.headless.clearing",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase07.headless.lan.races",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase07.headless.lan.orders",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "phase07.headless.lan.spectator",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "lan-checks.network.tracer",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "lan-checks.network.four-peer",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "lan-checks.network.lifecycle",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "lan-checks.network.idle-poll",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "lan-checks.network.discovery-profile",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "lan-checks.runner.tracer",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.export.layout",
+    "status": "fail",
+    "message": "EXPORT_SOURCE_CASE .local/runs/asset-pipeline/81c4c6a6-8981-43b7-ae89-0d557dd8a54c/ExportDebug/source/src/core/obj/ExportDebug/net10.0/.NETCoreApp,Version=v10.0.AssemblyAttributes.cs"
+   },
+   {
+    "id": "asset-pipeline.source.tracer",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.source.tracer-failures",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.source.provenance",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.source.publication",
+    "status": "fail",
+    "message": "SUPPORT_SOURCE_IDENTITY src/godot-game/foundation/FoundationInput.cs"
+   },
+   {
+    "id": "asset-pipeline.export.feasibility",
+    "status": "fail",
+    "message": "SUPPORT_SOURCE_IDENTITY src/godot-game/foundation/FoundationInput.cs"
+   },
+   {
+    "id": "asset-pipeline.audio.feasibility",
+    "status": "fail",
+    "message": "CAPTURED_ROOT_REQUIRED common.bow audio-feasibility extract: the pinned extract-audio.py accepts outputs only below the checkout folder .phase4; Phase 5 makes the Phase 4 checks it runs work in the relocated tree (05-CONTEXT D-46)"
+   },
+   {
+    "id": "asset-pipeline.media.conversion",
+    "status": "fail",
+    "message": "CAPTURED_ROOT_REQUIRED common.bow media conversion-controls: the pinned extract-media.py accepts outputs only below the checkout folder .phase4; Phase 5 makes the Phase 4 checks it runs work in the relocated tree (05-CONTEXT D-46)"
+   },
+   {
+    "id": "asset-pipeline.media.scale",
+    "status": "fail",
+    "message": "CHILD_FAILED common.bow portable-scale {\"code\":1}"
+   },
+   {
+    "id": "asset-pipeline.items.weapons-food",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.items.wearables",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.buildings.main-art",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.buildings.main-state",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.bodies.a-art",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.bodies.a-fit",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.bodies.b-wide",
+    "status": "fail",
+    "message": "CHILD_FAILED common.bow body-source-b {\"code\":1}"
+   },
+   {
+    "id": "asset-pipeline.bodies.complete-fit",
+    "status": "fail",
+    "message": "CHILD_FAILED common.bow body-source-b {\"code\":1}"
+   },
+   {
+    "id": "asset-pipeline.layouts.kit",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.layouts.theme",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.layouts.identity",
+    "status": "fail",
+    "message": "IDENTITY_BINDING_SOURCE "
+   },
+   {
+    "id": "asset-pipeline.layouts.identity-integrity",
+    "status": "fail",
+    "message": "IDENTITY_BINDING_SOURCE "
+   },
+   {
+    "id": "asset-pipeline.layouts.inventory",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.layouts.legacy-target",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.layouts.camp",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.layouts.map-warnings",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.layouts.session",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.layouts.endpoints",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.animation.melee",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.animation.replacement",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.animation.bow",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.animation.work-special",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.appearance.corpses",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.appearance.crowds",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.audio.actions",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.audio.bank",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.layouts.application-icon",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.audio.lifecycle",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.audio.heldout",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.content.source-boundaries",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.content.archive-boundaries",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.content.source-relations",
+    "status": "fail",
+    "message": "SUPPORT_SOURCE_IDENTITY src/godot-game/foundation/FoundationInput.cs"
+   },
+   {
+    "id": "asset-pipeline.content.domain-relations",
+    "status": "fail",
+    "message": "SUPPORT_SOURCE_IDENTITY src/godot-game/foundation/FoundationInput.cs"
+   },
+   {
+    "id": "asset-pipeline.content.census",
+    "status": "fail",
+    "message": "SUPPORT_SOURCE_IDENTITY src/godot-game/foundation/FoundationInput.cs"
+   },
+   {
+    "id": "asset-pipeline.content.native-permissions",
+    "status": "fail",
+    "message": "SUPPORT_SOURCE_IDENTITY src/godot-game/foundation/FoundationInput.cs"
+   },
+   {
+    "id": "asset-pipeline.data.foundation",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.data.items-combat",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.data.economy",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.data.world",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.data.zombies",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.data.remaining",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.buildings.defense-art",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.buildings.defense-state",
+    "status": "fail",
+    "message": "CHILD_FAILED common.bow defenses-guard-source {\"code\":1}"
+   },
+   {
+    "id": "asset-pipeline.export.profile",
+    "status": "fail",
+    "message": "RESOURCE_MISSING common.bow .local/temp/asset-pipeline/checkpoints/04-02-entry-93386745/manifest.json"
+   },
+   {
+    "id": "asset-pipeline.export.profile-boundaries",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.hub.source",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.hub.lifecycle",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.source.case-discovery",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.source.packaged-expectations",
+    "status": "fail",
+    "message": "SUPPORT_SOURCE_IDENTITY src/godot-game/foundation/FoundationInput.cs"
+   },
+   {
+    "id": "asset-pipeline.runner.prelaunch-source",
+    "status": "fail",
+    "message": "SCENARIO_MODULE animation.melee"
+   },
+   {
+    "id": "asset-pipeline.acceptance.artifacts-source",
+    "status": "fail",
+    "message": "EVIDENCE_NATIVE_HOST_POLICY"
+   },
+   {
+    "id": "asset-pipeline.export.application-icon",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.text.catalog",
+    "status": "fail",
+    "message": "SUPPORT_SOURCE_IDENTITY src/godot-game/foundation/FoundationInput.cs"
+   },
+   {
+    "id": "asset-pipeline.text.compatibility",
+    "status": "fail",
+    "message": "TEXT_OWNED_AUDIO_RETIREMENT "
+   },
+   {
+    "id": "asset-pipeline.text.support-catalog",
+    "status": "fail",
+    "message": "SUPPORT_CASE_BINDING bodies.a-art"
+   },
+   {
+    "id": "asset-pipeline.text.support-native",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.world.map",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.world.effects",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.world.inspector",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.world.replacement",
+    "status": "pass",
+    "message": ""
+   },
+   {
+    "id": "asset-pipeline.export.hub-consumer",
+    "status": "fail",
+    "message": "SUPPORT_SOURCE_IDENTITY src/godot-game/foundation/FoundationInput.cs"
+   },
+   {
+    "id": "asset-pipeline.export.portability",
+    "status": "fail",
+    "message": "SUPPORT_SOURCE_IDENTITY src/godot-game/foundation/FoundationInput.cs"
+   },
+   {
+    "id": "verification.engine",
+    "status": "fail",
+    "message": "origin-fixed"
+   }
+  ]
+ }
+}

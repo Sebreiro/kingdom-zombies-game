@@ -2009,6 +2009,13 @@
       "verdict": "GATE PASS",
       "interference": [],
       "rechecked": "2026-12-09T11:21:47.088Z"
+    },
+    {
+      "plan": "100",
+      "label": "plan-100",
+      "revision": "8dc9d8a23a36424c5aa1d51cdc889d28aace9c61",
+      "verdict": "GATE FAIL NEW_FAILURE",
+      "interference": []
     }
   ]
 }

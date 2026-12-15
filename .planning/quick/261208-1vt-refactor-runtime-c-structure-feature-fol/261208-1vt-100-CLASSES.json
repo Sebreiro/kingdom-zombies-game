@@ -1,0 +1,1048 @@
+{
+ "rules": [
+  {
+   "glob": "Analyzers/**",
+   "category": "analyzer",
+   "disposition": "keep",
+   "reason": "Feeds source text to one of the SCR0001 to SCR0012 analyzers and asserts diagnostics (AnalyzerVerifier / InheritedAnalyzerVerifier); the amendment keeps the analyzers and their tests."
+  },
+  {
+   "glob": "Models/*",
+   "category": "policy",
+   "disposition": "keep",
+   "reason": "Compiled proof models for the Rule63 to Rule81 structure tests of ArchitectureRuleTests; those tests stay, so the models stay."
+  },
+  {
+   "glob": "Phase06*",
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Phase 6 game-behavior tests: they start core and game types (inventory, combat, snapshot, population) and assert what the game does; the amendment keeps every behavior test."
+  },
+  {
+   "glob": "Phase07*",
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Phase 7 camp-economy behavior tests: they start run, camp, wire and snapshot code and assert what the game does; the amendment keeps every behavior test."
+  },
+  {
+   "glob": "FoundationLan*Tests.cs",
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "LAN foundation behavior test: drives the coordinator, protocol, admission or input code through test connection doubles and asserts behavior; kept by the amendment."
+  },
+  {
+   "glob": "Documentation*.cs",
+   "category": "policy",
+   "disposition": "keep",
+   "reason": "Markdown link and anchor checker with its fixtures: validates documents against the file system, no hand-maintained mirror of dropped items; not named by the amendment."
+  }
+ ],
+ "files": {
+  "AnalyzerInputIdentityTests.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "103",
+   "reason": "One test: hashes the repository snapshot through tools/verification/check.cjs and the inputs list of required-cases.json, so it exercises the whole-repository hash pin the amendment drops."
+  },
+  "AnalyzerSourceConsumerTests.cs": {
+   "category": "analyzer",
+   "disposition": "keep",
+   "reason": "2 tests run all twelve analyzers over the analyzer sources and keep SCR0006 reported; analyzer self-check, no list."
+  },
+  "AppearanceStateTests.cs": {
+   "category": "behavior",
+   "disposition": "edit",
+   "plan": "102",
+   "reason": "5 of 6 tests assert corpse and appearance behavior (kept); Visibility_CompilerValidControls_EnforcesExactIdentity feeds ArchitecturePolicy.Visibility with a copy of visibility-exemptions.json and goes."
+  },
+  "ArchitecturePolicy.cs": {
+   "category": "policy",
+   "disposition": "edit",
+   "plan": "102",
+   "reason": "Holds both the public-type list mirror (Visibility, VisibilityRepository, 19 hard-coded names) that goes and the Model, Mapping, ServiceLocator and Enum checks of Rule63 to Rule81 that stay."
+  },
+  "ArchitectureRuleTests.cs": {
+   "category": "policy",
+   "disposition": "edit",
+   "plan": "102",
+   "reason": "4 of 20 tests (Rule34_DeclaredVisibility_Accepted, Rule34_AdjacentPublicModel_Rejected, Visibility_RegistryShape_KeysByFullTypeNameOnly, Scan_ProductionVisibility_RejectsUnregisteredPublicType) pin visibility-exemptions.json and go; the 16 Rule63 to Rule81 model tests stay."
+  },
+  "AssetPipelinePaths.cs": {
+   "category": "behavior",
+   "disposition": "edit",
+   "plan": "101",
+   "reason": "Path helper of the content Load tests (stays); line 74 lists GeneratedCallSiteAdapters.cs and GeneratedReportAdapter.cs by file name in an exclusion list that row 101 must update if it removes either file."
+  },
+  "AudioPresentationTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "7 tests start the compiled audio presenter and assert ownership, epochs and bindings; behavior."
+  },
+  "BoundaryFixture.cs": {
+   "category": "policy",
+   "disposition": "keep",
+   "reason": "Builds port, provider and service-locator subjects for GraphTests under the real inherited policy; GraphTests stay."
+  },
+  "BuildFixture.cs": {
+   "category": "analyzer",
+   "disposition": "edit",
+   "plan": "102",
+   "reason": "Isolated build copy used by all analyzer and rule tests; line 48 copies every path of FoundationLinkedSources.Paths, which row 102 deletes, so that loop must be replaced by a glob copy."
+  },
+  "BuildingPresentationTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "4 tests start the compiled building presenter and assert tier, capacity and rejection; behavior."
+  },
+  "CampLayoutTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "7 tests start the compiled camp layout presenter and assert stash, sale and warning behavior; behavior."
+  },
+  "CharacterBowTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "15 tests start bow, ammunition and timing code and assert behavior; behavior."
+  },
+  "CharacterFitTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "5 tests start the native character fit presenter and assert item fitting; behavior."
+  },
+  "CharacterPresentationTests.cs": {
+   "category": "behavior",
+   "disposition": "edit",
+   "plan": "102",
+   "reason": "13 of 15 tests assert character presentation behavior (kept); PublicBoundary_ExpectedDeclaration_PreservesExactIdentity and PublicBoundary_ExpandedRegistry_IsRejected use ArchitecturePolicy.Visibility and visibility-exemptions.json and go."
+  },
+  "ConfigurationTests.cs": {
+   "category": "policy",
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "15 tests: Check_GameCompileItems_NameExistingFiles (Compile Include names, row 102 owns the list), Check_RuntimeEditorConfig_EnforcesNamespaceRules (pins .editorconfig lines) and Check_GeneratedReportAdapter_HasPinnedOrigin plus Analyze_GeneratedReportPermission_RejectsOutsideMethod (generated-origin pins, row 101) go; the BannedSymbols, strict-policy and real-consumer build tests stay. The static helpers Dotnet(...) and Projects[] are used by AnalyzerSourceConsumerTests, EnforcementTests, EngineRun, AnalyzerVerifier and ContinuationIndentAnalyzerTests and must be moved to a support file (for example DotnetLaunch.cs) before the file shrinks."
+  },
+  "ConsumerCompilation.cs": {
+   "category": "policy",
+   "disposition": "keep",
+   "reason": "Reads the evaluated compiler inputs of one project; RandomContractTests, BoundaryFixture and ArchitecturePolicy.Model keep using it after the engine-access and exemption users are gone."
+  },
+  "ConsumerPolicyTests.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "2 tests: Check_EvaluatedBranches_RejectsActiveEngineCalls checks EngineAccessPolicy and Check_ConditionalSuppression_RejectsAnalyzerEscape checks ExemptionValidator.CheckSource against the exemption registry; both mirror dropped lists."
+  },
+  "ContentInspectorTests.cs": {
+   "category": "behavior",
+   "disposition": "edit",
+   "plan": "101",
+   "reason": "44 tests: 8 Load_* and ResourcePath_* tests start the content pack loader and assert behavior (moved list, kept); 35 Authorize_* tests and Observe_Inspection_RecordsActualGeneratedDiagnostics mirror the engine-access key list and generated diagnostics and go."
+  },
+  "ContentNativePermissionTests.cs": {
+   "category": "behavior",
+   "disposition": "edit",
+   "plan": "101",
+   "reason": "20 tests: 19 Load_*, Repair_* and ResourcePath_* tests start ContentPack and the layouts (moved list, kept); Check_PresenterNative_RequiresExactGuardedMember with its 262 InlineData rows mirrors the engine-access keys and goes."
+  },
+  "ControlledElapsed.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Controlled test clock used by RandomContractTests and StateInputTests."
+  },
+  "ControlledInputPolicy.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "103",
+   "reason": "Only user is RandomContractTests.Symbols_ExactAdapterBoundary_RejectsAdjacentUses, which pins the exact path src/godot-game/core/ReplayRandom.cs and adjacent file names; question Q9."
+  },
+  "ControlledRandom.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Controlled random draw double used by RandomContractTests and StateInputTests."
+  },
+  "CurrentReplayTests.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "8 tests (4 Tier=1) check the historical-replay snapshot path lists of current-replay.cjs, the historical source replay the amendment drops."
+  },
+  "docs/README.md": {
+   "category": "policy",
+   "disposition": "keep",
+   "reason": "Fixture document used by DocumentationProjectTests; stays with the documentation checks."
+  },
+  "DotnetLaunch.cs": {
+   "category": "analyzer",
+   "disposition": "keep",
+   "reason": "Selects the .NET CLI directory for fixture builds; shared support of BuildFixture and GraphFixture."
+  },
+  "EnforcementTests.cs": {
+   "category": "analyzer",
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "73 tests: the Rule01 to Rule45 consumer builds and format checks stay; Configure_FourColumnTabWidth_AcceptsPolicy, Configure_TabWidthDrift_RejectsPolicy, Configure_AsyncSuffixRequirement_RejectsPermissionDrift, Configure_AsyncEnumerableSuffix_RejectsPermissionDrift (exact .editorconfig lines) and Check_RegisteredLocks_AcceptsOnlyFinalNewlinePermission, Check_AdjacentLockPaths_RejectsMissingNewline (exemptions.json locks) go."
+  },
+  "EngineAccessPolicy.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "857 lines, no test: 132 runtime type names and the per-member key list for engine access plus the semantic check; the first item of the amendment."
+  },
+  "EngineBoundaryTests.cs": {
+   "category": "policy",
+   "disposition": "edit",
+   "plan": "101",
+   "reason": "3 of 4 tests (Check_GatewayBypass_RejectsExactSubject, Check_EngineSource_RequiresDeclaredGuardedAdapters, Check_EngineAccessEntries_ResolveToDeclaredMethods, the last Tier=1) call EngineAccessPolicy and go; Run_CoreState_PreservesEngineIndependence keeps the core-without-Godot proof."
+  },
+  "EngineCaseTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "9 tests run the native proof scene in a real engine process and assert surface evidence; engine behavior, not a list."
+  },
+  "EngineEvidencePolicy.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Evidence rules for the native proof runs of EngineCaseTests and EngineEvidenceTests."
+  },
+  "EngineEvidenceTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "3 tests start two native engine lifetimes and require every surface assertion; behavior of the proof scene."
+  },
+  "EngineGeneratedTests.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "1580 lines, 5 tests, 59 rows: pins engine-generated-spans.json span by span and replays the historical generator output; the second item of the amendment."
+  },
+  "EngineOperationTests.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "2 tests call EngineAccessPolicy.Check on synthetic subjects (method-group escape, inherited members); they exist only to test the engine-access list."
+  },
+  "EngineRun.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Owns one native process for EngineCaseTests and EngineEvidenceTests, which stay."
+  },
+  "ExemptionTests.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "102",
+   "reason": "1408 lines, 24 tests, 186 rows: the exemption registry mirror (exemptions.json permissions, stage rows, pins); 193 of the 363 baseline failures."
+  },
+  "ExemptionValidator.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "102",
+   "reason": "708 lines, no test: validates suppression and generated-origin claims against exemptions.json and FoundationLinkedSources; the registry mirror."
+  },
+  "FoundationCapturePublicationTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Helper class of FoundationLanRunnerTests that checks the capture publication boundary; behavior."
+  },
+  "FoundationConnectionReplacement.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Connection test double for the LAN behavior tests."
+  },
+  "FoundationDiscoveryReplacement.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Discovery test double for the LAN service tests."
+  },
+  "FoundationHarnessConnection.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Harness connection used by the LAN protocol, admission and ordering tests."
+  },
+  "FoundationIdentityReplacement.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Identity test double for the LAN service tests."
+  },
+  "FoundationLanPermissionTests.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "2 tests: Permissions_AdjacentLanMisuse_IsRejected holds a 45-tuple native table and an 8-type public list and Permissions_GameplayAdapters_RejectMissingGuardAndAdjacentSignature checks five adapter signatures; both mirror the engine-access key list."
+  },
+  "FoundationLanRunnerTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "3 tests check LAN evidence and child-process failure handling through the runner fixture; behavior of the proof runner, not a list."
+  },
+  "FoundationLifecycleTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Foundation session lifecycle behavior (closed authority, held keys); behavior."
+  },
+  "FoundationLinkedSources.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "102",
+   "reason": "174 lines, 162 hard-coded engine-free source paths compiled by the test project; the third item of the amendment (row 102 replaces it by globs)."
+  },
+  "FoundationMovementTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Movement command behavior through the production input helper; behavior."
+  },
+  "FoundationPermissionTests.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "1 test (EventAccess_ProductionCalls_RequireAuthenticPrecedingGuard) scans production sources against the engine-access key tables with forged neighbors; mirror of the list."
+  },
+  "FoundationRunnerTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "3 tests check foundation evidence and child failure handling through the runner fixture; proof-runner behavior."
+  },
+  "FoundationScenarioClock.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Controlled clock for the LAN tests."
+  },
+  "FoundationServiceSubstitutionProof.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Runs provider substitutions through the production composition; helper of FoundationLanServicesTests."
+  },
+  "FoundationTestConnection.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Connection double for FoundationLanAuthorityTests."
+  },
+  "FoundationWireFrameTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Wire frame codec exercise used by FoundationLanProtocolTests."
+  },
+  "GeneratedCallSiteAdapterTests.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "2 tests pin generated call-site origins and permissions to generated-callsite-adaptations.json."
+  },
+  "GeneratedCallSiteAdapters.cs": {
+   "category": "policy",
+   "disposition": "edit",
+   "plan": "101",
+   "reason": "Eight [assembly: SuppressMessage] blocks whose justifications say \"exact origin and adjacent boundary tested\"; go only if the strict build stays clean without them (question Q3)."
+  },
+  "GeneratedExportLayoutTests.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "2 tests authenticate Windows SDK export sources and exact line permissions (generated-layout-adaptations.json spans)."
+  },
+  "GeneratedLayoutAdapterTests.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "3 tests pin generated layout bytes, origin hashes and member targets to generated-layout-adaptations.json."
+  },
+  "GeneratedSurfaceScanner.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "Validates xUnit producer identities against generated-callsite-adaptations.json; used only by deleted tests and by RegisterValidator, which row 103 edits."
+  },
+  "GeneratedSyntaxAdapterTests.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "2 tests pin two generated syntax spans to generated-syntax-adaptations.json (not named by the amendment but the same mechanism; question Q2)."
+  },
+  "GodotCallSiteAdapterTests.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "1 test: sixteen observed Godot call-site permissions, an adjacent-call span pin."
+  },
+  "GraphFixture.cs": {
+   "category": "policy",
+   "disposition": "keep",
+   "reason": "Compiles real isolated graph controls for GraphTests, which verify that core stays free of engine references; kept."
+  },
+  "GraphTests.cs": {
+   "category": "policy",
+   "disposition": "keep",
+   "reason": "50 tests: project-graph and compiled-metadata boundary rules (core and abstractions without a Godot reference), Rule51 to Rule78 controls; the amendment keeps this boundary. Uses TypeBoundaryScanner.ValidateRepository."
+  },
+  "HubResourceRetentionTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "4 Tier=1 tests: Keep_OpenHubSession_RetainsWrapperUntilLastClose and Keep_NoHubSession_RetainsNothing assert HubResources behavior; Load_EveryHubLoadSite_IsRetainedForTheSession (counts 25 ResourceLoader sites) and Session_InspectionRoot_OpensBeforeLoadsAndClosesOnExit scan runtime source but guard the documented engine-defect workaround of the inspection hub (question Q5, recommended: keep all four)."
+  },
+  "InventoryLayoutTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "5 tests start the inventory presenter contracts; behavior."
+  },
+  "KingdomZombies.Phase1.Tests.csproj": {
+   "category": "policy",
+   "disposition": "edit",
+   "plan": "102",
+   "reason": "162 Compile Include lines mirror FoundationLinkedSources; row 102 replaces them with globs plus Compile Remove for engine-touching files and keeps InternalsVisibleTo."
+  },
+  "NamespaceRuleTests.cs": {
+   "category": "analyzer",
+   "disposition": "keep",
+   "reason": "2 tests build files against IDE0130 and the PascalCase naming rule; the amendment keeps IDE0130 and the naming rules."
+  },
+  "packages.lock.json": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Locked package versions of the test project; not a list of the dropped items."
+  },
+  "PinEdgeTests.cs": {
+   "category": "policy",
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "5 tests on toolchain pins: Pins_EmptyRequiredInventory_RejectsVacuousRun rewrites required-cases.json cases and goes with the catalog; the other four reject adjacent toolchain pins and stay (question Q8)."
+  },
+  "PinsTests.cs": {
+   "category": "policy",
+   "disposition": "keep",
+   "reason": "9 tests validate the SDK, generator, engine tool and compiler pins of toolchain.json through bootstrap.cjs; toolchain pins are not named by the amendment (question Q8)."
+  },
+  "ProjectEvaluator.cs": {
+   "category": "policy",
+   "disposition": "keep",
+   "reason": "Evaluates the five project files and holds their expected list; support of GraphTests and the documentation project check; not named by the amendment (question Q7)."
+  },
+  "ProofProtocol.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Proof record writer and checkout root used by every test; infrastructure."
+  },
+  "RandomContractTests.cs": {
+   "category": "behavior",
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "13 tests (9 Tier=1): replay, parse and boundary tests assert behavior and stay; Symbols_ExactAdapterBoundary_RejectsAdjacentUses pins the exact adapter path through ControlledInputPolicy and goes (question Q9)."
+  },
+  "RegisterSizeLimitTests.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "3 tests (Tier=1) read the engine-generated-spans.json registry at its size limit; the registry goes with row 101."
+  },
+  "RegisterTests.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "103",
+   "reason": "36 tests call RegisterValidator.Validate on mutated copies of register.json (proof paths, exemptions, matrix rows, resolutions): the register test bindings the amendment drops (question Q6)."
+  },
+  "RegisterValidator.cs": {
+   "category": "policy",
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "1077 lines: Validate and the binding checks go; Read, Parse and RequireSize (the size-limited JSON helpers) are still used by DocumentationProjects, SourceFileFormat, RunnerContractTests and PinEdgeTests and stay or move."
+  },
+  "ReplayFixtureSettings.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "Holds the 33 historical .editorconfig bytes of 13a969f0 for the historical source replay; only EngineGeneratedTests and its own test use it."
+  },
+  "ReplayFixtureSettingsTests.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "6 tests (Tier=1) pin the historical .editorconfig byte hash and the global-usings generator of the historical replay."
+  },
+  "RestoreAtomicityTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "8 tests restore snapshot roots and assert atomic publication; behavior."
+  },
+  "RestoreConcurrencyProof.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Barrier-based writer and reader coordination for RestoreAtomicityTests."
+  },
+  "RestoreMutationProof.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Mutates the snapshot store in an isolated compiled copy for RestoreAtomicityTests."
+  },
+  "RuleBindingTests.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "103",
+   "reason": "10 tests bind 77 rule ids to proof methods through register.json and rule-matrix.md; the test bindings and equality the amendment drops."
+  },
+  "RuleBindingValidator.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "103",
+   "reason": "Reconciles register.json mechanism symbols and proof methods; used only by RuleBindingTests and DocumentationValidator (edited by row 103)."
+  },
+  "RuleDefinitions.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "103",
+   "reason": "Names the source symbol or editorconfig line of each rule id for the binding validator (literal paths into the test project and .editorconfig); only RuleBindingValidator uses it."
+  },
+  "RuleMatrix.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "103",
+   "reason": "Renders the rule-matrix.md rows for the text equality check against docs/code/rule-matrix.md."
+  },
+  "RunnerContractTests.cs": {
+   "category": "policy",
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "39 tests on tools/verification/check.cjs reconcile and select: the five that load required-cases.json rows (Select_DeclaredPhases_RetainsImplementedCases, Select_InvalidDeclaredPhase_RejectsUnselectedCorruption, Run_DeclaredPhase_PublishesSeparateDeferredOwners, Run_RequiredPhase_RejectsUnresolvedAndMissingEvidence, Reconcile_WrongAndEmptySelections_Rejected) follow the catalog change; the evidence-reconcile tests stay (question Q8)."
+  },
+  "RunnerProcessFixture.cs": {
+   "category": "policy",
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Writes a fixture required-cases.json (lines 209 to 248) whose shape follows the catalog change of row 103; 4 child-process tests of check.cjs stay."
+  },
+  "RuntimeSources.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Finds runtime files by type name in any folder; it is the helper that removes path pins, used by behavior and kept tests (question Q5 if the source-scanning tests go)."
+  },
+  "RuntimeSourcesTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "5 Tier=1 tests of the RuntimeSources helper with temporary fixture trees; the helper stays."
+  },
+  "SessionLayoutTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "4 tests start the session presenter; behavior."
+  },
+  "SnapshotProofData.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Exact proof inputs for the snapshot tests."
+  },
+  "SnapshotShapePolicy.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Checks compiled state and DTO members for the snapshot tests (reflection on compiled types, no list of source lines)."
+  },
+  "SnapshotTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "19 tests run the snapshot codec against detached states; behavior."
+  },
+  "SourceFileFormat.cs": {
+   "category": "policy",
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Format checker used by EnforcementTests and SuppressionPolicy; ReadFinalNewlineExemptions reads exemptions.json (line list) and RequireEditorSetting pins .editorconfig lines: both go, the byte format check stays."
+  },
+  "StateInputTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "5 tests advance the example state with controlled inputs; behavior."
+  },
+  "SuppressionPolicy.cs": {
+   "category": "policy",
+   "disposition": "edit",
+   "plan": "102",
+   "reason": "CheckRepository calls ExemptionValidator.CheckRepository (registry mirror, goes); CheckConfiguration, which rejects NoWarn and disabled analyzers in build files, stays with the warnings-as-errors rule."
+  },
+  "SuppressionTests.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "102",
+   "reason": "3 tests scan every FoundationLinkedSources path and the exemption registry with ExemptionValidator."
+  },
+  "TestMethodNameTests.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "103",
+   "reason": "6 tests index every test method and compare names with the required-cases.json catalog (the test-name catalog); question Q10 for the naming convention itself."
+  },
+  "TestSourceIndex.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "103",
+   "reason": "Indexes test methods by name for the catalog and rule-binding checks; used only by the deleted binding tests."
+  },
+  "ThemeLayoutTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "3 tests start the theme layout presenter; behavior."
+  },
+  "ThresholdTests.cs": {
+   "category": "policy",
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "4 tests: Validate_NumericLimitOverflow_ReportsExactRule and Validate_PermutedNumericAndScopeInputs_PreservesVerdicts read numeric limits from register.json and go; the two analyzer boundary tests stay and move to .editorconfig thresholds in rows 27 and 28."
+  },
+  "TypeBoundaryScanner.cs": {
+   "category": "policy",
+   "disposition": "edit",
+   "plan": "101",
+   "reason": "EngineAccess and the EngineAccessPolicy.Repository call of ValidateRepository go; Validate, RequireType and ValidateRepository keep the metadata boundary checks used by GraphTests and EngineBoundaryTests."
+  },
+  "Verification/AdapterTargets.cs": {
+   "category": "policy",
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "Reads [SuppressMessage] Target constants for generated-adapter tests; users are ConfigurationTests (generated-origin test, deleted part), GeneratedCallSiteAdapterTests, GeneratedLayoutAdapterTests and GeneratedSurfaceScanner."
+  },
+  "Verification/AnalyzerVerifier.cs": {
+   "category": "analyzer",
+   "disposition": "keep",
+   "reason": "Roslyn analyzer test harness used by the analyzer tests."
+  },
+  "Verification/InheritedAnalyzerVerifier.cs": {
+   "category": "analyzer",
+   "disposition": "keep",
+   "reason": "Analyzer test harness inherited by every Analyzers/** test."
+  },
+  "WorkspacePaths.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "Isolated workspace and temp path rules for all tests; infrastructure."
+  },
+  "WorldInspectorTests.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "8 tests start the world inspector and assert reader bounds and selection behavior; the inspection hub stays."
+  },
+  "Phase06InventoryInteractionTests.cs": {
+   "category": "behavior",
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "14 Tier=1 tests: 11 assert inventory interaction behavior and stay; ProjectionWiring_WorkspaceSource_RecordsEachDrawAndReprojectsStaleReadback, PointerRelease_WorkspaceSource_RoutesByCommandToken and ItemInput_EveryPressBranch_HasDispatchCase parse runtime source of FoundationInventoryWorkspace and InventoryPanePointer and pin literal statements (question Q4)."
+  },
+  "Phase07SitePanelTests.cs": {
+   "category": "behavior",
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "24 tests: 23 behavior tests stay; SiteSource_SubmitAndRequest_StaySingle counts SubmitRunAction( and RequestRunCamp( occurrences in runtime source text (literal source pin, question Q4)."
+  },
+  "Phase07WorldCueTests.cs": {
+   "category": "behavior",
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "24 tests: 22 behavior tests stay; CueSource_WindowHooks_RouteInterfaceSounds asserts literal source lines of FoundationCampWindow and FoundationCampLayout and CueAudio_PresentationDraw_SpreadsWithoutRandom ends with a source-text check (question Q4)."
+  },
+  "DocumentationValidator.cs": {
+   "category": "policy",
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Documentation validator that also calls RuleBindingValidator, RuleMatrix and the SuppressionPolicy checks (rule-matrix equality, register bindings); those calls go, the link and anchor validation stays."
+  },
+  "Phase07SerialGroup.cs": {
+   "category": "behavior",
+   "disposition": "keep",
+   "reason": "xUnit collection definition that serializes the Phase 7 tests; infrastructure for behavior tests."
+  }
+ },
+ "others": {
+  "docs/code/engine-generated-spans.json": {
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "Generated-code span pins: 220 exact spans of emitted generator output; the second item of the amendment."
+  },
+  "docs/code/generated-callsite-adaptations.json": {
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "Generated call-site permission pins (16 Godot call sites, xUnit producer origins); named by the amendment."
+  },
+  "docs/code/generated-layout-adaptations.json": {
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "Generated layout line and member pins; named by the amendment."
+  },
+  "docs/code/generated-syntax-adaptations.json": {
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "Two generated syntax spans of the same mechanism, not named by the amendment (question Q2)."
+  },
+  "docs/code/engine-adaptations.json": {
+   "disposition": "delete",
+   "plan": "102",
+   "reason": "Exemption registry sibling (KZ-EX ids such as KZ-EX-GODOT-REPORT-01) read by ConfigurationTests, ExemptionValidator and RegisterSizeLimitTests; not named by the amendment but the same mechanism as exemptions.json (question Q2)."
+  },
+  "src/godot-game/tools/verification/current-replay.cjs": {
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "Historical source replay tool of CurrentReplayTests; the amendment drops the historical replays."
+  },
+  "src/godot-game/tools/code-rules/EngineGeneratedSyntax.cs": {
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "1368 lines of generated-span tables compiled into the analyzers; replaced by the generated-code exclusion."
+  },
+  "src/godot-game/tools/code-rules/GeneratedLayout.cs": {
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "Generated layout span permission for LineLengthAnalyzer; replaced by the generated-code exclusion."
+  },
+  "src/godot-game/tools/code-rules/GeneratedSyntax.cs": {
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "Router from the analyzers to EngineGeneratedSyntax.IsPermitted; goes with the tables."
+  },
+  "src/godot-game/tools/code-rules/BodyLengthAnalyzer.cs": {
+   "disposition": "edit",
+   "plan": "101",
+   "reason": "Calls GeneratedSyntax.IsPermitted (line 53); the call is removed when the generated-code exclusion lands. The analyzer itself stays (SCR kept)."
+  },
+  "src/godot-game/tools/code-rules/ContinuationIndentAnalyzer.cs": {
+   "disposition": "edit",
+   "plan": "101",
+   "reason": "Calls GeneratedSyntax.IsPermitted (line 80); the call is removed. The analyzer stays."
+  },
+  "src/godot-game/tools/code-rules/LineLengthAnalyzer.cs": {
+   "disposition": "edit",
+   "plan": "101",
+   "reason": "Calls GeneratedLayout and GeneratedSyntax.IsPermitted (lines 38 and 46); the calls are removed. The analyzer stays."
+  },
+  "src/godot-game/tools/code-rules/MemberOrderAnalyzer.cs": {
+   "disposition": "edit",
+   "plan": "101",
+   "reason": "Calls GeneratedSyntax.IsPermitted (line 63); the call is removed. The analyzer stays."
+  },
+  "src/godot-game/tools/code-rules/NamedArgumentAnalyzer.cs": {
+   "disposition": "edit",
+   "plan": "101",
+   "reason": "Calls GeneratedSyntax.IsPermitted (line 51); the call is removed. The analyzer stays."
+  },
+  "src/godot-game/tools/code-rules/ThisQualificationAnalyzer.cs": {
+   "disposition": "edit",
+   "plan": "101",
+   "reason": "Calls GeneratedSyntax.IsPermitted (line 47); the call is removed. The analyzer stays."
+  },
+  ".planning/quick/261208-1vt-refactor-runtime-c-structure-feature-fol/proof-gate.cjs": {
+   "disposition": "edit",
+   "plan": "101",
+   "reason": "Reads engine-generated-spans.json and runs --surfaces and the drift list; row 101 retires --surfaces and the drift list; planId already patched by this plan."
+  },
+  "docs/code/visibility-exemptions.json": {
+   "disposition": "delete",
+   "plan": "102",
+   "reason": "Public-type list (19 rows) and its mirror in ArchitecturePolicy; named by the amendment."
+  },
+  "docs/code/exemptions.json": {
+   "disposition": "delete",
+   "plan": "102",
+   "reason": "Exemption registry (suppression permissions, locks, stage rows) mirrored by ExemptionValidator and ExemptionTests; named by the amendment; replaced by [SuppressMessage] justifications."
+  },
+  "docs/code/register.json": {
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Test bindings (proof method names and paths per rule) go; what is left is documentation (row 104)."
+  },
+  "docs/code/rule-matrix.md": {
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Generated rows are compared by text equality with RuleMatrix.cs; the equality check goes, the table is documentation (row 104)."
+  },
+  "src/godot-game/tools/verification/required-cases.json": {
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Test-name catalog and repository hash inputs go; what remains selects the toolchain and any kept case (check.cjs of tools/verification)."
+  },
+  "src/godot-game/tools/verification/ac08-bindings.cjs": {
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Bindings stage that reads required-cases.json and test names; rewritten without the catalog."
+  },
+  "src/godot-game/tools/verification/rebind-gates.cjs": {
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Rebinds gates to the test-name catalog and hashes; rewritten without them."
+  },
+  "src/godot-game/tools/game-tests/basic.cjs": {
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Hard-codes four repository methods of check.cjs --pr, including ArchitectureRuleTests.Rule34_DeclaredVisibility_Accepted, which goes (row 102); row 103 replaces the method list."
+  },
+  "src/godot-game/tools/game-tests/catalog.cjs": {
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "ruleInputs and sharedRuleInputs name the engine spans, the exemptions, the register and deleted test files as impact inputs of the rule suites."
+  },
+  "src/godot-game/tools/game-tests/catalog.json": {
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Impact lists of catalog cases name deleted data files and test files."
+  },
+  "src/godot-game/game/GeneratedCallSiteAdapters.cs": {
+   "disposition": "edit",
+   "plan": "101",
+   "reason": "Eight [assembly: SuppressMessage] blocks for the generated xUnit and MTP members, justified by pinned origins; they go only if the strict build stays clean without them (master-plan row 101 note, question Q3)."
+  },
+  "src/godot-game/game/GeneratedReportAdapter.cs": {
+   "disposition": "edit",
+   "plan": "102",
+   "reason": "Runtime file: its comment names ConfigurationTests and its Justification names docs/code/engine-adaptations.json; text only, the suppression and all behavior stay (question Q3)."
+  },
+  "src/godot-game/tools/code-rules/AnalyzerReleases.Unshipped.md": {
+   "disposition": "edit",
+   "plan": "101",
+   "reason": "Release notes list the generated-span permission of six analyzers; the entries go with the call removals."
+  },
+  "src/godot-game/tools/asset-pipeline/evidence.cjs": {
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Lines 766 to 830 read EngineAccessPolicy.cs, ContentNativePermissionTests.cs (the Check_PresenterNative method name), exemptions.json, generated-callsite-adaptations.json and engine-generated-spans.json for the content.native-permissions evidence."
+  },
+  "src/godot-game/tools/asset-pipeline/cases/runner.cjs": {
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Line 837 names tools/verification/check.cjs and PinEdgeTests.cs, line 1112 names EngineAccessPolicy.cs and ContentNativePermissionTests.cs in a case input list."
+  },
+  "src/godot-game/tools/asset-pipeline/cases/census.cjs": {
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Line 724 reads tools/verification/required-cases.json for the content census; line 746 names ContentNativePermissionTests, the class that stays (Load tests)."
+  },
+  "src/godot-game/tools/asset-pipeline/cases/export-layout.cjs": {
+   "disposition": "edit",
+   "plan": "101",
+   "reason": "Reads generated-layout-adaptations.json, GeneratedLayout.cs, required-cases.json and GeneratedExportLayoutTests.cs as export-layout case inputs (lines 6 to 16)."
+  },
+  "src/godot-game/tools/asset-pipeline/export.cjs": {
+   "disposition": "edit",
+   "plan": "101",
+   "reason": "Line 25 lists GeneratedLayout.cs and generated-layout-adaptations.json as export inputs."
+  },
+  "src/godot-game/tools/asset-pipeline/scenarios.cjs": {
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Line 748 locates tools/verification/required-cases.json in a base revision to find the catalog."
+  },
+  "src/godot-game/tools/gameplay-checks/required-cases.json": {
+   "disposition": "edit",
+   "plan": "101",
+   "reason": "Case core.permissions binds FoundationPermissionTests.EventAccess_ProductionCalls_RequireAuthenticPrecedingGuard and carries callerStages with repositorySha256 pins over ExemptionTests; check.cjs --tier would fail once the test is deleted."
+  },
+  "src/godot-game/tools/lan-checks/required-cases.json": {
+   "disposition": "edit",
+   "plan": "101",
+   "reason": "Case core.permissions binds FoundationLanPermissionTests.Permissions_AdjacentLanMisuse_IsRejected; the case goes with the test."
+  },
+  "src/godot-game/tools/lan-checks/selection-impact.cjs": {
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Lines 3 to 13 hard-code the dropped analyzer, registry, test and project files as the selection-impact sources and select rows by .ExemptionTests. and .SuppressionTests."
+  },
+  "src/godot-game/tools/verification/check.cjs": {
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Evidence runner: lines 177 to 178, 327 to 336 and 524 to 530 hard-code ExemptionTests and EngineGeneratedTests method names and the two span registries."
+  },
+  "src/godot-game/tools/verification/asset-bindings.cjs": {
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Reads required-cases.json and ac08-bindings.cjs (lines 15, 140); follows the bindings change."
+  },
+  "src/godot-game/tools/verification/bindings.test.cjs": {
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Node tests of ac08-bindings, rebind-gates and current-replay (lines 389 to 440); updated or deleted with them."
+  },
+  ".planning/quick/261208-1vt-refactor-runtime-c-structure-feature-fol/local-mtp-pin.cjs": {
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "Rewrites generated-callsite-adaptations.json to repin the stale phase1-baseline-mtp entry; the file it edits goes with row 101."
+  },
+  ".planning/quick/261208-1vt-refactor-runtime-c-structure-feature-fol/focus-repinned.cjs": {
+   "disposition": "delete",
+   "plan": "101",
+   "reason": "Wraps local-mtp-pin.cjs for proof-gate --focus runs; meaningless once generated-callsite-adaptations.json is gone."
+  },
+  ".planning/quick/261208-1vt-refactor-runtime-c-structure-feature-fol/namespace-move.cjs": {
+   "disposition": "keep",
+   "plan": null,
+   "reason": "Names the dropped data files only in its excluded-outputs list and one self-check array (lines 28 to 40, 947 to 949); harmless when they no longer exist, listed as keep (must change) so a later row can trim the list."
+  },
+  ".planning/quick/261208-1vt-refactor-runtime-c-structure-feature-fol/structure.cjs": {
+   "disposition": "keep",
+   "plan": null,
+   "reason": "Names KingdomZombies.Phase1.Tests.csproj as the tests project (line 37); the file stays, only its Compile Include lines change."
+  },
+  ".planning/quick/261208-1vt-refactor-runtime-c-structure-feature-fol/structure/Residue.cs": {
+   "disposition": "keep",
+   "plan": null,
+   "reason": "Names three dropped files in a SkippedFiles list (lines 20 to 26); harmless when they are gone, listed so a later row can trim it."
+  },
+  "src/godot-game/tools/asset-pipeline/required-cases.json": {
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "423 moduleSha256 pins of asset-pipeline modules; rows 101 and 103 edit evidence.cjs, cases/runner.cjs, cases/export-layout.cjs, export.cjs, check.cjs and cases/text-data.cjs, so the pins are re-derived with asset-bindings.cjs --write or dropped (question Q12)."
+  },
+  "src/godot-game/tools/asset-pipeline/check.cjs": {
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Deferred item of plan 05: fingerprint() reads src/godot-game/foundation one level deep, so it hashes 6 of 78 foundation files; fixed by deleting the C# source fingerprint or making it recursive."
+  },
+  "src/godot-game/tools/asset-pipeline/cases/text-data.cjs": {
+   "disposition": "edit",
+   "plan": "103",
+   "reason": "Deferred item of plan 05: foundationInputs() (line 301) lists only the top level of game/foundation; fixed by deleting the C# source input list or making it recursive."
+  },
+  "docs/code/provenance/manifest.json": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Provenance manifest names RuleMatrix.cs, SourceFileFormat.cs, TestMethodNameTests.cs, TestSourceIndex.cs and the six analyzers with line spans; entries for deleted files go (question Q11)."
+  },
+  "docs/code/provenance/analyzer-adoption.json": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Lists GeneratedLayout.cs, GeneratedSyntax.cs and the six edited analyzers with adoption records; entries for deleted files go (question Q11)."
+  },
+  "docs/code/provenance/xunit-entrypoint-path-adaptation.json": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Records the xUnit entry-point path adaptation behind GeneratedCallSiteAdapters.cs; goes or is trimmed with it (question Q11)."
+  },
+  "docs/code/README.md": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Code index names ArchitecturePolicy, DocumentationValidator, ExemptionValidator, SourceFileFormat, TypeBoundaryScanner and the span registry as mechanisms."
+  },
+  "docs/code/review.md": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Review index names ArchitecturePolicy, ArchitectureRuleTests, RandomContractTests, visibility-exemptions.json, register.json and rule-matrix.md."
+  },
+  "docs/code/review-checklist.md": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Checklist names exemptions.json and register.json."
+  },
+  "docs/architecture/README.md": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Architecture index names ArchitecturePolicy, EngineAccessPolicy and TypeBoundaryScanner."
+  },
+  "docs/architecture/boundaries.md": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Names ArchitecturePolicy, TypeBoundaryScanner, visibility-exemptions.json and rule-matrix.md."
+  },
+  "docs/architecture/decisions/0001-enforcement.md": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Decision record; row 104 amends it with the creator decision and removes links to deleted files."
+  },
+  "docs/architecture/decisions/0001-development-baseline.md": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Names ThresholdTests, exemptions.json, register.json and rule-matrix.md."
+  },
+  "docs/architecture/decisions/0002-boundaries.md": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Names ArchitecturePolicy and TypeBoundaryScanner."
+  },
+  "docs/architecture/decisions/0003-state-and-engine.md": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Links rule-matrix.md."
+  },
+  "docs/workflow/verification.md": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Names tools/verification required-cases.json, the catalog, the proof protocol and the hash stages (lines 11 to 36)."
+  },
+  "docs/workflow/foundation-checks.md": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Names required-cases.json cases and the catalog (lines 24 to 71)."
+  },
+  "docs/workflow/lan-foundation-checks.md": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Names required-cases.json and the catalog (lines 3 to 44)."
+  },
+  "docs/workflow/platform-proof.md": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Names BuildFixture.cs and ConsumerPolicyTests.cs (lines 7 to 55)."
+  },
+  "docs/workflow/code-review.md": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Names exemptions.json, register.json and rule-matrix.md (lines 10 to 27)."
+  },
+  "src/godot-game/tools/README.md": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Tool index names engine-generated-spans.json, current-replay.cjs, ac08-bindings.cjs and rebind-gates.cjs (lines 9 to 23)."
+  },
+  "src/godot-game/build/README.md": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Names exemptions.json and register.json (line 3)."
+  },
+  "src/godot-game/tools/code-rules/docs/README.md": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Names register.json (line 7)."
+  },
+  "src/godot-game/multiplayer-abstractions/docs/README.md": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Runtime-project doc page naming TypeBoundaryScanner (line 5); documentation only."
+  },
+  ".planning/REQUIREMENTS.md": {
+   "disposition": "edit",
+   "plan": "104",
+   "reason": "Phase 1 requirement lines (RULE and TEST rows) describe the register, exemptions and catalog mechanisms."
+  },
+  ".github/workflows/basic-checks.yml": {
+   "disposition": "keep",
+   "plan": null,
+   "reason": "Runs the basic checks (check.cjs --pr path) on every pull request; it names no dropped file, so it stays and relies on row 103 keeping --pr meaningful."
+  }
+ },
+ "moved": [
+  {
+   "via": "src/godot-game/tests/verification/ContentNativePermissionTests.cs",
+   "plan": "101",
+   "tests": "19 tests: Load_ActualCommon_AuthenticatesCanonicalTwoMiBDocument, Load_CommonSize_RequiresExactAuthenticatedPath, Repair_ActualDefensePrice_IsIndependentOfDamage, Load_CurrentTypedModel_*, ResourcePath_CurrentCanonical_*, Load_KnownHeader_*, Load_CurrentIcon_*, Load_CurrentMedia_*, Load_CurrentAtlas_*, Load_CurrentQueries_*, Load_CurrentDependency_*, Load_CurrentModel_*, Load_ContextualRegion_*, Load_ContextualRegions_*, Load_FontSemantics_*, Load_ActualFonts_*, Load_FontSource_*, Load_NativeLayout_*, Load_SelectedDomain_*",
+   "to": "stay in ContentNativePermissionTests.cs (class name kept so census.cjs line 746 and data-camp.cjs line 148 keep working); only Check_PresenterNative_RequiresExactGuardedMember, its 262 rows and the EngineAccessPolicy/ConsumerCompilation usings go",
+   "reason": "They load ContentPack and the layouts from the compiled game assembly and assert content behavior; they share the file and its helpers with the presenter rows that are dropped."
+  },
+  {
+   "via": "src/godot-game/tests/verification/ContentInspectorTests.cs",
+   "plan": "101",
+   "tests": "8 tests: Load_PartialPack_PreservesBowAndCensus, Load_ReorderedShards_*, Load_BadExpectations_*, Load_MalformedIndex_*, ResourcePath_Aliases_Reject, Load_MissingMediaAndRecheck_*, Load_DuplicateNames_*, Load_InvalidIndependentOutput_*",
+   "to": "stay in ContentInspectorTests.cs; the 35 Authorize_* tests and Observe_Inspection_RecordsActualGeneratedDiagnostics go",
+   "reason": "They start the portable pack loader (ContentPack) and assert diagnostics and census behavior; the Authorize_* tests around them mirror the engine-access key list."
+  },
+  {
+   "via": "src/godot-game/tests/verification/EngineBoundaryTests.cs",
+   "plan": "101",
+   "tests": "Run_CoreState_PreservesEngineIndependence",
+   "to": "stays in EngineBoundaryTests.cs (or moves next to GraphTests)",
+   "reason": "Runs Core state and snapshot code and the metadata boundary check that core never loads GodotSharp; the amendment keeps core without a Godot reference."
+  },
+  {
+   "via": "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj",
+   "plan": "102",
+   "tests": "every behavior test of the project: Phase06*, Phase07*, FoundationLan*Tests (and their doubles), Snapshot*, Restore*, StateInput, RandomContract (behavior part), Character*, *PresentationTests, *LayoutTests, WorldInspector, HubResourceRetention (Keep_* tests), Content* load tests, EngineCase and EngineEvidence",
+   "to": "stay where they are; row 102 replaces the 162 Compile Include lines by globs and Compile Remove for engine-touching files",
+   "reason": "They compile core, game and multiplayer-abstractions types only because the project file lists each source by path; no glob may pull an engine-touching file in (the strict build shows it at once)."
+  },
+  {
+   "via": "src/godot-game/tests/verification/ExemptionTests.cs",
+   "plan": "101",
+   "tests": "Build_GenuineGodotAndHandwrittenCompanion_AcceptsExactOutput and Build_HandwrittenGodotBody_RetainsExactDiagnostic (2 tests, VerifyGameCompanion)",
+   "to": "a new, smaller analyzer test beside Analyzers/NamedArgumentAnalyzerTests.cs that builds a Godot partial class with hand-written code and still sees SCR0001 (row 101, no exact generator hashes); not kept inside ExemptionTests",
+   "reason": "They are the only tests that prove an analyzer still reports hand-written code next to genuine generator output; the other 22 tests of the file mirror the exemption registry. Master-plan row 101 asks for this proof (one deliberate violation, reverted)."
+  }
+ ],
+ "dependsOk": {}
+}

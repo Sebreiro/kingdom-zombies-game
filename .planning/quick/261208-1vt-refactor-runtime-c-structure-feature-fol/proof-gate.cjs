@@ -342,7 +342,7 @@ function readBaseline() {
 }
 
 function planId(value) {
-  if (!/^[0-9]{1,2}$/.test(value ?? '')) throw new Error('plan number NN required');
+  if (!/^[0-9]{1,3}$/.test(value ?? '')) throw new Error('plan number NN required');
   return value.padStart(2, '0');
 }
 
