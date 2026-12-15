@@ -21,6 +21,7 @@ internal sealed class CharacterPreview
         _gateway = gateway;
         _view = new CharacterView(root: root, fits: fits, bodies: bodies, packs: [weapons, clothing], body: body);
         _art = new CharacterArt(gateway: gateway, view: _view);
+        _selectors = new CharacterSelectors(gateway: gateway, view: _view, changed: Changed);
     }
 
     internal static JsonElement ReadDefinition(byte[] bytes, string expectedId)
@@ -205,16 +206,17 @@ internal sealed class CharacterPreview
         _view.Root.AddChild(node: controls);
         var slots = new VBoxContainer { Name = "Slots", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         controls.AddChild(node: slots);
-        int selected = BodyChoice(slots: slots);
-        AddSelector(parent: slots, id: "Pose", label: "Authored pose", values: _view.Fits.GetProperty(
+        int selected = _selectors.BodyChoice(slots: slots);
+        _selectors.AddSelector(parent: slots, id: "Pose", label: "Authored pose", values: _view.Fits.GetProperty(
                 propertyName: "bodies")[0].GetProperty(propertyName: "poses").EnumerateArray()
                 .Select(selector: pose => CharacterJson.Text(value: pose, name: "id")));
-        AddSelector(parent: slots, id: "Facing", label: "Facing", values: ["Right", "Left"]);
-        AddSelector(parent: slots, id: "Condition", label: "Equipment condition", values: ["Usable", "Broken"]);
-        AddSelector(parent: slots, id: "Zoom", label: "Inspection zoom", values: ["1x", "2x", "4x", "8x"]);
+        _selectors.AddSelector(parent: slots, id: "Facing", label: "Facing", values: ["Right", "Left"]);
+        _selectors.AddSelector(parent: slots,
+                id: "Condition", label: "Equipment condition", values: ["Usable", "Broken"]);
+        _selectors.AddSelector(parent: slots, id: "Zoom", label: "Inspection zoom", values: ["1x", "2x", "4x", "8x"]);
         foreach (JsonElement slot in _view.Fits.GetProperty(propertyName: "slots").EnumerateArray())
         {
-            AddSelector(parent: slots, id: CharacterJson.Text(value: slot, name: "id"),
+            _selectors.AddSelector(parent: slots, id: CharacterJson.Text(value: slot, name: "id"),
                     label: CharacterJson.Text(value: slot, name: "label"),
                     values: _view.Empty.Concat(second: slot.GetProperty(propertyName: "items")
                             .EnumerateArray().Select(selector: item => item.GetString()
@@ -240,8 +242,8 @@ internal sealed class CharacterPreview
         Project();
         if (_presentation is not null)
         {
-            _tree = _view.Root.GetTree();
-            _tree.ProcessFrame += Frame;
+            _view.Tree = _view.Root.GetTree();
+            _view.Tree.ProcessFrame += Frame;
         }
     }
 
@@ -253,10 +255,10 @@ internal sealed class CharacterPreview
         EndAction();
         _view.Attached = false;
         _view.Playing = false;
-        if (_tree is not null)
+        if (_view.Tree is not null)
         {
-            _tree.ProcessFrame -= Frame;
-            _tree = null;
+            _view.Tree.ProcessFrame -= Frame;
+            _view.Tree = null;
         }
 
         foreach (OptionButton control in _view.Controls.Values)
@@ -424,18 +426,18 @@ internal sealed class CharacterPreview
         {
             id,
             body = _view.Body,
-            movement = Selected(id: "Movement"),
-            action = Selected(id: "Action"),
-            work = Selected(id: "WorkAction"),
-            guard = Selected(id: "BowSubject"),
+            movement = _selectors.Selected(id: "Movement"),
+            action = _selectors.Selected(id: "Action"),
+            work = _selectors.Selected(id: "WorkAction"),
+            guard = _selectors.Selected(id: "BowSubject"),
         }));
     }
 
     private readonly MainThreadGateway _gateway;
     private readonly CharacterView _view;
     private readonly CharacterArt _art;
+    private readonly CharacterSelectors _selectors;
     private CharacterPresentation? _presentation;
-    private SceneTree? _tree;
     private JsonElement _workClip;
     private string _workSelection = "";
     private double _workElapsed;
@@ -513,11 +515,11 @@ internal sealed class CharacterPreview
     private void AnimationControls(Node slots)
     {
         _gateway.RequireThread();
-        AddSelector(parent: slots, id: "Movement", label: "Movement", values: ["Static pose", "Idle", "Walk",
+        _selectors.AddSelector(parent: slots, id: "Movement", label: "Movement", values: ["Static pose", "Idle", "Walk",
             "Faster", "Jump"]);
-        AddSelector(parent: slots, id: "Action", label: "Attack", values: ["None", "Melee", "Bow"]);
-        AddSelector(parent: slots, id: "Aim", label: "Bow elevation", values: ["-90", "-60", "-30", "0", "30",
-            "60", "90"]);
+        _selectors.AddSelector(parent: slots, id: "Action", label: "Attack", values: ["None", "Melee", "Bow"]);
+        _selectors.AddSelector(parent: slots, id: "Aim", label: "Bow elevation",
+                values: ["-90", "-60", "-30", "0", "30", "60", "90"]);
         _view.Controls["Aim"].Select(idx: 3);
         var aimControl = new HSlider
         {
@@ -529,13 +531,16 @@ internal sealed class CharacterPreview
         };
         aimControl.ValueChanged += AimChanged;
         slots.AddChild(node: aimControl);
-        AddSelector(parent: slots, id: "Ammunition", label: "Actual opposite stack", values: ["0", "1", "12"]);
+        _selectors.AddSelector(parent: slots, id: "Ammunition", label: "Actual opposite stack",
+                values: ["0", "1", "12"]);
         _view.Controls["Ammunition"].Select(idx: 1);
-        AddSelector(parent: slots, id: "ArrowStack", label: "Selected stack identity", values: ["stack-a", "stack-b"]);
-        AddSelector(parent: slots, id: "BowSubject", label: "Bow presentation",
+        _selectors.AddSelector(parent: slots, id: "ArrowStack", label: "Selected stack identity",
+                values: ["stack-a", "stack-b"]);
+        _selectors.AddSelector(parent: slots, id: "BowSubject", label: "Bow presentation",
                 values: ["Ordinary", "Structural guard"]);
         WorkControls(slots: slots);
-        AddSelector(parent: slots, id: "PlaybackSpeed", label: "Preview speed", values: ["0.25×", "0.5×", "1×", "2×"]);
+        _selectors.AddSelector(parent: slots, id: "PlaybackSpeed", label: "Preview speed",
+                values: ["0.25×", "0.5×", "1×", "2×"]);
         _view.Controls["PlaybackSpeed"].Select(idx: 2);
         foreach ((string id, string text) in new[] { ("Play", "Play preview"), ("Step", "Step frame"),
             ("Reset", "Reset preview"), ("Flinch", "Preview visual flinch") })
@@ -610,39 +615,6 @@ internal sealed class CharacterPreview
         }
     }
 
-    private int BodyChoice(Node slots)
-    {
-        _gateway.RequireThread();
-        string[] bodies = [.. _view.Fits.GetProperty(propertyName: "bodies").EnumerateArray()
-                .Select(selector: value => CharacterJson.Text(value: value, name: "id"))];
-        int selected = Array.FindIndex(array: bodies, match: value => StringComparer.Ordinal.Equals(
-                x: value, y: _view.Body));
-        if (selected < 0 || bodies.Distinct(comparer: StringComparer.Ordinal).Count() != bodies.Length)
-        {
-            throw new InvalidDataException(message: "CHARACTER_BODY_SELECTION " + _view.Body);
-        }
-
-        AddSelector(parent: slots, id: "Body", label: "Body", values: bodies);
-        return selected;
-    }
-
-    private void AddSelector(Node parent, string id, string label, IEnumerable<string> values)
-    {
-        _gateway.RequireThread();
-        var row = new VBoxContainer { Name = id };
-        parent.AddChild(node: row);
-        row.AddChild(node: new Label { Name = "Label", Text = label });
-        var control = new OptionButton { Name = "Select", CustomMinimumSize = new Vector2(x: 220, y: 48) };
-        row.AddChild(node: control);
-        foreach (string value in values)
-        {
-            control.AddItem(label: value);
-        }
-
-        control.ItemSelected += Changed;
-        _view.Controls.Add(key: id, value: control);
-    }
-
     private void Changed(long index)
     {
         _gateway.RequireThread();
@@ -667,23 +639,16 @@ internal sealed class CharacterPreview
         Project();
     }
 
-    private string Selected(string id)
-    {
-        _gateway.RequireThread();
-        OptionButton control = _view.Controls[id];
-        return control.GetItemText(idx: control.Selected);
-    }
-
     private void Project()
     {
         _gateway.RequireThread();
         _art.RetireArt();
         Node2D art = _view.Root.GetNode<Node2D>(path: "Art");
-        _view.Body = Selected(id: "Body");
+        _view.Body = _selectors.Selected(id: "Body");
         ReconcileHands();
         ReconcileEquipment();
-        string poseId = Selected(id: "Pose");
-        int facing = Selected(id: "Facing") is "Right" ? 1 : -1;
+        string poseId = _selectors.Selected(id: "Pose");
+        int facing = _selectors.Selected(id: "Facing") is "Right" ? 1 : -1;
         int zoom = 1 << _view.Controls["Zoom"].Selected;
         art.Scale = new Vector2(x: zoom, y: zoom);
         JsonElement body = _view.Fits.GetProperty(propertyName: "bodies").EnumerateArray().First(
@@ -703,8 +668,8 @@ internal sealed class CharacterPreview
             _view.Root.RemoveMeta(name: "sample");
         }
 
-        if (_view.Sample.ValueKind is JsonValueKind.Object && Selected(id: "Action") is "Bow"
-                && Selected(id: "BowSubject") is "Structural guard")
+        if (_view.Sample.ValueKind is JsonValueKind.Object && _selectors.Selected(id: "Action") is "Bow"
+                && _selectors.Selected(id: "BowSubject") is "Structural guard")
         {
             AddGuard(art: art, facing: facing);
             _view.Root.GetNode<Label>(path: "Status").Text = "Structural guard · built-in bow · no loot";
@@ -721,22 +686,28 @@ internal sealed class CharacterPreview
     {
         JsonElement lower = pose;
         _view.Sample = default;
-        if (_presentation is not null && (Selected(id: "Movement") is not "Static pose"
-                || Selected(id: "Action") is "Melee" or "Bow"))
+        if (_presentation is not null && (_selectors.Selected(id: "Movement") is not "Static pose"
+                || _selectors.Selected(id: "Action") is "Melee" or "Bow"))
         {
-            string movement = Selected(id: "Movement") switch
+            string movement = _selectors.Selected(id: "Movement") switch
             {
                 "Walk" => "walk",
                 "Faster" => "faster",
                 "Jump" when _view.Body is "CH-01" => "jump",
                 _ => "idle"
             };
-            string action = Selected(id: "Action") switch { "Melee" => "melee", "Bow" => "bow", _ => "none" };
-            bool guard = action is "bow" && Selected(id: "BowSubject") is "Structural guard";
-            bool rightBow = Selected(id: "right") is "IT-07" && Selected(id: "left") is not "IT-07";
+            string action = _selectors.Selected(id: "Action") switch
+            {
+                "Melee" => "melee",
+                "Bow" => "bow",
+                _ => "none"
+            };
+            bool guard = action is "bow" && _selectors.Selected(id: "BowSubject") is "Structural guard";
+            bool rightBow = _selectors.Selected(id: "right") is "IT-07"
+                    && _selectors.Selected(id: "left") is not "IT-07";
             _presentation.Configure(body: _view.Body, movement: movement, action: action,
-                    leftItem: guard ? rightBow ? "Empty" : "IT-07" : Selected(id: "left"),
-                    rightItem: guard ? rightBow ? "IT-07" : "Empty" : Selected(id: "right"), facing: facing);
+                    leftItem: guard ? rightBow ? "Empty" : "IT-07" : _selectors.Selected(id: "left"),
+                    rightItem: guard ? rightBow ? "IT-07" : "Empty" : _selectors.Selected(id: "right"), facing: facing);
             UpdateAim(guard: guard);
             _view.Sample = _presentation.Snapshot;
             lower = CharacterJson.FindPose(body: body, id: CharacterJson.Text(value: _view.Sample, name: "lowerPose"));
@@ -758,16 +729,18 @@ internal sealed class CharacterPreview
             return;
         }
 
-        AddSelector(parent: slots, id: "WorkAction", label: "Work / specialist pose", values: _view.Empty.Concat(
-                second: _view.Work.GetProperty(propertyName: "actions").EnumerateArray().Select(
-                        selector: clip => CharacterJson.Text(value: clip, name: "id"))));
-        AddSelector(parent: slots, id: "WorkEvents", label: "Preview event behavior",
+        _selectors.AddSelector(parent: slots, id: "WorkAction", label: "Work / specialist pose",
+                values: _view.Empty.Concat(
+                        second: _view.Work.GetProperty(propertyName: "actions").EnumerateArray().Select(
+                                selector: clip => CharacterJson.Text(value: clip, name: "id"))));
+        _selectors.AddSelector(parent: slots, id: "WorkEvents", label: "Preview event behavior",
                 values: ["Silent restore", "Trigger events"]);
-        AddSelector(parent: slots, id: "WorkRestore", label: "Restore sample", values: ["Start", "Middle", "End"]);
-        AddSelector(parent: slots, id: "WorkHand", label: "Work tool hand", values: ["Left", "Right"]);
-        AddSelector(parent: slots, id: "WorkTransfer", label: "Actual sample transfer",
+        _selectors.AddSelector(parent: slots, id: "WorkRestore", label: "Restore sample",
+                values: ["Start", "Middle", "End"]);
+        _selectors.AddSelector(parent: slots, id: "WorkHand", label: "Work tool hand", values: ["Left", "Right"]);
+        _selectors.AddSelector(parent: slots, id: "WorkTransfer", label: "Actual sample transfer",
                 values: ["Empty", "Plant", "Carried", "Delivered", "Equipped"]);
-        AddSelector(parent: slots, id: "SpitContact", label: "Projectile sample path",
+        _selectors.AddSelector(parent: slots, id: "SpitContact", label: "Projectile sample path",
                 values: ["Clear", "First contact"]);
     }
 
@@ -794,7 +767,7 @@ internal sealed class CharacterPreview
     private (JsonElement Upper, JsonElement Lower) WorkPose(JsonElement body, JsonElement pose, JsonElement lower)
     {
         _gateway.RequireThread();
-        if (_view.Work.ValueKind is not JsonValueKind.Object || Selected(id: "WorkAction") is "Empty")
+        if (_view.Work.ValueKind is not JsonValueKind.Object || _selectors.Selected(id: "WorkAction") is "Empty")
         {
             if (_workClip.ValueKind is JsonValueKind.Object || _workSelection.Length > 0)
             {
@@ -804,7 +777,7 @@ internal sealed class CharacterPreview
             return (pose, lower);
         }
 
-        if (Selected(id: "Action") is not "None")
+        if (_selectors.Selected(id: "Action") is not "None")
         {
             CancelWork();
             return (pose, lower);
@@ -812,7 +785,7 @@ internal sealed class CharacterPreview
 
         JsonElement clip = _view.Work.GetProperty(propertyName: "actions").EnumerateArray().Single(
                 predicate: value => StringComparer.Ordinal.Equals(x: CharacterJson.Text(value: value, name: "id"),
-                        y: Selected(id: "WorkAction")));
+                        y: _selectors.Selected(id: "WorkAction")));
         if (!StringComparer.Ordinal.Equals(x: CharacterJson.Text(value: clip, name: "body"), y: _view.Body))
         {
             _workClip = default;
@@ -825,14 +798,15 @@ internal sealed class CharacterPreview
             return (pose, lower);
         }
 
-        string selection = _view.Body + "|" + Selected(id: "WorkAction") + "|" + Selected(id: "WorkEvents") + "|"
-                + Selected(id: "WorkRestore");
+        string selection = _view.Body + "|" + _selectors.Selected(id: "WorkAction") + "|"
+                + _selectors.Selected(id: "WorkEvents") + "|" + _selectors.Selected(id: "WorkRestore");
         if (!StringComparer.Ordinal.Equals(x: selection, y: _workSelection))
         {
             _workClip = clip;
             _workSelection = selection;
-            _workElapsed = clip.GetProperty(propertyName: "duration").GetDouble() * (Selected(id: "WorkRestore")
-                    is "Middle" ? 0.5 : Selected(id: "WorkRestore") is "End" ? 0.999999 : 0);
+            _workElapsed = clip.GetProperty(propertyName: "duration").GetDouble()
+                    * (_selectors.Selected(id: "WorkRestore") is "Middle" ? 0.5
+                            : _selectors.Selected(id: "WorkRestore") is "End" ? 0.999999 : 0);
             _view.WorkGeneration = checked(_view.WorkGeneration + 1);
             _workEventCount = 0;
             _workEventCycle = -1;
@@ -844,7 +818,7 @@ internal sealed class CharacterPreview
 
         string id = CharacterJson.Text(value: WorkSample(), name: "pose");
         pose = CharacterJson.FindPose(body: body, id: id);
-        if (Selected(id: "WorkAction") is "Sit" or "Stand" or "Burst")
+        if (_selectors.Selected(id: "WorkAction") is "Sit" or "Stand" or "Burst")
         {
             lower = pose;
         }
@@ -900,13 +874,14 @@ internal sealed class CharacterPreview
 
     private void WorkEvent()
     {
-        if (CharacterJson.Text(value: _workClip, name: "id") is "Eat" && Selected(id: "WorkTransfer") is not "Carried")
+        if (CharacterJson.Text(value: _workClip, name: "id") is "Eat"
+                && _selectors.Selected(id: "WorkTransfer") is not "Carried")
         {
             return;
         }
 
         JsonElement row = _workClip.GetProperty(propertyName: "event");
-        if (Selected(id: "WorkEvents") is "Trigger events" && row.ValueKind is JsonValueKind.Object
+        if (_selectors.Selected(id: "WorkEvents") is "Trigger events" && row.ValueKind is JsonValueKind.Object
                 && _workElapsed >= row.GetProperty(propertyName: "time").GetDouble()
                 && _workEventCycle != _view.WorkGeneration)
         {
@@ -955,8 +930,8 @@ internal sealed class CharacterPreview
 
         if (id is "Burst") { ProjectBurst(art: art, facing: facing); }
 
-        if (id is "Eat" && Selected(id: "WorkEvents") is "Trigger events" && _workElapsed < 0.2
-                && Selected(id: "WorkTransfer") is "Carried")
+        if (id is "Eat" && _selectors.Selected(id: "WorkEvents") is "Trigger events" && _workElapsed < 0.2
+                && _selectors.Selected(id: "WorkTransfer") is "Carried")
         {
             art.AddChild(node: new Label
             {
@@ -984,7 +959,7 @@ internal sealed class CharacterPreview
             gameplayEvents = 0,
             acidDamage = 0,
             corpseIndependent = true,
-            transfer = Selected(id: "WorkTransfer"),
+            transfer = _selectors.Selected(id: "WorkTransfer"),
         }));
     }
 
@@ -1021,7 +996,7 @@ internal sealed class CharacterPreview
             return;
         }
 
-        string hand = Selected(id: "WorkHand") is "Left" ? "left" : "right";
+        string hand = _selectors.Selected(id: "WorkHand") is "Left" ? "left" : "right";
         Vector2 at = _art.Point(
                 value: pose.GetProperty(propertyName: "anchors").GetProperty(propertyName: hand + "Hand"))
                 + _art.SegmentOffset(lower: false);
@@ -1035,7 +1010,7 @@ internal sealed class CharacterPreview
     private void WorkPayload(Node2D art, JsonElement pose, int facing)
     {
         _gateway.RequireThread();
-        string transfer = Selected(id: "WorkTransfer");
+        string transfer = _selectors.Selected(id: "WorkTransfer");
         string id = CharacterJson.Text(value: _workClip, name: "id");
         if (transfer is not ("Plant" or "Carried") || id is "Eat" or "Spit" or "Burst")
         {
@@ -1084,11 +1059,11 @@ internal sealed class CharacterPreview
         }
 
         var capturedOrigin = new Vector2(x: _workOriginX, y: _workOriginY);
-        bool contact = Selected(id: "SpitContact") is "First contact" && time >= 0.5;
+        bool contact = _selectors.Selected(id: "SpitContact") is "First contact" && time >= 0.5;
         if (contact && !_workImpact)
         {
             _workImpact = true;
-            if (Selected(id: "WorkEvents") is "Trigger events")
+            if (_selectors.Selected(id: "WorkEvents") is "Trigger events")
             {
                 RecordWorkEvent(sound: "AU-08");
             }
@@ -1133,21 +1108,21 @@ internal sealed class CharacterPreview
     private void UpdateAim(bool guard)
     {
         _gateway.RequireThread();
-        if (!StringComparer.Ordinal.Equals(x: _view.AimPreset, y: Selected(id: "Aim")))
+        if (!StringComparer.Ordinal.Equals(x: _view.AimPreset, y: _selectors.Selected(id: "Aim")))
         {
-            _view.AimPreset = Selected(id: "Aim");
+            _view.AimPreset = _selectors.Selected(id: "Aim");
             _view.Aim = double.Parse(s: _view.AimPreset, provider: CultureInfo.InvariantCulture) * Math.PI / 180;
             _view.Root.GetNode<HSlider>(path: "Controls/Slots/ContinuousAim").SetValueNoSignal(
                     value: _view.Aim * 180 / Math.PI);
         }
 
-        int arrows = int.Parse(s: Selected(id: "Ammunition"), provider: CultureInfo.InvariantCulture);
+        int arrows = int.Parse(s: _selectors.Selected(id: "Ammunition"), provider: CultureInfo.InvariantCulture);
         _presentation?.ConfigureBow(aimRadians: _view.Aim,
-                leftArrows: !guard && Selected(id: "left") is "IT-02" ? arrows : 0,
-                rightArrows: !guard && Selected(id: "right") is "IT-02" ? arrows : 0,
-                leftUsable: guard || Selected(id: "Condition") is "Usable",
-                rightUsable: guard || Selected(id: "Condition") is "Usable",
-                stackIdentity: Selected(id: "ArrowStack"), intrinsicAmmunition: guard);
+                leftArrows: !guard && _selectors.Selected(id: "left") is "IT-02" ? arrows : 0,
+                rightArrows: !guard && _selectors.Selected(id: "right") is "IT-02" ? arrows : 0,
+                leftUsable: guard || _selectors.Selected(id: "Condition") is "Usable",
+                rightUsable: guard || _selectors.Selected(id: "Condition") is "Usable",
+                stackIdentity: _selectors.Selected(id: "ArrowStack"), intrinsicAmmunition: guard);
     }
 
     private JsonElement BowPose(JsonElement pose)
@@ -1345,8 +1320,9 @@ internal sealed class CharacterPreview
     {
         _gateway.RequireThread();
         string equipment = string.Join(separator: "|", values: _view.Fits.GetProperty(propertyName: "slots")
-                .EnumerateArray().Select(selector: slot => Selected(id: CharacterJson.Text(value: slot, name: "id"))))
-                + "|" + Selected(id: "Condition");
+                .EnumerateArray().Select(selector: slot => _selectors.Selected(
+                        id: CharacterJson.Text(value: slot, name: "id"))))
+                + "|" + _selectors.Selected(id: "Condition");
         if (_view.Equipment.Length > 0 && !StringComparer.Ordinal.Equals(x: equipment, y: _view.Equipment))
         {
             EndAction();
@@ -1385,7 +1361,7 @@ internal sealed class CharacterPreview
         foreach (JsonElement slot in _view.Fits.GetProperty(propertyName: "slots").EnumerateArray())
         {
             string id = CharacterJson.Text(value: slot, name: "id");
-            string item = Selected(id: id);
+            string item = _selectors.Selected(id: id);
             bool emptyArrows = item is "IT-02" && _view.Sample.ValueKind is JsonValueKind.Object
                     && CharacterJson.Text(value: _view.Sample, name: "action") is "bow"
                     && (!_view.Sample.GetProperty(propertyName: "nocked").GetBoolean());
@@ -1568,7 +1544,7 @@ internal sealed class CharacterPreview
         _gateway.RequireThread();
         foreach (string slot in new[] { "left", "right" })
         {
-            string opposite = Selected(id: slot is "left" ? "right" : "left");
+            string opposite = _selectors.Selected(id: slot is "left" ? "right" : "left");
             OptionButton control = _view.Controls[slot];
             for (int index = 0; index < control.ItemCount; index++)
             {
@@ -1608,7 +1584,7 @@ internal sealed class CharacterPreview
                         y: CharacterJson.Text(value: item, name: "id"))));
         string key = CharacterJson.Text(value: layer, name: "part");
         bool broken = (_view.Composition ? _view.CompositionBroken?.Contains(item: slot) == true
-                : Selected(id: "Condition") is "Broken")
+                : _selectors.Selected(id: "Condition") is "Broken")
                 && item.GetProperty(propertyName: "broken").ValueKind is JsonValueKind.String;
         if (broken && (slot is "left" or "right" or "headwear" || anchor is "torso"))
         {

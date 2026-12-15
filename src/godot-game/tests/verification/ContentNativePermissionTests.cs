@@ -745,7 +745,8 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|AddGuard(Node2D,int)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|AddSelector(Node,string,string,IEnumerable<string>)")]
+            "KingdomZombies.Inspection.Character.CharacterSelectors|"
+                    + "AddSelector(Node,string,string,IEnumerable<string>)")]
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|AddSpentArrow(Node2D,JsonElement,int)")]
     [InlineData(
@@ -815,7 +816,7 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|SelectObligation(string)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|Selected(string)")]
+            "KingdomZombies.Inspection.Character.CharacterSelectors|Selected(string)")]
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterArt|Texture(JsonElement,JsonElement,string)")]
     [InlineData(

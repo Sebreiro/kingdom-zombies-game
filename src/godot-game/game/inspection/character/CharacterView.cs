@@ -61,4 +61,6 @@ internal sealed class CharacterView
     internal bool Composition { get; set; }
 
     internal IReadOnlySet<string>? CompositionBroken { get; set; }
+
+    internal SceneTree? Tree { get; set; }
 }

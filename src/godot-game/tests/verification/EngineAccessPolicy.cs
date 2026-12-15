@@ -586,7 +586,7 @@ internal static class EngineAccessPolicy
                 + "AddFittedSprite(Node2D,JsonElement,JsonElement,string,int,Vector2,Vector2,float,JsonElement,"
                 + "JsonElement,string)",
         "KingdomZombies.Inspection.CharacterPreview|AddGuard(Node2D,int)",
-        "KingdomZombies.Inspection.CharacterPreview|AddSelector(Node,string,string,IEnumerable<string>)",
+        "KingdomZombies.Inspection.Character.CharacterSelectors|AddSelector(Node,string,string,IEnumerable<string>)",
         "KingdomZombies.Inspection.CharacterPreview|AddSpentArrow(Node2D,JsonElement,int)",
         "KingdomZombies.Inspection.CharacterPreview|AnimationControls(Node)",
         "KingdomZombies.Inspection.CharacterPreview|Attach()",
@@ -623,7 +623,7 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Inspection.Character.CharacterArt|RetireArt()",
         "KingdomZombies.Inspection.Character.CharacterArt|SegmentOffset(bool)",
         "KingdomZombies.Inspection.CharacterPreview|SelectObligation(string)",
-        "KingdomZombies.Inspection.CharacterPreview|Selected(string)",
+        "KingdomZombies.Inspection.Character.CharacterSelectors|Selected(string)",
         "KingdomZombies.Inspection.Character.CharacterArt|Texture(JsonElement,JsonElement,string)",
         "KingdomZombies.Inspection.CharacterPreview|"
                 + "TryOpenAttached(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string,Node2D)",
