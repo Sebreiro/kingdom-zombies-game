@@ -1381,9 +1381,10 @@ test('InspectionReset_AfterFailedStep_RestoresFixtureAndBaseline', async t => {
 test('UiCollections_ControllerCheck_ReadsLibrarySurface', async t => {
   const root = path.resolve(gameRoot, '../../..');
   const kit = sourceFile('ResourceView.cs');
+  const library = sourceFile('ResourceLibrary.cs');
 
   await t.test('InventoryLayouts is named only in the library surface metadata (run 2a R2a-11)', () => {
-    assert.match(kit, /Surface\.SetMeta\(name: "ui_library"[\s\S]{0,400}controller = _inventory is not null/);
+    assert.match(library, /Surface\.SetMeta\(name: "ui_library"[\s\S]{0,400}controller = _inventory is not null/);
     assert.match(kit, /controller = UiHandles\(id: _id\) \? "Source-bound UI presenter"/);
   });
   await t.test('collection steps read the controller from the library surface, the state from the view', async () => {
@@ -1692,6 +1693,7 @@ test('Choose_MissedMenuTaps_WalksTheMenuOnceMore', async t => {
 
 test('ColumnLayout_ControlColumnAt1280x720_InsideSurfaceAndClearOfArt', async t => {
   const kit = sourceFile('ResourceView.cs');
+  const library = sourceFile('ResourceLibrary.cs');
   const scenes = sourceFile('ResourceScenes.cs');
   const constant = (name, source = kit) => Number(new RegExp('private const float ' + name + ' = (\\d+);')
     .exec(source)?.[1]);
@@ -1716,7 +1718,8 @@ test('ColumnLayout_ControlColumnAt1280x720_InsideSurfaceAndClearOfArt', async t 
     assert.equal(gutter, 8);
     assert.equal(column, 264);
     assert.match(kit, /Name = "Controls",\s+Position = new Vector2\(x: Gutter, y: Gutter\),/);
-    assert.match(kit, /Art\.Position = new Vector2\(x: ArtLeft, y: Gutter\);/);
+    assert.match(kit, /_library\.BuildUi\(art: Art, artLeft: ArtLeft, gutter: Gutter\)/);
+    assert.match(library, /art\.Position = new Vector2\(x: artLeft, y: gutter\);/);
     assert.deepEqual(inspection.columnFaults({surface, controls: stack(surface.x + gutter, heights), art,
       libraryRect}), []);
     const tallest = [surface.height - 2 * gutter - 4 * 4 - 48 - 32 - 31 - 31, 48, 32, 31, 31];

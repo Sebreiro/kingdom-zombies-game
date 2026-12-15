@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Inspection.Identity;
@@ -29,7 +28,8 @@ internal sealed class ResourceView : IDisposable
         _id = id;
         _controls = new ResourceControls(gateway: gateway, id: id, requireActive: RequireActive,
                 selectState: SelectState);
-        _widgets = new ResourceGallery(gateway: gateway, id: id, controls: _controls, uiBytes: UiBytes);
+        _library = new ResourceLibrary(gateway: gateway, id: id, controls: _controls, uiBytes: UiBytes,
+                readJson: Read, requireActive: RequireActive);
     }
 
     internal string Status => _status;
@@ -91,11 +91,7 @@ internal sealed class ResourceView : IDisposable
         _closed = true;
         _controls.Disconnect();
         _scenes?.Close();
-        _inventory?.Close();
-        _camp?.Close();
-        _session?.Close();
-        _gallery?.Close();
-        _widgets.Close();
+        _library.Close();
         _root.SetMeta(name: "closed", value: true);
     }
 
@@ -110,15 +106,7 @@ internal sealed class ResourceView : IDisposable
     private readonly Func<string, byte[]?> _read;
     private readonly string _id;
     private readonly ResourceControls _controls;
-    private readonly ResourceGallery _widgets;
-    private InventoryLayouts? _inventory;
-    private CampLayouts? _camp;
-    private SessionLayouts? _session;
-    private IdentityKit? _gallery;
-    private Control? _surface;
-    private JsonElement _uiDefinition;
-    private JsonElement _uiData;
-    private string _uiSource = "";
+    private readonly ResourceLibrary _library;
     private string _status = "Partial — actual source-bound preview; acceptance pending";
     private bool _closed;
     private Node2D? _art;
@@ -126,7 +114,6 @@ internal sealed class ResourceView : IDisposable
 
     private Node2D Art => _art ?? throw new InvalidOperationException(message: "RESOURCE_ART_MISSING");
     private ResourceScenes Scenes => _scenes ?? throw new InvalidOperationException(message: "RESOURCE_SCENES_MISSING");
-    private Control Surface => _surface ?? throw new InvalidOperationException(message: "RESOURCE_UI_SURFACE");
 
     private void RequireActive()
     {
@@ -187,7 +174,7 @@ internal sealed class ResourceView : IDisposable
         var step = new Button { Name = "Step", Text = "Step 0.125s" };
         column.AddChild(node: step);
         _controls.Attach(choices: choices, time: time, play: play, step: step);
-        if (UiHandles(id: _id)) { BuildUi(); }
+        if (UiHandles(id: _id)) { _library.BuildUi(art: Art, artLeft: ArtLeft, gutter: Gutter); }
         else if (_id.StartsWith(value: "EN-", comparisonType: StringComparison.Ordinal)) { Scenes.BuildWorld(); }
         else if (_id is "CH-10" or "CH-11" or "CH-12" or "AN-17") { Scenes.BuildCrowd(); }
         else { Scenes.BuildCorpse(); }
@@ -206,59 +193,6 @@ internal sealed class ResourceView : IDisposable
                 right: "UI-" + number.ToString(format: "00", provider: CultureInfo.InvariantCulture)));
     }
 
-    private void BuildUi()
-    {
-        _gateway.RequireThread();
-        _uiSource = "content/packs/" + (_id switch
-        {
-            "UI-01" or "UI-02" => "ui-kit",
-            "UI-03" or "UI-04" or "UI-07" or "UI-08" => "ui-identity",
-            "UI-05" or "UI-12" or "UI-13" => "ui-inventory",
-            "UI-06" or "UI-14" or "UI-15" => "ui-legacy-stash",
-            "UI-16" or "UI-17" or "UI-18" or "UI-19" => "ui-camp",
-            "UI-20" or "UI-21" or "UI-26" => "ui-map-warnings",
-            "UI-09" or "UI-10" or "UI-11" or "UI-22" or "UI-23" or "UI-24" => "ui-session",
-            "UI-25" or "UI-27" => "ui-settings",
-            _ => throw new InvalidDataException(message: "RESOURCE_UI_ID " + _id),
-        }) + ".json";
-        _uiDefinition = _uiSource is "content/packs/ui-kit.json"
-                ? DataTextPreview.UiKitDocument(bytes: UiBytes(path: _uiSource)) : Read(path: _uiSource);
-        _ = UiBytes(path: "assets/ui/InspectionTheme.tres");
-        Art.Position = new Vector2(x: ArtLeft, y: Gutter);
-        var scroll = new ScrollContainer { Name = "LibraryScroll", Size = new Vector2(x: 400, y: 280) };
-        Art.AddChild(node: scroll);
-        _surface = new Control
-        {
-            Name = "Surface",
-            CustomMinimumSize = new Vector2(x: 1280, y: 720),
-            Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
-                    path: "res://assets/ui/InspectionTheme.tres"))
-        };
-        scroll.AddChild(node: _surface);
-        _widgets.Attach(surface: _surface, definition: _uiDefinition);
-        if (_id is "UI-01" or "UI-02")
-        {
-            foreach (JsonElement state in _uiDefinition.GetProperty(propertyName: "states").EnumerateArray())
-            {
-                _controls.AddState(state: state.GetString()
-                        ?? throw new InvalidDataException(message: "RESOURCE_UI_STATE"));
-            }
-        }
-        else if (_id is "UI-03" or "UI-04" or "UI-07")
-        {
-            BuildIdentityGallery();
-        }
-        else if (_id is "UI-08")
-        {
-            _controls.AddState(state: IdentityJson.Text(value: _uiDefinition.GetProperty(propertyName: "desktop"),
-                    name: "title"));
-        }
-        else
-        {
-            BuildUiLayout();
-        }
-    }
-
     private byte[] UiBytes(string path)
     {
         byte[] value = _read(arg: path)
@@ -270,193 +204,6 @@ internal sealed class ResourceView : IDisposable
         return value;
     }
 
-    private byte[] UiBinding(JsonElement binding)
-    {
-        string path = IdentityJson.Text(value: binding, name: "path");
-        byte[] value = UiBytes(path: path);
-        if (!IdentityJson.Same(left: Convert.ToHexStringLower(inArray: SHA256.HashData(source: value)),
-                right: IdentityJson.Text(value: binding, name: "sha256")))
-        {
-            throw new InvalidDataException(message: "RESOURCE_UI_BINDING " + path);
-        }
-        return value;
-    }
-
-    private void BuildUiLayout()
-    {
-        _gateway.RequireThread();
-        byte[][] inputs = [.. _uiDefinition.GetProperty(propertyName: "bindings").EnumerateArray()
-                .Select(selector: binding => UiBinding(binding: binding))];
-        byte[] pack = UiBytes(path: _uiSource);
-        if (_uiSource.EndsWith(value: "/ui-inventory.json", comparisonType: StringComparison.Ordinal)
-                || _uiSource.EndsWith(value: "/ui-legacy-stash.json", comparisonType: StringComparison.Ordinal))
-        {
-            _uiData = InventoryLayouts.Read(bytes: inputs[0]);
-            _inventory = new InventoryLayouts(root: Surface, gateway: _gateway, pack: pack, inputs: inputs);
-        }
-        else if (_uiSource.EndsWith(value: "/ui-camp.json", comparisonType: StringComparison.Ordinal))
-        {
-            _uiData = CampLayouts.Read(bytes: inputs[0]);
-            _camp = new CampLayouts(root: Surface, gateway: _gateway, pack: pack, inputs: inputs);
-        }
-        else if (_uiSource.EndsWith(value: "/ui-map-warnings.json", comparisonType: StringComparison.Ordinal))
-        {
-            _uiData = CampLayouts.Read(bytes: inputs[0]);
-            _camp = new CampLayouts(root: Surface, gateway: _gateway, pack: pack,
-                    inputs: inputs, mapWarnings: true);
-        }
-        else
-        {
-            _uiData = SessionLayouts.Read(bytes: inputs[0]);
-            _session = new SessionLayouts(root: Surface, gateway: _gateway, pack: pack, inputs: inputs);
-        }
-        foreach (JsonElement sample in _uiData.GetProperty(propertyName: "samples").EnumerateArray()
-                .Where(predicate: sample => UiSampleMatches(sample: sample)).OrderByDescending(
-                        keySelector: sample => _id is "UI-12" && IdentityJson.Text(value: sample, name: "id")
-                                is "inventory.broken"))
-        {
-            _controls.AddState(state: IdentityJson.Text(value: sample, name: "id"));
-        }
-    }
-
-    private bool UiSampleMatches(JsonElement sample)
-    {
-        string id = IdentityJson.Text(value: sample, name: "id");
-        string surface = sample.TryGetProperty(propertyName: "surface", value: out JsonElement value)
-                ? value.GetString() ?? "" : "";
-        return _id switch
-        {
-            "UI-06" => id.StartsWith(value: "legacy.", comparisonType: StringComparison.Ordinal),
-            "UI-14" => id.StartsWith(value: "stash.", comparisonType: StringComparison.Ordinal),
-            "UI-15" => id.StartsWith(value: "target.", comparisonType: StringComparison.Ordinal),
-            "UI-16" => surface is "people",
-            "UI-17" => surface is "sale",
-            "UI-18" => surface is "site",
-            "UI-19" => surface is "rally",
-            "UI-20" => id.StartsWith(value: "map.", comparisonType: StringComparison.Ordinal),
-            "UI-21" => id.StartsWith(value: "spectator.", comparisonType: StringComparison.Ordinal),
-            "UI-26" => id.StartsWith(value: "warning.", comparisonType: StringComparison.Ordinal),
-            "UI-09" => surface is "main" or "solo",
-            "UI-10" => surface is "host" or "browser" or "manual" or "lobby",
-            "UI-11" => surface is "join",
-            "UI-22" => surface is "saves",
-            "UI-23" => surface is "host-exit" or "guest-leave",
-            "UI-24" => surface is "victory" or "defeat",
-            "UI-25" => surface is "settings",
-            "UI-27" => surface is "diagnostics",
-            _ => _id is "UI-05" or "UI-12" or "UI-13",
-        };
-    }
-
-    private void BuildIdentityGallery()
-    {
-        _gateway.RequireThread();
-        var scroll = new ScrollContainer { Name = "Scroll", Size = new Vector2(x: 1280, y: 720) };
-        Surface.AddChild(node: scroll);
-        var content = new VBoxContainer { Name = "Content", CustomMinimumSize = new Vector2(x: 1100, y: 0) };
-        scroll.AddChild(node: content);
-        foreach (string name in new[] { "Bindings", "Statuses", "Players", "Items" })
-        {
-            content.AddChild(node: new VBoxContainer { Name = name });
-        }
-        _gallery = new IdentityKit(root: Surface, gateway: _gateway, identity: UiBytes(path: _uiSource),
-                definitions: UiBytes(path: "content/config/items.json"),
-                weapons: UiBytes(path: "content/packs/items-01-10.json"),
-                clothing: UiBytes(path: "content/packs/items-11-24.json"));
-        _controls.AddState(state: "Authored snapshot");
-        if (_id is "UI-07")
-        {
-            foreach (JsonElement state in _uiDefinition.GetProperty(propertyName: "playerStates").EnumerateArray())
-            {
-                _controls.AddState(state: state.GetString()
-                        ?? throw new InvalidDataException(message: "RESOURCE_UI_STATE"));
-            }
-        }
-    }
-
-    private byte[] IdentitySnapshot()
-    {
-        return JsonSerializer.SerializeToUtf8Bytes(value: new
-        {
-            bindings = _uiDefinition.GetProperty(propertyName: "bindings"),
-            statuses = _uiDefinition.GetProperty(propertyName: "statuses").EnumerateArray().Select(
-                    selector: row => new
-                    {
-                        id = IdentityJson.Text(value: row, name: "id"),
-                        value = IdentityJson.Text(value: row, name: "label")
-                    }),
-            players = _uiDefinition.GetProperty(propertyName: "players").EnumerateArray().Select(
-                    selector: row => new
-                    {
-                        id = IdentityJson.Text(value: row, name: "id"),
-                        number = IdentityJson.Text(value: row, name: "number"),
-                        name = IdentityJson.Text(value: row, name: "name"),
-                        shape = IdentityJson.Text(value: row, name: "shape"),
-                        color = IdentityJson.Text(value: row, name: "color"),
-                        state = _id is "UI-07" && _controls.State is not "Authored snapshot"
-                                ? _controls.State : IdentityJson.Text(value: row, name: "state"),
-                    }),
-            conditions = _uiDefinition.GetProperty(propertyName: "items").EnumerateArray().Select(
-                    selector: row => new
-                    {
-                        id = IdentityJson.Text(value: row, name: "id"),
-                        current = row.GetProperty(propertyName: "maximum")
-                    }),
-        });
-    }
-
-    private void SelectUi()
-    {
-        _gateway.RequireThread();
-        RequireActive();
-        if (_inventory is not null)
-        {
-            _inventory.Open(id: _controls.State);
-        }
-        else if (_camp is not null)
-        {
-            _camp.Open(id: _controls.State);
-        }
-        else if (_session is not null)
-        {
-            _session.Open(id: _controls.State);
-        }
-        else if (_gallery is not null)
-        {
-            _gallery.Project(snapshot: IdentitySnapshot());
-            foreach (string name in new[] { "Bindings", "Statuses", "Players", "Items" })
-            {
-                Surface.GetNode<Control>(path: "Scroll/Content/" + name).Visible = _id switch
-                {
-                    "UI-03" => name is "Bindings",
-                    "UI-04" => name is "Statuses",
-                    "UI-07" => name is "Players",
-                    _ => false,
-                };
-            }
-            if (_id is "UI-03")
-            {
-                _widgets.ProjectUiSymbol(parent: Surface, key: "interaction-cursor");
-            }
-        }
-        else
-        {
-            _widgets.SelectUiGallery();
-        }
-        Surface.SetMeta(name: "ui_library", value: JsonSerializer.Serialize(value: new
-        {
-            id = _id,
-            state = _controls.State,
-            source = _uiSource,
-            epoch = _controls.Epoch,
-            controller = _inventory is not null ? "InventoryLayouts" : _camp is not null ? "CampLayouts"
-                    : _session is not null ? "SessionLayouts"
-                            : _gallery is not null ? "IdentityKit" : "Native gallery",
-            fixture = _uiData.ValueKind is JsonValueKind.Object ? IdentityJson.Text(value: _uiData, name: "id")
-                    : IdentityJson.Text(value: _uiDefinition, name: "id"),
-        }));
-    }
-
     private void SelectState()
     {
         _gateway.RequireThread();
@@ -464,7 +211,7 @@ internal sealed class ResourceView : IDisposable
         _controls.Commit();
         if (UiHandles(id: _id))
         {
-            SelectUi();
+            _library.SelectUi();
         }
         else
         {
@@ -481,7 +228,7 @@ internal sealed class ResourceView : IDisposable
             controller = UiHandles(id: _id) ? "Source-bound UI presenter" : Scenes.Controller,
             corpse = _scenes?.CorpseSnapshot,
             crowd = _scenes?.CrowdSnapshot,
-            source = UiHandles(id: _id) ? _uiSource : Scenes.Source,
+            source = UiHandles(id: _id) ? _library.Source : Scenes.Source,
         }));
         _root.GetNode<Label>(path: "Controls/Identity").Text = _id + " · " + _controls.State + " · " + _status;
     }
