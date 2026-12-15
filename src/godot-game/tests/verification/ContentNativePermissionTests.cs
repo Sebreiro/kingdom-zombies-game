@@ -743,7 +743,7 @@ public sealed class ContentNativePermissionTests
                     + "AddFittedSprite(Node2D,JsonElement,JsonElement,string,int,Vector2,Vector2,float,JsonElement,"
                     + "JsonElement,string)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|AddGuard(Node2D,int)")]
+            "KingdomZombies.Inspection.Character.CharacterArchery|AddGuard(Node2D,int)")]
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterSelectors|"
                     + "AddSelector(Node,string,string,IEnumerable<string>)")]
@@ -754,7 +754,7 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|Attach()")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|BowPose(JsonElement)")]
+            "KingdomZombies.Inspection.Character.CharacterArchery|BowPose(JsonElement)")]
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterWork|CancelWork()")]
     [InlineData(
@@ -769,16 +769,17 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|Frame()")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|GuardArms(Node2D,Image,JsonElement,Vector2,int)")]
+            "KingdomZombies.Inspection.Character.CharacterArchery|GuardArms(Node2D,Image,JsonElement,Vector2,int)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|GuardArrow(Node2D,Vector2,int,float)")]
+            "KingdomZombies.Inspection.Character.CharacterArchery|GuardArrow(Node2D,Vector2,int,float)")]
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|"
                     + "DrawComposition(JsonElement,JsonElement,JsonElement,int,JsonElement)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|GuardLayer(Node2D,string,Image,Vector2,int,float,Vector2)")]
+            "KingdomZombies.Inspection.Character.CharacterArchery|"
+                    + "GuardLayer(Node2D,string,Image,Vector2,int,float,Vector2)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|GuardLower(Node2D,JsonElement,int,int)")]
+            "KingdomZombies.Inspection.Character.CharacterArchery|GuardLower(Node2D,JsonElement,int,int)")]
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|ObligationChoice(string,string)")]
     [InlineData(
@@ -823,7 +824,7 @@ public sealed class ContentNativePermissionTests
             "KingdomZombies.Inspection.CharacterPreview|"
                     + "TryOpenAttached(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string,Node2D)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|UpdateAim(bool)")]
+            "KingdomZombies.Inspection.Character.CharacterArchery|UpdateAim(bool)")]
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterWork|WorkPayload(Node2D,JsonElement,int)")]
     [InlineData(
