@@ -89,11 +89,7 @@ internal sealed class ResourceView : IDisposable
 
         _closed = true;
         _controls.Disconnect();
-        _character?.Detach();
-        _corpse?.Close();
-        _pile?.Close();
-        _crowd?.Close();
-        _world?.Close();
+        _scenes?.Close();
         _inventory?.Close();
         _camp?.Close();
         _session?.Close();
@@ -112,12 +108,6 @@ internal sealed class ResourceView : IDisposable
     private const float ColumnWidth = 264;
     /// <summary>Left edge of the art and library area, right of the control column.</summary>
     private const float ArtLeft = Gutter + ColumnWidth + Gutter;
-    /// <summary>Distance of a corpse view's companion character or loot pile from the corpse.</summary>
-    private const float CompanionOffset = 120;
-    /// <summary>Space an authored body draws left of its origin.</summary>
-    private const float BodyInset = 24;
-    /// <summary>Horizontal origin of the first wildlife subject in a crowd preview.</summary>
-    private const float WildlifeX = 850;
     private readonly Node2D _root;
     private readonly MainThreadGateway _gateway;
     private readonly Func<string, byte[]?> _read;
@@ -134,19 +124,11 @@ internal sealed class ResourceView : IDisposable
     private readonly List<AtlasTexture> _uiTextures = [];
     private string _status = "Partial — actual source-bound preview; acceptance pending";
     private bool _closed;
-    private CharacterPreview? _character;
-    private CorpsePreview? _corpse;
-    private CorpsePreview? _pile;
-    private CrowdPreview? _crowd;
-    private WorldPreview? _world;
     private Node2D? _art;
-    private JsonElement _fixture;
-    private JsonElement _map;
+    private ResourceScenes? _scenes;
 
     private Node2D Art => _art ?? throw new InvalidOperationException(message: "RESOURCE_ART_MISSING");
-    private CrowdPreview Crowd => _crowd ?? throw new InvalidOperationException(message: "RESOURCE_CROWD_MISSING");
-    private CorpsePreview Corpse => _corpse
-            ?? throw new InvalidOperationException(message: "RESOURCE_CORPSE_MISSING");
+    private ResourceScenes Scenes => _scenes ?? throw new InvalidOperationException(message: "RESOURCE_SCENES_MISSING");
     private Control Surface => _surface ?? throw new InvalidOperationException(message: "RESOURCE_UI_SURFACE");
 
     private void RequireActive()
@@ -170,6 +152,8 @@ internal sealed class ResourceView : IDisposable
         RequireActive();
         _art = new Node2D { Name = "Art", Position = new Vector2(x: ArtLeft, y: 150) };
         _root.AddChild(node: _art);
+        _scenes = new ResourceScenes(gateway: _gateway, id: _id, art: _art, artLeft: ArtLeft, read: _read,
+                readJson: Read, controls: _controls);
         var column = new VBoxContainer
         {
             Name = "Controls",
@@ -207,9 +191,9 @@ internal sealed class ResourceView : IDisposable
         column.AddChild(node: step);
         _controls.Attach(choices: choices, time: time, play: play, step: step);
         if (UiHandles(id: _id)) { BuildUi(); }
-        else if (_id.StartsWith(value: "EN-", comparisonType: StringComparison.Ordinal)) { BuildWorld(); }
-        else if (_id is "CH-10" or "CH-11" or "CH-12" or "AN-17") { BuildCrowd(); }
-        else { BuildCorpse(); }
+        else if (_id.StartsWith(value: "EN-", comparisonType: StringComparison.Ordinal)) { Scenes.BuildWorld(); }
+        else if (_id is "CH-10" or "CH-11" or "CH-12" or "AN-17") { Scenes.BuildCrowd(); }
+        else { Scenes.BuildCorpse(); }
 
         if (_controls.Count == 0)
         {
@@ -668,115 +652,6 @@ internal sealed class ResourceView : IDisposable
         }
     }
 
-    private void BuildCorpse()
-    {
-        _gateway.RequireThread();
-        _fixture = Read(path: "content/fixtures/crowds.json");
-        Art.Position = new Vector2(x: ArtLeft + CompanionOffset + BodyInset, y: 150);
-        var owner = new Node2D { Name = "Corpse" };
-        Art.AddChild(node: owner);
-        _corpse = CorpsePreview.Open(root: owner, gateway: _gateway, read: _read);
-        foreach (string state in new[] { "persistent corpse", "current death", "loot pile" })
-        {
-            _controls.AddState(state: state);
-        }
-
-        if (_id is "AN-09")
-        {
-            var character = new Node2D { Name = "Character", Position = new Vector2(x: -CompanionOffset, y: 0) };
-            Art.AddChild(node: character);
-            _character = CharacterPreview.Open(root: character, gateway: _gateway, read: _read, body: "CH-01");
-            _character.Attach();
-            _character.SelectObligation(id: "AN-09");
-        }
-        else
-        {
-            var pile = new Node2D { Name = "Pile", Position = new Vector2(x: CompanionOffset, y: 0) };
-            Art.AddChild(node: pile);
-            _pile = CorpsePreview.Open(root: pile, gateway: _gateway, read: _read);
-            JsonElement row = Actor(kind: "pile");
-            _pile.Restore(body: "pile", kind: "pile", equipment: row.GetProperty(propertyName: "equipment"),
-                    selected: false);
-        }
-    }
-
-    private void BuildCrowd()
-    {
-        _gateway.RequireThread();
-        _fixture = Read(path: "content/fixtures/crowds.json");
-        _crowd = new CrowdPreview(root: Art, gateway: _gateway, read: _read);
-        Crowd.Attach();
-        if (_id is "CH-12")
-        {
-            foreach (JsonElement row in _fixture.GetProperty(propertyName: "actors").EnumerateArray()
-                    .Where(predicate: row => row.GetProperty(propertyName: "body").GetString() is "CH-01"
-                            && row.GetProperty(propertyName: "kind").GetString() is "alive").Take(count: 4))
-            {
-                _controls.AddState(state: row.GetProperty(propertyName: "id").GetString()
-                        ?? throw new InvalidDataException(message: "RESOURCE_ACTOR_ID"));
-            }
-        }
-        else
-        {
-            JsonElement wildlife = Read(path: "content/packs/player-identities.json")
-                    .GetProperty(propertyName: "wildlife");
-            foreach (string body in _id is "AN-17" ? new[] { "rabbit", "deer" }
-                    : [_id is "CH-11" ? "deer" : "rabbit"])
-            {
-                foreach (JsonProperty action in wildlife.GetProperty(propertyName: body).EnumerateObject())
-                {
-                    _controls.AddState(state: body + ":" + action.Name);
-                }
-            }
-        }
-
-        Art.Position = new Vector2(x: ArtLeft + BodyInset - (_id is "CH-12" ? 0 : WildlifeX), y: 100);
-        FilterCrowd();
-    }
-
-    private void FilterCrowd()
-    {
-        _gateway.RequireThread();
-        foreach (Node node in Art.GetNode(path: "Crowd").GetChildren())
-        {
-            if (node is CanvasItem item)
-            {
-                string name = node.Name.ToString();
-                item.Visible = _id is "CH-12" ? name is "survivor-000" or "survivor-001" or "survivor-002"
-                        or "survivor-003" : name is "Wildlife_rabbit" or "Wildlife_deer";
-            }
-        }
-    }
-
-    private JsonElement Actor(string kind)
-    {
-        return _fixture.GetProperty(propertyName: "actors").EnumerateArray().First(
-                predicate: row => StringComparer.Ordinal.Equals(
-                        x: row.GetProperty(propertyName: "kind").GetString(),
-                        y: kind));
-    }
-
-    private void BuildWorld()
-    {
-        _gateway.RequireThread();
-        _map = Read(path: "content/world/map.json");
-        _world = WorldPreview.Open(root: Art, gateway: _gateway, read: _read);
-        _world.Attach();
-        string[] samples = _id switch
-        {
-            "EN-04" => ["world.day", "world.night"],
-            "EN-05" => ["clearings.intact", "clearings.marked-paid", "clearings.chopping",
-                "clearings.falling-left", "clearings.falling-right", "clearings.cleared-stump"],
-            "EN-06" or "EN-07" => ["plants.full", "plants.partial", "plants.empty", "plants.refilled"],
-            "EN-10" => ["map.shared-exploration", "map.unknown-portals"],
-            _ => ["world.day", "world.night"],
-        };
-        foreach (string state in samples)
-        {
-            _controls.AddState(state: state);
-        }
-    }
-
     private void SelectState()
     {
         _gateway.RequireThread();
@@ -786,19 +661,9 @@ internal sealed class ResourceView : IDisposable
         {
             SelectUi();
         }
-        else if (_world is not null)
+        else
         {
-            _world.Restore(sample: _controls.State);
-            _world.Advance(elapsedSeconds: _controls.Clock.Value);
-            FilterWorld();
-        }
-        else if (_crowd is not null)
-        {
-            SelectCrowd();
-        }
-        else if (_corpse is not null)
-        {
-            SelectCorpse();
+            Scenes.Select();
         }
 
         _root.SetMeta(name: "resource_view", value: JsonSerializer.Serialize(value: new
@@ -808,112 +673,11 @@ internal sealed class ResourceView : IDisposable
             epoch = _controls.Epoch,
             closed = _closed,
             time = _controls.Clock.Value,
-            controller = UiHandles(id: _id) ? "Source-bound UI presenter" : _world is not null ? "WorldPreview"
-                    : _crowd is not null ? "CrowdPreview" : "CorpsePreview",
-            corpse = _corpse?.Snapshot,
-            crowd = _crowd?.Snapshot,
-            source = UiHandles(id: _id) ? _uiSource
-                    : _world is not null ? "content/world/map.json" : "content/fixtures/crowds.json",
+            controller = UiHandles(id: _id) ? "Source-bound UI presenter" : Scenes.Controller,
+            corpse = _scenes?.CorpseSnapshot,
+            crowd = _scenes?.CrowdSnapshot,
+            source = UiHandles(id: _id) ? _uiSource : Scenes.Source,
         }));
         _root.GetNode<Label>(path: "Controls/Identity").Text = _id + " · " + _controls.State + " · " + _status;
-    }
-
-    private void SelectCrowd()
-    {
-        _gateway.RequireThread();
-        if (_id is "CH-12")
-        {
-            string from = Crowd.Snapshot.GetProperty(propertyName: "controlled").GetString() ?? "";
-            if (!StringComparer.Ordinal.Equals(x: from, y: _controls.State))
-            {
-                Crowd.TransferControl(from: from, to: _controls.State);
-            }
-            Crowd.Select(id: _controls.State);
-        }
-        else
-        {
-            string[] selection = _controls.State.Split(separator: ':');
-            Crowd.Wildlife(body: selection[0], action: selection[1], elapsedSeconds: _controls.Clock.Value,
-                    facing: 1, selected: true);
-        }
-    }
-
-    private void SelectCorpse()
-    {
-        _gateway.RequireThread();
-        bool pile = _controls.State is "loot pile";
-        JsonElement row = Actor(kind: pile ? "pile" : "corpse");
-        Corpse.Restore(body: pile ? "pile" : row.GetProperty(propertyName: "body").GetString()
-                ?? throw new InvalidDataException(message: "RESOURCE_CORPSE_BODY"),
-                kind: pile ? "pile" : _controls.State is "current death" ? "alive" : "corpse",
-                equipment: row.GetProperty(propertyName: "equipment"), selected: true);
-        if (_controls.State is "current death")
-        {
-            Corpse.TriggerDeath();
-            Corpse.Advance(elapsedSeconds: _controls.Clock.Value);
-        }
-    }
-
-    private void FilterWorld()
-    {
-        _gateway.RequireThread();
-        foreach (Node node in Art.GetNode(path: "WorldPreview").GetChildren())
-        {
-            if (node is Sprite2D sprite)
-            {
-                string part = sprite.HasMeta(name: "part") ? sprite.GetMeta(name: "part").AsString() : "";
-                string id = sprite.HasMeta(name: "resource_id")
-                        ? sprite.GetMeta(name: "resource_id").AsString() : "";
-                bool selected = EnvironmentPart(part: part, id: id);
-                sprite.Visible = sprite.Visible && selected;
-            }
-        }
-        if (_id is "EN-08")
-        {
-            ProjectZones();
-        }
-    }
-
-    private void ProjectZones()
-    {
-        _gateway.RequireThread();
-        foreach (JsonElement zone in _map.GetProperty(propertyName: "wildlifeZones").EnumerateArray())
-        {
-            float x = zone.GetProperty(propertyName: "center").GetSingle() * 8;
-            float half = zone.GetProperty(propertyName: "width").GetSingle() * 4;
-            string id = zone.GetProperty(propertyName: "id").GetString()
-                    ?? throw new InvalidDataException(message: "RESOURCE_ZONE_ID");
-            var line = new Line2D
-            {
-                Name = "Zone_" + id.Replace(oldValue: ".", newValue: "_", comparisonType: StringComparison.Ordinal),
-                Points = [new Vector2(x: x - half, y: -24), new Vector2(x: x + half, y: -24),
-                    new Vector2(x: x + half, y: 8), new Vector2(x: x - half, y: 8),
-                    new Vector2(x: x - half, y: -24)],
-                Width = 1,
-                DefaultColor = new Color(r: 0.45f, g: 0.74f, b: 0.85f, a: 0.6f),
-            };
-            line.SetMeta(name: "zone", value: zone.GetRawText());
-            Art.GetNode(path: "WorldPreview").AddChild(node: line);
-        }
-    }
-
-    private bool EnvironmentPart(string part, string id)
-    {
-        return _id switch
-        {
-            "EN-01" or "EN-04" => true,
-            "EN-02" => part is "ground" or "grass" or "roots" or "contact-shadow",
-            "EN-03" => part is "hill" or "cloud" or "trunk-oak" or "trunk-birch" or "leaves-oak" or "leaves-birch",
-            "EN-05" => _map.GetProperty(propertyName: "clearings").EnumerateArray().Any(
-                    predicate: row => id.StartsWith(value: row.GetProperty(propertyName: "id").GetString() + ".",
-                            comparisonType: StringComparison.Ordinal)),
-            "EN-06" => part.StartsWith(value: "berry-", comparisonType: StringComparison.Ordinal),
-            "EN-07" => part.StartsWith(value: "fruit-", comparisonType: StringComparison.Ordinal),
-            "EN-08" => part is "rabbit" or "deer",
-            "EN-09" => part is "tree-mark" or "banner-0" or "banner-pole",
-            "EN-10" => id.StartsWith(value: "minimap.", comparisonType: StringComparison.Ordinal),
-            "EN-11" => part is "rocks" or "log" or "stump" or "roots" or "grass",
-            _ => throw new InvalidDataException(message: "RESOURCE_ENVIRONMENT_ID " + _id),
-        };
     }
 }

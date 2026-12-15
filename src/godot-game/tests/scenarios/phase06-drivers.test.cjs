@@ -1692,7 +1692,9 @@ test('Choose_MissedMenuTaps_WalksTheMenuOnceMore', async t => {
 
 test('ColumnLayout_ControlColumnAt1280x720_InsideSurfaceAndClearOfArt', async t => {
   const kit = sourceFile('ResourceView.cs');
-  const constant = name => Number(new RegExp('private const float ' + name + ' = (\\d+);').exec(kit)?.[1]);
+  const scenes = sourceFile('ResourceScenes.cs');
+  const constant = (name, source = kit) => Number(new RegExp('private const float ' + name + ' = (\\d+);')
+    .exec(source)?.[1]);
   const gutter = constant('Gutter'), column = constant('ColumnWidth');
   const names = ['Identity', 'State', 'Time', 'Play', 'Step'];
   // The 1280x720 preview surface measured by the diagnostic runs 65c84b6a and b8b51394 (cause E).
@@ -1768,10 +1770,10 @@ test('ColumnLayout_ControlColumnAt1280x720_InsideSurfaceAndClearOfArt', async t 
       .test(error.message));
   });
   await t.test('the H17 corpse view is measured from where the corpse draws, not from Art (RR3-02)', async () => {
-    const inset = constant('BodyInset'), companion = constant('CompanionOffset');
+    const inset = constant('BodyInset', scenes), companion = constant('CompanionOffset', scenes);
     assert.equal(inspection.bodyInset, inset);
     assert.equal(companion, 120);
-    assert.match(kit, /Art\.Position = new Vector2\(x: ArtLeft \+ CompanionOffset \+ BodyInset, y: 150\);/);
+    assert.match(scenes, /_art\.Position = new Vector2\(x: _artLeft \+ CompanionOffset \+ BodyInset, y: 150\);/);
     const artLeft = gutter + column + gutter;
     const column0 = stack(gutter, heights);
     const items = ['persistent corpse', 'current death', 'loot pile'];

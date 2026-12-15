@@ -905,21 +905,29 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.Viewer.ResourceControls|Step()")]
     [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceScenes|BuildCorpse()")]
+    [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceScenes|BuildCrowd()")]
+    [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceScenes|FilterCrowd()")]
+    [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceScenes|FilterWorld()")]
+    [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceScenes|ProjectZones()")]
+    [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceScenes|Select()")]
+    [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceScenes|SelectCorpse()")]
+    [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceScenes|SelectCrowd()")]
+    [InlineData(
             "KingdomZombies.Inspection.ResourceView|Build()")]
-    [InlineData(
-            "KingdomZombies.Inspection.ResourceView|BuildCorpse()")]
-    [InlineData(
-            "KingdomZombies.Inspection.ResourceView|BuildCrowd()")]
     [InlineData(
             "KingdomZombies.Inspection.ResourceView|BuildIdentityGallery()")]
     [InlineData(
             "KingdomZombies.Inspection.ResourceView|BuildUi()")]
     [InlineData(
             "KingdomZombies.Inspection.ResourceView|Close()")]
-    [InlineData(
-            "KingdomZombies.Inspection.ResourceView|FilterCrowd()")]
-    [InlineData(
-            "KingdomZombies.Inspection.ResourceView|FilterWorld()")]
     [InlineData(
             "KingdomZombies.Inspection.ResourceView|"
                     + "Open(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string)")]
@@ -928,13 +936,7 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.ResourceView|ProjectUiSymbol(Node,string)")]
     [InlineData(
-            "KingdomZombies.Inspection.ResourceView|ProjectZones()")]
-    [InlineData(
             "KingdomZombies.Inspection.ResourceView|RequireActive()")]
-    [InlineData(
-            "KingdomZombies.Inspection.ResourceView|SelectCorpse()")]
-    [InlineData(
-            "KingdomZombies.Inspection.ResourceView|SelectCrowd()")]
     [InlineData(
             "KingdomZombies.Inspection.ResourceView|SelectState()")]
     [InlineData(
