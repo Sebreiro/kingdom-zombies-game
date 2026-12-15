@@ -866,28 +866,30 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.CrowdPreview|WildlifeOutline(Node2D,Sprite2D)")]
     [InlineData(
-            "KingdomZombies.Inspection.DataTextPreview|Build()")]
+            "KingdomZombies.Inspection.Data.DataTextPane|Build()")]
     [InlineData(
             "KingdomZombies.Inspection.DataTextPreview|Close()")]
     [InlineData(
-            "KingdomZombies.Inspection.DataTextPreview|Geometry(JsonElement)")]
+            "KingdomZombies.Inspection.Data.DataTextRestore|Geometry(JsonElement)")]
     [InlineData(
-            "KingdomZombies.Inspection.DataTextPreview|Grid(Node,JsonElement,string)")]
+            "KingdomZombies.Inspection.Data.DataTextRestore|Grid(Node,JsonElement,string)")]
     [InlineData(
             "KingdomZombies.Inspection.DataTextPreview|"
                     + "Open(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string,Node2D)")]
     [InlineData(
-            "KingdomZombies.Inspection.DataTextPreview|Project()")]
+            "KingdomZombies.Inspection.Data.DataTextPane|Project()")]
     [InlineData(
-            "KingdomZombies.Inspection.DataTextPreview|ProjectLibrary()")]
+            "KingdomZombies.Inspection.Data.DataTextPane|ProjectLibrary()")]
     [InlineData(
-            "KingdomZombies.Inspection.DataTextPreview|Restore()")]
+            "KingdomZombies.Inspection.Data.DataTextRestore|"
+                    + "Restore(AppearanceState?,WorldPreview?,AudioPreview?,BuildingPreview?)")]
     [InlineData(
-            "KingdomZombies.Inspection.DataTextPreview|RestoreBuilding(JsonElement)")]
+            "KingdomZombies.Inspection.Data.DataTextRestore|RestoreBuilding(JsonElement,BuildingPreview?)")]
     [InlineData(
-            "KingdomZombies.Inspection.DataTextPreview|RestoreOwners(JsonElement)")]
+            "KingdomZombies.Inspection.Data.DataTextRestore|"
+                    + "RestoreOwners(JsonElement,WorldPreview?,AudioPreview?,BuildingPreview?)")]
     [InlineData(
-            "KingdomZombies.Inspection.DataTextPreview|Selector(Node,string,string[],int,ItemSelectedEventHandler)")]
+            "KingdomZombies.Inspection.Data.DataTextPane|Selector(Node,string,string[],int,ItemSelectedEventHandler)")]
     [InlineData(
             "KingdomZombies.Inspection.IdentityKit.ResourceView|AddState(string)")]
     [InlineData(
