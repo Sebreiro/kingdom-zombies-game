@@ -602,9 +602,17 @@ public sealed class ContentNativePermissionTests
     /// <summary>Actual final native hosts require captured first guards and exact ownership.</summary>
     [Theory]
     [InlineData(
-            "KingdomZombies.Inspection.AudioPreview|Admit(string,JsonElement)")]
+            "KingdomZombies.Inspection.Audio.AudioPlayback|Admit(string,JsonElement)")]
     [InlineData(
-            "KingdomZombies.Inspection.AudioPreview|ApplyVolume(AudioStreamPlayer,JsonElement)")]
+            "KingdomZombies.Inspection.Audio.AudioPlayback|ApplyVolume(AudioStreamPlayer,JsonElement)")]
+    [InlineData(
+            "KingdomZombies.Inspection.Audio.AudioPlayback|Play()")]
+    [InlineData(
+            "KingdomZombies.Inspection.Audio.AudioPlayback|ReconcileLimits()")]
+    [InlineData(
+            "KingdomZombies.Inspection.Audio.AudioPlayback|Remove(long)")]
+    [InlineData(
+            "KingdomZombies.Inspection.Audio.AudioPlayback|Start(string,string,JsonElement,bool,bool)")]
     [InlineData(
             "KingdomZombies.Inspection.AudioPreview|Build()")]
     [InlineData(
@@ -619,15 +627,7 @@ public sealed class ContentNativePermissionTests
             "KingdomZombies.Inspection.AudioPreview|"
                     + "Open(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string)")]
     [InlineData(
-            "KingdomZombies.Inspection.AudioPreview|Play()")]
-    [InlineData(
-            "KingdomZombies.Inspection.AudioPreview|ReconcileLimits()")]
-    [InlineData(
             "KingdomZombies.Inspection.AudioPreview|Refresh()")]
-    [InlineData(
-            "KingdomZombies.Inspection.AudioPreview|Remove(long)")]
-    [InlineData(
-            "KingdomZombies.Inspection.AudioPreview|Start(string,string,JsonElement,bool,bool)")]
     [InlineData(
             "KingdomZombies.Inspection.AudioPreview|Tick(double)")]
     [InlineData(
