@@ -69,6 +69,37 @@ Everything in the report's "What is bad", "Rules that are missing" and "What to 
 - Types whose full name or path is observable (the research inventory lists them: `InspectionRoot`'s `GetType().FullName` meta value, the presenter types that content packs name, `ContentPack`, `FoundationRoot`, `FoundationInput`, `InspectionInput`, the phase-1 proof files) keep their path and full name and become facades over the split-out code. Serialized JSON shapes do not change.
 - The four scene-attached scripts (`FoundationRoot`, `InspectionRoot`, `LifecycleFixture`, `Phase1`) keep their file paths so no scene changes; they shrink by moving code into plain types.
 
+### Amendment 2026-12-15 (creator): drop the hand-maintained policy layer
+
+The creator reviewed the task after plan 91 and decided that the enforcement went too far. A rule must not need a developer to type a name, path, count or hash into a second file. Rules come from the compiler, the project split, `.editorconfig` and analyzers, and they report in the IDE. This amendment overrides every earlier line of this file and of the master plan that says otherwise.
+
+**Keep (no list, IDE feedback):**
+- `core` and `multiplayer-abstractions` without a Godot reference; `BannedSymbols*.txt`; the `.editorconfig` style and naming rules; warnings as errors.
+- The rules this task set out to add: IDE0130 with PascalCase namespaces, the size limits, `partial` only on GodotObject types, nested types private, CA1502 / CA1505 / CA1506.
+- The existing analyzers SCR0001 to SCR0012 and the exclusions above (SCR0001, SCR0002, SCR0003, SCR0008, SCR0009 stay unchanged).
+- Every test of game behavior (Phase 06 and 07, LAN, snapshot, presentation and the like) and the headless gameplay checks.
+- The `RequireThread` guard calls already in the runtime code stay as they are. No runtime code changes because a list goes.
+
+**Simplify:**
+- The verification project takes game sources by a glob, not by one `Compile Include` line per file.
+- The size limits read their thresholds from `.editorconfig`.
+- An exemption is a `[SuppressMessage]` with a justification at the site, not a row in a registry.
+- Godot generator output is excluded from the SCR analyzers instead of being pinned span by span.
+
+**Drop (delete, do not replace):**
+- The engine-access key list in `EngineAccessPolicy.cs` and every mirror of it (`ContentNativePermissionTests` presenter rows, the tables and counts in `FoundationLanPermissionTests`, `FoundationPermissionTests`, `ContentInspectorTests`).
+- The generated-code span pins (`EngineGeneratedSyntax` tables, `engine-generated-spans.json`, `generated-callsite-adaptations.json`, `generated-layout-adaptations.json`) and the historical source replays.
+- `FoundationLinkedSources`, the public-type list (`visibility-exemptions.json` and its mirror in `ArchitecturePolicy`), the exemption registry mirror.
+- The test-name catalog and the whole-repository hash pins in `required-cases.json`, the test bindings of `register.json`, the text equality of `rule-matrix.md`.
+- Tests that pin exact `.editorconfig` lines, literal runtime source lines, or runtime file paths.
+- Per-plan SHA-256 pins in plan documents, summaries and the resume note.
+
+**Consequences for the proof:** "behavior unchanged" is proven by the strict build, the behavior tests and the headless gameplay checks. Failures are compared with the 13a969f0 baseline for the tests that remain. Global rules 6 (generated output byte-identical), 7 (historical replays), 8 (linked source lists) and 9 (engine-access keys and mirrors) of the master plan stop applying once stage S is done. The pull request is then no longer a pure refactor: it also removes policy tests, and its description must say so.
+
+**Not decided here (deferred idea):** a list-free analyzer that requires `RequireThread` before an engine call. It is not part of this task.
+
+**Unverified at amendment time:** how far `check.cjs --pr`, `proof-gate.cjs`, the asset-pipeline binding chain and the game-test catalog read the files to be dropped. Plan 100 maps this before anything is deleted, and the creator approves its delete list.
+
 </decisions>
 
 <specifics>
