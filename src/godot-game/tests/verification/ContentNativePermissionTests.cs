@@ -735,11 +735,11 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.CampLayouts|Spectator(JsonElement,VBoxContainer)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|AddBody(Node2D,JsonElement,int,JsonElement)")]
+            "KingdomZombies.Inspection.Character.CharacterGear|AddBody(Node2D,JsonElement,int,JsonElement)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|AddBowArms(Node2D,JsonElement,int)")]
+            "KingdomZombies.Inspection.Character.CharacterGear|AddBowArms(Node2D,JsonElement,int)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|"
+            "KingdomZombies.Inspection.Character.CharacterGear|"
                     + "AddFittedSprite(Node2D,JsonElement,JsonElement,string,int,Vector2,Vector2,float,JsonElement,"
                     + "JsonElement,string)")]
     [InlineData(
@@ -748,7 +748,7 @@ public sealed class ContentNativePermissionTests
             "KingdomZombies.Inspection.Character.CharacterSelectors|"
                     + "AddSelector(Node,string,string,IEnumerable<string>)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|AddSpentArrow(Node2D,JsonElement,int)")]
+            "KingdomZombies.Inspection.Character.CharacterGear|AddSpentArrow(Node2D,JsonElement,int)")]
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|AnimationControls(Node)")]
     [InlineData(
@@ -760,11 +760,11 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|CloseComposition()")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|Contact(Node2D,JsonElement,int)")]
+            "KingdomZombies.Inspection.Character.CharacterGear|Contact(Node2D,JsonElement,int)")]
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|Detach()")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|"
+            "KingdomZombies.Inspection.Character.CharacterGear|"
                     + "FitGeometry(JsonElement,JsonElement,JsonElement,string,string,JsonElement,Vector2)")]
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|Frame()")]
@@ -796,7 +796,7 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterWork|ProjectBurst(Node2D,int)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|"
+            "KingdomZombies.Inspection.Character.CharacterGear|"
                     + "ProjectGear(Node2D,JsonElement,JsonElement,JsonElement,int,string)")]
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterWork|ProjectSpit(Node2D,JsonElement,int)")]

@@ -580,24 +580,24 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Inspection.CampLayouts|Sale(JsonElement,VBoxContainer)",
         "KingdomZombies.Inspection.CampLayouts|Site(JsonElement,VBoxContainer)",
         "KingdomZombies.Inspection.CampLayouts|Spectator(JsonElement,VBoxContainer)",
-        "KingdomZombies.Inspection.CharacterPreview|AddBody(Node2D,JsonElement,int,JsonElement)",
-        "KingdomZombies.Inspection.CharacterPreview|AddBowArms(Node2D,JsonElement,int)",
-        "KingdomZombies.Inspection.CharacterPreview|"
+        "KingdomZombies.Inspection.Character.CharacterGear|AddBody(Node2D,JsonElement,int,JsonElement)",
+        "KingdomZombies.Inspection.Character.CharacterGear|AddBowArms(Node2D,JsonElement,int)",
+        "KingdomZombies.Inspection.Character.CharacterGear|"
                 + "AddFittedSprite(Node2D,JsonElement,JsonElement,string,int,Vector2,Vector2,float,JsonElement,"
                 + "JsonElement,string)",
         "KingdomZombies.Inspection.CharacterPreview|AddGuard(Node2D,int)",
         "KingdomZombies.Inspection.Character.CharacterSelectors|AddSelector(Node,string,string,IEnumerable<string>)",
-        "KingdomZombies.Inspection.CharacterPreview|AddSpentArrow(Node2D,JsonElement,int)",
+        "KingdomZombies.Inspection.Character.CharacterGear|AddSpentArrow(Node2D,JsonElement,int)",
         "KingdomZombies.Inspection.CharacterPreview|AnimationControls(Node)",
         "KingdomZombies.Inspection.CharacterPreview|Attach()",
         "KingdomZombies.Inspection.CharacterPreview|BowPose(JsonElement)",
         "KingdomZombies.Inspection.Character.CharacterWork|CancelWork()",
         "KingdomZombies.Inspection.CharacterPreview|CloseComposition()",
-        "KingdomZombies.Inspection.CharacterPreview|Contact(Node2D,JsonElement,int)",
+        "KingdomZombies.Inspection.Character.CharacterGear|Contact(Node2D,JsonElement,int)",
         "KingdomZombies.Inspection.CharacterPreview|Detach()",
         "KingdomZombies.Inspection.CharacterPreview|"
                 + "DrawComposition(JsonElement,JsonElement,JsonElement,int,JsonElement)",
-        "KingdomZombies.Inspection.CharacterPreview|"
+        "KingdomZombies.Inspection.Character.CharacterGear|"
                 + "FitGeometry(JsonElement,JsonElement,JsonElement,string,string,JsonElement,Vector2)",
         "KingdomZombies.Inspection.CharacterPreview|Frame()",
         "KingdomZombies.Inspection.CharacterPreview|GuardArms(Node2D,Image,JsonElement,Vector2,int)",
@@ -613,7 +613,8 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Inspection.Character.CharacterArt|Point(JsonElement)",
         "KingdomZombies.Inspection.CharacterPreview|Project()",
         "KingdomZombies.Inspection.Character.CharacterWork|ProjectBurst(Node2D,int)",
-        "KingdomZombies.Inspection.CharacterPreview|ProjectGear(Node2D,JsonElement,JsonElement,JsonElement,int,string)",
+        "KingdomZombies.Inspection.Character.CharacterGear|"
+                + "ProjectGear(Node2D,JsonElement,JsonElement,JsonElement,int,string)",
         "KingdomZombies.Inspection.Character.CharacterWork|ProjectSpit(Node2D,JsonElement,int)",
         "KingdomZombies.Inspection.Character.CharacterWork|ProjectWork(Node2D,JsonElement,JsonElement,int)",
         "KingdomZombies.Inspection.CharacterPreview|ReconcileHands()",
