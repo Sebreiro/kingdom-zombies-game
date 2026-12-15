@@ -1036,21 +1036,21 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.World.WorldMapScene|AddCollision(string,float,float,float,float,uint)")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|AddInspectorChoice(Node,string,IEnumerable<string>)")]
+            "KingdomZombies.Inspection.World.WorldInspectorChrome|AddInspectorChoice(Node,string,IEnumerable<string>)")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|ApplyInspectorLight()")]
+            "KingdomZombies.Inspection.World.WorldInspectorChrome|ApplyInspectorLight()")]
     [InlineData(
             "KingdomZombies.Inspection.WorldPreview|Attach()")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|AttachInspector()")]
+            "KingdomZombies.Inspection.World.WorldInspectorChrome|AttachInspector()")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|CloseInspector()")]
+            "KingdomZombies.Inspection.World.WorldInspectorChrome|CloseInspector()")]
     [InlineData(
             "KingdomZombies.Inspection.WorldPreview|FilterLibraryWorld(string)")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|InspectorArt()")]
+            "KingdomZombies.Inspection.World.WorldInspectorChrome|InspectorArt()")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|LightInspector(long)")]
+            "KingdomZombies.Inspection.World.WorldInspectorChrome|LightInspector(long)")]
     [InlineData(
             "KingdomZombies.Inspection.WorldPreview|PopulateInspectorStates()")]
     [InlineData(
@@ -1103,11 +1103,11 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.WorldPreview|Retire()")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|RetireInspector()")]
+            "KingdomZombies.Inspection.World.WorldInspectorChrome|RetireInspector()")]
     [InlineData(
             "KingdomZombies.Inspection.WorldPreview|SelectLibraryBuilding(string)")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|ShowInspector()")]
+            "KingdomZombies.Inspection.World.WorldInspectorChrome|ShowInspector()")]
     [InlineData(
             "KingdomZombies.Inspection.World.WorldCanvas|Sprite(string,bool,string)")]
     [InlineData(
@@ -1117,7 +1117,7 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.WorldPreview|TransformInspector(float,float)")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|TransformInspectorArt()")]
+            "KingdomZombies.Inspection.World.WorldInspectorChrome|TransformInspectorArt()")]
     public void Check_PresenterNative_RequiresExactGuardedMember(string tuple)
     {
         var consumer = ConsumerCompilation.Read(root: ProofProtocol.Root, project: ProjectEvaluator.Expected[2]);

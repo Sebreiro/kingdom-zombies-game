@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
 using Godot;
@@ -22,6 +21,8 @@ internal sealed class WorldPreview
         _root = root;
         _gateway = gateway;
         _gateway.RequireThread();
+        _state = new WorldInspectorState(read: _ => null, choices: new(comparer: StringComparer.Ordinal),
+                itemScenes: null, inspector: false);
         _definition = definition;
         WorldChecks.ValidateBindings(definition: _definition, read: read);
         JsonElement world = WorldJson.Read(read: read, file: "content/packs/world.json", id: "world");
@@ -37,6 +38,7 @@ internal sealed class WorldPreview
         _effectScene = new WorldEffectScene(gateway: _gateway, canvas: _canvas, definition: _definition);
         _portalScene = new WorldPortalScene(gateway: _gateway, canvas: _canvas, definition: _definition,
                 effects: _effects, effectScene: _effectScene);
+        _chrome = new WorldInspectorChrome(gateway: _gateway, root: _root, state: _state, host: this);
     }
 
     internal long Epoch => _effectScene.Epoch;
@@ -49,11 +51,13 @@ internal sealed class WorldPreview
 
     internal int TransientCount => _effectScene.Transients.Count;
 
-    internal string ActiveId => _activeId;
+    internal string ActiveId => _state.ActiveId;
 
-    internal string InspectorStatus => _inspectorStatus;
+    internal string InspectorStatus => _state.InspectorStatus;
 
-    internal long SelectionEpoch => _selectionEpoch;
+    internal long SelectionEpoch => _state.SelectionEpoch;
+
+    internal int ViewLight { get; set; } = -1;
 
     internal static string InspectorDiagnostics(IEnumerable<string> diagnostics, IEnumerable<string> readErrors,
             string category, string selected)
@@ -107,14 +111,14 @@ internal sealed class WorldPreview
     internal bool CompleteInspector(long epoch, string id, string status)
     {
         _gateway.RequireThread();
-        if (!InspectorAccepts(completionEpoch: epoch, currentEpoch: _selectionEpoch, completionId: id,
-                currentId: _activeId, accepting: !_closed))
+        if (!InspectorAccepts(completionEpoch: epoch, currentEpoch: _state.SelectionEpoch, completionId: id,
+                currentId: _state.ActiveId, accepting: !_closed))
         {
             return false;
         }
 
-        _inspectorStatus = status;
-        ShowInspector();
+        _state.InspectorStatus = status;
+        _chrome.ShowInspector();
         return true;
     }
 
@@ -157,7 +161,7 @@ internal sealed class WorldPreview
         gateway.RequireThread();
         var result = new WorldPreview(root: root, gateway: gateway, read: read, choices: choices,
                 itemScenes: itemScenes);
-        result.AttachInspector();
+        result._chrome.AttachInspector();
         result.SelectInspector(id: id);
         return result;
     }
@@ -165,13 +169,13 @@ internal sealed class WorldPreview
     internal void SelectInspector(string id)
     {
         _gateway.RequireThread();
-        WorldJson.Require(valid: _inspector && !_closed && InspectorHandles(id: id), code: "WORLD_INSPECTOR_ID");
-        RetireInspector();
-        _selectionEpoch = NextInspectorEpoch(previous: _selectionEpoch);
-        long epoch = _selectionEpoch;
-        _activeId = id;
-        _inspectorStatus = "Loading";
-        ShowInspector();
+        WorldJson.Require(valid: _state.Inspector && !_closed && InspectorHandles(id: id), code: "WORLD_INSPECTOR_ID");
+        _chrome.RetireInspector();
+        _state.SelectionEpoch = NextInspectorEpoch(previous: _state.SelectionEpoch);
+        long epoch = _state.SelectionEpoch;
+        _state.ActiveId = id;
+        _state.InspectorStatus = "Loading";
+        _chrome.ShowInspector();
         try
         {
             ProjectInspector();
@@ -180,20 +184,20 @@ internal sealed class WorldPreview
         }
         catch (Exception error) when (error is InvalidDataException or JsonException or FormatException)
         {
-            RetireInspector();
-            _inspectorStatus = "Error — " + id + " — " + error.Message + "; choose another resource or Recheck";
+            _chrome.RetireInspector();
+            _state.InspectorStatus = "Error — " + id + " — " + error.Message + "; choose another resource or Recheck";
         }
 
-        ShowInspector();
+        _chrome.ShowInspector();
     }
 
     internal void ResetInspector()
     {
         _gateway.RequireThread();
-        WorldJson.Require(valid: _inspector && !_closed, code: "WORLD_INSPECTOR_CLOSED");
-        _restoringInspector = true;
-        SelectInspector(id: _activeId);
-        _restoringInspector = false;
+        WorldJson.Require(valid: _state.Inspector && !_closed, code: "WORLD_INSPECTOR_CLOSED");
+        _state.Restoring = true;
+        SelectInspector(id: _state.ActiveId);
+        _state.Restoring = false;
     }
 
     internal void TransformInspector(float pan, float zoom)
@@ -201,13 +205,13 @@ internal sealed class WorldPreview
         _gateway.RequireThread();
         WorldJson.Require(valid: !_closed && float.IsFinite(f: pan) && pan is >= -2560 and <= 2560
                 && zoom is 1 or 2 or 4 or 8, code: "WORLD_VIEW_TRANSFORM");
-        _pan = pan;
-        _zoom = zoom;
-        _choices[_activeId + ".pan"] = pan.ToString(provider: CultureInfo.InvariantCulture);
-        _choices[_activeId + ".zoom"] = zoom.ToString(provider: CultureInfo.InvariantCulture);
+        _state.Pan = pan;
+        _state.Zoom = zoom;
+        _state.Choices[_state.ActiveId + ".pan"] = pan.ToString(provider: CultureInfo.InvariantCulture);
+        _state.Choices[_state.ActiveId + ".zoom"] = zoom.ToString(provider: CultureInfo.InvariantCulture);
         _root.GetNode<HSlider>(path: InspectorBody + "Choices/Pan").SetValueNoSignal(value: pan);
         _root.GetNode<OptionButton>(path: InspectorBody + "Choices/Zoom").Select(idx: (int)Math.Log2(x: zoom));
-        TransformInspectorArt();
+        _chrome.TransformInspectorArt();
     }
 
     internal static WorldPreview Open(Node2D root, MainThreadGateway gateway, Func<string, byte[]?> read)
@@ -331,9 +335,10 @@ internal sealed class WorldPreview
         _gateway.RequireThread();
         if (!_closed)
         {
-            if (_inspector)
+            if (_state.Inspector)
             {
-                CloseInspector();
+                _closed = true;
+                _chrome.CloseInspector();
                 return;
             }
 
@@ -343,23 +348,127 @@ internal sealed class WorldPreview
         }
     }
 
-    private const string InspectorBody = "InspectorScroll/Body/";
+    internal void FilterLibraryWorld(string state)
+    {
+        _gateway.RequireThread();
+        if (_state.View is null || (_state.ActiveId is not "BL-15" and not "BL-16"
+                && !_state.ActiveId.StartsWith(value: "FX-", comparisonType: StringComparison.Ordinal)))
+        {
+            return;
+        }
+        string[] rallies = [.. _state.View._map.GetProperty(propertyName: "rallies").EnumerateArray()
+                .Select(selector: row => WorldJson.Text(row: row, name: "id"))];
+        foreach (CanvasItem node in _root.GetNode(path: InspectorBody + "Art/Content").FindChildren(
+                pattern: "*", type: "CanvasItem", recursive: true, owned: false).OfType<CanvasItem>())
+        {
+            if (_state.View._canvas.Owners.Any(predicate: owner => ReferenceEquals(objA: owner, objB: node)))
+            {
+                node.Visible = true;
+                continue;
+            }
+            if (!node.HasMeta(name: "resource_id"))
+            {
+                continue;
+            }
+            string id = node.GetMeta(name: "resource_id").AsString();
+            node.Visible = _state.ActiveId switch
+            {
+                "BL-15" => rallies.Any(predicate: rally => id.StartsWith(value: rally + ".",
+                        comparisonType: StringComparison.Ordinal)),
+                "BL-16" => id.StartsWith(value: "left.portal.", comparisonType: StringComparison.Ordinal)
+                        || id.StartsWith(value: "right.portal.", comparisonType: StringComparison.Ordinal),
+                _ => id.StartsWith(value: "effect.", comparisonType: StringComparison.Ordinal)
+                        || id is "ground" || state.StartsWith(value: "material:",
+                                comparisonType: StringComparison.Ordinal),
+            };
+            if (state.StartsWith(value: "material:", comparisonType: StringComparison.Ordinal))
+            {
+                node.Modulate = _canvas.ReadColor(row: WorldJson.Find(rows: _state.View._effects.GetProperty(
+                        propertyName: "materialProfiles"), key: "id", value: state[9..]).GetProperty(
+                                propertyName: "tint"));
+            }
+        }
+        _root.SetMeta(name: "library_view", value: JsonSerializer.Serialize(value: new
+        {
+            id = _state.ActiveId,
+            state,
+            epoch = _state.SelectionEpoch,
+            source = _state.ActiveId is "BL-15" ? "content/world/map.json" : "content/packs/effects-portals.json",
+            eventCount = _state.View.EventCount,
+            time = _state.View.Time,
+            worldEpoch = _state.View.Epoch,
+        }));
+    }
 
-    private readonly Func<string, byte[]?> _read = _ => null;
-    private readonly Dictionary<string, string> _choices = new(comparer: StringComparer.Ordinal);
-    private readonly WorldItemScenes? _itemScenes;
-    private JsonElement _fixture;
-    private readonly bool _inspector;
-    private WorldPreview? _worldView;
-    private BuildingPreview? _building;
-    private Control? _item;
-    private string _activeId = "";
-    private string _inspectorStatus = "Empty — choose a resource";
-    private string[] _inspectorStates = [];
-    private long _selectionEpoch;
-    private float _pan;
-    private float _zoom = 1;
-    private int _viewLight = -1;
+    internal void StateInspector(long index)
+    {
+        _gateway.RequireThread();
+        WorldJson.Require(valid: index >= 0 && index < _state.States.Length && !_closed,
+                code: "WORLD_INSPECTOR_STATE");
+        string state = _state.States[index];
+        _state.Choices[_state.ActiveId + ".state"] = state;
+        if (InspectorLibraryBuilding(id: _state.ActiveId))
+        {
+            SelectLibraryBuilding(state: state);
+            _chrome.ShowInspector();
+            _chrome.ApplyInspectorLight();
+            return;
+        }
+        if (_state.View is not null)
+        {
+            _state.View.Restore(sample: state.StartsWith(value: "effect:", comparisonType: StringComparison.Ordinal)
+                    || state.StartsWith(value: "material:", comparisonType: StringComparison.Ordinal)
+                    ? "portal.closed" : state);
+            if (!_state.Restoring && state.StartsWith(value: "effect:", comparisonType: StringComparison.Ordinal))
+            {
+                _state.View.Trigger(effect: state[7..], source: "friendly", originX: 0, originY: -24,
+                        targetX: 64, targetY: -24, epoch: _state.View.Epoch);
+            }
+            FilterLibraryWorld(state: state);
+        }
+
+        RestoreInspectorBuilding(index: (int)index);
+        if (_state.Item is not null)
+        {
+            AnimationPlayer player = _state.Item.GetNode<AnimationPlayer>(path: "State");
+            player.Stop();
+            ResetInspectorItem();
+            if (index > 0)
+            {
+                player.Play(name: _state.ActiveId + "." + state);
+                player.Seek(seconds: 0, update: true);
+                player.Pause();
+            }
+        }
+
+        _chrome.ShowInspector();
+        _chrome.ApplyInspectorLight();
+    }
+
+    internal void Project()
+    {
+        _gateway.RequireThread();
+        RequireActive();
+        Retire();
+        var owner = new Node2D { Name = "WorldPreview", TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
+        owner.SetMeta(name: "resource_id", value: _sample);
+        owner.SetMeta(name: "epoch", value: _effectScene.Epoch);
+        _canvas.Owners.Add(item: owner);
+        _root.AddChild(node: owner);
+        JsonElement sample = WorldJson.Find(rows: _definition.GetProperty(propertyName: "samples"), key: "id",
+                value: _sample);
+        _mapScene.ProjectMap(sample: sample, time: _time, viewLight: ViewLight);
+        _mapScene.ProjectGeometry(state: _portalScene.PortalState(sample: sample, time: _time), sampleId: _sample);
+        _portalScene.ProjectPortals(state: _portalScene.PortalState(sample: sample, time: _time), time: _time);
+        _mapScene.ProjectMinimap(sample: sample);
+        _portalScene.ProjectLoops(sample: sample, time: _time);
+        foreach (WorldEffectState effect in _effectScene.Transients)
+        {
+            _effectScene.ProjectEffect(effect: effect, time: _time);
+        }
+    }
+
+    private const string InspectorBody = WorldInspectorChrome.InspectorBody;
 
     private readonly Node2D _root;
     private readonly MainThreadGateway _gateway;
@@ -372,9 +481,10 @@ internal sealed class WorldPreview
     private readonly WorldMapScene _mapScene;
     private readonly WorldPortalScene _portalScene;
     private readonly WorldEffectScene _effectScene;
+    private readonly WorldInspectorState _state;
+    private readonly WorldInspectorChrome _chrome;
     private bool _closed;
     private bool _attached;
-    private bool _restoringInspector;
     private double _time;
     private string _sample = "portal.closed";
     private static long _nextEpoch;
@@ -385,170 +495,22 @@ internal sealed class WorldPreview
     {
         _root = root;
         _gateway = gateway;
-        _read = read;
-        _choices = choices;
-        _itemScenes = itemScenes;
         _gateway.RequireThread();
-        _inspector = true;
+        _state = new WorldInspectorState(read: read, choices: choices, itemScenes: itemScenes, inspector: true);
         _canvas = new WorldCanvas(gateway: _gateway, world: default, effects: default);
         _mapScene = new WorldMapScene(gateway: _gateway, canvas: _canvas, definition: default, map: default);
         _effectScene = new WorldEffectScene(gateway: _gateway, canvas: _canvas, definition: default);
         _portalScene = new WorldPortalScene(gateway: _gateway, canvas: _canvas, definition: default, effects: default,
                 effectScene: _effectScene);
-    }
-
-    private void TransformInspectorArt()
-    {
-        _gateway.RequireThread();
-        if (_item is not null)
-        {
-            AnimationPlayer player = _item.GetNode<AnimationPlayer>(path: "ZoomPlayer");
-            player.Play(name: "zoom" + _zoom.ToString(provider: CultureInfo.InvariantCulture));
-            player.Seek(seconds: 0, update: true);
-            player.Pause();
-            InspectorArt().Position = new Vector2(x: -_pan * _zoom, y: 0);
-        }
-        else if (_building is not null)
-        {
-            OptionButton control = _root.GetNode<OptionButton>(path: InspectorBody + "Art/Content/Controls/Zoom");
-            control.Select(idx: (int)Math.Log2(x: _zoom));
-            control.EmitSignal(signal: OptionButton.SignalName.ItemSelected, (long)control.Selected);
-            InspectorArt().Position = new Vector2(x: (50 - _pan) * _zoom, y: 20 * _zoom);
-        }
-        else if (_worldView is not null)
-        {
-            Node2D content = InspectorArt();
-            content.Position = new Vector2(x: 280 - _pan * _zoom, y: 280);
-            content.Scale = new Vector2(x: _zoom, y: _zoom);
-        }
-    }
-
-    private void AttachInspector()
-    {
-        _gateway.RequireThread();
-        var scroll = new ScrollContainer
-        {
-            Name = "InspectorScroll",
-            FollowFocus = true,
-            Position = new Vector2(x: 0, y: 0),
-            Size = new Vector2(x: 720, y: 360)
-        };
-        _root.AddChild(node: scroll);
-        var body = new VBoxContainer { Name = "Body", CustomMinimumSize = new Vector2(x: 680, y: 0) };
-        scroll.AddChild(node: body);
-        var identity = new TextEdit
-        {
-            Name = "Identity",
-            Editable = false,
-            WrapMode = TextEdit.LineWrappingMode.Boundary,
-            CustomMinimumSize = new Vector2(x: 640, y: 96)
-        };
-        body.AddChild(node: identity);
-        var choices = new HFlowContainer { Name = "Choices" };
-        body.AddChild(node: choices);
-        AddInspectorChoice(parent: choices, name: "CurrentState", values: []);
-        AddInspectorChoice(parent: choices, name: "Portal", values: ["All portals", "left.portal.1", "left.portal.2",
-            "left.portal.3", "right.portal.1", "right.portal.2", "right.portal.3"]);
-        AddInspectorChoice(parent: choices, name: "Light", values: ["Day", "Night", "Firelight"]);
-        AddInspectorChoice(parent: choices, name: "Zoom", values: ["1x", "2x", "4x", "8x"]);
-        var pan = new HSlider
-        {
-            Name = "Pan",
-            MinValue = -2560,
-            MaxValue = 2560,
-            Step = 8,
-            CustomMinimumSize = new Vector2(x: 320, y: 48)
-        };
-        choices.AddChild(node: pan);
-        pan.ValueChanged += PanInspector;
-        var reset = new Button
-        {
-            Name = "Reset",
-            Text = "Reset current preview",
-            CustomMinimumSize = new Vector2(x: 0, y: 48)
-        };
-        choices.AddChild(node: reset);
-        reset.Pressed += ResetInspector;
-        var step = new Button { Name = "Step", Text = "Advance 0.125s", CustomMinimumSize = new Vector2(x: 0, y: 48) };
-        choices.AddChild(node: step);
-        step.Pressed += StepInspector;
-        var art = new ScrollContainer
-        {
-            Name = "Art",
-            FollowFocus = true,
-            CustomMinimumSize = new Vector2(x: 680, y: 420)
-        };
-        body.AddChild(node: art);
-    }
-
-    private void AddInspectorChoice(Node parent, string name, IEnumerable<string> values)
-    {
-        _gateway.RequireThread();
-        var choice = new OptionButton
-        {
-            Name = name,
-            CustomMinimumSize = new Vector2(x: 120, y: 48),
-            TooltipText = name
-        };
-        parent.AddChild(node: choice);
-        foreach (string value in values)
-        {
-            choice.AddItem(label: value);
-        }
-
-        choice.ItemSelected += name switch
-        {
-            "CurrentState" => StateInspector,
-            "Portal" => PortalInspector,
-            "Light" => LightInspector,
-            _ => ZoomInspector,
-        };
-    }
-
-    private void CloseInspector()
-    {
-        _gateway.RequireThread();
-        _closed = true;
-        _selectionEpoch++;
-        Node choices = _root.GetNode(path: InspectorBody + "Choices");
-        foreach (string name in new[] { "CurrentState", "Portal", "Light", "Zoom" })
-        {
-            choices.GetNode<OptionButton>(path: name).ItemSelected -= name switch
-            {
-                "CurrentState" => StateInspector,
-                "Portal" => PortalInspector,
-                "Light" => LightInspector,
-                _ => ZoomInspector,
-            };
-        }
-        choices.GetNode<HSlider>(path: "Pan").ValueChanged -= PanInspector;
-        choices.GetNode<Button>(path: "Reset").Pressed -= ResetInspector;
-        choices.GetNode<Button>(path: "Step").Pressed -= StepInspector;
-        RetireInspector();
-        _root.SetMeta(name: "closed", value: true);
-    }
-
-    private byte[] InspectorBytes(string file)
-    {
-        JsonElement binding = WorldJson.Find(rows: _fixture.GetProperty(propertyName: "bindings"), key: "file",
-                value: file);
-        byte[] value = _read(arg: file) ?? throw new InvalidDataException(message: "WORLD_INSPECTOR_MISSING " + file);
-        WorldJson.Require(valid: value.Length is > 0 and <= 4194304 && WorldJson.Same(left: Convert.ToHexStringLower(
-                inArray: SHA256.HashData(source: value)), right: WorldJson.Text(row: binding, name: "sha256")),
-                code: "WORLD_INSPECTOR_HASH " + file);
-        return value;
-    }
-
-    private JsonElement InspectorDocument(string file, string id)
-    {
-        return WorldJson.Read(read: InspectorBytes, file: file, id: id);
+        _chrome = new WorldInspectorChrome(gateway: _gateway, root: _root, state: _state, host: this);
     }
 
     private void ProjectInspector()
     {
         _gateway.RequireThread();
-        _fixture = WorldJson.Read(read: _read, file: "content/fixtures/world-states.json", id: "world-states");
-        if (_activeId.StartsWith(value: "IT-", comparisonType: StringComparison.Ordinal))
+        _state.Fixture = WorldJson.Read(read: _state.Read, file: "content/fixtures/world-states.json",
+                id: "world-states");
+        if (_state.ActiveId.StartsWith(value: "IT-", comparisonType: StringComparison.Ordinal))
         {
             ProjectInspectorItem();
             RestoreInspectorChoices();
@@ -557,15 +519,15 @@ internal sealed class WorldPreview
 
         var content = new Node2D { Name = "Content" };
         _root.GetNode(path: InspectorBody + "Art").AddChild(node: content);
-        if (InspectorLibraryBuilding(id: _activeId))
+        if (InspectorLibraryBuilding(id: _state.ActiveId))
         {
             ProjectLibraryBuilding();
             RestoreInspectorChoices();
             return;
         }
-        if (_activeId.StartsWith(value: "BL-", comparisonType: StringComparison.Ordinal))
+        if (_state.ActiveId.StartsWith(value: "BL-", comparisonType: StringComparison.Ordinal))
         {
-            if (_activeId is "BL-15" or "BL-16")
+            if (_state.ActiveId is "BL-15" or "BL-16")
             {
                 ProjectLibraryWorld(content: content);
             }
@@ -577,17 +539,18 @@ internal sealed class WorldPreview
             return;
         }
 
-        if (_activeId.StartsWith(value: "FX-", comparisonType: StringComparison.Ordinal))
+        if (_state.ActiveId.StartsWith(value: "FX-", comparisonType: StringComparison.Ordinal))
         {
             ProjectLibraryWorld(content: content);
             RestoreInspectorChoices();
             return;
         }
-        _worldView = Open(root: content, gateway: _gateway, read: _read);
-        _worldView.Attach();
-        _inspectorStates = _activeId is "world.effects" ? [.. _worldView._effects.GetProperty(propertyName: "effects")
-                .EnumerateArray().Select(selector: row => "effect:" + WorldJson.Text(row: row, name: "id"))]
-                : [.. _worldView._definition.GetProperty(propertyName: "samples").EnumerateArray()
+        _state.View = Open(root: content, gateway: _gateway, read: _state.Read);
+        _state.View.Attach();
+        _state.States = _state.ActiveId is "world.effects"
+                ? [.. _state.View._effects.GetProperty(propertyName: "effects").EnumerateArray()
+                        .Select(selector: row => "effect:" + WorldJson.Text(row: row, name: "id"))]
+                : [.. _state.View._definition.GetProperty(propertyName: "samples").EnumerateArray()
                         .Select(selector: row => WorldJson.Text(row: row, name: "id"))];
         PopulateInspectorStates();
         RestoreInspectorChoices();
@@ -602,12 +565,12 @@ internal sealed class WorldPreview
     {
         _gateway.RequireThread();
         var states = new List<string>();
-        string[] kinds = _activeId is "BL-13" or "BL-14" ? ["main"]
-                : _activeId is "BL-10" ? ["wall", "tower"] : ["main", "wall", "tower"];
+        string[] kinds = _state.ActiveId is "BL-13" or "BL-14" ? ["main"]
+                : _state.ActiveId is "BL-10" ? ["wall", "tower"] : ["main", "wall", "tower"];
         foreach (string kind in kinds)
         {
             bool main = kind is "main";
-            JsonElement assemblies = InspectorDocument(file: "content/world/" + (main ? "main" : "defense")
+            JsonElement assemblies = _chrome.InspectorDocument(file: "content/world/" + (main ? "main" : "defense")
                     + "-assemblies.json", id: main ? "main-assemblies" : "defense-assemblies");
             for (int tier = 1; tier <= 3; tier++)
             {
@@ -622,7 +585,7 @@ internal sealed class WorldPreview
             }
         }
 
-        _inspectorStates = _activeId is "BL-12" ? [.. states.OrderByDescending(keySelector: state => state.Contains(
+        _state.States = _state.ActiveId is "BL-12" ? [.. states.OrderByDescending(keySelector: state => state.Contains(
                 value: "Defeated remains", comparisonType: StringComparison.Ordinal))] : [.. states];
         PopulateInspectorStates();
     }
@@ -636,11 +599,11 @@ internal sealed class WorldPreview
         bool main = pieces[0] is "main";
         int tier = int.Parse(s: pieces[1], provider: CultureInfo.InvariantCulture);
         int sampleIndex = int.Parse(s: pieces[2], provider: CultureInfo.InvariantCulture);
-        JsonElement art = InspectorDocument(file: "content/packs/" + (main ? "main-buildings" : "defenses")
+        JsonElement art = _chrome.InspectorDocument(file: "content/packs/" + (main ? "main-buildings" : "defenses")
                 + ".json", id: main ? "main-buildings" : "defenses");
-        JsonElement assemblies = InspectorDocument(file: "content/world/" + (main ? "main" : "defense")
+        JsonElement assemblies = _chrome.InspectorDocument(file: "content/world/" + (main ? "main" : "defense")
                 + "-assemblies.json", id: main ? "main-assemblies" : "defense-assemblies");
-        JsonElement access = InspectorDocument(file: "content/packs/" + (main ? "camp-access" : "guards")
+        JsonElement access = _chrome.InspectorDocument(file: "content/packs/" + (main ? "camp-access" : "guards")
                 + ".json", id: main ? "camp-access" : "guards");
         JsonElement samples = assemblies.GetProperty(propertyName: "samples");
         WorldJson.Require(valid: tier is >= 1 and <= 3 && sampleIndex >= 0 && sampleIndex < samples.GetArrayLength(),
@@ -648,35 +611,37 @@ internal sealed class WorldPreview
         JsonElement sample = samples[sampleIndex];
         WorldJson.Require(valid: WorldJson.Same(left: WorldJson.Text(row: sample, name: "label"), right: pieces[3]),
                 code: "WORLD_LIBRARY_BUILDING_STATE");
-        _building?.Detach();
+        _state.Building?.Detach();
         Node2D content = _root.GetNode<Node2D>(path: InspectorBody + "Art/Content");
         foreach (Node child in content.GetChildren())
         {
             content.RemoveChild(node: child);
             child.QueueFree();
         }
-        _building = main ? new BuildingPreview(root: content, gateway: _gateway, art: art, assemblies: assemblies,
-                access: access, identity: _activeId) : new BuildingPreview(root: content, gateway: _gateway,
-                        art: art, assemblies: assemblies, guards: access, identity: _activeId, read: _read);
-        _building.Attach();
+        _state.Building = main ? new BuildingPreview(root: content, gateway: _gateway, art: art, assemblies: assemblies,
+                access: access, identity: _state.ActiveId) : new BuildingPreview(root: content, gateway: _gateway,
+                        art: art, assemblies: assemblies, guards: access, identity: _state.ActiveId, read: _state.Read);
+        _state.Building.Attach();
         OptionButton selector = content.GetNode<OptionButton>(path: "Controls/Tier");
         selector.Select(idx: pieces[0] is "tower" ? tier + 2 : tier - 1);
         selector.EmitSignal(signal: OptionButton.SignalName.ItemSelected, (long)selector.Selected);
-        _building.Restore(completedTier: tier, requestedTier: WorldJson.Text(row: sample, name: "work") is "upgrade"
-                ? Math.Min(val1: 3, val2: tier + 1) : tier, progress: WorldJson.Number(row: sample, name: "progress"),
+        _state.Building.Restore(completedTier: tier,
+                requestedTier: WorldJson.Text(row: sample, name: "work") is "upgrade"
+                        ? Math.Min(val1: 3, val2: tier + 1) : tier,
+                progress: WorldJson.Number(row: sample, name: "progress"),
                 defeated: main ? WorldJson.Text(row: sample, name: "visual") is "defeated"
                         : sample.GetProperty(propertyName: "defeated").GetBoolean());
-        _building.SelectSample(index: sampleIndex);
+        _state.Building.SelectSample(index: sampleIndex);
         ProjectLibrarySites(content: content);
         _root.SetMeta(name: "library_view", value: JsonSerializer.Serialize(value: new
         {
-            id = _activeId,
+            id = _state.ActiveId,
             state,
             kind = pieces[0],
             tier,
             sample = pieces[3],
-            epoch = _selectionEpoch,
-            source = _activeId is "BL-10" ? "content/world/map.json"
+            epoch = _state.SelectionEpoch,
+            source = _state.ActiveId is "BL-10" ? "content/world/map.json"
                     : main ? "content/world/main-assemblies.json" : "content/world/defense-assemblies.json",
         }));
     }
@@ -684,11 +649,11 @@ internal sealed class WorldPreview
     private void ProjectLibrarySites(Node2D content)
     {
         _gateway.RequireThread();
-        if (_activeId is not "BL-10")
+        if (_state.ActiveId is not "BL-10")
         {
             return;
         }
-        WorldPreview source = Open(root: content, gateway: _gateway, read: _read);
+        WorldPreview source = Open(root: content, gateway: _gateway, read: _state.Read);
         JsonElement map = source._map;
         source.Close();
         foreach (string family in new[] { "walls", "towers" })
@@ -716,104 +681,55 @@ internal sealed class WorldPreview
     private void ProjectLibraryWorld(Node2D content)
     {
         _gateway.RequireThread();
-        _worldView = Open(root: content, gateway: _gateway, read: _read);
-        _worldView.Attach();
-        _inspectorStates = _activeId switch
+        _state.View = Open(root: content, gateway: _gateway, read: _state.Read);
+        _state.View.Attach();
+        _state.States = _state.ActiveId switch
         {
             "BL-15" => ["rally.refuge", "rally.expanded", "rally.wall-lost"],
-            "BL-16" => [.. _worldView._definition.GetProperty(propertyName: "samples").EnumerateArray()
+            "BL-16" => [.. _state.View._definition.GetProperty(propertyName: "samples").EnumerateArray()
                     .Select(selector: row => WorldJson.Text(row: row, name: "id")).Where(predicate: id => id.StartsWith(
                             value: "portal.", comparisonType: StringComparison.Ordinal))],
-            "FX-11" => [.. _worldView._effects.GetProperty(propertyName: "effects").EnumerateArray()
+            "FX-11" => [.. _state.View._effects.GetProperty(propertyName: "effects").EnumerateArray()
                     .Where(predicate: row => WorldJson.Same(left: WorldJson.Text(row: row, name: "obligation"),
-                            right: _activeId))
+                            right: _state.ActiveId))
                     .Select(selector: row => "effect:" + WorldJson.Text(row: row, name: "id")),
-                .. _worldView._effects.GetProperty(propertyName: "materialProfiles").EnumerateArray()
+                .. _state.View._effects.GetProperty(propertyName: "materialProfiles").EnumerateArray()
                         .Select(selector: row => "material:" + WorldJson.Text(row: row, name: "id"))],
-            _ => [.. _worldView._effects.GetProperty(propertyName: "effects").EnumerateArray()
+            _ => [.. _state.View._effects.GetProperty(propertyName: "effects").EnumerateArray()
                     .Where(predicate: row => WorldJson.Same(left: WorldJson.Text(row: row, name: "obligation"),
-                            right: _activeId))
+                            right: _state.ActiveId))
                     .Select(selector: row => "effect:" + WorldJson.Text(row: row, name: "id"))],
         };
-        WorldJson.Require(valid: _inspectorStates.Length > 0, code: "WORLD_LIBRARY_EMPTY " + _activeId);
+        WorldJson.Require(valid: _state.States.Length > 0, code: "WORLD_LIBRARY_EMPTY " + _state.ActiveId);
         PopulateInspectorStates();
-    }
-
-    private void FilterLibraryWorld(string state)
-    {
-        _gateway.RequireThread();
-        if (_worldView is null || (_activeId is not "BL-15" and not "BL-16"
-                && !_activeId.StartsWith(value: "FX-", comparisonType: StringComparison.Ordinal)))
-        {
-            return;
-        }
-        string[] rallies = [.. _worldView._map.GetProperty(propertyName: "rallies").EnumerateArray()
-                .Select(selector: row => WorldJson.Text(row: row, name: "id"))];
-        foreach (CanvasItem node in _root.GetNode(path: InspectorBody + "Art/Content").FindChildren(
-                pattern: "*", type: "CanvasItem", recursive: true, owned: false).OfType<CanvasItem>())
-        {
-            if (_worldView._canvas.Owners.Any(predicate: owner => ReferenceEquals(objA: owner, objB: node)))
-            {
-                node.Visible = true;
-                continue;
-            }
-            if (!node.HasMeta(name: "resource_id"))
-            {
-                continue;
-            }
-            string id = node.GetMeta(name: "resource_id").AsString();
-            node.Visible = _activeId switch
-            {
-                "BL-15" => rallies.Any(predicate: rally => id.StartsWith(value: rally + ".",
-                        comparisonType: StringComparison.Ordinal)),
-                "BL-16" => id.StartsWith(value: "left.portal.", comparisonType: StringComparison.Ordinal)
-                        || id.StartsWith(value: "right.portal.", comparisonType: StringComparison.Ordinal),
-                _ => id.StartsWith(value: "effect.", comparisonType: StringComparison.Ordinal)
-                        || id is "ground" || state.StartsWith(value: "material:",
-                                comparisonType: StringComparison.Ordinal),
-            };
-            if (state.StartsWith(value: "material:", comparisonType: StringComparison.Ordinal))
-            {
-                node.Modulate = _canvas.ReadColor(row: WorldJson.Find(rows: _worldView._effects.GetProperty(
-                        propertyName: "materialProfiles"), key: "id", value: state[9..]).GetProperty(
-                                propertyName: "tint"));
-            }
-        }
-        _root.SetMeta(name: "library_view", value: JsonSerializer.Serialize(value: new
-        {
-            id = _activeId,
-            state,
-            epoch = _selectionEpoch,
-            source = _activeId is "BL-15" ? "content/world/map.json" : "content/packs/effects-portals.json",
-            eventCount = _worldView.EventCount,
-            time = _worldView.Time,
-            worldEpoch = _worldView.Epoch,
-        }));
     }
 
     private void RestoreInspectorChoices()
     {
         _gateway.RequireThread();
-        TransformInspector(pan: float.Parse(s: _choices.GetValueOrDefault(key: _activeId + ".pan", defaultValue: "0"),
-                provider: CultureInfo.InvariantCulture), zoom: float.Parse(s: _choices.GetValueOrDefault(
-                        key: _activeId + ".zoom", defaultValue: "1"), provider: CultureInfo.InvariantCulture));
-        LightInspector(index: int.Parse(s: _choices.GetValueOrDefault(key: _activeId + ".light", defaultValue: "0"),
+        TransformInspector(pan: float.Parse(s: _state.Choices.GetValueOrDefault(
+                key: _state.ActiveId + ".pan", defaultValue: "0"), provider: CultureInfo.InvariantCulture),
+                zoom: float.Parse(s: _state.Choices.GetValueOrDefault(
+                        key: _state.ActiveId + ".zoom", defaultValue: "1"), provider: CultureInfo.InvariantCulture));
+        _chrome.LightInspector(index: int.Parse(
+                s: _state.Choices.GetValueOrDefault(key: _state.ActiveId + ".light", defaultValue: "0"),
                 provider: CultureInfo.InvariantCulture));
         _root.GetNode<OptionButton>(path: InspectorBody + "Choices/Portal").Select(idx: int.Parse(
-                s: _choices.GetValueOrDefault(key: _activeId + ".portal", defaultValue: "0"),
+                s: _state.Choices.GetValueOrDefault(key: _state.ActiveId + ".portal", defaultValue: "0"),
                 provider: CultureInfo.InvariantCulture));
     }
 
     private void ProjectInspectorItem()
     {
         _gateway.RequireThread();
-        int number = int.Parse(s: _activeId.AsSpan(start: 3), provider: CultureInfo.InvariantCulture);
+        int number = int.Parse(s: _state.ActiveId.AsSpan(start: 3), provider: CultureInfo.InvariantCulture);
         string pack = number <= 10 ? "items-01-10" : "items-11-24";
-        JsonElement definition = InspectorDocument(file: "content/packs/" + pack + ".json", id: pack);
-        InspectorBytes(file: WorldJson.Text(row: definition.GetProperty(propertyName: "atlas"), name: "path"));
+        JsonElement definition = _chrome.InspectorDocument(file: "content/packs/" + pack + ".json", id: pack);
+        _chrome.InspectorBytes(file: WorldJson.Text(row: definition.GetProperty(propertyName: "atlas"), name: "path"));
         string file = "inspection/" + (number <= 10 ? "ItemsWeaponsPreview.tscn" : "ItemsWearablesPreview.tscn");
-        InspectorBytes(file: file);
-        WorldItemScenes scenes = _itemScenes ?? throw new InvalidOperationException(message: "WORLD_INSPECTOR_OWNER");
+        _chrome.InspectorBytes(file: file);
+        WorldItemScenes scenes = _state.ItemScenes
+                ?? throw new InvalidOperationException(message: "WORLD_INSPECTOR_OWNER");
         PackedScene scene = (number <= 10 ? scenes.Weapons : scenes.Wearables)
                 ?? ResourceLoader.Load<PackedScene>(path: "res://" + file)
                         ?? throw new InvalidDataException(message: "WORLD_INSPECTOR_SCENE " + file);
@@ -826,14 +742,14 @@ internal sealed class WorldPreview
             scenes.Wearables = scene;
         }
 
-        _item = scene.Instantiate<Control>();
-        _item.CustomMinimumSize = new Vector2(x: 1280, y: 720);
-        _root.GetNode(path: InspectorBody + "Art").AddChild(node: _item);
-        _item.GetNode<AnimationPlayer>(path: "Selection").Play(name: _activeId);
-        _item.GetNode<AnimationPlayer>(path: "Selection").Seek(seconds: 0, update: true);
+        _state.Item = scene.Instantiate<Control>();
+        _state.Item.CustomMinimumSize = new Vector2(x: 1280, y: 720);
+        _root.GetNode(path: InspectorBody + "Art").AddChild(node: _state.Item);
+        _state.Item.GetNode<AnimationPlayer>(path: "Selection").Play(name: _state.ActiveId);
+        _state.Item.GetNode<AnimationPlayer>(path: "Selection").Seek(seconds: 0, update: true);
         JsonElement item = WorldJson.Find(rows: definition.GetProperty(propertyName: "items"), key: "id",
-                value: _activeId);
-        _inspectorStates = ["Current", .. item.GetProperty(propertyName: "modes").EnumerateArray()
+                value: _state.ActiveId);
+        _state.States = ["Current", .. item.GetProperty(propertyName: "modes").EnumerateArray()
                 .Select(selector: row => WorldJson.Text(row: row, name: "node"))];
         PopulateInspectorStates();
     }
@@ -841,23 +757,23 @@ internal sealed class WorldPreview
     private void ProjectInspectorBuilding()
     {
         _gateway.RequireThread();
-        bool main = _activeId is "BL-01" or "BL-02" or "BL-03";
-        JsonElement art = InspectorDocument(file: "content/packs/" + (main ? "main-buildings" : "defenses")
+        bool main = _state.ActiveId is "BL-01" or "BL-02" or "BL-03";
+        JsonElement art = _chrome.InspectorDocument(file: "content/packs/" + (main ? "main-buildings" : "defenses")
                 + ".json", id: main ? "main-buildings" : "defenses");
-        JsonElement assemblies = InspectorDocument(file: "content/world/" + (main ? "main" : "defense")
+        JsonElement assemblies = _chrome.InspectorDocument(file: "content/world/" + (main ? "main" : "defense")
                 + "-assemblies.json", id: main ? "main-assemblies" : "defense-assemblies");
-        JsonElement access = InspectorDocument(file: "content/packs/" + (main ? "camp-access" : "guards")
+        JsonElement access = _chrome.InspectorDocument(file: "content/packs/" + (main ? "camp-access" : "guards")
                 + ".json", id: main ? "camp-access" : "guards");
         Node2D content = _root.GetNode<Node2D>(path: InspectorBody + "Art/Content");
-        _building = main ? new BuildingPreview(root: content, gateway: _gateway, art: art, assemblies: assemblies,
-                access: access, identity: _activeId) : new BuildingPreview(root: content, gateway: _gateway,
-                        art: art, assemblies: assemblies, guards: access, identity: _activeId, read: _read);
-        _building.Attach();
-        int number = int.Parse(s: _activeId.AsSpan(start: 3), provider: CultureInfo.InvariantCulture);
+        _state.Building = main ? new BuildingPreview(root: content, gateway: _gateway, art: art, assemblies: assemblies,
+                access: access, identity: _state.ActiveId) : new BuildingPreview(root: content, gateway: _gateway,
+                        art: art, assemblies: assemblies, guards: access, identity: _state.ActiveId, read: _state.Read);
+        _state.Building.Attach();
+        int number = int.Parse(s: _state.ActiveId.AsSpan(start: 3), provider: CultureInfo.InvariantCulture);
         OptionButton tier = content.GetNode<OptionButton>(path: "Controls/Tier");
         tier.Select(idx: main ? number - 1 : number - 4);
         tier.EmitSignal(signal: OptionButton.SignalName.ItemSelected, (long)tier.Selected);
-        _inspectorStates = [.. assemblies.GetProperty(propertyName: "samples").EnumerateArray()
+        _state.States = [.. assemblies.GetProperty(propertyName: "samples").EnumerateArray()
                 .Select(selector: row => WorldJson.Text(row: row, name: "label"))];
         PopulateInspectorStates();
     }
@@ -867,214 +783,67 @@ internal sealed class WorldPreview
         _gateway.RequireThread();
         OptionButton state = _root.GetNode<OptionButton>(path: InspectorBody + "Choices/CurrentState");
         state.Clear();
-        foreach (string id in _inspectorStates)
+        foreach (string id in _state.States)
         {
             state.AddItem(label: id);
         }
 
-        string selected = _choices.GetValueOrDefault(key: _activeId + ".state", defaultValue: _inspectorStates[0]);
-        int index = Array.IndexOf(array: _inspectorStates, value: selected);
+        string selected = _state.Choices.GetValueOrDefault(key: _state.ActiveId + ".state",
+                defaultValue: _state.States[0]);
+        int index = Array.IndexOf(array: _state.States, value: selected);
         state.Select(idx: Math.Max(val1: 0, val2: index));
-        bool restoring = _restoringInspector;
-        _restoringInspector = true;
+        bool restoring = _state.Restoring;
+        _state.Restoring = true;
         StateInspector(index: state.Selected);
-        _restoringInspector = restoring;
-    }
-
-    private void StateInspector(long index)
-    {
-        _gateway.RequireThread();
-        WorldJson.Require(valid: index >= 0 && index < _inspectorStates.Length && !_closed,
-                code: "WORLD_INSPECTOR_STATE");
-        string state = _inspectorStates[index];
-        _choices[_activeId + ".state"] = state;
-        if (InspectorLibraryBuilding(id: _activeId))
-        {
-            SelectLibraryBuilding(state: state);
-            ShowInspector();
-            ApplyInspectorLight();
-            return;
-        }
-        if (_worldView is not null)
-        {
-            _worldView.Restore(sample: state.StartsWith(value: "effect:", comparisonType: StringComparison.Ordinal)
-                    || state.StartsWith(value: "material:", comparisonType: StringComparison.Ordinal)
-                    ? "portal.closed" : state);
-            if (!_restoringInspector && state.StartsWith(value: "effect:", comparisonType: StringComparison.Ordinal))
-            {
-                _worldView.Trigger(effect: state[7..], source: "friendly", originX: 0, originY: -24,
-                        targetX: 64, targetY: -24, epoch: _worldView.Epoch);
-            }
-            FilterLibraryWorld(state: state);
-        }
-
-        RestoreInspectorBuilding(index: (int)index);
-        if (_item is not null)
-        {
-            AnimationPlayer player = _item.GetNode<AnimationPlayer>(path: "State");
-            player.Stop();
-            ResetInspectorItem();
-            if (index > 0)
-            {
-                player.Play(name: _activeId + "." + state);
-                player.Seek(seconds: 0, update: true);
-                player.Pause();
-            }
-        }
-
-        ShowInspector();
-        ApplyInspectorLight();
+        _state.Restoring = restoring;
     }
 
     private void ResetInspectorItem()
     {
         _gateway.RequireThread();
-        if (_item is null)
+        if (_state.Item is null)
         {
             return;
         }
 
-        int number = int.Parse(s: _activeId.AsSpan(start: 3), provider: CultureInfo.InvariantCulture);
+        int number = int.Parse(s: _state.ActiveId.AsSpan(start: 3), provider: CultureInfo.InvariantCulture);
         string pack = number <= 10 ? "items-01-10" : "items-11-24";
-        JsonElement definition = InspectorDocument(file: "content/packs/" + pack + ".json", id: pack);
+        JsonElement definition = _chrome.InspectorDocument(file: "content/packs/" + pack + ".json", id: pack);
         JsonElement item = WorldJson.Find(rows: definition.GetProperty(propertyName: "items"), key: "id",
-                value: _activeId);
-        string art = "Groups/" + _activeId.Replace(oldChar: '-', newChar: '_') + "/ArtScroll/Canvas/Art/";
+                value: _state.ActiveId);
+        string art = "Groups/" + _state.ActiveId.Replace(oldChar: '-', newChar: '_') + "/ArtScroll/Canvas/Art/";
         foreach (JsonElement row in item.GetProperty(propertyName: "components").EnumerateArray())
         {
-            _item.GetNode<CanvasItem>(path: art + WorldJson.Text(row: row, name: "node")).Visible = true;
+            _state.Item.GetNode<CanvasItem>(path: art + WorldJson.Text(row: row, name: "node")).Visible = true;
         }
 
         foreach (JsonElement row in item.GetProperty(propertyName: "modes").EnumerateArray())
         {
-            _item.GetNode<CanvasItem>(path: art + WorldJson.Text(row: row, name: "node")).Visible = false;
+            _state.Item.GetNode<CanvasItem>(path: art + WorldJson.Text(row: row, name: "node")).Visible = false;
         }
     }
 
     private void RestoreInspectorBuilding(int index)
     {
         _gateway.RequireThread();
-        if (_building is null)
+        if (_state.Building is null)
         {
             return;
         }
 
-        bool main = _activeId is "BL-01" or "BL-02" or "BL-03";
-        JsonElement assembly = InspectorDocument(file: "content/world/" + (main ? "main" : "defense")
+        bool main = _state.ActiveId is "BL-01" or "BL-02" or "BL-03";
+        JsonElement assembly = _chrome.InspectorDocument(file: "content/world/" + (main ? "main" : "defense")
                 + "-assemblies.json", id: main ? "main-assemblies" : "defense-assemblies");
         JsonElement sample = assembly.GetProperty(propertyName: "samples")[index];
-        int number = int.Parse(s: _activeId.AsSpan(start: 3), provider: CultureInfo.InvariantCulture);
+        int number = int.Parse(s: _state.ActiveId.AsSpan(start: 3), provider: CultureInfo.InvariantCulture);
         int tier = main ? number : (number - 4) % 3 + 1;
         bool defeated = main ? WorldJson.Text(row: sample, name: "visual") is "defeated"
                 : sample.GetProperty(propertyName: "defeated").GetBoolean();
-        _building.Restore(completedTier: tier, requestedTier: WorldJson.Text(row: sample, name: "work") is "upgrade"
-                ? Math.Min(val1: 3, val2: tier + 1) : tier,
+        _state.Building.Restore(completedTier: tier,
+                requestedTier: WorldJson.Text(row: sample, name: "work") is "upgrade"
+                        ? Math.Min(val1: 3, val2: tier + 1) : tier,
                 progress: WorldJson.Number(row: sample, name: "progress"), defeated: defeated);
-        _building.SelectSample(index: index);
-    }
-
-    private void PortalInspector(long index)
-    {
-        _gateway.RequireThread();
-        WorldJson.Require(valid: index is >= 0 and <= 6, code: "WORLD_INSPECTOR_PORTAL");
-        float pan = index == 0 ? 0 : (index <= 3 ? -1 : 1) * new[] { 800, 1520, 2240 }[(index - 1) % 3];
-        _choices[_activeId + ".portal"] = index.ToString(provider: CultureInfo.InvariantCulture);
-        TransformInspector(pan: pan, zoom: _zoom);
-    }
-
-    private void ZoomInspector(long index)
-    {
-        _gateway.RequireThread();
-        WorldJson.Require(valid: index is >= 0 and <= 3, code: "WORLD_VIEW_TRANSFORM");
-        TransformInspector(pan: _pan, zoom: 1 << (int)index);
-    }
-
-    private void PanInspector(double value)
-    {
-        _gateway.RequireThread();
-        TransformInspector(pan: (float)value, zoom: _zoom);
-    }
-
-    private void LightInspector(long index)
-    {
-        _gateway.RequireThread();
-        WorldJson.Require(valid: index is >= 0 and <= 2, code: "WORLD_INSPECTOR_LIGHT");
-        _choices[_activeId + ".light"] = index.ToString(provider: CultureInfo.InvariantCulture);
-        _root.GetNode<OptionButton>(path: InspectorBody + "Choices/Light").Select(idx: (int)index);
-        ApplyInspectorLight();
-        ShowInspector();
-    }
-
-    private Node2D InspectorArt()
-    {
-        _gateway.RequireThread();
-        return _item is not null ? _item.GetNode<Node2D>(path: "Groups/"
-                + _activeId.Replace(oldChar: '-', newChar: '_') + "/ArtScroll/Canvas/Art")
-                : _root.GetNode<Node2D>(path: InspectorBody + "Art/Content"
-                        + (_building is null ? "" : "/ArtScroll/Content/Art"));
-    }
-
-    private void ApplyInspectorLight()
-    {
-        _gateway.RequireThread();
-        int index = int.Parse(s: _choices.GetValueOrDefault(key: _activeId + ".light", defaultValue: "0"),
-                provider: CultureInfo.InvariantCulture);
-        if (_worldView is not null)
-        {
-            _worldView._viewLight = index;
-            _worldView.Project();
-            FilterLibraryWorld(state: _choices.GetValueOrDefault(key: _activeId + ".state", defaultValue: ""));
-        }
-
-        if (_building is not null)
-        {
-            OptionButton control = _root.GetNode<OptionButton>(path: InspectorBody + "Art/Content/Controls/Light");
-            control.Select(idx: index == 1 ? 1 : 0);
-            control.EmitSignal(signal: OptionButton.SignalName.ItemSelected, (long)control.Selected);
-        }
-
-        if (_worldView is not null || _building is not null || _item is not null)
-        {
-            InspectorArt().Modulate = index switch
-            {
-                1 => new Color(r: 0.55f, g: 0.65f, b: 0.82f),
-                2 => new Color(r: 0.95f, g: 0.82f, b: 0.62f),
-                _ => Colors.White,
-            };
-        }
-    }
-
-    private void StepInspector()
-    {
-        _gateway.RequireThread();
-        _worldView?.Advance(elapsedSeconds: 0.125);
-        _building?.Tick(delta: 0.125);
-        FilterLibraryWorld(state: _choices.GetValueOrDefault(key: _activeId + ".state", defaultValue: ""));
-    }
-
-    private void ShowInspector()
-    {
-        _gateway.RequireThread();
-        _root.GetNode<TextEdit>(path: InspectorBody + "Identity").Text = _activeId + "\n" + _inspectorStatus
-                + "\n" + _choices.GetValueOrDefault(key: _activeId + ".state", defaultValue: "Choose current state");
-        _root.GetNode<TextEdit>(path: InspectorBody + "Identity").Text += "\nView light: "
-                + _root.GetNode<OptionButton>(path: InspectorBody + "Choices/Light").Text;
-    }
-
-    private void RetireInspector()
-    {
-        _gateway.RequireThread();
-        _worldView?.Close();
-        _worldView = null;
-        _building?.Detach();
-        _building = null;
-        foreach (Node child in _root.GetNode(path: InspectorBody + "Art").GetChildren())
-        {
-            _root.GetNode(path: InspectorBody + "Art").RemoveChild(node: child);
-            child.Free();
-        }
-
-        _item = null;
+        _state.Building.SelectSample(index: index);
     }
 
     private void Cancel()
@@ -1118,28 +887,5 @@ internal sealed class WorldPreview
         }
 
         _canvas.Resources.Clear();
-    }
-
-    private void Project()
-    {
-        _gateway.RequireThread();
-        RequireActive();
-        Retire();
-        var owner = new Node2D { Name = "WorldPreview", TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
-        owner.SetMeta(name: "resource_id", value: _sample);
-        owner.SetMeta(name: "epoch", value: _effectScene.Epoch);
-        _canvas.Owners.Add(item: owner);
-        _root.AddChild(node: owner);
-        JsonElement sample = WorldJson.Find(rows: _definition.GetProperty(propertyName: "samples"), key: "id",
-                value: _sample);
-        _mapScene.ProjectMap(sample: sample, time: _time, viewLight: _viewLight);
-        _mapScene.ProjectGeometry(state: _portalScene.PortalState(sample: sample, time: _time), sampleId: _sample);
-        _portalScene.ProjectPortals(state: _portalScene.PortalState(sample: sample, time: _time), time: _time);
-        _mapScene.ProjectMinimap(sample: sample);
-        _portalScene.ProjectLoops(sample: sample, time: _time);
-        foreach (WorldEffectState effect in _effectScene.Transients)
-        {
-            _effectScene.ProjectEffect(effect: effect, time: _time);
-        }
     }
 }
