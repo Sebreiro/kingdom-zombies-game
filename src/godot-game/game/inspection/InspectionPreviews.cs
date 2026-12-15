@@ -24,7 +24,7 @@ internal sealed class InspectionPreviews : IDisposable
 
     internal DataTextPreview? Data { get; set; }
 
-    internal IdentityKit.ResourceView? Resource { get; set; }
+    internal ResourceView? Resource { get; set; }
 
     internal void Retire()
     {

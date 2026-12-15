@@ -1380,7 +1380,7 @@ test('InspectionReset_AfterFailedStep_RestoresFixtureAndBaseline', async t => {
 
 test('UiCollections_ControllerCheck_ReadsLibrarySurface', async t => {
   const root = path.resolve(gameRoot, '../../..');
-  const kit = sourceFile('IdentityKit.cs');
+  const kit = sourceFile('ResourceView.cs');
 
   await t.test('InventoryLayouts is named only in the library surface metadata (run 2a R2a-11)', () => {
     assert.match(kit, /Surface\.SetMeta\(name: "ui_library"[\s\S]{0,400}controller = _inventory is not null/);
@@ -1691,7 +1691,7 @@ test('Choose_MissedMenuTaps_WalksTheMenuOnceMore', async t => {
 });
 
 test('ColumnLayout_ControlColumnAt1280x720_InsideSurfaceAndClearOfArt', async t => {
-  const kit = sourceFile('IdentityKit.cs');
+  const kit = sourceFile('ResourceView.cs');
   const constant = name => Number(new RegExp('private const float ' + name + ' = (\\d+);').exec(kit)?.[1]);
   const gutter = constant('Gutter'), column = constant('ColumnWidth');
   const names = ['Identity', 'State', 'Time', 'Play', 'Step'];

@@ -422,9 +422,9 @@ public sealed partial class InspectionRoot : Node2D
         if (_selected.Length > 0
                 && (_browser.OpenIncomplete || _browser.SourceStatus(id: _selected) is not "Incomplete"))
         {
-            if (IdentityKit.ResourceView.Handles(id: _selected))
+            if (ResourceView.Handles(id: _selected))
             {
-                _previews.Resource = IdentityKit.ResourceView.Open(shell: _previews.Shell, gateway: _gateway,
+                _previews.Resource = ResourceView.Open(shell: _previews.Shell, gateway: _gateway,
                         read: Read, id: _selected);
                 previewStatus = _previews.Resource.Status;
             }
