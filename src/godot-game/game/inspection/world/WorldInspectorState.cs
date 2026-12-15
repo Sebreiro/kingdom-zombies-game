@@ -32,4 +32,5 @@ internal sealed class WorldInspectorState
     internal float Pan { get; set; }
     internal float Zoom { get; set; } = 1;
     internal bool Restoring { get; set; }
+    internal bool Closed { get; set; }
 }

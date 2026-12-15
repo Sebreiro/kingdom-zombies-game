@@ -1046,13 +1046,13 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.World.WorldInspectorChrome|CloseInspector()")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|FilterLibraryWorld(string)")]
+            "KingdomZombies.Inspection.World.WorldInspectorLibrary|FilterLibraryWorld(string)")]
     [InlineData(
             "KingdomZombies.Inspection.World.WorldInspectorChrome|InspectorArt()")]
     [InlineData(
             "KingdomZombies.Inspection.World.WorldInspectorChrome|LightInspector(long)")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|PopulateInspectorStates()")]
+            "KingdomZombies.Inspection.World.WorldInspectorViews|PopulateInspectorStates()")]
     [InlineData(
             "KingdomZombies.Inspection.WorldPreview|Project()")]
     [InlineData(
@@ -1064,15 +1064,15 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.World.WorldMapScene|ProjectGeometry(string,string)")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|ProjectInspector()")]
+            "KingdomZombies.Inspection.World.WorldInspectorViews|ProjectInspector()")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|ProjectInspectorBuilding()")]
+            "KingdomZombies.Inspection.World.WorldInspectorViews|ProjectInspectorBuilding()")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|ProjectInspectorItem()")]
+            "KingdomZombies.Inspection.World.WorldInspectorViews|ProjectInspectorItem()")]
     [InlineData(
             "KingdomZombies.Inspection.World.WorldPortalScene|ProjectInterior(string,float,bool,double)")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|ProjectLibrarySites(Node2D)")]
+            "KingdomZombies.Inspection.World.WorldInspectorLibrary|ProjectLibrarySites(Node2D)")]
     [InlineData(
             "KingdomZombies.Inspection.World.WorldPortalScene|ProjectLoops(JsonElement,double)")]
     [InlineData(
@@ -1097,25 +1097,25 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.WorldPreview|RequireActive()")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|ResetInspectorItem()")]
+            "KingdomZombies.Inspection.World.WorldInspectorViews|ResetInspectorItem()")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|RestoreInspectorChoices()")]
+            "KingdomZombies.Inspection.World.WorldInspectorViews|RestoreInspectorChoices()")]
     [InlineData(
             "KingdomZombies.Inspection.WorldPreview|Retire()")]
     [InlineData(
             "KingdomZombies.Inspection.World.WorldInspectorChrome|RetireInspector()")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|SelectLibraryBuilding(string)")]
+            "KingdomZombies.Inspection.World.WorldInspectorLibrary|SelectLibraryBuilding(string)")]
     [InlineData(
             "KingdomZombies.Inspection.World.WorldInspectorChrome|ShowInspector()")]
     [InlineData(
             "KingdomZombies.Inspection.World.WorldCanvas|Sprite(string,bool,string)")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|StateInspector(long)")]
+            "KingdomZombies.Inspection.World.WorldInspectorViews|StateInspector(long)")]
     [InlineData(
             "KingdomZombies.Inspection.World.WorldCanvas|Texture(string,bool)")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|TransformInspector(float,float)")]
+            "KingdomZombies.Inspection.World.WorldInspectorViews|TransformInspector(float,float)")]
     [InlineData(
             "KingdomZombies.Inspection.World.WorldInspectorChrome|TransformInspectorArt()")]
     public void Check_PresenterNative_RequiresExactGuardedMember(string tuple)

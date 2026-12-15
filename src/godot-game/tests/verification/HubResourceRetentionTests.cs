@@ -65,7 +65,7 @@ public sealed class HubResourceRetentionTests
                                                 comparisonType: StringComparison.Ordinal))];
         loads.Length.ShouldBe(expected: 25);
         loads.Where(predicate: call => !Retained(load: call)).Select(selector: Site).ShouldBe(
-                expected: ["WorldPreview.ProjectInspectorItem ResourceLoader.Load<PackedScene>"]);
+                expected: ["WorldInspectorViews.ProjectInspectorItem ResourceLoader.Load<PackedScene>"]);
         loads.Where(predicate: call => Site(load: call) is "WorldPreview.Attach ResourceLoader.Load<Texture2D>").Select(
                 selector: call => call.ArgumentList.Arguments.Single().Expression.ToString()).ShouldBe(
                         expected: ["\"res://assets/world/environment.png\"", "\"res://assets/effects/effects.png\""]);

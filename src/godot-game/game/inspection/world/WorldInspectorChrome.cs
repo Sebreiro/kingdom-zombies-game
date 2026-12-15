@@ -15,7 +15,7 @@ internal sealed class WorldInspectorChrome
     internal const string InspectorBody = "InspectorScroll/Body/";
 
     internal WorldInspectorChrome(MainThreadGateway gateway, Node2D root, WorldInspectorState state,
-            WorldPreview host)
+            WorldInspectorViews host)
     {
         _gateway = gateway;
         _root = root;
@@ -165,7 +165,7 @@ internal sealed class WorldInspectorChrome
         {
             _state.View.ViewLight = index;
             _state.View.Project();
-            _host.FilterLibraryWorld(state: _state.Choices.GetValueOrDefault(key: _state.ActiveId + ".state",
+            _host.Library.FilterLibraryWorld(state: _state.Choices.GetValueOrDefault(key: _state.ActiveId + ".state",
                     defaultValue: ""));
         }
 
@@ -216,7 +216,7 @@ internal sealed class WorldInspectorChrome
     private readonly MainThreadGateway _gateway;
     private readonly Node2D _root;
     private readonly WorldInspectorState _state;
-    private readonly WorldPreview _host;
+    private readonly WorldInspectorViews _host;
 
     private void AddInspectorChoice(Node parent, string name, IEnumerable<string> values)
     {
@@ -278,7 +278,7 @@ internal sealed class WorldInspectorChrome
         _gateway.RequireThread();
         _state.View?.Advance(elapsedSeconds: 0.125);
         _state.Building?.Tick(delta: 0.125);
-        _host.FilterLibraryWorld(state: _state.Choices.GetValueOrDefault(key: _state.ActiveId + ".state",
+        _host.Library.FilterLibraryWorld(state: _state.Choices.GetValueOrDefault(key: _state.ActiveId + ".state",
                 defaultValue: ""));
     }
 }
