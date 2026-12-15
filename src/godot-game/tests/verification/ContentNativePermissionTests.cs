@@ -958,39 +958,39 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.IdentityKit|Row(string,string,string)")]
     [InlineData(
-            "KingdomZombies.Inspection.InventoryLayouts|AddCells(Control,int,int)")]
+            "KingdomZombies.Inspection.Inventory.InventoryScenes|AddCells(Control,int,int)")]
     [InlineData(
-            "KingdomZombies.Inspection.InventoryLayouts|AddIcon(Node,JsonElement,bool)")]
+            "KingdomZombies.Inspection.Inventory.InventoryScenes|AddIcon(Node,JsonElement,bool)")]
     [InlineData(
-            "KingdomZombies.Inspection.InventoryLayouts|AddLabel(Node,string,string)")]
+            "KingdomZombies.Inspection.Inventory.InventoryScenes|AddLabel(Node,string,string)")]
     [InlineData(
-            "KingdomZombies.Inspection.InventoryLayouts|AddPlaced(Control,JsonElement)")]
+            "KingdomZombies.Inspection.Inventory.InventoryScenes|AddPlaced(Control,JsonElement)")]
     [InlineData(
-            "KingdomZombies.Inspection.InventoryLayouts|Attach(JsonElement)")]
+            "KingdomZombies.Inspection.Inventory.InventoryScenes|Attach(JsonElement)")]
     [InlineData(
-            "KingdomZombies.Inspection.InventoryLayouts|Clear()")]
+            "KingdomZombies.Inspection.Inventory.InventoryScenes|Clear()")]
     [InlineData(
             "KingdomZombies.Inspection.InventoryLayouts|Project(byte[],long)")]
     [InlineData(
-            "KingdomZombies.Inspection.InventoryLayouts|ProjectActions(JsonElement,Node)")]
+            "KingdomZombies.Inspection.Inventory.InventoryScenes|ProjectActions(JsonElement,Node)")]
     [InlineData(
-            "KingdomZombies.Inspection.InventoryLayouts|ProjectGrids(JsonElement,Node)")]
+            "KingdomZombies.Inspection.Inventory.InventoryScenes|ProjectGrids(JsonElement,Node)")]
     [InlineData(
-            "KingdomZombies.Inspection.InventoryLayouts|ProjectHistoric(Node,JsonElement,string,bool)")]
+            "KingdomZombies.Inspection.Inventory.InventoryLegacyScenes|ProjectHistoric(Node,JsonElement,string,bool)")]
     [InlineData(
-            "KingdomZombies.Inspection.InventoryLayouts|ProjectHistoricItem(Control,JsonElement,bool)")]
+            "KingdomZombies.Inspection.Inventory.InventoryLegacyScenes|ProjectHistoricItem(Control,JsonElement,bool)")]
     [InlineData(
-            "KingdomZombies.Inspection.InventoryLayouts|ProjectInventory(JsonElement)")]
+            "KingdomZombies.Inspection.Inventory.InventoryScenes|ProjectInventory(JsonElement)")]
     [InlineData(
-            "KingdomZombies.Inspection.InventoryLayouts|ProjectLegacy(JsonElement)")]
+            "KingdomZombies.Inspection.Inventory.InventoryLegacyScenes|ProjectLegacy(JsonElement)")]
     [InlineData(
-            "KingdomZombies.Inspection.InventoryLayouts|ProjectSlots(JsonElement,Node)")]
+            "KingdomZombies.Inspection.Inventory.InventoryScenes|ProjectSlots(JsonElement,Node)")]
     [InlineData(
-            "KingdomZombies.Inspection.InventoryLayouts|ProjectStash(JsonElement,Node)")]
+            "KingdomZombies.Inspection.Inventory.InventoryLegacyScenes|ProjectStash(JsonElement,Node)")]
     [InlineData(
-            "KingdomZombies.Inspection.InventoryLayouts|ProjectTargetRegion(Control,JsonElement,string)")]
+            "KingdomZombies.Inspection.Inventory.InventoryScenes|ProjectTargetRegion(Control,JsonElement,string)")]
     [InlineData(
-            "KingdomZombies.Inspection.InventoryLayouts|ProjectTargets(JsonElement,Node)")]
+            "KingdomZombies.Inspection.Inventory.InventoryLegacyScenes|ProjectTargets(JsonElement,Node)")]
     [InlineData(
             "KingdomZombies.Inspection.SessionLayouts|Action(Node,string,string,bool)")]
     [InlineData(
