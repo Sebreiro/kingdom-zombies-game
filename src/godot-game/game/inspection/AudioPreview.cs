@@ -1,13 +1,12 @@
 using System;
-using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading;
 using Godot;
+using KingdomZombies.Inspection.Audio;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Inspection;
@@ -85,61 +84,21 @@ internal sealed class AudioPreview : IDisposable
         return preview;
     }
 
-    internal static byte[] ExtractPcm(byte[] bytes, JsonElement bank, JsonElement sample)
-    {
-        Require(valid: bytes.Length is >= 44 and <= 16_777_216, file: Text(value: bank, key: "path"),
-                field: "bytes", value: bytes.Length.ToString(provider: CultureInfo.InvariantCulture),
-                reason: "PCM bank must fit16MiB");
-        string file = Text(value: bank, key: "path");
-        Require(valid: Same(left: Hash(bytes: bytes), right: Text(value: bank, key: "sha256")),
-                file: file, field: "sha256",
-                value: Text(value: bank, key: "sha256"), reason: "bank hash mismatch");
-        ReadOnlySpan<byte> span = bytes;
-        Require(valid: span[..4].SequenceEqual(other: "RIFF"u8) && span.Slice(start: 8, length: 8)
-                .SequenceEqual(other: "WAVEfmt "u8) && span.Slice(start: 36, length: 4).SequenceEqual(other: "data"u8)
-                && BinaryPrimitives.ReadInt32LittleEndian(source: span.Slice(start: 4, length: 4)) == bytes.Length - 8
-                && BinaryPrimitives.ReadInt32LittleEndian(source: span.Slice(start: 16, length: 4)) == 16
-                && BinaryPrimitives.ReadInt16LittleEndian(source: span.Slice(start: 20, length: 2)) == 1
-                && BinaryPrimitives.ReadInt16LittleEndian(source: span.Slice(start: 22, length: 2)) == 2
-                && BinaryPrimitives.ReadInt32LittleEndian(source: span.Slice(start: 24, length: 4)) == 44100
-                && BinaryPrimitives.ReadInt32LittleEndian(source: span.Slice(start: 28, length: 4)) == 176400
-                && BinaryPrimitives.ReadInt16LittleEndian(source: span.Slice(start: 32, length: 2)) == 4
-                && BinaryPrimitives.ReadInt16LittleEndian(source: span.Slice(start: 34, length: 2)) == 16
-                && BinaryPrimitives.ReadInt32LittleEndian(source: span.Slice(start: 40, length: 4))
-                        == bytes.Length - 44,
-                file: file, field: "format", value: "WAV", reason: "expected canonical44100Hz stereoPCM16");
-        int first = sample.GetProperty(propertyName: "regionFrames")[0].GetInt32();
-        int last = sample.GetProperty(propertyName: "regionFrames")[1].GetInt32();
-        Require(valid: Number(value: bank, key: "frames") == (bytes.Length - 44) / 4
-                && Number(value: bank, key: "channels") == 2 && Number(value: bank, key: "rate") == 44100
-                && Number(value: bank, key: "sampleWidth") == 2 && first >= 0 && last > first
-                && last <= (bytes.Length - 44) / 4 && last - first == Number(value: sample, key: "frames")
-                && Number(value: sample, key: "channels") == 2 && Number(value: sample, key: "rate") == 44100
-                && Number(value: sample, key: "sampleWidth") == 2, file: file, field: "regionFrames",
-                value: first.ToString(provider: CultureInfo.InvariantCulture) + ":" + last.ToString(
-                        provider: CultureInfo.InvariantCulture), reason: "invalid integer PCM region or format");
-        byte[] pcm = span.Slice(start: 44 + (first * 4), length: (last - first) * 4).ToArray();
-        Require(valid: Same(left: Hash(bytes: pcm), right: Text(value: sample, key: "pcmSha256")),
-                file: file, field: "pcmSha256",
-                value: Text(value: sample, key: "pcmSha256"), reason: "sample PCM hash mismatch");
-        return pcm;
-    }
-
     internal static string ResolveSource(JsonElement pack, JsonElement sample, JsonElement actions)
     {
-        string id = SourceText(owner: sample, field: "id", id: "sample");
+        string id = AudioSources.SourceText(owner: sample, field: "id", id: "sample");
         if (sample.TryGetProperty(propertyName: "source", value: out JsonElement original))
         {
-            ValidateOriginal(source: original, id: id);
+            AudioSources.ValidateOriginal(source: original, id: id);
             return original.GetRawText();
         }
 
-        string reference = SourceText(owner: sample, field: "sourceId", id: id);
+        string reference = AudioSources.SourceText(owner: sample, field: "sourceId", id: id);
         return reference switch
         {
-            "generated-food-crunch" => GeneratedSource(pack: pack, sample: sample, id: id),
-            "action.2790.full" => SharedSource(pack: pack, sample: sample, actions: actions, id: id),
-            _ => DonorSource(pack: pack, sample: sample, id: id, reference: reference),
+            "generated-food-crunch" => AudioSources.GeneratedSource(pack: pack, sample: sample, id: id),
+            "action.2790.full" => AudioSources.SharedSource(pack: pack, sample: sample, actions: actions, id: id),
+            _ => AudioSources.DonorSource(pack: pack, sample: sample, id: id, reference: reference),
         };
     }
 
@@ -203,14 +162,15 @@ internal sealed class AudioPreview : IDisposable
             return false;
         }
 
-        if (restoring && Text(value: route.GetProperty(propertyName: "lifecycle"), key: "mode")
+        if (restoring && AudioJson.Text(value: route.GetProperty(propertyName: "lifecycle"), key: "mode")
                 is not "current-state-loop")
         {
             return false;
         }
 
         if (!restoring && (_committed.Contains(item: eventId) || _last.TryGetValue(key: routeId,
-                value: out double last) && (_time - last) * 1000 < Number(value: route, key: "cooldownMilliseconds")))
+                value: out double last)
+                && (_time - last) * 1000 < AudioJson.Number(value: route, key: "cooldownMilliseconds")))
         {
             return false;
         }
@@ -249,7 +209,7 @@ internal sealed class AudioPreview : IDisposable
         }
 
         string[] wanted = [.. routes.Distinct(comparer: StringComparer.Ordinal).Where(predicate: id =>
-                _routes.TryGetValue(key: id, value: out JsonElement route) && Text(value: route.GetProperty(
+                _routes.TryGetValue(key: id, value: out JsonElement route) && AudioJson.Text(value: route.GetProperty(
                         propertyName: "lifecycle"), key: "mode") is "current-state-loop")];
         foreach (long id in _players.Where(predicate: pair => !pair.Value.State
                 || !wanted.Contains(value: pair.Value.Route, comparer: StringComparer.Ordinal))
@@ -260,7 +220,7 @@ internal sealed class AudioPreview : IDisposable
 
         foreach (string id in wanted)
         {
-            if (!_players.Values.Any(predicate: value => value.State && Same(left: value.Route, right: id)))
+            if (!_players.Values.Any(predicate: value => value.State && AudioJson.Same(left: value.Route, right: id)))
             {
                 Trigger(routeId: id, eventId: "", epoch: _epoch, loop: true, restoring: true);
             }
@@ -271,7 +231,6 @@ internal sealed class AudioPreview : IDisposable
 
     private const string Fixture = "content/fixtures/audio-states.json";
     private const string Events = "content/audio/events.json";
-    private const string SourceFile = "content/packs/audio-interface-ambience.json";
     private static long _nextEpoch;
     private readonly Node2D _root;
     private readonly MainThreadGateway _gateway;
@@ -304,201 +263,13 @@ internal sealed class AudioPreview : IDisposable
     private bool _closed;
     private uint _variantState = 290029;
 
-    private static string Text(JsonElement value, string key)
-    {
-        return value.GetProperty(propertyName: key).GetString() ?? throw new InvalidDataException(message: key);
-    }
-
-    private static bool Same(string left, string right)
-    {
-        return StringComparer.Ordinal.Equals(x: left, y: right);
-    }
-
-    private static JsonElement SourceNode(JsonElement owner, string field, string id)
-    {
-        Require(valid: owner.ValueKind is JsonValueKind.Object && owner.TryGetProperty(
-                propertyName: field, value: out _), file: SourceFile, field: field, value: id,
-                reason: "required source authority field missing");
-        return owner.GetProperty(propertyName: field);
-    }
-
-    private static string SourceText(JsonElement owner, string field, string id)
-    {
-        JsonElement value = SourceNode(owner: owner, field: field, id: id);
-        Require(valid: value.ValueKind is JsonValueKind.String && value.GetString()?.Length is > 0 and <= 4096,
-                file: SourceFile, field: field, value: id, reason: "invalid source authority text");
-        return value.GetString() ?? throw new InvalidDataException(message: field);
-    }
-
-    private static JsonElement SourceMatch(JsonElement owner, string field, string id)
-    {
-        JsonElement array = SourceNode(owner: owner, field: field, id: id);
-        Require(valid: array.ValueKind is JsonValueKind.Array && array.GetArrayLength() <= 512,
-                file: SourceFile, field: field, value: id, reason: "invalid bounded source authority array");
-        JsonElement[] matches = [.. array.EnumerateArray().Where(predicate: value => Same(
-                left: SourceText(owner: value, field: "id", id: id), right: id))];
-        Require(valid: matches.Length == 1, file: SourceFile, field: field, value: id,
-                reason: "source reference must match exactly one authority");
-        return matches[0];
-    }
-
-    private static void ValidateOriginal(JsonElement source, string id)
-    {
-        string owner = SourceText(owner: source, field: "owner", id: id);
-        string digest = SourceText(owner: source, field: "rawObjectSha256", id: id);
-        Require(valid: owner is "resources.assets" or "sharedassets0.assets" or "sharedassets2.assets"
-                && Number(value: source, key: "objectId") > 0 && digest.Length == 64
-                && digest.All(predicate: value => value is >= '0' and <= '9' or >= 'a' and <= 'f'),
-                file: SourceFile, field: "source", value: id, reason: "invalid original source identity");
-    }
-
-    private static string DonorSource(JsonElement pack, JsonElement sample, string id, string reference)
-    {
-        JsonElement record = SourceMatch(owner: pack, field: "sources", id: reference);
-        Require(valid: Same(left: id, right: "interface." + reference + ".full")
-                || Same(left: id, right: "interface." + reference + ".loop")
-                || id is "interface.handling.v1" && reference is "r3755"
-                || id is "interface.s0485.negative" && reference is "s0485", file: SourceFile,
-                field: "sourceId", value: id, reason: "donor reference disagrees with variant identity");
-        ValidateOriginal(source: SourceNode(owner: record, field: "source", id: id), id: id);
-        JsonElement output = SourceNode(owner: record, field: "output", id: id);
-        Require(valid: Number(value: output, key: "rate") == Number(value: sample, key: "rate")
-                && Number(value: output, key: "sampleWidth") == Number(value: sample, key: "sampleWidth")
-                && Number(value: output, key: "frames") >= sample.GetProperty(propertyName: "trimFrames")[1]
-                        .GetInt32(), file: SourceFile, field: "output", value: id,
-                reason: "donor format or trim disagrees with current variant");
-        return record.GetRawText();
-    }
-
-    private static void DerivedSource(JsonElement sample, string id, string expected, int frames, double gain)
-    {
-        Require(valid: Same(left: id, right: expected) && Number(value: sample, key: "version") == 1
-                && Number(value: sample, key: "frames") == frames
-                && Number(value: sample, key: "rate") == 44100 && Number(value: sample, key: "channels") == 2
-                && Number(value: sample, key: "sampleWidth") == 2
-                && sample.GetProperty(propertyName: "trimFrames")[0].GetInt32() == 0
-                && sample.GetProperty(propertyName: "trimFrames")[1].GetInt32() == frames
-                && sample.GetProperty(propertyName: "gainLinear").GetDouble() == gain
-                && Text(value: sample.GetProperty(propertyName: "listening"), key: "status") is "Not auditioned",
-                file: SourceFile, field: "derivedSource", value: id,
-                reason: "derived identity/trim/gain/format or listening scope mismatch");
-    }
-
-    private static string GeneratedSource(JsonElement pack, JsonElement sample, string id)
-    {
-        DerivedSource(sample: sample, id: id, expected: "interface.food-crunch.v1", frames: 11025, gain: 1);
-        JsonElement gap = SourceNode(owner: pack, field: "donorGap", id: id);
-        Require(valid: SourceText(owner: gap, field: "category", id: id) is "AU-19"
-                && SourceText(owner: gap, field: "authority", id: id)
-                        is "specs/0.1/assets-and-resources.md section10 AU-19"
-                && SourceText(owner: gap, field: "synthesis", id: id)
-                        is "Deterministic non-tonal contact/crunch texture seed190021; needs real audition",
-                file: SourceFile, field: "donorGap", value: id, reason: "generated source authority mismatch");
-        JsonElement recipes = SourceNode(owner: pack, field: "recipes", id: id);
-        Require(valid: SourceText(owner: recipes, field: "assemblerMember", id: id)
-                        is "recipes/assemble-interface.py"
-                && SourceText(owner: recipes, field: "assemblerSha256", id: id)
-                        is "4d1b537ffe933e13c11955e9437422bddc5532a85ae5596684940ff4e2868b37"
-                && SourceText(owner: recipes, field: "decoderMember", id: id) is "recipes/decode-interface.py"
-                && SourceText(owner: recipes, field: "decoderSha256", id: id)
-                        is "df674987d2c9e0d45b8da0e5b55a9342ac4b8dbcc45221763d2754907e5df88b",
-                file: SourceFile, field: "recipes", value: id, reason: "generated retained recipe identity mismatch");
-        return JsonSerializer.Serialize(value: new
-        {
-            kind = "generated",
-            sourceId = "generated-food-crunch",
-            authority = gap,
-            recipes,
-            derivedListening = sample.GetProperty(propertyName: "listening")
-        });
-    }
-
-    private static string SharedSource(JsonElement pack, JsonElement sample, JsonElement actions, string id)
-    {
-        DerivedSource(sample: sample, id: id, expected: "interface.bloater-burst.v1", frames: 13230, gain: 0.65);
-        JsonElement shared = SourceMatch(owner: pack, field: "sharedSources", id: "action.2790.full");
-        Require(valid: SourceText(owner: shared, field: "pack", id: id) is "packs/audio-actions.json"
-                && SourceText(owner: actions, field: "id", id: id) is "audio-actions"
-                && Number(value: actions, key: "version") == 1, file: SourceFile, field: "sharedSources.pack",
-                value: id, reason: "shared source must bind the current canonical action pack");
-        JsonElement current = SourceMatch(owner: actions, field: "samples", id: "action.2790.full");
-        string digest = SourceText(owner: shared, field: "wavSha256", id: id);
-        Require(valid: Same(left: digest, right: SourceText(owner: current, field: "sha256", id: id))
-                && digest is "9b29b74a94784a96307282820866e3be9731670dc32e9baa2ddd3bdbcb53f4cb"
-                && Number(value: current, key: "frames") >= 13230, file: SourceFile,
-                field: "sharedSources.wavSha256", value: id, reason: "shared current sample WAV hash mismatch");
-        ValidateOriginal(source: SourceNode(owner: current, field: "source", id: id), id: id);
-        return JsonSerializer.Serialize(value: new
-        {
-            kind = "shared",
-            sourceId = "action.2790.full",
-            shared,
-            currentSourceSample = current,
-            approvalScope = "Source only; derived trim remains Not auditioned",
-            derivedListening = sample.GetProperty(propertyName: "listening")
-        });
-    }
-
-    private static int Number(JsonElement value, string key)
-    {
-        return value.GetProperty(propertyName: key).GetInt32();
-    }
-
-    private static string Hash(byte[] bytes)
-    {
-        return Convert.ToHexStringLower(inArray: SHA256.HashData(source: bytes));
-    }
-
-    private static void Require(bool valid, string file, string field, string value, string reason)
-    {
-        if (!valid)
-        {
-            throw new InvalidDataException(message: file + ", field " + field + ", value " + value + " — " + reason);
-        }
-    }
-
-    private static JsonElement Parse(byte[]? bytes, string file)
-    {
-        Require(valid: bytes is { Length: > 0 and <= 1_048_576 }, file: file, field: "bytes", value: "read",
-                reason: "missing or oversized document");
-        using var document = JsonDocument.Parse(utf8Json: bytes ?? [], options: new JsonDocumentOptions
-        {
-            MaxDepth = 32,
-        });
-        Unique(value: document.RootElement, file: file);
-        return document.RootElement.Clone();
-    }
-
-    private static void Unique(JsonElement value, string file)
-    {
-        if (value.ValueKind is JsonValueKind.Object)
-        {
-            var names = new HashSet<string>(comparer: StringComparer.Ordinal);
-            foreach (JsonProperty property in value.EnumerateObject())
-            {
-                Require(valid: names.Add(item: property.Name), file: file, field: property.Name,
-                        value: property.Value.GetRawText(), reason: "duplicate field");
-                Unique(value: property.Value, file: file);
-            }
-        }
-        else if (value.ValueKind is JsonValueKind.Array)
-        {
-            Require(valid: value.GetArrayLength() <= 512, file: file, field: "array", value: "count",
-                    reason: "array exceeds512");
-            foreach (JsonElement child in value.EnumerateArray())
-            {
-                Unique(value: child, file: file);
-            }
-        }
-    }
-
     private void Load(Func<string, byte[]?> read, string category)
     {
         try
         {
-            _definition = Parse(bytes: read(arg: Fixture), file: Fixture);
+            _definition = AudioJson.Parse(bytes: read(arg: Fixture), file: Fixture);
             _variantState = _definition.GetProperty(propertyName: "variantSeed").GetUInt32();
-            Require(valid: _variantState > 0, file: Fixture, field: "variantSeed", value: "0",
+            AudioJson.Require(valid: _variantState > 0, file: Fixture, field: "variantSeed", value: "0",
                     reason: "owned replayable variant seed must be nonzero");
             _catalog = Bound(read: read, file: Events);
             foreach (string pack in new[] { "content/packs/audio-actions.json",
@@ -512,9 +283,9 @@ internal sealed class AudioPreview : IDisposable
                 foreach (JsonElement route in entry.GetProperty(propertyName: "routes").EnumerateArray())
                 {
                     LoadRoute(route: route);
-                    if (Same(left: Text(value: entry, key: "category"), right: category))
+                    if (AudioJson.Same(left: AudioJson.Text(value: entry, key: "category"), right: category))
                     {
-                        _visible.Add(item: Text(value: route, key: "id"));
+                        _visible.Add(item: AudioJson.Text(value: route, key: "id"));
                     }
                 }
             }
@@ -530,11 +301,15 @@ internal sealed class AudioPreview : IDisposable
     {
         byte[]? bytes = read(arg: file);
         JsonElement binding = _definition.GetProperty(propertyName: "bindings").EnumerateArray()
-                .Single(predicate: value => Same(left: Text(value: value, key: "file"), right: file));
-        Require(valid: bytes is not null && Same(left: Hash(bytes: bytes), right: Text(value: binding, key: "sha256")),
+                .Single(predicate: value => AudioJson.Same(left: AudioJson.Text(value: value, key: "file"),
+                        right: file));
+        AudioJson.Require(valid: bytes is not null
+                && AudioJson.Same(left: AudioJson.Hash(bytes: bytes),
+                        right: AudioJson.Text(value: binding, key: "sha256")),
                 file: file,
-                field: "sha256", value: Text(value: binding, key: "sha256"), reason: "current binding hash mismatch");
-        return Parse(bytes: bytes, file: file);
+                field: "sha256", value: AudioJson.Text(value: binding, key: "sha256"),
+                reason: "current binding hash mismatch");
+        return AudioJson.Parse(bytes: bytes, file: file);
     }
 
     private void LoadPack(Func<string, byte[]?> read, string file)
@@ -543,17 +318,19 @@ internal sealed class AudioPreview : IDisposable
         {
             JsonElement pack = Bound(read: read, file: file);
             JsonElement bank = pack.GetProperty(propertyName: "bank");
-            string path = Text(value: bank, key: "path");
-            Require(valid: path is "assets/audio/actions.wav" or "assets/audio/interface-ambience.wav", file: file,
+            string path = AudioJson.Text(value: bank, key: "path");
+            AudioJson.Require(valid: path is "assets/audio/actions.wav" or "assets/audio/interface-ambience.wav",
+                    file: file,
                     field: "bank.path", value: path, reason: "noncanonical audio bank");
             byte[]? bytes = read(arg: path);
-            Require(valid: bytes is not null, file: path, field: "bytes", value: "read", reason: "missing PCM bank");
+            AudioJson.Require(valid: bytes is not null, file: path, field: "bytes", value: "read",
+                    reason: "missing PCM bank");
             foreach (JsonElement sample in pack.GetProperty(propertyName: "samples").EnumerateArray())
             {
                 try
                 {
-                    ExtractPcm(bytes: bytes ?? [], bank: bank, sample: sample);
-                    string id = Text(value: sample, key: "id");
+                    AudioSources.ExtractPcm(bytes: bytes ?? [], bank: bank, sample: sample);
+                    string id = AudioJson.Text(value: sample, key: "id");
                     bool shared = sample.TryGetProperty(propertyName: "sourceId", value: out JsonElement reference)
                             && reference.GetString() is "action.2790.full";
                     JsonElement actions = shared ? Bound(read: read, file: "content/packs/audio-actions.json")
@@ -578,18 +355,18 @@ internal sealed class AudioPreview : IDisposable
 
     private void LoadRoute(JsonElement route)
     {
-        string id = Text(value: route, key: "id");
+        string id = AudioJson.Text(value: route, key: "id");
         try
         {
             JsonElement variants = route.GetProperty(propertyName: "variants");
-            Require(valid: variants.GetArrayLength() is > 0 and <= 64 && variants.EnumerateArray().All(
+            AudioJson.Require(valid: variants.GetArrayLength() is > 0 and <= 64 && variants.EnumerateArray().All(
                     predicate: variant => _samples.ContainsKey(key: variant.GetString() ?? "")), file: Events,
                     field: "variants", value: id, reason: "missing or invalid sample binding");
             double gain = route.GetProperty(propertyName: "gainLinear").GetDouble();
-            Require(valid: double.IsFinite(d: gain) && gain is >= 0 and <= 1
-                    && Number(value: route, key: "priority") is >= 0 and <= 100
-                    && Number(value: route, key: "cooldownMilliseconds") is >= 0 and <= 60000
-                    && Text(value: route, key: "bus") is "Effects" or "Ambience", file: Events, field: "mix",
+            AudioJson.Require(valid: double.IsFinite(d: gain) && gain is >= 0 and <= 1
+                    && AudioJson.Number(value: route, key: "priority") is >= 0 and <= 100
+                    && AudioJson.Number(value: route, key: "cooldownMilliseconds") is >= 0 and <= 60000
+                    && AudioJson.Text(value: route, key: "bus") is "Effects" or "Ambience", file: Events, field: "mix",
                     value: id, reason: "invalid gain/bus/priority/cooldown");
             _routes.Add(key: id, value: route);
         }
@@ -632,7 +409,7 @@ internal sealed class AudioPreview : IDisposable
                 ? _definition.GetProperty(propertyName: "states").EnumerateArray() : [];
         foreach (JsonElement state in examples)
         {
-            states.AddItem(label: Text(value: state, key: "id"));
+            states.AddItem(label: AudioJson.Text(value: state, key: "id"));
         }
 
         states.ItemSelected += RestoreSelection;
@@ -791,7 +568,7 @@ internal sealed class AudioPreview : IDisposable
             epoch = _epoch,
             serial = _serial,
             oneShots = _oneShots,
-            catalogVersion = Number(value: _catalog, key: "version"),
+            catalogVersion = AudioJson.Number(value: _catalog, key: "version"),
             masterPercent = _master,
             effectsPercent = _effects,
             ambiencePercent = _ambience,
@@ -811,10 +588,10 @@ internal sealed class AudioPreview : IDisposable
         {
             route = routeId,
             variant = sampleId,
-            version = Number(value: sample, key: "version"),
-            wavSha256 = Text(value: sample, key: "sha256"),
-            pcmSha256 = Text(value: sample, key: "pcmSha256"),
-            bus = Text(value: route, key: "bus"),
+            version = AudioJson.Number(value: sample, key: "version"),
+            wavSha256 = AudioJson.Text(value: sample, key: "sha256"),
+            pcmSha256 = AudioJson.Text(value: sample, key: "pcmSha256"),
+            bus = AudioJson.Text(value: route, key: "bus"),
             gainLinear = route.GetProperty(propertyName: "gainLinear").GetDouble(),
             volumeDb,
             playing,
@@ -839,17 +616,17 @@ internal sealed class AudioPreview : IDisposable
         _gateway.RequireThread();
         int global = (int)(_panel?.GetNode<SpinBox>(path: "gameplayConcurrentLimit").Value ?? 24);
         int effect = (int)(_panel?.GetNode<SpinBox>(path: "repeatedEffectLimit").Value ?? 4);
-        effect = Math.Min(val1: effect, val2: Number(value: route.GetProperty(propertyName: "repetition"),
+        effect = Math.Min(val1: effect, val2: AudioJson.Number(value: route.GetProperty(propertyName: "repetition"),
                 key: "maximumOverlap"));
-        while (_players.Count >= global || _players.Values.Count(predicate: value => Same(
+        while (_players.Count >= global || _players.Values.Count(predicate: value => AudioJson.Same(
                 left: value.Route, right: routeId)) >= effect)
         {
-            bool repeated = _players.Values.Count(predicate: value => Same(left: value.Route,
+            bool repeated = _players.Values.Count(predicate: value => AudioJson.Same(left: value.Route,
                     right: routeId)) >= effect;
             KeyValuePair<long, (AudioStreamPlayer Player, AudioStreamWav Stream, string Route,
                 string Sample, int Priority, bool State)>[] candidates = [.. _players.Where(predicate: pair =>
-                        (!repeated || Same(left: pair.Value.Route, right: routeId))
-                                && pair.Value.Priority <= Number(value: route, key: "priority"))
+                        (!repeated || AudioJson.Same(left: pair.Value.Route, right: routeId))
+                                && pair.Value.Priority <= AudioJson.Number(value: route, key: "priority"))
                         .OrderBy(keySelector: pair => pair.Value.Priority).ThenBy(keySelector: pair => pair.Key)];
             if (candidates.Length == 0)
             {
@@ -882,7 +659,7 @@ internal sealed class AudioPreview : IDisposable
         foreach (string route in _players.Values.Select(selector: value => value.Route).Distinct(
                 comparer: StringComparer.Ordinal).ToArray())
         {
-            foreach (long id in _players.Where(predicate: pair => Same(left: pair.Value.Route, right: route))
+            foreach (long id in _players.Where(predicate: pair => AudioJson.Same(left: pair.Value.Route, right: route))
                     .OrderByDescending(keySelector: pair => pair.Key).Skip(count: effect)
                     .Select(selector: pair => pair.Key).ToArray())
             {
@@ -897,7 +674,8 @@ internal sealed class AudioPreview : IDisposable
     {
         _gateway.RequireThread();
         (JsonElement sample, JsonElement bank, _) = _samples[sampleId];
-        byte[] pcm = ExtractPcm(bytes: _banks[Text(value: bank, key: "path")], bank: bank, sample: sample);
+        byte[] pcm = AudioSources.ExtractPcm(bytes: _banks[AudioJson.Text(value: bank, key: "path")], bank: bank,
+                sample: sample);
         var stream = new AudioStreamWav
         {
             Data = pcm,
@@ -907,7 +685,7 @@ internal sealed class AudioPreview : IDisposable
             LoopMode = loop ? AudioStreamWav.LoopModeEnum.Forward
                     : AudioStreamWav.LoopModeEnum.Disabled,
             LoopBegin = 0,
-            LoopEnd = Number(value: sample, key: "frames")
+            LoopEnd = AudioJson.Number(value: sample, key: "frames")
         };
         var player = new AudioStreamPlayer
         {
@@ -922,7 +700,7 @@ internal sealed class AudioPreview : IDisposable
         player.SetMeta(name: "state_loop", value: restoring);
         _root.AddChild(node: player);
         _players.Add(key: _serial, value: (player, stream, routeId, sampleId,
-                Number(value: route, key: "priority"), restoring));
+                AudioJson.Number(value: route, key: "priority"), restoring));
         ApplyVolume(player: player, route: route);
         player.Play(fromPosition: 0);
     }
@@ -943,7 +721,7 @@ internal sealed class AudioPreview : IDisposable
     private void ApplyVolume(AudioStreamPlayer player, JsonElement route)
     {
         _gateway.RequireThread();
-        double volume = (_mute?.ButtonPressed ?? false) ? 0 : _master / 100 * (Text(value: route, key: "bus")
+        double volume = (_mute?.ButtonPressed ?? false) ? 0 : _master / 100 * (AudioJson.Text(value: route, key: "bus")
                 is "Ambience" ? _ambience : _effects) / 100 * route.GetProperty(propertyName: "gainLinear").GetDouble();
         player.VolumeDb = volume <= 0 ? -80 : (float)(20 * Math.Log10(d: volume));
     }
@@ -1024,7 +802,7 @@ internal sealed class AudioPreview : IDisposable
 
             if (route.GetProperty(propertyName: "warningsVisibleWhenMuted").GetBoolean())
             {
-                string id = Text(value: route, key: "id");
+                string id = AudioJson.Text(value: route, key: "id");
                 string warning = _definition.GetProperty(propertyName: "warnings").TryGetProperty(
                         propertyName: id, value: out JsonElement message) ? message.GetString() ?? id : id;
                 _status.Text += "\nCritical visual warning: " + warning + " · " + string.Join(
@@ -1042,7 +820,8 @@ internal sealed class AudioPreview : IDisposable
     {
         _gateway.RequireThread();
         double channel = _selector is not null && _selector.ItemCount > 0
-                && Text(value: _routes[_selector.GetItemText(idx: _selector.Selected)], key: "bus") is "Ambience"
+                && AudioJson.Text(value: _routes[_selector.GetItemText(idx: _selector.Selected)], key: "bus")
+                is "Ambience"
                 ? _ambience : _effects;
         return IsMuted(muted: _mute?.ButtonPressed ?? false, master: _master, channel: channel);
     }
