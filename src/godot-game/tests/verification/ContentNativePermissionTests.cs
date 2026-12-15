@@ -905,6 +905,20 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.Viewer.ResourceControls|Step()")]
     [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceGallery|Close()")]
+    [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceGallery|ProjectTypography(Node)")]
+    [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceGallery|ProjectUiSymbol(Node,string)")]
+    [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceGallery|SelectUiGallery()")]
+    [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceGallery|UiItems()")]
+    [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceGallery|UiTabs()")]
+    [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceGallery|UiWidget(string)")]
+    [InlineData(
             "KingdomZombies.Inspection.Viewer.ResourceScenes|BuildCorpse()")]
     [InlineData(
             "KingdomZombies.Inspection.Viewer.ResourceScenes|BuildCrowd()")]
@@ -932,25 +946,13 @@ public sealed class ContentNativePermissionTests
             "KingdomZombies.Inspection.ResourceView|"
                     + "Open(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string)")]
     [InlineData(
-            "KingdomZombies.Inspection.ResourceView|ProjectTypography(Node)")]
-    [InlineData(
-            "KingdomZombies.Inspection.ResourceView|ProjectUiSymbol(Node,string)")]
-    [InlineData(
             "KingdomZombies.Inspection.ResourceView|RequireActive()")]
     [InlineData(
             "KingdomZombies.Inspection.ResourceView|SelectState()")]
     [InlineData(
             "KingdomZombies.Inspection.ResourceView|SelectUi()")]
     [InlineData(
-            "KingdomZombies.Inspection.ResourceView|SelectUiGallery()")]
-    [InlineData(
             "KingdomZombies.Inspection.ResourceView|Tick(double)")]
-    [InlineData(
-            "KingdomZombies.Inspection.ResourceView|UiItems()")]
-    [InlineData(
-            "KingdomZombies.Inspection.ResourceView|UiTabs()")]
-    [InlineData(
-            "KingdomZombies.Inspection.ResourceView|UiWidget(string)")]
     [InlineData(
             "KingdomZombies.Inspection.IdentityKit|AddLabel(Node,string,string)")]
     [InlineData(

@@ -29,6 +29,7 @@ internal sealed class ResourceView : IDisposable
         _id = id;
         _controls = new ResourceControls(gateway: gateway, id: id, requireActive: RequireActive,
                 selectState: SelectState);
+        _widgets = new ResourceGallery(gateway: gateway, id: id, controls: _controls, uiBytes: UiBytes);
     }
 
     internal string Status => _status;
@@ -94,11 +95,7 @@ internal sealed class ResourceView : IDisposable
         _camp?.Close();
         _session?.Close();
         _gallery?.Close();
-        foreach (AtlasTexture texture in _uiTextures)
-        {
-            texture.Dispose();
-        }
-        _uiTextures.Clear();
+        _widgets.Close();
         _root.SetMeta(name: "closed", value: true);
     }
 
@@ -113,6 +110,7 @@ internal sealed class ResourceView : IDisposable
     private readonly Func<string, byte[]?> _read;
     private readonly string _id;
     private readonly ResourceControls _controls;
+    private readonly ResourceGallery _widgets;
     private InventoryLayouts? _inventory;
     private CampLayouts? _camp;
     private SessionLayouts? _session;
@@ -121,7 +119,6 @@ internal sealed class ResourceView : IDisposable
     private JsonElement _uiDefinition;
     private JsonElement _uiData;
     private string _uiSource = "";
-    private readonly List<AtlasTexture> _uiTextures = [];
     private string _status = "Partial — actual source-bound preview; acceptance pending";
     private bool _closed;
     private Node2D? _art;
@@ -238,6 +235,7 @@ internal sealed class ResourceView : IDisposable
                     path: "res://assets/ui/InspectionTheme.tres"))
         };
         scroll.AddChild(node: _surface);
+        _widgets.Attach(surface: _surface, definition: _uiDefinition);
         if (_id is "UI-01" or "UI-02")
         {
             foreach (JsonElement state in _uiDefinition.GetProperty(propertyName: "states").EnumerateArray())
@@ -438,12 +436,12 @@ internal sealed class ResourceView : IDisposable
             }
             if (_id is "UI-03")
             {
-                ProjectUiSymbol(parent: Surface, key: "interaction-cursor");
+                _widgets.ProjectUiSymbol(parent: Surface, key: "interaction-cursor");
             }
         }
         else
         {
-            SelectUiGallery();
+            _widgets.SelectUiGallery();
         }
         Surface.SetMeta(name: "ui_library", value: JsonSerializer.Serialize(value: new
         {
@@ -457,199 +455,6 @@ internal sealed class ResourceView : IDisposable
             fixture = _uiData.ValueKind is JsonValueKind.Object ? IdentityJson.Text(value: _uiData, name: "id")
                     : IdentityJson.Text(value: _uiDefinition, name: "id"),
         }));
-    }
-
-    private void SelectUiGallery()
-    {
-        _gateway.RequireThread();
-        foreach (Node child in Surface.GetChildren())
-        {
-            Surface.RemoveChild(node: child);
-            child.QueueFree();
-        }
-        var rows = new VBoxContainer { Name = "Gallery", CustomMinimumSize = new Vector2(x: 680, y: 0) };
-        Surface.AddChild(node: rows);
-        if (_id is "UI-08")
-        {
-            JsonElement desktop = _uiDefinition.GetProperty(propertyName: "desktop");
-            string path = IdentityJson.Text(value: desktop.GetProperty(propertyName: "sourceApplication"),
-                    name: "path");
-            _ = UiBytes(path: path);
-            rows.AddChild(node: new Label { Text = IdentityJson.Text(value: desktop, name: "title") });
-            ProjectUiSymbol(parent: rows, key: "title-emblem");
-            rows.AddChild(node: new TextureRect
-            {
-                Name = "CurrentIcon",
-                Texture = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(path: "res://" + path)),
-                CustomMinimumSize = new Vector2(x: 256, y: 256)
-            });
-        }
-        else if (_id is "UI-02")
-        {
-            ProjectTypography(parent: rows);
-        }
-        else
-        {
-            foreach (JsonElement control in _uiDefinition.GetProperty(propertyName: "controls").EnumerateArray())
-            {
-                string name = control.GetString() ?? throw new InvalidDataException(message: "RESOURCE_UI_CONTROL");
-                Node widget = UiWidget(name: name);
-                widget.Name = name;
-                widget.SetMeta(name: "ui_control", value: name);
-                rows.AddChild(node: widget);
-                if (widget is Control item)
-                {
-                    item.CustomMinimumSize = new Vector2(x: 360, y: 40);
-                    item.TooltipText = name + " · " + _controls.State;
-                }
-            }
-        }
-    }
-
-    private Node UiWidget(string name)
-    {
-        _gateway.RequireThread();
-        return name switch
-        {
-            "Button" => new Button
-            {
-                Text = name + " · " + _controls.State,
-                ToggleMode = true,
-                ButtonPressed = _controls.State is "pressed",
-                Disabled = _controls.State is "disabled"
-            },
-            "PanelContainer" or "TooltipPanel" or "ToastPanel" => new PanelContainer
-            {
-                ThemeTypeVariation = name,
-            },
-            "TabBar" => UiTabs(),
-            "ItemList" => UiItems(),
-            "HScrollBar" => new HScrollBar { MinValue = 0, MaxValue = 100, Page = 20, Value = 25 },
-            "VScrollBar" => new VScrollBar { MinValue = 0, MaxValue = 100, Page = 20, Value = 25 },
-            "LineEdit" => new LineEdit
-            {
-                Text = _controls.State is "empty" ? "" : "KingdomZombies · " + _controls.State,
-                PlaceholderText = "Empty input",
-                Editable = _controls.State is not "disabled"
-            },
-            "TextEdit" => new TextEdit
-            {
-                Text = "KingdomZombies · " + _controls.State,
-                Editable = _controls.State is not "disabled"
-            },
-            "HSlider" => new HSlider
-            {
-                MinValue = 0,
-                MaxValue = 100,
-                Value = 50,
-                Editable = _controls.State is not "disabled"
-            },
-            "VSlider" => new VSlider
-            {
-                MinValue = 0,
-                MaxValue = 100,
-                Value = 50,
-                Editable = _controls.State is not "disabled"
-            },
-            "CheckBox" => new CheckBox
-            {
-                Text = name + " · " + _controls.State,
-                ButtonPressed = _controls.State is "selected",
-                Disabled = _controls.State is "disabled"
-            },
-            "PopupPanel" => new PopupPanel(),
-            _ => throw new InvalidDataException(message: "RESOURCE_UI_CONTROL " + name),
-        };
-    }
-
-    private TabBar UiTabs()
-    {
-        _gateway.RequireThread();
-        var tabs = new TabBar();
-        tabs.AddTab(title: "Resources");
-        tabs.AddTab(title: "Details");
-        tabs.CurrentTab = _controls.State is "selected" ? 1 : 0;
-        return tabs;
-    }
-
-    private void ProjectUiSymbol(Node parent, string key)
-    {
-        _gateway.RequireThread();
-        Node? old = parent.GetNodeOrNull<Node>(path: "SourceSymbol");
-        old?.Free();
-        foreach (AtlasTexture previous in _uiTextures)
-        {
-            previous.Dispose();
-        }
-        _uiTextures.Clear();
-        string path = IdentityJson.Text(value: _uiDefinition.GetProperty(propertyName: "atlas"), name: "path");
-        _ = UiBytes(path: path);
-        int[] region = [.. _uiDefinition.GetProperty(propertyName: "regions").GetProperty(propertyName: key)
-                .EnumerateArray().Select(selector: value => value.GetInt32())];
-        var texture = new AtlasTexture
-        {
-            Atlas = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
-                    path: "res://" + path)),
-            Region = new Rect2(x: region[0], y: region[1], width: region[2], height: region[3]),
-            FilterClip = true
-        };
-        _uiTextures.Add(item: texture);
-        var symbol = new TextureRect
-        {
-            Name = "SourceSymbol",
-            Texture = texture,
-            CustomMinimumSize = new Vector2(x: region[2], y: region[3])
-        };
-        symbol.SetMeta(name: "ui_symbol", value: key);
-        parent.AddChild(node: symbol);
-    }
-
-    private ItemList UiItems()
-    {
-        _gateway.RequireThread();
-        var items = new ItemList();
-        foreach (JsonElement fixture in _uiDefinition.GetProperty(propertyName: "fixtures").EnumerateArray())
-        {
-            items.AddItem(text: IdentityJson.Text(value: fixture, name: "label"));
-        }
-        return items;
-    }
-
-    private void ProjectTypography(Node parent)
-    {
-        _gateway.RequireThread();
-        foreach (JsonElement font in _uiDefinition.GetProperty(propertyName: "fonts").EnumerateArray())
-        {
-            string path = IdentityJson.Text(value: font, name: "path");
-            byte[] value = UiBytes(path: path);
-            if (!IdentityJson.Same(left: Convert.ToHexStringLower(inArray: SHA256.HashData(source: value)),
-                    right: IdentityJson.Text(value: font, name: "sha256")))
-            {
-                throw new InvalidDataException(message: "RESOURCE_UI_FONT " + path);
-            }
-            foreach (JsonElement type in _uiDefinition.GetProperty(propertyName: "typography").EnumerateArray())
-            {
-                var label = new Label
-                {
-                    Text = IdentityJson.Text(value: font, name: "role") + " · "
-                            + IdentityJson.Text(value: type, name: "role") + " · KingdomZombies Élodie 123"
-                };
-                label.AddThemeFontOverride(name: "font", font: HubResources.Keep(
-                        resource: ResourceLoader.Load<Font>(path: "res://" + path)));
-                label.AddThemeFontSizeOverride(name: "font_size", fontSize: type.GetProperty(
-                        propertyName: "size").GetInt32());
-                label.SetMeta(name: "font_source", value: path);
-                parent.AddChild(node: label);
-            }
-        }
-        foreach (JsonProperty color in _uiDefinition.GetProperty(propertyName: "palette").EnumerateObject())
-        {
-            parent.AddChild(node: new Label
-            {
-                Text = color.Name + " " + color.Value.GetString(),
-                Modulate = Color.FromHtml(rgba: color.Value.GetString() ?? "")
-            });
-        }
     }
 
     private void SelectState()
