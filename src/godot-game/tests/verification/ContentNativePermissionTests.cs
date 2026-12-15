@@ -1095,13 +1095,13 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.World.WorldCanvas|ReadColor(JsonElement)")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|RequireActive()")]
+            "KingdomZombies.Inspection.World.WorldCanvas|RequireActive(Node2D,bool)")]
     [InlineData(
             "KingdomZombies.Inspection.World.WorldInspectorViews|ResetInspectorItem()")]
     [InlineData(
             "KingdomZombies.Inspection.World.WorldInspectorViews|RestoreInspectorChoices()")]
     [InlineData(
-            "KingdomZombies.Inspection.WorldPreview|Retire()")]
+            "KingdomZombies.Inspection.World.WorldCanvas|Retire(Node2D)")]
     [InlineData(
             "KingdomZombies.Inspection.World.WorldInspectorChrome|RetireInspector()")]
     [InlineData(

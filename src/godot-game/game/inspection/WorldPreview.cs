@@ -43,7 +43,7 @@ internal sealed class WorldPreview
 
     internal long Epoch => _effectScene.Epoch;
 
-    internal double Time => _time;
+    internal double Time => _effectScene.Time;
 
     internal string Sample => _sample;
 
@@ -185,11 +185,11 @@ internal sealed class WorldPreview
     internal void Restore(string sample)
     {
         _gateway.RequireThread();
-        RequireActive();
+        _canvas.RequireActive(root: _root, open: !_state.Closed && _attached);
         WorldJson.Require(valid: Definition.GetProperty(propertyName: "samples").EnumerateArray().Any(
                 predicate: row => WorldJson.Same(left: WorldJson.Text(row: row, name: "id"), right: sample)),
                 code: "WORLD_SAMPLE");
-        Cancel();
+        _effectScene.Cancel();
         _sample = sample;
         Project();
     }
@@ -198,7 +198,7 @@ internal sealed class WorldPreview
             float targetY, long epoch)
     {
         _gateway.RequireThread();
-        RequireActive();
+        _canvas.RequireActive(root: _root, open: !_state.Closed && _attached);
         if (epoch != _effectScene.Epoch)
         {
             return false;
@@ -216,7 +216,7 @@ internal sealed class WorldPreview
             return false;
         }
 
-        _effectScene.Transients.Add(item: new WorldEffectState(id: effect, source: source, started: _time,
+        _effectScene.Transients.Add(item: new WorldEffectState(id: effect, source: source, started: _effectScene.Time,
                 originX: originX, originY: originY, targetX: targetX, targetY: targetY, contacted: false));
         _effectScene.Events++;
         Project();
@@ -226,7 +226,7 @@ internal sealed class WorldPreview
     internal bool Contact(float x, float y, string material, long epoch)
     {
         _gateway.RequireThread();
-        RequireActive();
+        _canvas.RequireActive(root: _root, open: !_state.Closed && _attached);
         if (epoch != _effectScene.Epoch)
         {
             return false;
@@ -249,8 +249,8 @@ internal sealed class WorldPreview
         _effectScene.Transients.RemoveAt(index: index);
         string effect = WorldJson.Same(left: shot.Id, right: "spit.projectile")
                 ? "spit.splash" : "arrow.contact." + material;
-        _effectScene.Transients.Add(item: new WorldEffectState(id: effect, source: shot.Source, started: _time,
-                originX: x, originY: y, targetX: x, targetY: y, contacted: false));
+        _effectScene.Transients.Add(item: new WorldEffectState(id: effect, source: shot.Source,
+                started: _effectScene.Time, originX: x, originY: y, targetX: x, targetY: y, contacted: false));
         _effectScene.Events++;
         Project();
         return true;
@@ -259,11 +259,11 @@ internal sealed class WorldPreview
     internal void Advance(double elapsedSeconds)
     {
         _gateway.RequireThread();
-        RequireActive();
+        _canvas.RequireActive(root: _root, open: !_state.Closed && _attached);
         WorldJson.Require(valid: double.IsFinite(d: elapsedSeconds) && elapsedSeconds is >= 0 and <= 60,
                 code: "WORLD_ELAPSED");
-        _time += elapsedSeconds;
-        _effectScene.Transients.RemoveAll(match: item => _time - item.Started
+        _effectScene.Time += elapsedSeconds;
+        _effectScene.Transients.RemoveAll(match: item => _effectScene.Time - item.Started
                 >= WorldJson.Number(row: _canvas.Effect(id: item.Id), name: "duration"));
         Project();
     }
@@ -271,8 +271,8 @@ internal sealed class WorldPreview
     internal void Reset()
     {
         _gateway.RequireThread();
-        RequireActive();
-        Cancel();
+        _canvas.RequireActive(root: _root, open: !_state.Closed && _attached);
+        _effectScene.Cancel();
         Project();
     }
 
@@ -289,16 +289,16 @@ internal sealed class WorldPreview
             }
 
             _state.Closed = true;
-            Cancel();
-            Retire();
+            _effectScene.Cancel();
+            _canvas.Retire(root: _root);
         }
     }
 
     internal void Project()
     {
         _gateway.RequireThread();
-        RequireActive();
-        Retire();
+        _canvas.RequireActive(root: _root, open: !_state.Closed && _attached);
+        _canvas.Retire(root: _root);
         var owner = new Node2D { Name = "WorldPreview", TextureFilter = CanvasItem.TextureFilterEnum.Nearest };
         owner.SetMeta(name: "resource_id", value: _sample);
         owner.SetMeta(name: "epoch", value: _effectScene.Epoch);
@@ -306,14 +306,16 @@ internal sealed class WorldPreview
         _root.AddChild(node: owner);
         JsonElement sample = WorldJson.Find(rows: Definition.GetProperty(propertyName: "samples"), key: "id",
                 value: _sample);
-        _mapScene.ProjectMap(sample: sample, time: _time, viewLight: ViewLight);
-        _mapScene.ProjectGeometry(state: _portalScene.PortalState(sample: sample, time: _time), sampleId: _sample);
-        _portalScene.ProjectPortals(state: _portalScene.PortalState(sample: sample, time: _time), time: _time);
+        _mapScene.ProjectMap(sample: sample, time: _effectScene.Time, viewLight: ViewLight);
+        _mapScene.ProjectGeometry(state: _portalScene.PortalState(sample: sample, time: _effectScene.Time),
+                sampleId: _sample);
+        _portalScene.ProjectPortals(state: _portalScene.PortalState(sample: sample, time: _effectScene.Time),
+                time: _effectScene.Time);
         _mapScene.ProjectMinimap(sample: sample);
-        _portalScene.ProjectLoops(sample: sample, time: _time);
+        _portalScene.ProjectLoops(sample: sample, time: _effectScene.Time);
         foreach (WorldEffectState effect in _effectScene.Transients)
         {
-            _effectScene.ProjectEffect(effect: effect, time: _time);
+            _effectScene.ProjectEffect(effect: effect, time: _effectScene.Time);
         }
     }
 
@@ -326,9 +328,7 @@ internal sealed class WorldPreview
     private readonly WorldInspectorState _state;
     private readonly WorldInspectorViews _inspector;
     private bool _attached;
-    private double _time;
     private string _sample = "portal.closed";
-    private static long _nextEpoch;
     private static long _nextInspectorEpoch;
 
     private WorldPreview(Node2D root, MainThreadGateway gateway, Func<string, byte[]?> read,
@@ -344,48 +344,5 @@ internal sealed class WorldPreview
         _portalScene = new WorldPortalScene(gateway: _gateway, canvas: _canvas, definition: default, effects: default,
                 effectScene: _effectScene);
         _inspector = new WorldInspectorViews(gateway: _gateway, root: _root, state: _state, canvas: _canvas);
-    }
-
-    private void Cancel()
-    {
-        _effectScene.Epoch = Interlocked.Increment(location: ref _nextEpoch);
-        _time = 0;
-        _effectScene.Events = 0;
-        _effectScene.Transients.Clear();
-    }
-
-    private void RequireActive()
-    {
-        _gateway.RequireThread();
-        WorldJson.Require(valid: !_state.Closed && _attached && GodotObject.IsInstanceValid(instance: _root)
-                && (_canvas.Owners.Count == 0 || (GodotObject.IsInstanceValid(instance: _canvas.Owners[0])
-                        && ReferenceEquals(objA: _canvas.Owners[0].GetParent(), objB: _root))),
-                code: "WORLD_OWNER_CLOSED");
-    }
-
-    private void Retire()
-    {
-        _gateway.RequireThread();
-        foreach (Node2D owner in _canvas.Owners)
-        {
-            if (GodotObject.IsInstanceValid(instance: owner))
-            {
-                if (GodotObject.IsInstanceValid(instance: _root))
-                {
-                    _root.RemoveChild(node: owner);
-                }
-
-                owner.Free();
-            }
-        }
-
-        _canvas.Owners.Clear();
-
-        foreach (Resource resource in _canvas.Resources)
-        {
-            resource.Dispose();
-        }
-
-        _canvas.Resources.Clear();
     }
 }

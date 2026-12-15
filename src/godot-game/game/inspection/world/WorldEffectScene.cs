@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
 using Godot;
 using KingdomZombies.Proofs;
 
@@ -23,6 +24,8 @@ internal sealed class WorldEffectScene
     internal long Epoch { get; set; }
 
     internal int Events { get; set; }
+
+    internal double Time { get; set; }
 
     internal bool ValidSource(string source)
     {
@@ -119,9 +122,18 @@ internal sealed class WorldEffectScene
         }
     }
 
+    internal void Cancel()
+    {
+        Epoch = Interlocked.Increment(location: ref _nextEpoch);
+        Time = 0;
+        Events = 0;
+        Transients.Clear();
+    }
+
     private readonly MainThreadGateway _gateway;
     private readonly WorldCanvas _canvas;
     private readonly JsonElement _definition;
+    private static long _nextEpoch;
 
     private void ProjectParticles(WorldEffectState effect, JsonElement row, double age)
     {

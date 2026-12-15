@@ -65,6 +65,41 @@ internal sealed class WorldCanvas
         return WorldJson.Find(rows: _effects.GetProperty(propertyName: "effects"), key: "id", value: id);
     }
 
+    internal void RequireActive(Node2D root, bool open)
+    {
+        _gateway.RequireThread();
+        WorldJson.Require(valid: open && GodotObject.IsInstanceValid(instance: root)
+                && (Owners.Count == 0 || (GodotObject.IsInstanceValid(instance: Owners[0])
+                        && ReferenceEquals(objA: Owners[0].GetParent(), objB: root))),
+                code: "WORLD_OWNER_CLOSED");
+    }
+
+    internal void Retire(Node2D root)
+    {
+        _gateway.RequireThread();
+        foreach (Node2D owner in Owners)
+        {
+            if (GodotObject.IsInstanceValid(instance: owner))
+            {
+                if (GodotObject.IsInstanceValid(instance: root))
+                {
+                    root.RemoveChild(node: owner);
+                }
+
+                owner.Free();
+            }
+        }
+
+        Owners.Clear();
+
+        foreach (Resource resource in Resources)
+        {
+            resource.Dispose();
+        }
+
+        Resources.Clear();
+    }
+
     private readonly MainThreadGateway _gateway;
     private readonly JsonElement _world;
     private readonly JsonElement _effects;
