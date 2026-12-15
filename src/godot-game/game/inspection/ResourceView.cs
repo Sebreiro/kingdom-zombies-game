@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Inspection.Identity;
+using KingdomZombies.Inspection.Viewer;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Inspection;
@@ -26,6 +27,8 @@ internal sealed class ResourceView : IDisposable
         _gateway = gateway;
         _read = read;
         _id = id;
+        _controls = new ResourceControls(gateway: gateway, id: id, requireActive: RequireActive,
+                selectState: SelectState);
     }
 
     internal string Status => _status;
@@ -70,9 +73,9 @@ internal sealed class ResourceView : IDisposable
     internal void Tick(double delta)
     {
         _gateway.RequireThread();
-        if (!_closed && _playing && _time is not null)
+        if (!_closed && _controls.Running)
         {
-            Clock.Value = Math.Min(val1: 60, val2: Clock.Value + delta);
+            _controls.Clock.Value = Math.Min(val1: 60, val2: _controls.Clock.Value + delta);
         }
     }
 
@@ -85,23 +88,7 @@ internal sealed class ResourceView : IDisposable
         }
 
         _closed = true;
-        if (_signalsConnected && _choices is not null)
-        {
-            Choices.ItemSelected -= Changed;
-        }
-        if (_signalsConnected && _time is not null)
-        {
-            Clock.ValueChanged -= Seek;
-        }
-        if (_signalsConnected && _play is not null)
-        {
-            _play.Toggled -= Play;
-        }
-        if (_signalsConnected && _step is not null)
-        {
-            _step.Pressed -= Step;
-        }
-        _signalsConnected = false;
+        _controls.Disconnect();
         _character?.Detach();
         _corpse?.Close();
         _pile?.Close();
@@ -135,6 +122,7 @@ internal sealed class ResourceView : IDisposable
     private readonly MainThreadGateway _gateway;
     private readonly Func<string, byte[]?> _read;
     private readonly string _id;
+    private readonly ResourceControls _controls;
     private InventoryLayouts? _inventory;
     private CampLayouts? _camp;
     private SessionLayouts? _session;
@@ -146,28 +134,16 @@ internal sealed class ResourceView : IDisposable
     private readonly List<AtlasTexture> _uiTextures = [];
     private string _status = "Partial — actual source-bound preview; acceptance pending";
     private bool _closed;
-    private bool _playing;
-    private bool _signalsConnected;
     private CharacterPreview? _character;
     private CorpsePreview? _corpse;
     private CorpsePreview? _pile;
     private CrowdPreview? _crowd;
     private WorldPreview? _world;
     private Node2D? _art;
-    private OptionButton? _choices;
-    private HSlider? _time;
-    private CheckButton? _play;
-    private Button? _step;
     private JsonElement _fixture;
     private JsonElement _map;
-    private string _state = "";
-    private long _epoch;
-    private readonly List<string> _states = [];
 
     private Node2D Art => _art ?? throw new InvalidOperationException(message: "RESOURCE_ART_MISSING");
-    private OptionButton Choices => _choices
-            ?? throw new InvalidOperationException(message: "RESOURCE_CHOICES_MISSING");
-    private HSlider Clock => _time ?? throw new InvalidOperationException(message: "RESOURCE_CLOCK_MISSING");
     private CrowdPreview Crowd => _crowd ?? throw new InvalidOperationException(message: "RESOURCE_CROWD_MISSING");
     private CorpsePreview Corpse => _corpse
             ?? throw new InvalidOperationException(message: "RESOURCE_CORPSE_MISSING");
@@ -194,29 +170,29 @@ internal sealed class ResourceView : IDisposable
         RequireActive();
         _art = new Node2D { Name = "Art", Position = new Vector2(x: ArtLeft, y: 150) };
         _root.AddChild(node: _art);
-        var controls = new VBoxContainer
+        var column = new VBoxContainer
         {
             Name = "Controls",
             Position = new Vector2(x: Gutter, y: Gutter),
             CustomMinimumSize = new Vector2(x: ColumnWidth, y: 0)
         };
-        _root.AddChild(node: controls);
+        _root.AddChild(node: column);
         var identity = new Label
         {
             Name = "Identity",
             Text = _id + " · Source-bound existing presentation",
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
-        controls.AddChild(node: identity);
-        _choices = new OptionButton
+        column.AddChild(node: identity);
+        var choices = new OptionButton
         {
             Name = "State",
             ClipText = true,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
             CustomMinimumSize = new Vector2(x: ColumnWidth, y: 48)
         };
-        controls.AddChild(node: _choices);
-        _time = new HSlider
+        column.AddChild(node: choices);
+        var time = new HSlider
         {
             Name = "Time",
             MinValue = 0,
@@ -224,26 +200,22 @@ internal sealed class ResourceView : IDisposable
             Step = 0.125,
             CustomMinimumSize = new Vector2(x: ColumnWidth, y: 32)
         };
-        controls.AddChild(node: _time);
-        _play = new CheckButton { Name = "Play", Text = "Play explicit preview" };
-        controls.AddChild(node: _play);
-        _step = new Button { Name = "Step", Text = "Step 0.125s" };
-        controls.AddChild(node: _step);
+        column.AddChild(node: time);
+        var play = new CheckButton { Name = "Play", Text = "Play explicit preview" };
+        column.AddChild(node: play);
+        var step = new Button { Name = "Step", Text = "Step 0.125s" };
+        column.AddChild(node: step);
+        _controls.Attach(choices: choices, time: time, play: play, step: step);
         if (UiHandles(id: _id)) { BuildUi(); }
         else if (_id.StartsWith(value: "EN-", comparisonType: StringComparison.Ordinal)) { BuildWorld(); }
         else if (_id is "CH-10" or "CH-11" or "CH-12" or "AN-17") { BuildCrowd(); }
         else { BuildCorpse(); }
 
-        if (_states.Count == 0)
+        if (_controls.Count == 0)
         {
             throw new InvalidDataException(message: "RESOURCE_VIEW_EMPTY " + _id);
         }
-        Choices.Select(idx: 0);
-        Choices.ItemSelected += Changed;
-        Clock.ValueChanged += Seek;
-        _play.Toggled += Play;
-        _step.Pressed += Step;
-        _signalsConnected = true;
+        _controls.Connect();
         SelectState();
     }
 
@@ -286,7 +258,8 @@ internal sealed class ResourceView : IDisposable
         {
             foreach (JsonElement state in _uiDefinition.GetProperty(propertyName: "states").EnumerateArray())
             {
-                AddState(state: state.GetString() ?? throw new InvalidDataException(message: "RESOURCE_UI_STATE"));
+                _controls.AddState(state: state.GetString()
+                        ?? throw new InvalidDataException(message: "RESOURCE_UI_STATE"));
             }
         }
         else if (_id is "UI-03" or "UI-04" or "UI-07")
@@ -295,7 +268,7 @@ internal sealed class ResourceView : IDisposable
         }
         else if (_id is "UI-08")
         {
-            AddState(state: IdentityJson.Text(value: _uiDefinition.GetProperty(propertyName: "desktop"),
+            _controls.AddState(state: IdentityJson.Text(value: _uiDefinition.GetProperty(propertyName: "desktop"),
                     name: "title"));
         }
         else
@@ -360,7 +333,7 @@ internal sealed class ResourceView : IDisposable
                         keySelector: sample => _id is "UI-12" && IdentityJson.Text(value: sample, name: "id")
                                 is "inventory.broken"))
         {
-            AddState(state: IdentityJson.Text(value: sample, name: "id"));
+            _controls.AddState(state: IdentityJson.Text(value: sample, name: "id"));
         }
     }
 
@@ -408,12 +381,13 @@ internal sealed class ResourceView : IDisposable
                 definitions: UiBytes(path: "content/config/items.json"),
                 weapons: UiBytes(path: "content/packs/items-01-10.json"),
                 clothing: UiBytes(path: "content/packs/items-11-24.json"));
-        AddState(state: "Authored snapshot");
+        _controls.AddState(state: "Authored snapshot");
         if (_id is "UI-07")
         {
             foreach (JsonElement state in _uiDefinition.GetProperty(propertyName: "playerStates").EnumerateArray())
             {
-                AddState(state: state.GetString() ?? throw new InvalidDataException(message: "RESOURCE_UI_STATE"));
+                _controls.AddState(state: state.GetString()
+                        ?? throw new InvalidDataException(message: "RESOURCE_UI_STATE"));
             }
         }
     }
@@ -437,8 +411,8 @@ internal sealed class ResourceView : IDisposable
                         name = IdentityJson.Text(value: row, name: "name"),
                         shape = IdentityJson.Text(value: row, name: "shape"),
                         color = IdentityJson.Text(value: row, name: "color"),
-                        state = _id is "UI-07" && _state is not "Authored snapshot"
-                                ? _state : IdentityJson.Text(value: row, name: "state"),
+                        state = _id is "UI-07" && _controls.State is not "Authored snapshot"
+                                ? _controls.State : IdentityJson.Text(value: row, name: "state"),
                     }),
             conditions = _uiDefinition.GetProperty(propertyName: "items").EnumerateArray().Select(
                     selector: row => new
@@ -455,15 +429,15 @@ internal sealed class ResourceView : IDisposable
         RequireActive();
         if (_inventory is not null)
         {
-            _inventory.Open(id: _state);
+            _inventory.Open(id: _controls.State);
         }
         else if (_camp is not null)
         {
-            _camp.Open(id: _state);
+            _camp.Open(id: _controls.State);
         }
         else if (_session is not null)
         {
-            _session.Open(id: _state);
+            _session.Open(id: _controls.State);
         }
         else if (_gallery is not null)
         {
@@ -490,9 +464,9 @@ internal sealed class ResourceView : IDisposable
         Surface.SetMeta(name: "ui_library", value: JsonSerializer.Serialize(value: new
         {
             id = _id,
-            state = _state,
+            state = _controls.State,
             source = _uiSource,
-            epoch = _epoch,
+            epoch = _controls.Epoch,
             controller = _inventory is not null ? "InventoryLayouts" : _camp is not null ? "CampLayouts"
                     : _session is not null ? "SessionLayouts"
                             : _gallery is not null ? "IdentityKit" : "Native gallery",
@@ -542,7 +516,7 @@ internal sealed class ResourceView : IDisposable
                 if (widget is Control item)
                 {
                     item.CustomMinimumSize = new Vector2(x: 360, y: 40);
-                    item.TooltipText = name + " · " + _state;
+                    item.TooltipText = name + " · " + _controls.State;
                 }
             }
         }
@@ -555,10 +529,10 @@ internal sealed class ResourceView : IDisposable
         {
             "Button" => new Button
             {
-                Text = name + " · " + _state,
+                Text = name + " · " + _controls.State,
                 ToggleMode = true,
-                ButtonPressed = _state is "pressed",
-                Disabled = _state is "disabled"
+                ButtonPressed = _controls.State is "pressed",
+                Disabled = _controls.State is "disabled"
             },
             "PanelContainer" or "TooltipPanel" or "ToastPanel" => new PanelContainer
             {
@@ -570,34 +544,34 @@ internal sealed class ResourceView : IDisposable
             "VScrollBar" => new VScrollBar { MinValue = 0, MaxValue = 100, Page = 20, Value = 25 },
             "LineEdit" => new LineEdit
             {
-                Text = _state is "empty" ? "" : "KingdomZombies · " + _state,
+                Text = _controls.State is "empty" ? "" : "KingdomZombies · " + _controls.State,
                 PlaceholderText = "Empty input",
-                Editable = _state is not "disabled"
+                Editable = _controls.State is not "disabled"
             },
             "TextEdit" => new TextEdit
             {
-                Text = "KingdomZombies · " + _state,
-                Editable = _state is not "disabled"
+                Text = "KingdomZombies · " + _controls.State,
+                Editable = _controls.State is not "disabled"
             },
             "HSlider" => new HSlider
             {
                 MinValue = 0,
                 MaxValue = 100,
                 Value = 50,
-                Editable = _state is not "disabled"
+                Editable = _controls.State is not "disabled"
             },
             "VSlider" => new VSlider
             {
                 MinValue = 0,
                 MaxValue = 100,
                 Value = 50,
-                Editable = _state is not "disabled"
+                Editable = _controls.State is not "disabled"
             },
             "CheckBox" => new CheckBox
             {
-                Text = name + " · " + _state,
-                ButtonPressed = _state is "selected",
-                Disabled = _state is "disabled"
+                Text = name + " · " + _controls.State,
+                ButtonPressed = _controls.State is "selected",
+                Disabled = _controls.State is "disabled"
             },
             "PopupPanel" => new PopupPanel(),
             _ => throw new InvalidDataException(message: "RESOURCE_UI_CONTROL " + name),
@@ -610,7 +584,7 @@ internal sealed class ResourceView : IDisposable
         var tabs = new TabBar();
         tabs.AddTab(title: "Resources");
         tabs.AddTab(title: "Details");
-        tabs.CurrentTab = _state is "selected" ? 1 : 0;
+        tabs.CurrentTab = _controls.State is "selected" ? 1 : 0;
         return tabs;
     }
 
@@ -704,7 +678,7 @@ internal sealed class ResourceView : IDisposable
         _corpse = CorpsePreview.Open(root: owner, gateway: _gateway, read: _read);
         foreach (string state in new[] { "persistent corpse", "current death", "loot pile" })
         {
-            AddState(state: state);
+            _controls.AddState(state: state);
         }
 
         if (_id is "AN-09")
@@ -738,7 +712,7 @@ internal sealed class ResourceView : IDisposable
                     .Where(predicate: row => row.GetProperty(propertyName: "body").GetString() is "CH-01"
                             && row.GetProperty(propertyName: "kind").GetString() is "alive").Take(count: 4))
             {
-                AddState(state: row.GetProperty(propertyName: "id").GetString()
+                _controls.AddState(state: row.GetProperty(propertyName: "id").GetString()
                         ?? throw new InvalidDataException(message: "RESOURCE_ACTOR_ID"));
             }
         }
@@ -751,7 +725,7 @@ internal sealed class ResourceView : IDisposable
             {
                 foreach (JsonProperty action in wildlife.GetProperty(propertyName: body).EnumerateObject())
                 {
-                    AddState(state: body + ":" + action.Name);
+                    _controls.AddState(state: body + ":" + action.Name);
                 }
             }
         }
@@ -799,82 +773,23 @@ internal sealed class ResourceView : IDisposable
         };
         foreach (string state in samples)
         {
-            AddState(state: state);
+            _controls.AddState(state: state);
         }
-    }
-
-    private void Changed(long index)
-    {
-        _gateway.RequireThread();
-        RequireActive();
-        if (_choices is null || index < 0 || index >= Choices.ItemCount)
-        {
-            throw new InvalidDataException(message: "RESOURCE_VIEW_SELECTOR " + _id);
-        }
-
-        SelectState();
-    }
-
-    private void AddState(string state)
-    {
-        _gateway.RequireThread();
-        if (state.Length == 0 || _states.Contains(value: state, comparer: StringComparer.Ordinal))
-        {
-            throw new InvalidDataException(message: "RESOURCE_VIEW_STATE " + _id);
-        }
-
-        _states.Add(item: state);
-        Choices.AddItem(label: state);
-    }
-
-    private void Seek(double value)
-    {
-        _gateway.RequireThread();
-        RequireActive();
-        if (!double.IsFinite(d: value) || value is < 0 or > 60)
-        {
-            throw new InvalidDataException(message: "RESOURCE_VIEW_TIME " + _id);
-        }
-
-        SelectState();
-    }
-
-    private void Play(bool value)
-    {
-        _gateway.RequireThread();
-        RequireActive();
-        _playing = value;
-    }
-
-    private void Step()
-    {
-        _gateway.RequireThread();
-        RequireActive();
-        Clock.Value = Math.Min(val1: 60, val2: Clock.Value + 0.125);
     }
 
     private void SelectState()
     {
         _gateway.RequireThread();
         RequireActive();
-        if (Choices.Selected < 0 || Choices.Selected >= _states.Count)
-        {
-            throw new InvalidDataException(message: "RESOURCE_VIEW_SELECTOR " + _id);
-        }
-        _state = Choices.GetItemText(idx: Choices.Selected);
-        if (!StringComparer.Ordinal.Equals(x: _state, y: _states[Choices.Selected]))
-        {
-            throw new InvalidDataException(message: "RESOURCE_VIEW_SELECTOR " + _id);
-        }
-        _epoch = checked(_epoch + 1);
+        _controls.Commit();
         if (UiHandles(id: _id))
         {
             SelectUi();
         }
         else if (_world is not null)
         {
-            _world.Restore(sample: _state);
-            _world.Advance(elapsedSeconds: Clock.Value);
+            _world.Restore(sample: _controls.State);
+            _world.Advance(elapsedSeconds: _controls.Clock.Value);
             FilterWorld();
         }
         else if (_crowd is not null)
@@ -889,10 +804,10 @@ internal sealed class ResourceView : IDisposable
         _root.SetMeta(name: "resource_view", value: JsonSerializer.Serialize(value: new
         {
             id = _id,
-            state = _state,
-            epoch = _epoch,
+            state = _controls.State,
+            epoch = _controls.Epoch,
             closed = _closed,
-            time = Clock.Value,
+            time = _controls.Clock.Value,
             controller = UiHandles(id: _id) ? "Source-bound UI presenter" : _world is not null ? "WorldPreview"
                     : _crowd is not null ? "CrowdPreview" : "CorpsePreview",
             corpse = _corpse?.Snapshot,
@@ -900,7 +815,7 @@ internal sealed class ResourceView : IDisposable
             source = UiHandles(id: _id) ? _uiSource
                     : _world is not null ? "content/world/map.json" : "content/fixtures/crowds.json",
         }));
-        _root.GetNode<Label>(path: "Controls/Identity").Text = _id + " · " + _state + " · " + _status;
+        _root.GetNode<Label>(path: "Controls/Identity").Text = _id + " · " + _controls.State + " · " + _status;
     }
 
     private void SelectCrowd()
@@ -909,16 +824,16 @@ internal sealed class ResourceView : IDisposable
         if (_id is "CH-12")
         {
             string from = Crowd.Snapshot.GetProperty(propertyName: "controlled").GetString() ?? "";
-            if (!StringComparer.Ordinal.Equals(x: from, y: _state))
+            if (!StringComparer.Ordinal.Equals(x: from, y: _controls.State))
             {
-                Crowd.TransferControl(from: from, to: _state);
+                Crowd.TransferControl(from: from, to: _controls.State);
             }
-            Crowd.Select(id: _state);
+            Crowd.Select(id: _controls.State);
         }
         else
         {
-            string[] selection = _state.Split(separator: ':');
-            Crowd.Wildlife(body: selection[0], action: selection[1], elapsedSeconds: Clock.Value,
+            string[] selection = _controls.State.Split(separator: ':');
+            Crowd.Wildlife(body: selection[0], action: selection[1], elapsedSeconds: _controls.Clock.Value,
                     facing: 1, selected: true);
         }
     }
@@ -926,16 +841,16 @@ internal sealed class ResourceView : IDisposable
     private void SelectCorpse()
     {
         _gateway.RequireThread();
-        bool pile = _state is "loot pile";
+        bool pile = _controls.State is "loot pile";
         JsonElement row = Actor(kind: pile ? "pile" : "corpse");
         Corpse.Restore(body: pile ? "pile" : row.GetProperty(propertyName: "body").GetString()
                 ?? throw new InvalidDataException(message: "RESOURCE_CORPSE_BODY"),
-                kind: pile ? "pile" : _state is "current death" ? "alive" : "corpse",
+                kind: pile ? "pile" : _controls.State is "current death" ? "alive" : "corpse",
                 equipment: row.GetProperty(propertyName: "equipment"), selected: true);
-        if (_state is "current death")
+        if (_controls.State is "current death")
         {
             Corpse.TriggerDeath();
-            Corpse.Advance(elapsedSeconds: Clock.Value);
+            Corpse.Advance(elapsedSeconds: _controls.Clock.Value);
         }
     }
 

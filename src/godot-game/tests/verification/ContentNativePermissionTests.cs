@@ -893,7 +893,17 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.Data.DataTextPane|Selector(Node,string,string[],int,ItemSelectedEventHandler)")]
     [InlineData(
-            "KingdomZombies.Inspection.ResourceView|AddState(string)")]
+            "KingdomZombies.Inspection.Viewer.ResourceControls|AddState(string)")]
+    [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceControls|Changed(long)")]
+    [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceControls|Commit()")]
+    [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceControls|Connect()")]
+    [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceControls|Disconnect()")]
+    [InlineData(
+            "KingdomZombies.Inspection.Viewer.ResourceControls|Step()")]
     [InlineData(
             "KingdomZombies.Inspection.ResourceView|Build()")]
     [InlineData(
@@ -904,8 +914,6 @@ public sealed class ContentNativePermissionTests
             "KingdomZombies.Inspection.ResourceView|BuildIdentityGallery()")]
     [InlineData(
             "KingdomZombies.Inspection.ResourceView|BuildUi()")]
-    [InlineData(
-            "KingdomZombies.Inspection.ResourceView|Changed(long)")]
     [InlineData(
             "KingdomZombies.Inspection.ResourceView|Close()")]
     [InlineData(
@@ -933,8 +941,6 @@ public sealed class ContentNativePermissionTests
             "KingdomZombies.Inspection.ResourceView|SelectUi()")]
     [InlineData(
             "KingdomZombies.Inspection.ResourceView|SelectUiGallery()")]
-    [InlineData(
-            "KingdomZombies.Inspection.ResourceView|Step()")]
     [InlineData(
             "KingdomZombies.Inspection.ResourceView|Tick(double)")]
     [InlineData(
