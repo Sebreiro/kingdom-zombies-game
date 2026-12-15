@@ -789,7 +789,7 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|Play()")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|Point(JsonElement)")]
+            "KingdomZombies.Inspection.Character.CharacterArt|Point(JsonElement)")]
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|Project()")]
     [InlineData(
@@ -809,15 +809,15 @@ public sealed class ContentNativePermissionTests
             "KingdomZombies.Inspection.CharacterPreview|"
                     + "RestoreComposition(string,string,int,JsonElement,string?,JsonElement,IReadOnlySet<string>?)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|RetireArt()")]
+            "KingdomZombies.Inspection.Character.CharacterArt|RetireArt()")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|SegmentOffset(bool)")]
+            "KingdomZombies.Inspection.Character.CharacterArt|SegmentOffset(bool)")]
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|SelectObligation(string)")]
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|Selected(string)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|Texture(JsonElement,JsonElement,string)")]
+            "KingdomZombies.Inspection.Character.CharacterArt|Texture(JsonElement,JsonElement,string)")]
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|"
                     + "TryOpenAttached(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string,Node2D)")]

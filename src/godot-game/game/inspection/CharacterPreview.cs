@@ -18,12 +18,9 @@ internal sealed class CharacterPreview
     internal CharacterPreview(Node2D root, MainThreadGateway gateway, JsonElement fits, JsonElement bodies,
             JsonElement weapons, JsonElement clothing, string body)
     {
-        _root = root;
         _gateway = gateway;
-        _fits = fits;
-        _bodies = bodies;
-        _packs = [weapons, clothing];
-        _body = body;
+        _view = new CharacterView(root: root, fits: fits, bodies: bodies, packs: [weapons, clothing], body: body);
+        _art = new CharacterArt(gateway: gateway, view: _view);
     }
 
     internal static JsonElement ReadDefinition(byte[] bytes, string expectedId)
@@ -68,9 +65,10 @@ internal sealed class CharacterPreview
         var preview = new CharacterPreview(root: root, gateway: gateway, fits: fits, bodies: bodies, weapons: weapons,
                 clothing: clothing, body: body);
         preview._presentation = CharacterJson.ReadPresentation(read: read);
-        preview._bow = ReadDefinition(bytes: read(arg: "content/animation/bow.json")
+        preview._view.Presentation = preview._presentation;
+        preview._view.Bow = ReadDefinition(bytes: read(arg: "content/animation/bow.json")
                 ?? throw new InvalidDataException(message: "BOW_MISSING"), expectedId: "bow");
-        preview._work = CharacterJson.ReadWork(read: read);
+        preview._view.Work = CharacterJson.ReadWork(read: read);
         return preview;
     }
 
@@ -95,7 +93,7 @@ internal sealed class CharacterPreview
                 fits: CharacterJson.MergeFits(profiles: profiles),
                 bodies: CharacterJson.MergeBodies(profiles: profiles), weapons: weapons, clothing: clothing,
                 body: body);
-        if (!preview._fits.GetProperty(propertyName: "bodies").EnumerateArray().Any(predicate: value =>
+        if (!preview._view.Fits.GetProperty(propertyName: "bodies").EnumerateArray().Any(predicate: value =>
                 StringComparer.Ordinal.Equals(x: CharacterJson.Text(value: value, name: "id"), y: body))
                 || root.HasNode(path: "Art"))
         {
@@ -106,12 +104,12 @@ internal sealed class CharacterPreview
         root.AddChild(node: new Node2D { Name = "Art" });
         if (animated)
         {
-            preview._bow = ReadDefinition(bytes: read(arg: "content/animation/bow.json")
+            preview._view.Bow = ReadDefinition(bytes: read(arg: "content/animation/bow.json")
                     ?? throw new InvalidDataException(message: "BOW_MISSING"), expectedId: "bow");
         }
 
-        preview._composition = true;
-        preview._attached = true;
+        preview._view.Composition = true;
+        preview._view.Attached = true;
         return preview;
     }
 
@@ -119,30 +117,30 @@ internal sealed class CharacterPreview
             string? lowerPose = null, JsonElement sample = default, IReadOnlySet<string>? brokenSlots = null)
     {
         _gateway.RequireThread();
-        if (!_composition || !_attached || equipment.ValueKind is not JsonValueKind.Object
+        if (!_view.Composition || !_view.Attached || equipment.ValueKind is not JsonValueKind.Object
                 || equipment.GetRawText().Length > 4096 || facing is not (-1 or 1))
         {
             throw new InvalidOperationException(message: "COMPOSITION_INACTIVE_OR_SELECTION");
         }
 
-        JsonElement definition = _fits.GetProperty(propertyName: "bodies").EnumerateArray().Single(
+        JsonElement definition = _view.Fits.GetProperty(propertyName: "bodies").EnumerateArray().Single(
                 predicate: value =>
                         StringComparer.Ordinal.Equals(x: CharacterJson.Text(value: value, name: "id"), y: body));
         JsonElement authored = CharacterJson.FindPose(body: definition, id: pose);
         ValidateCompositionGear(body: body, pose: pose, facing: facing, equipment: equipment);
-        RetireArt();
-        _body = body;
-        _sample = sample;
-        _compositionBroken = brokenSlots;
+        _art.RetireArt();
+        _view.Body = body;
+        _view.Sample = sample;
+        _view.CompositionBroken = brokenSlots;
         JsonElement lower = lowerPose is null ? authored : CharacterJson.FindPose(body: definition, id: lowerPose);
-        if (BowActive())
+        if (_art.BowActive())
         {
             authored = BowPose(pose: authored);
         }
 
         string[] diagnostics = DrawComposition(definition: definition, upper: authored, lower: lower,
                 facing: facing, equipment: equipment);
-        _root.SetMeta(name: "composition", value: JsonSerializer.Serialize(value: new
+        _view.Root.SetMeta(name: "composition", value: JsonSerializer.Serialize(value: new
         {
             body,
             pose,
@@ -157,15 +155,15 @@ internal sealed class CharacterPreview
     internal void CloseComposition()
     {
         _gateway.RequireThread();
-        if (_composition && _attached)
+        if (_view.Composition && _view.Attached)
         {
-            _attached = false;
-            RetireArt();
-            Node2D art = _root.GetNode<Node2D>(path: "Art");
-            _root.RemoveChild(node: art);
+            _view.Attached = false;
+            _art.RetireArt();
+            Node2D art = _view.Root.GetNode<Node2D>(path: "Art");
+            _view.Root.RemoveChild(node: art);
             art.QueueFree();
-            _textures.Clear();
-            _root.RemoveMeta(name: "composition");
+            _view.Textures.Clear();
+            _view.Root.RemoveMeta(name: "composition");
         }
     }
 
@@ -191,12 +189,12 @@ internal sealed class CharacterPreview
     internal void Attach()
     {
         _gateway.RequireThread();
-        if (_attached)
+        if (_view.Attached)
         {
             throw new InvalidOperationException(message: "CHARACTER_ALREADY_ATTACHED");
         }
 
-        _root.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
+        _view.Root.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
         var controls = new ScrollContainer
         {
             Name = "Controls",
@@ -204,21 +202,21 @@ internal sealed class CharacterPreview
             Size = new Vector2(x: 260, y: 320),
             FollowFocus = true
         };
-        _root.AddChild(node: controls);
+        _view.Root.AddChild(node: controls);
         var slots = new VBoxContainer { Name = "Slots", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         controls.AddChild(node: slots);
         int selected = BodyChoice(slots: slots);
-        AddSelector(parent: slots, id: "Pose", label: "Authored pose", values: _fits.GetProperty(
+        AddSelector(parent: slots, id: "Pose", label: "Authored pose", values: _view.Fits.GetProperty(
                 propertyName: "bodies")[0].GetProperty(propertyName: "poses").EnumerateArray()
                 .Select(selector: pose => CharacterJson.Text(value: pose, name: "id")));
         AddSelector(parent: slots, id: "Facing", label: "Facing", values: ["Right", "Left"]);
         AddSelector(parent: slots, id: "Condition", label: "Equipment condition", values: ["Usable", "Broken"]);
         AddSelector(parent: slots, id: "Zoom", label: "Inspection zoom", values: ["1x", "2x", "4x", "8x"]);
-        foreach (JsonElement slot in _fits.GetProperty(propertyName: "slots").EnumerateArray())
+        foreach (JsonElement slot in _view.Fits.GetProperty(propertyName: "slots").EnumerateArray())
         {
             AddSelector(parent: slots, id: CharacterJson.Text(value: slot, name: "id"),
                     label: CharacterJson.Text(value: slot, name: "label"),
-                    values: _empty.Concat(second: slot.GetProperty(propertyName: "items")
+                    values: _view.Empty.Concat(second: slot.GetProperty(propertyName: "items")
                             .EnumerateArray().Select(selector: item => item.GetString()
                                     ?? throw new InvalidDataException(message: "CHARACTER_ITEM_ID"))));
         }
@@ -228,21 +226,21 @@ internal sealed class CharacterPreview
             AnimationControls(slots: slots);
         }
 
-        _root.AddChild(node: new Node2D { Name = "Art", Position = new Vector2(x: 0, y: 0) });
-        _root.AddChild(node: new Label
+        _view.Root.AddChild(node: new Node2D { Name = "Art", Position = new Vector2(x: 0, y: 0) });
+        _view.Root.AddChild(node: new Label
         {
             Name = "Status",
             Position = new Vector2(x: 0, y: 322),
             Size = new Vector2(x: 650, y: 80),
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         });
-        _controls["Body"].Select(idx: selected);
-        _controls["Zoom"].Select(idx: 3);
-        _attached = true;
+        _view.Controls["Body"].Select(idx: selected);
+        _view.Controls["Zoom"].Select(idx: 3);
+        _view.Attached = true;
         Project();
         if (_presentation is not null)
         {
-            _tree = _root.GetTree();
+            _tree = _view.Root.GetTree();
             _tree.ProcessFrame += Frame;
         }
     }
@@ -253,36 +251,36 @@ internal sealed class CharacterPreview
     {
         _gateway.RequireThread();
         EndAction();
-        _attached = false;
-        _playing = false;
+        _view.Attached = false;
+        _view.Playing = false;
         if (_tree is not null)
         {
             _tree.ProcessFrame -= Frame;
             _tree = null;
         }
 
-        foreach (OptionButton control in _controls.Values)
+        foreach (OptionButton control in _view.Controls.Values)
         {
             control.ItemSelected -= Changed;
         }
 
         if (_presentation is not null)
         {
-            _root.GetNode<HSlider>(path: "Controls/Slots/ContinuousAim").ValueChanged -= AimChanged;
+            _view.Root.GetNode<HSlider>(path: "Controls/Slots/ContinuousAim").ValueChanged -= AimChanged;
         }
 
-        foreach ((string id, Button button) in _buttons)
+        foreach ((string id, Button button) in _view.Buttons)
         {
             button.Pressed -= TransportAction(id: id);
         }
 
-        RetireArt();
+        _art.RetireArt();
     }
 
     internal void Tick(double delta)
     {
         _gateway.RequireThread();
-        if (!_attached)
+        if (!_view.Attached)
         {
             throw new InvalidOperationException(message: "CHARACTER_DETACHED");
         }
@@ -374,14 +372,14 @@ internal sealed class CharacterPreview
     internal void SelectObligation(string id)
     {
         _gateway.RequireThread();
-        if (!_attached || !HandlesObligation(id: id))
+        if (!_view.Attached || !HandlesObligation(id: id))
         {
             throw new InvalidDataException(message: "CHARACTER_OBLIGATION " + id);
         }
 
-        if (!StringComparer.Ordinal.Equals(x: _body, y: ObligationBody(id: id)))
+        if (!StringComparer.Ordinal.Equals(x: _view.Body, y: ObligationBody(id: id)))
         {
-            throw new InvalidDataException(message: "CHARACTER_OBLIGATION_BODY " + id + " " + _body);
+            throw new InvalidDataException(message: "CHARACTER_OBLIGATION_BODY " + id + " " + _view.Body);
         }
 
         Reset();
@@ -421,11 +419,11 @@ internal sealed class CharacterPreview
         }
 
         Project();
-        _root.SetMeta(name: "obligation", value: id);
-        _root.SetMeta(name: "activation", value: JsonSerializer.Serialize(value: new
+        _view.Root.SetMeta(name: "obligation", value: id);
+        _view.Root.SetMeta(name: "activation", value: JsonSerializer.Serialize(value: new
         {
             id,
-            body = _body,
+            body = _view.Body,
             movement = Selected(id: "Movement"),
             action = Selected(id: "Action"),
             work = Selected(id: "WorkAction"),
@@ -433,31 +431,14 @@ internal sealed class CharacterPreview
         }));
     }
 
-    private readonly Node2D _root;
-    private static readonly string[] _empty = ["Empty"];
     private readonly MainThreadGateway _gateway;
-    private readonly JsonElement _fits;
-    private readonly JsonElement _bodies;
-    private readonly JsonElement[] _packs;
-    private readonly Dictionary<string, OptionButton> _controls = new(comparer: StringComparer.Ordinal);
-    private readonly Dictionary<string, Texture2D> _textures = new(comparer: StringComparer.Ordinal);
-    private string _body;
-    private bool _attached;
+    private readonly CharacterView _view;
+    private readonly CharacterArt _art;
     private CharacterPresentation? _presentation;
     private SceneTree? _tree;
-    private bool _playing;
-    private readonly Dictionary<string, Button> _buttons = new(comparer: StringComparer.Ordinal);
-    private readonly List<Texture2D> _ownedTextures = [];
-    private JsonElement _sample;
-    private string _equipment = "";
-    private JsonElement _bow;
-    private double _aim;
-    private string _aimPreset = "0";
-    private JsonElement _work;
     private JsonElement _workClip;
     private string _workSelection = "";
     private double _workElapsed;
-    private long _workGeneration;
     private long _workEventCount;
     private long _workEventCycle = -1;
     private bool _workImpact;
@@ -465,8 +446,6 @@ internal sealed class CharacterPreview
     private float _workOriginX;
     private float _workOriginY;
     private readonly List<string> _workEvents = [];
-    private bool _composition;
-    private IReadOnlySet<string>? _compositionBroken;
 
     private void ValidateCompositionGear(string body, string pose, int facing, JsonElement equipment)
     {
@@ -474,7 +453,7 @@ internal sealed class CharacterPreview
         var names = new HashSet<string>(comparer: StringComparer.Ordinal);
         foreach (JsonProperty entry in equipment.EnumerateObject())
         {
-            JsonElement slot = _fits.GetProperty(propertyName: "slots").EnumerateArray().Single(
+            JsonElement slot = _view.Fits.GetProperty(propertyName: "slots").EnumerateArray().Single(
                     predicate: value => StringComparer.Ordinal.Equals(x: CharacterJson.Text(value: value, name: "id"),
                             y: entry.Name));
             if (!names.Add(item: entry.Name) || entry.Value.ValueKind is not JsonValueKind.String
@@ -485,7 +464,7 @@ internal sealed class CharacterPreview
             }
 
             string item = entry.Value.GetString() ?? throw new InvalidDataException(message: "COMPOSITION_ITEM");
-            _ = FitItem(fits: _fits, body: body, item: item, pose: pose, facing: facing);
+            _ = FitItem(fits: _view.Fits, body: body, item: item, pose: pose, facing: facing);
         }
     }
 
@@ -493,13 +472,13 @@ internal sealed class CharacterPreview
             JsonElement equipment)
     {
         _gateway.RequireThread();
-        Node2D art = _root.GetNode<Node2D>(path: "Art");
+        Node2D art = _view.Root.GetNode<Node2D>(path: "Art");
         AddBody(art: art, pose: upper, facing: facing, lower: lower);
         var diagnostics = new List<string>();
         foreach (JsonProperty entry in equipment.EnumerateObject())
         {
             string item = entry.Value.GetString() ?? throw new InvalidDataException(message: "COMPOSITION_ITEM");
-            if (item is "IT-02" && BowActive() && !_sample.GetProperty(propertyName: "nocked").GetBoolean())
+            if (item is "IT-02" && _art.BowActive() && !_view.Sample.GetProperty(propertyName: "nocked").GetBoolean())
             {
                 continue;
             }
@@ -514,7 +493,7 @@ internal sealed class CharacterPreview
     private void ObligationChoice(string name, string value)
     {
         _gateway.RequireThread();
-        if (!_controls.TryGetValue(key: name, value: out OptionButton? control))
+        if (!_view.Controls.TryGetValue(key: name, value: out OptionButton? control))
         {
             throw new InvalidDataException(message: "CHARACTER_OBLIGATION_CONTROL " + name);
         }
@@ -539,7 +518,7 @@ internal sealed class CharacterPreview
         AddSelector(parent: slots, id: "Action", label: "Attack", values: ["None", "Melee", "Bow"]);
         AddSelector(parent: slots, id: "Aim", label: "Bow elevation", values: ["-90", "-60", "-30", "0", "30",
             "60", "90"]);
-        _controls["Aim"].Select(idx: 3);
+        _view.Controls["Aim"].Select(idx: 3);
         var aimControl = new HSlider
         {
             Name = "ContinuousAim",
@@ -551,20 +530,20 @@ internal sealed class CharacterPreview
         aimControl.ValueChanged += AimChanged;
         slots.AddChild(node: aimControl);
         AddSelector(parent: slots, id: "Ammunition", label: "Actual opposite stack", values: ["0", "1", "12"]);
-        _controls["Ammunition"].Select(idx: 1);
+        _view.Controls["Ammunition"].Select(idx: 1);
         AddSelector(parent: slots, id: "ArrowStack", label: "Selected stack identity", values: ["stack-a", "stack-b"]);
         AddSelector(parent: slots, id: "BowSubject", label: "Bow presentation",
                 values: ["Ordinary", "Structural guard"]);
         WorkControls(slots: slots);
         AddSelector(parent: slots, id: "PlaybackSpeed", label: "Preview speed", values: ["0.25×", "0.5×", "1×", "2×"]);
-        _controls["PlaybackSpeed"].Select(idx: 2);
+        _view.Controls["PlaybackSpeed"].Select(idx: 2);
         foreach ((string id, string text) in new[] { ("Play", "Play preview"), ("Step", "Step frame"),
             ("Reset", "Reset preview"), ("Flinch", "Preview visual flinch") })
         {
             var button = new Button { Name = id, Text = text, CustomMinimumSize = new Vector2(x: 220, y: 48) };
             button.Pressed += TransportAction(id: id);
             slots.AddChild(node: button);
-            _buttons.Add(key: id, value: button);
+            _view.Buttons.Add(key: id, value: button);
         }
     }
 
@@ -583,15 +562,15 @@ internal sealed class CharacterPreview
     private void Play()
     {
         _gateway.RequireThread();
-        _playing = !_playing;
-        _buttons["Play"].Text = _playing ? "Pause preview" : "Play preview";
-        _buttons["Step"].Disabled = _playing;
+        _view.Playing = !_view.Playing;
+        _view.Buttons["Play"].Text = _view.Playing ? "Pause preview" : "Play preview";
+        _view.Buttons["Step"].Disabled = _view.Playing;
     }
 
     private void Step()
     {
         _gateway.RequireThread();
-        if (!_playing)
+        if (!_view.Playing)
         {
             Tick(delta: _presentation?.Snapshot.GetProperty(propertyName: "nextSampleSeconds").GetDouble() ?? 0);
         }
@@ -600,15 +579,15 @@ internal sealed class CharacterPreview
     private void Reset()
     {
         _gateway.RequireThread();
-        _playing = false;
-        _buttons["Play"].Text = "Play preview";
-        _buttons["Step"].Disabled = false;
+        _view.Playing = false;
+        _view.Buttons["Play"].Text = "Play preview";
+        _view.Buttons["Step"].Disabled = false;
         foreach (string id in new[] { "Movement", "Action", "left", "right", "Facing" })
         {
-            _controls[id].Select(idx: id is "Movement" ? 1 : 0);
+            _view.Controls[id].Select(idx: id is "Movement" ? 1 : 0);
         }
 
-        _presentation?.Configure(body: _body, movement: "idle", action: "none", leftItem: "Empty",
+        _presentation?.Configure(body: _view.Body, movement: "idle", action: "none", leftItem: "Empty",
                 rightItem: "Empty", facing: 1);
         CancelWork();
         Project();
@@ -624,41 +603,23 @@ internal sealed class CharacterPreview
     private void Frame()
     {
         _gateway.RequireThread();
-        if (_attached && _playing)
+        if (_view.Attached && _view.Playing)
         {
             double[] speeds = [0.25, 0.5, 1, 2];
-            Tick(delta: _root.GetProcessDeltaTime() * speeds[_controls["PlaybackSpeed"].Selected]);
+            Tick(delta: _view.Root.GetProcessDeltaTime() * speeds[_view.Controls["PlaybackSpeed"].Selected]);
         }
-    }
-
-    private void RetireArt()
-    {
-        _gateway.RequireThread();
-        Node2D art = _root.GetNode<Node2D>(path: "Art");
-        foreach (Node child in art.GetChildren())
-        {
-            art.RemoveChild(node: child);
-            child.QueueFree();
-        }
-
-        foreach (Texture2D texture in _ownedTextures)
-        {
-            texture.Dispose();
-        }
-
-        _ownedTextures.Clear();
     }
 
     private int BodyChoice(Node slots)
     {
         _gateway.RequireThread();
-        string[] bodies = [.. _fits.GetProperty(propertyName: "bodies").EnumerateArray()
+        string[] bodies = [.. _view.Fits.GetProperty(propertyName: "bodies").EnumerateArray()
                 .Select(selector: value => CharacterJson.Text(value: value, name: "id"))];
         int selected = Array.FindIndex(array: bodies, match: value => StringComparer.Ordinal.Equals(
-                x: value, y: _body));
+                x: value, y: _view.Body));
         if (selected < 0 || bodies.Distinct(comparer: StringComparer.Ordinal).Count() != bodies.Length)
         {
-            throw new InvalidDataException(message: "CHARACTER_BODY_SELECTION " + _body);
+            throw new InvalidDataException(message: "CHARACTER_BODY_SELECTION " + _view.Body);
         }
 
         AddSelector(parent: slots, id: "Body", label: "Body", values: bodies);
@@ -679,14 +640,14 @@ internal sealed class CharacterPreview
         }
 
         control.ItemSelected += Changed;
-        _controls.Add(key: id, value: control);
+        _view.Controls.Add(key: id, value: control);
     }
 
     private void Changed(long index)
     {
         _gateway.RequireThread();
         ArgumentOutOfRangeException.ThrowIfNegative(value: index);
-        if (!_attached)
+        if (!_view.Attached)
         {
             throw new InvalidOperationException(message: "CHARACTER_DETACHED");
         }
@@ -697,56 +658,56 @@ internal sealed class CharacterPreview
     private void AimChanged(double value)
     {
         _gateway.RequireThread();
-        if (!_attached)
+        if (!_view.Attached)
         {
             return;
         }
 
-        _aim = value * Math.PI / 180;
+        _view.Aim = value * Math.PI / 180;
         Project();
     }
 
     private string Selected(string id)
     {
         _gateway.RequireThread();
-        OptionButton control = _controls[id];
+        OptionButton control = _view.Controls[id];
         return control.GetItemText(idx: control.Selected);
     }
 
     private void Project()
     {
         _gateway.RequireThread();
-        RetireArt();
-        Node2D art = _root.GetNode<Node2D>(path: "Art");
-        _body = Selected(id: "Body");
+        _art.RetireArt();
+        Node2D art = _view.Root.GetNode<Node2D>(path: "Art");
+        _view.Body = Selected(id: "Body");
         ReconcileHands();
         ReconcileEquipment();
         string poseId = Selected(id: "Pose");
         int facing = Selected(id: "Facing") is "Right" ? 1 : -1;
-        int zoom = 1 << _controls["Zoom"].Selected;
+        int zoom = 1 << _view.Controls["Zoom"].Selected;
         art.Scale = new Vector2(x: zoom, y: zoom);
-        JsonElement body = _fits.GetProperty(propertyName: "bodies").EnumerateArray().First(
+        JsonElement body = _view.Fits.GetProperty(propertyName: "bodies").EnumerateArray().First(
                 predicate: value =>
-                        StringComparer.Ordinal.Equals(x: CharacterJson.Text(value: value, name: "id"), y: _body));
+                        StringComparer.Ordinal.Equals(x: CharacterJson.Text(value: value, name: "id"), y: _view.Body));
         JsonElement pose = body.GetProperty(propertyName: "poses").EnumerateArray().First(
                 predicate: value =>
                         StringComparer.Ordinal.Equals(x: CharacterJson.Text(value: value, name: "id"), y: poseId));
         (pose, JsonElement lower) = Compose(body: body, pose: pose, facing: facing);
         (pose, lower) = WorkPose(body: body, pose: pose, lower: lower);
-        if (_sample.ValueKind is JsonValueKind.Object)
+        if (_view.Sample.ValueKind is JsonValueKind.Object)
         {
-            _root.SetMeta(name: "sample", value: _sample.GetRawText());
+            _view.Root.SetMeta(name: "sample", value: _view.Sample.GetRawText());
         }
         else
         {
-            _root.RemoveMeta(name: "sample");
+            _view.Root.RemoveMeta(name: "sample");
         }
 
-        if (_sample.ValueKind is JsonValueKind.Object && Selected(id: "Action") is "Bow"
+        if (_view.Sample.ValueKind is JsonValueKind.Object && Selected(id: "Action") is "Bow"
                 && Selected(id: "BowSubject") is "Structural guard")
         {
             AddGuard(art: art, facing: facing);
-            _root.GetNode<Label>(path: "Status").Text = "Structural guard · built-in bow · no loot";
+            _view.Root.GetNode<Label>(path: "Status").Text = "Structural guard · built-in bow · no loot";
             return;
         }
 
@@ -759,7 +720,7 @@ internal sealed class CharacterPreview
     private (JsonElement Upper, JsonElement Lower) Compose(JsonElement body, JsonElement pose, int facing)
     {
         JsonElement lower = pose;
-        _sample = default;
+        _view.Sample = default;
         if (_presentation is not null && (Selected(id: "Movement") is not "Static pose"
                 || Selected(id: "Action") is "Melee" or "Bow"))
         {
@@ -767,20 +728,20 @@ internal sealed class CharacterPreview
             {
                 "Walk" => "walk",
                 "Faster" => "faster",
-                "Jump" when _body is "CH-01" => "jump",
+                "Jump" when _view.Body is "CH-01" => "jump",
                 _ => "idle"
             };
             string action = Selected(id: "Action") switch { "Melee" => "melee", "Bow" => "bow", _ => "none" };
             bool guard = action is "bow" && Selected(id: "BowSubject") is "Structural guard";
             bool rightBow = Selected(id: "right") is "IT-07" && Selected(id: "left") is not "IT-07";
-            _presentation.Configure(body: _body, movement: movement, action: action,
+            _presentation.Configure(body: _view.Body, movement: movement, action: action,
                     leftItem: guard ? rightBow ? "Empty" : "IT-07" : Selected(id: "left"),
                     rightItem: guard ? rightBow ? "IT-07" : "Empty" : Selected(id: "right"), facing: facing);
             UpdateAim(guard: guard);
-            _sample = _presentation.Snapshot;
-            lower = CharacterJson.FindPose(body: body, id: CharacterJson.Text(value: _sample, name: "lowerPose"));
-            pose = CharacterJson.FindPose(body: body, id: CharacterJson.Text(value: _sample, name: "upperPose"));
-            if (action is "bow" && CharacterJson.Text(value: _sample, name: "bowStage") is not "inactive")
+            _view.Sample = _presentation.Snapshot;
+            lower = CharacterJson.FindPose(body: body, id: CharacterJson.Text(value: _view.Sample, name: "lowerPose"));
+            pose = CharacterJson.FindPose(body: body, id: CharacterJson.Text(value: _view.Sample, name: "upperPose"));
+            if (action is "bow" && CharacterJson.Text(value: _view.Sample, name: "bowStage") is not "inactive")
             {
                 pose = BowPose(pose: pose);
             }
@@ -792,13 +753,13 @@ internal sealed class CharacterPreview
     private void WorkControls(Node slots)
     {
         _gateway.RequireThread();
-        if (_work.ValueKind is not JsonValueKind.Object)
+        if (_view.Work.ValueKind is not JsonValueKind.Object)
         {
             return;
         }
 
-        AddSelector(parent: slots, id: "WorkAction", label: "Work / specialist pose", values: _empty.Concat(
-                second: _work.GetProperty(propertyName: "actions").EnumerateArray().Select(
+        AddSelector(parent: slots, id: "WorkAction", label: "Work / specialist pose", values: _view.Empty.Concat(
+                second: _view.Work.GetProperty(propertyName: "actions").EnumerateArray().Select(
                         selector: clip => CharacterJson.Text(value: clip, name: "id"))));
         AddSelector(parent: slots, id: "WorkEvents", label: "Preview event behavior",
                 values: ["Silent restore", "Trigger events"]);
@@ -823,8 +784,8 @@ internal sealed class CharacterPreview
         _workOriginX = default;
         _workOriginY = default;
         _workEvents.Clear();
-        _workGeneration = checked(_workGeneration + 1);
-        if (_controls.TryGetValue(key: "WorkAction", value: out OptionButton? control))
+        _view.WorkGeneration = checked(_view.WorkGeneration + 1);
+        if (_view.Controls.TryGetValue(key: "WorkAction", value: out OptionButton? control))
         {
             control.Select(idx: 0);
         }
@@ -833,7 +794,7 @@ internal sealed class CharacterPreview
     private (JsonElement Upper, JsonElement Lower) WorkPose(JsonElement body, JsonElement pose, JsonElement lower)
     {
         _gateway.RequireThread();
-        if (_work.ValueKind is not JsonValueKind.Object || Selected(id: "WorkAction") is "Empty")
+        if (_view.Work.ValueKind is not JsonValueKind.Object || Selected(id: "WorkAction") is "Empty")
         {
             if (_workClip.ValueKind is JsonValueKind.Object || _workSelection.Length > 0)
             {
@@ -849,14 +810,14 @@ internal sealed class CharacterPreview
             return (pose, lower);
         }
 
-        JsonElement clip = _work.GetProperty(propertyName: "actions").EnumerateArray().Single(
+        JsonElement clip = _view.Work.GetProperty(propertyName: "actions").EnumerateArray().Single(
                 predicate: value => StringComparer.Ordinal.Equals(x: CharacterJson.Text(value: value, name: "id"),
                         y: Selected(id: "WorkAction")));
-        if (!StringComparer.Ordinal.Equals(x: CharacterJson.Text(value: clip, name: "body"), y: _body))
+        if (!StringComparer.Ordinal.Equals(x: CharacterJson.Text(value: clip, name: "body"), y: _view.Body))
         {
             _workClip = default;
             _workSelection = "";
-            _root.SetMeta(name: "work", value: JsonSerializer.Serialize(value: new
+            _view.Root.SetMeta(name: "work", value: JsonSerializer.Serialize(value: new
             {
                 available = false,
                 requiredBody = CharacterJson.Text(value: clip, name: "body"),
@@ -864,7 +825,7 @@ internal sealed class CharacterPreview
             return (pose, lower);
         }
 
-        string selection = _body + "|" + Selected(id: "WorkAction") + "|" + Selected(id: "WorkEvents") + "|"
+        string selection = _view.Body + "|" + Selected(id: "WorkAction") + "|" + Selected(id: "WorkEvents") + "|"
                 + Selected(id: "WorkRestore");
         if (!StringComparer.Ordinal.Equals(x: selection, y: _workSelection))
         {
@@ -872,7 +833,7 @@ internal sealed class CharacterPreview
             _workSelection = selection;
             _workElapsed = clip.GetProperty(propertyName: "duration").GetDouble() * (Selected(id: "WorkRestore")
                     is "Middle" ? 0.5 : Selected(id: "WorkRestore") is "End" ? 0.999999 : 0);
-            _workGeneration = checked(_workGeneration + 1);
+            _view.WorkGeneration = checked(_view.WorkGeneration + 1);
             _workEventCount = 0;
             _workEventCycle = -1;
             _workImpact = false;
@@ -923,7 +884,7 @@ internal sealed class CharacterPreview
         double next = _workElapsed + elapsed;
         if (_workClip.GetProperty(propertyName: "loop").GetBoolean() && next >= duration)
         {
-            _workGeneration = checked(_workGeneration + (long)Math.Floor(d: next / duration));
+            _view.WorkGeneration = checked(_view.WorkGeneration + (long)Math.Floor(d: next / duration));
             _workEventCycle = -1;
             next %= duration;
         }
@@ -947,10 +908,10 @@ internal sealed class CharacterPreview
         JsonElement row = _workClip.GetProperty(propertyName: "event");
         if (Selected(id: "WorkEvents") is "Trigger events" && row.ValueKind is JsonValueKind.Object
                 && _workElapsed >= row.GetProperty(propertyName: "time").GetDouble()
-                && _workEventCycle != _workGeneration)
+                && _workEventCycle != _view.WorkGeneration)
         {
             RecordWorkEvent(sound: CharacterJson.Text(value: row, name: "sound"));
-            _workEventCycle = _workGeneration;
+            _workEventCycle = _view.WorkGeneration;
         }
     }
 
@@ -970,12 +931,12 @@ internal sealed class CharacterPreview
         _gateway.RequireThread();
         if (_workClip.ValueKind is not JsonValueKind.Object)
         {
-            _root.SetMeta(name: "work", value: JsonSerializer.Serialize(value: new
+            _view.Root.SetMeta(name: "work", value: JsonSerializer.Serialize(value: new
             {
                 available = false,
                 action = "Empty",
                 elapsed = _workElapsed,
-                generation = _workGeneration,
+                generation = _view.WorkGeneration,
                 eventCount = _workEventCount,
                 events = _workEvents,
                 firstContact = _workImpact,
@@ -1006,14 +967,14 @@ internal sealed class CharacterPreview
             });
         }
 
-        _root.SetMeta(name: "work", value: JsonSerializer.Serialize(value: new
+        _view.Root.SetMeta(name: "work", value: JsonSerializer.Serialize(value: new
         {
             available = true,
             action = id,
-            body = _body,
+            body = _view.Body,
             pose = CharacterJson.Text(value: WorkSample(), name: "pose"),
             elapsed = _workElapsed,
-            generation = _workGeneration,
+            generation = _view.WorkGeneration,
             eventCount = _workEventCount,
             events = _workEvents,
             firstContact = _workImpact,
@@ -1030,15 +991,15 @@ internal sealed class CharacterPreview
     private Sprite2D WorkSprite(Node2D art, string name, string key, Vector2 at, int facing, float angle = 0)
     {
         _gateway.RequireThread();
-        JsonElement part = _work.GetProperty(propertyName: "components").EnumerateArray().Single(
+        JsonElement part = _view.Work.GetProperty(propertyName: "components").EnumerateArray().Single(
                 predicate: value =>
                         StringComparer.Ordinal.Equals(x: CharacterJson.Text(value: value, name: "key"), y: key));
         var sprite = new Sprite2D
         {
             Name = name,
-            Texture = Texture(pack: _work, part: part, atlas: "assets/characters/work-special.png"),
+            Texture = _art.Texture(pack: _view.Work, part: part, atlas: "assets/characters/work-special.png"),
             Centered = false,
-            Offset = -Point(value: part.GetProperty(propertyName: "pivot")),
+            Offset = -_art.Point(value: part.GetProperty(propertyName: "pivot")),
             Position = new Vector2(x: facing == 1 ? at.X : 48 - at.X, y: at.Y),
             Scale = new Vector2(x: facing, y: 1),
             Rotation = facing * angle,
@@ -1061,8 +1022,9 @@ internal sealed class CharacterPreview
         }
 
         string hand = Selected(id: "WorkHand") is "Left" ? "left" : "right";
-        Vector2 at = Point(value: pose.GetProperty(propertyName: "anchors").GetProperty(propertyName: hand + "Hand"))
-                + SegmentOffset(lower: false);
+        Vector2 at = _art.Point(
+                value: pose.GetProperty(propertyName: "anchors").GetProperty(propertyName: hand + "Hand"))
+                + _art.SegmentOffset(lower: false);
         string key = tool.GetString() is "axe" ? "axe.0" : "hammer";
         Sprite2D sprite = WorkSprite(art: art, name: "WorkTool", key: key, at: at, facing: facing,
                 angle: WorkSample().GetProperty(propertyName: "angle").GetSingle());
@@ -1080,16 +1042,16 @@ internal sealed class CharacterPreview
             return;
         }
 
-        JsonElement pack = _packs[0];
+        JsonElement pack = _view.Packs[0];
         JsonElement part = pack.GetProperty(propertyName: "parts").EnumerateArray().Single(
                 predicate: value => CharacterJson.Text(value: value, name: "key") is "IT_08_master");
         Vector2 at = transfer is "Plant" ? new Vector2(x: 38, y: 29)
-                : Point(value: pose.GetProperty(propertyName: "anchors").GetProperty(propertyName: "rightHand"))
-                        + SegmentOffset(lower: false);
+                : _art.Point(value: pose.GetProperty(propertyName: "anchors").GetProperty(propertyName: "rightHand"))
+                        + _art.SegmentOffset(lower: false);
         var payload = new Sprite2D
         {
             Name = "WorkPayload",
-            Texture = Texture(pack: pack, part: part,
+            Texture = _art.Texture(pack: pack, part: part,
                     atlas: "assets/equipment/items-01-10.png"),
             Position = new Vector2(x: facing == 1 ? at.X : 48 - at.X,
                     y: at.Y),
@@ -1113,9 +1075,9 @@ internal sealed class CharacterPreview
         if (!_workOriginReady)
         {
             JsonElement release = CharacterJson.FindPose(body: body, id: "strike");
-            Vector2 origin = Point(value: release.GetProperty(propertyName: "anchors")
+            Vector2 origin = _art.Point(value: release.GetProperty(propertyName: "anchors")
                     .GetProperty(propertyName: "face"))
-                    + new Vector2(x: 1, y: 1) + SegmentOffset(lower: false);
+                    + new Vector2(x: 1, y: 1) + _art.SegmentOffset(lower: false);
             _workOriginX = origin.X;
             _workOriginY = origin.Y;
             _workOriginReady = true;
@@ -1171,15 +1133,16 @@ internal sealed class CharacterPreview
     private void UpdateAim(bool guard)
     {
         _gateway.RequireThread();
-        if (!StringComparer.Ordinal.Equals(x: _aimPreset, y: Selected(id: "Aim")))
+        if (!StringComparer.Ordinal.Equals(x: _view.AimPreset, y: Selected(id: "Aim")))
         {
-            _aimPreset = Selected(id: "Aim");
-            _aim = double.Parse(s: _aimPreset, provider: CultureInfo.InvariantCulture) * Math.PI / 180;
-            _root.GetNode<HSlider>(path: "Controls/Slots/ContinuousAim").SetValueNoSignal(value: _aim * 180 / Math.PI);
+            _view.AimPreset = Selected(id: "Aim");
+            _view.Aim = double.Parse(s: _view.AimPreset, provider: CultureInfo.InvariantCulture) * Math.PI / 180;
+            _view.Root.GetNode<HSlider>(path: "Controls/Slots/ContinuousAim").SetValueNoSignal(
+                    value: _view.Aim * 180 / Math.PI);
         }
 
         int arrows = int.Parse(s: Selected(id: "Ammunition"), provider: CultureInfo.InvariantCulture);
-        _presentation?.ConfigureBow(aimRadians: _aim,
+        _presentation?.ConfigureBow(aimRadians: _view.Aim,
                 leftArrows: !guard && Selected(id: "left") is "IT-02" ? arrows : 0,
                 rightArrows: !guard && Selected(id: "right") is "IT-02" ? arrows : 0,
                 leftUsable: guard || Selected(id: "Condition") is "Usable",
@@ -1193,20 +1156,20 @@ internal sealed class CharacterPreview
         JsonNode candidate = JsonNode.Parse(json: pose.GetRawText())
                 ?? throw new InvalidDataException(message: "BOW_POSE");
         JsonNode anchors = candidate["anchors"] ?? throw new InvalidDataException(message: "BOW_ANCHORS");
-        double angle = _sample.GetProperty(propertyName: "aimRadians").GetDouble();
-        string bowHand = CharacterJson.Text(value: _sample, name: "bowHand");
+        double angle = _view.Sample.GetProperty(propertyName: "aimRadians").GetDouble();
+        string bowHand = CharacterJson.Text(value: _view.Sample, name: "bowHand");
         foreach (string hand in new[] { "left", "right" })
         {
-            Vector2 shoulder = Point(value: pose.GetProperty(propertyName: "anchors")
+            Vector2 shoulder = _art.Point(value: pose.GetProperty(propertyName: "anchors")
                     .GetProperty(propertyName: hand + "Shoulder"));
             double reach = StringComparer.Ordinal.Equals(x: hand, y: bowHand) ? 11 : 5;
-            double fraction = _sample.GetProperty(propertyName: "actionSeconds").GetDouble()
-                    / _sample.GetProperty(propertyName: "intervalSeconds").GetDouble();
-            double prepare = _bow.GetProperty(propertyName: "prepareFraction").GetDouble();
+            double fraction = _view.Sample.GetProperty(propertyName: "actionSeconds").GetDouble()
+                    / _view.Sample.GetProperty(propertyName: "intervalSeconds").GetDouble();
+            double prepare = _view.Bow.GetProperty(propertyName: "prepareFraction").GetDouble();
             reach *= Math.Min(val1: 1, val2: 0.6 + fraction / prepare * 0.4);
-            if (CharacterJson.Text(value: _sample, name: "bowStage") is "recovery")
+            if (CharacterJson.Text(value: _view.Sample, name: "bowStage") is "recovery")
             {
-                reach *= 1 - (fraction - _bow.GetProperty(propertyName: "releaseFraction").GetDouble()) * 0.5;
+                reach *= 1 - (fraction - _view.Bow.GetProperty(propertyName: "releaseFraction").GetDouble()) * 0.5;
             }
             anchors[hand + "Hand"] = new JsonArray(shoulder.X + Math.Cos(d: angle) * reach,
                     shoulder.Y + Math.Sin(a: angle) * reach);
@@ -1218,12 +1181,13 @@ internal sealed class CharacterPreview
     private void AddGuard(Node2D art, int facing)
     {
         _gateway.RequireThread();
-        JsonElement guard = _bow.GetProperty(propertyName: "guard");
+        JsonElement guard = _view.Bow.GetProperty(propertyName: "guard");
         JsonElement composition = guard.GetProperty(propertyName: "composition");
         JsonElement frame = guard.GetProperty(propertyName: "frames").EnumerateArray().Single(predicate: value =>
                 StringComparer.Ordinal.Equals(x: CharacterJson.Text(value: value, name: "id"),
                         y: CharacterJson.Text(value: composition, name: "sourceFrame")));
-        using Image source = Texture(pack: _bow, part: frame, atlas: "assets/common/donor-kit.png").GetImage();
+        using Image source = _art.Texture(pack: _view.Bow, part: frame,
+                atlas: "assets/common/donor-kit.png").GetImage();
         using Image upper = source.Duplicate() as Image ?? throw new InvalidDataException(message: "GUARD_IMAGE");
         foreach (JsonElement cutout in composition.GetProperty(propertyName: "upperCutouts").EnumerateArray())
         {
@@ -1235,7 +1199,7 @@ internal sealed class CharacterPreview
         int top = frame.GetProperty(propertyName: "offsetTopLeft")[1].GetInt32();
         upper.FillRect(rect: new Rect2I(x: 0, y: split - top, width: upper.GetWidth(),
                 height: upper.GetHeight() - split + top), color: Colors.Transparent);
-        Vector2 origin = new Vector2(x: 24, y: 8) + Point(value: frame.GetProperty(propertyName: "offsetTopLeft"));
+        Vector2 origin = new Vector2(x: 24, y: 8) + _art.Point(value: frame.GetProperty(propertyName: "offsetTopLeft"));
         Sprite2D torso = GuardLayer(art: art, name: "StructuralGuard", image: upper, at: origin,
                 facing: facing, angle: 0, offset: Vector2.Zero);
         torso.SetMeta(name: "source", value: CharacterJson.Text(value: frame, name: "id"));
@@ -1249,7 +1213,7 @@ internal sealed class CharacterPreview
     {
         _gateway.RequireThread();
         var texture = ImageTexture.CreateFromImage(image: image);
-        _ownedTextures.Add(item: texture);
+        _view.OwnedTextures.Add(item: texture);
         var sprite = new Sprite2D
         {
             Name = name,
@@ -1268,17 +1232,18 @@ internal sealed class CharacterPreview
     private void GuardLower(Node2D art, JsonElement guard, int split, int facing)
     {
         _gateway.RequireThread();
-        string movement = CharacterJson.Text(value: _sample, name: "movement");
+        string movement = CharacterJson.Text(value: _view.Sample, name: "movement");
         JsonElement clip = guard.GetProperty(propertyName: "locomotion").EnumerateArray().Single(predicate: value =>
                 StringComparer.Ordinal.Equals(x: CharacterJson.Text(value: value, name: "movement"),
                         y: movement is "faster" or "walk" ? movement : "idle"));
-        double seconds = _sample.GetProperty(propertyName: "strideSeconds").GetDouble()
+        double seconds = _view.Sample.GetProperty(propertyName: "strideSeconds").GetDouble()
                 / clip.GetProperty(propertyName: "stridePeriod").GetDouble()
                 * clip.GetProperty(propertyName: "duration").GetDouble();
         JsonElement frame = clip.GetProperty(propertyName: "frames").EnumerateArray().Last(predicate: value =>
                 value.GetProperty(propertyName: "seconds").GetDouble() <= seconds);
-        using Image source = Texture(pack: _bow, part: frame, atlas: "assets/common/donor-kit.png").GetImage();
-        Vector2 offset = Point(value: frame.GetProperty(propertyName: "offsetTopLeft"));
+        using Image source = _art.Texture(pack: _view.Bow, part: frame,
+                atlas: "assets/common/donor-kit.png").GetImage();
+        Vector2 offset = _art.Point(value: frame.GetProperty(propertyName: "offsetTopLeft"));
         int y = split - (int)MathF.Round(x: offset.Y);
         using Image lower = source.GetRegion(region: new Rect2I(x: 0, y: y, width: source.GetWidth(),
                 height: source.GetHeight() - y));
@@ -1291,21 +1256,21 @@ internal sealed class CharacterPreview
     private void GuardArms(Node2D art, Image source, JsonElement composition, Vector2 origin, int facing)
     {
         _gateway.RequireThread();
-        float angle = _sample.GetProperty(propertyName: "aimRadians").GetSingle();
+        float angle = _view.Sample.GetProperty(propertyName: "aimRadians").GetSingle();
         JsonElement rect = composition.GetProperty(propertyName: "armRect");
-        string bowHand = CharacterJson.Text(value: _sample, name: "bowHand");
+        string bowHand = CharacterJson.Text(value: _view.Sample, name: "bowHand");
         Vector2 bowAt = origin;
         foreach (string hand in new[] { "left", "right" })
         {
-            Vector2 shoulder = Point(value: composition.GetProperty(propertyName: "shoulders")
+            Vector2 shoulder = _art.Point(value: composition.GetProperty(propertyName: "shoulders")
                     .GetProperty(propertyName: hand));
-            double fraction = _sample.GetProperty(propertyName: "actionSeconds").GetDouble()
-                    / _sample.GetProperty(propertyName: "intervalSeconds").GetDouble();
+            double fraction = _view.Sample.GetProperty(propertyName: "actionSeconds").GetDouble()
+                    / _view.Sample.GetProperty(propertyName: "intervalSeconds").GetDouble();
             double scale = Math.Min(val1: 1, val2: 0.6 + fraction
-                    / _bow.GetProperty(propertyName: "prepareFraction").GetDouble() * 0.4);
-            if (CharacterJson.Text(value: _sample, name: "bowStage") is "recovery")
+                    / _view.Bow.GetProperty(propertyName: "prepareFraction").GetDouble() * 0.4);
+            if (CharacterJson.Text(value: _view.Sample, name: "bowStage") is "recovery")
             {
-                scale *= 1 - (fraction - _bow.GetProperty(propertyName: "releaseFraction").GetDouble()) * 0.5;
+                scale *= 1 - (fraction - _view.Bow.GetProperty(propertyName: "releaseFraction").GetDouble()) * 0.5;
             }
 
             int reach = Math.Max(val1: 1, val2: (int)Math.Round(a:
@@ -1331,9 +1296,9 @@ internal sealed class CharacterPreview
         }
 
         _ = GuardLayer(art: art, name: "GuardBow", image: bow, at: bowAt, facing: facing, angle: angle,
-                offset: -Point(value: composition.GetProperty(propertyName: "bowGrip")));
-        if (_sample.GetProperty(propertyName: "nocked").GetBoolean()
-                || _sample.GetProperty(propertyName: "released").GetBoolean())
+                offset: -_art.Point(value: composition.GetProperty(propertyName: "bowGrip")));
+        if (_view.Sample.GetProperty(propertyName: "nocked").GetBoolean()
+                || _view.Sample.GetProperty(propertyName: "released").GetBoolean())
         {
             GuardArrow(art: art, at: bowAt, facing: facing, angle: angle);
         }
@@ -1342,16 +1307,16 @@ internal sealed class CharacterPreview
     private void GuardArrow(Node2D art, Vector2 at, int facing, float angle)
     {
         _gateway.RequireThread();
-        JsonElement part = _packs[0].GetProperty(propertyName: "parts").EnumerateArray().Single(
+        JsonElement part = _view.Packs[0].GetProperty(propertyName: "parts").EnumerateArray().Single(
                 predicate: value => CharacterJson.Text(value: value, name: "key") is "IT_02_master");
-        using Image arrow = Texture(pack: _packs[0], part: part, atlas: "assets/equipment/items-01-10.png")
+        using Image arrow = _art.Texture(pack: _view.Packs[0], part: part, atlas: "assets/equipment/items-01-10.png")
                 .GetImage();
-        bool released = _sample.GetProperty(propertyName: "released").GetBoolean();
+        bool released = _view.Sample.GetProperty(propertyName: "released").GetBoolean();
         if (released)
         {
-            float fraction = _bow.GetProperty(propertyName: "releaseFraction").GetSingle();
-            float seconds = _sample.GetProperty(propertyName: "actionSeconds").GetSingle()
-                    - _sample.GetProperty(propertyName: "intervalSeconds").GetSingle() * fraction;
+            float fraction = _view.Bow.GetProperty(propertyName: "releaseFraction").GetSingle();
+            float seconds = _view.Sample.GetProperty(propertyName: "actionSeconds").GetSingle()
+                    - _view.Sample.GetProperty(propertyName: "intervalSeconds").GetSingle() * fraction;
             at += new Vector2(x: MathF.Cos(x: angle), y: MathF.Sin(x: angle)) * Math.Clamp(value: seconds * 100,
                     min: 0, max: 36);
         }
@@ -1379,24 +1344,24 @@ internal sealed class CharacterPreview
     private void ReconcileEquipment()
     {
         _gateway.RequireThread();
-        string equipment = string.Join(separator: "|", values: _fits.GetProperty(propertyName: "slots")
+        string equipment = string.Join(separator: "|", values: _view.Fits.GetProperty(propertyName: "slots")
                 .EnumerateArray().Select(selector: slot => Selected(id: CharacterJson.Text(value: slot, name: "id"))))
                 + "|" + Selected(id: "Condition");
-        if (_equipment.Length > 0 && !StringComparer.Ordinal.Equals(x: equipment, y: _equipment))
+        if (_view.Equipment.Length > 0 && !StringComparer.Ordinal.Equals(x: equipment, y: _view.Equipment))
         {
             EndAction();
         }
 
-        _equipment = equipment;
+        _view.Equipment = equipment;
     }
 
     private void Contact(Node2D art, JsonElement pose, int facing)
     {
         _gateway.RequireThread();
-        if (_sample.ValueKind is JsonValueKind.Object
-                && _sample.GetProperty(propertyName: "contactVisible").GetBoolean())
+        if (_view.Sample.ValueKind is JsonValueKind.Object
+                && _view.Sample.GetProperty(propertyName: "contactVisible").GetBoolean())
         {
-            Vector2 at = Point(value: pose.GetProperty(propertyName: "anchors")
+            Vector2 at = _art.Point(value: pose.GetProperty(propertyName: "anchors")
                     .GetProperty(propertyName: "rightHand"));
             var contact = new Polygon2D
             {
@@ -1404,7 +1369,7 @@ internal sealed class CharacterPreview
                 Polygon = [new Vector2(x: 0, y: 0), new Vector2(x: 2, y: 0), new Vector2(x: 2, y: 2),
                     new Vector2(x: 0, y: 2)],
                 Position = new Vector2(x: facing == 1 ? at.X : 48 - at.X, y: at.Y)
-                        + SegmentOffset(lower: false) * new Vector2(x: facing, y: 1),
+                        + _art.SegmentOffset(lower: false) * new Vector2(x: facing, y: 1),
                 Color = new Color(r: 1, g: 0.95f, b: 0.8f),
                 ZIndex = 30
             };
@@ -1417,13 +1382,13 @@ internal sealed class CharacterPreview
     {
         _gateway.RequireThread();
         var diagnostics = new List<string>();
-        foreach (JsonElement slot in _fits.GetProperty(propertyName: "slots").EnumerateArray())
+        foreach (JsonElement slot in _view.Fits.GetProperty(propertyName: "slots").EnumerateArray())
         {
             string id = CharacterJson.Text(value: slot, name: "id");
             string item = Selected(id: id);
-            bool emptyArrows = item is "IT-02" && _sample.ValueKind is JsonValueKind.Object
-                    && CharacterJson.Text(value: _sample, name: "action") is "bow"
-                    && (!_sample.GetProperty(propertyName: "nocked").GetBoolean());
+            bool emptyArrows = item is "IT-02" && _view.Sample.ValueKind is JsonValueKind.Object
+                    && CharacterJson.Text(value: _view.Sample, name: "action") is "bow"
+                    && (!_view.Sample.GetProperty(propertyName: "nocked").GetBoolean());
             if (item is not "Empty" && !emptyArrows)
             {
                 JsonElement fittedPose = id is "legs" or "boots" ? lower : pose;
@@ -1432,22 +1397,24 @@ internal sealed class CharacterPreview
             }
         }
 
-        if (_sample.ValueKind is JsonValueKind.Object && _sample.GetProperty(propertyName: "released").GetBoolean())
+        if (_view.Sample.ValueKind is JsonValueKind.Object
+                && _view.Sample.GetProperty(propertyName: "released").GetBoolean())
         {
             AddSpentArrow(art: art, pose: pose, facing: facing);
         }
 
         string state = diagnostics.Count == 0 ? "Fitted — visual acceptance pending" : "Incomplete — "
                 + string.Join(separator: "; ", values: diagnostics);
-        _root.GetNode<Label>(path: "Status").Text = _body + " · " + poseId + " · " + state;
-        _root.SetMeta(name: "body", value: _body);
-        _root.SetMeta(name: "pose", value: poseId);
-        _root.SetMeta(name: "facing", value: facing);
-        _root.SetMeta(name: "diagnostics", value: string.Join(separator: "\n", values: diagnostics));
-        if (_sample.ValueKind is JsonValueKind.Object)
+        _view.Root.GetNode<Label>(path: "Status").Text = _view.Body + " · " + poseId + " · " + state;
+        _view.Root.SetMeta(name: "body", value: _view.Body);
+        _view.Root.SetMeta(name: "pose", value: poseId);
+        _view.Root.SetMeta(name: "facing", value: facing);
+        _view.Root.SetMeta(name: "diagnostics", value: string.Join(separator: "\n", values: diagnostics));
+        if (_view.Sample.ValueKind is JsonValueKind.Object)
         {
-            _root.GetNode<Label>(path: "Status").Text += " · " + CharacterJson.Text(value: _sample, name: "stage")
-                    + " · t=" + _sample.GetProperty(propertyName: "actionSeconds").GetDouble().ToString(format: "F3",
+            _view.Root.GetNode<Label>(path: "Status").Text += " · "
+                    + CharacterJson.Text(value: _view.Sample, name: "stage") + " · t="
+                    + _view.Sample.GetProperty(propertyName: "actionSeconds").GetDouble().ToString(format: "F3",
                             provider: CultureInfo.InvariantCulture);
         }
     }
@@ -1455,21 +1422,21 @@ internal sealed class CharacterPreview
     private void AddSpentArrow(Node2D art, JsonElement pose, int facing)
     {
         _gateway.RequireThread();
-        JsonElement item = _fits.GetProperty(propertyName: "items").EnumerateArray().Single(
+        JsonElement item = _view.Fits.GetProperty(propertyName: "items").EnumerateArray().Single(
                 predicate: value => CharacterJson.Text(value: value, name: "id") is "IT-02");
-        JsonElement definition = _packs[0].GetProperty(propertyName: "parts").EnumerateArray().Single(
+        JsonElement definition = _view.Packs[0].GetProperty(propertyName: "parts").EnumerateArray().Single(
                 predicate: value => CharacterJson.Text(value: value, name: "key") is "IT_02_master");
-        Vector2 at = Point(value: pose.GetProperty(propertyName: "anchors").GetProperty(
-                propertyName: CharacterJson.Text(value: _sample, name: "bowHand") + "Hand"));
-        float angle = _sample.GetProperty(propertyName: "aimRadians").GetSingle();
-        float time = _sample.GetProperty(propertyName: "actionSeconds").GetSingle()
-                - _sample.GetProperty(propertyName: "intervalSeconds").GetSingle() * 0.5f;
+        Vector2 at = _art.Point(value: pose.GetProperty(propertyName: "anchors").GetProperty(
+                propertyName: CharacterJson.Text(value: _view.Sample, name: "bowHand") + "Hand"));
+        float angle = _view.Sample.GetProperty(propertyName: "aimRadians").GetSingle();
+        float time = _view.Sample.GetProperty(propertyName: "actionSeconds").GetSingle()
+                - _view.Sample.GetProperty(propertyName: "intervalSeconds").GetSingle() * 0.5f;
         at += new Vector2(x: MathF.Cos(x: angle), y: MathF.Sin(x: angle)) * Math.Clamp(value: time * 100,
-                min: 0, max: 36) + SegmentOffset(lower: false);
+                min: 0, max: 36) + _art.SegmentOffset(lower: false);
         var sprite = new Sprite2D
         {
             Name = "SpentArrow",
-            Texture = Texture(pack: _packs[0], part: definition,
+            Texture = _art.Texture(pack: _view.Packs[0], part: definition,
                     atlas: CharacterJson.Text(value: item, name: "atlas")),
             Position = new Vector2(
                     x: facing == 1 ? at.X : 48 - at.X, y: at.Y),
@@ -1483,25 +1450,6 @@ internal sealed class CharacterPreview
         art.AddChild(node: sprite);
     }
 
-    private Vector2 SegmentOffset(bool lower)
-    {
-        _gateway.RequireThread();
-        if (_sample.ValueKind is not JsonValueKind.Object)
-        {
-            return Vector2.Zero;
-        }
-
-        Vector2 offset = Point(value: _sample.GetProperty(propertyName: "lowerOffset"));
-        if (!lower)
-        {
-            offset += Point(value: _sample.GetProperty(propertyName: "upperOffset"));
-            offset.X += _sample.GetProperty(propertyName: "flinchOffset").GetSingle();
-            offset.Y += _sample.GetProperty(propertyName: "transitionOffset").GetSingle();
-        }
-
-        return offset;
-    }
-
     private void AddBody(Node2D art, JsonElement pose, int facing, JsonElement lower)
     {
         _gateway.RequireThread();
@@ -1509,16 +1457,16 @@ internal sealed class CharacterPreview
         {
             JsonElement segment = part is "lower" ? lower : pose;
             string key = CharacterJson.Text(value: segment.GetProperty(propertyName: "bodyParts"), name: part);
-            JsonElement definition = _bodies.GetProperty(propertyName: "parts").EnumerateArray()
+            JsonElement definition = _view.Bodies.GetProperty(propertyName: "parts").EnumerateArray()
                     .First(predicate: value => StringComparer.Ordinal.Equals(
                             x: CharacterJson.Text(value: value, name: "key"), y: key));
             var sprite = new Sprite2D
             {
                 Name = "Body_" + part,
                 Centered = false,
-                Texture = Texture(pack: _bodies, part: definition, atlas: BodyAtlas()),
+                Texture = _art.Texture(pack: _view.Bodies, part: definition, atlas: _art.BodyAtlas()),
                 Position = new Vector2(x: facing == 1 ? 0 : 48, y: 0)
-                        + SegmentOffset(lower: part is "lower") * new Vector2(x: facing, y: 1),
+                        + _art.SegmentOffset(lower: part is "lower") * new Vector2(x: facing, y: 1),
                 Scale = new Vector2(x: facing, y: 1),
                 ZIndex = 10,
                 TextureFilter = CanvasItem.TextureFilterEnum.Nearest
@@ -1527,16 +1475,10 @@ internal sealed class CharacterPreview
             art.AddChild(node: sprite);
         }
 
-        if (BowActive())
+        if (_art.BowActive())
         {
             AddBowArms(art: art, pose: pose, facing: facing);
         }
-    }
-
-    private bool BowActive()
-    {
-        return _sample.ValueKind is JsonValueKind.Object && CharacterJson.Text(value: _sample, name: "action") is "bow"
-                && CharacterJson.Text(value: _sample, name: "bowStage") is not "inactive";
     }
 
     private void AddBowArms(Node2D art, JsonElement pose, int facing)
@@ -1545,9 +1487,9 @@ internal sealed class CharacterPreview
         Sprite2D torso = art.GetNode<Sprite2D>(path: "Body_upper");
         using Image normal = torso.Texture.GetImage();
         JsonElement anchors = pose.GetProperty(propertyName: "anchors");
-        JsonElement composition = _bow.GetProperty(propertyName: "bodyComposition").EnumerateArray().Single(
+        JsonElement composition = _view.Bow.GetProperty(propertyName: "bodyComposition").EnumerateArray().Single(
                 predicate: value =>
-                        StringComparer.Ordinal.Equals(x: CharacterJson.Text(value: value, name: "id"), y: _body));
+                        StringComparer.Ordinal.Equals(x: CharacterJson.Text(value: value, name: "id"), y: _view.Body));
         foreach (JsonElement rect in composition.GetProperty(propertyName: "retiredArms").EnumerateArray())
         {
             normal.FillRect(rect: new Rect2I(x: rect[0].GetInt32(), y: rect[1].GetInt32(),
@@ -1555,26 +1497,26 @@ internal sealed class CharacterPreview
         }
 
         var fitted = ImageTexture.CreateFromImage(image: normal);
-        _ownedTextures.Add(item: fitted);
+        _view.OwnedTextures.Add(item: fitted);
         torso.Texture = fitted;
-        JsonElement body = _fits.GetProperty(propertyName: "bodies").EnumerateArray().First(predicate: value =>
-                StringComparer.Ordinal.Equals(x: CharacterJson.Text(value: value, name: "id"), y: _body));
+        JsonElement body = _view.Fits.GetProperty(propertyName: "bodies").EnumerateArray().First(predicate: value =>
+                StringComparer.Ordinal.Equals(x: CharacterJson.Text(value: value, name: "id"), y: _view.Body));
         JsonElement aim = CharacterJson.FindPose(body: body, id: "aim");
-        JsonElement part = _bodies.GetProperty(propertyName: "parts").EnumerateArray().First(predicate: value =>
+        JsonElement part = _view.Bodies.GetProperty(propertyName: "parts").EnumerateArray().First(predicate: value =>
                 StringComparer.Ordinal.Equals(x: CharacterJson.Text(value: value, name: "key"),
                         y: CharacterJson.Text(value: aim.GetProperty(propertyName: "bodyParts"), name: "upper")));
-        using Image source = Texture(pack: _bodies, part: part, atlas: BodyAtlas()).GetImage();
+        using Image source = _art.Texture(pack: _view.Bodies, part: part, atlas: _art.BodyAtlas()).GetImage();
         foreach (string hand in new[] { "left", "right" })
         {
-            Vector2 shoulder = Point(value: anchors.GetProperty(propertyName: hand + "Shoulder"));
-            Vector2 grip = Point(value: anchors.GetProperty(propertyName: hand + "Hand"));
+            Vector2 shoulder = _art.Point(value: anchors.GetProperty(propertyName: hand + "Shoulder"));
+            Vector2 grip = _art.Point(value: anchors.GetProperty(propertyName: hand + "Hand"));
             JsonElement rect = composition.GetProperty(propertyName: "armRect");
             using Image strip = source.GetRegion(region: new Rect2I(x: rect[0].GetInt32(), y: rect[1].GetInt32(),
                     width: rect[2].GetInt32(), height: rect[3].GetInt32()));
             strip.Resize(width: Math.Max(val1: 1, val2: (int)MathF.Round(x: (grip - shoulder).Length())), height: 3,
                     interpolation: Image.Interpolation.Nearest);
             var texture = ImageTexture.CreateFromImage(image: strip);
-            _ownedTextures.Add(item: texture);
+            _view.OwnedTextures.Add(item: texture);
             var arm = new Sprite2D
             {
                 Name = "BowArm_" + hand,
@@ -1582,7 +1524,7 @@ internal sealed class CharacterPreview
                 Centered = false,
                 Offset = new Vector2(x: 0, y: -1),
                 Position = new Vector2(x: facing == 1 ? shoulder.X
-                        : 48 - shoulder.X, y: shoulder.Y) + SegmentOffset(lower: false)
+                        : 48 - shoulder.X, y: shoulder.Y) + _art.SegmentOffset(lower: false)
                                 * new Vector2(x: facing, y: 1),
                 Scale = new Vector2(x: facing, y: 1),
                 Rotation = facing * (grip - shoulder).Angle(),
@@ -1594,22 +1536,6 @@ internal sealed class CharacterPreview
         }
     }
 
-    private string BodyAtlas()
-    {
-        _gateway.RequireThread();
-        string atlas = _bodies.TryGetProperty(propertyName: "atlases", value: out JsonElement atlases)
-                ? CharacterJson.Text(value: atlases, name: _body)
-                : CharacterJson.Text(value: _bodies.GetProperty(propertyName: "atlas"), name: "path");
-        string[] allowed = ["res://assets/characters/bodies-a.png", "res://assets/characters/bodies-b.png",
-            "res://assets/characters/bodies-c.png"];
-        if (!allowed.Contains(value: atlas, comparer: StringComparer.Ordinal))
-        {
-            throw new InvalidDataException(message: "CHARACTER_PROFILE_ATLAS " + _body);
-        }
-
-        return atlas[6..];
-    }
-
     private void AddItem(Node2D art, JsonElement body, JsonElement pose, string slot, string itemId, int facing,
             List<string> diagnostics)
     {
@@ -1617,8 +1543,8 @@ internal sealed class CharacterPreview
         JsonElement item;
         try
         {
-            item = FitItem(fits: _fits, body: _body, item: itemId, pose: CharacterJson.Text(value: pose, name: "id"),
-                    facing: facing);
+            item = FitItem(fits: _view.Fits, body: _view.Body, item: itemId,
+                    pose: CharacterJson.Text(value: pose, name: "id"), facing: facing);
         }
         catch (InvalidDataException error)
         {
@@ -1643,7 +1569,7 @@ internal sealed class CharacterPreview
         foreach (string slot in new[] { "left", "right" })
         {
             string opposite = Selected(id: slot is "left" ? "right" : "left");
-            OptionButton control = _controls[slot];
+            OptionButton control = _view.Controls[slot];
             for (int index = 0; index < control.ItemCount; index++)
             {
                 string item = control.GetItemText(idx: index);
@@ -1663,25 +1589,25 @@ internal sealed class CharacterPreview
         string anchor = CharacterJson.Text(value: layer, name: "anchor");
         anchor = anchor is "hand" ? slot + "Hand" : anchor;
         JsonElement anchors = pose.GetProperty(propertyName: "anchors");
-        Vector2 at = Point(value: anchors.GetProperty(propertyName: anchor));
+        Vector2 at = _art.Point(value: anchors.GetProperty(propertyName: anchor));
         (Vector2 size, float angle) = FitGeometry(body: body, pose: pose, layer: layer, slot: slot,
                 anchor: anchor, anchors: anchors, at: at);
-        at += SegmentOffset(lower: slot is "legs" or "boots");
-        if (_sample.ValueKind is JsonValueKind.Object && slot is "left" or "right")
+        at += _art.SegmentOffset(lower: slot is "legs" or "boots");
+        if (_view.Sample.ValueKind is JsonValueKind.Object && slot is "left" or "right")
         {
-            angle += _sample.GetProperty(propertyName: slot + "Angle").GetSingle();
+            angle += _view.Sample.GetProperty(propertyName: slot + "Angle").GetSingle();
         }
 
-        if (BowActive() && slot is "gloves")
+        if (_art.BowActive() && slot is "gloves")
         {
-            angle = _sample.GetProperty(propertyName: "aimRadians").GetSingle();
+            angle = _view.Sample.GetProperty(propertyName: "aimRadians").GetSingle();
         }
-        JsonElement pack = _packs.First(predicate: value => value.GetProperty(propertyName: "items")
+        JsonElement pack = _view.Packs.First(predicate: value => value.GetProperty(propertyName: "items")
                 .EnumerateArray().Any(predicate: value => StringComparer.Ordinal.Equals(
                         x: CharacterJson.Text(value: value, name: "id"),
                         y: CharacterJson.Text(value: item, name: "id"))));
         string key = CharacterJson.Text(value: layer, name: "part");
-        bool broken = (_composition ? _compositionBroken?.Contains(item: slot) == true
+        bool broken = (_view.Composition ? _view.CompositionBroken?.Contains(item: slot) == true
                 : Selected(id: "Condition") is "Broken")
                 && item.GetProperty(propertyName: "broken").ValueKind is JsonValueKind.String;
         if (broken && (slot is "left" or "right" or "headwear" || anchor is "torso"))
@@ -1700,7 +1626,7 @@ internal sealed class CharacterPreview
             string slot, string anchor, JsonElement anchors, Vector2 at)
     {
         _gateway.RequireThread();
-        Vector2 size = Point(value: layer.GetProperty(propertyName: "size"));
+        Vector2 size = _art.Point(value: layer.GetProperty(propertyName: "size"));
         float angle = 0;
         if (body.TryGetProperty(propertyName: "componentWidths", value: out JsonElement widths)
                 && widths.TryGetProperty(propertyName: CharacterJson.Text(value: layer, name: "component"),
@@ -1711,7 +1637,7 @@ internal sealed class CharacterPreview
 
         if (layer.GetProperty(propertyName: "end").ValueKind is JsonValueKind.String)
         {
-            Vector2 delta = Point(value: anchors.GetProperty(
+            Vector2 delta = _art.Point(value: anchors.GetProperty(
                     propertyName: CharacterJson.Text(value: layer, name: "end"))) - at;
             size.Y = Math.Max(val1: 1, val2: MathF.Round(x: delta.Length()));
             angle = delta.Angle() - MathF.PI / 2;
@@ -1720,7 +1646,7 @@ internal sealed class CharacterPreview
         {
             size.X = body.GetProperty(propertyName: "width").GetInt32() + (slot is "armor" ? 2 : 0);
             size.Y = pose.GetProperty(propertyName: "torsoLength").GetInt32();
-            angle = (Point(value: anchors.GetProperty(propertyName: "hips")) - at).Angle() - MathF.PI / 2;
+            angle = (_art.Point(value: anchors.GetProperty(propertyName: "hips")) - at).Angle() - MathF.PI / 2;
         }
         else if (slot is not ("left" or "right") && pose.TryGetProperty(propertyName: "unlinkedRotation",
                 value: out JsonElement rotation))
@@ -1735,14 +1661,15 @@ internal sealed class CharacterPreview
             Vector2 at, Vector2 size, float angle, JsonElement pack, JsonElement definition, string key)
     {
         _gateway.RequireThread();
-        Texture2D source = Texture(pack: pack, part: definition, atlas: CharacterJson.Text(value: item, name: "atlas"));
+        Texture2D source = _art.Texture(pack: pack, part: definition,
+                atlas: CharacterJson.Text(value: item, name: "atlas"));
         using Image image = source.GetImage();
         image.Resize(width: (int)size.X, height: (int)size.Y, interpolation: Image.Interpolation.Nearest);
         bool hand = slot is "left" or "right";
-        Vector2 pivot = hand ? Point(value: layer.GetProperty(propertyName: "pivot"))
+        Vector2 pivot = hand ? _art.Point(value: layer.GetProperty(propertyName: "pivot"))
                 : new Vector2(x: size.X / 2, y: slot is "headwear" or "face" ? size.Y / 2 : 0);
         var fitted = ImageTexture.CreateFromImage(image: image);
-        _ownedTextures.Add(item: fitted);
+        _view.OwnedTextures.Add(item: fitted);
         var sprite = new Sprite2D
         {
             Name = slot + "_" + CharacterJson.Text(value: layer, name: "component"),
@@ -1771,43 +1698,5 @@ internal sealed class CharacterPreview
         return far && (slot is "left" or "right" or "gloves" || CharacterJson.Text(value: layer,
                 name: "component").StartsWith(value: "sleeve", comparisonType: StringComparison.Ordinal))
                 ? 8 : layer.GetProperty(propertyName: "z").GetInt32();
-    }
-
-    private AtlasTexture Texture(JsonElement pack, JsonElement part, string atlas)
-    {
-        _gateway.RequireThread();
-        _ = pack;
-        if (!_textures.TryGetValue(key: atlas, value: out Texture2D? texture))
-        {
-            texture = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(path: "res://" + atlas))
-                    ?? throw new InvalidDataException(message: "CHARACTER_ATLAS_MISSING " + atlas);
-            _textures.Add(key: atlas, value: texture);
-        }
-
-        JsonElement rect = part.GetProperty(propertyName: "atlasRect");
-        int x = rect[0].GetInt32();
-        int y = rect[1].GetInt32();
-        int width = rect[2].GetInt32();
-        int height = rect[3].GetInt32();
-        if (x < 0 || y < 0 || width <= 0 || height <= 0 || x + width > texture.GetWidth()
-                || y + height > texture.GetHeight())
-        {
-            throw new InvalidDataException(message: "CHARACTER_ATLAS_BOUNDS");
-        }
-
-        var result = new AtlasTexture
-        {
-            Atlas = texture,
-            Region = new Rect2(x: x, y: y, width: width, height: height),
-            FilterClip = true
-        };
-        _ownedTextures.Add(item: result);
-        return result;
-    }
-
-    private Vector2 Point(JsonElement value)
-    {
-        _gateway.RequireThread();
-        return new Vector2(x: value[0].GetSingle(), y: value[1].GetSingle());
     }
 }
