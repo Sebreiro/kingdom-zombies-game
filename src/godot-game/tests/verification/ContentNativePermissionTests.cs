@@ -750,7 +750,7 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterGear|AddSpentArrow(Node2D,JsonElement,int)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|AnimationControls(Node)")]
+            "KingdomZombies.Inspection.Character.CharacterControlPanel|AnimationControls(Node)")]
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|Attach()")]
     [InlineData(
@@ -781,7 +781,7 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterArchery|GuardLower(Node2D,JsonElement,int,int)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|ObligationChoice(string,string)")]
+            "KingdomZombies.Inspection.Character.CharacterControlPanel|ObligationChoice(string,string)")]
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|"
                     + "OpenAttached(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string)")]
@@ -789,7 +789,7 @@ public sealed class ContentNativePermissionTests
             "KingdomZombies.Inspection.CharacterPreview|"
                     + "OpenComposition(Node2D,MainThreadGateway,Func<string, byte[]?>,string,bool)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|Play()")]
+            "KingdomZombies.Inspection.Character.CharacterControlPanel|Play()")]
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterArt|Point(JsonElement)")]
     [InlineData(
@@ -804,9 +804,9 @@ public sealed class ContentNativePermissionTests
     [InlineData(
             "KingdomZombies.Inspection.Character.CharacterWork|ProjectWork(Node2D,JsonElement,JsonElement,int)")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|ReconcileHands()")]
+            "KingdomZombies.Inspection.Character.CharacterControlPanel|ReconcileHands()")]
     [InlineData(
-            "KingdomZombies.Inspection.CharacterPreview|Reset()")]
+            "KingdomZombies.Inspection.Character.CharacterControlPanel|Reset()")]
     [InlineData(
             "KingdomZombies.Inspection.CharacterPreview|"
                     + "RestoreComposition(string,string,int,JsonElement,string?,JsonElement,IReadOnlySet<string>?)")]

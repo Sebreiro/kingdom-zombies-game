@@ -588,7 +588,7 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Inspection.Character.CharacterArchery|AddGuard(Node2D,int)",
         "KingdomZombies.Inspection.Character.CharacterSelectors|AddSelector(Node,string,string,IEnumerable<string>)",
         "KingdomZombies.Inspection.Character.CharacterGear|AddSpentArrow(Node2D,JsonElement,int)",
-        "KingdomZombies.Inspection.CharacterPreview|AnimationControls(Node)",
+        "KingdomZombies.Inspection.Character.CharacterControlPanel|AnimationControls(Node)",
         "KingdomZombies.Inspection.CharacterPreview|Attach()",
         "KingdomZombies.Inspection.Character.CharacterArchery|BowPose(JsonElement)",
         "KingdomZombies.Inspection.Character.CharacterWork|CancelWork()",
@@ -605,12 +605,12 @@ internal static class EngineAccessPolicy
         "KingdomZombies.Inspection.Character.CharacterArchery|"
                 + "GuardLayer(Node2D,string,Image,Vector2,int,float,Vector2)",
         "KingdomZombies.Inspection.Character.CharacterArchery|GuardLower(Node2D,JsonElement,int,int)",
-        "KingdomZombies.Inspection.CharacterPreview|ObligationChoice(string,string)",
+        "KingdomZombies.Inspection.Character.CharacterControlPanel|ObligationChoice(string,string)",
         "KingdomZombies.Inspection.CharacterPreview|"
                 + "OpenAttached(InspectionShell?,MainThreadGateway,Func<string, byte[]?>,string)",
         "KingdomZombies.Inspection.CharacterPreview|"
                 + "OpenComposition(Node2D,MainThreadGateway,Func<string, byte[]?>,string,bool)",
-        "KingdomZombies.Inspection.CharacterPreview|Play()",
+        "KingdomZombies.Inspection.Character.CharacterControlPanel|Play()",
         "KingdomZombies.Inspection.Character.CharacterArt|Point(JsonElement)",
         "KingdomZombies.Inspection.CharacterPreview|Project()",
         "KingdomZombies.Inspection.Character.CharacterWork|ProjectBurst(Node2D,int)",
@@ -618,8 +618,8 @@ internal static class EngineAccessPolicy
                 + "ProjectGear(Node2D,JsonElement,JsonElement,JsonElement,int,string)",
         "KingdomZombies.Inspection.Character.CharacterWork|ProjectSpit(Node2D,JsonElement,int)",
         "KingdomZombies.Inspection.Character.CharacterWork|ProjectWork(Node2D,JsonElement,JsonElement,int)",
-        "KingdomZombies.Inspection.CharacterPreview|ReconcileHands()",
-        "KingdomZombies.Inspection.CharacterPreview|Reset()",
+        "KingdomZombies.Inspection.Character.CharacterControlPanel|ReconcileHands()",
+        "KingdomZombies.Inspection.Character.CharacterControlPanel|Reset()",
         "KingdomZombies.Inspection.CharacterPreview|"
                 + "RestoreComposition(string,string,int,JsonElement,string?,JsonElement,IReadOnlySet<string>?)",
         "KingdomZombies.Inspection.Character.CharacterArt|RetireArt()",
