@@ -74,10 +74,7 @@ internal sealed class FoundationDiagnostics
             return;
         }
 
-        string? local = coordinator?.LocalRunControl?.survivorId;
-        EquipmentProjectionSubject? subject = appearance?.Actors.FirstOrDefault(predicate: actor =>
-                StringComparer.Ordinal.Equals(x: actor.Id, y: local));
-        (long sequence, string kind, string status, bool replayed)? authority = coordinator?.RunActionFeedback;
+        string? local = LocalSurvivor(coordinator: coordinator);
         string record = JsonSerializer.Serialize(value: new
         {
             nonce,
@@ -108,20 +105,20 @@ internal sealed class FoundationDiagnostics
             profileError = services?.Identity.FailureReason,
             discoveryRows = services?.Browser.Rows,
             discoveryError = services?.Discovery.FailureReason,
-            runPose = RunPose(subject: subject, appearance: appearance),
-            runAction = RunAction(authority: authority),
-            aim = attackAim.HasValue ? new { attackAim.Value.x, attackAim.Value.y } : null,
+            runPose = RunPose(local: local, appearance: appearance),
+            runAction = RunAction(coordinator: coordinator),
+            aim = AimView(attackAim: attackAim),
             inventoryOpen,
             inventorySlots,
             inventoryDetails,
             phase06 = ReadPhase06(coordinator: coordinator, itemPress: itemPress),
-            nearby = nearby.HasValue ? new { nearby.Value.kind, nearby.Value.page } : null,
-            hud = hud is null ? null : new { hud.Health, hud.Stamina, hud.Load, hud.Ammo, slots = hud.Food.Length },
+            nearby = NearbyView(nearby: nearby),
+            hud = HudView(hud: hud),
             spectator = SpectatorView(spectator: spectator, local: local, coordinator: coordinator),
             campClock = CampClock(clock: clock),
             campCues = cues,
             campWindow = camp,
-            campWorldCues = worldCues is null ? null : new { Visible = worldCues, Shown = cueShown ?? [] },
+            campWorldCues = WorldCueView(worldCues: worldCues, cueShown: cueShown),
             campArt,
         });
         File.AppendAllText(path: Path.Combine(path1: output, path2: "frames.ndjson"),
@@ -195,9 +192,15 @@ internal sealed class FoundationDiagnostics
 #endif
     }
 
-    private static object? RunPose(EquipmentProjectionSubject? subject,
-            EquipmentProjectionFrame? appearance)
+    private static string? LocalSurvivor(FoundationCoordinator? coordinator)
     {
+        return coordinator?.LocalRunControl?.survivorId;
+    }
+
+    private static object? RunPose(string? local, EquipmentProjectionFrame? appearance)
+    {
+        EquipmentProjectionSubject? subject = appearance?.Actors.FirstOrDefault(predicate: actor =>
+                StringComparer.Ordinal.Equals(x: actor.Id, y: local));
         return subject is null || appearance is null ? null : new
         {
             subject.Movement,
@@ -207,8 +210,9 @@ internal sealed class FoundationDiagnostics
         };
     }
 
-    private static object? RunAction((long sequence, string kind, string status, bool replayed)? authority)
+    private static object? RunAction(FoundationCoordinator? coordinator)
     {
+        (long sequence, string kind, string status, bool replayed)? authority = coordinator?.RunActionFeedback;
         return authority.HasValue ? new
         {
             authority.Value.sequence,
@@ -248,6 +252,26 @@ internal sealed class FoundationDiagnostics
             clock.Warning,
             clock.Text
         };
+    }
+
+    private static object? AimView((decimal x, decimal y)? attackAim)
+    {
+        return attackAim.HasValue ? new { attackAim.Value.x, attackAim.Value.y } : null;
+    }
+
+    private static object? NearbyView((string kind, int page)? nearby)
+    {
+        return nearby.HasValue ? new { nearby.Value.kind, nearby.Value.page } : null;
+    }
+
+    private static object? HudView(FoundationHudState? hud)
+    {
+        return hud is null ? null : new { hud.Health, hud.Stamina, hud.Load, hud.Ammo, slots = hud.Food.Length };
+    }
+
+    private static object? WorldCueView(IReadOnlyList<string>? worldCues, IReadOnlyList<string>? cueShown)
+    {
+        return worldCues is null ? null : new { Visible = worldCues, Shown = cueShown ?? [] };
     }
 
     private static void RecordLoadedAssemblies()

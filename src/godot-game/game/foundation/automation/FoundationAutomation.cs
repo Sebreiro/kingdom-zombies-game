@@ -150,27 +150,12 @@ internal static class FoundationAutomation
             ClickWorld(root: root, request: request, gateway: gateway);
         }
 #if DEBUG
-        else if (action is "spectator-proof-lethal" && DisplayServer.GetName() is "headless"
-                && coordinator?.ObserveLethalAttack() == true)
+        else if (DeliverFixture(action: action, request: request, coordinator: coordinator))
         {
             return 0;
         }
-        else if (action is "fixture-attack" or "fixture-step" or "fixture-structure-attack" && OwnedPhase()
-                && coordinator?.FixtureAction(action: action, request: request) == true)
-        {
-            return 0;
-        }
-        else if (action is "phase06-focused" && OwnedPhase() && DisplayServer.GetName() is "headless")
-        {
-            string target = request.GetProperty(propertyName: "control").GetString() ?? "";
-            if (root.GetNodeOrNull<Control>(path: target)?.HasFocus() != true)
-            {
-                throw new InvalidOperationException(message: "DRIVER_FOCUS " + target);
-            }
-        }
-        else if (action is "phase06-action" or "phase06-workspace" && OwnedPhase()
-                && DisplayServer.GetName() is "headless" && coordinator is not null
-                && SubmitPhase06(coordinator: coordinator, action: action, request: request) is { } submitted)
+        else if (DeliverPhase06(root: root, action: action, request: request, coordinator: coordinator)
+                is { } submitted)
         {
             return submitted;
         }
@@ -181,6 +166,48 @@ internal static class FoundationAutomation
     }
 
 #if DEBUG
+    /// <summary>Delivers a lethal-attack observation or a fixture action; false when the request is neither.</summary>
+    private static bool DeliverFixture(string action, JsonElement request, FoundationCoordinator? coordinator)
+    {
+        if (action is "spectator-proof-lethal" && DisplayServer.GetName() is "headless"
+                && coordinator?.ObserveLethalAttack() == true)
+        {
+            return true;
+        }
+
+        if (action is "fixture-attack" or "fixture-step" or "fixture-structure-attack" && OwnedPhase()
+                && coordinator?.FixtureAction(action: action, request: request) == true)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Null when the request is not a phase06 one or is refused; else 0 or the allocated sequence.</summary>
+    private static long? DeliverPhase06(Control root, string action, JsonElement request,
+            FoundationCoordinator? coordinator)
+    {
+        if (action is "phase06-focused" && OwnedPhase() && DisplayServer.GetName() is "headless")
+        {
+            string target = request.GetProperty(propertyName: "control").GetString() ?? "";
+            if (root.GetNodeOrNull<Control>(path: target)?.HasFocus() != true)
+            {
+                throw new InvalidOperationException(message: "DRIVER_FOCUS " + target);
+            }
+
+            return 0;
+        }
+
+        if (action is "phase06-action" or "phase06-workspace" && OwnedPhase()
+                && DisplayServer.GetName() is "headless" && coordinator is not null)
+        {
+            return SubmitPhase06(coordinator: coordinator, action: action, request: request);
+        }
+
+        return null;
+    }
+
     /// <summary>Null when refused; else the allocated run-action sequence, or 0 for any workspace request.</summary>
     private static long? SubmitPhase06(FoundationCoordinator coordinator, string action, JsonElement request)
     {
