@@ -3,12 +3,11 @@
 //   node src/godot-game/tools/verification/rebind-gates.cjs --base <revision> [--keep a,b] [--allow path[=N],...]
 //     [--scope a,b] [--pattern <regex>] [--repo <directory>] <gate>...
 // residue requires =N on every --allow entry: the exact number of matching lines each allowed path keeps.
-// Gates: history newhost residue lists tests roots build assets ac08 docs. Each prints "PASS <gate> <counts>" or
+// Gates: history newhost residue lists tests roots build assets docs. Each prints "PASS <gate> <counts>" or
 // "FAIL <gate>: <reason>"; the exit code is 1 when any gate fails.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const crypto = require('node:crypto');
 const {spawnSync} = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '../../../..');
@@ -19,11 +18,8 @@ const DEFAULT_PATTERN = '(?<![A-Za-z0-9_)\\]])\\.phase[0-9](?![0-9A-Za-z_.])';
 const RUNNERS = ['verification', 'gameplay-checks', 'lan-checks', 'asset-pipeline'];
 const REPO_GATES = new Set(['history', 'newhost', 'residue']);
 const VERIFICATION_CATALOG = TOOLS + 'verification/required-cases.json';
-const CALLER_CATALOG = TOOLS + 'gameplay-checks/required-cases.json';
 const ASSET_CATALOG = TOOLS + 'asset-pipeline/required-cases.json';
 const EXPECTED_MODULES = 423;
-const EXPECTED_STAGED = 9;
-const EXPECTED_CALLERS = 6;
 const TEST_GLOB = ':(glob)' + TOOLS + '**/*.test.cjs';
 // Machine-specific path terms: a drive path, a Git Bash user or work folder, the per-user application data folder, a
 // user folder under any user name, a Linux home folder, or a UNC share (two backslashes, a server, a share). The
@@ -35,10 +31,6 @@ const HOST = new RegExp('(^|[^A-Za-z0-9_])[A-Za-z]:[/\\\\][A-Za-z]|\\/[a-z]\\/(U
   + '|\\/home\\/[A-Za-z0-9._-]+\\/|\\\\\\\\[A-Za-z0-9][^\\\\\\s]*\\\\[A-Za-z0-9]');
 
 class GateFailure extends Error {}
-
-function sha256(bytes) {
-  return crypto.createHash('sha256').update(bytes).digest('hex');
-}
 
 function fail(reason) {
   return {ok: false, reason};
@@ -354,59 +346,6 @@ function judgeAssets(facts) {
   return pass('assets modules=' + facts.modules + ' base=' + facts.baseModules + ' check passed');
 }
 
-// ---- ac08 ---------------------------------------------------------------------------------------------------------
-
-function fileSha(root, file) {
-  const target = path.join(root, file);
-  return fs.existsSync(target) && fs.statSync(target).isFile() ? sha256(fs.readFileSync(target)) : null;
-}
-
-function collectAc08(context) {
-  const run = child(process.execPath, [path.join(context.root, TOOLS, 'verification/ac08-bindings.cjs'), '--check', '--rev', 'HEAD'], {cwd: context.root});
-  const catalogs = [VERIFICATION_CATALOG, CALLER_CATALOG];
-  const dirtyCatalogs = catalogs.filter(file => show(context.root, 'HEAD', file) !== fs.readFileSync(path.join(context.root, file), 'utf8'));
-  const [primary, caller] = catalogs.map(file => readJson(context.root, file));
-  const item = (primary.cases || []).find(row => row.id === 'ac-08.complete');
-  if (!item || !item.repositoryStages) throw new GateFailure('ac-08.complete has no repositoryStages');
-  const stages = item.repositoryStages;
-  const disk = stages.sources.filter(row => row.sha256 !== null && fileSha(context.root, row.path) !== row.sha256).map(row => row.path);
-  const authority = primary.callerAuthority
-    ? {path: primary.callerAuthority.registry, declared: primary.callerAuthority.sha256, actual: fileSha(context.root, primary.callerAuthority.registry)}
-    : null;
-  const all = [...primary.cases, ...caller.cases];
-  const registries = all.filter(row => row.producerStages).flatMap(row => Object.values(row.producerStages.registries || {})
-    .map(entry => ({case: row.id, path: entry.path, declared: entry.sha256, actual: fileSha(context.root, entry.path)})));
-  const callers = all.filter(row => row.callerStages).map(row => ({id: row.id, declared: row.callerStages.repositorySha256}));
-  const runner = require(path.join(context.root, TOOLS, 'verification/check.cjs'));
-  const plans = all.filter(row => row.repositoryStages || row.callerStages || row.producerStages).map(row => {
-    try { runner.producerPlan(row, context.root); return {id: row.id, ok: true}; } catch (error) {
-      return {id: row.id, ok: false, error: String(error.diagnostic || error.message).slice(0, 200)};
-    }
-  });
-  return {
-    checkExit: run.exit, checkOutput: tail(run.output), dirtyCatalogs, disk, authority, registries, callers,
-    expectedRepositorySha256: sha256(JSON.stringify(stages)), plans
-  };
-}
-
-function judgeAc08(facts) {
-  if (facts.checkExit !== 0) return fail('ac08-bindings --check --rev HEAD exit ' + facts.checkExit + ': ' + facts.checkOutput);
-  if (facts.dirtyCatalogs.length) return fail('working-tree catalog differs from HEAD: ' + facts.dirtyCatalogs.join(' '));
-  if (facts.disk.length) return fail('hashed rows differ from the working tree: ' + facts.disk.slice(0, 8).join(' '));
-  if (!facts.authority || facts.authority.actual !== facts.authority.declared)
-    return fail('stale callerAuthority ' + (facts.authority && facts.authority.path));
-  const registries = facts.registries.filter(entry => entry.actual !== entry.declared);
-  if (!facts.registries.length) return fail('no producer registry');
-  if (registries.length) return fail('producer registry sha256 differs from the file: ' + registries.map(entry => entry.case + ' ' + entry.path).join(' '));
-  const callers = facts.callers.filter(entry => entry.declared !== facts.expectedRepositorySha256);
-  if (facts.callers.length !== EXPECTED_CALLERS) return fail(facts.callers.length + ' caller hashes, expected ' + EXPECTED_CALLERS);
-  if (callers.length) return fail('stale caller repositorySha256: ' + callers.map(entry => entry.id).join(' '));
-  const refused = facts.plans.filter(plan => !plan.ok);
-  if (refused.length) return fail('producerPlan refused ' + refused.map(plan => plan.id + ' ' + plan.error).join(' | '));
-  if (facts.plans.length !== EXPECTED_STAGED) return fail(facts.plans.length + ' staged plans, expected ' + EXPECTED_STAGED);
-  return pass('ac08 current, callers=' + facts.callers.length + ' staged=' + facts.plans.length + ' registries=' + facts.registries.length);
-}
-
 // ---- docs ---------------------------------------------------------------------------------------------------------
 
 function docsCount(text, label) {
@@ -458,7 +397,6 @@ const GATES = {
   roots: {collect: collectRoots, judge: judgeRoots},
   build: {collect: collectBuild, judge: judgeBuild},
   assets: {collect: collectAssets, judge: judgeAssets},
-  ac08: {collect: collectAc08, judge: judgeAc08},
   docs: {collect: collectDocs, judge: judgeDocs}
 };
 
@@ -524,9 +462,9 @@ function main(argv) {
 }
 
 module.exports = {
-  DEFAULT_PATTERN, HISTORY_ROOTS, EXPECTED_MODULES, EXPECTED_STAGED, EXPECTED_CALLERS, HOST, GateFailure, GATES, matches,
+  DEFAULT_PATTERN, HISTORY_ROOTS, EXPECTED_MODULES, HOST, GateFailure, GATES, matches,
   parseArgs, runGate, judgeHistory, judgeNewhost, judgeResidue, judgeLists, judgeTests, judgeRoots, judgeBuild, judgeAssets,
-  judgeAc08, judgeDocs, docsPrecondition, main
+  judgeDocs, docsPrecondition, main
 };
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));

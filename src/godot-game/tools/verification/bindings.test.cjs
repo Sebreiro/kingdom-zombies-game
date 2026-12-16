@@ -9,7 +9,6 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
-const ac08 = require('./ac08-bindings.cjs');
 const assets = require('./asset-bindings.cjs');
 const gates = require('./rebind-gates.cjs');
 
@@ -26,113 +25,6 @@ function git(cwd, ...args) {
   assert.equal(result.status, 0, 'git ' + args.join(' ') + ': ' + result.stderr);
   return result.stdout.trim();
 }
-
-function reproductionRevision() {
-  return git(ROOT, 'log', '-1', '--format=%H', '--', ac08.CATALOG);
-}
-
-function committedCatalogs(revision) {
-  const bytes = ac08.blobs(ROOT, revision, ac08.CATALOGS);
-  return {bytes, catalogs: ac08.CATALOGS.map(file => JSON.parse(bytes.get(file).toString('utf8')))};
-}
-
-let derivation;
-function derivedAtReproduction() {
-  if (!derivation) {
-    const revision = reproductionRevision(), {bytes, catalogs} = committedCatalogs(revision);
-    const declared = ac08.repositoryCase(catalogs[0]).repositoryStages;
-    derivation = {revision, bytes, catalogs, declared, derived: ac08.derive(ROOT, revision, declared)};
-  }
-  return derivation;
-}
-
-test('ac-08 derivation reproduces both committed catalogs byte for byte at the last catalog commit', () => {
-  const {revision, bytes, catalogs, declared, derived} = derivedAtReproduction();
-  assert.deepEqual(ac08.compare(derived, declared), []);
-  assert.equal(derived.keys.length, ac08.KEY_COUNT);
-  const copy = structuredClone(catalogs);
-  const repositorySha256 = ac08.applyDerived(copy, derived);
-  assert.equal(repositorySha256, ac08.sha256(JSON.stringify(derived)));
-  const callers = copy.flatMap(catalog => catalog.cases.filter(item => item.callerStages));
-  assert.equal(callers.length, 6);
-  for (const item of callers) assert.equal(item.callerStages.repositorySha256, repositorySha256, item.id);
-  ac08.CATALOGS.forEach((file, index) => assert.equal(ac08.serialize(copy[index]), bytes.get(file).toString('utf8'), file));
-  const result = ac08.check(ROOT, revision);
-  assert.deepEqual(result.differences, []);
-  assert.equal(result.callers, 6);
-});
-
-test('ac-08 negative controls name the planted row, and an unchanged copy passes', () => {
-  const {derived} = derivedAtReproduction();
-  assert.deepEqual(ac08.compare(derived, structuredClone(derived)), []);
-  const controls = {
-    'flipped source sha': block => {
-      const row = block.sources.find(item => item.sha256);
-      row.sha256 = (row.sha256[0] === '0' ? '1' : '0') + row.sha256.slice(1);
-      return 'row ' + row.path + ' sha256';
-    },
-    'phantom path': block => {
-      block.sources.push({path: 'src/godot-game/core/Phantom.cs', kind: 'source', owners: [], sha256: '0'.repeat(64)});
-      return 'phantom row src/godot-game/core/Phantom.cs';
-    },
-    'dropped checked row': block => {
-      const [row] = block.sources.splice(block.sources.findIndex(item => item.kind === 'source'), 1);
-      return 'missing row ' + row.path;
-    },
-    'wrong owner': block => {
-      const row = block.sources.find(item => item.owners.length === 1);
-      row.owners = [block.projects.find(project => project !== row.owners[0])];
-      return 'row ' + row.path + ' owners';
-    }
-  };
-  for (const [name, plant] of Object.entries(controls)) {
-    const declared = structuredClone(derived), expected = plant(declared);
-    assert.ok(ac08.compare(derived, declared).includes(expected), name + ' must name ' + expected);
-  }
-});
-
-test('ac-08 caller repository stages follow each derived source stage, and other callers stay unchanged', () => {
-  const {catalogs, derived} = derivedAtReproduction();
-  const sources = derived.stages.filter(stage => stage.action === 'repository-sources').length;
-  const grown = structuredClone(derived);
-  grown.stages.push({id: 'repository-sources-' + sources, action: 'repository-sources', sources: ['x.cs']});
-  for (const item of catalogs.flatMap(catalog => catalog.cases.filter(row => row.callerStages))) {
-    const same = ac08.deriveCallerStages(item.callerStages, derived.stages);
-    assert.deepEqual(same, item.callerStages, item.id + ' is already derived');
-    const next = ac08.deriveCallerStages(item.callerStages, grown.stages);
-    const repository = item.callerStages.stages.filter(stage => stage.action === 'repository');
-    if (!repository.length) {
-      assert.equal(next, item.callerStages, item.id + ' has no repository stage');
-      continue;
-    }
-    const prefix = repository[0].id.slice(0, -('-' + repository[0].sourceStageId).length);
-    assert.equal(next.stages.length, item.callerStages.stages.length + 1, item.id);
-    assert.ok(next.stages.some(stage => stage.id === prefix + '-repository-sources-' + sources
-      && stage.sourceStageId === 'repository-sources-' + sources), item.id + ' names the new source stage');
-    assert.equal(next.overallMs, 180000 + next.stages.length * (item.callerStages.childMs + 3000), item.id);
-  }
-});
-
-test('ac-08 theory rows: a missing and an extra [InlineData] row are named, and the committed theory passes', () => {
-  const {catalogs, derived} = derivedAtReproduction();
-  const callers = catalogs.flatMap(catalog => catalog.cases.filter(row => row.callerStages));
-  const text = fs.readFileSync(path.join(ROOT, ac08.THEORY_FILE), 'utf8');
-  assert.deepEqual(ac08.theoryDifferences(text, derived, callers), []);
-  const last = derived.stages.filter(stage => stage.action === 'repository-sources').at(-1).id;
-  const missing = text.replace(new RegExp('^ *\\[InlineData\\("' + last + '"\\)\\]\\r?\\n', 'm'), '');
-  assert.deepEqual(ac08.theoryDifferences(missing, derived, callers),
-    ['theory Check_RepositoryStage_RequiresBoundedCompleteOriginalConjunction lacks ' + last]);
-  const extra = text.replace('[InlineData("' + last + '")]', '[InlineData("' + last + '")]\n    [InlineData("repository-sources-999")]');
-  assert.ok(ac08.theoryDifferences(extra, derived, callers).some(line => line.endsWith('extra repository-sources-999')));
-});
-
-test('ac-08 --write refuses a dirty tree, but not the two catalogs or the excluded roots', () => {
-  assert.deepEqual(ac08.dirtyEntries([' M ' + ac08.CATALOG, ' M ' + ac08.CALLER_CATALOG, '?? .planning/quick/x/', '']), []);
-  assert.doesNotThrow(() => ac08.refuseDirty([' M ' + ac08.CATALOG, '?? .planning/quick/x/']));
-  assert.deepEqual(ac08.dirtyEntries([' M src/godot-game/core/ExampleState.cs']), [' M src/godot-game/core/ExampleState.cs']);
-  assert.throws(() => ac08.refuseDirty(['?? src/godot-game/core/New.cs']), error => error.code === 'AC08_DIRTY_TREE');
-  assert.throws(() => ac08.refuseDirty(['R  docs/a.md -> ' + ac08.CATALOG]), error => error.code === 'AC08_DIRTY_TREE');
-});
 
 test('asset-bindings --write refuses a dirty tree, but not the three cascade files or the excluded roots', t => {
   assert.deepEqual(assets.dirtyEntries([...assets.CASCADE.map(file => ' M ' + file), '?? .planning/quick/x/', '?? .claude/x',
@@ -287,22 +179,6 @@ test('assets judge: 422 module bindings against base 423 and a failed check fail
   fails(gates.judgeAssets({...facts, modules: 422}), '422 module bindings, base has 423');
   fails(gates.judgeAssets({...facts, exit: 1, output: 'FAIL asset-bindings'}), 'exit 1');
   fails(gates.judgeAssets({...facts, baseModules: null}), 'base asset catalog absent');
-});
-
-test('ac08 judge: 8 staged plans, a registry hash off its file and a stale callerAuthority fail', () => {
-  const facts = {
-    checkExit: 0, checkOutput: '', dirtyCatalogs: [], disk: [], authority: {path: 'docs/code/r.json', declared: 'a', actual: 'a'},
-    registries: [{case: 'engine.x', path: 'docs/code/s.json', declared: 'b', actual: 'b'}],
-    callers: Array.from({length: 6}, (_, index) => ({id: 'c' + index, declared: 'h'})), expectedRepositorySha256: 'h',
-    plans: Array.from({length: 9}, (_, index) => ({id: 'p' + index, ok: true}))
-  };
-  passes(gates.judgeAc08(facts));
-  fails(gates.judgeAc08({...facts, plans: facts.plans.slice(1)}), '8 staged plans');
-  fails(gates.judgeAc08({...facts, registries: [{...facts.registries[0], actual: 'c'}]}), 'docs/code/s.json');
-  fails(gates.judgeAc08({...facts, authority: {...facts.authority, actual: 'z'}}), 'stale callerAuthority');
-  fails(gates.judgeAc08({...facts, callers: facts.callers.map((row, index) => index ? row : {...row, declared: 'old'})}), 'stale caller', 'c0');
-  fails(gates.judgeAc08({...facts, checkExit: 1}), 'exit 1');
-  fails(gates.judgeAc08({...facts, disk: ['src/a.cs']}), 'src/a.cs');
 });
 
 test('docs judge: PASS 35/35 against base 36, a head count of 35, a runner exit and a missing line fail', () => {
