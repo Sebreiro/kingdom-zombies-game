@@ -1,6 +1,6 @@
 # Executable enforcement and bounded adaptations
 
-Status: Accepted implementation decision; qualitative accuracy review Pending.
+Status: Accepted implementation decision, amended on 2026-12-15 and 2026-12-16 (see the [amendment](#amendment-2026-12-15)); qualitative accuracy review Pending.
 
 ## Context
 
@@ -8,8 +8,57 @@ The [phase context](../../../.planning/phases/01-code-rules-and-documentation/01
 
 ## Decision
 
-Use the [shared build](../../../src/godot-game/Directory.Build.targets), twelve real Roslyn analyzers and C# structural checks indexed by the [rule register](../../code/register.json). Require distinct compliant and intended-negative proofs. Authenticate generated permissions against exact producer, source, path, member and span identities; retain only [registered exemptions](../../code/exemptions.json). Qualitative obligations stay separately Pending in the [review checklist](../../code/review-checklist.md).
+Use the [shared build](../../../src/godot-game/Directory.Build.targets), the project split, [.editorconfig](../../../.editorconfig), the build policy files and twelve real Roslyn analyzers as the rule authority. Each analyzer keeps compliant and intended-negative tests in the test project. Qualitative obligations stay separately Pending in the [review checklist](../../code/review-checklist.md).
 
 ## Consequences
 
-The creator's 2026-11-14 amendment preserves all working enforcement and uses focused feedback while batching Phase 1 closure work, then one final complete Phase 1 Windows run and representative actual Linux checks. A build or raw test pass is insufficient without the existing fresh-result reconciliation. New engine output still needs bounded permissions and boundary proofs. The [current rule index](../../code/rule-matrix.md) reconciles real bindings and [human review](../../code/review.md) remains separate. Measured 90%/80% coverage and exhaustive platform/runner certification are required Phase 11 work under TEST-12 since the 2026-11-23 amendment, through the [Phase 5 handoff](../../../.planning/phases/05-ci-and-repeatable-game-testing/05-PHASE1-HANDOFF.md).
+The creator's 2026-11-14 amendment preserves all working enforcement and uses focused feedback while batching Phase 1 closure work, then one final complete Phase 1 Windows run and representative actual Linux checks. A build or raw test pass is insufficient without the existing fresh-result reconciliation. New engine-touching foundation files are handled as the amendment sub-section [Adding an engine-touching foundation file](#adding-an-engine-touching-foundation-file) says, and [human review](../../code/review.md) remains separate. Measured 90%/80% coverage and exhaustive platform/runner certification are required Phase 11 work under TEST-12 since the 2026-11-23 amendment, through the [Phase 5 handoff](../../../.planning/phases/05-ci-and-repeatable-game-testing/05-PHASE1-HANDOFF.md).
+
+<a id="amendment-2026-12-15"></a>
+## Amendment 2026-12-15 and 2026-12-16: the hand-maintained policy layer is dropped
+
+### Authority and reason
+
+The creator's amendment of 2026-12-15 drops the hand-maintained policy layer; the rules come from the compiler, the project split, [.editorconfig](../../../.editorconfig) and the analyzers. A name, path, count or hash that a developer types into a second file duplicates what the compiler already knows, and every rule edit used to cost several synchronized edits. His decisions of 2026-12-16 settled each file below one by one.
+
+### What stays
+
+- `core` and `multiplayer-abstractions` have no Godot reference.
+- The banned-symbol lists.
+- The `.editorconfig` style and naming rules, warnings as errors, and IDE0130 with PascalCase namespaces.
+- The twelve analyzers SCR0001 to SCR0012 of the [analyzer project](../../../src/godot-game/tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj).
+- Every behavior test and every headless gameplay check.
+- The `RequireThread` main-thread calls.
+
+### What is dropped
+
+- The engine-access key list and its mirrors.
+- The generated-code span pins and the historical replays that restored old fixtures.
+- The foundation linked-source list.
+- The visibility and exemption registries.
+- The rule register and the rule matrix with their validators, deleted by the creator's decision of 2026-12-16.
+- The project graph, its evaluator, its tests and its policy file, deleted by his decision of 2026-12-16; the allowed project edges are the `ProjectReference` items of the five project files.
+- The provenance files in `docs/code/provenance/`, deleted by his decision of 2026-12-16.
+- The hash pins: the whole-repository pin and the module hashes of the asset pipeline.
+- The tests that pinned exact `.editorconfig` lines, literal source lines or runtime paths.
+- The world test that pinned the Godot copy of the travel limit to the Core constant, deleted by his decision of 2026-12-16.
+
+### Generated Godot code
+
+Six analyzers skip generated code: [SCR0001](../../../src/godot-game/tools/code-rules/NamedArgumentAnalyzer.cs), [SCR0006](../../../src/godot-game/tools/code-rules/BodyLengthAnalyzer.cs), [SCR0007](../../../src/godot-game/tools/code-rules/LineLengthAnalyzer.cs), [SCR0008](../../../src/godot-game/tools/code-rules/MemberOrderAnalyzer.cs), [SCR0009](../../../src/godot-game/tools/code-rules/ContinuationIndentAnalyzer.cs) and [SCR0011](../../../src/godot-game/tools/code-rules/ThisQualificationAnalyzer.cs). The other six report in generated code too. No producer, path, member or span is pinned. [GodotGeneratedCodeTests](../../../src/godot-game/tests/verification/Analyzers/GodotGeneratedCodeTests.cs) proves that real Godot generator output is accepted and that a hand-written class body that only looks generated is still reported.
+
+### Exemptions
+
+An exemption is a `[SuppressMessage]` with a justification at the site, as in [GeneratedReportAdapter.cs](../../../src/godot-game/game/GeneratedReportAdapter.cs), or a comment beside the `.editorconfig` rule. There is no separate registry.
+
+### Adding an engine-touching foundation file
+
+The [test project](../../../src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj) compiles `game/foundation` and the service ports without referencing the engine, minus its `Compile Remove` patterns. A new engine-touching foundation file fails the strict build until one `Compile Remove` pattern in that project file names it.
+
+### Lock files
+
+The final-newline rule of the [source checker](../../../src/godot-game/tests/verification/SourceFileFormat.cs) does not apply to any file named `packages.lock.json`; every other format rule still does.
+
+### Proof
+
+The strict build, the behavior tests and the headless gameplay checks prove the refactor. This pull request is no longer a pure refactor: it also deletes checks and pins, and the creator approved each deletion.
