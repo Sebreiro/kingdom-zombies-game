@@ -1105,28 +1105,37 @@ async function completionReceiptControls(context) {
   return controls;
 }
 
-// The guarded-host extent is derived from the policy: a presenter outside the inspection and Foundation files, a
-// duplicate entry, or an inspection presenter without its compiled case each fail closed on a copied fixture root.
-function nativeHostExtentControls(context, reject) {
+// The compiled native proof is derived from the class discovery: a proof of another class, an empty selection, a case
+// that did not pass and another case's result each fail closed on synthetic run folders.
+function nativeProofControls(context, reject) {
   const e = require('../evidence.cjs');
-  const files = ['EngineAccessPolicy.cs','ContentNativePermissionTests.cs'].map(name => 'src/godot-game/tests/verification/'+name);
-  const [policy,test] = files.map(file => fs.readFileSync(path.join(ROOT,file),'utf8'));
-  const anchor = 'private static readonly HashSet<string> _presenters = new(comparer: StringComparer.Ordinal)\n    {\n';
-  assert.equal(policy.split(anchor).length,2,'presenter set anchor');
-  const fixture = (name, entry) => {
-    const root = path.join(context.directory,'native-host-'+name);
-    fs.mkdirSync(path.join(root,'src/godot-game/tests/verification'),{recursive:true});
-    fs.writeFileSync(path.join(root,files[0]),policy.replace(anchor,anchor+'        '+entry+',\n'));
-    fs.writeFileSync(path.join(root,files[1]),test);
-    return root;
-  };
-  const existing = policy.slice(policy.indexOf(anchor)+anchor.length).split(',\n')[0].trim();
-  reject('native-host-outside-owned-files',/EVIDENCE_NATIVE_HOST_EXTENT/,() => e.guardedHostTuples(
-    fixture('outside','"src/godot-game/game/other/Other.cs|KingdomZombies.Other|Run()"')));
-  reject('native-host-duplicate-entry',/EVIDENCE_NATIVE_HOST_EXTENT/,() => e.guardedHostTuples(
-    fixture('duplicate',existing)));
-  reject('native-host-without-compiled-case',/EVIDENCE_SET/,() => e.guardedHostTuples(
-    fixture('uncompiled','"src/godot-game/game/inspection/Other.cs|KingdomZombies.Inspection.Other|Run()"')));
+  const CLASS = 'KingdomZombies.Phase1.Tests.ContentNativePermissionTests';
+  const hex = value => value.toString(16).padStart(64,'0');
+  function build(name, {count = 3, passed = count, className = CLASS, caseId = 'content.native-permissions'} = {}) {
+    const nonce = crypto.randomUUID(), prefix = content.runsPath(nonce)+'/';
+    const tests = [], results = [];
+    for (let i = 0; i < count; i++) {
+      const uid = hex(i), testUid = hex(100+i);
+      const report = e.writeExclusive(context.directory,prefix+'case-'+i+'/tests.json',
+        {results:{summary:{tests:1,passed:1,failed:0,skipped:0},tests:[{extra:{id:testUid}}]}});
+      const first = {file:path.join(context.directory,report.path),sha256:report.sha256};
+      const dummy = record => ({file:path.join(context.directory,prefix+'case-'+i+'/'+record),sha256:'0'.repeat(64)});
+      tests.push({uid,testUid});
+      results.push({uid,testUid,records:[first,...['xunit.command.json','xunit.exit.json','xunit.stdout.log','xunit.stderr.log'].map(dummy)]});
+    }
+    const selection = e.writeExclusive(context.directory,prefix+'native-permissions-selection.json',{class:className,tests});
+    const execution = e.writeExclusive(context.directory,prefix+'native-permissions-execution.json',
+      {selected:count,passed,failed:0,skipped:0,results});
+    const result = e.writeExclusive(context.directory,prefix+'result.json',
+      {nonce,caseId,status:'pass',observations:{compiled:{selected:count,passed:count,skipped:0}}});
+    return {record:{selection,execution},result,name};
+  }
+  const verify = proof => e.validateNativeHostProof(context.directory,proof.record,proof.result);
+  verify(build('accepted'));
+  reject('native-proof-wrong-class',/EVIDENCE_NATIVE_HOST_EXECUTION/,() => verify(build('wrong-class',{className:'Other.Tests.Other'})));
+  reject('native-proof-empty-selection',/EVIDENCE_NATIVE_HOST_RESULT/,() => verify(build('empty',{count:0})));
+  reject('native-proof-unexecuted-case',/EVIDENCE_NATIVE_HOST_EXECUTION/,() => verify(build('unexecuted',{passed:2})));
+  reject('native-proof-other-case',/EVIDENCE_NATIVE_HOST_RESULT/,() => verify(build('other-case',{caseId:'content.census'})));
 }
 
 async function artifactControls(context) {
@@ -1138,15 +1147,12 @@ async function artifactControls(context) {
     const source = 'function chooseExact() { return 7; }';
     const file = e.writeExclusive(context.directory,'test-source.cjs',Buffer.from(source + '\n'));
     const symbol = {path:file.path,member:'chooseExact',signature:'chooseExact()',line:1,sourceLine:source};
-    const guarded = e.guardedHostTuples(ROOT);
-    assert.ok(guarded.length > 0 && guarded.every(tuple => tuple.startsWith('src/godot-game/game/inspection/')));
-    nativeHostExtentControls(context,reject);
-    const expected = {files:[file.path],cases:['sample.case'],native:['operation/exact',...guarded],guarded,archives:[]};
-    const audit = {...current,schemaVersion:1,sourceSymbols:[symbol],nativeHostTuples:guarded,archives:[]};
-    const inventory = {...current,schemaVersion:1,files:[file],sourceSymbols:[symbol],caseExports:expected.cases,nativePermits:expected.native,archives:[]};
+    nativeProofControls(context,reject);
+    const expected = {files:[file.path],cases:['sample.case'],archives:[]};
+    const audit = {...current,schemaVersion:1,sourceSymbols:[symbol],archives:[]};
+    const inventory = {...current,schemaVersion:1,files:[file],sourceSymbols:[symbol],caseExports:expected.cases,archives:[]};
     const verify = (value, proof=audit) => e.validateArtifactInventory(context.directory,value,expected,proof,current);
     verify(inventory);
-    verify({...inventory,nativePermits:inventory.nativePermits.slice().reverse()},{...audit,nativeHostTuples:guarded.slice().reverse()});
     reject('omitted-source-file',/EVIDENCE_SET/,() => verify({...inventory,files:[]}));
     reject('changed-source-bytes',/EVIDENCE_HASH/,() => verify({...inventory,files:[{...file,bytes:file.bytes+1}]}));
     reject('omitted-symbol',/EVIDENCE_SET/,() => verify({...inventory,sourceSymbols:[]}));
@@ -1154,10 +1160,6 @@ async function artifactControls(context) {
       const fake={...symbol,member:'forged',signature:'forged()'};
       verify({...inventory,sourceSymbols:[fake]},{...audit,sourceSymbols:[fake]});
     });
-    reject('omitted-native-tuple',/EVIDENCE_SET/,() => verify({...inventory,nativePermits:[]}));
-    reject('omitted-guarded-host',/EVIDENCE_SET/,() => verify(inventory,{...audit,nativeHostTuples:guarded.slice(1)}));
-    reject('duplicate-guarded-host',/EVIDENCE_SET/,() => verify(inventory,{...audit,nativeHostTuples:[guarded[1],...guarded.slice(1)]}));
-    reject('changed-guarded-host',/EVIDENCE_SET/,() => verify(inventory,{...audit,nativeHostTuples:[guarded[0]+' changed',...guarded.slice(1)]}));
     reject('missing-case-export',/EVIDENCE_SET/,() => verify({...inventory,caseExports:[]}));
     reject('older-audit-build',/EVIDENCE_IDENTITY/,() => verify(inventory,{...audit,build:'f'.repeat(64)}));
     return {verifiedFixtureFiles:inventory.files.length};

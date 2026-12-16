@@ -2402,7 +2402,7 @@ async function verifyCompletion(root, relative, registered) {
   const artifacts = e.document(root,index.artifacts), audit = e.document(root,index.sourceAudit);
   const expected = e.inventoryExpectation(root,current.revision,catalog);
   e.validateArtifactInventory(root,artifacts,expected,audit,current);
-  e.validateNativeHostProof(root,index.nativeProof,index.sourceResults.find(row => row.id==='content.native-permissions')?.result,expected.guarded);
+  e.validateNativeHostProof(root,index.nativeProof,index.sourceResults.find(row => row.id==='content.native-permissions')?.result);
   for (const row of artifacts.archives) {
     const result = await require('./content.cjs').archive(root,{path:row.path,sha256:row.sha256,bytes:row.bytes});
     e.need(equal(row.members,result.members),'EVIDENCE_ARCHIVE_CURRENT',row.path);
