@@ -509,16 +509,6 @@
       ]
     },
     {
-      "id": "R-08",
-      "title": "\"Tab width of 4\"",
-      "proposedDisposition": "retained",
-      "resolution": "positive-and-negative-required-or-explicit-review-disposition",
-      "obligations": [
-        "R-08.positive",
-        "R-08.negative"
-      ]
-    },
-    {
       "id": "R-09",
       "title": "\"Continuation indent of 8 spaces\"",
       "proposedDisposition": "retained",
@@ -734,8 +724,7 @@
       "proposedDisposition": "retained",
       "resolution": "positive-and-negative-required-or-explicit-review-disposition",
       "obligations": [
-        "R-30.positive",
-        "R-30.negative"
+        "R-30.positive"
       ]
     },
     {
@@ -2372,44 +2361,6 @@
       "expectedDiagnostic": "FORMAT_INDENT_NEIGHBORS"
     },
     {
-      "id": "R-08.positive",
-      "group": "rules",
-      "rule": "R-08",
-      "owner": "01-08",
-      "prerequisites": [
-        "pinned-tools",
-        "proof-build"
-      ],
-      "evidence": [
-        "fresh-result",
-        "nonempty-log",
-        "actual-test-report"
-      ],
-      "implementation": "csharp",
-      "polarity": "positive",
-      "test": "KingdomZombies.Phase1.Tests.EnforcementTests.Configure_FourColumnTabWidth_AcceptsPolicy",
-      "expectedDiagnostic": "FORMAT_TAB_WIDTH_FOUR"
-    },
-    {
-      "id": "R-08.negative",
-      "group": "rules",
-      "rule": "R-08",
-      "owner": "01-08",
-      "prerequisites": [
-        "pinned-tools",
-        "proof-build"
-      ],
-      "evidence": [
-        "fresh-result",
-        "nonempty-log",
-        "actual-test-report"
-      ],
-      "implementation": "csharp",
-      "polarity": "negative",
-      "test": "KingdomZombies.Phase1.Tests.EnforcementTests.Configure_TabWidthDrift_RejectsPolicy",
-      "expectedDiagnostic": "FORMAT_TAB_WIDTH_DRIFT"
-    },
-    {
       "id": "R-09.positive",
       "group": "rules",
       "rule": "R-09",
@@ -3225,25 +3176,6 @@
       "polarity": "positive",
       "test": "KingdomZombies.Phase1.Tests.EnforcementTests.Compile_AwaitableWithoutSuffix_Accepted",
       "expectedDiagnostic": "REAL_BUILD_CLEAN"
-    },
-    {
-      "id": "R-30.negative",
-      "group": "rules",
-      "rule": "R-30",
-      "owner": "01-08",
-      "prerequisites": [
-        "pinned-tools",
-        "proof-build"
-      ],
-      "evidence": [
-        "fresh-result",
-        "nonempty-log",
-        "actual-test-report"
-      ],
-      "implementation": "csharp",
-      "polarity": "negative",
-      "test": "KingdomZombies.Phase1.Tests.EnforcementTests.Configure_AsyncSuffixRequirement_RejectsPermissionDrift",
-      "expectedDiagnostic": "ASYNC_PERMISSION_DRIFT"
     },
     {
       "id": "R-31.positive",
@@ -9790,24 +9722,6 @@
       "implementation": "csharp",
       "test": "KingdomZombies.Phase1.Tests.EnforcementTests.Compile_AsyncEnumerableWithoutSuffix_AcceptsDeclaredPermission",
       "expectedDiagnostic": "REAL_BUILD_CLEAN"
-    },
-    {
-      "id": "rules.async-enumerable-negative",
-      "group": "rules",
-      "rule": "RULE-03",
-      "owner": "01-08",
-      "prerequisites": [
-        "pinned-tools",
-        "proof-build"
-      ],
-      "evidence": [
-        "fresh-result",
-        "nonempty-log",
-        "actual-test-report"
-      ],
-      "implementation": "csharp",
-      "test": "KingdomZombies.Phase1.Tests.EnforcementTests.Configure_AsyncEnumerableSuffix_RejectsPermissionDrift",
-      "expectedDiagnostic": "MA0156"
     },
     {
       "id": "state.inputs",

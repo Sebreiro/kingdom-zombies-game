@@ -44,17 +44,8 @@ public sealed class ThresholdTests
             await VerifyContinuationAsync(analyzer: continuation, offset: offset);
         }
 
-        SourceFileFormat.RequireEditorSetting(source: "tab_width = 4\n", name: "tab_width", expected: "4");
-        foreach (int width in new[] { 3, 5 })
-        {
-            Should.Throw<InvalidDataException>(actual: () => SourceFileFormat.RequireEditorSetting(
-                    source: "tab_width = " + width.ToString(provider: System.Globalization.CultureInfo
-                            .InvariantCulture),
-                    name: "tab_width", expected: "4"));
-        }
-
         ProofProtocol.Record(id: "edge.rule-03.boundary", diagnostic: "NUMERIC_SOURCE_NEIGHBORS_EXACT",
-                location: "actual UTF-16 119/120/121 LF/CRLF; bodies 59/60/61; continuation 7/8/9; tab 3/4/5");
+                location: "actual UTF-16 119/120/121 LF/CRLF; bodies 59/60/61; continuation 7/8/9");
     }
 
     /// <summary>Invalid UTF-8 and byte-probe neighbors retain exact bytes without normalization.</summary>

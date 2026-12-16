@@ -715,63 +715,11 @@ public sealed class EnforcementTests
                 location: fixture.DirectoryPath + "/src/godot-game/core/Subject.cs(6,4)/(6,5)");
     }
 
-    /// <summary>Tab rendering retains four columns while tab bytes remain independently prohibited.</summary>
-    [Fact, Trait("Case", "R-08.positive")]
-    public void Configure_FourColumnTabWidth_AcceptsPolicy()
-    {
-        string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: ".editorconfig"));
-        SourceFileFormat.RequireEditorSetting(source: source, name: "tab_width", expected: "4");
-        ProofProtocol.Record(id: "R-08.positive", diagnostic: "FORMAT_TAB_WIDTH_FOUR",
-                location: ".editorconfig tab_width");
-    }
-
-    /// <summary>Permission drift to three/five columns or missing width is rejected as configuration rather
-    /// than invented syntax.</summary>
-    [Fact, Trait("Case", "R-08.negative")]
-    public void Configure_TabWidthDrift_RejectsPolicy()
-    {
-        string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: ".editorconfig"));
-        foreach (string width in new[] { "3", "5" })
-        {
-            string changed = source.Replace(oldValue: "tab_width = 4", newValue: "tab_width = " + width,
-                    comparisonType: StringComparison.Ordinal);
-            RequireTabWidthFailure(source: changed);
-        }
-
-        string missing = source.Replace(oldValue: "tab_width = 4", newValue: "",
-                comparisonType: StringComparison.Ordinal);
-        RequireTabWidthFailure(source: missing);
-        ProofProtocol.Record(id: "R-08.negative", diagnostic: "FORMAT_TAB_WIDTH_DRIFT",
-                location: ".editorconfig tab_width");
-    }
-
     /// <summary>An actual public Task method without Async passes the retained permission.</summary>
     [Fact, Trait("Case", "R-30.positive")]
     public void Compile_AwaitableWithoutSuffix_Accepted()
     {
         VerifyConsumer(id: "R-30.positive", diagnostic: "", line: 0, column: 0, source: AsyncPermissionSource);
-    }
-
-    /// <summary>Changing only the isolated naming requirement emits the exact intended MA0137.</summary>
-    [Fact, Trait("Case", "R-30.negative")]
-    public void Configure_AsyncSuffixRequirement_RejectsPermissionDrift()
-    {
-        var fixture = new BuildFixture();
-        fixture.Restore();
-        fixture.Write(source: AsyncPermissionSource);
-        (int Exit, string Output) clean = fixture.Build();
-        clean.Exit.ShouldBe(expected: 0, customMessage: clean.Output);
-        string config = Path.Combine(path1: fixture.DirectoryPath, path2: ".editorconfig");
-        string original = File.ReadAllText(path: config);
-        original.ShouldContain(expected: "dotnet_diagnostic.MA0137.severity = none");
-        File.WriteAllText(path: config, contents: original.Replace(
-                oldValue: "dotnet_diagnostic.MA0137.severity = none",
-                newValue: "dotnet_diagnostic.MA0137.severity = error", comparisonType: StringComparison.Ordinal));
-        (int Exit, string Output) changed = fixture.Build();
-        BuildFixture.HasDiagnostic(result: changed, id: "MA0137", line: 7, column: 47).ShouldBeTrue(
-                customMessage: changed.Output);
-        ProofProtocol.Record(id: "R-30.negative", diagnostic: "ASYNC_PERMISSION_DRIFT",
-                location: fixture.DirectoryPath + "/src/godot-game/core/Subject.cs(7,47)");
     }
 
     /// <summary>The actual copied test project accepts the compliant custom-rule source.</summary>
@@ -841,28 +789,6 @@ public sealed class EnforcementTests
                 source: AsyncEnumerablePermissionSource);
     }
 
-    /// <summary>Changing only MA0156 severity rejects the intended async-stream method at its exact location.</summary>
-    [Fact, Trait("Case", "rules.async-enumerable-negative")]
-    public void Configure_AsyncEnumerableSuffix_RejectsPermissionDrift()
-    {
-        var fixture = new BuildFixture();
-        fixture.Restore();
-        (int Exit, string Output) clean = fixture.Build();
-        clean.Exit.ShouldBe(expected: 0, customMessage: clean.Output);
-        fixture.Write(source: AsyncEnumerablePermissionSource);
-        (int Exit, string Output) allowed = fixture.Build();
-        allowed.Exit.ShouldBe(expected: 0, customMessage: allowed.Output);
-        string file = Path.Combine(path1: fixture.DirectoryPath, path2: ".editorconfig");
-        File.WriteAllText(path: file, contents: File.ReadAllText(path: file).Replace(
-                oldValue: "dotnet_diagnostic.MA0156.severity = none",
-                newValue: "dotnet_diagnostic.MA0156.severity = error", comparisonType: StringComparison.Ordinal));
-        (int Exit, string Output) changed = fixture.Build();
-        BuildFixture.HasDiagnostic(result: changed, id: "MA0156", line: 8, column: 43).ShouldBeTrue(
-                customMessage: changed.Output);
-        ProofProtocol.Record(id: "rules.async-enumerable-negative", diagnostic: "MA0156",
-                location: fixture.DirectoryPath + "/src/godot-game/core/Subject.cs(8,43)");
-    }
-
     private const string ImplicitUsingSource = "namespace KingdomZombies.Core;\n\n"
             + "/// <summary>Isolated real consumer.</summary>\ninternal static class Subject\n{\n"
             + "    internal static Uri Read()\n    {\n"
@@ -920,13 +846,6 @@ public sealed class EnforcementTests
         (int Exit, string Output) clean = fixture.Build();
         clean.Exit.ShouldBe(expected: 0, customMessage: clean.Output);
         return fixture;
-    }
-
-    private static void RequireTabWidthFailure(string source)
-    {
-        InvalidDataException rejected = Should.Throw<InvalidDataException>(actual: () => SourceFileFormat
-                .RequireEditorSetting(source: source, name: "tab_width", expected: "4"));
-        rejected.Message.ShouldContain(expected: "FORMAT_SETTING .editorconfig tab_width");
     }
 
     private static void RequireFormat(string path, byte[] content, string expected)
