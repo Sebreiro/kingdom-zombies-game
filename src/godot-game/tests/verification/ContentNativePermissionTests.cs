@@ -73,14 +73,13 @@ public sealed class ContentNativePermissionTests
         string file = Path.Combine(path1: ProofProtocol.Root,
                 path2: "src/godot-game/game/.godot/mono/temp/bin/Debug/KingdomZombies.dll");
         Type type = Assembly.Load(rawAssembly: File.ReadAllBytes(path: file)).GetType(
-                name: "KingdomZombies.Inspection.BuildingPreview", throwOnError: true)
+                name: "KingdomZombies.Inspection.Building.BuildingDefense", throwOnError: true)
                 ?? throw new InvalidOperationException();
         object owner = RuntimeHelpers.GetUninitializedObject(type: type);
         using var assemblies = JsonDocument.Parse(utf8Json: Read(
                 path: "content/world/defense-assemblies.json") ?? []);
         Set(type: type, owner: owner, name: "_assemblies", value: assemblies.RootElement.Clone());
-        Set(type: type, owner: owner, name: "_defenseTower", value: tower);
-        Set(type: type, owner: owner, name: "_completedTier", value: tier);
+        Set(type: type, owner: owner, name: "_state", value: State(assembly: type.Assembly, tower: tower, tier: tier));
         using var sample = JsonDocument.Parse(json: "{\"work\":\"repair\",\"hpRatio\":"
                 + health.ToString(provider: System.Globalization.CultureInfo.InvariantCulture) + "}");
         MethodInfo method = type.GetMethod(name: "DefenseWorkPrice", bindingAttr:
@@ -1307,6 +1306,24 @@ public sealed class ContentNativePermissionTests
         FieldInfo field = type.GetField(name: name, bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
                 ?? throw new InvalidOperationException();
         field.SetValue(obj: owner, value: value);
+    }
+
+    private static object State(Assembly assembly, bool tower, int tier)
+    {
+        Type type = assembly.GetType(name: "KingdomZombies.Inspection.Building.BuildingState", throwOnError: true)
+                ?? throw new InvalidOperationException();
+        object state = Activator.CreateInstance(type: type, nonPublic: true) ?? throw new InvalidOperationException();
+        SetProperty(type: type, owner: state, name: "DefenseTower", value: tower);
+        SetProperty(type: type, owner: state, name: "CompletedTier", value: tier);
+        return state;
+    }
+
+    private static void SetProperty(Type type, object owner, string name, object value)
+    {
+        PropertyInfo property = type.GetProperty(name: name,
+                bindingAttr: BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new InvalidOperationException();
+        property.SetValue(obj: owner, value: value);
     }
 
     private static byte[]? Read(string path)
