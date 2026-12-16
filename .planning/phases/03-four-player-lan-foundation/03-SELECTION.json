@@ -70,8 +70,6 @@
       "runner.unrelated-diagnostic",
       "runner.missing-prerequisite",
       "runner.selection",
-      "ac-12.complete",
-      "ac-13.complete",
       "ac-14.complete",
       "ac-15.complete",
       "ac-16.complete",
@@ -85,9 +83,6 @@
       "edge.rule-03.encoding",
       "edge.rule-03.idempotency",
       "edge.rule-03.concurrency",
-      "edge.rule-05.adjacency",
-      "edge.rule-05.empty",
-      "edge.rule-05.ordering",
       "edge.rule-06.adjacency",
       "edge.rule-06.empty",
       "edge.rule-06.ordering",
@@ -115,8 +110,6 @@
       "R-38.negative",
       "R-46.positive",
       "R-46.negative",
-      "R-54.positive",
-      "R-54.negative",
       "runner.process.missing-executable",
       "runner.process.zero-discovery",
       "runner.process.wrong-filter",
@@ -347,27 +340,6 @@
       "rules.analyzer-source-boundary",
       "rules.godot-companion-positive",
       "rules.godot-companion-negative",
-      "graph.allowed-and-direct",
-      "graph.props",
-      "graph.targets",
-      "graph.wildcard",
-      "graph.semicolon",
-      "graph.transitive",
-      "graph.undeclared",
-      "graph.duplicate",
-      "graph.type-base",
-      "graph.type-interface",
-      "graph.type-generic",
-      "graph.type-attribute",
-      "graph.type-signature",
-      "graph.type-field",
-      "graph.type-body",
-      "graph.type-lambda",
-      "graph.type-async",
-      "graph.type-iterator",
-      "graph.policy-selectors",
-      "graph.allowed-composition",
-      "graph.transitive-compiler",
       "state.inputs",
       "state.numeric",
       "state.identities",
@@ -378,7 +350,6 @@
       "state.random-limits",
       "state.numeric-text",
       "state.kind",
-      "state.random-scope",
       "state.uncontrolled",
       "state.enum-evolution",
       "state.snapshot",
@@ -771,86 +742,6 @@
         "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
       },
       {
-        "id": "R-51.positive",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-51.negative",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-52.positive",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-52.negative",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-53.positive",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-53.negative",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-55.positive",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-55.negative",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-56.positive",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-56.negative",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-58.positive",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-58.negative",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-59.positive",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-59.negative",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-60.positive",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-60.negative",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-61.positive",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-61.negative",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-62.positive",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-62.negative",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
         "id": "R-63.positive",
         "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
       },
@@ -952,14 +843,6 @@
       },
       {
         "id": "R-77.negative",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-78.positive",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-78.negative",
         "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
       },
       {
