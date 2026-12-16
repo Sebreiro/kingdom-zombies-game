@@ -17,7 +17,7 @@ internal static class ArchitecturePolicy
         var errors = new List<string>();
         string[] names = ["Version", "VersionPrefix", "VersionSuffix", "AssemblyVersion", "FileVersion"];
         string[] files = [.._patterns.SelectMany(selector: pattern =>
-                ProjectEvaluator.DiscoverFiles(root: root, pattern: pattern))
+                RepositoryFiles.Discover(root: root, pattern: pattern))
                 .Distinct(comparer: StringComparer.Ordinal)];
         int declarations = 0;
         foreach (string file in files)

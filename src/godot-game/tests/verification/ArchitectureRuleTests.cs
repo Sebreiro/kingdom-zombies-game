@@ -153,7 +153,7 @@ public sealed class ArchitectureRuleTests
                     ".cs");
             if (StringComparer.Ordinal.Equals(x: rule, y: "R-66"))
             {
-                target = Path.Combine(path1: fixture.DirectoryPath, path2: ProjectEvaluator.Expected[0]);
+                target = Path.Combine(path1: fixture.DirectoryPath, path2: ConfigurationTests.Projects[0]);
                 source = File.ReadAllText(path: target).Replace(oldValue: "</Project>", newValue:
                         "<PropertyGroup><Version>0.2.0</Version></PropertyGroup></Project>",
                         comparisonType: StringComparison.Ordinal);

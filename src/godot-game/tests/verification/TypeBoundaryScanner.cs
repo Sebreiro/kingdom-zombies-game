@@ -9,46 +9,6 @@ namespace KingdomZombies.Phase1.Tests;
 /// <summary>Inspects compiled metadata without loading or constructing engine objects.</summary>
 internal static class TypeBoundaryScanner
 {
-    /// <summary>Checks independent concrete subjects in the actual compiled pure and reusable projects.</summary>
-    internal static IReadOnlyList<string> ValidateRepository(string root)
-    {
-        var errors = new List<string>();
-        errors.AddRange(collection: Validate(assembly: Path.Combine(path1: root,
-                path2: "src/godot-game/core/bin/Debug/net10.0/KingdomZombies.Core.dll"),
-                expectedType: "KingdomZombies.Core.ProofValue", boundary: "core"));
-        errors.AddRange(collection: Validate(assembly: Path.Combine(path1: root,
-                path2: "src/godot-game/multiplayer-abstractions/bin/Debug/net10.0/"
-                        + "KingdomZombies.Multiplayer.Abstractions.dll"),
-                expectedType: "KingdomZombies.Multiplayer.Abstractions.IProofService", boundary: "ports"));
-        errors.AddRange(collection: Validate(assembly: Path.Combine(path1: root,
-                path2: "src/godot-game/tools/code-rules/bin/Debug/netstandard2.0/Sebreiro.CodeRules.Analyzers.dll"),
-                expectedType: "Sebreiro.CodeRules.Analyzers.NamedArgumentAnalyzer", boundary: "analyzer"));
-        errors.AddRange(collection: RequireType(assembly: Path.Combine(path1: root,
-                path2: "src/godot-game/game/.godot/mono/temp/bin/Debug/KingdomZombies.dll"),
-                expectedType: "KingdomZombies.Proofs.Phase1"));
-        errors.AddRange(collection: RequireType(assembly: Path.Combine(path1: root,
-                path2: "src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll"),
-                expectedType: "KingdomZombies.Phase1.Tests.GraphTests"));
-        return errors;
-    }
-
-    /// <summary>Requires concrete engine and proof subjects without imposing production purity.</summary>
-    internal static IReadOnlyList<string> RequireType(string assembly, string expectedType)
-    {
-        if (string.IsNullOrWhiteSpace(value: expectedType) || !File.Exists(path: assembly))
-        {
-            return ["TYPE_MISSING: " + expectedType + " in " + assembly];
-        }
-
-        using FileStream stream = File.OpenRead(path: assembly);
-        using var pe = new PEReader(peStream: stream);
-        MetadataReader reader = pe.GetMetadataReader();
-        bool present = reader.TypeDefinitions.Select(selector: handle => reader.GetTypeDefinition(handle: handle))
-                .Any(predicate: type => StringComparer.Ordinal.Equals(x: reader.GetString(handle: type.Namespace)
-                        + "." + reader.GetString(handle: type.Name), y: expectedType));
-        return present ? [] : ["TYPE_MISSING: " + expectedType + " in " + assembly];
-    }
-
     /// <summary>Checks expected compiled subjects and referenced types, including generated bodies.</summary>
     internal static IReadOnlyList<string> Validate(string assembly, string expectedType, string boundary)
     {

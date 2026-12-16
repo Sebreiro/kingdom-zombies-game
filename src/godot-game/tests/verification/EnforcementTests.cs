@@ -154,7 +154,7 @@ public sealed class EnforcementTests
     public void Configure_ImplicitUsings_ChangesNamespaceAvailability()
     {
         var fixture = new BuildFixture();
-        string project = Path.Combine(path1: fixture.DirectoryPath, path2: ProjectEvaluator.Expected[0]);
+        string project = Path.Combine(path1: fixture.DirectoryPath, path2: ConfigurationTests.Projects[0]);
         string disabledProject = File.ReadAllText(path: project).Replace(oldValue: "</Project>", newValue:
                 "<PropertyGroup><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>"
                         + "<ItemGroup><Compile Include=\"Subject.cs\"/></ItemGroup></Project>",

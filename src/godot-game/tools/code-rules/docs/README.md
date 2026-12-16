@@ -4,12 +4,12 @@ Repository-configured Roslyn analyzers enforce twelve syntax/style contracts. Th
 
 The project inherits shared compiler/package policy from [the workspace](../../../README.md), as the other projects do. These settings create no runtime game dependency. Run direct .NET builds from that workspace to select its SDK pin.
 
-[Project](../Sebreiro.CodeRules.Analyzers.csproj) · [Executable project policy](../../verification/projects.json) · [Rule register](../../../../../docs/code/register.json) · [Code index](../../../../../docs/code/README.md)
+[Project](../Sebreiro.CodeRules.Analyzers.csproj) · [Rule register](../../../../../docs/code/register.json) · [Code index](../../../../../docs/code/README.md)
 
 ## Reference declaration
 
 Production, inspection and analyzer project references are empty. Roslyn package dependencies are tooling inputs, not product references.
 
 ```project-policy
-{"project":"src/godot-game/tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj","policy":"src/godot-game/tools/verification/projects.json","productionReferences":[],"inspectionReferences":[],"analyzerReference":null}
+{"project":"src/godot-game/tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj","productionReferences":[],"inspectionReferences":[],"analyzerReference":null}
 ```
