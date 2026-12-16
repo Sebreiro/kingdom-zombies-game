@@ -156,6 +156,10 @@ sebreiro_max_file_lines = 500
 sebreiro_max_type_lines = 500
 sebreiro_max_type_methods = 20
 sebreiro_max_type_fields = 15
+# CA1502, CA1505 and CA1506 run at the documented defaults (complexity above 25, maintainability index below 10, coupling above 95 per type and 40 per other symbol), with no metrics config file
+dotnet_diagnostic.CA1502.severity = error
+dotnet_diagnostic.CA1505.severity = error
+dotnet_diagnostic.CA1506.severity = error
 
 [src/godot-game/tests/verification/**.cs]
 dotnet_diagnostic.CA1707.severity = none
