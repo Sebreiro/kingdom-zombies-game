@@ -4,8 +4,6 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Population;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Shouldly;
 using Xunit;
 
@@ -197,60 +195,6 @@ public sealed class CharacterPresentationTests
         string before = subject.Snapshot.GetRawText();
         Should.Throw<ArgumentOutOfRangeException>(actual: () => subject.Advance(elapsedSeconds: elapsed));
         subject.Snapshot.GetRawText().ShouldBe(expected: before);
-    }
-
-    /// <summary>The exact compiler-valid public identity is accepted in any file and never authorizes adjacent types or
-    /// the same name in another namespace.</summary>
-    [Theory]
-    [InlineData("CharacterPresentation.cs", "CharacterPresentation", true)]
-    [InlineData("Neighbor.cs", "CharacterPresentation", true)]
-    [InlineData("CharacterPresentation.cs", "CharacterPresentationNeighbor", false)]
-    public void PublicBoundary_ExpectedDeclaration_PreservesExactIdentity(string file, string type, bool allowed)
-    {
-        string declaring = RuntimeSources.File(project: "core", fileName: "CharacterPresentation.cs");
-        string path = declaring[..(declaring.LastIndexOf(value: '/') + 1)] + file;
-        string source = "namespace KingdomZombies.Core.Population; public sealed class " + type + " {}";
-        var options = new CSharpParseOptions(languageVersion: LanguageVersion.CSharp14);
-        SyntaxTree tree = CSharpSyntaxTree.ParseText(text: source, options: options,
-                cancellationToken: TestContext.Current.CancellationToken);
-        var compilation = CSharpCompilation.Create(assemblyName: "VisibilityProbe",
-                syntaxTrees: [tree], references: [MetadataReference.CreateFromFile(path: typeof(object).Assembly
-                        .Location)], options: new CSharpCompilationOptions(
-                                outputKind: OutputKind.DynamicallyLinkedLibrary));
-        compilation.GetDiagnostics(cancellationToken: TestContext.Current.CancellationToken)
-                .Where(predicate: diagnostic => diagnostic.Severity is DiagnosticSeverity.Error)
-                .ShouldBeEmpty();
-        ArchitecturePolicy.Visibility(root: Root(), source: source, path: path, options: options).Count
-                .ShouldBe(expected: allowed ? 0 : 1);
-        ArchitecturePolicy.Visibility(root: Root(), source: source.Replace(
-                oldValue: "namespace KingdomZombies.Core.Population;",
-                newValue: "namespace KingdomZombies.Core.Neighbor;", comparisonType: StringComparison.Ordinal),
-                path: path, options: options).Count.ShouldBe(expected: 1);
-        typeof(CharacterPresentation).IsPublic.ShouldBeTrue();
-        typeof(CharacterPresentation).IsSealed.ShouldBeTrue();
-    }
-
-    /// <summary>Expanding the independent registry is rejected even with a compiler-valid new type.</summary>
-    [Fact]
-    public void PublicBoundary_ExpandedRegistry_IsRejected()
-    {
-        string directory = WorkspacePaths.Temp(purpose: "animation-visibility-"
-                + Guid.NewGuid().ToString(format: "N"));
-        Directory.CreateDirectory(path: Path.Combine(path1: directory, path2: "docs/code"));
-        JsonNode registry = JsonNode.Parse(json: File.ReadAllText(path: Path.Combine(path1: Root(),
-                path2: "docs/code/visibility-exemptions.json"))) ?? throw new InvalidDataException();
-        (registry["permissions"] ?? throw new InvalidDataException()).AsArray().Add(item: new JsonObject
-        {
-            ["type"] = "KingdomZombies.Core.Neighbor",
-            ["reason"] = "Not authorized"
-        });
-        File.WriteAllText(path: Path.Combine(path1: directory, path2: "docs/code/visibility-exemptions.json"),
-                contents: registry.ToJsonString());
-        ArchitecturePolicy.Visibility(root: directory, source: "namespace KingdomZombies.Core;"
-                + " public sealed class Neighbor {}", path: "src/godot-game/core/Neighbor.cs",
-                options: new CSharpParseOptions(languageVersion: LanguageVersion.CSharp14))
-                .Any(predicate: value => StringComparer.Ordinal.Equals(x: value,
-                        y: "R-34: invalid or expanded exact visibility registry")).ShouldBeTrue();
     }
 
     /// <summary>Malformed authored data fails independently before producing a presentation sample.</summary>

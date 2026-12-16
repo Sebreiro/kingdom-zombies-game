@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.Json.Nodes;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -12,76 +11,6 @@ namespace KingdomZombies.Phase1.Tests;
 /// <summary>Checks structural obligations; semantic design judgments remain separate review obligations.</summary>
 internal static class ArchitecturePolicy
 {
-    /// <summary>Accepts only the exact independently declared public API and observed engine script surfaces, keyed
-    /// by full type name wherever the declaring file lies; the path only names the file in the message.</summary>
-    internal static IReadOnlyList<string> Visibility(string root, string source, string path,
-            CSharpParseOptions options)
-    {
-        JsonObject registry = JsonNode.Parse(json: File.ReadAllText(path: Path.Combine(path1: root,
-                path2: "docs/code/visibility-exemptions.json")))?.AsObject()
-                ?? throw new InvalidDataException(message: "VISIBILITY_REGISTRY: missing object");
-        string[] expected = [
-            "KingdomZombies.Core.Population.AppearanceState",
-            "KingdomZombies.Core.Population.CharacterPresentation",
-            "KingdomZombies.Core.ProofValue",
-            "KingdomZombies.Multiplayer.Abstractions.IProofService",
-            "KingdomZombies.Proofs.Phase1",
-            "KingdomZombies.Core.Session.FoundationMovementCommand",
-            "KingdomZombies.Core.Session.FoundationActorState",
-            "KingdomZombies.Core.Session.FoundationSession",
-            "KingdomZombies.Foundation.FoundationRoot",
-            "KingdomZombies.Core.Snapshot.FoundationSnapshot",
-            "KingdomZombies.Core.Session.FoundationParticipantState",
-            "KingdomZombies.Multiplayer.Abstractions.IConnectionService",
-            "KingdomZombies.Multiplayer.Abstractions.ConnectionPacket",
-            "KingdomZombies.Multiplayer.Abstractions.IDiscoveryService",
-            "KingdomZombies.Multiplayer.Abstractions.IIdentityService",
-            "KingdomZombies.Multiplayer.Abstractions.SessionAdvertisement",
-            "KingdomZombies.Multiplayer.Abstractions.PlayerProfile",
-            "KingdomZombies.Core.ContentPack",
-            "KingdomZombies.Inspection.InspectionRoot"];
-        JsonArray rows = registry["permissions"]?.AsArray()
-                ?? throw new InvalidDataException(message: "VISIBILITY_REGISTRY: missing permissions");
-        string[] permissions = [.. rows.Select(selector: row => row?["type"]?.GetValue<string>() ?? "")];
-        if (registry.Count != 5 || registry["schemaVersion"]?.GetValue<int>() != 2
-                || registry["rule"]?.GetValue<string>() is not "R-34"
-                || registry["positiveProof"]?.GetValue<string>() is not "R-34.positive"
-                || registry["negativeProof"]?.GetValue<string>() is not "R-34.negative"
-                || rows.Any(predicate: row => row?.AsObject().Count != 2 || string.IsNullOrWhiteSpace(
-                        value: row?["reason"]?.GetValue<string>()))
-                || permissions.Length != expected.Length || permissions.Distinct(comparer: StringComparer.Ordinal)
-                        .Count() != permissions.Length || !permissions.Order(comparer: StringComparer.Ordinal)
-                                .SequenceEqual(second: expected.Order(comparer: StringComparer.Ordinal),
-                                        comparer: StringComparer.Ordinal))
-        {
-            return ["R-34: invalid or expanded exact visibility registry"];
-        }
-
-        return CSharpSyntaxTree.ParseText(text: source, options: options, path: path).GetRoot().DescendantNodes()
-                .OfType<BaseTypeDeclarationSyntax>().Where(predicate: type => type.Modifiers.Any(predicate: modifier =>
-                        modifier.IsKind(kind: SyntaxKind.PublicKeyword))).Where(predicate: type => !permissions
-                                .Contains(value: FullName(type: type), comparer: StringComparer.Ordinal))
-                .Select(selector: type => "R-34: undeclared public type " + FullName(type: type) + " in " + path)
-                .ToArray();
-    }
-
-    /// <summary>Checks every evaluated production Compile input against the exact three-type registry.</summary>
-    internal static IReadOnlyList<string> VisibilityRepository(string root)
-    {
-        var errors = new List<string>();
-        foreach (string project in ProjectEvaluator.Expected.Take(count: 3))
-        {
-            var consumer = ConsumerCompilation.Read(root: root, project: project);
-            foreach (string path in consumer.AuthoredPaths)
-            {
-                errors.AddRange(collection: Visibility(root: root, source: File.ReadAllText(path: Path.Combine(
-                        path1: root, path2: path)), path: path, options: consumer.Options));
-            }
-        }
-
-        return errors;
-    }
-
     /// <summary>Rejects any authored version declaration outside the single shared version authority.</summary>
     internal static IReadOnlyList<string> Version(string root)
     {

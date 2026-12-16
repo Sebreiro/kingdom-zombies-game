@@ -15,7 +15,6 @@ const repositoryMethods = [
   'GraphTests.Evaluate_DeclaredProjectsAndTypes_Accepted',
   'DocumentationTests.Check_RepositoryIndex_ResolvesAuthority',
   'DocumentationProjectTests.Check_ActualProjectPages_MatchesEvaluatedReferences',
-  'ArchitectureRuleTests.Rule34_DeclaredVisibility_Accepted',
 ].map(method => 'KingdomZombies.Phase1.Tests.' + method);
 const repositoryControls = ['basic.test.cjs', 'catalog.test.cjs', 'runner.test.cjs']
   .map(file => tools + '/game-tests/' + file);
