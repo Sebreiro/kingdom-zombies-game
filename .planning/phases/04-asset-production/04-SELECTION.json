@@ -1334,22 +1334,6 @@
       ]
     },
     {
-      "id": "phase1/graph.visibility-inventory",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
       "id": "phase1/runner.missing-result",
       "new": false,
       "changed": false,
@@ -1591,22 +1575,6 @@
     },
     {
       "id": "phase1/ac-01.complete",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/ac-05.complete",
       "new": false,
       "changed": false,
       "affected": true,
@@ -1910,70 +1878,6 @@
       ]
     },
     {
-      "id": "phase1/edge.rule-02.adjacency",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/edge.rule-02.empty",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/edge.rule-02.encoding",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/edge.rule-02.ordering",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
       "id": "phase1/edge.rule-03.boundary",
       "new": false,
       "changed": false,
@@ -1991,38 +1895,6 @@
     },
     {
       "id": "phase1/edge.rule-03.encoding",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/edge.rule-03.ordering",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/edge.rule-03.precision",
       "new": false,
       "changed": false,
       "affected": true,
@@ -3462,38 +3334,6 @@
       ]
     },
     {
-      "id": "phase1/R-34.positive",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/R-34.negative",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
       "id": "phase1/R-35.positive",
       "new": false,
       "changed": false,
@@ -3750,22 +3590,6 @@
       ]
     },
     {
-      "id": "phase1/R-43.register-resolution",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
       "id": "phase1/R-44.positive",
       "new": false,
       "changed": false,
@@ -3879,38 +3703,6 @@
     },
     {
       "id": "phase1/R-47.negative",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/R-48.positive",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/R-48.negative",
       "new": false,
       "changed": false,
       "affected": true,
@@ -4103,22 +3895,6 @@
     },
     {
       "id": "phase1/R-56.negative",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/R-57.register-resolution",
       "new": false,
       "changed": false,
       "affected": true,
@@ -4678,22 +4454,6 @@
       ]
     },
     {
-      "id": "phase1/R-76.register-resolution",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
       "id": "phase1/R-77.positive",
       "new": false,
       "changed": false,
@@ -4743,38 +4503,6 @@
     },
     {
       "id": "phase1/R-78.negative",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/R-79.register-resolution",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/R-80.register-resolution",
       "new": false,
       "changed": false,
       "affected": true,
@@ -4871,22 +4599,6 @@
     },
     {
       "id": "phase1/R-84.negative",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/R-85.register-resolution",
       "new": false,
       "changed": false,
       "affected": true,
@@ -5318,310 +5030,6 @@
       ]
     },
     {
-      "id": "phase1/register.capture",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.omit-heading",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.omit-matrix",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.omit-exemption",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.duplicate",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.r37-trace",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.schema",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.reference-case",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.reference-unicode",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.proof-reverse",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.severity",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.diagnostic",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.documentation",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.numeric",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.review",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.exemption-duplicate",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.exemption-overlap",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.exemption-broad",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.pending",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
       "id": "phase1/rules.body.59",
       "new": false,
       "changed": false,
@@ -5655,102 +5063,6 @@
     },
     {
       "id": "phase1/rules.body.61",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.symbol",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.source-field",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.proof-path",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.numeric-semantics",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.boundary-proof",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.missing-relation-field",
       "new": false,
       "changed": false,
       "affected": true,
@@ -6487,22 +5799,6 @@
     },
     {
       "id": "phase1/rules.regiondirective.generated-inactive",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/rules.analyzer-input-identity",
       "new": false,
       "changed": false,
       "affected": true,
@@ -11223,166 +10519,6 @@
     },
     {
       "id": "phase1/docs.projects.ambiguous",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.binding-precoverage",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.binding-missing",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.binding-reversed",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.binding-ambiguous",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.binding-config",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.binding-symbol",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.binding-scope",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.binding-pending",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.binding-index",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/register.binding-order",
       "new": false,
       "changed": false,
       "affected": true,
@@ -12433,7 +11569,6 @@
       "id": "G0-inherited",
       "cases": [
         "phase1/rules.implicit-usings-control",
-        "phase1/graph.visibility-inventory",
         "phase1/runner.missing-result",
         "phase1/runner.assertion-pass",
         "phase1/runner.duplicate-result",
@@ -12450,7 +11585,6 @@
         "phase1/runner.missing-prerequisite",
         "phase1/runner.selection",
         "phase1/ac-01.complete",
-        "phase1/ac-05.complete",
         "phase1/ac-10.complete",
         "phase1/ac-11.complete",
         "phase1/ac-12.complete",
@@ -12469,14 +11603,8 @@
         "phase1/edge.rule-01.ordering",
         "phase1/edge.rule-01.idempotency",
         "phase1/edge.rule-01.concurrency",
-        "phase1/edge.rule-02.adjacency",
-        "phase1/edge.rule-02.empty",
-        "phase1/edge.rule-02.encoding",
-        "phase1/edge.rule-02.ordering",
         "phase1/edge.rule-03.boundary",
         "phase1/edge.rule-03.encoding",
-        "phase1/edge.rule-03.ordering",
-        "phase1/edge.rule-03.precision",
         "phase1/edge.rule-03.idempotency",
         "phase1/edge.rule-03.concurrency",
         "phase1/edge.rule-04.adjacency",
@@ -12566,8 +11694,6 @@
         "phase1/R-32.negative",
         "phase1/R-33.positive",
         "phase1/R-33.negative",
-        "phase1/R-34.positive",
-        "phase1/R-34.negative",
         "phase1/R-35.positive",
         "phase1/R-35.negative",
         "phase1/R-36.positive",
@@ -12584,7 +11710,6 @@
         "phase1/R-41.negative",
         "phase1/R-42.positive",
         "phase1/R-42.negative",
-        "phase1/R-43.register-resolution",
         "phase1/R-44.positive",
         "phase1/R-44.negative",
         "phase1/R-45.positive",
@@ -12593,8 +11718,6 @@
         "phase1/R-46.negative",
         "phase1/R-47.positive",
         "phase1/R-47.negative",
-        "phase1/R-48.positive",
-        "phase1/R-48.negative",
         "phase1/R-51.positive",
         "phase1/R-51.negative",
         "phase1/R-52.positive",
@@ -12607,7 +11730,6 @@
         "phase1/R-55.negative",
         "phase1/R-56.positive",
         "phase1/R-56.negative",
-        "phase1/R-57.register-resolution",
         "phase1/R-58.positive",
         "phase1/R-58.negative",
         "phase1/R-59.positive",
@@ -12642,20 +11764,16 @@
         "phase1/R-74.negative",
         "phase1/R-75.positive",
         "phase1/R-75.negative",
-        "phase1/R-76.register-resolution",
         "phase1/R-77.positive",
         "phase1/R-77.negative",
         "phase1/R-78.positive",
         "phase1/R-78.negative",
-        "phase1/R-79.register-resolution",
-        "phase1/R-80.register-resolution",
         "phase1/R-81.positive",
         "phase1/R-81.negative",
         "phase1/R-83.positive",
         "phase1/R-83.negative",
         "phase1/R-84.positive",
         "phase1/R-84.negative",
-        "phase1/R-85.register-resolution",
         "phase1/runner.process.missing-executable",
         "phase1/runner.process.zero-discovery",
         "phase1/runner.process.wrong-filter",
@@ -12682,34 +11800,9 @@
         "phase1/pins.observed-compiler",
         "phase1/pins.observed-generator",
         "phase1/pins.permutation",
-        "phase1/register.capture",
-        "phase1/register.omit-heading",
-        "phase1/register.omit-matrix",
-        "phase1/register.omit-exemption",
-        "phase1/register.duplicate",
-        "phase1/register.r37-trace",
-        "phase1/register.schema",
-        "phase1/register.reference-case",
-        "phase1/register.reference-unicode",
-        "phase1/register.proof-reverse",
-        "phase1/register.severity",
-        "phase1/register.diagnostic",
-        "phase1/register.documentation",
-        "phase1/register.numeric",
-        "phase1/register.review",
-        "phase1/register.exemption-duplicate",
-        "phase1/register.exemption-overlap",
-        "phase1/register.exemption-broad",
-        "phase1/register.pending",
         "phase1/rules.body.59",
         "phase1/rules.body.60",
         "phase1/rules.body.61",
-        "phase1/register.symbol",
-        "phase1/register.source-field",
-        "phase1/register.proof-path",
-        "phase1/register.numeric-semantics",
-        "phase1/register.boundary-proof",
-        "phase1/register.missing-relation-field",
         "phase1/pins.composition",
         "phase1/pins.consumer",
         "phase1/pins.verifier",
@@ -12756,7 +11849,6 @@
         "phase1/rules.bodycomment.block-doc-anonymous",
         "phase1/rules.primaryconstructor.generated-nested",
         "phase1/rules.regiondirective.generated-inactive",
-        "phase1/rules.analyzer-input-identity",
         "phase1/rules.nullforgiving.Analyze_BeforeMemberAccess_Reports",
         "phase1/rules.nullforgiving.Analyze_NullLiteral_Reports",
         "phase1/rules.bodylength.ExpressionBody_60Lines_Passes",
@@ -13052,16 +12144,6 @@
         "phase1/docs.projects.output-item",
         "phase1/docs.projects.reference-output",
         "phase1/docs.projects.ambiguous",
-        "phase1/register.binding-precoverage",
-        "phase1/register.binding-missing",
-        "phase1/register.binding-reversed",
-        "phase1/register.binding-ambiguous",
-        "phase1/register.binding-config",
-        "phase1/register.binding-symbol",
-        "phase1/register.binding-scope",
-        "phase1/register.binding-pending",
-        "phase1/register.binding-index",
-        "phase1/register.binding-order",
         "phase1/runner.phase-membership",
         "phase1/runner.phase-declarations",
         "phase1/runner.phase-summary",
@@ -13766,14 +12848,6 @@
       }
     },
     {
-      "id": "phase1/graph.visibility-inventory",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
       "id": "phase1/runner.missing-result",
       "result": {
         "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
@@ -13895,14 +12969,6 @@
     },
     {
       "id": "phase1/ac-01.complete",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/ac-05.complete",
       "result": {
         "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
         "bytes": 2935166,
@@ -14054,38 +13120,6 @@
       }
     },
     {
-      "id": "phase1/edge.rule-02.adjacency",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/edge.rule-02.empty",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/edge.rule-02.encoding",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/edge.rule-02.ordering",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
       "id": "phase1/edge.rule-03.boundary",
       "result": {
         "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
@@ -14095,22 +13129,6 @@
     },
     {
       "id": "phase1/edge.rule-03.encoding",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/edge.rule-03.ordering",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/edge.rule-03.precision",
       "result": {
         "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
         "bytes": 2935166,
@@ -14830,22 +13848,6 @@
       }
     },
     {
-      "id": "phase1/R-34.positive",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/R-34.negative",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
       "id": "phase1/R-35.positive",
       "result": {
         "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
@@ -14974,14 +13976,6 @@
       }
     },
     {
-      "id": "phase1/R-43.register-resolution",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
       "id": "phase1/R-44.positive",
       "result": {
         "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
@@ -15039,22 +14033,6 @@
     },
     {
       "id": "phase1/R-47.negative",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/R-48.positive",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/R-48.negative",
       "result": {
         "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
         "bytes": 2935166,
@@ -15151,14 +14129,6 @@
     },
     {
       "id": "phase1/R-56.negative",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/R-57.register-resolution",
       "result": {
         "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
         "bytes": 2935166,
@@ -15438,14 +14408,6 @@
       }
     },
     {
-      "id": "phase1/R-76.register-resolution",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
       "id": "phase1/R-77.positive",
       "result": {
         "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
@@ -15471,22 +14433,6 @@
     },
     {
       "id": "phase1/R-78.negative",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/R-79.register-resolution",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/R-80.register-resolution",
       "result": {
         "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
         "bytes": 2935166,
@@ -15535,14 +14481,6 @@
     },
     {
       "id": "phase1/R-84.negative",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/R-85.register-resolution",
       "result": {
         "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
         "bytes": 2935166,
@@ -15758,158 +14696,6 @@
       }
     },
     {
-      "id": "phase1/register.capture",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.omit-heading",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.omit-matrix",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.omit-exemption",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.duplicate",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.r37-trace",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.schema",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.reference-case",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.reference-unicode",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.proof-reverse",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.severity",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.diagnostic",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.documentation",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.numeric",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.review",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.exemption-duplicate",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.exemption-overlap",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.exemption-broad",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.pending",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
       "id": "phase1/rules.body.59",
       "result": {
         "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
@@ -15927,54 +14713,6 @@
     },
     {
       "id": "phase1/rules.body.61",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.symbol",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.source-field",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.proof-path",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.numeric-semantics",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.boundary-proof",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.missing-relation-field",
       "result": {
         "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
         "bytes": 2935166,
@@ -16335,14 +15073,6 @@
     },
     {
       "id": "phase1/rules.regiondirective.generated-inactive",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/rules.analyzer-input-identity",
       "result": {
         "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
         "bytes": 2935166,
@@ -18703,86 +17433,6 @@
     },
     {
       "id": "phase1/docs.projects.ambiguous",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.binding-precoverage",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.binding-missing",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.binding-reversed",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.binding-ambiguous",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.binding-config",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.binding-symbol",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.binding-scope",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.binding-pending",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.binding-index",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/register.binding-order",
       "result": {
         "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
         "bytes": 2935166,
