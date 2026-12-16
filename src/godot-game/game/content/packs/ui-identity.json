@@ -1040,20 +1040,6 @@
       ]
     }
   ],
-  "bindingSources": [
-    {
-      "file": "src/godot-game/foundation/FoundationInput.cs",
-      "sha256": "55c477e859143b8c8a3429396518eb2094cece492f37df3cef6cce8fbe2d394a"
-    },
-    {
-      "file": "src/godot-game/foundation/FoundationRoot.cs",
-      "sha256": "fc0fe19ff0c227217ede0637659bb6311e6afeb30a331e82e3b9f1a2085c2334"
-    },
-    {
-      "file": "src/godot-game/inspection/InspectionInput.cs",
-      "sha256": "05fed457e170e39e9092fb38ce4a956990e30322c8fcb89358bf0c59c8510c0c"
-    }
-  ],
   "bindingScope": "Source-backed current foundation/inspection keys; remapping fixtures do not claim a delivered gameplay remapping system.",
   "conditionPolicy": "One exact item canonical icon at every condition; numeric current / maximum and separate Broken glyph at zero; no condition display for null maximum.",
   "selection": {

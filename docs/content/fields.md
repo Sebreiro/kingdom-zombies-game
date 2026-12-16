@@ -8770,10 +8770,6 @@ Source SHA256: `0fed4e86f4a0dc541bf92a5207856263768619e1e33e98a1ada5ba06b8859f8c
 | `/bindings/*/events/*/kind` | string | "key" |
 | `/bindings/*/events/*/key` | string | "A" |
 | `/bindings/*/events/*/modifiers` | array | complete children below |
-| `/bindingSources` | array | complete children below |
-| `/bindingSources/*` | object | complete children below |
-| `/bindingSources/*/file` | string | "src/godot-game/foundation/FoundationInput.cs" |
-| `/bindingSources/*/sha256` | string | "55c477e859143b8c8a3429396518eb2094cece492f37df3cef6cce8fbe2d394a" |
 | `/bindingScope` | string | "Source-backed current foundation/inspection keys; remapping fixtures do not claim a delivered gameplay remapping system." |
 | `/conditionPolicy` | string | "One exact item canonical icon at every condition; numeric current / maximum and separate Broken glyph at zero; no condition display for null maximum." |
 | `/selection` | object | complete children below |
