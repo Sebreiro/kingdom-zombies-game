@@ -53,7 +53,6 @@
         "id": "export.layout",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/export-layout.cjs",
-        "moduleSha256": "39850e9a5a8f701d0fb8d3f5ceef6e07e0d3afb5c20daa4d4c7c5527594dd249",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -118,7 +117,6 @@
         "id": "source.tracer",
         "status": "implemented-inline-case",
         "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-        "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -187,7 +185,6 @@
         "id": "source.tracer-failures",
         "status": "implemented-inline-case",
         "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-        "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -258,7 +255,6 @@
         "id": "source.provenance",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-        "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -337,7 +333,6 @@
         "id": "source.publication",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-        "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -428,7 +423,6 @@
         "id": "export.feasibility",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/export-feasibility.cjs",
-        "moduleSha256": "990327aecbdc4d3862439659d5501000f4f6ac0b3ad19edc2de557e0966d824b",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -489,7 +483,6 @@
         "id": "audio.feasibility",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/audio-feasibility.cjs",
-        "moduleSha256": "7d676826b8d5b5d1995c9bbc4e4cee2fa833d0d72c0441f3dd0f636a1b09215b",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -558,7 +551,6 @@
         "id": "media.conversion",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-        "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -630,7 +622,6 @@
         "id": "media.scale",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-        "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -701,7 +692,6 @@
         "id": "items.weapons-food",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/items.cjs",
-        "moduleSha256": "cff60d7622c6e4560778186a0477e14bf6fe028cbae5836a636d08e95c4fcee4",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -771,7 +761,6 @@
         "id": "items.wearables",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/items.cjs",
-        "moduleSha256": "cff60d7622c6e4560778186a0477e14bf6fe028cbae5836a636d08e95c4fcee4",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -833,7 +822,6 @@
         "id": "buildings.main-art",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/main-buildings.cjs",
-        "moduleSha256": "e544ab8f9eb40c6dad5ab993e98d5d6edbd93cafb1fb4321387ec27493ca9ab2",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -900,7 +888,6 @@
         "id": "buildings.main-state",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/main-buildings.cjs",
-        "moduleSha256": "e544ab8f9eb40c6dad5ab993e98d5d6edbd93cafb1fb4321387ec27493ca9ab2",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -961,7 +948,6 @@
         "id": "bodies.a-art",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-        "moduleSha256": "05f4e3ae880730d16a12d28f729d967b74cf421fa5f4f47f1b7ba8098bc577df",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -1028,7 +1014,6 @@
         "id": "bodies.a-fit",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-        "moduleSha256": "05f4e3ae880730d16a12d28f729d967b74cf421fa5f4f47f1b7ba8098bc577df",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -1093,7 +1078,6 @@
         "id": "bodies.b-wide",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/bodies-b.cjs",
-        "moduleSha256": "d8187d301f4be20c8488a254a9bcf51f86732b652f74e21e0dafbb2f08b529fa",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -1156,7 +1140,6 @@
         "id": "bodies.complete-fit",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/bodies-b.cjs",
-        "moduleSha256": "d8187d301f4be20c8488a254a9bcf51f86732b652f74e21e0dafbb2f08b529fa",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -1220,7 +1203,6 @@
         "id": "layouts.kit",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-kit.cjs",
-        "moduleSha256": "d0b9f8f80b16e85961d664fe9694a7000cc2e7ea5ae2d7fed1d34384bb848d65",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -1318,7 +1300,6 @@
         "id": "layouts.theme",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-kit.cjs",
-        "moduleSha256": "d0b9f8f80b16e85961d664fe9694a7000cc2e7ea5ae2d7fed1d34384bb848d65",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -1388,7 +1369,6 @@
         "id": "layouts.identity",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-kit.cjs",
-        "moduleSha256": "d0b9f8f80b16e85961d664fe9694a7000cc2e7ea5ae2d7fed1d34384bb848d65",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -1459,7 +1439,6 @@
         "id": "layouts.identity-integrity",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-kit.cjs",
-        "moduleSha256": "d0b9f8f80b16e85961d664fe9694a7000cc2e7ea5ae2d7fed1d34384bb848d65",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -1573,7 +1552,6 @@
         "id": "layouts.inventory",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-inventory.cjs",
-        "moduleSha256": "9829af915dfd76ea644f8232ec08d124674f90d4ddbd55a299f77810aa1b9a49",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -1660,7 +1638,6 @@
         "id": "layouts.legacy-target",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-inventory.cjs",
-        "moduleSha256": "9829af915dfd76ea644f8232ec08d124674f90d4ddbd55a299f77810aa1b9a49",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -1731,7 +1708,6 @@
         "id": "layouts.camp",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-camp.cjs",
-        "moduleSha256": "039bd4f5ef054ff221e3ffaf7f95866a46b8d72a04152057490a24807de35473",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -1852,7 +1828,6 @@
         "id": "layouts.map-warnings",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-camp.cjs",
-        "moduleSha256": "039bd4f5ef054ff221e3ffaf7f95866a46b8d72a04152057490a24807de35473",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -1930,7 +1905,6 @@
         "id": "layouts.session",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-        "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -2046,7 +2020,6 @@
         "id": "layouts.endpoints",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-        "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -2121,7 +2094,6 @@
         "id": "animation.melee",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-        "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -2187,7 +2159,6 @@
         "id": "animation.replacement",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-        "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -2261,7 +2232,6 @@
         "id": "animation.bow",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/bow-work.cjs",
-        "moduleSha256": "1137babc9a48a61f5cd7ad8b6b423819167aa9acab2c697dbcb1e7c625593a82",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -2328,7 +2298,6 @@
         "id": "animation.work-special",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/bow-work.cjs",
-        "moduleSha256": "1137babc9a48a61f5cd7ad8b6b423819167aa9acab2c697dbcb1e7c625593a82",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -2392,7 +2361,6 @@
         "id": "appearance.corpses",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/corpses.cjs",
-        "moduleSha256": "99869165be6911d33d3d2ea9019dc679608c294051d6e76aef126f841de80f9b",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -2458,7 +2426,6 @@
         "id": "appearance.crowds",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/corpses.cjs",
-        "moduleSha256": "99869165be6911d33d3d2ea9019dc679608c294051d6e76aef126f841de80f9b",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -2525,7 +2492,6 @@
         "id": "audio.actions",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-        "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -2591,7 +2557,6 @@
         "id": "audio.bank",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-        "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -2656,7 +2621,6 @@
         "id": "layouts.application-icon",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-kit.cjs",
-        "moduleSha256": "d0b9f8f80b16e85961d664fe9694a7000cc2e7ea5ae2d7fed1d34384bb848d65",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -2723,7 +2687,6 @@
         "id": "audio.lifecycle",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-        "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -2793,7 +2756,6 @@
         "id": "audio.heldout",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-        "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -2868,7 +2830,6 @@
         "id": "content.source-boundaries",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-        "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -2945,7 +2906,6 @@
         "id": "content.archive-boundaries",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-        "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -3022,7 +2982,6 @@
         "id": "content.source-relations",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-        "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -3099,7 +3058,6 @@
         "id": "content.domain-relations",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-        "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -3177,7 +3135,6 @@
         "id": "content.census",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-        "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -3273,7 +3230,6 @@
         "id": "content.native-permissions",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-        "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -3378,7 +3334,6 @@
         "id": "data.foundation",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/data-foundation.cjs",
-        "moduleSha256": "d994597629cb53223927759b57dd70c1cd31e5353c7fc788270eaa9cca1b26c2",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -3459,7 +3414,6 @@
         "id": "data.items-combat",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/data-foundation.cjs",
-        "moduleSha256": "d994597629cb53223927759b57dd70c1cd31e5353c7fc788270eaa9cca1b26c2",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -3524,7 +3478,6 @@
         "id": "data.economy",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/data-camp.cjs",
-        "moduleSha256": "1d0689d42d81635d2b3ea008258e429c59f446cd445ac5104ecf5207eab92ede",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -3588,7 +3541,6 @@
         "id": "data.world",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/data-camp.cjs",
-        "moduleSha256": "1d0689d42d81635d2b3ea008258e429c59f446cd445ac5104ecf5207eab92ede",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -3652,7 +3604,6 @@
         "id": "data.zombies",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/data-campaign.cjs",
-        "moduleSha256": "1ab4f25b7eaf05b22a673a435d0b00e1f3dfcdc7e59e58b4fe83d130cce53ba3",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -3716,7 +3667,6 @@
         "id": "data.remaining",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/data-campaign.cjs",
-        "moduleSha256": "1ab4f25b7eaf05b22a673a435d0b00e1f3dfcdc7e59e58b4fe83d130cce53ba3",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -3780,7 +3730,6 @@
         "id": "buildings.defense-art",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/defenses.cjs",
-        "moduleSha256": "adf7f93ef71c545f19028d243fd23fa313d32da718cdcb9315b1158396f0e923",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -3850,7 +3799,6 @@
         "id": "buildings.defense-state",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/defenses.cjs",
-        "moduleSha256": "adf7f93ef71c545f19028d243fd23fa313d32da718cdcb9315b1158396f0e923",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -3913,7 +3861,6 @@
         "id": "export.profile",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/export-profile.cjs",
-        "moduleSha256": "684c7d562d6ec137ac24c0decc00ec8e317f2c09f8a8c9db44165abcd38ef0f8",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -3978,7 +3925,6 @@
         "id": "export.profile-boundaries",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/export-profile.cjs",
-        "moduleSha256": "684c7d562d6ec137ac24c0decc00ec8e317f2c09f8a8c9db44165abcd38ef0f8",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -4044,7 +3990,6 @@
         "id": "hub.source",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-        "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -4180,7 +4125,6 @@
         "id": "hub.lifecycle",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-        "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -4244,7 +4188,6 @@
         "id": "source.case-discovery",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/integration.cjs",
-        "moduleSha256": "d73e1bfd3fa5e749baa21c796b987b44f4d1c6c41ca807c5a283ed2564957fad",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -4302,7 +4245,6 @@
         "id": "source.packaged-expectations",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/integration.cjs",
-        "moduleSha256": "d73e1bfd3fa5e749baa21c796b987b44f4d1c6c41ca807c5a283ed2564957fad",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -4369,7 +4311,6 @@
         "id": "runner.prelaunch",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-        "moduleSha256": "f4685235d1aae065d64b2d67113a81863abc8db849a70f867595989ccd4b7132",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -4436,7 +4377,6 @@
         "id": "runner.selection",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-        "moduleSha256": "f4685235d1aae065d64b2d67113a81863abc8db849a70f867595989ccd4b7132",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -4504,7 +4444,6 @@
         "id": "acceptance.judgments",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-        "moduleSha256": "f4685235d1aae065d64b2d67113a81863abc8db849a70f867595989ccd4b7132",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -4571,7 +4510,6 @@
         "id": "acceptance.artifacts",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-        "moduleSha256": "f4685235d1aae065d64b2d67113a81863abc8db849a70f867595989ccd4b7132",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -4643,7 +4581,6 @@
         "id": "runner.prelaunch-source",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-        "moduleSha256": "f4685235d1aae065d64b2d67113a81863abc8db849a70f867595989ccd4b7132",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -4711,7 +4648,6 @@
         "id": "acceptance.artifacts-source",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-        "moduleSha256": "f4685235d1aae065d64b2d67113a81863abc8db849a70f867595989ccd4b7132",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -4769,7 +4705,6 @@
         "id": "export.application-icon",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/export-profile.cjs",
-        "moduleSha256": "684c7d562d6ec137ac24c0decc00ec8e317f2c09f8a8c9db44165abcd38ef0f8",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -4833,7 +4768,6 @@
         "id": "text.catalog",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -4906,7 +4840,6 @@
         "id": "text.compatibility",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -4986,7 +4919,6 @@
         "id": "text.support-catalog",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -5053,7 +4985,6 @@
         "id": "text.support-native",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -5119,7 +5050,6 @@
         "id": "world.map",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-        "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -5188,7 +5118,6 @@
         "id": "world.effects",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-        "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -5252,7 +5181,6 @@
         "id": "world.inspector",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-        "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -5324,7 +5252,6 @@
         "id": "world.replacement",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-        "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -5390,7 +5317,6 @@
         "id": "export.hub-consumer",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/export-portability.cjs",
-        "moduleSha256": "ec7a4f7e7fbc17f6d48800630c56da0d9aae08332c7f415eb29607e079bba5d6",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -5457,7 +5383,6 @@
         "id": "export.portability",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/export-portability.cjs",
-        "moduleSha256": "ec7a4f7e7fbc17f6d48800630c56da0d9aae08332c7f415eb29607e079bba5d6",
         "execution": "no pass inferred from catalog metadata"
       },
       "processRoles": [
@@ -5492,14 +5417,12 @@
           "id": "source.provenance",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-          "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "source.publication",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-          "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5517,14 +5440,12 @@
           "id": "source.provenance",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-          "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "source.publication",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-          "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5542,14 +5463,12 @@
           "id": "source.provenance",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-          "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "source.publication",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-          "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5567,14 +5486,12 @@
           "id": "source.provenance",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-          "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "source.publication",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-          "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5592,14 +5509,12 @@
           "id": "source.provenance",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-          "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "source.publication",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-          "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5617,14 +5532,12 @@
           "id": "content.census",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "content.native-permissions",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5642,14 +5555,12 @@
           "id": "content.census",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "content.native-permissions",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5667,14 +5578,12 @@
           "id": "content.census",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "content.native-permissions",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5692,14 +5601,12 @@
           "id": "content.census",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "content.native-permissions",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5717,14 +5624,12 @@
           "id": "content.census",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "content.native-permissions",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5742,14 +5647,12 @@
           "id": "content.census",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "content.native-permissions",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5767,14 +5670,12 @@
           "id": "animation.bow",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bow-work.cjs",
-          "moduleSha256": "1137babc9a48a61f5cd7ad8b6b423819167aa9acab2c697dbcb1e7c625593a82",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.work-special",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bow-work.cjs",
-          "moduleSha256": "1137babc9a48a61f5cd7ad8b6b423819167aa9acab2c697dbcb1e7c625593a82",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5792,14 +5693,12 @@
           "id": "bodies.a-art",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-          "moduleSha256": "05f4e3ae880730d16a12d28f729d967b74cf421fa5f4f47f1b7ba8098bc577df",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "bodies.a-fit",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-          "moduleSha256": "05f4e3ae880730d16a12d28f729d967b74cf421fa5f4f47f1b7ba8098bc577df",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5817,14 +5716,12 @@
           "id": "animation.bow",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bow-work.cjs",
-          "moduleSha256": "1137babc9a48a61f5cd7ad8b6b423819167aa9acab2c697dbcb1e7c625593a82",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.work-special",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bow-work.cjs",
-          "moduleSha256": "1137babc9a48a61f5cd7ad8b6b423819167aa9acab2c697dbcb1e7c625593a82",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5842,14 +5739,12 @@
           "id": "animation.melee",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-          "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.replacement",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-          "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5867,14 +5762,12 @@
           "id": "media.conversion",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "media.scale",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5892,14 +5785,12 @@
           "id": "appearance.corpses",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/corpses.cjs",
-          "moduleSha256": "99869165be6911d33d3d2ea9019dc679608c294051d6e76aef126f841de80f9b",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "appearance.crowds",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/corpses.cjs",
-          "moduleSha256": "99869165be6911d33d3d2ea9019dc679608c294051d6e76aef126f841de80f9b",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5917,14 +5808,12 @@
           "id": "animation.melee",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-          "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.replacement",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-          "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5942,14 +5831,12 @@
           "id": "layouts.session",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-          "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.endpoints",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-          "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5967,14 +5854,12 @@
           "id": "layouts.inventory",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-inventory.cjs",
-          "moduleSha256": "9829af915dfd76ea644f8232ec08d124674f90d4ddbd55a299f77810aa1b9a49",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.legacy-target",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-inventory.cjs",
-          "moduleSha256": "9829af915dfd76ea644f8232ec08d124674f90d4ddbd55a299f77810aa1b9a49",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -5992,14 +5877,12 @@
           "id": "layouts.session",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-          "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.endpoints",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-          "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -6017,14 +5900,12 @@
           "id": "layouts.session",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-          "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.endpoints",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-          "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -6042,14 +5923,12 @@
           "id": "layouts.camp",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-camp.cjs",
-          "moduleSha256": "039bd4f5ef054ff221e3ffaf7f95866a46b8d72a04152057490a24807de35473",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.map-warnings",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-camp.cjs",
-          "moduleSha256": "039bd4f5ef054ff221e3ffaf7f95866a46b8d72a04152057490a24807de35473",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -6067,14 +5946,12 @@
           "id": "data.foundation",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/data-foundation.cjs",
-          "moduleSha256": "d994597629cb53223927759b57dd70c1cd31e5353c7fc788270eaa9cca1b26c2",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "data.items-combat",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/data-foundation.cjs",
-          "moduleSha256": "d994597629cb53223927759b57dd70c1cd31e5353c7fc788270eaa9cca1b26c2",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -6092,14 +5969,12 @@
           "id": "audio.lifecycle",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-          "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "audio.heldout",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-          "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -6117,14 +5992,12 @@
           "id": "audio.lifecycle",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-          "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "audio.heldout",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-          "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -6142,14 +6015,12 @@
           "id": "content.census",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "content.native-permissions",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -6167,14 +6038,12 @@
           "id": "content.census",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "content.native-permissions",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -6192,14 +6061,12 @@
           "id": "content.census",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "content.native-permissions",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -6217,14 +6084,12 @@
           "id": "content.census",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "content.native-permissions",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -6242,14 +6107,12 @@
           "id": "export.hub-consumer",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/export-portability.cjs",
-          "moduleSha256": "ec7a4f7e7fbc17f6d48800630c56da0d9aae08332c7f415eb29607e079bba5d6",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "export.portability",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/export-portability.cjs",
-          "moduleSha256": "ec7a4f7e7fbc17f6d48800630c56da0d9aae08332c7f415eb29607e079bba5d6",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -6267,14 +6130,12 @@
           "id": "content.census",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "content.native-permissions",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -6292,14 +6153,12 @@
           "id": "source.provenance",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-          "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "source.publication",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-          "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -6317,14 +6176,12 @@
           "id": "content.census",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "content.native-permissions",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -6343,7 +6200,6 @@
         "id": "hub.lifecycle",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-        "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6359,7 +6215,6 @@
         "id": "hub.lifecycle",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-        "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6375,7 +6230,6 @@
         "id": "hub.lifecycle",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-        "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6391,7 +6245,6 @@
         "id": "hub.lifecycle",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-        "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6407,7 +6260,6 @@
         "id": "hub.source",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-        "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6423,7 +6275,6 @@
         "id": "hub.source",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-        "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6439,7 +6290,6 @@
         "id": "hub.source",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-        "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6455,7 +6305,6 @@
         "id": "hub.source",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-        "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6471,7 +6320,6 @@
         "id": "hub.source",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-        "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6487,7 +6335,6 @@
         "id": "hub.source",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-        "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6503,7 +6350,6 @@
         "id": "hub.source",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-        "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6519,7 +6365,6 @@
         "id": "hub.source",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-        "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6535,7 +6380,6 @@
         "id": "animation.replacement",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-        "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6551,7 +6395,6 @@
         "id": "animation.replacement",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-        "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6567,7 +6410,6 @@
         "id": "animation.replacement",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-        "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6583,7 +6425,6 @@
         "id": "animation.replacement",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-        "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6599,7 +6440,6 @@
         "id": "animation.replacement",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-        "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6615,7 +6455,6 @@
         "id": "animation.replacement",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-        "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6631,7 +6470,6 @@
         "id": "animation.replacement",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-        "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6647,7 +6485,6 @@
         "id": "world.inspector",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-        "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6663,7 +6500,6 @@
         "id": "world.inspector",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-        "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6679,7 +6515,6 @@
         "id": "world.inspector",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-        "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6695,7 +6530,6 @@
         "id": "world.inspector",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-        "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6711,7 +6545,6 @@
         "id": "world.inspector",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-        "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6727,7 +6560,6 @@
         "id": "world.inspector",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-        "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6743,7 +6575,6 @@
         "id": "layouts.inventory",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-inventory.cjs",
-        "moduleSha256": "9829af915dfd76ea644f8232ec08d124674f90d4ddbd55a299f77810aa1b9a49",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6759,7 +6590,6 @@
         "id": "layouts.inventory",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-inventory.cjs",
-        "moduleSha256": "9829af915dfd76ea644f8232ec08d124674f90d4ddbd55a299f77810aa1b9a49",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6775,7 +6605,6 @@
         "id": "layouts.inventory",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-inventory.cjs",
-        "moduleSha256": "9829af915dfd76ea644f8232ec08d124674f90d4ddbd55a299f77810aa1b9a49",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6791,7 +6620,6 @@
         "id": "layouts.inventory",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-inventory.cjs",
-        "moduleSha256": "9829af915dfd76ea644f8232ec08d124674f90d4ddbd55a299f77810aa1b9a49",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6807,7 +6635,6 @@
         "id": "layouts.inventory",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-inventory.cjs",
-        "moduleSha256": "9829af915dfd76ea644f8232ec08d124674f90d4ddbd55a299f77810aa1b9a49",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6823,7 +6650,6 @@
         "id": "layouts.inventory",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-inventory.cjs",
-        "moduleSha256": "9829af915dfd76ea644f8232ec08d124674f90d4ddbd55a299f77810aa1b9a49",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6839,7 +6665,6 @@
         "id": "layouts.inventory",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-inventory.cjs",
-        "moduleSha256": "9829af915dfd76ea644f8232ec08d124674f90d4ddbd55a299f77810aa1b9a49",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6855,7 +6680,6 @@
         "id": "layouts.inventory",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-inventory.cjs",
-        "moduleSha256": "9829af915dfd76ea644f8232ec08d124674f90d4ddbd55a299f77810aa1b9a49",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6871,7 +6695,6 @@
         "id": "layouts.endpoints",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-        "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6887,7 +6710,6 @@
         "id": "layouts.endpoints",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-        "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6903,7 +6725,6 @@
         "id": "layouts.endpoints",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-        "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6919,7 +6740,6 @@
         "id": "layouts.endpoints",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-        "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6935,7 +6755,6 @@
         "id": "layouts.endpoints",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-        "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6951,7 +6770,6 @@
         "id": "layouts.endpoints",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-        "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6967,7 +6785,6 @@
         "id": "text.compatibility",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6983,7 +6800,6 @@
         "id": "text.compatibility",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -6999,7 +6815,6 @@
         "id": "text.compatibility",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7015,7 +6830,6 @@
         "id": "text.compatibility",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7031,7 +6845,6 @@
         "id": "text.compatibility",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7047,7 +6860,6 @@
         "id": "text.compatibility",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7063,7 +6875,6 @@
         "id": "text.compatibility",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7079,7 +6890,6 @@
         "id": "text.compatibility",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7095,7 +6905,6 @@
         "id": "text.compatibility",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7111,7 +6920,6 @@
         "id": "text.compatibility",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7127,7 +6935,6 @@
         "id": "text.compatibility",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7143,7 +6950,6 @@
         "id": "text.compatibility",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7159,7 +6965,6 @@
         "id": "text.compatibility",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7175,7 +6980,6 @@
         "id": "text.compatibility",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7191,7 +6995,6 @@
         "id": "text.compatibility",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7207,7 +7010,6 @@
         "id": "text.compatibility",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-        "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7223,7 +7025,6 @@
         "id": "audio.heldout",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-        "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7239,7 +7040,6 @@
         "id": "audio.heldout",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-        "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7255,7 +7055,6 @@
         "id": "audio.heldout",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-        "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7271,7 +7070,6 @@
         "id": "audio.heldout",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-        "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7287,7 +7085,6 @@
         "id": "audio.heldout",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-        "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7303,7 +7100,6 @@
         "id": "audio.heldout",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-        "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7319,7 +7115,6 @@
         "id": "audio.heldout",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-        "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7335,7 +7130,6 @@
         "id": "audio.heldout",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-        "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7351,7 +7145,6 @@
         "id": "layouts.camp",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-camp.cjs",
-        "moduleSha256": "039bd4f5ef054ff221e3ffaf7f95866a46b8d72a04152057490a24807de35473",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7367,7 +7160,6 @@
         "id": "layouts.camp",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-camp.cjs",
-        "moduleSha256": "039bd4f5ef054ff221e3ffaf7f95866a46b8d72a04152057490a24807de35473",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7383,7 +7175,6 @@
         "id": "layouts.camp",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-camp.cjs",
-        "moduleSha256": "039bd4f5ef054ff221e3ffaf7f95866a46b8d72a04152057490a24807de35473",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7399,7 +7190,6 @@
         "id": "layouts.camp",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-camp.cjs",
-        "moduleSha256": "039bd4f5ef054ff221e3ffaf7f95866a46b8d72a04152057490a24807de35473",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7415,7 +7205,6 @@
         "id": "layouts.camp",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-camp.cjs",
-        "moduleSha256": "039bd4f5ef054ff221e3ffaf7f95866a46b8d72a04152057490a24807de35473",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7431,7 +7220,6 @@
         "id": "layouts.camp",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-camp.cjs",
-        "moduleSha256": "039bd4f5ef054ff221e3ffaf7f95866a46b8d72a04152057490a24807de35473",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7447,7 +7235,6 @@
         "id": "layouts.camp",
         "status": "implemented-source-case",
         "module": "src/godot-game/tools/asset-pipeline/cases/ui-camp.cjs",
-        "moduleSha256": "039bd4f5ef054ff221e3ffaf7f95866a46b8d72a04152057490a24807de35473",
         "execution": "no pass inferred from catalog metadata"
       },
       "execution": "source/native fixture exists; actual32 acceptance not inferred"
@@ -7464,14 +7251,12 @@
           "id": "content.census",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "content.native-permissions",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -7497,42 +7282,36 @@
           "id": "source.tracer",
           "status": "implemented-inline-case",
           "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "source.tracer-failures",
           "status": "implemented-inline-case",
           "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "source.provenance",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-          "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "source.publication",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-          "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "media.conversion",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "media.scale",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -7554,42 +7333,36 @@
           "id": "source.provenance",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-          "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "source.publication",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-          "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "media.conversion",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "media.scale",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "audio.actions",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-          "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "audio.bank",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-          "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -7615,42 +7388,36 @@
           "id": "hub.source",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-          "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "hub.lifecycle",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-          "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.melee",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-          "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.replacement",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-          "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.bow",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bow-work.cjs",
-          "moduleSha256": "1137babc9a48a61f5cd7ad8b6b423819167aa9acab2c697dbcb1e7c625593a82",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.work-special",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bow-work.cjs",
-          "moduleSha256": "1137babc9a48a61f5cd7ad8b6b423819167aa9acab2c697dbcb1e7c625593a82",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -7672,42 +7439,36 @@
           "id": "items.weapons-food",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/items.cjs",
-          "moduleSha256": "cff60d7622c6e4560778186a0477e14bf6fe028cbae5836a636d08e95c4fcee4",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "items.wearables",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/items.cjs",
-          "moduleSha256": "cff60d7622c6e4560778186a0477e14bf6fe028cbae5836a636d08e95c4fcee4",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "bodies.a-art",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-          "moduleSha256": "05f4e3ae880730d16a12d28f729d967b74cf421fa5f4f47f1b7ba8098bc577df",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "bodies.a-fit",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-          "moduleSha256": "05f4e3ae880730d16a12d28f729d967b74cf421fa5f4f47f1b7ba8098bc577df",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "bodies.b-wide",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-b.cjs",
-          "moduleSha256": "d8187d301f4be20c8488a254a9bcf51f86732b652f74e21e0dafbb2f08b529fa",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "bodies.complete-fit",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-b.cjs",
-          "moduleSha256": "d8187d301f4be20c8488a254a9bcf51f86732b652f74e21e0dafbb2f08b529fa",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -7728,28 +7489,24 @@
           "id": "animation.melee",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-          "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.replacement",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-          "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.bow",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bow-work.cjs",
-          "moduleSha256": "1137babc9a48a61f5cd7ad8b6b423819167aa9acab2c697dbcb1e7c625593a82",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.work-special",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bow-work.cjs",
-          "moduleSha256": "1137babc9a48a61f5cd7ad8b6b423819167aa9acab2c697dbcb1e7c625593a82",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -7770,14 +7527,12 @@
           "id": "appearance.corpses",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/corpses.cjs",
-          "moduleSha256": "99869165be6911d33d3d2ea9019dc679608c294051d6e76aef126f841de80f9b",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "appearance.crowds",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/corpses.cjs",
-          "moduleSha256": "99869165be6911d33d3d2ea9019dc679608c294051d6e76aef126f841de80f9b",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -7799,42 +7554,36 @@
           "id": "buildings.main-art",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/main-buildings.cjs",
-          "moduleSha256": "e544ab8f9eb40c6dad5ab993e98d5d6edbd93cafb1fb4321387ec27493ca9ab2",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "buildings.main-state",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/main-buildings.cjs",
-          "moduleSha256": "e544ab8f9eb40c6dad5ab993e98d5d6edbd93cafb1fb4321387ec27493ca9ab2",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "buildings.defense-art",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/defenses.cjs",
-          "moduleSha256": "adf7f93ef71c545f19028d243fd23fa313d32da718cdcb9315b1158396f0e923",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "buildings.defense-state",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/defenses.cjs",
-          "moduleSha256": "adf7f93ef71c545f19028d243fd23fa313d32da718cdcb9315b1158396f0e923",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "world.map",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-          "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "world.effects",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-          "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -7853,28 +7602,24 @@
           "id": "appearance.corpses",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/corpses.cjs",
-          "moduleSha256": "99869165be6911d33d3d2ea9019dc679608c294051d6e76aef126f841de80f9b",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "appearance.crowds",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/corpses.cjs",
-          "moduleSha256": "99869165be6911d33d3d2ea9019dc679608c294051d6e76aef126f841de80f9b",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "world.map",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-          "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "world.effects",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-          "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -7891,70 +7636,60 @@
           "id": "layouts.kit",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-kit.cjs",
-          "moduleSha256": "d0b9f8f80b16e85961d664fe9694a7000cc2e7ea5ae2d7fed1d34384bb848d65",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.theme",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-kit.cjs",
-          "moduleSha256": "d0b9f8f80b16e85961d664fe9694a7000cc2e7ea5ae2d7fed1d34384bb848d65",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.identity",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-kit.cjs",
-          "moduleSha256": "d0b9f8f80b16e85961d664fe9694a7000cc2e7ea5ae2d7fed1d34384bb848d65",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.identity-integrity",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-kit.cjs",
-          "moduleSha256": "d0b9f8f80b16e85961d664fe9694a7000cc2e7ea5ae2d7fed1d34384bb848d65",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.inventory",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-inventory.cjs",
-          "moduleSha256": "9829af915dfd76ea644f8232ec08d124674f90d4ddbd55a299f77810aa1b9a49",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.legacy-target",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-inventory.cjs",
-          "moduleSha256": "9829af915dfd76ea644f8232ec08d124674f90d4ddbd55a299f77810aa1b9a49",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.camp",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-camp.cjs",
-          "moduleSha256": "039bd4f5ef054ff221e3ffaf7f95866a46b8d72a04152057490a24807de35473",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.map-warnings",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-camp.cjs",
-          "moduleSha256": "039bd4f5ef054ff221e3ffaf7f95866a46b8d72a04152057490a24807de35473",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.session",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-          "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.endpoints",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-          "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8047,42 +7782,36 @@
           "id": "layouts.kit",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-kit.cjs",
-          "moduleSha256": "d0b9f8f80b16e85961d664fe9694a7000cc2e7ea5ae2d7fed1d34384bb848d65",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.theme",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-kit.cjs",
-          "moduleSha256": "d0b9f8f80b16e85961d664fe9694a7000cc2e7ea5ae2d7fed1d34384bb848d65",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.session",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-          "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.endpoints",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-          "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "text.catalog",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-          "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "text.compatibility",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-          "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8176,42 +7905,36 @@
           "id": "export.feasibility",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/export-feasibility.cjs",
-          "moduleSha256": "990327aecbdc4d3862439659d5501000f4f6ac0b3ad19edc2de557e0966d824b",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "audio.feasibility",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio-feasibility.cjs",
-          "moduleSha256": "7d676826b8d5b5d1995c9bbc4e4cee2fa833d0d72c0441f3dd0f636a1b09215b",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "audio.actions",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-          "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "audio.bank",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-          "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "audio.lifecycle",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-          "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "audio.heldout",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-          "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8235,56 +7958,48 @@
           "id": "data.foundation",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/data-foundation.cjs",
-          "moduleSha256": "d994597629cb53223927759b57dd70c1cd31e5353c7fc788270eaa9cca1b26c2",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "data.items-combat",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/data-foundation.cjs",
-          "moduleSha256": "d994597629cb53223927759b57dd70c1cd31e5353c7fc788270eaa9cca1b26c2",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "data.economy",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/data-camp.cjs",
-          "moduleSha256": "1d0689d42d81635d2b3ea008258e429c59f446cd445ac5104ecf5207eab92ede",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "data.world",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/data-camp.cjs",
-          "moduleSha256": "1d0689d42d81635d2b3ea008258e429c59f446cd445ac5104ecf5207eab92ede",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "data.zombies",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/data-campaign.cjs",
-          "moduleSha256": "1ab4f25b7eaf05b22a673a435d0b00e1f3dfcdc7e59e58b4fe83d130cce53ba3",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "data.remaining",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/data-campaign.cjs",
-          "moduleSha256": "1ab4f25b7eaf05b22a673a435d0b00e1f3dfcdc7e59e58b4fe83d130cce53ba3",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "text.catalog",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-          "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "text.compatibility",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-          "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8305,56 +8020,48 @@
           "id": "appearance.corpses",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/corpses.cjs",
-          "moduleSha256": "99869165be6911d33d3d2ea9019dc679608c294051d6e76aef126f841de80f9b",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "appearance.crowds",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/corpses.cjs",
-          "moduleSha256": "99869165be6911d33d3d2ea9019dc679608c294051d6e76aef126f841de80f9b",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.inventory",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-inventory.cjs",
-          "moduleSha256": "9829af915dfd76ea644f8232ec08d124674f90d4ddbd55a299f77810aa1b9a49",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.legacy-target",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-inventory.cjs",
-          "moduleSha256": "9829af915dfd76ea644f8232ec08d124674f90d4ddbd55a299f77810aa1b9a49",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "audio.lifecycle",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-          "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "audio.heldout",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-          "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "text.catalog",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-          "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "text.compatibility",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-          "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8377,28 +8084,24 @@
           "id": "export.feasibility",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/export-feasibility.cjs",
-          "moduleSha256": "990327aecbdc4d3862439659d5501000f4f6ac0b3ad19edc2de557e0966d824b",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "audio.feasibility",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio-feasibility.cjs",
-          "moduleSha256": "7d676826b8d5b5d1995c9bbc4e4cee2fa833d0d72c0441f3dd0f636a1b09215b",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "export.hub-consumer",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/export-portability.cjs",
-          "moduleSha256": "ec7a4f7e7fbc17f6d48800630c56da0d9aae08332c7f415eb29607e079bba5d6",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "export.portability",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/export-portability.cjs",
-          "moduleSha256": "ec7a4f7e7fbc17f6d48800630c56da0d9aae08332c7f415eb29607e079bba5d6",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8420,35 +8123,30 @@
           "id": "hub.source",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-          "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "content.census",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "content.native-permissions",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-          "moduleSha256": "215bfca51d09b8b385f5263ead6f5a4c653bcf98eed1f3a8e52bd449127a3705",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "export.hub-consumer",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/export-portability.cjs",
-          "moduleSha256": "ec7a4f7e7fbc17f6d48800630c56da0d9aae08332c7f415eb29607e079bba5d6",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "export.portability",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/export-portability.cjs",
-          "moduleSha256": "ec7a4f7e7fbc17f6d48800630c56da0d9aae08332c7f415eb29607e079bba5d6",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8474,56 +8172,48 @@
           "id": "runner.prelaunch",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-          "moduleSha256": "f4685235d1aae065d64b2d67113a81863abc8db849a70f867595989ccd4b7132",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "runner.selection",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-          "moduleSha256": "f4685235d1aae065d64b2d67113a81863abc8db849a70f867595989ccd4b7132",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "acceptance.judgments",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-          "moduleSha256": "f4685235d1aae065d64b2d67113a81863abc8db849a70f867595989ccd4b7132",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "acceptance.artifacts",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-          "moduleSha256": "f4685235d1aae065d64b2d67113a81863abc8db849a70f867595989ccd4b7132",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "export.hub-consumer",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/export-portability.cjs",
-          "moduleSha256": "ec7a4f7e7fbc17f6d48800630c56da0d9aae08332c7f415eb29607e079bba5d6",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "export.portability",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/export-portability.cjs",
-          "moduleSha256": "ec7a4f7e7fbc17f6d48800630c56da0d9aae08332c7f415eb29607e079bba5d6",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "runner.prelaunch-source",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-          "moduleSha256": "f4685235d1aae065d64b2d67113a81863abc8db849a70f867595989ccd4b7132",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "acceptance.artifacts-source",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-          "moduleSha256": "f4685235d1aae065d64b2d67113a81863abc8db849a70f867595989ccd4b7132",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8545,28 +8235,24 @@
           "id": "bodies.a-art",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-          "moduleSha256": "05f4e3ae880730d16a12d28f729d967b74cf421fa5f4f47f1b7ba8098bc577df",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "bodies.a-fit",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-          "moduleSha256": "05f4e3ae880730d16a12d28f729d967b74cf421fa5f4f47f1b7ba8098bc577df",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "bodies.b-wide",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-b.cjs",
-          "moduleSha256": "d8187d301f4be20c8488a254a9bcf51f86732b652f74e21e0dafbb2f08b529fa",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "bodies.complete-fit",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-b.cjs",
-          "moduleSha256": "d8187d301f4be20c8488a254a9bcf51f86732b652f74e21e0dafbb2f08b529fa",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8585,42 +8271,36 @@
           "id": "runner.prelaunch",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-          "moduleSha256": "f4685235d1aae065d64b2d67113a81863abc8db849a70f867595989ccd4b7132",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "runner.selection",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-          "moduleSha256": "f4685235d1aae065d64b2d67113a81863abc8db849a70f867595989ccd4b7132",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "acceptance.judgments",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-          "moduleSha256": "f4685235d1aae065d64b2d67113a81863abc8db849a70f867595989ccd4b7132",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "acceptance.artifacts",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-          "moduleSha256": "f4685235d1aae065d64b2d67113a81863abc8db849a70f867595989ccd4b7132",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "runner.prelaunch-source",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-          "moduleSha256": "f4685235d1aae065d64b2d67113a81863abc8db849a70f867595989ccd4b7132",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "acceptance.artifacts-source",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-          "moduleSha256": "f4685235d1aae065d64b2d67113a81863abc8db849a70f867595989ccd4b7132",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8743,35 +8423,30 @@
           "id": "hub.source",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-          "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "world.inspector",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-          "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "world.replacement",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-          "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "text.catalog",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-          "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "text.compatibility",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-          "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8790,14 +8465,12 @@
           "id": "world.map",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-          "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "world.effects",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-          "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8817,14 +8490,12 @@
           "id": "source.provenance",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-          "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "source.publication",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-          "moduleSha256": "89207f20e3bd61a07f1f0c07a49eb93d23833a146c8bf9d055c57603fcc4df26",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8845,14 +8516,12 @@
           "id": "layouts.identity",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-kit.cjs",
-          "moduleSha256": "d0b9f8f80b16e85961d664fe9694a7000cc2e7ea5ae2d7fed1d34384bb848d65",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.identity-integrity",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-kit.cjs",
-          "moduleSha256": "d0b9f8f80b16e85961d664fe9694a7000cc2e7ea5ae2d7fed1d34384bb848d65",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8872,42 +8541,36 @@
           "id": "animation.bow",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bow-work.cjs",
-          "moduleSha256": "1137babc9a48a61f5cd7ad8b6b423819167aa9acab2c697dbcb1e7c625593a82",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.work-special",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bow-work.cjs",
-          "moduleSha256": "1137babc9a48a61f5cd7ad8b6b423819167aa9acab2c697dbcb1e7c625593a82",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "world.map",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-          "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "world.effects",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-          "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.session",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-          "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.endpoints",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-          "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8929,14 +8592,12 @@
           "id": "bodies.a-art",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-          "moduleSha256": "05f4e3ae880730d16a12d28f729d967b74cf421fa5f4f47f1b7ba8098bc577df",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "bodies.a-fit",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-          "moduleSha256": "05f4e3ae880730d16a12d28f729d967b74cf421fa5f4f47f1b7ba8098bc577df",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8951,14 +8612,12 @@
           "id": "bodies.b-wide",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-b.cjs",
-          "moduleSha256": "d8187d301f4be20c8488a254a9bcf51f86732b652f74e21e0dafbb2f08b529fa",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "bodies.complete-fit",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-b.cjs",
-          "moduleSha256": "d8187d301f4be20c8488a254a9bcf51f86732b652f74e21e0dafbb2f08b529fa",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8973,14 +8632,12 @@
           "id": "items.weapons-food",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/items.cjs",
-          "moduleSha256": "cff60d7622c6e4560778186a0477e14bf6fe028cbae5836a636d08e95c4fcee4",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "items.wearables",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/items.cjs",
-          "moduleSha256": "cff60d7622c6e4560778186a0477e14bf6fe028cbae5836a636d08e95c4fcee4",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8995,14 +8652,12 @@
           "id": "animation.melee",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-          "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.replacement",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-          "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9017,14 +8672,12 @@
           "id": "animation.bow",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bow-work.cjs",
-          "moduleSha256": "1137babc9a48a61f5cd7ad8b6b423819167aa9acab2c697dbcb1e7c625593a82",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.work-special",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bow-work.cjs",
-          "moduleSha256": "1137babc9a48a61f5cd7ad8b6b423819167aa9acab2c697dbcb1e7c625593a82",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9039,14 +8692,12 @@
           "id": "bodies.a-art",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-          "moduleSha256": "05f4e3ae880730d16a12d28f729d967b74cf421fa5f4f47f1b7ba8098bc577df",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "bodies.a-fit",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-          "moduleSha256": "05f4e3ae880730d16a12d28f729d967b74cf421fa5f4f47f1b7ba8098bc577df",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9061,14 +8712,12 @@
           "id": "animation.melee",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-          "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.replacement",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-          "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9083,14 +8732,12 @@
           "id": "source.tracer",
           "status": "implemented-inline-case",
           "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "source.tracer-failures",
           "status": "implemented-inline-case",
           "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9105,14 +8752,12 @@
           "id": "animation.melee",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-          "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.replacement",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-          "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9127,14 +8772,12 @@
           "id": "animation.melee",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-          "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.replacement",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-          "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9149,14 +8792,12 @@
           "id": "items.weapons-food",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/items.cjs",
-          "moduleSha256": "cff60d7622c6e4560778186a0477e14bf6fe028cbae5836a636d08e95c4fcee4",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "items.wearables",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/items.cjs",
-          "moduleSha256": "cff60d7622c6e4560778186a0477e14bf6fe028cbae5836a636d08e95c4fcee4",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9171,14 +8812,12 @@
           "id": "animation.bow",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bow-work.cjs",
-          "moduleSha256": "1137babc9a48a61f5cd7ad8b6b423819167aa9acab2c697dbcb1e7c625593a82",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.work-special",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bow-work.cjs",
-          "moduleSha256": "1137babc9a48a61f5cd7ad8b6b423819167aa9acab2c697dbcb1e7c625593a82",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9193,14 +8832,12 @@
           "id": "media.conversion",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "media.scale",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9215,14 +8852,12 @@
           "id": "media.conversion",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "media.scale",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9237,14 +8872,12 @@
           "id": "media.conversion",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "media.scale",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9259,14 +8892,12 @@
           "id": "media.conversion",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "media.scale",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9281,14 +8912,12 @@
           "id": "media.conversion",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "media.scale",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9303,14 +8932,12 @@
           "id": "media.conversion",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "media.scale",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9325,14 +8952,12 @@
           "id": "buildings.main-art",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/main-buildings.cjs",
-          "moduleSha256": "e544ab8f9eb40c6dad5ab993e98d5d6edbd93cafb1fb4321387ec27493ca9ab2",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "buildings.main-state",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/main-buildings.cjs",
-          "moduleSha256": "e544ab8f9eb40c6dad5ab993e98d5d6edbd93cafb1fb4321387ec27493ca9ab2",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9347,14 +8972,12 @@
           "id": "items.weapons-food",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/items.cjs",
-          "moduleSha256": "cff60d7622c6e4560778186a0477e14bf6fe028cbae5836a636d08e95c4fcee4",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "items.wearables",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/items.cjs",
-          "moduleSha256": "cff60d7622c6e4560778186a0477e14bf6fe028cbae5836a636d08e95c4fcee4",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9369,14 +8992,12 @@
           "id": "media.conversion",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "media.scale",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9391,14 +9012,12 @@
           "id": "media.conversion",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "media.scale",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9413,14 +9032,12 @@
           "id": "media.conversion",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "media.scale",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "moduleSha256": "f644af46a2ddcfecf885413005c02ba445a9d22822595ee5a711aa2f1a3062e4",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9435,14 +9052,12 @@
           "id": "appearance.corpses",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/corpses.cjs",
-          "moduleSha256": "99869165be6911d33d3d2ea9019dc679608c294051d6e76aef126f841de80f9b",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "appearance.crowds",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/corpses.cjs",
-          "moduleSha256": "99869165be6911d33d3d2ea9019dc679608c294051d6e76aef126f841de80f9b",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9457,14 +9072,12 @@
           "id": "source.tracer",
           "status": "implemented-inline-case",
           "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "source.tracer-failures",
           "status": "implemented-inline-case",
           "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9479,7 +9092,6 @@
           "id": "hub.source",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-          "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9494,7 +9106,6 @@
           "id": "hub.source",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/hub.cjs",
-          "moduleSha256": "bd5e4464bf0e9c8a5cb1ad95868f7420653cde5637caaf29852052b997aa52cc",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9509,14 +9120,12 @@
           "id": "source.tracer",
           "status": "implemented-inline-case",
           "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "source.tracer-failures",
           "status": "implemented-inline-case",
           "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "moduleSha256": "10e3e155477e8d477f9a91ada3566c676cbceddfea7411acd633da1534cfa155",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9531,14 +9140,12 @@
           "id": "layouts.kit",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-kit.cjs",
-          "moduleSha256": "d0b9f8f80b16e85961d664fe9694a7000cc2e7ea5ae2d7fed1d34384bb848d65",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.theme",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-kit.cjs",
-          "moduleSha256": "d0b9f8f80b16e85961d664fe9694a7000cc2e7ea5ae2d7fed1d34384bb848d65",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9553,14 +9160,12 @@
           "id": "layouts.kit",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-kit.cjs",
-          "moduleSha256": "d0b9f8f80b16e85961d664fe9694a7000cc2e7ea5ae2d7fed1d34384bb848d65",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.theme",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-kit.cjs",
-          "moduleSha256": "d0b9f8f80b16e85961d664fe9694a7000cc2e7ea5ae2d7fed1d34384bb848d65",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9575,14 +9180,12 @@
           "id": "export.feasibility",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/export-feasibility.cjs",
-          "moduleSha256": "990327aecbdc4d3862439659d5501000f4f6ac0b3ad19edc2de557e0966d824b",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "audio.feasibility",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio-feasibility.cjs",
-          "moduleSha256": "7d676826b8d5b5d1995c9bbc4e4cee2fa833d0d72c0441f3dd0f636a1b09215b",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9597,14 +9200,12 @@
           "id": "export.feasibility",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/export-feasibility.cjs",
-          "moduleSha256": "990327aecbdc4d3862439659d5501000f4f6ac0b3ad19edc2de557e0966d824b",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "audio.feasibility",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio-feasibility.cjs",
-          "moduleSha256": "7d676826b8d5b5d1995c9bbc4e4cee2fa833d0d72c0441f3dd0f636a1b09215b",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9709,14 +9310,12 @@
           "id": "items.weapons-food",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/items.cjs",
-          "moduleSha256": "cff60d7622c6e4560778186a0477e14bf6fe028cbae5836a636d08e95c4fcee4",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "items.wearables",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/items.cjs",
-          "moduleSha256": "cff60d7622c6e4560778186a0477e14bf6fe028cbae5836a636d08e95c4fcee4",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9761,14 +9360,12 @@
           "id": "bodies.a-fit",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-          "moduleSha256": "05f4e3ae880730d16a12d28f729d967b74cf421fa5f4f47f1b7ba8098bc577df",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "bodies.complete-fit",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-b.cjs",
-          "moduleSha256": "d8187d301f4be20c8488a254a9bcf51f86732b652f74e21e0dafbb2f08b529fa",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9798,21 +9395,18 @@
           "id": "animation.melee",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/animation.cjs",
-          "moduleSha256": "3a676fd5adfd10c2677dae38354b23bbae62961f669c1cf50e3ff2fca70e2b68",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.bow",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bow-work.cjs",
-          "moduleSha256": "1137babc9a48a61f5cd7ad8b6b423819167aa9acab2c697dbcb1e7c625593a82",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "animation.work-special",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bow-work.cjs",
-          "moduleSha256": "1137babc9a48a61f5cd7ad8b6b423819167aa9acab2c697dbcb1e7c625593a82",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9837,14 +9431,12 @@
           "id": "appearance.corpses",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/corpses.cjs",
-          "moduleSha256": "99869165be6911d33d3d2ea9019dc679608c294051d6e76aef126f841de80f9b",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "appearance.crowds",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/corpses.cjs",
-          "moduleSha256": "99869165be6911d33d3d2ea9019dc679608c294051d6e76aef126f841de80f9b",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9874,14 +9466,12 @@
           "id": "buildings.main-state",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/main-buildings.cjs",
-          "moduleSha256": "e544ab8f9eb40c6dad5ab993e98d5d6edbd93cafb1fb4321387ec27493ca9ab2",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "buildings.defense-state",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/defenses.cjs",
-          "moduleSha256": "adf7f93ef71c545f19028d243fd23fa313d32da718cdcb9315b1158396f0e923",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9911,14 +9501,12 @@
           "id": "world.map",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-          "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "world.effects",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/world.cjs",
-          "moduleSha256": "d81261b98f61353f55a29e57fe8533ed0ca2b00f3c47fc68812d72d66fb47cac",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -9968,49 +9556,42 @@
           "id": "layouts.identity",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-kit.cjs",
-          "moduleSha256": "d0b9f8f80b16e85961d664fe9694a7000cc2e7ea5ae2d7fed1d34384bb848d65",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.inventory",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-inventory.cjs",
-          "moduleSha256": "9829af915dfd76ea644f8232ec08d124674f90d4ddbd55a299f77810aa1b9a49",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.legacy-target",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-inventory.cjs",
-          "moduleSha256": "9829af915dfd76ea644f8232ec08d124674f90d4ddbd55a299f77810aa1b9a49",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.camp",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-camp.cjs",
-          "moduleSha256": "039bd4f5ef054ff221e3ffaf7f95866a46b8d72a04152057490a24807de35473",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.map-warnings",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-camp.cjs",
-          "moduleSha256": "039bd4f5ef054ff221e3ffaf7f95866a46b8d72a04152057490a24807de35473",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.session",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-          "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "layouts.endpoints",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/ui-session.cjs",
-          "moduleSha256": "3e72476db812ffa9c9dbb454c2faa83e205a1b3d66c69fc50936d7cba109e81d",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -10030,7 +9611,6 @@
           "id": "appearance.crowds",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/corpses.cjs",
-          "moduleSha256": "99869165be6911d33d3d2ea9019dc679608c294051d6e76aef126f841de80f9b",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -10055,21 +9635,18 @@
           "id": "audio.lifecycle",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-          "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "audio.heldout",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
-          "moduleSha256": "cda76b5613d48d5a265d29a8c0e04fd1fffc044df228dcbc1ad6d6ba2d680580",
           "execution": "no pass inferred from catalog metadata"
         },
         {
           "id": "text.compatibility",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/text-data.cjs",
-          "moduleSha256": "73782f7b9c5b0370af19d3db206e934fb38579f0c0d699a77cd732772e405741",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
