@@ -13,7 +13,6 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// structure tool's self-check); a Godot type of several hand-written parts is summed; generated code is not counted;
 /// thresholds come from analyzer options; the rule is silent without the gate key.
 /// </summary>
-[Trait("Tier", "1")]
 public sealed class SizeLimitAnalyzerTests
 {
     /// <summary>A file of exactly 500 newlines passes, also with CRLF line ends.</summary>

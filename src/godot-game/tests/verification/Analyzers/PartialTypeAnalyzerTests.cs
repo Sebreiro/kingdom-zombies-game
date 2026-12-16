@@ -11,7 +11,6 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// a type that contains, at any depth, a nested type that does; every other <c>partial</c> keyword is reported. The
 /// rule runs only where <c>sebreiro_structure_rules</c> is true and skips generated code.
 /// </summary>
-[Trait("Tier", "1")]
 public sealed class PartialTypeAnalyzerTests
 {
     /// <summary>Every kind of type with no Godot ancestor is reported on its <c>partial</c> keyword.</summary>
