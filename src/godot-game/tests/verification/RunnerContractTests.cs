@@ -579,7 +579,7 @@ public sealed class RunnerContractTests
     private static void SetCaseCapacity(RunnerProcessFixture fixture, int? capacity)
     {
         string path = Path.Combine(path1: fixture.Root, path2: "src/godot-game/tools/verification/required-cases.json");
-        JsonObject manifest = RegisterValidator.Parse(bytes: File.ReadAllBytes(path: path));
+        JsonObject manifest = BoundedJson.Parse(bytes: File.ReadAllBytes(path: path));
         JsonObject row = manifest["cases"]?.AsArray()[0]?.AsObject()
                 ?? throw new InvalidDataException(message: "CASE_CAPACITY_ROW_REQUIRED");
         if (capacity is { } value)
@@ -597,7 +597,7 @@ public sealed class RunnerContractTests
     private static void AddPendingDeclaration(RunnerProcessFixture fixture, int? phase)
     {
         string path = Path.Combine(path1: fixture.Root, path2: "src/godot-game/tools/verification/required-cases.json");
-        JsonObject manifest = RegisterValidator.Parse(bytes: File.ReadAllBytes(path: path));
+        JsonObject manifest = BoundedJson.Parse(bytes: File.ReadAllBytes(path: path));
         JsonArray cases = manifest["cases"]?.AsArray() ?? throw new InvalidDataException(message: "CASES_REQUIRED");
         JsonNode pending = cases[0]?.DeepClone() ?? throw new InvalidDataException(message: "CASE_REQUIRED");
         pending["id"] = "fixture.pending";

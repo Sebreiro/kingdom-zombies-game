@@ -13,7 +13,7 @@ internal static class DocumentationProjects
     internal static IReadOnlyList<string> Check(IReadOnlyDictionary<string, byte[]> files, string root)
     {
         var errors = new List<string>();
-        JsonArray policy = RegisterValidator.Parse(bytes: File.ReadAllBytes(path: Path.Combine(path1: root,
+        JsonArray policy = BoundedJson.Parse(bytes: File.ReadAllBytes(path: Path.Combine(path1: root,
                 path2: Policy)))["projects"]?.AsArray()
                 ?? throw new InvalidDataException(message: "DOC_PROJECT_POLICY");
         foreach (string project in ProjectEvaluator.Expected)
@@ -53,7 +53,7 @@ internal static class DocumentationProjects
             return;
         }
 
-        JsonObject declaration = RegisterValidator.Parse(bytes: Encoding.UTF8.GetBytes(s: declarations[0]));
+        JsonObject declaration = BoundedJson.Parse(bytes: Encoding.UTF8.GetBytes(s: declarations[0]));
         JsonNode expected = policy.Single(predicate: row => StringComparer.Ordinal.Equals(
                 x: row?["path"]?.GetValue<string>(), y: project))
                 ?? throw new InvalidDataException(message: "DOC_PROJECT_POLICY");
@@ -98,7 +98,7 @@ internal static class DocumentationProjects
             throw new InvalidDataException(message: "DOC_PROJECT_INFRASTRUCTURE " + result.Output);
         }
 
-        JsonArray references = RegisterValidator.Parse(bytes: Encoding.UTF8.GetBytes(s: result.Output))
+        JsonArray references = BoundedJson.Parse(bytes: Encoding.UTF8.GetBytes(s: result.Output))
                 ["Items"]?["ProjectReference"]?.AsArray()
                 ?? throw new InvalidDataException(message: "DOC_PROJECT_EVALUATION");
         var actual = new List<string>();

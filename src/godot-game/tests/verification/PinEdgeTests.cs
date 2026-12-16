@@ -34,7 +34,7 @@ public sealed class PinEdgeTests
     {
         using var fixture = RunnerProcessFixture.Create(mode: "pass");
         string path = Path.Combine(path1: fixture.Root, path2: "src/godot-game/tools/verification/required-cases.json");
-        JsonObject manifest = RegisterValidator.Parse(bytes: File.ReadAllBytes(path: path));
+        JsonObject manifest = BoundedJson.Parse(bytes: File.ReadAllBytes(path: path));
         manifest["cases"] = new JsonArray();
         File.WriteAllText(path: path, contents: manifest.ToJsonString());
         (int Exit, string Output) result = fixture.Run();
