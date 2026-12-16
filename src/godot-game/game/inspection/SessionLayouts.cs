@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Inspection.Session;
 using KingdomZombies.Proofs;
 using static KingdomZombies.Inspection.Session.SessionChecks;
 using static KingdomZombies.Inspection.Session.SessionJson;
@@ -18,6 +19,8 @@ internal sealed class SessionLayouts
     {
         _root = root;
         _gateway = gateway;
+        _panels = new SessionPanels(gateway: gateway, root: root, owned: _owned, generation: () => _generation,
+                accepting: () => _accepting);
         JsonElement definition = Read(bytes: pack);
         _settings = Same(left: Text(value: definition, key: "id"), right: "ui-settings");
         if (_settings)
@@ -77,30 +80,30 @@ internal sealed class SessionLayouts
         Require(condition: _settings == (Text(value: state, key: "surface") is "settings" or "diagnostics"),
                 code: "SESSION_PACK_SURFACE");
         RequireActive(generation: generation);
-        Clear();
+        _panels.Clear();
         _generation = generation;
         if (_settings)
         {
             ProjectSettings(state: state);
             return;
         }
-        VBoxContainer content = Attach(state: state);
+        VBoxContainer content = _panels.Attach(state: state);
         switch (Text(value: state, key: "surface"))
         {
-            case "main": Main(content: content); break;
-            case "solo": Setup(state: state, content: content, host: false); break;
-            case "host": Setup(state: state, content: content, host: true); break;
-            case "browser": Browser(state: state, content: content); break;
-            case "manual": Manual(state: state, content: content); break;
-            case "lobby": Lobby(state: state, content: content); break;
-            case "join": Join(state: state, content: content); break;
-            case "saves": Saves(state: state, content: content); break;
-            case "host-exit": Exit(state: state, content: content, host: true); break;
-            case "guest-leave": Exit(state: state, content: content, host: false); break;
-            case "victory": Outcome(state: state, content: content, victory: true); break;
-            case "defeat": Outcome(state: state, content: content, victory: false); break;
+            case "main": _panels.Main(content: content); break;
+            case "solo": _panels.Setup(state: state, content: content, host: false); break;
+            case "host": _panels.Setup(state: state, content: content, host: true); break;
+            case "browser": _panels.Browser(state: state, content: content); break;
+            case "manual": _panels.Manual(state: state, content: content); break;
+            case "lobby": _panels.Lobby(state: state, content: content); break;
+            case "join": _panels.Join(state: state, content: content); break;
+            case "saves": _panels.Saves(state: state, content: content); break;
+            case "host-exit": _panels.Exit(state: state, content: content, host: true); break;
+            case "guest-leave": _panels.Exit(state: state, content: content, host: false); break;
+            case "victory": _panels.Outcome(state: state, content: content, victory: true); break;
+            case "defeat": _panels.Outcome(state: state, content: content, victory: false); break;
         }
-        Diagnostics(state: state, content: content);
+        _panels.Diagnostics(state: state, content: content);
     }
 
     /// <summary>Closes acceptance before retiring only this presenter's owned native nodes.</summary>
@@ -109,7 +112,7 @@ internal sealed class SessionLayouts
         _gateway.RequireThread();
         _accepting = false;
         _generation = checked(_generation + 1);
-        Clear();
+        _panels.Clear();
     }
 
     /// <summary>Inspects a supported authored canvas and UI scale inside the existing hub viewport.</summary>
@@ -143,11 +146,18 @@ internal sealed class SessionLayouts
                 + "% UI · " + (fit ? "Fit to window" : "1:1 inspection — pan locally");
     }
 
+    /// <summary>Raises the confirmation overlay for one generation; the inspection harness calls it directly.</summary>
+    internal void RequestConfirmation(long generation)
+    {
+        _panels.RequestConfirmation(generation: generation);
+    }
+
     private static readonly string[] _paths = ["content/ui/session-save-outcomes.json",
         "assets/ui/InspectionTheme.tres", "assets/ui/LiberationSans.ttf", "assets/ui/PerfectDOSVGA437.ttf",
         "assets/ui/Fallback.ttf", "assets/common/donor-kit.png"];
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
+    private readonly SessionPanels _panels;
     private readonly JsonElement _data;
     private readonly bool _settings;
     private readonly List<Node> _owned = [];
@@ -207,346 +217,6 @@ internal sealed class SessionLayouts
         }
     }
 
-    private VBoxContainer Attach(JsonElement state)
-    {
-        _gateway.RequireThread();
-        var panel = new PanelContainer
-        {
-            Name = "Session",
-            Size = new Vector2(x: 1168, y: 640),
-            Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
-                    path: "res://assets/ui/InspectionTheme.tres")),
-            MouseFilter = Control.MouseFilterEnum.Stop
-        };
-        _root.AddChild(node: panel);
-        _owned.Add(item: panel);
-        panel.SetMeta(name: "resource_id", value: Text(value: state, key: "id"));
-        var scroll = new ScrollContainer
-        {
-            Name = "Scroll",
-            FollowFocus = true,
-            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill
-        };
-        panel.AddChild(node: scroll);
-        var content = new VBoxContainer { Name = "Content", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        scroll.AddChild(node: content);
-        Label(parent: content, name: "Title", text: Text(value: state, key: "title"));
-        Label(parent: content, name: "Identity", text: Text(value: state, key: "id"));
-        Label(parent: content, name: "Scope", text: "Layout example — gameplay actions are not active.");
-        Label(parent: content, name: "Status", text: Text(value: state, key: "status"));
-        return content;
-    }
-
-    private void Main(VBoxContainer content)
-    {
-        _gateway.RequireThread();
-        var menu = new VBoxContainer { Name = "MainMenu" };
-        content.AddChild(node: menu);
-        Label(parent: menu, name: "GameTitle", text: "KingdomZombies");
-        foreach (string action in new[] { "New solo run", "Host run", "LAN sessions", "Manual address",
-                "Saved runs", "Settings", "Controls", "Exit" })
-        {
-            Action(parent: menu, name: "Choice" + menu.GetChildCount(), text: action);
-        }
-    }
-
-    private void Setup(JsonElement state, VBoxContainer content, bool host)
-    {
-        _gateway.RequireThread();
-        var form = new GridContainer { Name = host ? "HostSetup" : "SoloSetup", Columns = 2 };
-        content.AddChild(node: form);
-        Label(parent: form, name: "NameCaption", text: "Run name");
-        var name = new LineEdit
-        {
-            Name = "RunName",
-            Text = Text(value: state, key: "runName"),
-            Editable = false,
-            CustomMinimumSize = new Vector2(x: 400, y: 48)
-        };
-        form.AddChild(node: name);
-        RunFacts(parent: content, state: state);
-        Label(parent: content, name: "Authority",
-                text: "Host balance applies at new-run start or load; no live reload.");
-        Action(parent: content, name: "Start", text: host ? "Create LAN session" : "Start solo run");
-    }
-
-    private void RunFacts(Node parent, JsonElement state)
-    {
-        _gateway.RequireThread();
-        foreach (string key in new[] { "runId", "runName", "host", "address", "compatibility" })
-        {
-            Label(parent: parent, name: key, text: key + ": " + Text(value: state, key: key));
-        }
-        Label(parent: parent, name: "Capacity", text: "Participants " + state.GetProperty(propertyName: "participants")
-                + " / " + state.GetProperty(propertyName: "capacity"));
-        Label(parent: parent, name: "Progress", text: state.GetProperty(propertyName: "inProgress").GetBoolean()
-                ? "Run in progress" : "Not started");
-    }
-
-    private void Browser(JsonElement state, VBoxContainer content)
-    {
-        _gateway.RequireThread();
-        Action(parent: content, name: "Refresh", text: "Refresh LAN sessions");
-        var servers = new VBoxContainer { Name = "Servers" };
-        content.AddChild(node: servers);
-        foreach (JsonElement server in state.GetProperty(propertyName: "servers").EnumerateArray())
-        {
-            var row = new PanelContainer { Name = "Server" + servers.GetChildCount() };
-            servers.AddChild(node: row);
-            row.SetMeta(name: "resource_id", value: Text(value: server, key: "serverId"));
-            var facts = new VBoxContainer { Name = "Facts" };
-            row.AddChild(node: facts);
-            Label(parent: facts, name: "ServerId", text: Text(value: server, key: "serverId"));
-            RunFacts(parent: facts, state: server);
-            string status = Text(value: server, key: "joinStatus");
-            Action(parent: facts, name: "Join", text: "Join session", available: Same(left: status, right: "ready"));
-            Label(parent: facts, name: "JoinStatus", text: status);
-        }
-        int count = servers.GetChildCount();
-        Label(parent: content, name: "Count", text: count + (count == 1 ? " session" : " sessions"));
-        if (count == 0)
-        {
-            Label(parent: content, name: "Empty", text:
-                    Same(left: Text(value: state, key: "status"), right: "discovering")
-                            ? "Discovering LAN sessions…" : "No LAN sessions found. Refresh or enter an address.");
-        }
-    }
-
-    private void Manual(JsonElement state, VBoxContainer content)
-    {
-        _gateway.RequireThread();
-        var address = new LineEdit
-        {
-            Name = "Address",
-            Text = state.GetProperty(propertyName: "address").GetString(),
-            Editable = false,
-            PlaceholderText = "Host address",
-            CustomMinimumSize = new Vector2(x: 400, y: 48)
-        };
-        content.AddChild(node: address);
-        Label(parent: content, name: "Validation", text: Text(value: state, key: "validation"));
-        Action(parent: content, name: "Connect", text: "Join address",
-                available: Same(left: Text(value: state, key: "status"), right: "valid"));
-    }
-
-    private void Lobby(JsonElement state, VBoxContainer content)
-    {
-        _gateway.RequireThread();
-        RunFacts(parent: content, state: state);
-        var roster = new GridContainer { Name = "Roster", Columns = 2 };
-        content.AddChild(node: roster);
-        foreach (JsonElement player in state.GetProperty(propertyName: "players").EnumerateArray())
-        {
-            Label(parent: roster, name: "Player" + roster.GetChildCount(), text: Text(value: player, key: "id"));
-            Label(parent: roster, name: "Name" + roster.GetChildCount(), text: Text(value: player, key: "name"));
-        }
-        Action(parent: content, name: "Begin", text: state.GetProperty(propertyName: "inProgress").GetBoolean()
-                ? "Resume run" : "Start run");
-        Label(parent: content, name: "LateJoin",
-                text: "The host can start alone. Guests may join later without new supplies.");
-    }
-
-    private void Join(JsonElement state, VBoxContainer content)
-    {
-        _gateway.RequireThread();
-        foreach (string key in new[] { "serverId", "runId", "address", "message", "detail" })
-        {
-            Label(parent: content, name: key, text: Text(value: state, key: key));
-        }
-        var progress = new ProgressBar
-        {
-            Name = "Transfer",
-            MaxValue = 100,
-            Value = state.GetProperty(propertyName: "progress").GetInt32()
-        };
-        content.AddChild(node: progress);
-        Label(parent: content, name: "World",
-                text: "Existing participants continue playing. Joining actions wait for ready state.");
-        Label(parent: content, name: "Timeouts", text: "Join timeout "
-                + state.GetProperty(propertyName: "timeoutSeconds")
-                + " seconds · Host loss " + state.GetProperty(propertyName: "lossSeconds") + " seconds");
-        Action(parent: content, name: "Return", text: "Return to main menu");
-    }
-
-    private void Saves(JsonElement state, VBoxContainer content)
-    {
-        _gateway.RequireThread();
-        Label(parent: content, name: "SelectedRun", text: Text(value: state, key: "selectedRun"));
-        var saves = new VBoxContainer { Name = "SavedRuns" };
-        content.AddChild(node: saves);
-        foreach (JsonElement save in state.GetProperty(propertyName: "saves").EnumerateArray())
-        {
-            var row = new VBoxContainer { Name = "Save" + saves.GetChildCount() };
-            saves.AddChild(node: row);
-            row.SetMeta(name: "resource_id", value: Text(value: save, key: "saveId"));
-            foreach (string key in new[] { "saveId", "runId", "runName", "result", "time", "kind", "compatibility",
-                    "detail" })
-            {
-                Label(parent: row, name: key, text: Text(value: save, key: key));
-            }
-            Label(parent: row, name: "Day", text: "Day " + save.GetProperty(propertyName: "day"));
-            Label(parent: row, name: "Retained", text: save.GetProperty(propertyName: "older").GetBoolean()
-                    ? "Retained older save" : "Latest successful save");
-            Action(parent: row, name: "Load", text: "Load selected save",
-                    available: Text(value: save, key: "compatibility") is "Compatible" or "Legacy layout");
-        }
-        Label(parent: content, name: "Count", text: saves.GetChildCount() + " saves");
-        Label(parent: content, name: "Integrity",
-                text: "Failed saves preserve the last valid save. Originals remain intact.");
-    }
-
-    private void Exit(JsonElement state, VBoxContainer content, bool host)
-    {
-        _gateway.RequireThread();
-        Label(parent: content, name: "Departure", text: Departure(host: host));
-        Label(parent: content, name: "Reason", text: Text(value: state, key: "reason"));
-        if (!host)
-        {
-            Label(parent: content, name: "Survivor",
-                    text: "Your survivor and belongings remain in the world under NPC control, vulnerable.");
-            Action(parent: content, name: "Leave", text: "Leave session");
-            Action(parent: content, name: "Stay", text: "Stay in session");
-            return;
-        }
-        Label(parent: content, name: "HostScope",
-                text: "Host departure ends the session for everyone. There is no host migration.");
-        bool failed = Same(left: Text(value: state, key: "status"), right: "save-failed");
-        Action(parent: content, name: "Retry", text: failed ? "Retry save" : "Save and end session");
-        Action(parent: content, name: "Return", text: "Return to play");
-        if (failed)
-        {
-            Action(parent: content, name: "EndWithoutSave", text: "End without latest save");
-            long generation = _generation;
-            content.GetNode<Button>(path: "EndWithoutSave").Pressed += () =>
-                    RequestConfirmation(generation: generation);
-        }
-    }
-
-    private void RequestConfirmation(long generation)
-    {
-        _gateway.RequireThread();
-        if (!_accepting || generation != _generation)
-        {
-            return;
-        }
-        if (_root.HasNode(path: "SessionConfirmation"))
-        {
-            return;
-        }
-        var panel = new PanelContainer
-        {
-            Name = "SessionConfirmation",
-            ZIndex = 50,
-            Position = new Vector2(x: 100, y: 100),
-            Size = new Vector2(x: 960, y: 340),
-            Theme = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
-                    path: "res://assets/ui/InspectionTheme.tres"))
-        };
-        _root.AddChild(node: panel);
-        _owned.Add(item: panel);
-        var content = new VBoxContainer { Name = "Content" };
-        panel.AddChild(node: content);
-        Label(parent: content, name: "Message", text: "End the session without the latest save? "
-                + "Progress since the last successful save will be lost.");
-        Action(parent: content, name: "Confirm", text: "End without latest save");
-        Action(parent: content, name: "Return", text: "Return to play");
-        content.GetNode<Button>(path: "Return").GrabFocus();
-        content.GetNode<Button>(path: "Confirm").Pressed += () =>
-                FinishConfirmation(generation: generation, confirmed: true);
-        content.GetNode<Button>(path: "Return").Pressed += () =>
-                FinishConfirmation(generation: generation, confirmed: false);
-    }
-
-    private void FinishConfirmation(long generation, bool confirmed)
-    {
-        _gateway.RequireThread();
-        if (!_accepting || generation != _generation || !_root.HasNode(path: "SessionConfirmation"))
-        {
-            return;
-        }
-        Control panel = _root.GetNode<Control>(path: "SessionConfirmation");
-        panel.Visible = false;
-        panel.ProcessMode = Node.ProcessModeEnum.Disabled;
-        foreach (Button button in panel.GetNode(path: "Content").GetChildren().OfType<Button>())
-        {
-            button.FocusMode = Control.FocusModeEnum.None;
-            button.Disabled = true;
-        }
-        panel.QueueFree();
-        _owned.Remove(item: panel);
-        Label(parent: _root.GetNode(path: "Session/Scroll/Content"), name: "ConfirmationResult",
-                text: confirmed ? "Confirmed inspection example; no save or session operation executed."
-                        : "Returned to play example; progress retained.");
-    }
-
-    private void Outcome(JsonElement state, VBoxContainer content, bool victory)
-    {
-        _gateway.RequireThread();
-        Label(parent: content, name: "Run", text: Text(value: state, key: "runId") + " · Day "
-                + state.GetProperty(propertyName: "day"));
-        Label(parent: content, name: "Result",
-                text: victory ? "Victory recorded. Living zombies can still threaten the camp."
-                        : "Defeat recorded for this continuation.");
-        int earlier = state.GetProperty(propertyName: "earlierVictoryDay").GetInt32();
-        Label(parent: content, name: "EarlierVictory", text: earlier > 0 ? "Earlier victory retained · Day " + earlier
-                : "No earlier victory recorded");
-        if (victory)
-        {
-            Action(parent: content, name: "Continue", text: "Continue");
-        }
-        else
-        {
-            Action(parent: content, name: "Load", text: "Load retained save");
-            Action(parent: content, name: "New", text: "New run");
-        }
-        Action(parent: content, name: "Main", text: "Main menu");
-    }
-
-    private void Diagnostics(JsonElement state, VBoxContainer content)
-    {
-        _gateway.RequireThread();
-        var diagnostics = new VBoxContainer { Name = "Diagnostics" };
-        content.AddChild(node: diagnostics);
-        foreach (JsonElement row in state.GetProperty(propertyName: "diagnostics").EnumerateArray())
-        {
-            Label(parent: diagnostics, name: "Diagnostic" + diagnostics.GetChildCount(), text:
-                    Text(value: row, key: "id") + ": " + Text(value: row, key: "file") + ", field "
-                            + Text(value: row, key: "field") + ", value " + Text(value: row, key: "value")
-                            + " — " + Text(value: row, key: "reason") + " · Unavailable · Pack incomplete");
-        }
-    }
-
-    private void Label(Node parent, string name, string text)
-    {
-        _gateway.RequireThread();
-        var label = new Label
-        {
-            Name = name,
-            Text = text,
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            CustomMinimumSize = new Vector2(x: 0, y: 32),
-            FocusMode = Control.FocusModeEnum.All
-        };
-        parent.AddChild(node: label);
-    }
-
-    private void Action(Node parent, string name, string text, bool available = true)
-    {
-        _gateway.RequireThread();
-        var action = new Button
-        {
-            Name = name,
-            Text = text,
-            Disabled = !available,
-            FocusMode = available ? Control.FocusModeEnum.All : Control.FocusModeEnum.None,
-            CustomMinimumSize = new Vector2(x: 0, y: 48),
-            TooltipText = "Inspection example only"
-        };
-        parent.AddChild(node: action);
-    }
-
     private void ProjectSettings(JsonElement state)
     {
         _gateway.RequireThread();
@@ -567,7 +237,7 @@ internal sealed class SessionLayouts
         Selector(parent: selectors, name: "Canvas", choices: ["1280 × 720", "1920 × 1080"]);
         Selector(parent: selectors, name: "Scale", choices: ["80% UI", "100% UI", "150% UI"]);
         Selector(parent: selectors, name: "View", choices: ["Fit to window", "1:1 pan"]);
-        Label(parent: frame, name: "Endpoint", text: "Authored layout endpoint");
+        _panels.Label(parent: frame, name: "Endpoint", text: "Authored layout endpoint");
         var viewport = new ScrollContainer
         { Name = "Viewport", FollowFocus = true, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
         frame.AddChild(node: viewport);
@@ -589,22 +259,22 @@ internal sealed class SessionLayouts
         canvas.AddChild(node: scroll);
         var content = new VBoxContainer { Name = "Content", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         scroll.AddChild(node: content);
-        Label(parent: content, name: "Identity", text: Text(value: state, key: "id"));
-        Label(parent: content, name: "Title", text: Text(value: state, key: "title"));
-        Label(parent: content, name: "World", text: Text(value: state, key: "world"));
-        Label(parent: content, name: "Scope",
+        _panels.Label(parent: content, name: "Identity", text: Text(value: state, key: "id"));
+        _panels.Label(parent: content, name: "Title", text: Text(value: state, key: "title"));
+        _panels.Label(parent: content, name: "World", text: Text(value: state, key: "world"));
+        _panels.Label(parent: content, name: "Scope",
                 text: "Inspection example — no settings, saves or bindings are persisted.");
-        Label(parent: content, name: "Status", text: Text(value: state, key: "status"));
-        Label(parent: content, name: "Local", text: "Local preferences — this device only; World continues.");
+        _panels.Label(parent: content, name: "Status", text: Text(value: state, key: "status"));
+        _panels.Label(parent: content, name: "Local", text: "Local preferences — this device only; World continues.");
         SettingsFields(state: state, content: content);
-        Label(parent: content, name: "Host", text: "Host balance — host chooses at new-run start or load; "
+        _panels.Label(parent: content, name: "Host", text: "Host balance — host chooses at new-run start or load; "
                 + "no live reload. Local preferences are separate.");
-        Label(parent: content, name: "Placeholder", text: Text(value: state, key: "placeholder"));
-        Label(parent: content, name: "Expanded", text: Text(value: state, key: "expanded"));
-        Diagnostics(state: state, content: content);
-        Action(parent: content, name: "CopyDetails", text: "Copy complete diagnostics");
-        Action(parent: content, name: "Recheck", text: "Recheck resources example");
-        Action(parent: content, name: "Return", text: "Return to active world");
+        _panels.Label(parent: content, name: "Placeholder", text: Text(value: state, key: "placeholder"));
+        _panels.Label(parent: content, name: "Expanded", text: Text(value: state, key: "expanded"));
+        _panels.Diagnostics(state: state, content: content);
+        _panels.Action(parent: content, name: "CopyDetails", text: "Copy complete diagnostics");
+        _panels.Action(parent: content, name: "Recheck", text: "Recheck resources example");
+        _panels.Action(parent: content, name: "Return", text: "Return to active world");
         WireSelectors(selectors: selectors, state: state);
     }
 
@@ -661,24 +331,24 @@ internal sealed class SessionLayouts
         JsonElement preferences = state.GetProperty(propertyName: "preferences");
         var fields = new GridContainer { Name = "Preferences", Columns = 2 };
         content.AddChild(node: fields);
-        Label(parent: fields, name: "ResolutionCaption", text: "Display resolution");
+        _panels.Label(parent: fields, name: "ResolutionCaption", text: "Display resolution");
         Selector(parent: fields, name: "Resolution", choices: ["1280x720", "1920x1080"]);
         fields.GetNode<OptionButton>(path: "Resolution").Select(idx:
                 Same(left: Text(value: preferences, key: "resolution"), right: "1280x720") ? 0 : 1);
-        Label(parent: fields, name: "FullscreenCaption", text: "Fullscreen");
+        _panels.Label(parent: fields, name: "FullscreenCaption", text: "Fullscreen");
         var fullscreen = new CheckButton
         {
             Name = "Fullscreen",
             ButtonPressed = preferences.GetProperty(propertyName: "fullscreen").GetBoolean()
         };
         fields.AddChild(node: fullscreen);
-        Label(parent: fields, name: "UiScaleCaption", text: "UI scale — independent of world zoom");
+        _panels.Label(parent: fields, name: "UiScaleCaption", text: "UI scale — independent of world zoom");
         Selector(parent: fields, name: "UiScale", choices: ["80%", "100%", "150%"]);
         int percent = preferences.GetProperty(propertyName: "scale").GetInt32();
         fields.GetNode<OptionButton>(path: "UiScale").Select(idx: percent == 80 ? 0 : percent == 100 ? 1 : 2);
         foreach (string key in new[] { "master", "effects", "ambience" })
         {
-            Label(parent: fields, name: key + "Caption", text: key + " volume (0–100)");
+            _panels.Label(parent: fields, name: key + "Caption", text: key + " volume (0–100)");
             var slider = new HSlider
             {
                 Name = key,
@@ -694,7 +364,7 @@ internal sealed class SessionLayouts
         bool loading = Same(left: Text(value: state, key: "status"), right: "loading");
         if (loading)
         {
-            Label(parent: content, name: "Loading", text: "Loading local preferences — wait; World continues.");
+            _panels.Label(parent: content, name: "Loading", text: "Loading local preferences — wait; World continues.");
             foreach (Control control in fields.GetChildren().OfType<Control>())
             {
                 control.FocusMode = Control.FocusModeEnum.None;
@@ -716,31 +386,21 @@ internal sealed class SessionLayouts
         _gateway.RequireThread();
         var bindings = new VBoxContainer { Name = "Bindings" };
         content.AddChild(node: bindings);
-        Label(parent: bindings, name: "Caption", text: "Current input references — sample remapping and conflicts");
+        _panels.Label(parent: bindings, name: "Caption",
+                text: "Current input references — sample remapping and conflicts");
         foreach (JsonElement binding in state.GetProperty(propertyName: "bindings").EnumerateArray())
         {
             var row = new VBoxContainer { Name = "Binding" + bindings.GetChildCount() };
             bindings.AddChild(node: row);
-            Label(parent: row, name: "Action", text: Text(value: binding, key: "action"));
-            Label(parent: row, name: "Current", text: "Current: " + Text(value: binding, key: "current"));
-            Label(parent: row, name: "Default", text: "Default: " + Text(value: binding, key: "default"));
-            Label(parent: row, name: "State", text: Text(value: binding, key: "state"));
+            _panels.Label(parent: row, name: "Action", text: Text(value: binding, key: "action"));
+            _panels.Label(parent: row, name: "Current", text: "Current: " + Text(value: binding, key: "current"));
+            _panels.Label(parent: row, name: "Default", text: "Default: " + Text(value: binding, key: "default"));
+            _panels.Label(parent: row, name: "State", text: Text(value: binding, key: "state"));
         }
         if (state.GetProperty(propertyName: "bindings").GetArrayLength() == 0)
         {
-            Label(parent: bindings, name: "Empty", text: "No input actions available — 0 results.");
+            _panels.Label(parent: bindings, name: "Empty", text: "No input actions available — 0 results.");
         }
-        Action(parent: bindings, name: "Reset", text: "Reset bindings example");
-    }
-
-    private void Clear()
-    {
-        _gateway.RequireThread();
-        foreach (Node node in _owned)
-        {
-            _root.RemoveChild(node: node);
-            node.Free();
-        }
-        _owned.Clear();
+        _panels.Action(parent: bindings, name: "Reset", text: "Reset bindings example");
     }
 }

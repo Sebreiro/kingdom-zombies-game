@@ -282,7 +282,7 @@ test('FormsRecipes_AmbiguousOrMissingBackstop_Rejected', async t => {
 });
 
 test('FormsRecipes_PresenterSources_NameTheObservedNodes', async t => {
-  const layouts = sourceFile('SessionLayouts.cs');
+  const layouts = sourceFile('SessionLayouts.cs') + sourceFile('SessionPanels.cs');
   const kit = sourceFile('ResourceLibrary.cs');
   await t.test('SessionLayouts builds the observed Settings node path and names', () => {
     for (const name of ['Settings', 'Frame', 'Viewport', 'Extent', 'Canvas', 'LocalScroll', 'Content', 'Preferences',
