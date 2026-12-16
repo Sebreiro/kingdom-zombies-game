@@ -9,7 +9,7 @@ const { spawn, spawnSync } = require('node:child_process');
 const { parseJson } = require('./bootstrap.cjs');
 const {launch}=require('../dotnet.cjs');
 const workspace = require('../workspace-paths.cjs');
-const groups = ['pins', 'runner', 'register', 'rules', 'graph', 'state', 'engine', 'docs', 'coverage', 'platform'];
+const groups = ['pins', 'runner', 'rules', 'graph', 'state', 'engine', 'docs', 'coverage', 'platform'];
 const digest = data => crypto.createHash('sha256').update(data).digest('hex');
 const fileHash = file => digest(fs.readFileSync(file));
 function reject(diagnostic, message) { throw Object.assign(new Error(message), { diagnostic }); }

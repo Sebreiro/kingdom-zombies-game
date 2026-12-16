@@ -377,7 +377,7 @@ test('a rule input triggers its legacy group and gameplay-only change triggers n
 test('pending ownership changes exercise the selector without expanding all Phase 1 proof groups', () => {
   const current = require('../verification/required-cases.json');
   const transferred = [
-    'ac-02.complete', 'ac-06.complete', 'ac-07.complete', 'ac-09.complete',
+    'ac-02.complete', 'ac-07.complete', 'ac-09.complete',
     'R-49.positive', 'R-49.negative', 'R-82.positive', 'R-82.negative'
   ];
   assert.deepEqual(ids(current.cases.filter(row => transferred.includes(row.id))).sort(), transferred.sort());

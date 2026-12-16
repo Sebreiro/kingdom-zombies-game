@@ -35,7 +35,7 @@ test('Select_DeferredAdmissionAndTimingBeforePhase11_AreLeftOutOfAllGroupAndFail
   assert.throws(()=>repairIds(manifest,{results:[{id:'rendered.entry',status:'pass'}]}),/NO_FAILED_CASES/);
 });
 
-test('prelaunch rejects every known affected analyzer, generated and register omission with a nonblank excuse',()=>{
+test('prelaunch rejects every known affected analyzer and generated omission with a nonblank excuse',()=>{
   const path=require('node:path'),root=path.resolve(__dirname,'../../../..'),e=require('./evidence.cjs'),catalog=require('./catalog.cjs');
   const cases=e.read(path.join(root,'src/godot-game/tools/verification/required-cases.json')).cases,required=require('./selection-impact.cjs').affected(cases);
   const definition=e.read(path.join(root,'src/godot-game/tools/lan-checks/required-cases.json')),saved=catalog.validate(root,definition);

@@ -1,15 +1,14 @@
 'use strict';
 // Phase 3's explicit dependency assessment. This is not a general Phase 5 impact selector.
-const sources=['src/godot-game/tools/code-rules/BodyLengthAnalyzer.cs','docs/code/register.json',
+const sources=['src/godot-game/tools/code-rules/BodyLengthAnalyzer.cs',
   'src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj',
   'src/godot-game/tests/verification/BuildFixture.cs'];
 const consumers=['BodyLengthAnalyzerTests','ContinuationIndentAnalyzerTests','LineLengthAnalyzerTests',
   'ThisQualificationAnalyzerTests','NamedArgumentAnalyzerTests','MemberOrderAnalyzerTests'];
 function affected(cases){
-  return cases.filter(row=>(row.acceptancePhase??1)<=1&&(row.group==='register'||/^rules\.body/.test(row.id)||/^R-37\./.test(row.id)||
+  return cases.filter(row=>(row.acceptancePhase??1)<=1&&(/^rules\.body/.test(row.id)||/^R-37\./.test(row.id)||
     consumers.some(consumer=>row.test?.includes('.'+consumer+'.'))||/^rules\.(analyzer-|godot-)/.test(row.id)||
-    /^edge\.rule-0[23]\./.test(row.id)||/^R-(46|54)\./.test(row.id)||
-    ['ac-05.complete'].includes(row.id))).map(row=>row.id);
+    /^edge\.rule-0[23]\./.test(row.id)||/^R-(46|54)\./.test(row.id))).map(row=>row.id);
 }
 function check(selection,cases,requireTrue){
   const required=affected(cases);

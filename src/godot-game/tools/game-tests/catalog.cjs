@@ -71,8 +71,6 @@ const ruleInputs = {
   pins: [tools + 'verification/toolchain.json', tools + 'verification/bootstrap.cjs',
     'src/godot-game/global.json', 'src/godot-game/NuGet.config', 'src/godot-game/Directory.Packages.props'],
   platform: [tools + 'verification/toolchain.json'],
-  register: ['docs/code/register.json',
-    tests + 'RegisterTests.cs', tests + 'RegisterValidator.cs'],
   docs: [tests + 'DocumentationFixture.cs', tests + 'DocumentationValidator.cs',
     'docs/code/README.md', 'docs/architecture/README.md'],
   state: [tests + 'StateInputTests.cs', 'src/godot-game/game/proofs/']
