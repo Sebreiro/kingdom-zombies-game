@@ -7,14 +7,14 @@ Use this document as the entry point for an external PR review tool or a contrib
 | Review subject | Authority |
 | --- | --- |
 | Required game behavior and exclusions | [Version 0.1 specification](../../specs/0.1/initial-spec.md), [asset/resource plan](../../specs/0.1/assets-and-resources.md), [approved requirements](../../.planning/REQUIREMENTS.md), relevant phase context |
-| C# formatting, naming, APIs and executable rules | [Code index](../code/README.md), [rule register](../code/register.json), [current mechanism/proof matrix](../code/rule-matrix.md) |
+| C# formatting, naming, APIs and executable rules | [Code index](../code/README.md), [editor configuration](../../.editorconfig), [analyzer project](../../src/godot-game/tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj) |
 | Compiler/analyzer policy and banned APIs | [Workspace build policy](../../src/godot-game/build/README.md), [shared properties](../../src/godot-game/Directory.Build.props), [targets](../../src/godot-game/Directory.Build.targets), [editor configuration](../../.editorconfig) |
-| Exact permitted exceptions | [Exemptions](../code/exemptions.json), generated/engine permission references selected by the [code index](../code/README.md) |
+| Permitted exceptions | A `[SuppressMessage]` with a justification at the site or a comment beside the `.editorconfig` rule, as the [enforcement amendment](../architecture/decisions/0001-enforcement.md#amendment-2026-12-15) states; the [code index](../code/README.md) selects the references |
 | Dependencies, state, services and engine ownership | [Architecture index](../architecture/README.md), [boundaries](../architecture/boundaries.md), [layout policy](../architecture/repository-layout.md), applicable architecture decisions |
 | Judgment about design and meaning | [Qualitative checklist](../code/review-checklist.md), [fourteen exact obligations](../code/review.md) |
 | Test selection, execution and evidence limits | [Verification](verification.md), [local testing strategy](local-testing.md), [setup](setup.md) |
 
-The linked executable definitions and exact exception registers control their rules. Do not substitute personal style preferences for them, duplicate them into a divergent checklist, or relax them simply because a checker reports a violation. Captured provenance explains inherited decisions; current bindings identify their implemented mechanisms.
+The linked analyzers, `.editorconfig` and compiler policy control their rules, and an exemption at the site is the only permitted exception. Do not substitute personal style preferences for them, duplicate them into a divergent checklist, or relax them simply because a checker reports a violation. The decision records explain inherited decisions.
 
 ## Review the change
 
