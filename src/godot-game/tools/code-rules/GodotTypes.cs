@@ -47,6 +47,30 @@ internal static class GodotTypes
         return false;
     }
 
+    /// <summary>
+    /// Gets whether a type may be partial: it derives from <c>Godot.GodotObject</c> (the Godot generator completes
+    /// it) or it contains, at any depth, a nested type that does (the generator needs the container partial too).
+    /// </summary>
+    /// <param name="type">The type to test.</param>
+    /// <returns>True when <c>partial</c> is allowed on the type.</returns>
+    internal static bool PartialAllowed(INamedTypeSymbol type)
+    {
+        if (DerivesFromGodotObject(type: type))
+        {
+            return true;
+        }
+
+        foreach (INamedTypeSymbol nested in type.GetTypeMembers())
+        {
+            if (PartialAllowed(type: nested))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool IsGodotType(INamedTypeSymbol? type, string name)
     {
         INamespaceSymbol? space = type?.ContainingNamespace;
