@@ -7,7 +7,6 @@
     "phase3": [
       "core.authority",
       "network.tracer",
-      "core.permissions",
       "core.admission",
       "core.ordering",
       "core.protocol",
@@ -42,7 +41,6 @@
       "core.authority",
       "core.input",
       "core.lifecycle",
-      "core.permissions",
       "rendered.tracer",
       "rendered.menu",
       "rendered.directions",
@@ -494,7 +492,7 @@
   },
   "reasons": {
     "phase3": "Every case is new or changed in Phase 3, including normal boundaries and runner controls.",
-    "phase2": "All 16 cases selected because shared root, authority, input, projection, permission and evidence/lock paths changed.",
+    "phase2": "All 15 cases selected because shared root, authority, input, projection, permission and evidence/lock paths changed.",
     "phase1": "All active engine, state, graph and runner controls selected conservatively: native boundary tuples, Core roster publications, visibility/composition and inherited runner ownership changed. Existing Phase 1 rows do not encode importance; treat these integrity groups as Critical, selecting the whole affected active groups. Also select current source-format, canonical navigation, portable/module docs, native-callsite and live binding checks. Also select all 31 rules.body*/R-37 cases, the six shared generated-permission analyzer families, analyzer source/input/boundary and generated/callsite/companion consumers, all register and bounded-exemption controls. The phase changes BodyLengthAnalyzer, EngineGeneratedSyntax and their exact register/generated inputs; prior executions remain historical without reuse. Exact shared-source ownership and isolated test-consumer fixture repairs also affect all exemption/suppression fixture cases, test-consumer R-46 controls and xUnit producer controls; they are selected explicitly."
   },
   "omitted": {
