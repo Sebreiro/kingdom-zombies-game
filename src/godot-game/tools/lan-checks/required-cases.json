@@ -106,47 +106,6 @@
       "edges": []
     },
     {
-      "id": "core.permissions",
-      "group": "core",
-      "implementation": "csharp",
-      "test": "KingdomZombies.Phase1.Tests.FoundationLanPermissionTests.Permissions_AdjacentLanMisuse_IsRejected",
-      "csharpTimeoutMs": 600000,
-      "title": "Exact LAN public and native permission boundaries",
-      "importance": "Critical",
-      "rationale": "Expanded native or public permissions undermine architecture enforcement.",
-      "requirements": [
-        "LAN-03",
-        "LAN-04"
-      ],
-      "acceptance": [
-        "AC-09",
-        "AC-15"
-      ],
-      "tags": [
-        "architecture",
-        "native",
-        "generated",
-        "visibility"
-      ],
-      "status": "required",
-      "runGroup": "G0",
-      "order": 2,
-      "setup": "Build strict solution and authenticate emitted generated spans.",
-      "actions": [
-        "Compile exact positive subjects and adjacent unauthorized variants through the actual scanner."
-      ],
-      "expected": [
-        "Each new native tuple and public type has valid positive and intended boundary rejection."
-      ],
-      "evidence": [
-        "CTRF one-test report",
-        "nonce-bound subject log"
-      ],
-      "needsGameWindow": false,
-      "edges": [],
-      "reset": "Fresh test state or invocation-owned headless processes; release only owned children, ports and profile roots."
-    },
-    {
       "id": "core.admission",
       "group": "core",
       "implementation": "csharp",

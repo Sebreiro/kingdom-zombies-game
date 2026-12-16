@@ -20,9 +20,8 @@ const limits = {
 const gameplayStartMs = 5 * 60_000;
 
 // A child's limit covers the worst case of the deadlines its selected cases already carry, so a slow case fails on
-// its own deadline (for example core.permissions' CALLER_AGGREGATE_DEADLINE, D-35) before the whole child times out.
-// For gameplay-checks that is the sum of every selected case's deadline plus gameplayStartMs, and never below the
-// base limit; every other adapter keeps its base limit.
+// its own deadline before the whole child times out. For gameplay-checks that is the sum of every selected case's
+// deadline plus gameplayStartMs, and never below the base limit; every other adapter keeps its base limit.
 function childLimit(adapter, rows) {
   const base = limits[adapter];
   if (adapter !== 'gameplay-checks') return base;
