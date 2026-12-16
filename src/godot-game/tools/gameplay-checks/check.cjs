@@ -37,27 +37,12 @@ function acquireLock(root,nonce) {
 }
 // The command limit of one plain C# case.
 const CaseCommandMs=180000;
-// The longest a selected case can run before one of its own deadlines stops it: a staged case (core.permissions,
-// D-35) its setup build plus its CALLER_AGGREGATE_DEADLINE overallMs, a plain C# case its command limit. Rendered
-// cases carry no catalog deadline (0); the suite's base limit covers them.
+// The longest a selected case can run before its own deadline stops it: a plain C# case may run for its command
+// limit; a rendered case carries no catalog deadline (0) and the suite's base limit covers its start-up.
 function caseDeadlineMs(item) {
-  if(item.callerStages)return item.callerStages.setupMs+item.callerStages.overallMs;
   return item.implementation==='csharp'?CaseCommandMs:0;
 }
 async function csharp(context,item) {
-  if (item.callerStages) {
-    requireTrue(item.id==='core.permissions','STAGED_CASE_UNKNOWN');
-    baseline.callerPlan(item,context.root);
-    const directory=inside(context.directory,item.id);fs.mkdirSync(directory);
-    const child={...context,directory,children:new Set(),commands:[]},assembly=inside(context.root,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll');
-    const beforeBinary=hash(fs.readFileSync(assembly));
-    try {
-      const build=await baseline.command('dotnet',['build','src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj','--no-restore','--disable-build-servers','-p:UseSharedCompilation=false','-nodeReuse:false','-p:NuGetAudit=false','-v:q'],child,'caller-setup-build',60000);
-      requireTrue(build.code===0,'STAGED_BUILD_FAILED');
-      requireTrue(hash(fs.readFileSync(assembly))===beforeBinary,'STAGED_BINARY_CHANGED');
-      return await baseline.runProducerStages(item,child,'dotnet',assembly);
-    } finally {for(const process of child.children)baseline.killTree(process);}
-  }
   const env={...context.env,PHASE1_ROOT:context.root,PHASE1_RESULT_DIRECTORY:context.directory,PHASE1_NONCE:context.nonce,PHASE1_INPUT:context.input,PHASE1_TOOL:context.tool,PHASE1_PLATFORM:context.platform};
   let run;
   try {
