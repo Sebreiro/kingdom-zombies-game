@@ -137,7 +137,7 @@ function dirtyEntries(lines) {
   });
 }
 
-/** Refuses a dirty tree, as ac08-bindings.cjs does, so --write rebinds only committed module bytes. */
+/** Refuses a dirty tree so that --write rebinds only committed module bytes. */
 function refuseDirty(lines) {
   const dirty = dirtyEntries(lines);
   if (dirty.length) {

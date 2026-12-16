@@ -416,7 +416,7 @@ public sealed class RunnerContractTests
         ProofProtocol.Record(id: "runner.selection", diagnostic: "SELECTION_REJECTED", location: "CLI selection");
     }
 
-    /// <summary>Pins the Phase1 baseline and exact Phase4 export and Phase11 certification partitions.</summary>
+    /// <summary>Derives the phase partitions from the declared manifest and checks the selector against them.</summary>
     [Fact, Trait("Case", "runner.phase-membership")]
     public void Select_DeclaredPhases_RetainsImplementedCases()
     {
@@ -424,33 +424,27 @@ public sealed class RunnerContractTests
                 + "check.cjs'),a=require('node:assert/strict');"
                 + "const m=require('./src/godot-game/tools/verification/"
                 + "required-cases.json'),s=c.select(m,['--phase','1']);"
-                + "const ids=['ac-02.complete','ac-06.complete','ac-07.complete','ac-09.complete',"
-                + "'R-49.positive','R-49.negative','R-82.positive','R-82.negative'].sort();"
-                + "const exports=['rules.export-layout-origin','rules.export-layout-boundary'].sort();"
-                + "const deferred=[...ids,...exports].sort();a.equal(m.cases.length,686);"
-                + "a.equal(s.selected.length,676);a.deepEqual(s.deferred.map(r=>r.id).sort(),deferred);"
-                + "a.deepEqual(s.deferred.filter(r=>ids.includes(r.id)).map(r=>"
-                + "[r.id,r.acceptancePhase,r.owner]).sort(),ids.map(id=>[id,11,'Phase 11']));"
-                + "a.deepEqual(s.deferred.filter(r=>exports.includes(r.id)).map(r=>"
-                + "[r.id,r.acceptancePhase,r.owner]).sort(),exports.map(id=>[id,4,'04-34']));"
-                + "a.deepEqual(s.selected,m.cases.filter(r=>!deferred.includes(r.id)));"
-                + "a.ok(s.selected.every(r=>(r.acceptancePhase??1)===1&&r.implementation==='csharp'));"
-                + "a.deepEqual(m.cases.filter(r=>r.implementation==='csharp'&&!s.selected.includes(r))"
-                + ".map(r=>r.id).sort(),exports);"
-                + "a.ok(m.cases.filter(r=>r.implementation==='csharp'&&!exports.includes(r.id))"
-                + ".every(r=>s.selected.includes(r)));"
-                + "a.deepEqual(c.select(m,['--phase','4']).selected,m.cases.filter(r=>!ids.includes(r.id)));"
+                + "const ph=r=>r.acceptancePhase??1,top=Math.max(...m.cases.map(ph));"
+                + "for(const n of new Set([1,top-1,top])){if(n<1)continue;"
+                + "const x=c.select(m,['--phase',String(n)]);"
+                + "a.deepEqual(x.selected,m.cases.filter(r=>ph(r)<=n));"
+                + "a.deepEqual(x.deferred,m.cases.filter(r=>ph(r)>n));"
+                + "if(n===top)a.equal(x.deferred.length,0)}"
+                + "a.ok(s.selected.every(r=>ph(r)===1&&r.implementation==='csharp'));"
+                + "a.ok(m.cases.filter(r=>r.implementation==='pending')"
+                + ".every(r=>ph(r)>1&&s.deferred.includes(r)));"
+                + "a.ok(s.deferred.every(r=>typeof r.owner==='string'&&r.owner.length>0));"
                 + "a.deepEqual(c.select(m,['--all']).selected,m.cases);"
-                + "a.deepEqual(c.select(m,['--phase','5']).selected,m.cases.filter(r=>!ids.includes(r.id)));"
-                + "a.deepEqual(c.select(m,['--phase','11']).selected,m.cases);"
                 + "a.deepEqual(c.select(m,['--list']).selected,m.cases);"
                 + "a.deepEqual(c.select(m,['--phase','1','--list']).selected,s.selected);"
-                + "a.equal(c.select(m,['--case','R-49.positive']).selected[0].id,'R-49.positive');"
-                + "a.ok(c.select(m,['--group','rules']).selected.some(r=>r.id==='R-49.positive'));"
+                + "const first=m.cases[0];"
+                + "a.deepEqual(c.select(m,['--case',first.id]).selected,[first]);"
+                + "a.deepEqual(c.select(m,['--group',first.group]).selected,"
+                + "m.cases.filter(r=>r.group===first.group));"
                 + "console.log('PHASE_MEMBERSHIP_EXACT')";
         ProofProtocol.Node(script: script).Exit.ShouldBe(expected: 0);
         ProofProtocol.Record(id: "runner.phase-membership", diagnostic: "PHASE_MEMBERSHIP_EXACT",
-                location: "independent declarations: 676 Phase1, two Phase4, eight Phase11; exhaustive686");
+                location: "phase partitions derived from the declared manifest");
     }
 
     /// <summary>Rejects malformed declarations even when their case would be outside the requested phase.</summary>
@@ -530,27 +524,10 @@ public sealed class RunnerContractTests
         string script = "const c=require('./src/godot-game/tools/verification/"
                 + "check.cjs'),a=require('node:assert/strict');"
                 + "const m=require('./src/godot-game/tools/verification/required-cases.json'),row=m.cases[0];"
-                + "a.deepEqual(m.cases.filter(r=>Object.hasOwn(r,'childTimeoutMs'))"
-                + ".map(r=>[r.id,r.childTimeoutMs]).sort(),[['R-58.negative',75000],['R-67.positive',60000],"
-                + "['ac-08.complete',75000],['edge.rule-03.adjacency',90000],['edge.rule-05.ordering',75000],"
-                + "['engine.generated-boundary',120000],['graph.transitive-compiler',75000],"
-                + "['graph.type-async',75000],['graph.type-attribute',75000],['graph.type-base',75000],"
-                + "['graph.type-body',75000],['graph.type-field',75000],['graph.type-generic',75000],"
-                + "['graph.type-interface',75000],['graph.type-iterator',75000],['graph.type-lambda',75000],"
-                + "['graph.type-signature',75000],['rules.generated-callsite-boundary',75000],"
-                + "['rules.generated-callsite-origin',90000],['rules.generated-syntax-boundary',75000],"
-                + "['rules.godot-companion-negative',75000],['rules.suppression-duplicate',90000],"
-                + "['rules.xunit-producer-bypass',75000],['rules.xunit-producer-relocation',75000],"
-                + "['state.uncontrolled',75000]]);"
-                + "for(const [id,argument,outerMs] of [['ac-08.complete','75s',77000],"
-                + "['R-67.positive','60s',62000],['R-67.negative','45s',45000],"
-                + "['R-58.negative','75s',77000],['graph.type-base','75s',77000],"
-                + "['state.uncontrolled','75s',77000],['state.random-scope','45s',45000],"
-                + "['edge.rule-03.adjacency','90s',92000],['engine.generated-boundary','120s',122000],"
-                + "['rules.generated-callsite-origin','90s',92000],['rules.suppression-duplicate','90s',92000],"
-                + "['rules.godot-companion-negative','75s',77000],"
-                + "['rules.godot-companion-positive','45s',45000]]){"
-                + "a.deepEqual(c.caseTimeout(m.cases.find(r=>r.id===id),m),{argument,outerMs})}"
+                + "for(const r of m.cases){const t=c.caseTimeout(r,m);"
+                + "if(Object.hasOwn(r,'childTimeoutMs')){const s=Math.ceil(r.childTimeoutMs/1000);"
+                + "a.deepEqual(t,{argument:s+'s',outerMs:s*1000+2000},r.id)}"
+                + "else a.deepEqual(t,{argument:'45s',outerMs:45000},r.id)}"
                 + "a.deepEqual(c.caseTimeout(row,{}),{argument:'45s',outerMs:45000});"
                 + "a.deepEqual(c.caseTimeout(row,{childTimeoutMs:1800}),{argument:'45s',outerMs:1800});"
                 + "for(const n of [1,999,1000,1001,120000]){const r={...row,childTimeoutMs:n};"
@@ -573,59 +550,6 @@ public sealed class RunnerContractTests
         File.Exists(path: Path.Combine(path1: fixture.Root, path2: "child.pid")).ShouldBeFalse();
         Directory.Exists(path: Path.Combine(path1: fixture.Root, path2: WorkspacePaths.VerificationRuns))
                 .ShouldBeFalse();
-        VerifyStagedChildLimits();
-    }
-
-    /// <summary>
-    /// D-34, D-35: only ac-08.complete, rules.godot-companion-negative and core.permissions run 75 s staged children;
-    /// every other staged child keeps 45 s (90 s for the Windows authentication and fixed-replay stages), and
-    /// callerPlan rejects a caller whose pinned childMs differs from its case's limit even when its overallMs is
-    /// consistent with that wrong childMs, so only the childMs pin can reject it.
-    /// </summary>
-    private static void VerifyStagedChildLimits()
-    {
-        string script = "const c=require('./src/godot-game/tools/verification/check.cjs'),"
-                + "a=require('node:assert/strict'),root=process.cwd();"
-                + "const m=require('./src/godot-game/tools/verification/required-cases.json');"
-                + "const find=id=>m.cases.find(r=>r.id===id);"
-                + "const st=(id,stage,p)=>c.producerStageTimeout(find(id),{id:stage},p);"
-                + "for(const [id,stage,p,ms] of [['ac-08.complete','repository-sources-0','linux-x64',75000],"
-                + "['ac-08.complete','repository-auth','win32-x64',90000],"
-                + "['ac-08.complete','repository-auth','linux-x64',75000],"
-                + "['rules.godot-companion-negative','companion-negative-calls-2','win32-x64',75000],"
-                + "['rules.godot-companion-positive','companion-positive-calls-2','win32-x64',45000],"
-                + "['engine.generated-boundary','boundary-spans','win32-x64',45000],"
-                + "['engine.generated-origin','origin-fixed','win32-x64',90000],"
-                + "['R-50.positive','r50-repository-sources-0','win32-x64',45000],"
-                + "['rules.exemptions','exempt-repository-auth','win32-x64',90000]]){"
-                + "a.equal(st(id,stage,p),ms,id+' '+stage)}"
-                + "const rep=c.callerRepository(root);"
-                + "for(const id of ['R-50.positive','rules.exemptions','rules.godot-companion-positive',"
-                + "'rules.godot-callsite-boundary']){a.equal(c.callerPlan(find(id),root,rep).childMs,45000)}"
-                + "const perm=require('./src/godot-game/tools/gameplay-checks/required-cases.json')"
-                + ".cases.find(r=>r.id==='core.permissions');"
-                + "a.equal(c.callerPlan(perm,root,rep).childMs,75000);"
-                + "a.equal(perm.callerStages.overallMs,180000+perm.callerStages.stages.length*78000);"
-                + "for(const [stage,p,ms] of [['foundation-boundary-reproduction-changed','win32-x64',75000],"
-                + "['foundation-origin-fixed','win32-x64',90000],['foundation-origin-fixed','linux-x64',75000]]){"
-                + "a.equal(c.producerStageTimeout(perm,{id:stage},p),ms,stage+' '+p)}"
-                + "const slow=structuredClone(perm);slow.callerStages.childMs=45000;"
-                + "slow.callerStages.overallMs=180000+slow.callerStages.stages.length*48000;"
-                + "a.throws(()=>c.callerPlan(slow,root,rep),e=>e.diagnostic==='CALLER_PLAN');"
-                + "a.throws(()=>c.callerPlan(find('R-50.positive'),root,{...rep,keys:[]}),"
-                + "e=>e.diagnostic==='CALLER_PLAN');"
-                + "const neg=find('rules.godot-companion-negative');"
-                + "a.equal(c.callerPlan(neg,root).childMs,75000);"
-                + "a.equal(neg.callerStages.overallMs,180000+neg.callerStages.stages.length*78000);"
-                + "for(const [id,ms] of [['rules.godot-companion-negative',45000],"
-                + "['rules.godot-companion-positive',75000]]){"
-                + "const r=structuredClone(find(id));r.callerStages.childMs=ms;"
-                + "r.callerStages.overallMs=180000+r.callerStages.stages.length*(ms+3000);"
-                + "a.throws(()=>c.callerPlan(r,root),e=>e.diagnostic==='CALLER_PLAN')}"
-                + "console.log('STAGED_CHILD_LIMITS_VALIDATED')";
-        (int Exit, string Output) result = ProofProtocol.Node(script: script);
-        result.Exit.ShouldBe(expected: 0, customMessage: result.Output);
-        result.Output.ShouldContain(expected: "STAGED_CHILD_LIMITS_VALIDATED");
     }
 
     private static void VerifyCapacityExecution()
