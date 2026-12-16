@@ -758,13 +758,13 @@ public sealed class ContinuationIndentAnalyzerTests
                 diagnostic: "ANALYZER_ACCEPTED", source: AgreedSamples);
     }
 
-    /// <summary>Generated settings cannot exempt handwritten code.</summary>
+    /// <summary>Code marked <c>generated_code = true</c> is skipped, so the defect below is not reported.</summary>
     /// <returns>A task that completes when the verification has run.</returns>
     [Fact, Trait("Case", "rules.continuationindent.Analyze_GeneratedCode_IsSkipped")]
     public Task Analyze_GeneratedCode_IsSkipped()
     {
         return VerifyAsync(caseId: "rules.continuationindent.Analyze_GeneratedCode_IsSkipped",
-                diagnostic: "SCR0009", source: Sample(template: WrappedArgument, offset: 4, marked: true),
+                diagnostic: "ANALYZER_ACCEPTED", source: Sample(template: WrappedArgument, offset: 4, marked: false),
                 editorConfig: """
                         root = true
 

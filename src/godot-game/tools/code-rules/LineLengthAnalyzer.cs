@@ -23,8 +23,7 @@ public sealed class LineLengthAnalyzer : DiagnosticAnalyzer
     /// <inheritdoc/>
     public override void Initialize(AnalysisContext context)
     {
-        context.ConfigureGeneratedCodeAnalysis(analysisMode: GeneratedCodeAnalysisFlags.Analyze
-                | GeneratedCodeAnalysisFlags.ReportDiagnostics);
+        context.ConfigureGeneratedCodeAnalysis(analysisMode: GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
         context.RegisterSyntaxTreeAction(action: AnalyzeTree);
     }
@@ -35,19 +34,13 @@ public sealed class LineLengthAnalyzer : DiagnosticAnalyzer
         SourceText text = context.Tree.GetText(cancellationToken: context.CancellationToken);
         foreach (TextLine line in text.Lines)
         {
-            if (line.Span.Length <= MaxLength || GeneratedLayout.IsPermitted(tree: context.Tree, text: text,
-                    line: line))
+            if (line.Span.Length <= MaxLength)
             {
                 continue;
             }
 
             var location = Location.Create(syntaxTree: context.Tree, textSpan: TextSpan.FromBounds(start: line
                     .Start + MaxLength, end: line.End));
-            if (GeneratedSyntax.IsPermitted(diagnostic: DiagnosticId, tree: context.Tree, span: location.SourceSpan))
-            {
-                continue;
-            }
-
             context.ReportDiagnostic(diagnostic: Diagnostic.Create(descriptor: Rule, location: location, line
                     .Span.Length));
         }

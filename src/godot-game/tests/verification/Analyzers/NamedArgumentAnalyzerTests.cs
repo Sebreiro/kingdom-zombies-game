@@ -199,19 +199,19 @@ public sealed class NamedArgumentAnalyzerTests
                         ":\"Bad.\"|}, {|SCR0001:nameof(code)|});\n    }\n}"));
     }
 
-    /// <summary>E10: code marked <c>generated_code = true</c> in an <c>.editorconfig</c> cannot exempt a
-    /// handwritten subject.</summary>
+    /// <summary>E10: code marked <c>generated_code = true</c> in an <c>.editorconfig</c> is skipped, so the
+    /// positional argument below is not reported.</summary>
     /// <returns>A task that completes when the verification has run.</returns>
-    [Fact, Trait("Case", "rules.namedargument.GeneratedConfigurationCannotExemptHandwrittenCode")]
-    public Task Analyze_HandwrittenWithGeneratedConfiguration_ReportsDiagnostic()
+    [Fact, Trait("Case", "rules.namedargument.Analyze_GeneratedCode_IsSkipped")]
+    public Task Analyze_GeneratedCode_IsSkipped()
     {
-        return VerifyAsync(caseId: "rules.namedargument.GeneratedConfigurationCannotExemptHandwrittenCode",
-                diagnostic: "SCR0001",
+        return VerifyAsync(caseId: "rules.namedargument.Analyze_GeneratedCode_IsSkipped",
+                diagnostic: "ANALYZER_ACCEPTED",
                 source: """
                         class C
                         {
                             static void M(int a) { }
-                            static void N() { M({|SCR0001:1|}); }
+                            static void N() { M(1); }
                         }
                         """,
                 editorConfig: """

@@ -33,8 +33,7 @@ public sealed class NamedArgumentAnalyzer : DiagnosticAnalyzer
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
     {
-        context.ConfigureGeneratedCodeAnalysis(analysisMode: GeneratedCodeAnalysisFlags.Analyze |
-                GeneratedCodeAnalysisFlags.ReportDiagnostics);
+        context.ConfigureGeneratedCodeAnalysis(analysisMode: GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
         context.RegisterOperationAction(action: AnalyzeArgument, OperationKind.Argument);
     }
@@ -47,8 +46,7 @@ public sealed class NamedArgumentAnalyzer : DiagnosticAnalyzer
                 || argument.Syntax is AttributeArgumentSyntax
                 || argument.Syntax is not ArgumentSyntax syntax
                 || syntax.NameColon is not null
-                || IsExempt(argument: argument, syntax: syntax)
-                || GeneratedSyntax.IsPermitted(diagnostic: DiagnosticId, tree: syntax.SyntaxTree, span: syntax.Span))
+                || IsExempt(argument: argument, syntax: syntax))
         {
             return;
         }

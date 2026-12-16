@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -58,7 +59,9 @@ internal static class AnalyzerVerifier
                 .Current.CancellationToken);
         if (analyzer is not null)
         {
-            diagnostics = diagnostics.AddRange(items: await compilation.WithAnalyzers(analyzers: [analyzer])
+            diagnostics = diagnostics.AddRange(items: await compilation.WithAnalyzers(analyzers: [analyzer],
+                    options: new AnalyzerOptions(additionalFiles: [],
+                            optionsProvider: new SubjectConfigProvider(generated: generated)))
                     .GetAnalyzerDiagnosticsAsync(cancellationToken: TestContext.Current.CancellationToken)
                     .ConfigureAwait(continueOnCapturedContext: false));
         }
@@ -124,6 +127,44 @@ internal static class AnalyzerVerifier
             EndLine = endLine;
             EndColumn = endColumn;
         }
+    }
+
+    private sealed class SubjectConfigProvider : AnalyzerConfigOptionsProvider
+    {
+        public override AnalyzerConfigOptions GlobalOptions => _options;
+
+        public override AnalyzerConfigOptions GetOptions(SyntaxTree tree)
+        {
+            return _options;
+        }
+
+        public override AnalyzerConfigOptions GetOptions(AdditionalText textFile)
+        {
+            return _options;
+        }
+
+        internal SubjectConfigProvider(bool generated)
+        {
+            _options = new SubjectConfigOptions(generated: generated);
+        }
+
+        private readonly SubjectConfigOptions _options;
+    }
+
+    private sealed class SubjectConfigOptions : AnalyzerConfigOptions
+    {
+        public override bool TryGetValue(string key, [NotNullWhen(returnValue: true)] out string? value)
+        {
+            value = _generated && StringComparer.Ordinal.Equals(x: key, y: "generated_code") ? "true" : null;
+            return value is not null;
+        }
+
+        internal SubjectConfigOptions(bool generated)
+        {
+            _generated = generated;
+        }
+
+        private readonly bool _generated;
     }
 
     private sealed class SubjectTreeOptions : SyntaxTreeOptionsProvider

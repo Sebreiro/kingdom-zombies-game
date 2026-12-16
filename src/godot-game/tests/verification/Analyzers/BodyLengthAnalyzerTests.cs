@@ -315,18 +315,19 @@ public sealed class BodyLengthAnalyzerTests
                 outputKind: OutputKind.ConsoleApplication);
     }
 
-    /// <summary>A generated marker cannot exempt a handwritten long body.</summary>
+    /// <summary>Code marked <c>generated_code = true</c> is skipped, so the defect below is not reported.</summary>
     /// <returns>A task that completes when the verification has run.</returns>
     [Fact, Trait("Case", "rules.bodylength.Analyze_GeneratedCode_IsSkipped")]
-    public Task Analyze_HandwrittenWithGeneratedConfiguration_ReportsDiagnostic()
+    public Task Analyze_GeneratedCode_IsSkipped()
     {
-        return VerifyAsync(caseId: "rules.bodylength.Analyze_GeneratedCode_IsSkipped", diagnostic: "SCR0006",
+        return VerifyAsync(caseId: "rules.bodylength.Analyze_GeneratedCode_IsSkipped",
+                diagnostic: "ANALYZER_ACCEPTED",
                 source: $$"""
                         class C
                         {
                             private int _x;
 
-                            void {|SCR0006:M|}()
+                            void M()
                             {
                         {{Repeat(line: Statement, count: 61)}}
                             }
