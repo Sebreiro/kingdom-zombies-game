@@ -12,7 +12,7 @@ The [agent guide](../../AGENTS.md) selects focused references. Executable defini
 | Twelve inherited syntax analyzers | [Analyzer project](../../src/godot-game/tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj), [named arguments](../../src/godot-game/tools/code-rules/NamedArgumentAnalyzer.cs), [body length](../../src/godot-game/tools/code-rules/BodyLengthAnalyzer.cs) |
 | All 85 source rule dispositions and exact positive/negative bindings | [Rule register](register.json) |
 | Current source symbols/settings, scopes and distinct proof methods | [Rule mechanism index](rule-matrix.md) |
-| Exact compatibility permissions | [Exemptions](exemptions.json), [permission checker](../../src/godot-game/tests/verification/ExemptionValidator.cs), [engine spans](engine-generated-spans.json) |
+| Exact compatibility permissions | [Exemptions](exemptions.json) |
 | Evaluated and compiled dependency boundaries | [Architecture index](../architecture/README.md), [graph checker](../../src/godot-game/tests/verification/ArchitecturePolicy.cs), [type checker](../../src/godot-game/tests/verification/TypeBoundaryScanner.cs) |
 | Portable path, encoding, heading and reference convention | [Documentation checker](../../src/godot-game/tests/verification/DocumentationValidator.cs), [URL resolver](../../src/godot-game/tests/verification/DocumentationPath.cs), [anchor resolver](../../src/godot-game/tests/verification/DocumentationAnchors.cs) |
 | Qualitative obligations, separately Pending | [Review checklist](review-checklist.md), [exact human components](review.md) |

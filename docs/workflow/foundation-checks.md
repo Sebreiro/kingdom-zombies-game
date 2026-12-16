@@ -32,7 +32,6 @@ Required membership comes from [required-cases.json](../../src/godot-game/tools/
 | core.authority | Identified 3u/s commands, validation, ground and bounds; AC-04–AC-06 |
 | core.input | Aliases, opposing input and release; AC-03 |
 | core.lifecycle | Closed authority and held-input lifetime barriers; AC-07–AC-08 |
-| core.permissions | Exact guarded native access and rejecting neighbors; AC-06 |
 | rendered.tracer | Launch, Start, walking, facing, Escape; AC-01–AC-03, AC-06 |
 | rendered.menu | Focus navigation, mouse hover/press, recoverable entry and keyboard retry; AC-01, AC-07 |
 | rendered.directions | Both key families, aliases, opposing input, release and repeat; AC-03 |
