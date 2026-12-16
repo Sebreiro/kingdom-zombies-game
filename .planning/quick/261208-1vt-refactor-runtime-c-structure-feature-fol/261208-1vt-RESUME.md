@@ -5,15 +5,15 @@
 ## Where it stands
 
 - Branch `feature/261208-1vt-code-structure-refactor`, draft PR #25 to `dev` (never merge; mark ready only at the end). Nothing is in flight.
-- Done: plans 01 to 91. Feature folders and namespaces, the game `.editorconfig` correction and IDE0130, the promotion of nested types, and every split except the four presenter classes below. The last code commit is `f639498b` (plan 91).
+- Done: plans 01 to 91 and 100. Feature folders and namespaces, the game `.editorconfig` correction and IDE0130, the promotion of nested types, and every split except the four presenter classes below. The last code commit is `f639498b` (plan 91).
 - Measure after plan 91: 654 files, 699 types, 14 violations. They are in `AudioPreview`, `BuildingPreview`, `CampLayouts`, `SessionLayouts` and the fixture type `LifecycleFixture+PulseEventHandler` (a `[Signal]` delegate that SCR0015 must allow).
 - The whole test suite has not run since plan 01. The `phase1-baseline-mtp` pin is known to be stale, so some policy tests fail today.
 - Remaining: rows 100 to 104, 92 to 99, 27, 28, 29, then the final review.
 
 ## Next steps, in order
 
-1. Row 100: baseline run and drop map. It changes no code and ends with the creator approving the delete list.
-2. Rows 101, 102, 103, 104 (stage S): delete the hand-maintained policy layer, then bring the documents in line.
+1. Row 100 is DONE (commit bddc6b0a). The creator approved the drop map on 2026-12-16 and answered all 13 questions one by one; the section "Creator's decisions of 2026-12-16" at the top of `261208-1vt-DROP-MAP.md` overrides the map lists where they differ (register.json, rule-matrix.md, provenance files, the project graph and projects.json, and Phase07WorldTests are deleted too; the --pr repository row keeps only the documentation tests). The baseline run of row 100 is in `261208-1vt-100-RUN.json`: one NEW failure, FoundationLanRunnerTests.Evidence_MalformedSubjects_AreRejected (CHILD_TIMEOUT), uninvestigated.
+2. Next: row 101. Rows 101, 102, 103, 104 (stage S): delete the hand-maintained policy layer, then bring the documents in line.
 3. Rows 92 to 99: the remaining presenter splits. A planner may batch them per class. Row 26's notes still apply: `ResourceLibrary` calls `CampLayouts`, `SessionLayouts`, `InventoryLayouts` and `IdentityKit` by simple name, so their top-level names and signatures stay.
 4. Rows 27 and 28 (analyzers), then row 29 (final proof). The next free row number is 105.
 5. Final review: gsd-code-reviewer (`REVIEW.md`), gsd-verifier (`VERIFICATION.md`), STATE.md via `gsd-tools quick-tasks-append`, mark PR #25 ready, clean up the worktree. At the very end the orchestrator itself deletes the leftover planner scratch folders on drive D (`D:\scr*` folders and `D:\scr*.log` files); the creator approved this, and the safety check refuses subagents.

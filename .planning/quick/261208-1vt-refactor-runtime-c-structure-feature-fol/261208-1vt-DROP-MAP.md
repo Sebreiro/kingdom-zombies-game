@@ -2,12 +2,30 @@
 
 ## Purpose and status
 
-Status: proposed, awaiting the creator's approval. Nothing on the lists below has been deleted or edited. Rows 101 to 104 do that work only after the creator has answered.
+Status: approved by the creator on 2026-12-16 with the answers in the section 'Creator's decisions of 2026-12-16', which override the lists and recommendations below wherever they differ. Nothing on the lists below has been deleted or edited yet; rows 101 to 104 do that work.
 
 - HEAD of the run: `8dc9d8a23a36424c5aa1d51cdc889d28aace9c61` (branch `feature/261208-1vt-code-structure-refactor`).
 - Basis: the amendment of 2026-12-15 in `261208-1vt-CONTEXT.md` (drop the hand-maintained policy layer; keep analyzers, behavior tests, headless gameplay checks, `RequireThread`, BannedSymbols, editorconfig rules, core and multiplayer-abstractions without a Godot reference, the inspection hub) and rows 101 to 104 of `261208-1vt-PLAN.md`.
 - Counts: 200 files in `src/godot-game/tests/verification` (116 behavior, 19 analyzer, 65 policy); 30 delete, 26 edit, 144 keep; 72 files outside that folder that read a dropped file or must change with one (13 delete, 55 edit, 4 keep, the rest listed with their row); 5 moved entries (behavior tests that live in a file that is dropped or edited, plus the project file).
 - The classification is `261208-1vt-100-CLASSES.json`; every reason in it names its evidence. Categories: behavior (the code under test runs), analyzer (SCR rules and their tests), policy (a test that mirrors a list, a hash, a catalog, a document or a source line).
+
+## Creator's decisions of 2026-12-16 (override everything below where they differ)
+
+Answers to the 13 questions, given one by one. Rows 101 to 104 plan from these.
+
+1. Replace and trim: the fourth `--pr` repository method is NOT replaced by a graph test (see the follow-up under 7). `DocumentationValidator` is cut to link and index checks; the two documentation test classes stay.
+2. Delete `generated-syntax-adaptations.json`, `engine-adaptations.json` and `GeneratedSyntaxAdapterTests` with the other generated-code pins.
+3. Test-side `GeneratedCallSiteAdapters.cs` goes with its tests; in the two runtime files edit only the justification text, and remove a block only if the strict build stays clean without it.
+4. Drop exactly the source-scanning tests listed in question 4 (and the one `Source(...)` check); keep every other test of those files.
+5. Keep both `HubResourceRetentionTests` tests and `RuntimeSources.cs`.
+6. DIFFERS from the recommendation: delete `docs/code/register.json` and `rule-matrix.md` as well as their validator and tests (row 103), and remove the pages that link them and every link to them (row 104).
+7. DIFFERS from the recommendation: drop the hand-maintained project list: delete `ProjectEvaluator`, `GraphTests`, `GraphFixture` and `projects.json`. Follow-up answer: the `--pr` repository row keeps only the documentation methods (`DocumentationTests`, `DocumentationProjectTests`); `Rule34_DeclaredVisibility_Accepted` is removed with no replacement. Everything that reads `projects.json` or the graph classes (see the readers in this map: `structure.cjs`, `gameplay-checks/check.cjs`, `repository-layout.test.cjs` and others) must be edited in the same row.
+8. Keep the runner and `PinsTests`; drop only the hash and exact-source-line pins (`PinEdgeTests` 1, `RunnerContractTests` 5).
+9. Delete `RandomContractTests.Symbols_ExactAdapterBoundary_RejectsAdjacentUses` and `ControlledInputPolicy.cs`.
+10. Accept the loss of `TestMethodNameTests` and `TestSourceIndex`.
+11. DIFFERS from the recommendation: delete the three `docs/code/provenance/*` files and every link to them.
+12. Drop the 423 module-hash pins in the asset-pipeline `required-cases.json`; keep the case list and evidence scenarios.
+13. DIFFERS from the recommendation: delete `Phase07WorldTests` (it reads `.tscn` lines).
 
 ## Run at HEAD
 
