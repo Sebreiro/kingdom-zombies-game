@@ -2422,38 +2422,6 @@
       ]
     },
     {
-      "id": "phase1/R-08.positive",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/R-08.negative",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
       "id": "phase1/R-09.positive",
       "new": false,
       "changed": false,
@@ -3127,22 +3095,6 @@
     },
     {
       "id": "phase1/R-30.positive",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
-      "id": "phase1/R-30.negative",
       "new": false,
       "changed": false,
       "affected": true,
@@ -8870,22 +8822,6 @@
       ]
     },
     {
-      "id": "phase1/rules.async-enumerable-negative",
-      "new": false,
-      "changed": false,
-      "affected": true,
-      "uncertain": false,
-      "reason": "The changed source or its shared inputs affect the inherited verification.",
-      "dependencies": [
-        "tools/phase1",
-        "src",
-        "tests/phase1",
-        "Directory.Build.props",
-        "Directory.Build.targets",
-        "Directory.Packages.props"
-      ]
-    },
-    {
       "id": "phase1/state.inputs",
       "new": false,
       "changed": false,
@@ -10821,8 +10757,6 @@
         "phase1/R-06.negative",
         "phase1/R-07.positive",
         "phase1/R-07.negative",
-        "phase1/R-08.positive",
-        "phase1/R-08.negative",
         "phase1/R-09.positive",
         "phase1/R-09.negative",
         "phase1/R-10.positive",
@@ -10866,7 +10800,6 @@
         "phase1/R-29.positive",
         "phase1/R-29.negative",
         "phase1/R-30.positive",
-        "phase1/R-30.negative",
         "phase1/R-31.positive",
         "phase1/R-31.negative",
         "phase1/R-32.positive",
@@ -11224,7 +11157,6 @@
         "phase1/rules.godot-companion-positive",
         "phase1/rules.godot-companion-negative",
         "phase1/rules.async-enumerable-positive",
-        "phase1/rules.async-enumerable-negative",
         "phase1/state.inputs",
         "phase1/state.numeric",
         "phase1/state.identities",
@@ -12525,22 +12457,6 @@
       }
     },
     {
-      "id": "phase1/R-08.positive",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/R-08.negative",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
       "id": "phase1/R-09.positive",
       "result": {
         "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
@@ -12878,14 +12794,6 @@
     },
     {
       "id": "phase1/R-30.positive",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/R-30.negative",
       "result": {
         "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
         "bytes": 2935166,
@@ -15734,14 +15642,6 @@
     },
     {
       "id": "phase1/rules.async-enumerable-positive",
-      "result": {
-        "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
-        "bytes": 2935166,
-        "sha256": "32dc4082ae5c9acb51e2fb80c908e70727737da06bcba367518fb27063533356"
-      }
-    },
-    {
-      "id": "phase1/rules.async-enumerable-negative",
       "result": {
         "path": ".phase1/runs/efe8d62c-44ad-4296-b648-bf7fddfb8610/summary.json",
         "bytes": 2935166,

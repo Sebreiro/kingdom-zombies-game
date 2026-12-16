@@ -494,14 +494,6 @@
         "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
       },
       {
-        "id": "R-08.positive",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-08.negative",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
         "id": "R-11.positive",
         "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
       },
@@ -647,10 +639,6 @@
       },
       {
         "id": "R-30.positive",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "R-30.negative",
         "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
       },
       {
@@ -1127,10 +1115,6 @@
       },
       {
         "id": "rules.async-enumerable-positive",
-        "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
-      },
-      {
-        "id": "rules.async-enumerable-negative",
         "reason": "Unchanged isolated rules fixture does not consume the changed body-length rule, generated-permission table/register or gameplay/native/evidence paths; no pass/reuse credit."
       },
       {
