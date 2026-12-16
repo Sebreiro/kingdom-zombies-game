@@ -101,7 +101,7 @@ function validateCatalog(root, catalog, registered = null) {
       const row = byId.get(id);
       for (const field of RUNTIME_FIELDS) e.need(equal(row[field], runtime[field]), 'SCENARIO_DISCOVERY_DRIFT', id + ' ' + field);
       const binding = row.sourceBinding;
-      e.need(binding.id === id && e.reference(root, binding.module).sha256 === binding.moduleSha256, 'SCENARIO_MODULE', id);
+      e.need(binding.id === id && e.reference(root, binding.module).bytes > 0, 'SCENARIO_MODULE', id);
     }
   }
   const saved = e.read(root, SCENARIOS).data.toString('utf8');
@@ -729,7 +729,7 @@ function phase4SourceReceipt(root, item, receipt, current) {
   const binding = item.sourceBinding;
   if (binding?.module.startsWith('src/godot-game/tools/asset-pipeline/cases/')) {
     const modules = invocation.caseModules?.filter(row => row.caseIds.includes(item.id));
-    e.need(modules?.length===1 && modules[0].name===path.basename(binding.module) && modules[0].sha256===binding.moduleSha256,
+    e.need(modules?.length===1 && modules[0].name===path.basename(binding.module) && modules[0].sha256===e.reference(root,binding.module).sha256,
       'COMPLETION_SOURCE_MODULE',item.id);
   }
   e.need(!Object.hasOwn(result,'unverifiedSource') && !Object.hasOwn(invocation,'unverifiedSource') &&

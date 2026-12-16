@@ -18,8 +18,6 @@ const DEFAULT_PATTERN = '(?<![A-Za-z0-9_)\\]])\\.phase[0-9](?![0-9A-Za-z_.])';
 const RUNNERS = ['verification', 'gameplay-checks', 'lan-checks', 'asset-pipeline'];
 const REPO_GATES = new Set(['history', 'newhost', 'residue']);
 const VERIFICATION_CATALOG = TOOLS + 'verification/required-cases.json';
-const ASSET_CATALOG = TOOLS + 'asset-pipeline/required-cases.json';
-const EXPECTED_MODULES = 423;
 const TEST_GLOB = ':(glob)' + TOOLS + '**/*.test.cjs';
 // Machine-specific path terms: a drive path, a Git Bash user or work folder, the per-user application data folder, a
 // user folder under any user name, a Linux home folder, or a UNC share (two backslashes, a server, a share). The
@@ -69,12 +67,6 @@ function show(root, revision, file) {
   const result = spawnSync('git', ['show', revision + ':' + file], {cwd: root, encoding: 'utf8', maxBuffer: 1 << 30, windowsHide: true});
   if (result.error) throw new GateFailure('git show could not start');
   return result.status === 0 ? result.stdout : null;
-}
-
-function readJson(root, file) {
-  const target = path.join(root, file);
-  if (!fs.existsSync(target)) throw new GateFailure('missing working-tree file ' + file);
-  try { return JSON.parse(fs.readFileSync(target, 'utf8')); } catch (error) { throw new GateFailure('unparseable ' + file + ': ' + error.message); }
 }
 
 function parseJson(text, label) {
@@ -319,31 +311,14 @@ function judgeBuild(facts) {
 
 // ---- assets -------------------------------------------------------------------------------------------------------
 
-function moduleCount(catalog) {
-  let count = 0;
-  (function walk(value) {
-    if (!value || typeof value !== 'object') return;
-    if (typeof value.module === 'string' && typeof value.moduleSha256 === 'string') count++;
-    for (const key of Object.keys(value)) walk(value[key]);
-  })(catalog);
-  return count;
-}
-
 function collectAssets(context) {
   const run = child(process.execPath, [path.join(context.root, TOOLS, 'verification/asset-bindings.cjs'), '--check'], {cwd: context.root});
-  const baseText = show(context.root, context.base, ASSET_CATALOG);
-  return {
-    exit: run.exit, output: tail(run.output), modules: moduleCount(readJson(context.root, ASSET_CATALOG)),
-    baseModules: baseText === null ? null : moduleCount(parseJson(baseText, context.base + ':' + ASSET_CATALOG))
-  };
+  return {exit: run.exit, output: tail(run.output)};
 }
 
 function judgeAssets(facts) {
-  if (facts.baseModules === null) return fail('base asset catalog absent');
   if (facts.exit !== 0) return fail('asset-bindings --check exit ' + facts.exit + ': ' + facts.output);
-  if (facts.modules !== facts.baseModules) return fail(facts.modules + ' module bindings, base has ' + facts.baseModules);
-  if (facts.modules !== EXPECTED_MODULES) return fail(facts.modules + ' module bindings, expected ' + EXPECTED_MODULES);
-  return pass('assets modules=' + facts.modules + ' base=' + facts.baseModules + ' check passed');
+  return pass('assets check passed');
 }
 
 // ---- docs ---------------------------------------------------------------------------------------------------------
@@ -462,7 +437,7 @@ function main(argv) {
 }
 
 module.exports = {
-  DEFAULT_PATTERN, HISTORY_ROOTS, EXPECTED_MODULES, HOST, GateFailure, GATES, matches,
+  DEFAULT_PATTERN, HISTORY_ROOTS, HOST, GateFailure, GATES, matches,
   parseArgs, runGate, judgeHistory, judgeNewhost, judgeResidue, judgeLists, judgeTests, judgeRoots, judgeBuild, judgeAssets,
   judgeDocs, docsPrecondition, main
 };

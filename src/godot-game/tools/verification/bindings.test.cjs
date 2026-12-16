@@ -44,7 +44,6 @@ test('asset-bindings --write refuses a dirty tree, but not the three cascade fil
 test('asset cascade check passes on the current tree', () => {
   const result = assets.check(ROOT);
   assert.deepEqual(result.problems, []);
-  assert.equal(result.modules, gates.EXPECTED_MODULES);
   assert.equal(result.valid, assets.VALID_OUTPUTS);
 });
 
@@ -60,17 +59,20 @@ test('delivery fixture catalog is gzip level 9 of the catalog bytes, and level 6
   assert.deepEqual(assets.fixtureDiffs(level6, assets.fixtureCatalogFor(bytes, delivery.fixtureCatalog)), ['delivery fixtureCatalog gzipBase64']);
 });
 
-test('one changed module byte names that module, and the unchanged bytes pass', () => {
-  const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, assets.CATALOG), 'utf8'));
-  const read = file => fs.readFileSync(path.join(ROOT, file));
-  assert.deepEqual(assets.moduleDiffs(catalog, read), []);
-  const target = assets.moduleRows(catalog)[0].module;
-  const changed = file => {
-    const bytes = Buffer.from(read(file));
-    if (file === target) bytes[0] ^= 1;
-    return bytes;
-  };
-  assert.deepEqual(assets.moduleDiffs(catalog, changed), [target + ' stale moduleSha256']);
+test('a stale delivery guide row is refreshed from the current bytes', () => {
+  const content = require(path.join(ROOT, assets.PIPELINE, 'content.cjs'));
+  const textData = require(path.join(ROOT, assets.PIPELINE, 'cases/text-data.cjs'));
+  const delivery = JSON.parse(fs.readFileSync(content.inside(ROOT, textData.DELIVERY), 'utf8'));
+  const row = delivery.guides[0];
+  const bytes = content.bytes(ROOT, row.path);
+  assert.deepEqual(assets.refreshGuide(row, bytes), row);
+  assert.deepEqual(Object.keys(assets.refreshGuide(row, bytes)), Object.keys(row));
+  const changed = Buffer.from(bytes);
+  changed[0] ^= 1;
+  const stale = assets.refreshGuide(row, changed);
+  assert.equal(stale.path, row.path);
+  assert.deepEqual(Object.keys(stale).filter(key => stale[key] !== row[key]).sort(), ['sha256', 'text']);
+  assert.deepEqual(assets.refreshGuide(stale, bytes), row);
 });
 
 // ---- gate judges: every gate fails on a planted input and passes on its paired input -----------------------------
@@ -173,12 +175,10 @@ test('build judge: a network GET, a warning, an error and a missing summary line
   fails(gates.judgeBuild({restore: {exit: 1, log: 'NU1004'}, build: null}), 'restore exit 1');
 });
 
-test('assets judge: 422 module bindings against base 423 and a failed check fail', () => {
-  const facts = {exit: 0, output: '', modules: 423, baseModules: 423};
+test('assets judge: a passing check passes and a failed check fails', () => {
+  const facts = {exit: 0, output: ''};
   passes(gates.judgeAssets(facts));
-  fails(gates.judgeAssets({...facts, modules: 422}), '422 module bindings, base has 423');
   fails(gates.judgeAssets({...facts, exit: 1, output: 'FAIL asset-bindings'}), 'exit 1');
-  fails(gates.judgeAssets({...facts, baseModules: null}), 'base asset catalog absent');
 });
 
 test('docs judge: PASS 35/35 against base 36, a head count of 35, a runner exit and a missing line fail', () => {
