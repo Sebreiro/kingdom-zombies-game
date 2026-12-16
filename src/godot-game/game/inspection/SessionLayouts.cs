@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Proofs;
+using static KingdomZombies.Inspection.Session.SessionChecks;
+using static KingdomZombies.Inspection.Session.SessionJson;
 
 namespace KingdomZombies.Inspection;
 
@@ -145,9 +146,6 @@ internal sealed class SessionLayouts
     private static readonly string[] _paths = ["content/ui/session-save-outcomes.json",
         "assets/ui/InspectionTheme.tres", "assets/ui/LiberationSans.ttf", "assets/ui/PerfectDOSVGA437.ttf",
         "assets/ui/Fallback.ttf", "assets/common/donor-kit.png"];
-    private static readonly string[] _settingsPaths = ["content/ui/settings-errors.json",
-        "assets/ui/InspectionTheme.tres", "assets/ui/LiberationSans.ttf", "assets/ui/PerfectDOSVGA437.ttf",
-        "assets/ui/Fallback.ttf", "assets/common/donor-kit.png"];
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
     private readonly JsonElement _data;
@@ -155,93 +153,6 @@ internal sealed class SessionLayouts
     private readonly List<Node> _owned = [];
     private bool _accepting = true;
     private long _generation;
-
-    private static void Require(bool condition, string code)
-    {
-        if (!condition)
-        {
-            throw new InvalidDataException(message: code);
-        }
-    }
-
-    private static string Text(JsonElement value, string key)
-    {
-        Require(condition: value.TryGetProperty(propertyName: key, value: out JsonElement field)
-                && field.ValueKind == JsonValueKind.String, code: "SESSION_TEXT " + key);
-        string text = field.GetString() ?? string.Empty;
-        Require(condition: text.Length is > 0 and <= 4096 && !text.Any(predicate: char.IsControl),
-                code: "SESSION_TEXT " + key);
-        return text;
-    }
-
-    private static int Number(JsonElement value, string key, int minimum, int maximum)
-    {
-        Require(condition: value.TryGetProperty(propertyName: key, value: out JsonElement field)
-                && field.TryGetInt32(value: out int _), code: "SESSION_NUMBER " + key);
-        int number = field.GetInt32();
-        Require(condition: number >= minimum && number <= maximum, code: "SESSION_RANGE " + key);
-        return number;
-    }
-
-    private static bool Same(string left, string right)
-    {
-        return StringComparer.Ordinal.Equals(x: left, y: right);
-    }
-
-    private static void Check(JsonElement value, ref int count)
-    {
-        Require(condition: ++count <= 30000, code: "SESSION_DOCUMENT_COUNT");
-        if (value.ValueKind == JsonValueKind.Object)
-        {
-            var keys = new HashSet<string>(comparer: StringComparer.Ordinal);
-            foreach (JsonProperty property in value.EnumerateObject())
-            {
-                Require(condition: keys.Add(item: property.Name), code: "SESSION_DUPLICATE_KEY " + property.Name);
-                Check(value: property.Value, count: ref count);
-            }
-        }
-        else if (value.ValueKind == JsonValueKind.Array)
-        {
-            Require(condition: value.GetArrayLength() <= 256, code: "SESSION_ARRAY_COUNT");
-            foreach (JsonElement element in value.EnumerateArray())
-            {
-                Check(value: element, count: ref count);
-            }
-        }
-        else if (value.ValueKind == JsonValueKind.String)
-        {
-            string text = value.GetString() ?? string.Empty;
-            Require(condition: text.Length <= 4096 && !text.Any(predicate: char.IsControl), code: "SESSION_STRING");
-        }
-        else if (value.ValueKind == JsonValueKind.Number)
-        {
-            Require(condition: value.TryGetDouble(value: out double number) && double.IsFinite(d: number),
-                    code: "SESSION_FINITE");
-        }
-    }
-
-    private static void Unique(JsonElement rows)
-    {
-        Require(condition: rows.ValueKind == JsonValueKind.Array && rows.GetArrayLength() > 0,
-                code: "SESSION_EMPTY_SAMPLES");
-        var ids = new HashSet<string>(comparer: StringComparer.Ordinal);
-        foreach (JsonElement row in rows.EnumerateArray())
-        {
-            Require(condition: ids.Add(item: Text(value: row, key: "id")), code: "SESSION_DUPLICATE_ID");
-        }
-    }
-
-    private static JsonElement Find(JsonElement rows, string id)
-    {
-        foreach (JsonElement row in rows.EnumerateArray())
-        {
-            if (Same(left: Text(value: row, key: "id"), right: id))
-            {
-                return row;
-            }
-        }
-        throw new InvalidDataException(message: "SESSION_ID " + id);
-    }
 
     private static void Bind(JsonElement pack, byte[][] inputs)
     {
@@ -285,81 +196,6 @@ internal sealed class SessionLayouts
             case "settings": case "diagnostics": ValidateSettings(state: state); break;
         }
         ValidateDiagnostics(state: state);
-    }
-
-    private static void ValidateRun(JsonElement state)
-    {
-        foreach (string key in new[] { "runId", "runName", "host", "address", "compatibility" })
-        {
-            _ = Text(value: state, key: key);
-        }
-        _ = Number(value: state, key: "participants", minimum: 1, maximum: 4);
-        Require(condition: Number(value: state, key: "capacity", minimum: 4, maximum: 4) == 4,
-                code: "SESSION_CAPACITY");
-        _ = state.GetProperty(propertyName: "inProgress").GetBoolean();
-    }
-
-    private static void ValidateBrowser(JsonElement state)
-    {
-        var ids = new HashSet<string>(comparer: StringComparer.Ordinal);
-        foreach (JsonElement server in state.GetProperty(propertyName: "servers").EnumerateArray())
-        {
-            Require(condition: ids.Add(item: Text(value: server, key: "serverId")), code: "SESSION_SERVER_DUPLICATE");
-            ValidateRun(state: server);
-            Require(condition: Text(value: server, key: "joinStatus") is "ready" or "full" or "incompatible"
-                    or "unreachable", code: "SESSION_JOIN_STATUS");
-        }
-    }
-
-    private static void ValidateJoin(JsonElement state)
-    {
-        foreach (string key in new[] { "serverId", "runId", "address", "message", "detail" })
-        {
-            _ = Text(value: state, key: key);
-        }
-        _ = Number(value: state, key: "progress", minimum: 0, maximum: 100);
-        _ = Number(value: state, key: "timeoutSeconds", minimum: 1, maximum: 300);
-        _ = Number(value: state, key: "lossSeconds", minimum: 1, maximum: 300);
-    }
-
-    private static void ValidateSaves(JsonElement state)
-    {
-        var ids = new HashSet<string>(comparer: StringComparer.Ordinal);
-        foreach (JsonElement save in state.GetProperty(propertyName: "saves").EnumerateArray())
-        {
-            Require(condition: ids.Add(item: Text(value: save, key: "saveId")), code: "SESSION_SAVE_DUPLICATE");
-            foreach (string key in new[] { "runId", "runName", "result", "time", "compatibility", "detail" })
-            {
-                _ = Text(value: save, key: key);
-            }
-            _ = Number(value: save, key: "day", minimum: 1, maximum: 1000000);
-            Require(condition: Text(value: save, key: "kind") is "Manual" or "Autosave", code: "SESSION_SAVE_KIND");
-            _ = save.GetProperty(propertyName: "older").GetBoolean();
-        }
-    }
-
-    private static void ValidateOutcome(JsonElement state)
-    {
-        _ = Text(value: state, key: "runId");
-        _ = Number(value: state, key: "day", minimum: 1, maximum: 1000000);
-        int victoryDay = Number(value: state, key: "earlierVictoryDay", minimum: 0, maximum: 1000000);
-        Require(condition: victoryDay <= state.GetProperty(propertyName: "day").GetInt32(),
-                code: "SESSION_OUTCOME_CHRONOLOGY");
-    }
-
-    private static void ValidateDiagnostics(JsonElement state)
-    {
-        foreach (JsonElement diagnostic in state.GetProperty(propertyName: "diagnostics").EnumerateArray())
-        {
-            foreach (string key in new[] { "id", "file", "field", "value", "reason", "kind" })
-            {
-                _ = Text(value: diagnostic, key: key);
-            }
-            Require(condition: Text(value: diagnostic, key: "kind") is "text" or "audio" or "data"
-                    or "item" or "asset" or "compatibility" or "legacy", code: "SESSION_DIAGNOSTIC_KIND");
-            Require(condition: !diagnostic.GetProperty(propertyName: "resourcePass").GetBoolean(),
-                    code: "SESSION_DIAGNOSTIC_FALSE_PASS");
-        }
     }
 
     private void RequireActive(long generation)
@@ -709,58 +545,6 @@ internal sealed class SessionLayouts
             TooltipText = "Inspection example only"
         };
         parent.AddChild(node: action);
-    }
-
-    private static void BindSettings(JsonElement pack, byte[][] inputs)
-    {
-        Require(condition: Same(left: Text(value: pack, key: "id"), right: "ui-settings")
-                && pack.GetProperty(propertyName: "sampleDataOnly").GetBoolean()
-                && !pack.GetProperty(propertyName: "gameplayTransactions").GetBoolean(), code: "SETTINGS_PACK_SCOPE");
-        JsonElement bindings = pack.GetProperty(propertyName: "bindings");
-        Require(condition: bindings.GetArrayLength() == _settingsPaths.Length && inputs.Length == _settingsPaths.Length,
-                code: "SETTINGS_BINDING_COUNT");
-        for (int index = 0; index < _settingsPaths.Length; index++)
-        {
-            string path = _settingsPaths[index];
-            Require(condition: Same(left: Text(value: bindings[index], key: "path"), right: path),
-                    code: "SETTINGS_BINDING_PATH " + path);
-            int maximum = Same(left: path, right: "assets/ui/InspectionTheme.tres") ? 2097152 : 1048576;
-            Require(condition: inputs[index].Length > 0 && inputs[index].Length <= maximum,
-                    code: "SETTINGS_BINDING_SIZE " + path);
-            string digest = Convert.ToHexStringLower(inArray: SHA256.HashData(source: inputs[index]));
-            Require(condition: Same(left: digest, right: Text(value: bindings[index], key: "sha256")),
-                    code: "SETTINGS_BINDING_HASH " + path);
-        }
-    }
-
-    private static void ValidateSettings(JsonElement state)
-    {
-        Require(condition: Same(left: Text(value: state, key: "world"), right: "World continues"),
-                code: "SETTINGS_WORLD_CONTINUES");
-        _ = Text(value: state, key: "placeholder");
-        _ = Text(value: state, key: "expanded");
-        Require(condition: Text(value: state, key: "backstop") is "none" or "empty" or "loading" or "error"
-                or "partial" or "overflow" or "long-text", code: "SETTINGS_BACKSTOP");
-        JsonElement preferences = state.GetProperty(propertyName: "preferences");
-        Require(condition: Text(value: preferences, key: "resolution") is "1280x720" or "1920x1080",
-                code: "SETTINGS_RESOLUTION");
-        Require(condition: Number(value: preferences, key: "scale", minimum: 80, maximum: 150) is 80 or 100 or 150,
-                code: "SETTINGS_SCALE");
-        _ = preferences.GetProperty(propertyName: "fullscreen").GetBoolean();
-        foreach (string key in new[] { "master", "effects", "ambience" })
-        {
-            _ = Number(value: preferences, key: key, minimum: 0, maximum: 100);
-        }
-        var actions = new HashSet<string>(comparer: StringComparer.Ordinal);
-        foreach (JsonElement binding in state.GetProperty(propertyName: "bindings").EnumerateArray())
-        {
-            Require(condition: actions.Add(item: Text(value: binding, key: "action")),
-                    code: "SETTINGS_DUPLICATE_ACTION");
-            _ = Text(value: binding, key: "current");
-            _ = Text(value: binding, key: "default");
-            Require(condition: Text(value: binding, key: "state") is "bound" or "conflict" or "unbound",
-                    code: "SETTINGS_BINDING_STATE");
-        }
     }
 
     private void ProjectSettings(JsonElement state)
