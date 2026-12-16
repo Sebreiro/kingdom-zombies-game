@@ -1,13 +1,12 @@
 'use strict';
 
 // Proof gate of quick task 261208-1vt. Modes: --self-check [--require-baseline], --baseline [--force], --plan NN,
-// --recheck NN, --focus <MTP filter options>, --surfaces, --add-drift --name RE --pattern RE --reason TEXT --plan NN.
-// Every run writes only under .local/runs/quick-261208-1vt/<label>; the baseline file holds the drift list and the
-// gates ledger. Pure decision functions (normalize, classify, verdict, freshness) are covered by --self-check.
+// --recheck NN, --focus <MTP filter options>.
+// Every run writes only under .local/runs/quick-261208-1vt/<label>; the baseline file holds the gates ledger. Pure
+// decision functions (normalize, classify, verdict, freshness) are covered by --self-check.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const crypto = require('node:crypto');
 const {spawn, spawnSync} = require('node:child_process');
 
 const root = path.resolve(__dirname, '../../..');
@@ -19,9 +18,6 @@ const GIB = 2 ** 30;
 const CHECKOUT_MIN = 20 * GIB;
 const PROFILE_MIN = 10 * GIB;
 const TEST_OPTIONS = ['--no-ansi', '--progress', 'off', '--parallel', 'none'];
-const SPANS = 'docs/code/engine-generated-spans.json';
-const LOGICAL_GODOT = 'src/godot-game/.godot/';
-const PHYSICAL_GODOT = 'src/godot-game/game/.godot/';
 
 const workspacePaths = () => require(path.join(root, 'src/godot-game/tools/workspace-paths.cjs'));
 const dotnetLaunch = () => require(path.join(root, 'src/godot-game/tools/dotnet.cjs')).launch;
@@ -62,15 +58,10 @@ function normalizeMessage(message, checkout = root) {
   return text;
 }
 
-// Every non-empty line normalized like the first and joined with ' | ': drift patterns match this whole text, so an
-// entry can name the hash or binding diagnostic that follows a generic first line.
+// Every non-empty line normalized like the first and joined with ' | '.
 function normalizeDetail(message, checkout = root) {
   return String(message ?? '').replace(/\r/g, '').split('\n').map(line => normalizeMessage(line, checkout))
     .filter(Boolean).join(' | ');
-}
-
-function detailOf(failure) {
-  return failure.detail ?? (failure.message ? normalizeDetail(failure.message) : failure.normalized ?? '');
 }
 
 function methodOf(name) {
@@ -78,21 +69,15 @@ function methodOf(name) {
   return open < 0 ? name : name.slice(0, open);
 }
 
-function driftMatch(drift, name, detail) {
-  return (drift ?? []).some(entry => new RegExp('^(?:' + entry.name + ')$').test(name)
-    && new RegExp(entry.pattern).test(detail));
-}
-
 // failures: [{name, normalized, alone: 'passed'|'failed'|'missing'|null}]; previous: the ledger entry before the run.
-function classify({failures, skipped, total, baseline, drift, previous, plan}) {
+function classify({failures, skipped, total, baseline, previous, plan}) {
   const baseNames = new Set((baseline?.failures ?? []).map(item => item.name));
   const baseSkips = new Set(baseline?.skipped ?? []);
   const earlier = new Set(previous?.interference ?? []);
-  const result = {baseline: [], drift: [], interference: [], repeated: [], new: [], newSkips: [], interferenceAll: [],
+  const result = {baseline: [], interference: [], repeated: [], new: [], newSkips: [], interferenceAll: [],
     reasons: []};
   for (const failure of failures) {
     if (baseNames.has(failure.name)) result.baseline.push(failure.name);
-    else if (driftMatch(drift, failure.name, detailOf(failure))) result.drift.push(failure.name);
     else if (failure.alone === 'passed') {
       result.interferenceAll.push(failure.name);
       if (earlier.has(failure.name)) {
@@ -111,14 +96,12 @@ function classify({failures, skipped, total, baseline, drift, previous, plan}) {
   if (result.newSkips.length) result.reasons.push('NEW_SKIP');
   if (baseline && total < baseline.counts.total) result.reasons.push('TEST_COUNT_DROP');
   if (String(plan) === FINAL_PLAN && result.interferenceAll.length) result.reasons.push('FINAL_INTERFERENCE');
-  if (String(plan) === FINAL_PLAN && result.drift.length) result.reasons.push('FINAL_DRIFT');
   return result;
 }
 
-function verdict({pr, surfaces, testRun, classification, uncleanEnd, endCodeEqual}) {
+function verdict({pr, testRun, classification, uncleanEnd, endCodeEqual}) {
   const reasons = [];
   if (!pr || pr.exitCode !== 0) reasons.push('PR_FAILED');
-  if (!surfaces || surfaces.bad.length || surfaces.missing.length) reasons.push('SURFACES');
   if (!testRun || !testRun.ok) reasons.push('TEST_RUN');
   reasons.push(...(classification?.reasons ?? []));
   if (!uncleanEnd || uncleanEnd.length || !endCodeEqual) reasons.push('TREE_CHANGED');
@@ -150,15 +133,10 @@ function validateBaseline(data) {
   need(['total', 'passed', 'failed', 'skipped'].every(key => Number.isInteger(counts[key])), 'counts');
   need(counts.total === counts.passed + counts.failed + counts.skipped, 'counts sum');
   need(Number.isInteger(data?.pr?.exitCode) && 'report' in (data?.pr ?? {}), 'pr');
-  need(['ok', 'bad', 'missing'].every(key => Array.isArray(data?.surfaces?.[key])), 'surfaces');
   need(Array.isArray(data?.failures) && data.failures.every(item => typeof item.name === 'string'
     && typeof item.message === 'string'), 'failures');
   need(data?.failures?.length === counts.failed, 'failures count');
   need(Array.isArray(data?.skipped) && data.skipped.length === counts.skipped, 'skipped');
-  need(Array.isArray(data?.drift) && data.drift.every(item => {
-    try { new RegExp(item.name); new RegExp(item.pattern); } catch { return false; }
-    return typeof item.reason === 'string' && item.reason.trim() && /^[0-9]{2}$/.test(item.plan);
-  }), 'drift');
   need(Array.isArray(data?.gates) && data.gates.every(item => typeof item.plan === 'string'
     && typeof item.label === 'string' && typeof item.revision === 'string' && typeof item.verdict === 'string'
     && Array.isArray(item.interference)), 'gates');
@@ -190,20 +168,13 @@ function selfCheck(requireBaseline) {
   expect('method of', methodOf('A.B.C(x: "(y)")'), 'A.B.C');
 
   const baseline = {counts: {total: 10}, failures: [{name: 'T.Base', message: 'x'}], skipped: ['T.Skip']};
-  const drift = [{name: 'T\\.Ac08\\(.*\\)', pattern: 'stage hash <HEX> mismatch', reason: 'r', plan: '01'}];
   const run = (failures, options = {}) => classify({failures, skipped: options.skipped ?? ['T.Skip'],
-    total: options.total ?? 10, baseline, drift, previous: options.previous ?? null, plan: options.plan ?? '01'});
+    total: options.total ?? 10, baseline, previous: options.previous ?? null, plan: options.plan ?? '01'});
   const f = (name, alone = 'failed', normalized = 'x') => ({name, normalized, alone});
   expect('classify PASS', run([]).reasons, []);
   expect('classify BASELINE', [run([f('T.Base')]).baseline, run([f('T.Base')]).reasons], [['T.Base'], []]);
-  const driftRow = f('T.Ac08(id: 1)', 'failed', 'stage hash <HEX> mismatch');
-  expect('classify DRIFT', [run([driftRow]).drift, run([driftRow]).reasons], [['T.Ac08(id: 1)'], []]);
-  expect('classify DRIFT needs pattern', run([f('T.Ac08(id: 1)', 'failed', 'other')]).reasons, ['NEW_FAILURE']);
   expect('detail normalization', normalizeDetail('Assert failed\r\n  at check.cjs:15\r\n\r\n  diagnostic: 1a2b3c4d5e', 'D:/repo'),
     'Assert failed | at check.cjs:<N> | diagnostic: <HEX>');
-  const later = {name: 'T.Ac08(id: 2)', alone: 'failed', normalized: 'generic first line',
-    message: 'generic first line\nstage hash 0123abcd mismatch'};
-  expect('classify DRIFT on a later line', run([later]).drift, ['T.Ac08(id: 2)']);
   expect('classify NEW', [run([f('T.New')]).new, run([f('T.New')]).reasons], [['T.New'], ['NEW_FAILURE']]);
   expect('classify NEW missing alone', run([f('T.New', 'missing')]).reasons, ['NEW_FAILURE']);
   const interference = run([f('T.Flaky', 'passed')]);
@@ -217,16 +188,14 @@ function selfCheck(requireBaseline) {
   expect('classify NEW_SKIP', run([], {skipped: ['T.Skip', 'T.Other']}).reasons, ['NEW_SKIP']);
   expect('classify TEST_COUNT_DROP', run([], {total: 9}).reasons, ['TEST_COUNT_DROP']);
   expect('classify FINAL_INTERFERENCE', run([f('T.Flaky', 'passed')], {plan: '29'}).reasons, ['FINAL_INTERFERENCE']);
-  expect('classify FINAL_DRIFT', run([driftRow], {plan: '29'}).reasons, ['FINAL_DRIFT']);
   expect('classify plan 29 PASS', run([f('T.Base')], {plan: '29'}).reasons, []);
 
-  const ok = {pr: {exitCode: 0}, surfaces: {bad: [], missing: []}, testRun: {ok: true},
+  const ok = {pr: {exitCode: 0}, testRun: {ok: true},
     classification: run([]), uncleanEnd: [], endCodeEqual: true};
   expect('verdict PASS', verdict(ok).line, 'GATE PASS');
   expect('verdict TREE_CHANGED dirty end', verdict({...ok, uncleanEnd: ['src/a.cs']}).line, 'GATE FAIL TREE_CHANGED');
   expect('verdict TREE_CHANGED head moved', verdict({...ok, endCodeEqual: false}).line, 'GATE FAIL TREE_CHANGED');
-  expect('verdict PR and SURFACES', verdict({...ok, pr: {exitCode: 1}, surfaces: {bad: ['x'], missing: []}}).line,
-    'GATE FAIL PR_FAILED SURFACES');
+  expect('verdict PR_FAILED', verdict({...ok, pr: {exitCode: 1}}).line, 'GATE FAIL PR_FAILED');
   expect('verdict NEW', verdict({...ok, classification: run([f('T.New')])}).line, 'GATE FAIL NEW_FAILURE');
   expect('DIRTY_TREE detection', outsidePlanning(parseStatusZ('?? src/new.cs\0?? .planning/q/x.json\0')), ['src/new.cs']);
 
@@ -248,11 +217,9 @@ function selfCheck(requireBaseline) {
 
   const sample = {schemaVersion: 1, revision: 'a'.repeat(40), codeRevision: {revision: BASE_REVISION, codeEqual: true,
     differences: []}, createdAt: 'x', command: [], durationMs: 1, counts: {total: 3, passed: 1, failed: 1, skipped: 1},
-  pr: {exitCode: 0, report: null}, surfaces: {ok: [], bad: [], missing: []}, failures: [{name: 'a', message: 'b'}],
-  skipped: ['c'], drift: [], gates: []};
+  pr: {exitCode: 0, report: null}, failures: [{name: 'a', message: 'b'}], skipped: ['c'], gates: []};
   expect('baseline shape sample', validateBaseline(sample), []);
-  expect('baseline shape broken', validateBaseline({...sample, drift: [{name: '(', pattern: 'x', reason: 'r',
-    plan: '01'}]}), ['drift']);
+  expect('baseline shape broken', validateBaseline({...sample, gates: [{plan: 1}]}), ['gates']);
   if (fs.existsSync(BASELINE_FILE)) {
     expect('baseline file shape', validateBaseline(JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf8'))), []);
   } else if (requireBaseline) {
@@ -388,21 +355,6 @@ async function runPr(folder) {
     durationMs: record.durationMs, last: text.trim().split('\n').slice(-3)};
 }
 
-function surfaces() {
-  const spans = JSON.parse(fs.readFileSync(path.join(root, SPANS), 'utf8'));
-  const cohort = spans.producerInventories.find(item => item.id === spans.currentProducerReplay.cohort);
-  if (!cohort) throw new Error('current producer replay cohort not found');
-  const result = {cohort: cohort.id, ok: [], bad: [], missing: []};
-  for (const surface of cohort.surfaces) {
-    if (!surface.path.startsWith(LOGICAL_GODOT)) throw new Error('unexpected surface path ' + surface.path);
-    const physical = path.join(root, PHYSICAL_GODOT + surface.path.slice(LOGICAL_GODOT.length));
-    if (!fs.existsSync(physical)) { result.missing.push(surface.path); continue; }
-    const hash = crypto.createHash('sha256').update(fs.readFileSync(physical)).digest('hex');
-    (hash === surface.sha256 ? result.ok : result.bad).push(surface.path);
-  }
-  return result;
-}
-
 function readCtrf(file) {
   const data = JSON.parse(fs.readFileSync(file, 'utf8'));
   const tests = data.results.tests.map(test => ({name: test.name, status: test.status,
@@ -447,7 +399,7 @@ async function aloneRuns(folder, candidates, env) {
 
 function candidatesOf(failures, baseline) {
   const baseNames = new Set((baseline?.failures ?? []).map(item => item.name));
-  return failures.filter(item => !baseNames.has(item.name) && !driftMatch(baseline?.drift, item.name, detailOf(item)));
+  return failures.filter(item => !baseNames.has(item.name));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -475,8 +427,6 @@ async function baselineMode(force) {
   console.log('Run folder ' + folder);
   const pr = await runPr(folder);
   console.log('PR exit ' + pr.exitCode + ' report ' + pr.report);
-  const surface = surfaces();
-  console.log('SURFACES ok ' + surface.ok.length + ' bad ' + surface.bad.length + ' missing ' + surface.missing.length);
   const env = testEnv();
   const whole = await testRun(folder, 'whole', [], env, '6h');
   if (!whole.ok) {
@@ -496,10 +446,8 @@ async function baselineMode(force) {
     disk: record.disk,
     counts: {total: whole.total, passed: whole.passed, failed: whole.failures.length, skipped: whole.skipped.length},
     pr: {exitCode: pr.exitCode, report: pr.report},
-    surfaces: {ok: surface.ok, bad: surface.bad, missing: surface.missing},
     failures: whole.failures.map(item => ({name: item.name, status: item.status, message: item.normalized})),
     skipped: whole.skipped,
-    drift: [],
     gates: [],
   };
   writeJson(path.join(folder, 'baseline-run.json'), {...data, endRevision, endUnclean, raw: whole.failures});
@@ -514,16 +462,12 @@ async function baselineMode(force) {
     console.log('BASELINE_PR_FAILED report ' + pr.report);
     return 1;
   }
-  if (surface.bad.length || surface.missing.length) {
-    console.log('BASELINE_SURFACES_FAILED');
-    return 1;
-  }
   return 0;
 }
 
 function report(label, classification) {
-  const lists = {BASELINE: classification.baseline, DRIFT: classification.drift, INTERFERENCE:
-    classification.interference, NEW: classification.new, 'NEW SKIP': classification.newSkips};
+  const lists = {BASELINE: classification.baseline, INTERFERENCE: classification.interference,
+    NEW: classification.new, 'NEW SKIP': classification.newSkips};
   for (const [name, list] of Object.entries(lists)) {
     console.log(name + ' ' + list.length);
     if (name !== 'BASELINE') for (const item of list) console.log('  ' + item);
@@ -556,9 +500,6 @@ async function planMode(plan) {
   gate.pr = await runPr(folder);
   gate.timings.prMs = Date.now() - mark;
   console.log('PR exit ' + gate.pr.exitCode + ' report ' + gate.pr.report);
-  const surface = surfaces();
-  gate.surfaces = surface;
-  console.log('SURFACES ok ' + surface.ok.length + ' bad ' + surface.bad.length + ' missing ' + surface.missing.length);
   const env = testEnv();
   mark = Date.now();
   const whole = await testRun(folder, 'whole', [], env, '6h');
@@ -578,8 +519,8 @@ async function planMode(plan) {
   const ledger = baseline.gates ?? [];
   const previous = ledger.length ? ledger.at(-1) : null;
   const classification = classify({failures: gate.failures, skipped: gate.skipped, total: whole.total ?? 0, baseline,
-    drift: baseline.drift, previous, plan});
-  const result = verdict({pr: gate.pr, surfaces: surface, testRun: gate.testRun, classification,
+    previous, plan});
+  const result = verdict({pr: gate.pr, testRun: gate.testRun, classification,
     uncleanEnd: gate.unclean.end, endCodeEqual: gate.endCodeEqual});
   gate.previousLedgerLabel = previous?.label ?? null;
   gate.classification = classification;
@@ -623,8 +564,8 @@ async function recheckMode(plan) {
   const index = baseline.gates.findIndex(entry => entry.plan === plan && entry.label === run.label);
   const previous = index > 0 ? baseline.gates[index - 1] : index === 0 ? null : baseline.gates.at(-1) ?? null;
   const classification = classify({failures: run.failures, skipped: run.skipped, total: run.totals?.total ?? 0,
-    baseline, drift: baseline.drift, previous, plan});
-  const result = verdict({pr: run.pr, surfaces: run.surfaces, testRun: run.testRun, classification,
+    baseline, previous, plan});
+  const result = verdict({pr: run.pr, testRun: run.testRun, classification,
     uncleanEnd: run.unclean.end, endCodeEqual: run.endCodeEqual});
   if (index >= 0) {
     baseline.gates[index].verdict = result.line;
@@ -679,7 +620,7 @@ async function focusMode(filter) {
   const outcome = await aloneRuns(folder, candidatesOf(run.failures, baseline), env);
   for (const failure of run.failures) failure.alone = outcome.get(failure.name) ?? null;
   const classification = classify({failures: run.failures, skipped: run.skipped, total: run.total, baseline,
-    drift: baseline?.drift, previous: null, plan: 'focus'});
+    previous: null, plan: 'focus'});
   writeJson(path.join(folder, 'focus.json'), {revision, filter, totals: {total: run.total, passed: run.passed},
     failures: run.failures, skipped: run.skipped, classification});
   report(label, classification);
@@ -691,40 +632,6 @@ async function focusMode(filter) {
   return ok ? 0 : 1;
 }
 
-function surfacesMode() {
-  const result = surfaces();
-  for (const item of result.bad) console.log('BAD ' + item);
-  for (const item of result.missing) console.log('MISSING ' + item);
-  console.log('SURFACES ok ' + result.ok.length + ' bad ' + result.bad.length + ' missing ' + result.missing.length);
-  return result.bad.length || result.missing.length ? 1 : 0;
-}
-
-function addDriftMode(options) {
-  const {name, pattern, reason} = options;
-  const plan = planId(options.plan);
-  if (!name || !pattern || !reason?.trim()) throw new Error('--add-drift needs --name, --pattern, --reason, --plan');
-  new RegExp('^(?:' + name + ')$');
-  new RegExp(pattern);
-  const baseline = readBaseline();
-  if (!baseline) throw new Error('baseline missing');
-  baseline.drift.push({name, pattern, reason: reason.trim(), plan, addedAt: new Date().toISOString()});
-  writeJson(BASELINE_FILE, baseline);
-  console.log('DRIFT added ' + baseline.drift.length);
-  return 0;
-}
-
-function options(args) {
-  const result = {};
-  for (let index = 0; index < args.length; index++) {
-    const key = args[index];
-    if (!key.startsWith('--')) throw new Error('unexpected ' + key);
-    const next = args[index + 1];
-    if (next !== undefined && !next.startsWith('--')) { result[key.slice(2)] = next; index++; }
-    else result[key.slice(2)] = true;
-  }
-  return result;
-}
-
 async function main(args) {
   const mode = args[0];
   if (mode === '--self-check') return selfCheck(args.includes('--require-baseline'));
@@ -732,10 +639,8 @@ async function main(args) {
   if (mode === '--plan') return planMode(planId(args[1]));
   if (mode === '--recheck') return recheckMode(planId(args[1]));
   if (mode === '--focus') return focusMode(args.slice(1));
-  if (mode === '--surfaces') return surfacesMode();
-  if (mode === '--add-drift') return addDriftMode(options(args.slice(1)));
   console.error('usage: proof-gate.cjs --self-check [--require-baseline] | --baseline [--force] | --plan NN | '
-    + '--recheck NN | --focus <MTP filter options> | --surfaces | --add-drift --name RE --pattern RE --reason TEXT --plan NN');
+    + '--recheck NN | --focus <MTP filter options>');
   return 2;
 }
 

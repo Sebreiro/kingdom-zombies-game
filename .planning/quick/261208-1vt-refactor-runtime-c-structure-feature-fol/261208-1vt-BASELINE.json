@@ -46,44 +46,6 @@
     "exitCode": 0,
     "report": "D:\\GitWorktrees\\KingdomZombies\\kz-07-camp-economy-and-development\\.local\\runs\\game-tests\\27c7fa3f-3d44-438a-ab7c-57f877c34b89\\summary.json"
   },
-  "surfaces": {
-    "ok": [
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.GodotPluginsInitializerGenerator/GodotPlugins.Game.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptMethodsGenerator/KingdomZombies.Foundation.FoundationRoot_ScriptMethods.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptMethodsGenerator/KingdomZombies.Inspection.InspectionRoot_ScriptMethods.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptMethodsGenerator/KingdomZombies.Proofs.LifecycleFixture_ScriptMethods.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptMethodsGenerator/KingdomZombies.Proofs.Phase1_ScriptMethods.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptMethodsGenerator/KingdomZombies.Proofs.ProofResource_ScriptMethods.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptPathAttributeGenerator/AssemblyScriptTypes.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptPathAttributeGenerator/KingdomZombies.Foundation.FoundationRoot_ScriptPath.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptPathAttributeGenerator/KingdomZombies.Inspection.InspectionRoot_ScriptPath.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptPathAttributeGenerator/KingdomZombies.Proofs.LifecycleFixture_ScriptPath.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptPathAttributeGenerator/KingdomZombies.Proofs.Phase1_ScriptPath.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptPathAttributeGenerator/KingdomZombies.Proofs.ProofResource_ScriptPath.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptPropertiesGenerator/KingdomZombies.Foundation.FoundationRoot_ScriptProperties.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptPropertiesGenerator/KingdomZombies.Inspection.InspectionRoot_ScriptProperties.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptPropertiesGenerator/KingdomZombies.Proofs.LifecycleFixture_ScriptProperties.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptPropertiesGenerator/KingdomZombies.Proofs.Phase1_ScriptProperties.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptPropertiesGenerator/KingdomZombies.Proofs.ProofResource_ScriptProperties.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptPropertyDefValGenerator/KingdomZombies.Foundation.FoundationRoot_ScriptPropertyDefVal.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptPropertyDefValGenerator/KingdomZombies.Inspection.InspectionRoot_ScriptPropertyDefVal.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptPropertyDefValGenerator/KingdomZombies.Proofs.LifecycleFixture_ScriptPropertyDefVal.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptPropertyDefValGenerator/KingdomZombies.Proofs.Phase1_ScriptPropertyDefVal.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptPropertyDefValGenerator/KingdomZombies.Proofs.ProofResource_ScriptPropertyDefVal.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptSerializationGenerator/KingdomZombies.Foundation.FoundationRoot_ScriptSerialization.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptSerializationGenerator/KingdomZombies.Inspection.InspectionRoot_ScriptSerialization.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptSerializationGenerator/KingdomZombies.Proofs.LifecycleFixture_ScriptSerialization.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptSerializationGenerator/KingdomZombies.Proofs.Phase1_ScriptSerialization.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptSerializationGenerator/KingdomZombies.Proofs.ProofResource_ScriptSerialization.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptSignalsGenerator/KingdomZombies.Foundation.FoundationRoot_ScriptSignals.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptSignalsGenerator/KingdomZombies.Inspection.InspectionRoot_ScriptSignals.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptSignalsGenerator/KingdomZombies.Proofs.LifecycleFixture_ScriptSignals.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptSignalsGenerator/KingdomZombies.Proofs.Phase1_ScriptSignals.generated.cs",
-      "src/godot-game/.godot/mono/temp/obj/Debug/generated/Godot.SourceGenerators/Godot.SourceGenerators.ScriptSignalsGenerator/KingdomZombies.Proofs.ProofResource_ScriptSignals.generated.cs"
-    ],
-    "bad": [],
-    "missing": []
-  },
   "failures": [
     {
       "name": "KingdomZombies.Phase1.Tests.CharacterBowTests.Native_BowMatrix_RespectsIndependentBoundaries",
@@ -1902,29 +1864,6 @@
     }
   ],
   "skipped": [],
-  "drift": [
-    {
-      "name": "KingdomZombies\\.Phase1\\.Tests\\.RunnerContractTests\\.Reconcile_WrongAndEmptySelections_Rejected",
-      "pattern": "at repositoryPlan \\(<ROOT>/src/godot-game/tools/verification/check\\.cjs:<N>:<N>\\) \\|.* diagnostic: 'REPOSITORY_(SOURCE_HASH|BINDING)'",
-      "reason": "ac-08 repositoryStages in tools/verification/required-cases.json pin the SHA-256 of every tracked repository source, test sources included; editing a verification test file changes its hash. Re-derived by ac08-bindings.cjs --write in plan 29.",
-      "plan": "01",
-      "addedAt": "2026-12-08T06:30:43.986Z"
-    },
-    {
-      "name": "KingdomZombies\\.Phase1\\.Tests\\.RunnerContractTests\\.Reconcile_WrongAndEmptySelections_Rejected",
-      "pattern": "Error: ENOENT: no such file or directory, open '<ROOT>/src/godot-game/(core|game|multiplayer-abstractions)/[A-Za-z0-9_./<>-]+\\.cs' \\| at Object\\.openSync \\(node:fs:<N>:<N>\\) \\| at Object\\.readFileSync \\(node:fs:<N>:<N>\\) \\| at fileHash \\(<ROOT>/src/godot-game/tools/verification/check\\.cjs:<N>:<N>\\) \\| at repositoryPlan \\(<ROOT>/src/godot-game/tools/verification/check\\.cjs:<N>:<N>\\)",
-      "reason": "ac-08 repositoryStages in tools/verification/required-cases.json list every tracked repository source by path; check.cjs repositoryPlan hashes each listed path, so a runtime C# file moved to a feature folder (plan 03 spike: core/FoundationMovementCommand.cs to core/session/) fails with ENOENT before any hash comparison. Plan 03 must not edit required-cases.json; ac08-bindings.cjs --write re-derives the stage source lists in plan 29.",
-      "plan": "03",
-      "addedAt": "2026-12-08T11:36:14.934Z"
-    },
-    {
-      "name": "KingdomZombies\\.Phase1\\.Tests\\.(EngineGeneratedTests\\.Check_EmittedEngineSpans_RequiresAuthenticatedOrigin|GeneratedCallSiteAdapterTests\\.Check_GeneratedCallSites_HavePinnedOrigin)",
-      "pattern": "^Shouldly\\.ShouldAssertException : Hash\\(bytes: File\\.ReadAllBytes\\(path: Local\\(path: AssetPipelinePaths\\.Current\\( \\| path: Text\\(row: input, name: \"path\"\\)\\)\\)\\)\\) \\| should be \\| \"<HEX>\" \\| but was \\| \"<HEX>\" \\| ",
-      "reason": "The phase1-baseline-mtp producer in docs/code/generated-callsite-adaptations.json pins the SHA-256 of src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj (and sourceInputsSha256); plan 05 moved 47 linked Compile Include paths, so VerifyProducer fails this input hash before the historical replays. A temporary local re-pin of only those two hashes makes both tests pass (plan-05 focus-20261208T193218Z). Plan 29 re-pins it by hand (RESEARCH F7 step 2).",
-      "plan": "05",
-      "addedAt": "2026-12-08T21:25:16.074Z"
-    }
-  ],
   "gates": [
     {
       "plan": "01",
