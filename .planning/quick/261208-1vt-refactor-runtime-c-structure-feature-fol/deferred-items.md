@@ -12,6 +12,7 @@
   proof set. Editing `cases/runner.cjs` changes its `moduleSha256` in the asset `required-cases.json`, so adapt both
   files to the new key format (inspection = keys starting `KingdomZombies.Inspection.`, Foundation = keys starting
   `KingdomZombies.Foundation.`) before or within the plan 29 binding chain (`asset-bindings.cjs --write`).
+  **Closed (verified in plan 110):** the functions guardedHostTuples and nativeHostExtentControls no longer exist; nothing reads the old policy format.
 - **`FoundationLanPermissionTests.CheckPublicTypes` wrong-path visibility negative (plan 02).** The
   `src/core/AdjacentLan.cs` / `src/multiplayer-abstractions/AdjacentLan.cs` assertion checks the R-34 visibility
   registry, which is still keyed by path in plan 01. It stays as is until plan 02 keys the registry by full type name;
@@ -34,6 +35,7 @@
   folder (hub, world, bodies-a, text-data, check.cjs) copy subfolders. Neither list is in `check.cjs --pr`, the
   verification test project or the CONTEXT proof set; making them recursive changes the modules' `moduleSha256` in the
   asset `required-cases.json`, so do it before or within the plan 29 binding chain (`asset-bindings.cjs --write`).
+  **Resolved in plan 110:** foundationInputs() and fingerprint() walk their subfolders (the Debug entry stays one level); a recursive scan hashes every foundation and inspection source.
   The gameplay-check equivalent (`tools/gameplay-checks/rendered.cjs` `validateResources`) was made recursive in plan
   05 because `FoundationRunnerTests` exercises it.
 - **MTP producer pin `phase1-baseline-mtp` is stale from plan 05 on.** `docs/code/generated-callsite-adaptations.json`
