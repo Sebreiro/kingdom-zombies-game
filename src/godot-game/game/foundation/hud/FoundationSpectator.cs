@@ -25,7 +25,7 @@ internal sealed class FoundationSpectator
 
     /// <summary>
     /// The Godot copy of the Core travel limit (DT-09 edges ±320 u), which Godot cannot reference because Core types
-    /// are internal; Phase07WorldTests pins it to the Core constant.
+    /// are internal; the value must equal the Core constant.
     /// </summary>
     internal const long TravelLimitSubunits = 320_000;
 

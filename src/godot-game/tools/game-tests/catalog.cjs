@@ -548,7 +548,7 @@ function changedCaseIds(catalog, changes, baseCommit) {
     if (!git(['ls-tree', '--name-only', baseCommit, '--', file]).trim()) return {};
     return JSON.parse(git(['show', baseCommit + ':' + file]));
   };
-  const shape = row => JSON.stringify(row, (key, value) => key === 'moduleSha256' ? undefined : value);
+  const shape = row => JSON.stringify(row);
   for (const [adapter, file, after] of declarations) {
     if (!changes.includes(file)) continue;
     const before = baseCommit === undefined ? {} : readAtBase(file);

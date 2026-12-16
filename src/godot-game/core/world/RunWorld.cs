@@ -16,8 +16,8 @@ internal sealed class RunWorld
     internal const long SubunitsPerUnit = 1000;
 
     // The DT-09 map edges (±320 u) times SubunitsPerUnit. Every actor travel bound reads this one limit; session
-    // start checks it against the packaged DT-09 edges, and FoundationSpectator keeps a Godot copy pinned by
-    // Phase07WorldTests.
+    // start checks it against the packaged DT-09 edges, and FoundationSpectator keeps a Godot copy that
+    // must equal it.
     internal const long TravelLimitSubunits = 320_000;
     internal const string StashId = "foundation.stash";
 
