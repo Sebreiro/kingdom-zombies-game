@@ -55,6 +55,12 @@ SCR0015 has one exception: a nested delegate with `Godot.SignalAttribute` direct
 
 The limits are the `.editorconfig` keys `sebreiro_max_file_lines`, `sebreiro_max_type_lines`, `sebreiro_max_type_methods` and `sebreiro_max_type_fields` in the runtime section, next to the gate `sebreiro_structure_rules` that switches the three rules on there. Generated code is not counted and not reported. An exemption is the existing one (see "Exemptions" below); no list or hash exists for these rules. Complexity limits are set by compiler severities in the same `.editorconfig` section and are described where they are added. The [rule reference](../../../src/godot-game/tools/code-rules/docs/README.md#structure-rules-scr0013-to-scr0015) holds the counting and the messages.
 
+### Complexity rules
+
+The creator decided that a method above cyclomatic complexity 25 ([CA1502](https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1502)), a type or member below maintainability index 10 ([CA1505](https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1505)) and a type above 95 or another symbol above 40 coupled types ([CA1506](https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1506)) fail the build in the three runtime projects, at Microsoft's documented defaults. A method with more than 25 independent paths cannot be read or tested as one unit. A low index marks code that is too long and too branched to maintain. High coupling marks a type or member that knows too many others.
+
+The rules are compiler-style severities in the runtime section of the `.editorconfig`, from the code-metrics analyzers of the SDK, so the count of fifteen custom analyzers does not change. No metrics config file exists and no threshold is typed anywhere else. The exemption is the existing one (see "Exemptions" below). When the severities were switched on, two members violated them, `FoundationAutomation.Deliver` (28) and `FoundationDiagnostics.Observe` (29), and both were split without changing behavior. The [rule reference](../../../src/godot-game/tools/code-rules/docs/README.md#complexity-rules-ca1502-ca1505-ca1506) holds the details.
+
 ### Exemptions
 
 An exemption is a `[SuppressMessage]` with a justification at the site, as in [GeneratedReportAdapter.cs](../../../src/godot-game/game/GeneratedReportAdapter.cs), or a comment beside the `.editorconfig` rule. There is no separate registry.

@@ -58,6 +58,33 @@ Generated files are skipped with the test the compiler applies: the `generated_c
 - The shared helpers [StructureOptions](../StructureOptions.cs), [GodotTypes](../GodotTypes.cs) and [TypeCounts](../TypeCounts.cs)
 - [StructureRuleBuildTests](../../../tests/verification/StructureRuleBuildTests.cs) builds a copy of the core project with violations of all three rules through the real `.editorconfig`, then the fixed source
 
+## Complexity rules (CA1502, CA1505, CA1506)
+
+Three code-metrics rules limit how branched, how hard to maintain and how coupled runtime code may be. They come from the code-metrics analyzers that ship with the .NET SDK and are not part of this analyzer project, so the count of custom analyzers stays fifteen. All three are errors.
+
+### Limits and scope
+
+| Rule | What it measures | Reported when |
+| --- | --- | --- |
+| CA1502 | Cyclomatic complexity of a method | The complexity is above 25; the diagnostic is on the method identifier |
+| CA1505 | Maintainability index of a type or member | The index is below 10 |
+| CA1506 | Class coupling, the unique type references | A type is above 95, or any other symbol is above 40 |
+
+The severity lines sit in the runtime section of the root [.editorconfig](../../../../../.editorconfig), next to the structure keys. The limits are the documented defaults of the rules: no metrics config file exists and no threshold is typed anywhere in the repository. The section covers `core`, `game` and `multiplayer-abstractions`. The verification project compiles `game/foundation` sources by path, so those files are measured there too. Test, tool and analyzer files are outside the section and are not measured.
+
+### Meeting the limits
+
+Extract cohesive private methods or types that keep every condition, call and evaluation order of the original. Two members were split this way when the rules were switched on, and each is a worked example: `FoundationAutomation.Deliver` (complexity 28) now routes its debug-only actions through two helpers, and `FoundationDiagnostics.Observe` (complexity 29) builds the views of its record keys in small helpers. Their conditions, guards and record keys are unchanged.
+
+### Exemptions
+
+An exemption is a `[SuppressMessage]` with a justification at the site or a comment beside the `.editorconfig` rule, as the [enforcement decision](../../../../../docs/architecture/decisions/0001-enforcement.md#complexity-rules) says. None exists, and there is no list to edit.
+
+### Where it is proven
+
+- The strict build of the whole solution passes with the three rules at error.
+- [ComplexityRuleBuildTests](../../../tests/verification/ComplexityRuleBuildTests.cs) builds a copy of the core project through the real `.editorconfig`: a method of complexity 26 fails with CA1502 and one of complexity 25 builds.
+
 ## Reference declaration
 
 Production, inspection and analyzer project references are empty. Roslyn package dependencies are tooling inputs, not product references.

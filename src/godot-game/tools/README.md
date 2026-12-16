@@ -13,7 +13,7 @@ These programs prepare, inspect and test KingdomZombies. They are game-specific,
 | [lan-checks](lan-checks/check.cjs) | Multiplayer scenarios, process coordination, timing, input and image evidence, and inherited-check orchestration |
 | [dotnet.cjs](dotnet.cjs) | Select the workspace SDK configuration while preserving explicit subject paths; an internal launch helper |
 | [repository-layout.test.cjs](repository-layout.test.cjs) | Check workspace/tool ownership, project placement and command root discovery |
-| [code-rules](code-rules/docs/README.md) | Fifteen C# syntax/style/structure analyzers; nine of them skip generated code |
+| [code-rules](code-rules/docs/README.md) | Fifteen C# syntax/style/structure analyzers; nine of them skip generated code; the page also states the CA1502, CA1505 and CA1506 complexity limits of the runtime `.editorconfig` section |
 | [workspace-paths.cjs](workspace-paths.cjs) | The one resolver for the ignored `.local/` workspace root: shared and per-checkout locations, child-process isolation variables and the legacy `.phaseN` map |
 | [workspace-cleanup.cjs](workspace-cleanup.cjs) | Task-end deletion of ignored outputs and finished worktrees, and `--path` deletion of named run payload during a task; see [workspace cleanup](../../../docs/workflow/cleanup.md) |
 | [workspace-migrate.cjs](workspace-migrate.cjs) | One-time, dry-run-first move of a main checkout's legacy `.phase1/` caches into `.local/`; see [setup](../../../docs/workflow/setup.md#moving-a-checkout-to-the-local-folder) |

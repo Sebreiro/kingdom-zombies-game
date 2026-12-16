@@ -27,6 +27,8 @@ The analyzers read each project's root namespace and folder through the `Compile
 
 The same runtime section carries the structure-rule gate `sebreiro_structure_rules` and the four size limits `sebreiro_max_file_lines`, `sebreiro_max_type_lines`, `sebreiro_max_type_methods` and `sebreiro_max_type_fields`. The [rule reference](../../src/godot-game/tools/code-rules/docs/README.md#structure-rules-scr0013-to-scr0015) says what they count, and [StructureRuleBuildTests](../../src/godot-game/tests/verification/StructureRuleBuildTests.cs) proves the three rules in a real build.
 
+The same runtime section sets CA1502, CA1505 and CA1506 to error at their documented defaults: a method above cyclomatic complexity 25, a maintainability index below 10 and class coupling above 95 for a type or 40 for another symbol fail the build. The [rule reference](../../src/godot-game/tools/code-rules/docs/README.md#complexity-rules-ca1502-ca1505-ca1506) says what each counts, and [ComplexityRuleBuildTests](../../src/godot-game/tests/verification/ComplexityRuleBuildTests.cs) proves the CA1502 limit in a real build.
+
 The game project's own `.editorconfig` holds only the charset line. It must not say `root = true`, because that would stop the root rules from reaching game code. Godot writes that file only when it creates a project.
 
 ## Commands and generated state
