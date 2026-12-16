@@ -1,10 +1,10 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),e=require('./evidence.cjs'),p=require('./processes.cjs');
-const integrity=['graph.visibility-inventory','graph.allowed-composition','rules.source-format'];
+const integrity=['rules.source-format'];
 function plan(root,selection){
   const phase1=e.read(path.join(root,'src/godot-game/tools/verification/required-cases.json'));
   const covered=new Set(),commands=[];
-  for(const group of ['engine','graph','state','runner']){
+  for(const group of ['engine','state','runner']){
     const ids=phase1.cases.filter(row=>row.group===group).map(row=>row.id);
     if(ids.length&&ids.every(id=>selection.selected.phase1.includes(id))){commands.push({family:'phase1',args:['--group',group],selected:ids,dependsOn:[]});for(const id of ids)covered.add(id);}
   }

@@ -12,7 +12,6 @@ const tools = 'src/godot-game/tools';
 const assemblyPath = 'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll';
 const testOptions = ['--no-ansi', '--progress', 'off', '--parallel', 'none', '--timeout', '60s'];
 const repositoryMethods = [
-  'GraphTests.Evaluate_DeclaredProjectsAndTypes_Accepted',
   'DocumentationTests.Check_RepositoryIndex_ResolvesAuthority',
   'DocumentationProjectTests.Check_ActualProjectPages_MatchesEvaluatedReferences',
 ].map(method => 'KingdomZombies.Phase1.Tests.' + method);

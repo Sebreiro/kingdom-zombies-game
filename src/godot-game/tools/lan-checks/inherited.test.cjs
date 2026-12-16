@@ -13,7 +13,7 @@ test.after(()=>{
 function fixture(t,mode){
   const root=control('inherited-control-');t.after(()=>remove(root));
   const write=(file,value)=>{fs.mkdirSync(path.dirname(path.join(root,file)),{recursive:true});fs.writeFileSync(path.join(root,file),typeof value==='string'?value:JSON.stringify(value));};
-  const phase1=[{id:'ordinary.failure',group:'rules'},{id:'ordinary.success',group:'rules'},{id:'graph.visibility-inventory',group:'graph'}];
+  const phase1=[{id:'ordinary.failure',group:'rules'},{id:'ordinary.success',group:'rules'},{id:'rules.source-format',group:'rules'}];
   const phase2=[{id:'core.control',group:'core'},{id:'runner.control',group:'runner'},{id:'rendered.control',group:'rendered'}];
   write('src/godot-game/tools/verification/required-cases.json',{cases:phase1});write('src/godot-game/tools/gameplay-checks/required-cases.json',{cases:phase2});
   const script=`'use strict';
@@ -27,7 +27,7 @@ if(mode==='setup'&&family==='phase2'&&args[1]==='core'){status='fail';results=se
 if(family==='phase1'&&selected.includes('ordinary.failure')){
   try{assert.equal(1,2,'controlled assertion failure');}catch(error){status='fail';results=results.filter(row=>row.id!=='ordinary.failure');failures.push({id:'ordinary.failure',status:'fail',message:error.message});}
 }
-if(mode==='integrity'&&selected.includes('graph.visibility-inventory')){status='fail';results=results.map(row=>({...row,status:'fail'}));}
+if(mode==='integrity'&&selected.includes('rules.source-format')){status='fail';results=results.map(row=>({...row,status:'fail'}));}
 if(mode==='missing-report'&&selected.includes('ordinary.failure')){console.error('CONTROL_SETUP_NO_REPORT');process.exit(2);}
 fs.writeFileSync(directory+'/summary.json',JSON.stringify({status,selected,results,failures,nonce:directory}));
 console.log(status.toUpperCase()+' '+directory+'/summary.json');process.exitCode=status==='pass'?0:1;

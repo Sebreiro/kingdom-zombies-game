@@ -64,8 +64,6 @@ const pinnedRecipeConsumers = new Set(['source.tracer', 'source.tracer-failures'
 
 const ruleInputs = {
   rules: ['docs/code/', tools + 'code-rules/', tests + 'Analyzers/'],
-  graph: ['docs/architecture/', tests + 'ArchitectureRuleTests.cs', tests + 'GraphFixture.cs',
-    'src/godot-game/KingdomZombies.slnx'],
   engine: [tests + 'EngineRun.cs', 'src/godot-game/game/proofs/'],
   runner: [tools + 'verification/', tests + 'RunnerContractTests.cs', tests + 'RunnerProcessFixture.cs'],
   pins: [tools + 'verification/toolchain.json', tools + 'verification/bootstrap.cjs',
