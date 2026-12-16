@@ -151,6 +151,11 @@ dotnet_naming_style.runtime_namespace_pascal_case_style.capitalization = pascal_
 
 # SCR0013 to SCR0015 (size limits, partial types, nested types) run only where this key is true
 sebreiro_structure_rules = true
+# SCR0013 reads these limits and falls back to the same numbers when a value is missing or invalid
+sebreiro_max_file_lines = 500
+sebreiro_max_type_lines = 500
+sebreiro_max_type_methods = 20
+sebreiro_max_type_fields = 15
 
 [src/godot-game/tests/verification/**.cs]
 dotnet_diagnostic.CA1707.severity = none

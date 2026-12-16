@@ -70,7 +70,8 @@ public sealed class AnalyzerSourceConsumerTests
     }
 
     private static readonly string[] _diagnosticIds = ["SCR0001", "SCR0002", "SCR0003", "SCR0004", "SCR0005",
-        "SCR0006", "SCR0007", "SCR0008", "SCR0009", "SCR0010", "SCR0011", "SCR0012", "SCR0015"];
+        "SCR0006", "SCR0007", "SCR0008", "SCR0009", "SCR0010", "SCR0011", "SCR0012", "SCR0013",
+        "SCR0015"];
 
     private static string CreateConsumer()
     {

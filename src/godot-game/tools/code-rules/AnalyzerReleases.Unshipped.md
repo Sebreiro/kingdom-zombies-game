@@ -17,4 +17,5 @@ SCR0009 | Sebreiro.CodeRules | Error | ContinuationIndentAnalyzer
 SCR0010 | Sebreiro.CodeRules | Error | UsingOrderAnalyzer
 SCR0011 | Sebreiro.CodeRules | Error | ThisQualificationAnalyzer
 SCR0012 | Sebreiro.CodeRules | Error | LocalNewDeclarationAnalyzer
+SCR0013 | Sebreiro.CodeRules | Error | SizeLimitAnalyzer
 SCR0015 | Sebreiro.CodeRules | Error | NestedTypeAnalyzer
