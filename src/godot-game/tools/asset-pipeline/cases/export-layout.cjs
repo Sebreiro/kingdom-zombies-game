@@ -3,17 +3,18 @@ const fs=require('node:fs'),path=require('node:path');
 const runner=require('../check.cjs');
 const {ROOT,need,inside,bytes,document,write,hash,sharedFile,legacyLocal}=require('../content.cjs');
 const DOTNET='C:/Program Files/dotnet/dotnet.exe';
-const REGISTRY='docs/code/generated-layout-adaptations.json',ORIGIN='production/phase4/export-layout-origin.json';
+const ORIGIN='production/phase4/export-layout-origin.json';
 // Captured origin rows name the pre-relocation project folders; their live owner, path and suffix use the current ones.
 const OWNERS={'src/core':'src/godot-game/core','src/godot-game':'src/godot-game/game',
   'src/multiplayer-abstractions':'src/godot-game/multiplayer-abstractions'};
 function currentSource(row){const owner=OWNERS[row.owner];need(owner&&row.path.startsWith(row.owner+'/')&&row.suffix==='/'+row.path,'EXPORT_SOURCE_OWNER',row.id);
   const relocated=owner+row.path.slice(row.owner.length);return {...row,owner,path:relocated,suffix:'/'+relocated};}
+function exportSources(record){const rows=record.exportSources.map(currentSource);need(rows.length===6,'EXPORT_SOURCE_COUNT');return rows;}
 function snapshot(){
-  return Object.fromEntries([REGISTRY,ORIGIN,'src/godot-game/tools/code-rules/GeneratedLayout.cs','tools/phase4/check.cjs',
+  return Object.fromEntries([ORIGIN,'tools/phase4/check.cjs',
     'tools/phase4/cases/export-layout.cjs','src/godot-game/tools/verification/toolchain.json','src/godot-game/Directory.Build.props',
     'src/godot-game/Directory.Build.targets',
-    'src/godot-game/tools/verification/required-cases.json','src/godot-game/tests/verification/GeneratedExportLayoutTests.cs']
+    'src/godot-game/tools/verification/required-cases.json']
     .map(file=>[file,hash(bytes(ROOT,file))]));
 }
 function sourceFile(root,relative){
@@ -62,10 +63,9 @@ function dependencies(directory){
 }
 async function compile(context){
   const initial=snapshot();write(context.directory,'inputs.json',initial);
-  const tools=document(ROOT,'src/godot-game/tools/verification/toolchain.json'),record=document(ROOT,ORIGIN),registry=document(ROOT,REGISTRY);
+  const tools=document(ROOT,'src/godot-game/tools/verification/toolchain.json'),record=document(ROOT,ORIGIN);
   need(process.platform==='win32'&&process.arch==='x64'&&process.version==='v'+tools.node,'EXPORT_LAYOUT_PLATFORM');
-  need(registry.sources.length===4&&registry.members.length===7&&registry.exportSources.length===6&&
-    JSON.stringify(record.exportSources.map(currentSource))===JSON.stringify(registry.exportSources),'EXPORT_SOURCE_REGISTRY');
+  const rows=exportSources(record);
   const sdk=await runner.command(context,'sdk-version',DOTNET,['--version']);need(sdk.stdout.trim()===tools.sdk,'SDK_PIN');
   need(record.producer.path==='C:/Program Files/dotnet/sdk/10.0.404/Microsoft.Common.CurrentVersion.targets'&&
     record.producer.sdk===tools.sdk&&record.producer.symbol==='GenerateTargetFrameworkMonikerAttribute','EXPORT_PRODUCER_IDENTITY');
@@ -73,7 +73,7 @@ async function compile(context){
   need(hash(producer)===record.producer.sha256&&hash(producer)===
     '428d17faaf0737fba66feb5063f9a8c0d06a2ece7c42e6cca4a8a65220f80fbe','EXPORT_PRODUCER_HASH');
   write(context.directory,'producer.targets',producer);
-  const retained=registry.exportSources.map(row=>authenticate(row,ROOT,legacyLocal(row.surface)));write(context.directory,'retained-sources.json',retained);
+  const retained=rows.map(row=>authenticate(row,ROOT,legacyLocal(row.surface)));write(context.directory,'retained-sources.json',retained);
   const tracked=await runner.command(context,'tracked-inputs','git',['-C',ROOT,'ls-files','--',
     ...require('../export.cjs').EXPORT_PATHSPEC]);
   const results=[];
@@ -95,7 +95,7 @@ async function compile(context){
       '--self-contained','true','-o',publish,'--disable-build-servers','-p:RestoreLockedMode=false',...flags,'-v:normal']);
     need(published.stdout.includes('/analyzer:')&&published.stdout.includes('Sebreiro.CodeRules.Analyzers.dll')&&
       published.stdout.includes('/warnaserror+'),'EXPORT_COMPILER_ANALYZERS_REQUIRED',configuration);
-    const observed=registry.exportSources.filter(row=>row.configuration===configuration).map(row=>authenticate(row,source,row.path));
+    const observed=rows.filter(row=>row.configuration===configuration).map(row=>authenticate(row,source,row.path));
     need(observed.length===3,'EXPORT_SOURCE_COUNT');
     const analyzer=inside(source,'src/godot-game/tools/code-rules/bin/'+configuration+'/netstandard2.0/Sebreiro.CodeRules.Analyzers.dll');
     const closure=dependencies(publish);
@@ -128,6 +128,16 @@ function selfTest(){
     assert.equal(item.order,0,'SDK compile prerequisite precedes the retained export.feasibility order 5');
     assert.equal(item.importance,'Critical');assert.equal(typeof item.run,'function');
   });
+  test('export.layout resolves its six source rows from the origin record',()=>{
+    const rows=exportSources(document(ROOT,ORIGIN));
+    const owners=['src/godot-game/core','src/godot-game/game','src/godot-game/multiplayer-abstractions'];
+    assert.equal(rows.length,6);
+    for(const configuration of ['ExportDebug','ExportRelease'])assert.equal(rows.filter(row=>row.configuration===configuration).length,3);
+    for(const row of rows){
+      assert.ok(owners.includes(row.owner),row.id);assert.ok(row.path.startsWith(row.owner+'/'),row.id);
+      assert.equal(row.suffix,'/'+row.path,row.id);assert.equal(row.bytes,200,row.id);
+    }
+  });
 }
-module.exports={snapshot,sourceFile,authenticate,policy,dependencies,compile,selfTest};
+module.exports={snapshot,exportSources,sourceFile,authenticate,policy,dependencies,compile,selfTest};
 if(require.main===module&&process.argv[2]==='--self-test')selfTest();

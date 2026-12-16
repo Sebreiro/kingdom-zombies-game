@@ -22,7 +22,7 @@ function snapshot(){
     'src/godot-game/export_presets.cfg','src/godot-game/project.godot','src/godot-game/KingdomZombies.csproj',
     'src/godot-game/content/pack-index.json','src/godot-game/content/packs/tracer.json',
     'src/godot-game/inspection/Inspection.tscn','src/godot-game/assets/common/bow.png','src/godot-game/tools/verification/projects.json',
-    'tools/phase4/cases/export-layout.cjs','src/godot-game/tools/code-rules/GeneratedLayout.cs','docs/code/generated-layout-adaptations.json',
+    'tools/phase4/cases/export-layout.cjs',
     'production/phase4/export-layout-origin.json','src/godot-game/tools/verification/toolchain.json','tools/phase4/native-observer.cjs',
     'production/phase4/export-profile.json','tools/phase4/cases/export-profile.cjs',
     'tools/phase4/cases/export-portability.cjs','tools/phase4/content.cjs',content.EXPECTED,content.PACKAGED_EXPECTED]
