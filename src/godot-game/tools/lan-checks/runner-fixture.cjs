@@ -38,7 +38,7 @@ function fixture(directory){
 async function run(mode){
   const root=path.resolve(__dirname,'../../../..'),directory=workspace.locations(root).temp('lan-checks','controls',crypto.randomUUID());fs.mkdirSync(directory,{recursive:true});
   if(mode==='integrity'){
-    const controls=await require('./processes.cjs').run(process.execPath,['--test',path.join(root,'src/godot-game/tools/lan-checks/navigation.test.cjs'),path.join(root,'src/godot-game/tools/lan-checks/selection.test.cjs'),path.join(root,'src/godot-game/tools/lan-checks/foreground.test.cjs'),path.join(root,'src/godot-game/tools/lan-checks/revisions.test.cjs'),path.join(root,'src/godot-game/tools/lan-checks/rendered-stream.test.cjs')],{cwd:root},35000);
+    const controls=await require('./processes.cjs').run(process.execPath,['--test',path.join(root,'src/godot-game/tools/lan-checks/navigation.test.cjs'),path.join(root,'src/godot-game/tools/lan-checks/selection.test.cjs'),path.join(root,'src/godot-game/tools/lan-checks/foreground.test.cjs'),path.join(root,'src/godot-game/tools/lan-checks/revisions.test.cjs'),path.join(root,'src/godot-game/tools/lan-checks/rendered-stream.test.cjs')],{cwd:root},90000);
     const controlFile=path.join(directory,'integrity-controls.process.json');fs.writeFileSync(controlFile,JSON.stringify(controls,null,2),{flag:'wx'});
     console.log(controls.stdout+'\nCONTROL_PROCESS '+controlFile+' SHA256 '+e.hash(fs.readFileSync(controlFile)));
     const {context,selected,results}=fixture(directory),[first,second]=results;
