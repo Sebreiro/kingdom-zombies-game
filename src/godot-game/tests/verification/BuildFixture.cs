@@ -45,7 +45,8 @@ internal sealed class BuildFixture
         {
             CopyTree(relative: "src/godot-game/tests/verification");
             CopyFile(relative: "src/godot-game/game/.editorconfig");
-            foreach (string path in FoundationLinkedSources.Paths) { CopyFile(relative: path); }
+            CopyTree(relative: "src/godot-game/game/foundation");
+            CopyTree(relative: "src/godot-game/multiplayer-abstractions");
         }
 
         if (game)
