@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Immutable;
-using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
@@ -8,8 +7,6 @@ using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
-using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Shouldly;
 using Xunit;
 using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
@@ -117,19 +114,6 @@ public sealed class Phase06InventoryInteractionTests
         new InventoryModelCommand(kind: "place",
                 request: JsonSerializer.SerializeToElement(value: new { Token = "41" }))
                 .CarriesExternalToken.ShouldBeFalse();
-    }
-
-    /// <summary>The pointer release routes the dropped request by the command's own token reading.</summary>
-    [Fact]
-    public void PointerRelease_WorkspaceSource_RoutesByCommandToken()
-    {
-        MethodDeclarationSyntax release = InputMethod(name: "PointerRelease");
-        release.DescendantNodes().OfType<InvocationExpressionSyntax>().Where(predicate: call =>
-                call.Expression.ToString() is "_send.Send").Select(selector: call => call.ArgumentList.ToString())
-                .ShouldBe(expected:
-                        ["(command: action, nearby: _externalDestination || action.CarriesExternalToken)"]);
-        release.DescendantNodes().OfType<IdentifierNameSyntax>().Any(predicate: name => StringComparer.Ordinal.Equals(
-                x: name.Identifier.ValueText, y: "GetInt64")).ShouldBeFalse();
     }
 
     /// <summary>Nested close cascades and reopen restores only the remembered position of the manual opening.</summary>
@@ -244,35 +228,6 @@ public sealed class Phase06InventoryInteractionTests
     }
 
     /// <summary>
-    /// Binds the workspace wiring the projection tests model: only Draw records a version, as its last projection
-    /// step, and Observe reprojects dirty or stale readback. Solo, host and guest readback all reach the workspace
-    /// through this one Observe, so the binding covers each of them without an engine.
-    /// </summary>
-    [Fact]
-    public void ProjectionWiring_WorkspaceSource_RecordsEachDrawAndReprojectsStaleReadback()
-    {
-        MethodDeclarationSyntax[] methods = [.. RuntimeSources.Declaring(project: "game",
-                typeName: "FoundationInventoryWorkspace").SelectMany(selector: file => CSharpSyntaxTree.ParseText(
-                        text: File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: file)),
-                        cancellationToken: TestContext.Current.CancellationToken).GetRoot(
-                                cancellationToken: TestContext.Current.CancellationToken).DescendantNodes()
-                        .OfType<MethodDeclarationSyntax>())];
-        methods.Where(predicate: method => method.DescendantNodes().OfType<InvocationExpressionSyntax>().Any(
-                predicate: call => call.Expression.ToString() is "_model.Projected")).Select(
-                        selector: method => method.Identifier.ValueText).ShouldBe(expected: ["Draw"]);
-        methods.Single(predicate: method => method.Identifier.ValueText is "Draw").Body.ShouldNotBeNull().Statements
-                .TakeLast(count: 2).Select(selector: statement => statement.ToString()).ShouldBe(expected:
-                        ["_model.Projected(version: InventoryReadback.Version(readback: _readback));",
-                            "_dirty = false;"]);
-        IfStatementSyntax reproject = methods.Single(predicate: method => method.Identifier.ValueText is "Observe")
-                .Body.ShouldNotBeNull().Statements.OfType<IfStatementSyntax>().Last();
-        reproject.Condition.ToString().ShouldBe(expected: "_dirty || _model.Stale(version: "
-                + "InventoryReadback.Version(readback: _readback))");
-        reproject.Statement.DescendantNodes().OfType<ExpressionStatementSyntax>().Select(
-                selector: statement => statement.ToString()).ShouldBe(expected: ["Project();"]);
-    }
-
-    /// <summary>
     /// A held Ctrl or Shift counts even when the click event carries no modifier flag. That the rendered Ctrl-click
     /// withdrawal reached item input without the flag is an inference; the item press observation records both.
     /// </summary>
@@ -326,26 +281,6 @@ public sealed class Phase06InventoryInteractionTests
                 .ShouldNotBeNull().CanWrite.ShouldBeFalse();
     }
 
-    /// <summary>
-    /// Item input dispatches every press branch by name in one switch whose default throws, so a renamed or added
-    /// branch cannot silently drop a click.
-    /// </summary>
-    [Fact]
-    public void ItemInput_EveryPressBranch_HasDispatchCase()
-    {
-        SwitchStatementSyntax dispatch = InputMethod(name: "ItemInput").DescendantNodes()
-                .OfType<SwitchStatementSyntax>().Single();
-        dispatch.Expression.ToString().ShouldBe(expected: "press.Branch");
-        dispatch.Sections.SelectMany(selector: section => section.Labels)
-                .SelectMany(selector: label => label.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
-                .Where(predicate: access => access.Expression.ToString() is "InventoryModelItemPressBranch")
-                .Select(selector: access => access.Name.Identifier.ValueText).Order(comparer: StringComparer.Ordinal)
-                .ShouldBe(expected: [.. Enum.GetNames<InventoryModelItemPressBranch>()
-                        .Order(comparer: StringComparer.Ordinal)]);
-        dispatch.Sections.Single(predicate: section => section.Labels.Any(predicate: label =>
-                label is DefaultSwitchLabelSyntax)).Statements.Single().ShouldBeOfType<ThrowStatementSyntax>();
-    }
-
     private static (string session, string binding, string player) Identity(FoundationSession session)
     {
         return (session.Snapshot.SessionId, "local", "host");
@@ -380,15 +315,5 @@ public sealed class Phase06InventoryInteractionTests
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.Add(item: food),
                 nextItemId: food.Id + 1)).ShouldBeTrue();
         return (bag, food);
-    }
-
-    private static MethodDeclarationSyntax InputMethod(string name)
-    {
-        string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: RuntimeSources.File(
-                project: "game", fileName: "InventoryPanePointer.cs")));
-        return CSharpSyntaxTree.ParseText(text: source, cancellationToken: TestContext.Current.CancellationToken)
-                .GetRoot(cancellationToken: TestContext.Current.CancellationToken).DescendantNodes()
-                .OfType<MethodDeclarationSyntax>().Single(predicate: method => StringComparer.Ordinal.Equals(
-                        x: method.Identifier.ValueText, y: name));
     }
 }

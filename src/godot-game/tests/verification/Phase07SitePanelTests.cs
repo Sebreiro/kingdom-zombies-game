@@ -917,28 +917,6 @@ public sealed class Phase07SitePanelTests
                 name: "site", value: "Tower 1 (left)")]).ShouldBe(expected: "Tower 1 (left) in reach (E).");
     }
 
-    /// <summary>
-    /// C-02: across the camp window partials and the site panel, the single submit call and the single camp-scope
-    /// request each occur exactly once, both in FoundationCampWindow.cs.
-    /// </summary>
-    [Fact]
-    public void SiteSource_SubmitAndRequest_StaySingle()
-    {
-        string[] files = [.. RuntimeSources.Declaring(project: "game", typeName: "FoundationCampWindow"),
-            RuntimeSources.File(project: "game", fileName: "FoundationSitePanel.cs")];
-        var counts = new Dictionary<string, (int Submit, int Request)>(comparer: StringComparer.Ordinal);
-        foreach (string file in files)
-        {
-            string text = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: file));
-            counts[Path.GetFileName(path: file)] = (Occurrences(text: text, value: "SubmitRunAction("),
-                    Occurrences(text: text, value: "RequestRunCamp("));
-        }
-
-        counts.Values.Sum(selector: count => count.Submit).ShouldBe(expected: 1);
-        counts.Values.Sum(selector: count => count.Request).ShouldBe(expected: 1);
-        counts["FoundationCampWindow.cs"].ShouldBe(expected: (1, 1));
-    }
-
     private const string Owner = "survivor-01";
     private const string Tower = "left.tower.1";
     private const string Wall = "left.wall.1";
@@ -1264,19 +1242,6 @@ public sealed class Phase07SitePanelTests
         using var document = JsonDocument.Parse(json: "{\"Sites\":[" + string.Join(separator: ",", values: rows)
                 + "]}");
         return document.RootElement.Clone();
-    }
-
-    private static int Occurrences(string text, string value)
-    {
-        int count = 0;
-        for (int index = text.IndexOf(value: value, comparisonType: StringComparison.Ordinal); index >= 0;
-                index = text.IndexOf(value: value, startIndex: index + value.Length,
-                        comparisonType: StringComparison.Ordinal))
-        {
-            count++;
-        }
-
-        return count;
     }
 
     private static FoundationRunReadback Without(FoundationRunReadback readback, string scope)

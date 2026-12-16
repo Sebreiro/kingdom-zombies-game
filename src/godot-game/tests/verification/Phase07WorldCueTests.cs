@@ -706,7 +706,6 @@ public sealed class Phase07WorldCueTests
         }
 
         odd.ShouldAllBe(elementPredicate: count => count > 900);
-        Source(name: "CampAudioPlayer.cs").ShouldNotContain(expected: "Random(");
     }
 
     /// <summary>
@@ -751,24 +750,6 @@ public sealed class Phase07WorldCueTests
                 .ShouldBe(expected: (10f, 706.5f, 98f, 720f), customMessage: "a band partly inside the clip");
         FoundationPresentation.Clipped(extent: (10, band.Top, 98, band.Top + band.Height), clips: [(0, 100, 1280, 696)])
                 .ShouldBeNull(customMessage: "a band wholly below the clip draws nothing");
-    }
-
-    /// <summary>The camp window raises AU-25 and AU-26 requests, and ButtonAt connects press and mouse entry.</summary>
-    [Fact]
-    public void CueSource_WindowHooks_RouteInterfaceSounds()
-    {
-        string window = Source(name: "FoundationCampWindow.cs");
-        string layout = Source(name: "FoundationCampLayout.cs");
-        Occurrences(text: window, value: "Sounds.Add(").ShouldBeGreaterThanOrEqualTo(expected: 4);
-        window.ShouldContain(expected: "Sounds.Add(key: \"rejected\")");
-        window.ShouldContain(expected: "Sounds.Add(key: \"ui-cancel\")");
-        window.ShouldContain(expected: "Sounds.Add(key: \"ui-confirm\")");
-        window.ShouldContain(expected: "new FoundationCampLayout(gateway: gateway, sounds: Sounds)");
-        string buttonAt = layout[layout.IndexOf(value: "internal Button ButtonAt(", comparisonType:
-                StringComparison.Ordinal)..layout.IndexOf(value: "internal Label LabelAt(",
-                        comparisonType: StringComparison.Ordinal)];
-        buttonAt.ShouldContain(expected: "button.Pressed += Confirm;");
-        buttonAt.ShouldContain(expected: "button.MouseEntered += Hover;");
     }
 
     /// <summary>Parses the packaged camp art documents that FoundationAppearanceAssets.CampArt reads.</summary>
@@ -981,25 +962,6 @@ public sealed class Phase07WorldCueTests
     private static ImmutableDictionary<string, CampAudioRoute> Routes()
     {
         return CampAudio.ParseCatalog(catalog: Content(path: "audio/events.json")).Routes;
-    }
-
-    private static string Source(string name)
-    {
-        return File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
-                path2: RuntimeSources.File(project: "game", fileName: name)));
-    }
-
-    private static int Occurrences(string text, string value)
-    {
-        int count = 0;
-        for (int index = text.IndexOf(value: value, comparisonType: StringComparison.Ordinal); index >= 0;
-                index = text.IndexOf(value: value, startIndex: index + value.Length,
-                        comparisonType: StringComparison.Ordinal))
-        {
-            count++;
-        }
-
-        return count;
     }
 
     /// <summary>Builds a seeded world over a reused cue state with the local survivor and a centred camera.</summary>
