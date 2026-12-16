@@ -787,19 +787,11 @@ function inheritedSourceReceipt(root, item, receipt, catalogs) {
       e.need(actual.sha256===ref.sha256,'COMPLETION_INHERITED_HASH',item.id);
       return actual;
     };
-    if (expected.callerStages) baseline.verifyCallerResult(expected,row,context);
-    else {
-      const report = e.document(context.directory,readProof(context.directory,row.report));
-      if (expected.repositoryStages || expected.producerStages) {
-        e.need(report.caseId===item.originalId && report.status==='pass' && report.monolithicExecuted===false &&
-          equal(report.stages,row.stages),'COMPLETION_INHERITED_STAGES',item.id);
-      } else {
-        e.need(Array.isArray(row.evidence) && row.evidence.length>0,'COMPLETION_INHERITED_EVIDENCE',item.id);
-        const caseDirectory = require('./content.cjs').inside(context.directory,expected.id);
-        for (const ref of row.evidence) readProof(caseDirectory,ref);
-        baseline.verifyReport(report,[expected]);
-      }
-    }
+    const report = e.document(context.directory,readProof(context.directory,row.report));
+    e.need(Array.isArray(row.evidence) && row.evidence.length>0,'COMPLETION_INHERITED_EVIDENCE',item.id);
+    const caseDirectory = require('./content.cjs').inside(context.directory,expected.id);
+    for (const ref of row.evidence) readProof(caseDirectory,ref);
+    baseline.verifyReport(report,[expected]);
   } else if (item.family==='phase2') require('../gameplay-checks/evidence.cjs').reconcile([expected],subject,context);
   else require('../lan-checks/evidence.cjs').reconcile([expected],subject,context);
   return result;

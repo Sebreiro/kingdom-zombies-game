@@ -532,41 +532,47 @@ function inheritedReceiptControls(directory,reject) {
   const root = path.join(directory,'inherited-receipts');
   fs.mkdirSync(root);
   const originals = new Map([
-    ['phase1',{id:'R-50.positive',implementation:'csharp',callerStages:{catalog:'phase1'}}],
-    ['phase2',{id:'core.permissions',implementation:'csharp',callerStages:{catalog:'phase2'}}]
+    ['phase1',{id:'sample.case',implementation:'csharp',test:'SampleTests.Check_Sample'}],
+    ['phase2',{id:'sample.phase2',implementation:'csharp'}]
   ]);
-  const refs = [];
-  for (const [family,item] of originals) {
-    e.writeExclusive(root,'tools/'+family+'/required-cases.json',{cases:[item]});
+  // A Phase 1 receipt carries the runner's report and one evidence file next to its summary; a Phase 2 receipt is the summary only.
+  function writeReceipt(family, item, {evidenceHash, noEvidence} = {}) {
     const nonce = crypto.randomUUID(), platform = family==='phase1'?'win32-x64-'+require('node:os').release():'win32-x64';
+    const prefix = scenarios.familyRuns(family)+nonce+'/';
     const result = {id:item.id,status:'pass'};
-    const prefix = scenarios.familyRuns(family);
-    const ref = e.writeExclusive(root,prefix+nonce+'/summary.json',{
+    if (family==='phase1') {
+      const report = e.writeExclusive(root,prefix+'report.json',{results:{tests:[{labels:{Case:item.id},name:item.test,status:'passed'}],
+        summary:{tests:1,passed:1,failed:0,skipped:0,pending:0,other:0},tool:{version:'4.0.2'}}});
+      const evidence = e.writeExclusive(root,prefix+item.id+'/evidence.json',{case:item.id});
+      result.report = {path:'report.json',bytes:report.bytes,sha256:report.sha256};
+      result.evidence = noEvidence?[]:[{path:'evidence.json',bytes:evidence.bytes,sha256:evidenceHash??evidence.sha256}];
+    }
+    const ref = e.writeExclusive(root,prefix+'summary.json',{
       nonce,platform,revision:current.revision,startedAt:1,status:'pass',selected:[item.id],results:[result],
       input:'6'.repeat(64),tool:'7'.repeat(64)
     });
-    refs.push({id:family+'/'+item.id,result:ref});
+    return {id:family+'/'+item.id,result:ref};
+  }
+  const refs = [];
+  for (const [family,item] of originals) {
+    e.writeExclusive(root,'tools/'+family+'/required-cases.json',{cases:[item]});
+    refs.push(writeReceipt(family,item));
   }
   e.writeExclusive(root,'src/godot-game/tools/lan-checks/required-cases.json',{cases:[]});
   const selected = scenarios.inheritedCases(root), called = [];
-  const phase1Verifier = baseline.verifyCallerResult, phase2Verifier = phase2.reconcile;
+  const phase2Verifier = phase2.reconcile;
   const binding = scenarios.inheritedBinding, bindingInput = binding.input;
   // The fixture revision has no commit, so the committed-input recomputation is substituted.
   let committedInput = '6'.repeat(64);
   binding.input = (_root,_family,result) => {assert.equal(result.revision,current.revision);return committedInput;};
   try {
-    baseline.verifyCallerResult = (item,_result,context) => {
-      assert.deepEqual(item,originals.get('phase1'));
-      assert.equal(context.directory,path.join(root,path.posix.dirname(refs[0].result.path)));
-      called.push('phase1');
-    };
     phase2.reconcile = (items,_results,context) => {
       assert.deepEqual(items,[originals.get('phase2')]);
       assert.equal(context.directory,path.join(root,path.posix.dirname(refs[1].result.path)));
       called.push('phase2');
     };
     assert.deepEqual([...scenarios.sourceReceipts(root,selected,refs,current)],refs.map(row=>row.id));
-    assert.deepEqual(called,['phase1','phase2']);
+    assert.deepEqual(called,['phase2']);
     // Same revision name, but the tested files differ from that revision's committed bytes.
     committedInput = '8'.repeat(64);
     reject('inherited-receipt-uncommitted-input',/COMPLETION_INHERITED_INPUT/,() => scenarios.sourceReceipts(root,selected,refs,current));
@@ -575,8 +581,14 @@ function inheritedReceiptControls(directory,reject) {
     assert.equal(Object.hasOwn(binding,'tool'),false);
     called.length = 0;
     assert.deepEqual([...scenarios.sourceReceipts(root,selected,refs,current)],refs.map(row=>row.id));
+    // These receipts stay in the run folder, so they come after the last accepting call (a second receipt of the same
+    // case and time would make its history ambiguous).
+    const phase1Item = originals.get('phase1');
+    reject('inherited-receipt-evidence-hash',/COMPLETION_INHERITED_HASH/,() => scenarios.sourceReceipts(root,selected,
+      [writeReceipt('phase1',phase1Item,{evidenceHash:'0'.repeat(64)}),refs[1]],current));
+    reject('inherited-receipt-evidence-missing',/COMPLETION_INHERITED_EVIDENCE/,() => scenarios.sourceReceipts(root,selected,
+      [writeReceipt('phase1',phase1Item,{noEvidence:true}),refs[1]],current));
   } finally {
-    baseline.verifyCallerResult = phase1Verifier;
     phase2.reconcile = phase2Verifier;
     binding.input = bindingInput;
   }
