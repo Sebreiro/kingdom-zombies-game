@@ -149,5 +149,8 @@ dotnet_naming_rule.runtime_namespaces_are_pascal_case.severity = error
 dotnet_naming_symbols.runtime_namespace_symbols.applicable_kinds = namespace
 dotnet_naming_style.runtime_namespace_pascal_case_style.capitalization = pascal_case
 
+# SCR0013 to SCR0015 (size limits, partial types, nested types) run only where this key is true
+sebreiro_structure_rules = true
+
 [src/godot-game/tests/verification/**.cs]
 dotnet_diagnostic.CA1707.severity = none
