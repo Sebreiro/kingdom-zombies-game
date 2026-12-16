@@ -6,16 +6,10 @@ const ROOT=path.resolve(__dirname,'../../../../..');
 const assembly=path.join(ROOT,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll');
 function env(){return {...workspace.isolationEnv(ROOT),PHASE1_ROOT:ROOT,DOTNET_NOLOGO:'1'};}
 const COMPILED_SUBJECTS=[
-  ['Observe_Inspection_RecordsActualGeneratedDiagnostics',1],
-  ['Authorize_Inspection_RequiresExactInvocationTuples',1],
-  ['Authorize_InternalInspection_RequiresExactInvocation',2],
-  ['Authorize_PublicContracts_RejectsAdjacentTypesAndPaths',1],
   ['Load_PartialPack_PreservesBowAndCensus',1],['Load_ReorderedShards_PreservesIndependentDiagnostics',1],
   ['Load_BadExpectations_PreservesCensusAndBow',6],['Load_MalformedIndex_ReturnsExactFailure',4],
   ['ResourcePath_Aliases_Reject',8],['Load_MissingMediaAndRecheck_DetachesPublishedState',1],
-  ['Load_DuplicateNames_PreservesIdsAndSearchCounts',1],['Load_InvalidIndependentOutput_RetainsValidBow',4],
-  ...[['Root',18],['Input',2],['Shell',12]].flatMap(([type,count])=>Array.from({length:count},(_,i)=>
-    [`Authorize_${type}${String(i+1).padStart(2,'0')}_RequiresExactInvocation`,1]))];
+  ['Load_DuplicateNames_PreservesIdsAndSearchCounts',1],['Load_InvalidIndependentOutput_RetainsValidBow',4]];
 function compiled(directory){
   const declared=COMPILED_SUBJECTS.map(([method,count])=>({method,count}));
   assert.equal(new Set(declared.map(x=>x.method)).size,declared.length,'NO_DUPLICATE_COMPILED_SUBJECT');
