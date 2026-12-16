@@ -30,7 +30,7 @@ Use a smaller phase-end selection **immediately**, before nightly testing exists
 
 These obligations are cumulative. An unchanged folder alone does not prove a case unaffected. Resolve uncertain impact before narrowing the selection. A broad shared change can select the full applicable suite. Priority never removes a case from the catalog, changes its required/planned lifecycle or supplies a pass for an unexecuted case.
 
-The Phase 1 rule suite is an affected regression only when the phase branch changed one of a group's declared inputs: the analyzers, build properties and targets, exemption and permit registers, the test project or the runner. Otherwise the strict build is the regression check, because it applies every analyzer to all real code.
+The Phase 1 rule suite is an affected regression only when the phase branch changed one of a group's declared inputs: the analyzers and their tests, the `docs/code/` pages, `.editorconfig`, the build properties and targets, the test project and its lock file, or the runner. Otherwise the strict build is the regression check, because it applies every analyzer to all real code.
 
 | Importance | Meaning | Routine selection |
 | --- | --- | --- |
