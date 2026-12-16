@@ -25,6 +25,8 @@ The runtime section of the root [.editorconfig](../../.editorconfig) makes both 
 
 The analyzers read each project's root namespace and folder through the `CompilerVisibleProperty` items in the [shared targets](../../src/godot-game/Directory.Build.targets). [NamespaceRuleTests](../../src/godot-game/tests/verification/NamespaceRuleTests.cs) proves both rules in real builds. Test projects stay outside the section.
 
+The same runtime section carries the structure-rule gate `sebreiro_structure_rules` and the four size limits `sebreiro_max_file_lines`, `sebreiro_max_type_lines`, `sebreiro_max_type_methods` and `sebreiro_max_type_fields`. The [rule reference](../../src/godot-game/tools/code-rules/docs/README.md#structure-rules-scr0013-to-scr0015) says what they count, and [StructureRuleBuildTests](../../src/godot-game/tests/verification/StructureRuleBuildTests.cs) proves the three rules in a real build.
+
 The game project's own `.editorconfig` holds only the charset line. It must not say `root = true`, because that would stop the root rules from reaching game code. Godot writes that file only when it creates a project.
 
 ## Commands and generated state

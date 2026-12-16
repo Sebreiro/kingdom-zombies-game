@@ -8,7 +8,7 @@ The [phase context](../../../.planning/phases/01-code-rules-and-documentation/01
 
 ## Decision
 
-Use the [shared build](../../../src/godot-game/Directory.Build.targets), the project split, [.editorconfig](../../../.editorconfig), the build policy files and twelve real Roslyn analyzers as the rule authority. Each analyzer keeps compliant and intended-negative tests in the test project. Qualitative obligations stay separately Pending in the [review checklist](../../code/review-checklist.md).
+Use the [shared build](../../../src/godot-game/Directory.Build.targets), the project split, [.editorconfig](../../../.editorconfig), the build policy files and fifteen real Roslyn analyzers as the rule authority. Each analyzer keeps compliant and intended-negative tests in the test project. Qualitative obligations stay separately Pending in the [review checklist](../../code/review-checklist.md).
 
 ## Consequences
 
@@ -26,7 +26,7 @@ The creator's amendment of 2026-12-15 drops the hand-maintained policy layer; th
 - `core` and `multiplayer-abstractions` have no Godot reference.
 - The banned-symbol lists.
 - The `.editorconfig` style and naming rules, warnings as errors, and IDE0130 with PascalCase namespaces.
-- The twelve analyzers SCR0001 to SCR0012 of the [analyzer project](../../../src/godot-game/tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj).
+- The fifteen analyzers SCR0001 to SCR0015 of the [analyzer project](../../../src/godot-game/tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj).
 - Every behavior test and every headless gameplay check.
 - The `RequireThread` main-thread calls.
 
@@ -45,7 +45,15 @@ The creator's amendment of 2026-12-15 drops the hand-maintained policy layer; th
 
 ### Generated Godot code
 
-Six analyzers skip generated code: [SCR0001](../../../src/godot-game/tools/code-rules/NamedArgumentAnalyzer.cs), [SCR0006](../../../src/godot-game/tools/code-rules/BodyLengthAnalyzer.cs), [SCR0007](../../../src/godot-game/tools/code-rules/LineLengthAnalyzer.cs), [SCR0008](../../../src/godot-game/tools/code-rules/MemberOrderAnalyzer.cs), [SCR0009](../../../src/godot-game/tools/code-rules/ContinuationIndentAnalyzer.cs) and [SCR0011](../../../src/godot-game/tools/code-rules/ThisQualificationAnalyzer.cs). The other six report in generated code too. No producer, path, member or span is pinned. [GodotGeneratedCodeTests](../../../src/godot-game/tests/verification/Analyzers/GodotGeneratedCodeTests.cs) proves that real Godot generator output is accepted and that a hand-written class body that only looks generated is still reported.
+Nine analyzers skip generated code: [SCR0001](../../../src/godot-game/tools/code-rules/NamedArgumentAnalyzer.cs), [SCR0006](../../../src/godot-game/tools/code-rules/BodyLengthAnalyzer.cs), [SCR0007](../../../src/godot-game/tools/code-rules/LineLengthAnalyzer.cs), [SCR0008](../../../src/godot-game/tools/code-rules/MemberOrderAnalyzer.cs), [SCR0009](../../../src/godot-game/tools/code-rules/ContinuationIndentAnalyzer.cs), [SCR0011](../../../src/godot-game/tools/code-rules/ThisQualificationAnalyzer.cs), [SCR0013](../../../src/godot-game/tools/code-rules/SizeLimitAnalyzer.cs), [SCR0014](../../../src/godot-game/tools/code-rules/PartialTypeAnalyzer.cs) and [SCR0015](../../../src/godot-game/tools/code-rules/NestedTypeAnalyzer.cs). The other six report in generated code too. No producer, path, member or span is pinned. [GodotGeneratedCodeTests](../../../src/godot-game/tests/verification/Analyzers/GodotGeneratedCodeTests.cs) proves that real Godot generator output is accepted and that a hand-written class body that only looks generated is still reported.
+
+### Size, partial and nested-type rules
+
+The creator decided three structure rules for the runtime projects. A file of more than 500 lines, a type of more than 500 lines, a type of more than 20 methods or a type of more than 15 fields fails the build ([SCR0013](../../../src/godot-game/tools/code-rules/SizeLimitAnalyzer.cs)): a type of that size cannot be read in one pass. `partial` is allowed only on a type that derives from `Godot.GodotObject` and on its containers ([SCR0014](../../../src/godot-game/tools/code-rules/PartialTypeAnalyzer.cs)): the Godot generator needs it on those types only. A nested type must be private ([SCR0015](../../../src/godot-game/tools/code-rules/NestedTypeAnalyzer.cs)): a nested type is an implementation detail.
+
+SCR0015 has one exception: a nested delegate with `Godot.SignalAttribute` directly in a type that derives from `Godot.GodotObject`, because the Godot generator emits a public event of the delegate's type and a private delegate would stop the compiler with CS7025.
+
+The limits are the `.editorconfig` keys `sebreiro_max_file_lines`, `sebreiro_max_type_lines`, `sebreiro_max_type_methods` and `sebreiro_max_type_fields` in the runtime section, next to the gate `sebreiro_structure_rules` that switches the three rules on there. Generated code is not counted and not reported. An exemption is the existing one (see "Exemptions" below); no list or hash exists for these rules. Complexity limits are set by compiler severities in the same `.editorconfig` section and are described where they are added. The [rule reference](../../../src/godot-game/tools/code-rules/docs/README.md#structure-rules-scr0013-to-scr0015) holds the counting and the messages.
 
 ### Exemptions
 
