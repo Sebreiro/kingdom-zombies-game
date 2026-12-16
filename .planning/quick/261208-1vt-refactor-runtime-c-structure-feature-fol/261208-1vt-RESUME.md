@@ -13,18 +13,18 @@
 ## Next steps, in order
 
 1. Row 100 is DONE (commit bddc6b0a). The creator approved the drop map on 2026-12-16 and answered all 13 questions one by one; the section "Creator's decisions of 2026-12-16" at the top of `261208-1vt-DROP-MAP.md` overrides the map lists where they differ (register.json, rule-matrix.md, provenance files, the project graph and projects.json, and Phase07WorldTests are deleted too; the --pr repository row keeps only the documentation tests). The baseline run of row 100 is in `261208-1vt-100-RUN.json`: one NEW failure, FoundationLanRunnerTests.Evidence_MalformedSubjects_AreRejected (CHILD_TIMEOUT), uninvestigated.
-2. Next: row 101. Rows 101, 102, 103, 104 (stage S): delete the hand-maintained policy layer, then bring the documents in line.
+2. Next: row 101 (plan written and checked, 3 tasks), then new row 105 (node-side readers, split from 101), then 102, 103, 104 (stage S): delete the hand-maintained policy layer, then bring the documents in line.
 3. Rows 92 to 99: the remaining presenter splits. A planner may batch them per class. Row 26's notes still apply: `ResourceLibrary` calls `CampLayouts`, `SessionLayouts`, `InventoryLayouts` and `IdentityKit` by simple name, so their top-level names and signatures stay.
-4. Rows 27 and 28 (analyzers), then row 29 (final proof). The next free row number is 105.
+4. Rows 27 and 28 (analyzers), then row 29 (final proof). The next free row number is 106.
 5. Final review: gsd-code-reviewer (`REVIEW.md`), gsd-verifier (`VERIFICATION.md`), STATE.md via `gsd-tools quick-tasks-append`, mark PR #25 ready, clean up the worktree. At the very end the orchestrator itself deletes the leftover planner scratch folders on drive D (`D:\scr*` folders and `D:\scr*.log` files); the creator approved this, and the safety check refuses subagents.
 
 ## Standing rules
 
-- Each plan runs in a fresh planner subagent, then a fresh executor subagent.
+- Each plan runs in a fresh planner subagent, then the gsd-plan-checker (max 2 revisions), then a fresh executor subagent (gsd-quick --full flow, resumed by hand; the creator wants it to continue without asking, stopping only on real blockers).
 - Per plan: the strict build and the checks its row names. The whole test suite runs in row 100 and in row 29; stage S plans also run the behavior tests of the area they touch.
 - Never create `partial` types except on GodotObject-derived types. Do not fix SCR0001–0003, SCR0008 or SCR0009.
-- If a planner splits a row, insert the new rows (next free number: 105) after their parent row in `261208-1vt-PLAN.md`.
+- If a planner splits a row, insert the new rows (next free number: 106) after their parent row in `261208-1vt-PLAN.md`.
 - Plans, summaries and this note carry no SHA-256 pins of source files.
 - Until row 101 lands, the engine-access keys and generated-output rules still hold for any code change; until row 102 lands, so do the linked-source lists.
-- Threat IDs continue from T-1vt-969.
+- Threat IDs continue from T-1vt-987.
 - Commit messages end with the attribution line the session reminder gives for the current model.
