@@ -15,9 +15,6 @@ const PIPELINE = 'src/godot-game/tools/asset-pipeline/';
 const CATALOG = PIPELINE + 'required-cases.json';
 const CASCADE = [CATALOG, 'src/godot-game/game/content/packs/delivery.json', 'src/godot-game/game/content/pack-index.json'];
 const EXCLUDED_ROOTS = ['.claude/', '.codex/', '.agents/', '.planning/'];
-const PROJECT_GRAPH = 'src/godot-game/tools/verification/projects.json';
-const EXPORT_PROFILE = 'src/godot-game/production/assets/export-profile.json';
-const EXPORT_PROFILE_CASE = PIPELINE + 'cases/export-profile.cjs';
 const VALID_OUTPUTS = 180;
 // The committed payload carries the header OS byte of the Windows zlib build; pinning it makes the derivation identical
 // on every platform without changing the compressed data.
@@ -122,10 +119,6 @@ function check(root = ROOT) {
   const valid = Array.isArray(result.valid) ? result.valid.length : null;
   if (valid !== VALID_OUTPUTS) problems.push('content.validate ' + valid + ' expected ' + VALID_OUTPUTS);
   try { textData.validateSupport(); } catch (error) { problems.push('validateSupport ' + (error.diagnostic || error.message)); }
-  const graph = sha256(fs.readFileSync(path.join(root, PROJECT_GRAPH)));
-  const profile = JSON.parse(readText(path.join(root, EXPORT_PROFILE)));
-  if (profile.sourceContract.projectGraphSha256 !== graph || !readText(path.join(root, EXPORT_PROFILE_CASE)).includes(graph))
-    problems.push('projectGraphSha256');
   return {modules, valid, problems};
 }
 

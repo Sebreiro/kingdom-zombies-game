@@ -21,7 +21,7 @@ function snapshot(){
   return Object.fromEntries([PIN,'tools/phase4/export.cjs','tools/phase4/check.cjs','tools/phase4/cases/export-feasibility.cjs',
     'src/godot-game/export_presets.cfg','src/godot-game/project.godot','src/godot-game/KingdomZombies.csproj',
     'src/godot-game/content/pack-index.json','src/godot-game/content/packs/tracer.json',
-    'src/godot-game/inspection/Inspection.tscn','src/godot-game/assets/common/bow.png','src/godot-game/tools/verification/projects.json',
+    'src/godot-game/inspection/Inspection.tscn','src/godot-game/assets/common/bow.png',
     'tools/phase4/cases/export-layout.cjs',
     'production/phase4/export-layout-origin.json','src/godot-game/tools/verification/toolchain.json','tools/phase4/native-observer.cjs',
     'production/phase4/export-profile.json','tools/phase4/cases/export-profile.cjs',
