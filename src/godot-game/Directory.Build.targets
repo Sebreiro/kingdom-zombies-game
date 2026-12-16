@@ -3,6 +3,7 @@
   <PropertyGroup>
     <CompilerGeneratedFilesOutputPath>$(IntermediateOutputPath)generated</CompilerGeneratedFilesOutputPath>
   </PropertyGroup>
+  <!-- The analyzer project is the only project that must not reference itself. -->
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'Sebreiro.CodeRules.Analyzers'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" />

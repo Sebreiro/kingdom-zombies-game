@@ -5,7 +5,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -15,12 +14,10 @@ internal static class SourceFileFormat
 {
     /// <summary>Counts raw bytes in the Git text probe; only indices below this limit affect classification.</summary>
     internal const int TextProbeLength = 8000;
-    /// <summary>Names each observed lock permission independently; no filename-wide exception exists.</summary>
-    internal static IReadOnlyDictionary<string, string> LockExemptions => _lockExemptions;
-
-    /// <summary>Returns an actionable rule and byte location for each invalid source representation.</summary>
-    internal static IReadOnlyList<string> Check(string path, byte[] content,
-            IReadOnlySet<string>? finalNewlineExemptions = null)
+    /// <summary>Returns an actionable rule and byte location for each invalid source representation. NuGet writes a
+    /// <c>packages.lock.json</c> without a final line feed and a locked restore must not change its bytes, so only the
+    /// final-line-feed rule is skipped for that file name; every other format rule still applies to it.</summary>
+    internal static IReadOnlyList<string> Check(string path, byte[] content)
     {
         var errors = new List<string>();
         CheckEncoding(path: path, content: content, errors: errors);
@@ -37,7 +34,7 @@ internal static class SourceFileFormat
             }
         }
 
-        if (content.Length > 0 && content[^1] != (byte)'\n' && !(finalNewlineExemptions?.Contains(item: path) ?? false))
+        if (content.Length > 0 && content[^1] != (byte)'\n' && !IsLockFile(path: path))
         {
             long end = content.LongLength;
             errors.Add(item: At(rule: "R-04", diagnostic: "FORMAT_FINAL_NEWLINE", path: path, index: end));
@@ -46,43 +43,9 @@ internal static class SourceFileFormat
         return errors;
     }
 
-    /// <summary>Reads only the five exact observed and registered final-newline permissions.</summary>
-    internal static IReadOnlySet<string> ReadFinalNewlineExemptions()
-    {
-        JsonObject registry = RegisterValidator.Read(relative: "docs/code/exemptions.json");
-        var paths = new HashSet<string>(comparer: StringComparer.Ordinal);
-        foreach (JsonNode? row in registry["local"]?.AsArray()
-                ?? throw new InvalidDataException(message: "FORMAT_EXEMPTIONS_REQUIRED"))
-        {
-            if (!StringComparer.Ordinal.Equals(x: row?["rule"]?.GetValue<string>(), y: "R-04"))
-            {
-                continue;
-            }
-
-            string id = row?["id"]?.GetValue<string>() ?? "";
-            string path = row?["path"]?.GetValue<string>() ?? "";
-            if (!_lockExemptions.TryGetValue(key: id, value: out string? expected)
-                    || !StringComparer.Ordinal.Equals(x: path, y: expected)
-                    || !StringComparer.Ordinal.Equals(x: row?["sourceId"]?.GetValue<string>(), y: "EX-11")
-                    || !StringComparer.Ordinal.Equals(x: row?["diagnostic"]?.GetValue<string>(),
-                            y: "FORMAT_FINAL_NEWLINE") || !paths.Add(item: path))
-            {
-                throw new InvalidDataException(message: "FORMAT_EXEMPTION_UNOBSERVED: " + id);
-            }
-        }
-
-        if (!paths.SetEquals(other: _lockExemptions.Values))
-        {
-            throw new InvalidDataException(message: "FORMAT_EXEMPTION_MISSING");
-        }
-
-        return paths;
-    }
-
     /// <summary>Checks every tracked project text file, preserving installed-tool and binary boundaries.</summary>
     internal static IReadOnlyList<string> CheckRepository()
     {
-        IReadOnlySet<string> exemptions = ReadFinalNewlineExemptions();
         var errors = new List<string>();
         foreach (string path in TrackedPaths())
         {
@@ -101,7 +64,7 @@ internal static class SourceFileFormat
             byte[] bytes = File.ReadAllBytes(path: file);
             if (IsText(content: bytes))
             {
-                errors.AddRange(collection: Check(path: path, content: bytes, finalNewlineExemptions: exemptions));
+                errors.AddRange(collection: Check(path: path, content: bytes));
             }
         }
 
@@ -160,15 +123,6 @@ internal static class SourceFileFormat
         return TrackedPaths();
     }
 
-    private static readonly IReadOnlyDictionary<string, string> _lockExemptions = new Dictionary<string, string>(
-            comparer: StringComparer.Ordinal)
-    {
-        ["KZ-EX-LOCK-01"] = "src/godot-game/tests/verification/packages.lock.json",
-        ["KZ-EX-LOCK-CORE-01"] = "src/godot-game/core/packages.lock.json",
-        ["KZ-EX-LOCK-GODOT-01"] = "src/godot-game/game/packages.lock.json",
-        ["KZ-EX-LOCK-SERVICES-01"] = "src/godot-game/multiplayer-abstractions/packages.lock.json",
-        ["KZ-EX-LOCK-ANALYZERS-01"] = "src/godot-game/tools/code-rules/packages.lock.json"
-    };
     private static readonly string[] _skippedFolders = [".claude/", ".codex/", ".agents/", ".planning/"];
     private static readonly HashSet<string> _binaryExtensions = new(comparer: StringComparer.OrdinalIgnoreCase)
     {
@@ -183,6 +137,12 @@ internal static class SourceFileFormat
     {
         return rule + " " + diagnostic + " " + path + "(byte " + (index + 1).ToString(
                 provider: CultureInfo.InvariantCulture) + ")";
+    }
+
+    private static bool IsLockFile(string path)
+    {
+        return StringComparer.Ordinal.Equals(x: path, y: "packages.lock.json")
+                || path.EndsWith(value: "/packages.lock.json", comparisonType: StringComparison.Ordinal);
     }
 
     private static void CheckEncoding(string path, byte[] content, List<string> errors)

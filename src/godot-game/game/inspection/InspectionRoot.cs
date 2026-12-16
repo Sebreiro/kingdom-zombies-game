@@ -8,47 +8,6 @@ using Godot;
 using KingdomZombies.Core;
 using KingdomZombies.Proofs;
 
-[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("Sebreiro.CodeRules", "SCR0001", Scope = "member",
-        Target = ("~M:KingdomZombies.Inspection.InspectionRoot.GetGodotMethodList"),
-        Justification = "KZ-EX-INSPECTION26-CALLS-1 observed exact generator member and boundary proofs")]
-
-[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("Sebreiro.CodeRules", "SCR0001", Scope = "member",
-        Target = ("~M:KingdomZombies.Inspection.InspectionRoot.HasGodotClassMethod(Godot." +
-                "NativeInterop.godot_string_name@)"),
-        Justification = "KZ-EX-INSPECTION26-CALLS-2 observed exact generator member and boundary proofs")]
-
-[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("Sebreiro.CodeRules", "SCR0001", Scope = "member",
-        Target = ("~M:KingdomZombies.Inspection.InspectionRoot.InvokeGodotClassMethod(God" +
-                "ot.NativeInterop.godot_string_name@,Godot.NativeInterop.NativeVariantP" +
-                "trArgs,Godot.NativeInterop.godot_variant@)"),
-        Justification = "KZ-EX-INSPECTION26-CALLS-3 observed exact generator member and boundary proofs")]
-
-[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("Sebreiro.CodeRules", "SCR0001", Scope = "member",
-        Target = ("~M:KingdomZombies.Inspection.InspectionRoot.SetGodotClassPropertyValue" +
-                "(Godot.NativeInterop.godot_string_name@,Godot.NativeInterop.godot_vari" +
-                "ant@)"),
-        Justification = "KZ-EX-INSPECTION26-CALLS-4 observed exact generator member and boundary proofs")]
-
-[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("Sebreiro.CodeRules", "SCR0001", Scope = "member",
-        Target = ("~M:KingdomZombies.Inspection.InspectionRoot.GetGodotClassPropertyValue" +
-                "(Godot.NativeInterop.godot_string_name@,Godot.NativeInterop.godot_vari" +
-                "ant@)"),
-        Justification = "KZ-EX-INSPECTION26-CALLS-5 observed exact generator member and boundary proofs")]
-
-[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("Sebreiro.CodeRules", "SCR0001", Scope = "member",
-        Target = ("~M:KingdomZombies.Inspection.InspectionRoot.GetGodotPropertyList"),
-        Justification = "KZ-EX-INSPECTION26-CALLS-6 observed exact generator member and boundary proofs")]
-
-[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("Sebreiro.CodeRules", "SCR0001", Scope = "member",
-        Target = ("~M:KingdomZombies.Inspection.InspectionRoot.SaveGodotObjectData(Godot." +
-                "Bridge.GodotSerializationInfo)"),
-        Justification = "KZ-EX-INSPECTION26-CALLS-7 observed exact generator member and boundary proofs")]
-
-[assembly: System.Diagnostics.CodeAnalysis.SuppressMessage("Sebreiro.CodeRules", "SCR0001", Scope = "member",
-        Target = ("~M:KingdomZombies.Inspection.InspectionRoot.RestoreGodotObjectData(God" +
-                "ot.Bridge.GodotSerializationInfo)"),
-        Justification = "KZ-EX-INSPECTION26-CALLS-8 observed exact generator member and boundary proofs")]
-
 namespace KingdomZombies.Inspection;
 
 /// <summary>Owns the portable read-only resource hub and every native access on its captured main thread.</summary>

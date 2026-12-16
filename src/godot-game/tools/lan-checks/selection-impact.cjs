@@ -1,7 +1,7 @@
 'use strict';
 // Phase 3's explicit dependency assessment. This is not a general Phase 5 impact selector.
 const sources=['src/godot-game/tools/code-rules/BodyLengthAnalyzer.cs','docs/code/register.json',
-  'docs/code/exemptions.json','src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj',
+  'src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj',
   'src/godot-game/tests/verification/BuildFixture.cs'];
 const consumers=['BodyLengthAnalyzerTests','ContinuationIndentAnalyzerTests','LineLengthAnalyzerTests',
   'ThisQualificationAnalyzerTests','NamedArgumentAnalyzerTests','MemberOrderAnalyzerTests'];

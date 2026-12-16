@@ -541,41 +541,36 @@ public sealed class EnforcementTests
         ProofProtocol.Record(id: "R-03.negative", diagnostic: "FORMAT_LF", location: "Subject.txt(byte 2)");
     }
 
-    /// <summary>Only registered observed lock paths may omit their final LF; every other format rule applies.</summary>
+    /// <summary>A packages.lock.json in any folder may omit its final LF; other format rules still apply.</summary>
     [Fact, Trait("Case", "R-04.positive")]
-    public void Check_RegisteredLocks_AcceptsOnlyFinalNewlinePermission()
+    public void Check_LockFile_AcceptsMissingFinalNewline()
     {
-        IReadOnlySet<string> paths = SourceFileFormat.ReadFinalNewlineExemptions();
-        paths.Count.ShouldBe(expected: 5);
+        string[] paths = ["packages.lock.json", "src/godot-game/core/packages.lock.json"];
         foreach (string path in paths)
         {
-            SourceFileFormat.Check(path: path, content: [0x7B, 0x7D], finalNewlineExemptions: paths).ShouldBeEmpty();
-            IReadOnlyList<string> crlf = SourceFileFormat.Check(path: path, content: [0x7B, 0x7D, 0x0D, 0x0A],
-                    finalNewlineExemptions: paths);
+            SourceFileFormat.Check(path: path, content: [0x7B, 0x7D]).ShouldBeEmpty();
+            IReadOnlyList<string> crlf = SourceFileFormat.Check(path: path, content: [0x7B, 0x7D, 0x0D, 0x0A]);
             crlf.Count.ShouldBe(expected: 1);
             crlf[0].ShouldBe(expected: "R-03 FORMAT_LF " + path + "(byte 3)");
         }
 
-        ProofProtocol.Record(id: "R-04.positive", diagnostic: "FORMAT_LOCK_SCOPE_EXACT", location: "five exact locks");
+        ProofProtocol.Record(id: "R-04.positive", diagnostic: "FORMAT_LOCK_SCOPE_EXACT",
+                location: "packages.lock.json files");
     }
 
-    /// <summary>Missing final LF immediately outside every exact lock scope still fails.</summary>
+    /// <summary>A missing final LF in any file not named packages.lock.json still fails.</summary>
     [Fact, Trait("Case", "R-04.negative")]
-    public void Check_AdjacentLockPaths_RejectsMissingNewline()
+    public void Check_NonLockFiles_RejectMissingNewline()
     {
-        IReadOnlySet<string> paths = SourceFileFormat.ReadFinalNewlineExemptions();
+        string[] paths = ["Subject.json", "src/godot-game/core/packages.lock.json.adjacent",
+            "src/godot-game/core/not-packages.lock.json"];
         foreach (string path in paths)
         {
-            string adjacent = path + ".adjacent";
-            IReadOnlyList<string> diagnostics = SourceFileFormat.Check(path: adjacent, content: [0x7B, 0x7D],
-                    finalNewlineExemptions: paths);
-            diagnostics.Count.ShouldBe(expected: 1);
-            diagnostics[0].ShouldBe(expected: "R-04 FORMAT_FINAL_NEWLINE " + adjacent + "(byte 3)");
+            RequireFormat(path: path, content: [0x7B, 0x7D], expected: "R-04 FORMAT_FINAL_NEWLINE " + path
+                    + "(byte 3)");
         }
 
-        RequireFormat(path: "elsewhere/packages.lock.json", content: [0x7B, 0x7D],
-                expected: "R-04 FORMAT_FINAL_NEWLINE elsewhere/packages.lock.json(byte 3)");
-        ProofProtocol.Record(id: "R-04.negative", diagnostic: "FORMAT_FINAL_NEWLINE", location: "adjacent lock paths");
+        ProofProtocol.Record(id: "R-04.negative", diagnostic: "FORMAT_FINAL_NEWLINE", location: "non-lock paths");
     }
 
     /// <summary>Leading spaces are preserved and valid when no line ends with whitespace.</summary>
@@ -661,14 +656,13 @@ public sealed class EnforcementTests
     [Fact, Trait("Case", "rules.source-format.lock-restore")]
     public void Restore_CanonicalLfLocks_PreservesExactBytes()
     {
-        IReadOnlySet<string> exemptions = SourceFileFormat.ReadFinalNewlineExemptions();
         foreach (string project in ConfigurationTests.Projects)
         {
             string relative = Path.GetDirectoryName(path: project)?.Replace(oldChar: '\\', newChar: '/')
                     + "/packages.lock.json";
             string file = Path.Combine(path1: ProofProtocol.Root, path2: relative);
             byte[] before = File.ReadAllBytes(path: file);
-            SourceFileFormat.Check(path: relative, content: before, finalNewlineExemptions: exemptions).ShouldBeEmpty();
+            SourceFileFormat.Check(path: relative, content: before).ShouldBeEmpty();
             (int Exit, string Output) restore = ConfigurationTests.Dotnet("restore", project, "--locked-mode",
                     "--disable-parallel", "-p:NuGetAudit=false");
             restore.Exit.ShouldBe(expected: 0, customMessage: restore.Output);
