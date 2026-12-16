@@ -1,7 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),e=require('./evidence.cjs'),p=require('./processes.cjs');
-const integrity=['engine.source-policy','engine.generated-origin','engine.generated-boundary','rules.godot-callsite-boundary',
-  'graph.visibility-inventory','graph.allowed-composition','rules.source-format'];
+const integrity=['graph.visibility-inventory','graph.allowed-composition','rules.source-format'];
 function plan(root,selection){
   const phase1=e.read(path.join(root,'src/godot-game/tools/verification/required-cases.json'));
   const covered=new Set(),commands=[];

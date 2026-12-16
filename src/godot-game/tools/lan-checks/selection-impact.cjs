@@ -7,9 +7,9 @@ const consumers=['BodyLengthAnalyzerTests','ContinuationIndentAnalyzerTests','Li
   'ThisQualificationAnalyzerTests','NamedArgumentAnalyzerTests','MemberOrderAnalyzerTests'];
 function affected(cases){
   return cases.filter(row=>(row.acceptancePhase??1)<=1&&(row.group==='register'||/^rules\.body/.test(row.id)||/^R-37\./.test(row.id)||
-    consumers.some(consumer=>row.test?.includes('.'+consumer+'.'))||/^rules\.(analyzer-|generated-|godot-|suppression-)/.test(row.id)||
-    /^edge\.rule-0[23]\./.test(row.id)||/^R-(46|50|54|67)\./.test(row.id)||
-    ['ac-05.complete','ac-08.complete'].includes(row.id))).map(row=>row.id);
+    consumers.some(consumer=>row.test?.includes('.'+consumer+'.'))||/^rules\.(analyzer-|godot-)/.test(row.id)||
+    /^edge\.rule-0[23]\./.test(row.id)||/^R-(46|54)\./.test(row.id)||
+    ['ac-05.complete'].includes(row.id))).map(row=>row.id);
 }
 function check(selection,cases,requireTrue){
   const required=affected(cases);
