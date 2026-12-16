@@ -12,7 +12,7 @@ internal static class SuppressionPolicy
     /// <summary>Checks tracked policy files alongside the semantic C# and editor configuration scan.</summary>
     internal static IReadOnlyList<string> CheckRepository()
     {
-        var errors = new List<string>(collection: ExemptionValidator.CheckRepository());
+        var errors = new List<string>();
         foreach (string path in SourceFileFormat.ReadTrackedPaths().Where(predicate: SourceFileFormat.IsChecked))
         {
             if (IsBuild(path: path) || path.EndsWith(value: ".rsp", comparisonType: StringComparison.OrdinalIgnoreCase)

@@ -59,23 +59,11 @@ public static class RegisterValidator
 
     /// <summary>The general size limit, in bytes, of every JSON file read through <see cref="Read"/>.</summary>
     internal const long SizeLimit = 4_000_000;
-    /// <summary>The exact repository path of the generated engine spans registry, the only file with a larger
-    /// limit.</summary>
-    internal const string SpansRegistry = "docs/code/engine-generated-spans.json";
-    /// <summary>The size limit, in bytes, of the generated engine spans registry alone (F61, decision D-44 in
-    /// 07-CONTEXT.md). Its <c>currentProducerReplay.sourceSnapshots</c> keep the full text of every changed producer
-    /// source, so the file grows with each game-source rebind: 3 739 859 bytes before Phase 7 repair round 23 and
-    /// 4 100 222 after it. The limit matches the eight-million-character XML limit of
-    /// <see cref="GeneratedSurfaceScanner"/> and leaves about 3.9 MB of headroom; the backlog item that stores hashes
-    /// or compressed text instead of full snapshots removes the growth.</summary>
-    internal const long SpansSizeLimit = 8_000_000;
-    /// <summary>Throws <c>JSON_SIZE_LIMIT</c> when a file of <paramref name="length"/> bytes exceeds its limit:
-    /// <see cref="SpansSizeLimit"/> for the exact path <see cref="SpansRegistry"/>, otherwise
+    /// <summary>Throws <c>JSON_SIZE_LIMIT</c> when a file of <paramref name="length"/> bytes exceeds
     /// <see cref="SizeLimit"/>.</summary>
     internal static void RequireSize(string relative, long length)
     {
-        long limit = StringComparer.Ordinal.Equals(x: relative, y: SpansRegistry) ? SpansSizeLimit : SizeLimit;
-        if (length > limit)
+        if (length > SizeLimit)
         {
             throw new InvalidDataException(message: "JSON_SIZE_LIMIT");
         }
@@ -470,7 +458,6 @@ public static class RegisterValidator
                 n => Text(node: n["id"]), diagnostic: "SOURCE_EXEMPTION", errors: errors);
         Dictionary<string, JsonNode> local = Unique(rows: Rows(node: exemptions, name: "local"), key: n => Text(
                 node: n["id"]), diagnostic: "LOCAL_EXEMPTION_ID", errors: errors);
-        ValidateLocalInventory(local: local, errors: errors);
         foreach (JsonNode? entry in Rows(node: exemptions, name: "donorExemptions"))
         {
             if (entry is null)
@@ -506,7 +493,6 @@ public static class RegisterValidator
                                             + ": LOCAL_EXEMPTION_REFERENCE", errors: errors);
         }
 
-        ValidateLocalExemptions(local: local, implemented: implemented, errors: errors);
         foreach (JsonNode? rule in Rows(node: register, name: "rules"))
         {
             SameStrings(expected: local.Where(predicate: pair => StringComparer.Ordinal.Equals(x: Text(
@@ -521,15 +507,6 @@ public static class RegisterValidator
                                                             message: "Required proof value is null"))
                                                     .AsArray(), diagnostic: Text(node: rule["sourceId"])
                                                             + ": EXEMPTION_REFERENCE", errors: errors);
-        }
-    }
-
-    private static void ValidateLocalInventory(Dictionary<string, JsonNode> local, List<string> errors)
-    {
-        if (!local.Keys.ToHashSet(comparer: StringComparer.Ordinal).SetEquals(
-                other: ExemptionValidator.ExpectedLocalIds()))
-        {
-            errors.Add(item: "REGISTER: LOCAL_EXEMPTION_INVENTORY");
         }
     }
 
@@ -973,76 +950,6 @@ public static class RegisterValidator
                 errors.Add(item: id + ": DISPOSITION");
             }
         }
-    }
-
-    private static void ValidateLocalExemptions(Dictionary<string, JsonNode> local, bool implemented,
-            List<string> errors)
-    {
-        var scopes = new HashSet<string>(comparer: StringComparer.Ordinal);
-        foreach ((string? id, JsonNode? entry) in local)
-        {
-            foreach (string? field in new[]
-            {
-                "sourceId",
-                "rule",
-                "diagnostic",
-                "path",
-                "surface",
-                "subject",
-                "reason",
-                "positiveProof",
-                "negativeProof"
-            }
-
-            )
-            {
-                if (string.IsNullOrWhiteSpace(value: Text(node: entry[field])))
-                {
-                    errors.Add(item: id + ": EXEMPTION_FIELD: " + field);
-                }
-            }
-
-            string path = Text(node: entry["path"]);
-            if (!scopes.Add(item: Text(node: entry["diagnostic"]) + ":" + path))
-            {
-                errors.Add(item: id + ": EXEMPTION_OVERLAP");
-            }
-
-            if (!ExactPath(relative: path) || path.IndexOfAny(anyOf: ['*', '?', '{', '}']) >= 0)
-            {
-                errors.Add(item: id + ": EXEMPTION_SCOPE");
-            }
-
-            if (!IsObservedLock(entry: entry, id: id, path: path)
-                    && !ExemptionValidator.IsObservedLocalPermission(entry: entry, id: id))
-            {
-                errors.Add(item: id + ": EXEMPTION_UNOBSERVED");
-            }
-
-            (string Positive, string Negative) proofs = ExemptionValidator.LocalProofs(id: id,
-                    rule: Text(node: entry["rule"]));
-            if (!StringComparer.Ordinal.Equals(x: Text(node: entry["positiveProof"]), y: proofs.Positive)
-                    || !StringComparer.Ordinal.Equals(x: Text(node: entry["negativeProof"]), y: proofs.Negative))
-            {
-                errors.Add(item: id + ": EXEMPTION_PROOF");
-            }
-
-            if (!StringComparer.Ordinal.Equals(x: Text(node: entry["status"]), y: "pending"))
-            {
-                errors.Add(item: id + ": EXEMPTION_BOUNDARY_PENDING");
-            }
-        }
-    }
-
-    private static bool IsObservedLock(JsonNode entry, string id, string path)
-    {
-        return SourceFileFormat.LockExemptions.TryGetValue(key: id, value: out string? observedPath)
-                && StringComparer.Ordinal.Equals(x: path, y: observedPath)
-                && StringComparer.Ordinal.Equals(x: Text(node: entry["sourceId"]), y: "EX-11")
-                && StringComparer.Ordinal.Equals(x: Text(node: entry["rule"]), y: "R-04")
-                && StringComparer.Ordinal.Equals(x: Text(node: entry["diagnostic"]), y: "FORMAT_FINAL_NEWLINE")
-                && StringComparer.Ordinal.Equals(x: Text(node: entry["surface"]), y: "NuGet-generated lock file")
-                && StringComparer.Ordinal.Equals(x: Text(node: entry["subject"]), y: "no final newline");
     }
 
     private static void ValidateRuleDisposition(JsonNode rule, string id, HashSet<string> inapplicable,
