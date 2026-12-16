@@ -228,9 +228,11 @@ async function command(context,name,executable,args,{timeout=60000,interruptMark
     reason??'CHILD_FAILED',name+' '+JSON.stringify({code:result.code,spawnError,cleanupError}));
   return record;
 }
+function sourceFiles(root,directory){return fs.readdirSync(inside(root,directory),{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?sourceFiles(root,directory+'/'+entry.name):entry.name.endsWith('.cs')?[directory+'/'+entry.name]:[]);}
 function fingerprint(root){
   const paths=[...Object.values(FILES),'tools/phase4/check.cjs','src/godot-game/tools/verification/toolchain.json','src/godot-game/project.godot','src/godot-game/content/pack-index.json','src/godot-game/content/expected-obligations.json','src/godot-game/core/ContentPack.cs'];
-  for(const directory of ['src/godot-game/inspection','src/godot-game/foundation','src/godot-game/game/.godot/mono/temp/bin/Debug'])for(const file of fs.readdirSync(inside(root,directory)))if(fs.statSync(inside(root,directory+'/'+file)).isFile()&&(file.endsWith('.cs')||directory.endsWith('/Debug')))paths.push(directory+'/'+file);
+  for(const directory of ['src/godot-game/inspection','src/godot-game/foundation'])paths.push(...sourceFiles(root,directory));
+  for(const directory of ['src/godot-game/game/.godot/mono/temp/bin/Debug'])for(const file of fs.readdirSync(inside(root,directory)))if(fs.statSync(inside(root,directory+'/'+file)).isFile()&&(file.endsWith('.cs')||directory.endsWith('/Debug')))paths.push(directory+'/'+file);
   return Object.fromEntries([...new Set(paths)].sort().map(file=>[file,hash(bytes(root,file,
     file.startsWith('src/godot-game/game/.godot/mono/temp/bin/Debug/')?16777216:1048576))]));
 }
