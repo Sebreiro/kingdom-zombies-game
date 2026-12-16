@@ -4,7 +4,7 @@
 //
 // Modes (run from anywhere; paths are checkout-relative with `/`):
 //   self-check [--rebuild]
-//       in-memory measure cases M1-M10 and promote cases P1-P8; prints SELF-CHECK PASS <n> or SELF-CHECK FAIL
+//       in-memory measure cases M1-M11 and promote cases P1-P8; prints SELF-CHECK PASS <n> or SELF-CHECK FAIL
 //   measure [--scope <file or folder>]... [--list] [--json <file>] [--no-fail] [--rebuild]
 //       counts the hand-written C# of core, game and multiplayer-abstractions per the master plan's counting
 //       definition (500 file lines, 500 type lines, 20 methods, 15 fields, partial and nested rules)

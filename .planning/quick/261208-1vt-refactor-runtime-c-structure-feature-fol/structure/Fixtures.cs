@@ -13,7 +13,8 @@ internal static class Fixtures
     /// <summary>The Godot stub: GodotObject and Node only.</summary>
     public const string GodotStub =
             "namespace Godot\n{\n    public class GodotObject\n    {\n    }\n\n    public class Node : GodotObject\n"
-            + "    {\n    }\n}\n";
+            + "    {\n    }\n\n    [System.AttributeUsage(System.AttributeTargets.All)]\n"
+            + "    public sealed class SignalAttribute : System.Attribute\n    {\n    }\n}\n";
 
     /// <summary>The fixture project's folder.</summary>
     public const string Folder = "src/fx";

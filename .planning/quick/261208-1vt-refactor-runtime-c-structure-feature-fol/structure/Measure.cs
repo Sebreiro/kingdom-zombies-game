@@ -15,7 +15,9 @@ namespace QuickStructure;
 /// method once), constructors, operators, conversion operators and finalizers declared directly in the type;
 /// interfaces skipped. Fields: each declarator except `const` and `static readonly`; enums skipped. PARTIAL: `partial`
 /// on a type that neither derives from Godot.GodotObject nor contains such a type at any depth. NESTED: a nested type
-/// whose declared accessibility is not private.
+/// whose declared accessibility is not private, except a delegate with Godot.SignalAttribute directly in a type that
+/// derives from Godot.GodotObject (Godot's generator emits a public event of the delegate's type, so it cannot be
+/// private).
 /// </summary>
 internal static class Measure
 {
@@ -105,7 +107,8 @@ internal static class Measure
                 violations.Add(Violation(rule: "PARTIAL", type: type, value: type.Parts.Length, limit: "godot-only"));
             }
 
-            if (type.Nested && tally.Symbol.DeclaredAccessibility != Accessibility.Private)
+            if (type.Nested && tally.Symbol.DeclaredAccessibility != Accessibility.Private
+                    && !IsGodotSignalDelegate(type: tally.Symbol))
             {
                 violations.Add(Violation(rule: "NESTED", type: type, value: type.Accessibility, limit: "private"));
             }
@@ -137,6 +140,16 @@ internal static class Measure
     /// <summary>Is true for a type deriving from Godot.GodotObject or containing such a type at any depth.</summary>
     public static bool GodotPartialAllowed(INamedTypeSymbol type)
     {
+        return DerivesFromGodotObject(type: type) || type.GetTypeMembers().Any(GodotPartialAllowedByDerivation);
+    }
+
+    private static bool GodotPartialAllowedByDerivation(INamedTypeSymbol type)
+    {
+        return GodotPartialAllowed(type: type);
+    }
+
+    private static bool DerivesFromGodotObject(INamedTypeSymbol type)
+    {
         for (INamedTypeSymbol? current = type.BaseType; current is not null; current = current.BaseType)
         {
             if (current.ToDisplayString() == "Godot.GodotObject")
@@ -145,12 +158,16 @@ internal static class Measure
             }
         }
 
-        return type.GetTypeMembers().Any(GodotPartialAllowedByDerivation);
+        return false;
     }
 
-    private static bool GodotPartialAllowedByDerivation(INamedTypeSymbol type)
+    private static bool IsGodotSignalDelegate(INamedTypeSymbol type)
     {
-        return GodotPartialAllowed(type: type);
+        return type.TypeKind == TypeKind.Delegate
+                && type.GetAttributes().Any(attribute =>
+                        attribute.AttributeClass?.ToDisplayString() == "Godot.SignalAttribute")
+                && type.ContainingType is { } container
+                && DerivesFromGodotObject(type: container);
     }
 
     private static MeasureViolation Violation(string rule, MeasuredType type, object value, object limit)

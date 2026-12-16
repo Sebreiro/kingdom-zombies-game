@@ -6,7 +6,7 @@ using System.Text;
 namespace QuickStructure;
 
 /// <summary>
-/// In-memory cases of the counting definition (M1-M10) and of `promote` (P1-P8, in <see cref="PromoteCases"/>).
+/// In-memory cases of the counting definition (M1-M11) and of `promote` (P1-P8, in <see cref="PromoteCases"/>).
 /// Each case returns null when it passes or a failure detail.
 /// </summary>
 internal static class SelfCheck
@@ -17,7 +17,7 @@ internal static class SelfCheck
         List<(string Name, Func<string?> Case)> cases =
         [
             ("M1", M1), ("M2", M2), ("M3", M3), ("M4", M4), ("M5", M5), ("M6", M6), ("M7", M7), ("M8", M8),
-            ("M9", M9), ("M10", M10),
+            ("M9", M9), ("M10", M10), ("M11", M11),
             .. PromoteCases.All,
         ];
         foreach ((string name, Func<string?> check) in cases)
@@ -282,5 +282,56 @@ internal static class SelfCheck
         return report.Violations.IsEmpty && files == "src/fx/Kept.cs" && types == "Fx.Kept"
                 ? null
                 : "generated: files " + files + " types " + types + " " + Fixtures.Describe(report.Violations);
+    }
+
+    private static string? M11()
+    {
+        string text = Fixtures.Text(
+                "namespace Fx;",
+                "",
+                "internal sealed class SignalAttribute : System.Attribute",
+                "{",
+                "}",
+                "",
+                "public class Scene : Godot.Node",
+                "{",
+                "    [Godot.Signal]",
+                "    public delegate void PulseEventHandler(int value);",
+                "",
+                "    [Godot.Signal]",
+                "    internal delegate void HiddenEventHandler();",
+                "",
+                "    public delegate void PlainEventHandler();",
+                "",
+                "    [Fx.Signal]",
+                "    public delegate void LookalikeEventHandler();",
+                "",
+                "    [Godot.Signal]",
+                "    public class Marked",
+                "    {",
+                "    }",
+                "}",
+                "",
+                "public class Plain",
+                "{",
+                "    [Godot.Signal]",
+                "    public delegate void PulseEventHandler(int value);",
+                "}",
+                "",
+                "public class Holder",
+                "{",
+                "    [Godot.Signal]",
+                "    public delegate void PulseEventHandler(int value);",
+                "",
+                "    private class View : Godot.Node",
+                "    {",
+                "    }",
+                "}");
+        MeasureReport report = MeasureFiles(godot: true, ("src/fx/Signals.cs", text));
+        return Fixtures.Expect(what: "signal",
+                expected: "NESTED Fx.Holder+PulseEventHandler public | NESTED Fx.Plain+PulseEventHandler public"
+                        + " | NESTED Fx.Scene+LookalikeEventHandler public | NESTED Fx.Scene+Marked public"
+                        + " | NESTED Fx.Scene+PlainEventHandler public",
+                actual: Fixtures.Describe(report.Violations));
     }
 }
