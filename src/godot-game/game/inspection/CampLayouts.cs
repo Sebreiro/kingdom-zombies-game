@@ -3,12 +3,13 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Godot;
+using KingdomZombies.Inspection.Camp;
 using KingdomZombies.Proofs;
+using static KingdomZombies.Inspection.Camp.CampJson;
 
 namespace KingdomZombies.Inspection;
 
@@ -24,13 +25,14 @@ internal sealed class CampLayouts
         _data = Read(bytes: inputs[0]);
         _definitions = _data.GetProperty(propertyName: "definitions");
         _icons = Read(bytes: inputs[5]).GetProperty(propertyName: "items");
-        ValidateIconDefinitions();
-        ValidateDefinitions(items: Read(bytes: inputs[1]), main: Read(bytes: inputs[2]),
+        _checks = new CampChecks(data: _data, definitions: _definitions, icons: _icons);
+        _checks.ValidateIconDefinitions();
+        _checks.ValidateDefinitions(items: Read(bytes: inputs[1]), main: Read(bytes: inputs[2]),
                 defenses: Read(bytes: inputs[3]), map: map);
         Unique(rows: _data.GetProperty(propertyName: "samples"));
         foreach (JsonElement sample in _data.GetProperty(propertyName: "samples").EnumerateArray())
         {
-            Validate(state: sample);
+            _checks.Validate(state: sample);
         }
     }
 
@@ -45,11 +47,12 @@ internal sealed class CampLayouts
         _data = Read(bytes: inputs[0]);
         _definitions = _data.GetProperty(propertyName: "definitions");
         _icons = Read(bytes: inputs[2]);
-        ValidateMapDefinitions(map: ReadDocument(bytes: inputs[1], mapDependency: true));
+        _checks = new CampChecks(data: _data, definitions: _definitions, icons: _icons);
+        _checks.ValidateMapDefinitions(map: ReadDocument(bytes: inputs[1], mapDependency: true));
         Unique(rows: _data.GetProperty(propertyName: "samples"));
         foreach (JsonElement sample in _data.GetProperty(propertyName: "samples").EnumerateArray())
         {
-            ValidateMapState(state: sample);
+            _checks.ValidateMapState(state: sample);
         }
     }
 
@@ -127,11 +130,11 @@ internal sealed class CampLayouts
         JsonElement state = Read(bytes: snapshot);
         if (_mapMode)
         {
-            ValidateMapState(state: state);
+            _checks.ValidateMapState(state: state);
         }
         else
         {
-            Validate(state: state);
+            _checks.Validate(state: state);
         }
         if (!_accepting || generation <= _generation || !_root.IsInsideTree())
         {
@@ -165,16 +168,12 @@ internal sealed class CampLayouts
         Clear();
     }
 
-    private static readonly string[] _paths = ["content/ui/camp-panels.json", "content/config/items.json",
-        "content/world/main-assemblies.json", "content/world/defense-assemblies.json", "content/world/map.json",
-        "content/packs/ui-identity.json", "assets/ui/InspectionTheme.tres", "assets/ui/LiberationSans.ttf",
-        "assets/ui/PerfectDOSVGA437.ttf", "assets/ui/Fallback.ttf", "assets/equipment/items-01-10.png",
-        "assets/equipment/items-11-24.png", "assets/common/donor-kit.png"];
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
     private readonly JsonElement _data;
     private readonly JsonElement _definitions;
     private readonly JsonElement _icons;
+    private readonly CampChecks _checks;
     private readonly bool _mapMode;
     private readonly List<Node> _owned = [];
     private readonly List<AtlasTexture> _textures = [];
@@ -185,246 +184,6 @@ internal sealed class CampLayouts
     {
         Bind(manifest: manifest, inputs: inputs);
         return ReadDocument(bytes: inputs[4], mapDependency: true);
-    }
-
-    private static JsonElement ReadDocument(byte[] bytes, bool mapDependency)
-    {
-        if (bytes.Length is 0 or > 1048576 || bytes[0] == 239)
-        {
-            throw new InvalidDataException(message: "CAMP_DOCUMENT_SIZE");
-        }
-
-        string text = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true)
-                .GetString(bytes: bytes);
-        using var document = JsonDocument.Parse(json: text, options: new JsonDocumentOptions { MaxDepth = 20 });
-        int count = 0;
-        Check(value: document.RootElement, count: ref count, mapPosition: mapDependency ? 0 : -1);
-        return document.RootElement.Clone();
-    }
-
-    private static bool Same(string left, string right)
-    {
-        return StringComparer.Ordinal.Equals(x: left, y: right);
-    }
-
-    private static string Text(JsonElement value, string key)
-    {
-        string text = value.GetProperty(propertyName: key).GetString()
-                ?? throw new InvalidDataException(message: "CAMP_TEXT " + key);
-        if (text.Length is 0 or > 4096)
-        {
-            throw new InvalidDataException(message: "CAMP_TEXT " + key);
-        }
-
-        return text;
-    }
-
-    private static int Number(JsonElement value, string key, int minimum, int maximum)
-    {
-        if (!value.GetProperty(propertyName: key).TryGetInt32(value: out int number)
-                || number < minimum || number > maximum)
-        {
-            throw new InvalidDataException(message: "CAMP_RANGE " + key);
-        }
-
-        return number;
-    }
-
-    private static void Require(bool condition, string code)
-    {
-        if (!condition)
-        {
-            throw new InvalidDataException(message: code);
-        }
-    }
-
-    private static void Check(JsonElement value, ref int count, int mapPosition)
-    {
-        Require(condition: ++count <= 30000, code: "CAMP_DOCUMENT_COUNT");
-        if (value.ValueKind == JsonValueKind.Object)
-        {
-            var keys = new HashSet<string>(comparer: StringComparer.Ordinal);
-            foreach (JsonProperty property in value.EnumerateObject())
-            {
-                Require(condition: keys.Add(item: property.Name)
-                        && property.Name is not ("__proto__" or "prototype" or "constructor"),
-                        code: "CAMP_DOCUMENT_KEY");
-                int position = mapPosition == 0 && Same(left: property.Name, right: "native") ? 1 : -1;
-                if (mapPosition == 1 && Same(left: property.Name, right: "nodes"))
-                {
-                    position = 2;
-                }
-
-                Check(value: property.Value, count: ref count, mapPosition: position);
-            }
-        }
-        else if (value.ValueKind == JsonValueKind.Array)
-        {
-            Require(condition: value.GetArrayLength() <= (mapPosition == 2 ? 512 : 256),
-                    code: "CAMP_ARRAY_COUNT");
-            foreach (JsonElement child in value.EnumerateArray())
-            {
-                Check(value: child, count: ref count, mapPosition: -1);
-            }
-        }
-        else if (value.ValueKind == JsonValueKind.String)
-        {
-            string text = value.GetString() ?? "";
-            Require(condition: text.Length <= 4096 && text.IsNormalized(normalizationForm: NormalizationForm.FormC)
-                    && !text.Any(predicate: character => char.IsControl(c: character)), code: "CAMP_ENCODING");
-        }
-        else if (value.ValueKind == JsonValueKind.Number)
-        {
-            Require(condition: double.IsFinite(d: value.GetDouble()), code: "CAMP_NUMBER");
-        }
-    }
-
-    private static void Unique(JsonElement rows)
-    {
-        Require(condition: rows.GetArrayLength() is > 0 and <= 128
-                && rows.EnumerateArray().Select(selector: row => Text(value: row, key: "id"))
-                        .Distinct(comparer: StringComparer.Ordinal).Count() == rows.GetArrayLength(),
-                code: "CAMP_DUPLICATE_ID");
-    }
-
-    private static JsonElement Find(JsonElement rows, string id)
-    {
-        JsonElement[] matches = [.. rows.EnumerateArray().Where(predicate: row =>
-                Same(left: Text(value: row, key: "id"), right: id))];
-        Require(condition: matches.Length == 1, code: "CAMP_REFERENCE " + id);
-        return matches[0];
-    }
-
-    private static void Bind(JsonElement manifest, byte[][] inputs)
-    {
-        JsonElement bindings = manifest.GetProperty(propertyName: "bindings");
-        Require(condition: Same(left: Text(value: manifest, key: "id"), right: "ui-camp")
-                && manifest.GetProperty(propertyName: "sampleDataOnly").GetBoolean()
-                && !manifest.GetProperty(propertyName: "gameplayTransactions").GetBoolean()
-                && bindings.GetArrayLength() == _paths.Length && inputs.Length == _paths.Length,
-                code: "CAMP_BINDINGS");
-        for (int index = 0; index < _paths.Length; index++)
-        {
-            Require(condition: inputs[index].Length > 0 && inputs[index].Length <= 16777216,
-                    code: "CAMP_BINDING_SIZE");
-            string digest = Convert.ToHexStringLower(inArray: SHA256.HashData(source: inputs[index]));
-            Require(condition: Same(left: Text(value: bindings[index], key: "path"), right: _paths[index])
-                    && Same(left: Text(value: bindings[index], key: "sha256"), right: digest),
-                    code: "CAMP_BINDING_HASH " + _paths[index]);
-        }
-    }
-
-    private static void BindWarnings(JsonElement manifest, byte[][] inputs)
-    {
-        string[] paths = ["content/ui/map-spectator-warnings.json", "content/world/map.json",
-            "content/packs/ui-identity.json", "assets/ui/InspectionTheme.tres", "assets/ui/LiberationSans.ttf",
-            "assets/ui/PerfectDOSVGA437.ttf", "assets/ui/Fallback.ttf", "assets/common/donor-kit.png"];
-        JsonElement bindings = manifest.GetProperty(propertyName: "bindings");
-        Require(condition: Same(left: Text(value: manifest, key: "id"), right: "ui-map-warnings")
-                && manifest.GetProperty(propertyName: "sampleDataOnly").GetBoolean()
-                && !manifest.GetProperty(propertyName: "gameplayTransactions").GetBoolean()
-                && bindings.GetArrayLength() == paths.Length && inputs.Length == paths.Length,
-                code: "CAMP_MAP_BINDINGS");
-        for (int index = 0; index < paths.Length; index++)
-        {
-            Require(condition: inputs[index].Length is > 0 and <= 16777216, code: "CAMP_BINDING_SIZE");
-            Require(condition: Same(left: Text(value: bindings[index], key: "path"), right: paths[index])
-                    && Same(left: Text(value: bindings[index], key: "sha256"), right:
-                            Convert.ToHexStringLower(inArray: SHA256.HashData(source: inputs[index]))),
-                    code: "CAMP_BINDING_HASH " + paths[index]);
-        }
-    }
-
-    private void ValidateMapDefinitions(JsonElement map)
-    {
-        Require(condition: Same(left: Text(value: _data, key: "id"), right: "map-spectator-warnings")
-                && _data.GetProperty(propertyName: "sampleDataOnly").GetBoolean()
-                && !_data.GetProperty(propertyName: "gameplayTransactions").GetBoolean(), code: "CAMP_MAP_SCOPE");
-        foreach (string key in new[] { "portals", "players", "notifications", "defenses" })
-        {
-            Unique(rows: _definitions.GetProperty(propertyName: key));
-        }
-
-        JsonElement portals = _definitions.GetProperty(propertyName: "portals");
-        Require(condition: portals.GetArrayLength() == 6, code: "CAMP_MAP_PORTALS");
-        foreach (JsonElement portal in portals.EnumerateArray())
-        {
-            JsonElement actual = Find(rows: map.GetProperty(propertyName: "portals"),
-                    id: Text(value: portal, key: "id"));
-            Require(condition: portal.GetProperty(propertyName: "x").GetInt32()
-                    == actual.GetProperty(propertyName: "x").GetInt32(), code: "CAMP_MAP_POSITION");
-        }
-
-        JsonElement players = _definitions.GetProperty(propertyName: "players");
-        Require(condition: players.GetArrayLength() == 4, code: "CAMP_MAP_PLAYERS");
-        foreach (JsonElement player in players.EnumerateArray())
-        {
-            JsonElement canonical = Find(rows: _icons.GetProperty(propertyName: "players"),
-                    id: Text(value: player, key: "id"));
-            foreach (string key in new[] { "number", "name", "shape", "color" })
-            {
-                Require(condition: Same(left: Text(value: player, key: key), right: Text(value: canonical,
-                        key: key)), code: "CAMP_MAP_IDENTITY");
-            }
-        }
-
-        foreach (JsonElement defense in _definitions.GetProperty(propertyName: "defenses").EnumerateArray())
-        {
-            string id = Text(value: defense, key: "id");
-            JsonElement actual = Find(rows: map.GetProperty(propertyName: id.Contains(value: ".wall.",
-                    comparisonType: StringComparison.Ordinal) ? "walls" : "towers"), id: id);
-            Require(condition: defense.GetProperty(propertyName: "x").GetInt32()
-                    == actual.GetProperty(propertyName: "x").GetInt32(), code: "CAMP_MAP_DEFENSE");
-        }
-
-        foreach (JsonElement notification in _definitions.GetProperty(propertyName: "notifications").EnumerateArray())
-        {
-            Text(value: notification, key: "text");
-        }
-    }
-
-    private void ValidateMapState(JsonElement state)
-    {
-        Text(value: state, key: "id");
-        Text(value: state, key: "reason");
-        Text(value: state, key: "succession");
-        Require(condition: Text(value: state, key: "fixture") is "empty" or "loading" or "error" or "populated"
-                or "partial" or "overflow" or "long-text", code: "CAMP_MAP_FIXTURE");
-        Require(condition: Text(value: state, key: "ordinaryPanel") is "Inventory" or "People" or "Sale"
-                or "Site" or "Rally", code: "CAMP_MAP_PANEL");
-        Require(condition: Text(value: state, key: "mode") is "minimap" or "expanded", code: "CAMP_MAP_VIEW");
-        state.GetProperty(propertyName: "muted").GetBoolean();
-        state.GetProperty(propertyName: "eligible").GetBoolean();
-        Number(value: state, key: "exploredFrom", minimum: -320, maximum: 320);
-        Number(value: state, key: "exploredTo", minimum: -320, maximum: 320);
-        Require(condition: state.GetProperty(propertyName: "exploredFrom").GetInt32()
-                <= state.GetProperty(propertyName: "exploredTo").GetInt32(), code: "CAMP_MAP_EXPLORED");
-        foreach (string key in new[] { "portals", "players", "notifications", "defenses" })
-        {
-            JsonElement events = state.GetProperty(propertyName: key);
-            Require(condition: events.GetArrayLength() <= 128, code: "CAMP_MAP_ROWS");
-            var ids = new HashSet<string>(comparer: StringComparer.Ordinal);
-            foreach (JsonElement row in events.EnumerateArray())
-            {
-                string id = Text(value: row, key: "id");
-                Require(condition: ids.Add(item: id), code: "CAMP_DUPLICATE_ID");
-                Find(rows: _definitions.GetProperty(propertyName: key), id: id);
-                if (key is "portals")
-                {
-                    row.GetProperty(propertyName: "known").GetBoolean();
-                    Require(condition: Text(value: row, key: "state") is "active" or "destroyed",
-                            code: "CAMP_MAP_PORTAL_STATE");
-                }
-
-                if (key is "players" or "defenses")
-                {
-                    Number(value: row, key: "x", minimum: -320, maximum: 320);
-                    Number(value: row, key: "quantity", minimum: 0, maximum: 1000000);
-                }
-            }
-        }
-
-        Find(rows: _definitions.GetProperty(propertyName: "players"), id: Text(value: state, key: "follow"));
     }
 
     private void MapView(JsonElement state)
@@ -716,181 +475,6 @@ internal sealed class CampLayouts
         Open(id: Text(value: _data.GetProperty(propertyName: "samples")[checked((int)index)], key: "id"));
     }
 
-    private void ValidateDefinitions(JsonElement items, JsonElement main, JsonElement defenses, JsonElement map)
-    {
-        Require(condition: Same(left: Text(value: _data, key: "id"), right: "camp-panels")
-                && _data.GetProperty(propertyName: "sampleDataOnly").GetBoolean()
-                && !_data.GetProperty(propertyName: "gameplayTransactions").GetBoolean(), code: "CAMP_SCOPE");
-        JsonElement roles = _definitions.GetProperty(propertyName: "roles");
-        Unique(rows: roles);
-        string[] ids = ["unassigned", "gatherer", "hunter", "melee", "archer"];
-        int[] prices = [5, 8, 15, 15, 15];
-        for (int index = 0; index < ids.Length; index++)
-        {
-            Require(condition: Number(value: Find(rows: roles, id: ids[index]), key: "price", minimum: 0,
-                    maximum: 100) == prices[index], code: "CAMP_ROLE_PRICE");
-        }
-
-        Require(condition: roles.GetArrayLength() == 5
-                && Number(value: _definitions, key: "recruitPrice", minimum: 1, maximum: 100) == 12
-                && Number(value: _definitions, key: "totalCap", minimum: 1, maximum: 100) == 100,
-                code: "CAMP_PEOPLE_BASELINE");
-        ValidateFoods(items: items);
-        ValidateStructures(main: main, defenses: defenses);
-        foreach (JsonElement tier in main.GetProperty(propertyName: "tierDefinitions").EnumerateArray())
-        {
-            int level = Number(value: tier, key: "tier", minimum: 1, maximum: 3);
-            Require(condition: tier.GetProperty(propertyName: "seats").GetInt32()
-                    == _definitions.GetProperty(propertyName: "fireside")[level - 1].GetInt32()
-                    && tier.GetProperty(propertyName: "seats").GetInt32() == Capacity(completedTier: level,
-                            pendingTier: 0), code: "CAMP_CAPACITY_BASELINE");
-        }
-
-        Require(condition: map.GetProperty(propertyName: "portals").GetArrayLength() == 6,
-                code: "CAMP_WORLD_BASELINE");
-    }
-
-    private void ValidateFoods(JsonElement items)
-    {
-        JsonElement foods = _definitions.GetProperty(propertyName: "foods");
-        Unique(rows: foods);
-        Require(condition: foods.GetArrayLength() == 3, code: "CAMP_FOOD_ROSTER");
-        foreach (JsonElement food in foods.EnumerateArray())
-        {
-            string id = Text(value: food, key: "id");
-            Require(condition: id is "IT-08" or "IT-09" or "IT-10", code: "CAMP_FOOD_ID");
-            JsonElement actual = Find(rows: items.GetProperty(propertyName: "definitions"), id: id);
-            Require(condition: Same(left: Text(value: food, key: "label"), right: Text(value: actual, key: "name"))
-                    && Number(value: food, key: "price", minimum: 1, maximum: 4)
-                            == (id is "IT-08" ? 1 : id is "IT-09" ? 2 : 4), code: "CAMP_FOOD_BASELINE");
-        }
-    }
-
-    private void ValidateStructures(JsonElement main, JsonElement defenses)
-    {
-        JsonElement structures = _definitions.GetProperty(propertyName: "structures");
-        Unique(rows: structures);
-        Require(condition: structures.GetArrayLength() == 9, code: "CAMP_STRUCTURE_ROSTER");
-        int[] valuations = [100, 300, 800, 20, 80, 220, 40, 130, 310];
-        int index = 0;
-        foreach (JsonElement definition in structures.EnumerateArray())
-        {
-            string kind = Text(value: definition, key: "kind");
-            int tier = Number(value: definition, key: "tier", minimum: 1, maximum: 3);
-            JsonElement prior = kind is "main" ? main.GetProperty(propertyName: "tierDefinitions")[tier - 1]
-                    : Find(rows: defenses.GetProperty(propertyName: "tierDefinitions"),
-                            id: Text(value: definition, key: "id"));
-            foreach (string key in new[] { "health", "price" })
-            {
-                Require(condition: Number(value: definition, key: key, minimum: 0, maximum: 10000)
-                        == prior.GetProperty(propertyName: key).GetInt32(), code: "CAMP_STRUCTURE_BASELINE");
-            }
-
-            int valuation = Number(value: definition, key: "valuation", minimum: 1, maximum: 10000);
-            Require(condition: valuation == valuations[index++] && Number(value: definition, key: "repair",
-                    minimum: 1, maximum: 10000) == (valuation + 1) / 2, code: "CAMP_REPAIR_BASELINE");
-        }
-    }
-
-    private void Validate(JsonElement state)
-    {
-        Text(value: state, key: "id");
-        Text(value: state, key: "name");
-        Text(value: state, key: "reason");
-        Number(value: state, key: "personalCash", minimum: 0, maximum: 100000000);
-        switch (Text(value: state, key: "surface"))
-        {
-            case "people": ValidatePeople(state: state); break;
-            case "sale": ValidateSale(state: state); break;
-            case "site": ValidateSite(state: state); break;
-            case "rally": ValidateRally(state: state); break;
-            default: throw new InvalidDataException(message: "CAMP_SURFACE");
-        }
-    }
-
-    private void ValidatePeople(JsonElement state)
-    {
-        Capacity(completedTier: Number(value: state, key: "completedTier", minimum: 1, maximum: 3),
-                pendingTier: Number(value: state, key: "pendingTier", minimum: 0, maximum: 3));
-        int total = Number(value: state, key: "total", minimum: 0, maximum: 100);
-        int controlled = Number(value: state, key: "controlled", minimum: 0, maximum: 4);
-        int unassigned = Number(value: state, key: "unassigned", minimum: 0, maximum: 100);
-        Require(condition: controlled + unassigned <= total
-                && Number(value: state, key: "fireside", minimum: 0, maximum: 100) <= unassigned,
-                code: "CAMP_POPULATION");
-        JsonElement people = state.GetProperty(propertyName: "people");
-        Unique(rows: people);
-        Find(rows: people, id: Text(value: state, key: "selected"));
-        foreach (JsonElement person in people.EnumerateArray())
-        {
-            Find(rows: _definitions.GetProperty(propertyName: "roles"), id: Text(value: person, key: "role"));
-            Text(value: person, key: "name");
-            Text(value: person, key: "activity");
-            person.GetProperty(propertyName: "controlled").GetBoolean();
-            person.GetProperty(propertyName: "atMain").GetBoolean();
-        }
-
-        Find(rows: _definitions.GetProperty(propertyName: "roles"), id: Text(value: state, key: "selectedRole"));
-    }
-
-    private void ValidateSale(JsonElement state)
-    {
-        JsonElement stock = state.GetProperty(propertyName: "stock");
-        Unique(rows: stock);
-        Require(condition: stock.GetArrayLength() == 3, code: "CAMP_SALE_ROSTER");
-        foreach (JsonElement item in stock.EnumerateArray())
-        {
-            Find(rows: _definitions.GetProperty(propertyName: "foods"), id: Text(value: item, key: "id"));
-            Number(value: item, key: "quantity", minimum: 0, maximum: 1000000);
-        }
-
-        JsonElement food = Find(rows: _definitions.GetProperty(propertyName: "foods"),
-                id: Text(value: state, key: "food"));
-        int quantity = Find(rows: stock, id: Text(value: food, key: "id"))
-                .GetProperty(propertyName: "quantity").GetInt32();
-        SaleMoney(stashStock: quantity, selected: Number(value: state, key: "selected", minimum: 0,
-                maximum: 1000000), unitPrice: food.GetProperty(propertyName: "price").GetInt32(),
-                stashMoney: Number(value: state, key: "stashMoney", minimum: 0, maximum: 100000000),
-                carriedFood: Number(value: state, key: "carriedFood", minimum: 0, maximum: 1000000));
-        Number(value: state, key: "stockRevision", minimum: 0, maximum: 1000000);
-        Number(value: state, key: "quotedRevision", minimum: 0, maximum: 1000000);
-    }
-
-    private void ValidateSite(JsonElement state)
-    {
-        JsonElement definition = Find(rows: _definitions.GetProperty(propertyName: "structures"),
-                id: Text(value: state, key: "structure"));
-        Number(value: state, key: "health", minimum: 0,
-                maximum: definition.GetProperty(propertyName: "health").GetInt32());
-        Number(value: state, key: "completedTier", minimum: 0, maximum: 3);
-        Number(value: state, key: "pendingTier", minimum: 0, maximum: 3);
-        Number(value: state, key: "mainTier", minimum: 1, maximum: 3);
-        Number(value: state, key: "workers", minimum: 0, maximum: 3);
-        Number(value: state, key: "progress", minimum: 0, maximum: 10000);
-        Require(condition: Text(value: state, key: "action") is "build" or "upgrade" or "rebuild" or "repair",
-                code: "CAMP_ACTION");
-        state.GetProperty(propertyName: "paid").GetBoolean();
-        state.GetProperty(propertyName: "safe").GetBoolean();
-        Require(condition: state.GetProperty(propertyName: "ruin").GetBoolean()
-                == (state.GetProperty(propertyName: "health").GetInt32() == 0), code: "CAMP_RUIN");
-    }
-
-    private static void ValidateRally(JsonElement state)
-    {
-        string side = Text(value: state, key: "side");
-        Require(condition: side is "left" or "right", code: "CAMP_RALLY_SIDE");
-        int stationed = Number(value: state, key: "stationed", minimum: 0, maximum: 100);
-        int ready = Number(value: state, key: "ready", minimum: 0, maximum: 100);
-        Require(condition: ready <= stationed && Number(value: state, key: "melee", minimum: 0, maximum: 100)
-                + Number(value: state, key: "archer", minimum: 0, maximum: 100) == ready, code: "CAMP_SQUAD");
-        JsonElement portal = state.GetProperty(propertyName: "portal");
-        Require(condition: portal.ValueKind == JsonValueKind.Null
-                || Same(left: portal.GetString() ?? "", right: side + ".portal.1"),
-                code: "CAMP_PORTAL_REFERENCE");
-        state.GetProperty(propertyName: "active").GetBoolean();
-        state.GetProperty(propertyName: "returning").GetBoolean();
-    }
-
     private VBoxContainer Attach(JsonElement state)
     {
         _gateway.RequireThread();
@@ -1169,21 +753,6 @@ internal sealed class CampLayouts
         };
         parent.AddChild(node: image);
         image.SetMeta(name: "resource_id", value: id);
-    }
-
-    private void ValidateIconDefinitions()
-    {
-        foreach (string id in new[] { "IT-08", "IT-09", "IT-10" })
-        {
-            JsonElement icon = Find(rows: _icons, id: id);
-            int[] rectangle = [.. icon.GetProperty(propertyName: "atlasRect").EnumerateArray()
-                    .Select(selector: number => number.GetInt32())];
-            string path = Text(value: icon, key: "texture");
-            Require(condition: path is "assets/equipment/items-01-10.png" or "assets/equipment/items-11-24.png"
-                    && rectangle.Length == 4 && rectangle[0] >= 0 && rectangle[1] >= 0
-                    && rectangle[2] > 0 && rectangle[3] > 0 && rectangle[0] + rectangle[2] <= 1024
-                    && rectangle[1] + rectangle[3] <= 1024, code: "CAMP_ICON_DOMAIN");
-        }
     }
 
     private void Clear()
