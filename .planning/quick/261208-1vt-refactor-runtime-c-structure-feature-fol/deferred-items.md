@@ -58,3 +58,7 @@
   (a requirement of Godot's generator, not a wider allowance), and its documentation must say so. Without that
   allowance, plan 27 would face an unfixable violation; the final `measure` will keep reporting this one NESTED row
   unless plan 27 also teaches the tool the same allowance.
+
+## Found by plan 107 (2026-12-16), not part of this task
+
+- `asset-pipeline/scenarios.cjs` `inheritedCatalog` reads `tools/phase{1,2,3}/required-cases.json`, paths from before the workspace move; they are absent already at baseline 13a969f0. The receipt controls therefore end at `historical-inherited-copied-receipt`, and `runner.prelaunch`, `runner.selection`, `runner.prelaunch-source` and `acceptance.*` cannot run end to end. Older than this refactor; not fixed here.
