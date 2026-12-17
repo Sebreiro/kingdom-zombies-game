@@ -775,6 +775,7 @@ function validateNativeHostProof(root, record, result) {
   const selection = document(root,record.selection), execution = document(root,record.execution);
   const count = subject.observations.compiled.selected;
   need(selection.class === 'KingdomZombies.Phase1.Tests.ContentNativePermissionTests' &&
+    selection.trait === 'AssetPipelineCase=content.native-permissions' &&
     Array.isArray(selection.tests) && Array.isArray(execution.results) && selection.tests.length > 0 &&
     selection.tests.length === count && execution.selected === count && execution.passed === count &&
     execution.failed === 0 && execution.skipped === 0,'EVIDENCE_NATIVE_HOST_EXECUTION');

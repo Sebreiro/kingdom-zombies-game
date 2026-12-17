@@ -1117,13 +1117,13 @@ async function completionReceiptControls(context) {
   return controls;
 }
 
-// The compiled native proof is derived from the class discovery: a proof of another class, an empty selection, a case
+// The compiled native proof is derived from the trait discovery: a proof of another class or trait, an empty selection, a case
 // that did not pass and another case's result each fail closed on synthetic run folders.
 function nativeProofControls(context, reject) {
   const e = require('../evidence.cjs');
   const CLASS = 'KingdomZombies.Phase1.Tests.ContentNativePermissionTests';
   const hex = value => value.toString(16).padStart(64,'0');
-  function build(name, {count = 3, passed = count, className = CLASS, caseId = 'content.native-permissions'} = {}) {
+  function build(name, {count = 3, passed = count, className = CLASS, trait = 'AssetPipelineCase=content.native-permissions', caseId = 'content.native-permissions'} = {}) {
     const nonce = crypto.randomUUID(), prefix = content.runsPath(nonce)+'/';
     const tests = [], results = [];
     for (let i = 0; i < count; i++) {
@@ -1135,7 +1135,7 @@ function nativeProofControls(context, reject) {
       tests.push({uid,testUid});
       results.push({uid,testUid,records:[first,...['xunit.command.json','xunit.exit.json','xunit.stdout.log','xunit.stderr.log'].map(dummy)]});
     }
-    const selection = e.writeExclusive(context.directory,prefix+'native-permissions-selection.json',{class:className,tests});
+    const selection = e.writeExclusive(context.directory,prefix+'native-permissions-selection.json',{class:className,trait,tests});
     const execution = e.writeExclusive(context.directory,prefix+'native-permissions-execution.json',
       {selected:count,passed,failed:0,skipped:0,results});
     const result = e.writeExclusive(context.directory,prefix+'result.json',
@@ -1145,6 +1145,7 @@ function nativeProofControls(context, reject) {
   const verify = proof => e.validateNativeHostProof(context.directory,proof.record,proof.result);
   verify(build('accepted'));
   reject('native-proof-wrong-class',/EVIDENCE_NATIVE_HOST_EXECUTION/,() => verify(build('wrong-class',{className:'Other.Tests.Other'})));
+  reject('native-proof-wrong-trait',/EVIDENCE_NATIVE_HOST_EXECUTION/,() => verify(build('wrong-trait',{trait:'Case=other'})));
   reject('native-proof-empty-selection',/EVIDENCE_NATIVE_HOST_RESULT/,() => verify(build('empty',{count:0})));
   reject('native-proof-unexecuted-case',/EVIDENCE_NATIVE_HOST_EXECUTION/,() => verify(build('unexecuted',{passed:2})));
   reject('native-proof-other-case',/EVIDENCE_NATIVE_HOST_RESULT/,() => verify(build('other-case',{caseId:'content.census'})));

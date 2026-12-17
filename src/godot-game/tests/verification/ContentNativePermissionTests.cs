@@ -21,7 +21,7 @@ namespace KingdomZombies.Phase1.Tests;
 public sealed class ContentNativePermissionTests
 {
     /// <summary>The real canonical common shard is authenticated and parsed without raising other limits.</summary>
-    [Fact]
+    [Fact, Trait("AssetPipelineCase", "content.native-permissions")]
     public void Load_ActualCommon_AuthenticatesCanonicalTwoMiBDocument()
     {
         byte[] source = Read(path: "content/packs/common.json") ?? throw new InvalidOperationException();
@@ -34,7 +34,7 @@ public sealed class ContentNativePermissionTests
     }
 
     /// <summary>Only an authenticated exact common path receives its measured document exception.</summary>
-    [Theory]
+    [Theory, Trait("AssetPipelineCase", "content.native-permissions")]
     [InlineData("content/packs/common.json", 2_097_152, true, true)]
     [InlineData("content/packs/common.json", 2_097_153, true, false)]
     [InlineData("content/packs/Common.json", 2_097_152, true, false)]
@@ -55,7 +55,7 @@ public sealed class ContentNativePermissionTests
     }
 
     /// <summary>Damage changes never prorate a paid full-health repair order's fixed tier valuation fee.</summary>
-    [Theory]
+    [Theory, Trait("AssetPipelineCase", "content.native-permissions")]
     [InlineData(false, 1, 0.1, 10)]
     [InlineData(false, 1, 0.9, 10)]
     [InlineData(false, 2, 0.1, 40)]

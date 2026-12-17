@@ -699,9 +699,11 @@ function proveHeldoutPackagedPaths(model,positive){
  ];
 }
 
+// The tests that prove this case carry the trait; the other model tests of the class read retained outputs that exist in no checkout.
+const PERMISSION_TRAIT='AssetPipelineCase=content.native-permissions';
 const PERMISSION_DISCOVERY=String.raw`
 $ErrorActionPreference = 'Stop'
-$output = & $env:KZ_DOTNET $env:KZ_TEST_ASSEMBLY --filter-class $env:KZ_PERMISSION_CLASS --list-tests json
+$output = & $env:KZ_DOTNET $env:KZ_TEST_ASSEMBLY --filter-class $env:KZ_PERMISSION_CLASS --filter-trait $env:KZ_PERMISSION_TRAIT --list-tests json
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $discovery = ($output -join [Environment]::NewLine) | ConvertFrom-Json
 $bridge = [Reflection.Assembly]::LoadFrom($env:KZ_XUNIT_COMMON).GetType('Xunit.Sdk.UniqueIDGenerator', $true).GetMethod('ForTest', [type[]]@([string], [int]))
@@ -758,12 +760,12 @@ async function proveCompiledNativePermissions(context){
  const className=`${namespace}.${typeName}`;
  const discoveryCommand=await runner.command(context,'native-permissions-discovery',powerShell(),
   ['-NoLogo','-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(PERMISSION_DISCOVERY,'utf16le').toString('base64')],
-  {env:{...env,KZ_DOTNET:dotnet,KZ_TEST_ASSEMBLY:assembly,KZ_PERMISSION_CLASS:className,KZ_XUNIT_COMMON:xunit}});
+  {env:{...env,KZ_DOTNET:dotnet,KZ_TEST_ASSEMBLY:assembly,KZ_PERMISSION_CLASS:className,KZ_PERMISSION_TRAIT:PERMISSION_TRAIT,KZ_XUNIT_COMMON:xunit}});
  need(discoveryCommand.stderr==='','NATIVE_PERMISSIONS_DISCOVERY_STDERR');
  const discovery=content.parse(Buffer.from(discoveryCommand.stdout),'native permission discovery');
  const tests=validatePermissionDiscovery(discovery.tests,namespace,typeName);
  const child='45s',launcherMs=60000;
- write(context.directory,'native-permissions-selection.json',{class:className,child,launcherMs,bridge:'Xunit.Sdk.UniqueIDGenerator.ForTest',
+ write(context.directory,'native-permissions-selection.json',{class:className,trait:PERMISSION_TRAIT,child,launcherMs,bridge:'Xunit.Sdk.UniqueIDGenerator.ForTest',
   xunit:ref(xunit),tests});
  console.log(`Native permissions selected ${tests.length} cases`);
  const results=[];
@@ -816,7 +818,7 @@ runner.registerCase('content.native-permissions',{...metadata,title:'Exact final
  evidence:['census-controls.json','census-source-proof.json','native-permissions-packaged-controls.json','native-permissions-inputs.json',
   'native-permissions-selection.json','native-permissions-execution.json','result.json']},nativePermissions);
 
-Object.assign(module.exports,{census,nativeCohorts,nativeCensus,nativePermissions,powerShell,PERMISSION_DISCOVERY,validatePermissionDiscovery});
+Object.assign(module.exports,{census,nativeCohorts,nativeCensus,nativePermissions,powerShell,PERMISSION_DISCOVERY,PERMISSION_TRAIT,validatePermissionDiscovery});
 
 const ARCHIVE_SUBJECTS=[
   {
