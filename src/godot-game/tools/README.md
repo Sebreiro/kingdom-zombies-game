@@ -7,7 +7,7 @@ These programs prepare, inspect and test KingdomZombies. They are game-specific,
 | Location | Purpose |
 | --- | --- |
 | [game-tests](game-tests/check.cjs) | Run the shared three-tier catalog and report the selected test results |
-| [verification](verification/check.cjs) | Code-rule, architecture, state, engine and documentation checks against this game's declared inventory and evidence contracts |
+| [verification](verification/check.cjs) | Code-rule, architecture, state, engine and documentation checks; the cases are found in the built test assembly (`Case` trait on the method, `Group` trait on the class), so `--list` needs a build |
 | [verification/bootstrap.cjs](verification/bootstrap.cjs) | Verify pinned tool identities, prepare authentic Godot packages and run headless compatibility proofs |
 | [gameplay-checks](gameplay-checks/check.cjs) | Menu, movement and local-game scenarios, input drivers, screenshots and report validation |
 | [lan-checks](lan-checks/check.cjs) | Multiplayer scenarios, process coordination, timing, input and image evidence, and inherited-check orchestration |
