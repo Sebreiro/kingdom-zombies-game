@@ -15,7 +15,8 @@ const gameContent = 'src/godot-game/game/content/';
 const characterInputs = ['src/godot-game/core/population/CharacterPresentation.cs',
   'src/godot-game/core/population/CharacterDefinitionCheck.cs',
   'src/godot-game/core/population/CharacterBowState.cs',
-  'src/godot-game/game/inspection/CharacterPreview.cs', gameContent + 'animation/locomotion-melee.json',
+  'src/godot-game/game/inspection/CharacterPreview.cs', 'src/godot-game/game/inspection/character/',
+  gameContent + 'animation/locomotion-melee.json',
   gameContent + 'config/combat.json', gameContent + 'config/items.json',
   ...['a', 'b', 'c'].flatMap(family => [gameContent + 'packs/bodies-' + family + '.json',
     gameContent + 'animation/fits-' + family + '.json'])];
@@ -27,6 +28,7 @@ const liveAssetInputs = {
   'ui-inventory.cjs': [gameContent + 'packs/ui-inventory.json', gameContent + 'packs/ui-legacy-stash.json'],
   'corpses.cjs': [...characterInputs, caseModule('animation'), 'src/godot-game/core/population/AppearanceState.cs',
     'src/godot-game/game/inspection/CorpsePreview.cs', 'src/godot-game/game/inspection/CrowdPreview.cs',
+    'src/godot-game/game/inspection/crowd/',
     gameContent + 'packs/corpses-wildlife.json', gameContent + 'packs/player-identities.json',
     gameContent + 'fixtures/crowds.json'],
   'text-data.cjs': [gameContent + 'packs/text-data.json', gameContent + 'packs/compatibility.json',

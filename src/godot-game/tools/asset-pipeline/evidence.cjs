@@ -780,7 +780,7 @@ function validateNativeHostProof(root, record, result) {
     selection.tests.length === count && execution.selected === count && execution.passed === count &&
     execution.failed === 0 && execution.skipped === 0,'EVIDENCE_NATIVE_HOST_EXECUTION');
   exact(selection.tests.map(test => test.uid+'/'+test.testUid),execution.results.map(test => test.uid+'/'+test.testUid),
-    'compiled guarded case outcomes',true);
+    'compiled selected case outcomes',true);
   for (const test of execution.results) {
     need(HEX.test(test.uid) && HEX.test(test.testUid) && Array.isArray(test.records) && test.records.length === 5,'EVIDENCE_NATIVE_HOST_CASE');
     const retained = test.records.find(row => row.file.endsWith('/tests.json') || row.file.endsWith('\\tests.json'));

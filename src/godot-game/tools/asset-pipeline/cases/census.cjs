@@ -805,15 +805,15 @@ async function nativePermissions(context){
   heldoutCensusControls:controls.length,packagedControls:paths.map(row=>row.id),publication,compiled,accepted:0};
 }
 
-runner.registerCase('content.native-permissions',{...metadata,title:'Exact final native guarded permissions and held-out content boundaries',
+runner.registerCase('content.native-permissions',{...metadata,title:'Held-out content boundaries, packaged-path controls and the trait-selected content tests',
  order:65,requirements:['ASSET-01','ASSET-02','ASSET-03','ASSET-04','ASSET-05'],acceptance:['AC-01','AC-16','AC-19'],
- rationale:'Every permitted native operation must belong to an actual exact guarded member, and invalid content must stay visible',
+ rationale:'Invalid content must stay visible at the held-out census and packaged-path boundaries, and the content-boundary and repair-price tests selected for this case must pass',
  setup:'Current authored source, pinned SDK and xUnit assembly, exact completed package and independent 180-obligation authority',
  actions:['Authenticate actual independently defined obligations and all retained current sources',
   'Exercise independent shared, conflicting, encoded and reordered packaged bindings and interrupted publication',
-  'Build the current solution, discover every exact guarded-member test UID and execute each one with the existing limits',
-  'Require authentic passing guarded positives and rejected wrong-path, sibling, unguarded, deferred and worker callsites'],
- expected:'Every exact current native permission case and held-out content control passes with zero skips and zero accepted obligations',
+  'Build the current solution, discover the test cases of ContentNativePermissionTests that carry the trait of this case and execute each one with the existing limits',
+  'Require every discovered case to pass with zero skips and the selection record to name the class and the trait'],
+ expected:'Every held-out content control and every trait-selected content test case passes with zero skips and zero accepted obligations',
  reset:'Use independent invocation-owned directories and leave current source and executable evidence fixed',
  evidence:['census-controls.json','census-source-proof.json','native-permissions-packaged-controls.json','native-permissions-inputs.json',
   'native-permissions-selection.json','native-permissions-execution.json','result.json']},nativePermissions);

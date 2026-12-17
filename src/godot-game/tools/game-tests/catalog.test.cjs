@@ -459,6 +459,24 @@ test('AssetCatalog_PythonPinChange_ReselectsEveryAssetSourceRow', () => {
   assert.deepEqual(ids(testOnly), ids(select(catalog, {mode: 'phase-end', value: 7, changes: []}).selected));
 });
 
+// A change confined to a feature folder of the split inspection code reselects the asset rows built on it
+// (261208-1vt WR-01): the folder prefixes in the impact and input data cover files added by later splits.
+test('AssetCatalog_InspectionFeatureFolderChange_ReselectsItsAssetRows', () => {
+  const catalog = loadCatalog(root);
+  const base = 'src/godot-game/game/inspection/';
+  const selectedBy = file => ids(select(catalog, {mode: 'phase-end', value: 7, changes: [base + file]}).selected);
+  const world = ids(catalog.cases.filter(row => row.tags.includes('asset-world') && row.status === 'required'));
+  assert(world.length > 0);
+  assert(world.every(id => selectedBy('world/WorldCanvas.cs').includes(id)));
+  const inputRows = pattern => ids(catalog.cases.filter(row => row.status === 'required'
+    && row.inputs?.includes(base + pattern)));
+  for (const [file, folder] of [['character/CharacterArt.cs', 'character/'], ['crowd/CrowdDefinitions.cs', 'crowd/']]) {
+    const rows = inputRows(folder);
+    assert(rows.length > 0, folder);
+    assert(rows.every(id => selectedBy(file).includes(id)), file);
+  }
+});
+
 // Phase 7 headless scenario rows (07-27): one driver per run group, owner 7 with phaseEnd, A-IDs only as sourceIds.
 const phase07Procedure = '.planning/phases/07-camp-economy-and-development/07-SCENARIOS.md';
 const phase07Drivers = {
