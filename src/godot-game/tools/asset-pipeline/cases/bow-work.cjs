@@ -272,7 +272,7 @@ const WORK_METHOD=String.raw`
   }
   var restoredRoot=new Node2D();AddChild(restoredRoot);object restored=Create(restoredRoot);Invoke(restored,"Attach");WorkCheck(restoredRoot.HasNode("Controls/Slots/WorkAction/Select"),"restored-positive");Invoke(restored,"Detach");restoredRoot.QueueFree();
  }
- private static T WorkField<T>(object preview,string name){return (T)preview.GetType().GetField(name,BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(preview)!;}
+ private static T WorkField<T>(object preview,string name){var work=preview.GetType().GetField("_work",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(preview)!;return (T)work.GetType().GetField(name,BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(work)!;}
  private static bool WorkCleared(object preview){return WorkField<JsonElement>(preview,"_workClip").ValueKind==JsonValueKind.Undefined&&WorkField<string>(preview,"_workSelection").Length==0&&WorkField<double>(preview,"_workElapsed")==0&&WorkField<long>(preview,"_workEventCount")==0&&WorkField<long>(preview,"_workEventCycle")==-1&&!WorkField<bool>(preview,"_workImpact")&&!WorkField<bool>(preview,"_workOriginReady")&&WorkField<float>(preview,"_workOriginX")==0&&WorkField<float>(preview,"_workOriginY")==0&&WorkField<List<string>>(preview,"_workEvents").Count==0;}
  private static string WorkChoice(Node2D root,string id){var control=root.GetNode<OptionButton>("Controls/Slots/"+id+"/Select");return control.GetItemText(control.Selected);}
  private static bool NoWorkNodes(Node2D root){return new[]{"WorkTool","WorkPayload","FoodFeedback","SpitProjectile","SpitImpact","BloaterBurst","CosmeticStain"}.All(id=>!root.HasNode("Art/"+id));}

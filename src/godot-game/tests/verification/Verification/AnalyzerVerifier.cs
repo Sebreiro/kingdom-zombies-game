@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -44,21 +45,28 @@ internal static class AnalyzerVerifier
     internal static async Task VerifyAsync(string source, Expected[] expected,
             IEnumerable<MetadataReference>? additionalReferences = null, DiagnosticAnalyzer? analyzer = null,
             OutputKind outputKind = OutputKind.DynamicallyLinkedLibrary, bool generated = false,
-            string? message = null, string sourcePath = "Subject.cs")
+            string? message = null, string sourcePath = "Subject.cs",
+            IReadOnlyDictionary<string, string>? options = null, IReadOnlyList<SubjectFile>? otherFiles = null)
     {
         ImmutableArray<MetadataReference> references = References().AddRange(items: additionalReferences ?? []);
-        SyntaxTree tree = CSharpSyntaxTree.ParseText(text: source, options: new CSharpParseOptions(
-                languageVersion: LanguageVersion.CSharp14), path: sourcePath, cancellationToken: TestContext
-                        .Current.CancellationToken);
-        var compilation = CSharpCompilation.Create(assemblyName: "CompilerProof", syntaxTrees: [tree],
+        IReadOnlyList<SubjectFile> others = otherFiles ?? [];
+        HashSet<string> generatedPaths = GeneratedPaths(sourcePath: sourcePath, generated: generated,
+                others: others);
+        var compilation = CSharpCompilation.Create(assemblyName: "CompilerProof",
+                syntaxTrees: [Parse(text: source, path: sourcePath), ..others.Select(selector: file => Parse(
+                        text: file.Text, path: file.Path))],
                 references: references, options: new CSharpCompilationOptions(outputKind: outputKind,
                         nullableContextOptions: NullableContextOptions.Enable, allowUnsafe: true)
-                        .WithSyntaxTreeOptionsProvider(provider: new SubjectTreeOptions(generated: generated)));
+                        .WithSyntaxTreeOptionsProvider(provider: new SubjectTreeOptions(
+                                generatedPaths: generatedPaths)));
         ImmutableArray<Diagnostic> diagnostics = compilation.GetDiagnostics(cancellationToken: TestContext
                 .Current.CancellationToken);
         if (analyzer is not null)
         {
-            diagnostics = diagnostics.AddRange(items: await compilation.WithAnalyzers(analyzers: [analyzer])
+            diagnostics = diagnostics.AddRange(items: await compilation.WithAnalyzers(analyzers: [analyzer],
+                    options: new AnalyzerOptions(additionalFiles: [],
+                            optionsProvider: new SubjectConfigProvider(generatedPaths: generatedPaths,
+                                    options: options)))
                     .GetAnalyzerDiagnosticsAsync(cancellationToken: TestContext.Current.CancellationToken)
                     .ConfigureAwait(continueOnCapturedContext: false));
         }
@@ -102,6 +110,30 @@ internal static class AnalyzerVerifier
         }
     }
 
+    private static SyntaxTree Parse(string text, string path)
+    {
+        return CSharpSyntaxTree.ParseText(text: text, options: new CSharpParseOptions(
+                languageVersion: LanguageVersion.CSharp14), path: path, cancellationToken: TestContext
+                        .Current.CancellationToken);
+    }
+
+    private static HashSet<string> GeneratedPaths(string sourcePath, bool generated,
+            IReadOnlyList<SubjectFile> others)
+    {
+        var paths = new HashSet<string>(comparer: StringComparer.Ordinal);
+        if (generated)
+        {
+            paths.Add(item: sourcePath);
+        }
+
+        foreach (SubjectFile file in others.Where(predicate: other => other.Generated))
+        {
+            paths.Add(item: file.Path);
+        }
+
+        return paths;
+    }
+
     /// <summary>One complete expected source diagnostic; coordinates are one-based.</summary>
     internal sealed record Expected
     {
@@ -126,11 +158,83 @@ internal static class AnalyzerVerifier
         }
     }
 
+    /// <summary>One more source file of a subject compilation; it may be marked as generated code.</summary>
+    internal sealed class SubjectFile
+    {
+        public string Path { get; init; }
+        public string Text { get; init; }
+        public bool Generated { get; init; }
+
+        internal SubjectFile(string path, string text, bool generated = false)
+        {
+            Path = path;
+            Text = text;
+            Generated = generated;
+        }
+    }
+
+    private sealed class SubjectConfigProvider : AnalyzerConfigOptionsProvider
+    {
+        public override AnalyzerConfigOptions GlobalOptions => _plain;
+
+        public override AnalyzerConfigOptions GetOptions(SyntaxTree tree)
+        {
+            return _generatedPaths.Contains(item: tree.FilePath) ? _generated : _plain;
+        }
+
+        public override AnalyzerConfigOptions GetOptions(AdditionalText textFile)
+        {
+            return _plain;
+        }
+
+        internal SubjectConfigProvider(HashSet<string> generatedPaths, IReadOnlyDictionary<string, string>? options)
+        {
+            _generatedPaths = generatedPaths;
+            _plain = new SubjectConfigOptions(generated: false, options: options);
+            _generated = new SubjectConfigOptions(generated: true, options: options);
+        }
+
+        private readonly HashSet<string> _generatedPaths;
+        private readonly SubjectConfigOptions _plain;
+        private readonly SubjectConfigOptions _generated;
+    }
+
+    private sealed class SubjectConfigOptions : AnalyzerConfigOptions
+    {
+        public override bool TryGetValue(string key, [NotNullWhen(returnValue: true)] out string? value)
+        {
+            if (_generated && StringComparer.Ordinal.Equals(x: key, y: "generated_code"))
+            {
+                value = "true";
+                return true;
+            }
+
+            if (_options is not null && _options.TryGetValue(key: key, value: out string? found))
+            {
+                value = found;
+                return true;
+            }
+
+            value = null;
+            return false;
+        }
+
+        internal SubjectConfigOptions(bool generated, IReadOnlyDictionary<string, string>? options)
+        {
+            _generated = generated;
+            _options = options;
+        }
+
+        private readonly bool _generated;
+        private readonly IReadOnlyDictionary<string, string>? _options;
+    }
+
     private sealed class SubjectTreeOptions : SyntaxTreeOptionsProvider
     {
         public override GeneratedKind IsGenerated(SyntaxTree tree, System.Threading.CancellationToken cancellationToken)
         {
-            return _generated ? GeneratedKind.MarkedGenerated : GeneratedKind.NotGenerated;
+            return _generatedPaths.Contains(item: tree.FilePath) ? GeneratedKind.MarkedGenerated
+                    : GeneratedKind.NotGenerated;
         }
 
         public override bool TryGetDiagnosticValue(SyntaxTree tree, string diagnosticId,
@@ -147,11 +251,11 @@ internal static class AnalyzerVerifier
             return false;
         }
 
-        internal SubjectTreeOptions(bool generated)
+        internal SubjectTreeOptions(HashSet<string> generatedPaths)
         {
-            _generated = generated;
+            _generatedPaths = generatedPaths;
         }
 
-        private readonly bool _generated;
+        private readonly HashSet<string> _generatedPaths;
     }
 }

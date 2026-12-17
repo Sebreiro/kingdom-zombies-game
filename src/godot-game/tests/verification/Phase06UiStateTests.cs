@@ -2,11 +2,19 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Core.World;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
-using Inventory = KingdomZombies.Foundation.FoundationInventoryInteraction;
+using InventoryModel = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
 namespace KingdomZombies.Phase1.Tests;
 
@@ -52,12 +60,12 @@ public sealed class Phase06UiStateTests
     public void Phase06_E127_RepeatedReadbackAndCancelPreserveTheCurrentPreview()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        RunInventory.Item held = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
+        InventoryItem held = Phase06MeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
         Phase06MeleeTests.Enemy(session: session, id: "panel-attacker", x: -7350);
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-04", slot: "left-hand", owner: "panel-attacker");
-        Inventory.Item item = Inventory.ReadItem(row: Scope(session: session, scope: "own").Rows.Single(
+        InventoryModelItem item = InventoryReadback.ReadItem(row: Scope(session: session, scope: "own").Rows.Single(
                 predicate: row => row.GetProperty(propertyName: "Id").GetInt64() == held.Id));
-        var workspace = new Inventory();
+        var workspace = new InventoryModel();
         workspace.Show(external: false);
         workspace.Begin(item: item, external: false, token: 0, split: false).ShouldBeTrue();
         FoundationHudState before = Live(session: session);
@@ -78,8 +86,8 @@ public sealed class Phase06UiStateTests
     public void Hud_ReservesPresent_ReadsOnlyCarriedFoodAndReadyArrows()
     {
         FoundationSession session = Phase06MeleeTests.Start();
-        RunInventory.Item bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
-        RunInventory.Item berries = Carried(session: session, definitionId: "IT-08", bag: bag.Id, x: 0, quantity: 4);
+        InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
+        InventoryItem berries = Carried(session: session, definitionId: "IT-08", bag: bag.Id, x: 0, quantity: 4);
         _ = Carried(session: session, definitionId: "IT-02", bag: bag.Id, x: 1, quantity: 9);
         _ = Carried(session: session, definitionId: "IT-01", bag: bag.Id, x: 3, quantity: 7);
         Live(session: session).Ammo.ShouldBeNull();
@@ -91,10 +99,10 @@ public sealed class Phase06UiStateTests
         FoundationHudState.BlockedNotice(kind: "attack", status: "EmptyAmmo").ShouldBeNull();
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand", quantity: 3);
         AssignFood(session: session, item: berries);
-        RunInventory.ItemPath path = session.Inventory.PathTo(itemId: berries.Id).ShouldNotBeNull();
+        ItemPath path = session.Inventory.PathTo(itemId: berries.Id).ShouldNotBeNull();
         session.ConsumeFood(controller: Phase06MeleeTests.Control(), sequence: 3,
-                request: new RunFood.Request(expected: path, quickSlot: 1)).Status.ShouldBe(
-                        expected: RunFood.Status.Consumed);
+                request: new FoodRequest(expected: path, quickSlot: 1)).Status.ShouldBe(
+                        expected: FoodStatus.Consumed);
         FoundationHudState row = Live(session: session);
         row.Ammo.ShouldBe(expected: 3);
         row.Money.ShouldBe(expected: 7);
@@ -134,7 +142,7 @@ public sealed class Phase06UiStateTests
         state.Teammates.Select(selector: option => option.Slot).ShouldBe(expected: [2, 3]);
         state.Cycle(previous: false).ShouldBeTrue();
         state.Followed?.Slot.ShouldBe(expected: 3);
-        FoundationSpectator.Teammate departed = state.Followed.ShouldNotBeNull();
+        SpectatorTeammate departed = state.Followed.ShouldNotBeNull();
         session.RemoveParticipant(bindingId: departed.Binding).ShouldBeTrue();
         state.Observe(readback: Readback(session: session), binding: "local", now: 4, center: -128, span: 1280);
         state.Followed.ShouldBeNull();
@@ -171,8 +179,8 @@ public sealed class Phase06UiStateTests
         state.Observe(readback: old, binding: "local", now: 1002, center: -128, span: 1280);
         state.CanDrive.ShouldBeFalse();
         state.Pending.ShouldBeTrue();
-        RunSuccession.Outcome assigned = Respawn(session: session, sequence: 2);
-        assigned.Status.ShouldBe(expected: RunSuccession.Status.Assigned);
+        SuccessionOutcome assigned = Respawn(session: session, sequence: 2);
+        assigned.Status.ShouldBe(expected: SuccessionStatus.Assigned);
         state.Observe(readback: Readback(session: session, receipt: (2, "Assigned", false)), binding: "local",
                 now: 1003, center: -128, span: 1280);
         state.CanDrive.ShouldBeTrue();
@@ -196,14 +204,14 @@ public sealed class Phase06UiStateTests
         session.Step(elapsedMilliseconds: 1000);
         state.Observe(readback: Readback(session: session), binding: "local", now: 1000, center: -128, span: 1280);
         state.BeginRequest(epoch: 1, sequence: 1).ShouldBeTrue();
-        Respawn(session: session, sequence: 1).Status.ShouldBe(expected: RunSuccession.Status.Waiting);
+        Respawn(session: session, sequence: 1).Status.ShouldBe(expected: SuccessionStatus.Waiting);
         state.Observe(readback: Readback(session: session, receipt: (1, "Waiting", false)), binding: "local",
                 now: 1001, center: -128, span: 1280);
         state.Status.ShouldBe(expected: "Waiting for a survivor");
         state.CanRespawn.ShouldBeFalse();
         state.BeginRequest(epoch: 1, sequence: 2).ShouldBeFalse();
         state.Cycle(previous: true).ShouldBeTrue();
-        FoundationSpectator.Teammate teammate = state.Followed.ShouldNotBeNull();
+        SpectatorTeammate teammate = state.Followed.ShouldNotBeNull();
         session.RemoveParticipant(bindingId: teammate.Binding).ShouldBeTrue();
         state.Observe(readback: Readback(session: session), binding: "local", now: 1002, center: -128, span: 1280);
         state.CanDrive.ShouldBeTrue();
@@ -227,7 +235,7 @@ public sealed class Phase06UiStateTests
         }
 
         (bool accepted, _) = session.TryAcceptMotion(controller: Phase06MeleeTests.Control(), sequence: 1,
-                input: new RunLocomotion.Input(right: true));
+                input: new LocomotionInput(right: true));
         accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: elapsed);
         KillPlayer(session: session);
@@ -237,7 +245,7 @@ public sealed class Phase06UiStateTests
         session.Step(elapsedMilliseconds: 1000);
         state.Observe(readback: Readback(session: session), binding: "local", now: 2, center: from, span: 1280);
         state.BeginRequest(epoch: 1, sequence: 1).ShouldBeTrue();
-        Respawn(session: session, sequence: 1).Status.ShouldBe(expected: RunSuccession.Status.Assigned);
+        Respawn(session: session, sequence: 1).Status.ShouldBe(expected: SuccessionStatus.Assigned);
         state.Observe(readback: Readback(session: session), binding: "local", now: 3, center: from, span: 1280);
         state.Smoothing.ShouldBe(expected: smooth);
         state.Camera.ShouldBe(expected: smooth ? from : -128);
@@ -260,9 +268,9 @@ public sealed class Phase06UiStateTests
                         value: Scope(session: session, scope: "status")), feedback: receipt);
     }
 
-    private static RunSuccession.Outcome Respawn(FoundationSession session, long sequence)
+    private static SuccessionOutcome Respawn(FoundationSession session, long sequence)
     {
-        return session.RequestRespawns(requests: [new RunSuccession.Request(sessionId: session.Snapshot.SessionId,
+        return session.RequestRespawns(requests: [new SuccessionRequest(sessionId: session.Snapshot.SessionId,
                 bindingId: "local", deathGeneration: 1, sequence: sequence)]).Single();
     }
 
@@ -301,7 +309,7 @@ public sealed class Phase06UiStateTests
         return new FoundationRunView(revision: revision, epoch: generation, token: token, header: header, rows: rows);
     }
 
-    private static void AssignFood(FoundationSession session, RunInventory.Item item)
+    private static void AssignFood(FoundationSession session, InventoryItem item)
     {
         session.TryEditInventory(edit: (inventory, definitions, _) =>
         {
@@ -312,11 +320,11 @@ public sealed class Phase06UiStateTests
         }).ShouldBeTrue();
     }
 
-    private static RunInventory.Item Carried(FoundationSession session, string definitionId, long bag, int x,
+    private static InventoryItem Carried(FoundationSession session, string definitionId, long bag, int x,
             int quantity)
     {
-        RunDefinitions.Item definition = session.Definitions.Items[definitionId];
-        var item = new RunInventory.Item(id: session.Inventory.NextItemId, definitionId: definitionId,
+        ItemDefinition definition = session.Definitions.Items[definitionId];
+        var item = new InventoryItem(id: session.Inventory.NextItemId, definitionId: definitionId,
                 quantity: quantity, condition: definition.MaximumCondition, location: RunItemTransfer.Container(
                         definition: definition, containerId: bag, x: x, y: 0), storageGrid: definition.Storage);
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items:

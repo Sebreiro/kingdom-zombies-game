@@ -1,0 +1,21 @@
+using System.Collections.Immutable;
+
+namespace KingdomZombies.Foundation.Camp;
+
+/// <summary>Holds everything one structure-order surface shows for one site.</summary>
+internal sealed record CampOrderView
+{
+    internal required string Site { get; init; }
+    internal required string Kind { get; init; }
+    internal required string Title { get; init; }
+    internal required string? TierLine { get; init; }
+    internal required string? StateLine { get; init; }
+    internal required string? HealthLine { get; init; }
+    internal required double? HealthFraction { get; init; }
+    internal required ImmutableArray<string> Benefits { get; init; }
+    internal required CampOrderWork Work { get; init; }
+    internal required ImmutableArray<CampOrderBlock> Orders { get; init; }
+    internal required string? Empty { get; init; }
+    internal required string? Feedback { get; init; }
+    internal required string? FeedbackId { get; init; }
+}

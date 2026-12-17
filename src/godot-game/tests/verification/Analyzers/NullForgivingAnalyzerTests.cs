@@ -9,6 +9,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// In-memory proofs of SCR0005: the null-forgiving operator fails on a variable, before a member access and on the
 /// <see langword="null"/> literal, while logical not and <c>!=</c> pass.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class NullForgivingAnalyzerTests
 {
     /// <summary>The null-forgiving operator on a variable is reported on the operator.</summary>

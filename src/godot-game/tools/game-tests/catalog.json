@@ -2362,16 +2362,16 @@
     }
   ],
   "impact": {
-    "phase06": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/content/config/", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", "src/godot-game/game/export_presets.cfg", "src/godot-game/tools/asset-pipeline/export.cjs", "src/godot-game/tools/asset-pipeline/handoff.json", ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md"],
+    "phase06": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/content/config/", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", "src/godot-game/game/export_presets.cfg", "src/godot-game/tools/asset-pipeline/export.cjs", "src/godot-game/tools/asset-pipeline/layout.cjs", "src/godot-game/tools/asset-pipeline/handoff.json", ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md"],
     "phase07": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/content/config/", "src/godot-game/game/content/text/", "src/godot-game/game/content/packs/text-data.json", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md"],
     "pure": ["src/godot-game/core/", "src/godot-game/tests/verification/", "src/godot-game/multiplayer-abstractions/"],
-    "foundation": ["src/godot-game/game/foundation/", "src/godot-game/game/project.godot", "src/godot-game/game/KingdomZombies.csproj", "src/godot-game/game/export_presets.cfg"],
+    "foundation": ["src/godot-game/game/foundation/", "src/godot-game/game/project.godot", "src/godot-game/game/KingdomZombies.csproj", "src/godot-game/game/export_presets.cfg", "src/godot-game/game/.editorconfig", "src/godot-game/game/GeneratedReportAdapter.cs"],
     "solo-proof": ["src/godot-game/tools/gameplay-checks/"],
     "solo-rendered": ["src/godot-game/tools/gameplay-checks/", ".planning/phases/02-playable-foundation/02-SCENARIOS.md"],
     "lan": ["src/godot-game/multiplayer-abstractions/", "src/godot-game/tools/lan-checks/", ".planning/phases/03-four-player-lan-foundation/03-SCENARIOS.md"],
     "inspection": ["src/godot-game/game/inspection/", "src/godot-game/game/assets/", "src/godot-game/game/content/", "src/godot-game/tools/asset-pipeline/scenarios.cjs", "src/godot-game/tools/asset-pipeline/phase5-hub.cjs", "src/godot-game/tools/asset-pipeline/rendered-contracts.cjs", ".planning/phases/04-asset-production/04-SCENARIOS.md"],
-    "asset-world": ["src/godot-game/game/inspection/WorldPreview.cs", "src/godot-game/game/content/world/"],
-    "asset-source": ["src/godot-game/tools/asset-pipeline/evidence.cjs", "src/godot-game/tools/asset-pipeline/content.cjs", "src/godot-game/tools/asset-pipeline/python.cjs", "src/godot-game/tools/asset-pipeline/python.json", "src/godot-game/production/assets/"],
+    "asset-world": ["src/godot-game/game/inspection/WorldPreview.cs", "src/godot-game/game/inspection/world/", "src/godot-game/game/content/world/"],
+    "asset-source": ["src/godot-game/tools/asset-pipeline/evidence.cjs", "src/godot-game/tools/asset-pipeline/layout.cjs", "src/godot-game/tools/asset-pipeline/content.cjs", "src/godot-game/tools/asset-pipeline/python.cjs", "src/godot-game/tools/asset-pipeline/python.json", "src/godot-game/production/assets/"],
     "asset-rendered": ["src/godot-game/tools/asset-pipeline/native-observer.cjs", "src/godot-game/tools/asset-pipeline/rendered-process.cjs", "src/godot-game/tools/asset-pipeline/handoff.json"],
     "build": ["src/godot-game/tools/dotnet.cjs", "src/godot-game/build/", "src/godot-game/tools/workspace-paths.cjs", "src/godot-game/Directory.Build.props", "src/godot-game/Directory.Build.targets"],
     "repository": ["src/godot-game/tools/game-tests/", "src/godot-game/tools/repository-layout.test.cjs", ".github/"]
@@ -2384,6 +2384,7 @@
     "build": ["pure", "inspection"]
   },
   "neutralPaths": [
+    "src/godot-game/game/GeneratedCallSiteAdapters.cs",
     ".agents/", ".claude/", ".codex/", ".planning/", "docs/", "specs/", ".gitignore",
     ".gitattributes", ".editorconfig", "AGENTS.md", "README.md", "src/README.md",
     "src/godot-game/README.md", "src/godot-game/game/docs/", "src/godot-game/game/icon.svg",

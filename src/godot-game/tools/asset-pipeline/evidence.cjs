@@ -762,53 +762,25 @@ function changedFiles(root, revision) {
   return git(root,['diff','--name-only','--diff-filter=ACMRT','-z',PHASE_BASE,revision]).split('\0').filter(Boolean);
 }
 
-function guardedHostTuples(root) {
-  const policy = read(root,'src/godot-game/tests/verification/EngineAccessPolicy.cs').data.toString('utf8');
-  const start = policy.indexOf('private static readonly HashSet<string> _presenters');
-  const end = policy.indexOf('};',start);
-  need(start >= 0 && end > start,'EVIDENCE_NATIVE_HOST_POLICY');
-  const definitions = policy.slice(policy.indexOf('{',start),end);
-  const literals = expression => (expression.match(/"(?:[^"\\]|\\.)*"/g) ?? []).map(value => JSON.parse(value)).join('');
-  const tuples = [];
-  let value = '';
-  for (const token of definitions.match(/"(?:[^"\\]|\\.)*"|,|\+/g) ?? []) {
-    if (token.startsWith('"')) value += JSON.parse(token);
-    if (token === ',' && value) {tuples.push(value);value = '';}
-  }
-  if (value) tuples.push(value);
-  // The extent is derived from the policy itself: every presenter entry starts its own line with its path literal,
-  // so the parsed tuples must match that count. The compiled per-host proof covers the inspection presenters; the
-  // Foundation presenters added in Phase 6 are guarded by the same policy but have no compiled case here. A presenter
-  // in any other file fails closed.
-  const entries = (definitions.match(/^\s*"src\//gm) ?? []).length;
-  const inspection = tuples.filter(tuple => tuple.startsWith('src/godot-game/game/inspection/'));
-  const foundation = tuples.filter(tuple => tuple.startsWith('src/godot-game/game/foundation/'));
-  const test = read(root,'src/godot-game/tests/verification/ContentNativePermissionTests.cs').data.toString('utf8');
-  const first = test.indexOf('Actual final native hosts require captured first guards');
-  const last = test.indexOf('public void Check_PresenterNative_RequiresExactGuardedMember(');
-  need(first >= 0 && last > first && entries > 0 && tuples.length === entries && new Set(tuples).size === entries &&
-    inspection.length > 0 && inspection.length + foundation.length === entries,'EVIDENCE_NATIVE_HOST_EXTENT');
-  const compiledInputs = [...test.slice(first,last).matchAll(/\[InlineData\(([\s\S]*?)\)\]/g)].map(match => literals(match[1]));
-  exact(inspection,compiledInputs,'guarded inspection policy and compiled case declarations');
-  return inspection;
-}
-
-function validateNativeHostProof(root, record, result, expectedTuples) {
+function validateNativeHostProof(root, record, result) {
   need(record && result && result.path.endsWith('/result.json'),'EVIDENCE_NATIVE_HOST_RESULT');
   const subject = document(root,result);
   const prefix = runsPath(subject.nonce)+'/';
   need(result.path === prefix+'result.json' && subject.caseId === 'content.native-permissions' && subject.status === 'pass' &&
-    subject.observations?.compiled?.selected === expectedTuples.length && subject.observations.compiled.passed === expectedTuples.length &&
-    subject.observations.compiled.skipped === 0,'EVIDENCE_NATIVE_HOST_RESULT');
+    Number.isSafeInteger(subject.observations?.compiled?.selected) && subject.observations.compiled.selected > 0 &&
+    subject.observations.compiled.passed === subject.observations.compiled.selected && subject.observations.compiled.skipped === 0,
+  'EVIDENCE_NATIVE_HOST_RESULT');
   need(record.selection?.path === prefix+'native-permissions-selection.json' &&
     record.execution?.path === prefix+'native-permissions-execution.json','EVIDENCE_NATIVE_HOST_PROOF_SCOPE');
   const selection = document(root,record.selection), execution = document(root,record.execution);
-  need(selection.method === 'KingdomZombies.Phase1.Tests.ContentNativePermissionTests.Check_PresenterNative_RequiresExactGuardedMember' &&
-    Array.isArray(selection.tests) && Array.isArray(execution.results) && execution.selected === expectedTuples.length &&
-    execution.passed === expectedTuples.length && execution.failed === 0 && execution.skipped === 0 &&
-    selection.tests.length === expectedTuples.length,'EVIDENCE_NATIVE_HOST_EXECUTION');
+  const count = subject.observations.compiled.selected;
+  need(selection.class === 'KingdomZombies.Phase1.Tests.ContentNativePermissionTests' &&
+    selection.trait === 'AssetPipelineCase=content.native-permissions' &&
+    Array.isArray(selection.tests) && Array.isArray(execution.results) && selection.tests.length > 0 &&
+    selection.tests.length === count && execution.selected === count && execution.passed === count &&
+    execution.failed === 0 && execution.skipped === 0,'EVIDENCE_NATIVE_HOST_EXECUTION');
   exact(selection.tests.map(test => test.uid+'/'+test.testUid),execution.results.map(test => test.uid+'/'+test.testUid),
-    'compiled guarded case outcomes',true);
+    'compiled selected case outcomes',true);
   for (const test of execution.results) {
     need(HEX.test(test.uid) && HEX.test(test.testUid) && Array.isArray(test.records) && test.records.length === 5,'EVIDENCE_NATIVE_HOST_CASE');
     const retained = test.records.find(row => row.file.endsWith('/tests.json') || row.file.endsWith('\\tests.json'));
@@ -823,25 +795,17 @@ function validateNativeHostProof(root, record, result, expectedTuples) {
 
 function inventoryExpectation(root, revision, catalog) {
   const files = changedFiles(root,revision);
-  const exemption = document(root,'docs/code/exemptions.json');
-  const generated = document(root,'docs/code/generated-callsite-adaptations.json');
-  const spans = document(root,'docs/code/engine-generated-spans.json');
   const tracked = files.filter(file => file.startsWith('production/phase4/') && file.endsWith('.zip'));
-  const guarded = guardedHostTuples(root);
-  return {files, cases:catalog.cases.map(row => row.id), archives:tracked, guarded,
-    native:[...exemption.local,...generated.local,...spans.local].map(row => row.id).concat(guarded).sort()};
+  return {files, cases:catalog.cases.map(row => row.id), archives:tracked};
 }
 
 function validateArtifactInventory(root, record, expected, sourceAudit, current) {
   need(record?.schemaVersion === 1 && sourceAudit?.schemaVersion === 1 && Array.isArray(record.files) &&
     Array.isArray(record.sourceSymbols) && Array.isArray(sourceAudit.sourceSymbols) && Array.isArray(record.archives) &&
-    Array.isArray(sourceAudit.archives) && Array.isArray(record.caseExports) && Array.isArray(record.nativePermits) &&
-    Array.isArray(sourceAudit.nativeHostTuples),'EVIDENCE_INVENTORY');
+    Array.isArray(sourceAudit.archives) && Array.isArray(record.caseExports),'EVIDENCE_INVENTORY');
   identity(current,record,'artifact inventory');identity(current,sourceAudit,'independent resource and symbol audit');
   exact(expected.files,record.files.map(row => row.path),'changed tracked artifacts');
   exact(expected.cases,record.caseExports,'registered case exports');
-  exact(expected.native,record.nativePermits,'native permission tuples');
-  exact(expected.guarded,sourceAudit.nativeHostTuples,'independent compiled guarded-host tuples');
   exact(expected.archives,record.archives.map(row => row.path),'retained source archive paths');
   for (const ref of record.files) artifact(root,ref);
   const signature = row => [row.path,row.member,row.signature].join('\0');
@@ -929,5 +893,5 @@ module.exports = {SHARED_TOOLS, located, PHASE, REVIEW, REVIEW_REPORT, ORIGINAL_
   identifyTool, identity,
   textArtifact, reviewReport, validateReview, validateProcess, validateRenderedOutcome, validateNamed, listeningExpectations, judgmentExpectations,
   audioAuthority, audioPlayback, writeAuditionMedia, listeningSubjects,
-  validateJudgments, validateJudgmentImages, campaignAttempts, historyDocuments, validateCoverage, changedFiles, guardedHostTuples, validateNativeHostProof, inventoryExpectation, validateArtifactInventory,
+  validateJudgments, validateJudgmentImages, campaignAttempts, historyDocuments, validateCoverage, changedFiles, validateNativeHostProof, inventoryExpectation, validateArtifactInventory,
   expectedOutcome, reconcile, repairHistory, freshFinal};

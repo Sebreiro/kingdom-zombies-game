@@ -352,7 +352,9 @@ function validateResources(context) {
     requireTrue(Object.values(roles).includes(resource),'UNDECLARED_RESOURCE '+resource);
   }
 
-  const foundation=fs.readdirSync(path.join(context.root,game,'foundation')).filter(name=>/\.(cs|tscn)$/.test(name))
+  // Foundation keeps its scenes and scene script in foundation/ and its other files in feature folders below it.
+  const foundation=fs.readdirSync(path.join(context.root,game,'foundation'),{recursive:true})
+    .map(name=>String(name).replaceAll('\\','/')).filter(name=>/\.(cs|tscn)$/.test(name)).sort()
     .map(name=>'foundation/'+name);
   const inspection=current?['inspection/Inspection.tscn','inspection/InspectionRoot.cs','assets/common/bow.png',
     'assets/ui/InspectionTheme.tres','assets/common/donor-kit.png','assets/ui/Fallback.ttf',

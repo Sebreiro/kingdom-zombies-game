@@ -8,6 +8,7 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Closes the five original toolchain runner-edge identities with independent actual subjects.</summary>
+[Trait("Group", "pins")]
 public sealed class PinEdgeTests
 {
     /// <summary>Rejects adjacent identical and conflicting complete-manifest pins before value selection.</summary>
@@ -28,21 +29,18 @@ public sealed class PinEdgeTests
                         + "toolchain.json: complete actual manifest plus adjacent duplicate sdk keys");
     }
 
-    /// <summary>Runs an actual isolated coordinator with an empty required inventory and rejects discovery.</summary>
+    /// <summary>Rejects a vacuous run: an empty selection and an empty assembly listing both fail discovery.</summary>
     [Fact, Trait("Case", "edge.rule-01.empty")]
     public void Pins_EmptyRequiredInventory_RejectsVacuousRun()
     {
-        using var fixture = RunnerProcessFixture.Create(mode: "pass");
-        string path = Path.Combine(path1: fixture.Root, path2: "src/godot-game/tools/verification/required-cases.json");
-        JsonObject manifest = RegisterValidator.Parse(bytes: File.ReadAllBytes(path: path));
-        manifest["cases"] = new JsonArray();
-        File.WriteAllText(path: path, contents: manifest.ToJsonString());
-        (int Exit, string Output) result = fixture.Run();
-        result.Exit.ShouldBe(expected: 1, customMessage: result.Output);
-        result.Output.ShouldContain(expected: "MANIFEST_EMPTY");
-        Directory.Exists(path: Path.Combine(path1: fixture.Root, path2: WorkspacePaths.VerificationRuns))
-                .ShouldBeFalse();
-        ProofProtocol.Record(id: "edge.rule-01.empty", diagnostic: "MANIFEST_EMPTY", location: path);
+        string script = "const c=require('./src/godot-game/tools/verification/check.cjs');const seen=[];"
+                + "for(const f of [()=>c.select([],c.parse(['--all'])),()=>c.fromListing({tests:[]})]){"
+                + "try{f();seen.push('ACCEPTED')}catch(e){seen.push(e.diagnostic)}}console.log(seen.join())";
+        (int Exit, string Output) result = ProofProtocol.Node(script: script);
+        result.Exit.ShouldBe(expected: 0, customMessage: result.Output);
+        result.Output.Trim().ShouldBe(expected: "SELECTION_EMPTY,DISCOVERY_EMPTY");
+        ProofProtocol.Record(id: "edge.rule-01.empty", diagnostic: "SELECTION_EMPTY",
+                location: "src/godot-game/tools/verification/check.cjs: empty selection and empty listing");
     }
 
     /// <summary>Permutes actual declaration keys and package candidates and preserves the selected identity.</summary>

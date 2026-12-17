@@ -1,0 +1,184 @@
+using System;
+using Godot;
+using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation.Automation;
+using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Camp.Audio;
+using KingdomZombies.Foundation.Camp.Cues;
+using KingdomZombies.Foundation.Camp.Tabs;
+using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.World;
+using KingdomZombies.Proofs;
+
+namespace KingdomZombies.Foundation;
+
+/// <summary>Owns the panels, the world input and the appearance of the scene root and projects each frame.</summary>
+internal sealed class RootScene : IDisposable
+{
+    public void Dispose()
+    {
+        _camp.Dispose();
+        _inventory.Dispose();
+        _hud.Dispose();
+        _campAudio.Dispose();
+        _campCues.Dispose();
+        _spectator.Dispose();
+        _worldInput.Dispose();
+        _appearance?.Dispose();
+        _appearance = null;
+    }
+
+    internal RootScene(Control root, MainThreadGateway gateway, FoundationInput input,
+            Func<FoundationCoordinator?> coordinator, Func<IInputWorkspace?> workspace)
+    {
+        _gateway = gateway;
+        _workspace = workspace;
+        _spectator = new FoundationSpectatorPanel(root: root, gateway: gateway, authority: coordinator);
+        _worldInput = new FoundationWorldInput(root: root, gateway: gateway, input: input,
+                coordinator: coordinator, workspace: workspace, controlVisible: () => _spectator.State.CanDrive);
+        _inventory = new FoundationInventoryWorkspace(root: root, gateway: gateway, coordinator: coordinator);
+        FoundationCampCopy copy = CampCopyLoader.Load(gateway: gateway);
+        _camp = new FoundationCampWindow(root: root, gateway: gateway, coordinator: coordinator,
+                inventory: _inventory, copy: copy);
+        _campAudio = CampAudioPlayer.Load(gateway: gateway);
+        _campCues = new FoundationCampCues(root: root, gateway: gateway, copy: copy);
+        _hud = new FoundationHud(root: root, gateway: gateway, copy: copy, open: () =>
+        {
+            if (_camp.Handle(command: InputWorkspaceCommand.Inventory))
+            {
+                _worldInput.Refresh(popup: false);
+                _worldInput.Move();
+            }
+        });
+    }
+
+    internal bool CanDrive => _spectator.State.CanDrive;
+
+    internal string? ReachHint => _camp.ReachHint;
+
+    internal IInputWorkspace Workspace => _camp;
+
+    internal void AttachWorld(Node2D world)
+    {
+        _worldInput.AttachWorld(world: world);
+    }
+
+    internal void GainFocus()
+    {
+        _worldInput.GainFocus();
+    }
+
+    internal bool HandleKey(InputEventKey key)
+    {
+        return _worldInput.HandleKey(key: key);
+    }
+
+    internal void LoseFocus()
+    {
+        _inventory.LoseFocus();
+        _worldInput.LoseFocus();
+    }
+
+    internal void Move()
+    {
+        _worldInput.Move();
+    }
+
+    internal void ProjectCues(Control root, Node2D world, FoundationCoordinator coordinator,
+            FoundationSnapshot snapshot, FoundationRunReadback? readback,
+            (string survivorId, long generation, long deathGeneration)? control, bool hosting, float viewportWidth,
+            long now)
+    {
+        FoundationHud.Project(root: root, snapshot: snapshot, bindingId: coordinator.BindingId, hosting: hosting,
+                waitingForHost: coordinator.WaitingForHost, gateway: _gateway);
+        string? local = _spectator.State.CanDrive ? control?.survivorId : null;
+        _campCues.Observe(readback: readback, world: world, local: local, art: _appearance?.Art,
+                viewportWidth: viewportWidth);
+        _campAudio.ObserveWork(readback: readback, local: local, parent: root);
+        _campAudio.Interface(keys: _camp.Sounds.Take(), parent: root);
+        _hud.Observe(readback: readback, coordinator: coordinator, browsing: _workspace()?.CapturesWorld == true,
+                now: now, visible: _spectator.State.CanDrive, capture: _camp.CaptureReason);
+        _campAudio.Observe(readback: readback, parent: root);
+    }
+
+    internal void ProjectWorld(Node2D world, FoundationCoordinator coordinator, FoundationSnapshot snapshot,
+            FoundationRunReadback? readback, (string survivorId, long generation, long deathGeneration)? control,
+            long now)
+    {
+        _spectator.Observe(world: world, readback: readback, coordinator: coordinator, now: now);
+        _inventory.Observe(readback: readback, owner: control?.survivorId, epoch: control?.generation ?? 0,
+                connected: _spectator.State.CanDrive && !coordinator.WaitingForHost);
+        _camp.Observe(readback: readback, epoch: control?.generation ?? 0,
+                connected: _spectator.State.CanDrive && !coordinator.WaitingForHost, now: now);
+        _inventory.UpdateTargetMarker(world: world);
+        (double x, double y)? aim = _worldInput.Point(readback: readback, frame: _appearance?.Frame);
+        if (readback is not null && (readback.World.HasValue || _appearance is not null))
+        {
+            if (_appearance is null)
+            {
+                _appearance = new FoundationAppearance(world: world, gateway: _gateway);
+            }
+            else
+            {
+                _appearance.RetiredLocal = _spectator.State.RetiredSurvivor;
+                _appearance.Project(readback: readback, local: coordinator.LocalRunControl?.survivorId, aim: aim);
+            }
+        }
+        FoundationView.ProjectRoster(world: world, snapshot: snapshot, bindingId: coordinator.BindingId,
+                gateway: _gateway, camera: _spectator.State.Camera, ownLiving: _spectator.State.CanDrive);
+        _spectator.Remember(world: world);
+    }
+
+    internal void Refresh(bool popup)
+    {
+        _worldInput.Refresh(popup: popup);
+    }
+
+    internal void Report(FoundationDiagnostics diagnostics, FoundationCoordinator? coordinator, long inputEvents,
+            int direction, int nativeActors, bool polledRight, string feedback, long nowMilliseconds,
+            FoundationServices? services)
+    {
+        diagnostics.Observe(coordinator: coordinator, inputEvents: inputEvents, direction: direction,
+                nativeActors: nativeActors, polledRight: polledRight, feedback: feedback,
+                nowMilliseconds: nowMilliseconds, services: services, appearance: _appearance?.Frame,
+                attackAim: _worldInput.LastAttackAim, inventoryOpen: _inventory.CapturesWorld,
+                inventorySlots: _inventory.VisibleSlotCount,
+                nearby: (_inventory.ExternalKind, _inventory.ExternalPage),
+                inventoryDetails: _inventory.FocusDetailsVisible, hud: _hud.Current, spectator: _spectator.State,
+                itemPress: _inventory.LastPress, clock: _hud.Clock, cues: _campAudio.Played,
+                camp: _camp.Observation, worldCues: _campCues.Visible, cueShown: _campCues.Shown,
+                campArt: _appearance?.CampArt);
+    }
+
+    internal void Reset()
+    {
+        _camp.Release();
+        _inventory.Release();
+        _hud.Hide();
+        _campAudio.Reset();
+        _campCues.Hide();
+        _campCues.Reset();
+        _spectator.Reset();
+        _worldInput.DetachWorld();
+        _appearance?.Dispose();
+        _appearance = null;
+    }
+
+    internal bool Route(InputEvent input)
+    {
+        return _camp.Input(input: input);
+    }
+
+    private readonly MainThreadGateway _gateway;
+    private readonly Func<IInputWorkspace?> _workspace;
+    private readonly FoundationWorldInput _worldInput;
+    private readonly FoundationInventoryWorkspace _inventory;
+    private readonly FoundationCampWindow _camp;
+    private readonly CampAudioPlayer _campAudio;
+    private readonly FoundationCampCues _campCues;
+    private readonly FoundationHud _hud;
+    private readonly FoundationSpectatorPanel _spectator;
+    private FoundationAppearance? _appearance;
+}

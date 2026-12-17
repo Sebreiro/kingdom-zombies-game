@@ -5,13 +5,23 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Resources;
+using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Camp.Audio;
+using KingdomZombies.Foundation.Camp.Cues;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
-using Audio = KingdomZombies.Foundation.FoundationCampAudio;
-using Model = KingdomZombies.Foundation.FoundationCampInteraction;
-using Sites = KingdomZombies.Foundation.FoundationCampSites;
+using CampAudio = KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio;
+using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
+using Sites = KingdomZombies.Foundation.Camp.FoundationCampSites;
 
 namespace KingdomZombies.Phase1.Tests;
 
@@ -45,16 +55,17 @@ public sealed class Phase07ReviewTests
         Sites.InReach(readback: consistent, epoch: epoch, survivor: owner, open: Clearing).ShouldNotBeNull()
                 .ShouldBeEmpty();
         Model panel = Opened(epoch: epoch);
-        Observe(model: panel, readback: gap, epoch: epoch, owner: owner).ShouldBe(expected: Model.Closing.None);
+        Observe(model: panel, readback: gap, epoch: epoch, owner: owner).ShouldBe(expected: CampWindowClosing.None);
         panel.Site.ShouldBe(expected: Clearing);
         FoundationRunReadback cleared = Seeded(baseline: baseline, epoch: epoch, owner: owner, state: "Completed",
                 scopeRevision: world + 1);
         Sites.InReach(readback: cleared, epoch: epoch, survivor: owner, open: Clearing).ShouldNotBeNull()
                 .ShouldBeEmpty();
-        Observe(model: panel, readback: cleared, epoch: epoch, owner: owner).ShouldBe(expected: Model.Closing.Silent);
+        Observe(model: panel, readback: cleared, epoch: epoch, owner: owner).ShouldBe(
+                expected: CampWindowClosing.Silent);
         Model walked = Opened(epoch: epoch);
         Observe(model: walked, readback: consistent, epoch: epoch, owner: owner).ShouldBe(
-                expected: Model.Closing.AccessLost);
+                expected: CampWindowClosing.AccessLost);
     }
 
     /// <summary>
@@ -65,16 +76,19 @@ public sealed class Phase07ReviewTests
     [Fact]
     public void CampAudio_EventSeenAtTwoSeconds_PlaysNoSound()
     {
-        ImmutableDictionary<string, Audio.Route> routes = Audio.ParseCatalog(catalog: File.ReadAllBytes(
-                path: Path.Combine(path1: ProofProtocol.Root, path2: "src/godot-game/game", path3: Audio.CatalogPath)))
+        ImmutableDictionary<string, CampAudioRoute> routes = CampAudio.ParseCatalog(catalog: File.ReadAllBytes(
+                path: Path.Combine(
+                        path1: ProofProtocol.Root,
+                        path2: "src/godot-game/game",
+                        path3: CampAudio.CatalogPath)))
                 .Routes;
         FoundationSession session = Phase06InventoryTests.Start();
         session.Step(elapsedMilliseconds: 600_000);
         session.Step(elapsedMilliseconds: 1999);
-        new Audio.Ledger(routes: routes).Take(world: Phase07ClockTests.World(session: session), sessionId: "run")
+        new CampAudioLedger(routes: routes).Take(world: Phase07ClockTests.World(session: session), sessionId: "run")
                 .ShouldHaveSingleItem().At.ShouldBe(expected: 600_000L);
         session.Step(elapsedMilliseconds: 1);
-        new Audio.Ledger(routes: routes).Take(world: Phase07ClockTests.World(session: session), sessionId: "run")
+        new CampAudioLedger(routes: routes).Take(world: Phase07ClockTests.World(session: session), sessionId: "run")
                 .ShouldBeEmpty();
     }
 
@@ -89,10 +103,10 @@ public sealed class Phase07ReviewTests
         byte[] full = Filled(data: Phase07SaleTests.Start().CaptureRunSnapshot(), count: RunCamp.MaximumEvents);
         restored.TryRestoreRunSnapshot(data: full, error: out string? error).ShouldBeTrue(customMessage: error);
         Phase07SaleTests.Sell(session: restored, sequence: 1, food: "IT-08", quantity: 1, unitPrice: 1)
-                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
-        ImmutableArray<RunCamp.Event> events = Phase07SaleTests.Events(session: restored);
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
+        ImmutableArray<CampEvent> events = Phase07SaleTests.Events(session: restored);
         events.Length.ShouldBe(expected: RunCamp.MaximumEvents);
-        events[^1].Kind.ShouldBe(expected: RunCamp.EventKind.SaleProceeds);
+        events[^1].Kind.ShouldBe(expected: CampEventKind.SaleProceeds);
         Phase07SaleTests.Start().TryRestoreRunSnapshot(data: restored.CaptureRunSnapshot(), error: out string? again)
                 .ShouldBeTrue(customMessage: again);
     }
@@ -137,7 +151,7 @@ public sealed class Phase07ReviewTests
     [Fact]
     public void WorkPose_MainBuildingWork_UsesTheHostReach()
     {
-        FoundationCampCueState.Art art = Phase07WorldCueTests.Packaged();
+        CampArtCatalog art = Phase07WorldCueTests.Packaged();
         (string Activity, string Target, decimal X, string? Action)[] cases =
         [
             ("Building", "main", 3500, "Build"), ("Repairing", "main", -4000, "Repair"),
@@ -201,18 +215,18 @@ public sealed class Phase07ReviewTests
         FoundationSession source = Phase07SafetyTests.Camp();
         source.Step(elapsedMilliseconds: 1000);
         byte[] captured = source.CaptureRunSnapshot();
-        (RunCampPeople.ActivityKind Kind, int Stage, string? Problem)[] cases =
+        (CampActivityKind Kind, int Stage, string? Problem)[] cases =
         [
-            (RunCampPeople.ActivityKind.RestockingFood, 2, "PEOPLE_STAGE"),
-            (RunCampPeople.ActivityKind.CollectingEquipment, 2, "PEOPLE_STAGE"),
-            (RunCampPeople.ActivityKind.Gathering, 5, "PEOPLE_STAGE"),
-            (RunCampPeople.ActivityKind.Idle, 1, "PEOPLE_STAGE"),
-            (RunCampPeople.ActivityKind.Hunting, 3, "PEOPLE_HAUL_STAGE"),
-            (RunCampPeople.ActivityKind.Idle, 0, null),
-            (RunCampPeople.ActivityKind.RestockingFood, 1, null),
-            (RunCampPeople.ActivityKind.Hunting, 2, null),
+            (CampActivityKind.RestockingFood, 2, "PEOPLE_STAGE"),
+            (CampActivityKind.CollectingEquipment, 2, "PEOPLE_STAGE"),
+            (CampActivityKind.Gathering, 5, "PEOPLE_STAGE"),
+            (CampActivityKind.Idle, 1, "PEOPLE_STAGE"),
+            (CampActivityKind.Hunting, 3, "PEOPLE_HAUL_STAGE"),
+            (CampActivityKind.Idle, 0, null),
+            (CampActivityKind.RestockingFood, 1, null),
+            (CampActivityKind.Hunting, 2, null),
         ];
-        foreach ((RunCampPeople.ActivityKind kind, int stage, string? problem) in cases)
+        foreach ((CampActivityKind kind, int stage, string? problem) in cases)
         {
             JsonObject root = JsonNode.Parse(utf8Json: captured).ShouldNotBeNull().AsObject();
             JsonNode row = Phase07SafetyTests.Activities(root: root).First().ShouldNotBeNull();
@@ -247,13 +261,13 @@ public sealed class Phase07ReviewTests
         Action<JsonObject>[] edits =
         [
             root => Structure(root: root, id: "right.wall.1")["Order"] = JsonNode.Parse(json: Phase07OrderTests
-                    .OrderJson(kind: RunCampSites.OrderKind.Construction, tier: 1, paid: 20, total: 20, done: 0)),
+                    .OrderJson(kind: SiteOrderKind.Construction, tier: 1, paid: 20, total: 20, done: 0)),
             root =>
             {
                 JsonObject wall = Structure(root: root, id: "right.wall.1");
                 (wall["CompletedTier"], wall["LastCompletedTier"]) = (1, 1);
                 wall["Order"] = JsonNode.Parse(json: Phase07OrderTests.OrderJson(
-                        kind: RunCampSites.OrderKind.Repair, tier: 1, paid: 5, total: null, done: 0));
+                        kind: SiteOrderKind.Repair, tier: 1, paid: 5, total: null, done: 0));
             },
             root =>
             {
@@ -284,19 +298,19 @@ public sealed class Phase07ReviewTests
     public void Wildlife_ShiftedOrigin_StaysInsideItsDt09Zone()
     {
         FoundationSession session = Phase07OrderTests.Authored(contactX: 100_000);
-        FoundationSession.RunPublication before = Phase07CampSeamTests.Root(session: session);
+        RunPublication before = Phase07CampSeamTests.Root(session: session);
         before.World.Origin.X.ShouldNotBe(expected: 0);
         session.Step(elapsedMilliseconds: 0);
-        FoundationSession.RunPublication root = Phase07CampSeamTests.Root(session: session);
-        ImmutableArray<RunCampResources.Animal> animals = root.Camp.Resources.Animals;
+        RunPublication root = Phase07CampSeamTests.Root(session: session);
+        ImmutableArray<CampAnimal> animals = root.Camp.Resources.Animals;
         animals.ShouldNotBeEmpty();
-        foreach (RunCampResources.Animal animal in animals)
+        foreach (CampAnimal animal in animals)
         {
-            RunCampDefinitions.Zone zone = root.Definitions.Camp.Sites.WildlifeZones.Single(predicate: row =>
+            WildlifeZone zone = root.Definitions.Camp.Sites.WildlifeZones.Single(predicate: row =>
                     StringComparer.Ordinal.Equals(x: row.Id, y: animal.Zone));
             Math.Abs(value: animal.X - zone.CenterSubunits).ShouldBeLessThanOrEqualTo(
                     expected: (decimal)zone.WidthSubunits / 2, customMessage: animal.Id);
-            (decimal left, _, decimal right, _) = RunCampResources.Box(world: root.World, animal: animal);
+            (decimal left, _, decimal right, _) = CampWildlifeResources.Box(world: root.World, animal: animal);
             ((left + right) / 2).ShouldBe(expected: animal.X, customMessage: animal.Id);
         }
     }
@@ -324,9 +338,10 @@ public sealed class Phase07ReviewTests
         (camp.sequence, camp.kind, camp.replayed).ShouldBe(expected: (sale, "camp-sell", false));
         StringComparer.Ordinal.Equals(x: camp.status, y: "Pending").ShouldBeFalse(customMessage: "answered");
         var model = new Model();
-        _ = model.Track(tab: Model.Tab.Food, terms: new Model.Terms(kind: "camp-sell", request: default,
-                subject: "IT-08", quantity: 1, price: 999), receipt: (sale, pending), watermark: 0, now: 0);
-        model.Resolve(feedback: (camp.sequence, camp.status, camp.replayed), now: 0).ShouldNotBeNull().Status
+        _ = model.Requests.Track(tab: CampWindowTab.Food, terms: new CampWindowTerms(kind: "camp-sell",
+                request: default, subject: "IT-08", quantity: 1, price: 999), receipt: (sale, pending), watermark: 0,
+                now: 0);
+        model.Requests.Resolve(feedback: (camp.sequence, camp.status, camp.replayed), now: 0).ShouldNotBeNull().Status
                 .ShouldBe(expected: camp.status);
     }
 
@@ -351,18 +366,18 @@ public sealed class Phase07ReviewTests
         Model.WorldAtMainBuilding(readback: early, survivor: owner).ShouldBeTrue();
         var model = new Model();
         model.Observe(signal: Model.Read(readback: early, epoch: epoch), epoch: epoch, connected: true)
-                .ShouldBe(expected: Model.Closing.None);
+                .ShouldBe(expected: CampWindowClosing.None);
         model.Current.ShouldBeNull();
-        model.Decide(command: FoundationInput.WorkspaceCommand.Interact, workspaceOpen: false,
+        model.Decide(command: InputWorkspaceCommand.Interact, workspaceOpen: false,
                 worldAtMainBuilding: Model.WorldAtMainBuilding(readback: early, survivor: owner)).ShouldBe(
-                        expected: Model.Route.Open);
+                        expected: CampWindowRoute.Open);
         model.Show(epoch: epoch);
         (model.Open, model.Pending).ShouldBe(expected: (true, true));
         model.Observe(signal: Model.Read(readback: readback, epoch: epoch), epoch: epoch, connected: true)
-                .ShouldBe(expected: Model.Closing.None);
+                .ShouldBe(expected: CampWindowClosing.None);
         (model.Open, model.Pending).ShouldBe(expected: (true, false));
-        new Model().Decide(command: FoundationInput.WorkspaceCommand.Interact, workspaceOpen: false,
-                worldAtMainBuilding: false).ShouldBe(expected: Model.Route.Delegate);
+        new Model().Decide(command: InputWorkspaceCommand.Interact, workspaceOpen: false,
+                worldAtMainBuilding: false).ShouldBe(expected: CampWindowRoute.Delegate);
     }
 
     /// <summary>
@@ -374,13 +389,13 @@ public sealed class Phase07ReviewTests
     public void CampWindow_PeerDisconnected_KeepsTheWindowClosed()
     {
         var model = new Model();
-        model.Observe(signal: null, epoch: 1, connected: false).ShouldBe(expected: Model.Closing.None);
-        model.Decide(command: FoundationInput.WorkspaceCommand.Interact, workspaceOpen: false,
-                worldAtMainBuilding: true).ShouldBe(expected: Model.Route.Delegate);
+        model.Observe(signal: null, epoch: 1, connected: false).ShouldBe(expected: CampWindowClosing.None);
+        model.Decide(command: InputWorkspaceCommand.Interact, workspaceOpen: false,
+                worldAtMainBuilding: true).ShouldBe(expected: CampWindowRoute.Delegate);
         model.Open.ShouldBeFalse();
-        model.Observe(signal: null, epoch: 1, connected: true).ShouldBe(expected: Model.Closing.None);
-        model.Decide(command: FoundationInput.WorkspaceCommand.Interact, workspaceOpen: false,
-                worldAtMainBuilding: true).ShouldBe(expected: Model.Route.Open);
+        model.Observe(signal: null, epoch: 1, connected: true).ShouldBe(expected: CampWindowClosing.None);
+        model.Decide(command: InputWorkspaceCommand.Interact, workspaceOpen: false,
+                worldAtMainBuilding: true).ShouldBe(expected: CampWindowRoute.Open);
     }
 
     private const string Clearing = "left.clearing.1";
@@ -454,7 +469,7 @@ public sealed class Phase07ReviewTests
             events.Add(item: new JsonObject
             {
                 ["Sequence"] = next,
-                ["Kind"] = (int)RunCamp.EventKind.Payment,
+                ["Kind"] = (int)CampEventKind.Payment,
                 ["At"] = at,
                 ["Subject"] = Phase06MeleeTests.Owner,
             });
@@ -481,20 +496,20 @@ public sealed class Phase07ReviewTests
     private static Model Opened(long epoch)
     {
         var model = new Model();
-        _ = model.Observe(signal: new Model.Signal(epoch: epoch, atMainBuilding: false), epoch: epoch,
+        _ = model.Observe(signal: new CampWindowSignal(epoch: epoch, atMainBuilding: false), epoch: epoch,
                 connected: true);
-        model.ObserveSites(sites: [Clearing], cleared: false, epoch: epoch, connected: true).ShouldBe(
-                expected: Model.Closing.None);
-        model.ShowSite(epoch: epoch).ShouldBeTrue();
+        model.SiteState.ObserveSites(sites: [Clearing], cleared: false, epoch: epoch, connected: true).ShouldBe(
+                expected: CampWindowClosing.None);
+        model.SiteState.ShowSite(epoch: epoch).ShouldBeTrue();
         model.Site.ShouldBe(expected: Clearing);
         return model;
     }
 
     /// <summary>Feeds the model the readback's in-reach list with its open site and the cleared flag.</summary>
-    private static Model.Closing Observe(Model model, FoundationRunReadback readback, long epoch, string owner)
+    private static CampWindowClosing Observe(Model model, FoundationRunReadback readback, long epoch, string owner)
     {
         bool cleared = model.Site is { } open && Sites.Cleared(world: readback.World, site: open);
-        return model.ObserveSites(sites: Sites.InReach(readback: readback, epoch: epoch, survivor: owner,
+        return model.SiteState.ObserveSites(sites: Sites.InReach(readback: readback, epoch: epoch, survivor: owner,
                 open: model.Site), cleared: cleared, epoch: epoch, connected: true);
     }
 

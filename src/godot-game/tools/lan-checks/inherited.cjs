@@ -1,28 +1,20 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),e=require('./evidence.cjs'),p=require('./processes.cjs');
-const integrity=['engine.source-policy','engine.generated-origin','engine.generated-boundary','rules.godot-callsite-boundary',
-  'graph.visibility-inventory','graph.allowed-composition','rules.source-format'];
+// Only the Phase 2 gameplay family is inherited; the rendered group waits for the Phase 2 core cases.
 function plan(root,selection){
-  const phase1=e.read(path.join(root,'src/godot-game/tools/verification/required-cases.json'));
-  const covered=new Set(),commands=[];
-  for(const group of ['engine','graph','state','runner']){
-    const ids=phase1.cases.filter(row=>row.group===group).map(row=>row.id);
-    if(ids.length&&ids.every(id=>selection.selected.phase1.includes(id))){commands.push({family:'phase1',args:['--group',group],selected:ids,dependsOn:[]});for(const id of ids)covered.add(id);}
-  }
-  for(const id of selection.selected.phase1.filter(id=>!covered.has(id)))commands.push({family:'phase1',args:['--case',id],selected:[id],dependsOn:[]});
+  const commands=[];
   const phase2=e.read(path.join(root,'src/godot-game/tools/gameplay-checks/required-cases.json'));
-  const prerequisites=integrity.filter(id=>selection.selected.phase1.includes(id)).map(id=>'phase1/'+id);
+  const core=phase2.cases.filter(row=>row.group==='core'&&selection.selected.phase2.includes(row.id)).map(row=>'phase2/'+row.id);
   for(const group of ['core','runner','rendered']){
     const selected=phase2.cases.filter(row=>row.group===group&&selection.selected.phase2.includes(row.id)).map(row=>row.id);
-    if(selected.length)commands.push({family:'phase2',args:['--group',group],selected,dependsOn:group==='rendered'?
-      [...prerequisites,...phase2.cases.filter(row=>row.group==='core'&&selection.selected.phase2.includes(row.id)).map(row=>'phase2/'+row.id)]:[]});
+    if(selected.length)commands.push({family:'phase2',args:['--group',group],selected,dependsOn:group==='rendered'?core:[]});
   }
-  return {commands,nativeDependsOn:[...prerequisites,...phase2.cases.filter(row=>row.group==='core'&&selection.selected.phase2.includes(row.id)).map(row=>'phase2/'+row.id)]};
+  return {commands,nativeDependsOn:core};
 }
 async function execute(context,command,index){
   const startedAt=Date.now();let record,error;
   try{
-    const script={phase1:'src/godot-game/tools/verification/check.cjs',phase2:'src/godot-game/tools/gameplay-checks/check.cjs'}[command.family];
+    const script={phase2:'src/godot-game/tools/gameplay-checks/check.cjs'}[command.family];
     e.requireTrue(typeof script==='string','INHERITED_FAMILY_UNKNOWN');
     record=await p.run(process.execPath,[path.join(context.root,script),...command.args],
     {cwd:context.root,env:context.env,onOutput:bytes=>process.stdout.write(bytes)},900000);}
@@ -33,7 +25,7 @@ async function execute(context,command,index){
   const logs={stdout:save('.stdout.log',record.stdout??''),stderr:save('.stderr.log',record.stderr??'')};
   const outcome={...command,executed:true,startedAt,finishedAt,process:processReference,logs,status:'blocked',reason:error?.message,caseOutcomes:command.selected.map(id=>({id,status:'blocked',message:'INHERITED_REPORT_UNAVAILABLE'}))};
   try{
-    const matches=[...(record.stdout??'').matchAll(/(\.local[\\/]runs[\\/](?:verification|gameplay-checks)[\\/][^\s;)\]]+[\\/]summary\.json)/g)];
+    const matches=[...(record.stdout??'').matchAll(/(\.local[\\/]runs[\\/]gameplay-checks[\\/][^\s;)\]]+[\\/]summary\.json)/g)];
     e.requireTrue(matches.length>0,'INHERITED_REPORT_NOT_FOUND');const relative=matches.at(-1)[1].replaceAll('\\','/');
     const reportFile=e.inside(context.root,relative),summary=e.read(reportFile);
     outcome.report={path:relative,sha256:e.hash(fs.readFileSync(reportFile)),process:processReference,startedAt,finishedAt};
@@ -53,7 +45,7 @@ async function execute(context,command,index){
   outcome.record=save('.outcome.json',JSON.stringify(outcome,null,2));return outcome;
 }
 async function run(context,selection){
-  const references={phase1:[],phase2:[],commands:[],status:'pass'},outcomes=new Map();
+  const references={phase2:[],commands:[],status:'pass'},outcomes=new Map();
   const {commands,nativeDependsOn}=plan(context.root,selection);
   for(let index=0;index<commands.length;index++){
     const command=commands[index];console.log('Inherited '+command.family+' '+command.args.join(' '));

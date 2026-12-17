@@ -1,5 +1,5 @@
 using System;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation;
 using Shouldly;
 using Xunit;

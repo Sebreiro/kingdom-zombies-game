@@ -1,0 +1,311 @@
+{
+  "project": "game",
+  "root": "src/godot-game/game",
+  "rootNamespace": "KingdomZombies",
+  "groups": {
+    "network": [
+      {
+        "from": "src/godot-game/game/foundation/FoundationProtocol.cs",
+        "to": "src/godot-game/game/foundation/network/FoundationProtocol.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationEnvelope.cs",
+        "to": "src/godot-game/game/foundation/network/FoundationEnvelope.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationWireFrame.cs",
+        "to": "src/godot-game/game/foundation/network/FoundationWireFrame.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationEndpoint.cs",
+        "to": "src/godot-game/game/foundation/network/FoundationEndpoint.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/EnetConnectionService.cs",
+        "to": "src/godot-game/game/foundation/network/EnetConnectionService.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/LanDiscoveryService.cs",
+        "to": "src/godot-game/game/foundation/network/LanDiscoveryService.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/DiscoveryCodec.cs",
+        "to": "src/godot-game/game/foundation/network/DiscoveryCodec.cs"
+      }
+    ],
+    "session": [
+      {
+        "from": "src/godot-game/game/foundation/FoundationCoordinator.Admission.cs",
+        "to": "src/godot-game/game/foundation/session/FoundationCoordinator.Admission.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCoordinator.GuestPublication.cs",
+        "to": "src/godot-game/game/foundation/session/FoundationCoordinator.GuestPublication.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCoordinator.Lifetime.cs",
+        "to": "src/godot-game/game/foundation/session/FoundationCoordinator.Lifetime.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCoordinator.RunWire.cs",
+        "to": "src/godot-game/game/foundation/session/FoundationCoordinator.RunWire.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCoordinator.cs",
+        "to": "src/godot-game/game/foundation/session/FoundationCoordinator.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationAdmissionHistory.cs",
+        "to": "src/godot-game/game/foundation/session/FoundationAdmissionHistory.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationPeerBinding.cs",
+        "to": "src/godot-game/game/foundation/session/FoundationPeerBinding.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationRuntimeState.cs",
+        "to": "src/godot-game/game/foundation/session/FoundationRuntimeState.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationServices.cs",
+        "to": "src/godot-game/game/foundation/session/FoundationServices.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationView.cs",
+        "to": "src/godot-game/game/foundation/session/FoundationView.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationViewInbox.cs",
+        "to": "src/godot-game/game/foundation/session/FoundationViewInbox.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationRunFrame.cs",
+        "to": "src/godot-game/game/foundation/session/FoundationRunFrame.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationRunReadback.cs",
+        "to": "src/godot-game/game/foundation/session/FoundationRunReadback.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationRunView.cs",
+        "to": "src/godot-game/game/foundation/session/FoundationRunView.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationPublicWorld.cs",
+        "to": "src/godot-game/game/foundation/session/FoundationPublicWorld.cs"
+      }
+    ],
+    "world": [
+      {
+        "from": "src/godot-game/game/foundation/FoundationActorArt.cs",
+        "to": "src/godot-game/game/foundation/world/FoundationActorArt.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationActorNode.cs",
+        "to": "src/godot-game/game/foundation/world/FoundationActorNode.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationAppearance.cs",
+        "to": "src/godot-game/game/foundation/world/FoundationAppearance.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationAppearanceAssets.cs",
+        "to": "src/godot-game/game/foundation/world/FoundationAppearanceAssets.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationWorldInput.cs",
+        "to": "src/godot-game/game/foundation/world/FoundationWorldInput.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationPresentation.cs",
+        "to": "src/godot-game/game/foundation/world/FoundationPresentation.cs"
+      }
+    ],
+    "hud": [
+      {
+        "from": "src/godot-game/game/foundation/FoundationHud.Live.cs",
+        "to": "src/godot-game/game/foundation/hud/FoundationHud.Live.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationHud.cs",
+        "to": "src/godot-game/game/foundation/hud/FoundationHud.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationHudState.cs",
+        "to": "src/godot-game/game/foundation/hud/FoundationHudState.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationSpectator.cs",
+        "to": "src/godot-game/game/foundation/hud/FoundationSpectator.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationSpectatorPanel.cs",
+        "to": "src/godot-game/game/foundation/hud/FoundationSpectatorPanel.cs"
+      }
+    ],
+    "menu": [
+      {
+        "from": "src/godot-game/game/foundation/FoundationMenu.cs",
+        "to": "src/godot-game/game/foundation/menu/FoundationMenu.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationBrowser.cs",
+        "to": "src/godot-game/game/foundation/menu/FoundationBrowser.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/LocalProfileService.cs",
+        "to": "src/godot-game/game/foundation/menu/LocalProfileService.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/LocalProfileStorage.cs",
+        "to": "src/godot-game/game/foundation/menu/LocalProfileStorage.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationEphemeralProfile.cs",
+        "to": "src/godot-game/game/foundation/menu/FoundationEphemeralProfile.cs"
+      }
+    ],
+    "automation": [
+      {
+        "from": "src/godot-game/game/foundation/FoundationAutomation.cs",
+        "to": "src/godot-game/game/foundation/automation/FoundationAutomation.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationNativeRegression.cs",
+        "to": "src/godot-game/game/foundation/automation/FoundationNativeRegression.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationRegressionDiscovery.cs",
+        "to": "src/godot-game/game/foundation/automation/FoundationRegressionDiscovery.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationDiagnostics.cs",
+        "to": "src/godot-game/game/foundation/automation/FoundationDiagnostics.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCapturePublication.cs",
+        "to": "src/godot-game/game/foundation/automation/FoundationCapturePublication.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationObservationScope.cs",
+        "to": "src/godot-game/game/foundation/automation/FoundationObservationScope.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationDrawObserver.cs",
+        "to": "src/godot-game/game/foundation/automation/FoundationDrawObserver.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationDrawRequest.cs",
+        "to": "src/godot-game/game/foundation/automation/FoundationDrawRequest.cs"
+      }
+    ],
+    "inventory": [
+      {
+        "from": "src/godot-game/game/foundation/FoundationInventoryArt.cs",
+        "to": "src/godot-game/game/foundation/inventory/FoundationInventoryArt.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationInventoryGrid.cs",
+        "to": "src/godot-game/game/foundation/inventory/FoundationInventoryGrid.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationInventoryInteraction.cs",
+        "to": "src/godot-game/game/foundation/inventory/FoundationInventoryInteraction.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationInventoryWorkspace.External.cs",
+        "to": "src/godot-game/game/foundation/inventory/FoundationInventoryWorkspace.External.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationInventoryWorkspace.Input.cs",
+        "to": "src/godot-game/game/foundation/inventory/FoundationInventoryWorkspace.Input.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationInventoryWorkspace.Layout.cs",
+        "to": "src/godot-game/game/foundation/inventory/FoundationInventoryWorkspace.Layout.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationInventoryWorkspace.cs",
+        "to": "src/godot-game/game/foundation/inventory/FoundationInventoryWorkspace.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationEquipmentProjection.cs",
+        "to": "src/godot-game/game/foundation/inventory/FoundationEquipmentProjection.cs"
+      }
+    ],
+    "camp": [
+      {
+        "from": "src/godot-game/game/foundation/FoundationCampInteraction.cs",
+        "to": "src/godot-game/game/foundation/camp/FoundationCampInteraction.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCampQuote.cs",
+        "to": "src/godot-game/game/foundation/camp/FoundationCampQuote.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCampRoster.cs",
+        "to": "src/godot-game/game/foundation/camp/FoundationCampRoster.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCampSites.cs",
+        "to": "src/godot-game/game/foundation/camp/FoundationCampSites.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCampCopy.Load.cs",
+        "to": "src/godot-game/game/foundation/camp/FoundationCampCopy.Load.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCampCopy.cs",
+        "to": "src/godot-game/game/foundation/camp/FoundationCampCopy.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCampProtocol.cs",
+        "to": "src/godot-game/game/foundation/camp/FoundationCampProtocol.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCampLayout.cs",
+        "to": "src/godot-game/game/foundation/camp/FoundationCampLayout.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCampAudio.Player.cs",
+        "to": "src/godot-game/game/foundation/camp/audio/FoundationCampAudio.Player.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCampAudio.cs",
+        "to": "src/godot-game/game/foundation/camp/audio/FoundationCampAudio.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCampCueState.cs",
+        "to": "src/godot-game/game/foundation/camp/cues/FoundationCampCueState.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCampCues.cs",
+        "to": "src/godot-game/game/foundation/camp/cues/FoundationCampCues.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCampWorld.cs",
+        "to": "src/godot-game/game/foundation/camp/cues/FoundationCampWorld.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCampWindow.Food.cs",
+        "to": "src/godot-game/game/foundation/camp/tabs/FoundationCampWindow.Food.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCampWindow.Main.cs",
+        "to": "src/godot-game/game/foundation/camp/tabs/FoundationCampWindow.Main.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCampWindow.People.cs",
+        "to": "src/godot-game/game/foundation/camp/tabs/FoundationCampWindow.People.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationCampWindow.cs",
+        "to": "src/godot-game/game/foundation/camp/tabs/FoundationCampWindow.cs"
+      },
+      {
+        "from": "src/godot-game/game/foundation/FoundationSitePanel.cs",
+        "to": "src/godot-game/game/foundation/camp/tabs/FoundationSitePanel.cs"
+      }
+    ]
+  }
+}

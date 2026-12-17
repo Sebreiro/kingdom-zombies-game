@@ -699,9 +699,11 @@ function proveHeldoutPackagedPaths(model,positive){
  ];
 }
 
+// The tests that prove this case carry the trait; the other model tests of the class read retained outputs that exist in no checkout.
+const PERMISSION_TRAIT='AssetPipelineCase=content.native-permissions';
 const PERMISSION_DISCOVERY=String.raw`
 $ErrorActionPreference = 'Stop'
-$output = & $env:KZ_DOTNET $env:KZ_TEST_ASSEMBLY --filter-method $env:KZ_PERMISSION_METHOD --list-tests json
+$output = & $env:KZ_DOTNET $env:KZ_TEST_ASSEMBLY --filter-class $env:KZ_PERMISSION_CLASS --filter-trait $env:KZ_PERMISSION_TRAIT --list-tests json
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $discovery = ($output -join [Environment]::NewLine) | ConvertFrom-Json
 $bridge = [Reflection.Assembly]::LoadFrom($env:KZ_XUNIT_COMMON).GetType('Xunit.Sdk.UniqueIDGenerator', $true).GetMethod('ForTest', [type[]]@([string], [int]))
@@ -719,11 +721,22 @@ function powerShell(env=process.env){
  return fs.statSync(file,{throwIfNoEntry:false})?.isFile()?file:'pwsh';
 }
 
+function validatePermissionDiscovery(tests,namespace,typeName){
+ const hex=/^[a-f0-9]{64}$/;
+ need(Array.isArray(tests)&&tests.length>0&&new Set(tests.map(test=>test?.uid)).size===tests.length&&
+  new Set(tests.map(test=>test?.testUid)).size===tests.length&&tests.every(test=>hex.test(test?.uid)&&hex.test(test?.testUid)&&
+   test.type?.namespace===namespace&&test.type?.typeName===typeName&&typeof test.type?.methodName==='string'&&
+   test.type.methodName.length>0&&typeof test.displayName==='string'&&
+   (test.displayName===`${namespace}.${typeName}.${test.type.methodName}`||
+    test.displayName.startsWith(`${namespace}.${typeName}.${test.type.methodName}(`))),
+  'NATIVE_PERMISSIONS_DISCOVERY_SELECTION');
+ return tests;
+}
+
 async function proveCompiledNativePermissions(context){
  const path=require('node:path'),phase1=require('../../verification/check.cjs');
- const manifest=content.document(ROOT,'src/godot-game/tools/verification/required-cases.json');
  const pins=content.document(ROOT,'src/godot-game/tools/verification/toolchain.json');
- const sourceInputs=()=>phase1.snapshot(ROOT,{inputs:[...manifest.inputs]});
+ const sourceInputs=()=>phase1.snapshot(ROOT,{inputs:[...phase1.INPUTS]});
  const source=sourceInputs();
  need(process.versions.node===pins.node,'NATIVE_PERMISSIONS_NODE_PIN');
  const dotnet='C:/Program Files/dotnet/dotnet.exe',env=require('./defenses.cjs').isolated();
@@ -742,22 +755,16 @@ async function proveCompiledNativePermissions(context){
  const ref=file=>({file,sha256:hash(fs.readFileSync(file))});
  const binaryInputs=pinnedBinaries.map(ref);
  write(context.directory,'native-permissions-inputs.json',{source,binaryInputs,sdk:pins.sdk});
- const testMethod='Check_PresenterNative_RequiresExactGuardedMember';
  const typeName='ContentNativePermissionTests',namespace='KingdomZombies.Phase1.Tests';
- const method=`${namespace}.${typeName}.${testMethod}`;
+ const className=`${namespace}.${typeName}`;
  const discoveryCommand=await runner.command(context,'native-permissions-discovery',powerShell(),
   ['-NoLogo','-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(PERMISSION_DISCOVERY,'utf16le').toString('base64')],
-  {env:{...env,KZ_DOTNET:dotnet,KZ_TEST_ASSEMBLY:assembly,KZ_PERMISSION_METHOD:method,KZ_XUNIT_COMMON:xunit}});
+  {env:{...env,KZ_DOTNET:dotnet,KZ_TEST_ASSEMBLY:assembly,KZ_PERMISSION_CLASS:className,KZ_PERMISSION_TRAIT:PERMISSION_TRAIT,KZ_XUNIT_COMMON:xunit}});
  need(discoveryCommand.stderr==='','NATIVE_PERMISSIONS_DISCOVERY_STDERR');
  const discovery=content.parse(Buffer.from(discoveryCommand.stdout),'native permission discovery');
- const tests=discovery.tests;
- need(Array.isArray(tests)&&tests.length===252&&new Set(tests.map(test=>test.uid)).size===252&&
-  new Set(tests.map(test=>test.testUid)).size===252&&tests.every(test=>/^[a-f0-9]{64}$/.test(test.uid)&&
-   /^[a-f0-9]{64}$/.test(test.testUid)&&test.type.namespace===namespace&&test.type.typeName===typeName&&
-   test.type.methodName===testMethod&&test.displayName.startsWith(`${method}(`)),
-  'NATIVE_PERMISSIONS_DISCOVERY_SELECTION');
+ const tests=validatePermissionDiscovery(discovery.tests,namespace,typeName);
  const child='45s',launcherMs=60000;
- write(context.directory,'native-permissions-selection.json',{method,child,launcherMs,bridge:'Xunit.Sdk.UniqueIDGenerator.ForTest',
+ write(context.directory,'native-permissions-selection.json',{class:className,trait:PERMISSION_TRAIT,child,launcherMs,bridge:'Xunit.Sdk.UniqueIDGenerator.ForTest',
   xunit:ref(xunit),tests});
  console.log(`Native permissions selected ${tests.length} cases`);
  const results=[];
@@ -771,7 +778,7 @@ async function proveCompiledNativePermissions(context){
   const report=content.document(directory,'tests.json').results,[result]=report.tests;
   const summary=report.summary;
   need(command.stderr===''&&report.tool.version.split('+')[0]==='4.0.2'&&report.tests.length===1&&
-   result.status==='passed'&&result.name===test.displayName&&result.extra.method===testMethod&&
+   result.status==='passed'&&result.name===test.displayName&&result.extra.method===test.type.methodName&&
    result.extra.id===test.testUid&&summary.tests===1&&summary.passed===1&&summary.failed===0&&summary.skipped===0&&
    !summary.pending&&!summary.other&&!report.extra?.suites?.some(suite=>suite.errors?.length),
    'NATIVE_PERMISSIONS_EXECUTION',test.uid);
@@ -797,20 +804,20 @@ async function nativePermissions(context){
   heldoutCensusControls:controls.length,packagedControls:paths.map(row=>row.id),publication,compiled,accepted:0};
 }
 
-runner.registerCase('content.native-permissions',{...metadata,title:'Exact final native guarded permissions and held-out content boundaries',
+runner.registerCase('content.native-permissions',{...metadata,title:'Held-out content boundaries, packaged-path controls and the trait-selected content tests',
  order:65,requirements:['ASSET-01','ASSET-02','ASSET-03','ASSET-04','ASSET-05'],acceptance:['AC-01','AC-16','AC-19'],
- rationale:'Every permitted native operation must belong to an actual exact guarded member, and invalid content must stay visible',
+ rationale:'Invalid content must stay visible at the held-out census and packaged-path boundaries, and the content-boundary and repair-price tests selected for this case must pass',
  setup:'Current authored source, pinned SDK and xUnit assembly, exact completed package and independent 180-obligation authority',
  actions:['Authenticate actual independently defined obligations and all retained current sources',
   'Exercise independent shared, conflicting, encoded and reordered packaged bindings and interrupted publication',
-  'Build the current solution, discover every exact guarded-member test UID and execute each one with the existing limits',
-  'Require authentic passing guarded positives and rejected wrong-path, sibling, unguarded, deferred and worker callsites'],
- expected:'Every exact current native permission case and held-out content control passes with zero skips and zero accepted obligations',
+  'Build the current solution, discover the test cases of ContentNativePermissionTests that carry the trait of this case and execute each one with the existing limits',
+  'Require every discovered case to pass with zero skips and the selection record to name the class and the trait'],
+ expected:'Every held-out content control and every trait-selected content test case passes with zero skips and zero accepted obligations',
  reset:'Use independent invocation-owned directories and leave current source and executable evidence fixed',
  evidence:['census-controls.json','census-source-proof.json','native-permissions-packaged-controls.json','native-permissions-inputs.json',
   'native-permissions-selection.json','native-permissions-execution.json','result.json']},nativePermissions);
 
-Object.assign(module.exports,{census,nativeCohorts,nativeCensus,nativePermissions,powerShell});
+Object.assign(module.exports,{census,nativeCohorts,nativeCensus,nativePermissions,powerShell,PERMISSION_DISCOVERY,PERMISSION_TRAIT,validatePermissionDiscovery});
 
 const ARCHIVE_SUBJECTS=[
   {

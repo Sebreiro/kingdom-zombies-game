@@ -7,6 +7,7 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Exercises the actual pure Core controlled-input operation.</summary>
+[Trait("Group", "state")]
 public sealed class StateInputTests
 {
     /// <summary>Advances real state with one draw while preserving exact identities and old values.</summary>

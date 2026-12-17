@@ -7,72 +7,9 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Proves concrete structural contracts without claiming qualitative design review.</summary>
+[Trait("Group", "rules")]
 public sealed class ArchitectureRuleTests
 {
-    /// <summary>Preserves default internal models and the exact declared observed public surfaces.</summary>
-    [Fact, Trait("Case", "R-34.positive")]
-    public void Rule34_DeclaredVisibility_Accepted()
-    {
-        ArchitecturePolicy.VisibilityRepository(root: ProofProtocol.Root).ShouldBeEmpty();
-        ProofProtocol.Record(id: "R-34.positive", diagnostic: "VISIBILITY_ALLOWED");
-    }
-
-    /// <summary>Rejects an immediately adjacent public model under the exact visibility registry.</summary>
-    [Fact, Trait("Case", "R-34.negative")]
-    public void Rule34_AdjacentPublicModel_Rejected()
-    {
-        string source = File.ReadAllText(path: ModelPath(model: "BoundaryOptions")).Replace(
-                oldValue: "internal sealed class", newValue: "public sealed class",
-                comparisonType: StringComparison.Ordinal);
-        var fixture = new BuildFixture();
-        File.WriteAllText(path: Path.Combine(path1: fixture.DirectoryPath, path2:
-                "src/godot-game/core/BoundaryOptions.cs"),
-                contents: source);
-        fixture.Restore();
-        (int Exit, string Output) built = fixture.Build();
-        built.Exit.ShouldBe(expected: 0, customMessage: "INFRASTRUCTURE_SUBJECT: " + built.Output);
-        var consumer = ConsumerCompilation.Read(root: fixture.DirectoryPath, project: ProjectEvaluator.Expected[0]);
-        ArchitecturePolicy.Visibility(root: ProofProtocol.Root, source: source,
-                path: "src/godot-game/tests/verification/Models/BoundaryOptions.cs", options:
-                        consumer.Options).ShouldNotBeEmpty();
-        ProofProtocol.Record(id: "R-34.negative", diagnostic: "R-34");
-    }
-
-    /// <summary>The real production scan rejects an undeclared public type outside the former four-file list.</summary>
-    [Fact, Trait("Case", "graph.visibility-inventory")]
-    public void Scan_ProductionVisibility_RejectsUnregisteredPublicType()
-    {
-        var fixture = new BuildFixture(game: true);
-        string registry = "docs/code/visibility-exemptions.json";
-        string destination = Path.Combine(path1: fixture.DirectoryPath, path2: registry);
-        Directory.CreateDirectory(path: Path.GetDirectoryName(path: destination)
-                ?? throw new InvalidDataException(message: "Visibility fixture directory required"));
-        File.Copy(sourceFileName: Path.Combine(path1: ProofProtocol.Root, path2: registry), destFileName: destination);
-        fixture.Restore();
-        (int Exit, string Output) clean = fixture.Build();
-        clean.Exit.ShouldBe(expected: 0, customMessage: clean.Output);
-        ArchitecturePolicy.VisibilityRepository(root: fixture.DirectoryPath).ShouldBeEmpty();
-        const string SourcePath = "src/godot-game/core/ExampleState.cs";
-        string file = Path.Combine(path1: fixture.DirectoryPath, path2: SourcePath);
-        string source = File.ReadAllText(path: file).Replace(oldValue: "internal sealed class ExampleState",
-                newValue: "#if DEBUG\npublic sealed class ExampleState\n#else\n"
-                        + "internal sealed class ExampleState\n#endif",
-                comparisonType: StringComparison.Ordinal);
-        File.WriteAllText(path: file, contents: source);
-        (int Exit, string Output) mutation = fixture.Build();
-        mutation.Exit.ShouldBe(expected: 0, customMessage: mutation.Output);
-        ArchitecturePolicy.VisibilityRepository(root: fixture.DirectoryPath).ShouldContain(expected:
-                "R-34: undeclared public type KingdomZombies.Core.ExampleState in " + SourcePath,
-                comparer: StringComparer.Ordinal);
-        File.WriteAllText(path: file, contents: source.Replace(oldValue: "#if DEBUG", newValue: "#if !DEBUG",
-                comparisonType: StringComparison.Ordinal));
-        var consumer = ConsumerCompilation.Read(root: fixture.DirectoryPath, project: ProjectEvaluator.Expected[0]);
-        ConsumerCompilation.RequireValid(compilation: consumer.Create());
-        ArchitecturePolicy.VisibilityRepository(root: fixture.DirectoryPath).ShouldBeEmpty();
-        ProofProtocol.Record(id: "graph.visibility-inventory", diagnostic: "VISIBILITY_INVENTORY_REJECTED",
-                location: fixture.DirectoryPath + "/" + SourcePath + "; DEBUG/inverse, three production consumers");
-    }
-
     /// <summary>Exercises R-63 against the actual compiled declared proof model.</summary>
     [Fact, Trait("Case", "R-63.positive")]
     public void Rule63_CompliantModel_Accepted()
@@ -185,6 +122,15 @@ public sealed class ArchitectureRuleTests
         VerifyModel(id: "R-81.negative", rule: "R-81", negative: true);
     }
 
+    /// <summary>
+    /// Returns a proof model source in the Core root namespace, which IDE0130 requires at the Core project root.
+    /// </summary>
+    internal static string InCore(string source)
+    {
+        return source.Replace(oldValue: "namespace KingdomZombies.Phase1.Tests.Models;",
+                newValue: "namespace KingdomZombies.Core;", comparisonType: StringComparison.Ordinal);
+    }
+
     private static readonly string[] _models = ["BoundaryEntity", "BoundarySnapshotDto", "BoundaryOptions",
         "BoundaryMapper", "BoundaryKind"];
     private static void VerifyModel(string id, string rule, bool negative)
@@ -192,8 +138,8 @@ public sealed class ArchitectureRuleTests
         var fixture = new BuildFixture();
         foreach (string model in _models)
         {
-            File.Copy(sourceFileName: ModelPath(model: model), destFileName: Path.Combine(path1: fixture.DirectoryPath,
-                    path2: "src/godot-game/core/" + model + ".cs"));
+            File.WriteAllText(path: Path.Combine(path1: fixture.DirectoryPath, path2: "src/godot-game/core/" + model
+                    + ".cs"), contents: InCore(source: File.ReadAllText(path: ModelPath(model: model))));
         }
 
         fixture.Restore();
@@ -208,13 +154,13 @@ public sealed class ArchitectureRuleTests
                     ".cs");
             if (StringComparer.Ordinal.Equals(x: rule, y: "R-66"))
             {
-                target = Path.Combine(path1: fixture.DirectoryPath, path2: ProjectEvaluator.Expected[0]);
+                target = Path.Combine(path1: fixture.DirectoryPath, path2: ConfigurationTests.Projects[0]);
                 source = File.ReadAllText(path: target).Replace(oldValue: "</Project>", newValue:
                         "<PropertyGroup><Version>0.2.0</Version></PropertyGroup></Project>",
                         comparisonType: StringComparison.Ordinal);
             }
 
-            File.WriteAllText(path: target, contents: source);
+            File.WriteAllText(path: target, contents: InCore(source: source));
             (int Exit, string Output) changed = fixture.Build();
             changed.Exit.ShouldBe(expected: 0, customMessage: "INFRASTRUCTURE_SUBJECT: " + changed.Output);
         }

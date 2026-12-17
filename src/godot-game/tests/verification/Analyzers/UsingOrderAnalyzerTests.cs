@@ -11,6 +11,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// come last, ordered by alias name. Global usings come before the others. The first directive out of order is
 /// reported, once per compilation unit and once per namespace.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class UsingOrderAnalyzerTests
 {
     /// <summary><c>System</c> and <c>System.*</c> first, then the other namespaces alphabetically, passes.</summary>

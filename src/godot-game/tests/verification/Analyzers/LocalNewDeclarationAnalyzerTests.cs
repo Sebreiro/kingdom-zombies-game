@@ -10,6 +10,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// <c>new(…)</c> fails, so <c>var x = new Foo();</c> is the one accepted form. Fields, properties, arguments, return
 /// values, collection expressions and locals where <c>var</c> cannot be used pass.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class LocalNewDeclarationAnalyzerTests
 {
     /// <summary><c>{|SCR0012:Foo x = new()|};</c> is reported on the declaration.</summary>

@@ -26,14 +26,16 @@ The GSD template heading `v1 Requirements` below means this project's first rele
 Source: Creator direction; PROJECT.md; LangProj rule and documentation references.
 
 - [x] **RULE-01**: Developers can build with a pinned Godot/.NET/compiler/analyzer combination proven by a representative engine integration check.
-- [x] **RULE-02**: Developers inherit applicable LangProj C# conventions through a retained/adapted/inapplicable rule register with reasons for every Godot adaptation.
-- [x] **RULE-03**: Developers receive build or check failures for rule violations, with positive and deliberately failing proofs and only documented, narrowly scoped exemptions.
+- [x] **RULE-02**: Developers inherit applicable LangProj C# conventions through the compiler, `.editorconfig`, the build policy and the analyzers, with the reason for each Godot adaptation written in the architecture decision records.
+- [x] **RULE-03**: Developers receive build or check failures for rule violations, with positive and deliberately failing proofs and only exemptions written as a justified `[SuppressMessage]` at the site or as a comment beside the `.editorconfig` rule.
 - [x] **RULE-04**: Developers can navigate a short root AGENTS.md and focused documentation indexes with valid links and consistent Windows/Linux filename casing.
 - [x] **RULE-05**: Developers have documented, enforced dependency boundaries separating gameplay rules, Godot integration, and multiplayer services.
 - [x] **RULE-06**: Developers can use normal Godot construction, callbacks, partial/generated code, exports, signals, nullability, and teardown under the rules without blanket suppression.
 - [x] **RULE-07**: Developers have explicit rules for main-thread engine access, testable time/randomness, stable identities, and saveable authoritative state.
 
 **Acceptance timing amended by the creator on 2026-11-14:** Phase 1 retains all applicable coding and architecture rules, existing working checks, narrow exemptions, focused documentation, and actual clean Windows/Linux baseline checks. Measured coverage (including the unchanged 90% line / 80% branch targets), exhaustive two-platform certification, and unfinished aggregate runner/report certification move to Phase 5 under TEST-02, TEST-07, TEST-08 and TEST-09. RULE-01–RULE-07 keep their Phase 1 primary ownership; the later certification work has explicit Phase 5 acceptance ownership in the [handoff](phases/05-ci-and-repeatable-game-testing/05-PHASE1-HANDOFF.md). Deferred work is pending, never passed or waived.
+
+**Amended by the creator on 2026-12-15:** The hand-maintained policy layer (the register of rules, the rule matrix, the exemption registers, the project graph policy, the provenance files and the hash pins) was dropped. The rules come from the compiler, the project split, `.editorconfig` and the analyzers; RULE-02 and RULE-03 are worded accordingly. See [the enforcement decision](../docs/architecture/decisions/0001-enforcement.md#amendment-2026-12-15).
 
 ### Playable foundation
 
@@ -79,7 +81,7 @@ Source: Creator Phase 5 direction; spec §14 and A-01–A-47.
 - [ ] **TEST-11**: Developers receive scheduled nightly full-regression results across every active importance level, using saved scenarios and grouped game runs with inspectable failures/artifacts and manual replay. Phase 11 owns implementation; reduced phase-end selection begins immediately before this exists.
 - [ ] **TEST-12**: Developers can show measured coverage at the inclusive 90% line / 80% branch targets, full Windows/Linux execution of the complete declared scope, and complete certification of the verification runner on the finished game. Phase 11 owns implementation; this collects the certification deferred from Phase 5 by the 2026-11-23 amendment, including the eight transferred identities.
 
-Under the 2026-11-23 amendment Phase 11 owns the [Phase 1 certification handoff](phases/05-ci-and-repeatable-game-testing/05-PHASE1-HANDOFF.md) through TEST-12: real analyzer/production coverage measurement and 90%/80% enforcement, exhaustive clean Windows/Linux suites and evidence reconciliation, and remaining aggregate runner/report checks. Existing Phase 1 tests and enforcement remain required regressions. Nothing in the handoff is recorded as passed before Phase 11.
+Under the 2026-11-23 amendment Phase 11 owns the [Phase 1 certification handoff](phases/05-ci-and-repeatable-game-testing/05-PHASE1-HANDOFF.md) through TEST-12: real analyzer/production coverage measurement and 90%/80% enforcement, exhaustive clean Windows/Linux suites and evidence reconciliation, and remaining aggregate runner/report checks. Existing Phase 1 tests and enforcement remain required regressions. Nothing in the handoff is recorded as passed before Phase 11. Since 2026-12-17 (quick task 261208-1vt) the verification case manifest and the `--phase` selector no longer exist; the seven identities that stayed pending (`ac-02.complete`, `ac-07.complete`, `ac-09.complete`, `R-49.positive`, `R-49.negative`, `R-82.positive`, `R-82.negative`) have no declaration, and Phase 11 creates them as test methods carrying the `Case` and `Group` traits.
 
 ### Survivors, movement, and recovery
 

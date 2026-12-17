@@ -6,10 +6,9 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Camp;
 using Shouldly;
 using Xunit;
-using Argument = KingdomZombies.Foundation.FoundationCampCopy.Argument;
 
 namespace KingdomZombies.Phase1.Tests;
 
@@ -60,36 +59,45 @@ public sealed class Phase07CampCopyTests
     public void Format_ContractRows_RenderTheApprovedCopy()
     {
         var copy = FoundationCampCopy.Parse(catalog: English(), catalogId: "TXT-01");
-        copy.Format(id: "camp.people.recruit", arguments: [Argument.Integer(name: "price", value: 12)])
+        copy.Format(id: "camp.people.recruit", arguments: [CampCopyArgument.Integer(name: "price", value: 12)])
                 .ShouldBe(expected: "Buy recruit · 12 money");
-        copy.Format(id: "camp.food.sell", arguments: [Argument.Integer(name: "count", value: 4),
-            Argument.Label(name: "food", value: "Berries"), Argument.Integer(name: "proceeds", value: 8)])
+        copy.Format(id: "camp.food.sell", arguments: [CampCopyArgument.Integer(name: "count", value: 4),
+            CampCopyArgument.Label(name: "food", value: "Berries"),
+            CampCopyArgument.Integer(name: "proceeds", value: 8)])
                 .ShouldBe(expected: "Sell 4 × Berries · 8 money");
-        copy.Format(id: "camp.food.stale", arguments: [Argument.Integer(name: "count", value: 4),
-            Argument.Label(name: "food", value: "Berries")]).ShouldBe(expected: "Sale not completed: the stash now "
-                    + "has 4 × Berries. No food or money moved. Check the new quote and press Sell again.");
-        copy.Format(id: "camp.people.recruit-blocked.fireside", arguments: [Argument.Integer(name: "count", value: 8),
-            Argument.Integer(name: "limit", value: 8)]).ShouldBe(expected: "Fireside full (8 / 8). Complete a main "
-                    + "building upgrade or give a survivor a job to free a place.");
+        copy.Format(id: "camp.food.stale", arguments: [CampCopyArgument.Integer(name: "count", value: 4),
+            CampCopyArgument.Label(name: "food", value: "Berries")])
+                .ShouldBe(expected: "Sale not completed: the stash now "
+                        + "has 4 × Berries. No food or money moved. Check the new quote and press Sell again.");
+        copy.Format(id: "camp.people.recruit-blocked.fireside", arguments: [
+            CampCopyArgument.Integer(name: "count", value: 8), CampCopyArgument.Integer(name: "limit", value: 8)])
+                .ShouldBe(expected: "Fireside full (8 / 8). Complete a main "
+                        + "building upgrade or give a survivor a job to free a place.");
         string reason = copy.Format(id: "camp.people.recruit-blocked.population", arguments: [
-            Argument.Integer(name: "population", value: 100), Argument.Integer(name: "cap", value: 100)]);
+            CampCopyArgument.Integer(name: "population", value: 100),
+            CampCopyArgument.Integer(name: "cap", value: 100)]);
         copy.Format(id: "camp.error.not-completed", arguments: [
-            Argument.Label(name: "action", value: copy.Text(id: "camp.action.recruit")),
-            Argument.Label(name: "reason", value: reason)]).ShouldBe(expected: "Recruitment not completed: Camp "
-                    + "population limit reached (100 / 100). No money was spent.");
-        copy.Format(id: "camp.site.status", arguments: [Argument.Label(name: "structure", value: "Wall"),
-            Argument.Integer(name: "tier", value: 2), Argument.Label(name: "tierName", value: "Reinforced wood")])
+            CampCopyArgument.Label(name: "action", value: copy.Text(id: "camp.action.recruit")),
+            CampCopyArgument.Label(name: "reason", value: reason)])
+                .ShouldBe(expected: "Recruitment not completed: Camp "
+                        + "population limit reached (100 / 100). No money was spent.");
+        copy.Format(id: "camp.site.status", arguments: [CampCopyArgument.Label(name: "structure", value: "Wall"),
+            CampCopyArgument.Integer(name: "tier", value: 2),
+            CampCopyArgument.Label(name: "tierName", value: "Reinforced wood")])
                 .ShouldBe(expected: "Wall · Tier 2 · Reinforced wood");
-        copy.Format(id: "camp.work.repair", arguments: [Argument.Number(name: "current", value: 1119.999),
-            Argument.Number(name: "maximum", value: 1400)]).ShouldBe(expected: "Paid repair · Health 1119.99 / 1400");
-        copy.Format(id: "camp.clock.day", arguments: [Argument.Integer(name: "day", value: 2),
-            Argument.Countdown(name: "remaining", milliseconds: 29_001)]).ShouldBe(expected: "Day 2 · Night in 0:30");
-        copy.Format(id: "camp.people.controlled", arguments: [Argument.Integer(name: "slot", value: 2)])
+        copy.Format(id: "camp.work.repair", arguments: [CampCopyArgument.Number(name: "current", value: 1119.999),
+            CampCopyArgument.Number(name: "maximum", value: 1400)])
+                .ShouldBe(expected: "Paid repair · Health 1119.99 / 1400");
+        copy.Format(id: "camp.clock.day", arguments: [CampCopyArgument.Integer(name: "day", value: 2),
+            CampCopyArgument.Countdown(name: "remaining", milliseconds: 29_001)])
+                .ShouldBe(expected: "Day 2 · Night in 0:30");
+        copy.Format(id: "camp.people.controlled", arguments: [CampCopyArgument.Integer(name: "slot", value: 2)])
                 .ShouldBe(expected: "Controlled by P2");
-        copy.Format(id: "camp.people.name-suffix", arguments: [Argument.Label(name: "name", value: "Survivor 3"),
-            Argument.Integer(name: "suffix", value: 2)]).ShouldBe(expected: "Survivor 3 · 2");
-        copy.Format(id: "camp.site.name", arguments: [Argument.Label(name: "structure", value: "Wall"),
-            Argument.Integer(name: "number", value: 1), Argument.Label(name: "side", value: "left")])
+        copy.Format(id: "camp.people.name-suffix", arguments: [
+            CampCopyArgument.Label(name: "name", value: "Survivor 3"),
+            CampCopyArgument.Integer(name: "suffix", value: 2)]).ShouldBe(expected: "Survivor 3 · 2");
+        copy.Format(id: "camp.site.name", arguments: [CampCopyArgument.Label(name: "structure", value: "Wall"),
+            CampCopyArgument.Integer(name: "number", value: 1), CampCopyArgument.Label(name: "side", value: "left")])
                 .ShouldBe(expected: "Wall 1 (left)");
         copy.Text(id: "camp.pending.opening").ShouldBe(expected: "Opening camp…");
         copy.Text(id: "camp.food.decrease-symbol").ShouldBe(expected: "−");
@@ -119,12 +127,13 @@ public sealed class Phase07CampCopyTests
         ];
         foreach ((long count, string expected) in forms)
         {
-            copy.Format(id: "camp.people.group-heading", arguments: [Argument.Label(name: "group", value: "Gatherers"),
-                Argument.Integer(name: "count", value: count)]).ShouldBe(expected: expected);
+            copy.Format(id: "camp.people.group-heading", arguments: [
+                CampCopyArgument.Label(name: "group", value: "Gatherers"),
+                CampCopyArgument.Integer(name: "count", value: count)]).ShouldBe(expected: expected);
         }
 
         Should.Throw<InvalidDataException>(actual: () => copy.Format(id: "camp.people.group-heading",
-                arguments: [Argument.Label(name: "group", value: "Gatherers")])).Message
+                arguments: [CampCopyArgument.Label(name: "group", value: "Gatherers")])).Message
                 .ShouldStartWith(expected: "CAMP_COPY_ARGUMENT");
     }
 
@@ -143,14 +152,15 @@ public sealed class Phase07CampCopyTests
             foreach (string culture in new[] { "fr-FR", "de-DE" })
             {
                 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(name: culture);
-                copy.Format(id: "camp.people.money", arguments: [Argument.Integer(name: "money", value: 1_000_000)])
+                copy.Format(id: "camp.people.money", arguments: [
+                    CampCopyArgument.Integer(name: "money", value: 1_000_000)])
                         .ShouldBe(expected: "Your money 1000000");
                 Health(copy: copy, current: 0.29, maximum: 2.5).ShouldBe(expected: "Health 0.29 / 2.5");
                 Health(copy: copy, current: 1400, maximum: 1119.999).ShouldBe(expected: "Health 1400 / 1119.99");
                 foreach ((long milliseconds, string shown) in countdowns)
                 {
-                    copy.Format(id: "camp.clock.night", arguments: [Argument.Integer(name: "day", value: 3),
-                        Argument.Countdown(name: "remaining", milliseconds: milliseconds)])
+                    copy.Format(id: "camp.clock.night", arguments: [CampCopyArgument.Integer(name: "day", value: 3),
+                        CampCopyArgument.Countdown(name: "remaining", milliseconds: milliseconds)])
                             .ShouldBe(expected: "Day 3 · Dawn in " + shown);
                 }
             }
@@ -166,22 +176,22 @@ public sealed class Phase07CampCopyTests
     public void Format_InvalidArguments_RejectWithoutPartialText()
     {
         var copy = FoundationCampCopy.Parse(catalog: English(), catalogId: "TXT-01");
-        var price = Argument.Integer(name: "price", value: 5);
-        (string Id, Argument[] Arguments)[] invalid =
+        var price = CampCopyArgument.Integer(name: "price", value: 5);
+        (string Id, CampCopyArgument[] Arguments)[] invalid =
         [
             ("camp.people.recruit", []),
-            ("camp.people.recruit", [price, Argument.Integer(name: "money", value: 1)]),
+            ("camp.people.recruit", [price, CampCopyArgument.Integer(name: "money", value: 1)]),
             ("camp.people.recruit", [price, price]),
-            ("camp.people.recruit", [Argument.Label(name: "price", value: "5")]),
-            ("camp.people.recruit", [Argument.Integer(name: "price", value: -1)]),
-            ("camp.site.health", [Argument.Number(name: "current", value: double.NaN), Max()]),
-            ("camp.site.health", [Argument.Number(name: "current", value: double.PositiveInfinity), Max()]),
-            ("camp.site.health", [Argument.Number(name: "current", value: -0.5), Max()]),
-            ("camp.site.health", [Argument.Number(name: "current", value: 1e300), Max()]),
-            ("camp.clock.day", [Argument.Integer(name: "day", value: 1),
-                Argument.Countdown(name: "remaining", milliseconds: -1)]),
+            ("camp.people.recruit", [CampCopyArgument.Label(name: "price", value: "5")]),
+            ("camp.people.recruit", [CampCopyArgument.Integer(name: "price", value: -1)]),
+            ("camp.site.health", [CampCopyArgument.Number(name: "current", value: double.NaN), Max()]),
+            ("camp.site.health", [CampCopyArgument.Number(name: "current", value: double.PositiveInfinity), Max()]),
+            ("camp.site.health", [CampCopyArgument.Number(name: "current", value: -0.5), Max()]),
+            ("camp.site.health", [CampCopyArgument.Number(name: "current", value: 1e300), Max()]),
+            ("camp.clock.day", [CampCopyArgument.Integer(name: "day", value: 1),
+                CampCopyArgument.Countdown(name: "remaining", milliseconds: -1)]),
         ];
-        foreach ((string id, Argument[] arguments) in invalid)
+        foreach ((string id, CampCopyArgument[] arguments) in invalid)
         {
             Should.Throw<InvalidDataException>(actual: () => copy.Format(id: id, arguments: arguments)).Message
                     .ShouldStartWith(expected: "CAMP_COPY_ARGUMENT " + id);
@@ -196,7 +206,7 @@ public sealed class Phase07CampCopyTests
         Should.Throw<InvalidDataException>(actual: () => copy.Text(id: "camp.people.recruit")).Message
                 .ShouldStartWith(expected: "CAMP_COPY_ARGUMENT camp.people.recruit");
         Should.Throw<InvalidDataException>(actual: () => copy.Format(id: "hub.loading",
-                arguments: [Argument.Label(name: "id", value: "x")])).Message
+                arguments: [CampCopyArgument.Label(name: "id", value: "x")])).Message
                 .ShouldStartWith(expected: "CAMP_COPY_TYPE hub.loading id");
     }
 
@@ -272,8 +282,8 @@ public sealed class Phase07CampCopyTests
                     customMessage: id);
         }
 
-        copy.Format(id: "camp.food.stale", arguments: [Argument.Integer(name: "count", value: 4),
-            Argument.Label(name: "food", value: "Berries")]).ShouldContain(expected: "4 × Berries");
+        copy.Format(id: "camp.food.stale", arguments: [CampCopyArgument.Integer(name: "count", value: 4),
+            CampCopyArgument.Label(name: "food", value: "Berries")]).ShouldContain(expected: "4 × Berries");
         Should.Throw<InvalidDataException>(actual: () => FoundationCampCopy.Parse(catalog: expanded,
                 catalogId: "TXT-01")).Message.ShouldStartWith(expected: "CAMP_COPY_IDENTITY");
     }
@@ -299,18 +309,18 @@ public sealed class Phase07CampCopyTests
 
     private static string Health(FoundationCampCopy copy, double current, double maximum)
     {
-        return copy.Format(id: "camp.site.health", arguments: [Argument.Number(name: "current", value: current),
-            Argument.Number(name: "maximum", value: maximum)]);
+        return copy.Format(id: "camp.site.health", arguments: [CampCopyArgument.Number(name: "current", value: current),
+            CampCopyArgument.Number(name: "maximum", value: maximum)]);
     }
 
-    private static Argument Max()
+    private static CampCopyArgument Max()
     {
-        return Argument.Number(name: "maximum", value: 1400);
+        return CampCopyArgument.Number(name: "maximum", value: 1400);
     }
 
     private static string Joined(FoundationCampCopy copy, string name)
     {
-        return copy.Format(id: "camp.success.recruit", arguments: [Argument.Label(name: "name", value: name)]);
+        return copy.Format(id: "camp.success.recruit", arguments: [CampCopyArgument.Label(name: "name", value: name)]);
     }
 
     private static string Once(string source, string value, string replacement)

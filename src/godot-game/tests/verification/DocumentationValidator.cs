@@ -21,7 +21,7 @@ internal static class DocumentationValidator
         "src/godot-game/core/docs/README.md", "src/godot-game/multiplayer-abstractions/docs/README.md",
         "src/godot-game/game/docs/README.md", "src/godot-game/tools/code-rules/docs/README.md",
         "src/godot-game/tests/verification/docs/README.md",
-        "docs/code/rule-matrix.md", "docs/code/review.md", "docs/architecture/boundaries.md",
+        "docs/code/review.md", "docs/architecture/boundaries.md",
         "docs/architecture/decisions/0001-development-baseline.md"
     ];
 
@@ -122,10 +122,6 @@ internal static class DocumentationValidator
             "src/godot-game/tests/verification/DocumentationLinks.cs",
             "src/godot-game/tests/verification/DocumentationPath.cs",
             "src/godot-game/tests/verification/DocumentationAnchors.cs",
-            "src/godot-game/tests/verification/RuleBindingValidator.cs",
-            "src/godot-game/tests/verification/RuleMatrix.cs",
-            "src/godot-game/tests/verification/SuppressionPolicy.cs",
-            "src/godot-game/tests/verification/SuppressionTests.cs",
             ".planning/phases/01-code-rules-and-documentation/01-HUMAN-CHECK.md"
         ];
         IEnumerable<string> authored = Authored.Concat(second: helpers);

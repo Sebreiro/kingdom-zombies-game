@@ -22,7 +22,7 @@ internal static class DocumentationFixture
     /// <summary>Reads the actual Git index bytes for non-mutation proof without staging or refreshing it.</summary>
     internal static byte[] IndexBytes()
     {
-        (int Exit, string Output) index = GraphFixture.RunAt(root: ProofProtocol.Root, executable: "git",
+        (int Exit, string Output) index = ChildProcess.RunAt(root: ProofProtocol.Root, executable: "git",
                 arguments: ["rev-parse", "--path-format=absolute", "--git-path", "index"]);
         if (index.Exit != 0)
         {

@@ -1,0 +1,148 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Population;
+
+namespace KingdomZombies.Core.Inventory;
+
+/// <summary>Owns each item instance and its one location within the run.</summary>
+internal sealed class RunInventory
+{
+    internal RunInventory(ImmutableArray<InventoryItem> items, GridSize stashGrid, int stashPageCount,
+            long nextItemId, ImmutableDictionary<(string survivor, int slot), long>? quickReferences = null,
+            RunSavedLayout? savedLayout = null)
+    {
+        Items = items;
+        StashGrid = stashGrid;
+        StashPageCount = stashPageCount;
+        NextItemId = nextItemId;
+        QuickReferences = quickReferences ?? [];
+        SavedLayout = savedLayout;
+    }
+
+    internal ImmutableArray<InventoryItem> Items { get; }
+    internal GridSize StashGrid { get; }
+    internal int StashPageCount { get; }
+    internal long NextItemId { get; }
+    internal ImmutableDictionary<(string survivor, int slot), long> QuickReferences { get; }
+    internal RunSavedLayout? SavedLayout { get; }
+
+    internal static RunInventory Create(RunDefinitions definitions, RunPopulation population)
+    {
+        return population.CreateInitialInventory(definitions: definitions);
+    }
+
+    internal InventoryItem? Find(long itemId)
+    {
+        return Items.FirstOrDefault(predicate: item => item.Id == itemId);
+    }
+
+    internal InventoryItem? Equipped(string survivorId, string slot)
+    {
+        var location = new Equipment(survivorId: survivorId, slot: slot);
+        return Items.FirstOrDefault(predicate: item => item.Location == location);
+    }
+
+    internal ItemPath? PathTo(long itemId)
+    {
+        InventoryItem? item = Find(itemId: itemId);
+        return item is null ? null : Trace(item: item, lookup: Find);
+    }
+
+    internal ImmutableArray<InventoryItem> CarriedBy(string survivorId)
+    {
+        var itemsById = Items.ToDictionary(keySelector: item => item.Id);
+        return [.. Items.Where(predicate: item => Trace(item: item,
+                lookup: id => itemsById.GetValueOrDefault(key: id))?.IsCarriedBy(survivorId: survivorId) == true)];
+    }
+
+    internal RunInventory WithItems(ImmutableArray<InventoryItem> items, long? nextItemId = null)
+    {
+        return new RunInventory(items: items, stashGrid: StashGrid, stashPageCount: StashPageCount,
+                nextItemId: nextItemId ?? NextItemId, quickReferences: QuickReferences, savedLayout: SavedLayout);
+    }
+
+    internal RunInventory WithReferences(ImmutableDictionary<(string survivor, int slot), long> references)
+    {
+        return new RunInventory(items: Items, stashGrid: StashGrid, stashPageCount: StashPageCount,
+                nextItemId: NextItemId, quickReferences: references, savedLayout: SavedLayout);
+    }
+
+    internal RunInventory MoveToCorpse(string survivorId, string corpseId)
+    {
+        ImmutableArray<InventoryItem> items = [.. Items.Select(selector: item =>
+                item.Location is Equipment equipment && StringComparer.Ordinal.Equals(
+                        x: equipment.SurvivorId, y: survivorId)
+                        ? item with { Location = new CorpseEquipment(corpseId: corpseId, slot: equipment.Slot) }
+                        : item)];
+        return Enumerable.SequenceEqual(first: items, second: Items) ? this : WithItems(items: items);
+    }
+
+    /// <summary>
+    /// Mints new items of one definition at one location that is not a grid cell: full stacks and a final remainder,
+    /// numbered from <see cref="NextItemId"/>. It throws before building anything, so this instance never changes.
+    /// </summary>
+    internal RunInventory MintStacks(ItemDefinition definition, int quantity, InventoryLocation location)
+    {
+        ArgumentNullException.ThrowIfNull(argument: definition);
+        ArgumentNullException.ThrowIfNull(argument: location);
+        ArgumentOutOfRangeException.ThrowIfLessThan(value: quantity, other: 1);
+        if (location is GridCell)
+        {
+            throw new ArgumentException(message: "RUN_INVENTORY_MINT_GRID", paramName: nameof(location));
+        }
+
+        int stacks = ((quantity - 1) / definition.MaxStack) + 1;
+        long next = checked(NextItemId + stacks);
+        var items = Items.ToBuilder();
+        for (int index = 0; index < stacks; index++)
+        {
+            items.Add(item: new InventoryItem(id: NextItemId + index, definitionId: definition.Id,
+                    quantity: Math.Min(val1: definition.MaxStack, val2: quantity - (index * definition.MaxStack)),
+                    condition: definition.MaximumCondition, location: location, storageGrid: definition.Storage));
+        }
+
+        return WithItems(items: items.ToImmutable(), nextItemId: next);
+    }
+
+    /// <summary>Moves every item a dead animal owned, unchanged, to the ground pile that marks its remains.</summary>
+    internal RunInventory MoveAnimalRemains(string animalId, string pileId)
+    {
+        ImmutableArray<InventoryItem> items = [.. Items.Select(selector: item =>
+                item.Location is AnimalBody body && StringComparer.Ordinal.Equals(x: body.AnimalId, y: animalId)
+                        ? item with { Location = new Ground(pileId: pileId) }
+                        : item)];
+        return Enumerable.SequenceEqual(first: items, second: Items) ? this : WithItems(items: items);
+    }
+
+    internal bool HasLoot(string id)
+    {
+        return Items.Any(predicate: item => item.Location switch
+        {
+            CorpseEquipment corpse => StringComparer.Ordinal.Equals(x: corpse.CorpseId, y: id),
+            Ground ground => StringComparer.Ordinal.Equals(x: ground.PileId, y: id),
+            _ => false,
+        });
+    }
+
+    private static ItemPath? Trace(InventoryItem item, Func<long, InventoryItem?> lookup)
+    {
+        ImmutableArray<InventoryItem>.Builder ancestors = ImmutableArray.CreateBuilder<InventoryItem>();
+        var seen = new HashSet<long>();
+        InventoryItem? current = item;
+        while (current is not null && seen.Add(item: current.Id))
+        {
+            ancestors.Add(item: current);
+            if (current.Location is not ContainerCell cell)
+            {
+                return new ItemPath(items: ancestors.ToImmutable());
+            }
+
+            current = lookup(arg: cell.ContainerId);
+        }
+
+        return null;
+    }
+}

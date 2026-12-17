@@ -1,0 +1,238 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Network;
+using KingdomZombies.Multiplayer.Abstractions;
+
+namespace KingdomZombies.Foundation.Session;
+
+/// <summary>The connection's lifetime: timeouts, peer removal, failure, closing, draining and close epochs.</summary>
+internal sealed class FoundationConnectionLifetime
+{
+    internal FoundationConnectionLifetime(FoundationCoordinator owner)
+    {
+        _owner = owner;
+    }
+
+    internal bool Used { get => _used; set => _used = value; }
+    internal bool Closed => _closed;
+    internal long Epoch => _lifetime;
+    internal long StartedAt { get => _startedAt; set => _startedAt = value; }
+    internal long LastResponse { get => _lastResponse; set => _lastResponse = value; }
+
+    internal void Expire()
+    {
+        long now = Link.Now();
+        Admission.ExpireAdmissions(now: now);
+        Replica.RunInbox.Expire(now: now);
+        if (!IsHost && Link.Connection?.Connected != true)
+        {
+            Replica.RunInbox.Disconnect(revision: Replica.Remote?.Revision ?? 0);
+            Replica.RemoteWorld = null;
+            Replica.GuestRunReadback = null;
+        }
+
+        if (Session is not null)
+        {
+            foreach ((int sender, FoundationPeerBinding peer) in Link.Peers.ToArray())
+            {
+                string? current = Link.Connection?.PeerGeneration(peer: sender);
+                if (!string.IsNullOrEmpty(value: current) && !StringComparer.Ordinal.Equals(
+                        x: peer.ConnectionGeneration, y: current))
+                {
+                    RemovePeer(sender: sender, peer: peer, reason: "connection-replaced");
+                }
+                else if (peer.Ready ? now - peer.LastResponse >= ResponseTimeoutMilliseconds
+                        : now - peer.StartedAt >= JoinTimeoutMilliseconds)
+                {
+                    RemovePeer(sender: sender, peer: peer, reason: "response-timeout");
+                }
+                else if (string.IsNullOrEmpty(value: current))
+                {
+                    Session.StopHeldMovement(bindingId: peer.BindingId);
+                }
+            }
+        }
+        else if (Active && (Ready ? now - _lastResponse >= ResponseTimeoutMilliseconds
+                : now - _startedAt >= JoinTimeoutMilliseconds))
+        {
+            Fail(reason: Ready ? "Connection lost: the host stopped responding. Host or join another session."
+                    : "Join timed out after 30 seconds. Check the address and try again.");
+        }
+    }
+
+    internal void RemovePeer(int sender, FoundationPeerBinding peer, string reason)
+    {
+        if (!Link.Peers.TryGetValue(key: sender, value: out FoundationPeerBinding? current)
+                || !ReferenceEquals(objA: current, objB: peer))
+        {
+            return;
+        }
+
+        Link.Peers.Remove(key: sender);
+        if (Admission.Admissions.TryGetValue(key: sender, value: out FoundationAdmissionHistory? history)
+                && !history.Expired && StringComparer.Ordinal.Equals(x: history.Generation,
+                        y: peer.ConnectionGeneration)
+                && StringComparer.Ordinal.Equals(x: history.Generation,
+                        y: Link.Connection?.PeerGeneration(peer: sender)))
+        {
+            history.Outcomes[key: peer.Baseline.AttemptId] = new FoundationEnvelope(kind: "reject",
+                    label: "This admission attempt is closed. Join again.", attemptId: peer.Baseline.AttemptId);
+        }
+        Session?.RemoveParticipant(bindingId: peer.BindingId);
+        Link.RecordEvent(value: "departed:" + peer.BindingId + ":" + reason);
+        Publisher.BroadcastState();
+    }
+
+    internal void Fail(string reason)
+    {
+        Error = reason;
+        BeginClose(drain: false);
+    }
+
+    internal void BeginClose(bool drain)
+    {
+        if (_closed || _draining)
+        {
+            if (!drain && _draining)
+            {
+                FinishClose();
+            }
+
+            return;
+        }
+
+        Active = false;
+        Replica.GuestRunReadback = null;
+        _lifetime = checked(_lifetime + 1);
+        Session?.Close();
+        SendDeparture();
+        Replica.ExpectedSession = "";
+        _drainingGuest = drain && !IsHost && Link.Connection?.Connected == true;
+        _draining = _drainingGuest || (drain && IsHost && Link.Peers.Count > 0);
+        _closingAt = Link.Now();
+        Session = null;
+        Replica.Remote = null;
+        Replica.RemoteWorld = null;
+        Replica.RunInbox.Clear();
+        Replica.PublicWorld.Clear();
+        Requests.ResetViews();
+        Router.RespawnPoll.Clear();
+        Requests.RunActionFeedback = null;
+        Requests.CampActionFeedback = null;
+        Requests.ActionHudFeedback = null;
+        Requests.VitalsHudFeedback = null;
+        BindingId = "";
+        Replica.LocalActorId = "";
+        Replica.HostPeerGeneration = "";
+        Requests.Sequence = 0;
+        if (!_draining)
+        {
+            FinishClose();
+        }
+    }
+
+    internal void DrainEnd()
+    {
+        if (!_draining)
+        {
+            return;
+        }
+
+        foreach (ConnectionPacket packet in Link.Connection?.Poll(maximumPackets: 64) ?? [])
+        {
+            if (!StringComparer.Ordinal.Equals(x: packet.Generation, y: Link.Generation))
+            {
+                continue;
+            }
+
+            try
+            {
+                FoundationEnvelope envelope = FoundationProtocol.Decode(bytes: packet.Payload);
+                if (Link.Peers.TryGetValue(key: packet.Sender, value: out FoundationPeerBinding? peer)
+                        && envelope.Kind is "end-ack" && FoundationPeerLink.Bound(envelope: envelope, peer: peer)
+                        && StringComparer.Ordinal.Equals(x: envelope.SessionId, y: peer.Baseline.SessionId))
+                {
+                    Link.Peers.Remove(key: packet.Sender);
+                }
+            }
+            catch (Exception error) when (error is InvalidDataException or JsonException
+                    or InvalidOperationException or FormatException or KeyNotFoundException)
+            {
+                Link.RejectedPackets++;
+            }
+        }
+
+        if ((!_drainingGuest && Link.Peers.Count == 0) || Link.Now() - _closingAt >= 250)
+        {
+            FinishClose();
+        }
+    }
+
+    private const long JoinTimeoutMilliseconds = 30000;
+    private const long ResponseTimeoutMilliseconds = 10000;
+    private readonly FoundationCoordinator _owner;
+    private bool _used;
+    private bool _closed;
+    private bool _draining;
+    private bool _drainingGuest;
+    private long _lifetime;
+    private long _startedAt;
+    private long _lastResponse;
+    private long _closingAt;
+    private FoundationSession? Session { get => _owner.Session; set => _owner.Session = value; }
+    private bool Active { get => _owner.Active; set => _owner.Active = value; }
+    private bool Ready => _owner.Ready;
+    private bool IsHost => _owner.IsHost;
+    private string PlayerId => _owner.PlayerId;
+    private string BindingId { get => _owner.BindingId; set => _owner.BindingId = value; }
+    private string Error { get => _owner.Error; set => _owner.Error = value; }
+    private FoundationPeerLink Link => _owner.Link;
+    private FoundationRunRequests Requests => _owner.Requests;
+    private FoundationRunRouter Router => _owner.Router;
+    private FoundationRunPublisher Publisher => _owner.Publisher;
+    private FoundationHostAdmission Admission => _owner.Admission;
+    private FoundationGuestReplica Replica => _owner.Replica;
+
+    private void SendDeparture()
+    {
+        if (IsHost)
+        {
+            foreach ((int sender, FoundationPeerBinding peer) in Link.Peers)
+            {
+                Link.Send(peer: sender, envelope: PeerMessage(kind: "end", peer: peer));
+            }
+        }
+        else
+        {
+            Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: Replica.Remote is null ? "cancel" : "bye",
+                    sessionId: Replica.Remote?.SessionId ?? "", playerId: PlayerId, actorId: Replica.LocalActorId,
+                    bindingId: BindingId, attemptId: Link.Attempt));
+        }
+    }
+
+    private static FoundationEnvelope PeerMessage(string kind, FoundationPeerBinding peer)
+    {
+        return new FoundationEnvelope(kind: kind, sessionId: peer.Baseline.SessionId, playerId: peer.PlayerId,
+                actorId: peer.ActorId, bindingId: peer.BindingId, attemptId: peer.Baseline.AttemptId);
+    }
+
+    private void FinishClose()
+    {
+        if (_closed)
+        {
+            return;
+        }
+
+        _closed = true;
+        _draining = false;
+        _drainingGuest = false;
+        Link.Peers.Clear();
+        Admission.Admissions.Clear();
+        Link.Connection?.Close();
+        Link.RecordEvent(value: "closed");
+    }
+}

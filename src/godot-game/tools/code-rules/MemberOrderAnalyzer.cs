@@ -30,8 +30,7 @@ public sealed class MemberOrderAnalyzer : DiagnosticAnalyzer
     /// <inheritdoc/>
     public override void Initialize(AnalysisContext context)
     {
-        context.ConfigureGeneratedCodeAnalysis(analysisMode: GeneratedCodeAnalysisFlags.Analyze
-                | GeneratedCodeAnalysisFlags.ReportDiagnostics);
+        context.ConfigureGeneratedCodeAnalysis(analysisMode: GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
         context.RegisterSyntaxNodeAction(action: AnalyzeType, SyntaxKind.ClassDeclaration, SyntaxKind
                 .StructDeclaration, SyntaxKind.RecordDeclaration, SyntaxKind.RecordStructDeclaration, SyntaxKind
@@ -60,12 +59,6 @@ public sealed class MemberOrderAnalyzer : DiagnosticAnalyzer
 
             if (previous is not null && rank < previousRank)
             {
-                if (GeneratedSyntax.IsPermitted(diagnostic: DiagnosticId, tree: context.Node.SyntaxTree,
-                        span: NameToken(member: member).Span))
-                {
-                    return;
-                }
-
                 context.ReportDiagnostic(diagnostic: Diagnostic.Create(descriptor: Rule, location: NameToken(
                         member: member).GetLocation(), Name(member: member), Describe(member: member,
                                 inInterface: inInterface), Name(member: previous), Describe(member: previous,

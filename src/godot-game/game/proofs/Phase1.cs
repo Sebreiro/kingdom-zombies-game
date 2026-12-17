@@ -5,7 +5,7 @@ using Godot;
 namespace KingdomZombies.Proofs;
 
 /// <summary>Provides the minimal actual-engine construction, ready and teardown bootstrap evidence.</summary>
-public partial class Phase1 : Node
+public sealed partial class Phase1 : Node
 {
 
     /// <summary>Requires the invocation nonce and emits construction evidence for this engine instance.</summary>

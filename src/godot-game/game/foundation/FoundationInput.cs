@@ -97,17 +97,4 @@ internal sealed class FoundationInput
     private bool _gameplay = true;
     private bool _jump;
     private bool _click;
-
-    internal enum WorkspaceCommand
-    {
-        Interact,
-        Inventory,
-        Escape,
-    }
-
-    internal interface IWorkspace
-    {
-        bool CapturesWorld { get; }
-        bool Handle(WorkspaceCommand command);
-    }
 }

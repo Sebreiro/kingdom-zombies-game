@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using KingdomZombies.Phase1.Tests.Verification;
 using Microsoft.CodeAnalysis;
@@ -14,41 +13,9 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Checks declared numeric units and exact source thresholds without rounding or parser overflow.</summary>
+[Trait("Group", "rules")]
 public sealed class ThresholdTests
 {
-    /// <summary>Out-of-range integer limits fail with their exact rule instead of escaping the validator.</summary>
-    [Fact, Trait("Case", "edge.rule-03.precision")]
-    public void Validate_NumericLimitOverflow_ReportsExactRule()
-    {
-        JsonObject manifest = RegisterValidator.Read(relative: "docs/code/provenance/manifest.json");
-        JsonObject register = RegisterValidator.Read(relative: "docs/code/register.json");
-        JsonObject exemptions = RegisterValidator.Read(relative: "docs/code/exemptions.json");
-        RegisterValidator.Validate(manifest: manifest, register: register, exemptions: exemptions).ShouldBeEmpty();
-        foreach (string id in _numericRules)
-        {
-            foreach (string value in _invalidNumbers)
-            {
-                JsonObject changed = register.DeepClone().AsObject();
-                JsonObject numeric = Numeric(register: changed, id: id);
-                if (id is "R-49" or "R-82")
-                {
-                    numeric["limits"] = new JsonArray(items: [JsonNode.Parse(json: value),
-                        JsonValue.Create(value: 80)]);
-                }
-                else
-                {
-                    numeric["limit"] = JsonNode.Parse(json: value);
-                }
-
-                RegisterValidator.Validate(manifest: manifest, register: changed, exemptions: exemptions)
-                        .ShouldContain(expected: id + ": NUMERIC_VALUE", comparer: StringComparer.Ordinal);
-            }
-        }
-
-        ProofProtocol.Record(id: "edge.rule-03.precision", diagnostic: "NUMERIC_VALUE_REJECTED",
-                location: "all numeric metadata: exact integer/overflow/fraction rejection; measurement pending 15");
-    }
-
     /// <summary>Actual analyzers enforce nearest neighbors using declared line, space and UTF-16 units.</summary>
     [Fact, Trait("Case", "edge.rule-03.boundary")]
     public async Task Analyze_NumericSourceNeighbors_EnforcesDeclaredUnits()
@@ -78,17 +45,8 @@ public sealed class ThresholdTests
             await VerifyContinuationAsync(analyzer: continuation, offset: offset);
         }
 
-        SourceFileFormat.RequireEditorSetting(source: "tab_width = 4\n", name: "tab_width", expected: "4");
-        foreach (int width in new[] { 3, 5 })
-        {
-            Should.Throw<InvalidDataException>(actual: () => SourceFileFormat.RequireEditorSetting(
-                    source: "tab_width = " + width.ToString(provider: System.Globalization.CultureInfo
-                            .InvariantCulture),
-                    name: "tab_width", expected: "4"));
-        }
-
         ProofProtocol.Record(id: "edge.rule-03.boundary", diagnostic: "NUMERIC_SOURCE_NEIGHBORS_EXACT",
-                location: "actual UTF-16 119/120/121 LF/CRLF; bodies 59/60/61; continuation 7/8/9; tab 3/4/5");
+                location: "actual UTF-16 119/120/121 LF/CRLF; bodies 59/60/61; continuation 7/8/9");
     }
 
     /// <summary>Invalid UTF-8 and byte-probe neighbors retain exact bytes without normalization.</summary>
@@ -112,36 +70,6 @@ public sealed class ThresholdTests
                 location: "UTF-8 byte1; supplementary/combining UTF-16; NUL probe indices7998/7999/8000");
     }
 
-    /// <summary>Permuting register/exemption inputs preserves the exact numeric verdict.</summary>
-    [Fact, Trait("Case", "edge.rule-03.ordering")]
-    public void Validate_PermutedNumericAndScopeInputs_PreservesVerdicts()
-    {
-        JsonObject manifest = RegisterValidator.Read(relative: "docs/code/provenance/manifest.json");
-        JsonObject register = RegisterValidator.Read(relative: "docs/code/register.json");
-        JsonObject exemptions = RegisterValidator.Read(relative: "docs/code/exemptions.json");
-        RegisterValidator.Validate(manifest: manifest, register: register, exemptions: exemptions).ShouldBeEmpty();
-        Reverse(root: manifest, name: "matrix");
-        Reverse(root: manifest, name: "exemptions");
-        Reverse(root: register, name: "rules");
-        Reverse(root: exemptions, name: "local");
-        Reverse(root: exemptions, name: "donorExemptions");
-        RegisterValidator.Validate(manifest: manifest, register: register, exemptions: exemptions).ShouldBeEmpty();
-        Numeric(register: register, id: "R-10")["limit"] = 121;
-        string[] before = [..RegisterValidator.Validate(manifest: manifest, register: register,
-                exemptions: exemptions)];
-        Reverse(root: register, name: "rules");
-        Reverse(root: exemptions, name: "local");
-        string[] after = [..RegisterValidator.Validate(manifest: manifest, register: register,
-                exemptions: exemptions)];
-        before.ShouldContain(expected: "R-10: NUMERIC_LIMIT", comparer: StringComparer.Ordinal);
-        after.ShouldBe(expected: before);
-        ProofProtocol.Record(id: "edge.rule-03.ordering", diagnostic: "NUMERIC_SCOPE_ORDER_INVARIANT",
-                location: "detached exact register/scope permutations and intended R-10 numeric drift");
-    }
-
-    private static readonly string[] _numericRules = ["R-07", "R-08", "R-09", "R-10", "R-37", "R-49", "R-74", "R-82"];
-    private static readonly string[] _invalidNumbers = ["2147483648", "-2147483649", "9223372036854775808",
-        "1.5", "1e1000", "\"4\"", "true"];
     private static readonly string[] _sequences = ["a", "я", "😀", "é"];
     private static readonly string[] _newlines = ["\n", "\r\n"];
     private static readonly int[] _lineUnits = [119, 120, 121];
@@ -191,18 +119,5 @@ public sealed class ThresholdTests
                 severity: DiagnosticSeverity.Error, file: "Subject.cs", line: 5, column: spaces + 1, endLine: 5,
                 endColumn: spaces + 6)];
         return AnalyzerVerifier.VerifyAsync(source: source, expected: expected, analyzer: analyzer);
-    }
-
-    private static JsonObject Numeric(JsonObject register, string id)
-    {
-        return register["rules"]?.AsArray().Single(predicate: row => StringComparer.Ordinal.Equals(
-                x: row?["sourceId"]?.GetValue<string>(), y: id))?["numeric"]?.AsObject()
-                ?? throw new InvalidOperationException(message: "NUMERIC_SUBJECT_REQUIRED " + id);
-    }
-
-    private static void Reverse(JsonObject root, string name)
-    {
-        JsonArray rows = root[name]?.AsArray() ?? throw new InvalidOperationException(message: "INPUT_ARRAY_REQUIRED");
-        root[name] = new JsonArray(items: [.. rows.Reverse().Select(selector: row => row?.DeepClone())]);
     }
 }

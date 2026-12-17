@@ -21,7 +21,7 @@ node src/godot-game/tools/gameplay-checks/check.cjs --group rendered
 
 All nine cases share one native game process. Menu runs first to exercise the scoped one-shot entry error; each successful case returns through Escape, and the next starts through ordinary menu controls. Quit runs last, using Tab then Space; the report records that activation method. Start exercises mouse and keyboard activation. A separate mouse Quit exit is not executed in this selection. Resource isolation validates the declared resource closure and byte-identical repository copies, using the shared live scene for runtime behavior rather than starting another game. Foundation files may reference their own files and, when the project declares the inspection scene, the inspection resources the check declares and copies, such as the shared inventory theme; without that role such a reference is rejected. A static `res://` literal in a Foundation file that names any other resource, even one another project role declares, is rejected. Paths that Foundation builds at runtime, such as `"res://" + path` loads of content packs and textures, are outside this check. Keyboard and mouse actions go through verified owned foreground windows. On Windows the input helper confirms the owned PID/HWND; the focus case uses its own temporary focus sink. The retained Linux helper is portable preparation and is not required to run under the temporary policy.
 
-`--case ID` runs one exact catalog case. `--all` runs the seven pure cases and the nine rendered cases, with one shared game session. Use it only after implementation and review. For ordinary manual play, launch the pinned native Godot executable with `--path src/godot-game/game --rendering-method gl_compatibility --resolution 1280x720`; the main menu is the entry point.
+`--case ID` runs one exact catalog case. `--all` runs the six pure cases and the nine rendered cases, with one shared game session. Use it only after implementation and review. For ordinary manual play, launch the pinned native Godot executable with `--path src/godot-game/game --rendering-method gl_compatibility --resolution 1280x720`; the main menu is the entry point.
 
 ## Required case catalog
 
@@ -32,7 +32,6 @@ Required membership comes from [required-cases.json](../../src/godot-game/tools/
 | core.authority | Identified 3u/s commands, validation, ground and bounds; AC-04–AC-06 |
 | core.input | Aliases, opposing input and release; AC-03 |
 | core.lifecycle | Closed authority and held-input lifetime barriers; AC-07–AC-08 |
-| core.permissions | Exact guarded native access and rejecting neighbors; AC-06 |
 | rendered.tracer | Launch, Start, walking, facing, Escape; AC-01–AC-03, AC-06 |
 | rendered.menu | Focus navigation, mouse hover/press, recoverable entry and keyboard retry; AC-01, AC-07 |
 | rendered.directions | Both key families, aliases, opposing input, release and repeat; AC-03 |
@@ -68,7 +67,7 @@ Link the pure reports, initial rendered report and each focused repair in chrono
 node src/godot-game/tools/gameplay-checks/check.cjs --complete CORE-REPORT RUNNER-REPORT RENDERED-REPORT REPAIR-REPORT
 ```
 
-The command writes a new `.local/runs/gameplay-checks/completions/<nonce>.json` with immutable report references, hashes, latest per-case outcomes and missing cases. It requires all 16 distinct catalog cases for `coverage-complete`. A later failure supersedes an earlier pass; reordered/duplicate reports, missing repair baselines or wrong repair selections are rejected. Source fingerprints are preserved but are not required to match between authorized repair runs. This coverage record does not imply appearance approval.
+The command writes a new `.local/runs/gameplay-checks/completions/<nonce>.json` with immutable report references, hashes, latest per-case outcomes and missing cases. It requires all 15 distinct catalog cases for `coverage-complete`. A later failure supersedes an earlier pass; reordered/duplicate reports, missing repair baselines or wrong repair selections are rejected. Source fingerprints are preserved but are not required to match between authorized repair runs. This coverage record does not imply appearance approval.
 
 Copy the generated completion JSON into a new review record, preserve its `reports`, and add a `reviews` entry for each catalog-required image in the accepted case results. Additional observation images remain available for diagnosis:
 

@@ -90,7 +90,7 @@ function repairOptions(root, filename, catalog) {
   const selection = select(catalog, {mode: 'case', value: failures.map(row => row.id).join(',')});
   for (const selected of selection.selected.filter(row => row.adapter === 'verification')) {
     const failed = failures.find(row => row.id === selected.id);
-    const repairIds = failed.members?.filter(row => row.status !== 'pass' && selected.legacyIds.includes(row.id))
+    const repairIds = failed.members?.filter(row => row.status !== 'pass' && (!selected.legacyIds || selected.legacyIds.includes(row.id)))
       .map(row => row.id);
     if (repairIds?.length) {
       selected.legacyIds = repairIds;

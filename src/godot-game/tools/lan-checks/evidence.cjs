@@ -232,33 +232,18 @@ function verifyInherited(root,final,selection,reviews){
       row.process.sha256===command.process?.sha256),'INHERITED_COMMAND_REPORT');
     artifact({directory:root},command.record);artifact({directory:root},command.logs.stdout);artifact({directory:root},command.logs.stderr);
   }
-  requireTrue(final.inherited?.phase1?.length&&final.inherited?.phase2?.length,'INHERITED_EVIDENCE_REQUIRED');
-  for(const family of ['phase1','phase2']){
-    const folder={phase1:'verification',phase2:'gameplay-checks'}[family];
-    const catalog=read(path.join(root,'src/godot-game/tools',folder,'required-cases.json')),seen=[],nonces=new Set();
-    for(const reference of final.inherited[family]){
-      const file=artifact({directory:root},reference),summary=read(file),directory=path.dirname(file);
-      requireTrue(summary.status==='pass'&&summary.platform.startsWith(final.platform)&&summary.revision===final.revision&&!nonces.has(summary.nonce),'INHERITED_IDENTITY');nonces.add(summary.nonce);
-      const process=read(artifact({directory:root},reference.process));
-      requireTrue(process.code===0&&!process.signal&&!process.timedOut&&process.startedAt>=final.startedAt&&process.finishedAt<=final.finishedAt,'INHERITED_EXECUTION');
-      const manifest=family==='phase1'?catalog:{inputs:['src','.editorconfig','docs/code']};
-      requireTrue(require('./revisions.cjs').snapshotAt(root,final.revision,manifest).sha256===summary.input,'INHERITED_SOURCE_CHANGED');
-      exact(summary.selected,summary.results.map(row=>row.id),'inherited report');seen.push(...summary.selected);
-      if(family==='phase2'){
-        require('../gameplay-checks/evidence.cjs').loadReport(root,reference.path,catalog.cases);
-        for(const result of summary.results)for(const picture of result.images??[]){const matches=reviews.filter(row=>row.family==='phase2'&&row.id===result.id&&row.checkpoint===picture.checkpoint&&row.imageSha256===picture.sha256&&row.reportSha256===reference.sha256);requireTrue(matches.length===1&&matches[0].verdict==='pass'&&matches[0].reviewer?.trim()&&matches[0].notes?.trim(),'INHERITED_VISUAL_REVIEW');}
-      }else for(const result of summary.results){
-        const item=catalog.cases.find(row=>row.id===result.id);requireTrue(item,'INHERITED_UNKNOWN_CASE');
-        verifyPhase1Proof(directory,result,item);
-      }
-    }exact(selection.selected[family],seen,'inherited exact '+family);
+  requireTrue(final.inherited?.phase2?.length,'INHERITED_EVIDENCE_REQUIRED');
+  const catalog=read(path.join(root,'src/godot-game/tools/gameplay-checks/required-cases.json')),seen=[],nonces=new Set();
+  for(const reference of final.inherited.phase2){
+    const file=artifact({directory:root},reference),summary=read(file);
+    requireTrue(summary.status==='pass'&&summary.platform.startsWith(final.platform)&&summary.revision===final.revision&&!nonces.has(summary.nonce),'INHERITED_IDENTITY');nonces.add(summary.nonce);
+    const process=read(artifact({directory:root},reference.process));
+    requireTrue(process.code===0&&!process.signal&&!process.timedOut&&process.startedAt>=final.startedAt&&process.finishedAt<=final.finishedAt,'INHERITED_EXECUTION');
+    requireTrue(require('./revisions.cjs').snapshotAt(root,final.revision,{inputs:['src','.editorconfig','docs/code']}).sha256===summary.input,'INHERITED_SOURCE_CHANGED');
+    exact(summary.selected,summary.results.map(row=>row.id),'inherited report');seen.push(...summary.selected);
+    require('../gameplay-checks/evidence.cjs').loadReport(root,reference.path,catalog.cases);
+    for(const result of summary.results)for(const picture of result.images??[]){const matches=reviews.filter(row=>row.family==='phase2'&&row.id===result.id&&row.checkpoint===picture.checkpoint&&row.imageSha256===picture.sha256&&row.reportSha256===reference.sha256);requireTrue(matches.length===1&&matches[0].verdict==='pass'&&matches[0].reviewer?.trim()&&matches[0].notes?.trim(),'INHERITED_VISUAL_REVIEW');}
   }
+  exact(selection.selected.phase2,seen,'inherited exact phase2');
 }
-function verifyPhase1Proof(directory,result,item){
-  requireTrue(result.id===item.id&&result.status==='pass'&&result.report?.path===item.id+'/tests.json','INHERITED_CASE_REPORT');
-  const report=artifact({directory},result.report),caseDirectory=path.dirname(report);
-  requireTrue(result.evidence?.length>0,'INHERITED_PROOF_REQUIRED');
-  for(const record of result.evidence)artifact({directory:caseDirectory},record);
-  baseline.verifyReport(read(report),[item]);
-}
-module.exports={hash,read,inside,requireTrue,exact,timing,stopped,identity,artifact,image,peers,reconcile,loadReport,verifyCompletion,verifyInherited,verifyPhase1Proof};
+module.exports={hash,read,inside,requireTrue,exact,timing,stopped,identity,artifact,image,peers,reconcile,loadReport,verifyCompletion,verifyInherited};

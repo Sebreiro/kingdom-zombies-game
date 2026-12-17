@@ -9,6 +9,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// In-memory proofs of SCR0011: a member access qualified with <c>this.</c> fails; every other use of the
 /// <c>this</c> keyword passes.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class ThisQualificationAnalyzerTests
 {
     /// <summary>Assigning a field through <c>this.</c> is reported.</summary>
@@ -221,12 +222,13 @@ public sealed class ThisQualificationAnalyzerTests
                         "|SCR0011:this.Value|};\n    }\n}"));
     }
 
-    /// <summary>Generated settings cannot exempt handwritten code.</summary>
+    /// <summary>Code marked <c>generated_code = true</c> is skipped, so the defect below is not reported.</summary>
     /// <returns>A task that completes when the verification has run.</returns>
     [Fact, Trait("Case", "rules.thisqualification.Analyze_GeneratedCode_IsSkipped")]
     public Task Analyze_GeneratedCode_IsSkipped()
     {
-        return VerifyAsync(caseId: "rules.thisqualification.Analyze_GeneratedCode_IsSkipped", diagnostic: "SCR0011",
+        return VerifyAsync(caseId: "rules.thisqualification.Analyze_GeneratedCode_IsSkipped",
+                diagnostic: "ANALYZER_ACCEPTED",
                 source: """
                         class C
                         {
@@ -234,7 +236,7 @@ public sealed class ThisQualificationAnalyzerTests
 
                             public void Set(int value)
                             {
-                                {|SCR0011:this._value|} = value; _ = _value;
+                                this._value = value; _ = _value;
                             }
                         }
                         """,

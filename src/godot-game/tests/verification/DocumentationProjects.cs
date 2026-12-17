@@ -6,29 +6,27 @@ using System.Text;
 using System.Text.Json.Nodes;
 
 namespace KingdomZombies.Phase1.Tests;
-/// <summary>Reconciles module declarations with the shared policy and actual evaluated reference metadata.</summary>
+/// <summary>Reconciles module declarations with actual evaluated reference metadata.</summary>
 internal static class DocumentationProjects
 {
-    /// <summary>Checks five declarations and real index-to-policy navigation without changing inputs.</summary>
+    /// <summary>Checks every project's declaration and real index-to-page navigation without changing inputs.</summary>
     internal static IReadOnlyList<string> Check(IReadOnlyDictionary<string, byte[]> files, string root)
     {
         var errors = new List<string>();
-        JsonArray policy = RegisterValidator.Parse(bytes: File.ReadAllBytes(path: Path.Combine(path1: root,
-                path2: Policy)))["projects"]?.AsArray()
-                ?? throw new InvalidDataException(message: "DOC_PROJECT_POLICY");
-        foreach (string project in ProjectEvaluator.Expected)
+        foreach (string project in RepositoryFiles.Discover(root: root, pattern: "*.csproj")
+                .Order(comparer: StringComparer.Ordinal))
         {
             string page = project[..project.LastIndexOf(value: '/')] + "/docs/README.md";
-            CheckPage(files: files, root: root, policy: policy, project: project, page: page, errors: errors);
+            CheckPage(files: files, root: root, project: project, page: page, errors: errors);
         }
 
         return errors.Order(comparer: StringComparer.Ordinal).ToArray();
     }
 
-    private const string Policy = "src/godot-game/tools/verification/projects.json";
+    private const string Tests = "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj";
     private const string Analyzer = "src/godot-game/tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj";
-    private static void CheckPage(IReadOnlyDictionary<string, byte[]> files, string root, JsonArray policy,
-            string project, string page, List<string> errors)
+    private static void CheckPage(IReadOnlyDictionary<string, byte[]> files, string root, string project,
+            string page, List<string> errors)
     {
         if (!files.TryGetValue(key: page, value: out byte[]? bytes) || bytes.Length is 0 or > 16384)
         {
@@ -38,8 +36,7 @@ internal static class DocumentationProjects
 
         string text = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true)
                 .GetString(bytes: bytes);
-        if (!Reachable(files: files, source: "AGENTS.md", target: page)
-                || !Reachable(files: files, source: page, target: Policy))
+        if (!Reachable(files: files, source: "AGENTS.md", target: page))
         {
             errors.Add(item: "DOC_PROJECT_UNREACHABLE " + page);
         }
@@ -53,25 +50,19 @@ internal static class DocumentationProjects
             return;
         }
 
-        JsonObject declaration = RegisterValidator.Parse(bytes: Encoding.UTF8.GetBytes(s: declarations[0]));
-        JsonNode expected = policy.Single(predicate: row => StringComparer.Ordinal.Equals(
-                x: row?["path"]?.GetValue<string>(), y: project))
-                ?? throw new InvalidDataException(message: "DOC_PROJECT_POLICY");
-        CheckDeclaration(declaration: declaration, expected: expected, project: project, page: page, errors: errors);
+        JsonObject declaration = BoundedJson.Parse(bytes: Encoding.UTF8.GetBytes(s: declarations[0]));
+        CheckDeclaration(declaration: declaration, project: project, page: page, errors: errors);
         CheckEvaluation(root: root, declaration: declaration, project: project, page: page, errors: errors);
     }
 
-    private static void CheckDeclaration(JsonObject declaration, JsonNode expected, string project,
-            string page, List<string> errors)
+    private static void CheckDeclaration(JsonObject declaration, string project, string page,
+            List<string> errors)
     {
         string[] production = Values(node: declaration["productionReferences"]);
         string[] inspection = Values(node: declaration["inspectionReferences"]);
-        bool tests = StringComparer.Ordinal.Equals(x: project, y: ProjectEvaluator.Expected[4]);
-        string[] allowed = Values(node: expected["allowed"]);
-        if (declaration.Count != 5 || !StringComparer.Ordinal.Equals(x: declaration["project"]?.GetValue<string>(),
-                y: project) || !StringComparer.Ordinal.Equals(x: declaration["policy"]?.GetValue<string>(), y: Policy)
-                || !Same(first: tests ? inspection : production, second: allowed)
-                || (tests ? production : inspection).Length != 0)
+        bool tests = StringComparer.Ordinal.Equals(x: project, y: Tests);
+        if (declaration.Count != 4 || !StringComparer.Ordinal.Equals(x: declaration["project"]?.GetValue<string>(),
+                y: project) || (tests ? production : inspection).Length != 0)
         {
             errors.Add(item: "DOC_PROJECT_DECLARATION " + page);
         }
@@ -91,14 +82,14 @@ internal static class DocumentationProjects
     private static void CheckEvaluation(string root, JsonObject declaration, string project, string page,
             List<string> errors)
     {
-        (int Exit, string Output) result = GraphFixture.RunAt(root: root,
+        (int Exit, string Output) result = ChildProcess.RunAt(root: root,
                 arguments: ["msbuild", project, "-nologo", "-getItem:ProjectReference"]);
         if (result.Exit != 0)
         {
             throw new InvalidDataException(message: "DOC_PROJECT_INFRASTRUCTURE " + result.Output);
         }
 
-        JsonArray references = RegisterValidator.Parse(bytes: Encoding.UTF8.GetBytes(s: result.Output))
+        JsonArray references = BoundedJson.Parse(bytes: Encoding.UTF8.GetBytes(s: result.Output))
                 ["Items"]?["ProjectReference"]?.AsArray()
                 ?? throw new InvalidDataException(message: "DOC_PROJECT_EVALUATION");
         var actual = new List<string>();

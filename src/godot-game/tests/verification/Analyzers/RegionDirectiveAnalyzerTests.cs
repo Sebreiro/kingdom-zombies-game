@@ -7,6 +7,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// In-memory proofs of SCR0004: a <c>#region</c> directive fails wherever it appears, while other preprocessor
 /// directives pass.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class RegionDirectiveAnalyzerTests
 {
     /// <summary>A region inside a type is reported on its <c>#region</c> line.</summary>

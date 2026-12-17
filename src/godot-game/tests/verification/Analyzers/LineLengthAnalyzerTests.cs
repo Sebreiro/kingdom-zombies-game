@@ -8,6 +8,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// not counted, and a Cyrillic letter counts as one character. Long lines are generated in code: a type name alone
 /// on its line, so the line holds nothing but letters.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class LineLengthAnalyzerTests
 {
     /// <summary>A line of exactly 120 Latin letters passes.</summary>
@@ -65,14 +66,15 @@ public sealed class LineLengthAnalyzerTests
                         + "\r\n{\r\n}\r\n");
     }
 
-    /// <summary>A generated marker cannot exempt a handwritten violation.</summary>
+    /// <summary>Code marked <c>generated_code = true</c> is skipped, so the defect below is not reported.</summary>
     /// <returns>A task that completes when the verification has run.</returns>
     [Fact, Trait("Case", "rules.linelength.Analyze_GeneratedCode_IsSkipped")]
-    public Task Analyze_HandwrittenWithGeneratedConfiguration_ReportsDiagnostic()
+    public Task Analyze_GeneratedCode_IsSkipped()
     {
-        return VerifyAsync(caseId: "rules.linelength.Analyze_GeneratedCode_IsSkipped", diagnostic: "SCR0007",
-                source: TypeNamed(name: Letters(letter: 'A', count: 120) + "{|SCR0007:" + Letters(letter: 'A',
-                        count: 80) + "|}"), editorConfig: """
+        return VerifyAsync(caseId: "rules.linelength.Analyze_GeneratedCode_IsSkipped",
+                diagnostic: "ANALYZER_ACCEPTED",
+                source: TypeNamed(name: Letters(letter: 'A', count: 120) + Letters(letter: 'A', count: 80)),
+                editorConfig: """
                         root = true
 
                         [*.cs]

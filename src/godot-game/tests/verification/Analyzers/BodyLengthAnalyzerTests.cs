@@ -11,6 +11,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// the braces (blank lines included) or every physical line of an expression body, for methods, constructors,
 /// accessors, operators, local functions and the global statements of a file. Long bodies are generated in code.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class BodyLengthAnalyzerTests
 {
     /// <summary>A method body of exactly 60 lines between its braces passes.</summary>
@@ -315,18 +316,19 @@ public sealed class BodyLengthAnalyzerTests
                 outputKind: OutputKind.ConsoleApplication);
     }
 
-    /// <summary>A generated marker cannot exempt a handwritten long body.</summary>
+    /// <summary>Code marked <c>generated_code = true</c> is skipped, so the defect below is not reported.</summary>
     /// <returns>A task that completes when the verification has run.</returns>
     [Fact, Trait("Case", "rules.bodylength.Analyze_GeneratedCode_IsSkipped")]
-    public Task Analyze_HandwrittenWithGeneratedConfiguration_ReportsDiagnostic()
+    public Task Analyze_GeneratedCode_IsSkipped()
     {
-        return VerifyAsync(caseId: "rules.bodylength.Analyze_GeneratedCode_IsSkipped", diagnostic: "SCR0006",
+        return VerifyAsync(caseId: "rules.bodylength.Analyze_GeneratedCode_IsSkipped",
+                diagnostic: "ANALYZER_ACCEPTED",
                 source: $$"""
                         class C
                         {
                             private int _x;
 
-                            void {|SCR0006:M|}()
+                            void M()
                             {
                         {{Repeat(line: Statement, count: 61)}}
                             }

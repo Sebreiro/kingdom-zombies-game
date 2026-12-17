@@ -1,0 +1,204 @@
+using System;
+using System.Collections.Immutable;
+using System.Linq;
+using System.Text.Json;
+using Godot;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Session;
+using KingdomZombies.Proofs;
+
+namespace KingdomZombies.Foundation.Inventory;
+
+/// <summary>
+/// The external session of the inventory workspace: the nearby target that is open or being selected, the deposit that
+/// waits for its highlight, the request that is pending and the feedback shown in the nearby pane.
+/// </summary>
+internal sealed class InventoryPaneExternal
+{
+    internal InventoryPaneExternal(FoundationInventoryWorkspace owner, MainThreadGateway gateway,
+            FoundationInventoryInteraction model, Func<FoundationCoordinator?> coordinator)
+    {
+        _owner = owner;
+        _gateway = gateway;
+        _model = model;
+        _coordinator = coordinator;
+    }
+
+    /// <summary>Gets or sets the nearby target whose inventory is open, or null while none is.</summary>
+    internal (string kind, string id)? Selected { get => _selected; set => _selected = value; }
+
+    /// <summary>Gets or sets the nearby target a select request was sent for, or null while none was.</summary>
+    internal (string kind, string id)? Selecting { get => _selecting; set => _selecting = value; }
+
+    /// <summary>Gets or sets the sequence and target of the deposit that waits for its highlight, or null.</summary>
+    internal (long sequence, (string kind, string id) target)? Deposit { get => _deposit; set => _deposit = value; }
+
+    /// <summary>Gets or sets the stash cells and the further pages the last deposit highlights, or null.</summary>
+    internal (ImmutableArray<(int x, int y)> cells, int more)? Highlight
+    {
+        get => _highlight;
+        set => _highlight = value;
+    }
+
+    /// <summary>Gets or sets whether a select or browse request of the nearby pane awaits its receipt.</summary>
+    internal bool ExternalPending { get => _externalPending; set => _externalPending = value; }
+
+    /// <summary>Gets or sets the token of the external view the workspace last inspected, or 0 while none.</summary>
+    internal long ExternalToken { get => _externalToken; set => _externalToken = value; }
+
+    /// <summary>Gets or sets whether the nearby pane lists the nearby targets to choose from.</summary>
+    internal bool ShowNearbyChoices { get => _showNearbyChoices; set => _showNearbyChoices = value; }
+
+    /// <summary>Gets or sets the control of the nearby pane that takes the focus after a draw, or null.</summary>
+    internal Button? NearbyFocus { get => _nearbyFocus; set => _nearbyFocus = value; }
+
+    /// <summary>Gets or sets the feedback label of the nearby pane, or null while the pane is not drawn.</summary>
+    internal Label? NearbyMessage { get => _nearbyMessage; set => _nearbyMessage = value; }
+
+    internal ImmutableArray<(string kind, string id)> Nearby =>
+            InventoryReadback.Nearby(rows: _owner.View(scope: "nearby")?.Rows ?? []);
+    internal int NearbyCount => _owner.View(scope: "nearby")?.Header.GetProperty(propertyName: "Count").GetInt32() ?? 0;
+    internal int NearbyPage => _owner.View(scope: "nearby")?.Header.GetProperty(propertyName: "Page").GetInt32() ?? 1;
+    internal int NearbyPages => NearbyCount == 0 ? 1 : 1 + (NearbyCount - 1) / FoundationSession.NearbyPageSize;
+
+    internal FoundationRunView? AuthorizedExternal()
+    {
+        FoundationRunView? view = _owner.View(scope: "external");
+        if (!_model.External || view is null)
+        {
+            return null;
+        }
+
+        (string kind, string id) target = InventoryReadback.ExternalTarget(header: view.Header);
+        long selected = _owner.View(scope: "nearby")?.Header.GetProperty(propertyName: "SelectedToken").GetInt64() ?? 0;
+        return view.Token == selected && (_selecting is null || _selecting == target) ? view : null;
+    }
+
+    internal void OpenNearby()
+    {
+        ImmutableArray<(string kind, string id)> targets = Nearby;
+        if (_owner.External is null && NearbyCount == 1 && targets.Length == 1)
+        {
+            SelectNearby(target: targets[0]);
+        }
+        else if (NearbyCount > 1)
+        {
+            _showNearbyChoices = true;
+        }
+    }
+
+    internal void SelectNearby((string kind, string id) target)
+    {
+        if (!Nearby.Contains(item: target) || _owner.PaneSend.Pending.HasValue)
+        {
+            return;
+        }
+
+        _showNearbyChoices = false;
+        _owner.Dirty = true;
+        if (target == _selected)
+        {
+            return;
+        }
+
+        DepartExternal(keepOpen: true);
+        _selecting = target;
+        _owner.PaneSend.Send(command: InventoryRequests.SelectTarget(target: target));
+    }
+
+    internal void ClearExternalPreview()
+    {
+        if (_model.Drag is { External: true } || _owner.PanePointer.ExternalDestination
+                || _owner.PanePointer.Press is { External: true })
+        {
+            _owner.PanePointer.CancelPreview();
+        }
+    }
+
+    internal void DepartExternal(bool keepOpen)
+    {
+        ClearExternalPreview();
+        if (_owner.PaneMenu.Item is { } item && !OwnItem(item: item))
+        {
+            _owner.PaneMenu.RemovePopup();
+        }
+        if (_owner.PaneBags.Moving is { } moving && _model.Windows.Any(predicate: window =>
+                window.Item.Id == moving.id && window.External))
+        {
+            _owner.PaneBags.Moving = null;
+        }
+
+        _model.AccessLost(keepExternal: keepOpen);
+        _highlight = null;
+        _owner.PaneTarget.RemoveTargetMarker();
+        _owner.Dirty = true;
+    }
+
+    internal void CloseExternal()
+    {
+        if (_owner.External is { } view)
+        {
+            _ = _coordinator()?.SubmitRunAction(kind: "close", request: JsonSerializer.SerializeToElement(
+                    value: new { view.Token }));
+        }
+
+        ResetExternal();
+    }
+
+    internal void ResetExternal()
+    {
+        _owner.PaneTarget.RemoveTargetMarker();
+        _selected = null;
+        _selecting = null;
+        _externalToken = 0;
+        _externalFeedback = "";
+        _nearbyMessage = null;
+        _nearbyFocus = null;
+        _deposit = null;
+        _highlight = null;
+        _externalPending = false;
+        _owner.PanePointer.ExternalDestination = false;
+        _showNearbyChoices = false;
+    }
+
+    internal void NearbyFeedback(string text)
+    {
+        _gateway.RequireThread();
+        _externalFeedback = text;
+        if (_nearbyMessage is not null)
+        {
+            _nearbyMessage.Text = NearbyStatus();
+        }
+    }
+
+    internal string NearbyStatus()
+    {
+        return _highlight?.more is > 0 and { } count && _externalFeedback.Length == 0
+                ? InventoryPaneTarget.Count(value: count)
+                        + (count == 1 ? " more page affected." : " more pages affected.")
+                : _externalFeedback;
+    }
+
+    private readonly FoundationInventoryWorkspace _owner;
+    private readonly MainThreadGateway _gateway;
+    private readonly FoundationInventoryInteraction _model;
+    private readonly Func<FoundationCoordinator?> _coordinator;
+    private (string kind, string id)? _selected;
+    private (string kind, string id)? _selecting;
+    private long _externalToken;
+    private (long sequence, (string kind, string id) target)? _deposit;
+    private (ImmutableArray<(int x, int y)> cells, int more)? _highlight;
+    private bool _externalPending;
+    private bool _showNearbyChoices;
+    private string _externalFeedback = "";
+    private Label? _nearbyMessage;
+    private Button? _nearbyFocus;
+
+    private bool OwnItem(InventoryModelItem item)
+    {
+        return item.Location.Kind is "equipment" && StringComparer.Ordinal.Equals(
+                x: item.Location.TargetId, y: _owner.OwnerId) || item.Location.Kind is "container"
+                        && item.Location.GridId is { } id
+                        && _owner.PaneBags.WindowView(id: id, external: false) is not null;
+    }
+}

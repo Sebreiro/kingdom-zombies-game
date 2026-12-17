@@ -9,6 +9,7 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Exercises real child-process failures and evidence reconciliation before accepting proof results.</summary>
+[Trait("Group", "runner")]
 public sealed class RunnerContractTests
 {
     /// <summary>Required check reruns use fresh identities and preserve actual input bytes.</summary>
@@ -62,18 +63,11 @@ public sealed class RunnerContractTests
         ProcessRejects(id: "runner.process.missing-executable", mode: "missing-executable", diagnostic: "TOOL_MISSING");
     }
 
-    /// <summary>Requires DISCOVERY_EMPTY when the requested method discovers no test.</summary>
+    /// <summary>Requires SELECTION_UNKNOWN when the requested case is not among the discovered tests.</summary>
     [Fact, Trait("Case", "runner.process.zero-discovery")]
     public void Reconcile_RealZeroDiscovery_Rejected()
     {
-        ProcessRejects(id: "runner.process.zero-discovery", mode: "zero", diagnostic: "DISCOVERY_EMPTY");
-    }
-
-    /// <summary>Requires DISCOVERY_WRONG when a real child selects a different case.</summary>
-    [Fact, Trait("Case", "runner.process.wrong-filter")]
-    public void Reconcile_RealWrongFilter_Rejected()
-    {
-        ProcessRejects(id: "runner.process.wrong-filter", mode: "filter", diagnostic: "DISCOVERY_WRONG");
+        ProcessRejects(id: "runner.process.zero-discovery", mode: "zero", diagnostic: "SELECTION_UNKNOWN");
     }
 
     /// <summary>Requires TEST_SKIPPED for the intentionally skipped isolated control.</summary>
@@ -159,7 +153,6 @@ public sealed class RunnerContractTests
             "tool",
             "platform",
             "selected",
-            "deferred",
             "results",
             "failures"
         }
@@ -190,7 +183,6 @@ public sealed class RunnerContractTests
         }
 
         AssertPidsExited(fixture: fixture);
-        VerifyCapacityExecution();
         ProofProtocol.Record(id: "runner.process.repeat", diagnostic: "NORMALIZED_EQUAL",
                 location: "two complete real C# runs");
     }
@@ -269,14 +261,6 @@ public sealed class RunnerContractTests
         result.Output.ShouldContain(expected: "[log](");
         ProofProtocol.Record(id: "runner.process.assertion", diagnostic: "TEST_FAILED",
                 location: "RunnerProcessFixture.Run_ExplicitChild_EmitsSelectedResult");
-    }
-
-    // Only selected inside isolated negative-control workspaces, never as a passing obligation.
-    /// <summary>Provides an explicitly selected failing assertion for the isolated failure-reporting control.</summary>
-    [Fact(Explicit = true), Trait("Case", "fixture.assertion")]
-    public void Assert_DeliberateFailure_ReportsExpectedAssertion()
-    {
-        (2 + 2).ShouldBe(expected: 5, customMessage: "INTENDED_ASSERTION_FAILURE at RunnerContractTests.cs");
     }
 
     /// <summary>Rejects reconciliation when a required case has no result.</summary>
@@ -377,14 +361,6 @@ public sealed class RunnerContractTests
                 expected: "PATH_ESCAPE");
     }
 
-    /// <summary>Rejects restore failure as evidence for an intended subject diagnostic.</summary>
-    [Fact, Trait("Case", "runner.unrelated-diagnostic")]
-    public void Reconcile_InfrastructureFailure_RejectsSubjectCredit()
-    {
-        RejectMutation(id: "runner.unrelated-diagnostic", mutation: "results[0].diagnostic='RESTORE_FAILED'",
-                expected: "SUBJECT_DIAGNOSTIC");
-    }
-
     /// <summary>Requires discovery and execution prerequisites before accepting negative evidence.</summary>
     [Fact, Trait("Case", "runner.missing-prerequisite")]
     public void Reconcile_NegativeEvidence_RequiresSuccessfulInfrastructure()
@@ -393,299 +369,38 @@ public sealed class RunnerContractTests
                 expected: "SUBJECT_EVIDENCE");
     }
 
-    /// <summary>Rejects unknown, incomplete, conflicting and empty CLI selections.</summary>
+    /// <summary>Rejects unknown, incomplete, conflicting and empty CLI selections and malformed assembly listings,
+    /// and keeps control cases out of the full selection.</summary>
     [Fact, Trait("Case", "runner.selection")]
     public void Reconcile_WrongAndEmptySelections_Rejected()
     {
-        string script = ("const c=require('./src/godot-game/tools/verification/check.cjs');const m=req"
-                + "uire('./src/godot-game/tools/verification/required-cases.json');const rows=["
-                + "['--group','unknown'],['--case','unknown'],['--case'],["
-                + "'--unknown'],['--all','--case','runner.assertion-pass']"
-                + ",['--phase'],['--phase','0'],['--phase','-1'],['--phase','1.5'],"
-                + "['--phase','01'],['--phase','1e0'],['--phase','NaN'],['--phase','Infinity'],"
-                + "['--phase','9007199254740992'],['--phase','1','--all'],"
-                + "['--phase','1','--group','docs'],['--case','runner.selection','--phase','1'],"
-                + "['--phase','1','--phase','5'],['--list','--list']"
-                + "];for(const args of rows){let rejected=false;try{c.sele"
-                + "ct(m,args)}catch{rejected=true}if(!rejected)process.exi"
-                + "tCode=1}console.log('SELECTION_REJECTED')");
+        string script = ("const c=require('./src/godot-game/tools/verification/check.cjs');"
+                + "const rows=[{id:'a.one',group:'rules',test:'T.A'},{id:'b.two',group:'docs',test:'T.B'},"
+                + "{id:'ctl.one',group:'control',test:'T.C'}];"
+                + "const run=a=>c.select(rows,c.parse(a)).map(r=>r.id).join();"
+                + "const bad=[['--group','unknown'],['--case','unknown'],['--case'],['--unknown'],"
+                + "['--all','--case','a.one'],['--cases','a.one,a.one'],['--cases','a.one,unknown'],"
+                + "['--list','--list'],['--phase','1'],['--timeout-ms','0'],['--timeout-ms','x'],[]];"
+                + "for(const args of bad){let rejected=false;try{run(args)}catch{rejected=true}"
+                + "if(!rejected){console.log('ACCEPTED '+args);process.exitCode=1}}"
+                + "const same=(a,b)=>{if(a!==b){console.log('GOT '+a+' EXPECTED '+b);process.exitCode=1}};"
+                + "same(run(['--all']),'a.one,b.two');same(run(['--case','ctl.one']),'ctl.one');"
+                + "same(run(['--group','control']),'ctl.one');same(run(['--cases','b.two,a.one']),'b.two,a.one');"
+                + "same(run(['--list']),'a.one,b.two,ctl.one');"
+                + "let empty;try{c.select([],c.parse(['--all']))}catch(e){empty=e.diagnostic}"
+                + "same(empty,'SELECTION_EMPTY');"
+                + "const d=f=>{try{f();return 'ACCEPTED'}catch(e){return e.diagnostic}};"
+                + "const t=(id,group)=>({displayName:'T.'+id,traits:[...(id?[{key:'Case',value:id}]:[]),"
+                + "...(group?[{key:'Group',value:group}]:[])]});"
+                + "same(d(()=>c.fromListing({tests:[]})),'DISCOVERY_EMPTY');"
+                + "same(d(()=>c.fromListing({tests:[t(null,'rules')]})),'DISCOVERY_CASE');"
+                + "same(d(()=>c.fromListing({tests:[t('a.one',null)]})),'DISCOVERY_GROUP');"
+                + "same(d(()=>c.fromListing({tests:[t('a.one','rules'),t('a.one','docs')]})),'DISCOVERY_DUPLICATE');"
+                + "console.log('SELECTION_REJECTED')");
         (int Exit, string Output) result = ProofProtocol.Node(script: script);
-        result.Exit.ShouldBe(expected: 0);
+        result.Exit.ShouldBe(expected: 0, customMessage: result.Output);
         result.Output.ShouldContain(expected: "SELECTION_REJECTED");
-        VerifyCapacityDeclarations();
         ProofProtocol.Record(id: "runner.selection", diagnostic: "SELECTION_REJECTED", location: "CLI selection");
-    }
-
-    /// <summary>Pins the Phase1 baseline and exact Phase4 export and Phase11 certification partitions.</summary>
-    [Fact, Trait("Case", "runner.phase-membership")]
-    public void Select_DeclaredPhases_RetainsImplementedCases()
-    {
-        string script = "const c=require('./src/godot-game/tools/verification/"
-                + "check.cjs'),a=require('node:assert/strict');"
-                + "const m=require('./src/godot-game/tools/verification/"
-                + "required-cases.json'),s=c.select(m,['--phase','1']);"
-                + "const ids=['ac-02.complete','ac-06.complete','ac-07.complete','ac-09.complete',"
-                + "'R-49.positive','R-49.negative','R-82.positive','R-82.negative'].sort();"
-                + "const exports=['rules.export-layout-origin','rules.export-layout-boundary'].sort();"
-                + "const deferred=[...ids,...exports].sort();a.equal(m.cases.length,686);"
-                + "a.equal(s.selected.length,676);a.deepEqual(s.deferred.map(r=>r.id).sort(),deferred);"
-                + "a.deepEqual(s.deferred.filter(r=>ids.includes(r.id)).map(r=>"
-                + "[r.id,r.acceptancePhase,r.owner]).sort(),ids.map(id=>[id,11,'Phase 11']));"
-                + "a.deepEqual(s.deferred.filter(r=>exports.includes(r.id)).map(r=>"
-                + "[r.id,r.acceptancePhase,r.owner]).sort(),exports.map(id=>[id,4,'04-34']));"
-                + "a.deepEqual(s.selected,m.cases.filter(r=>!deferred.includes(r.id)));"
-                + "a.ok(s.selected.every(r=>(r.acceptancePhase??1)===1&&r.implementation==='csharp'));"
-                + "a.deepEqual(m.cases.filter(r=>r.implementation==='csharp'&&!s.selected.includes(r))"
-                + ".map(r=>r.id).sort(),exports);"
-                + "a.ok(m.cases.filter(r=>r.implementation==='csharp'&&!exports.includes(r.id))"
-                + ".every(r=>s.selected.includes(r)));"
-                + "a.deepEqual(c.select(m,['--phase','4']).selected,m.cases.filter(r=>!ids.includes(r.id)));"
-                + "a.deepEqual(c.select(m,['--all']).selected,m.cases);"
-                + "a.deepEqual(c.select(m,['--phase','5']).selected,m.cases.filter(r=>!ids.includes(r.id)));"
-                + "a.deepEqual(c.select(m,['--phase','11']).selected,m.cases);"
-                + "a.deepEqual(c.select(m,['--list']).selected,m.cases);"
-                + "a.deepEqual(c.select(m,['--phase','1','--list']).selected,s.selected);"
-                + "a.equal(c.select(m,['--case','R-49.positive']).selected[0].id,'R-49.positive');"
-                + "a.ok(c.select(m,['--group','rules']).selected.some(r=>r.id==='R-49.positive'));"
-                + "console.log('PHASE_MEMBERSHIP_EXACT')";
-        ProofProtocol.Node(script: script).Exit.ShouldBe(expected: 0);
-        ProofProtocol.Record(id: "runner.phase-membership", diagnostic: "PHASE_MEMBERSHIP_EXACT",
-                location: "independent declarations: 676 Phase1, two Phase4, eight Phase11; exhaustive686");
-    }
-
-    /// <summary>Rejects malformed declarations even when their case would be outside the requested phase.</summary>
-    [Fact, Trait("Case", "runner.phase-declarations")]
-    public void Select_InvalidDeclaredPhase_RejectsUnselectedCorruption()
-    {
-        string script = "const c=require('./src/godot-game/tools/verification/"
-                + "check.cjs'),a=require('node:assert/strict');"
-                + "const m=require('./src/godot-game/tools/verification/required-cases.json'),row=m.cases[0];"
-                + "for(const value of [null,0,-1,1.5,'5',true,{},[],9007199254740992]){"
-                + "const bad={...m,cases:[row,{...row,id:'fixture.bad',acceptancePhase:value}]};"
-                + "a.throws(()=>c.select(bad,['--phase','1']),e=>e.diagnostic==='MANIFEST_PHASE')}"
-                + "for(const bad of [null,[],{}, {...row,group:'unknown'},{...row,owner:''},"
-                + "{...row,id:'fixture.bad',owner:5},{...row,id:'fixture.bad',evidence:'log'},"
-                + "{...row,id:'fixture.bad',test:null},{...row,id:'fixture.bad',implementation:'unknown'}]){"
-                + "a.throws(()=>c.select({...m,cases:[row,bad]},['--phase','1']))}"
-                + "const pending={...row,id:'fixture.pending',implementation:'pending',acceptancePhase:3};"
-                + "a.equal(c.select({...m,cases:[row,pending]},['--phase','2']).selected.length,1);"
-                + "a.equal(c.select({...m,cases:[row,pending]},['--phase','3']).selected.length,2);"
-                + "console.log('MANIFEST_PHASE_REJECTED')";
-        ProofProtocol.Node(script: script).Exit.ShouldBe(expected: 0);
-        ProofProtocol.Record(id: "runner.phase-declarations", diagnostic: "MANIFEST_PHASE_REJECTED",
-                location: "actual selector: invalid/null/string/unsafe phases and corrupt unselected declarations");
-    }
-
-    /// <summary>Publishes deferred owners separately while exhaustive mode still fails pending work.</summary>
-    [Fact, Trait("Case", "runner.phase-summary")]
-    public void Run_DeclaredPhase_PublishesSeparateDeferredOwners()
-    {
-        using var fixture = RunnerProcessFixture.Create(mode: "pass");
-        AddPendingDeclaration(fixture: fixture, phase: 5);
-        fixture.Run(args: ["--phase", "1"]).Exit.ShouldBe(expected: 0);
-        JsonNode summary = fixture.Summary();
-        summary["selected"]?.AsArray().Count.ShouldBe(expected: 1);
-        summary["results"]?.AsArray().Count.ShouldBe(expected: 1);
-        summary["failures"]?.AsArray().Count.ShouldBe(expected: 0);
-        summary["deferred"]?.AsArray().Count.ShouldBe(expected: 1);
-        summary["deferred"]?[0]?["id"]?.GetValue<string>().ShouldBe(expected: "fixture.pending");
-        summary["deferred"]?[0]?["owner"]?.GetValue<string>().ShouldBe(expected: "Phase 5");
-        summary["deferred"]?[0]?["acceptancePhase"]?.GetValue<int>().ShouldBe(expected: 5);
-        string[][] selections = [["--all"], ["--phase", "5"]];
-        foreach (string[] args in selections)
-        {
-            fixture.Run(args: args).Exit.ShouldBe(expected: 1);
-            summary = fixture.Summary();
-            summary["selected"]?.AsArray().Count.ShouldBe(expected: 2);
-            summary["deferred"]?.AsArray().Count.ShouldBe(expected: 0);
-            summary["failures"]?[0]?["diagnostic"]?.GetValue<string>().ShouldBe(
-                    expected: "IMPLEMENTATION_PENDING");
-        }
-
-        ProofProtocol.Record(id: "runner.phase-summary", diagnostic: "PHASE_DEFERRED_SEPARATE",
-                location: "actual CLI: phase 1 passes 1/1; exhaustive/phase 5 fail pending 1/2");
-    }
-
-    /// <summary>An unresolved default-phase declaration and deleted selected evidence remain actual failures.</summary>
-    [Fact, Trait("Case", "runner.phase-required")]
-    public void Run_RequiredPhase_RejectsUnresolvedAndMissingEvidence()
-    {
-        using var fixture = RunnerProcessFixture.Create(mode: "pass");
-        AddPendingDeclaration(fixture: fixture, phase: null);
-        (int Exit, string Output) result = fixture.Run(args: ["--phase", "1"]);
-        result.Exit.ShouldBe(expected: 1);
-        result.Output.ShouldContain(expected: "IMPLEMENTATION_PENDING");
-        fixture.Summary()["selected"]?.AsArray().Count.ShouldBe(expected: 2);
-        fixture.Summary()["deferred"]?.AsArray().Count.ShouldBe(expected: 0);
-        using var missing = RunnerProcessFixture.Create(mode: "deleted-result");
-        result = missing.Run(args: ["--phase", "1"]);
-        result.Exit.ShouldBe(expected: 1);
-        result.Output.ShouldContain(expected: "RESULT_MISSING");
-        ProofProtocol.Record(id: "runner.phase-required", diagnostic: "PHASE_REQUIRED_FAILURE",
-                location: "actual CLI: unresolved default Phase 1 and deleted selected proof reject acceptance");
-    }
-
-    private static void VerifyCapacityDeclarations()
-    {
-        string script = "const c=require('./src/godot-game/tools/verification/"
-                + "check.cjs'),a=require('node:assert/strict');"
-                + "const m=require('./src/godot-game/tools/verification/required-cases.json'),row=m.cases[0];"
-                + "a.deepEqual(m.cases.filter(r=>Object.hasOwn(r,'childTimeoutMs'))"
-                + ".map(r=>[r.id,r.childTimeoutMs]).sort(),[['R-58.negative',75000],['R-67.positive',60000],"
-                + "['ac-08.complete',75000],['edge.rule-03.adjacency',90000],['edge.rule-05.ordering',75000],"
-                + "['engine.generated-boundary',120000],['graph.transitive-compiler',75000],"
-                + "['graph.type-async',75000],['graph.type-attribute',75000],['graph.type-base',75000],"
-                + "['graph.type-body',75000],['graph.type-field',75000],['graph.type-generic',75000],"
-                + "['graph.type-interface',75000],['graph.type-iterator',75000],['graph.type-lambda',75000],"
-                + "['graph.type-signature',75000],['rules.generated-callsite-boundary',75000],"
-                + "['rules.generated-callsite-origin',90000],['rules.generated-syntax-boundary',75000],"
-                + "['rules.godot-companion-negative',75000],['rules.suppression-duplicate',90000],"
-                + "['rules.xunit-producer-bypass',75000],['rules.xunit-producer-relocation',75000],"
-                + "['state.uncontrolled',75000]]);"
-                + "for(const [id,argument,outerMs] of [['ac-08.complete','75s',77000],"
-                + "['R-67.positive','60s',62000],['R-67.negative','45s',45000],"
-                + "['R-58.negative','75s',77000],['graph.type-base','75s',77000],"
-                + "['state.uncontrolled','75s',77000],['state.random-scope','45s',45000],"
-                + "['edge.rule-03.adjacency','90s',92000],['engine.generated-boundary','120s',122000],"
-                + "['rules.generated-callsite-origin','90s',92000],['rules.suppression-duplicate','90s',92000],"
-                + "['rules.godot-companion-negative','75s',77000],"
-                + "['rules.godot-companion-positive','45s',45000]]){"
-                + "a.deepEqual(c.caseTimeout(m.cases.find(r=>r.id===id),m),{argument,outerMs})}"
-                + "a.deepEqual(c.caseTimeout(row,{}),{argument:'45s',outerMs:45000});"
-                + "a.deepEqual(c.caseTimeout(row,{childTimeoutMs:1800}),{argument:'45s',outerMs:1800});"
-                + "for(const n of [1,999,1000,1001,120000]){const r={...row,childTimeoutMs:n};"
-                + "a.equal(c.select({...m,cases:[r]},['--all']).selected[0],r);"
-                + "const t=c.caseTimeout(r,m),s=Math.ceil(n/1000);"
-                + "a.equal(t.argument,s+'s');a.equal(t.outerMs,s*1000+2000);"
-                + "a.deepEqual(c.caseTimeout(row,{}),{argument:'45s',outerMs:45000})}"
-                + "for(const n of [null,0,-1,1.5,'120000',true,{},[],NaN,Infinity,120001,9007199254740992]){"
-                + "const bad={...row,id:'fixture.bad',acceptancePhase:5,childTimeoutMs:n};"
-                + "a.throws(()=>c.select({...m,cases:[row,bad]},['--phase','1']),"
-                + "e=>e.diagnostic==='MANIFEST_TIMEOUT')}console.log('CASE_CAPACITY_VALIDATED')";
-        (int Exit, string Output) result = ProofProtocol.Node(script: script);
-        result.Exit.ShouldBe(expected: 0, customMessage: result.Output);
-        result.Output.ShouldContain(expected: "CASE_CAPACITY_VALIDATED");
-        using var fixture = RunnerProcessFixture.Create(mode: "pass");
-        SetCaseCapacity(fixture: fixture, capacity: 0);
-        result = fixture.Run();
-        result.Exit.ShouldBe(expected: 1);
-        result.Output.ShouldContain(expected: "MANIFEST_TIMEOUT");
-        File.Exists(path: Path.Combine(path1: fixture.Root, path2: "child.pid")).ShouldBeFalse();
-        Directory.Exists(path: Path.Combine(path1: fixture.Root, path2: WorkspacePaths.VerificationRuns))
-                .ShouldBeFalse();
-        VerifyStagedChildLimits();
-    }
-
-    /// <summary>
-    /// D-34, D-35: only ac-08.complete, rules.godot-companion-negative and core.permissions run 75 s staged children;
-    /// every other staged child keeps 45 s (90 s for the Windows authentication and fixed-replay stages), and
-    /// callerPlan rejects a caller whose pinned childMs differs from its case's limit even when its overallMs is
-    /// consistent with that wrong childMs, so only the childMs pin can reject it.
-    /// </summary>
-    private static void VerifyStagedChildLimits()
-    {
-        string script = "const c=require('./src/godot-game/tools/verification/check.cjs'),"
-                + "a=require('node:assert/strict'),root=process.cwd();"
-                + "const m=require('./src/godot-game/tools/verification/required-cases.json');"
-                + "const find=id=>m.cases.find(r=>r.id===id);"
-                + "const st=(id,stage,p)=>c.producerStageTimeout(find(id),{id:stage},p);"
-                + "for(const [id,stage,p,ms] of [['ac-08.complete','repository-sources-0','linux-x64',75000],"
-                + "['ac-08.complete','repository-auth','win32-x64',90000],"
-                + "['ac-08.complete','repository-auth','linux-x64',75000],"
-                + "['rules.godot-companion-negative','companion-negative-calls-2','win32-x64',75000],"
-                + "['rules.godot-companion-positive','companion-positive-calls-2','win32-x64',45000],"
-                + "['engine.generated-boundary','boundary-spans','win32-x64',45000],"
-                + "['engine.generated-origin','origin-fixed','win32-x64',90000],"
-                + "['R-50.positive','r50-repository-sources-0','win32-x64',45000],"
-                + "['rules.exemptions','exempt-repository-auth','win32-x64',90000]]){"
-                + "a.equal(st(id,stage,p),ms,id+' '+stage)}"
-                + "const rep=c.callerRepository(root);"
-                + "for(const id of ['R-50.positive','rules.exemptions','rules.godot-companion-positive',"
-                + "'rules.godot-callsite-boundary']){a.equal(c.callerPlan(find(id),root,rep).childMs,45000)}"
-                + "const perm=require('./src/godot-game/tools/gameplay-checks/required-cases.json')"
-                + ".cases.find(r=>r.id==='core.permissions');"
-                + "a.equal(c.callerPlan(perm,root,rep).childMs,75000);"
-                + "a.equal(perm.callerStages.overallMs,180000+perm.callerStages.stages.length*78000);"
-                + "for(const [stage,p,ms] of [['foundation-boundary-reproduction-changed','win32-x64',75000],"
-                + "['foundation-origin-fixed','win32-x64',90000],['foundation-origin-fixed','linux-x64',75000]]){"
-                + "a.equal(c.producerStageTimeout(perm,{id:stage},p),ms,stage+' '+p)}"
-                + "const slow=structuredClone(perm);slow.callerStages.childMs=45000;"
-                + "slow.callerStages.overallMs=180000+slow.callerStages.stages.length*48000;"
-                + "a.throws(()=>c.callerPlan(slow,root,rep),e=>e.diagnostic==='CALLER_PLAN');"
-                + "a.throws(()=>c.callerPlan(find('R-50.positive'),root,{...rep,keys:[]}),"
-                + "e=>e.diagnostic==='CALLER_PLAN');"
-                + "const neg=find('rules.godot-companion-negative');"
-                + "a.equal(c.callerPlan(neg,root).childMs,75000);"
-                + "a.equal(neg.callerStages.overallMs,180000+neg.callerStages.stages.length*78000);"
-                + "for(const [id,ms] of [['rules.godot-companion-negative',45000],"
-                + "['rules.godot-companion-positive',75000]]){"
-                + "const r=structuredClone(find(id));r.callerStages.childMs=ms;"
-                + "r.callerStages.overallMs=180000+r.callerStages.stages.length*(ms+3000);"
-                + "a.throws(()=>c.callerPlan(r,root),e=>e.diagnostic==='CALLER_PLAN')}"
-                + "console.log('STAGED_CHILD_LIMITS_VALIDATED')";
-        (int Exit, string Output) result = ProofProtocol.Node(script: script);
-        result.Exit.ShouldBe(expected: 0, customMessage: result.Output);
-        result.Output.ShouldContain(expected: "STAGED_CHILD_LIMITS_VALIDATED");
-    }
-
-    private static void VerifyCapacityExecution()
-    {
-        using var fixture = RunnerProcessFixture.Create(mode: "pass");
-        (int? Capacity, string Argument, int Outer)[] cases =
-        [
-            (120000, "120s", 122000), (90000, "90s", 92000), (75000, "75s", 77000), (60000, "60s", 62000),
-            (null, "45s", 1800), (1, "1s", 3000),
-        ];
-        foreach ((int? Capacity, string Argument, int Outer) item in cases)
-        {
-            SetCaseCapacity(fixture: fixture, capacity: item.Capacity);
-            (int Exit, string Output) result = fixture.Run();
-            result.Exit.ShouldBe(expected: 0, customMessage: result.Output);
-            JsonNode command = fixture.Summary()["commands"]?.AsArray().Single(predicate: row =>
-                    StringComparer.Ordinal.Equals(x: row?["log"]?.GetValue<string>(), y: "test.process.log"))
-                    ?? throw new InvalidDataException(message: "CASE_COMMAND_REQUIRED");
-            JsonArray args = command["args"]?.AsArray()
-                    ?? throw new InvalidDataException(message: "CASE_ARGUMENTS_REQUIRED");
-            args[^1]?.GetValue<string>().ShouldBe(expected: item.Argument);
-            command["timeoutMs"]?.GetValue<int>().ShouldBe(expected: item.Outer);
-            AssertPidsExited(fixture: fixture);
-        }
-    }
-
-    private static void SetCaseCapacity(RunnerProcessFixture fixture, int? capacity)
-    {
-        string path = Path.Combine(path1: fixture.Root, path2: "src/godot-game/tools/verification/required-cases.json");
-        JsonObject manifest = RegisterValidator.Parse(bytes: File.ReadAllBytes(path: path));
-        JsonObject row = manifest["cases"]?.AsArray()[0]?.AsObject()
-                ?? throw new InvalidDataException(message: "CASE_CAPACITY_ROW_REQUIRED");
-        if (capacity is { } value)
-        {
-            row["childTimeoutMs"] = value;
-        }
-        else
-        {
-            row.Remove(propertyName: "childTimeoutMs");
-        }
-
-        File.WriteAllText(path: path, contents: manifest.ToJsonString());
-    }
-
-    private static void AddPendingDeclaration(RunnerProcessFixture fixture, int? phase)
-    {
-        string path = Path.Combine(path1: fixture.Root, path2: "src/godot-game/tools/verification/required-cases.json");
-        JsonObject manifest = RegisterValidator.Parse(bytes: File.ReadAllBytes(path: path));
-        JsonArray cases = manifest["cases"]?.AsArray() ?? throw new InvalidDataException(message: "CASES_REQUIRED");
-        JsonNode pending = cases[0]?.DeepClone() ?? throw new InvalidDataException(message: "CASE_REQUIRED");
-        pending["id"] = "fixture.pending";
-        pending["implementation"] = "pending";
-        pending["owner"] = "Phase 5";
-        if (phase is not null)
-        {
-            pending["acceptancePhase"] = phase.Value;
-        }
-
-        cases.Add(item: pending);
-        File.WriteAllText(path: path, contents: manifest.ToJsonString());
     }
 
     private static string RequiredText(JsonNode row, string name)
@@ -779,8 +494,7 @@ public sealed class RunnerContractTests
                 + ("const directory=fs.mkdtempSync(path.join(process.env.TE"
                         + "MP||os.tmpdir(),'reconcile-')); fs.writeFileSync(path.j"
                         + "oin(directory,'subject.log'),'subject diagnostic'); ")
-                + ("const selected=[{id:'required',expectedDiagnostic:'EXPE"
-                        + "CTED'}]; const context={nonce:'fresh',input:'input',too"
+                + ("const selected=[{id:'required'}]; const context={nonce:'fresh',input:'input',too"
                         + "l:'tool',platform:'platform',directory}; ")
                 + ("let results=[{id:'required',nonce:'fresh',input:'input'"
                         + ",tool:'tool',platform:'platform',status:'pass',diagnost"

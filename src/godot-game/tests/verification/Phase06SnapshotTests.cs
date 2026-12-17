@@ -3,7 +3,12 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
@@ -19,8 +24,8 @@ public sealed class Phase06SnapshotTests
     {
         FoundationSession session = Phase06InventoryTests.Start();
         session.Step(elapsedMilliseconds: 123);
-        RunInventory.Item left = Phase06InventoryTests.Item(session: session, definitionId: "IT-01");
-        RunInventory.Item right = Phase06InventoryTests.Item(session: session, definitionId: "IT-01", ordinal: 1);
+        InventoryItem left = Phase06InventoryTests.Item(session: session, definitionId: "IT-01");
+        InventoryItem right = Phase06InventoryTests.Item(session: session, definitionId: "IT-01", ordinal: 1);
         byte[] data = session.CaptureRunSnapshot();
         session.Step(elapsedMilliseconds: 1);
         FoundationSession restored = Load(data: data);
@@ -35,14 +40,14 @@ public sealed class Phase06SnapshotTests
     public void Phase06_E119_RestorePreservesSavedExtentsAndLegalExtrema()
     {
         FoundationSession source = Phase06InventoryTests.Start();
-        RunInventory.Item sourceItem = Phase06InventoryTests.Seed(session: source, definitionId: "IT-01");
-        var cell = (RunInventory.StashCell)sourceItem.Location;
-        RunInventory.StashCell outer = Phase06InventoryTests.Cell(session: source, item: sourceItem, page: cell.Page,
+        InventoryItem sourceItem = Phase06InventoryTests.Seed(session: source, definitionId: "IT-01");
+        var cell = (StashCell)sourceItem.Location;
+        StashCell outer = Phase06InventoryTests.Cell(session: source, item: sourceItem, page: cell.Page,
                 x: 9, y: 9);
         Phase06InventoryTests.Move(session: source, source: sourceItem, target: outer).ShouldBeTrue();
-        RunInventory.Item bow = Phase06InventoryTests.Seed(session: source, definitionId: "IT-07");
-        var bowCell = (RunInventory.StashCell)bow.Location;
-        RunInventory.StashCell rotated = Phase06InventoryTests.Cell(session: source, item: bow,
+        InventoryItem bow = Phase06InventoryTests.Seed(session: source, definitionId: "IT-07");
+        var bowCell = (StashCell)bow.Location;
+        StashCell rotated = Phase06InventoryTests.Cell(session: source, item: bow,
                 page: bowCell.Page, x: 6, y: 8, rotated: true);
         Phase06InventoryTests.Move(session: source, source: bow, target: rotated).ShouldBeTrue();
         source.TryAddHostile(id: "beyond", position: RunWorld.TravelLimitSubunits + 1, facing: -1, health: 100)
@@ -53,7 +58,7 @@ public sealed class Phase06SnapshotTests
         current.Definitions.StashGrid.Width.ShouldBe(expected: 7);
         current.TryRestoreRunSnapshot(data: source.CaptureRunSnapshot(), error: out string? error)
                 .ShouldBeTrue(customMessage: error);
-        current.Inventory.StashGrid.ShouldBe(expected: new RunDefinitions.Size(width: 10, height: 10));
+        current.Inventory.StashGrid.ShouldBe(expected: new GridSize(width: 10, height: 10));
         RunSavedLayout layout = current.Inventory.SavedLayout.ShouldNotBeNull();
         layout.LegacyStash.ShouldBeTrue();
         layout.Items[bow.Id].legacy.ShouldBeTrue();
@@ -69,7 +74,7 @@ public sealed class Phase06SnapshotTests
     public void Phase06_E121_RestoresEmptyAndSingleCollections()
     {
         FoundationSession source = Phase06InventoryTests.Start();
-        RunInventory.Item item = Phase06InventoryTests.Item(session: source, definitionId: "IT-01");
+        InventoryItem item = Phase06InventoryTests.Item(session: source, definitionId: "IT-01");
         long next = source.Inventory.NextItemId;
         source.TryEditInventory(edit: (current, _, _) => current.WithItems(items: [item])).ShouldBeTrue();
         FoundationSession single = Load(data: source.CaptureRunSnapshot());
@@ -87,9 +92,9 @@ public sealed class Phase06SnapshotTests
     public void Phase06_E120_ConcurrentCaptureMatchesExactlyOneCommittedTransferRevision()
     {
         FoundationSession source = Phase06InventoryTests.Start();
-        RunInventory.Item item = Phase06InventoryTests.Seed(session: source, definitionId: "IT-01");
-        var before = (RunInventory.StashCell)item.Location;
-        RunInventory.StashCell after = Phase06InventoryTests.Cell(session: source, item: item, page: before.Page, x: 2);
+        InventoryItem item = Phase06InventoryTests.Seed(session: source, definitionId: "IT-01");
+        var before = (StashCell)item.Location;
+        StashCell after = Phase06InventoryTests.Cell(session: source, item: item, page: before.Page, x: 2);
         long revision = source.Snapshot.Revision;
         byte[]? captured = null;
         Phase06InventoryTests.Race(first: () =>
@@ -131,9 +136,9 @@ public sealed class Phase06SnapshotTests
     public void Phase06_E124_KeepsFractionalConditionAndVitalsWithIntegralCounts()
     {
         FoundationSession source = Phase06InventoryTests.Start();
-        RunInventory.Item weapon = Phase06InventoryTests.Seed(session: source, definitionId: "IT-07",
+        InventoryItem weapon = Phase06InventoryTests.Seed(session: source, definitionId: "IT-07",
                 condition: 17.123456789m);
-        RunInventory.Item coins = Phase06InventoryTests.Item(session: source, definitionId: "IT-01");
+        InventoryItem coins = Phase06InventoryTests.Item(session: source, definitionId: "IT-01");
         source.TryUpdateVitals(survivorId: Phase06InventoryTests.Survivor, health: 88.123456789m,
                 stamina: 62.123456789m).ShouldBeTrue();
         FoundationSession restored = Load(data: source.CaptureRunSnapshot());
@@ -148,8 +153,8 @@ public sealed class Phase06SnapshotTests
     public void RunSnapshot_ActiveCues_PreserveAppearanceWithoutReplay()
     {
         FoundationSession source = Phase06MeleeTests.Start();
-        RunItemActions.Controller controller = Phase06MeleeTests.Control();
-        source.TryAcceptMotion(controller: controller, sequence: 1, input: new RunLocomotion.Input(
+        ItemActionController controller = Phase06MeleeTests.Control();
+        source.TryAcceptMotion(controller: controller, sequence: 1, input: new LocomotionInput(
                 right: true, sprint: true)).accepted.ShouldBeTrue();
         source.Step(elapsedMilliseconds: 100);
         Phase06MeleeTests.Enemy(session: source, id: "flinch", x: -7000);
@@ -157,9 +162,9 @@ public sealed class Phase06SnapshotTests
                 .ShouldBe(expected: Phase06MeleeTests.Owner);
         _ = Phase06MeleeTests.Equip(session: source, id: "IT-07", slot: "left-hand");
         _ = Phase06MeleeTests.Equip(session: source, id: "IT-02", slot: "right-hand");
-        var aim = new RunCombat.Aim(x: 2000.25, y: 321.5);
+        var aim = new CombatAim(x: 2000.25, y: 321.5);
         source.Attack(controller: controller, sequence: 2, aim: aim).Status
-                .ShouldBe(expected: RunCombat.Status.Accepted);
+                .ShouldBe(expected: CombatStatus.Accepted);
         JsonElement world = source.ReadRunPublic().ShouldNotBeNull().world;
         JsonElement pose = world.GetProperty(propertyName: "Actors")[0];
         pose.GetProperty(propertyName: "Movement").GetString().ShouldBe(expected: "faster");
@@ -254,7 +259,7 @@ public sealed class Phase06SnapshotTests
     private static void AssertRejected(FoundationSession session, byte[] data, byte[] baseline)
     {
         byte[] source = [.. data];
-        FoundationSession.RunPublication? before = session.UnderInventoryAuthority(action: root => root);
+        RunPublication? before = session.UnderInventoryAuthority(action: root => root);
         session.TryRestoreRunSnapshot(data: data, error: out string? error).ShouldBeFalse();
         error.ShouldNotBeNullOrEmpty();
         session.UnderInventoryAuthority(action: root => root).ShouldBeSameAs(expected: before);
@@ -265,14 +270,14 @@ public sealed class Phase06SnapshotTests
     private static void CheckProjectileAndFoodReplay()
     {
         FoundationSession source = Phase06MeleeTests.Start();
-        RunItemActions.Controller controller = Phase06MeleeTests.Control();
-        RunFood.Request food = ConsumeOne(source: source, controller: controller);
+        ItemActionController controller = Phase06MeleeTests.Control();
+        FoodRequest food = ConsumeOne(source: source, controller: controller);
         Phase06MeleeTests.Enemy(session: source, id: "arrow-target", x: 1000.123m, health: 1);
-        RunInventory.Item bow = Phase06MeleeTests.Equip(session: source, id: "IT-07", slot: "left-hand");
-        RunInventory.Item ammo = Phase06MeleeTests.Equip(session: source, id: "IT-02", slot: "right-hand");
-        var aim = new RunCombat.Aim(x: 2000, y: 0);
+        InventoryItem bow = Phase06MeleeTests.Equip(session: source, id: "IT-07", slot: "left-hand");
+        InventoryItem ammo = Phase06MeleeTests.Equip(session: source, id: "IT-02", slot: "right-hand");
+        var aim = new CombatAim(x: 2000, y: 0);
         source.Attack(controller: controller, sequence: 8, aim: aim).Status
-                .ShouldBe(expected: RunCombat.Status.Accepted);
+                .ShouldBe(expected: CombatStatus.Accepted);
         byte[] flight = source.CaptureRunSnapshot();
         FoundationSession restored = Load(data: flight);
         restored.Attack(controller: controller, sequence: 8, aim: aim).Replayed.ShouldBeTrue();
@@ -284,9 +289,9 @@ public sealed class Phase06SnapshotTests
         restored.Step(elapsedMilliseconds: 1000);
         byte[] impact = restored.CaptureRunSnapshot();
         impact.ShouldBe(expected: source.CaptureRunSnapshot());
-        RunDeathAndLoot.State loot = Phase06DeathTests.Loot(session: restored);
+        LootState loot = Phase06DeathTests.Loot(session: restored);
         loot.Deaths.Count.ShouldBe(expected: 1);
-        RunDeathAndLoot.Death death = loot.Deaths["arrow-target"];
+        LootDeath death = loot.Deaths["arrow-target"];
         (death.At != decimal.Truncate(d: death.At)).ShouldBeTrue();
         loot.Targets[death.CorpseId].EmptySince.ShouldBe(expected: death.At);
         restored.TryRestoreRunSnapshot(data: impact, error: out string? error).ShouldBeTrue(customMessage: error);
@@ -299,18 +304,18 @@ public sealed class Phase06SnapshotTests
         Load(data: cleaned).CaptureRunSnapshot().ShouldBe(expected: cleaned);
     }
 
-    private static RunFood.Request ConsumeOne(FoundationSession source, RunItemActions.Controller controller)
+    private static FoodRequest ConsumeOne(FoundationSession source, ItemActionController controller)
     {
-        RunInventory.Item pocket = source.Inventory.Equipped(survivorId: Phase06MeleeTests.Owner, slot: "legs")
+        InventoryItem pocket = source.Inventory.Equipped(survivorId: Phase06MeleeTests.Owner, slot: "legs")
                 .ShouldNotBeNull();
-        RunInventory.Item food = Phase06InventoryTests.Seed(session: source, definitionId: "IT-10", quantity: 2);
-        RunInventory.ContainerCell cell = RunItemTransfer.Container(definition: source.Definitions.Items["IT-10"],
+        InventoryItem food = Phase06InventoryTests.Seed(session: source, definitionId: "IT-10", quantity: 2);
+        ContainerCell cell = RunItemTransfer.Container(definition: source.Definitions.Items["IT-10"],
                 containerId: pocket.Id, x: 0, y: 0);
         Phase06InventoryTests.Move(session: source, source: food, target: cell).ShouldBeTrue();
-        var request = new RunFood.Request(expected: source.Inventory.PathTo(itemId: food.Id).ShouldNotBeNull());
+        var request = new FoodRequest(expected: source.Inventory.PathTo(itemId: food.Id).ShouldNotBeNull());
         source.TryUpdateVitals(survivorId: Phase06MeleeTests.Owner, health: 50, stamina: 100).ShouldBeTrue();
         source.ConsumeFood(controller: controller, sequence: 7, request: request).Status
-                .ShouldBe(expected: RunFood.Status.Consumed);
+                .ShouldBe(expected: FoodStatus.Consumed);
         return request;
     }
 
@@ -325,10 +330,10 @@ public sealed class Phase06SnapshotTests
         _ = Phase06MeleeTests.Equip(session: source, id: "IT-04", slot: "right-hand", owner: "killer");
         source.TryUpdateVitals(survivorId: "survivor-02", health: 1, stamina: 100).ShouldBeTrue();
         Kill(session: source, survivor: "survivor-01", sequence: 1);
-        RunSuccession.Request guest = Respawn(binding: "guest", epoch: 2);
-        RunSuccession.Request host = Respawn(binding: "local", epoch: 1);
+        SuccessionRequest guest = Respawn(binding: "guest", epoch: 2);
+        SuccessionRequest host = Respawn(binding: "local", epoch: 1);
         source.RequestRespawns(requests: [guest, host]).Select(selector: result => result.Status)
-                .ShouldBe(expected: [RunSuccession.Status.Waiting, RunSuccession.Status.Waiting]);
+                .ShouldBe(expected: [SuccessionStatus.Waiting, SuccessionStatus.Waiting]);
         byte[] saved = source.CaptureRunSnapshot();
         byte[] shuffled = Shuffle(data: saved);
         FoundationSession restored = Load(data: shuffled);
@@ -336,7 +341,7 @@ public sealed class Phase06SnapshotTests
         restored.RequestRespawns(requests: [guest, host]).All(predicate: result => result.Replayed).ShouldBeTrue();
         restored.RemoveParticipant(bindingId: "leave").ShouldBeTrue();
         restored.ReadSuccession(bindingId: "local")?.SurvivorId.ShouldBe(expected: "survivor-03");
-        restored.ReadSuccession(bindingId: "guest")?.Status.ShouldBe(expected: RunSuccession.Status.Waiting);
+        restored.ReadSuccession(bindingId: "guest")?.Status.ShouldBe(expected: SuccessionStatus.Waiting);
         restored.RemoveParticipant(bindingId: "final").ShouldBeTrue();
         restored.ReadSuccession(bindingId: "guest")?.SurvivorId.ShouldBe(expected: "survivor-04");
     }
@@ -347,8 +352,8 @@ public sealed class Phase06SnapshotTests
         AddKiller(session: source);
         Kill(session: source, survivor: "survivor-01", sequence: 1);
         source.RequestRespawns(requests: [Respawn(binding: "local", epoch: 1)]).Single().Status
-                .ShouldBe(expected: RunSuccession.Status.Assigned);
-        RunSuccession.View first = source.ReadSuccession(bindingId: "local").ShouldNotBeNull();
+                .ShouldBe(expected: SuccessionStatus.Assigned);
+        SuccessionView first = source.ReadSuccession(bindingId: "local").ShouldNotBeNull();
         long draw = source.UnderInventoryAuthority(action: root => root?.Succession.DrawPosition)
                 .ShouldNotBeNull();
         draw.ShouldBeGreaterThan(expected: 0);
@@ -360,22 +365,22 @@ public sealed class Phase06SnapshotTests
         long generation = first.Generation.ShouldNotBeNull();
         PutSuccessorInFront(session: source, generation: generation);
         PutSuccessorInFront(session: restored, generation: generation);
-        RunSuccession.Request request = Respawn(binding: "local", epoch: generation);
+        SuccessionRequest request = Respawn(binding: "local", epoch: generation);
         Kill(session: source, survivor: next, sequence: 2);
         Kill(session: restored, survivor: next, sequence: 2);
-        source.RequestRespawns(requests: [request]).Single().Status.ShouldBe(expected: RunSuccession.Status.Assigned);
-        restored.RequestRespawns(requests: [request]).Single().Status.ShouldBe(expected: RunSuccession.Status.Assigned);
+        source.RequestRespawns(requests: [request]).Single().Status.ShouldBe(expected: SuccessionStatus.Assigned);
+        restored.RequestRespawns(requests: [request]).Single().Status.ShouldBe(expected: SuccessionStatus.Assigned);
         restored.CaptureRunSnapshot().ShouldBe(expected: source.CaptureRunSnapshot());
     }
 
     private static FoundationSession StartPopulation(int count)
     {
         RunDefinitions baseline = RunDefinitions.Default;
-        var start = new RunDefinitions.Start(survivorCount: count, playerLimit: 4, role: "woodcutter",
+        var start = new StartSettings(survivorCount: count, playerLimit: 4, role: "woodcutter",
                 outfit: baseline.StartingOutfit, stash: []);
-        var vitals = new RunDefinitions.SurvivorSettings(maximumHealth: 100, maximumStamina: 100,
+        var vitals = new SurvivorSettings(maximumHealth: 100, maximumStamina: 100,
                 refugeUnits: 12, dangerUnits: 12);
-        var inventory = new RunDefinitions.InventorySettings(stashGrid: baseline.StashGrid,
+        var inventory = new InventorySettings(stashGrid: baseline.StashGrid,
                 maximumContainerLevels: 3, quickSlotCount: 4, localUnits: 3, stashUnits: 4);
         var definitions = new RunDefinitions(start: start, survivors: vitals, inventory: inventory,
                 items: baseline.Items, food: baseline.Food, combat: baseline.Combat);
@@ -386,15 +391,15 @@ public sealed class Phase06SnapshotTests
     private static FoundationSession StartWithChangedGeometry()
     {
         RunDefinitions baseline = RunDefinitions.Default;
-        var start = new RunDefinitions.Start(survivorCount: baseline.SurvivorCount, playerLimit: 4,
+        var start = new StartSettings(survivorCount: baseline.SurvivorCount, playerLimit: 4,
                 role: baseline.InitialRole, outfit: baseline.StartingOutfit, stash: []);
-        var vitals = new RunDefinitions.SurvivorSettings(maximumHealth: baseline.MaximumHealth,
+        var vitals = new SurvivorSettings(maximumHealth: baseline.MaximumHealth,
                 maximumStamina: baseline.MaximumStamina, refugeUnits: baseline.Ranges.RefugeUnits,
                 dangerUnits: baseline.Ranges.DangerUnits);
-        var inventory = new RunDefinitions.InventorySettings(stashGrid: new RunDefinitions.Size(width: 7, height: 10),
+        var inventory = new InventorySettings(stashGrid: new GridSize(width: 7, height: 10),
                 maximumContainerLevels: 3, quickSlotCount: 4, localUnits: 3, stashUnits: 4);
-        RunDefinitions.Item old = baseline.Items["IT-07"];
-        var bow = new RunDefinitions.Item(id: old.Id, footprint: new RunDefinitions.Size(width: 1, height: 3),
+        ItemDefinition old = baseline.Items["IT-07"];
+        var bow = new ItemDefinition(id: old.Id, footprint: new GridSize(width: 1, height: 3),
                 maxStack: old.MaxStack, weightKilograms: old.WeightKilograms, rotatable: old.Rotatable,
                 slot: old.Slot, storage: old.Storage, maximumCondition: old.MaximumCondition,
                 appearance: old.Appearance);
@@ -406,8 +411,8 @@ public sealed class Phase06SnapshotTests
 
     private static void PutSuccessorInFront(FoundationSession session, long generation)
     {
-        var control = new RunItemActions.Controller(sessionId: "combat", bindingId: "local", generation: generation);
-        session.TryAcceptMotion(controller: control, sequence: 1, input: new RunLocomotion.Input(right: true))
+        var control = new ItemActionController(sessionId: "combat", bindingId: "local", generation: generation);
+        session.TryAcceptMotion(controller: control, sequence: 1, input: new LocomotionInput(right: true))
                 .accepted.ShouldBeTrue();
         session.Step(elapsedMilliseconds: 100);
     }
@@ -425,9 +430,9 @@ public sealed class Phase06SnapshotTests
         session.Step(elapsedMilliseconds: 1000);
     }
 
-    private static RunSuccession.Request Respawn(string binding, long epoch)
+    private static SuccessionRequest Respawn(string binding, long epoch)
     {
-        return new RunSuccession.Request(sessionId: "combat", bindingId: binding, deathGeneration: epoch, sequence: 1);
+        return new SuccessionRequest(sessionId: "combat", bindingId: binding, deathGeneration: epoch, sequence: 1);
     }
 
     private static byte[] Shuffle(byte[] data)

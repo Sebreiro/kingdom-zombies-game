@@ -35,8 +35,7 @@ public sealed class BodyLengthAnalyzer : DiagnosticAnalyzer
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
     {
-        context.ConfigureGeneratedCodeAnalysis(analysisMode: GeneratedCodeAnalysisFlags.Analyze |
-                GeneratedCodeAnalysisFlags.ReportDiagnostics);
+        context.ConfigureGeneratedCodeAnalysis(analysisMode: GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
         context.RegisterSyntaxTreeAction(action: AnalyzeTree);
     }
@@ -50,8 +49,7 @@ public sealed class BodyLengthAnalyzer : DiagnosticAnalyzer
         foreach ((SyntaxNode body, TextSpan span) in MemberBodies.Find(root: root))
         {
             int lines = CountLines(text: text, body: body, span: span);
-            if (lines > MaxLines && !GeneratedSyntax.IsPermitted(diagnostic: DiagnosticId, tree: context.Tree,
-                    span: NameToken(body: body).Span))
+            if (lines > MaxLines)
             {
                 context.ReportDiagnostic(diagnostic: Diagnostic.Create(
                         descriptor: Rule,

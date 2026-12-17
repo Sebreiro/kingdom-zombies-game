@@ -6,7 +6,15 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Actions;
+using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Camp.Territory;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
@@ -24,35 +32,35 @@ public sealed class Phase07ClearingTests
     public void ClearTracer_FirstClearing_StartsPaidOrder()
     {
         FoundationSession session = Camp(contactX: -50_000);
-        RunInventory.Item money = Phase07RecruitTests.Fund(session: session, amount: 40);
-        FoundationSession.RunPublication before = Root(session: session);
-        RunCampActions.Eligibility[] rows = ClearRows(session: session);
+        InventoryItem money = Phase07RecruitTests.Fund(session: session, amount: 40);
+        RunPublication before = Root(session: session);
+        CampActionEligibility[] rows = ClearRows(session: session);
         rows.Single(predicate: row => Same(left: row.TargetId, right: First)).ShouldBe(expected:
-                new RunCampActions.Eligibility(kind: "camp-clear", targetId: First, price: 15,
-                        status: RunCamp.Status.Accepted));
+                new CampActionEligibility(kind: "camp-clear", targetId: First, price: 15,
+                        status: CampActionStatus.Accepted));
         rows.Single(predicate: row => Same(left: row.TargetId, right: "left.clearing.2")).Status
-                .ShouldBe(expected: RunCamp.Status.OutOfReach);
+                .ShouldBe(expected: CampActionStatus.OutOfReach);
         rows.Single(predicate: row => Same(left: row.TargetId, right: "right.clearing.1")).Status
-                .ShouldBe(expected: RunCamp.Status.OutOfReach);
+                .ShouldBe(expected: CampActionStatus.OutOfReach);
         (string status, bool replayed, long revision) = Dispatch(session: session, sequence: 1,
                 request: Request(site: First, price: 15));
         (status, replayed, revision).ShouldBe(expected: ("Accepted", false, before.Snapshot.Revision + 1));
-        RunCampTerritory.Clearing clearing = Clearing(session: session, id: First);
+        TerritoryClearing clearing = Clearing(session: session, id: First);
         clearing.Cleared.ShouldBeFalse();
-        RunCampSites.Order order = clearing.Order.ShouldNotBeNull();
-        Phase07OrderTests.Terms(order: order).ShouldBe(expected: (RunCampSites.OrderKind.Clearing, 1, 15,
+        SiteOrder order = clearing.Order.ShouldNotBeNull();
+        Phase07OrderTests.Terms(order: order).ShouldBe(expected: (SiteOrderKind.Clearing, 1, 15,
                 (decimal?)30m, 0m, string.Empty, before.ElapsedMilliseconds));
         session.Inventory.Find(itemId: money.Id).ShouldNotBeNull().Quantity.ShouldBe(expected: 25);
         Phase07RecruitTests.NewEvents(before: before, after: Root(session: session)).ShouldBe(expected:
-                [(RunCamp.EventKind.OrderAccepted, First), (RunCamp.EventKind.Payment, Phase06MeleeTests.Owner)]);
+                [(CampEventKind.OrderAccepted, First), (CampEventKind.Payment, Phase06MeleeTests.Owner)]);
         SiteRow(session: session, id: First).ShouldBe(expected: ("Clearing", "Unbuilt", "Clearing", 1, 0m, 30m, 0));
         ClearRows(session: session).Single(predicate: row => Same(left: row.TargetId, right: First)).Status
-                .ShouldBe(expected: RunCamp.Status.OrderInProgress);
+                .ShouldBe(expected: CampActionStatus.OrderInProgress);
         Phase07OrderTests.RoundTrip(session: session);
         Phase07OrderTests.Terms(order: Clearing(session: session, id: First).Order.ShouldNotBeNull())
                 .ShouldBe(expected: Phase07OrderTests.Terms(order: order));
         BuildStatus(session: session, site: "left.wall.2", contactX: -75_000)
-                .ShouldBe(expected: RunCamp.Status.TreesBlock);
+                .ShouldBe(expected: CampActionStatus.TreesBlock);
     }
 
     /// <summary>Every blocked camp-clear returns its reason, keeps the publication and charges nothing.</summary>
@@ -60,32 +68,32 @@ public sealed class Phase07ClearingTests
     public void Clear_BlockedRequests_RejectWithoutCharge()
     {
         Blocked(session: Camp(contactX: RunPopulation.StartingPosition), site: First, price: 15,
-                expected: RunCamp.Status.OutOfReach);
+                expected: CampActionStatus.OutOfReach);
         foreach (string site in new[] { "left.clearing.9", "left.wall.2", RunCampSites.MainId })
         {
-            Blocked(session: Camp(contactX: -50_000), site: site, price: 15, expected: RunCamp.Status.NotEligible);
+            Blocked(session: Camp(contactX: -50_000), site: site, price: 15, expected: CampActionStatus.NotEligible);
         }
 
         FoundationSession cleared = Camp(contactX: -50_000);
         Phase07SafetyTests.Seed(session: cleared, edit: root =>
                 Phase07SafetyTests.Clearing(root: root, id: First)["Cleared"] = true);
-        Blocked(session: cleared, site: First, price: 15, expected: RunCamp.Status.NotEligible);
+        Blocked(session: cleared, site: First, price: 15, expected: CampActionStatus.NotEligible);
         FoundationSession ordered = Camp(contactX: -50_000);
         _ = Phase07RecruitTests.Fund(session: ordered, amount: 40);
-        Clear(session: ordered, sequence: 1, site: First, price: 15).ShouldBe(expected: (RunCamp.Status.Accepted,
+        Clear(session: ordered, sequence: 1, site: First, price: 15).ShouldBe(expected: (CampActionStatus.Accepted,
                 false));
-        Blocked(session: ordered, site: First, price: 15, expected: RunCamp.Status.OrderInProgress, sequence: 2);
+        Blocked(session: ordered, site: First, price: 15, expected: CampActionStatus.OrderInProgress, sequence: 2);
         Blocked(session: Phase07OrderTests.Authored(contactX: -125_000), site: "left.clearing.2", price: 25,
-                expected: RunCamp.Status.PortalBlocks);
+                expected: CampActionStatus.PortalBlocks);
         FoundationSession open = Phase07OrderTests.Authored(contactX: -125_000, destroyedPortals: ["left.portal.1"]);
         _ = Phase07RecruitTests.Fund(session: open, amount: 25);
         Clear(session: open, sequence: 1, site: "left.clearing.2", price: 25).ShouldBe(
-                expected: (RunCamp.Status.Accepted, false));
-        Blocked(session: Camp(contactX: -50_000), site: First, price: 14, expected: RunCamp.Status.StaleQuote);
-        Blocked(session: Camp(contactX: -50_000), site: First, price: 16, expected: RunCamp.Status.StaleQuote);
+                expected: (CampActionStatus.Accepted, false));
+        Blocked(session: Camp(contactX: -50_000), site: First, price: 14, expected: CampActionStatus.StaleQuote);
+        Blocked(session: Camp(contactX: -50_000), site: First, price: 16, expected: CampActionStatus.StaleQuote);
         Blocked(session: Camp(contactX: -125_000), site: "left.clearing.2", price: 15,
-                expected: RunCamp.Status.StaleQuote);
-        Blocked(session: Camp(contactX: -50_000), site: First, price: 15, expected: RunCamp.Status.InsufficientMoney,
+                expected: CampActionStatus.StaleQuote);
+        Blocked(session: Camp(contactX: -50_000), site: First, price: 15, expected: CampActionStatus.InsufficientMoney,
                 money: 14);
         Malformed();
     }
@@ -100,7 +108,7 @@ public sealed class Phase07ClearingTests
         {
             FoundationSession session = Camp(contactX: contact);
             _ = Phase07RecruitTests.Fund(session: session, amount: money);
-            RunCampActions.Eligibility[] rows = ClearRows(session: session);
+            CampActionEligibility[] rows = ClearRows(session: session);
             rows.Select(selector: row => row.TargetId).ShouldBe(expected: Ids);
             rows.Select(selector: row => row.Price ?? 0).ShouldBe(expected: prices);
             Mirror(session: session, rows: rows);
@@ -124,7 +132,7 @@ public sealed class Phase07ClearingTests
     {
         FoundationSession session = Camp(contactX: -50_000);
         _ = Phase07RecruitTests.Fund(session: session, amount: 60);
-        Clear(session: session, sequence: 1, site: First, price: 15).ShouldBe(expected: (RunCamp.Status.Accepted,
+        Clear(session: session, sequence: 1, site: First, price: 15).ShouldBe(expected: (CampActionStatus.Accepted,
                 false));
         foreach (string worker in Phase07OrderTests.Crew)
         {
@@ -136,25 +144,25 @@ public sealed class Phase07ClearingTests
             session.Step(elapsedMilliseconds: 1000);
         }
 
-        RunCampTerritory.Clearing working = Clearing(session: session, id: First);
+        TerritoryClearing working = Clearing(session: session, id: First);
         working.Cleared.ShouldBeFalse();
-        RunCampSites.Order order = working.Order.ShouldNotBeNull();
+        SiteOrder order = working.Order.ShouldNotBeNull();
         (order.WorkDone, order.Contributors.Length).ShouldBe(expected: (27m, 3));
         SiteRow(session: session, id: First).ShouldBe(expected: ("Clearing", "Unbuilt", "Clearing", 1, 27m, 30m, 3));
         BuildStatus(session: session, site: "left.wall.2", contactX: -75_000)
-                .ShouldBe(expected: RunCamp.Status.TreesBlock);
+                .ShouldBe(expected: CampActionStatus.TreesBlock);
         session.Step(elapsedMilliseconds: 1000);
-        RunCampTerritory.Clearing cleared = Clearing(session: session, id: First);
+        TerritoryClearing cleared = Clearing(session: session, id: First);
         (cleared.Cleared, cleared.Order).ShouldBe(expected: (true, null));
         Phase07OrderTests.OrderEvents(session: session).ShouldBe(expected:
-                [(RunCamp.EventKind.OrderAccepted, First), (RunCamp.EventKind.OrderCompleted, First)]);
+                [(CampEventKind.OrderAccepted, First), (CampEventKind.OrderCompleted, First)]);
         SiteRow(session: session, id: First).ShouldBe(expected: ("Clearing", "Completed", null, null, null, null, 0));
         BuildStatus(session: session, site: "left.tower.2", contactX: -71_000)
-                .ShouldBe(expected: RunCamp.Status.Accepted);
+                .ShouldBe(expected: CampActionStatus.Accepted);
         BuildStatus(session: session, site: "left.wall.2", contactX: -75_000)
-                .ShouldBe(expected: RunCamp.Status.Accepted);
+                .ShouldBe(expected: CampActionStatus.Accepted);
         Phase07OrderTests.Build(session: session, sequence: 2, site: "left.wall.2", price: 20)
-                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
         Phase07OrderTests.RoundTrip(session: session);
     }
 
@@ -167,7 +175,7 @@ public sealed class Phase07ClearingTests
         byte[] baseline = session.CaptureRunSnapshot();
         (string problem, Action<JsonObject> edit)[] edits =
         [
-            ("ORDER_KIND", root => Order(root: root, id: First)["Kind"] = (int)RunCampSites.OrderKind.Construction),
+            ("ORDER_KIND", root => Order(root: root, id: First)["Kind"] = (int)SiteOrderKind.Construction),
             ("ORDER_KIND", root => Order(root: root, id: First)["WorkTotal"] = null),
             ("CLEARING_UNKNOWN", root => Phase07SafetyTests.Clearing(root: root, id: First)["Id"] = "left.clearing.9"),
             ("CLEARING", root => Phase07SafetyTests.Clearing(root: root, id: First)["Cleared"] = true),
@@ -178,7 +186,7 @@ public sealed class Phase07ClearingTests
         {
             JsonObject changes = JsonNode.Parse(utf8Json: baseline).ShouldNotBeNull().AsObject();
             edit(obj: changes);
-            FoundationSession.RunPublication before = Root(session: session);
+            RunPublication before = Root(session: session);
             session.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: changes.ToJsonString()),
                     error: out string? error).ShouldBeFalse(customMessage: problem);
             error.ShouldNotBeNull().ShouldEndWith(expected: "_" + problem, customMessage: error);
@@ -230,11 +238,11 @@ public sealed class Phase07ClearingTests
             bool second = destroyed.Length >= 1;
             bool third = destroyed.Length >= 2;
             Clear(session: session, sequence: 1, site: "left.clearing.2", price: 25).status.ShouldBe(
-                    expected: second ? RunCamp.Status.Accepted : RunCamp.Status.PortalBlocks);
+                    expected: second ? CampActionStatus.Accepted : CampActionStatus.PortalBlocks);
             Phase07RecruitTests.Place(session: session, id: Phase06MeleeTests.Owner,
                     position: Phase07OrderTests.Relative(session: session, x: -215_000));
             Clear(session: session, sequence: 2, site: "left.clearing.3", price: 35).status.ShouldBe(
-                    expected: third ? RunCamp.Status.Accepted : RunCamp.Status.PortalBlocks);
+                    expected: third ? CampActionStatus.Accepted : CampActionStatus.PortalBlocks);
             List<(string id, long x)> bought = [];
             if (second)
             {
@@ -249,14 +257,14 @@ public sealed class Phase07ClearingTests
             Finish(session: session, clearings: bought);
             Clearing(session: session, id: "left.clearing.2").Cleared.ShouldBe(expected: second);
             Clearing(session: session, id: "left.clearing.3").Cleared.ShouldBe(expected: third);
-            RunCamp.Status inner = second ? RunCamp.Status.Accepted : RunCamp.Status.TreesBlock;
-            RunCamp.Status outer = third ? RunCamp.Status.Accepted : RunCamp.Status.TreesBlock;
-            foreach ((string site, long x, RunCamp.Status expected) in new[]
+            CampActionStatus inner = second ? CampActionStatus.Accepted : CampActionStatus.TreesBlock;
+            CampActionStatus outer = third ? CampActionStatus.Accepted : CampActionStatus.TreesBlock;
+            foreach ((string site, long x, CampActionStatus expected) in new[]
                     {
                         ("left.wall.3", -155_000L, inner), ("left.tower.3", -151_000L, inner),
                         ("left.wall.4", -245_000L, outer), ("left.tower.4", -241_000L, outer),
-                        ("right.wall.2", 75_000L, RunCamp.Status.TreesBlock),
-                        ("right.tower.2", 71_000L, RunCamp.Status.TreesBlock),
+                        ("right.wall.2", 75_000L, CampActionStatus.TreesBlock),
+                        ("right.tower.2", 71_000L, CampActionStatus.TreesBlock),
                     })
             {
                 BuildStatus(session: session, site: site, contactX: x).ShouldBe(expected: expected,
@@ -270,11 +278,11 @@ public sealed class Phase07ClearingTests
         Phase07RecruitTests.Place(session: fixture, id: Phase06MeleeTests.Owner,
                 position: Phase07OrderTests.Relative(session: fixture, x: 125_000));
         Clear(session: fixture, sequence: 1, site: "right.clearing.2", price: 25).ShouldBe(
-                expected: (RunCamp.Status.PortalBlocks, false));
+                expected: (CampActionStatus.PortalBlocks, false));
         Phase07RecruitTests.Place(session: fixture, id: Phase06MeleeTests.Owner,
                 position: Phase07OrderTests.Relative(session: fixture, x: -125_000));
         Clear(session: fixture, sequence: 2, site: "left.clearing.2", price: 25).ShouldBe(
-                expected: (RunCamp.Status.Accepted, false));
+                expected: (CampActionStatus.Accepted, false));
     }
 
     /// <summary>
@@ -286,17 +294,17 @@ public sealed class Phase07ClearingTests
     {
         foreach ((string id, long x, int price, decimal total, int ordinal) in Terms)
         {
-            Blocked(session: Camp(contactX: x), site: id, price: price - 1, expected: RunCamp.Status.StaleQuote);
-            Blocked(session: Camp(contactX: x), site: id, price: price + 1, expected: RunCamp.Status.StaleQuote);
-            Blocked(session: Camp(contactX: x), site: id, price: price, expected: RunCamp.Status.InsufficientMoney,
+            Blocked(session: Camp(contactX: x), site: id, price: price - 1, expected: CampActionStatus.StaleQuote);
+            Blocked(session: Camp(contactX: x), site: id, price: price + 1, expected: CampActionStatus.StaleQuote);
+            Blocked(session: Camp(contactX: x), site: id, price: price, expected: CampActionStatus.InsufficientMoney,
                     money: price - 1);
             FoundationSession session = Camp(contactX: x);
             _ = Phase07RecruitTests.Fund(session: session, amount: price);
             long elapsed = Root(session: session).ElapsedMilliseconds;
             Clear(session: session, sequence: 1, site: id, price: price).ShouldBe(
-                    expected: (RunCamp.Status.Accepted, false), customMessage: id);
+                    expected: (CampActionStatus.Accepted, false), customMessage: id);
             Phase07OrderTests.Terms(order: Clearing(session: session, id: id).Order.ShouldNotBeNull()).ShouldBe(
-                    expected: (RunCampSites.OrderKind.Clearing, ordinal, price, (decimal?)total, 0m, string.Empty,
+                    expected: (SiteOrderKind.Clearing, ordinal, price, (decimal?)total, 0m, string.Empty,
                             elapsed), customMessage: id);
             Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 0);
         }
@@ -304,15 +312,15 @@ public sealed class Phase07ClearingTests
         FoundationSession reach = Camp(contactX: -50_000);
         Phase07RecruitTests.Place(session: reach, id: Phase06MeleeTests.Owner,
                 position: Phase07OrderTests.Relative(session: reach, x: -43_999));
-        Blocked(session: reach, site: First, price: 15, expected: RunCamp.Status.OutOfReach);
+        Blocked(session: reach, site: First, price: 15, expected: CampActionStatus.OutOfReach);
         Phase07RecruitTests.Place(session: reach, id: Phase06MeleeTests.Owner,
                 position: Phase07OrderTests.Relative(session: reach, x: -44_000));
-        Clear(session: reach, sequence: 2, site: First, price: 15).ShouldBe(expected: (RunCamp.Status.Accepted,
+        Clear(session: reach, sequence: 2, site: First, price: 15).ShouldBe(expected: (CampActionStatus.Accepted,
                 false));
         SeedOrder(session: reach, id: First, paid: 15, workTotal: 30, workDone: 29.998m, tier: 1);
         Work(session: reach, survivorId: "survivor-02", clearingId: First, x: -50_000);
         reach.Step(elapsedMilliseconds: 1);
-        RunCampTerritory.Clearing short1 = Clearing(session: reach, id: First);
+        TerritoryClearing short1 = Clearing(session: reach, id: First);
         (short1.Cleared, short1.Order.ShouldNotBeNull().WorkDone).ShouldBe(expected: (false, 29.999m));
         reach.Step(elapsedMilliseconds: 1);
         (Clearing(session: reach, id: First).Cleared, Clearing(session: reach, id: First).Order)
@@ -328,25 +336,26 @@ public sealed class Phase07ClearingTests
     {
         FoundationSession first = Camp(contactX: -25_000);
         _ = Phase07RecruitTests.Fund(session: first, amount: 60);
-        BuildStatus(session: first, site: "left.wall.1", contactX: -25_000).ShouldBe(expected: RunCamp.Status.Accepted);
+        BuildStatus(session: first, site: "left.wall.1", contactX: -25_000)
+                .ShouldBe(expected: CampActionStatus.Accepted);
         BuildStatus(session: first, site: "left.tower.1", contactX: -21_000)
-                .ShouldBe(expected: RunCamp.Status.Accepted);
+                .ShouldBe(expected: CampActionStatus.Accepted);
         FoundationSession session = Camp(contactX: -50_000);
         _ = Phase07RecruitTests.Fund(session: session, amount: 60);
         Clear(session: session, sequence: 1, site: First, price: 15).status.ShouldBe(
-                expected: RunCamp.Status.Accepted);
+                expected: CampActionStatus.Accepted);
         string others = Others(session: session);
         Finish(session: session, clearings: [(First, -50_000)]);
         Clearing(session: session, id: First).Cleared.ShouldBeTrue();
         Others(session: session).ShouldBe(expected: others);
-        foreach ((string site, long x, RunCamp.Status expected) in new[]
+        foreach ((string site, long x, CampActionStatus expected) in new[]
                 {
-                    ("left.wall.2", -75_000L, RunCamp.Status.Accepted), ("left.tower.2", -71_000L,
-                            RunCamp.Status.Accepted),
-                    ("left.wall.3", -155_000L, RunCamp.Status.TreesBlock), ("left.tower.3", -151_000L,
-                            RunCamp.Status.TreesBlock),
-                    ("right.wall.2", 75_000L, RunCamp.Status.TreesBlock), ("right.tower.2", 71_000L,
-                            RunCamp.Status.TreesBlock),
+                    ("left.wall.2", -75_000L, CampActionStatus.Accepted), ("left.tower.2", -71_000L,
+                            CampActionStatus.Accepted),
+                    ("left.wall.3", -155_000L, CampActionStatus.TreesBlock), ("left.tower.3", -151_000L,
+                            CampActionStatus.TreesBlock),
+                    ("right.wall.2", 75_000L, CampActionStatus.TreesBlock), ("right.tower.2", 71_000L,
+                            CampActionStatus.TreesBlock),
                 })
         {
             BuildStatus(session: session, site: site, contactX: x).ShouldBe(expected: expected, customMessage: site);
@@ -358,7 +367,7 @@ public sealed class Phase07ClearingTests
         plants.ShouldContain(expected: ("left.berry.2", "IT-08", -50_000L, 8));
         _ = Phase07RecruitTests.Fund(session: authored, amount: 15);
         Clear(session: authored, sequence: 1, site: First, price: 15).status.ShouldBe(
-                expected: RunCamp.Status.Accepted);
+                expected: CampActionStatus.Accepted);
         Finish(session: authored, clearings: [(First, -50_000)]);
         Clearing(session: authored, id: First).Cleared.ShouldBeTrue();
         Plants(session: authored).ShouldBe(expected: plants);
@@ -370,13 +379,13 @@ public sealed class Phase07ClearingTests
         });
         _ = Phase07RecruitTests.Fund(session: behind, amount: 60);
         BuildStatus(session: behind, site: "left.wall.3", contactX: -155_000)
-                .ShouldBe(expected: RunCamp.Status.PortalBlocks);
+                .ShouldBe(expected: CampActionStatus.PortalBlocks);
         BuildStatus(session: behind, site: "left.tower.3", contactX: -151_000)
-                .ShouldBe(expected: RunCamp.Status.PortalBlocks);
+                .ShouldBe(expected: CampActionStatus.PortalBlocks);
         BuildStatus(session: behind, site: "left.wall.2", contactX: -75_000)
-                .ShouldBe(expected: RunCamp.Status.Accepted);
+                .ShouldBe(expected: CampActionStatus.Accepted);
         BuildStatus(session: behind, site: "left.tower.2", contactX: -71_000)
-                .ShouldBe(expected: RunCamp.Status.Accepted);
+                .ShouldBe(expected: CampActionStatus.Accepted);
     }
 
     /// <summary>
@@ -389,7 +398,7 @@ public sealed class Phase07ClearingTests
         FoundationSession session = Camp(contactX: -50_000);
         _ = Phase07RecruitTests.Fund(session: session, amount: 40);
         Clear(session: session, sequence: 1, site: First, price: 15).status.ShouldBe(
-                expected: RunCamp.Status.Accepted);
+                expected: CampActionStatus.Accepted);
         (string items, long next) before = Items(session: session);
         Finish(session: session, clearings: [(First, -50_000)]);
         Clearing(session: session, id: First).Cleared.ShouldBeTrue();
@@ -398,14 +407,14 @@ public sealed class Phase07ClearingTests
         {
             FoundationSession ordered = Camp(contactX: -50_000);
             SeedOrder(session: ordered, id: First, paid: 15, workTotal: 30, workDone: 4, tier: 1);
-            RunCampSites.Order seeded = Clearing(session: ordered, id: First).Order.ShouldNotBeNull();
+            SiteOrder seeded = Clearing(session: ordered, id: First).Order.ShouldNotBeNull();
             idle(obj: ordered);
             for (int step = 0; step < 3; step++)
             {
                 ordered.Step(elapsedMilliseconds: 1000);
             }
 
-            RunCampSites.Order kept = Clearing(session: ordered, id: First).Order.ShouldNotBeNull();
+            SiteOrder kept = Clearing(session: ordered, id: First).Order.ShouldNotBeNull();
             (kept.Paid, kept.WorkDone, kept.AcceptedAt, kept.Contributors.Length).ShouldBe(
                     expected: (seeded.Paid, seeded.WorkDone, seeded.AcceptedAt, 0));
             SiteRow(session: ordered, id: First).workers.ShouldBe(expected: 0);
@@ -418,15 +427,15 @@ public sealed class Phase07ClearingTests
         Clearing(session: paused, id: First).Order.ShouldNotBeNull().WorkDone.ShouldBe(expected: 4);
         FoundationSession plain = Phase07OrderTests.Plain(contactX: -50_000);
         ClearRows(session: plain).ShouldBeEmpty();
-        Blocked(session: plain, site: First, price: 15, expected: RunCamp.Status.NotEligible);
-        Blocked(session: session, site: First, price: 15, expected: RunCamp.Status.NotEligible, sequence: 2);
+        Blocked(session: plain, site: First, price: 15, expected: CampActionStatus.NotEligible);
+        Blocked(session: session, site: First, price: 15, expected: CampActionStatus.NotEligible, sequence: 2);
         ClearRows(session: session).Count(predicate: row => Same(left: row.TargetId, right: First))
                 .ShouldBe(expected: 0);
         long carried = Phase07PaymentTests.Carried(session: session);
-        FoundationSession.RunPublication unchanged = Root(session: session);
+        RunPublication unchanged = Root(session: session);
         using var empty = JsonDocument.Parse(json: "{}");
         RunCampActions.Submit(session: session, controller: Phase06MeleeTests.Control(), sequence: 3,
-                kind: "camp-clear", request: empty.RootElement).ShouldBe(expected: (RunCamp.Status.InvalidAction,
+                kind: "camp-clear", request: empty.RootElement).ShouldBe(expected: (CampActionStatus.InvalidAction,
                 false));
         Root(session: session).ShouldBeSameAs(expected: unchanged);
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: carried);
@@ -444,19 +453,19 @@ public sealed class Phase07ClearingTests
         SeedOrder(session: ordered, id: First, paid: 15, workTotal: 30, workDone: 0, tier: 1);
         Phase07RecruitTests.Place(session: ordered, id: Phase06MeleeTests.Owner,
                 position: Phase07OrderTests.Relative(session: ordered, x: -60_000));
-        Blocked(session: ordered, site: First, price: 14, expected: RunCamp.Status.OutOfReach, money: 1);
+        Blocked(session: ordered, site: First, price: 14, expected: CampActionStatus.OutOfReach, money: 1);
         Phase07RecruitTests.Place(session: ordered, id: Phase06MeleeTests.Owner,
                 position: Phase07OrderTests.Relative(session: ordered, x: -50_000));
-        Blocked(session: ordered, site: First, price: 14, expected: RunCamp.Status.OrderInProgress, sequence: 2);
+        Blocked(session: ordered, site: First, price: 14, expected: CampActionStatus.OrderInProgress, sequence: 2);
         FoundationSession cleared = Phase07OrderTests.Authored(contactX: -125_000);
         Phase07SafetyTests.Seed(session: cleared, edit: root =>
                 Phase07SafetyTests.Clearing(root: root, id: "left.clearing.2")["Cleared"] = true);
-        Blocked(session: cleared, site: "left.clearing.2", price: 14, expected: RunCamp.Status.NotEligible, money: 1);
+        Blocked(session: cleared, site: "left.clearing.2", price: 14, expected: CampActionStatus.NotEligible, money: 1);
         Blocked(session: Phase07OrderTests.Authored(contactX: -125_000), site: "left.clearing.2", price: 14,
-                expected: RunCamp.Status.PortalBlocks, money: 1);
-        Blocked(session: Camp(contactX: -50_000), site: First, price: 14, expected: RunCamp.Status.StaleQuote,
+                expected: CampActionStatus.PortalBlocks, money: 1);
+        Blocked(session: Camp(contactX: -50_000), site: First, price: 14, expected: CampActionStatus.StaleQuote,
                 money: 1);
-        Blocked(session: Camp(contactX: -50_000), site: First, price: 15, expected: RunCamp.Status.InsufficientMoney,
+        Blocked(session: Camp(contactX: -50_000), site: First, price: 15, expected: CampActionStatus.InsufficientMoney,
                 money: 1);
         PaidThenUnlocked();
         FoundationSession together = Camp(contactX: 0);
@@ -466,13 +475,13 @@ public sealed class Phase07ClearingTests
             SeedOrder(session: together, id: id, paid: 15, workTotal: total, workDone: 0, tier: tier);
         }
 
-        FoundationSession.RunPublication start = Root(session: together);
+        RunPublication start = Root(session: together);
         Finish(session: together, clearings: [(First, -50_000), ("left.clearing.2", -125_000),
             ("right.clearing.1", 50_000)]);
         Phase07RecruitTests.NewEvents(before: start, after: Root(session: together)).Where(predicate: item =>
-                item.kind == RunCamp.EventKind.OrderCompleted).ShouldBe(expected:
-                [(RunCamp.EventKind.OrderCompleted, First), (RunCamp.EventKind.OrderCompleted, "left.clearing.2"),
-                    (RunCamp.EventKind.OrderCompleted, "right.clearing.1")]);
+                item.kind == CampEventKind.OrderCompleted).ShouldBe(expected:
+                [(CampEventKind.OrderCompleted, First), (CampEventKind.OrderCompleted, "left.clearing.2"),
+                    (CampEventKind.OrderCompleted, "right.clearing.1")]);
         PortalThenClearing();
         ClearingThenPortal();
     }
@@ -501,7 +510,7 @@ public sealed class Phase07ClearingTests
         }
 
         crowd.Step(elapsedMilliseconds: 250);
-        RunCampSites.Order counted = Clearing(session: crowd, id: First).Order.ShouldNotBeNull();
+        SiteOrder counted = Clearing(session: crowd, id: First).Order.ShouldNotBeNull();
         (counted.WorkDone, string.Join(separator: ',', values: counted.Contributors)).ShouldBe(
                 expected: (0.75m, "survivor-02,survivor-03,survivor-04"));
         Nightfall(wall: false).ShouldBe(expected: 0.5m);
@@ -509,24 +518,24 @@ public sealed class Phase07ClearingTests
         FoundationSession kept = Camp(contactX: -50_000);
         SeedOrder(session: kept, id: First, paid: 15, workTotal: 30, workDone: 12.345m, tier: 1);
         Phase07OrderTests.RoundTrip(session: kept);
-        RunCampSites.Order restored = Clearing(session: kept, id: First).Order.ShouldNotBeNull();
+        SiteOrder restored = Clearing(session: kept, id: First).Order.ShouldNotBeNull();
         (restored.WorkDone, restored.WorkTotal, restored.Paid).ShouldBe(expected: (12.345m, (decimal?)30m, 15));
         JsonNode paid = Order(root: JsonNode.Parse(utf8Json: kept.CaptureRunSnapshot()).ShouldNotBeNull().AsObject(),
                 id: First)["Paid"].ShouldNotBeNull();
         paid.ToJsonString().ShouldBe(expected: "15");
         FoundationSession priced = Camp(contactX: -50_000);
         _ = Phase07RecruitTests.Fund(session: priced, amount: 40);
-        FoundationSession.RunPublication before = Root(session: priced);
+        RunPublication before = Root(session: priced);
         long sequence = 0;
         foreach (string text in new[] { """{"Site":"left.clearing.1","Price":15.5}""",
                 """{"Site":"left.clearing.1","Price":"15"}""" })
         {
             sequence++;
             using var request = JsonDocument.Parse(json: text);
-            (RunCamp.Status status, bool _) = RunCampActions.Submit(session: priced,
+            (CampActionStatus status, bool _) = RunCampActions.Submit(session: priced,
                     controller: Phase06MeleeTests.Control(), sequence: sequence, kind: "camp-clear",
                     request: request.RootElement);
-            status.ShouldBe(expected: RunCamp.Status.InvalidAction, customMessage: text);
+            status.ShouldBe(expected: CampActionStatus.InvalidAction, customMessage: text);
             Root(session: priced).ShouldBeSameAs(expected: before);
         }
     }
@@ -541,33 +550,33 @@ public sealed class Phase07ClearingTests
     {
         FoundationSession session = Camp(contactX: -50_000);
         _ = Phase07RecruitTests.Fund(session: session, amount: 40);
-        Clear(session: session, sequence: 1, site: First, price: 15).ShouldBe(expected: (RunCamp.Status.Accepted,
+        Clear(session: session, sequence: 1, site: First, price: 15).ShouldBe(expected: (CampActionStatus.Accepted,
                 false));
-        FoundationSession.RunPublication accepted = Root(session: session);
-        Clear(session: session, sequence: 1, site: First, price: 15).ShouldBe(expected: (RunCamp.Status.Accepted,
+        RunPublication accepted = Root(session: session);
+        Clear(session: session, sequence: 1, site: First, price: 15).ShouldBe(expected: (CampActionStatus.Accepted,
                 true));
         Root(session: session).ShouldBeSameAs(expected: accepted);
         Phase07OrderTests.RoundTrip(session: session);
-        Clear(session: session, sequence: 1, site: First, price: 15).ShouldBe(expected: (RunCamp.Status.Accepted,
+        Clear(session: session, sequence: 1, site: First, price: 15).ShouldBe(expected: (CampActionStatus.Accepted,
                 true));
-        Blocked(session: session, site: First, price: 15, expected: RunCamp.Status.OrderInProgress, sequence: 2);
+        Blocked(session: session, site: First, price: 15, expected: CampActionStatus.OrderInProgress, sequence: 2);
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 25);
-        List<RunCamp.Event> seen = Replaced(session: session);
+        List<CampEvent> seen = Replaced(session: session);
         Run(session: session, steps: 3, seen: seen);
-        (seen.Count(predicate: item => item.Kind == RunCamp.EventKind.OrderCompleted),
+        (seen.Count(predicate: item => item.Kind == CampEventKind.OrderCompleted),
                 Clearing(session: session, id: First).Cleared, Clearing(session: session, id: First).Order)
                 .ShouldBe(expected: (1, true, null));
         Phase07OrderTests.RoundTrip(session: session);
-        Blocked(session: session, site: First, price: 15, expected: RunCamp.Status.NotEligible, sequence: 3);
+        Blocked(session: session, site: First, price: 15, expected: CampActionStatus.NotEligible, sequence: 3);
         FoundationSession near = Camp(contactX: -50_000);
         SeedOrder(session: near, id: First, paid: 15, workTotal: 30, workDone: 29.5m, tier: 1);
         Work(session: near, survivorId: "survivor-02", clearingId: First, x: -50_000);
         FoundationSession twin = Phase07CampSeamTests.Load(data: near.CaptureRunSnapshot());
         Clearing(session: twin, id: First).Order.ShouldNotBeNull().WorkDone.ShouldBe(expected: 29.5m);
-        List<RunCamp.Event> restored = [];
+        List<CampEvent> restored = [];
         Run(session: twin, steps: 3, seen: restored);
-        restored.Count(predicate: item => item.Kind == RunCamp.EventKind.OrderCompleted).ShouldBe(expected: 1);
-        restored.Count(predicate: item => item.Kind == RunCamp.EventKind.Payment).ShouldBe(expected: 0);
+        restored.Count(predicate: item => item.Kind == CampEventKind.OrderCompleted).ShouldBe(expected: 1);
+        restored.Count(predicate: item => item.Kind == CampEventKind.Payment).ShouldBe(expected: 0);
         Clearing(session: twin, id: First).Cleared.ShouldBeTrue();
     }
 
@@ -579,25 +588,25 @@ public sealed class Phase07ClearingTests
     public async Task Phase07_E109_ConcurrentClearingAndBuildsCommitInHostOrder()
     {
         FoundationSession session = Camp(contactX: -50_000);
-        RunItemActions.Controller guest = Phase06DeathTests.Join(session: session);
+        ItemActionController guest = Phase06DeathTests.Join(session: session);
         string guestId = session.Population.FindLease(bindingId: "guest").ShouldNotBeNull().SurvivorId;
         _ = Phase07RecruitTests.Fund(session: session, amount: 15);
         _ = Phase07RecruitTests.Fund(session: session, amount: 15, owner: guestId);
-        FoundationSession.RunPublication before = Root(session: session);
-        (RunCamp.Status, bool)[] results = await Task.WhenAll(
+        RunPublication before = Root(session: session);
+        (CampActionStatus, bool)[] results = await Task.WhenAll(
                 Task.Run(function: () => Clear(session: session, sequence: 1, site: First, price: 15),
                         cancellationToken: TestContext.Current.CancellationToken),
                 Task.Run(function: () => Clear(session: session, sequence: 1, site: First, price: 15,
                         controller: guest), cancellationToken: TestContext.Current.CancellationToken));
-        results.Count(predicate: result => result == (RunCamp.Status.Accepted, false)).ShouldBe(expected: 1);
-        results.Count(predicate: result => result == (RunCamp.Status.OrderInProgress, false)).ShouldBe(expected: 1);
-        string winner = results[0].Item1 == RunCamp.Status.Accepted ? Phase06MeleeTests.Owner : guestId;
+        results.Count(predicate: result => result == (CampActionStatus.Accepted, false)).ShouldBe(expected: 1);
+        results.Count(predicate: result => result == (CampActionStatus.OrderInProgress, false)).ShouldBe(expected: 1);
+        string winner = results[0].Item1 == CampActionStatus.Accepted ? Phase06MeleeTests.Owner : guestId;
         string loser = Same(left: winner, right: guestId) ? Phase06MeleeTests.Owner : guestId;
-        FoundationSession.RunPublication after = Root(session: session);
+        RunPublication after = Root(session: session);
         after.Snapshot.Revision.ShouldBe(expected: before.Snapshot.Revision + 1);
         Clearing(session: session, id: First).Order.ShouldNotBeNull().Paid.ShouldBe(expected: 15);
         Phase07RecruitTests.NewEvents(before: before, after: after).ShouldBe(expected:
-                [(RunCamp.EventKind.OrderAccepted, First), (RunCamp.EventKind.Payment, winner)]);
+                [(CampEventKind.OrderAccepted, First), (CampEventKind.Payment, winner)]);
         Phase07PaymentTests.Carried(session: session, survivorId: winner).ShouldBe(expected: 0);
         Phase07PaymentTests.Carried(session: session, survivorId: loser).ShouldBe(expected: 15);
         string published = Phase07OrderTests.Row(session: session, id: First).GetRawText();
@@ -636,7 +645,7 @@ public sealed class Phase07ClearingTests
         JsonNode[] structures = [.. Phase07CampSeamTests.Rows(root: source, section: "Sites", name: "Structures")
                 .Select(selector: row => row.ShouldNotBeNull())
                 .Where(predicate: row => row["Kind"].ShouldNotBeNull().GetValue<int>()
-                        is (int)RunCampSites.SiteKind.Wall or (int)RunCampSites.SiteKind.Tower)
+                        is (int)SiteKind.Wall or (int)SiteKind.Tower)
                 .Select(selector: row => row.DeepClone())];
         FoundationSession session = Phase07OrderTests.Plain(contactX: contactX);
         Phase07SafetyTests.Seed(session: session, edit: root =>
@@ -652,8 +661,8 @@ public sealed class Phase07ClearingTests
     }
 
     /// <summary>Submits camp-clear through the local wire dispatch, or through the camp seam for a guest.</summary>
-    internal static (RunCamp.Status status, bool replayed) Clear(FoundationSession session, long sequence,
-            string site, int price, RunItemActions.Controller? controller = null)
+    internal static (CampActionStatus status, bool replayed) Clear(FoundationSession session, long sequence,
+            string site, int price, ItemActionController? controller = null)
     {
         JsonElement request = Request(site: site, price: price);
         if (controller is { } other)
@@ -663,7 +672,7 @@ public sealed class Phase07ClearingTests
         }
 
         (string status, bool replayed, _) = Dispatch(session: session, sequence: sequence, request: request);
-        return (Enum.Parse<RunCamp.Status>(value: status), replayed);
+        return (Enum.Parse<CampActionStatus>(value: status), replayed);
     }
 
     /// <summary>Builds the exact camp-clear request object.</summary>
@@ -673,7 +682,7 @@ public sealed class Phase07ClearingTests
     }
 
     /// <summary>Reads one committed territory clearing.</summary>
-    internal static RunCampTerritory.Clearing Clearing(FoundationSession session, string id)
+    internal static TerritoryClearing Clearing(FoundationSession session, string id)
     {
         return RunCampTerritory.Find(state: Root(session: session).Camp.Territory, id: id).ShouldNotBeNull();
     }
@@ -685,28 +694,28 @@ public sealed class Phase07ClearingTests
         long accepted = Root(session: session).ElapsedMilliseconds;
         Phase07SafetyTests.Seed(session: session, edit: root =>
                 Phase07SafetyTests.Clearing(root: root, id: id)["Order"] = JsonNode.Parse(json:
-                        Phase07OrderTests.OrderJson(kind: RunCampSites.OrderKind.Clearing, tier: tier, paid: paid,
+                        Phase07OrderTests.OrderJson(kind: SiteOrderKind.Clearing, tier: tier, paid: paid,
                                 total: workTotal, done: workDone, accepted: accepted)));
     }
 
     /// <summary>Places a survivor at the world x with one uninterrupted Clearing record on the clearing.</summary>
     internal static void Work(FoundationSession session, string survivorId, string clearingId, long x,
-            RunCampPeople.Interruption? reason = null)
+            CampInterruption? reason = null)
     {
         long position = Phase07OrderTests.Relative(session: session, x: x);
         Phase07SafetyTests.Seed(session: session, edit: root => Phase07OrderTests.Work(root: root,
                 survivor: survivorId, position: position, target: clearingId, reason: reason,
-                kind: RunCampPeople.ActivityKind.Clearing));
+                kind: CampActivityKind.Clearing));
     }
 
     /// <summary>Reads the current publication.</summary>
-    internal static FoundationSession.RunPublication Root(FoundationSession session)
+    internal static RunPublication Root(FoundationSession session)
     {
         return Phase07CampSeamTests.Root(session: session);
     }
 
     /// <summary>Lists the camp-clear eligibility rows of the local survivor.</summary>
-    internal static RunCampActions.Eligibility[] ClearRows(FoundationSession session)
+    internal static CampActionEligibility[] ClearRows(FoundationSession session)
     {
         return [.. RunCampActions.Eligibilities(root: Root(session: session),
                 actor: Phase06MeleeTests.Survivor(session: session)).Where(predicate: row =>
@@ -714,7 +723,7 @@ public sealed class Phase07ClearingTests
     }
 
     /// <summary>Places the local survivor at the world x and reads the status of its camp-build row.</summary>
-    internal static RunCamp.Status BuildStatus(FoundationSession session, string site, long contactX)
+    internal static CampActionStatus BuildStatus(FoundationSession session, string site, long contactX)
     {
         Phase07RecruitTests.Place(session: session, id: Phase06MeleeTests.Owner,
                 position: Phase07OrderTests.Relative(session: session, x: contactX));
@@ -774,7 +783,7 @@ public sealed class Phase07ClearingTests
                 order["WorkDone"] = order["WorkTotal"].ShouldNotBeNull().GetValue<decimal>() - 1;
                 Phase07OrderTests.Work(root: root, survivor: Phase07OrderTests.Crew[index],
                         position: positions[index], target: clearings[index].id,
-                        kind: RunCampPeople.ActivityKind.Clearing);
+                        kind: CampActivityKind.Clearing);
             }
         });
         session.Step(elapsedMilliseconds: 1000);
@@ -794,7 +803,7 @@ public sealed class Phase07ClearingTests
         },
         session => Work(session: session, survivorId: Phase06MeleeTests.Owner, clearingId: First, x: -50_000),
         session => Work(session: session, survivorId: "survivor-02", clearingId: First, x: -50_000,
-                reason: RunCampPeople.Interruption.Danger),
+                reason: CampInterruption.Danger),
         session =>
         {
             Work(session: session, survivorId: "survivor-02", clearingId: First, x: -50_000);
@@ -823,22 +832,22 @@ public sealed class Phase07ClearingTests
     }
 
     /// <summary>Submits each row's terms: blocked rows keep the revision, the accepted row commits once.</summary>
-    private static void Mirror(FoundationSession session, RunCampActions.Eligibility[] rows)
+    private static void Mirror(FoundationSession session, CampActionEligibility[] rows)
     {
         long sequence = 0;
-        foreach (RunCampActions.Eligibility row in rows)
+        foreach (CampActionEligibility row in rows)
         {
             sequence++;
             long revision = session.Snapshot.Revision;
-            (RunCamp.Status, bool) result = Clear(session: session, sequence: sequence,
+            (CampActionStatus, bool) result = Clear(session: session, sequence: sequence,
                     site: row.TargetId.ShouldNotBeNull(), price: row.Price.ShouldNotBeNull());
             result.ShouldBe(expected: (row.Status, false), customMessage: row.TargetId);
-            session.Snapshot.Revision.ShouldBe(expected: row.Status == RunCamp.Status.Accepted ? revision + 1
+            session.Snapshot.Revision.ShouldBe(expected: row.Status == CampActionStatus.Accepted ? revision + 1
                     : revision);
-            if (row.Status == RunCamp.Status.Accepted)
+            if (row.Status == CampActionStatus.Accepted)
             {
                 ClearRows(session: session).Single(predicate: item => Same(left: item.TargetId, right: row.TargetId))
-                        .Status.ShouldBe(expected: RunCamp.Status.OrderInProgress);
+                        .Status.ShouldBe(expected: CampActionStatus.OrderInProgress);
             }
         }
     }
@@ -855,17 +864,17 @@ public sealed class Phase07ClearingTests
         ];
         FoundationSession session = Camp(contactX: -50_000);
         _ = Phase07RecruitTests.Fund(session: session, amount: 40);
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         long carried = Phase07PaymentTests.Carried(session: session);
         long sequence = 0;
         foreach (string text in requests)
         {
             sequence++;
             using var request = JsonDocument.Parse(json: text);
-            (RunCamp.Status, bool) result = RunCampActions.Submit(session: session,
+            (CampActionStatus, bool) result = RunCampActions.Submit(session: session,
                     controller: Phase06MeleeTests.Control(), sequence: sequence, kind: "camp-clear",
                     request: request.RootElement);
-            result.ShouldBe(expected: (RunCamp.Status.InvalidAction, false), customMessage: text);
+            result.ShouldBe(expected: (CampActionStatus.InvalidAction, false), customMessage: text);
             Root(session: session).ShouldBeSameAs(expected: before);
             Phase07PaymentTests.Carried(session: session).ShouldBe(expected: carried);
         }
@@ -879,11 +888,11 @@ public sealed class Phase07ClearingTests
     {
         FoundationSession session = Camp(contactX: -50_000);
         _ = Phase07RecruitTests.Fund(session: session, amount: 40);
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         Clear(session: session, sequence: 1, site: First, price: 15).status.ShouldBe(
-                expected: RunCamp.Status.Accepted);
+                expected: CampActionStatus.Accepted);
         Phase07RecruitTests.NewEvents(before: before, after: Root(session: session)).ShouldBe(expected:
-                [(RunCamp.EventKind.OrderAccepted, First), (RunCamp.EventKind.Payment, Phase06MeleeTests.Owner)]);
+                [(CampEventKind.OrderAccepted, First), (CampEventKind.Payment, Phase06MeleeTests.Owner)]);
         Work(session: session, survivorId: "survivor-02", clearingId: First, x: -50_000);
         for (int step = 0; step < 3; step++)
         {
@@ -891,20 +900,20 @@ public sealed class Phase07ClearingTests
         }
 
         BuildStatus(session: session, site: "left.wall.2", contactX: -75_000)
-                .ShouldBe(expected: RunCamp.Status.TreesBlock);
+                .ShouldBe(expected: CampActionStatus.TreesBlock);
         Phase07SafetyTests.Seed(session: session, edit: root => Order(root: root, id: First)["WorkDone"] = 29);
-        FoundationSession.RunPublication working = Root(session: session);
+        RunPublication working = Root(session: session);
         Clearing(session: session, id: First).Cleared.ShouldBeFalse();
         session.Step(elapsedMilliseconds: 1000);
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         RunCampTerritory.Find(state: root.Camp.Territory, id: First).ShouldNotBeNull().Cleared.ShouldBeTrue();
         Phase07RecruitTests.NewEvents(before: working, after: root).ShouldContain(
-                expected: (RunCamp.EventKind.OrderCompleted, First));
-        RunPopulation.Survivor owner = Phase07SafetyTests.Find(root: root, id: Phase06MeleeTests.Owner);
+                expected: (CampEventKind.OrderCompleted, First));
+        RunSurvivor owner = Phase07SafetyTests.Find(root: root, id: Phase06MeleeTests.Owner);
         RunCampActions.Eligibilities(root: root, actor: owner)
                 .Single(predicate: row => Same(left: row.Kind, right: "camp-build")
                         && Same(left: row.TargetId, right: "left.wall.2")).Status
-                .ShouldBe(expected: RunCamp.Status.Accepted);
+                .ShouldBe(expected: CampActionStatus.Accepted);
     }
 
     /// <summary>A destroyedPortals start reads TreesBlock until left.clearing.2 is cleared, then Accepted.</summary>
@@ -913,12 +922,12 @@ public sealed class Phase07ClearingTests
         FoundationSession session = Phase07OrderTests.Authored(contactX: -155_000, destroyedPortals: ["left.portal.1"]);
         _ = Phase07RecruitTests.Fund(session: session, amount: 20);
         BuildStatus(session: session, site: "left.wall.3", contactX: -155_000)
-                .ShouldBe(expected: RunCamp.Status.TreesBlock);
+                .ShouldBe(expected: CampActionStatus.TreesBlock);
         SeedOrder(session: session, id: "left.clearing.2", paid: 25, workTotal: 45, workDone: 0, tier: 2);
         Finish(session: session, clearings: [("left.clearing.2", -125_000)]);
         Clearing(session: session, id: "left.clearing.2").Cleared.ShouldBeTrue();
         BuildStatus(session: session, site: "left.wall.3", contactX: -155_000)
-                .ShouldBe(expected: RunCamp.Status.Accepted);
+                .ShouldBe(expected: CampActionStatus.Accepted);
     }
 
     /// <summary>A cleared left.clearing.2 reads PortalBlocks until a restore makes left.portal.1 inactive.</summary>
@@ -929,13 +938,13 @@ public sealed class Phase07ClearingTests
         Phase07SafetyTests.Seed(session: session, edit: root =>
                 Phase07SafetyTests.Clearing(root: root, id: "left.clearing.2")["Cleared"] = true);
         BuildStatus(session: session, site: "left.wall.3", contactX: -155_000)
-                .ShouldBe(expected: RunCamp.Status.PortalBlocks);
+                .ShouldBe(expected: CampActionStatus.PortalBlocks);
         Phase07SafetyTests.Seed(session: session, edit: root => Phase07CampSeamTests.Rows(root: root,
                 section: "Territory", name: "Portals").Select(selector: row => row.ShouldNotBeNull().AsObject())
                 .Single(predicate: row => Same(left: row["Id"].ShouldNotBeNull().GetValue<string>(),
                         right: "left.portal.1"))["Active"] = false);
         BuildStatus(session: session, site: "left.wall.3", contactX: -155_000)
-                .ShouldBe(expected: RunCamp.Status.Accepted);
+                .ShouldBe(expected: CampActionStatus.Accepted);
     }
 
     /// <summary>
@@ -947,8 +956,8 @@ public sealed class Phase07ClearingTests
         FoundationSession session = Camp(contactX: -50_000);
         if (wall)
         {
-            Phase07OrderTests.AddDefense(session: session, defense: new RunWorld.Defense(id: "left.wall.2",
-                    contact: new RunWorld.Point(x: -75_000, y: 0), completed: true, living: true, isWall: true));
+            Phase07OrderTests.AddDefense(session: session, defense: new WorldDefense(id: "left.wall.2",
+                    contact: new WorldPoint(x: -75_000, y: 0), completed: true, living: true, isWall: true));
         }
 
         Phase07SafetyTests.StepTo(session: session, elapsed: 599_500);
@@ -962,27 +971,27 @@ public sealed class Phase07ClearingTests
     /// Works a bought left.clearing.1 with survivor-02 for 2 s, interrupts it with a Danger record for 1 s and lets
     /// survivor-03 finish the same order; returns the events seen since the purchase.
     /// </summary>
-    private static List<RunCamp.Event> Replaced(FoundationSession session)
+    private static List<CampEvent> Replaced(FoundationSession session)
     {
-        List<RunCamp.Event> seen = [.. Root(session: session).Camp.Events];
-        RunCampSites.Order bought = Clearing(session: session, id: First).Order.ShouldNotBeNull();
+        List<CampEvent> seen = [.. Root(session: session).Camp.Events];
+        SiteOrder bought = Clearing(session: session, id: First).Order.ShouldNotBeNull();
         Work(session: session, survivorId: "survivor-02", clearingId: First, x: -50_000);
         Run(session: session, steps: 2, seen: seen);
         Work(session: session, survivorId: "survivor-02", clearingId: First, x: -50_000,
-                reason: RunCampPeople.Interruption.Danger);
+                reason: CampInterruption.Danger);
         Run(session: session, steps: 1, seen: seen);
-        RunCampSites.Order paused = Clearing(session: session, id: First).Order.ShouldNotBeNull();
+        SiteOrder paused = Clearing(session: session, id: First).Order.ShouldNotBeNull();
         (paused.WorkDone, paused.Contributors.Length, paused.Paid, paused.AcceptedAt).ShouldBe(
                 expected: (2m, 0, bought.Paid, bought.AcceptedAt));
         Work(session: session, survivorId: "survivor-03", clearingId: First, x: -50_000);
         Run(session: session, steps: 27, seen: seen);
-        RunCampSites.Order last = Clearing(session: session, id: First).Order.ShouldNotBeNull();
+        SiteOrder last = Clearing(session: session, id: First).Order.ShouldNotBeNull();
         (last.WorkDone, last.Paid, last.AcceptedAt).ShouldBe(expected: (29m, bought.Paid, bought.AcceptedAt));
         Run(session: session, steps: 1, seen: seen);
-        seen.Where(predicate: item => item.Kind is RunCamp.EventKind.OrderAccepted or RunCamp.EventKind.OrderCompleted)
+        seen.Where(predicate: item => item.Kind is CampEventKind.OrderAccepted or CampEventKind.OrderCompleted)
                 .Select(selector: item => item.Kind)
-                .ShouldBe(expected: [RunCamp.EventKind.OrderAccepted, RunCamp.EventKind.OrderCompleted]);
-        seen.Count(predicate: item => item.Kind == RunCamp.EventKind.Payment).ShouldBe(expected: 1);
+                .ShouldBe(expected: [CampEventKind.OrderAccepted, CampEventKind.OrderCompleted]);
+        seen.Count(predicate: item => item.Kind == CampEventKind.Payment).ShouldBe(expected: 1);
         return seen;
     }
 
@@ -998,20 +1007,20 @@ public sealed class Phase07ClearingTests
         Phase07RecruitTests.Place(session: session, id: Phase06MeleeTests.Owner,
                 position: Phase07OrderTests.Relative(session: session, x: -75_000));
         _ = Phase07RecruitTests.Fund(session: session, amount: 20);
-        FoundationSession.RunPublication before = Root(session: session);
-        Task<(RunCamp.Status, bool)> build = Task.Run(function: () => Phase07OrderTests.Build(session: session,
+        RunPublication before = Root(session: session);
+        Task<(CampActionStatus, bool)> build = Task.Run(function: () => Phase07OrderTests.Build(session: session,
                 sequence: 1, site: "left.wall.2", price: 20), cancellationToken: TestContext.Current.CancellationToken);
         var step = Task.Run(action: () => session.Step(elapsedMilliseconds: 1000),
                 cancellationToken: TestContext.Current.CancellationToken);
         await Task.WhenAll(step, build);
-        (RunCamp.Status status, bool replayed) = await build;
-        (RunCamp.EventKind kind, string subject)[] events = Phase07RecruitTests.NewEvents(before: before,
+        (CampActionStatus status, bool replayed) = await build;
+        (CampEventKind kind, string subject)[] events = Phase07RecruitTests.NewEvents(before: before,
                 after: Root(session: session));
-        int completed = Array.IndexOf(array: events, value: (RunCamp.EventKind.OrderCompleted, First));
+        int completed = Array.IndexOf(array: events, value: (CampEventKind.OrderCompleted, First));
         completed.ShouldBeGreaterThanOrEqualTo(expected: 0);
         Clearing(session: session, id: First).Cleared.ShouldBeTrue();
-        int paid = Array.FindIndex(array: events, match: item => item.kind == RunCamp.EventKind.Payment);
-        if (status == RunCamp.Status.Accepted)
+        int paid = Array.FindIndex(array: events, match: item => item.kind == CampEventKind.Payment);
+        if (status == CampActionStatus.Accepted)
         {
             paid.ShouldBeGreaterThan(expected: completed);
             Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 0);
@@ -1019,13 +1028,13 @@ public sealed class Phase07ClearingTests
             return;
         }
 
-        (status, replayed).ShouldBe(expected: (RunCamp.Status.TreesBlock, false));
+        (status, replayed).ShouldBe(expected: (CampActionStatus.TreesBlock, false));
         paid.ShouldBe(expected: -1);
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 20);
         Phase07OrderTests.Structure(session: session, id: "left.wall.2").Order.ShouldBeNull();
     }
 
-    private static void Run(FoundationSession session, int steps, List<RunCamp.Event> seen)
+    private static void Run(FoundationSession session, int steps, List<CampEvent> seen)
     {
         for (int step = 0; step < steps; step++)
         {
@@ -1065,7 +1074,7 @@ public sealed class Phase07ClearingTests
                                 .ToString() : "none")}")));
     }
 
-    private static void Blocked(FoundationSession session, string site, int price, RunCamp.Status expected,
+    private static void Blocked(FoundationSession session, string site, int price, CampActionStatus expected,
             long sequence = 1, int money = 40)
     {
         if (Phase07PaymentTests.Carried(session: session) == 0)
@@ -1074,7 +1083,7 @@ public sealed class Phase07ClearingTests
         }
 
         long carried = Phase07PaymentTests.Carried(session: session);
-        FoundationSession.RunPublication before = Root(session: session);
+        RunPublication before = Root(session: session);
         Clear(session: session, sequence: sequence, site: site, price: price).ShouldBe(expected: (expected, false),
                 customMessage: site + " " + expected);
         Root(session: session).ShouldBeSameAs(expected: before);

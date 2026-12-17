@@ -11,6 +11,7 @@ using Xunit;
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Builds the analyzer's own source as a consumer of the built analyzer rather than assuming
 /// self-analysis.</summary>
+[Trait("Group", "rules")]
 public sealed class AnalyzerSourceConsumerTests
 {
     /// <summary>Every owned analyzer source file passes all currently implemented rules in an actual
@@ -70,7 +71,8 @@ public sealed class AnalyzerSourceConsumerTests
     }
 
     private static readonly string[] _diagnosticIds = ["SCR0001", "SCR0002", "SCR0003", "SCR0004", "SCR0005",
-        "SCR0006", "SCR0007", "SCR0008", "SCR0009", "SCR0010", "SCR0011", "SCR0012"];
+        "SCR0006", "SCR0007", "SCR0008", "SCR0009", "SCR0010", "SCR0011", "SCR0012", "SCR0013",
+        "SCR0014", "SCR0015"];
 
     private static string CreateConsumer()
     {

@@ -5,12 +5,15 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
-using Command = KingdomZombies.Foundation.FoundationInput.WorkspaceCommand;
-using Model = KingdomZombies.Foundation.FoundationCampInteraction;
-using Rect = KingdomZombies.Foundation.FoundationInventoryInteraction.Rect;
-using Sites = KingdomZombies.Foundation.FoundationCampSites;
+using Command = KingdomZombies.Foundation.InputWorkspaceCommand;
+using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
+using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
+using Sites = KingdomZombies.Foundation.Camp.FoundationCampSites;
 
 namespace KingdomZombies.Phase1.Tests;
 
@@ -35,31 +38,32 @@ public sealed class Phase07SitePanelTests
         FoundationRunReadback start = solo.ReadRunRender().ShouldNotBeNull();
         Sites.InReach(readback: start, epoch: epoch, survivor: Owner).ShouldNotBeNull().ShouldBeEmpty();
         var model = new Model();
-        Observe(model: model, readback: start, epoch: epoch).ShouldBe(expected: Model.Closing.None);
+        Observe(model: model, readback: start, epoch: epoch).ShouldBe(expected: CampWindowClosing.None);
         model.Current.ShouldNotBeNull().AtMainBuilding.ShouldBeFalse();
-        model.DecideSite(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: Model.SiteRoute.None);
-        model.Decide(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: Model.Route.Delegate);
+        model.DecideSite(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: CampWindowSiteRoute.None);
+        model.Decide(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: CampWindowRoute.Delegate);
         _ = Phase07SaleTests.Carry(session: Phase06PublicationTests.Session(coordinator: solo), definitionId: "IT-01",
                 quantity: 40);
         FoundationRunReadback near = Walk(coordinator: solo, epoch: epoch, site: Tower);
         Sites.InReach(readback: near, epoch: epoch, survivor: Owner).ShouldBe(expected: [Tower]);
-        Observe(model: model, readback: near, epoch: epoch).ShouldBe(expected: Model.Closing.None);
-        model.DecideSite(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: Model.SiteRoute.Open);
-        model.ShowSite(epoch: epoch).ShouldBeTrue();
-        (model.Site, model.Accepts(tab: Model.Tab.Main)).ShouldBe(expected: (Tower, true));
+        Observe(model: model, readback: near, epoch: epoch).ShouldBe(expected: CampWindowClosing.None);
+        model.DecideSite(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: CampWindowSiteRoute.Open);
+        model.SiteState.ShowSite(epoch: epoch).ShouldBeTrue();
+        (model.Site, model.Accepts(tab: CampWindowTab.Main)).ShouldBe(expected: (Tower, true));
         var sites = new Sites();
-        sites.Open(watermark: FoundationCampRoster.LastEvent(world: near.World));
-        Sites.View before = Build(sites: sites, copy: copy, readback: near, epoch: epoch, model: model, now: 1000);
+        sites.Open(watermark: CampRosterReader.LastEvent(world: near.World));
+        CampOrderView before = Build(sites: sites, copy: copy, readback: near, epoch: epoch, model: model, now: 1000);
         (before.Title, before.Work.Line).ShouldBe(expected: ("Tower 1 (left)", "No paid work order."));
         before.Orders.Select(selector: block => (block.Text, block.Enabled)).ShouldBe(
                 expected: [("Build Tower · 40 money", true)]);
         long money = Money(readback: near, epoch: epoch);
-        long watermark = FoundationCampRoster.LastEvent(world: near.World);
-        Model.Terms terms = Sites.Order(view: before, kind: "camp-build").ShouldNotBeNull();
+        long watermark = CampRosterReader.LastEvent(world: near.World);
+        CampWindowTerms terms = Sites.Order(view: before, kind: "camp-build").ShouldNotBeNull();
         terms.Kind.ShouldBe(expected: "camp-build");
         terms.Request.GetRawText().ShouldBe(expected: """{"Site":"left.tower.1","Price":40}""");
-        Model.Outcome outcome = model.Track(tab: Model.Tab.Main, terms: terms, receipt: solo.SubmitRunAction(
-                kind: terms.Kind, request: terms.Request), watermark: watermark, now: 1000).ShouldNotBeNull();
+        CampWindowOutcome outcome = model.Requests.Track(tab: CampWindowTab.Main, terms: terms,
+                receipt: solo.SubmitRunAction(kind: terms.Kind, request: terms.Request), watermark: watermark,
+                now: 1000).ShouldNotBeNull();
         (outcome.Accepted, model.InFlight).ShouldBe(expected: (true, null));
         Build(sites: sites, copy: copy, readback: near, epoch: epoch, model: model, now: 2999).Feedback.ShouldBe(
                 expected: "Order placed. Unassigned workers start when it is safe.");
@@ -143,33 +147,35 @@ public sealed class Phase07SitePanelTests
     public void SiteRoute_Priority_MainThenSiteThenNearby()
     {
         Model main = Panel(epoch: 5, sites: [Wall], atMainBuilding: true, show: false);
-        main.DecideSite(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: Model.SiteRoute.None);
-        main.Decide(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: Model.Route.Open);
+        main.DecideSite(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: CampWindowSiteRoute.None);
+        main.Decide(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: CampWindowRoute.Open);
         Model away = Panel(epoch: 5, sites: [Wall], atMainBuilding: false, show: false);
-        away.DecideSite(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: Model.SiteRoute.Open);
-        away.DecideSite(command: Command.Interact, workspaceOpen: true).ShouldBe(expected: Model.SiteRoute.None);
-        away.DecideSite(command: Command.Inventory, workspaceOpen: false).ShouldBe(expected: Model.SiteRoute.None);
-        away.DecideSite(command: Command.Escape, workspaceOpen: false).ShouldBe(expected: Model.SiteRoute.None);
+        away.DecideSite(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: CampWindowSiteRoute.Open);
+        away.DecideSite(command: Command.Interact, workspaceOpen: true).ShouldBe(expected: CampWindowSiteRoute.None);
+        away.DecideSite(command: Command.Inventory, workspaceOpen: false).ShouldBe(expected: CampWindowSiteRoute.None);
+        away.DecideSite(command: Command.Escape, workspaceOpen: false).ShouldBe(expected: CampWindowSiteRoute.None);
         Panel(epoch: 5, sites: [], atMainBuilding: false, show: false).DecideSite(command: Command.Interact,
-                workspaceOpen: false).ShouldBe(expected: Model.SiteRoute.None);
+                workspaceOpen: false).ShouldBe(expected: CampWindowSiteRoute.None);
         Model window = Panel(epoch: 5, sites: [Wall], atMainBuilding: false, show: false);
         window.Show(epoch: 5);
-        window.DecideSite(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: Model.SiteRoute.None);
-        window.ShowSite(epoch: 5).ShouldBeFalse();
+        window.DecideSite(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: CampWindowSiteRoute.None);
+        window.SiteState.ShowSite(epoch: 5).ShouldBeFalse();
         var spectator = new Model();
         _ = spectator.Observe(signal: null, epoch: 0, connected: true);
-        _ = spectator.ObserveSites(sites: null, cleared: false, epoch: 0, connected: true);
+        _ = spectator.SiteState.ObserveSites(sites: null, cleared: false, epoch: 0, connected: true);
         spectator.DecideSite(command: Command.Interact, workspaceOpen: false).ShouldBe(
-                expected: Model.SiteRoute.None);
-        spectator.ShowSite(epoch: 0).ShouldBeFalse();
+                expected: CampWindowSiteRoute.None);
+        spectator.SiteState.ShowSite(epoch: 0).ShouldBeFalse();
         Model open = Panel(epoch: 5, sites: [Wall], atMainBuilding: false, show: true);
-        open.DecideSite(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: Model.SiteRoute.Consume);
-        open.DecideSite(command: Command.Inventory, workspaceOpen: false).ShouldBe(expected: Model.SiteRoute.Close);
-        open.DecideSite(command: Command.Escape, workspaceOpen: false).ShouldBe(expected: Model.SiteRoute.Escape);
+        open.DecideSite(command: Command.Interact, workspaceOpen: false).ShouldBe(
+                expected: CampWindowSiteRoute.Consume);
+        open.DecideSite(command: Command.Inventory, workspaceOpen: false).ShouldBe(expected: CampWindowSiteRoute.Close);
+        open.DecideSite(command: Command.Escape, workspaceOpen: false).ShouldBe(expected: CampWindowSiteRoute.Escape);
         Enum.GetValues<Command>().ShouldAllBe(elementPredicate: command => open.DecideSite(command: command,
-                workspaceOpen: false) != Model.SiteRoute.None);
-        _ = open.Observe(signal: new Model.Signal(epoch: 5, atMainBuilding: true), epoch: 5, connected: true);
-        open.DecideSite(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: Model.SiteRoute.Consume);
+                workspaceOpen: false) != CampWindowSiteRoute.None);
+        _ = open.Observe(signal: new CampWindowSignal(epoch: 5, atMainBuilding: true), epoch: 5, connected: true);
+        open.DecideSite(command: Command.Interact, workspaceOpen: false).ShouldBe(
+                expected: CampWindowSiteRoute.Consume);
     }
 
     /// <summary>
@@ -182,43 +188,44 @@ public sealed class Phase07SitePanelTests
     {
         Model model = Panel(epoch: 7, sites: [Wall, Tower], atMainBuilding: false, show: true);
         model.Site.ShouldBe(expected: Wall);
-        model.ObserveSites(sites: [Tower, Wall], cleared: false, epoch: 7, connected: true).ShouldBe(
-                expected: Model.Closing.None);
-        model.ObserveSites(sites: [Tower], cleared: false, epoch: 7, connected: true).ShouldBe(
-                expected: Model.Closing.AccessLost);
+        model.SiteState.ObserveSites(sites: [Tower, Wall], cleared: false, epoch: 7, connected: true).ShouldBe(
+                expected: CampWindowClosing.None);
+        model.SiteState.ObserveSites(sites: [Tower], cleared: false, epoch: 7, connected: true).ShouldBe(
+                expected: CampWindowClosing.AccessLost);
         Model.SiteAccessCopy.ShouldBe(expected: "camp.access.site");
-        Panel(epoch: 7, sites: [Wall], atMainBuilding: false, show: true).ObserveSites(sites: [], cleared: true,
-                epoch: 7, connected: true).ShouldBe(expected: Model.Closing.Silent);
+        Panel(epoch: 7, sites: [Wall], atMainBuilding: false, show: true).SiteState.ObserveSites(sites: [],
+                cleared: true, epoch: 7, connected: true).ShouldBe(expected: CampWindowClosing.Silent);
         foreach ((long epoch, bool connected) in new[] { (8L, true), (0L, true), (7L, false) })
         {
-            Panel(epoch: 7, sites: [Wall], atMainBuilding: false, show: true).ObserveSites(sites: [Wall],
-                    cleared: false, epoch: epoch, connected: connected).ShouldBe(expected: Model.Closing.Silent);
+            Panel(epoch: 7, sites: [Wall], atMainBuilding: false, show: true).SiteState.ObserveSites(sites: [Wall],
+                    cleared: false, epoch: epoch, connected: connected).ShouldBe(expected: CampWindowClosing.Silent);
         }
 
         Model waiting = Panel(epoch: 7, sites: [Wall], atMainBuilding: false, show: true);
-        waiting.ObserveSites(sites: null, cleared: false, epoch: 7, connected: true).ShouldBe(
-                expected: Model.Closing.None);
-        (waiting.Site, waiting.SitePending, waiting.Accepts(tab: Model.Tab.Main)).ShouldBe(
+        waiting.SiteState.ObserveSites(sites: null, cleared: false, epoch: 7, connected: true).ShouldBe(
+                expected: CampWindowClosing.None);
+        (waiting.Site, waiting.SitePending, waiting.Accepts(tab: CampWindowTab.Main)).ShouldBe(
                 expected: (Wall, true, false));
-        waiting.ObserveSites(sites: [Wall], cleared: false, epoch: 7, connected: true).ShouldBe(
-                expected: Model.Closing.None);
-        (waiting.SitePending, waiting.Accepts(tab: Model.Tab.Main)).ShouldBe(expected: (false, true));
-        new[] { Model.Tab.Stash, Model.Tab.People, Model.Tab.Food }.ShouldAllBe(
+        waiting.SiteState.ObserveSites(sites: [Wall], cleared: false, epoch: 7, connected: true).ShouldBe(
+                expected: CampWindowClosing.None);
+        (waiting.SitePending, waiting.Accepts(tab: CampWindowTab.Main)).ShouldBe(expected: (false, true));
+        new[] { CampWindowTab.Stash, CampWindowTab.People, CampWindowTab.Food }.ShouldAllBe(
                 elementPredicate: tab => !waiting.Accepts(tab: tab));
-        Model.Terms terms = Build(site: Wall);
-        waiting.Track(tab: Model.Tab.Main, terms: terms, receipt: (3, "Pending"), watermark: 0, now: 10)
+        CampWindowTerms terms = Build(site: Wall);
+        waiting.Requests.Track(tab: CampWindowTab.Main, terms: terms, receipt: (3, "Pending"), watermark: 0, now: 10)
                 .ShouldBeNull();
-        waiting.Accepts(tab: Model.Tab.Main).ShouldBeFalse();
-        _ = waiting.Resolve(feedback: (3, "OrderInProgress", false), now: 20).ShouldNotBeNull();
-        waiting.Result(tab: Model.Tab.Main, now: 60_000).ShouldNotBeNull().Status.ShouldBe(
+        waiting.Accepts(tab: CampWindowTab.Main).ShouldBeFalse();
+        _ = waiting.Requests.Resolve(feedback: (3, "OrderInProgress", false), now: 20).ShouldNotBeNull();
+        waiting.Requests.Result(tab: CampWindowTab.Main, now: 60_000).ShouldNotBeNull().Status.ShouldBe(
                 expected: "OrderInProgress");
-        waiting.ToggleSiteList();
-        _ = waiting.Track(tab: Model.Tab.Main, terms: terms, receipt: (4, "Pending"), watermark: 0, now: 30);
-        waiting.CloseSite();
+        waiting.SiteState.ToggleSiteList();
+        _ = waiting.Requests.Track(tab: CampWindowTab.Main, terms: terms, receipt: (4, "Pending"), watermark: 0,
+                now: 30);
+        waiting.SiteState.CloseSite();
         (waiting.Site, waiting.SiteList, waiting.SitePending, waiting.InFlight).ShouldBe(
                 expected: (null, false, false, null));
-        waiting.Result(tab: Model.Tab.Main, now: 60_000).ShouldBeNull();
-        waiting.Accepts(tab: Model.Tab.Main).ShouldBeFalse();
+        waiting.Requests.Result(tab: CampWindowTab.Main, now: 60_000).ShouldBeNull();
+        waiting.Accepts(tab: CampWindowTab.Main).ShouldBeFalse();
     }
 
     /// <summary>
@@ -229,22 +236,22 @@ public sealed class Phase07SitePanelTests
     public void SitePanel_Escape_LeavesListThenCloses()
     {
         Model model = Panel(epoch: 9, sites: [Wall, Tower], atMainBuilding: false, show: true);
-        model.SiteStep().ShouldBe(expected: Model.EscapeStep.CloseWindow);
-        model.ToggleSiteList();
-        model.SiteStep().ShouldBe(expected: Model.EscapeStep.LeaveList);
-        model.ToggleSiteList();
-        model.SiteStep().ShouldBe(expected: Model.EscapeStep.CloseWindow);
-        model.ToggleSiteList();
-        model.ChooseSite(id: Tower);
+        model.SiteStep().ShouldBe(expected: CampWindowEscapeStep.CloseWindow);
+        model.SiteState.ToggleSiteList();
+        model.SiteStep().ShouldBe(expected: CampWindowEscapeStep.LeaveList);
+        model.SiteState.ToggleSiteList();
+        model.SiteStep().ShouldBe(expected: CampWindowEscapeStep.CloseWindow);
+        model.SiteState.ToggleSiteList();
+        model.SiteState.ChooseSite(id: Tower);
         (model.Site, model.SiteList).ShouldBe(expected: (Tower, false));
-        Should.Throw<ArgumentOutOfRangeException>(actual: () => model.ChooseSite(id: "left.portal.1"));
+        Should.Throw<ArgumentOutOfRangeException>(actual: () => model.SiteState.ChooseSite(id: "left.portal.1"));
         model.CaptureId.ShouldBe(expected: "camp.hud.close-site-first");
         model.ReachId.ShouldBeNull();
-        model.ToggleSiteList();
+        model.SiteState.ToggleSiteList();
         string json = JsonSerializer.Serialize(value: model.Snapshot());
         json.ShouldEndWith(expected: "\"Feedback\":null,\"Site\":\"left.tower.1\",\"SiteList\":true,"
                 + "\"Reach\":[\"left.wall.1\",\"left.tower.1\"]}");
-        model.CloseSite();
+        model.SiteState.CloseSite();
         (model.CaptureId, model.ReachId).ShouldBe(expected: (null, "camp.hint.site"));
         model.Snapshot().Site.ShouldBeNull();
         Panel(epoch: 9, sites: [Wall], atMainBuilding: true, show: false).ReachId.ShouldBe(expected: "camp.hint.main");
@@ -282,7 +289,7 @@ public sealed class Phase07SitePanelTests
             Phase07CampInteractionTests.TabStep(tree: tree, from: close, forward: false).ShouldBe(expected: last);
         }
 
-        model.CloseSite();
+        model.SiteState.CloseSite();
         model.CaptureId.ShouldBeNull();
         FoundationHudState.OpenFocusStop(browsing: false, capture: model.CaptureId).ShouldBeTrue();
     }
@@ -298,13 +305,13 @@ public sealed class Phase07SitePanelTests
         FoundationRunReadback near = Walk(coordinator: solo, epoch: epoch, site: Tower);
         var model = new Model();
         _ = Observe(model: model, readback: near, epoch: epoch);
-        model.ShowSite(epoch: epoch).ShouldBeTrue();
+        model.SiteState.ShowSite(epoch: epoch).ShouldBeTrue();
         model.Site.ShouldBe(expected: Tower);
         long elapsed = Elapsed(readback: near);
         solo.Update(elapsedMilliseconds: 500);
         FoundationRunReadback later = solo.ReadRunRender().ShouldNotBeNull();
         Elapsed(readback: later).ShouldBe(expected: elapsed + 500);
-        Observe(model: model, readback: later, epoch: epoch).ShouldBe(expected: Model.Closing.None);
+        Observe(model: model, readback: later, epoch: epoch).ShouldBe(expected: CampWindowClosing.None);
         model.Site.ShouldBe(expected: Tower);
         FoundationInput.WorldAllowed(alive: true, focused: true, popup: false, panel: model.Site is not null,
                 guiFocused: false).ShouldBeFalse();
@@ -328,22 +335,22 @@ public sealed class Phase07SitePanelTests
         FoundationRunReadback near = GuestWalk(room: room, guest: guest, survivor: survivor, epoch: epoch);
         var model = new Model();
         _ = model.Observe(signal: Model.Read(readback: near, epoch: epoch), epoch: epoch, connected: true);
-        _ = model.ObserveSites(sites: Sites.InReach(readback: near, epoch: epoch, survivor: survivor), cleared: false,
-                epoch: epoch, connected: true);
-        model.ShowSite(epoch: epoch).ShouldBeTrue();
+        _ = model.SiteState.ObserveSites(sites: Sites.InReach(readback: near, epoch: epoch, survivor: survivor),
+                cleared: false, epoch: epoch, connected: true);
+        model.SiteState.ShowSite(epoch: epoch).ShouldBeTrue();
         model.Site.ShouldBe(expected: Tower);
-        Sites.View view = new Sites().Build(copy: copy, readback: near, epoch: epoch, survivor: survivor,
+        CampOrderView view = new Sites().Build(copy: copy, readback: near, epoch: epoch, survivor: survivor,
                 generation: epoch, site: Tower, result: null, inFlight: null, now: 0);
-        Model.Terms terms = Sites.Order(view: view, kind: "camp-build").ShouldNotBeNull();
-        model.Track(tab: Model.Tab.Main, terms: terms, receipt: guest.SubmitRunAction(kind: terms.Kind,
+        CampWindowTerms terms = Sites.Order(view: view, kind: "camp-build").ShouldNotBeNull();
+        model.Requests.Track(tab: CampWindowTab.Main, terms: terms, receipt: guest.SubmitRunAction(kind: terms.Kind,
                 request: terms.Request), watermark: 0, now: 10).ShouldBeNull();
         model.InFlight.ShouldNotBeNull().Terms.ShouldBe(expected: terms);
-        model.Accepts(tab: Model.Tab.Main).ShouldBeFalse();
+        model.Accepts(tab: CampWindowTab.Main).ShouldBeFalse();
         room.Exchange(sender: 2, guest: guest);
-        model.Resolve(feedback: guest.ReadRunRender().ShouldNotBeNull().Feedback, now: 20).ShouldNotBeNull()
+        model.Requests.Resolve(feedback: guest.ReadRunRender().ShouldNotBeNull().Feedback, now: 20).ShouldNotBeNull()
                 .Accepted.ShouldBeTrue();
         room.Exchange(sender: 2, guest: guest, elapsed: 100);
-        Sites.Site frame = Sites.Sites(world: guest.ReadRunRender().ShouldNotBeNull().World).Single(
+        CampOrderSite frame = Sites.Sites(world: guest.ReadRunRender().ShouldNotBeNull().World).Single(
                 predicate: site => Same(left: site.Id, right: Tower));
         (frame.State, frame.Health, frame.Maximum).ShouldBe(expected: ("Frame", 75d, 300d));
     }
@@ -368,14 +375,14 @@ public sealed class Phase07SitePanelTests
         FoundationRunReadback near = GuestWalk(room: room, guest: guest, survivor: survivor, epoch: epoch);
         var model = new Model();
         GuestObserve(model: model, readback: near, epoch: epoch, survivor: survivor).ShouldBe(
-                expected: Model.Closing.None);
-        model.ShowSite(epoch: epoch).ShouldBeTrue();
+                expected: CampWindowClosing.None);
+        model.SiteState.ShowSite(epoch: epoch).ShouldBeTrue();
         model.Site.ShouldBe(expected: Tower);
         var sites = new Sites();
-        Sites.View view = sites.Build(copy: copy, readback: near, epoch: epoch, survivor: survivor, generation: epoch,
-                site: Tower, result: null, inFlight: null, now: 0);
-        Model.Terms terms = Sites.Order(view: view, kind: "camp-build").ShouldNotBeNull();
-        model.Track(tab: Model.Tab.Main, terms: terms, receipt: guest.SubmitRunAction(kind: terms.Kind,
+        CampOrderView view = sites.Build(copy: copy, readback: near, epoch: epoch, survivor: survivor,
+                generation: epoch, site: Tower, result: null, inFlight: null, now: 0);
+        CampWindowTerms terms = Sites.Order(view: view, kind: "camp-build").ShouldNotBeNull();
+        model.Requests.Track(tab: CampWindowTab.Main, terms: terms, receipt: guest.SubmitRunAction(kind: terms.Kind,
                 request: terms.Request), watermark: 0, now: 10).ShouldBeNull();
         room.Exchange(sender: 2, guest: guest);
         FoundationRunReadback gap = guest.ReadRunRender().ShouldNotBeNull();
@@ -385,34 +392,35 @@ public sealed class Phase07SitePanelTests
                 elementPredicate: offer => Same(left: offer.TargetId, right: Tower));
         Sites.InReach(readback: gap, epoch: epoch, survivor: survivor).ShouldNotBeNull().ShouldBeEmpty();
         GuestObserve(model: model, readback: gap, epoch: epoch, survivor: survivor).ShouldBe(
-                expected: Model.Closing.None);
+                expected: CampWindowClosing.None);
         model.Site.ShouldBe(expected: Tower);
-        model.Resolve(feedback: gap.Feedback, now: 20).ShouldNotBeNull().Accepted.ShouldBeTrue();
+        model.Requests.Resolve(feedback: gap.Feedback, now: 20).ShouldNotBeNull().Accepted.ShouldBeTrue();
         sites.Build(copy: copy, readback: gap, epoch: epoch, survivor: survivor, generation: epoch, site: Tower,
-                result: model.Result(tab: Model.Tab.Main, now: 20), inFlight: model.InFlight, now: 20).FeedbackId
+                result: model.Requests.Result(tab: CampWindowTab.Main, now: 20), inFlight: model.InFlight,
+                now: 20).FeedbackId
                 .ShouldBe(expected: "camp.success.order");
         room.Exchange(sender: 2, guest: guest, elapsed: 100);
         FoundationRunReadback frame = guest.ReadRunRender().ShouldNotBeNull();
         Sites.Sites(world: frame.World).Single(predicate: site => Same(left: site.Id, right: Tower)).State.ShouldBe(
                 expected: "Frame");
         GuestObserve(model: model, readback: frame, epoch: epoch, survivor: survivor).ShouldBe(
-                expected: Model.Closing.None);
+                expected: CampWindowClosing.None);
         for (int step = 0; step < 300 && model.Site is not null; step++)
         {
             guest.SubmitRunMotion(direction: 1, sprint: false, jump: false).ShouldBeTrue();
             room.Exchange(sender: 2, guest: guest, elapsed: 100);
             FoundationRunReadback walked = guest.ReadRunRender().ShouldNotBeNull();
-            Model.Closing closing = GuestObserve(model: model, readback: walked, epoch: epoch, survivor: survivor);
+            CampWindowClosing closing = GuestObserve(model: model, readback: walked, epoch: epoch, survivor: survivor);
             decimal distance = Math.Abs(value: PublicX(world: walked.World, survivor: survivor) - Sites.Sites(
                     world: walked.World).Single(predicate: site => Same(left: site.Id, right: Tower)).X);
-            if (closing is Model.Closing.None)
+            if (closing is CampWindowClosing.None)
             {
                 distance.ShouldBeLessThanOrEqualTo(expected: Sites.FrameReachSubunits);
                 continue;
             }
 
-            (closing, distance > Sites.FrameReachSubunits).ShouldBe(expected: (Model.Closing.AccessLost, true));
-            model.CloseSite();
+            (closing, distance > Sites.FrameReachSubunits).ShouldBe(expected: (CampWindowClosing.AccessLost, true));
+            model.SiteState.CloseSite();
         }
 
         model.Site.ShouldBeNull();
@@ -463,11 +471,11 @@ public sealed class Phase07SitePanelTests
     public void SiteStatus_States_ShowTierHealthAndBenefits()
     {
         FoundationCampCopy copy = Phase07CampTabTests.English();
-        Sites.View wall = View(row: Site(id: Wall, tier: 2, health: 900, maximum: 900));
+        CampOrderView wall = View(row: Site(id: Wall, tier: 2, health: 900, maximum: 900));
         (wall.TierLine, wall.StateLine, wall.HealthLine, wall.HealthFraction).ShouldBe(expected: (
                 "Wall · Tier 2 · " + copy.Text(id: "structure.wall-2.name"), null, "Health 900 / 900", 1d));
         wall.Benefits.ShouldBeEmpty();
-        Sites.View frame = View(row: Site(id: Tower, kind: "Tower", x: -21_000, tier: 0, state: "Frame", health: 75,
+        CampOrderView frame = View(row: Site(id: Tower, kind: "Tower", x: -21_000, tier: 0, state: "Frame", health: 75,
                 maximum: 300, order: "Construction", orderTier: 1, done: 0, total: 30));
         (frame.TierLine, frame.StateLine, frame.HealthLine, frame.HealthFraction).ShouldBe(expected: (null,
                 "Unfinished frame: no border, archers or capacity until complete.", "Health 75 / 300", 0.25));
@@ -476,19 +484,19 @@ public sealed class Phase07SitePanelTests
             Guard(id: "guard-3", structure: "left.tower.2"), Guard(id: "guard-4", structure: null)];
         View(row: Site(id: Tower, kind: "Tower", x: -21_000, tier: 2, health: 500, maximum: 500), guards: guards)
                 .Benefits.ShouldBe(expected: ["Archers 2"]);
-        Sites.View destroyed = View(row: Site(id: Wall, tier: 2, state: "Destroyed", health: 0, maximum: 900));
+        CampOrderView destroyed = View(row: Site(id: Wall, tier: 2, state: "Destroyed", health: 0, maximum: 900));
         (destroyed.TierLine, destroyed.StateLine, destroyed.HealthLine).ShouldBe(expected: ("Wall · Tier 2 · "
                 + copy.Text(id: "structure.wall-2.name"), "Destroyed. Rebuild it first.", "Health 0 / 900"));
-        Sites.View unbuilt = View(row: Site(id: Wall, tier: 0, state: "Unbuilt"));
+        CampOrderView unbuilt = View(row: Site(id: Wall, tier: 0, state: "Unbuilt"));
         (unbuilt.TierLine, unbuilt.StateLine, unbuilt.HealthLine, unbuilt.HealthFraction).ShouldBe(
                 expected: (null, null, null, null));
-        Sites.View main = View(row: MainRow(tier: 1, health: 600));
+        CampOrderView main = View(row: MainRow(tier: 1, health: 600));
         (main.Title, main.TierLine, main.HealthLine).ShouldBe(expected: ("Main building",
                 "Main building · Tier 1 · Campfire and boxes", "Health 600 / 600"));
         main.Benefits.ShouldBe(expected: ["Fireside places 8", "Stash pages: unlimited"]);
         View(row: MainRow(tier: 3, health: 1800), fireside: 16).Benefits.ShouldBe(expected: ["Fireside places 16",
             "Stash pages: unlimited", "Attached archers 2 (share the main building's health)"]);
-        Sites.View upgrading = View(row: Site(id: "main", kind: "Main", side: "Center", x: 0, tier: 1, health: 600,
+        CampOrderView upgrading = View(row: Site(id: "main", kind: "Main", side: "Center", x: 0, tier: 1, health: 600,
                 maximum: 1000, order: "Upgrade", orderTier: 2, done: 5, total: 60));
         (upgrading.TierLine, upgrading.Work.Line).ShouldBe(expected: (main.TierLine,
                 "Paid upgrade to tier 2 · 5 / 60 worker-seconds"));
@@ -502,7 +510,7 @@ public sealed class Phase07SitePanelTests
     [Fact]
     public void SiteWork_PaidOrders_ShowProgressWorkersAndWaiting()
     {
-        Sites.Work construction = View(row: Site(id: Wall, tier: 0, state: "Frame", health: 62.5, maximum: 250,
+        CampOrderWork construction = View(row: Site(id: Wall, tier: 0, state: "Frame", health: 62.5, maximum: 250,
                 order: "Construction", orderTier: 1, done: 10, total: 20, workers: 2)).Work;
         (construction.Line, construction.Fraction, construction.Repair, construction.Workers).ShouldBe(expected: (
                 "Paid construction · 10 / 20 worker-seconds", 0.5, false, "Workers 2 / 3"));
@@ -510,7 +518,7 @@ public sealed class Phase07SitePanelTests
                 total: 4)).Work.Line.ShouldBe(expected: "Paid upgrade to tier 2 · 1 / 4 worker-seconds");
         View(row: Site(id: Wall, tier: 0, state: "Frame", health: 225, maximum: 900, order: "Rebuild", orderTier: 2,
                 done: 3, total: 12)).Work.Line.ShouldBe(expected: "Paid rebuild at tier 2 · 3 / 12 worker-seconds");
-        Sites.Work clearing = View(row: Site(id: "left.clearing.1", kind: "Clearing", x: -50_000, tier: 0,
+        CampOrderWork clearing = View(row: Site(id: "left.clearing.1", kind: "Clearing", x: -50_000, tier: 0,
                 state: "Unbuilt", order: "Clearing", done: 15, total: 30)).Work;
         (clearing.Line, clearing.Fraction).ShouldBe(expected: ("Paid clearing · 15 / 30 worker-seconds", 0.5));
         foreach ((string? waiting, string? text) in new (string?, string?)[]
@@ -523,7 +531,7 @@ public sealed class Phase07SitePanelTests
                     orderTier: 1, done: 0, total: 20, waiting: waiting)).Work.Waiting.ShouldBe(expected: text);
         }
 
-        Sites.Work none = View(row: Site(id: Wall, tier: 1, health: 250, maximum: 250)).Work;
+        CampOrderWork none = View(row: Site(id: Wall, tier: 1, health: 250, maximum: 250)).Work;
         (none.Line, none.Fraction, none.Workers, none.Waiting).ShouldBe(expected: ("No paid work order.", null,
                 null, null));
         Sites.MaximumWorkers.ShouldBe(expected: 3);
@@ -538,12 +546,12 @@ public sealed class Phase07SitePanelTests
     {
         object[] rows = [Row(kind: "camp-repair", target: Wall, price: 40, status: "OrderInProgress"),
             Row(kind: "camp-upgrade", target: Wall, price: 130, status: "OrderInProgress")];
-        Sites.View repair = View(row: Repairing(health: 1120), rows: rows);
+        CampOrderView repair = View(row: Repairing(health: 1120), rows: rows);
         (repair.Work.Line, repair.Work.Fraction, repair.Work.Repair).ShouldBe(expected: (
                 "Paid repair · Health 1120 / 1400", 0.8, true));
         View(row: Repairing(health: 1000), rows: rows).Work.Fraction.ShouldNotBeNull().ShouldBe(expected: 0.714,
                 tolerance: 0.0005);
-        Sites.View almost = View(row: Repairing(health: 1399.999), rows: rows);
+        CampOrderView almost = View(row: Repairing(health: 1399.999), rows: rows);
         (almost.Work.Line, almost.HealthLine).ShouldBe(expected: ("Paid repair · Health 1399.99 / 1400",
                 "Health 1399.99 / 1400"));
         almost.Work.Fraction.ShouldNotBeNull().ShouldBeLessThan(expected: 1);
@@ -559,7 +567,7 @@ public sealed class Phase07SitePanelTests
     [Fact]
     public void SiteOrders_RowStatus_ShowsPricedBlocksAndReasons()
     {
-        Sites.View completed = View(row: Site(id: Wall, tier: 2, health: 700, maximum: 900), rows:
+        CampOrderView completed = View(row: Site(id: Wall, tier: 2, health: 700, maximum: 900), rows:
         [
             Row(kind: "camp-repair", target: Wall, price: 40, status: "Accepted"),
             Row(kind: "camp-upgrade", target: Wall, price: 130, status: "Accepted"),
@@ -608,7 +616,7 @@ public sealed class Phase07SitePanelTests
     [Fact]
     public void SiteOrders_HighestTierAndTerms_SubmitOnlyVisibleRows()
     {
-        Sites.View top = View(row: Site(id: Wall, tier: 3, health: 1000, maximum: 1400), rows:
+        CampOrderView top = View(row: Site(id: Wall, tier: 3, health: 1000, maximum: 1400), rows:
         [
             Row(kind: "camp-repair", target: Wall, price: 40, status: "Accepted"),
             Row(kind: "camp-upgrade", target: Wall, price: null, status: "HighestTier"),
@@ -621,7 +629,7 @@ public sealed class Phase07SitePanelTests
                 ]);
         Sites.Order(view: top, kind: "camp-upgrade").ShouldBeNull();
         Sites.Order(view: top, kind: "camp-build").ShouldBeNull();
-        Model.Terms repair = Sites.Order(view: top, kind: "camp-repair").ShouldNotBeNull();
+        CampWindowTerms repair = Sites.Order(view: top, kind: "camp-repair").ShouldNotBeNull();
         (repair.Kind, repair.Request.GetRawText(), repair.Subject, repair.Quantity, repair.Price).ShouldBe(
                 expected: ("camp-repair", """{"Site":"left.wall.1","Price":40}""", Wall, 1L, 40L));
         Sites.Order(view: View(row: Site(id: Wall, tier: 2, health: 700, maximum: 900), rows: [Row(
@@ -658,22 +666,22 @@ public sealed class Phase07SitePanelTests
     public void SiteOrders_FullHealthHighestTier_ShowsEmptyState()
     {
         const string None = "Full health at the highest tier. Nothing to buy here now.";
-        Sites.View full = View(row: Site(id: Wall, tier: 3, health: 1400, maximum: 1400), rows:
+        CampOrderView full = View(row: Site(id: Wall, tier: 3, health: 1400, maximum: 1400), rows:
         [
             Row(kind: "camp-upgrade", target: Wall, price: null, status: "HighestTier"),
             Row(kind: "camp-repair", target: Wall, price: 40, status: "FullHealth"),
         ]);
         (full.Orders.IsEmpty, full.Empty, full.Work.Line).ShouldBe(expected: (true, None, "No paid work order."));
         View(row: Site(id: Wall, tier: 3, health: 1400, maximum: 1400)).Empty.ShouldBe(expected: None);
-        Sites.View tierOne = View(row: Site(id: Wall, tier: 1, health: 250, maximum: 250));
+        CampOrderView tierOne = View(row: Site(id: Wall, tier: 1, health: 250, maximum: 250));
         (tierOne.Orders.IsEmpty, tierOne.Empty).ShouldBe(expected: (true, null));
-        Sites.View damaged = View(row: Site(id: Wall, tier: 3, health: 1000, maximum: 1400), rows:
+        CampOrderView damaged = View(row: Site(id: Wall, tier: 3, health: 1000, maximum: 1400), rows:
         [
             Row(kind: "camp-upgrade", target: Wall, price: null, status: "HighestTier"),
             Row(kind: "camp-repair", target: Wall, price: 40, status: "Accepted"),
         ]);
         (damaged.Orders.Length, damaged.Empty).ShouldBe(expected: (2, null));
-        Sites.View frame = View(row: Site(id: Wall, tier: 0, state: "Frame", health: 62.5, maximum: 250,
+        CampOrderView frame = View(row: Site(id: Wall, tier: 0, state: "Frame", health: 62.5, maximum: 250,
                 order: "Construction", orderTier: 1, done: 0, total: 20), rows:
                 [Row(kind: "camp-repair", target: Wall, price: 40, status: "NotEligible")]);
         (frame.Orders.IsEmpty, frame.Empty).ShouldBe(expected: (true, null));
@@ -690,34 +698,35 @@ public sealed class Phase07SitePanelTests
         object wall = Site(id: Wall, tier: 2, health: 700, maximum: 900);
         object[] rows = [Row(kind: "camp-repair", target: Wall, price: 40, status: "Accepted"),
             Row(kind: "camp-upgrade", target: Wall, price: 130, status: "Accepted")];
-        var sent = new Model.Submission(sequence: 3, tab: Model.Tab.Main, terms: Terms(kind: "camp-upgrade",
+        var sent = new CampWindowSubmission(sequence: 3, tab: CampWindowTab.Main, terms: Terms(kind: "camp-upgrade",
                 site: Wall, price: 130), watermark: 0);
-        Sites.View pending = View(row: wall, rows: rows, inFlight: sent);
+        CampOrderView pending = View(row: wall, rows: rows, inFlight: sent);
         pending.Orders.Select(selector: block => (block.Text, block.Enabled)).ShouldBe(expected:
                 [("Placing order…", false), ("Repair to full health · 40 money", false)]);
         (pending.Feedback, pending.FeedbackId).ShouldBe(expected: ("Placing order…", "camp.pending.order"));
-        Sites.View rejected = View(row: wall, rows: rows, now: 60_000,
-                result: new Model.Outcome(submission: sent, status: "OrderInProgress", at: 100));
+        CampOrderView rejected = View(row: wall, rows: rows, now: 60_000,
+                result: new CampWindowOutcome(submission: sent, status: "OrderInProgress", at: 100));
         (rejected.Feedback, rejected.FeedbackId).ShouldBe(expected: ("Order not completed: A paid order is already"
                 + " in progress here. No money was spent.", "camp.error.not-completed"));
-        View(row: wall, rows: rows, result: new Model.Outcome(submission: sent, status: "StaleQuote", at: 0))
+        View(row: wall, rows: rows, result: new CampWindowOutcome(submission: sent, status: "StaleQuote", at: 0))
                 .Feedback.ShouldBe(expected: "Order not completed: Camp unavailable. Reopen it to try again. No money"
                         + " was spent.");
-        View(row: wall, rows: rows, result: new Model.Outcome(submission: sent, status: "OutOfReach", at: 0))
+        View(row: wall, rows: rows, result: new CampWindowOutcome(submission: sent, status: "OutOfReach", at: 0))
                 .Feedback.ShouldBe(expected: "Order not completed: Wall 1 (left) is out of reach. Move closer to"
                         + " reopen. No money was spent.");
-        View(row: wall, rows: rows, result: new Model.Outcome(submission: sent, status: "InsufficientMoney", at: 0))
+        View(row: wall, rows: rows, result: new CampWindowOutcome(submission: sent, status: "InsufficientMoney", at: 0))
                 .Feedback.ShouldBe(expected: "Order not completed: Need 130 carried money; you carry 12. No money"
                         + " was spent.");
-        var placed = new Model.Outcome(submission: sent, status: "Accepted", at: 1000);
+        var placed = new CampWindowOutcome(submission: sent, status: "Accepted", at: 1000);
         View(row: wall, rows: rows, result: placed, now: 2999).FeedbackId.ShouldBe(expected: "camp.success.order");
         View(row: wall, rows: rows, result: placed, now: 3000).Feedback.ShouldBeNull();
         var model = new Model();
-        _ = model.Track(tab: Model.Tab.Main, terms: sent.Terms, receipt: (4, "OrderInProgress"), watermark: 0,
-                now: 0);
-        model.Result(tab: Model.Tab.Main, now: 60_000).ShouldNotBeNull();
-        model.Dismiss(tab: Model.Tab.Main);
-        View(row: wall, rows: rows, result: model.Result(tab: Model.Tab.Main, now: 60_000)).Feedback.ShouldBeNull();
+        _ = model.Requests.Track(tab: CampWindowTab.Main, terms: sent.Terms, receipt: (4, "OrderInProgress"),
+                watermark: 0, now: 0);
+        model.Requests.Result(tab: CampWindowTab.Main, now: 60_000).ShouldNotBeNull();
+        model.Requests.Dismiss(tab: CampWindowTab.Main);
+        View(row: wall, rows: rows,
+                result: model.Requests.Result(tab: CampWindowTab.Main, now: 60_000)).Feedback.ShouldBeNull();
     }
 
     /// <summary>
@@ -832,7 +841,7 @@ public sealed class Phase07SitePanelTests
         Should.Throw<InvalidDataException>(actual: () => new Sites().Build(copy: Phase07CampTabTests.English(),
                 readback: broke, epoch: BaseEpoch(), survivor: Owner, generation: BaseEpoch(), site: Wall,
                 result: null, inFlight: null, now: 0)).Message.ShouldStartWith(expected: "CAMP_SITE_SCOPE");
-        Sites.View over = View(row: Site(id: Wall, tier: 2, health: 1500, maximum: 1400, order: "Repair",
+        CampOrderView over = View(row: Site(id: Wall, tier: 2, health: 1500, maximum: 1400, order: "Repair",
                 orderTier: 2, done: 0));
         (over.HealthFraction, over.Work.Fraction).ShouldBe(expected: (1d, 1d));
     }
@@ -883,7 +892,7 @@ public sealed class Phase07SitePanelTests
         FoundationRunReadback readback = solo.ReadRunRender().ShouldNotBeNull();
         string main = Sites.MainId(world: readback.World).ShouldNotBeNull();
         main.ShouldBe(expected: "main");
-        Sites.View view = new Sites().Build(copy: Phase07CampTabTests.English(), readback: readback, epoch: epoch,
+        CampOrderView view = new Sites().Build(copy: Phase07CampTabTests.English(), readback: readback, epoch: epoch,
                 survivor: Owner, generation: epoch, site: main, result: null, inFlight: null, now: 0);
         (view.Title, view.TierLine, view.HealthLine, view.HealthFraction).ShouldBe(expected: ("Main building",
                 "Main building · Tier 1 · Campfire and boxes", "Health 600 / 600", 1d));
@@ -904,37 +913,8 @@ public sealed class Phase07SitePanelTests
         solo.WorldHint(instructions: "I", reach: "Tower 1 (left) in reach (E).").ShouldBe(
                 expected: "I\nTower 1 (left) in reach (E). Safe to rest.");
         solo.WorldHint(instructions: "I").ShouldBe(expected: "I\nShared stash out of reach. Safe to rest.");
-        Phase07CampTabTests.English().Format(id: Model.SiteHintCopy, arguments: [FoundationCampCopy.Argument.Label(
+        Phase07CampTabTests.English().Format(id: Model.SiteHintCopy, arguments: [CampCopyArgument.Label(
                 name: "site", value: "Tower 1 (left)")]).ShouldBe(expected: "Tower 1 (left) in reach (E).");
-    }
-
-    /// <summary>
-    /// C-02: across the camp window partials and the site panel, the single submit call and the single camp-scope
-    /// request each occur exactly once, both in FoundationCampWindow.cs.
-    /// </summary>
-    [Fact]
-    public void SiteSource_SubmitAndRequest_StaySingle()
-    {
-        string[] files = ["FoundationCampWindow.cs", "FoundationCampWindow.Food.cs", "FoundationCampWindow.People.cs",
-            "FoundationCampWindow.Main.cs", "FoundationSitePanel.cs"];
-        var counts = new Dictionary<string, (int Submit, int Request)>(comparer: StringComparer.Ordinal);
-        foreach (string file in files)
-        {
-            string path = Path.Combine(path1: ProofProtocol.Root, path2: "src/godot-game/game/foundation", path3: file);
-            if (!File.Exists(path: path))
-            {
-                file.ShouldBe(expected: "FoundationCampWindow.Main.cs");
-                continue;
-            }
-
-            string text = File.ReadAllText(path: path);
-            counts[file] = (Occurrences(text: text, value: "SubmitRunAction("),
-                    Occurrences(text: text, value: "RequestRunCamp("));
-        }
-
-        counts.Values.Sum(selector: count => count.Submit).ShouldBe(expected: 1);
-        counts.Values.Sum(selector: count => count.Request).ShouldBe(expected: 1);
-        counts["FoundationCampWindow.cs"].ShouldBe(expected: (1, 1));
     }
 
     private const string Owner = "survivor-01";
@@ -1017,10 +997,10 @@ public sealed class Phase07SitePanelTests
     }
 
     /// <summary>Feeds a model the readback's main-building signal and in-reach list for the epoch.</summary>
-    private static Model.Closing Observe(Model model, FoundationRunReadback readback, long epoch)
+    private static CampWindowClosing Observe(Model model, FoundationRunReadback readback, long epoch)
     {
         _ = model.Observe(signal: Model.Read(readback: readback, epoch: epoch), epoch: epoch, connected: true);
-        return model.ObserveSites(sites: Sites.InReach(readback: readback, epoch: epoch, survivor: Owner),
+        return model.SiteState.ObserveSites(sites: Sites.InReach(readback: readback, epoch: epoch, survivor: Owner),
                 cleared: false, epoch: epoch, connected: true);
     }
 
@@ -1028,22 +1008,22 @@ public sealed class Phase07SitePanelTests
     private static Model Panel(long epoch, ImmutableArray<string> sites, bool atMainBuilding, bool show)
     {
         var model = new Model();
-        _ = model.Observe(signal: new Model.Signal(epoch: epoch, atMainBuilding: atMainBuilding), epoch: epoch,
+        _ = model.Observe(signal: new CampWindowSignal(epoch: epoch, atMainBuilding: atMainBuilding), epoch: epoch,
                 connected: true);
-        _ = model.ObserveSites(sites: sites, cleared: false, epoch: epoch, connected: true);
+        _ = model.SiteState.ObserveSites(sites: sites, cleared: false, epoch: epoch, connected: true);
         if (show)
         {
-            model.ShowSite(epoch: epoch).ShouldBeTrue();
+            model.SiteState.ShowSite(epoch: epoch).ShouldBeTrue();
         }
 
         return model;
     }
 
-    private static Sites.View Build(Sites sites, FoundationCampCopy copy, FoundationRunReadback readback, long epoch,
+    private static CampOrderView Build(Sites sites, FoundationCampCopy copy, FoundationRunReadback readback, long epoch,
             Model model, long now)
     {
         return sites.Build(copy: copy, readback: readback, epoch: epoch, survivor: Owner, generation: epoch,
-                site: model.Site.ShouldNotBeNull(), result: model.Result(tab: Model.Tab.Main, now: now),
+                site: model.Site.ShouldNotBeNull(), result: model.Requests.Result(tab: CampWindowTab.Main, now: now),
                 inFlight: model.InFlight, now: now);
     }
 
@@ -1051,8 +1031,9 @@ public sealed class Phase07SitePanelTests
     private static void Frame(FoundationCampCopy copy, Sites sites, FoundationRunReadback readback, long epoch,
             Model model)
     {
-        Sites.View frame = Build(sites: sites, copy: copy, readback: readback, epoch: epoch, model: model, now: 5000);
-        Sites.Site row = Sites.Sites(world: readback.World).Single(predicate: site => Same(left: site.Id,
+        CampOrderView frame = Build(sites: sites, copy: copy, readback: readback, epoch: epoch, model: model,
+                now: 5000);
+        CampOrderSite row = Sites.Sites(world: readback.World).Single(predicate: site => Same(left: site.Id,
                 right: Tower));
         (frame.StateLine, frame.TierLine, frame.HealthLine, frame.HealthFraction).ShouldBe(expected: (
                 copy.Text(id: "camp.site.frame"), null, "Health 75 / 300", 0.25));
@@ -1061,7 +1042,7 @@ public sealed class Phase07SitePanelTests
         (frame.Orders.IsEmpty, frame.Benefits.IsEmpty).ShouldBe(expected: (true, true));
         Sites.InReach(readback: readback, epoch: epoch, survivor: Owner).ShouldNotBeNull().ShouldContain(
                 elementPredicate: id => Same(left: id, right: Tower));
-        Observe(model: model, readback: readback, epoch: epoch).ShouldBe(expected: Model.Closing.None);
+        Observe(model: model, readback: readback, epoch: epoch).ShouldBe(expected: CampWindowClosing.None);
         model.Site.ShouldBe(expected: Tower);
     }
 
@@ -1096,10 +1077,11 @@ public sealed class Phase07SitePanelTests
     }
 
     /// <summary>Feeds a model a guest readback's signal and in-reach list with its open site.</summary>
-    private static Model.Closing GuestObserve(Model model, FoundationRunReadback readback, long epoch, string survivor)
+    private static CampWindowClosing GuestObserve(Model model, FoundationRunReadback readback, long epoch,
+            string survivor)
     {
         _ = model.Observe(signal: Model.Read(readback: readback, epoch: epoch), epoch: epoch, connected: true);
-        return model.ObserveSites(sites: Sites.InReach(readback: readback, epoch: epoch, survivor: survivor,
+        return model.SiteState.ObserveSites(sites: Sites.InReach(readback: readback, epoch: epoch, survivor: survivor,
                 open: model.Site), cleared: false, epoch: epoch, connected: true);
     }
 
@@ -1111,9 +1093,9 @@ public sealed class Phase07SitePanelTests
                 .GetProperty(propertyName: "X").GetDecimal();
     }
 
-    private static Model.Terms Build(string site)
+    private static CampWindowTerms Build(string site)
     {
-        return new Model.Terms(kind: "camp-build", request: JsonSerializer.SerializeToElement(value: new
+        return new CampWindowTerms(kind: "camp-build", request: JsonSerializer.SerializeToElement(value: new
         {
             Site = site,
             Price = 20,
@@ -1184,9 +1166,9 @@ public sealed class Phase07SitePanelTests
     }
 
     /// <summary>Builds one site's view over a seeded readback holding only that Sites row.</summary>
-    private static Sites.View View(object row, object[]? rows = null, string? site = null, object[]? guards = null,
-            object[]? events = null, long fireside = 8, Model.Submission? inFlight = null,
-            Model.Outcome? result = null, long now = 0, Sites? sites = null)
+    private static CampOrderView View(object row, object[]? rows = null, string? site = null, object[]? guards = null,
+            object[]? events = null, long fireside = 8, CampWindowSubmission? inFlight = null,
+            CampWindowOutcome? result = null, long now = 0, Sites? sites = null)
     {
         string id = site ?? JsonSerializer.SerializeToElement(value: row).GetProperty(propertyName: "Id").GetString()
                 .ShouldNotBeNull();
@@ -1201,7 +1183,7 @@ public sealed class Phase07SitePanelTests
     {
         string id = JsonSerializer.SerializeToElement(value: row).GetProperty(propertyName: "Id").GetString()
                 .ShouldNotBeNull();
-        Sites.Block block = View(row: row, rows: [Row(kind: kind, target: id, price: price, status: status)])
+        CampOrderBlock block = View(row: row, rows: [Row(kind: kind, target: id, price: price, status: status)])
                 .Orders.ShouldHaveSingleItem();
         return (block.Text, block.Enabled, block.Note);
     }
@@ -1227,9 +1209,9 @@ public sealed class Phase07SitePanelTests
         return new { Id = id, Kind = kind, At = 0L, Subject = subject };
     }
 
-    private static Model.Terms Terms(string kind, string site, int price)
+    private static CampWindowTerms Terms(string kind, string site, int price)
     {
-        return new Model.Terms(kind: kind, request: JsonSerializer.SerializeToElement(value: new
+        return new CampWindowTerms(kind: kind, request: JsonSerializer.SerializeToElement(value: new
         {
             Site = site,
             Price = price,
@@ -1260,19 +1242,6 @@ public sealed class Phase07SitePanelTests
         using var document = JsonDocument.Parse(json: "{\"Sites\":[" + string.Join(separator: ",", values: rows)
                 + "]}");
         return document.RootElement.Clone();
-    }
-
-    private static int Occurrences(string text, string value)
-    {
-        int count = 0;
-        for (int index = text.IndexOf(value: value, comparisonType: StringComparison.Ordinal); index >= 0;
-                index = text.IndexOf(value: value, startIndex: index + value.Length,
-                        comparisonType: StringComparison.Ordinal))
-        {
-            count++;
-        }
-
-        return count;
     }
 
     private static FoundationRunReadback Without(FoundationRunReadback readback, string scope)

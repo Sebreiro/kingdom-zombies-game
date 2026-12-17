@@ -5,7 +5,16 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Actions;
+using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
@@ -30,8 +39,8 @@ public sealed class Phase07StructureTests
             FoundationSession session = Phase07OrderTests.Authored(contactX: contact);
             _ = Phase07RecruitTests.Fund(session: session, amount: price);
             Phase07OrderTests.Build(session: session, sequence: 1, site: site, price: price)
-                    .ShouldBe(expected: (RunCamp.Status.Accepted, false));
-            RunWorld.Defense frame = Phase07OrderTests.Defense(session: session, id: site).ShouldNotBeNull();
+                    .ShouldBe(expected: (CampActionStatus.Accepted, false));
+            WorldDefense frame = Phase07OrderTests.Defense(session: session, id: site).ShouldNotBeNull();
             (frame.Health, frame.Maximum).ShouldBe(expected: (health, (decimal?)maximum));
             JsonElement row = Phase07OrderTests.Row(session: session, id: site);
             (Phase07OrderTests.Text(row: row, name: "State"), row.GetProperty(propertyName: "Health").GetDecimal(),
@@ -45,8 +54,8 @@ public sealed class Phase07StructureTests
     public void DefenseMaximum_SnapshotRoundTrip_KeepsHealthAndMaximum()
     {
         FoundationSession session = TowerFrame();
-        Phase07OrderTests.AddDefense(session: session, defense: new RunWorld.Defense(id: "test.barricade",
-                contact: new RunWorld.Point(x: 40_000, y: 0), completed: true, living: true, isWall: false));
+        Phase07OrderTests.AddDefense(session: session, defense: new WorldDefense(id: "test.barricade",
+                contact: new WorldPoint(x: 40_000, y: 0), completed: true, living: true, isWall: false));
         Phase07OrderTests.RoundTrip(session: session);
         JsonArray defenses = Defenses(root: Parse(data: session.CaptureRunSnapshot()));
         JsonNode frame = Find(defenses: defenses, id: "left.tower.1");
@@ -74,9 +83,9 @@ public sealed class Phase07StructureTests
                 Find(defenses: Defenses(root: root), id: "left.tower.1").AsObject().Remove(propertyName: "Maximum"));
         RejectEdit(session: session, baseline: baseline, edit: root =>
                 Find(defenses: Defenses(root: root), id: "left.tower.1")["IsWall"] = true);
-        FoundationSession.RunPublication before = Phase07OrderTests.Root(session: session);
+        RunPublication before = Phase07OrderTests.Root(session: session);
         RunWorld world = before.World;
-        var over = new RunWorld.Defense(id: "test.over", contact: new RunWorld.Point(x: 40_000, y: 0),
+        var over = new WorldDefense(id: "test.over", contact: new WorldPoint(x: 40_000, y: 0),
                 completed: true, living: true, isWall: false, health: 301, maximum: 300);
         session.TryReplaceRunWorld(candidate: world.WithDefenses(defenses: world.Defenses.Add(item: over)))
                 .ShouldBeFalse();
@@ -95,18 +104,18 @@ public sealed class Phase07StructureTests
                 defense.Maximum == null);
         Phase07OrderTests.RoundTrip(session: field);
         var world = new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
-                ranges: RunWorld.DefaultRanges, defenses: [new RunWorld.Defense(id: "wall",
-                        contact: new RunWorld.Point(x: -5600, y: 0), completed: true, living: true, isWall: true,
+                ranges: RunWorld.DefaultRanges, defenses: [new WorldDefense(id: "wall",
+                        contact: new WorldPoint(x: -5600, y: 0), completed: true, living: true, isWall: true,
                         health: 30)], blockers: [], hostiles: [], anchors: []);
         FoundationSession session = Phase06MeleeTests.Start(world: world);
         Archer(session: session, position: -2000, arrows: 1);
-        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new RunCombat.Aim(x: -10000, y: 0))
-                .Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: -10000, y: 0))
+                .Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 1200);
-        RunProjectiles.Impact impact = Phase07OrderTests.Root(session: session).Combat.Impacts.Single();
-        (impact.Kind, impact.TargetId, impact.Damage, impact.At).ShouldBe(expected: (RunProjectiles.Kind.Defense,
+        ProjectileImpact impact = Phase07OrderTests.Root(session: session).Combat.Impacts.Single();
+        (impact.Kind, impact.TargetId, impact.Damage, impact.At).ShouldBe(expected: (ProjectileKind.Defense,
                 "wall", 22m, 134m));
-        RunWorld.Defense wall = Phase07OrderTests.Defense(session: session, id: "wall").ShouldNotBeNull();
+        WorldDefense wall = Phase07OrderTests.Defense(session: session, id: "wall").ShouldNotBeNull();
         (wall.Health, wall.Living, wall.Maximum).ShouldBe(expected: (8m, true, (decimal?)null));
         Phase07OrderTests.RoundTrip(session: session);
         JsonElement row = session.ReadRunPublic().ShouldNotBeNull().world.GetProperty(propertyName: "Defenses")
@@ -130,12 +139,12 @@ public sealed class Phase07StructureTests
     {
         var session = FoundationSession.CreateFromResources(sessionId: "combat", playerId: "host", actorId: "actor",
                 read: Phase06LoadTests.Resource);
-        FoundationSession.RunPublication root = Phase07OrderTests.Root(session: session);
-        RunCampSites.Structure main = Phase07OrderTests.Structure(session: session, id: RunCampSites.MainId);
+        RunPublication root = Phase07OrderTests.Root(session: session);
+        CampStructure main = Phase07OrderTests.Structure(session: session, id: RunCampSites.MainId);
         (main.Kind, main.Side, main.X, main.CompletedTier, main.LastCompletedTier).ShouldBe(expected:
-                (RunCampSites.SiteKind.Main, RunCampSites.Side.Center, 0L, 1, 1));
+                (SiteKind.Main, SiteSide.Center, 0L, 1, 1));
         main.Order.ShouldBeNull();
-        RunWorld.Defense body = Phase07OrderTests.Defense(session: session, id: RunCampSites.MainId).ShouldNotBeNull();
+        WorldDefense body = Phase07OrderTests.Defense(session: session, id: RunCampSites.MainId).ShouldNotBeNull();
         (body.Contact, body.Completed, body.Living, body.IsWall, body.Health, body.Maximum).ShouldBe(expected:
                 (root.World.MainBuilding, true, true, false, 600m, (decimal?)600m));
         JsonElement row = Phase07OrderTests.Row(session: session, id: RunCampSites.MainId);
@@ -174,7 +183,7 @@ public sealed class Phase07StructureTests
         Phase07OrderTests.Defense(session: session, id: RunCampSites.MainId).ShouldNotBeNull().Health
                 .ShouldBe(expected: 578);
         Phase07OrderTests.Root(session: session).Combat.Impacts.Where(predicate: impact =>
-                impact.Kind == RunProjectiles.Kind.Defense).ShouldHaveSingleItem().TargetId
+                impact.Kind == ProjectileKind.Defense).ShouldHaveSingleItem().TargetId
                 .ShouldBe(expected: RunCampSites.MainId);
         Phase07OrderTests.Borders(session: session).ShouldBe(expected: borders);
     }
@@ -194,12 +203,12 @@ public sealed class Phase07StructureTests
         Phase07RecruitTests.Grow(session: session, count: 4, role: session.Definitions.InitialRole);
         Counts(session: session).Fireside.ShouldBe(expected: 11);
         _ = Phase07RecruitTests.Fund(session: session, amount: 24);
-        Phase07RecruitTests.Recruit(session: session, sequence: 1).ShouldBe(expected: (RunCamp.Status.Accepted,
+        Phase07RecruitTests.Recruit(session: session, sequence: 1).ShouldBe(expected: (CampActionStatus.Accepted,
                 false));
         Phase07RecruitTests.Recruit(session: session, sequence: 2).ShouldBe(
-                expected: (RunCamp.Status.FiresideFull, false));
+                expected: (CampActionStatus.FiresideFull, false));
         Phase07OrderTests.Seed(session: session, edit: root => MainRow(root: root)["Order"] = JsonNode.Parse(
-                json: Phase07OrderTests.OrderJson(kind: RunCampSites.OrderKind.Upgrade, tier: 3, paid: 500,
+                json: Phase07OrderTests.OrderJson(kind: SiteOrderKind.Upgrade, tier: 3, paid: 500,
                         total: 150, done: 0)));
         Work(session: session, steps: 49);
         Limit(session: session).ShouldBe(expected: 12);
@@ -235,10 +244,10 @@ public sealed class Phase07StructureTests
                 Requirement(session: session, kind: Main, tier: tier).ShouldBe(expected: Required);
             }
 
-            foreach (RunCampSites.SiteKind kind in new[] { Main, Wall, Tower })
+            foreach (SiteKind kind in new[] { Main, Wall, Tower })
             {
-                Requirement(session: session, kind: kind, tier: 4).ShouldBe(expected: RunCamp.Status.HighestTier);
-                Requirement(session: session, kind: kind, tier: 0).ShouldBe(expected: RunCamp.Status.NotEligible);
+                Requirement(session: session, kind: kind, tier: 4).ShouldBe(expected: CampActionStatus.HighestTier);
+                Requirement(session: session, kind: kind, tier: 0).ShouldBe(expected: CampActionStatus.NotEligible);
             }
         }
     }
@@ -286,7 +295,7 @@ public sealed class Phase07StructureTests
             FoundationSession stash = Phase07OrderTests.Plain();
             Phase07RecruitTests.MainTier(session: stash, tier: tier);
             RunInventory inventory = stash.Inventory;
-            RunDefinitions.Size grid = inventory.StashGrid;
+            GridSize grid = inventory.StashGrid;
             RunStash.DepositNew(inventory: inventory, definitions: stash.Definitions, definitionId: "IT-01",
                     quantity: ((grid.Width * grid.Height) + 1) * 100).ShouldNotBeNull().StashPageCount
                     .ShouldBeGreaterThan(expected: inventory.StashPageCount);
@@ -312,9 +321,9 @@ public sealed class Phase07StructureTests
         Phase07OrderTests.Borders(session: authored).ShouldBe(expected: (-12_000L, 12_000L));
         Limit(session: authored).ShouldBe(expected: 8);
         _ = Phase07RecruitTests.Fund(session: authored, amount: 20);
-        FoundationSession.RunPublication before = Phase07OrderTests.Root(session: authored);
+        RunPublication before = Phase07OrderTests.Root(session: authored);
         Phase07OrderTests.Build(session: authored, sequence: 1, site: RunCampSites.MainId, price: 20)
-                .ShouldBe(expected: (RunCamp.Status.NotEligible, false));
+                .ShouldBe(expected: (CampActionStatus.NotEligible, false));
         Phase07OrderTests.Root(session: authored).ShouldBeSameAs(expected: before);
     }
 
@@ -326,7 +335,7 @@ public sealed class Phase07StructureTests
         Phase07OrderTests.Seed(session: session, edit: root =>
         {
             Phase07OrderTests.Place(root: root, id: Phase07OrderTests.Wall, kind: Wall, x: -25_000, tier: 1, last: 1,
-                    order: Phase07OrderTests.OrderJson(kind: RunCampSites.OrderKind.Upgrade, tier: 2, paid: 60,
+                    order: Phase07OrderTests.OrderJson(kind: SiteOrderKind.Upgrade, tier: 2, paid: 60,
                             total: 35, done: 0));
             Phase07OrderTests.Body(root: root, id: Phase07OrderTests.Wall, x: -25_000, completed: true, wall: true,
                     health: 100, maximum: 250);
@@ -336,7 +345,7 @@ public sealed class Phase07StructureTests
         for (int step = 1; step < 35; step++)
         {
             session.Step(elapsedMilliseconds: 1000);
-            RunWorld.Defense pending = Phase07OrderTests.Defense(session: session, id: Phase07OrderTests.Wall)
+            WorldDefense pending = Phase07OrderTests.Defense(session: session, id: Phase07OrderTests.Wall)
                     .ShouldNotBeNull();
             (pending.Completed, pending.Health, pending.Maximum).ShouldBe(expected: (true, 100m, (decimal?)250m));
             Phase07OrderTests.Structure(session: session, id: Phase07OrderTests.Wall).CompletedTier
@@ -345,7 +354,7 @@ public sealed class Phase07StructureTests
         }
 
         session.Step(elapsedMilliseconds: 1000);
-        RunWorld.Defense upgraded = Phase07OrderTests.Defense(session: session, id: Phase07OrderTests.Wall)
+        WorldDefense upgraded = Phase07OrderTests.Defense(session: session, id: Phase07OrderTests.Wall)
                 .ShouldNotBeNull();
         (upgraded.Completed, upgraded.Health, upgraded.Maximum).ShouldBe(expected: (true, 900m, (decimal?)900m));
         Phase07OrderTests.Structure(session: session, id: Phase07OrderTests.Wall).CompletedTier.ShouldBe(expected: 2);
@@ -363,15 +372,15 @@ public sealed class Phase07StructureTests
         });
         pair.Step(elapsedMilliseconds: 1000);
         Phase07OrderTests.OrderEvents(session: pair).ShouldBe(expected:
-                [(RunCamp.EventKind.OrderCompleted, "left.tower.1"),
-                    (RunCamp.EventKind.OrderCompleted, Phase07OrderTests.Wall)]);
-        FoundationSession.RunPublication before = Phase07OrderTests.Root(session: pair);
+                [(CampEventKind.OrderCompleted, "left.tower.1"),
+                    (CampEventKind.OrderCompleted, Phase07OrderTests.Wall)]);
+        RunPublication before = Phase07OrderTests.Root(session: pair);
         JsonObject skipped = Parse(data: pair.CaptureRunSnapshot());
         Phase07CampSeamTests.Rows(root: skipped, section: "Sites", name: "Structures")
                 .Select(selector: row => row.ShouldNotBeNull().AsObject())
                 .Single(predicate: row => Phase07OrderTests.Same(left: row["Id"].ShouldNotBeNull().GetValue<string>(),
                         right: Phase07OrderTests.Wall))
-                ["Order"] = JsonNode.Parse(json: Phase07OrderTests.OrderJson(kind: RunCampSites.OrderKind.Upgrade,
+                ["Order"] = JsonNode.Parse(json: Phase07OrderTests.OrderJson(kind: SiteOrderKind.Upgrade,
                         tier: 3, paid: 140, total: 50, done: 0));
         pair.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: skipped.ToJsonString()), error: out string? error)
                 .ShouldBeFalse();
@@ -415,11 +424,11 @@ public sealed class Phase07StructureTests
         JsonElement row = Phase07OrderTests.Row(session: cap, id: Phase07OrderTests.Wall);
         row.GetProperty(propertyName: "WorkDone").GetDecimal().ShouldBe(expected: 19.8m);
         cap.Step(elapsedMilliseconds: 1000);
-        RunWorld.Defense done = Phase07OrderTests.Defense(session: cap, id: Phase07OrderTests.Wall).ShouldNotBeNull();
+        WorldDefense done = Phase07OrderTests.Defense(session: cap, id: Phase07OrderTests.Wall).ShouldNotBeNull();
         done.Health.ToString(provider: CultureInfo.InvariantCulture).ShouldBe(expected: "250");
         done.Maximum.ShouldBe(expected: 250);
         Phase07OrderTests.OrderEvents(session: cap).ShouldBe(expected:
-                [(RunCamp.EventKind.OrderCompleted, Phase07OrderTests.Wall)]);
+                [(CampEventKind.OrderCompleted, Phase07OrderTests.Wall)]);
     }
 
     /// <summary>E115: a completed order commits once, round-trips unchanged and a restore never completes it.</summary>
@@ -444,7 +453,7 @@ public sealed class Phase07StructureTests
         }
 
         Phase07OrderTests.OrderEvents(session: session).ShouldBe(expected:
-                [(RunCamp.EventKind.OrderCompleted, Phase07OrderTests.Wall)]);
+                [(CampEventKind.OrderCompleted, Phase07OrderTests.Wall)]);
         Phase07OrderTests.Others(session: session, except: string.Empty).ShouldBe(expected: completed);
         Phase07OrderTests.RoundTrip(session: session);
         Phase07OrderTests.Others(session: session, except: string.Empty).ShouldBe(expected: completed);
@@ -455,7 +464,7 @@ public sealed class Phase07StructureTests
         Phase07OrderTests.OrderEvents(session: restored).ShouldBeEmpty();
         restored.Step(elapsedMilliseconds: 500);
         Phase07OrderTests.OrderEvents(session: restored).ShouldBe(expected:
-                [(RunCamp.EventKind.OrderCompleted, Phase07OrderTests.Wall)]);
+                [(CampEventKind.OrderCompleted, Phase07OrderTests.Wall)]);
         restored.Step(elapsedMilliseconds: 1000);
         Phase07OrderTests.OrderEvents(session: restored).Length.ShouldBe(expected: 1);
         Phase07OrderTests.Structure(session: restored, id: Phase07OrderTests.Wall).CompletedTier.ShouldBe(expected: 1);
@@ -469,21 +478,21 @@ public sealed class Phase07StructureTests
         Phase07RecruitTests.Grow(session: session, count: 1, role: session.Definitions.InitialRole);
         _ = Phase07RecruitTests.Fund(session: session, amount: 12);
         (Limit(session: session), Counts(session: session).Fireside).ShouldBe(expected: (8, 8));
-        FoundationSession.RunPublication before = Phase07OrderTests.Root(session: session);
-        Task<(RunCamp.Status, bool)> recruit = Task.Run(function: () => Phase07RecruitTests.Recruit(
+        RunPublication before = Phase07OrderTests.Root(session: session);
+        Task<(CampActionStatus, bool)> recruit = Task.Run(function: () => Phase07RecruitTests.Recruit(
                 session: session, sequence: 1), cancellationToken: TestContext.Current.CancellationToken);
         var step = Task.Run(action: () => session.Step(elapsedMilliseconds: 1000),
                 cancellationToken: TestContext.Current.CancellationToken);
         await Task.WhenAll(step, recruit);
-        (RunCamp.Status status, bool replayed) = await recruit;
-        FoundationSession.RunPublication after = Phase07OrderTests.Root(session: session);
-        (RunCamp.EventKind kind, string subject)[] events = Phase07RecruitTests.NewEvents(before: before,
+        (CampActionStatus status, bool replayed) = await recruit;
+        RunPublication after = Phase07OrderTests.Root(session: session);
+        (CampEventKind kind, string subject)[] events = Phase07RecruitTests.NewEvents(before: before,
                 after: after);
-        int completed = Array.IndexOf(array: events, value: (RunCamp.EventKind.OrderCompleted,
+        int completed = Array.IndexOf(array: events, value: (CampEventKind.OrderCompleted,
                 RunCampSites.MainId));
         completed.ShouldBeGreaterThanOrEqualTo(expected: 0);
-        int paid = Array.FindIndex(array: events, match: item => item.kind == RunCamp.EventKind.Payment);
-        if (status == RunCamp.Status.Accepted)
+        int paid = Array.FindIndex(array: events, match: item => item.kind == CampEventKind.Payment);
+        if (status == CampActionStatus.Accepted)
         {
             paid.ShouldBeGreaterThan(expected: completed);
             Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 0);
@@ -491,7 +500,7 @@ public sealed class Phase07StructureTests
         }
         else
         {
-            (status, replayed).ShouldBe(expected: (RunCamp.Status.FiresideFull, false));
+            (status, replayed).ShouldBe(expected: (CampActionStatus.FiresideFull, false));
             paid.ShouldBe(expected: -1);
             Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 12);
             Counts(session: session).Fireside.ShouldBe(expected: 8);
@@ -510,15 +519,15 @@ public sealed class Phase07StructureTests
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "left-hand", owner: id, quantity: arrows);
     }
 
-    private const RunCampSites.SiteKind Main = RunCampSites.SiteKind.Main;
+    private const SiteKind Main = SiteKind.Main;
 
-    private const RunCampSites.SiteKind Wall = RunCampSites.SiteKind.Wall;
+    private const SiteKind Wall = SiteKind.Wall;
 
-    private const RunCampSites.SiteKind Tower = RunCampSites.SiteKind.Tower;
+    private const SiteKind Tower = SiteKind.Tower;
 
-    private const RunCamp.Status Accepted = RunCamp.Status.Accepted;
+    private const CampActionStatus Accepted = CampActionStatus.Accepted;
 
-    private const RunCamp.Status Required = RunCamp.Status.TierRequired;
+    private const CampActionStatus Required = CampActionStatus.TierRequired;
 
     private static (string target, decimal at, decimal damage, decimal position) FaceShot(bool held)
     {
@@ -526,14 +535,14 @@ public sealed class Phase07StructureTests
         if (held)
         {
             session.TryAcceptMotion(controller: Phase06MeleeTests.Control(), sequence: 1,
-                    input: new RunLocomotion.Input(right: true)).accepted.ShouldBeTrue();
+                    input: new LocomotionInput(right: true)).accepted.ShouldBeTrue();
         }
 
         Phase07OrderTests.Shoot(session: session, from: 110_000, at: 99_000);
         session.Step(elapsedMilliseconds: 1000);
-        FoundationSession.RunPublication root = Phase07OrderTests.Root(session: session);
-        RunProjectiles.Impact impact = root.Combat.Impacts.Single(predicate: item =>
-                item.Kind == RunProjectiles.Kind.Survivor);
+        RunPublication root = Phase07OrderTests.Root(session: session);
+        ProjectileImpact impact = root.Combat.Impacts.Single(predicate: item =>
+                item.Kind == ProjectileKind.Survivor);
         decimal position = root.World.Origin.X + Phase06MeleeTests.Survivor(session: session).PositionSubunitsExact;
         return (impact.TargetId, impact.At, impact.Damage, position);
     }
@@ -542,7 +551,7 @@ public sealed class Phase07StructureTests
     /// Seeds one order 0.002 worker-seconds short of its captured total with one worker, proves that 0.001 short
     /// completes nothing and that the exact total completes the target tier at its configured maximum health.
     /// </summary>
-    private static void Completes(RunCampSites.SiteKind kind, int target, decimal health, decimal expected,
+    private static void Completes(SiteKind kind, int target, decimal health, decimal expected,
             bool rebuild = false)
     {
         (string id, long x) = kind switch
@@ -552,11 +561,11 @@ public sealed class Phase07StructureTests
             _ => ("left.tower.1", -21_000L),
         };
         RunDefinitions definitions = RunDefinitions.Default;
-        RunCampDefinitions.StructureTier tier = RunCampSites.TierOf(definitions: definitions, kind: kind, tier: target);
+        StructureTier tier = RunCampSites.TierOf(definitions: definitions, kind: kind, tier: target);
         decimal total = (rebuild ? tier.RebuildWorkerMilliseconds.ShouldNotBeNull() : tier.WorkerMilliseconds) / 1000;
-        RunCampSites.OrderKind order = rebuild ? RunCampSites.OrderKind.Rebuild
-                : target == 1 ? RunCampSites.OrderKind.Construction : RunCampSites.OrderKind.Upgrade;
-        bool upgrade = order == RunCampSites.OrderKind.Upgrade;
+        SiteOrderKind order = rebuild ? SiteOrderKind.Rebuild
+                : target == 1 ? SiteOrderKind.Construction : SiteOrderKind.Upgrade;
+        bool upgrade = order == SiteOrderKind.Upgrade;
         int completed = upgrade ? target - 1 : 0;
         decimal maximum = upgrade ? RunCampSites.TierOf(definitions: definitions, kind: kind, tier: target - 1)
                 .MaximumHealth : tier.MaximumHealth;
@@ -575,15 +584,15 @@ public sealed class Phase07StructureTests
         Done(session: session, id: id).ShouldBe(expected: total - 0.001m, customMessage: id);
         Phase07OrderTests.Structure(session: session, id: id).CompletedTier.ShouldBe(expected: completed);
         session.Step(elapsedMilliseconds: 1);
-        RunCampSites.Structure finished = Phase07OrderTests.Structure(session: session, id: id);
+        CampStructure finished = Phase07OrderTests.Structure(session: session, id: id);
         (finished.CompletedTier, finished.LastCompletedTier).ShouldBe(expected: (target, target), customMessage: id);
         finished.Order.ShouldBeNull();
-        RunWorld.Defense body = Phase07OrderTests.Defense(session: session, id: id).ShouldNotBeNull();
+        WorldDefense body = Phase07OrderTests.Defense(session: session, id: id).ShouldNotBeNull();
         (body.Completed, body.Living, body.Health, body.Maximum).ShouldBe(expected: (true, true, expected,
                 (decimal?)expected), customMessage: id);
     }
 
-    private static (RunCamp.Status wall, RunCamp.Status tower, RunCamp.Status main) Requirements(
+    private static (CampActionStatus wall, CampActionStatus tower, CampActionStatus main) Requirements(
             FoundationSession session, int tier)
     {
         return (Requirement(session: session, kind: Wall, tier: tier),
@@ -591,12 +600,12 @@ public sealed class Phase07StructureTests
                 Requirement(session: session, kind: Main, tier: tier));
     }
 
-    private static RunCamp.Status Requirement(FoundationSession session, RunCampSites.SiteKind kind, int tier)
+    private static CampActionStatus Requirement(FoundationSession session, SiteKind kind, int tier)
     {
         return RunCampSites.TierRequirement(root: Phase07OrderTests.Root(session: session), kind: kind, tier: tier);
     }
 
-    private static RunCampPeople.Limits Counts(FoundationSession session)
+    private static CampPeopleLimits Counts(FoundationSession session)
     {
         return RunCampPeople.Counts(root: Phase07OrderTests.Root(session: session));
     }
@@ -657,7 +666,7 @@ public sealed class Phase07StructureTests
         decimal total = RunCampSites.TierOf(definitions: definitions, kind: Main, tier: target).WorkerMilliseconds
                 / 1000;
         Phase07OrderTests.Place(root: root, id: RunCampSites.MainId, kind: Main, x: 0, tier: tier, last: tier,
-                order: Phase07OrderTests.OrderJson(kind: RunCampSites.OrderKind.Upgrade, tier: target, paid: 0,
+                order: Phase07OrderTests.OrderJson(kind: SiteOrderKind.Upgrade, tier: target, paid: 0,
                         total: total, done: done));
         Phase07OrderTests.Body(root: root, id: RunCampSites.MainId, x: 0, completed: true, wall: false,
                 health: health, maximum: RunCampSites.TierOf(definitions: definitions, kind: Main, tier: tier)
@@ -685,7 +694,7 @@ public sealed class Phase07StructureTests
         FoundationSession session = Phase07OrderTests.Authored(contactX: -21_000);
         _ = Phase07RecruitTests.Fund(session: session, amount: 40);
         Phase07OrderTests.Build(session: session, sequence: 1, site: "left.tower.1", price: 40)
-                .ShouldBe(expected: (RunCamp.Status.Accepted, false));
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
         return session;
     }
 
@@ -709,7 +718,7 @@ public sealed class Phase07StructureTests
     {
         JsonObject root = Parse(data: baseline);
         edit(obj: root);
-        FoundationSession.RunPublication before = Phase07OrderTests.Root(session: session);
+        RunPublication before = Phase07OrderTests.Root(session: session);
         session.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: root.ToJsonString()), error: out string? error)
                 .ShouldBeFalse();
         error.ShouldNotBeNullOrEmpty();

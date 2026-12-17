@@ -7,6 +7,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// In-memory proofs of SCR0003: a primary constructor on a class or struct and a positional record class or record
 /// struct fail, while a non-positional record and a class with an ordinary constructor pass.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class PrimaryConstructorAnalyzerTests
 {
     /// <summary>A class with a primary constructor is reported on its parameter list.</summary>

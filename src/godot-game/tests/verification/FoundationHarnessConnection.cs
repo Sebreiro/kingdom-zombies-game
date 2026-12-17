@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Network;
 using KingdomZombies.Multiplayer.Abstractions;
 
 namespace KingdomZombies.Phase1.Tests;

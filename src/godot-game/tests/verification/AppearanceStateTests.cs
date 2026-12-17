@@ -3,10 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
-using KingdomZombies.Core;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
+using KingdomZombies.Core.Population;
 using Shouldly;
 using Xunit;
 
@@ -155,50 +152,6 @@ public sealed class AppearanceStateTests
                         comparisonType: StringComparison.Ordinal))));
     }
 
-    /// <summary>Only the exact new identity is public; compiler-valid neighboring declarations remain denied.</summary>
-    [Fact]
-    public void Visibility_CompilerValidControls_EnforcesExactIdentity()
-    {
-        const string Identity = "namespace KingdomZombies.Core; public sealed class AppearanceState { }";
-        string registry = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
-                path2: "docs/code/visibility-exemptions.json"));
-        string temporary = WorkspacePaths.Temp(purpose: "appearance-" + Guid.NewGuid().ToString(format: "N"));
-        string directory = Path.Combine(path1: temporary, path2: "docs/code");
-        _ = Directory.CreateDirectory(path: directory);
-        string file = Path.Combine(path1: directory, path2: "visibility-exemptions.json");
-        File.WriteAllText(path: file, contents: registry);
-        try
-        {
-            var options = new CSharpParseOptions(languageVersion: LanguageVersion.CSharp14);
-            Compile(source: Identity);
-            ArchitecturePolicy.Visibility(root: temporary, source: Identity,
-                    path: "src/godot-game/core/AppearanceState.cs", options: options).ShouldBeEmpty();
-            ArchitecturePolicy.Visibility(root: temporary, source: Identity,
-                    path: "src/godot-game/core/appearanceState.cs", options: options).Count.ShouldBe(expected: 1);
-            const string Adjacent = Identity + " public sealed class Adjacent { }";
-            Compile(source: Adjacent);
-            ArchitecturePolicy.Visibility(root: temporary, source: Adjacent,
-                    path: "src/godot-game/core/AppearanceState.cs", options: options).Count.ShouldBe(expected: 1);
-            JsonObject expanded = (JsonNode.Parse(json: registry) ?? throw new InvalidDataException()).AsObject();
-            JsonArray rows = (expanded["permissions"] ?? throw new InvalidDataException()).AsArray();
-            rows.Count.ShouldBe(expected: 19);
-            rows.Add(item: new JsonObject
-            {
-                ["path"] = "src/godot-game/core/AppearanceState.cs",
-                ["type"] = "KingdomZombies.Core.Adjacent",
-                ["reason"] = "unapproved adjacent identity"
-            });
-            File.WriteAllText(path: file, contents: expanded.ToJsonString());
-            ArchitecturePolicy.Visibility(root: temporary, source: Adjacent,
-                    path: "src/godot-game/core/AppearanceState.cs", options: options).Single().ShouldBe(
-                            expected: "R-34: invalid or expanded exact visibility registry");
-        }
-        finally
-        {
-            Directory.Delete(path: temporary, recursive: true);
-        }
-    }
-
     private const string Definition = "{\"schemaVersion\":1,\"id\":\"corpses-wildlife\",\"version\":1,"
             + "\"bodies\":[\"CH-01\",\"CH-02\",\"CH-03\",\"CH-04\",\"CH-05\",\"CH-06\",\"CH-07\",\"CH-08\"],"
             + "\"wildlife\":[\"rabbit\",\"deer\"],\"slots\":{\"backpack\":[\"IT-23\",\"IT-24\"]},"
@@ -214,16 +167,6 @@ public sealed class AppearanceStateTests
     {
         return backpack is null ? JsonSerializer.SerializeToElement(value: new { })
                 : JsonSerializer.SerializeToElement(value: new { backpack });
-    }
-
-    private static void Compile(string source)
-    {
-        var compilation = CSharpCompilation.Create(assemblyName: "AppearanceVisibility",
-                syntaxTrees: [CSharpSyntaxTree.ParseText(text: source)], references: [MetadataReference.CreateFromFile(
-                        path: typeof(object).Assembly.Location)], options: new CSharpCompilationOptions(
-                                outputKind: OutputKind.DynamicallyLinkedLibrary));
-        using var stream = new MemoryStream();
-        compilation.Emit(peStream: stream).Success.ShouldBeTrue();
     }
 
 }

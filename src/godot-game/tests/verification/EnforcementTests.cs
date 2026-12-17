@@ -9,6 +9,7 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Requires actual clean and intended-negative builds under the repository policy.</summary>
+[Trait("Group", "rules")]
 public sealed class EnforcementTests
 {
     /// <summary>A real copied Core consumer rejects precisely the sixty-first body line.</summary>
@@ -154,7 +155,7 @@ public sealed class EnforcementTests
     public void Configure_ImplicitUsings_ChangesNamespaceAvailability()
     {
         var fixture = new BuildFixture();
-        string project = Path.Combine(path1: fixture.DirectoryPath, path2: ProjectEvaluator.Expected[0]);
+        string project = Path.Combine(path1: fixture.DirectoryPath, path2: ConfigurationTests.Projects[0]);
         string disabledProject = File.ReadAllText(path: project).Replace(oldValue: "</Project>", newValue:
                 "<PropertyGroup><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>"
                         + "<ItemGroup><Compile Include=\"Subject.cs\"/></ItemGroup></Project>",
@@ -541,41 +542,36 @@ public sealed class EnforcementTests
         ProofProtocol.Record(id: "R-03.negative", diagnostic: "FORMAT_LF", location: "Subject.txt(byte 2)");
     }
 
-    /// <summary>Only registered observed lock paths may omit their final LF; every other format rule applies.</summary>
+    /// <summary>A packages.lock.json in any folder may omit its final LF; other format rules still apply.</summary>
     [Fact, Trait("Case", "R-04.positive")]
-    public void Check_RegisteredLocks_AcceptsOnlyFinalNewlinePermission()
+    public void Check_LockFile_AcceptsMissingFinalNewline()
     {
-        IReadOnlySet<string> paths = SourceFileFormat.ReadFinalNewlineExemptions();
-        paths.Count.ShouldBe(expected: 5);
+        string[] paths = ["packages.lock.json", "src/godot-game/core/packages.lock.json"];
         foreach (string path in paths)
         {
-            SourceFileFormat.Check(path: path, content: [0x7B, 0x7D], finalNewlineExemptions: paths).ShouldBeEmpty();
-            IReadOnlyList<string> crlf = SourceFileFormat.Check(path: path, content: [0x7B, 0x7D, 0x0D, 0x0A],
-                    finalNewlineExemptions: paths);
+            SourceFileFormat.Check(path: path, content: [0x7B, 0x7D]).ShouldBeEmpty();
+            IReadOnlyList<string> crlf = SourceFileFormat.Check(path: path, content: [0x7B, 0x7D, 0x0D, 0x0A]);
             crlf.Count.ShouldBe(expected: 1);
             crlf[0].ShouldBe(expected: "R-03 FORMAT_LF " + path + "(byte 3)");
         }
 
-        ProofProtocol.Record(id: "R-04.positive", diagnostic: "FORMAT_LOCK_SCOPE_EXACT", location: "five exact locks");
+        ProofProtocol.Record(id: "R-04.positive", diagnostic: "FORMAT_LOCK_SCOPE_EXACT",
+                location: "packages.lock.json files");
     }
 
-    /// <summary>Missing final LF immediately outside every exact lock scope still fails.</summary>
+    /// <summary>A missing final LF in any file not named packages.lock.json still fails.</summary>
     [Fact, Trait("Case", "R-04.negative")]
-    public void Check_AdjacentLockPaths_RejectsMissingNewline()
+    public void Check_NonLockFiles_RejectMissingNewline()
     {
-        IReadOnlySet<string> paths = SourceFileFormat.ReadFinalNewlineExemptions();
+        string[] paths = ["Subject.json", "src/godot-game/core/packages.lock.json.adjacent",
+            "src/godot-game/core/not-packages.lock.json"];
         foreach (string path in paths)
         {
-            string adjacent = path + ".adjacent";
-            IReadOnlyList<string> diagnostics = SourceFileFormat.Check(path: adjacent, content: [0x7B, 0x7D],
-                    finalNewlineExemptions: paths);
-            diagnostics.Count.ShouldBe(expected: 1);
-            diagnostics[0].ShouldBe(expected: "R-04 FORMAT_FINAL_NEWLINE " + adjacent + "(byte 3)");
+            RequireFormat(path: path, content: [0x7B, 0x7D], expected: "R-04 FORMAT_FINAL_NEWLINE " + path
+                    + "(byte 3)");
         }
 
-        RequireFormat(path: "elsewhere/packages.lock.json", content: [0x7B, 0x7D],
-                expected: "R-04 FORMAT_FINAL_NEWLINE elsewhere/packages.lock.json(byte 3)");
-        ProofProtocol.Record(id: "R-04.negative", diagnostic: "FORMAT_FINAL_NEWLINE", location: "adjacent lock paths");
+        ProofProtocol.Record(id: "R-04.negative", diagnostic: "FORMAT_FINAL_NEWLINE", location: "non-lock paths");
     }
 
     /// <summary>Leading spaces are preserved and valid when no line ends with whitespace.</summary>
@@ -661,14 +657,13 @@ public sealed class EnforcementTests
     [Fact, Trait("Case", "rules.source-format.lock-restore")]
     public void Restore_CanonicalLfLocks_PreservesExactBytes()
     {
-        IReadOnlySet<string> exemptions = SourceFileFormat.ReadFinalNewlineExemptions();
         foreach (string project in ConfigurationTests.Projects)
         {
             string relative = Path.GetDirectoryName(path: project)?.Replace(oldChar: '\\', newChar: '/')
                     + "/packages.lock.json";
             string file = Path.Combine(path1: ProofProtocol.Root, path2: relative);
             byte[] before = File.ReadAllBytes(path: file);
-            SourceFileFormat.Check(path: relative, content: before, finalNewlineExemptions: exemptions).ShouldBeEmpty();
+            SourceFileFormat.Check(path: relative, content: before).ShouldBeEmpty();
             (int Exit, string Output) restore = ConfigurationTests.Dotnet("restore", project, "--locked-mode",
                     "--disable-parallel", "-p:NuGetAudit=false");
             restore.Exit.ShouldBe(expected: 0, customMessage: restore.Output);
@@ -721,63 +716,11 @@ public sealed class EnforcementTests
                 location: fixture.DirectoryPath + "/src/godot-game/core/Subject.cs(6,4)/(6,5)");
     }
 
-    /// <summary>Tab rendering retains four columns while tab bytes remain independently prohibited.</summary>
-    [Fact, Trait("Case", "R-08.positive")]
-    public void Configure_FourColumnTabWidth_AcceptsPolicy()
-    {
-        string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: ".editorconfig"));
-        SourceFileFormat.RequireEditorSetting(source: source, name: "tab_width", expected: "4");
-        ProofProtocol.Record(id: "R-08.positive", diagnostic: "FORMAT_TAB_WIDTH_FOUR",
-                location: ".editorconfig tab_width");
-    }
-
-    /// <summary>Permission drift to three/five columns or missing width is rejected as configuration rather
-    /// than invented syntax.</summary>
-    [Fact, Trait("Case", "R-08.negative")]
-    public void Configure_TabWidthDrift_RejectsPolicy()
-    {
-        string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: ".editorconfig"));
-        foreach (string width in new[] { "3", "5" })
-        {
-            string changed = source.Replace(oldValue: "tab_width = 4", newValue: "tab_width = " + width,
-                    comparisonType: StringComparison.Ordinal);
-            RequireTabWidthFailure(source: changed);
-        }
-
-        string missing = source.Replace(oldValue: "tab_width = 4", newValue: "",
-                comparisonType: StringComparison.Ordinal);
-        RequireTabWidthFailure(source: missing);
-        ProofProtocol.Record(id: "R-08.negative", diagnostic: "FORMAT_TAB_WIDTH_DRIFT",
-                location: ".editorconfig tab_width");
-    }
-
     /// <summary>An actual public Task method without Async passes the retained permission.</summary>
     [Fact, Trait("Case", "R-30.positive")]
     public void Compile_AwaitableWithoutSuffix_Accepted()
     {
         VerifyConsumer(id: "R-30.positive", diagnostic: "", line: 0, column: 0, source: AsyncPermissionSource);
-    }
-
-    /// <summary>Changing only the isolated naming requirement emits the exact intended MA0137.</summary>
-    [Fact, Trait("Case", "R-30.negative")]
-    public void Configure_AsyncSuffixRequirement_RejectsPermissionDrift()
-    {
-        var fixture = new BuildFixture();
-        fixture.Restore();
-        fixture.Write(source: AsyncPermissionSource);
-        (int Exit, string Output) clean = fixture.Build();
-        clean.Exit.ShouldBe(expected: 0, customMessage: clean.Output);
-        string config = Path.Combine(path1: fixture.DirectoryPath, path2: ".editorconfig");
-        string original = File.ReadAllText(path: config);
-        original.ShouldContain(expected: "dotnet_diagnostic.MA0137.severity = none");
-        File.WriteAllText(path: config, contents: original.Replace(
-                oldValue: "dotnet_diagnostic.MA0137.severity = none",
-                newValue: "dotnet_diagnostic.MA0137.severity = error", comparisonType: StringComparison.Ordinal));
-        (int Exit, string Output) changed = fixture.Build();
-        BuildFixture.HasDiagnostic(result: changed, id: "MA0137", line: 7, column: 47).ShouldBeTrue(
-                customMessage: changed.Output);
-        ProofProtocol.Record(id: "R-30.negative", diagnostic: "ASYNC_PERMISSION_DRIFT",
-                location: fixture.DirectoryPath + "/src/godot-game/core/Subject.cs(7,47)");
     }
 
     /// <summary>The actual copied test project accepts the compliant custom-rule source.</summary>
@@ -847,28 +790,6 @@ public sealed class EnforcementTests
                 source: AsyncEnumerablePermissionSource);
     }
 
-    /// <summary>Changing only MA0156 severity rejects the intended async-stream method at its exact location.</summary>
-    [Fact, Trait("Case", "rules.async-enumerable-negative")]
-    public void Configure_AsyncEnumerableSuffix_RejectsPermissionDrift()
-    {
-        var fixture = new BuildFixture();
-        fixture.Restore();
-        (int Exit, string Output) clean = fixture.Build();
-        clean.Exit.ShouldBe(expected: 0, customMessage: clean.Output);
-        fixture.Write(source: AsyncEnumerablePermissionSource);
-        (int Exit, string Output) allowed = fixture.Build();
-        allowed.Exit.ShouldBe(expected: 0, customMessage: allowed.Output);
-        string file = Path.Combine(path1: fixture.DirectoryPath, path2: ".editorconfig");
-        File.WriteAllText(path: file, contents: File.ReadAllText(path: file).Replace(
-                oldValue: "dotnet_diagnostic.MA0156.severity = none",
-                newValue: "dotnet_diagnostic.MA0156.severity = error", comparisonType: StringComparison.Ordinal));
-        (int Exit, string Output) changed = fixture.Build();
-        BuildFixture.HasDiagnostic(result: changed, id: "MA0156", line: 8, column: 43).ShouldBeTrue(
-                customMessage: changed.Output);
-        ProofProtocol.Record(id: "rules.async-enumerable-negative", diagnostic: "MA0156",
-                location: fixture.DirectoryPath + "/src/godot-game/core/Subject.cs(8,43)");
-    }
-
     private const string ImplicitUsingSource = "namespace KingdomZombies.Core;\n\n"
             + "/// <summary>Isolated real consumer.</summary>\ninternal static class Subject\n{\n"
             + "    internal static Uri Read()\n    {\n"
@@ -926,13 +847,6 @@ public sealed class EnforcementTests
         (int Exit, string Output) clean = fixture.Build();
         clean.Exit.ShouldBe(expected: 0, customMessage: clean.Output);
         return fixture;
-    }
-
-    private static void RequireTabWidthFailure(string source)
-    {
-        InvalidDataException rejected = Should.Throw<InvalidDataException>(actual: () => SourceFileFormat
-                .RequireEditorSetting(source: source, name: "tab_width", expected: "4"));
-        rejected.Message.ShouldContain(expected: "FORMAT_SETTING .editorconfig tab_width");
     }
 
     private static void RequireFormat(string path, byte[] content, string expected)

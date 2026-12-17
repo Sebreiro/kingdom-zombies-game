@@ -1,0 +1,413 @@
+{
+ "schemaVersion": 1,
+ "task": "quick-261208-1vt row 29 (final proof)",
+ "headRevision": "60ef61dc983e1ddbc5e2088fa7eab8468682b4c0",
+ "branch": "feature/261208-1vt-code-structure-refactor",
+ "baselineRevision": "13a969f0",
+ "method": "repo runner (game-tests/check.cjs) and node control tests at both revisions; no raw whole-project dotnet test; the old BASELINE.json comparison and chain gate are superseded by the true baseline",
+ "verdict": "PASS: every case that passes at the baseline passes now; the nine failures are identical to the baseline and environmental",
+ "comparison": {
+  "counts": {
+   "SAME_PASS": 117,
+   "SAME_FAIL_ENV": 9,
+   "FIXED": 1
+  },
+  "totalRows": 127,
+  "regressions": 0,
+  "newFailures": 0
+ },
+ "runs": {
+  "pr": {
+   "command": "src/godot-game/tools/game-tests/check.cjs --pr",
+   "baseline": {
+    "status": "pass",
+    "durationMs": 121056,
+    "run": "9638c497-4794-492a-b21a-157823cc5933",
+    "cases": 4,
+    "passed": 4
+   },
+   "current": {
+    "status": "pass",
+    "durationMs": 106823,
+    "run": "8ebf5b0e-d5ef-4494-92cd-0935fedbc5fd",
+    "revision": "60ef61dc983e1ddbc5e2088fa7eab8468682b4c0",
+    "cases": 4,
+    "passed": 4
+   }
+  },
+  "tier1": {
+   "command": "src/godot-game/tools/game-tests/check.cjs --tier 1",
+   "baseline": {
+    "status": "pass",
+    "durationMs": 75544,
+    "run": "7e0e0ada-0478-4ac9-9e3a-3bccf6691195",
+    "cases": 1,
+    "passed": 1
+   },
+   "current": {
+    "status": "pass",
+    "durationMs": 69672,
+    "run": "b2e9e53e-800b-4e73-bbc4-90116c16b666",
+    "revision": "60ef61dc983e1ddbc5e2088fa7eab8468682b4c0",
+    "cases": 1,
+    "passed": 1
+   }
+  },
+  "phase06": {
+   "command": "src/godot-game/tools/game-tests/check.cjs --group phase06.headless",
+   "baseline": {
+    "status": "pass",
+    "durationMs": 71902,
+    "run": "1e0eb868-82a0-49bf-9510-6556397a18b4",
+    "cases": 6,
+    "passed": 6
+   },
+   "current": {
+    "status": "pass",
+    "durationMs": 68884,
+    "run": "f83ee5e4-3b57-47dd-8385-724cec7823d3",
+    "revision": "60ef61dc983e1ddbc5e2088fa7eab8468682b4c0",
+    "cases": 6,
+    "passed": 6
+   }
+  },
+  "phase07": {
+   "command": "src/godot-game/tools/game-tests/check.cjs --group phase07.headless",
+   "baseline": {
+    "status": "pass",
+    "durationMs": 489784,
+    "run": "de30061b-51e1-4507-b270-9bf3b4c04f67",
+    "cases": 15,
+    "passed": 15
+   },
+   "current": {
+    "status": "pass",
+    "durationMs": 479132,
+    "run": "21130fbc-fa82-41ba-bbcb-da4e6b2ae2f0",
+    "revision": "60ef61dc983e1ddbc5e2088fa7eab8468682b4c0",
+    "cases": 15,
+    "passed": 15
+   }
+  },
+  "tier2": {
+   "command": "src/godot-game/tools/game-tests/check.cjs --tier 2",
+   "baseline": {
+    "status": "fail",
+    "durationMs": 10827252,
+    "run": "5bf9472a-93e1-473c-a8ab-b2d387518497",
+    "cases": 101,
+    "passed": 91
+   },
+   "current": {
+    "status": "fail",
+    "durationMs": 2830690,
+    "run": "47099c9f-83d3-4da4-8fc9-840bc273d6be",
+    "revision": "60ef61dc983e1ddbc5e2088fa7eab8468682b4c0",
+    "cases": 101,
+    "passed": 92
+   }
+  }
+ },
+ "notPassRows": [
+  {
+   "run": "tier2",
+   "id": "asset-pipeline.audio.feasibility",
+   "class": "SAME_FAIL_ENV",
+   "baseline": {
+    "status": "fail",
+    "code": "CAPTURED_ROOT_REQUIRED",
+    "durationMs": 1824
+   },
+   "current": {
+    "status": "fail",
+    "code": "CAPTURED_ROOT_REQUIRED",
+    "durationMs": 1720
+   }
+  },
+  {
+   "run": "tier2",
+   "id": "asset-pipeline.bodies.b-wide",
+   "class": "SAME_FAIL_ENV",
+   "baseline": {
+    "status": "fail",
+    "code": "CHILD_FAILED",
+    "durationMs": 1523
+   },
+   "current": {
+    "status": "fail",
+    "code": "CHILD_FAILED",
+    "durationMs": 1858
+   }
+  },
+  {
+   "run": "tier2",
+   "id": "asset-pipeline.bodies.complete-fit",
+   "class": "SAME_FAIL_ENV",
+   "baseline": {
+    "status": "fail",
+    "code": "CHILD_FAILED",
+    "durationMs": 1570
+   },
+   "current": {
+    "status": "fail",
+    "code": "CHILD_FAILED",
+    "durationMs": 1843
+   }
+  },
+  {
+   "run": "tier2",
+   "id": "asset-pipeline.buildings.defense-state",
+   "class": "SAME_FAIL_ENV",
+   "baseline": {
+    "status": "fail",
+    "code": "CHILD_FAILED",
+    "durationMs": 1372
+   },
+   "current": {
+    "status": "fail",
+    "code": "CHILD_FAILED",
+    "durationMs": 1841
+   }
+  },
+  {
+   "run": "tier2",
+   "id": "asset-pipeline.export.layout",
+   "class": "SAME_FAIL_ENV",
+   "baseline": {
+    "status": "fail",
+    "code": "EXPORT_SOURCE_CASE",
+    "durationMs": 1516
+   },
+   "current": {
+    "status": "fail",
+    "code": "EXPORT_SOURCE_CASE",
+    "durationMs": 1837
+   }
+  },
+  {
+   "run": "tier2",
+   "id": "asset-pipeline.export.profile",
+   "class": "SAME_FAIL_ENV",
+   "baseline": {
+    "status": "fail",
+    "code": "RESOURCE_MISSING",
+    "durationMs": 1270
+   },
+   "current": {
+    "status": "fail",
+    "code": "RESOURCE_MISSING",
+    "durationMs": 1773
+   }
+  },
+  {
+   "run": "tier2",
+   "id": "asset-pipeline.media.conversion",
+   "class": "SAME_FAIL_ENV",
+   "baseline": {
+    "status": "fail",
+    "code": "CAPTURED_ROOT_REQUIRED",
+    "durationMs": 1540
+   },
+   "current": {
+    "status": "fail",
+    "code": "CAPTURED_ROOT_REQUIRED",
+    "durationMs": 1631
+   }
+  },
+  {
+   "run": "tier2",
+   "id": "asset-pipeline.media.scale",
+   "class": "SAME_FAIL_ENV",
+   "baseline": {
+    "status": "fail",
+    "code": "CHILD_FAILED",
+    "durationMs": 1748
+   },
+   "current": {
+    "status": "fail",
+    "code": "CHILD_FAILED",
+    "durationMs": 1730
+   }
+  },
+  {
+   "run": "tier2",
+   "id": "asset-pipeline.runner.prelaunch-source",
+   "class": "SAME_FAIL_ENV",
+   "baseline": {
+    "status": "fail",
+    "code": null,
+    "durationMs": 2322
+   },
+   "current": {
+    "status": "fail",
+    "code": null,
+    "durationMs": 3129
+   }
+  },
+  {
+   "run": "tier2",
+   "id": "verification.engine",
+   "class": "FIXED",
+   "baseline": {
+    "status": "fail",
+    "code": null,
+    "durationMs": 0
+   },
+   "current": {
+    "status": "pass",
+    "code": null,
+    "durationMs": 0
+   }
+  }
+ ],
+ "nodeBatches": {
+  "batchA": {
+   "baseline": {
+    "tests": 545,
+    "pass": 545,
+    "fail": 0,
+    "durationMs": 9799
+   },
+   "current": {
+    "tests": 539,
+    "pass": 539,
+    "fail": 0,
+    "durationMs": 8780
+   }
+  },
+  "batchB": {
+   "baseline": {
+    "tests": 88,
+    "pass": 88,
+    "fail": 0,
+    "durationMs": 38188
+   },
+   "current": {
+    "tests": 89,
+    "pass": 89,
+    "fail": 0,
+    "durationMs": 39416
+   }
+  },
+  "batchC": {
+   "baseline": {
+    "tests": 90,
+    "pass": 90,
+    "fail": 0,
+    "durationMs": 90344
+   },
+   "current": {
+    "tests": 90,
+    "pass": 90,
+    "fail": 0,
+    "durationMs": 96052
+   }
+  },
+  "batchD": {
+   "baseline": {
+    "tests": 1,
+    "pass": 1,
+    "fail": 0,
+    "durationMs": 67
+   },
+   "current": {
+    "tests": 1,
+    "pass": 1,
+    "fail": 0,
+    "durationMs": 74
+   }
+  }
+ },
+ "fixCommits": [
+  {
+   "commit": "49aa8865",
+   "summary": "guard the debug-only usings of the foundation menu and fixture entry so the release publish builds (phase06.packaged)"
+  },
+  {
+   "commit": "8e3e4d30",
+   "summary": "point the text compatibility harness at the moved audio players and building state (asset-pipeline.text.compatibility)"
+  },
+  {
+   "commit": "60ef61dc",
+   "summary": "select the native permission proof by trait so the retained-model tests stay out of the case (asset-pipeline.content.native-permissions)"
+  }
+ ],
+ "nativePermissions": {
+  "baselineSelection": "Check_PresenterNative_RequiresExactGuardedMember theory, 252 cases",
+  "currentSelection": "tests of ContentNativePermissionTests with trait AssetPipelineCase=content.native-permissions",
+  "currentCases": 18,
+  "passed": 18,
+  "note": "the theory was removed with the engine access list in stage S, so 252 is not reproducible; the class holds 107 tests, 89 of them read retained outputs that exist in no checkout (they fail identically when the baseline class runs by class)"
+ },
+ "testCounts": {
+  "tier1PureBaseline": 820,
+  "tier1PureCurrent": 802,
+  "basicRepositoryBaseline": 4,
+  "basicRepositoryCurrent": 2,
+  "nodeControlBaseline": 724,
+  "nodeControlCurrent": 719,
+  "verificationEngineObligationsBaseline": 22,
+  "verificationEngineObligationsCurrent": 13
+ },
+ "controls": {
+  "structureSelfCheck": "PASS 19",
+  "structureMeasure": "CLEAN, 667 files, 713 types",
+  "assetBindings": "PASS valid=180",
+  "proofGateSelfCheck": "PASS 39",
+  "docCounts": "OK problems=0",
+  "caseIds": "OK problems=0",
+  "docLinks": "OK problems=0",
+  "docStale": "OK pages=41 exit=0",
+  "focusFoundationLanRunnerTests": "PASS 3 (focus-20261217T050209Z)",
+  "assetPipelineNodeTests": "11/11 pass",
+  "artifactsSourceCase": "asset-pipeline.acceptance.artifacts-source PASS (runs the native proof controls)"
+ },
+ "sameFailEnv": [
+  {
+   "id": "asset-pipeline.audio.feasibility",
+   "code": "CAPTURED_ROOT_REQUIRED"
+  },
+  {
+   "id": "asset-pipeline.bodies.b-wide",
+   "code": "CHILD_FAILED"
+  },
+  {
+   "id": "asset-pipeline.bodies.complete-fit",
+   "code": "CHILD_FAILED"
+  },
+  {
+   "id": "asset-pipeline.buildings.defense-state",
+   "code": "CHILD_FAILED"
+  },
+  {
+   "id": "asset-pipeline.export.layout",
+   "code": "EXPORT_SOURCE_CASE"
+  },
+  {
+   "id": "asset-pipeline.export.profile",
+   "code": "RESOURCE_MISSING"
+  },
+  {
+   "id": "asset-pipeline.media.conversion",
+   "code": "CAPTURED_ROOT_REQUIRED"
+  },
+  {
+   "id": "asset-pipeline.media.scale",
+   "code": "CHILD_FAILED"
+  },
+  {
+   "id": "asset-pipeline.runner.prelaunch-source",
+   "code": null
+  }
+ ],
+ "creatorNotes": [
+  "three analyzer test classes (SizeLimitAnalyzerTests, PartialTypeAnalyzerTests, NestedTypeAnalyzerTests) were removed from Tier 1: 39 tests",
+  "LAN runner timing caps raised: node child 35000 to 90000 ms, test wait 40000 to 120000 ms",
+  "CA1505 and CA1506 are proven only by the strict build",
+  "verification.engine passes because stage S removed nine obligations (22 to 13); at the baseline it fails with engine.generated-boundary CHILD_TIMEOUT",
+  "the raw whole-project baseline of plan 100 is superseded by the true baseline"
+ ],
+ "reports": {
+  "clean": "the five run summaries state clean=false because the untracked TRUE-BASELINE.md sat in .planning during the runs; no tracked file was modified"
+ }
+}

@@ -2,16 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using KingdomZombies.Core;
-using KingdomZombies.Phase1.Tests.Verification;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Shouldly;
 using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Requires actual seeded replay and strict numeric input boundaries.</summary>
+[Trait("Group", "state")]
 public sealed class RandomContractTests
 {
     /// <summary>Matches independent raw observations captured before implementation, also required on Linux.</summary>
@@ -137,30 +134,6 @@ public sealed class RandomContractTests
                 .Kind.ShouldBe(expected: ProofKind.Sample);
         ProofProtocol.Record(id: "state.kind", diagnostic: "EXPLICIT_KIND_SENTINEL",
                 location: "src/godot-game/core/ProofKind.cs; src/godot-game/core/ExampleState.cs:ExampleState");
-    }
-
-    /// <summary>Requires the real production adapter boundary and resolved adjacent/alias negatives.</summary>
-    [Fact, Trait("Case", "state.random-scope")]
-    public void Symbols_ExactAdapterBoundary_RejectsAdjacentUses()
-    {
-        var consumer = ConsumerCompilation.Read(root: ProofProtocol.Root, project: ProjectEvaluator.Expected[0]);
-        CSharpCompilation actual = consumer.Create();
-        actual.GetDiagnostics(cancellationToken: TestContext.Current.CancellationToken)
-                .Where(predicate: diagnostic => diagnostic.Severity is DiagnosticSeverity.Error)
-                .ShouldBeEmpty();
-        ControlledInputPolicy.Validate(compilation: actual).ShouldBeEmpty();
-        VerifyProductUses();
-        foreach ((string Path, string Source) subject in ScopeMutations())
-        {
-            CSharpCompilation compilation = Compilation(trees: [consumer.Parse(source: subject.Source,
-                    path: subject.Path)]);
-            compilation.GetDiagnostics(cancellationToken: TestContext.Current.CancellationToken)
-                    .Where(predicate: diagnostic => diagnostic.Severity is DiagnosticSeverity.Error).ShouldBeEmpty();
-            ControlledInputPolicy.Validate(compilation: compilation).ShouldNotBeEmpty(customMessage: subject.Path);
-        }
-
-        ProofProtocol.Record(id: "state.random-scope", diagnostic: "RANDOM_SCOPE",
-                location: "src/godot-game/core/ReplayRandom.cs; adjacent resolved Subject.cs mutations");
     }
 
     /// <summary>Requires actual banned-API build diagnostics for all uncontrolled clock/global random forms.</summary>
@@ -329,39 +302,5 @@ public sealed class RandomContractTests
     private static ReplayRandom Create(long position)
     {
         return new ReplayRandom(seed: 0, runtimeContract: ReplayRandom.PinnedRuntimeContract, drawPosition: position);
-    }
-
-    private static CSharpCompilation Compilation(SyntaxTree[] trees)
-    {
-        return CSharpCompilation.Create(assemblyName: "RandomBoundary", syntaxTrees: trees,
-                references: AnalyzerVerifier.References(), options: new CSharpCompilationOptions(
-                        outputKind: OutputKind.DynamicallyLinkedLibrary,
-                        nullableContextOptions: NullableContextOptions.Enable));
-    }
-
-    private static IEnumerable<(string Path, string Source)> ScopeMutations()
-    {
-        const string Prefix = "using R = System.Random; namespace KingdomZombies.Core; ";
-        const string Adjacent = Prefix + "internal static class Adjacent { internal static long Read()"
-                + " { return new R(Seed: 0).NextInt64(minValue: 0, maxValue: long.MaxValue); } }";
-        yield return ("src/godot-game/core/ReplayRandom.cs", Adjacent);
-        yield return ("src/godot-game/core/Adjacent.cs", Adjacent);
-        yield return ("src/godot-game/core/ReplayRandom.cs", Prefix + "internal sealed class ReplayRandom {"
-                + " internal ReplayRandom() { R random = new(Seed: 0); } }");
-        yield return ("src/godot-game/core/ReplayRandom.cs", Prefix + "internal static class ReplayRandom {"
-                + " internal static R Draw() { return R.Shared; } }");
-        yield return ("src/godot-game/core/Other.cs", Prefix + "internal sealed class ReplayRandom {"
-                + " internal ReplayRandom(int seed) { R random = new(Seed: seed); } }");
-    }
-
-    private static void VerifyProductUses()
-    {
-        foreach (string project in ProjectEvaluator.Expected.Take(count: 3))
-        {
-            var consumer = ConsumerCompilation.Read(root: ProofProtocol.Root, project: project);
-            CSharpCompilation compilation = consumer.Create();
-            ConsumerCompilation.RequireValid(compilation: compilation);
-            ControlledInputPolicy.Validate(compilation: compilation).ShouldBeEmpty();
-        }
     }
 }

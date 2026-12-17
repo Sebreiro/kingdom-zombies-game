@@ -56,16 +56,16 @@ public sealed class HubResourceRetentionTests
     [Fact]
     public void Load_EveryHubLoadSite_IsRetainedForTheSession()
     {
-        InvocationExpressionSyntax[] loads = [.. Directory.GetFiles(path: Path.Combine(path1: ProofProtocol.Root,
-                path2: "src/godot-game/game/inspection"), searchPattern: "*.cs").SelectMany(selector: file =>
-                        Parse(path: file).DescendantNodes().OfType<InvocationExpressionSyntax>()).Where(
+        InvocationExpressionSyntax[] loads = [.. RuntimeSources.Files(project: "game", folder: "inspection")
+                .SelectMany(selector: file => Parse(path: Path.Combine(path1: ProofProtocol.Root, path2: file))
+                        .DescendantNodes().OfType<InvocationExpressionSyntax>()).Where(
                                 predicate: call => call.Expression.ToString().StartsWith(value: "ResourceLoader.Load",
                                         comparisonType: StringComparison.Ordinal)
                                         || call.Expression.ToString().StartsWith(value: "GD.Load",
                                                 comparisonType: StringComparison.Ordinal))];
         loads.Length.ShouldBe(expected: 25);
         loads.Where(predicate: call => !Retained(load: call)).Select(selector: Site).ShouldBe(
-                expected: ["WorldPreview.ProjectInspectorItem ResourceLoader.Load<PackedScene>"]);
+                expected: ["WorldInspectorViews.ProjectInspectorItem ResourceLoader.Load<PackedScene>"]);
         loads.Where(predicate: call => Site(load: call) is "WorldPreview.Attach ResourceLoader.Load<Texture2D>").Select(
                 selector: call => call.ArgumentList.Arguments.Single().Expression.ToString()).ShouldBe(
                         expected: ["\"res://assets/world/environment.png\"", "\"res://assets/effects/effects.png\""]);

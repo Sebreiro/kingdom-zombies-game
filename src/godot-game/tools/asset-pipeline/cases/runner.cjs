@@ -532,41 +532,47 @@ function inheritedReceiptControls(directory,reject) {
   const root = path.join(directory,'inherited-receipts');
   fs.mkdirSync(root);
   const originals = new Map([
-    ['phase1',{id:'R-50.positive',implementation:'csharp',callerStages:{catalog:'phase1'}}],
-    ['phase2',{id:'core.permissions',implementation:'csharp',callerStages:{catalog:'phase2'}}]
+    ['phase1',{id:'sample.case',implementation:'csharp',test:'SampleTests.Check_Sample'}],
+    ['phase2',{id:'sample.phase2',implementation:'csharp'}]
   ]);
-  const refs = [];
-  for (const [family,item] of originals) {
-    e.writeExclusive(root,'tools/'+family+'/required-cases.json',{cases:[item]});
+  // A Phase 1 receipt carries the runner's report and one evidence file next to its summary; a Phase 2 receipt is the summary only.
+  function writeReceipt(family, item, {evidenceHash, noEvidence} = {}) {
     const nonce = crypto.randomUUID(), platform = family==='phase1'?'win32-x64-'+require('node:os').release():'win32-x64';
+    const prefix = scenarios.familyRuns(family)+nonce+'/';
     const result = {id:item.id,status:'pass'};
-    const prefix = scenarios.familyRuns(family);
-    const ref = e.writeExclusive(root,prefix+nonce+'/summary.json',{
+    if (family==='phase1') {
+      const report = e.writeExclusive(root,prefix+'report.json',{results:{tests:[{labels:{Case:item.id},name:item.test,status:'passed'}],
+        summary:{tests:1,passed:1,failed:0,skipped:0,pending:0,other:0},tool:{version:'4.0.2'}}});
+      const evidence = e.writeExclusive(root,prefix+item.id+'/evidence.json',{case:item.id});
+      result.report = {path:'report.json',bytes:report.bytes,sha256:report.sha256};
+      result.evidence = noEvidence?[]:[{path:'evidence.json',bytes:evidence.bytes,sha256:evidenceHash??evidence.sha256}];
+    }
+    const ref = e.writeExclusive(root,prefix+'summary.json',{
       nonce,platform,revision:current.revision,startedAt:1,status:'pass',selected:[item.id],results:[result],
       input:'6'.repeat(64),tool:'7'.repeat(64)
     });
-    refs.push({id:family+'/'+item.id,result:ref});
+    return {id:family+'/'+item.id,result:ref};
+  }
+  const refs = [];
+  for (const [family,item] of originals) {
+    e.writeExclusive(root,'tools/'+family+'/required-cases.json',{cases:[item]});
+    refs.push(writeReceipt(family,item));
   }
   e.writeExclusive(root,'src/godot-game/tools/lan-checks/required-cases.json',{cases:[]});
   const selected = scenarios.inheritedCases(root), called = [];
-  const phase1Verifier = baseline.verifyCallerResult, phase2Verifier = phase2.reconcile;
+  const phase2Verifier = phase2.reconcile;
   const binding = scenarios.inheritedBinding, bindingInput = binding.input;
   // The fixture revision has no commit, so the committed-input recomputation is substituted.
   let committedInput = '6'.repeat(64);
   binding.input = (_root,_family,result) => {assert.equal(result.revision,current.revision);return committedInput;};
   try {
-    baseline.verifyCallerResult = (item,_result,context) => {
-      assert.deepEqual(item,originals.get('phase1'));
-      assert.equal(context.directory,path.join(root,path.posix.dirname(refs[0].result.path)));
-      called.push('phase1');
-    };
     phase2.reconcile = (items,_results,context) => {
       assert.deepEqual(items,[originals.get('phase2')]);
       assert.equal(context.directory,path.join(root,path.posix.dirname(refs[1].result.path)));
       called.push('phase2');
     };
     assert.deepEqual([...scenarios.sourceReceipts(root,selected,refs,current)],refs.map(row=>row.id));
-    assert.deepEqual(called,['phase1','phase2']);
+    assert.deepEqual(called,['phase2']);
     // Same revision name, but the tested files differ from that revision's committed bytes.
     committedInput = '8'.repeat(64);
     reject('inherited-receipt-uncommitted-input',/COMPLETION_INHERITED_INPUT/,() => scenarios.sourceReceipts(root,selected,refs,current));
@@ -575,8 +581,14 @@ function inheritedReceiptControls(directory,reject) {
     assert.equal(Object.hasOwn(binding,'tool'),false);
     called.length = 0;
     assert.deepEqual([...scenarios.sourceReceipts(root,selected,refs,current)],refs.map(row=>row.id));
+    // These receipts stay in the run folder, so they come after the last accepting call (a second receipt of the same
+    // case and time would make its history ambiguous).
+    const phase1Item = originals.get('phase1');
+    reject('inherited-receipt-evidence-hash',/COMPLETION_INHERITED_HASH/,() => scenarios.sourceReceipts(root,selected,
+      [writeReceipt('phase1',phase1Item,{evidenceHash:'0'.repeat(64)}),refs[1]],current));
+    reject('inherited-receipt-evidence-missing',/COMPLETION_INHERITED_EVIDENCE/,() => scenarios.sourceReceipts(root,selected,
+      [writeReceipt('phase1',phase1Item,{noEvidence:true}),refs[1]],current));
   } finally {
-    baseline.verifyCallerResult = phase1Verifier;
     phase2.reconcile = phase2Verifier;
     binding.input = bindingInput;
   }
@@ -848,7 +860,7 @@ function selectionControls(context) {
       scenarios.impactClosure(withPhase2,['src/godot-game/tools/lan-checks/network.cjs'])).selected.map(item => item.id),record.selected.map(item => item.id));
     // Runtime source still affects legacy Phase 2 cases; a moved tool outside their runners (network.cjs above) does not.
     for (const file of ['src/godot-game/tools/gameplay-checks/rendered.cjs','src/godot-game/tools/verification/check.cjs',
-      'src/godot-game/game/foundation/FoundationRoot.cs','src/godot-game/core/RunProjections.cs']) {
+      'src/godot-game/game/foundation/FoundationRoot.cs','src/godot-game/core/projections/RunProjections.cs']) {
       reject('omit-phase2-after-'+file,/SELECTION_IMPACT_MISMATCH/,() =>
         scenarios.validateSelection(structuredClone(phase2Record),withPhase2,catalog,current,scenarios.impactClosure(withPhase2,[file])));
     }
@@ -1105,28 +1117,38 @@ async function completionReceiptControls(context) {
   return controls;
 }
 
-// The guarded-host extent is derived from the policy: a presenter outside the inspection and Foundation files, a
-// duplicate entry, or an inspection presenter without its compiled case each fail closed on a copied fixture root.
-function nativeHostExtentControls(context, reject) {
+// The compiled native proof is derived from the trait discovery: a proof of another class or trait, an empty selection, a case
+// that did not pass and another case's result each fail closed on synthetic run folders.
+function nativeProofControls(context, reject) {
   const e = require('../evidence.cjs');
-  const files = ['EngineAccessPolicy.cs','ContentNativePermissionTests.cs'].map(name => 'src/godot-game/tests/verification/'+name);
-  const [policy,test] = files.map(file => fs.readFileSync(path.join(ROOT,file),'utf8'));
-  const anchor = 'private static readonly HashSet<string> _presenters = new(comparer: StringComparer.Ordinal)\n    {\n';
-  assert.equal(policy.split(anchor).length,2,'presenter set anchor');
-  const fixture = (name, entry) => {
-    const root = path.join(context.directory,'native-host-'+name);
-    fs.mkdirSync(path.join(root,'src/godot-game/tests/verification'),{recursive:true});
-    fs.writeFileSync(path.join(root,files[0]),policy.replace(anchor,anchor+'        '+entry+',\n'));
-    fs.writeFileSync(path.join(root,files[1]),test);
-    return root;
-  };
-  const existing = policy.slice(policy.indexOf(anchor)+anchor.length).split(',\n')[0].trim();
-  reject('native-host-outside-owned-files',/EVIDENCE_NATIVE_HOST_EXTENT/,() => e.guardedHostTuples(
-    fixture('outside','"src/godot-game/game/other/Other.cs|KingdomZombies.Other|Run()"')));
-  reject('native-host-duplicate-entry',/EVIDENCE_NATIVE_HOST_EXTENT/,() => e.guardedHostTuples(
-    fixture('duplicate',existing)));
-  reject('native-host-without-compiled-case',/EVIDENCE_SET/,() => e.guardedHostTuples(
-    fixture('uncompiled','"src/godot-game/game/inspection/Other.cs|KingdomZombies.Inspection.Other|Run()"')));
+  const CLASS = 'KingdomZombies.Phase1.Tests.ContentNativePermissionTests';
+  const hex = value => value.toString(16).padStart(64,'0');
+  function build(name, {count = 3, passed = count, className = CLASS, trait = 'AssetPipelineCase=content.native-permissions', caseId = 'content.native-permissions'} = {}) {
+    const nonce = crypto.randomUUID(), prefix = content.runsPath(nonce)+'/';
+    const tests = [], results = [];
+    for (let i = 0; i < count; i++) {
+      const uid = hex(i), testUid = hex(100+i);
+      const report = e.writeExclusive(context.directory,prefix+'case-'+i+'/tests.json',
+        {results:{summary:{tests:1,passed:1,failed:0,skipped:0},tests:[{extra:{id:testUid}}]}});
+      const first = {file:path.join(context.directory,report.path),sha256:report.sha256};
+      const dummy = record => ({file:path.join(context.directory,prefix+'case-'+i+'/'+record),sha256:'0'.repeat(64)});
+      tests.push({uid,testUid});
+      results.push({uid,testUid,records:[first,...['xunit.command.json','xunit.exit.json','xunit.stdout.log','xunit.stderr.log'].map(dummy)]});
+    }
+    const selection = e.writeExclusive(context.directory,prefix+'native-permissions-selection.json',{class:className,trait,tests});
+    const execution = e.writeExclusive(context.directory,prefix+'native-permissions-execution.json',
+      {selected:count,passed,failed:0,skipped:0,results});
+    const result = e.writeExclusive(context.directory,prefix+'result.json',
+      {nonce,caseId,status:'pass',observations:{compiled:{selected:count,passed:count,skipped:0}}});
+    return {record:{selection,execution},result,name};
+  }
+  const verify = proof => e.validateNativeHostProof(context.directory,proof.record,proof.result);
+  verify(build('accepted'));
+  reject('native-proof-wrong-class',/EVIDENCE_NATIVE_HOST_EXECUTION/,() => verify(build('wrong-class',{className:'Other.Tests.Other'})));
+  reject('native-proof-wrong-trait',/EVIDENCE_NATIVE_HOST_EXECUTION/,() => verify(build('wrong-trait',{trait:'Case=other'})));
+  reject('native-proof-empty-selection',/EVIDENCE_NATIVE_HOST_RESULT/,() => verify(build('empty',{count:0})));
+  reject('native-proof-unexecuted-case',/EVIDENCE_NATIVE_HOST_EXECUTION/,() => verify(build('unexecuted',{passed:2})));
+  reject('native-proof-other-case',/EVIDENCE_NATIVE_HOST_RESULT/,() => verify(build('other-case',{caseId:'content.census'})));
 }
 
 async function artifactControls(context) {
@@ -1138,15 +1160,12 @@ async function artifactControls(context) {
     const source = 'function chooseExact() { return 7; }';
     const file = e.writeExclusive(context.directory,'test-source.cjs',Buffer.from(source + '\n'));
     const symbol = {path:file.path,member:'chooseExact',signature:'chooseExact()',line:1,sourceLine:source};
-    const guarded = e.guardedHostTuples(ROOT);
-    assert.ok(guarded.length > 0 && guarded.every(tuple => tuple.startsWith('src/godot-game/game/inspection/')));
-    nativeHostExtentControls(context,reject);
-    const expected = {files:[file.path],cases:['sample.case'],native:['operation/exact',...guarded],guarded,archives:[]};
-    const audit = {...current,schemaVersion:1,sourceSymbols:[symbol],nativeHostTuples:guarded,archives:[]};
-    const inventory = {...current,schemaVersion:1,files:[file],sourceSymbols:[symbol],caseExports:expected.cases,nativePermits:expected.native,archives:[]};
+    nativeProofControls(context,reject);
+    const expected = {files:[file.path],cases:['sample.case'],archives:[]};
+    const audit = {...current,schemaVersion:1,sourceSymbols:[symbol],archives:[]};
+    const inventory = {...current,schemaVersion:1,files:[file],sourceSymbols:[symbol],caseExports:expected.cases,archives:[]};
     const verify = (value, proof=audit) => e.validateArtifactInventory(context.directory,value,expected,proof,current);
     verify(inventory);
-    verify({...inventory,nativePermits:inventory.nativePermits.slice().reverse()},{...audit,nativeHostTuples:guarded.slice().reverse()});
     reject('omitted-source-file',/EVIDENCE_SET/,() => verify({...inventory,files:[]}));
     reject('changed-source-bytes',/EVIDENCE_HASH/,() => verify({...inventory,files:[{...file,bytes:file.bytes+1}]}));
     reject('omitted-symbol',/EVIDENCE_SET/,() => verify({...inventory,sourceSymbols:[]}));
@@ -1154,10 +1173,6 @@ async function artifactControls(context) {
       const fake={...symbol,member:'forged',signature:'forged()'};
       verify({...inventory,sourceSymbols:[fake]},{...audit,sourceSymbols:[fake]});
     });
-    reject('omitted-native-tuple',/EVIDENCE_SET/,() => verify({...inventory,nativePermits:[]}));
-    reject('omitted-guarded-host',/EVIDENCE_SET/,() => verify(inventory,{...audit,nativeHostTuples:guarded.slice(1)}));
-    reject('duplicate-guarded-host',/EVIDENCE_SET/,() => verify(inventory,{...audit,nativeHostTuples:[guarded[1],...guarded.slice(1)]}));
-    reject('changed-guarded-host',/EVIDENCE_SET/,() => verify(inventory,{...audit,nativeHostTuples:[guarded[0]+' changed',...guarded.slice(1)]}));
     reject('missing-case-export',/EVIDENCE_SET/,() => verify({...inventory,caseExports:[]}));
     reject('older-audit-build',/EVIDENCE_IDENTITY/,() => verify(inventory,{...audit,build:'f'.repeat(64)}));
     return {verifiedFixtureFiles:inventory.files.length};

@@ -14,7 +14,7 @@ function inside(root, relative) {
 function catalog(root) {
   const value = read(path.join(root, 'src/godot-game/tools/gameplay-checks/required-cases.json'));
   requireTrue(value.requiredEnvironment==='development-os' && JSON.stringify(value.resolutions)==='[[1280,720]]','CATALOG_ENVIRONMENT');
-  requireTrue(Array.isArray(value.cases) && value.cases.length === 16, 'CATALOG_REQUIRED');
+  requireTrue(Array.isArray(value.cases) && value.cases.length === 15, 'CATALOG_REQUIRED');
   const ids = new Set();
   for (const row of value.cases) {
     requireTrue(/^(core|rendered|runner)\.[a-z]+$/.test(row.id) && !ids.has(row.id)
@@ -34,17 +34,12 @@ function reconcile(selected, results, context) {
     requireTrue(result.status === 'pass', 'RESULT_NOT_PASS ' + result.id);
     for (const key of ['nonce','input','tool','platform']) requireTrue(typeof context[key] === 'string' && result[key] === context[key], 'RESULT_IDENTITY ' + key);
     if(expected.get(result.id).implementation==='csharp') {
-      if(expected.get(result.id).callerStages) {
-        requireTrue(result.id==='core.permissions','STAGED_CASE_UNKNOWN');
-        baseline.verifyCallerResult(expected.get(result.id),result,context);
-      } else {
       requireTrue(result.execution!=='aggregated-caller-stages' && result.monolithicExecuted!==false,'UNDECLARED_STAGED_RESULT');
       requireTrue(Array.isArray(result.artifacts) && result.artifacts.length>=2 && new Set(result.artifacts.map(row=>row.path)).size===result.artifacts.length,'SUBJECT_LOG_REQUIRED');
       for(const artifact of result.artifacts) requireTrue(hash(fs.readFileSync(inside(context.directory,artifact.path)))===artifact.sha256,'ARTIFACT_HASH');
       requireTrue(result.artifacts.some(row=>row.path===result.testReport),'TEST_REPORT_REQUIRED');
       const report=read(inside(context.directory,result.testReport));
       requireTrue(report.results.summary.tests===1 && report.results.summary.passed===1 && report.results.summary.failed===0,'TEST_EXECUTION_COUNT');
-      }
     }
     const images = result.images ?? [], imageIds = new Set(), imagePaths = new Set();
     for (const image of images) {

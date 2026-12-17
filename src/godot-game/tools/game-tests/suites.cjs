@@ -20,9 +20,8 @@ const limits = {
 const gameplayStartMs = 5 * 60_000;
 
 // A child's limit covers the worst case of the deadlines its selected cases already carry, so a slow case fails on
-// its own deadline (for example core.permissions' CALLER_AGGREGATE_DEADLINE, D-35) before the whole child times out.
-// For gameplay-checks that is the sum of every selected case's deadline plus gameplayStartMs, and never below the
-// base limit; every other adapter keeps its base limit.
+// its own deadline before the whole child times out. For gameplay-checks that is the sum of every selected case's
+// deadline plus gameplayStartMs, and never below the base limit; every other adapter keeps its base limit.
 function childLimit(adapter, rows) {
   const base = limits[adapter];
   if (adapter !== 'gameplay-checks') return base;
@@ -50,6 +49,10 @@ function tasks(selected) {
 }
 
 function childArgs(adapter, rows) {
+  // A verification row without a repair list runs its whole group; the runner finds the cases in the test assembly.
+  if (adapter === 'verification' && rows.length === 1 && !rows[0].legacyIds) {
+    return [tools + '/verification/check.cjs', '--group', rows[0].legacyId];
+  }
   const ids = rows.flatMap(row => row.legacyIds ?? [row.legacyId]);
   if (!ids.length || ids.some(id => !id)) throw new Error('Missing case identities for ' + adapter);
   return [tools + '/' + adapter + '/check.cjs', adapter === 'verification' ? '--cases' : '--case', ids.join(',')];
@@ -107,11 +110,15 @@ async function legacy(context, adapter, rows) {
     const filename = summary?.match(/\[summary\]\((.*)\)$/)?.[1] ?? summary?.split('; ').at(-1);
     if (!filename) throw new Error('Child did not publish a summary.');
     const {report, path: reportPath} = readLegacy(context, adapter, filename, started);
-    exact(rows.flatMap(row => row.legacyIds ?? [row.legacyId]), report.selected);
+    const wholeGroup = adapter === 'verification' && rows.every(row => !row.legacyIds);
+    if (wholeGroup && !report.selected.length) {
+      throw new Error('The verification group selected no cases: ' + report.failures.map(item => item.diagnostic).join(', '));
+    }
+    if (!wholeGroup) exact(rows.flatMap(row => row.legacyIds ?? [row.legacyId]), report.selected);
     const details = [...report.results, ...(adapter === 'verification' ? report.failures.filter(row => row.id !== 'inputs') : [])];
     exact(report.selected, details.map(row => row.id));
     return rows.map(row => {
-      const members = details.filter(result => (row.legacyIds ?? [row.legacyId]).includes(result.id));
+      const members = details.filter(result => (wholeGroup ? report.selected : row.legacyIds ?? [row.legacyId]).includes(result.id));
       const failure = members.find(result => result.status !== 'pass');
       const independentFailure = details.some(result => result.status !== 'pass') &&
         !report.failures?.some(result => result.id === 'inputs');

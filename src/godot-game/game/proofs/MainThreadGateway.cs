@@ -33,7 +33,8 @@ internal sealed class MainThreadGateway
     {
         RequireThread();
         int count = _queue.Count;
-        for (int index = 0; index < count && _queue.TryDequeue(result: out var item); index++)
+        for (int index = 0; index < count && _queue.TryDequeue(result: out (LifetimeToken Lifetime, int Value,
+                Action<int> Apply, ManualResetEventSlim? Barrier) item); index++)
         {
             if (item.Barrier is not null && !item.Barrier.IsSet)
             {

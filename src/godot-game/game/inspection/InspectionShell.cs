@@ -140,7 +140,7 @@ internal sealed class InspectionShell
                     }
                 }
 
-                _samples = samples.Order().ToArray();
+                _samples = [.. samples.Order()];
                 _player.Seek(seconds: 0, update: true);
             }
         }

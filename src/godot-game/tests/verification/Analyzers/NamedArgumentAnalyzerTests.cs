@@ -9,6 +9,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// In-memory proofs of SCR0001: a positional argument fails, a named one passes, and each exemption agreed in the
 /// 01-06 spike (E1, E2, E3, E4, E5, E7, E10) passes, while the dropped candidates (E6, E8, E9) still fail.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class NamedArgumentAnalyzerTests
 {
     /// <summary>A positional argument to a method is reported.</summary>
@@ -199,19 +200,19 @@ public sealed class NamedArgumentAnalyzerTests
                         ":\"Bad.\"|}, {|SCR0001:nameof(code)|});\n    }\n}"));
     }
 
-    /// <summary>E10: code marked <c>generated_code = true</c> in an <c>.editorconfig</c> cannot exempt a
-    /// handwritten subject.</summary>
+    /// <summary>E10: code marked <c>generated_code = true</c> in an <c>.editorconfig</c> is skipped, so the
+    /// positional argument below is not reported.</summary>
     /// <returns>A task that completes when the verification has run.</returns>
-    [Fact, Trait("Case", "rules.namedargument.GeneratedConfigurationCannotExemptHandwrittenCode")]
-    public Task Analyze_HandwrittenWithGeneratedConfiguration_ReportsDiagnostic()
+    [Fact, Trait("Case", "rules.namedargument.Analyze_GeneratedCode_IsSkipped")]
+    public Task Analyze_GeneratedCode_IsSkipped()
     {
-        return VerifyAsync(caseId: "rules.namedargument.GeneratedConfigurationCannotExemptHandwrittenCode",
-                diagnostic: "SCR0001",
+        return VerifyAsync(caseId: "rules.namedargument.Analyze_GeneratedCode_IsSkipped",
+                diagnostic: "ANALYZER_ACCEPTED",
                 source: """
                         class C
                         {
                             static void M(int a) { }
-                            static void N() { M({|SCR0001:1|}); }
+                            static void N() { M(1); }
                         }
                         """,
                 editorConfig: """

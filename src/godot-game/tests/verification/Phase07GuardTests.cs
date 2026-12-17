@@ -6,8 +6,19 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
-using KingdomZombies.Core;
-using KingdomZombies.Foundation;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Actions;
+using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Camp.Guards;
+using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
+using KingdomZombies.Foundation.Hud;
 using Shouldly;
 using Xunit;
 
@@ -28,12 +39,12 @@ public sealed class Phase07GuardTests
         RunInventory inventory = Root(session: session).Inventory;
         string items = Items(session: session);
         session.Step(elapsedMilliseconds: 1000);
-        RunCampGuards.Slot slot = Slots(session: session).ShouldHaveSingleItem();
+        GuardSlot slot = Slots(session: session).ShouldHaveSingleItem();
         (slot.Id, slot.StructureId, slot.TargetId, slot.ReadyAt).ShouldBe(
                 expected: (Slot0, TowerId, "hostile-a", 2400m));
-        RunProjectiles.Arrow arrow = Arrows(session: session).ShouldHaveSingleItem();
+        ProjectileArrow arrow = Arrows(session: session).ShouldHaveSingleItem();
         (arrow.SourceKind, arrow.SourceId, arrow.Hostile, arrow.Damage, arrow.LaunchedAt, arrow.Position).ShouldBe(
-                expected: (RunDamage.SourceKind.Structure, Slot0, false, 14m, 1000m, (-22_500m, 6625m)));
+                expected: (DamageSourceKind.Structure, Slot0, false, 14m, 1000m, (-22_500m, 6625m)));
         JsonElement world = session.ReadRunPublic().ShouldNotBeNull().world;
         world.GetProperty(propertyName: "Guards").EnumerateArray().Single().GetRawText().ShouldBe(
                 expected: "{\"Id\":\"left.tower.1.guard-0\",\"StructureId\":\"left.tower.1\","
@@ -41,10 +52,10 @@ public sealed class Phase07GuardTests
         world.GetProperty(propertyName: "Arrows").EnumerateArray().Single().GetProperty(propertyName: "Id")
                 .GetInt64().ShouldBe(expected: arrow.Id);
         session.Step(elapsedMilliseconds: 1000);
-        RunProjectiles.Impact impact = Impacts(session: session).ShouldHaveSingleItem();
-        RunDamage.Hit hit = impact.Hit.ShouldNotBeNull();
+        ProjectileImpact impact = Impacts(session: session).ShouldHaveSingleItem();
+        DamageHit hit = impact.Hit.ShouldNotBeNull();
         (impact.Kind, impact.TargetId, hit.SourceKind, hit.SourceId, hit.Damage).ShouldBe(expected:
-                (RunProjectiles.Kind.Survivor, "hostile-a", RunDamage.SourceKind.Structure, Slot0, 14m));
+                (ProjectileKind.Survivor, "hostile-a", DamageSourceKind.Structure, Slot0, 14m));
         Health(session: session, id: "hostile-a").ShouldBe(expected: 86);
         Arrows(session: session).ShouldBeEmpty();
         Root(session: session).Combat.LastArrowId.ShouldBe(expected: arrow.Id);
@@ -56,15 +67,15 @@ public sealed class Phase07GuardTests
     [Fact]
     public void GuardGeometry_AuthoredScale_MatchesMapAndRuntime()
     {
-        RunCampGuards.SubunitsPerAuthoredPixel.ShouldBe(expected: 125);
+        GuardGeometry.SubunitsPerAuthoredPixel.ShouldBe(expected: 125);
         byte[] map = Phase06LoadTests.Resource(path: "content/config/map-sites.json",
                 limit: FoundationSession.RequiredRunResources.maximumBytes);
         long authored = JsonNode.Parse(utf8Json: map).ShouldNotBeNull()["pixelsPerUnit"].ShouldNotBeNull()
                 .GetValue<long>();
-        RunCampGuards.AuthoredPixelsPerUnit.ShouldBe(expected: authored);
-        RunCampGuards.AuthoredPixelsPerUnit.ShouldBe(
+        GuardGeometry.AuthoredPixelsPerUnit.ShouldBe(expected: authored);
+        GuardGeometry.AuthoredPixelsPerUnit.ShouldBe(
                 expected: FoundationSpectator.PixelsPerUnit / FoundationSpectator.AuthoredArtScale);
-        (RunCampGuards.SubunitsPerAuthoredPixel * RunCampGuards.AuthoredPixelsPerUnit)
+        (GuardGeometry.SubunitsPerAuthoredPixel * GuardGeometry.AuthoredPixelsPerUnit)
                 .ShouldBe(expected: RunWorld.SubunitsPerUnit);
     }
 
@@ -80,19 +91,19 @@ public sealed class Phase07GuardTests
         {
             FoundationSession session = Phase07OrderTests.Plain();
             Tower(session: session, id: TowerId, x: TowerX, tier: tier);
-            FoundationSession.RunPublication root = Root(session: session);
-            ImmutableArray<RunCampGuards.Mount> mounts = Mounts(session: session);
+            RunPublication root = Root(session: session);
+            ImmutableArray<GuardMount> mounts = Mounts(session: session);
             mounts.Select(selector: mount => mount.SlotId).ShouldBe(expected: [.. Enumerable.Range(start: 0,
                     count: tier).Select(selector: index => TowerId + ".guard-" + index.ToString(
                             provider: System.Globalization.CultureInfo.InvariantCulture))]);
             for (int index = 0; index < tier; index++)
             {
-                RunCampGuards.Mount mount = mounts[index];
+                GuardMount mount = mounts[index];
                 (mount.PostX, mount.BodyX, mount.StructureId).ShouldBe(expected: (TowerX, bodies[index], TowerId));
                 mount.Profile.ShouldBe(expected: root.Definitions.Camp.Guards.Profile(tier: tier));
-                RunCampGuards.Release(mount: mount, world: root.World, targetX: TowerX - 1).ShouldBe(
+                GuardGeometry.Release(mount: mount, world: root.World, targetX: TowerX - 1).ShouldBe(
                         expected: (TowerX + bodies[index] - 1500, height));
-                RunCampGuards.Release(mount: mount, world: root.World, targetX: TowerX + 1).ShouldBe(
+                GuardGeometry.Release(mount: mount, world: root.World, targetX: TowerX + 1).ShouldBe(
                         expected: (TowerX + bodies[index] + 1500, height));
             }
         }
@@ -102,11 +113,11 @@ public sealed class Phase07GuardTests
     [Fact]
     public void StructureCollision_PackagedTiers_ExposeFrameRects()
     {
-        RunCampDefinitions.StructureSettings structures = RunDefinitions.Default.Camp.Structures;
-        RunCampDefinitions.StructureKind[] kinds =
+        StructureSettings structures = RunDefinitions.Default.Camp.Structures;
+        StructureKind[] kinds =
         [
-            RunCampDefinitions.StructureKind.Tower, RunCampDefinitions.StructureKind.Wall,
-            RunCampDefinitions.StructureKind.Main,
+            StructureKind.Tower, StructureKind.Wall,
+            StructureKind.Main,
         ];
         kinds.Select(selector: kind => string.Join(separator: ';', values: Enumerable.Range(start: 1, count: 3)
                 .Select(selector: tier => structures.Tier(kind: kind, tier: tier).CollisionPixels?.ToString()
@@ -131,24 +142,24 @@ public sealed class Phase07GuardTests
         FoundationSession player = Phase07OrderTests.Plain();
         _ = Phase06MeleeTests.Equip(session: player, id: "IT-07", slot: "left-hand");
         _ = Phase06MeleeTests.Equip(session: player, id: "IT-02", slot: "right-hand", quantity: 3);
-        player.Attack(controller: Phase06MeleeTests.Control(), sequence: 1, aim: new RunCombat.Aim(x: 10000, y: 0))
-                .Status.ShouldBe(expected: RunCombat.Status.Accepted);
-        RunProjectiles.Arrow friendly = Arrows(session: player).ShouldHaveSingleItem();
-        (friendly.SourceKind, friendly.SourceId).ShouldBe(expected: (RunDamage.SourceKind.Survivor,
+        player.Attack(controller: Phase06MeleeTests.Control(), sequence: 1, aim: new CombatAim(x: 10000, y: 0))
+                .Status.ShouldBe(expected: CombatStatus.Accepted);
+        ProjectileArrow friendly = Arrows(session: player).ShouldHaveSingleItem();
+        (friendly.SourceKind, friendly.SourceId).ShouldBe(expected: (DamageSourceKind.Survivor,
                 Phase06MeleeTests.Owner));
         RunProjectiles.HitsWildlife(arrow: friendly).ShouldBeTrue();
         FoundationSession enemy = Phase07OrderTests.Plain();
         Hostile(session: enemy, id: "archer", contactX: -20_000, bow: true);
-        enemy.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new RunCombat.Aim(x: -10000, y: 0))
-                .Status.ShouldBe(expected: RunCombat.Status.Accepted);
-        RunProjectiles.Arrow hostile = Arrows(session: enemy).ShouldHaveSingleItem();
-        (hostile.SourceKind, hostile.SourceId).ShouldBe(expected: (RunDamage.SourceKind.Survivor, "archer"));
+        enemy.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: -10000, y: 0))
+                .Status.ShouldBe(expected: CombatStatus.Accepted);
+        ProjectileArrow hostile = Arrows(session: enemy).ShouldHaveSingleItem();
+        (hostile.SourceKind, hostile.SourceId).ShouldBe(expected: (DamageSourceKind.Survivor, "archer"));
         RunProjectiles.HitsWildlife(arrow: hostile).ShouldBeFalse();
         FoundationSession melee = Phase06MeleeTests.Start();
         Phase06MeleeTests.Enemy(session: melee, id: "first", x: -7500);
-        RunDamage.Hit strike = melee.Attack(controller: Phase06MeleeTests.Control(), sequence: 1).Hits
+        DamageHit strike = melee.Attack(controller: Phase06MeleeTests.Control(), sequence: 1).Hits
                 .ShouldHaveSingleItem();
-        (strike.SourceKind, strike.SourceId).ShouldBe(expected: (RunDamage.SourceKind.Survivor,
+        (strike.SourceKind, strike.SourceId).ShouldBe(expected: (DamageSourceKind.Survivor,
                 Phase06MeleeTests.Owner));
         FoundationSession tower = Tracer();
         tower.Step(elapsedMilliseconds: 1000);
@@ -171,9 +182,9 @@ public sealed class Phase07GuardTests
         FoundationSession lethal = Tracer(health: 10);
         lethal.Step(elapsedMilliseconds: 1000);
         lethal.Step(elapsedMilliseconds: 1000);
-        RunDamage.Hit fatal = Root(session: lethal).Combat.FatalHits.ShouldHaveSingleItem();
+        DamageHit fatal = Root(session: lethal).Combat.FatalHits.ShouldHaveSingleItem();
         (fatal.SourceKind, fatal.SourceId, fatal.TargetId, fatal.HealthAfter).ShouldBe(
-                expected: (RunDamage.SourceKind.Structure, Slot0, "hostile-a", 0m));
+                expected: (DamageSourceKind.Structure, Slot0, "hostile-a", 0m));
         Root(session: lethal).Loot.Deaths.Count.ShouldBe(expected: 1);
         Kind(node: Combat(session: lethal, name: "FatalHits").Single()).ShouldBe(expected: 1);
         Phase07OrderTests.RoundTrip(session: lethal);
@@ -194,8 +205,8 @@ public sealed class Phase07GuardTests
         FoundationSession session = Tracer();
         Phase07SafetyTests.Seed(session: session, edit: root =>
         {
-            Phase07OrderTests.Place(root: root, id: "left.wall.1", kind: RunCampSites.SiteKind.Wall, x: -15_000);
-            Phase07OrderTests.Place(root: root, id: RunCampSites.MainId, kind: RunCampSites.SiteKind.Main, x: 0,
+            Phase07OrderTests.Place(root: root, id: "left.wall.1", kind: SiteKind.Wall, x: -15_000);
+            Phase07OrderTests.Place(root: root, id: RunCampSites.MainId, kind: SiteKind.Main, x: 0,
                     tier: 1, last: 1);
         });
         session.Step(elapsedMilliseconds: 1000);
@@ -236,29 +247,29 @@ public sealed class Phase07GuardTests
         FoundationSession session = Phase07OrderTests.Plain();
         Tower(session: session, id: TowerId, x: TowerX, tier: 1);
         Hostile(session: session, id: "archer", contactX: -30_000, bow: true);
-        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new RunCombat.Aim(x: TowerX, y: 0))
-                .Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: TowerX, y: 0))
+                .Status.ShouldBe(expected: CombatStatus.Accepted);
         long spent = Arrows(session: session).ShouldHaveSingleItem().Id;
         session.Step(elapsedMilliseconds: 1000);
-        RunProjectiles.Impact impact = Impacts(session: session).ShouldHaveSingleItem();
+        ProjectileImpact impact = Impacts(session: session).ShouldHaveSingleItem();
         (impact.ArrowId, impact.Kind, impact.TargetId, impact.SourceKind, impact.SourceId).ShouldBe(expected:
-                (spent, RunProjectiles.Kind.Defense, TowerId, RunDamage.SourceKind.Survivor, "archer"));
+                (spent, ProjectileKind.Defense, TowerId, DamageSourceKind.Survivor, "archer"));
         Arrows(session: session).Any(predicate: arrow => arrow.Id == spent).ShouldBeFalse();
         Phase07OrderTests.RoundTrip(session: session);
         FoundationSession bow = Phase07OrderTests.Plain();
         Hostile(session: bow, id: "first", contactX: -5000);
         _ = Phase06MeleeTests.Equip(session: bow, id: "IT-07", slot: "left-hand");
         _ = Phase06MeleeTests.Equip(session: bow, id: "IT-02", slot: "right-hand", quantity: 3);
-        bow.Attack(controller: Phase06MeleeTests.Control(), sequence: 1, aim: new RunCombat.Aim(x: 10000, y: 0))
-                .Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        bow.Attack(controller: Phase06MeleeTests.Control(), sequence: 1, aim: new CombatAim(x: 10000, y: 0))
+                .Status.ShouldBe(expected: CombatStatus.Accepted);
         Kind(node: Combat(session: bow, name: "Arrows").Single()).ShouldBe(expected: 0);
         Phase07OrderTests.RoundTrip(session: bow);
         bow.Step(elapsedMilliseconds: 200);
-        RunProjectiles.Impact shot = Impacts(session: bow).ShouldHaveSingleItem();
-        RunDamage.Hit hit = shot.Hit.ShouldNotBeNull();
+        ProjectileImpact shot = Impacts(session: bow).ShouldHaveSingleItem();
+        DamageHit hit = shot.Hit.ShouldNotBeNull();
         (shot.Kind, shot.SourceKind, shot.SourceId, hit.SourceKind, hit.SourceId).ShouldBe(expected:
-                (RunProjectiles.Kind.Survivor, RunDamage.SourceKind.Survivor, Phase06MeleeTests.Owner,
-                        RunDamage.SourceKind.Survivor, Phase06MeleeTests.Owner));
+                (ProjectileKind.Survivor, DamageSourceKind.Survivor, Phase06MeleeTests.Owner,
+                        DamageSourceKind.Survivor, Phase06MeleeTests.Owner));
         JsonNode? row = Combat(session: bow, name: "Impacts").Single();
         (Kind(node: row), Kind(node: row?["Hit"])).ShouldBe(expected: (0, 0));
         Phase07OrderTests.RoundTrip(session: bow);
@@ -309,7 +320,7 @@ public sealed class Phase07GuardTests
     {
         FoundationSession session = Upgrading(done: 39);
         session.Step(elapsedMilliseconds: 1000);
-        RunProjectiles.Arrow first = Arrows(session: session).ShouldHaveSingleItem();
+        ProjectileArrow first = Arrows(session: session).ShouldHaveSingleItem();
         (first.SourceId, first.Damage).ShouldBe(expected: (Slot0, 14m));
         Mounts(session: session).ShouldHaveSingleItem().Profile.RangeSubunits.ShouldBe(expected: 20_000);
         session.Step(elapsedMilliseconds: 1000);
@@ -317,7 +328,7 @@ public sealed class Phase07GuardTests
         Impacts(session: session).ShouldHaveSingleItem().Damage.ShouldBe(expected: 14);
         Slots(session: session).Select(selector: slot => (slot.Id, slot.ReadyAt)).ShouldBe(expected:
                 [(Slot0, 2400m), (TowerId + ".guard-1", 3400m)]);
-        RunProjectiles.Arrow added = Arrows(session: session).ShouldHaveSingleItem();
+        ProjectileArrow added = Arrows(session: session).ShouldHaveSingleItem();
         (added.SourceId, added.Damage, added.LaunchedAt).ShouldBe(expected: (TowerId + ".guard-1", 20m, 2000m));
         Mounts(session: session).Select(selector: mount => (mount.Profile.RangeSubunits, mount.Profile.Damage))
                 .ShouldBe(expected: [(24_000L, 20m), (24_000L, 20m)]);
@@ -355,7 +366,7 @@ public sealed class Phase07GuardTests
         for (int step = 0; step < 3; step++)
         {
             idle.Step(elapsedMilliseconds: 1000);
-            RunCampGuards.Slot slot = Slots(session: idle).ShouldHaveSingleItem();
+            GuardSlot slot = Slots(session: idle).ShouldHaveSingleItem();
             (slot.TargetId, slot.ReadyAt).ShouldBe(expected: ((string?)null, 1000m));
             Arrows(session: idle).ShouldBeEmpty();
             Root(session: idle).Combat.LastArrowId.ShouldBe(expected: 0);
@@ -364,10 +375,10 @@ public sealed class Phase07GuardTests
         Root(session: idle).Camp.Resources.Animals.ShouldHaveSingleItem().Health.ShouldBe(expected: 40);
         FoundationSession plain = Phase07OrderTests.Plain();
         plain.Step(elapsedMilliseconds: 1000);
-        FoundationSession.RunPublication root = Root(session: plain);
-        var bundle = new RunCamp.Bundle(camp: root.Camp, population: root.Population, inventory: root.Inventory,
+        RunPublication root = Root(session: plain);
+        var bundle = new CampBundle(camp: root.Camp, population: root.Population, inventory: root.Inventory,
                 world: root.World, combat: root.Combat);
-        RunCampGuards.Advance(candidate: bundle, interval: new RunCamp.Interval(previous: 1000, now: 2000,
+        RunCampGuards.Advance(candidate: bundle, interval: new CampInterval(previous: 1000, now: 2000,
                 definitions: root.Definitions)).ShouldBeSameAs(expected: bundle);
         RunCampGuards.Rows(root: root).ShouldBeEmpty();
         root.Camp.Guards.Attackers.ShouldBeEmpty();
@@ -412,8 +423,8 @@ public sealed class Phase07GuardTests
             Tower(session: session, id: TowerId, x: TowerX, tier: 1, health: health);
             Phase07SafetyTests.Seed(session: session, edit: root => SeedSlot(root: root, readyAt: 0));
             Hostile(session: session, id: "h-b", contactX: TowerX + 15_000, bow: true);
-            session.AttackUncontrolled(survivorId: "h-b", sequence: 1, aim: new RunCombat.Aim(x: TowerX, y: 0))
-                    .Status.ShouldBe(expected: RunCombat.Status.Accepted);
+            session.AttackUncontrolled(survivorId: "h-b", sequence: 1, aim: new CombatAim(x: TowerX, y: 0))
+                    .Status.ShouldBe(expected: CombatStatus.Accepted);
             session.Step(elapsedMilliseconds: 1000);
             Phase07OrderTests.Defense(session: session, id: TowerId).ShouldNotBeNull().Living.ShouldBe(
                     expected: fires);
@@ -459,7 +470,7 @@ public sealed class Phase07GuardTests
         FoundationSession tracer = Tracer();
         tracer.Step(elapsedMilliseconds: 1000);
         tracer.Step(elapsedMilliseconds: 1000);
-        RunDamage.Hit hit = Impacts(session: tracer).ShouldHaveSingleItem().Hit.ShouldNotBeNull();
+        DamageHit hit = Impacts(session: tracer).ShouldHaveSingleItem().Hit.ShouldNotBeNull();
         (hit.HealthBefore, hit.Raw, hit.Damage, hit.HealthAfter).ShouldBe(expected: (100m, 14m, 14m, 86m));
     }
 
@@ -506,8 +517,8 @@ public sealed class Phase07GuardTests
             }
         }
 
-        RunDamage.Hit fatal = Root(session: twin).Combat.FatalHits.ShouldHaveSingleItem();
-        (fatal.SourceKind, fatal.SourceId).ShouldBe(expected: (RunDamage.SourceKind.Structure, Slot0));
+        DamageHit fatal = Root(session: twin).Combat.FatalHits.ShouldHaveSingleItem();
+        (fatal.SourceKind, fatal.SourceId).ShouldBe(expected: (DamageSourceKind.Structure, Slot0));
         Items(session: twin).ShouldBe(expected: items);
         Items(session: session).ShouldBe(expected: items);
     }
@@ -536,7 +547,7 @@ public sealed class Phase07GuardTests
         Arrows(session: pair).Select(selector: arrow => arrow.SourceId)
                 .ShouldBe(expected: [Slot0, "left.tower.2.guard-0"]);
         pair.Step(elapsedMilliseconds: 1000);
-        RunProjectiles.Impact kill = Impacts(session: pair).ShouldHaveSingleItem();
+        ProjectileImpact kill = Impacts(session: pair).ShouldHaveSingleItem();
         (kill.ArrowId, kill.Hit.ShouldNotBeNull().Lethal).ShouldBe(expected: (1L, true));
         Root(session: pair).Combat.FatalHits.ShouldHaveSingleItem().SourceId.ShouldBe(expected: Slot0);
     }
@@ -546,8 +557,8 @@ public sealed class Phase07GuardTests
     public void GuardAttackers_DefenseImpacts_RecordAndPrune()
     {
         FoundationSession dying = Besieged(archerHealth: 14);
-        RunCampGuards.Attacker pair = Root(session: dying).Camp.Guards.Attackers.ShouldHaveSingleItem();
-        RunProjectiles.Impact impact = Impacts(session: dying).ShouldHaveSingleItem();
+        GuardAttacker pair = Root(session: dying).Camp.Guards.Attackers.ShouldHaveSingleItem();
+        ProjectileImpact impact = Impacts(session: dying).ShouldHaveSingleItem();
         (pair.StructureId, pair.SurvivorId, pair.At).ShouldBe(expected: (TowerId, "archer", impact.At));
         dying.Step(elapsedMilliseconds: 1000);
         Health(session: dying, id: "archer").ShouldBe(expected: 0);
@@ -573,23 +584,23 @@ public sealed class Phase07GuardTests
         }
 
         RunWorld world = Root(session: session).World;
-        RunWorld.Defense tower = Phase07OrderTests.Defense(session: session, id: TowerId).ShouldNotBeNull();
+        WorldDefense tower = Phase07OrderTests.Defense(session: session, id: TowerId).ShouldNotBeNull();
         session.TryReplaceRunWorld(candidate: world.WithDefenses(defenses: world.Defenses.Replace(oldValue: tower,
                 newValue: tower with { Living = false, Health = 0 }))).ShouldBeTrue();
         Root(session: session).Camp.Guards.Attackers.ShouldBeEmpty();
         FoundationSession walled = Phase07OrderTests.Plain(contactX: 100_000);
         Phase07SafetyTests.Seed(session: walled, edit: root =>
         {
-            Phase07OrderTests.Place(root: root, id: "left.wall.1", kind: RunCampSites.SiteKind.Wall, x: TowerX,
+            Phase07OrderTests.Place(root: root, id: "left.wall.1", kind: SiteKind.Wall, x: TowerX,
                     tier: 1, last: 1);
             Phase07OrderTests.Body(root: root, id: "left.wall.1", x: TowerX, completed: true, wall: true,
                     health: 250, maximum: 250);
         });
         Hostile(session: walled, id: "archer", contactX: TowerX + 15_000, bow: true);
-        walled.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new RunCombat.Aim(x: TowerX, y: 0))
-                .Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        walled.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: TowerX, y: 0))
+                .Status.ShouldBe(expected: CombatStatus.Accepted);
         walled.Step(elapsedMilliseconds: 1000);
-        Impacts(session: walled).ShouldHaveSingleItem().Kind.ShouldBe(expected: RunProjectiles.Kind.Defense);
+        Impacts(session: walled).ShouldHaveSingleItem().Kind.ShouldBe(expected: ProjectileKind.Defense);
         Root(session: walled).Camp.Guards.Attackers.ShouldBeEmpty();
     }
 
@@ -601,22 +612,22 @@ public sealed class Phase07GuardTests
         RunWorld world = Root(session: blocked).World;
         blocked.TryReplaceRunWorld(candidate: new RunWorld(origin: world.Origin,
                 groundContactSubunits: world.GroundContactSubunits, mainBuilding: world.MainBuilding,
-                ranges: world.Settings, defenses: world.Defenses, blockers: [new RunWorld.Blocker(id: "rock",
-                        minimum: new RunWorld.Point(x: -30_000, y: 0), maximum: new RunWorld.Point(x: -29_500,
+                ranges: world.Settings, defenses: world.Defenses, blockers: [new WorldBlocker(id: "rock",
+                        minimum: new WorldPoint(x: -30_000, y: 0), maximum: new WorldPoint(x: -29_500,
                                 y: 10_000))], hostiles: world.Hostiles, anchors: world.Anchors,
                 survivorBarriers: world.SurvivorBarriers)).ShouldBeTrue();
         blocked.Step(elapsedMilliseconds: 1000);
         blocked.Step(elapsedMilliseconds: 1000);
-        RunProjectiles.Impact stop = Impacts(session: blocked).ShouldHaveSingleItem();
+        ProjectileImpact stop = Impacts(session: blocked).ShouldHaveSingleItem();
         (stop.Kind, stop.TargetId, stop.Damage, stop.SourceKind).ShouldBe(expected:
-                (RunProjectiles.Kind.Terrain, "rock", 0m, RunDamage.SourceKind.Structure));
+                (ProjectileKind.Terrain, "rock", 0m, DamageSourceKind.Structure));
         Health(session: blocked, id: "hostile-a").ShouldBe(expected: 100);
         Phase07OrderTests.RoundTrip(session: blocked);
         FoundationSession crowded = Phase07OrderTests.Plain(contactX: -29_000);
         Tower(session: crowded, id: TowerId, x: TowerX, tier: 1);
         Phase07SafetyTests.Seed(session: crowded, edit: root =>
         {
-            Phase07OrderTests.Place(root: root, id: "left.wall.1", kind: RunCampSites.SiteKind.Wall, x: -30_000,
+            Phase07OrderTests.Place(root: root, id: "left.wall.1", kind: SiteKind.Wall, x: -30_000,
                     tier: 1, last: 1);
             Phase07OrderTests.Body(root: root, id: "left.wall.1", x: -30_000, completed: true, wall: true,
                     health: 250, maximum: 250);
@@ -640,8 +651,8 @@ public sealed class Phase07GuardTests
         _ = Phase06MeleeTests.Equip(session: hunter, id: "IT-02", slot: "right-hand", quantity: 3);
         Phase07SafetyTests.Seed(session: hunter, edit: root => Animal(root: root, x: -35_600));
         Hostile(session: hunter, id: "hostile-a", contactX: -36_000);
-        hunter.Attack(controller: Phase06MeleeTests.Control(), sequence: 1, aim: new RunCombat.Aim(x: -36_000, y: 0))
-                .Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        hunter.Attack(controller: Phase06MeleeTests.Control(), sequence: 1, aim: new CombatAim(x: -36_000, y: 0))
+                .Status.ShouldBe(expected: CombatStatus.Accepted);
         hunter.Step(elapsedMilliseconds: 1000);
         hunter.Step(elapsedMilliseconds: 1000);
         Health(session: hunter, id: "hostile-a").ShouldBe(expected: 100);
@@ -656,7 +667,7 @@ public sealed class Phase07GuardTests
         _ = Phase07RecruitTests.Fund(session: session, amount: 50);
         Tower(session: session, id: TowerId, x: TowerX, tier: 3);
         session.Step(elapsedMilliseconds: 1000);
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         string[] slots = [.. root.Camp.Guards.Slots.Select(selector: slot => slot.Id)];
         slots.Length.ShouldBe(expected: 3);
         string[] named =
@@ -670,7 +681,7 @@ public sealed class Phase07GuardTests
         ];
         named.Intersect(second: slots, comparer: StringComparer.Ordinal).ShouldBeEmpty();
         Phase07RoleChangeTests.Role(session: session, sequence: 1, survivor: Slot0, role: "gatherer", price: 8)
-                .ShouldBe(expected: (RunCamp.Status.SurvivorGone, false));
+                .ShouldBe(expected: (CampActionStatus.SurvivorGone, false));
         Root(session: session).ShouldBeSameAs(expected: root);
         Phase07PaymentTests.Carried(session: session).ShouldBe(expected: 50);
         CheckLifecycleCounts();
@@ -684,11 +695,11 @@ public sealed class Phase07GuardTests
         heir.Population.Candidates().Select(selector: survivor => survivor.Id).Intersect(
                 second: Slots(session: heir).Select(selector: slot => slot.Id), comparer: StringComparer.Ordinal)
                 .ShouldBeEmpty();
-        var request = new RunSuccession.Request(sessionId: "combat", bindingId: "local", deathGeneration:
+        var request = new SuccessionRequest(sessionId: "combat", bindingId: "local", deathGeneration:
                 heir.ReadSuccession(bindingId: "local").ShouldNotBeNull().DeathGeneration.GetValueOrDefault(),
                 sequence: 1);
-        RunSuccession.Outcome outcome = heir.RequestRespawns(requests: [request]).Single();
-        outcome.Status.ShouldBe(expected: RunSuccession.Status.Assigned);
+        SuccessionOutcome outcome = heir.RequestRespawns(requests: [request]).Single();
+        outcome.Status.ShouldBe(expected: SuccessionStatus.Assigned);
         string chosen = outcome.View.ShouldNotBeNull().SurvivorId.ShouldNotBeNull();
         chosen.ShouldStartWith(expected: "survivor-");
         Root(session: heir).Population.Survivors.Any(predicate: survivor => !survivor.Hostile
@@ -704,11 +715,11 @@ public sealed class Phase07GuardTests
     /// <summary>Seeds a completed tower with no order and its completed, living Defense at the given health.</summary>
     internal static void Tower(FoundationSession session, string id, long x, int tier, decimal? health = null)
     {
-        decimal maximum = RunCampSites.TierOf(definitions: session.Definitions, kind: RunCampSites.SiteKind.Tower,
+        decimal maximum = RunCampSites.TierOf(definitions: session.Definitions, kind: SiteKind.Tower,
                 tier: tier).MaximumHealth;
         Phase07SafetyTests.Seed(session: session, edit: root =>
         {
-            Phase07OrderTests.Place(root: root, id: id, kind: RunCampSites.SiteKind.Tower, x: x, tier: tier,
+            Phase07OrderTests.Place(root: root, id: id, kind: SiteKind.Tower, x: x, tier: tier,
                     last: tier);
             Phase07OrderTests.Body(root: root, id: id, x: x, completed: true, wall: false,
                     health: health ?? maximum, maximum: maximum);
@@ -738,34 +749,34 @@ public sealed class Phase07GuardTests
     }
 
     /// <summary>Reads the committed publication.</summary>
-    internal static FoundationSession.RunPublication Root(FoundationSession session)
+    internal static RunPublication Root(FoundationSession session)
     {
         return Phase07CampSeamTests.Root(session: session);
     }
 
     /// <summary>Reads the committed guard slots.</summary>
-    internal static ImmutableArray<RunCampGuards.Slot> Slots(FoundationSession session)
+    internal static ImmutableArray<GuardSlot> Slots(FoundationSession session)
     {
         return Root(session: session).Camp.Guards.Slots;
     }
 
     /// <summary>Reads the committed arrows in flight.</summary>
-    internal static ImmutableArray<RunProjectiles.Arrow> Arrows(FoundationSession session)
+    internal static ImmutableArray<ProjectileArrow> Arrows(FoundationSession session)
     {
         return Root(session: session).Combat.Arrows;
     }
 
     /// <summary>Reads the impacts resolved by the last step.</summary>
-    internal static ImmutableArray<RunProjectiles.Impact> Impacts(FoundationSession session)
+    internal static ImmutableArray<ProjectileImpact> Impacts(FoundationSession session)
     {
         return Root(session: session).Combat.Impacts;
     }
 
     /// <summary>Derives the guard mounts of the committed camp.</summary>
-    internal static ImmutableArray<RunCampGuards.Mount> Mounts(FoundationSession session)
+    internal static ImmutableArray<GuardMount> Mounts(FoundationSession session)
     {
-        FoundationSession.RunPublication root = Root(session: session);
-        return RunCampGuards.Mounts(sites: root.Camp.Sites, world: root.World, definitions: root.Definitions);
+        RunPublication root = Root(session: session);
+        return GuardGeometry.Mounts(sites: root.Camp.Sites, world: root.World, definitions: root.Definitions);
     }
 
     /// <summary>Reads one survivor's committed health.</summary>
@@ -885,7 +896,7 @@ public sealed class Phase07GuardTests
         Phase07SafetyTests.Seed(session: session, edit: root =>
         {
             Phase07OrderTests.Frame(root: root, id: TowerId, x: TowerX, health: 75, maximum: 300, done: done,
-                    total: 30, kind: RunCampSites.SiteKind.Tower);
+                    total: 30, kind: SiteKind.Tower);
             Crew(session: session, root: root);
         });
         Hostile(session: session, id: "hostile-a", contactX: TowerX - 15_000);
@@ -911,10 +922,10 @@ public sealed class Phase07GuardTests
         Tower(session: session, id: TowerId, x: TowerX, tier: 1);
         Phase07SafetyTests.Seed(session: session, edit: root => SeedSlot(root: root, readyAt: 0));
         Hostile(session: session, id: "hostile-a", contactX: -30_000);
-        RunCombat.Outcome outcome;
+        CombatOutcome outcome;
         if (shotFirst is null)
         {
-            Task<RunCombat.Outcome> shot = Task.Run(function: () => Shoot(session: session));
+            Task<CombatOutcome> shot = Task.Run(function: () => Shoot(session: session));
             var step = Task.Run(action: () => session.Step(elapsedMilliseconds: 1000),
                     cancellationToken: TestContext.Current.CancellationToken);
             await Task.WhenAll(shot, step);
@@ -931,7 +942,7 @@ public sealed class Phase07GuardTests
             outcome = Shoot(session: session);
         }
 
-        outcome.Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        outcome.Status.ShouldBe(expected: CombatStatus.Accepted);
         long player = outcome.ArrowId.ShouldNotBeNull();
         Root(session: session).Combat.LastArrowId.ShouldBe(expected: 2);
         Slots(session: session).ShouldHaveSingleItem().ReadyAt.ShouldBe(expected: 2400);
@@ -944,7 +955,7 @@ public sealed class Phase07GuardTests
 
         impacts.Select(selector: impact => impact.ArrowId).ShouldBeUnique();
         impacts.Any(predicate: impact => impact.ArrowId == player).ShouldBeTrue();
-        decimal applied = impacts.Where(predicate: impact => impact.Kind == RunProjectiles.Kind.Survivor)
+        decimal applied = impacts.Where(predicate: impact => impact.Kind == ProjectileKind.Survivor)
                 .Sum(selector: impact => impact.Hit.ShouldNotBeNull().Damage);
         Health(session: session, id: "hostile-a").ShouldBe(expected: Math.Max(val1: 0, val2: 100 - applied));
         Root(session: session).Combat.FatalHits.Length.ShouldBeLessThanOrEqualTo(expected: 1);
@@ -952,10 +963,10 @@ public sealed class Phase07GuardTests
         return player == 1;
     }
 
-    private static RunCombat.Outcome Shoot(FoundationSession session)
+    private static CombatOutcome Shoot(FoundationSession session)
     {
         return session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1,
-                aim: new RunCombat.Aim(x: -30_000, y: 0));
+                aim: new CombatAim(x: -30_000, y: 0));
     }
 
     private static void Crew(FoundationSession session, JsonObject root)
@@ -972,8 +983,8 @@ public sealed class Phase07GuardTests
         FoundationSession session = Phase07OrderTests.Plain(contactX: TowerX);
         Phase07SafetyTests.Seed(session: session, edit: root =>
         {
-            Phase07OrderTests.Place(root: root, id: TowerId, kind: RunCampSites.SiteKind.Tower, x: TowerX, tier: 1,
-                    last: 1, order: Phase07OrderTests.OrderJson(kind: RunCampSites.OrderKind.Upgrade, tier: 2,
+            Phase07OrderTests.Place(root: root, id: TowerId, kind: SiteKind.Tower, x: TowerX, tier: 1,
+                    last: 1, order: Phase07OrderTests.OrderJson(kind: SiteOrderKind.Upgrade, tier: 2,
                             paid: 60, total: 45, done: done));
             Phase07OrderTests.Body(root: root, id: TowerId, x: TowerX, completed: true, wall: false, health: 300,
                     maximum: 300);
@@ -1013,8 +1024,8 @@ public sealed class Phase07GuardTests
         Hostile(session: session, id: rival, contactX: rivalX);
         if (attack)
         {
-            session.AttackUncontrolled(survivorId: "h-b", sequence: 1, aim: new RunCombat.Aim(x: TowerX, y: 0))
-                    .Status.ShouldBe(expected: RunCombat.Status.Accepted);
+            session.AttackUncontrolled(survivorId: "h-b", sequence: 1, aim: new CombatAim(x: TowerX, y: 0))
+                    .Status.ShouldBe(expected: CombatStatus.Accepted);
         }
 
         session.Step(elapsedMilliseconds: 1000);
@@ -1026,13 +1037,13 @@ public sealed class Phase07GuardTests
     {
         foreach (Action<JsonObject> idle in new Action<JsonObject>[]
                 {
-                    root => Phase07OrderTests.Place(root: root, id: TowerId, kind: RunCampSites.SiteKind.Tower,
+                    root => Phase07OrderTests.Place(root: root, id: TowerId, kind: SiteKind.Tower,
                             x: TowerX),
                     root => Phase07OrderTests.Frame(root: root, id: TowerId, x: TowerX, health: 75, maximum: 300,
-                            done: 0, total: 30, kind: RunCampSites.SiteKind.Tower),
+                            done: 0, total: 30, kind: SiteKind.Tower),
                     root =>
                     {
-                        Phase07OrderTests.Place(root: root, id: TowerId, kind: RunCampSites.SiteKind.Tower, x: TowerX,
+                        Phase07OrderTests.Place(root: root, id: TowerId, kind: SiteKind.Tower, x: TowerX,
                                 tier: 1, last: 1);
                         Phase07OrderTests.Body(root: root, id: TowerId, x: TowerX, completed: true, wall: false,
                                 health: 300, maximum: 300);
@@ -1057,7 +1068,7 @@ public sealed class Phase07GuardTests
         Slots(session: session).ShouldHaveSingleItem();
         Census(session: session).ShouldBe(expected: before);
         RunWorld world = Root(session: session).World;
-        RunWorld.Defense tower = Phase07OrderTests.Defense(session: session, id: TowerId).ShouldNotBeNull();
+        WorldDefense tower = Phase07OrderTests.Defense(session: session, id: TowerId).ShouldNotBeNull();
         session.TryReplaceRunWorld(candidate: world.WithDefenses(defenses: world.Defenses.Replace(oldValue: tower,
                 newValue: tower with { Living = false, Health = 0 }))).ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1000);
@@ -1068,7 +1079,7 @@ public sealed class Phase07GuardTests
 
     private static string Census(FoundationSession session)
     {
-        FoundationSession.RunPublication root = Root(session: session);
+        RunPublication root = Root(session: session);
         return string.Join(separator: '|', values: new long[]
         {
             root.Population.Survivors.Length, RunCampPeople.Rows(root: root).Length, root.Inventory.NextItemId,
@@ -1081,10 +1092,10 @@ public sealed class Phase07GuardTests
         FoundationSession session = Phase07OrderTests.Plain(contactX: 100_000);
         Tower(session: session, id: TowerId, x: TowerX, tier: 1);
         Phase07SafetyTests.Seed(session: session, edit: root => Phase07OrderTests.Place(root: root,
-                id: "left.wall.1", kind: RunCampSites.SiteKind.Wall, x: 50_000));
+                id: "left.wall.1", kind: SiteKind.Wall, x: 50_000));
         Hostile(session: session, id: "archer", contactX: TowerX + 15_000, health: archerHealth, bow: true);
-        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new RunCombat.Aim(x: TowerX, y: 0))
-                .Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: TowerX, y: 0))
+                .Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 1000);
         return session;
     }
@@ -1099,9 +1110,9 @@ public sealed class Phase07GuardTests
     {
         byte[] struck = session.CaptureRunSnapshot();
         Accept(session: session, baseline: struck, edit: root => Retarget(impact: Impact(root: root),
-                kind: RunProjectiles.Kind.Defense, sourceKind: 0, sourceId: "hostile-a"));
+                kind: ProjectileKind.Defense, sourceKind: 0, sourceId: "hostile-a"));
         Accept(session: session, baseline: struck, edit: root => Retarget(impact: Impact(root: root),
-                kind: RunProjectiles.Kind.Wildlife, sourceKind: 0, sourceId: Phase06MeleeTests.Owner));
+                kind: ProjectileKind.Wildlife, sourceKind: 0, sourceId: Phase06MeleeTests.Owner));
         Action<JsonObject>[] edits =
         [
             root =>
@@ -1111,11 +1122,11 @@ public sealed class Phase07GuardTests
             },
             root => Impact(root: root)["SourceId"] = TowerId + ".guard-1",
             root => Impact(root: root)["SourceKind"] = 0,
-            root => Retarget(impact: Impact(root: root), kind: RunProjectiles.Kind.Defense, sourceKind: 1,
+            root => Retarget(impact: Impact(root: root), kind: ProjectileKind.Defense, sourceKind: 1,
                     sourceId: Slot0),
-            root => Retarget(impact: Impact(root: root), kind: RunProjectiles.Kind.Defense, sourceKind: 0,
+            root => Retarget(impact: Impact(root: root), kind: ProjectileKind.Defense, sourceKind: 0,
                     sourceId: Phase06MeleeTests.Owner),
-            root => Retarget(impact: Impact(root: root), kind: RunProjectiles.Kind.Wildlife, sourceKind: 1,
+            root => Retarget(impact: Impact(root: root), kind: ProjectileKind.Wildlife, sourceKind: 1,
                     sourceId: Slot0),
             root => Impact(root: root)["Hit"].ShouldNotBeNull().AsObject().Remove(propertyName: "SourceKind"),
             root => Impact(root: root)["Hit"].ShouldNotBeNull()["SourceKind"] = null,
@@ -1130,18 +1141,18 @@ public sealed class Phase07GuardTests
         }
     }
 
-    private static void Retarget(JsonObject impact, RunProjectiles.Kind kind, int sourceKind, string sourceId)
+    private static void Retarget(JsonObject impact, ProjectileKind kind, int sourceKind, string sourceId)
     {
         impact["Kind"] = (int)kind;
         impact["Hit"] = null;
-        impact["TargetId"] = kind == RunProjectiles.Kind.Defense ? TowerId : "animal.1";
+        impact["TargetId"] = kind == ProjectileKind.Defense ? TowerId : "animal.1";
         impact["SourceKind"] = sourceKind;
         impact["SourceId"] = sourceId;
     }
 
     private static string Rect(int x, int height)
     {
-        return new RunCampDefinitions.PixelRect(x: x, y: 8, width: 8, height: height).ToString();
+        return new PixelRect(x: x, y: 8, width: 8, height: height).ToString();
     }
 
     private static void RejectCollision(string tier, Action<JsonObject> edit)

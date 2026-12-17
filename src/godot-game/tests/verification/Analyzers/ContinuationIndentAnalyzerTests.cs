@@ -12,6 +12,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// IDE0055 or never checked are not reported at any indent. Each sample is a template: <c>~</c> stands for the
 /// offset under test and <c>«</c>…<c>»</c> wraps each token that must be reported when the offset is wrong.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class ContinuationIndentAnalyzerTests
 {
     /// <summary>Wrapped arguments, each on its own line, pass at 8 spaces past the line holding the <c>(</c>.</summary>
@@ -758,13 +759,13 @@ public sealed class ContinuationIndentAnalyzerTests
                 diagnostic: "ANALYZER_ACCEPTED", source: AgreedSamples);
     }
 
-    /// <summary>Generated settings cannot exempt handwritten code.</summary>
+    /// <summary>Code marked <c>generated_code = true</c> is skipped, so the defect below is not reported.</summary>
     /// <returns>A task that completes when the verification has run.</returns>
     [Fact, Trait("Case", "rules.continuationindent.Analyze_GeneratedCode_IsSkipped")]
     public Task Analyze_GeneratedCode_IsSkipped()
     {
         return VerifyAsync(caseId: "rules.continuationindent.Analyze_GeneratedCode_IsSkipped",
-                diagnostic: "SCR0009", source: Sample(template: WrappedArgument, offset: 4, marked: true),
+                diagnostic: "ANALYZER_ACCEPTED", source: Sample(template: WrappedArgument, offset: 4, marked: false),
                 editorConfig: """
                         root = true
 

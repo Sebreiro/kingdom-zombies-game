@@ -1,6 +1,10 @@
 # Phase 1 platform baseline
 
+*Note (2026-12-17): the commands in this record name the phase selection (`--phase`) and the case manifest of their time. The runner now selects with `--group`, `--case` and `--all`, and finds its cases in the test assembly.*
+
 **Latest creator authority (2026-11-14):** The [one-time Phase 1 closure exception](../../.planning/phases/01-code-rules-and-documentation/01-CLOSURE-EXCEPTION.md) requests important actual Linux checks without a Windows restart, retaining the complete Windows **676/676** baseline. The authorized composed evidence is now complete: strict Linux setup/native bootstrap, five unchanged case passes, the corrected branch case passing on both OSes, and a separately passing direct graph-mechanism smoke. The original graph case remains **failed/unaccepted**, full Linux execution is unrun, and fourteen individual human outcomes remain unreviewed follow-ups. No new full Windows/Linux run or component-human pass is claimed. Later phases retain the complete development-OS/other-OS-VM rule.
+
+**Note (2026-12-16):** The platform evidence below is historical. It names files, counts and checks (the rule register and its validators, the exemption registers, the project graph with its evaluator and tests, the consumer policy tests, the hash pins and the baseline case counts) that the creator's amendment of 2026-12-15 and his decisions of 2026-12-16 removed or changed. It certifies nothing about the current tree. The current manifest and groups are described in [verification](verification.md), and the amendment is recorded in [the enforcement decision](../architecture/decisions/0001-enforcement.md#amendment-2026-12-15).
 
 ## Focused amendment and direct graph-mechanism proof
 

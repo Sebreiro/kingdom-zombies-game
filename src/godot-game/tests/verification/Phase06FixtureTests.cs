@@ -3,7 +3,13 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
@@ -18,15 +24,15 @@ public sealed class Phase06FixtureTests
     public void Phase06_E129_FixtureHasDistinctStationaryTargets()
     {
         FoundationSession session = Start(mode: "field");
-        RunPopulation.Survivor a = Phase06MeleeTests.Survivor(session: session, id: RunCombatFixture.First);
-        RunPopulation.Survivor b = Phase06MeleeTests.Survivor(session: session, id: RunCombatFixture.Second);
+        RunSurvivor a = Phase06MeleeTests.Survivor(session: session, id: RunCombatFixture.First);
+        RunSurvivor b = Phase06MeleeTests.Survivor(session: session, id: RunCombatFixture.Second);
         a.PositionSubunitsExact.ShouldBe(expected: b.PositionSubunitsExact);
         StringComparer.Ordinal.Equals(x: a.Id, y: b.Id).ShouldBeFalse();
         session.Step(elapsedMilliseconds: 200);
         Phase06MeleeTests.Survivor(session: session, id: a.Id).PositionSubunitsExact
                 .ShouldBe(expected: a.PositionSubunitsExact);
-        RunCombat.Outcome strike = session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1);
-        strike.Status.ShouldBe(expected: RunCombat.Status.Accepted);
+        CombatOutcome strike = session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1);
+        strike.Status.ShouldBe(expected: CombatStatus.Accepted);
         strike.Hits.Single().TargetId.ShouldBe(expected: a.Id);
         Phase06MeleeTests.Survivor(session: session, id: b.Id).ShouldBeSameAs(expected: b);
         session.Inventory.Equipped(survivorId: RunCombatFixture.Owner, slot: "left-hand")?.Condition
@@ -75,7 +81,7 @@ public sealed class Phase06FixtureTests
         session.Step(elapsedMilliseconds: 179999);
         Phase06DeathTests.Loot(session: session).Targets.ContainsKey(key: RunCombatFixture.Empty).ShouldBeTrue();
         session.Step(elapsedMilliseconds: 1);
-        RunDeathAndLoot.State loot = Phase06DeathTests.Loot(session: session);
+        LootState loot = Phase06DeathTests.Loot(session: session);
         loot.Targets.ContainsKey(key: RunCombatFixture.Empty).ShouldBeFalse();
         loot.Targets.ContainsKey(key: RunCombatFixture.Remains).ShouldBeTrue();
         loot.Deaths.Count.ShouldBe(expected: 1);
@@ -92,9 +98,9 @@ public sealed class Phase06FixtureTests
     public void Phase06_E133_BowTriggerAndWorldStepHaveDistinctOrderedEffects()
     {
         FoundationSession session = Start(mode: "bow");
-        RunInventory.Item ammo = session.Inventory.Equipped(survivorId: RunCombatFixture.Bowman,
+        InventoryItem ammo = session.Inventory.Equipped(survivorId: RunCombatFixture.Bowman,
                 slot: "right-hand").ShouldNotBeNull();
-        session.CanReach(bindingId: "local", kind: RunWorld.Access.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
+        session.CanReach(bindingId: "local", kind: WorldAccess.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
         Trigger(session: session, id: RunCombatFixture.Bowman, sequence: 1).status.ShouldBe(expected: "Accepted");
         session.Inventory.Find(itemId: ammo.Id)?.Quantity.ShouldBe(expected: 2);
         JsonElement world = session.ReadRunPublic().ShouldNotBeNull().world;
@@ -129,20 +135,20 @@ public sealed class Phase06FixtureTests
         FoundationSession session = Start(mode: "life");
         session.TryUpdateVitals(survivorId: RunCombatFixture.First, health: 1, stamina: 100).ShouldBeTrue();
         session.TryUpdateVitals(survivorId: RunCombatFixture.Second, health: 1, stamina: 100).ShouldBeTrue();
-        RunInventory.Item bat = session.Inventory.Equipped(survivorId: RunCombatFixture.First,
+        InventoryItem bat = session.Inventory.Equipped(survivorId: RunCombatFixture.First,
                 slot: "left-hand").ShouldNotBeNull();
-        RunCombat.Outcome first = session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1);
+        CombatOutcome first = session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1);
         first.Hits.Single().TargetId.ShouldBe(expected: RunCombatFixture.First);
         session.Step(elapsedMilliseconds: 1000);
-        RunCombat.Outcome second = session.Attack(controller: Phase06MeleeTests.Control(), sequence: 2);
+        CombatOutcome second = session.Attack(controller: Phase06MeleeTests.Control(), sequence: 2);
         second.Hits.Single().TargetId.ShouldBe(expected: RunCombatFixture.Second);
-        RunDeathAndLoot.State loot = Phase06DeathTests.Loot(session: session);
+        LootState loot = Phase06DeathTests.Loot(session: session);
         string full = loot.Deaths.Values.Single(predicate: row =>
                 StringComparer.Ordinal.Equals(x: row.SurvivorId, y: RunCombatFixture.First)).CorpseId;
         string empty = loot.Deaths.Values.Single(predicate: row =>
                 StringComparer.Ordinal.Equals(x: row.SurvivorId, y: RunCombatFixture.Second)).CorpseId;
         StringComparer.Ordinal.Equals(x: full, y: empty).ShouldBeFalse();
-        session.Inventory.Find(itemId: bat.Id)?.Location.ShouldBeOfType<RunInventory.CorpseEquipment>()
+        session.Inventory.Find(itemId: bat.Id)?.Location.ShouldBeOfType<CorpseEquipment>()
                 .CorpseId.ShouldBe(expected: full);
         session.Step(elapsedMilliseconds: 180000);
         loot = Phase06DeathTests.Loot(session: session);
@@ -160,11 +166,11 @@ public sealed class Phase06FixtureTests
         Trigger(session: session, id: RunCombatFixture.First, sequence: 1).status.ShouldBe(expected: "Accepted");
         session.Step(elapsedMilliseconds: 1000);
         RunInventory before = session.Inventory;
-        var request = new RunSuccession.Request(sessionId: session.Snapshot.SessionId, bindingId: "local",
+        var request = new SuccessionRequest(sessionId: session.Snapshot.SessionId, bindingId: "local",
                 deathGeneration: 1, sequence: 2);
-        RunSuccession.Outcome result = session.RequestRespawns(requests: [request]).Single();
-        result.Status.ShouldBe(expected: RunSuccession.Status.Assigned);
-        RunPopulation.Lease lease = session.Population.FindLease(bindingId: "local").ShouldNotBeNull();
+        SuccessionOutcome result = session.RequestRespawns(requests: [request]).Single();
+        result.Status.ShouldBe(expected: SuccessionStatus.Assigned);
+        ControlLease lease = session.Population.FindLease(bindingId: "local").ShouldNotBeNull();
         session.Population.ForLease(lease: lease).PositionSubunits.ShouldBe(expected: position);
         session.Inventory.ShouldBeSameAs(expected: before);
     }

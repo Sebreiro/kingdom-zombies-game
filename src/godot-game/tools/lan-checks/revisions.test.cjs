@@ -13,7 +13,7 @@ test.after(()=>{
   try{fs.rmdirSync(controls);}catch(error){if(!['ENOENT','ENOTEMPTY','EEXIST','EBUSY','EPERM'].includes(error.code))throw error;}
 });
 // Families map to their runners' run folders inside a control repository.
-const runs={phase1:'.local/runs/verification',phase2:'.local/runs/gameplay-checks',phase3:'.local/runs/lan-checks'};
+const runs={phase2:'.local/runs/gameplay-checks',phase3:'.local/runs/lan-checks'};
 const BUILD='.local/temp/lan-checks/build';
 function fixture(t,build=false){
   const root=control('revision-control-');t.after(()=>remove(root));
@@ -26,9 +26,9 @@ function fixture(t,build=false){
     const isFile=path.posix.basename(input).includes('.')||input.endsWith('.editorconfig');
     write(isFile?input:input+'/control.txt','CONTROL_ONLY');
   }
-  for(const file of ['src/godot-game/tools/verification/required-cases.json','src/godot-game/tools/gameplay-checks/required-cases.json','src/godot-game/tools/lan-checks/required-cases.json',catalog.selectionPath,
+  for(const file of ['src/godot-game/tools/gameplay-checks/required-cases.json','src/godot-game/tools/lan-checks/required-cases.json',catalog.selectionPath,
     '.planning/phases/03-four-player-lan-foundation/03-SCENARIOS.md'])write(file,fs.readFileSync(path.join(project,file),'utf8'));
-  for(const input of e.read(path.join(root,'src/godot-game/tools/verification/required-cases.json')).inputs){
+  for(const input of baseline.INPUTS){
     if(!fs.existsSync(path.join(root,input)))write(path.posix.basename(input).includes('.')?input:input+'/control.txt','CONTROL_ONLY');
   }
   write('src/godot-game/tools/lan-checks/control.txt','CONTROL_ONLY');
@@ -61,18 +61,11 @@ function fixture(t,build=false){
   const context={...identity,revision:tested,root,directory:path.join(root,runs.phase3,'control/final')};fs.mkdirSync(context.directory,{recursive:true});
   const gate=catalog.prelaunch(root,context),selection=gate.savedSelection;
   const record=(family,summary)=>{const prefix=runs[family]+'/control';write(prefix+'/summary.json',summary);write(prefix+'/process.json',{code:0,signal:null,timedOut:false,startedAt:10,finishedAt:20});return {...ref(prefix+'/summary.json'),process:ref(prefix+'/process.json')};};
-  const inherited={phase1:[],phase2:[],status:'pass',nativeAllowed:true};
-  const p1=e.read(path.join(root,'src/godot-game/tools/verification/required-cases.json'));
-  const p1Results=selection.selected.phase1.map(id=>{
-    const item=p1.cases.find(row=>row.id===id),prefix=runs.phase1+'/control/'+id;
-    write(prefix+'/'+id+'.subject.log','CONTROL');write(prefix+'/tests.json',{results:{tool:{version:'4.0.2'},summary:{tests:1,passed:1,failed:0},tests:[{name:item.test,status:'passed',labels:{Case:id}}]}});
-    return {id,status:'pass',evidence:[{path:id+'.subject.log',sha256:ref(prefix+'/'+id+'.subject.log').sha256}],report:{path:id+'/tests.json',sha256:ref(prefix+'/tests.json').sha256}};
-  });
-  inherited.phase1.push(record('phase1',{...identity,revision:tested,nonce:'p1',status:'pass',input:baseline.snapshot(root,p1).sha256,selected:selection.selected.phase1,results:p1Results}));
+  const inherited={phase2:[],status:'pass',nativeAllowed:true};
   const p2Manifest={inputs:['src','.editorconfig','docs/code']};
   const p2Identity={...identity,input:baseline.snapshot(root,p2Manifest).sha256,revision:tested,nonce:'p2'};
   inherited.phase2.push(record('phase2',{schemaVersion:2,...p2Identity,status:'pass',startedAt:10,finishedAt:20,failures:[],selected:selection.selected.phase2,results:selection.selected.phase2.map(id=>({...p2Identity,id,status:'pass'}))}));
-  inherited.commands=['phase1','phase2'].map(family=>{
+  inherited.commands=['phase2'].map(family=>{
     const reference=inherited[family][0],prefix=runs[family]+'/control/command';write(prefix+'.json','{}');write(prefix+'.log','CONTROL');
     return {family,executed:true,status:'pass',caseOutcomes:selection.selected[family].map(id=>({id,status:'pass'})),
       report:reference,process:reference.process,record:ref(prefix+'.json'),logs:{stdout:ref(prefix+'.log'),stderr:ref(prefix+'.log')}};
@@ -127,18 +120,6 @@ test('committed metadata closure validates original review and completion withou
   assert.equal(r.relation(f.root,f.reviewed,f.closure,f.identity.input).execution,'original');
   assert.deepEqual(fs.readFileSync(path.join(f.root,f.index.finalReport.path)),original);
   assert.deepEqual(fs.readFileSync(path.join(f.root,f.gate.review.report.path)),review);
-  const inherited=e.read(path.join(f.root,f.index.finalReport.path)).inherited.phase1[0];
-  const inheritedFile=path.join(f.root,inherited.path),subject=e.read(inheritedFile).results[0];
-  const directory=path.dirname(inheritedFile),item=e.read(path.join(f.root,'src/godot-game/tools/verification/required-cases.json')).cases.find(row=>row.id===subject.id);
-  const verify=value=>e.verifyPhase1Proof(directory,value,item),record=subject.evidence[0];
-  verify(subject);
-  assert.throws(()=>verify({...subject,evidence:[{...record,sha256:'0'.repeat(64)}]}),/ARTIFACT_HASH/);
-  for(const name of ['../foreign.log','C:foreign.log','/foreign.log'])assert.throws(()=>verify({...subject,evidence:[{...record,path:name}]}));
-  const other=e.read(inheritedFile).results[1];
-  assert.throws(()=>verify({...subject,report:other.report}),/INHERITED_CASE_REPORT/);
-  assert.throws(()=>verify({...subject,evidence:[{...other.evidence[0],path:'../'+other.id+'/'+other.evidence[0].path}]}));
-  const subjectFile=path.join(directory,subject.id,record.path),subjectBytes=fs.readFileSync(subjectFile);
-  fs.unlinkSync(subjectFile);assert.throws(()=>verify(subject),/ENOENT/);fs.writeFileSync(subjectFile,subjectBytes);
   for(const key of ['input','tool','platform','osFingerprint','buildRevision'])assert.throws(()=>e.verifyCompletion(f.root,f.index,f.cases,{...current,[key]:'changed'}));
   for(const revision of ['unknown','0'.repeat(40),f.closure.slice(0,8)])assert.throws(()=>e.verifyCompletion(f.root,f.index,f.cases,{...current,revision}));
   assert.throws(()=>r.relation(f.root,f.closure,f.tested,f.identity.input));

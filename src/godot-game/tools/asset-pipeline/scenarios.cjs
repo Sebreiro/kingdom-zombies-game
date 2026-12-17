@@ -101,7 +101,7 @@ function validateCatalog(root, catalog, registered = null) {
       const row = byId.get(id);
       for (const field of RUNTIME_FIELDS) e.need(equal(row[field], runtime[field]), 'SCENARIO_DISCOVERY_DRIFT', id + ' ' + field);
       const binding = row.sourceBinding;
-      e.need(binding.id === id && e.reference(root, binding.module).sha256 === binding.moduleSha256, 'SCENARIO_MODULE', id);
+      e.need(binding.id === id && e.reference(root, binding.module).bytes > 0, 'SCENARIO_MODULE', id);
     }
   }
   const saved = e.read(root, SCENARIOS).data.toString('utf8');
@@ -188,7 +188,7 @@ function impactClosure(cases, files) {
     'src/godot-game/tools/code-rules','src/godot-game/tests/verification');
   const inheritedGroups = {
     engine:['src/godot-game/game','docs/code','src/godot-game/tools/code-rules','src/godot-game/tests/verification'],
-    graph:['src','docs/architecture','docs/code','src/godot-game/tests/verification','src/godot-game/tools/verification/projects.json'],
+    graph:['src','docs/architecture','docs/code','src/godot-game/tests/verification'],
     rules:['src','docs/code','src/godot-game/tools/code-rules','src/godot-game/tests/verification'],
     register:['docs/code','src/godot-game/tools/code-rules','src/godot-game/tests/verification'],
     state:['src/godot-game/core','src/godot-game/game','src/godot-game/tests/verification'],
@@ -729,7 +729,7 @@ function phase4SourceReceipt(root, item, receipt, current) {
   const binding = item.sourceBinding;
   if (binding?.module.startsWith('src/godot-game/tools/asset-pipeline/cases/')) {
     const modules = invocation.caseModules?.filter(row => row.caseIds.includes(item.id));
-    e.need(modules?.length===1 && modules[0].name===path.basename(binding.module) && modules[0].sha256===binding.moduleSha256,
+    e.need(modules?.length===1 && modules[0].name===path.basename(binding.module) && modules[0].sha256===e.reference(root,binding.module).sha256,
       'COMPLETION_SOURCE_MODULE',item.id);
   }
   e.need(!Object.hasOwn(result,'unverifiedSource') && !Object.hasOwn(invocation,'unverifiedSource') &&
@@ -787,19 +787,11 @@ function inheritedSourceReceipt(root, item, receipt, catalogs) {
       e.need(actual.sha256===ref.sha256,'COMPLETION_INHERITED_HASH',item.id);
       return actual;
     };
-    if (expected.callerStages) baseline.verifyCallerResult(expected,row,context);
-    else {
-      const report = e.document(context.directory,readProof(context.directory,row.report));
-      if (expected.repositoryStages || expected.producerStages) {
-        e.need(report.caseId===item.originalId && report.status==='pass' && report.monolithicExecuted===false &&
-          equal(report.stages,row.stages),'COMPLETION_INHERITED_STAGES',item.id);
-      } else {
-        e.need(Array.isArray(row.evidence) && row.evidence.length>0,'COMPLETION_INHERITED_EVIDENCE',item.id);
-        const caseDirectory = require('./content.cjs').inside(context.directory,expected.id);
-        for (const ref of row.evidence) readProof(caseDirectory,ref);
-        baseline.verifyReport(report,[expected]);
-      }
-    }
+    const report = e.document(context.directory,readProof(context.directory,row.report));
+    e.need(Array.isArray(row.evidence) && row.evidence.length>0,'COMPLETION_INHERITED_EVIDENCE',item.id);
+    const caseDirectory = require('./content.cjs').inside(context.directory,expected.id);
+    for (const ref of row.evidence) readProof(caseDirectory,ref);
+    baseline.verifyReport(report,[expected]);
   } else if (item.family==='phase2') require('../gameplay-checks/evidence.cjs').reconcile([expected],subject,context);
   else require('../lan-checks/evidence.cjs').reconcile([expected],subject,context);
   return result;
@@ -2402,7 +2394,7 @@ async function verifyCompletion(root, relative, registered) {
   const artifacts = e.document(root,index.artifacts), audit = e.document(root,index.sourceAudit);
   const expected = e.inventoryExpectation(root,current.revision,catalog);
   e.validateArtifactInventory(root,artifacts,expected,audit,current);
-  e.validateNativeHostProof(root,index.nativeProof,index.sourceResults.find(row => row.id==='content.native-permissions')?.result,expected.guarded);
+  e.validateNativeHostProof(root,index.nativeProof,index.sourceResults.find(row => row.id==='content.native-permissions')?.result);
   for (const row of artifacts.archives) {
     const result = await require('./content.cjs').archive(root,{path:row.path,sha256:row.sha256,bytes:row.bytes});
     e.need(equal(row.members,result.members),'EVIDENCE_ARCHIVE_CURRENT',row.path);

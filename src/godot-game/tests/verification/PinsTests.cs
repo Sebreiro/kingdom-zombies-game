@@ -4,6 +4,7 @@ using Xunit;
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Exercises exact toolchain declarations and observed identities with deliberate incompatible
 /// controls.</summary>
+[Trait("Group", "pins")]
 public sealed class PinsTests
 {
     /// <summary>Requires a missing SDK pin to fail validation with PINS_MISSING.</summary>

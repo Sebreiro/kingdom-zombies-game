@@ -1,0 +1,307 @@
+using System;
+using System.Collections.Immutable;
+using System.Text.Json;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Network;
+
+namespace KingdomZombies.Foundation.Session;
+
+/// <summary>The local player's run requests, their sequence numbers and the feedback their results leave.</summary>
+internal sealed class FoundationRunRequests
+{
+    internal FoundationRunRequests(FoundationCoordinator owner)
+    {
+        _owner = owner;
+    }
+
+    internal (long sequence, string kind, string status, bool replayed)? RunActionFeedback { get; set; }
+
+    /// <summary>
+    /// Gets the newest result of a priced camp command (FoundationCampProtocol.ActionKinds): the camp window resolves
+    /// its request in flight from this slot, so a newer non-camp result in the same frame (a Stash-tab select) never
+    /// hides the camp command's own outcome (07-29 1C2-IN-01).
+    /// </summary>
+    internal (long sequence, string kind, string status, bool replayed)? CampActionFeedback { get; set; }
+    internal (long epoch, long at, string kind, string text)? ActionHudFeedback { get; set; }
+    internal (long epoch, long at, string kind, string text)? VitalsHudFeedback { get; set; }
+    internal (long sequence, string status, bool replayed)? RunReceipt => RunActionFeedback is { } receipt
+            ? (receipt.sequence, receipt.status, receipt.replayed) : null;
+    internal long Sequence { get => _sequence; set => _sequence = value; }
+
+    internal bool Submit(int direction)
+    {
+        return SubmitRunMotion(direction: direction, sprint: false, jump: false);
+    }
+
+    internal bool SubmitRunMotion(int direction, bool sprint, bool jump)
+    {
+        return direction is >= -1 and <= 1 && SubmitRunAction(kind: "move",
+                request: JsonSerializer.SerializeToElement(value: new
+                {
+                    Direction = direction,
+                    Sprint = sprint,
+                    Jump = jump
+                })) is
+        {
+            status: "Pending" or "Accepted" or "Overloaded" or "InsufficientStamina"
+                    or "Airborne"
+        };
+    }
+
+    internal (long sequence, string status)? SubmitRunAction(string kind, JsonElement request)
+    {
+        if (!Ready || LocalActor is not { } actor || LocalRunControl is not { } control)
+        {
+            return null;
+        }
+
+        long epoch = kind is "respawn" ? control.deathGeneration : control.generation;
+        if (epoch <= 0)
+        {
+            return null;
+        }
+
+        long sequence = checked(++_sequence);
+        string survivor = kind is "respawn" ? "" : control.survivorId;
+        FoundationEnvelope envelope = RunActionEnvelope(actor: actor, kind: kind, sequence: sequence,
+                survivor: survivor, epoch: epoch, request: request);
+        if (Session is not null)
+        {
+            if (kind is "respawn")
+            {
+                Router.RespawnPoll.Add(item: (0, envelope));
+                return (sequence, "Pending");
+            }
+
+            (string status, bool replayed, long revision) outcome = Access.DispatchBoundRunAction(sender: 0,
+                    key: (survivor, epoch, sequence), kind: kind, request: request);
+            if (kind is "move")
+            {
+                Router.ObserveRunMovement(binding: BindingId, player: PlayerId, actor: actor.ActorId,
+                        sequence: sequence, request: request, status: outcome.status);
+            }
+
+            RunActionFeedback = (sequence, kind, outcome.status, outcome.replayed);
+            RememberCampFeedback(sequence: sequence, kind: kind, status: outcome.status, replayed: outcome.replayed);
+            RememberHudFeedback(epoch: epoch, kind: kind, status: outcome.status, replayed: outcome.replayed);
+            return (sequence, outcome.status);
+        }
+
+        Link.Send(peer: 1, envelope: envelope);
+        return (sequence, "Pending");
+    }
+
+    internal void MissingQuickFood()
+    {
+        if (LocalRunControl is { generation: > 0 } control)
+        {
+            RememberHudFeedback(epoch: control.generation, kind: "food", status: "StaleFood", replayed: false);
+        }
+    }
+
+    internal bool RequestRunWindows(long? ownGrid, long? externalGrid)
+    {
+        if (!Ready || LocalRunControl is not { generation: > 0 } || ownGrid is <= 0 || externalGrid is <= 0)
+        {
+            return false;
+        }
+
+        if (IsHost)
+        {
+            if (Access.ReadBoundRunViews(sender: 0, ownGrid: ownGrid, externalGrid: externalGrid) is not { } capture
+                    || !FoundationRunRouter.MatchesWindow(views: capture.views, scope: "own", requested: ownGrid)
+                    || !FoundationRunRouter.MatchesWindow(views: capture.views, scope: "external",
+                            requested: externalGrid))
+            {
+                return false;
+            }
+
+            _localOwnGrid = ownGrid;
+            _localExternalGrid = externalGrid;
+            return true;
+        }
+
+        return SubmitRunAction(kind: "window", request: JsonSerializer.SerializeToElement(
+                value: new { OwnGrid = ownGrid, ExternalGrid = externalGrid })).HasValue;
+    }
+
+    internal bool RequestRunWorkspace(ImmutableArray<long> own, ImmutableArray<long> external)
+    {
+        if (!Ready || LocalRunControl is not { generation: > 0 } || !FoundationRunRouter.ValidIds(ids: own)
+                || !FoundationRunRouter.ValidIds(ids: external))
+        {
+            return false;
+        }
+
+        if (IsHost)
+        {
+            _localOwnWindows = own;
+            _localExternalWindows = external;
+            return true;
+        }
+
+        return SubmitRunAction(kind: "workspace", request: JsonSerializer.SerializeToElement(value: new
+        {
+            Own = own,
+            External = external,
+        })).HasValue;
+    }
+
+    internal bool RequestNearbyPage(int page)
+    {
+        if (!Ready || LocalRunControl is not { generation: > 0 } control || page < 1)
+        {
+            return false;
+        }
+
+        if (IsHost)
+        {
+            _localNearby = (control.generation, page);
+            return true;
+        }
+
+        return SubmitRunAction(kind: "nearby-page", request: JsonSerializer.SerializeToElement(
+                value: new { Page = page })).HasValue;
+    }
+
+    /// <summary>
+    /// Opens or closes the private camp scope for the local living controller. FoundationCampWindow is the only
+    /// production caller: it opens the scope once per living control epoch (and retries while it is absent) and
+    /// keeps it open for that epoch, because the site panel's reach list and the reach hint read the same scope even
+    /// with no surface open. A death or a new control drops the scope with the epoch. The close request (open false)
+    /// is kept for the camp-view protocol's revoke contract (camp-view Open false revokes a guest's scope); no
+    /// production surface sends it (07-29 1C2-IN-02). A host keeps the request locally; a guest sends a camp-view
+    /// action.
+    /// </summary>
+    internal bool RequestRunCamp(bool open)
+    {
+        if (!Ready || LocalRunControl is not { } control || open && control.generation <= 0)
+        {
+            return false;
+        }
+
+        if (IsHost)
+        {
+            _localCamp = open ? control.generation : 0;
+            return true;
+        }
+
+        return SubmitRunAction(kind: "camp-view", request: JsonSerializer.SerializeToElement(
+                value: new { Open = open })).HasValue;
+    }
+
+    internal bool RequestExternalItemsPage(long token, int page)
+    {
+        if (!Ready || LocalRunControl is not { generation: > 0 } || token <= 0 || page < 1)
+        {
+            return false;
+        }
+
+        if (IsHost)
+        {
+            if (!Access.CurrentExternalToken(sender: 0, token: token))
+            {
+                return false;
+            }
+
+            _localExternalPage = (token, page);
+            return true;
+        }
+
+        return SubmitRunAction(kind: "external-items-page", request: JsonSerializer.SerializeToElement(
+                value: new { Token = token, Page = page })).HasValue;
+    }
+
+    internal (long revision, ImmutableArray<(string scope, long generation, long token, JsonElement header,
+            ImmutableArray<JsonElement> rows)> views)? ReadLocalRunViews()
+    {
+        long? generation = LocalRunControl?.generation;
+        return Access.RunIdentity(sender: 0) is { } identity ? Session?.ReadRunViews(identity: identity,
+                ownGrid: _localOwnGrid, externalGrid: _localExternalGrid, ownWindows: _localOwnWindows,
+                externalWindows: _localExternalWindows,
+                nearbyPage: _localNearby.epoch == generation ? _localNearby.page : 1,
+                externalPage: _localExternalPage, includeCamp: _localCamp > 0 && _localCamp == generation) : null;
+    }
+
+    internal void ResetViews()
+    {
+        _localOwnGrid = null;
+        _localExternalGrid = null;
+        _localOwnWindows = [];
+        _localExternalWindows = [];
+        _localNearby = default;
+        _localExternalPage = default;
+    }
+
+    /// <summary>Keeps the newest result of a priced camp command in <see cref="CampActionFeedback"/>.</summary>
+    internal void RememberCampFeedback(long sequence, string kind, string status, bool replayed)
+    {
+        if (FoundationCampProtocol.ActionKinds.Contains(item: kind, equalityComparer: StringComparer.Ordinal)
+                && sequence >= (CampActionFeedback?.sequence ?? 0))
+        {
+            CampActionFeedback = (sequence, kind, status, replayed);
+        }
+    }
+
+    internal void RememberHudFeedback(long epoch, string kind, string status, bool replayed)
+    {
+        if (replayed || epoch <= 0 || LocalRunControl?.generation != epoch)
+        {
+            return;
+        }
+
+        string purpose = kind is "move" ? "jump" : kind;
+        if (FoundationHudState.BlockedNotice(kind: purpose, status: status) is { } text)
+        {
+            if (purpose is "jump")
+            {
+                VitalsHudFeedback = (epoch, Link.Now(), purpose, text);
+            }
+            else
+            {
+                ActionHudFeedback = (epoch, Link.Now(), purpose, text);
+            }
+        }
+        else if (kind is "attack" && status is "EmptyAmmo" && ActionHudFeedback is { kind: "attack" })
+        {
+            ActionHudFeedback = null;
+        }
+    }
+
+    private readonly FoundationCoordinator _owner;
+    private long _sequence;
+    private long? _localOwnGrid;
+    private long? _localExternalGrid;
+    private ImmutableArray<long> _localOwnWindows = [];
+    private ImmutableArray<long> _localExternalWindows = [];
+    private (long epoch, int page) _localNearby;
+    private (long token, int page) _localExternalPage;
+    private long _localCamp;
+    private FoundationSession? Session => _owner.Session;
+    private bool Ready => _owner.Ready;
+    private bool IsHost => _owner.IsHost;
+    private string PlayerId => _owner.PlayerId;
+    private string BindingId => _owner.BindingId;
+    private FoundationActorState? LocalActor => _owner.LocalActor;
+    private (string survivorId, long generation, long deathGeneration)? LocalRunControl =>
+            _owner.LocalRunControl;
+    private FoundationPeerLink Link => _owner.Link;
+    private FoundationRunRouter Router => _owner.Router;
+    private FoundationRunAccess Access => _owner.Access;
+
+    private FoundationEnvelope RunActionEnvelope(FoundationActorState actor, string kind, long sequence,
+            string survivor, long epoch, JsonElement request)
+    {
+        return new FoundationEnvelope(kind: "action", sessionId: actor.SessionId,
+                playerId: PlayerId, actorId: actor.ActorId, bindingId: BindingId, sequence: sequence,
+                attemptId: Link.Attempt, game: new FoundationRunFrame
+                {
+                    Action = kind,
+                    Survivor = survivor,
+                    Epoch = epoch,
+                    Body = request,
+                });
+    }
+}

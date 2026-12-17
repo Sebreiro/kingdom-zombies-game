@@ -4,8 +4,12 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
-using KingdomZombies.Core;
-using KingdomZombies.Foundation;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Core.World;
+using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.World;
 using Shouldly;
 using Xunit;
 

@@ -1,0 +1,20 @@
+namespace KingdomZombies.Foundation.Camp.Cues;
+
+/// <summary>One common sprite with its registration offset from the ground contact, in art pixels.</summary>
+internal sealed record CampArtSprite
+{
+    internal CampArtSprite(string id, double offsetX, double offsetY, bool flip, string? clip)
+    {
+        Id = id;
+        OffsetX = offsetX;
+        OffsetY = offsetY;
+        Flip = flip;
+        Clip = clip;
+    }
+
+    internal string Id { get; }
+    internal double OffsetX { get; }
+    internal double OffsetY { get; }
+    internal bool Flip { get; }
+    internal string? Clip { get; }
+}

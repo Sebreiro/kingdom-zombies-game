@@ -10,6 +10,7 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Requires whole-candidate restore with immutable root publication.</summary>
+[Trait("Group", "state")]
 public sealed class RestoreAtomicityTests
 {
     /// <summary>Publishes exactly the accepted candidate without changing the former root.</summary>

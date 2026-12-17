@@ -34,8 +34,7 @@ public sealed class ThisQualificationAnalyzer : DiagnosticAnalyzer
     /// <inheritdoc />
     public override void Initialize(AnalysisContext context)
     {
-        context.ConfigureGeneratedCodeAnalysis(analysisMode: GeneratedCodeAnalysisFlags.Analyze
-                | GeneratedCodeAnalysisFlags.ReportDiagnostics);
+        context.ConfigureGeneratedCodeAnalysis(analysisMode: GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
         context.RegisterSyntaxNodeAction(action: AnalyzeThis, SyntaxKind.ThisExpression);
     }
@@ -43,9 +42,7 @@ public sealed class ThisQualificationAnalyzer : DiagnosticAnalyzer
     private static void AnalyzeThis(SyntaxNodeAnalysisContext context)
     {
         if (context.Node.Parent is MemberAccessExpressionSyntax access
-                && !BindsToExtension(context: context, access: access)
-                && !GeneratedSyntax.IsPermitted(diagnostic: DiagnosticId,
-                        tree: context.Node.SyntaxTree, span: access.Span))
+                && !BindsToExtension(context: context, access: access))
         {
             context.ReportDiagnostic(diagnostic: Diagnostic.Create(
                     descriptor: Rule,

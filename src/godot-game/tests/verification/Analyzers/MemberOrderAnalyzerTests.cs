@@ -10,6 +10,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// methods, operators), with nested types last. The first member that breaks the order is reported, once per
 /// type declaration part.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class MemberOrderAnalyzerTests
 {
     /// <summary>The full D-27 order passes.</summary>
@@ -605,18 +606,19 @@ public sealed class MemberOrderAnalyzerTests
                 message: "'Run' (internal method) must come before 'Helper' (private method)");
     }
 
-    /// <summary>A generated marker cannot exempt a handwritten violation.</summary>
+    /// <summary>Code marked <c>generated_code = true</c> is skipped, so the defect below is not reported.</summary>
     /// <returns>A task that completes when the verification has run.</returns>
     [Fact, Trait("Case", "rules.memberorder.Analyze_GeneratedCode_IsSkipped")]
-    public Task Analyze_HandwrittenWithGeneratedConfiguration_ReportsDiagnostic()
+    public Task Analyze_GeneratedCode_IsSkipped()
     {
-        return VerifyAsync(caseId: "rules.memberorder.Analyze_GeneratedCode_IsSkipped", diagnostic: "SCR0008",
+        return VerifyAsync(caseId: "rules.memberorder.Analyze_GeneratedCode_IsSkipped",
+                diagnostic: "ANALYZER_ACCEPTED",
                 source: """
                 class C
                 {
                     private int _value;
 
-                    public void {|SCR0008:Method|}()
+                    public void Method()
                     {
                     }
 

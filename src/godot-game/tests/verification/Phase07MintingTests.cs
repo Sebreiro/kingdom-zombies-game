@@ -1,6 +1,9 @@
 using System;
 using System.Linq;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
 using Shouldly;
 using Xunit;
 
@@ -15,14 +18,14 @@ public sealed class Phase07MintingTests
     public void PlaceNewCarried_ExistingStack_TopsUpBeforeNewCells()
     {
         FoundationSession session = Phase07SaleTests.Start();
-        RunInventory.Item stack = Phase07SaleTests.Carry(session: session, definitionId: "IT-08", quantity: 8);
-        RunInventory.ContainerCell free = FirstCarriedCell(session: session, definitionId: "IT-08");
+        InventoryItem stack = Phase07SaleTests.Carry(session: session, definitionId: "IT-08", quantity: 8);
+        ContainerCell free = FirstCarriedCell(session: session, definitionId: "IT-08");
         long next = session.Inventory.NextItemId;
         session.TryEditInventory(edit: (inventory, definitions, population) => RunStash.PlaceNewCarried(
                 inventory: inventory, definitions: definitions, population: population,
                 survivorId: Phase06MeleeTests.Owner, definitionId: "IT-08", quantity: 3)).ShouldBeTrue();
         session.Inventory.Find(itemId: stack.Id).ShouldBe(expected: stack with { Quantity = 10 });
-        RunInventory.Item minted = session.Inventory.Find(itemId: next).ShouldNotBeNull();
+        InventoryItem minted = session.Inventory.Find(itemId: next).ShouldNotBeNull();
         (minted.DefinitionId, minted.Quantity, minted.Location).ShouldBe(expected: ("IT-08", 1, free));
         session.Inventory.NextItemId.ShouldBe(expected: next + 1);
     }
@@ -34,7 +37,7 @@ public sealed class Phase07MintingTests
         FoundationSession session = Phase07SaleTests.Start();
         RunDefinitions definitions = session.Definitions;
         int cells = session.Inventory.CarriedBy(survivorId: Phase06MeleeTests.Owner)
-                .Select(selector: item => item.StorageGrid).OfType<RunDefinitions.Size>()
+                .Select(selector: item => item.StorageGrid).OfType<GridSize>()
                 .Sum(selector: grid => grid.Width * grid.Height);
         int capacity = cells * definitions.Items["IT-08"].MaxStack;
         Place(session: session, survivorId: Phase06MeleeTests.Owner, quantity: capacity).ShouldNotBeNull();
@@ -56,10 +59,10 @@ public sealed class Phase07MintingTests
         session.TryEditInventory(edit: (inventory, definitions, population) => RunStash.EquipNew(
                 inventory: inventory, definitions: definitions, population: population, survivorId: "survivor-02",
                 slot: "backpack", definitionId: "IT-23")).ShouldBeTrue();
-        RunDefinitions.Item rule = session.Definitions.Items["IT-23"];
+        ItemDefinition rule = session.Definitions.Items["IT-23"];
         session.Inventory.Equipped(survivorId: "survivor-02", slot: "backpack").ShouldBe(expected:
-                new RunInventory.Item(id: next, definitionId: "IT-23", quantity: 1, condition: rule.MaximumCondition,
-                        location: new RunInventory.Equipment(survivorId: "survivor-02", slot: "backpack"),
+                new InventoryItem(id: next, definitionId: "IT-23", quantity: 1, condition: rule.MaximumCondition,
+                        location: new Equipment(survivorId: "survivor-02", slot: "backpack"),
                         storageGrid: rule.Storage));
         session.Inventory.Items.Length.ShouldBe(expected: count + 1);
         session.Inventory.NextItemId.ShouldBe(expected: next + 1);
@@ -78,7 +81,7 @@ public sealed class Phase07MintingTests
         Equip(session: session, survivorId: "survivor-99", slot: "backpack", definitionId: "IT-23").ShouldBeNull();
         Equip(session: session, survivorId: Phase06MeleeTests.Owner, slot: "backpack", definitionId: "IT-99")
                 .ShouldBeNull();
-        RunInventory.Item boots = session.Inventory.Equipped(survivorId: "survivor-02", slot: "boots")
+        InventoryItem boots = session.Inventory.Equipped(survivorId: "survivor-02", slot: "boots")
                 .ShouldNotBeNull();
         RunInventory unbooted = session.Inventory.WithItems(items: session.Inventory.Items.Remove(item: boots));
         RunStash.EquipNew(inventory: unbooted, definitions: session.Definitions,
@@ -120,23 +123,23 @@ public sealed class Phase07MintingTests
 
     private static RunPopulation Dead(FoundationSession session, string survivorId)
     {
-        RunPopulation.Survivor survivor = Phase06MeleeTests.Survivor(session: session, id: survivorId);
+        RunSurvivor survivor = Phase06MeleeTests.Survivor(session: session, id: survivorId);
         return session.Population.Replace(previous: survivor, current: survivor with { Health = 0 });
     }
 
-    private static RunInventory.ContainerCell FirstCarriedCell(FoundationSession session, string definitionId)
+    private static ContainerCell FirstCarriedCell(FoundationSession session, string definitionId)
     {
-        RunDefinitions.Item rule = session.Definitions.Items[definitionId];
-        RunInventory.Item container = session.Inventory.CarriedBy(survivorId: Phase06MeleeTests.Owner)
+        ItemDefinition rule = session.Definitions.Items[definitionId];
+        InventoryItem container = session.Inventory.CarriedBy(survivorId: Phase06MeleeTests.Owner)
                 .Where(predicate: item => item.StorageGrid.HasValue).OrderBy(keySelector: item => item.Id).First();
-        RunDefinitions.Size bounds = container.StorageGrid.ShouldNotBeNull();
-        RunInventory.GridCell[] occupied = [.. session.Inventory.Items.Select(selector: item => item.Location)
-                .OfType<RunInventory.ContainerCell>()];
+        GridSize bounds = container.StorageGrid.ShouldNotBeNull();
+        GridCell[] occupied = [.. session.Inventory.Items.Select(selector: item => item.Location)
+                .OfType<ContainerCell>()];
         for (int y = 0; y < bounds.Height; y++)
         {
             for (int x = 0; x < bounds.Width; x++)
             {
-                RunInventory.ContainerCell cell = RunItemTransfer.Container(definition: rule,
+                ContainerCell cell = RunItemTransfer.Container(definition: rule,
                         containerId: container.Id, x: x, y: y);
                 if (!occupied.Any(predicate: other => RunItemTransfer.Overlaps(first: cell, second: other)))
                 {

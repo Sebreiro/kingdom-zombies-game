@@ -1,6 +1,6 @@
 # Game build policy
 
-These files are compiler policy inputs, not text notes. [Directory.Build.targets](../Directory.Build.targets) attaches them to the applicable projects. [Code rules](../../../docs/code/README.md), the [rule register](../../../docs/code/register.json) and [exact exemptions](../../../docs/code/exemptions.json) remain the authority.
+These files are compiler policy inputs, not text notes. [Directory.Build.targets](../Directory.Build.targets) attaches them to the applicable projects. The [code index](../../../docs/code/README.md) and the [enforcement decision amendment](../../../docs/architecture/decisions/0001-enforcement.md#amendment-2026-12-15) remain the authority.
 
 | File | Applied scope and reason |
 | --- | --- |
@@ -9,4 +9,4 @@ These files are compiler policy inputs, not text notes. [Directory.Build.targets
 | [BannedSymbols.Tests.txt](BannedSymbols.Tests.txt) | Test consumers: require Shouldly assertions, explicit test dependencies and the designated reporting mechanism. Process-proof tests can observe clocks and coordinate child processes. |
 | [Directory.Xunit.targets](Directory.Xunit.targets) | Preserve the authentic pinned xUnit entry-point producer, verify its bytes and record a receipt. A stable logical seed avoids deriving the generated namespace from the checkout path. |
 
-The production and test lists have distinct scopes; tests do not inherit every production API prohibition. Keep the exact compiler policy and positive/negative proofs aligned when changing a list. Do not remove a list to make the build pass or widen generated-source permissions to accommodate authored code.
+The production and test lists have distinct scopes; tests do not inherit every production API prohibition. Keep the exact compiler policy and positive/negative proofs aligned when changing a list. Do not remove a list to make the build pass or exempt authored code.

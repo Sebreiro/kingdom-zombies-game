@@ -6,6 +6,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 using KingdomZombies.Phase1.Tests.Verification;
 using Microsoft.CodeAnalysis;
 using Shouldly;
@@ -13,6 +14,7 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Proves actual evaluated compiler policy and permitted consumer composition.</summary>
+[Trait("Group", "pins")]
 public sealed class ConfigurationTests
 {
     /// <summary>Requires the actual game to compose exactly Core and service ports with an analyzer-only
@@ -354,75 +356,33 @@ public sealed class ConfigurationTests
                 location: "five canonical locks + NU1004 changed dependency");
     }
 
-    /// <summary>Requires the pinned generator package and authentic generated method before accepting its
-    /// report adapter.</summary>
-    [Fact, Trait("Case", "pins.generated-report")]
-    public void Check_GeneratedReportAdapter_HasPinnedOrigin()
+    /// <summary>
+    /// Every literal Compile Include, Remove or Update value of the game and verification projects names an existing
+    /// file, so a moved file cannot silently drop out of a release exclusion or a linked engine-free source list.
+    /// </summary>
+    [Fact, Trait("Tier", "1")]
+    public void Check_GameCompileItems_NameExistingFiles()
     {
-        var fixture = new BuildFixture(game: true);
-        fixture.Restore();
-        (int Exit, string Output) build = fixture.Build();
-        build.Exit.ShouldBe(expected: 0, customMessage: build.Output);
-        string package = Path.Combine(path1: WorkspacePaths.NuGetPackages,
-                path2: "godot.sourcegenerators/4.7.2/godot.sourcegenerators.4.7.2.nupkg");
-        Convert.ToHexStringLower(inArray: SHA256.HashData(source: File.ReadAllBytes(path: package))).ShouldBe(
-                expected: "d6f51b66fa17550bcfcbc38aae340e71f1c7298b24236df0935e4edcd67454be");
-        string project = Path.Combine(path1: fixture.DirectoryPath, path2: Projects[2]);
-        (int Exit, string Output) resolve = Dotnet("msbuild", project, "-nologo",
-                "-target:ResolveReferences", "-getItem:Analyzer");
-        resolve.Exit.ShouldBe(expected: 0, customMessage: resolve.Output);
-        using var analyzers = JsonDocument.Parse(json: resolve.Output);
-        const string GeneratorSuffix = "godot.sourcegenerators/4.7.2/analyzers/dotnet/cs/Godot.SourceGenerators.dll";
-        analyzers.RootElement.GetProperty(propertyName: "Items").GetProperty(propertyName: "Analyzer")
-                .EnumerateArray().Any(predicate: a => (a.GetProperty(propertyName: "FullPath").GetString()
-                        ?? throw new System.InvalidOperationException(message: "Required proof value is null"))
-                        .Replace(oldChar: '\\', newChar: '/').EndsWith(
-                                value: GeneratorSuffix, comparisonType: StringComparison.Ordinal)).ShouldBeTrue();
-        string generated = Path.Combine(path1: fixture.DirectoryPath,
-                path2: ("src/godot-game/game/.godot/mono/temp/obj/Debug/generated/God"
-                        + "ot.SourceGenerators/Godot.SourceGenerators.GodotPlugins"
-                        + "InitializerGenerator/GodotPlugins.Game.generated.cs"));
-        string source = File.ReadAllText(path: generated);
-        source.ShouldContain(expected: ("private static godot_bool InitializeFromGameProject(Int"
-                + "Ptr godotDllHandle, IntPtr outManagedCallbacks,"));
-        source.ShouldContain(expected: "global::System.Console.Error.WriteLine(e);");
-        using var registry = JsonDocument.Parse(json: File.ReadAllText(path: Path.Combine(path1: ProofProtocol
-                .Root, path2: "docs/code/engine-adaptations.json")));
-        JsonElement entry = registry.RootElement.GetProperty(propertyName: "local").EnumerateArray().Single();
-        Convert.ToHexStringLower(inArray: SHA256.HashData(source: File.ReadAllBytes(path: generated))).ShouldBe(
-                expected: entry.GetProperty(propertyName: "generatedSourceSha256").GetString());
-        entry.GetProperty(propertyName: "diagnostic").GetString().ShouldBe(expected: "RS0030");
-        AdapterTargets.Read(source: File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
-                path2: "src/godot-game/game/GeneratedReportAdapter.cs"))).ShouldContain(expected: entry.GetProperty(
-                        propertyName: "target").GetString() ?? throw new InvalidOperationException(
-                                message: "Required target is missing"), comparer: StringComparer.Ordinal);
-        ProofProtocol.Record(id: "pins.generated-report", diagnostic: "GENERATOR_ORIGIN_EXACT", location: generated);
-    }
+        string[] projects = ["src/godot-game/game/KingdomZombies.csproj",
+            "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj"];
+        foreach (string project in projects)
+        {
+            string text = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: project));
+            MissingCompileItems(project: project, text: text, root: ProofProtocol.Root).ShouldBeEmpty();
+        }
 
-    /// <summary>Rejects handwritten adjacent Console use and a same-signature generated-method impostor.</summary>
-    [Fact, Trait("Case", "pins.generated-report-boundary")]
-    public void Analyze_GeneratedReportPermission_RejectsOutsideMethod()
-    {
-        var fixture = new BuildFixture(game: true);
-        fixture.Restore();
-        string adjacent = BuildGameWithSource(fixture: fixture,
-                source: ("namespace GodotPlugins.Game; internal static partial cl"
-                        + "ass Main { private static void Adjacent() => System.Con"
-                        + "sole.WriteLine(value: \"forbidden\"); }"));
-        adjacent.ShouldContain(expected: "Main.cs(");
-        adjacent.ShouldContain(expected: "error RS0030:");
-        string impostor = BuildGameWithSource(fixture: fixture,
-                source: ("namespace GodotPlugins.Game; internal static partial cl"
-                        + "ass Main { private static bool InitializeFromGameProjec"
-                        + "t(System.IntPtr a, System.IntPtr b, System.IntPtr c, in"
-                        + "t d) { System.Console.WriteLine(\"impostor\"); return fal" + "se; } }"));
-        impostor.ShouldContain(expected: "error CS0111:");
-        impostor.ShouldContain(expected: "InitializeFromGameProject");
-        File.Delete(path: Path.Combine(path1: fixture.DirectoryPath, path2: "src/godot-game/game/Main.cs"));
-        (int Exit, string Output) clean = fixture.Build();
-        clean.Exit.ShouldBe(expected: 0, customMessage: clean.Output);
-        ProofProtocol.Record(id: "pins.generated-report-boundary", diagnostic: "GENERATED_PERMISSION_BOUNDED",
-                location: "Main.cs RS0030 adjacent / CS0111 impostor");
+        string game = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: projects[0]));
+        game.ShouldContain(expected: "<Compile Remove=");
+        string stale = game.Replace(oldValue: "foundation/automation/FoundationNativeRegression.cs",
+                newValue: "foundation/moved/FoundationNativeRegression.cs", comparisonType: StringComparison.Ordinal);
+        MissingCompileItems(project: projects[0], text: stale, root: ProofProtocol.Root).ShouldBe(expected:
+                [projects[0] + ": Compile Remove foundation/moved/FoundationNativeRegression.cs"]);
+        string verification = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: projects[1]));
+        string added = verification.Replace(oldValue: "<ProjectReference ", newValue: "<Compile Include=\"../../core/"
+                + "Gone.cs;../../core/*.cs;$(MSBuildThisFileDirectory)x.cs\" />\n    <Compile Update=\"Absent.cs\" />\n"
+                + "    <ProjectReference ", comparisonType: StringComparison.Ordinal);
+        MissingCompileItems(project: projects[1], text: added, root: ProofProtocol.Root).ShouldBe(expected:
+                [projects[1] + ": Compile Include ../../core/Gone.cs", projects[1] + ": Compile Update Absent.cs"]);
     }
 
     internal static readonly string[] Projects = ["src/godot-game/core/KingdomZombies.Core.csproj",
@@ -660,5 +620,31 @@ public sealed class ConfigurationTests
                 throw new InvalidOperationException(message: "POLICY_DRIFT: " + key);
             }
         }
+    }
+
+    private static string[] MissingCompileItems(string project, string text, string root)
+    {
+        string folder = Path.GetDirectoryName(path: Path.Combine(path1: root, path2: project))
+                ?? throw new InvalidDataException(message: project);
+        var missing = new List<string>();
+        foreach (XAttribute attribute in XDocument.Parse(text: text).Descendants()
+                .Where(predicate: element => element.Name.LocalName is "Compile")
+                .SelectMany(selector: element => element.Attributes())
+                .Where(predicate: attribute => attribute.Name.LocalName is "Include" or "Remove" or "Update"))
+        {
+            missing.AddRange(collection: attribute.Value.Split(separator: ';',
+                    options: StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Where(predicate: value => Literal(value: value)
+                            && !File.Exists(path: Path.Combine(path1: folder, path2: value)))
+                    .Select(selector: value => project + ": Compile " + attribute.Name.LocalName + " " + value));
+        }
+
+        return [.. missing];
+    }
+
+    private static bool Literal(string value)
+    {
+        return !value.Contains(value: '*', comparisonType: StringComparison.Ordinal)
+                && !value.Contains(value: "$(", comparisonType: StringComparison.Ordinal);
     }
 }

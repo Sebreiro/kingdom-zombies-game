@@ -1,6 +1,8 @@
 using System;
 using System.IO;
-using KingdomZombies.Core;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
@@ -16,41 +18,41 @@ public sealed class Phase06WorldTests
     {
         FoundationSession session = Session(world: World(defenses: [Defense(id: "wall", x: -8000)],
                 blockers: [Barrier(id: "terrain", x: -9500)],
-                hostiles: [new RunWorld.Hostile(id: "enemy", contact: Point(x: -20000))],
-                anchors: [Anchor(id: RunWorld.StashId, kind: RunWorld.Access.Stash, x: -4000),
-                    Anchor(id: "npc", kind: RunWorld.Access.Npc, x: -8000, y: 3000),
-                    Anchor(id: "corpse", kind: RunWorld.Access.Corpse, x: -8000, y: 3001),
-                    Anchor(id: "pile", kind: RunWorld.Access.Pile, x: -8000, y: 3000),
-                    Anchor(id: "blocked", kind: RunWorld.Access.Corpse, x: -10000)]));
+                hostiles: [new WorldHostile(id: "enemy", contact: Point(x: -20000))],
+                anchors: [Anchor(id: RunWorld.StashId, kind: WorldAccess.Stash, x: -4000),
+                    Anchor(id: "npc", kind: WorldAccess.Npc, x: -8000, y: 3000),
+                    Anchor(id: "corpse", kind: WorldAccess.Corpse, x: -8000, y: 3001),
+                    Anchor(id: "pile", kind: WorldAccess.Pile, x: -8000, y: 3000),
+                    Anchor(id: "blocked", kind: WorldAccess.Corpse, x: -10000)]));
         session.Step(elapsedMilliseconds: 0);
         session.LocalWorld.ShouldBe(expected: (0L, true, false, true));
-        CanReach(session: session, kind: RunWorld.Access.Npc, id: "npc").ShouldBeTrue();
-        CanReach(session: session, kind: RunWorld.Access.Pile, id: "pile").ShouldBeTrue();
-        CanReach(session: session, kind: RunWorld.Access.Corpse, id: "corpse").ShouldBeFalse();
-        CanReach(session: session, kind: RunWorld.Access.Corpse, id: "blocked").ShouldBeFalse();
-        CanReach(session: session, kind: RunWorld.Access.Corpse, id: "pile").ShouldBeFalse();
+        CanReach(session: session, kind: WorldAccess.Npc, id: "npc").ShouldBeTrue();
+        CanReach(session: session, kind: WorldAccess.Pile, id: "pile").ShouldBeTrue();
+        CanReach(session: session, kind: WorldAccess.Corpse, id: "corpse").ShouldBeFalse();
+        CanReach(session: session, kind: WorldAccess.Corpse, id: "blocked").ShouldBeFalse();
+        CanReach(session: session, kind: WorldAccess.Corpse, id: "pile").ShouldBeFalse();
 
         Accept(session: session, direction: 1);
         session.Step(elapsedMilliseconds: 1);
         session.Actor.PositionSubunits.ShouldBe(expected: -7997);
         session.LocalWorld.ShouldBe(expected: (1L, true, true, true));
-        CanReach(session: session, kind: RunWorld.Access.Npc, id: "npc").ShouldBeFalse();
+        CanReach(session: session, kind: WorldAccess.Npc, id: "npc").ShouldBeFalse();
     }
 
     /// <summary>Each action sees the current actor and current blocker after earlier authority commits.</summary>
     [Fact]
     public void Phase06_E002_AccessIsRecheckedAfterMovementAndBlockerChanges()
     {
-        RunWorld.Anchor stash = Anchor(id: RunWorld.StashId, kind: RunWorld.Access.Stash, x: -5000);
-        RunWorld.Anchor[] detachedAnchors = [stash];
+        WorldAnchor stash = Anchor(id: RunWorld.StashId, kind: WorldAccess.Stash, x: -5000);
+        WorldAnchor[] detachedAnchors = [stash];
         RunWorld clear = World(anchors: detachedAnchors);
-        detachedAnchors[0] = Anchor(id: RunWorld.StashId, kind: RunWorld.Access.Stash, x: 10000);
+        detachedAnchors[0] = Anchor(id: RunWorld.StashId, kind: WorldAccess.Stash, x: 10000);
         FoundationSession session = Session(world: clear);
-        CanReach(session: session, kind: RunWorld.Access.Stash, id: RunWorld.StashId).ShouldBeTrue();
+        CanReach(session: session, kind: WorldAccess.Stash, id: RunWorld.StashId).ShouldBeTrue();
 
         Accept(session: session, direction: -1);
         session.Step(elapsedMilliseconds: 500);
-        CanReach(session: session, kind: RunWorld.Access.Stash, id: RunWorld.StashId).ShouldBeFalse();
+        CanReach(session: session, kind: WorldAccess.Stash, id: RunWorld.StashId).ShouldBeFalse();
         Accept(session: session, direction: 1, sequence: 2);
         session.Step(elapsedMilliseconds: 500);
         session.LocalWorld.stashReachable.ShouldBeTrue();
@@ -61,15 +63,15 @@ public sealed class Phase06WorldTests
         session.Snapshot.Revision.ShouldBe(expected: before.Revision + 1);
         session.Actor.ShouldBeSameAs(expected: before.Participants[0].Actor);
         session.LocalWorld.ShouldBe(expected: (1000L, true, true, false));
-        CanReach(session: session, kind: RunWorld.Access.Stash, id: RunWorld.StashId).ShouldBeFalse();
+        CanReach(session: session, kind: WorldAccess.Stash, id: RunWorld.StashId).ShouldBeFalse();
 
         session.AddParticipant(bindingId: "guest", playerId: "player2", actorId: "actor2", label: "Guest")
                 .ShouldBeTrue();
         session.TryReplaceRunWorld(candidate: clear).ShouldBeTrue();
-        session.CanReach(bindingId: "guest", kind: RunWorld.Access.Stash, targetId: RunWorld.StashId).ShouldBeFalse();
+        session.CanReach(bindingId: "guest", kind: WorldAccess.Stash, targetId: RunWorld.StashId).ShouldBeFalse();
         session.SafetyFor(bindingId: "guest").ShouldBeNull();
         session.MarkReady(bindingId: "guest").ShouldBeTrue();
-        session.CanReach(bindingId: "guest", kind: RunWorld.Access.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
+        session.CanReach(bindingId: "guest", kind: WorldAccess.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
         session.SafetyFor(bindingId: "guest").ShouldBe(expected: ((bool insideCamp, bool safeDistance)?)(true, true));
         session.LocalWorld.ShouldBe(expected: (1000L, true, true, true));
     }
@@ -137,11 +139,11 @@ public sealed class Phase06WorldTests
     [Fact]
     public void Phase06_E005_OuterWallLossUsesTheNextLivingWallOnThatSide()
     {
-        RunWorld.Defense outerLeft = Defense(id: "outer-left", x: -20000);
-        RunWorld.Defense innerLeft = Defense(id: "inner-left", x: -14000);
-        RunWorld.Defense matchingLeft = Defense(id: "matching-left", x: -14000);
-        RunWorld.Defense outerRight = Defense(id: "outer-right", x: 19000);
-        RunWorld.Defense innerRight = Defense(id: "inner-right", x: 13000);
+        WorldDefense outerLeft = Defense(id: "outer-left", x: -20000);
+        WorldDefense innerLeft = Defense(id: "inner-left", x: -14000);
+        WorldDefense matchingLeft = Defense(id: "matching-left", x: -14000);
+        WorldDefense outerRight = Defense(id: "outer-right", x: 19000);
+        WorldDefense innerRight = Defense(id: "inner-right", x: 13000);
         FoundationSession session = Session(world: World(defenses:
                 [outerRight, outerLeft, innerRight, matchingLeft, innerLeft]));
 
@@ -229,13 +231,13 @@ public sealed class Phase06WorldTests
         FoundationSession session = Session();
         session.Step(elapsedMilliseconds: 11);
         FoundationSnapshot original = session.Snapshot;
-        var inverted = new RunWorld.Blocker(id: "inverted", minimum: Point(x: 1), maximum: Point(x: 0));
+        var inverted = new WorldBlocker(id: "inverted", minimum: Point(x: 1), maximum: Point(x: 0));
         RunWorld[] invalid = [
             World(blockers: [inverted]),
             World(defenses: [Defense(id: "duplicate", x: 100)], blockers: [Barrier(id: "duplicate", x: 100)]),
-            World(ranges: new RunWorld.Ranges(refugeUnits: 0, dangerUnits: 12, localUnits: 3, stashUnits: 4)),
+            World(ranges: new WorldRanges(refugeUnits: 0, dangerUnits: 12, localUnits: 3, stashUnits: 4)),
             World(origin: Point(x: long.MaxValue)),
-            World(anchors: [Anchor(id: "unknown", kind: (RunWorld.Access)999, x: 100)]),
+            World(anchors: [Anchor(id: "unknown", kind: (WorldAccess)999, x: 100)]),
         ];
         foreach (RunWorld candidate in invalid)
         {
@@ -257,37 +259,37 @@ public sealed class Phase06WorldTests
                 world: world ?? RunWorld.Foundation);
     }
 
-    private static RunWorld World(long mainX = 0, RunWorld.Defense[]? defenses = null,
-            RunWorld.Blocker[]? blockers = null, RunWorld.Hostile[]? hostiles = null, RunWorld.Anchor[]? anchors = null,
-            RunWorld.Point origin = default, RunWorld.Ranges? ranges = null)
+    private static RunWorld World(long mainX = 0, WorldDefense[]? defenses = null,
+            WorldBlocker[]? blockers = null, WorldHostile[]? hostiles = null, WorldAnchor[]? anchors = null,
+            WorldPoint origin = default, WorldRanges? ranges = null)
     {
         return new RunWorld(origin: origin, groundContactSubunits: 0, mainBuilding: Point(x: mainX),
                 ranges: ranges ?? RunWorld.DefaultRanges, defenses: defenses ?? [], blockers: blockers ?? [],
                 hostiles: hostiles ?? [], anchors: anchors ?? []);
     }
 
-    private static RunWorld.Point Point(long x, long y = 0)
+    private static WorldPoint Point(long x, long y = 0)
     {
-        return new RunWorld.Point(x: x, y: y);
+        return new WorldPoint(x: x, y: y);
     }
 
-    private static RunWorld.Defense Defense(string id, long x, bool completed = true, bool living = true,
+    private static WorldDefense Defense(string id, long x, bool completed = true, bool living = true,
             bool wall = true)
     {
-        return new RunWorld.Defense(id: id, contact: Point(x: x), completed: completed, living: living, isWall: wall);
+        return new WorldDefense(id: id, contact: Point(x: x), completed: completed, living: living, isWall: wall);
     }
 
-    private static RunWorld.Blocker Barrier(string id, long x)
+    private static WorldBlocker Barrier(string id, long x)
     {
-        return new RunWorld.Blocker(id: id, minimum: Point(x: x, y: -1000), maximum: Point(x: x, y: 1000));
+        return new WorldBlocker(id: id, minimum: Point(x: x, y: -1000), maximum: Point(x: x, y: 1000));
     }
 
-    private static RunWorld.Anchor Anchor(string id, RunWorld.Access kind, long x, long y = 0)
+    private static WorldAnchor Anchor(string id, WorldAccess kind, long x, long y = 0)
     {
-        return new RunWorld.Anchor(id: id, contact: Point(x: x, y: y), kind: kind);
+        return new WorldAnchor(id: id, contact: Point(x: x, y: y), kind: kind);
     }
 
-    private static bool CanReach(FoundationSession session, RunWorld.Access kind, string id)
+    private static bool CanReach(FoundationSession session, WorldAccess kind, string id)
     {
         return session.CanReach(bindingId: "local", kind: kind, targetId: id);
     }
