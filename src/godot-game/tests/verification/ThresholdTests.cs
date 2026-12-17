@@ -13,6 +13,7 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Checks declared numeric units and exact source thresholds without rounding or parser overflow.</summary>
+[Trait("Group", "rules")]
 public sealed class ThresholdTests
 {
     /// <summary>Actual analyzers enforce nearest neighbors using declared line, space and UTF-16 units.</summary>

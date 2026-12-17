@@ -9,6 +9,7 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Exercises real child-process failures and evidence reconciliation before accepting proof results.</summary>
+[Trait("Group", "runner")]
 public sealed class RunnerContractTests
 {
     /// <summary>Required check reruns use fresh identities and preserve actual input bytes.</summary>
@@ -62,18 +63,11 @@ public sealed class RunnerContractTests
         ProcessRejects(id: "runner.process.missing-executable", mode: "missing-executable", diagnostic: "TOOL_MISSING");
     }
 
-    /// <summary>Requires DISCOVERY_EMPTY when the requested method discovers no test.</summary>
+    /// <summary>Requires SELECTION_UNKNOWN when the requested case is not among the discovered tests.</summary>
     [Fact, Trait("Case", "runner.process.zero-discovery")]
     public void Reconcile_RealZeroDiscovery_Rejected()
     {
-        ProcessRejects(id: "runner.process.zero-discovery", mode: "zero", diagnostic: "DISCOVERY_EMPTY");
-    }
-
-    /// <summary>Requires DISCOVERY_WRONG when a real child selects a different case.</summary>
-    [Fact, Trait("Case", "runner.process.wrong-filter")]
-    public void Reconcile_RealWrongFilter_Rejected()
-    {
-        ProcessRejects(id: "runner.process.wrong-filter", mode: "filter", diagnostic: "DISCOVERY_WRONG");
+        ProcessRejects(id: "runner.process.zero-discovery", mode: "zero", diagnostic: "SELECTION_UNKNOWN");
     }
 
     /// <summary>Requires TEST_SKIPPED for the intentionally skipped isolated control.</summary>
@@ -159,7 +153,6 @@ public sealed class RunnerContractTests
             "tool",
             "platform",
             "selected",
-            "deferred",
             "results",
             "failures"
         }
@@ -190,7 +183,6 @@ public sealed class RunnerContractTests
         }
 
         AssertPidsExited(fixture: fixture);
-        VerifyCapacityExecution();
         ProofProtocol.Record(id: "runner.process.repeat", diagnostic: "NORMALIZED_EQUAL",
                 location: "two complete real C# runs");
     }
@@ -269,14 +261,6 @@ public sealed class RunnerContractTests
         result.Output.ShouldContain(expected: "[log](");
         ProofProtocol.Record(id: "runner.process.assertion", diagnostic: "TEST_FAILED",
                 location: "RunnerProcessFixture.Run_ExplicitChild_EmitsSelectedResult");
-    }
-
-    // Only selected inside isolated negative-control workspaces, never as a passing obligation.
-    /// <summary>Provides an explicitly selected failing assertion for the isolated failure-reporting control.</summary>
-    [Fact(Explicit = true), Trait("Case", "fixture.assertion")]
-    public void Assert_DeliberateFailure_ReportsExpectedAssertion()
-    {
-        (2 + 2).ShouldBe(expected: 5, customMessage: "INTENDED_ASSERTION_FAILURE at RunnerContractTests.cs");
     }
 
     /// <summary>Rejects reconciliation when a required case has no result.</summary>
@@ -377,14 +361,6 @@ public sealed class RunnerContractTests
                 expected: "PATH_ESCAPE");
     }
 
-    /// <summary>Rejects restore failure as evidence for an intended subject diagnostic.</summary>
-    [Fact, Trait("Case", "runner.unrelated-diagnostic")]
-    public void Reconcile_InfrastructureFailure_RejectsSubjectCredit()
-    {
-        RejectMutation(id: "runner.unrelated-diagnostic", mutation: "results[0].diagnostic='RESTORE_FAILED'",
-                expected: "SUBJECT_DIAGNOSTIC");
-    }
-
     /// <summary>Requires discovery and execution prerequisites before accepting negative evidence.</summary>
     [Fact, Trait("Case", "runner.missing-prerequisite")]
     public void Reconcile_NegativeEvidence_RequiresSuccessfulInfrastructure()
@@ -393,223 +369,38 @@ public sealed class RunnerContractTests
                 expected: "SUBJECT_EVIDENCE");
     }
 
-    /// <summary>Rejects unknown, incomplete, conflicting and empty CLI selections.</summary>
+    /// <summary>Rejects unknown, incomplete, conflicting and empty CLI selections and malformed assembly listings,
+    /// and keeps control cases out of the full selection.</summary>
     [Fact, Trait("Case", "runner.selection")]
     public void Reconcile_WrongAndEmptySelections_Rejected()
     {
-        string script = ("const c=require('./src/godot-game/tools/verification/check.cjs');const m=req"
-                + "uire('./src/godot-game/tools/verification/required-cases.json');const rows=["
-                + "['--group','unknown'],['--case','unknown'],['--case'],["
-                + "'--unknown'],['--all','--case','runner.assertion-pass']"
-                + ",['--phase'],['--phase','0'],['--phase','-1'],['--phase','1.5'],"
-                + "['--phase','01'],['--phase','1e0'],['--phase','NaN'],['--phase','Infinity'],"
-                + "['--phase','9007199254740992'],['--phase','1','--all'],"
-                + "['--phase','1','--group','docs'],['--case','runner.selection','--phase','1'],"
-                + "['--phase','1','--phase','5'],['--list','--list']"
-                + "];for(const args of rows){let rejected=false;try{c.sele"
-                + "ct(m,args)}catch{rejected=true}if(!rejected)process.exi"
-                + "tCode=1}console.log('SELECTION_REJECTED')");
-        (int Exit, string Output) result = ProofProtocol.Node(script: script);
-        result.Exit.ShouldBe(expected: 0);
-        result.Output.ShouldContain(expected: "SELECTION_REJECTED");
-        VerifyCapacityDeclarations();
-        ProofProtocol.Record(id: "runner.selection", diagnostic: "SELECTION_REJECTED", location: "CLI selection");
-    }
-
-    /// <summary>Derives the phase partitions from the declared manifest and checks the selector against them.</summary>
-    [Fact, Trait("Case", "runner.phase-membership")]
-    public void Select_DeclaredPhases_RetainsImplementedCases()
-    {
-        string script = "const c=require('./src/godot-game/tools/verification/"
-                + "check.cjs'),a=require('node:assert/strict');"
-                + "const m=require('./src/godot-game/tools/verification/"
-                + "required-cases.json'),s=c.select(m,['--phase','1']);"
-                + "const ph=r=>r.acceptancePhase??1,top=Math.max(...m.cases.map(ph));"
-                + "for(const n of new Set([1,top-1,top])){if(n<1)continue;"
-                + "const x=c.select(m,['--phase',String(n)]);"
-                + "a.deepEqual(x.selected,m.cases.filter(r=>ph(r)<=n));"
-                + "a.deepEqual(x.deferred,m.cases.filter(r=>ph(r)>n));"
-                + "if(n===top)a.equal(x.deferred.length,0)}"
-                + "a.ok(s.selected.every(r=>ph(r)===1&&r.implementation==='csharp'));"
-                + "a.ok(m.cases.filter(r=>r.implementation==='pending')"
-                + ".every(r=>ph(r)>1&&s.deferred.includes(r)));"
-                + "a.ok(s.deferred.every(r=>typeof r.owner==='string'&&r.owner.length>0));"
-                + "a.deepEqual(c.select(m,['--all']).selected,m.cases);"
-                + "a.deepEqual(c.select(m,['--list']).selected,m.cases);"
-                + "a.deepEqual(c.select(m,['--phase','1','--list']).selected,s.selected);"
-                + "const first=m.cases[0];"
-                + "a.deepEqual(c.select(m,['--case',first.id]).selected,[first]);"
-                + "a.deepEqual(c.select(m,['--group',first.group]).selected,"
-                + "m.cases.filter(r=>r.group===first.group));"
-                + "console.log('PHASE_MEMBERSHIP_EXACT')";
-        ProofProtocol.Node(script: script).Exit.ShouldBe(expected: 0);
-        ProofProtocol.Record(id: "runner.phase-membership", diagnostic: "PHASE_MEMBERSHIP_EXACT",
-                location: "phase partitions derived from the declared manifest");
-    }
-
-    /// <summary>Rejects malformed declarations even when their case would be outside the requested phase.</summary>
-    [Fact, Trait("Case", "runner.phase-declarations")]
-    public void Select_InvalidDeclaredPhase_RejectsUnselectedCorruption()
-    {
-        string script = "const c=require('./src/godot-game/tools/verification/"
-                + "check.cjs'),a=require('node:assert/strict');"
-                + "const m=require('./src/godot-game/tools/verification/required-cases.json'),row=m.cases[0];"
-                + "for(const value of [null,0,-1,1.5,'5',true,{},[],9007199254740992]){"
-                + "const bad={...m,cases:[row,{...row,id:'fixture.bad',acceptancePhase:value}]};"
-                + "a.throws(()=>c.select(bad,['--phase','1']),e=>e.diagnostic==='MANIFEST_PHASE')}"
-                + "for(const bad of [null,[],{}, {...row,group:'unknown'},{...row,owner:''},"
-                + "{...row,id:'fixture.bad',owner:5},{...row,id:'fixture.bad',evidence:'log'},"
-                + "{...row,id:'fixture.bad',test:null},{...row,id:'fixture.bad',implementation:'unknown'}]){"
-                + "a.throws(()=>c.select({...m,cases:[row,bad]},['--phase','1']))}"
-                + "const pending={...row,id:'fixture.pending',implementation:'pending',acceptancePhase:3};"
-                + "a.equal(c.select({...m,cases:[row,pending]},['--phase','2']).selected.length,1);"
-                + "a.equal(c.select({...m,cases:[row,pending]},['--phase','3']).selected.length,2);"
-                + "console.log('MANIFEST_PHASE_REJECTED')";
-        ProofProtocol.Node(script: script).Exit.ShouldBe(expected: 0);
-        ProofProtocol.Record(id: "runner.phase-declarations", diagnostic: "MANIFEST_PHASE_REJECTED",
-                location: "actual selector: invalid/null/string/unsafe phases and corrupt unselected declarations");
-    }
-
-    /// <summary>Publishes deferred owners separately while exhaustive mode still fails pending work.</summary>
-    [Fact, Trait("Case", "runner.phase-summary")]
-    public void Run_DeclaredPhase_PublishesSeparateDeferredOwners()
-    {
-        using var fixture = RunnerProcessFixture.Create(mode: "pass");
-        AddPendingDeclaration(fixture: fixture, phase: 5);
-        fixture.Run(args: ["--phase", "1"]).Exit.ShouldBe(expected: 0);
-        JsonNode summary = fixture.Summary();
-        summary["selected"]?.AsArray().Count.ShouldBe(expected: 1);
-        summary["results"]?.AsArray().Count.ShouldBe(expected: 1);
-        summary["failures"]?.AsArray().Count.ShouldBe(expected: 0);
-        summary["deferred"]?.AsArray().Count.ShouldBe(expected: 1);
-        summary["deferred"]?[0]?["id"]?.GetValue<string>().ShouldBe(expected: "fixture.pending");
-        summary["deferred"]?[0]?["owner"]?.GetValue<string>().ShouldBe(expected: "Phase 5");
-        summary["deferred"]?[0]?["acceptancePhase"]?.GetValue<int>().ShouldBe(expected: 5);
-        string[][] selections = [["--all"], ["--phase", "5"]];
-        foreach (string[] args in selections)
-        {
-            fixture.Run(args: args).Exit.ShouldBe(expected: 1);
-            summary = fixture.Summary();
-            summary["selected"]?.AsArray().Count.ShouldBe(expected: 2);
-            summary["deferred"]?.AsArray().Count.ShouldBe(expected: 0);
-            summary["failures"]?[0]?["diagnostic"]?.GetValue<string>().ShouldBe(
-                    expected: "IMPLEMENTATION_PENDING");
-        }
-
-        ProofProtocol.Record(id: "runner.phase-summary", diagnostic: "PHASE_DEFERRED_SEPARATE",
-                location: "actual CLI: phase 1 passes 1/1; exhaustive/phase 5 fail pending 1/2");
-    }
-
-    /// <summary>An unresolved default-phase declaration and deleted selected evidence remain actual failures.</summary>
-    [Fact, Trait("Case", "runner.phase-required")]
-    public void Run_RequiredPhase_RejectsUnresolvedAndMissingEvidence()
-    {
-        using var fixture = RunnerProcessFixture.Create(mode: "pass");
-        AddPendingDeclaration(fixture: fixture, phase: null);
-        (int Exit, string Output) result = fixture.Run(args: ["--phase", "1"]);
-        result.Exit.ShouldBe(expected: 1);
-        result.Output.ShouldContain(expected: "IMPLEMENTATION_PENDING");
-        fixture.Summary()["selected"]?.AsArray().Count.ShouldBe(expected: 2);
-        fixture.Summary()["deferred"]?.AsArray().Count.ShouldBe(expected: 0);
-        using var missing = RunnerProcessFixture.Create(mode: "deleted-result");
-        result = missing.Run(args: ["--phase", "1"]);
-        result.Exit.ShouldBe(expected: 1);
-        result.Output.ShouldContain(expected: "RESULT_MISSING");
-        ProofProtocol.Record(id: "runner.phase-required", diagnostic: "PHASE_REQUIRED_FAILURE",
-                location: "actual CLI: unresolved default Phase 1 and deleted selected proof reject acceptance");
-    }
-
-    private static void VerifyCapacityDeclarations()
-    {
-        string script = "const c=require('./src/godot-game/tools/verification/"
-                + "check.cjs'),a=require('node:assert/strict');"
-                + "const m=require('./src/godot-game/tools/verification/required-cases.json'),row=m.cases[0];"
-                + "for(const r of m.cases){const t=c.caseTimeout(r,m);"
-                + "if(Object.hasOwn(r,'childTimeoutMs')){const s=Math.ceil(r.childTimeoutMs/1000);"
-                + "a.deepEqual(t,{argument:s+'s',outerMs:s*1000+2000},r.id)}"
-                + "else a.deepEqual(t,{argument:'45s',outerMs:45000},r.id)}"
-                + "a.deepEqual(c.caseTimeout(row,{}),{argument:'45s',outerMs:45000});"
-                + "a.deepEqual(c.caseTimeout(row,{childTimeoutMs:1800}),{argument:'45s',outerMs:1800});"
-                + "for(const n of [1,999,1000,1001,120000]){const r={...row,childTimeoutMs:n};"
-                + "a.equal(c.select({...m,cases:[r]},['--all']).selected[0],r);"
-                + "const t=c.caseTimeout(r,m),s=Math.ceil(n/1000);"
-                + "a.equal(t.argument,s+'s');a.equal(t.outerMs,s*1000+2000);"
-                + "a.deepEqual(c.caseTimeout(row,{}),{argument:'45s',outerMs:45000})}"
-                + "for(const n of [null,0,-1,1.5,'120000',true,{},[],NaN,Infinity,120001,9007199254740992]){"
-                + "const bad={...row,id:'fixture.bad',acceptancePhase:5,childTimeoutMs:n};"
-                + "a.throws(()=>c.select({...m,cases:[row,bad]},['--phase','1']),"
-                + "e=>e.diagnostic==='MANIFEST_TIMEOUT')}console.log('CASE_CAPACITY_VALIDATED')";
+        string script = ("const c=require('./src/godot-game/tools/verification/check.cjs');"
+                + "const rows=[{id:'a.one',group:'rules',test:'T.A'},{id:'b.two',group:'docs',test:'T.B'},"
+                + "{id:'ctl.one',group:'control',test:'T.C'}];"
+                + "const run=a=>c.select(rows,c.parse(a)).map(r=>r.id).join();"
+                + "const bad=[['--group','unknown'],['--case','unknown'],['--case'],['--unknown'],"
+                + "['--all','--case','a.one'],['--cases','a.one,a.one'],['--cases','a.one,unknown'],"
+                + "['--list','--list'],['--phase','1'],['--timeout-ms','0'],['--timeout-ms','x'],[]];"
+                + "for(const args of bad){let rejected=false;try{run(args)}catch{rejected=true}"
+                + "if(!rejected){console.log('ACCEPTED '+args);process.exitCode=1}}"
+                + "const same=(a,b)=>{if(a!==b){console.log('GOT '+a+' EXPECTED '+b);process.exitCode=1}};"
+                + "same(run(['--all']),'a.one,b.two');same(run(['--case','ctl.one']),'ctl.one');"
+                + "same(run(['--group','control']),'ctl.one');same(run(['--cases','b.two,a.one']),'b.two,a.one');"
+                + "same(run(['--list']),'a.one,b.two,ctl.one');"
+                + "let empty;try{c.select([],c.parse(['--all']))}catch(e){empty=e.diagnostic}"
+                + "same(empty,'SELECTION_EMPTY');"
+                + "const d=f=>{try{f();return 'ACCEPTED'}catch(e){return e.diagnostic}};"
+                + "const t=(id,group)=>({displayName:'T.'+id,traits:[...(id?[{key:'Case',value:id}]:[]),"
+                + "...(group?[{key:'Group',value:group}]:[])]});"
+                + "same(d(()=>c.fromListing({tests:[]})),'DISCOVERY_EMPTY');"
+                + "same(d(()=>c.fromListing({tests:[t(null,'rules')]})),'DISCOVERY_CASE');"
+                + "same(d(()=>c.fromListing({tests:[t('a.one',null)]})),'DISCOVERY_GROUP');"
+                + "same(d(()=>c.fromListing({tests:[t('a.one','rules'),t('a.one','docs')]})),'DISCOVERY_DUPLICATE');"
+                + "console.log('SELECTION_REJECTED')");
         (int Exit, string Output) result = ProofProtocol.Node(script: script);
         result.Exit.ShouldBe(expected: 0, customMessage: result.Output);
-        result.Output.ShouldContain(expected: "CASE_CAPACITY_VALIDATED");
-        using var fixture = RunnerProcessFixture.Create(mode: "pass");
-        SetCaseCapacity(fixture: fixture, capacity: 0);
-        result = fixture.Run();
-        result.Exit.ShouldBe(expected: 1);
-        result.Output.ShouldContain(expected: "MANIFEST_TIMEOUT");
-        File.Exists(path: Path.Combine(path1: fixture.Root, path2: "child.pid")).ShouldBeFalse();
-        Directory.Exists(path: Path.Combine(path1: fixture.Root, path2: WorkspacePaths.VerificationRuns))
-                .ShouldBeFalse();
-    }
-
-    private static void VerifyCapacityExecution()
-    {
-        using var fixture = RunnerProcessFixture.Create(mode: "pass");
-        (int? Capacity, string Argument, int Outer)[] cases =
-        [
-            (120000, "120s", 122000), (90000, "90s", 92000), (75000, "75s", 77000), (60000, "60s", 62000),
-            (null, "45s", 1800), (1, "1s", 3000),
-        ];
-        foreach ((int? Capacity, string Argument, int Outer) item in cases)
-        {
-            SetCaseCapacity(fixture: fixture, capacity: item.Capacity);
-            (int Exit, string Output) result = fixture.Run();
-            result.Exit.ShouldBe(expected: 0, customMessage: result.Output);
-            JsonNode command = fixture.Summary()["commands"]?.AsArray().Single(predicate: row =>
-                    StringComparer.Ordinal.Equals(x: row?["log"]?.GetValue<string>(), y: "test.process.log"))
-                    ?? throw new InvalidDataException(message: "CASE_COMMAND_REQUIRED");
-            JsonArray args = command["args"]?.AsArray()
-                    ?? throw new InvalidDataException(message: "CASE_ARGUMENTS_REQUIRED");
-            args[^1]?.GetValue<string>().ShouldBe(expected: item.Argument);
-            command["timeoutMs"]?.GetValue<int>().ShouldBe(expected: item.Outer);
-            AssertPidsExited(fixture: fixture);
-        }
-    }
-
-    private static void SetCaseCapacity(RunnerProcessFixture fixture, int? capacity)
-    {
-        string path = Path.Combine(path1: fixture.Root, path2: "src/godot-game/tools/verification/required-cases.json");
-        JsonObject manifest = BoundedJson.Parse(bytes: File.ReadAllBytes(path: path));
-        JsonObject row = manifest["cases"]?.AsArray()[0]?.AsObject()
-                ?? throw new InvalidDataException(message: "CASE_CAPACITY_ROW_REQUIRED");
-        if (capacity is { } value)
-        {
-            row["childTimeoutMs"] = value;
-        }
-        else
-        {
-            row.Remove(propertyName: "childTimeoutMs");
-        }
-
-        File.WriteAllText(path: path, contents: manifest.ToJsonString());
-    }
-
-    private static void AddPendingDeclaration(RunnerProcessFixture fixture, int? phase)
-    {
-        string path = Path.Combine(path1: fixture.Root, path2: "src/godot-game/tools/verification/required-cases.json");
-        JsonObject manifest = BoundedJson.Parse(bytes: File.ReadAllBytes(path: path));
-        JsonArray cases = manifest["cases"]?.AsArray() ?? throw new InvalidDataException(message: "CASES_REQUIRED");
-        JsonNode pending = cases[0]?.DeepClone() ?? throw new InvalidDataException(message: "CASE_REQUIRED");
-        pending["id"] = "fixture.pending";
-        pending["implementation"] = "pending";
-        pending["owner"] = "Phase 5";
-        if (phase is not null)
-        {
-            pending["acceptancePhase"] = phase.Value;
-        }
-
-        cases.Add(item: pending);
-        File.WriteAllText(path: path, contents: manifest.ToJsonString());
+        result.Output.ShouldContain(expected: "SELECTION_REJECTED");
+        ProofProtocol.Record(id: "runner.selection", diagnostic: "SELECTION_REJECTED", location: "CLI selection");
     }
 
     private static string RequiredText(JsonNode row, string name)
@@ -703,8 +494,7 @@ public sealed class RunnerContractTests
                 + ("const directory=fs.mkdtempSync(path.join(process.env.TE"
                         + "MP||os.tmpdir(),'reconcile-')); fs.writeFileSync(path.j"
                         + "oin(directory,'subject.log'),'subject diagnostic'); ")
-                + ("const selected=[{id:'required',expectedDiagnostic:'EXPE"
-                        + "CTED'}]; const context={nonce:'fresh',input:'input',too"
+                + ("const selected=[{id:'required'}]; const context={nonce:'fresh',input:'input',too"
                         + "l:'tool',platform:'platform',directory}; ")
                 + ("let results=[{id:'required',nonce:'fresh',input:'input'"
                         + ",tool:'tool',platform:'platform',status:'pass',diagnost"

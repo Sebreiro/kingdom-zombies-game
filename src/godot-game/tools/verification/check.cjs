@@ -1,6 +1,6 @@
 'use strict';
 
-// Acceptance comes from the independent manifest, never the discovered test count.
+// The cases come from the built test assembly (traits Case on the method, Group on the class), never from a second list.
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
@@ -9,7 +9,16 @@ const { spawn, spawnSync } = require('node:child_process');
 const { parseJson } = require('./bootstrap.cjs');
 const {launch}=require('../dotnet.cjs');
 const workspace = require('../workspace-paths.cjs');
-const groups = ['pins', 'runner', 'rules', 'state', 'engine', 'docs', 'coverage', 'platform'];
+const PROJECT = 'src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj';
+const ASSEMBLY = 'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll';
+// The repository inputs whose bytes must not change while a case runs.
+const INPUTS = Object.freeze(['src', 'docs', 'specs', 'AGENTS.md',
+  '.planning/phases/01-code-rules-and-documentation/01-SPEC.md', '.planning/phases/01-code-rules-and-documentation/01-CONTEXT.md',
+  '.editorconfig', '.planning/config.json', '.planning/PROJECT.md', '.planning/REQUIREMENTS.md', '.planning/ROADMAP.md',
+  '.planning/STATE.md', '.planning/research/SUMMARY.md', 'README.md']);
+// Explicit isolated fixtures live in this group; --all never selects it.
+const CONTROL = 'control';
+const CASE_ARGUMENT = '90s', CASE_OUTER_MS = 92_000;
 const digest = data => crypto.createHash('sha256').update(data).digest('hex');
 const fileHash = file => digest(fs.readFileSync(file));
 function reject(diagnostic, message) { throw Object.assign(new Error(message), { diagnostic }); }
@@ -29,7 +38,7 @@ function inside(root, relative) {
   if (real !== realRoot && !real.startsWith(realRoot + path.sep)) reject('PATH_ESCAPE', relative);
   return target;
 }
-function snapshot(root, manifest) {
+function snapshot(root, config) {
   const rows = [];
   function visit(relative) {
     const target = inside(root, relative);
@@ -43,56 +52,101 @@ function snapshot(root, manifest) {
       }
     } else rows.push({ path: relative.replaceAll('\\', '/'), sha256: fileHash(target) });
   }
-  for (const input of manifest.inputs) visit(input);
+  for (const input of config.inputs) visit(input);
   rows.sort((a, b) => a.path.localeCompare(b.path, 'en'));
   if (!rows.length || new Set(rows.map(row => row.path)).size !== rows.length) reject('INPUT_DUPLICATE', 'Empty or overlapping input scope');
   return { sha256: digest(JSON.stringify(rows)), files: rows };
 }
-function select(manifest, args) {
-  if (!Array.isArray(manifest.cases) || !manifest.cases.length) reject('MANIFEST_EMPTY', 'No declared obligations');
-  const ids = new Set();
-  for (const row of manifest.cases) {
-    if (!row || typeof row !== 'object' || Array.isArray(row)) reject('MANIFEST_INVALID', 'Case must be an object');
-    if (typeof row.id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]+$/.test(row.id) || ids.has(row.id)) reject('MANIFEST_DUPLICATE', String(row.id));
-    ids.add(row.id);
-    const strings = values => Array.isArray(values) && values.length > 0 && values.every(value => typeof value === 'string' && value.trim());
-    if (!groups.includes(row.group) || typeof row.owner !== 'string' || !row.owner.trim()
-        || !strings(row.prerequisites) || !strings(row.evidence) || typeof row.rule !== 'string' || !row.rule.trim()
-        || !['csharp', 'pending'].includes(row.implementation)
-        || (row.implementation === 'csharp' && (typeof row.test !== 'string' || !row.test.trim()))) reject('MANIFEST_INVALID', row.id);
-    if (Object.hasOwn(row, 'acceptancePhase') && (!Number.isSafeInteger(row.acceptancePhase) || row.acceptancePhase < 1)) reject('MANIFEST_PHASE', row.id);
-    caseTimeout(row, manifest);
-  }
-  let mode, value, list = false;
+/** Turns the command line into the selection options; throws USAGE for anything but one selector or --list. */
+function parse(args) {
+  const options = { mode: null, value: null, list: false, timeoutMs: null, inputs: null };
+  const seen = new Set();
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (arg === '--list' && !list) { list = true; continue; }
-    if (mode || !['--all', '--group', '--case', '--cases', '--phase'].includes(arg)) reject('USAGE', `Unknown/conflicting option ${arg}`);
-    mode = arg;
+    if (arg === '--list') {
+      if (options.list) reject('USAGE', 'Option --list given twice');
+      options.list = true;
+      continue;
+    }
+    if (!['--all', '--group', '--case', '--cases', '--timeout-ms', '--inputs'].includes(arg)) reject('USAGE', `Unknown option ${arg}`);
+    if (seen.has(arg)) reject('USAGE', `Option ${arg} given twice`);
+    seen.add(arg);
+    let value = null;
     if (arg !== '--all') {
       value = args[++i];
       if (!value || value.startsWith('--')) reject('USAGE', `Missing value for ${arg}`);
     }
+    if (arg === '--timeout-ms') {
+      if (!/^[1-9][0-9]{0,5}$/.test(value) || Number(value) > 600_000) reject('USAGE', 'Timeout must be an integer from 1 to 600000');
+      options.timeoutMs = Number(value);
+    } else if (arg === '--inputs') {
+      options.inputs = value.split(',');
+    } else {
+      if (options.mode) reject('USAGE', `Conflicting selectors ${options.mode} and ${arg}`);
+      options.mode = arg;
+      options.value = value;
+    }
   }
-  if (!mode && !list) reject('USAGE', 'Use --all, --phase N, --group name, --case exact-id, --cases exact-id[,exact-id] or --list');
-  if (mode === '--phase' && (!/^[1-9][0-9]*$/.test(value) || !Number.isSafeInteger(Number(value)))) reject('USAGE', 'Phase must be a positive integer');
-  const expected = mode === '--cases' ? value.split(',') : [];
-  if (mode === '--cases' && (new Set(expected).size !== expected.length || expected.some(id => !ids.has(id)))) {
-    reject('SELECTION_UNKNOWN', value);
+  if (!options.mode && !options.list) reject('USAGE', 'Use --all, --group name, --case exact-id, --cases exact-id[,exact-id] or --list');
+  if (options.mode === '--cases') {
+    const ids = options.value.split(',');
+    if (new Set(ids).size !== ids.length) reject('USAGE', 'Repeated id in --cases');
   }
-  if (mode === '--group' && !groups.includes(value)) reject('SELECTION_UNKNOWN', value);
-  const deferred = mode === '--phase' ? manifest.cases.filter(row => (row.acceptancePhase ?? 1) > Number(value)) : [];
-  const selected = manifest.cases.filter(row => !mode || mode === '--all' || (mode === '--phase'
-    ? (row.acceptancePhase ?? 1) <= Number(value) : mode === '--group' ? row.group === value : mode === '--cases' ? expected.includes(row.id) : row.id === value));
-  if (!selected.length) reject('SELECTION_EMPTY', String(value));
-  return { selected, deferred, list };
+  return options;
 }
-function caseTimeout(item, manifest) {
-  if (!Object.hasOwn(item, 'childTimeoutMs')) return { argument: '45s', outerMs: manifest.childTimeoutMs ?? 45_000 };
-  const value = item.childTimeoutMs;
-  if (!Number.isSafeInteger(value) || value < 1 || value > 120_000) reject('MANIFEST_TIMEOUT', item.id);
-  const seconds = Math.ceil(value / 1000);
-  return { argument: `${seconds}s`, outerMs: seconds * 1000 + 2000 };
+/** Turns the parsed output of `--list-tests json` into rows { id, group, test } sorted by group, then id. */
+function fromListing(listing) {
+  const tests = listing?.tests;
+  if (!Array.isArray(tests) || !tests.length) reject('DISCOVERY_EMPTY', 'The assembly lists no tests with a Case trait');
+  const ids = new Set(), rows = [];
+  for (const test of tests) {
+    const values = key => (Array.isArray(test.traits) ? test.traits : []).filter(trait => trait.key === key).map(trait => trait.value);
+    const [id, ...moreIds] = values('Case'), [group, ...moreGroups] = values('Group');
+    if (typeof id !== 'string' || moreIds.length || !/^[A-Za-z0-9][A-Za-z0-9._-]+$/.test(id)) reject('DISCOVERY_CASE', String(test.displayName));
+    if (typeof group !== 'string' || moreGroups.length || !/^[a-z][a-z0-9-]*$/.test(group)) reject('DISCOVERY_GROUP', `${id}: ${test.displayName}`);
+    if (ids.has(id)) reject('DISCOVERY_DUPLICATE', id);
+    ids.add(id);
+    rows.push({ id, group, test: String(test.displayName) });
+  }
+  return rows.sort((a, b) => a.group.localeCompare(b.group, 'en') || a.id.localeCompare(b.id, 'en'));
+}
+function environment(root) {
+  return { ...workspace.isolationEnv(root),
+    DOTNET_CLI_TELEMETRY_OPTOUT: '1', TESTINGPLATFORM_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1',
+    PHASE1_ROOT: root, PHASE1_NODE: process.execPath };
+}
+/** Asks the built test assembly for its cases; the listing reflects the last build. */
+function discover(root) {
+  const assembly = inside(root, ASSEMBLY);
+  if (!fs.existsSync(assembly)) reject('TOOL_MISSING', ASSEMBLY);
+  const configured = launch(root, 'dotnet', [assembly, '--filter-query', '/[Case=*]', '--list-tests', 'json', '--no-ansi']);
+  const run = spawnSync('dotnet', configured.args, { cwd: configured.cwd, env: environment(root), windowsHide: true, shell: false,
+    encoding: 'utf8', maxBuffer: 1 << 28, timeout: 60_000 });
+  if (run.error || run.status !== 0) reject('DISCOVERY_FAILED', `listing exit ${run.status}: ${run.error?.message ?? String(run.stdout).slice(-300)}`);
+  const first = run.stdout.indexOf('{'), last = run.stdout.lastIndexOf('}');
+  if (first < 0 || last < first) reject('DISCOVERY_FAILED', 'The listing holds no JSON object');
+  let listing;
+  try { listing = JSON.parse(run.stdout.slice(first, last + 1)); } catch (error) { reject('DISCOVERY_FAILED', error.message); }
+  return fromListing(listing);
+}
+/** Chooses the rows an options object names; control rows are reachable only by their group or their id. */
+function select(cases, options) {
+  const { mode, value } = options;
+  if (!mode) return cases;
+  if (mode === '--all') {
+    const rows = cases.filter(row => row.group !== CONTROL);
+    if (!rows.length) reject('SELECTION_EMPTY', 'No cases to run');
+    return rows;
+  }
+  if (mode === '--group') {
+    const rows = cases.filter(row => row.group === value);
+    if (!rows.length) reject('SELECTION_UNKNOWN', value);
+    return rows;
+  }
+  const wanted = mode === '--cases' ? value.split(',') : [value];
+  const rows = wanted.map(id => cases.find(row => row.id === id));
+  if (rows.some(row => !row)) reject('SELECTION_UNKNOWN', value);
+  return rows;
 }
 function evidence(root, name) {
   const file = inside(root, name);
@@ -109,13 +163,11 @@ function reconcile(selected, results, context) {
   for (const item of selected) if (!seen.has(item.id)) reject('RESULT_MISSING', item.id);
   const accepted = [];
   for (const row of results) {
-    const item = expected.get(row.id);
     if (row.status !== 'pass') reject('RESULT_NOT_PASS', row.id + ': ' + row.status);
     for (const [key, diagnostic] of [['nonce', 'NONCE_MISMATCH'], ['input', 'INPUT_MISMATCH'], ['tool', 'TOOL_MISMATCH'], ['platform', 'PLATFORM_MISMATCH']]) {
       if (!context[key] || row[key] !== context[key]) reject(diagnostic, row.id);
     }
     if (!row.location || !row.diagnostic || !Array.isArray(row.prerequisites) || ['build', 'discovery', 'execution'].some(p => !row.prerequisites.includes(p))) reject('SUBJECT_EVIDENCE', row.id);
-    if (item.expectedDiagnostic && row.diagnostic !== item.expectedDiagnostic) reject('SUBJECT_DIAGNOSTIC', row.id + ': ' + row.diagnostic);
     if (!Array.isArray(row.evidence) || !row.evidence.length) reject('EVIDENCE_MISSING', row.id);
     const logs = row.evidence.map(name => evidence(context.directory, name));
     accepted.push({ id: row.id, status: 'pass', diagnostic: row.diagnostic, location: row.location, evidence: logs });
@@ -126,11 +178,6 @@ function killTree(child) {
   if (!child?.pid) return;
   if (process.platform === 'win32') spawnSync('taskkill.exe', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, timeout: 3000 });
   else { try { process.kill(-child.pid, 'SIGKILL'); } catch {} }
-}
-function environment(root) {
-  return { ...workspace.isolationEnv(root),
-    DOTNET_CLI_TELEMETRY_OPTOUT: '1', TESTINGPLATFORM_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1',
-    PHASE1_ROOT: root, PHASE1_NODE: process.execPath };
 }
 async function command(executable, args, context, label, timeoutMs = 60_000, extra = {}) {
   const log = path.join(context.directory, label + '.process.log'), fd = fs.openSync(log, 'wx');
@@ -174,9 +221,9 @@ function verifyReport(report, items) {
 }
 async function main(root, args) {
   root = fs.realpathSync(root);
-  const manifest = read(path.join(root, 'src/godot-game/tools/verification/required-cases.json'));
-  const selection = select(manifest, args);
-  if (selection.list) { console.log(JSON.stringify(selection.selected, null, 2)); return; }
+  const options = parse(args);
+  if (options.list) { console.log(JSON.stringify(select(discover(root), options), null, 2)); return; }
+  const config = { inputs: options.inputs ?? [...INPUTS] };
   const nonce = crypto.randomUUID(), where = workspace.locations(root);
   workspace.assertSharedIgnored(root);
   const lock = where.locks.check;
@@ -191,7 +238,7 @@ async function main(root, args) {
   workspace.ensure(directory, where.temp(), where.cliHome, where.nuget.http, where.nuget.scratch);
   const context = { root, directory, nonce, children: new Set(), commands: [], platform: `${process.platform}-${process.arch}-${os.release()}` };
   const failures = [], accepted = [];
-  let before;
+  let before, selected = [];
   const interrupted = () => {
     for (const child of context.children) killTree(child);
     fs.writeFileSync(path.join(directory, 'interrupted.json'), JSON.stringify({ nonce, status: 'interrupted' }));
@@ -199,75 +246,69 @@ async function main(root, args) {
   };
   process.once('SIGINT', interrupted); process.once('SIGTERM', interrupted);
   try {
-    before = snapshot(root, manifest); context.input = before.sha256;
+    before = snapshot(root, config); context.input = before.sha256;
     fs.writeFileSync(path.join(directory, 'inputs.json'), JSON.stringify(before, null, 2));
-    for (const item of selection.selected.filter(item => item.implementation !== 'csharp')) failures.push({ id: item.id, status: 'blocked', diagnostic: 'IMPLEMENTATION_PENDING', owner: item.owner });
-    const executableCases = selection.selected.filter(item => item.implementation === 'csharp');
-    if (executableCases.length) {
-      try {
-        const pins = read(path.join(root, 'src/godot-game/tools/verification/toolchain.json'));
-        if (process.versions.node !== pins.node) reject('TOOL_MISMATCH', 'Node version');
-        const sdk = await command('dotnet', ['--version'], context, 'sdk');
-        if (sdk.code !== 0 || sdk.output.trim() !== pins.sdk) reject('TOOL_MISMATCH', 'SDK identity');
-        const sdks = await command('dotnet', ['--list-sdks'], context, 'sdk-list');
-        const sdkLine = sdks.output.split(/\r?\n/).find(line => line.startsWith(pins.sdk + ' ['));
-        if (!sdkLine) reject('TOOL_MISMATCH', 'SDK location');
-        const compiler = path.join(sdkLine.slice(sdkLine.indexOf('[') + 1, -1), pins.sdk, 'Roslyn/bincore/csc.dll');
-        const csc = await command('dotnet', [compiler, '-version'], context, 'compiler');
-        if (csc.code !== 0 || csc.output.trim() !== pins.compiler) reject('TOOL_MISMATCH', 'Compiler identity');
-        if (manifest.project) {
-          const restore = await command('dotnet', ['restore', manifest.project, '--locked-mode', '--disable-parallel', '-p:NuGetAudit=false'], context, 'restore');
-          if (restore.code !== 0) reject('RESTORE_FAILED', 'Exact locked restore');
-          const build = await command('dotnet', ['build', manifest.project, '--no-restore', '-p:NuGetAudit=false'], context, 'build');
-          if (build.code !== 0) reject('BUILD_FAILED', 'C# proof project');
-        }
-        const assembly = inside(root, manifest.assembly);
-        if (!fs.existsSync(assembly)) reject('TOOL_MISSING', manifest.assembly);
-        const executable = manifest.executable ? inside(root, manifest.executable) : 'dotnet';
-        context.tool = digest(JSON.stringify({ node: process.versions.node, nodeHash: fileHash(process.execPath), sdk: sdk.output.trim(), compiler: csc.output.trim(), compilerHash: fileHash(compiler), assembly: fileHash(assembly), lock: manifest.project ? fileHash(path.join(root, 'src/godot-game/tests/verification/packages.lock.json')) : null }));
-        for (const item of executableCases) {
-          const caseDir = path.join(directory, item.id); fs.mkdirSync(caseDir);
-          try {
-            console.log(`Checking ${item.id}`);
-            const childContext = { ...context, directory: caseDir };
-            const timeout = caseTimeout(item, manifest);
-            const result = await command(executable, [assembly, '--filter-method', item.test, '--report-xunit-ctrf', '--report-xunit-ctrf-filename', 'tests.json', '--results-directory', caseDir,
-              '--no-ansi', '--progress', 'off', '--parallel', 'none', '--explicit', 'on', '--timeout', timeout.argument], childContext, 'test', timeout.outerMs,
-            { PHASE1_NONCE: nonce, PHASE1_INPUT: context.input, PHASE1_TOOL: context.tool, PHASE1_PLATFORM: context.platform, PHASE1_RESULT_DIRECTORY: caseDir });
-            const reportFile = path.join(caseDir, 'tests.json');
-            if (!fs.existsSync(reportFile)) reject('REPORT_MISSING', item.id + ': child exit ' + result.code);
-            verifyReport(read(reportFile), [item]);
-            if (result.code !== 0) reject('CHILD_FAILED', item.id + ': exit ' + result.code);
-            const results = fs.readdirSync(caseDir).filter(name => name.endsWith('.proof.json')).map(name => read(path.join(caseDir, name)));
-            accepted.push(...reconcile([item], results, { ...context, directory: caseDir }).map(row => ({ ...row, report: { path: item.id + '/tests.json', sha256: fileHash(reportFile) } })));
-          } catch (error) { failures.push({ id: item.id, status: 'fail', diagnostic: error.diagnostic ?? 'CHECK_ERROR', message: error.message, log: `${item.id}/test.process.log` }); }
-        }
-      } catch (error) {
-        for (const item of executableCases) failures.push({ id: item.id, status: 'blocked', diagnostic: error.diagnostic ?? 'INFRASTRUCTURE_FAILED', message: error.message });
+    let sdk, csc, compiler, assembly;
+    try {
+      const pins = read(path.join(root, 'src/godot-game/tools/verification/toolchain.json'));
+      if (process.versions.node !== pins.node) reject('TOOL_MISMATCH', 'Node version');
+      sdk = await command('dotnet', ['--version'], context, 'sdk');
+      if (sdk.code !== 0 || sdk.output.trim() !== pins.sdk) reject('TOOL_MISMATCH', 'SDK identity');
+      const sdks = await command('dotnet', ['--list-sdks'], context, 'sdk-list');
+      const sdkLine = sdks.output.split(/\r?\n/).find(line => line.startsWith(pins.sdk + ' ['));
+      if (!sdkLine) reject('TOOL_MISMATCH', 'SDK location');
+      compiler = path.join(sdkLine.slice(sdkLine.indexOf('[') + 1, -1), pins.sdk, 'Roslyn/bincore/csc.dll');
+      csc = await command('dotnet', [compiler, '-version'], context, 'compiler');
+      if (csc.code !== 0 || csc.output.trim() !== pins.compiler) reject('TOOL_MISMATCH', 'Compiler identity');
+      const hasProject = fs.existsSync(path.join(root, PROJECT));
+      if (hasProject) {
+        const restore = await command('dotnet', ['restore', PROJECT, '--locked-mode', '--disable-parallel', '-p:NuGetAudit=false'], context, 'restore');
+        if (restore.code !== 0) reject('RESTORE_FAILED', 'Exact locked restore');
+        const build = await command('dotnet', ['build', PROJECT, '--no-restore', '-p:NuGetAudit=false'], context, 'build');
+        if (build.code !== 0) reject('BUILD_FAILED', 'C# proof project');
       }
+      const discovered = discover(root);
+      fs.writeFileSync(path.join(directory, 'discovery.json'), JSON.stringify(discovered, null, 2));
+      selected = select(discovered, options);
+      assembly = inside(root, ASSEMBLY);
+      context.tool = digest(JSON.stringify({ node: process.versions.node, nodeHash: fileHash(process.execPath), sdk: sdk.output.trim(), compiler: csc.output.trim(), compilerHash: fileHash(compiler), assembly: fileHash(assembly), lock: hasProject ? fileHash(path.join(root, 'src/godot-game/tests/verification/packages.lock.json')) : null }));
+    } catch (error) { failures.push({ id: 'selection', status: 'fail', diagnostic: error.diagnostic ?? 'INFRASTRUCTURE_FAILED', message: error.message }); }
+    for (const item of selected) {
+      const caseDir = path.join(directory, item.id); fs.mkdirSync(caseDir);
+      try {
+        console.log(`Checking ${item.id}`);
+        const childContext = { ...context, directory: caseDir };
+        const result = await command('dotnet', [assembly, '--filter-trait', `Case=${item.id}`, '--report-xunit-ctrf', '--report-xunit-ctrf-filename', 'tests.json', '--results-directory', caseDir,
+          '--no-ansi', '--progress', 'off', '--parallel', 'none', '--explicit', 'on', '--timeout', CASE_ARGUMENT], childContext, 'test', options.timeoutMs ?? CASE_OUTER_MS,
+        { PHASE1_NONCE: nonce, PHASE1_INPUT: context.input, PHASE1_TOOL: context.tool, PHASE1_PLATFORM: context.platform, PHASE1_RESULT_DIRECTORY: caseDir });
+        const reportFile = path.join(caseDir, 'tests.json');
+        if (!fs.existsSync(reportFile)) reject('REPORT_MISSING', item.id + ': child exit ' + result.code);
+        verifyReport(read(reportFile), [item]);
+        if (result.code !== 0) reject('CHILD_FAILED', item.id + ': exit ' + result.code);
+        const results = fs.readdirSync(caseDir).filter(name => name.endsWith('.proof.json')).map(name => read(path.join(caseDir, name)));
+        accepted.push(...reconcile([item], results, { ...context, directory: caseDir }).map(row => ({ ...row, report: { path: item.id + '/tests.json', sha256: fileHash(reportFile) } })));
+      } catch (error) { failures.push({ id: item.id, status: 'fail', diagnostic: error.diagnostic ?? 'CHECK_ERROR', message: error.message, log: `${item.id}/test.process.log` }); }
     }
-    if (snapshot(root, manifest).sha256 !== before.sha256) failures.push({ id: 'inputs', status: 'fail', diagnostic: 'SOURCE_CHANGED', message: 'Approved source/documents changed during verification' });
+    if (snapshot(root, config).sha256 !== before.sha256) failures.push({ id: 'inputs', status: 'fail', diagnostic: 'SOURCE_CHANGED', message: 'Approved source/documents changed during verification' });
   } catch (error) { failures.push({ id: 'inputs', status: 'fail', diagnostic: error.diagnostic ?? 'INPUT_ERROR', message: error.message }); }
   finally {
     for (const child of context.children) killTree(child);
     process.removeListener('SIGINT', interrupted); process.removeListener('SIGTERM', interrupted);
     // Keep the lock through atomic publication; a competing invocation cannot race it.
   }
-  const status = failures.length || accepted.length !== selection.selected.length ? 'fail' : 'pass';
-  const summary = { schemaVersion: 1, nonce, status, selected: selection.selected.map(row => row.id), input: context.input, tool: context.tool, platform: context.platform,
+  const status = failures.length || !selected.length || accepted.length !== selected.length ? 'fail' : 'pass';
+  const summary = { schemaVersion: 1, nonce, status, selected: selected.map(row => row.id), input: context.input, tool: context.tool, platform: context.platform,
     revision: spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', windowsHide: true }).stdout?.trim() || 'fixture-without-git',
-    deferred: selection.deferred.map(row => ({ id: row.id, acceptancePhase: row.acceptancePhase, owner: row.owner })),
     results: accepted, failures, commands: context.commands };
   const temporary = path.join(directory, 'summary.json.tmp');
   fs.writeFileSync(temporary, JSON.stringify(summary, null, 2));
   fs.renameSync(temporary, path.join(directory, 'summary.json'));
   fs.closeSync(lockFd); fs.unlinkSync(lock);
   for (const failure of failures) console.error(`${failure.status.toUpperCase()} ${failure.id}: ${failure.diagnostic}${failure.message ? ' — ' + failure.message : ''}${failure.log ? ' [log](' + path.relative(root, path.join(directory, failure.log)).replaceAll('\\', '/') + ')' : ''}`);
-  for (const item of selection.deferred) console.log(`DEFERRED ${item.id}: Phase ${item.acceptancePhase}; owner ${item.owner}`);
-  console.log(`${status.toUpperCase()} ${accepted.length}/${selection.selected.length} selected obligations; [summary](${path.relative(root, path.join(directory, 'summary.json')).replaceAll('\\', '/')})`);
+  console.log(`${status.toUpperCase()} ${accepted.length}/${selected.length} selected obligations; [summary](${path.relative(root, path.join(directory, 'summary.json')).replaceAll('\\', '/')})`);
   if (status !== 'pass') process.exitCode = 1;
 }
-module.exports = { reconcile, select, snapshot, verifyReport, inside, caseTimeout, command, killTree, main };
+module.exports = { reconcile, parse, select, fromListing, discover, snapshot, verifyReport, inside, command, killTree, main, INPUTS };
 if (require.main === module) main(path.resolve(__dirname, '../../../..'), process.argv.slice(2)).catch(error => {
   console.error(`${error.diagnostic ?? 'CHECK_ERROR'}: ${error.message}`); process.exitCode = 1;
 });

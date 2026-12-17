@@ -9,6 +9,7 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Proves exact documentation navigation with actual compliant and mutated inputs.</summary>
+[Trait("Group", "docs")]
 public sealed class DocumentationTests
 {
     /// <summary>Distinguishes an existing heading-only index from a usable required navigation index.</summary>
@@ -44,7 +45,7 @@ public sealed class DocumentationTests
     }
 
     /// <summary>Traverses real canonical indexes into executable definitions on the current checkout.</summary>
-    [Fact, Trait("Case", "ac-10.complete")]
+    [Fact, Trait("Case", "ac-10.complete"), Trait("Check", "repository")]
     public void Check_RepositoryIndex_ResolvesAuthority()
     {
         CheckRepository();

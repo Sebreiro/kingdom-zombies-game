@@ -11,6 +11,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// the braces (blank lines included) or every physical line of an expression body, for methods, constructors,
 /// accessors, operators, local functions and the global statements of a file. Long bodies are generated in code.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class BodyLengthAnalyzerTests
 {
     /// <summary>A method body of exactly 60 lines between its braces passes.</summary>

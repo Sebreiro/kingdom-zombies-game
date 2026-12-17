@@ -14,6 +14,7 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Proves actual evaluated compiler policy and permitted consumer composition.</summary>
+[Trait("Group", "pins")]
 public sealed class ConfigurationTests
 {
     /// <summary>Requires the actual game to compose exactly Core and service ports with an analyzer-only

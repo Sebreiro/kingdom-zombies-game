@@ -9,6 +9,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// In-memory proofs of SCR0011: a member access qualified with <c>this.</c> fails; every other use of the
 /// <c>this</c> keyword passes.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class ThisQualificationAnalyzerTests
 {
     /// <summary>Assigning a field through <c>this.</c> is reported.</summary>

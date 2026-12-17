@@ -6,10 +6,11 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Follows actual module links and rejects independent declaration and reachability mutations.</summary>
+[Trait("Group", "docs")]
 public sealed class DocumentationProjectTests
 {
     /// <summary>Traverses Core's page link and reconciles every declaration with evaluated MSBuild items.</summary>
-    [Fact, Trait("Case", "docs.projects")]
+    [Fact, Trait("Case", "docs.projects"), Trait("Check", "repository")]
     public void Check_ActualProjectPages_MatchesEvaluatedReferences()
     {
         Dictionary<string, byte[]> files = Current();

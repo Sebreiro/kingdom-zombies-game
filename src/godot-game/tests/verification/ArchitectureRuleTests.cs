@@ -7,6 +7,7 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Proves concrete structural contracts without claiming qualitative design review.</summary>
+[Trait("Group", "rules")]
 public sealed class ArchitectureRuleTests
 {
     /// <summary>Exercises R-63 against the actual compiled declared proof model.</summary>

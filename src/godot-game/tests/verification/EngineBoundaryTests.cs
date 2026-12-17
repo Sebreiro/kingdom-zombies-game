@@ -8,6 +8,7 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Proves that core state and snapshots run without loading engine bindings.</summary>
+[Trait("Group", "engine")]
 public sealed class EngineBoundaryTests
 {
     /// <summary>Runs real state and snapshots without loading native engine bindings into this host.</summary>

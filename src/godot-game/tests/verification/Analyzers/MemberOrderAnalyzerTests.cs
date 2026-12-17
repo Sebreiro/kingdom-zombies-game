@@ -10,6 +10,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// methods, operators), with nested types last. The first member that breaks the order is reported, once per
 /// type declaration part.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class MemberOrderAnalyzerTests
 {
     /// <summary>The full D-27 order passes.</summary>

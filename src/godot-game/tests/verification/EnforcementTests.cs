@@ -9,6 +9,7 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Requires actual clean and intended-negative builds under the repository policy.</summary>
+[Trait("Group", "rules")]
 public sealed class EnforcementTests
 {
     /// <summary>A real copied Core consumer rejects precisely the sixty-first body line.</summary>

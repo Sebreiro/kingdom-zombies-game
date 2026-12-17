@@ -12,6 +12,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// IDE0055 or never checked are not reported at any indent. Each sample is a template: <c>~</c> stands for the
 /// offset under test and <c>«</c>…<c>»</c> wraps each token that must be reported when the offset is wrong.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class ContinuationIndentAnalyzerTests
 {
     /// <summary>Wrapped arguments, each on its own line, pass at 8 spaces past the line holding the <c>(</c>.</summary>

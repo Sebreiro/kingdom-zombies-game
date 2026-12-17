@@ -8,6 +8,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// not counted, and a Cyrillic letter counts as one character. Long lines are generated in code: a type name alone
 /// on its line, so the line holds nothing but letters.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class LineLengthAnalyzerTests
 {
     /// <summary>A line of exactly 120 Latin letters passes.</summary>

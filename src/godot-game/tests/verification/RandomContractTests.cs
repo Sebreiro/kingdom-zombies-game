@@ -8,6 +8,7 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Requires actual seeded replay and strict numeric input boundaries.</summary>
+[Trait("Group", "state")]
 public sealed class RandomContractTests
 {
     /// <summary>Matches independent raw observations captured before implementation, also required on Linux.</summary>

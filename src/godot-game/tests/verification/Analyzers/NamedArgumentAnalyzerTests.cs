@@ -9,6 +9,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// In-memory proofs of SCR0001: a positional argument fails, a named one passes, and each exemption agreed in the
 /// 01-06 spike (E1, E2, E3, E4, E5, E7, E10) passes, while the dropped candidates (E6, E8, E9) still fail.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class NamedArgumentAnalyzerTests
 {
     /// <summary>A positional argument to a method is reported.</summary>

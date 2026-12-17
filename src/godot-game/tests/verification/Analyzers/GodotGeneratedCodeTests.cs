@@ -12,6 +12,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// source generator is skipped by the SCR analyzers and builds clean, while the hand-written part of the same
 /// partial class is still analyzed and a deliberate violation in it is reported at its exact position.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class GodotGeneratedCodeTests
 {
     /// <summary>The real Godot generator output is part of the strict build of the game and is accepted.</summary>

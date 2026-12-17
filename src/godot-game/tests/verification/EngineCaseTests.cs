@@ -3,6 +3,7 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Executes every required engine obligation independently with distinct native-process evidence.</summary>
+[Trait("Group", "engine")]
 public sealed class EngineCaseTests
 {
     /// <summary>Requires every real engine surface in both complete scene generations.</summary>

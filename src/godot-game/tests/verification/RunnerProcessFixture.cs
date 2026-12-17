@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,6 +13,7 @@ using Xunit;
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Creates isolated runner inputs and explicit child controls without mutating approved repository
 /// inputs.</summary>
+[Trait("Group", "control")]
 public sealed class RunnerProcessFixture : IDisposable
 {
     /// <summary>Binds the child fixture to the current proof root and requested mutation mode.</summary>
@@ -55,7 +55,19 @@ public sealed class RunnerProcessFixture : IDisposable
         };
         start.ArgumentList.Add(item: Path.Combine(path1: Root, path2: "src/godot-game/tools", path3:
                 "verification", path4: "check.cjs"));
-        foreach (string arg in args.Length == 0 ? ["--all"] : args)
+        foreach (string arg in args.Length == 0 ? SelectionFor(mode: mode) : args)
+        {
+            start.ArgumentList.Add(item: arg);
+        }
+
+        foreach (string arg in new[] { "--timeout-ms", "1800", "--inputs", string.Join(separator: ",", values:
+                [
+                    "src/godot-game/tools/verification",
+                    "src/godot-game/tests/verification/bin/Debug/net10.0",
+                    "src/godot-game/global.json",
+                    "approved.cs",
+                    "approved.md"
+                ]) })
         {
             start.ArgumentList.Add(item: arg);
         }
@@ -122,16 +134,17 @@ public sealed class RunnerProcessFixture : IDisposable
     }
 
     /// <summary>Provides the intentional explicit skip that proves the parent rejects skipped required cases.</summary>
-    [Fact(Explicit = true, Skip = "Intentional isolated skip control"), Trait("Case", "fixture.pass")]
+    [Fact(Explicit = true, Skip = "Intentional isolated skip control"), Trait("Case", "fixture.skip")]
     public void Run_ExplicitSkipped_IsRejectedByParent()
     {
     }
 
-    /// <summary>Provides a passing explicit case with the wrong identity to prove discovery reconciliation.</summary>
-    [Fact(Explicit = true), Trait("Case", "fixture.wrong")]
-    public void Run_WrongSelection_IsRejectedByParent()
+    // Only selected inside isolated negative-control workspaces, never as a passing obligation.
+    /// <summary>Provides an explicitly selected failing assertion for the isolated failure-reporting control.</summary>
+    [Fact(Explicit = true), Trait("Case", "fixture.assertion")]
+    public void Assert_DeliberateFailure_ReportsExpectedAssertion()
     {
-        (2 + 2).ShouldBe(expected: 4);
+        (2 + 2).ShouldBe(expected: 5, customMessage: "INTENDED_ASSERTION_FAILURE at RunnerProcessFixture.cs");
     }
 
     /// <summary>Signals actual descendant startup, then waits for the parent timeout cleanup control.</summary>
@@ -149,11 +162,15 @@ public sealed class RunnerProcessFixture : IDisposable
         string parent = Environment.GetEnvironmentVariable(variable: "PHASE1_RESULT_DIRECTORY")
                 ?? WorkspacePaths.TempFolder;
         Root = Path.GetFullPath(path: Path.Combine(path1: parent, path2: "fixture-" + Guid.NewGuid()));
-        CopyFixtureInputs();
-        WriteFixtureManifest(mode: mode);
+        CopyFixtureInputs(mode: mode);
     }
 
-    private void CopyFixtureInputs()
+    private static string[] SelectionFor(string mode)
+    {
+        return ["--case", mode switch { "skip" => "fixture.skip", "zero" => "fixture.zero", _ => "fixture.pass" }];
+    }
+
+    private void CopyFixtureInputs(string mode)
     {
         Directory.CreateDirectory(path: Path.Combine(path1: Root, path2: "src/godot-game/tools", path3:
                 "verification"));
@@ -183,69 +200,21 @@ public sealed class RunnerProcessFixture : IDisposable
 
         File.Copy(sourceFileName: Path.Combine(path1: ProofProtocol.Root, path2: "src/godot-game/global.json"),
                 destFileName: Path.Combine(path1: Root, path2: "src/godot-game/global.json"));
-        Directory.CreateDirectory(path: Path.Combine(path1: Root, path2: "fixture"));
-        foreach (string file in Directory.GetFiles(path: AppContext.BaseDirectory))
+        string assemblies = Path.Combine(path1: Root, path2: "src/godot-game/tests/verification/bin/Debug/net10.0");
+        Directory.CreateDirectory(path: assemblies);
+        if (!StringComparer.Ordinal.Equals(x: mode, y: "missing-executable"))
         {
-            File.Copy(sourceFileName: file, destFileName: Path.Combine(path1: Root, path2: "fixture",
-                    path3: Path.GetFileName(path: file)));
+            foreach (string file in Directory.GetFiles(path: AppContext.BaseDirectory))
+            {
+                File.Copy(sourceFileName: file, destFileName: Path.Combine(path1: assemblies,
+                        path2: Path.GetFileName(path: file)));
+            }
         }
 
         File.WriteAllText(path: Path.Combine(path1: Root, path2: "approved.cs"),
                 contents: "// Approved isolated fixture source\n");
         File.WriteAllText(path: Path.Combine(path1: Root, path2: "approved.md"),
                 contents: "Approved isolated fixture document.\n");
-    }
-
-    private void WriteFixtureManifest(string mode)
-    {
-        string method = StringComparer.Ordinal.Equals(x: mode, y: "skip")
-                ? "Run_ExplicitSkipped_IsRejectedByParent" : StringComparer.Ordinal
-                        .Equals(x: mode, y: "zero") ? "NoSuchTest" : "Run_ExplicitChild_EmitsSelectedResult";
-        if (StringComparer.Ordinal.Equals(x: mode, y: "filter"))
-        {
-            method = "Run_WrongSelection_IsRejectedByParent";
-        }
-
-        var manifest = new
-        {
-            schemaVersion = 1,
-            project = (string?)null,
-            assembly = "fixture/KingdomZombies.Phase1.Tests.dll",
-            executable = StringComparer.Ordinal.Equals(x: mode, y: "missing-executable")
-                    ? "fixture/missing.exe" : (string?)null,
-            childTimeoutMs = 1800,
-            inputs = new[]
-            {
-                "src/godot-game/tools/verification",
-                "fixture",
-                "src/godot-game/global.json",
-                "approved.cs",
-                "approved.md"
-            },
-            cases = new[]
-            {
-                new
-                {
-                    id = "fixture.pass",
-                    group = "runner",
-                    rule = "RULE-03",
-                    owner = "01-02",
-                    implementation = "csharp",
-                    prerequisites = new[]
-                    {
-                        "prebuilt-csharp"
-                    },
-                    evidence = new[]
-                    {
-                        "report",
-                        "log"
-                    },
-                    test = "KingdomZombies.Phase1.Tests.RunnerProcessFixture." + method
-                }
-            },
-        };
-        File.WriteAllText(path: Path.Combine(path1: Root, path2: "src/godot-game/tools", path3: "verification",
-                path4: "required-cases.json"), contents: JsonSerializer.Serialize(value: manifest));
     }
 
     private static void ExerciseProcessFailure(string mode)

@@ -5,6 +5,7 @@ using Xunit;
 
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Requires assertions from real native-engine scene instances.</summary>
+[Trait("Group", "engine")]
 public sealed class EngineEvidenceTests
 {
     /// <summary>Runs two distinct native lifetimes and requires every completed cycle surface.</summary>

@@ -10,6 +10,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// fails in every kind of body, the global statements of a file form one body, and XML docs, comments between
 /// members and preprocessor directives pass.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class BodyCommentAnalyzerTests
 {
     /// <summary>A line comment and a block comment inside a method body are reported.</summary>

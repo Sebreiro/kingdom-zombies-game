@@ -11,6 +11,7 @@ using Xunit;
 namespace KingdomZombies.Phase1.Tests;
 /// <summary>Builds the analyzer's own source as a consumer of the built analyzer rather than assuming
 /// self-analysis.</summary>
+[Trait("Group", "rules")]
 public sealed class AnalyzerSourceConsumerTests
 {
     /// <summary>Every owned analyzer source file passes all currently implemented rules in an actual
