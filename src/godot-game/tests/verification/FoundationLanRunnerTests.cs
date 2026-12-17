@@ -41,6 +41,10 @@ public sealed class FoundationLanRunnerTests
         ProofProtocol.Record(id: id, diagnostic: "EXACT_LAN_RUNNER_CONTROLS", location: result.Output);
     }
 
+    /// <summary>
+    /// Runs a fixture in node. The 65 s wait sits above the fixture's 50 s control cap plus its 6 s cleanup
+    /// deadline, so a slow control fails inside the fixture, by name.
+    /// </summary>
     private static (int Exit, string Output) Node(string script)
     {
         var start = new ProcessStartInfo(fileName: Environment.GetEnvironmentVariable(variable: "PHASE1_NODE")
@@ -58,11 +62,11 @@ public sealed class FoundationLanRunnerTests
                 ?? throw new InvalidOperationException(message: "Node failed to start");
         Task<string> output = child.StandardOutput.ReadToEndAsync();
         Task<string> error = child.StandardError.ReadToEndAsync();
-        if (!child.WaitForExit(milliseconds: 120000))
+        if (!child.WaitForExit(milliseconds: 65000))
         {
             child.Kill(entireProcessTree: true);
             child.WaitForExit();
-            throw new TimeoutException(message: "Phase 3 isolated Git and SDK/child controls exceeded 120 seconds");
+            throw new TimeoutException(message: "Phase 3 isolated Git and SDK/child controls exceeded 65 seconds");
         }
 
         return (child.ExitCode, output.GetAwaiter().GetResult() + error.GetAwaiter().GetResult());

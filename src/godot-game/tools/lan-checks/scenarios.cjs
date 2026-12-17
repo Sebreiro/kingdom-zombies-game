@@ -48,7 +48,11 @@ async function host(input,peer){await menu(input,peer);await click(input,peer,'M
 async function browse(input,peer){await menu(input,peer);await click(input,peer,'Menu/Join');await r.until([peer],()=>latest(peer)?.controls.find(row=>row.path==='Browser/Address')?.visible,'ordinary browser');}
 async function join(input,peer,port){
   await browse(input,peer);await text(input,peer,'Browser/Address','127.0.0.1:'+port);await click(input,peer,'Browser/JoinAddress');
-  await r.until([peer],()=>latest(peer)?.input.ready,'ordinary manual join '+peer.role);
+  // A refused join only times out here, so the deadline names the refusal the peer shows (backlog 999.14).
+  await r.until([peer],()=>latest(peer)?.input.ready,'ordinary manual join '+peer.role).catch(error=>{
+    if(/^RENDERED_DEADLINE/.test(error.message))error.message+=' error='+JSON.stringify(latest(peer)?.input.error??null);
+    throw error;
+  });
 }
 async function roster(peers,count){
   await r.until(peers,()=>peers.every(peer=>latest(peer)?.snapshot?.Participants.filter(row=>row.Ready).length===count&&latest(peer)?.actors.length===count),'complete ready roster '+count);
@@ -151,7 +155,9 @@ async function g2(state,catalogItem){
     await r.until([browser],()=>latest(browser).controls.some(control=>control.session===rows[index].SessionId&&control.focused),'clicked exact discovered session');
     images.push(await checkpoint(state,browser,'focused-detail','browser'));
     await click(input,browser,'Browser/Footer/JoinSession');await roster([state.host,browser],2);
-    await menu(input,browser);await join(input,browser,state.port);images.push(await checkpoint(state,browser,'manual-ready','game'));
+    // The host refuses a profile it still lists ("Duplicate profile is already connected."), and it drops a leaver
+    // on its bye or after 10 s of silence; the rejoin waits for the host's own roster (backlog 999.14).
+    await menu(input,browser);await roster([state.host],1);await join(input,browser,state.port);images.push(await checkpoint(state,browser,'manual-ready','game'));
     await menu(input,browser);await browse(input,browser);
   }else if(item.id==='rendered.join-errors'){
     await browse(input,browser);
@@ -332,7 +338,7 @@ async function g3(state,catalogItem){
     await r.until([fifth.peer,sixth.peer],()=>[fifth.peer,sixth.peer].filter(peer=>latest(peer).input.ready).length===1&&[fifth.peer,sixth.peer].some(peer=>latest(peer).input.error?.startsWith('Full')),'last-slot race');
     const racePictures=[];
     for(const value of [fifth,sixth])racePictures.push(await checkpoint(state,value.peer,'race-result',latest(value.peer).snapshot?'game':'browser'));
-    const winner=[fifth,sixth].find(value=>latest(value.peer).input.ready);await menu(winner.input,winner.peer);await join(state.input,leaving,state.port);
+    const winner=[fifth,sixth].find(value=>latest(value.peer).input.ready);await menu(winner.input,winner.peer);await roster(state.peers.slice(0,3),3);await join(state.input,leaving,state.port);
     await menu(state.input,leaving);await roster(state.peers.slice(0,3),3);
     const duplicate=await extra(state,'duplicate-identity',state.peers[1].profileRoot,'Actual duplicate stable-identity refusal requires one challenger sharing that owned profile root',null,'guest2');
     await browse(duplicate.input,duplicate.peer);await text(duplicate.input,duplicate.peer,'Browser/Address','127.0.0.1:'+state.port);await click(duplicate.input,duplicate.peer,'Browser/JoinAddress');

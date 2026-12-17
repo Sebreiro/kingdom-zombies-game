@@ -297,6 +297,10 @@ async function purchase(state, id) {
     'the guest recruit commits', before.drawFrame);
   assert.equal(money(before.input) - money(bought.input), price, 'guest carried money falls by the price');
   assert.equal(money(run.last(host).input), hostBefore, 'host carried money unchanged');
+  // The guest can draw the replicated recruit before the host records its own frame of that commit, so the host's
+  // events are read only once a host frame shows it (backlog 999.14: the rows held no event yet, actual []).
+  await run.committed(host, row => header(row)?.Population === header(bought.input).Population,
+    'the host draws the guest recruit');
   const events = eventsSince(rows.host(), first[0].input.frame);
   assert.deepEqual(events.map(event => event.Kind).sort(), ['Payment', 'Recruited'], 'one Payment, one Recruited');
   const recruit = events.find(event => event.Kind === 'Recruited').Subject;

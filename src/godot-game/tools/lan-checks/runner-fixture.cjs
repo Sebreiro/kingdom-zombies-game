@@ -38,9 +38,12 @@ function fixture(directory){
 async function run(mode){
   const root=path.resolve(__dirname,'../../../..'),directory=workspace.locations(root).temp('lan-checks','controls',crypto.randomUUID());fs.mkdirSync(directory,{recursive:true});
   if(mode==='integrity'){
-    const controls=await require('./processes.cjs').run(process.execPath,['--test',path.join(root,'src/godot-game/tools/lan-checks/navigation.test.cjs'),path.join(root,'src/godot-game/tools/lan-checks/selection.test.cjs'),path.join(root,'src/godot-game/tools/lan-checks/foreground.test.cjs'),path.join(root,'src/godot-game/tools/lan-checks/revisions.test.cjs'),path.join(root,'src/godot-game/tools/lan-checks/rendered-stream.test.cjs')],{cwd:root},90000);
-    const controlFile=path.join(directory,'integrity-controls.process.json');fs.writeFileSync(controlFile,JSON.stringify(controls,null,2),{flag:'wx'});
-    console.log(controls.stdout+'\nCONTROL_PROCESS '+controlFile+' SHA256 '+e.hash(fs.readFileSync(controlFile)));
+    // revisions.test.cjs sets the time: about 300 git starts and 5 real SDK builds, measured 32 to 35 s on the
+    // development PC (backlog 999.14). The cap keeps about 40 % above that; the printed duration shows a slowdown early.
+    const cap=50000,started=Date.now();
+    const controls=await require('./processes.cjs').run(process.execPath,['--test',path.join(root,'src/godot-game/tools/lan-checks/navigation.test.cjs'),path.join(root,'src/godot-game/tools/lan-checks/selection.test.cjs'),path.join(root,'src/godot-game/tools/lan-checks/foreground.test.cjs'),path.join(root,'src/godot-game/tools/lan-checks/revisions.test.cjs'),path.join(root,'src/godot-game/tools/lan-checks/rendered-stream.test.cjs')],{cwd:root},cap);
+    const controlFile=path.join(directory,'integrity-controls.process.json');fs.writeFileSync(controlFile,JSON.stringify({...controls,durationMs:Date.now()-started,capMs:cap},null,2),{flag:'wx'});
+    console.log(controls.stdout+'\nCONTROL_DURATION_MS '+(Date.now()-started)+' CAP_MS '+cap+'\nCONTROL_PROCESS '+controlFile+' SHA256 '+e.hash(fs.readFileSync(controlFile)));
     const {context,selected,results}=fixture(directory),[first,second]=results;
     e.reconcile(selected,results,context);e.reconcile(selected,[second,{...first,peers:[...first.peers].reverse()}],context);
     const bad=mutation=>{const clone=structuredClone(results);mutation(clone);assert.throws(()=>e.reconcile(selected,clone,context));};

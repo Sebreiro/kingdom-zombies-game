@@ -132,7 +132,9 @@ async function xunit(context, folder, filter, membership = null) {
   await command(context, folder, 'execution', 'dotnet', [
     assembly, ...filter, ...testOptions, '--report-xunit-ctrf', '--report-xunit-ctrf-filename', 'tests.json',
     '--results-directory', folder,
-  ], 240_000);
+    // 30 s above the xunit --timeout of testOptions, so a hung session ends by xunit's own timeout and still writes
+    // tests.json; at an equal limit this kill fired first and left no report (backlog 999.14).
+  ], 270_000);
   verifyTestResults(tests, JSON.parse(fs.readFileSync(path.join(folder, 'tests.json'), 'utf8')));
 }
 
