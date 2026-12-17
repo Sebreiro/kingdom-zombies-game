@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const { discoveredTests, verifyTestResults, verifyRestoredPackages } = require('./basic.cjs');
+const { discoveredTests, membersOf, verifyTestResults, verifyRestoredPackages } = require('./basic.cjs');
 const { verifyEdges } = require('./edge-check.cjs');
 
 const spec = [
@@ -44,6 +44,20 @@ test('test execution is reconciled against the named discovery records', () => {
   assert.throws(() => verifyTestResults(discovered, result('Game.Tests.Fixture.Different')), /TEST_RESULT_MEMBERSHIP/);
   assert.throws(() => verifyTestResults(discovered, result(row.displayName, 'skipped', 1)), /TEST_NON_PASS/);
   assert.throws(() => discoveredTests('{"schemaVersion":1,"tests":[]}'), /TEST_DISCOVERY_EMPTY/);
+});
+
+test('the tests of a trait are the listed tests that carry exactly that key and value', () => {
+  const traits = (...pairs) => pairs.map(([key, value]) => ({ key, value }));
+  const tests = [
+    { displayName: 'A.One', traits: traits(['Case', 'a.one'], ['Check', 'repository']) },
+    { displayName: 'A.Two', traits: traits(['Case', 'a.two'], ['Check', 'other']) },
+    { displayName: 'A.Three', traits: traits(['Case', 'a.three']) },
+    { displayName: 'A.Four' },
+    { displayName: 'A.Five', traits: traits(['Group', 'repository'], ['Check', 'repository']) },
+  ];
+  assert.deepEqual(membersOf(tests, 'Check', 'repository'), ['A.One', 'A.Five']);
+  assert.deepEqual(membersOf(tests, 'Check', 'missing'), []);
+  assert.deepEqual(membersOf([], 'Check', 'repository'), []);
 });
 
 test('the Godot package check after restore accepts the pinned bytes and rejects a changed package', t => {

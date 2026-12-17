@@ -15,9 +15,9 @@ const WORKSPACE = 'src/godot-game/';
 const TOOLS = WORKSPACE + 'tools/';
 const HISTORY_ROOTS = ['.planning/phases/', '.planning/quick/', '.planning/debug/', 'docs/code/provenance/'];
 const DEFAULT_PATTERN = '(?<![A-Za-z0-9_)\\]])\\.phase[0-9](?![0-9A-Za-z_.])';
-const RUNNERS = ['verification', 'gameplay-checks', 'lan-checks', 'asset-pipeline'];
+// The verification runner finds its cases in the test assembly and has no catalog file to compare with its listing.
+const RUNNERS = ['gameplay-checks', 'lan-checks', 'asset-pipeline'];
 const REPO_GATES = new Set(['history', 'newhost', 'residue']);
-const VERIFICATION_CATALOG = TOOLS + 'verification/required-cases.json';
 const TEST_GLOB = ':(glob)' + TOOLS + '**/*.test.cjs';
 // Machine-specific path terms: a drive path, a Git Bash user or work folder, the per-user application data folder, a
 // user folder under any user name, a Linux home folder, or a UNC share (two backslashes, a server, a share). The
@@ -323,42 +323,25 @@ function judgeAssets(facts) {
 
 // ---- docs ---------------------------------------------------------------------------------------------------------
 
-function docsCount(text, label) {
-  const catalog = parseJson(text, label);
-  if (!Array.isArray(catalog.cases)) throw new GateFailure(label + ' has no cases array');
-  return catalog.cases.filter(row => row.group === 'docs').length;
-}
-
-/** The counts that must hold before the docs runner may launch; null when it may launch. */
+/** The docs gate has no count to compare: it runs the whole docs group and requires a non-empty, fully passing summary. */
 function docsPrecondition(facts) {
-  if (facts.nBase === null) return 'base catalog absent at ' + facts.base;
-  if (facts.nHead !== facts.nBase) return 'head docs count ' + facts.nHead + ' differs from base ' + facts.nBase;
-  if (facts.nBase === 0) return 'base has no docs case';
+  if (!facts.launched) return 'runner did not launch';
   return null;
 }
 
 function collectDocs(context) {
-  const baseText = show(context.root, context.base, VERIFICATION_CATALOG);
-  const facts = {
-    base: context.base, nBase: baseText === null ? null : docsCount(baseText, context.base + ':' + VERIFICATION_CATALOG),
-    nHead: docsCount(fs.readFileSync(path.join(context.root, VERIFICATION_CATALOG), 'utf8'), VERIFICATION_CATALOG),
-    launched: false, exit: null, stdout: ''
-  };
-  if (docsPrecondition(facts) !== null) return facts;
   const run = child(process.execPath, [path.join(context.root, TOOLS, 'verification/check.cjs'), '--group', 'docs'], {cwd: context.root});
-  return {...facts, launched: true, exit: run.exit, stdout: run.stdout, output: tail(run.output)};
+  return {launched: true, exit: run.exit, stdout: run.stdout, output: tail(run.output)};
 }
 
 function judgeDocs(facts) {
   const blocked = docsPrecondition(facts);
   if (blocked !== null) return fail(blocked);
-  if (!facts.launched) return fail('runner did not launch');
   if (facts.exit !== 0) return fail('check.cjs --group docs exit ' + facts.exit + ': ' + (facts.output || ''));
-  const line = new RegExp('^PASS ' + facts.nBase + '/' + facts.nBase + ' selected obligations(.*)$', 'm').exec(facts.stdout);
-  if (!line) return fail('summary line PASS ' + facts.nBase + '/' + facts.nBase + ' selected obligations missing');
-  const summary = /\]\(([^)]+)\)/.exec(line[1]);
-  return pass('docs N_base=' + facts.nBase + ' N_head=' + facts.nHead + ' PASS ' + facts.nBase + '/' + facts.nBase
-    + ' summary=' + (summary ? summary[1] : 'unreported'));
+  const line = /^PASS (\d+)\/(\d+) selected obligations(.*)$/m.exec(facts.stdout);
+  if (!line || line[1] !== line[2] || Number(line[1]) < 1) return fail('summary line PASS n/n selected obligations (n at least 1) missing');
+  const summary = /\]\(([^)]+)\)/.exec(line[3]);
+  return pass('docs PASS ' + line[1] + '/' + line[2] + ' summary=' + (summary ? summary[1] : 'unreported'));
 }
 
 // ---- driver -------------------------------------------------------------------------------------------------------

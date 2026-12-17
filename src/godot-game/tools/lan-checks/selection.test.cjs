@@ -34,14 +34,3 @@ test('Select_DeferredAdmissionAndTimingBeforePhase11_AreLeftOutOfAllGroupAndFail
   assert.throws(()=>repairIds(manifest,{results:[{id:'rendered.admission',status:'fail'}]}),/NO_FAILED_CASES_BEFORE_PHASE_11 rendered\.admission/);
   assert.throws(()=>repairIds(manifest,{results:[{id:'rendered.entry',status:'pass'}]}),/NO_FAILED_CASES/);
 });
-
-test('prelaunch rejects every known affected analyzer and generated omission with a nonblank excuse',()=>{
-  const path=require('node:path'),root=path.resolve(__dirname,'../../../..'),e=require('./evidence.cjs'),catalog=require('./catalog.cjs');
-  const cases=e.read(path.join(root,'src/godot-game/tools/verification/required-cases.json')).cases,required=require('./selection-impact.cjs').affected(cases);
-  const definition=e.read(path.join(root,'src/godot-game/tools/lan-checks/required-cases.json')),saved=catalog.validate(root,definition);
-  assert.ok(required.length>=31);
-  for(const id of required){const changed=structuredClone(saved);changed.selected.phase1=changed.selected.phase1.filter(value=>value!==id);
-    changed.omitted.phase1.push({id,reason:'This nonblank excuse must not bypass known changed consumers.'});
-    assert.throws(()=>catalog.validate(root,definition,changed),new RegExp('AFFECTED_PHASE1_OMITTED '+id.replaceAll('.','\\.')));
-  }
-});

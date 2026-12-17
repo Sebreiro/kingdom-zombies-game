@@ -9,7 +9,6 @@ const tests = 'src/godot-game/tests/verification/';
 const requirementsPath = '.planning/REQUIREMENTS.md';
 const specificationPath = 'specs/0.1/initial-spec.md';
 const catalogPath = tools + 'game-tests/catalog.json';
-const verificationPath = tools + 'verification/required-cases.json';
 const assetContentPath = tools + 'asset-pipeline/content.cjs';
 const gameContent = 'src/godot-game/game/content/';
 const characterInputs = ['src/godot-game/core/population/CharacterPresentation.cs',
@@ -40,13 +39,11 @@ const normalizedSupportConsumers = new Set([
 ]);
 const importanceLevels = ['Critical', 'High', 'Normal', 'Low'];
 const scope = ['verification', 'gameplay-checks', 'lan-checks', 'asset-pipeline'];
+// The verification adapter finds its cases in the test assembly; the other adapters declare theirs in a catalog file.
+const catalogFiles = scope.filter(name => name !== 'verification');
 const idPattern = /^[A-Za-z][A-Za-z0-9._-]*$/;
 const deferredAssetGates = new Set([
   'runner.prelaunch', 'runner.selection', 'acceptance.judgments', 'acceptance.artifacts'
-]);
-const deferredCertification = new Set([
-  'ac-02.complete', 'ac-06.complete', 'ac-07.complete', 'ac-09.complete',
-  'R-49.positive', 'R-49.negative', 'R-82.positive', 'R-82.negative'
 ]);
 const lanHeadlessIsolation = {
   'network.tracer': 'A fresh host and guest prove independent native lifetimes and baseline installation.',
@@ -70,7 +67,6 @@ const ruleInputs = {
   runner: [tools + 'verification/', tests + 'RunnerContractTests.cs', tests + 'RunnerProcessFixture.cs'],
   pins: [tools + 'verification/toolchain.json', tools + 'verification/bootstrap.cjs',
     'src/godot-game/global.json', 'src/godot-game/NuGet.config', 'src/godot-game/Directory.Packages.props'],
-  platform: [tools + 'verification/toolchain.json'],
   docs: [tests + 'DocumentationFixture.cs', tests + 'DocumentationValidator.cs',
     'docs/code/README.md', 'docs/architecture/README.md'],
   state: [tests + 'StateInputTests.cs', 'src/godot-game/game/proofs/']
@@ -131,33 +127,23 @@ function legacy(adapter, phase, item, data) {
   });
 }
 
-function verificationRows(manifest) {
-  return Object.entries(ruleInputs).map(([name, inputs], order) => {
-    const entries = manifest.cases.filter(item => item.group === name);
-    requireValue(entries.length > 0, 'CATALOG_EMPTY_VERIFICATION_GROUP ' + name);
-    const active = entries.filter(item => !isDeferredCertification(item));
-    return row({
-      id: 'verification.' + name, adapter: 'verification', legacyId: name,
-      legacyIds: active.map(item => item.id), deferredIds: entries.filter(item => !active.includes(item)).map(item => item.id),
-      group: 'verification.' + name, runGroup: 'verification.' + name, order: order + 1,
-      owner: active.length ? 1 : 11, status: active.length ? 'required' : 'planned',
-      title: 'Run verification suite group ' + name,
-      requirements: active.length ? ['RULE-01', 'RULE-02', 'RULE-03', 'RULE-04', 'RULE-05', 'RULE-06', 'RULE-07'] : ['TEST-12'],
-      tier: ['engine', 'platform'].includes(name) ? 2 : 1,
-      importance: 'High', rationale: 'Detects regressions in the enforcement or proof inputs for ' + name + '.',
-      tags: ['rule-suite'], inputs: [...new Set([...sharedRuleInputs, ...inputs])],
-      procedure: tools + 'verification/check.cjs',
-      setup: 'Use pinned tools, a restored package folder and a checkout with a clean strict build.',
-      actions: ['Run each active declared check in the legacy suite group.'],
-      expected: 'Every selected declaration produces one successful, reconciled proof.',
-      reset: 'The verification suite owns and isolates each proof and releases its lock on exit.',
-      roles: ['verification process'], evidence: ['verification summary', 'test reports', 'subject logs']
-    });
-  });
-}
-
-function isDeferredCertification(item) {
-  return deferredCertification.has(item.id) && item.implementation === 'pending';
+// A row runs every case of its group; the runner finds the cases in the test assembly, so no list of ids is kept here.
+function verificationRows() {
+  return Object.entries(ruleInputs).map(([name, inputs], order) => row({
+    id: 'verification.' + name, adapter: 'verification', legacyId: name,
+    group: 'verification.' + name, runGroup: 'verification.' + name, order: order + 1,
+    owner: 1, title: 'Run verification suite group ' + name,
+    requirements: ['RULE-01', 'RULE-02', 'RULE-03', 'RULE-04', 'RULE-05', 'RULE-06', 'RULE-07'],
+    tier: name === 'engine' ? 2 : 1,
+    importance: 'High', rationale: 'Detects regressions in the enforcement or proof inputs for ' + name + '.',
+    tags: ['rule-suite'], inputs: [...new Set([...sharedRuleInputs, ...inputs])],
+    procedure: tools + 'verification/check.cjs',
+    setup: 'Use pinned tools, a restored package folder and a checkout with a clean strict build.',
+    actions: ['Run every case of the verification group ' + name + ' found in the test assembly.'],
+    expected: 'Every case of the group produces one successful, reconciled proof.',
+    reset: 'The verification suite owns and isolates each proof and releases its lock on exit.',
+    roles: ['verification process'], evidence: ['verification summary', 'test reports', 'subject logs']
+  }));
 }
 
 function gameplayRows(manifest) {
@@ -342,7 +328,7 @@ function loadCatalog(root) {
   requireValue(data.schemaVersion === 1 && Array.isArray(data.cases) && data.cases.length > 0 &&
     validList(data.groups) && validList(data.runGroups), 'CATALOG_SCHEMA');
   const {sources, mappings, requirementOwners} = readSources(read);
-  const manifests = Object.fromEntries(scope.map(name =>
+  const manifests = Object.fromEntries(catalogFiles.map(name =>
     [name, JSON.parse(read(tools + name + '/required-cases.json'))]));
   const cases = [
     ...data.cases.map(item => {
@@ -350,7 +336,7 @@ function loadCatalog(root) {
         'CATALOG_DANGLING_GROUP ' + item.id);
       return row(item);
     }),
-    ...verificationRows(manifests.verification),
+    ...verificationRows(),
     ...gameplayRows(manifests['gameplay-checks']),
     ...lanRows(manifests['lan-checks']),
     ...assetRows(manifests['asset-pipeline'], JSON.parse(read(tools + 'asset-pipeline/handoff.json'))),
@@ -372,7 +358,7 @@ function loadCatalog(root) {
     impactsByTag: data.impactsByTag, neutralPaths: data.neutralPaths};
   Object.defineProperties(catalog, {
     root: {value: root},
-    verificationManifest: {value: manifests.verification}, manifests: {value: manifests}, declared: {value: data}
+    manifests: {value: manifests}, declared: {value: data}
   });
   validateCatalog(catalog);
   return catalog;
@@ -521,29 +507,9 @@ function affected(catalog, changes, baseCommit) {
   return tags;
 }
 
-function changedVerificationGroups(before, after) {
-  const runtime = ['assembly', 'project', 'executable', 'childTimeoutMs', 'inputs'];
-  if (runtime.some(field => JSON.stringify(before[field]) !== JSON.stringify(after[field]))) {
-    return new Set(Object.keys(ruleInputs));
-  }
-  const active = (manifest, group) => manifest.cases.filter(row =>
-    row.group === group && !isDeferredCertification(row));
-  return new Set(Object.keys(ruleInputs).filter(group =>
-    JSON.stringify(active(before, group)) !== JSON.stringify(active(after, group))));
-}
-
-function verificationImpact(catalog, changes, baseCommit) {
-  if (!changes.includes(verificationPath)) return new Set();
-  if (baseCommit === undefined) return new Set(Object.keys(ruleInputs));
-  requireValue(/^[a-f0-9]{40}$/.test(baseCommit), 'SELECTION_BASE_COMMIT');
-  const before = JSON.parse(execFileSync('git', ['show', baseCommit + ':' + verificationPath],
-    {cwd: catalog.root, encoding: 'utf8', windowsHide: true, timeout: 30_000}));
-  return changedVerificationGroups(before, catalog.verificationManifest);
-}
-
 function changedCaseIds(catalog, changes, baseCommit) {
   const changed = new Set();
-  const declarations = [['basic', catalogPath, catalog.declared], ...scope.filter(name => name !== 'verification')
+  const declarations = [['basic', catalogPath, catalog.declared], ...catalogFiles
     .map(name => [name, tools + name + '/required-cases.json', catalog.manifests[name]])];
   const readAtBase = file => {
     const git = args => execFileSync('git', args, {cwd: catalog.root, encoding: 'utf8', windowsHide: true, timeout: 30000});
@@ -584,12 +550,10 @@ function select(catalog, {mode, value, changes = [], baseCommit}) {
   if (mode === 'group') requireValue(catalog.groups.some(group => group.id === value) ||
     catalog.cases.some(item => item.runGroup === value), 'SELECTION_GROUP ' + value);
   const affectedTags = mode === 'phase-end' ? affected(catalog, changes, baseCommit) : new Set();
-  const verificationGroups = mode === 'phase-end' ? verificationImpact(catalog, changes, baseCommit) : new Set();
   const changedDeclarations = mode === 'phase-end' ? changedCaseIds(catalog, changes, baseCommit) : new Set();
   const selected = [], omitted = [];
   for (const item of catalog.cases) {
-    const changed = changedDeclarations.has(item.id) || changes.includes(item.driver) || changes.some(file => item.inputs?.some(pattern => covers(pattern, file))) ||
-      item.adapter === 'verification' && verificationGroups.has(item.legacyId);
+    const changed = changedDeclarations.has(item.id) || changes.includes(item.driver) || changes.some(file => item.inputs?.some(pattern => covers(pattern, file)));
     const impact = item.tags.filter(tag => affectedTags.has(tag));
     const picked = {
       pr: item.pr === true,
@@ -618,4 +582,4 @@ function select(catalog, {mode, value, changes = [], baseCommit}) {
   return {selected, omitted};
 }
 
-module.exports = {changedVerificationGroups, loadCatalog, select, validateCatalog, verificationRows, supportStampOnly};
+module.exports = {loadCatalog, select, validateCatalog, verificationRows, supportStampOnly};

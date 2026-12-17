@@ -13,8 +13,7 @@ function exportSources(record){const rows=record.exportSources.map(currentSource
 function snapshot(){
   return Object.fromEntries([ORIGIN,'tools/phase4/check.cjs',
     'tools/phase4/cases/export-layout.cjs','src/godot-game/tools/verification/toolchain.json','src/godot-game/Directory.Build.props',
-    'src/godot-game/Directory.Build.targets',
-    'src/godot-game/tools/verification/required-cases.json']
+    'src/godot-game/Directory.Build.targets']
     .map(file=>[file,hash(bytes(ROOT,file))]));
 }
 function sourceFile(root,relative){

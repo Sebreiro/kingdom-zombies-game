@@ -11,10 +11,6 @@ const workspace = require('../workspace-paths.cjs');
 const tools = 'src/godot-game/tools';
 const assemblyPath = 'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll';
 const testOptions = ['--no-ansi', '--progress', 'off', '--parallel', 'none', '--timeout', '240s'];
-const repositoryMethods = [
-  'DocumentationTests.Check_RepositoryIndex_ResolvesAuthority',
-  'DocumentationProjectTests.Check_ActualProjectPages_MatchesEvaluatedReferences',
-].map(method => 'KingdomZombies.Phase1.Tests.' + method);
 const repositoryControls = ['basic.test.cjs', 'catalog.test.cjs', 'runner.test.cjs']
   .map(file => tools + '/game-tests/' + file);
 const operations = ['basic.strict-build', 'basic.repository', 'basic.pure', 'basic.headless'];
@@ -91,6 +87,12 @@ function discoveredTests(output) {
   return tests;
 }
 
+// The display names of the listed tests that carry the trait key=value (class traits are listed on the methods).
+function membersOf(tests, key, value) {
+  return tests.filter(test => (test.traits ?? []).some(trait => trait.key === key && trait.value === value))
+    .map(test => test.displayName);
+}
+
 function verifyTestResults(tests, result) {
   const { summary, tests: results } = result.results;
   assert.equal(summary.tests, tests.length, 'TEST_RESULT_COUNT');
@@ -103,14 +105,17 @@ function verifyTestResults(tests, result) {
     'TEST_RESULT_MEMBERSHIP');
 }
 
-async function xunit(context, folder, filter, expected = null) {
+// membership is a [key, value] trait pair: the filtered listing must equal the tests of the whole assembly that carry it.
+async function xunit(context, folder, filter, membership = null) {
   const assembly = path.join(context.root, assemblyPath);
   const discovery = await command(context, folder, 'discovery', 'dotnet', [
     assembly, ...filter, '--list-tests', 'json',
   ], 30_000);
   const tests = discoveredTests(discovery.stdout);
-  if (expected) {
-    assert.deepEqual(tests.map(test => test.displayName).sort(), [...expected].sort(), 'REPOSITORY_TEST_MEMBERSHIP');
+  if (membership) {
+    const everything = await command(context, folder, 'discovery-all', 'dotnet', [assembly, '--list-tests', 'json'], 30_000);
+    const expected = membersOf(JSON.parse(everything.stdout).tests, ...membership);
+    assert.deepEqual(tests.map(test => test.displayName).sort(), expected.sort(), 'REPOSITORY_TEST_MEMBERSHIP');
   }
   await command(context, folder, 'execution', 'dotnet', [
     assembly, ...filter, ...testOptions, '--report-xunit-ctrf', '--report-xunit-ctrf-filename', 'tests.json',
@@ -162,7 +167,7 @@ async function executeBasic(context, ids) {
       try {
         if (id === 'basic.repository') {
           await command(context, folder, 'runner-controls', process.execPath, ['--test', ...repositoryControls], 90_000);
-          await xunit(context, folder, ['--filter-method', ...repositoryMethods], repositoryMethods);
+          await xunit(context, folder, ['--filter-trait', 'Check=repository'], ['Check', 'repository']);
         } else if (id === 'basic.pure') {
           await xunit(context, folder, ['--filter-trait', 'Tier=1']);
         } else if (id === 'basic.headless') {
@@ -184,4 +189,4 @@ async function executeBasic(context, ids) {
   return {results, prepared: !preparationError};
 }
 
-module.exports = { executeBasic, discoveredTests, verifyTestResults, verifyRestoredPackages, assemblyPath };
+module.exports = { executeBasic, discoveredTests, membersOf, verifyTestResults, verifyRestoredPackages, assemblyPath };

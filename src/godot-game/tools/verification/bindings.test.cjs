@@ -181,15 +181,16 @@ test('assets judge: a passing check passes and a failed check fails', () => {
   fails(gates.judgeAssets({...facts, exit: 1, output: 'FAIL asset-bindings'}), 'exit 1');
 });
 
-test('docs judge: PASS 35/35 against base 36, a head count of 35, a runner exit and a missing line fail', () => {
-  const facts = {base: 'b', nBase: 36, nHead: 36, launched: true, exit: 0, stdout: 'PASS 36/36 selected obligations; [summary](r/summary.json)\n'};
+test('docs judge: a non-empty full pass passes; an empty or partial pass, a runner exit, a missing line and no launch fail', () => {
+  const facts = {launched: true, exit: 0, stdout: 'PASS 36/36 selected obligations; [summary](r/summary.json)\n'};
   passes(gates.judgeDocs(facts));
-  fails(gates.judgeDocs({...facts, stdout: 'PASS 35/35 selected obligations; [summary](r/summary.json)\n'}), 'PASS 36/36');
-  fails(gates.judgeDocs({...facts, nHead: 35, launched: false}), 'head docs count 35');
-  assert.equal(gates.docsPrecondition({...facts, nHead: 35}), 'head docs count 35 differs from base 36');
+  fails(gates.judgeDocs({...facts, stdout: 'PASS 0/0 selected obligations; [summary](r/summary.json)\n'}), 'missing');
+  fails(gates.judgeDocs({...facts, stdout: 'FAIL 35/36 selected obligations; [summary](r/summary.json)\n'}), 'missing');
+  fails(gates.judgeDocs({...facts, stdout: 'PASS 35/36 selected obligations; [summary](r/summary.json)\n'}), 'missing');
   fails(gates.judgeDocs({...facts, exit: 1}), 'exit 1');
   fails(gates.judgeDocs({...facts, stdout: ''}), 'missing');
-  fails(gates.judgeDocs({...facts, nBase: null, launched: false}), 'base catalog absent');
+  fails(gates.judgeDocs({...facts, launched: false}), 'did not launch');
+  assert.equal(gates.docsPrecondition({launched: false}), 'runner did not launch');
 });
 
 // ---- gates end to end on a temporary repository ------------------------------------------------------------------

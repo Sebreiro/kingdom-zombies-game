@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {test} = require('node:test');
-const {changedVerificationGroups, loadCatalog, select, validateCatalog, verificationRows} = require('./catalog.cjs');
+const {loadCatalog, select, validateCatalog, verificationRows} = require('./catalog.cjs');
 
 const root = path.resolve(__dirname, '../../../..');
 const ids = rows => rows.map(row => row.id);
@@ -374,34 +374,19 @@ test('a rule input triggers its legacy group and gameplay-only change triggers n
     .selected.some(row => row.adapter === 'verification'));
 });
 
-test('pending ownership changes exercise the selector without expanding all Phase 1 proof groups', () => {
-  const current = require('../verification/required-cases.json');
-  const transferred = [
-    'ac-02.complete', 'ac-07.complete', 'ac-09.complete',
-    'R-49.positive', 'R-49.negative', 'R-82.positive', 'R-82.negative'
-  ];
-  assert.deepEqual(ids(current.cases.filter(row => transferred.includes(row.id))).sort(), transferred.sort());
-  for (const row of current.cases.filter(row => transferred.includes(row.id))) {
-    assert.equal(row.acceptancePhase, 11);
-    assert.equal(row.implementation, 'pending');
+test('the verification rows run a whole group without a list of case ids', () => {
+  const rows = verificationRows();
+  assert.deepEqual(rows.map(row => row.legacyId), ['rules', 'engine', 'runner', 'pins', 'docs', 'state']);
+  for (const row of rows) {
+    assert.equal(row.id, 'verification.' + row.legacyId);
+    assert.equal(row.legacyIds, undefined);
+    assert.equal(row.deferredIds, undefined);
+    assert.equal(row.status, 'required');
+    assert.equal(row.tier, row.legacyId === 'engine' ? 2 : 1);
   }
-  const prior = structuredClone(current);
-  for (const row of prior.cases.filter(row => transferred.includes(row.id))) row.acceptancePhase = 5;
-  assert.deepEqual([...changedVerificationGroups(prior, current)], []);
-  const rule = prior.cases.find(row => row.group === 'rules' && row.implementation === 'csharp');
-  rule.expectedDiagnostic = 'CHANGED_EXPECTED_DIAGNOSTIC';
-  assert.deepEqual([...changedVerificationGroups(prior, current)], ['rules']);
-});
-
-test('an unexpected pending Phase 1 declaration remains in required group selection', () => {
-  const current = require('../verification/required-cases.json');
-  const unexpected = {id: 'unexpected.required-proof', group: 'rules', implementation: 'pending'};
-  const modified = {...current, cases: [...current.cases, unexpected]};
-  const [rules] = verificationRows(modified).filter(row => row.legacyId === 'rules');
-  assert.equal(rules.status, 'required');
-  assert(rules.legacyIds.includes(unexpected.id));
-  assert(!rules.deferredIds.includes(unexpected.id));
-  assert.deepEqual([...changedVerificationGroups(current, modified)], ['rules']);
+  const catalog = loadCatalog(root);
+  assert.deepEqual(catalog.cases.filter(row => row.adapter === 'verification').map(row => row.legacyId),
+    rows.map(row => row.legacyId));
 });
 
 test('unknown impact and empty, duplicate, conflicting or malformed selections fail', () => {

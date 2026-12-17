@@ -18,7 +18,7 @@ Each execution owns its report, revision, inputs and artifacts. Preserve the rep
 
 The delivered [LAN foundation commands](lan-foundation-checks.md) add exact Phase 3 selection, no-window native/runner proofs, saved G0–G4 scenarios and source-bound post-review Windows 1280×720 execution. Their independent catalog and saved selection preserve all inherited source IDs, current omissions and image-review obligations. Headless or synthetic-driver results receive no rendered or physical-input credit; actual rendered feasibility remains separate until executed.
 
-Use [setup](setup.md) for prerequisites and isolated tool configuration. Run from the checkout root on Windows PowerShell or Linux. The [required-case manifest](../../src/godot-game/tools/verification/required-cases.json) declares obligations independently from discovered tests; the [runner](../../src/godot-game/tools/verification/check.cjs) requires exact fresh results and actual subject evidence.
+Use [setup](setup.md) for prerequisites and isolated tool configuration. Run from the checkout root on Windows PowerShell or Linux. The [runner](../../src/godot-game/tools/verification/check.cjs) finds its cases in the built test assembly (a case id on each test method, a group on its class) and requires exact fresh results and actual subject evidence.
 
 | Need | Command |
 | --- | --- |

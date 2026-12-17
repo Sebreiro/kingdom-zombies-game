@@ -67,7 +67,9 @@ test('check entry points resolve the current game catalogs from an unrelated wor
     const script=path.join(workspace,'tools',folder,'check.cjs');
     const run=spawnSync(process.execPath,[script,'--list'],{cwd:os.tmpdir(),encoding:'utf8',windowsHide:true,timeout:15000});
     assert.equal(run.status,0,folder+': '+run.stderr);
-    const catalog=JSON.parse(fs.readFileSync(path.join(path.dirname(script),'required-cases.json'),'utf8'));
-    assert.equal(JSON.parse(run.stdout).length,catalog.cases.length,folder);
+    const listed=JSON.parse(run.stdout).length;
+    // The verification runner lists the cases of the built test assembly; every other runner has a catalog file.
+    if(folder==='verification')assert.ok(listed>0,folder);
+    else assert.equal(listed,JSON.parse(fs.readFileSync(path.join(path.dirname(script),'required-cases.json'),'utf8')).cases.length,folder);
   }
 });

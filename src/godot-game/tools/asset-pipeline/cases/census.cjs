@@ -735,9 +735,8 @@ function validatePermissionDiscovery(tests,namespace,typeName){
 
 async function proveCompiledNativePermissions(context){
  const path=require('node:path'),phase1=require('../../verification/check.cjs');
- const manifest=content.document(ROOT,'src/godot-game/tools/verification/required-cases.json');
  const pins=content.document(ROOT,'src/godot-game/tools/verification/toolchain.json');
- const sourceInputs=()=>phase1.snapshot(ROOT,{inputs:[...manifest.inputs]});
+ const sourceInputs=()=>phase1.snapshot(ROOT,{inputs:[...phase1.INPUTS]});
  const source=sourceInputs();
  need(process.versions.node===pins.node,'NATIVE_PERMISSIONS_NODE_PIN');
  const dotnet='C:/Program Files/dotnet/dotnet.exe',env=require('./defenses.cjs').isolated();
