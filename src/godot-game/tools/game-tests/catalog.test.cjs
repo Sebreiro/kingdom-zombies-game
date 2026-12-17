@@ -4,7 +4,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {test} = require('node:test');
-const {loadCatalog, select, validateCatalog, verificationRows} = require('./catalog.cjs');
+const {
+  loadCatalog, select, validateCatalog, verificationRows, classifySources, verifyVerificationGroups
+} = require('./catalog.cjs');
+const {FLOORS, CONTROL} = require('../verification/check.cjs');
 
 const root = path.resolve(__dirname, '../../../..');
 const ids = rows => rows.map(row => row.id);
@@ -375,7 +378,7 @@ test('a rule input triggers its legacy group and gameplay-only change triggers n
 });
 
 test('the verification rows run a whole group without a list of case ids', () => {
-  const rows = verificationRows();
+  const rows = verificationRows(root);
   assert.deepEqual(rows.map(row => row.legacyId), ['rules', 'engine', 'runner', 'pins', 'docs', 'state']);
   for (const row of rows) {
     assert.equal(row.id, 'verification.' + row.legacyId);
@@ -705,4 +708,125 @@ test('CatalogInputs_NamedPaths_ExistInTheCheckout', () => {
   stale.impact.pure.push('src/godot-game/core/moved/', 'src/godot-game/game/inspection/InspectionRoot.cs/');
   assert.deepEqual(missingInputs(stale), ['src/godot-game/core/MovedAway.cs', 'src/godot-game/core/moved/',
     'src/godot-game/game/inspection/InspectionRoot.cs/']);
+});
+
+// The verification groups and their test sources (quick task 261217-sjc). A group's cases are the tests whose class
+// carries its Group trait, so the files that carry the trait are inputs of the group's row. They are found by a scan,
+// and the catalog rows, the runner floors and the traits must name the same groups.
+const verificationTests = 'src/godot-game/tests/verification/';
+const verificationGroups = ['rules', 'engine', 'runner', 'pins', 'docs', 'state'];
+const verificationPicks = (catalog, files) => select(catalog, {mode: 'phase-end', value: 8,
+  changes: files.map(file => verificationTests + file)}).selected.filter(row => row.adapter === 'verification');
+const outsideEveryGroup = 'verification source outside every group changed';
+
+test('VerificationSources_TraitLiterals_ClassifyGroupsAndOutsideFiles', () => {
+  const group = name => '[Trait("Group", "' + name + '")]\npublic sealed class Fixture {}\n';
+  const {groups, outside} = classifySources([
+    {path: 't/Rules.cs', text: group('rules') + '[Fact, Trait("Case", "a.one")] void One() {}'},
+    {path: 't/Both.cs', text: group('rules') + '[Trait( "Group" , "docs" )]\nclass Other {}'},
+    {path: 't/Again.cs', text: group('rules') + group('rules')},
+    {path: 't/Named.cs', text: '[Trait(name: "Group", value: "engine")]\nclass Named {}'},
+    {path: 't/TieredGroup.cs', text: group('pins') + '[Fact, Trait("Tier", "1")] void Tiered() {}'},
+    {path: 't/Pure.cs', text: '[Fact, Trait("Tier", "1")] void Pure() {}'},
+    {path: 't/CaseOnly.cs', text: '[Fact, Trait("Case", "a.two"), Trait("Tier", "1")] void CaseOnly() {}'},
+    {path: 't/Helper.cs', text: 'static class Helper { const string Group = "rules"; }'}
+  ]);
+  assert.deepEqual(Object.fromEntries(groups),
+    {rules: ['t/Again.cs', 't/Both.cs', 't/Rules.cs'], docs: ['t/Both.cs'], engine: ['t/Named.cs'], pins: ['t/TieredGroup.cs']});
+  // Only a test file with Tier traits and neither a Group nor a Case is outside: basic.pure runs it.
+  assert.deepEqual([...outside], ['t/Pure.cs']);
+});
+
+test('VerificationCatalog_GroupSources_AreInputsOfTheirRow', () => {
+  const catalog = loadCatalog(root);
+  const rows = catalog.cases.filter(row => row.adapter === 'verification');
+  const inputs = name => rows.find(row => row.legacyId === name).inputs;
+  assert(inputs('rules').includes(verificationTests + 'EnforcementTests.cs'));
+  assert(inputs('state').includes(verificationTests + 'SnapshotTests.cs'));
+  assert(inputs('docs').includes(verificationTests + 'DocumentationTests.cs'));
+  for (const row of rows) {
+    assert(!row.inputs.some(input => input.split('/').some(segment => ['bin', 'obj', '.godot'].includes(segment))), row.id);
+    assert.equal(new Set(row.inputs).size, row.inputs.length, row.id);
+    // The control fixtures have no row; their file stays the hand-declared input of the runner group only.
+    assert.equal(row.inputs.includes(verificationTests + 'RunnerProcessFixture.cs'), row.legacyId === 'runner', row.id);
+  }
+  // An independent walk of the test sources finds the same files for each group as the catalog's scan.
+  const files = fs.readdirSync(path.join(root, verificationTests), {recursive: true})
+    .map(file => file.split(path.sep).join('/'))
+    .filter(file => file.endsWith('.cs') && !file.split('/').some(segment => ['bin', 'obj', '.godot'].includes(segment)))
+    .map(file => ({path: verificationTests + file, text: fs.readFileSync(path.join(root, verificationTests, file), 'utf8')}));
+  const {groups, outside} = classifySources(files);
+  assert.deepEqual([...groups.keys()].sort(), [...verificationGroups, CONTROL].sort());
+  for (const name of verificationGroups) {
+    assert(groups.get(name).every(file => inputs(name).includes(file)), name);
+    for (const other of verificationGroups.filter(candidate => candidate !== name)) {
+      assert(!groups.get(name).some(file => groups.get(other).includes(file)), name + ' and ' + other + ' share a file');
+    }
+  }
+  assert(outside.has(verificationTests + 'Phase07CampSeamTests.cs'));
+  assert(!outside.has(verificationTests + 'ProofProtocol.cs'));
+  assert.doesNotThrow(() => verifyVerificationGroups(rows.map(row => row.legacyId),
+    Object.keys(FLOORS).filter(name => name !== CONTROL), new Map([...groups].filter(([name]) => name !== CONTROL))));
+});
+
+test('VerificationCatalog_Rows_NameTheRunnerFloorGroups', () => {
+  assert.deepEqual(verificationRows(root).map(row => row.legacyId).sort(),
+    Object.keys(FLOORS).filter(name => name !== CONTROL).sort());
+});
+
+test('VerificationSelection_ChangedGroupSource_SelectsItsGroupOnly', () => {
+  const catalog = loadCatalog(root);
+  for (const [file, group] of [['EnforcementTests.cs', 'rules'], ['SnapshotTests.cs', 'state']]) {
+    const picks = verificationPicks(catalog, [file]);
+    assert.deepEqual(ids(picks), ['verification.' + group], file);
+    assert.equal(picks[0].reason, 'declared input changed', file);
+  }
+});
+
+test('VerificationSelection_SourceOutsideEveryGroup_SelectsAllSixGroups', () => {
+  const catalog = loadCatalog(root);
+  // A helper without a trait and a deleted file: no group is known to be unaffected, so every group runs.
+  for (const file of ['ProofProtocol.cs', 'RemovedTests.cs', 'docs/README.md']) {
+    assert.equal(fs.existsSync(path.join(root, verificationTests, file)), file !== 'RemovedTests.cs', file);
+    const picks = verificationPicks(catalog, [file]);
+    assert.deepEqual(ids(picks), verificationGroups.map(name => 'verification.' + name), file);
+    assert(picks.every(row => row.reason === outsideEveryGroup), file + ': ' + picks.map(row => row.reason).join());
+  }
+  // A row selected through its own input keeps that reason beside the rows the unmapped file adds.
+  const mixed = verificationPicks(catalog, ['EnforcementTests.cs', 'ProofProtocol.cs']);
+  assert.deepEqual(mixed.map(row => [row.legacyId, row.reason]), verificationGroups.map(name =>
+    [name, name === 'rules' ? 'declared input changed' : outsideEveryGroup]));
+  // The rule belongs to the phase-end selection only.
+  assert(!select(catalog, {mode: 'pr', changes: [verificationTests + 'ProofProtocol.cs']}).selected
+    .some(row => row.adapter === 'verification'));
+});
+
+test('VerificationSelection_TierOnlyTestOrBuildOutput_SelectsNoGroup', () => {
+  const catalog = loadCatalog(root);
+  // basic.pure runs a Tier-only test file at every phase end; bin and obj hold build output, not sources.
+  for (const file of ['Phase07CampSeamTests.cs', 'bin/Debug/net10.0/Generated.cs', 'obj/Debug/net10.0/Generated.cs',
+    'Models/obj/Generated.cs']) {
+    assert.deepEqual(verificationPicks(catalog, [file]), [], file);
+  }
+});
+
+test('VerificationGroups_CatalogFloorsAndSources_MustNameTheSameGroups', () => {
+  const sources = (...extra) => new Map([...verificationGroups.map(name => [name, ['t/' + name + '.cs']]), ...extra]);
+  assert.doesNotThrow(() => verifyVerificationGroups(verificationGroups, [...verificationGroups].reverse(), sources()));
+  assert.throws(() => verifyVerificationGroups(verificationGroups, verificationGroups, sources(['rulez', ['t/Typo.cs']])),
+    /CATALOG_VERIFICATION_GROUPS rulez: no catalog row, no runner floor \(Group trait in t\/Typo\.cs\)$/);
+  const withoutDocs = sources();
+  withoutDocs.delete('docs');
+  assert.throws(() => verifyVerificationGroups(verificationGroups, verificationGroups, withoutDocs),
+    /CATALOG_VERIFICATION_GROUPS docs: no test source$/);
+  assert.throws(() => verifyVerificationGroups(verificationGroups.filter(name => name !== 'pins'), verificationGroups,
+    sources()), /CATALOG_VERIFICATION_GROUPS pins: no catalog row \(Group trait in t\/pins\.cs\)$/);
+  assert.throws(() => verifyVerificationGroups(verificationGroups, verificationGroups.filter(name => name !== 'state'),
+    sources()), /CATALOG_VERIFICATION_GROUPS state: no runner floor \(Group trait in t\/state\.cs\)$/);
+  // Every differing group is named in one message.
+  assert.throws(() => verifyVerificationGroups([...verificationGroups, 'extra'], verificationGroups,
+    sources(['rulez', ['t/Typo.cs', 't/Other.cs']])), {
+    message: 'CATALOG_VERIFICATION_GROUPS extra: no runner floor, no test source; '
+      + 'rulez: no catalog row, no runner floor (Group trait in t/Typo.cs, t/Other.cs)'
+  });
 });
