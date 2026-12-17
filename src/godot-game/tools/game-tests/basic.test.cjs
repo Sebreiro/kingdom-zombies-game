@@ -6,7 +6,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const { discoveredTests, membersOf, verifyTestResults, verifyRestoredPackages } = require('./basic.cjs');
+const {
+  discoveredTests, membersOf, verifyMembership, verifyTestResults, verifyRestoredPackages,
+} = require('./basic.cjs');
 const { verifyEdges } = require('./edge-check.cjs');
 
 const spec = [
@@ -58,6 +60,17 @@ test('the tests of a trait are the listed tests that carry exactly that key and 
   assert.deepEqual(membersOf(tests, 'Check', 'repository'), ['A.One', 'A.Five']);
   assert.deepEqual(membersOf(tests, 'Check', 'missing'), []);
   assert.deepEqual(membersOf([], 'Check', 'repository'), []);
+});
+
+test('the membership of a trait needs the two listings to agree and at least the minimum of tests', () => {
+  assert.doesNotThrow(() => verifyMembership(['A.Two', 'A.One'], ['A.One', 'A.Two'], 2));
+  assert.doesNotThrow(() => verifyMembership(['A.One', 'A.Two', 'A.Three'], ['A.Three', 'A.Two', 'A.One'], 2));
+  // One lost or mistyped Check trait leaves equal lists of one name: only the minimum notices it.
+  assert.throws(() => verifyMembership(['A.One'], ['A.One'], 2), /REPOSITORY_TEST_FLOOR/);
+  assert.throws(() => verifyMembership([], [], 1), /REPOSITORY_TEST_FLOOR/);
+  assert.throws(() => verifyMembership(['A.One', 'A.Two'], ['A.One', 'A.Three'], 2), /REPOSITORY_TEST_MEMBERSHIP/);
+  assert.throws(() => verifyMembership(['A.One', 'A.Two'], ['A.One'], 2), /REPOSITORY_TEST_MEMBERSHIP/);
+  assert.throws(() => verifyMembership(['A.One'], ['A.One', 'A.Two'], 2), /REPOSITORY_TEST_MEMBERSHIP/);
 });
 
 test('the Godot package check after restore accepts the pinned bytes and rejects a changed package', t => {

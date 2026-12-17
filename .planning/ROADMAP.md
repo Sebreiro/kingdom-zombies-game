@@ -800,36 +800,6 @@ Scope: in the Phase 7 session the Node-based hook commands of `.claude/settings.
 Plans:
 - [ ] TBD (promote with /gsd-review-backlog when ready)
 
-### Phase 999.8: Detect a verification case set that silently shrinks (BACKLOG)
-
-**Goal:** [Captured for future planning]
-Scope: since quick task 261208-1vt the verification runner finds its cases through the `Case` and `Group` xUnit traits on the built test assembly (no manifest). A deleted test, a misspelled or dropped `Case` trait, or a class that loses its `Group` shrinks the set and the run still prints `PASS n/n`. `basic.repository` only fails on an empty selection, its membership check compares a filter with itself, and the docs rebind gate accepts any n of at least 1 (`docsPrecondition` is unreachable). Decide a detection that is not a hand-typed second list of case names (the creator dropped those): for example a floor derived from the base branch listing, or a check that every test class with a `Case` trait also has a `Group` trait (`ConfigurationTests.Check_GameCompileItems_NameExistingFiles` already has `Group` without `Case`). The docs sentence "a new test needs both traits or discovery fails" is only true for `Case` without `Group`. Source: `261208-1vt-REVIEW-114.md` MD-01, LO-01, LO-03.
-**Requirements:** TBD
-**Plans:** 0 plans
-
-Plans:
-- [ ] TBD (promote with /gsd-review-backlog when ready)
-
-### Phase 999.9: Tie every discovered verification group to a catalog row (BACKLOG)
-
-**Goal:** [Captured for future planning]
-Scope: a `Group` trait value outside the six `verification.<group>` catalog rows (a typo or a new group) is run by `check.cjs --all` but by none of `--tier`, `--phase-end` or `--pr`, and it leaves its original group with fewer cases unnoticed. Add a test or startup check that every group found in the test assembly has exactly one catalog row, and that no catalog row names an empty group. Source: `261208-1vt-REVIEW-114.md` MD-02 (`tools/verification/check.cjs:106`, `game-tests/catalog.cjs:65-76`, `game-tests/suites.cjs:53`).
-**Requirements:** TBD
-**Plans:** 0 plans
-
-Plans:
-- [ ] TBD (promote with /gsd-review-backlog when ready)
-
-### Phase 999.10: Reselect a verification group when its test sources change (BACKLOG)
-
-**Goal:** [Captured for future planning]
-Scope: the deleted `verificationImpact` selected a group whenever its case rows changed. Now the inputs of a `verification.*` row do not include the test sources that define it, so adding, removing or moving a case (for example editing `EnforcementTests.cs` or `SnapshotTests.cs`) selects only the four `basic.*` rows at `--phase-end`. Give each group its test source folders or classes as impact inputs without a hand-typed per-case list. Source: `261208-1vt-REVIEW-114.md` MD-03 (`game-tests/catalog.cjs:65-79`).
-**Requirements:** TBD
-**Plans:** 0 plans
-
-Plans:
-- [ ] TBD (promote with /gsd-review-backlog when ready)
-
 ### Phase 999.11: Re-guard the rules the removed policy layer used to enforce (BACKLOG)
 
 **Goal:** [Captured for future planning]

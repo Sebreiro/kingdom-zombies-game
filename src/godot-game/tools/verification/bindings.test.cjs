@@ -11,6 +11,7 @@ const path = require('node:path');
 const {spawnSync} = require('node:child_process');
 const assets = require('./asset-bindings.cjs');
 const gates = require('./rebind-gates.cjs');
+const {FLOORS} = require('./check.cjs');
 
 const ROOT = path.resolve(__dirname, '../../../..');
 const GATES_CLI = path.join(__dirname, 'rebind-gates.cjs');
@@ -181,16 +182,21 @@ test('assets judge: a passing check passes and a failed check fails', () => {
   fails(gates.judgeAssets({...facts, exit: 1, output: 'FAIL asset-bindings'}), 'exit 1');
 });
 
-test('docs judge: a non-empty full pass passes; an empty or partial pass, a runner exit, a missing line and no launch fail', () => {
-  const facts = {launched: true, exit: 0, stdout: 'PASS 36/36 selected obligations; [summary](r/summary.json)\n'};
+test('docs judge: a full pass at the docs floor passes; a pass below the floor, a partial pass, a runner exit and a missing line fail', () => {
+  const floor = FLOORS.docs;
+  const line = (status, passed, selected) => status + ' ' + passed + '/' + selected + ' selected obligations; [summary](r/summary.json)\n';
+  const facts = {exit: 0, stdout: line('PASS', floor, floor)};
   passes(gates.judgeDocs(facts));
-  fails(gates.judgeDocs({...facts, stdout: 'PASS 0/0 selected obligations; [summary](r/summary.json)\n'}), 'missing');
-  fails(gates.judgeDocs({...facts, stdout: 'FAIL 35/36 selected obligations; [summary](r/summary.json)\n'}), 'missing');
-  fails(gates.judgeDocs({...facts, stdout: 'PASS 35/36 selected obligations; [summary](r/summary.json)\n'}), 'missing');
-  fails(gates.judgeDocs({...facts, exit: 1}), 'exit 1');
+  passes(gates.judgeDocs({...facts, stdout: line('PASS', floor + 1, floor + 1)}));
+  fails(gates.judgeDocs({...facts, stdout: line('PASS', floor - 1, floor - 1)}),
+    'docs PASS ' + (floor - 1) + '/' + (floor - 1) + ' is below the floor ' + floor);
+  fails(gates.judgeDocs({...facts, stdout: line('PASS', 0, 0)}), 'below the floor');
+  fails(gates.judgeDocs({...facts, stdout: line('FAIL', floor - 1, floor)}), 'missing');
+  fails(gates.judgeDocs({...facts, stdout: line('PASS', floor - 1, floor)}), 'missing');
   fails(gates.judgeDocs({...facts, stdout: ''}), 'missing');
-  fails(gates.judgeDocs({...facts, launched: false}), 'did not launch');
-  assert.equal(gates.docsPrecondition({launched: false}), 'runner did not launch');
+  fails(gates.judgeDocs({...facts, exit: 1}), 'exit 1');
+  // A runner that cannot start is reported by the gate driver, so the module exports no launch precondition.
+  assert.deepEqual(Object.keys(gates).filter(name => /precondition/i.test(name)), []);
 });
 
 // ---- gates end to end on a temporary repository ------------------------------------------------------------------

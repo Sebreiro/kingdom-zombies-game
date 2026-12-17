@@ -11,8 +11,12 @@ const workspace = require('../workspace-paths.cjs');
 const tools = 'src/godot-game/tools';
 const assemblyPath = 'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll';
 const testOptions = ['--no-ansi', '--progress', 'off', '--parallel', 'none', '--timeout', '240s'];
-const repositoryControls = ['basic.test.cjs', 'catalog.test.cjs', 'runner.test.cjs']
-  .map(file => tools + '/game-tests/' + file);
+// The node tests that basic.repository runs in every pull request; the last holds the proofs of the verification
+// runner's discovery guards.
+const repositoryControls = [
+  ...['basic.test.cjs', 'catalog.test.cjs', 'runner.test.cjs'].map(file => tools + '/game-tests/' + file),
+  tools + '/verification/check.test.cjs',
+];
 const operations = ['basic.strict-build', 'basic.repository', 'basic.pure', 'basic.headless'];
 
 function save(file, value) {
@@ -105,7 +109,15 @@ function verifyTestResults(tests, result) {
     'TEST_RESULT_MEMBERSHIP');
 }
 
-// membership is a [key, value] trait pair: the filtered listing must equal the tests of the whole assembly that carry it.
+/** Requires the tests of the filtered listing to equal the tests that carry the trait, and to be at least minimum. */
+function verifyMembership(listed, expected, minimum) {
+  assert.deepEqual([...listed].sort(), [...expected].sort(), 'REPOSITORY_TEST_MEMBERSHIP');
+  assert.ok(listed.length >= minimum, `REPOSITORY_TEST_FLOOR ${listed.length} tests, at least ${minimum} required`);
+}
+
+// membership is { trait: [key, value], minimum }. Comparing the filtered listing with the tests of the whole assembly
+// that carry the trait only proves that the xunit trait filter and the node-side trait read agree: a test that lost
+// the trait leaves both lists. The minimum is what notices a lost or mistyped trait.
 async function xunit(context, folder, filter, membership = null) {
   const assembly = path.join(context.root, assemblyPath);
   const discovery = await command(context, folder, 'discovery', 'dotnet', [
@@ -114,8 +126,8 @@ async function xunit(context, folder, filter, membership = null) {
   const tests = discoveredTests(discovery.stdout);
   if (membership) {
     const everything = await command(context, folder, 'discovery-all', 'dotnet', [assembly, '--list-tests', 'json'], 30_000);
-    const expected = membersOf(JSON.parse(everything.stdout).tests, ...membership);
-    assert.deepEqual(tests.map(test => test.displayName).sort(), expected.sort(), 'REPOSITORY_TEST_MEMBERSHIP');
+    const expected = membersOf(JSON.parse(everything.stdout).tests, ...membership.trait);
+    verifyMembership(tests.map(test => test.displayName), expected, membership.minimum);
   }
   await command(context, folder, 'execution', 'dotnet', [
     assembly, ...filter, ...testOptions, '--report-xunit-ctrf', '--report-xunit-ctrf-filename', 'tests.json',
@@ -167,7 +179,7 @@ async function executeBasic(context, ids) {
       try {
         if (id === 'basic.repository') {
           await command(context, folder, 'runner-controls', process.execPath, ['--test', ...repositoryControls], 90_000);
-          await xunit(context, folder, ['--filter-trait', 'Check=repository'], ['Check', 'repository']);
+          await xunit(context, folder, ['--filter-trait', 'Check=repository'], { trait: ['Check', 'repository'], minimum: 2 });
         } else if (id === 'basic.pure') {
           await xunit(context, folder, ['--filter-trait', 'Tier=1']);
         } else if (id === 'basic.headless') {
@@ -189,4 +201,6 @@ async function executeBasic(context, ids) {
   return {results, prepared: !preparationError};
 }
 
-module.exports = { executeBasic, discoveredTests, membersOf, verifyTestResults, verifyRestoredPackages, assemblyPath };
+module.exports = {
+  executeBasic, discoveredTests, membersOf, verifyMembership, verifyTestResults, verifyRestoredPackages, assemblyPath,
+};

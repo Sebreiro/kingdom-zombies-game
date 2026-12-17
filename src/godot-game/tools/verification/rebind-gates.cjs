@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {spawnSync} = require('node:child_process');
+const {FLOORS} = require('./check.cjs');
 
 const ROOT = path.resolve(__dirname, '../../../..');
 const WORKSPACE = 'src/godot-game/';
@@ -323,23 +324,19 @@ function judgeAssets(facts) {
 
 // ---- docs ---------------------------------------------------------------------------------------------------------
 
-/** The docs gate has no count to compare: it runs the whole docs group and requires a non-empty, fully passing summary. */
-function docsPrecondition(facts) {
-  if (!facts.launched) return 'runner did not launch';
-  return null;
-}
-
+// The docs gate runs the whole docs group. It requires a fully passing summary line whose count is at least the docs
+// floor of the runner (FLOORS in check.cjs), so a docs group that lost cases cannot pass a rebind. A runner that cannot
+// start throws in child() and the gate driver reports that as FAIL.
 function collectDocs(context) {
   const run = child(process.execPath, [path.join(context.root, TOOLS, 'verification/check.cjs'), '--group', 'docs'], {cwd: context.root});
-  return {launched: true, exit: run.exit, stdout: run.stdout, output: tail(run.output)};
+  return {exit: run.exit, stdout: run.stdout, output: tail(run.output)};
 }
 
 function judgeDocs(facts) {
-  const blocked = docsPrecondition(facts);
-  if (blocked !== null) return fail(blocked);
   if (facts.exit !== 0) return fail('check.cjs --group docs exit ' + facts.exit + ': ' + (facts.output || ''));
   const line = /^PASS (\d+)\/(\d+) selected obligations(.*)$/m.exec(facts.stdout);
-  if (!line || line[1] !== line[2] || Number(line[1]) < 1) return fail('summary line PASS n/n selected obligations (n at least 1) missing');
+  if (!line || line[1] !== line[2]) return fail('summary line PASS n/n selected obligations missing');
+  if (Number(line[1]) < FLOORS.docs) return fail('docs PASS ' + line[1] + '/' + line[2] + ' is below the floor ' + FLOORS.docs);
   const summary = /\]\(([^)]+)\)/.exec(line[3]);
   return pass('docs PASS ' + line[1] + '/' + line[2] + ' summary=' + (summary ? summary[1] : 'unreported'));
 }
@@ -422,7 +419,7 @@ function main(argv) {
 module.exports = {
   DEFAULT_PATTERN, HISTORY_ROOTS, HOST, GateFailure, GATES, matches,
   parseArgs, runGate, judgeHistory, judgeNewhost, judgeResidue, judgeLists, judgeTests, judgeRoots, judgeBuild, judgeAssets,
-  judgeDocs, docsPrecondition, main
+  judgeDocs, main
 };
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));

@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
+const {FLOORS, CONTROL} = require('../verification/check.cjs');
 
 const tools = 'src/godot-game/tools/';
 const tests = 'src/godot-game/tests/verification/';
@@ -127,8 +128,69 @@ function legacy(adapter, phase, item, data) {
   });
 }
 
+const buildOutputFolders = ['bin', 'obj', '.godot'];
+const traitLiteral = key => 'Trait\\(\\s*(?:name\\s*:\\s*)?"' + key + '"\\s*,';
+const groupLiteral = new RegExp(traitLiteral('Group') + '\\s*(?:value\\s*:\\s*)?"([^"]*)"\\s*\\)', 'g');
+const caseLiteral = new RegExp(traitLiteral('Case')), tierLiteral = new RegExp(traitLiteral('Tier'));
+
+/** Sorts test source files, given as {path, text}, by the trait literals in their text. groups maps each name in a
+ * Trait("Group", "<name>") literal to the sorted paths of the files that hold it. outside holds the files with a Tier
+ * trait and neither a Group nor a Case trait: basic.pure runs their tests, and no verification group does. */
+function classifySources(files) {
+  const groups = new Map(), outside = new Set();
+  for (const file of files) {
+    const names = new Set([...file.text.matchAll(groupLiteral)].map(match => match[1]));
+    for (const name of names) groups.set(name, [...(groups.get(name) ?? []), file.path]);
+    if (!names.size && tierLiteral.test(file.text) && !caseLiteral.test(file.text)) outside.add(file.path);
+  }
+  for (const paths of groups.values()) paths.sort();
+  return {groups, outside};
+}
+
+const scannedSources = new Map();
+
+/** Classifies every C# file under the verification test folder of a checkout, without build output; one scan per root. */
+function verificationSources(root) {
+  if (scannedSources.has(root)) return scannedSources.get(root);
+  const files = [];
+  const visit = folder => {
+    for (const entry of fs.readdirSync(path.join(root, folder), {withFileTypes: true})) {
+      if (entry.isDirectory()) {
+        if (!buildOutputFolders.includes(entry.name)) visit(folder + entry.name + '/');
+      } else if (entry.name.endsWith('.cs')) {
+        files.push({path: folder + entry.name, text: fs.readFileSync(path.join(root, folder, entry.name), 'utf8')});
+      }
+    }
+  };
+  // A missing folder is an error, never an empty scan: an empty scan would leave every group without its sources.
+  requireValue(fs.statSync(path.join(root, tests), {throwIfNoEntry: false})?.isDirectory(),
+    'CATALOG_VERIFICATION_SOURCES ' + tests + ' is not a folder');
+  visit(tests);
+  const scan = classifySources(files);
+  scannedSources.set(root, scan);
+  return scan;
+}
+
+/** Throws CATALOG_VERIFICATION_GROUPS unless the catalog rows, the runner floors and the Group traits in the test
+ * sources (a map from group name to its files) name the same groups. The control group belongs to none of the three. */
+function verifyVerificationGroups(catalogNames, floorNames, sourceGroups) {
+  const sides = [['catalog row', new Set(catalogNames)], ['runner floor', new Set(floorNames)],
+    ['test source', new Set(sourceGroups.keys())]];
+  const problems = [];
+  for (const name of [...new Set(sides.flatMap(([, names]) => [...names]))].sort()) {
+    const lacking = sides.filter(([, names]) => !names.has(name)).map(([side]) => 'no ' + side);
+    if (!lacking.length) continue;
+    const files = sourceGroups.get(name);
+    problems.push(name + ': ' + lacking.join(', ') + (files ? ' (Group trait in ' + files.join(', ') + ')' : ''));
+  }
+  requireValue(!problems.length, 'CATALOG_VERIFICATION_GROUPS ' + problems.join('; '));
+}
+
 // A row runs every case of its group; the runner finds the cases in the test assembly, so no list of ids is kept here.
-function verificationRows() {
+// The inputs of a row are the shared build inputs, the paths declared for its group in ruleInputs and the test sources
+// that carry its Group trait. The scan finds those sources, so no list of test files is kept here either.
+function verificationRows(root) {
+  const sources = verificationSources(root).groups;
   return Object.entries(ruleInputs).map(([name, inputs], order) => row({
     id: 'verification.' + name, adapter: 'verification', legacyId: name,
     group: 'verification.' + name, runGroup: 'verification.' + name, order: order + 1,
@@ -136,7 +198,7 @@ function verificationRows() {
     requirements: ['RULE-01', 'RULE-02', 'RULE-03', 'RULE-04', 'RULE-05', 'RULE-06', 'RULE-07'],
     tier: name === 'engine' ? 2 : 1,
     importance: 'High', rationale: 'Detects regressions in the enforcement or proof inputs for ' + name + '.',
-    tags: ['rule-suite'], inputs: [...new Set([...sharedRuleInputs, ...inputs])],
+    tags: ['rule-suite'], inputs: [...new Set([...sharedRuleInputs, ...inputs, ...(sources.get(name) ?? [])])],
     procedure: tools + 'verification/check.cjs',
     setup: 'Use pinned tools, a restored package folder and a checkout with a clean strict build.',
     actions: ['Run every case of the verification group ' + name + ' found in the test assembly.'],
@@ -328,6 +390,9 @@ function loadCatalog(root) {
   requireValue(data.schemaVersion === 1 && Array.isArray(data.cases) && data.cases.length > 0 &&
     validList(data.groups) && validList(data.runGroups), 'CATALOG_SCHEMA');
   const {sources, mappings, requirementOwners} = readSources(read);
+  const scan = verificationSources(root);
+  verifyVerificationGroups(Object.keys(ruleInputs), Object.keys(FLOORS).filter(name => name !== CONTROL),
+    new Map([...scan.groups].filter(([name]) => name !== CONTROL)));
   const manifests = Object.fromEntries(catalogFiles.map(name =>
     [name, JSON.parse(read(tools + name + '/required-cases.json'))]));
   const cases = [
@@ -336,7 +401,7 @@ function loadCatalog(root) {
         'CATALOG_DANGLING_GROUP ' + item.id);
       return row(item);
     }),
-    ...verificationRows(),
+    ...verificationRows(root),
     ...gameplayRows(manifests['gameplay-checks']),
     ...lanRows(manifests['lan-checks']),
     ...assetRows(manifests['asset-pipeline'], JSON.parse(read(tools + 'asset-pipeline/handoff.json'))),
@@ -358,7 +423,9 @@ function loadCatalog(root) {
     impactsByTag: data.impactsByTag, neutralPaths: data.neutralPaths};
   Object.defineProperties(catalog, {
     root: {value: root},
-    manifests: {value: manifests}, declared: {value: data}
+    manifests: {value: manifests}, declared: {value: data},
+    // Test files under the verification test folder that only basic.pure runs; see select.
+    verificationOutside: {value: scan.outside}
   });
   validateCatalog(catalog);
   return catalog;
@@ -529,6 +596,16 @@ function changedCaseIds(catalog, changes, baseCommit) {
   return changed;
 }
 
+// The changed paths under the verification test folder that no verification row declares and that are not test files
+// only basic.pure runs. Such a file (a helper, a test class without a trait, a deleted file) may serve any group.
+function unmappedVerificationSources(catalog, changes) {
+  const rows = catalog.cases.filter(item => item.adapter === 'verification');
+  return changes.filter(file => file.startsWith(tests) &&
+    !file.split('/').some(segment => buildOutputFolders.includes(segment)) &&
+    !rows.some(item => item.inputs?.some(pattern => covers(pattern, file))) &&
+    !catalog.verificationOutside?.has(file));
+}
+
 function select(catalog, {mode, value, changes = [], baseCommit}) {
   const modes = ['pr', 'phase-end', 'full', 'case', 'group', 'tier'];
   requireValue(modes.includes(mode), 'SELECTION_MODE ' + mode);
@@ -551,17 +628,20 @@ function select(catalog, {mode, value, changes = [], baseCommit}) {
     catalog.cases.some(item => item.runGroup === value), 'SELECTION_GROUP ' + value);
   const affectedTags = mode === 'phase-end' ? affected(catalog, changes, baseCommit) : new Set();
   const changedDeclarations = mode === 'phase-end' ? changedCaseIds(catalog, changes, baseCommit) : new Set();
+  const unmappedSources = mode === 'phase-end' ? unmappedVerificationSources(catalog, changes) : [];
   const selected = [], omitted = [];
   for (const item of catalog.cases) {
     const changed = changedDeclarations.has(item.id) || changes.includes(item.driver) || changes.some(file => item.inputs?.some(pattern => covers(pattern, file)));
     const impact = item.tags.filter(tag => affectedTags.has(tag));
+    // A changed verification source outside every group selects every verification row.
+    const outside = item.adapter === 'verification' && unmappedSources.length > 0;
     const picked = {
       pr: item.pr === true,
       full: true,
       case: ids.has(item.id),
       group: item.group === value || item.runGroup === value,
       tier: item.tier === Number(value) && (Number(value) !== 1 || item.id === 'basic.pure'),
-      'phase-end': item.adapter === 'verification' ? changed :
+      'phase-end': item.adapter === 'verification' ? changed || outside :
         item.phaseEnd === true || item.acceptancePhase === phase || item.owner === phase ||
         item.importance === 'Critical' || changed || impact.length > 0
     }[mode];
@@ -569,7 +649,8 @@ function select(catalog, {mode, value, changes = [], baseCommit}) {
       const reason = mode !== 'phase-end' ? mode : item.phaseEnd ? 'phase baseline' :
         item.importance === 'Critical' ? 'Critical smoke' :
         item.owner === phase || item.acceptancePhase === phase ? 'due in this phase' :
-        changed ? 'declared input changed' : 'affected by ' + impact.join(', ');
+        changed ? 'declared input changed' :
+        outside ? 'verification source outside every group changed' : 'affected by ' + impact.join(', ');
       selected.push({...item, reason});
     } else {
       const planned = item.status === 'planned';
@@ -582,4 +663,6 @@ function select(catalog, {mode, value, changes = [], baseCommit}) {
   return {selected, omitted};
 }
 
-module.exports = {loadCatalog, select, validateCatalog, verificationRows, supportStampOnly};
+module.exports = {
+  loadCatalog, select, validateCatalog, verificationRows, supportStampOnly, classifySources, verifyVerificationGroups
+};

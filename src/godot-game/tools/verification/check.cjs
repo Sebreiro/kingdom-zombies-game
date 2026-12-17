@@ -18,6 +18,9 @@ const INPUTS = Object.freeze(['src', 'docs', 'specs', 'AGENTS.md',
   '.planning/STATE.md', '.planning/research/SUMMARY.md', 'README.md']);
 // Explicit isolated fixtures live in this group; --all never selects it.
 const CONTROL = 'control';
+// The fewest cases each group may hold. Lower a number only in the change that removes cases; raise it when cases are
+// added. The keys are also the only group names the runner accepts.
+const FLOORS = Object.freeze({ rules: 365, engine: 13, runner: 32, pins: 25, docs: 40, state: 44, [CONTROL]: 4 });
 const CASE_ARGUMENT = '90s', CASE_OUTER_MS = 92_000;
 const digest = data => crypto.createHash('sha256').update(data).digest('hex');
 const fileHash = file => digest(fs.readFileSync(file));
@@ -94,32 +97,57 @@ function parse(args) {
   }
   return options;
 }
-/** Turns the parsed output of `--list-tests json` into rows { id, group, test } sorted by group, then id. */
+/** Turns the parsed output of an unfiltered `--list-tests json` into rows { id, group, test } sorted by group, then id.
+ * A test with neither a Case nor a Group trait is not a runner case and is skipped. So is a test of a Group class
+ * without a Case that carries a Check or a Tier trait, because a basic check runs it; without one it is rejected. */
 function fromListing(listing) {
   const tests = listing?.tests;
-  if (!Array.isArray(tests) || !tests.length) reject('DISCOVERY_EMPTY', 'The assembly lists no tests with a Case trait');
+  if (!Array.isArray(tests) || !tests.length) reject('DISCOVERY_EMPTY', 'The assembly lists no tests');
   const ids = new Set(), rows = [];
   for (const test of tests) {
     const values = key => (Array.isArray(test.traits) ? test.traits : []).filter(trait => trait.key === key).map(trait => trait.value);
-    const [id, ...moreIds] = values('Case'), [group, ...moreGroups] = values('Group');
+    const cases = values('Case'), groups = values('Group');
+    if (!cases.length) {
+      if (groups.length && !values('Check').length && !values('Tier').length) reject('DISCOVERY_CASE', String(test.displayName));
+      continue;
+    }
+    const [id, ...moreIds] = cases, [group, ...moreGroups] = groups;
     if (typeof id !== 'string' || moreIds.length || !/^[A-Za-z0-9][A-Za-z0-9._-]+$/.test(id)) reject('DISCOVERY_CASE', String(test.displayName));
     if (typeof group !== 'string' || moreGroups.length || !/^[a-z][a-z0-9-]*$/.test(group)) reject('DISCOVERY_GROUP', `${id}: ${test.displayName}`);
     if (ids.has(id)) reject('DISCOVERY_DUPLICATE', id);
     ids.add(id);
     rows.push({ id, group, test: String(test.displayName) });
   }
+  if (!rows.length) reject('DISCOVERY_EMPTY', 'The assembly lists no tests with a Case trait');
   return rows.sort((a, b) => a.group.localeCompare(b.group, 'en') || a.id.localeCompare(b.id, 'en'));
+}
+/** Returns the rows when their groups are exactly the keys of floors (otherwise DISCOVERY_CATALOG) and every group holds
+ * at least its floor of cases (otherwise DISCOVERY_FLOOR). Each message names every failing group. */
+function requireGroups(rows, floors = FLOORS) {
+  const counts = new Map();
+  for (const row of rows) counts.set(row.group, (counts.get(row.group) ?? 0) + 1);
+  const names = Object.keys(floors);
+  const unknown = [...counts.keys()].filter(group => !names.includes(group)).sort();
+  const absent = names.filter(group => !counts.has(group)).sort();
+  if (unknown.length || absent.length) reject('DISCOVERY_CATALOG', [
+    unknown.length ? `discovered group without a floor and a catalog row: ${unknown.join(', ')}` : null,
+    absent.length ? `catalog group without a case: ${absent.join(', ')}` : null].filter(Boolean).join('; '));
+  const short = names.filter(group => counts.get(group) < floors[group]);
+  if (short.length) reject('DISCOVERY_FLOOR', short.map(group => `${group} holds ${counts.get(group)} cases, the floor is ${floors[group]}`).join('; '));
+  return rows;
 }
 function environment(root) {
   return { ...workspace.isolationEnv(root),
     DOTNET_CLI_TELEMETRY_OPTOUT: '1', TESTINGPLATFORM_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1',
     PHASE1_ROOT: root, PHASE1_NODE: process.execPath };
 }
-/** Asks the built test assembly for its cases; the listing reflects the last build. */
+/** Asks the built test assembly for its cases and applies the discovery guards; the listing reflects the last build. */
 function discover(root) {
   const assembly = inside(root, ASSEMBLY);
   if (!fs.existsSync(assembly)) reject('TOOL_MISSING', ASSEMBLY);
-  const configured = launch(root, 'dotnet', [assembly, '--filter-query', '/[Case=*]', '--list-tests', 'json', '--no-ansi']);
+  // One unfiltered listing serves both the cases and the Group-without-Case rule: the runner contract fixtures bound a
+  // whole run to five seconds, so discovery starts no second process.
+  const configured = launch(root, 'dotnet', [assembly, '--list-tests', 'json', '--no-ansi']);
   const run = spawnSync('dotnet', configured.args, { cwd: configured.cwd, env: environment(root), windowsHide: true, shell: false,
     encoding: 'utf8', maxBuffer: 1 << 28, timeout: 60_000 });
   if (run.error || run.status !== 0) reject('DISCOVERY_FAILED', `listing exit ${run.status}: ${run.error?.message ?? String(run.stdout).slice(-300)}`);
@@ -127,7 +155,7 @@ function discover(root) {
   if (first < 0 || last < first) reject('DISCOVERY_FAILED', 'The listing holds no JSON object');
   let listing;
   try { listing = JSON.parse(run.stdout.slice(first, last + 1)); } catch (error) { reject('DISCOVERY_FAILED', error.message); }
-  return fromListing(listing);
+  return requireGroups(fromListing(listing));
 }
 /** Chooses the rows an options object names; control rows are reachable only by their group or their id. */
 function select(cases, options) {
@@ -308,7 +336,8 @@ async function main(root, args) {
   console.log(`${status.toUpperCase()} ${accepted.length}/${selected.length} selected obligations; [summary](${path.relative(root, path.join(directory, 'summary.json')).replaceAll('\\', '/')})`);
   if (status !== 'pass') process.exitCode = 1;
 }
-module.exports = { reconcile, parse, select, fromListing, discover, snapshot, verifyReport, inside, command, killTree, main, INPUTS };
+module.exports = { reconcile, parse, select, fromListing, requireGroups, discover, snapshot, verifyReport, inside, command, killTree, main,
+  INPUTS, FLOORS, CONTROL };
 if (require.main === module) main(path.resolve(__dirname, '../../../..'), process.argv.slice(2)).catch(error => {
   console.error(`${error.diagnostic ?? 'CHECK_ERROR'}: ${error.message}`); process.exitCode = 1;
 });
