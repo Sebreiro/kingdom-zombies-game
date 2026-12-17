@@ -30,7 +30,13 @@ Use a smaller phase-end selection **immediately**, before nightly testing exists
 
 These obligations are cumulative. An unchanged folder alone does not prove a case unaffected. Resolve uncertain impact before narrowing the selection. A broad shared change can select the full applicable suite. Priority never removes a case from the catalog, changes its required/planned lifecycle or supplies a pass for an unexecuted case.
 
-A verification group is an affected regression only when the phase branch changed one of the runner's declared inputs: the analyzers and their tests, the `docs/code/` pages, `.editorconfig`, the build properties and targets, the test project and its lock file, or the runner. Otherwise the strict build is the regression check, because it applies every analyzer to all real code.
+A verification group is an affected regression only when the phase branch changed an input that this group declares. A group has three kinds of input:
+
+1. The paths the [catalog](../../src/godot-game/tools/game-tests/catalog.cjs) declares for the group: the analyzers, their tests and the `docs/code/` pages for `rules`; the engine run helper and the proof scenes for `engine`; the state input tests and the proof scenes for `state`; the runner tools, the runner contract tests and their process fixture for `runner`; the tool pins, the bootstrap, the SDK pin, the NuGet configuration and the central package versions for `pins`; the documentation checker and the two index pages (`docs/code/README.md` and `docs/architecture/README.md`) for `docs`.
+2. The test source files that carry the group's `Group` trait. A scan finds them when the catalog loads, so no list of test files is kept.
+3. The shared build inputs: `.editorconfig`, the build properties and targets, the test project and its lock file.
+
+A changed or deleted file under `src/godot-game/tests/verification/` that is an input of no group selects all six groups. The exception is a test file that carries `Tier` traits and neither a `Group` nor a `Case` trait: `basic.pure` already runs it at every phase end. Otherwise the strict build is the regression check, because it applies every analyzer to all real code.
 
 | Importance | Meaning | Routine selection |
 | --- | --- | --- |
