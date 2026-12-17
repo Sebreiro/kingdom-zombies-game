@@ -392,6 +392,7 @@ Phase 3 has no blocking acceptance item. Its independent [UI audit](phases/03-fo
 | 261205-vad | Add an unattended-decisions rule for /gsd-autonomous (decide and record non-critical questions, fix or file game bugs) | 2026-12-05 | 21d67fa | Verified | [261205-vad-add-an-unattended-decisions-rule-gsd-dec](./quick/261205-vad-add-an-unattended-decisions-rule-gsd-dec/261205-vad-SUMMARY.md) |
 | 261207-kwt | Fix merge conflicts and prepare PR 21 for merge | 2026-12-07 | 64dccff0 | Verified | [261207-kwt-fix-merge-conflicts-and-prepare-pr-21-fo](./quick/261207-kwt-fix-merge-conflicts-and-prepare-pr-21-fo/261207-kwt-SUMMARY.md) |
 | 261207-jye | Solve merge conflict and prepare for merge PR 20 (feature/261203-j2s-nuget-auto-restore into dev) | 2026-12-07 | c0393d08 | Needs Review | [261207-jye-solve-merge-conflict-and-prepare-for-mer](./quick/261207-jye-solve-merge-conflict-and-prepare-for-mer/261207-jye-SUMMARY.md) |
+| 261208-1vt | Refactor runtime C# structure: feature folders, extracted nested types, split oversized types, new size and nesting rules; hand-maintained policy layer dropped (amendment 2026-12-15) | 2026-12-17 | 8eb42727 | Verified; creator questions open | [261208-1vt-refactor-runtime-c-structure-feature-fol](./quick/261208-1vt-refactor-runtime-c-structure-feature-fol/261208-1vt-VERIFICATION.md) |
 
 ## Deferred Items
 
