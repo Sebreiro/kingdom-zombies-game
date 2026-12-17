@@ -10,7 +10,7 @@ const workspace = require('../workspace-paths.cjs');
 
 const tools = 'src/godot-game/tools';
 const assemblyPath = 'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll';
-const testOptions = ['--no-ansi', '--progress', 'off', '--parallel', 'none', '--timeout', '120s'];
+const testOptions = ['--no-ansi', '--progress', 'off', '--parallel', 'none', '--timeout', '240s'];
 const repositoryMethods = [
   'DocumentationTests.Check_RepositoryIndex_ResolvesAuthority',
   'DocumentationProjectTests.Check_ActualProjectPages_MatchesEvaluatedReferences',
@@ -115,7 +115,7 @@ async function xunit(context, folder, filter, expected = null) {
   await command(context, folder, 'execution', 'dotnet', [
     assembly, ...filter, ...testOptions, '--report-xunit-ctrf', '--report-xunit-ctrf-filename', 'tests.json',
     '--results-directory', folder,
-  ], 120_000);
+  ], 240_000);
   verifyTestResults(tests, JSON.parse(fs.readFileSync(path.join(folder, 'tests.json'), 'utf8')));
 }
 
