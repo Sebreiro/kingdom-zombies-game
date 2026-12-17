@@ -1,6 +1,8 @@
+#if DEBUG
 using System;
 using System.Text.Json;
 using KingdomZombies.Foundation.Automation;
+#endif
 
 namespace KingdomZombies.Foundation.Session;
 
