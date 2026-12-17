@@ -11,6 +11,7 @@ namespace KingdomZombies.Phase1.Tests.Analyzers;
 /// <c>Godot.SignalAttribute</c> and sits directly in a type deriving from <c>Godot.GodotObject</c>). The rule runs
 /// only where <c>sebreiro_structure_rules</c> is true and skips generated code.
 /// </summary>
+[Trait("Tier", "1")]
 public sealed class NestedTypeAnalyzerTests
 {
     /// <summary>Every accessibility but private is reported, with the type and its accessibility named.</summary>
