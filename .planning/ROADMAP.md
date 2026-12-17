@@ -799,3 +799,103 @@ Scope: in the Phase 7 session the Node-based hook commands of `.claude/settings.
 
 Plans:
 - [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.8: Detect a verification case set that silently shrinks (BACKLOG)
+
+**Goal:** [Captured for future planning]
+Scope: since quick task 261208-1vt the verification runner finds its cases through the `Case` and `Group` xUnit traits on the built test assembly (no manifest). A deleted test, a misspelled or dropped `Case` trait, or a class that loses its `Group` shrinks the set and the run still prints `PASS n/n`. `basic.repository` only fails on an empty selection, its membership check compares a filter with itself, and the docs rebind gate accepts any n of at least 1 (`docsPrecondition` is unreachable). Decide a detection that is not a hand-typed second list of case names (the creator dropped those): for example a floor derived from the base branch listing, or a check that every test class with a `Case` trait also has a `Group` trait (`ConfigurationTests.Check_GameCompileItems_NameExistingFiles` already has `Group` without `Case`). The docs sentence "a new test needs both traits or discovery fails" is only true for `Case` without `Group`. Source: `261208-1vt-REVIEW-114.md` MD-01, LO-01, LO-03.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.9: Tie every discovered verification group to a catalog row (BACKLOG)
+
+**Goal:** [Captured for future planning]
+Scope: a `Group` trait value outside the six `verification.<group>` catalog rows (a typo or a new group) is run by `check.cjs --all` but by none of `--tier`, `--phase-end` or `--pr`, and it leaves its original group with fewer cases unnoticed. Add a test or startup check that every group found in the test assembly has exactly one catalog row, and that no catalog row names an empty group. Source: `261208-1vt-REVIEW-114.md` MD-02 (`tools/verification/check.cjs:106`, `game-tests/catalog.cjs:65-76`, `game-tests/suites.cjs:53`).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.10: Reselect a verification group when its test sources change (BACKLOG)
+
+**Goal:** [Captured for future planning]
+Scope: the deleted `verificationImpact` selected a group whenever its case rows changed. Now the inputs of a `verification.*` row do not include the test sources that define it, so adding, removing or moving a case (for example editing `EnforcementTests.cs` or `SnapshotTests.cs`) selects only the four `basic.*` rows at `--phase-end`. Give each group its test source folders or classes as impact inputs without a hand-typed per-case list. Source: `261208-1vt-REVIEW-114.md` MD-03 (`game-tests/catalog.cjs:65-79`).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.11: Re-guard the rules the removed policy layer used to enforce (BACKLOG)
+
+**Goal:** [Captured for future planning]
+Scope: stage S of quick task 261208-1vt (creator amendment of 2026-12-15) removed the hand-maintained policy layer, and these rules now rest on the compiler and project references only: the enum and type boundary rule for Core `SnapshotDto` and `ProofKind` (R-78), the Core engine-type leak checks (ac-12, ac-13) and the analyzer-reference rule (R-54), the engine gateway-bypass and source-policy checks (`RequireThread` calls could vanish unnoticed) and the public-visibility rule (R-34). Core isolation from Godot rests on the missing Godot reference in the Core csproj plus `BannedSymbols.Pure.txt`, which bans only `T:Godot.GodotObject`. Options: broaden the banned symbols to the namespace (`N:Godot`) where the analyzer version allows it, add an analyzer or a small test per rule that needs no second list in a file, or record the gap as accepted in `docs/architecture/decisions/0001-enforcement.md`. The `R-08` and `R-30` EnforcementTests still exist but are no longer cataloged: re-catalog or delete them. Also decide whether CA1505 and CA1506, proven only by the strict build, need a proof that they report. Source: `261208-1vt-REVIEW.md` WR-03.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.12: Make the analyzers' generated-code handling one policy (BACKLOG)
+
+**Goal:** [Captured for future planning]
+Scope: six analyzers (`BodyLength`, `ContinuationIndent`, `LineLength`, `MemberOrder`, `NamedArgument`, `ThisQualification`) set `GeneratedCodeAnalysisFlags.None`, six others (`BodyComment`, `LocalNewDeclaration`, `NullForgiving`, `PrimaryConstructor`, `RegionDirective`, `UsingOrder`) still analyze and report in generated code, so a Godot SDK bump that changes generated code shape can break the build with no early warning. Use one policy, or add a test that compiles a typical Godot generated file against all fifteen analyzers. Also fix `StructureOptions.HasGeneratedHeader`, which returns on the first leading comment even when it does not contain `<auto-generated`; Roslyn's own scan covers all leading comments. Source: `261208-1vt-REVIEW.md` WR-05, WR-06.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.13: Run the nine environment-failing asset cases where the Phase 4 inputs exist (BACKLOG)
+
+**Goal:** [Captured for future planning]
+Scope: nine tier-2 asset cases fail identically at 13a969f0 and after quick task 261208-1vt because retained Phase 4 inputs are missing on the development machine: `export.layout`, `audio.feasibility`, `media.conversion`, `media.scale`, `bodies.b-wide`, `bodies.complete-fit`, `buildings.defense-state`, `export.profile`, `runner.prelaunch-source` (see `261208-1vt-TRUE-BASELINE.md`). The reflection-heavy native harnesses for bodies, defenses, media scale and audio (the code that moved most: `BuildingPreview`, `CharacterPreview`, `AudioPreview`) never ran at either revision, so "same as baseline" is vacuous for them. Run the nine cases on a machine with `production/phase4/main-buildings.zip`, the export template and the retained inputs, and fix or record each failure. Check whether the "KingdomZombies ù Resource inspection" hub title is a glyph substitution of the dash. Source: `261208-1vt-REVIEW.md` WR-02, `261208-1vt-RENDERED.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.14: Root-cause the LAN runner timing caps and the two flaky rendered LAN cases (BACKLOG)
+
+**Goal:** [Captured for future planning]
+Scope: quick task 261208-1vt raised the LAN runner node cap from 35 s to 90 s (`runner-fixture.cjs`) and the C# wait from 40 s to 120 s (`FoundationLanRunnerTests`) after `Evidence_MalformedSubjects_AreRejected` hit CHILD_TIMEOUT at 35 s; the cause was never found (three real git and SDK cycles take about 36 s). A cap this large can hide a real slowdown. In the rendered phase-end run on 61f0ba9b, `phase07.lan.purchase` (`one Payment, one Recruited`, actual `[]`) and `lan-checks.rendered.browser` (`RENDERED_DEADLINE ordinary manual join browser`) each failed once and passed on an immediate rerun. Also, the `basic.cjs` xunit `--timeout 240s` equals the outer 240000 ms cap, so a hung run is killed with no xunit report. Find the causes, log measured durations, and keep the caps near measured time. Source: `261208-1vt-REVIEW.md` WR-07, `261208-1vt-REVIEW-114.md` LO-04, `261208-1vt-RENDERED.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.15: Narrow the session setters widened by the type splits (BACKLOG)
+
+**Goal:** [Captured for future planning]
+Scope: after the splits of quick task 261208-1vt, `FoundationCoordinator` (`BindingId`, `Error`, `InstalledRevision`, `Session`, `Active`, `PendingPublication`) and `FoundationSession` (`Publication`, `Intents`, `FoodRequests`) have public or internal setters so that extracted helpers can write them, which lets any caller in the assembly change session state outside the shared `Gate` lock. No caller does so today. Use `internal set` at most and pass state to the helpers through narrow methods or a small interface. Also remove the unused local `RunWorld world = _bundle.World;` in `HuntDuty.Prey()` (already unused before the refactor). Source: `261208-1vt-REVIEW.md` WR-08, WR-09.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.16: Refresh the Phase 3 whole-phase review record for the LAN runner route (BACKLOG)
+
+**Goal:** [Captured for future planning]
+Scope: `lan-checks/check.cjs --case rendered.walkers` (a Critical case) refuses to launch a window with `WHOLE_PHASE_REVIEW_REQUIRED`, because `.planning/phases/03-four-player-lan-foundation/03-REVIEW.json` carries input and tool fingerprints of November 2026 code and `revisions.cjs:59` requires them to match the current tree. The same scenario runs through `game-tests/check.cjs --phase-end --review FILE`, which is why quick task 261208-1vt used that route. Decide whether to retire the Phase 3 review gate for the legacy `lan-checks` entry point (local-testing.md says Phases 5 to 10 need no per-file hash bindings) or refresh the record through a real whole-phase review. Do not rewrite the record without a review. Source: rendered smoke run of 2026-12-17 (`261208-1vt-RENDERED.md`).
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
+
+### Phase 999.17: Small wording and documentation leftovers of the structure refactor (BACKLOG)
+
+**Goal:** [Captured for future planning]
+Scope: (1) `REQUIREMENTS.md` TEST-09 (ticked) still says the runner "distinguishes future planned cases from currently required cases", a mechanism that no longer exists; the creator decides whether to reword it. (2) `check.cjs` default case limit went from 45 s to 90 s undocumented, and the fixture-only options `--timeout-ms` and `--inputs` are open on the public CLI (REVIEW-114 LO-05). (3) `local-testing.md:33` says "the runner's declared inputs" while selection is per group (LO-06). (4) The `expectedDiagnostic` cross-check of the former manifest (480 rows against analyzer ids) is gone for all C# cases (LO-02); decide whether anything replaces it. (5) `PROJECT.md` line 79 still says "twelve custom analyzers" (fifteen now). (6) Roadmap backlog 999.2 and 999.4 describe the producer registry and `docs/code/engine-generated-spans.json`, which the policy-layer removal deleted: confirm and retire them. (7) The P1 to P4 hub judgments of the rendered phase-end run stay pending review. Source: `261208-1vt-REVIEW-114.md`, `261208-1vt-RENDERED.md`.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)
