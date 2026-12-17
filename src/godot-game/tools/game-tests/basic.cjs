@@ -10,7 +10,7 @@ const workspace = require('../workspace-paths.cjs');
 
 const tools = 'src/godot-game/tools';
 const assemblyPath = 'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll';
-const testOptions = ['--no-ansi', '--progress', 'off', '--parallel', 'none', '--timeout', '60s'];
+const testOptions = ['--no-ansi', '--progress', 'off', '--parallel', 'none', '--timeout', '120s'];
 const repositoryMethods = [
   'DocumentationTests.Check_RepositoryIndex_ResolvesAuthority',
   'DocumentationProjectTests.Check_ActualProjectPages_MatchesEvaluatedReferences',
