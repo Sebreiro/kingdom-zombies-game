@@ -36,11 +36,6 @@ function inside(root,name){
 function workspacePath(absolute){return path.relative(workspace.checkoutRoot(),absolute).split(path.sep).join('/');}
 function runsPath(...parts){return workspacePath(workspace.locations().runs('asset-pipeline',...parts));}
 function tempPath(...parts){return workspacePath(workspace.locations().temp('asset-pipeline',...parts));}
-// Historical record identities resolve through the workspace map, still relative to the checkout.
-function legacyLocal(identity){
-  const absolute=workspace.legacyPath(identity);need(absolute,'LEGACY_PATH_UNKNOWN',identity);
-  const rel=workspacePath(absolute);need(!rel.startsWith('..')&&!path.isAbsolute(rel),'LEGACY_PATH_SHARED',identity);return rel;
-}
 // The narrow shared-root allowance: NuGet packages, read from the repository's shared root by real path. Godot comes
 // from godot-engine.cjs; everything else stays inside the checkout.
 function sharedFile(kind,...parts){
@@ -49,11 +44,6 @@ function sharedFile(kind,...parts){
     'SHARED_PATH_DENIED',kind+' '+parts.join('/'));
   need(!workspace.linkedComponent(where.shared,file),'PATH_REPARSE',file);
   return file;
-}
-// Shared files obey the same single-link rule as bytes(): no hard link to another name.
-function sharedBytes(file,limit){
-  const stat=fs.statSync(file);need(stat.isFile()&&stat.nlink===1&&stat.size>0&&stat.size<=limit,'FILE_INVALID',file);
-  const value=fs.readFileSync(file);need(value.length===stat.size,'FILE_CHANGED',file);return value;
 }
 function bytes(root,name){
   const file=inside(root,name),stat=fs.statSync(file);
@@ -442,5 +432,5 @@ async function worker(args){
   }});
   console.log(JSON.stringify(result));
 }
-module.exports={ROOT,INDEX,runsPath,tempPath,legacyLocal,sharedFile,sharedBytes,EXPECTED,PACKAGED_EXPECTED,EXPECTED_BYTES,EXPECTED_SHA256,hash,need,text,relative,inside,bytes,parse,document,expected,packagedExpected,sourceKey,resolveOrigin,validate,merge,destination,write,publish,readPublished,recoverPublication,worker,normalizeCurrent};
+module.exports={ROOT,INDEX,runsPath,tempPath,sharedFile,EXPECTED,PACKAGED_EXPECTED,EXPECTED_BYTES,EXPECTED_SHA256,hash,need,text,relative,inside,bytes,parse,document,expected,packagedExpected,sourceKey,resolveOrigin,validate,merge,destination,write,publish,readPublished,recoverPublication,worker,normalizeCurrent};
 if(require.main===module)worker(process.argv.slice(2)).catch(error=>{console.error(error.stack);process.exitCode=1;});

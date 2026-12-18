@@ -1,6 +1,6 @@
 'use strict';
-// The narrow shared-root readers: a file reached through a link in any folder below the shared root, or a hard-linked
-// file, is refused, as the checkout readers refuse them. The shared root is a temporary KZ_SHARED_LOCAL folder.
+// The narrow shared-root reader: a file reached through a link in any folder below the shared root is refused, as the
+// checkout readers refuse it. The shared root is a temporary KZ_SHARED_LOCAL folder.
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const content = require('./content.cjs');
@@ -33,13 +33,4 @@ test('a shared file below a linked folder of the shared root is refused', t => {
     return;
   }
   assert.throws(() => content.sharedFile('packages', 'p', 'p.nupkg'), /PATH_REPARSE/);
-});
-
-test('a hard-linked shared file is refused and a single-link file is read', t => {
-  const shared = sharedRoot(t), folder = path.join(shared, 'nuget', 'global-packages', 'p');
-  fs.mkdirSync(folder, {recursive: true});
-  fs.writeFileSync(path.join(folder, 'p.nupkg'), 'package');
-  assert.equal(content.sharedBytes(path.join(folder, 'p.nupkg'), 1024).toString(), 'package');
-  fs.linkSync(path.join(folder, 'p.nupkg'), path.join(folder, 'second-name.nupkg'));
-  assert.throws(() => content.sharedBytes(path.join(folder, 'p.nupkg'), 1024), /FILE_INVALID/);
 });
