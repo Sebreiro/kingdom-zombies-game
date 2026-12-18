@@ -8809,7 +8809,7 @@ Source SHA256: `8e958cda56b8c54a0d49038e927344ee9158507affdf8297fc68a0472346c60e
 
 ### src/godot-game/content/packs/ui-kit.json
 
-Source SHA256: `cdfbbf4880fdcc14d200dcb3df0b4ac173fec4a30c65d15a6736a7d30591341a`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `c3ba0a94939f800d3a9138e2c1a801cdb509028d40dac3ff1f1873485665fe5a`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -8820,9 +8820,6 @@ Source SHA256: `cdfbbf4880fdcc14d200dcb3df0b4ac173fec4a30c65d15a6736a7d30591341a
 | `/obligations` | array | complete children below |
 | `/obligations/*` | string | "UI-01" |
 | `/sampleDataOnly` | boolean | true |
-| `/commonBundle` | object | complete children below |
-| `/commonBundle/path` | string | "production/phase4/common-selected.zip" |
-| `/commonBundle/sha256` | string | "2f66618305221d32d503bba04be755ae38e606408a7c5d9d8f65a1db19d9e6d9" |
 | `/atlas` | object | complete children below |
 | `/atlas/path` | string | "assets/common/donor-kit.png" |
 | `/atlas/sha256` | string | "bf3b0b91be9b772184f034d8e681e4a8b21210cfa5197aac2c03fc773c4b88d4" |

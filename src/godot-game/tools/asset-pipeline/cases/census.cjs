@@ -490,20 +490,19 @@ async function proveCensusSources(context){
  trial('H30-invalid-sibling',x=>{x.files.find(f=>f.id===x.outputs[0].file).sha256='0'.repeat(64);},r=>need(r.valid.length>0&&r.valid.length<180,'CENSUS_SIBLING_CONTROL'));
  trial('H32-false-acceptance',x=>{x.outputs[0].acceptance.accepted=true;},r=>need(r.valid.length===179,'CENSUS_ACCEPTANCE_CONTROL'));
  const shuffled=structuredClone(model);shuffled.outputs.reverse();shuffled.files.reverse();const reordered=content.validate(ROOT,shuffled);assert.deepEqual(reordered.sourceReady,positive.sourceReady);need(reordered.sourceComplete,'CENSUS_ORDER_CONTROL');controls.push({id:'H09-H34-shuffled-repeated-identities',sourceReady:reordered.sourceReady,accepted:0});
- const source=await content.validateCompletedSources(ROOT,model);need(source.archiveObservations.length===14&&source.files===model.files.length,'CENSUS_RETAINED_SOURCE_CLOSURE');
  const publicationDirectory=inside(context.directory,'current-publication-controls');fs.mkdirSync(publicationDirectory);const publication=await require('./provenance.cjs').currentPublication({...context,directory:publicationDirectory});
  assert.deepEqual(content.normalizeCurrent(ROOT).files.map(x=>({path:x.path,bytes:x.bytes,sha256:x.sha256})),before);
- write(context.directory,'census-controls.json',controls);write(context.directory,'census-source-proof.json',source);
- return {model,before,positive,expected,source,publication,controls};
+ write(context.directory,'census-controls.json',controls);
+ return {model,before,positive,expected,publication,controls};
 }
 
 async function census(context){
- const {model,before,positive,expected,source,publication,controls}=await proveCensusSources(context);
+ const {model,before,positive,expected,publication,controls}=await proveCensusSources(context);
  const nativeDirectory=inside(context.directory,'current-native-controls');fs.mkdirSync(nativeDirectory);await runner.runTracer(ROOT,{...context,directory:nativeDirectory});const native=await nativeCensus(context,{startupDirectory:nativeDirectory});need(native.full&&native.actualObligations===180,'CENSUS_NATIVE_COMPLETE_UNION');
  assert.deepEqual(content.normalizeCurrent(ROOT).files.map(x=>({path:x.path,bytes:x.bytes,sha256:x.sha256})),before);
- return{sourceReady:positive.valid.length,independentExpected:expected.length,runtimePaths:model.files.filter(x=>x.role==='runtime').length,accepted:0,source,publication,native,controls:controls.length,scope:'Actual source/compiled/native production reachability; final exact policy and current producer gates are separately mandatory, all later appearance/listening/platform judgments pending'};
+ return{sourceReady:positive.valid.length,independentExpected:expected.length,runtimePaths:model.files.filter(x=>x.role==='runtime').length,accepted:0,publication,native,controls:controls.length,scope:'Actual source/compiled/native production reachability; final exact policy and current producer gates are separately mandatory, all later appearance/listening/platform judgments pending'};
 }
-runner.registerCase('content.census',{...metadata,title:'Actual complete independently held-out source census and atomic current native reachability',order:64,setup:'All actual current production shards/resources and independently fixed180 authority; bounded retained source archives, completed Core decoder and actual current Godot Root',actions:['Decode and authenticate actual distinct resources/dependencies/shared mappings against independent180 IDs','Reject duplicate-inflated totals,missing unique IDs,partial/empty dependencies,precision and conflicting paths','Preserve valid sibling visibility and order-independent identities without accepted judgment credit','Publish actual full retained source generations atomically and prove interruption/recovery/restored identity','Reach each actual current resource through the genuine compiled native Root and current source/assembly/ALC/PID/nonce closure'],expected:'All180 actual source resources and exact independent controls pass; accepted remains0 and later judgment owners stay pending',reset:'Owned disposable subjects only; no production mutation; original legacy fixtures preserved',evidence:['census-inputs.json','census-controls.json','census-source-proof.json','result.json']},census);
+runner.registerCase('content.census',{...metadata,title:'Actual complete independently held-out source census and atomic current native reachability',order:64,setup:'All actual current production shards/resources and independently fixed180 authority, completed Core decoder and actual current Godot Root',actions:['Decode and authenticate actual distinct resources/dependencies/shared mappings against independent180 IDs','Reject duplicate-inflated totals,missing unique IDs,partial/empty dependencies,precision and conflicting paths','Preserve valid sibling visibility and order-independent identities without accepted judgment credit','Publish actual full retained source generations atomically and prove interruption/recovery/restored identity','Reach each actual current resource through the genuine compiled native Root and current source/assembly/ALC/PID/nonce closure'],expected:'All180 actual source resources and exact independent controls pass; accepted remains0 and later judgment owners stay pending',reset:'Owned disposable subjects only; no production mutation; original legacy fixtures preserved',evidence:['census-inputs.json','census-controls.json','result.json']},census);
 
 function proveHeldoutPackagedPaths(model,positive){
  const canonical='src/godot-game/content/packs/world.json';
@@ -654,12 +653,12 @@ async function proveCompiledNativePermissions(context){
 }
 
 async function nativePermissions(context){
- const {model,before,positive,source,publication,controls}=await proveCensusSources(context);
+ const {model,before,positive,publication,controls}=await proveCensusSources(context);
  const paths=proveHeldoutPackagedPaths(model,positive);
  write(context.directory,'native-permissions-packaged-controls.json',paths);
  const compiled=await proveCompiledNativePermissions(context);
  assert.deepEqual(content.normalizeCurrent(ROOT).files.map(x=>({path:x.path,bytes:x.bytes,sha256:x.sha256})),before);
- return {sourceReady:positive.valid.length,authenticatedArchives:source.archiveObservations.length,
+ return {sourceReady:positive.valid.length,
   heldoutCensusControls:controls.length,packagedControls:paths.map(row=>row.id),publication,compiled,accepted:0};
 }
 
@@ -673,7 +672,7 @@ runner.registerCase('content.native-permissions',{...metadata,title:'Held-out co
   'Require every discovered case to pass with zero skips and the selection record to name the class and the trait'],
  expected:'Every held-out content control and every trait-selected content test case passes with zero skips and zero accepted obligations',
  reset:'Use independent invocation-owned directories and leave current source and executable evidence fixed',
- evidence:['census-controls.json','census-source-proof.json','native-permissions-packaged-controls.json','native-permissions-inputs.json',
+ evidence:['census-controls.json','native-permissions-packaged-controls.json','native-permissions-inputs.json',
   'native-permissions-selection.json','native-permissions-execution.json','result.json']},nativePermissions);
 
 Object.assign(module.exports,{census,nativeCohorts,nativeCensus,nativePermissions,powerShell,PERMISSION_DISCOVERY,PERMISSION_TRAIT,validatePermissionDiscovery});

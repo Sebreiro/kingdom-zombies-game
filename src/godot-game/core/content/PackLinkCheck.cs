@@ -97,8 +97,7 @@ internal static class PackLinkCheck
                         throw new FormatException(message: "actual decoded RGBA identity mismatch " + raw);
                     }
                 }
-                else if (path.StartsWith(value: "src/godot-game/", comparisonType: StringComparison.Ordinal)
-                        || path.StartsWith(value: "production/phase4/", comparisonType: StringComparison.Ordinal))
+                else if (path.StartsWith(value: "src/godot-game/", comparisonType: StringComparison.Ordinal))
                 {
                     throw new FormatException(message: "actual dependency unavailable " + pointer + " " + raw);
                 }

@@ -43,8 +43,6 @@ function sharedSubject(context){
 }
 async function provenance(context){
   const before=snapshot(),register=expected(),legacy=subject(context,'legacy-baseline'),index=legacy.index,sourceRoot=legacy.root,production=validate(sourceRoot,structuredClone(index));runner.validate(ROOT);
-  const retained=await content.archive(ROOT,{path:'production/phase4/common-selected.zip',bytes:12308215,sha256:'2f66618305221d32d503bba04be755ae38e606408a7c5d9d8f65a1db19d9e6d9'});
-  write(context.directory,'current-common-archive.json',retained);
   need(register.obligations.length===180&&register.obligations.some(x=>x.id==='TXT-01')&&register.obligations.some(x=>x.id==='TXT-02'),'CENSUS_REQUIRED');
   need(production.valid.length===1&&production.covered.length===0&&!production.complete&&production.diagnostics.filter(x=>x.code==='OBLIGATION_INCOMPLETE').length===180,'PARTIAL_PACK_REQUIRED');
   write(context.directory,'inputs.json',before);write(context.directory,'pack-diagnostics.json',{...production,files:undefined});const controls=[];
