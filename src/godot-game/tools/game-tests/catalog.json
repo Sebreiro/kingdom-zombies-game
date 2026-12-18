@@ -2389,7 +2389,7 @@
     ".gitattributes", ".editorconfig", "AGENTS.md", "README.md", "src/README.md",
     "src/godot-game/README.md", "src/godot-game/game/docs/", "src/godot-game/game/icon.svg",
     "src/godot-game/game/packages.lock.json", "src/godot-game/references/",
-    "src/godot-game/tools/README.md", "src/godot-game/tools/asset-pipeline/prerequisites.test.cjs", "src/godot-game/tools/asset-pipeline/required-cases.json", "src/godot-game/tools/node-setup/",
+    "src/godot-game/tools/README.md", "src/godot-game/tools/asset-pipeline/prerequisites.test.cjs", "src/godot-game/tools/asset-pipeline/shared-files.test.cjs", "src/godot-game/tools/workspace-paths.test.cjs","src/godot-game/tools/asset-pipeline/required-cases.json", "src/godot-game/tools/node-setup/",
     "src/godot-game/tools/workspace-cleanup.cjs", "src/godot-game/tools/workspace-cleanup.test.cjs",
     "src/godot-game/tools/workspace-migrate.cjs", "src/godot-game/tools/workspace-migrate.test.cjs"
   ]

@@ -58,7 +58,8 @@ function changedPaths(root, base) {
     changes: [...new Set([
       ...nul(git(root, 'diff', '--name-only', '--no-renames', '-z', baseCommit, '--')),
       ...nul(git(root, 'ls-files', '--others', '--exclude-standard', '-z'))
-    ])].sort()
+    ])].sort(),
+    deleted: nul(git(root, 'diff', '--name-only', '--no-renames', '--diff-filter=D', '-z', baseCommit, '--')).sort()
   };
 }
 

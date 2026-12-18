@@ -395,6 +395,11 @@ test('the verification rows run a whole group without a list of case ids', () =>
 test('unknown impact and empty, duplicate, conflicting or malformed selections fail', () => {
   const catalog = loadCatalog(root);
   assert.throws(() => select(catalog, {mode: 'phase-end', changes: ['src/unknown/component.cs']}), /UNKNOWN_IMPACT/);
+  // A deleted unmapped file selects nothing and is not unknown; a deleted mapped file still selects its consumers.
+  assert.doesNotThrow(() => select(catalog, {mode: 'phase-end', changes: ['src/unknown/component.cs'], deleted: ['src/unknown/component.cs']}));
+  assert(select(catalog, {mode: 'phase-end', changes: ['src/godot-game/core/Removed.cs'], deleted: ['src/godot-game/core/Removed.cs']})
+    .selected.some(row => row.id === 'basic.pure'));
+  assert.throws(() => select(catalog, {mode: 'phase-end', changes: [], deleted: ['src/unknown/component.cs']}), /SELECTION_DELETED/);
   assert.throws(() => select(catalog, {mode: 'case', value: 'A-47'}), /SELECTION_PLANNED/);
   assert.throws(() => select(catalog, {mode: 'case', value: 'basic.pure,basic.pure'}), /SELECTION_CASE/);
   assert.throws(() => select(catalog, {mode: 'case', value: 'basic.pure,A-47'}), /SELECTION_PLANNED/);

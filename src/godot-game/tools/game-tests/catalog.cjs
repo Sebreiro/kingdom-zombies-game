@@ -551,7 +551,7 @@ function liveSupportOnly(catalog, baseCommit) {
   return supportStampOnly(before, fs.readFileSync(path.join(catalog.root, assetContentPath), 'utf8'));
 }
 
-function affected(catalog, changes, baseCommit) {
+function affected(catalog, changes, baseCommit, deleted) {
   const tags = new Set();
   const unknown = [];
   for (const file of changes) {
@@ -562,7 +562,8 @@ function affected(catalog, changes, baseCommit) {
     }
     const matched = Object.entries(catalog.impact).filter(([, paths]) => paths.some(pattern => covers(pattern, file)));
     for (const [tag] of matched) tags.add(tag);
-    if (!matched.length && !catalog.neutralPaths.some(pattern => covers(pattern, file)) &&
+    // A deleted file with no mapping has no consumers left; the files that used it show up as changed themselves.
+    if (!matched.length && !deleted.includes(file) && !catalog.neutralPaths.some(pattern => covers(pattern, file)) &&
       !catalog.cases.some(item => item.inputs?.some(pattern => covers(pattern, file)))) unknown.push(file);
   }
   requireValue(!unknown.length, 'SELECTION_UNKNOWN_IMPACT ' + unknown.join(', '));
@@ -602,10 +603,11 @@ function unmappedVerificationSources(catalog, changes) {
     !catalog.verificationOutside?.has(file));
 }
 
-function select(catalog, {mode, value, changes = [], baseCommit}) {
+function select(catalog, {mode, value, changes = [], deleted = [], baseCommit}) {
   const modes = ['pr', 'phase-end', 'full', 'case', 'group', 'tier'];
   requireValue(modes.includes(mode), 'SELECTION_MODE ' + mode);
   requireValue(Array.isArray(changes) && changes.every(validText), 'SELECTION_CHANGES');
+  requireValue(Array.isArray(deleted) && deleted.every(file => changes.includes(file)), 'SELECTION_DELETED');
   const phase = mode === 'phase-end' && value !== undefined ? Number(value) : 5;
   requireValue(Number.isSafeInteger(phase) && phase > 0 &&
     (mode !== 'phase-end' || value === undefined || /^[1-9]\d*$/.test(String(value))), 'SELECTION_PHASE');
@@ -622,7 +624,7 @@ function select(catalog, {mode, value, changes = [], baseCommit}) {
   }
   if (mode === 'group') requireValue(catalog.groups.some(group => group.id === value) ||
     catalog.cases.some(item => item.runGroup === value), 'SELECTION_GROUP ' + value);
-  const affectedTags = mode === 'phase-end' ? affected(catalog, changes, baseCommit) : new Set();
+  const affectedTags = mode === 'phase-end' ? affected(catalog, changes, baseCommit, deleted) : new Set();
   const changedDeclarations = mode === 'phase-end' ? changedCaseIds(catalog, changes, baseCommit) : new Set();
   const unmappedSources = mode === 'phase-end' ? unmappedVerificationSources(catalog, changes) : [];
   const selected = [], omitted = [];
