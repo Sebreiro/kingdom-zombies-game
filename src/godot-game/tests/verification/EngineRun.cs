@@ -77,9 +77,9 @@ internal sealed class EngineRun
     // The console executable of the Godot that godot-engine.cjs would accept, located once per test run.
     private static readonly Lazy<string> _engine = new(valueFactory: LocateEngine);
 
-    // Same order and version rule as src/godot-game/tools/godot-engine.cjs: KZ_GODOT (an absolute path of an existing
-    // file), else godot on PATH; `--version` must print <engine>.stable.mono.official, optionally followed by a dot
-    // and Godot's build id, which is not compared.
+    // Same order, path and version rules as src/godot-game/tools/godot-engine.cjs: KZ_GODOT (a fully qualified path of
+    // an existing file), else godot on PATH; `--version` must print <engine>.stable.mono.official, optionally followed
+    // by a dot and Godot's build id, which is not compared.
     private static string LocateEngine()
     {
         string? configured = Environment.GetEnvironmentVariable(variable: "KZ_GODOT");
@@ -112,10 +112,17 @@ internal sealed class EngineRun
         string name = OperatingSystem.IsWindows() ? "godot.exe" : "godot";
         string entries = Environment.GetEnvironmentVariable(variable: "PATH") ?? "";
         return entries.Split(separator: Path.PathSeparator)
-                .Select(selector: entry => entry.Trim().Trim(trimChar: '"'))
+                .Select(selector: Unquote)
                 .Where(predicate: folder => folder.Length > 0 && Path.IsPathFullyQualified(path: folder))
                 .Select(selector: folder => Path.Combine(path1: folder, path2: name))
                 .FirstOrDefault(predicate: File.Exists);
+    }
+
+    // One balanced pair of quotes around a PATH entry is removed, as godot-engine.cjs does.
+    private static string Unquote(string entry)
+    {
+        string folder = entry.Trim();
+        return folder.Length >= 2 && folder[0] == '"' && folder[^1] == '"' ? folder[1..^1] : folder;
     }
 
     // Windows Godot ships a GUI executable X.exe and a console executable X_console.exe beside it; the console one

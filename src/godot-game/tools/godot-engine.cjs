@@ -52,11 +52,17 @@ function pair(file, exists, windows) {
   return {native: file, console: file};
 }
 
+// The rule of .NET Path.IsPathFullyQualified, which EngineRun.cs applies: on Windows a drive letter with a separator
+// or a UNC or device path, never a root-relative `\x` or drive-relative `C:x`; elsewhere a path starting with `/`.
+function fullyQualified(file, platform) {
+  return platform === 'win32' ? /^(?:[A-Za-z]:[\\/]|[\\/][\\/?])/.test(file) : file.startsWith('/');
+}
+
 function candidate(env, isFile, platform) {
   const paths = platform === 'win32' ? path.win32 : path.posix;
   const configured = env.KZ_GODOT;
   if (configured) {
-    if (!paths.isAbsolute(configured) || !isFile(configured)) {
+    if (!fullyQualified(configured, platform) || !isFile(configured)) {
       fail(GODOT_MISSING, 'KZ_GODOT must be the absolute path of an existing Godot executable: ' + configured);
     }
     return configured;
@@ -65,9 +71,10 @@ function candidate(env, isFile, platform) {
   // Windows starts only a file with an executable extension, so an extensionless `godot` there is never a candidate.
   const name = platform === 'win32' ? 'godot.exe' : 'godot';
   for (const entry of String(key ? env[key] : '').split(platform === 'win32' ? ';' : ':')) {
+    // One balanced pair of quotes around an entry is removed, as EngineRun.cs does.
     const folder = entry.trim().replace(/^"(.*)"$/, '$1');
     // A relative entry would name another file once a caller runs Godot from another working directory.
-    if (!folder || !paths.isAbsolute(folder)) continue;
+    if (!folder || !fullyQualified(folder, platform)) continue;
     const file = paths.join(folder, name);
     if (isFile(file)) return file;
   }

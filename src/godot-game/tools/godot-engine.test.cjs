@@ -73,6 +73,21 @@ test('Windows skips godot without an extension, which it cannot start, and finds
   refused(() => godot.locate(machine({files: ['D:\\a\\godot']}).options({PATH: 'D:\\a'})), godot.GODOT_MISSING);
 });
 
+test('on Windows a root-relative or drive-relative KZ_GODOT fails, as in .NET IsPathFullyQualified', () => {
+  for (const file of ['\\Godot\\Godot.exe', '/Godot/Godot.exe', 'C:Godot\\Godot.exe']) {
+    refused(() => godot.locate(machine({files: [file]}).options({KZ_GODOT: file})), godot.GODOT_MISSING);
+  }
+  for (const file of ['C:/Godot/Godot.exe', '\\\\server\\share\\Godot.exe', '\\\\?\\C:\\Godot\\Godot.exe']) {
+    assert.equal(godot.locate(machine({files: [file]}).options({KZ_GODOT: file})).native, file);
+  }
+});
+
+test('a PATH entry loses one balanced pair of quotes only', () => {
+  const fake = machine({files: ['D:\\b\\godot.exe', 'D:\\c\\godot.exe']});
+  assert.equal(godot.locate(fake.options({PATH: '"D:\\b;D:\\c'})).console, 'D:\\c\\godot.exe');
+  assert.equal(godot.locate(fake.options({PATH: ' "D:\\b" ;D:\\c'})).console, 'D:\\b\\godot.exe');
+});
+
 test('a relative PATH entry is skipped', () => {
   const windows = machine({files: ['bin\\godot.exe', 'D:\\c\\godot.exe']});
   assert.equal(godot.locate(windows.options({PATH: 'bin;D:\\c'})).console, 'D:\\c\\godot.exe');
