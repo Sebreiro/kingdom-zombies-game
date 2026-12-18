@@ -20,21 +20,7 @@ function baseFixture() {
   const report = {...current, schemaVersion:1, invocation, previousInvocation:null, kind:'initial', status:'pass',
     startedAt, finishedAt, selected:[item.id], outcomes:[{id:item.id, runGroup:item.runGroup, invocation,
       status:'pass', execution:'executed-now', expected:item.expected, observed:'Both observations retain separate source locators'}]};
-  const review = {...current, schemaVersion:1, reviewedAt, independent:true, status:'complete', reportStatus:'issues_found',
-    scope:'phase-04-whole-source', reviewedBy:'Test Reviewer', implementedBy:'Test Author', report:{sha256:'6'.repeat(64)},
-    findings:[{id:'CR-01', severity:'high', summary:'Fixture finding'}]};
-  const reportText = ['---',`reviewer: ${review.reviewedBy}`,`reviewed: ${reviewedAt}`,`revision: ${current.revision}`,
-    `source: ${current.source}`,`media: ${current.media}`,`tool: ${current.tool}`,'findings:','  critical: 1','  warning: 0',
-    '  info: 0','  total: 1','status: issues_found','---','','### CR-01 — Fixture finding','',
-    '**Severity:** high  ','**File:** `src/godot-game/tools/gameplay-checks/rendered.cjs:10-12`',''].join('\n');
-  const originalReport = {text:reportText,sha256:crypto.createHash('sha256').update(reportText).digest('hex')};
-  const fixes = {schemaVersion:1, reviewReport:review.report.sha256, originalReport:originalReport.sha256,
-    findings:[{id:'CR-01',status:'resolved',reason:'Fixture fix proof',proof:{id:'test-proof'}}]};
-  const declarations = {report:reportText, originalReport,
-    verifyProof:(finding,proof) => {assert.equal(finding.id,'CR-01');assert.equal(proof.id,'test-proof');}};
-  const process = {role:'hub', pid:4242, startedAt, finishedAt, timedOut:false, crashed:false, exitCode:0,
-    signal:null, streamsClosed:true, inputReleased:true, remainingPids:[]};
-  return {current, item, report, review, fixes, declarations, process};
+  return {current, item, report, review:{reviewedAt}};
 }
 
 function rejectsInvalidWave() {
