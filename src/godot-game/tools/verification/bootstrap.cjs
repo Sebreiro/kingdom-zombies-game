@@ -4,7 +4,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
-const https = require('node:https');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 const {launch}=require('../dotnet.cjs');
@@ -80,12 +79,6 @@ const resolveLocal = relative => {
   if (!target.startsWith(root + path.sep)) fail('PATH_OUTSIDE_WORKSPACE', relative);
   return target;
 };
-// The one exception to the checkout boundary: an absolute target inside the repository's shared .local root.
-const resolveShared = absolute => {
-  if (!workspace.insideShared(absolute, root)) fail('PATH_OUTSIDE_WORKSPACE', absolute);
-  return absolute;
-};
-
 function environment(extra = {}) {
   return workspace.isolationEnv(root, {
     NUGET_PACKAGES: where().nuget.packages,
@@ -269,84 +262,6 @@ function pinControls(manifest) {
   fs.writeFileSync(path.join(runDirectory(), 'pins-controls.json'), JSON.stringify({ nonce, controls }, null, 2));
 }
 
-// Node HTTPS uses a direct route, independent of inherited shell proxy variables.
-function download(url, destination, redirects = 0) {
-  if (!url.startsWith('https://') || redirects > 5) fail('ACQUIRE_SOURCE', url);
-  return new Promise((resolve, reject) => {
-    const request = https.get(url, { timeout: timeoutMs }, response => {
-      if ([301, 302, 303, 307, 308].includes(response.statusCode)) {
-        response.resume();
-        download(new URL(response.headers.location, url).href, destination, redirects + 1).then(resolve, reject);
-        return;
-      }
-      if (response.statusCode !== 200) { response.resume(); reject(new Error(`HTTP ${response.statusCode}: ${url}`)); return; }
-      const output = fs.createWriteStream(destination);
-      const timer = setTimeout(() => { request.destroy(new Error('Download deadline exceeded')); output.destroy(); }, timeoutMs);
-      response.pipe(output);
-      response.on('error', reject);
-      output.on('error', reject);
-      output.on('finish', () => { clearTimeout(timer); output.close(resolve); });
-    });
-    request.on('timeout', () => request.destroy(new Error('Connection timeout')));
-    request.on('error', reject);
-  });
-}
-
-async function acquireArchive(manifest, platform) {
-  const archive = manifest.archives[platform];
-  if (!archive) fail('PLATFORM_UNAVAILABLE', `${process.platform}-${process.arch}`);
-  const cache = path.join(where().downloads('godot'), archive.file);
-  if (!fs.existsSync(cache) || process.env.PHASE1_FORCE_DOWNLOAD === '1') {
-    const local = process.env.PHASE1_ARCHIVE ?? path.join(os.homedir(), 'Downloads', archive.file);
-    if (process.env.PHASE1_IGNORE_DOWNLOADS !== '1' && fs.existsSync(local)) fs.copyFileSync(local, cache);
-    else {
-      const temporary = cache + '.' + nonce + '.part';
-      await download(archive.url, temporary);
-      if (hash(temporary, 'sha512') !== archive.sha512) fail('ARCHIVE_HASH', archive.file);
-      fs.renameSync(temporary, cache);
-    }
-  }
-  if (hash(cache, 'sha512') !== archive.sha512 || (archive.sha256 && hash(cache) !== archive.sha256)) fail('ARCHIVE_HASH', archive.file);
-  const checksums = path.join(where().downloads('godot'), 'SHA512-SUMS.txt');
-  if (!fs.existsSync(checksums)) await download(manifest.releaseChecksums, checksums);
-  const entries = fs.readFileSync(checksums, 'utf8').split(/\r?\n/).map(line => line.trim().split(/\s+/));
-  if (entries.filter(row => row[1] === archive.file && row[0] === archive.sha512).length !== 1) fail('ARCHIVE_CHECKSUM_SOURCE', archive.file);
-  const engineDirectory = resolveShared(where().tools('godot', archive.directory));
-  const executable = path.join(engineDirectory, archive.executable);
-  if (!fs.existsSync(executable)) {
-    if (process.platform === 'win32') {
-      await command('extract-' + platform, 'powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory($env:PHASE1_ZIP, $env:PHASE1_TOOLS)'],
-        { env: { PHASE1_ZIP: cache, PHASE1_TOOLS: where().tools('godot') }, diagnostic: 'ARCHIVE_EXTRACT' });
-    } else {
-      await command('extract-' + platform, 'unzip', ['-o', cache, '-d', where().tools('godot')], { diagnostic: 'ARCHIVE_EXTRACT' });
-      fs.chmodSync(executable, 0o755);
-    }
-  }
-  if (archive.executableSha256 && hash(executable) !== archive.executableSha256) fail('PINS_MISMATCH', 'Engine executable payload hash');
-  return { executable, engineDirectory };
-}
-
-// Acquisition writes the shared downloads and tools, so it runs under the repository-wide toolchain lock.
-async function acquire(manifest) {
-  const lock = where().locks.toolchain;
-  let lockFd;
-  try { lockFd = fs.openSync(lock, 'wx'); } catch (error) {
-    if (error.code === 'EEXIST') fail('TOOLCHAIN_LOCKED', 'Another acquisition owns .local/locks/toolchain.lock in the shared root; interrupted locks require inspection');
-    throw error;
-  }
-  try {
-    fs.writeFileSync(lockFd, JSON.stringify({ nonce, pid: process.pid, at: new Date().toISOString() }));
-    return await acquireLocked(manifest);
-  } finally { fs.closeSync(lockFd); fs.rmSync(lock, { force: true }); }
-}
-
-// Only the native archive is acquired; the Godot NuGet packages restore from nuget.org and are checked by
-// verifyGodotPackages after restore.
-async function acquireLocked(manifest) {
-  const native = await acquireArchive(manifest, `${process.platform}-${process.arch}`);
-  return native.executable;
-}
-
 // Read-only check of the restored Godot packages: each nupkg SHA-256 and its .nupkg.metadata contentHash (the value
 // the lock pins; for signed packages it differs from .nupkg.sha512) must equal toolchain.json. Never deletes.
 function verifyGodotPackages(manifest, packagesRoot) {
@@ -364,7 +279,8 @@ function observedIdentity(name, actual, expected) {
   if (actual !== expected) fail('PINS_MISMATCH', `${name} ${actual}; expected ${expected}`);
 }
 
-async function tools(manifest, engine) {
+// The engine is the Godot that godot-engine.cjs located and whose version it accepted.
+async function tools(manifest, godot) {
   if (process.versions.node !== manifest.node) fail('PINS_MISMATCH', `Node ${process.versions.node}; expected ${manifest.node}`);
   const sdk = await command('sdk-version', 'dotnet', ['--version']);
   observedIdentity('SDK', sdk, manifest.sdk);
@@ -379,9 +295,7 @@ async function tools(manifest, engine) {
   const compiler = path.join(sdkRoot, manifest.sdk, 'Roslyn/bincore/csc.dll');
   const compilerVersion = await command('compiler-version', 'dotnet', [compiler, '-version']);
   observedIdentity('Compiler', compilerVersion, manifest.compiler);
-  const engineVersion = await command('engine-version', engine, ['--version']);
-  observedIdentity('Engine', engineVersion, manifest.engineFullVersion);
-  return { sdk, dotnet: path.join(path.dirname(sdkRoot), process.platform === 'win32' ? 'dotnet.exe' : 'dotnet'), compiler, compilerSha256: hash(compiler), compilerVersion, engine, engineVersion, node: process.execPath, nodeSha256: hash(process.execPath), platform: process.platform, architecture: process.arch, release: os.release() };
+  return { sdk, dotnet: path.join(path.dirname(sdkRoot), process.platform === 'win32' ? 'dotnet.exe' : 'dotnet'), compiler, compilerSha256: hash(compiler), compilerVersion, engine: godot.console, engineVersion: godot.version, node: process.execPath, nodeSha256: hash(process.execPath), platform: process.platform, architecture: process.arch, release: os.release() };
 }
 
 async function infrastructureControls(manifest) {
@@ -418,8 +332,8 @@ function validateEnginePackages(manifest, locked) {
       || projects.some(id => locked[id]?.type !== 'Project' || Object.keys(locked[id]).length !== 1)) fail('RESTORE_FAILED', 'Unexpected package/project closure');
 }
 
-async function engineProbe(manifest, engine) {
-  const identity = await tools(manifest, engine);
+async function engineProbe(manifest, godot) {
+  const identity = await tools(manifest, godot);
   await infrastructureControls(manifest);
   // The repository NuGet.config applies; NUGET_PACKAGES from environment() overrides its relative packages folder.
   const args = ['src/godot-game/game/KingdomZombies.csproj', '--disable-parallel', '-p:NuGetAudit=false'];
@@ -429,13 +343,13 @@ async function engineProbe(manifest, engine) {
   validateEnginePackages(manifest, locked);
   await command('restore-locked', 'dotnet', ['restore', ...args, '--locked-mode'], { diagnostic: 'RESTORE_FAILED' });
   await command('build', 'dotnet', ['build', 'src/godot-game/game/KingdomZombies.csproj', '--no-restore', '--configuration', 'Debug', '-p:NuGetAudit=false'], { diagnostic: 'COMPILER_FAILED' });
-  const output = await command('engine', engine, ['--headless', '--path', project, '--rendering-method', 'gl_compatibility', '--scene', 'res://proofs/Phase1.tscn'], { diagnostic: 'ENGINE_FAILED' });
+  const output = await command('engine', godot.console, ['--headless', '--path', project, '--rendering-method', 'gl_compatibility', '--scene', 'res://proofs/Phase1.tscn'], { diagnostic: 'ENGINE_FAILED' });
   const assertions = output.split(/\r?\n/).filter(line => line.startsWith('PHASE1_ASSERT ')).map(line => JSON.parse(line.slice(14)));
   const expected = ['construction', 'ready', 'exit'];
   if (assertions.length !== expected.length || assertions.some((value, i) => value.nonce !== nonce || value.assertion !== expected[i])) fail('ENGINE_EVIDENCE', 'Expected exactly one fresh construction/ready/exit sequence');
   const identities = output.split(/\r?\n/).filter(line => line.startsWith('PHASE1_IDENTITY ')).map(line => JSON.parse(line.slice(16)));
   if (identities.length !== 1 || identities[0].nonce !== nonce || identities[0].runtime !== manifest.runtime) fail('RUNTIME_INCOMPATIBLE', 'Engine runtime identity missing or incompatible');
-  fs.writeFileSync(path.join(runDirectory(), 'compatibility.json'), JSON.stringify({ nonce, kind: 'raw-compatibility-only', identity, engineIdentity: identities[0], assertions, inputSha256: hash(manifestPath), executableSha256: hash(engine), scriptSha256: hash(path.join(project, 'proofs/Phase1.cs')) }, null, 2));
+  fs.writeFileSync(path.join(runDirectory(), 'compatibility.json'), JSON.stringify({ nonce, kind: 'raw-compatibility-only', identity, engineIdentity: identities[0], assertions, inputSha256: hash(manifestPath), scriptSha256: hash(path.join(project, 'proofs/Phase1.cs')) }, null, 2));
   return assertions;
 }
 
@@ -449,8 +363,7 @@ async function boundariesProbe() {
 async function main() {
   const at = where();
   workspace.assertSharedIgnored(root);
-  workspace.ensure(at.tools('godot'), at.downloads('godot'), at.cliHome, at.nuget.packages, at.nuget.http, at.nuget.scratch,
-    at.temp(), path.dirname(at.locks.toolchain), runDirectory());
+  workspace.ensure(at.cliHome, at.nuget.packages, at.nuget.http, at.nuget.scratch, at.temp(), runDirectory());
   const args = process.argv.slice(2);
   const prepareOnly = args.length === 1 && args[0] === '--prepare';
   if (!prepareOnly && (args.length !== 2 || args[0] !== '--probe' || !['engine', 'pins', 'boundaries'].includes(args[1]))) {
@@ -460,7 +373,8 @@ async function main() {
   validateManifest(manifest);
   if (args[1] === 'boundaries') await boundariesProbe();
   else {
-    const engine = await acquire(manifest);
+    // Required here, not at the top: runner fixtures copy this file without the locator to use parseJson.
+    const engine = require('../godot-engine.cjs').locate();
     if (prepareOnly) {
       const identity = await tools(manifest, engine);
       fs.writeFileSync(path.join(runDirectory(), 'tools.json'), JSON.stringify(identity, null, 2), { flag: 'wx' });

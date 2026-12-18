@@ -9,6 +9,7 @@ These programs prepare, inspect and test KingdomZombies. They are game-specific,
 | [game-tests](game-tests/check.cjs) | Run the shared three-tier catalog and report the selected test results |
 | [verification](verification/check.cjs) | Code-rule, architecture, state, engine and documentation checks; the cases are found in the built test assembly (`Case` trait on the method, `Group` trait on the class), so `--list` needs a build |
 | [verification/bootstrap.cjs](verification/bootstrap.cjs) | Verify pinned tool identities, prepare authentic Godot packages and run headless compatibility proofs |
+| [godot-engine.cjs](godot-engine.cjs) | The one Godot locator of the Node tools: `KZ_GODOT` or `godot` on `PATH`, accepted by its `--version`, and the export templates file; see [setup](../../../docs/workflow/setup.md#godot) |
 | [gameplay-checks](gameplay-checks/check.cjs) | Menu, movement and local-game scenarios, input drivers, screenshots and report validation |
 | [lan-checks](lan-checks/check.cjs) | Multiplayer scenarios, process coordination, timing, input and image evidence |
 | [dotnet.cjs](dotnet.cjs) | Select the workspace SDK configuration while preserving explicit subject paths; an internal launch helper |

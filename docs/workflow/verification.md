@@ -37,7 +37,7 @@ The seven floors, one for each of the six groups and one for `control`, are the 
 | Canonical navigation tracer | `node src/godot-game/tools/verification/check.cjs --case docs.navigation` |
 | Portable documentation contract | `node src/godot-game/tools/verification/check.cjs --case docs.portable` |
 | Every grouped case (the explicit `control` fixtures of the runner's own tests are never part of it) | `node src/godot-game/tools/verification/check.cjs --all` |
-| Raw toolchain/native bootstrap compatibility | `node src/godot-game/tools/verification/bootstrap.cjs --probe engine` |
+| Setup check: raw toolchain and engine compatibility; needs Godot through `KZ_GODOT` or `godot` on `PATH` ([setup](setup.md#godot)) | `node src/godot-game/tools/verification/bootstrap.cjs --probe engine` |
 
 The original two-local-OS/VM policy is superseded for routine local testing by the current strategy above. Hosted full-workflow compatibility and distinct release procedures retain their own actual-evidence requirements. Planning/prose-only changes use focused docs and consistency checks (D-11). Failures, skips, empty execution selection, stale evidence and missing results remain failures. Groups are `pins`, `runner`, `rules`, `state`, `engine` and `docs`.
 

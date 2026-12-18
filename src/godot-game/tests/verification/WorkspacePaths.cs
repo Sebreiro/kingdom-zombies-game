@@ -10,8 +10,8 @@ namespace KingdomZombies.Phase1.Tests;
 /// <summary>Resolves the ignored workspace root <c>.local/</c> for the verification tests.</summary>
 /// <remarks>
 /// Mirrors <c>src/godot-game/tools/workspace-paths.cjs</c>. <see cref="Shared"/> resolves <c>KZ_SHARED_LOCAL</c>
-/// first, then the parent of the git common dir, then the checkout's own <see cref="Local"/>. Tools, downloads and
-/// the NuGet global packages, HTTP cache and scratch are shared; temp and runs stay per checkout. In a main checkout
+/// first, then the parent of the git common dir, then the checkout's own <see cref="Local"/>. The NuGet global
+/// packages, HTTP cache and scratch are shared; temp and runs stay per checkout. In a main checkout
 /// <see cref="NuGetPackages"/> is the folder <c>src/godot-game/NuGet.config</c> names.
 /// </remarks>
 internal static class WorkspacePaths
@@ -52,29 +52,6 @@ internal static class WorkspacePaths
     internal static string Runs(string tool)
     {
         return Path.Combine(path1: Local, path2: "runs", path3: tool);
-    }
-
-    /// <summary>Gets the shared tools folder with the given name.</summary>
-    internal static string Tools(string name)
-    {
-        return Path.Combine(path1: Shared, path2: "tools", path3: name);
-    }
-
-    /// <summary>Maps a historical workspace identity to its current absolute location; other paths pass
-    /// through unchanged.</summary>
-    internal static string Physical(string identity)
-    {
-        string logical = identity.Replace(oldChar: '\\', newChar: '/');
-        foreach ((string legacy, bool shared, string current) in _legacy)
-        {
-            if (StringComparer.Ordinal.Equals(x: logical, y: legacy)
-                    || logical.StartsWith(value: legacy + "/", comparisonType: StringComparison.Ordinal))
-            {
-                return Path.Combine(path1: shared ? Shared : Local, path2: current + logical[legacy.Length..]);
-            }
-        }
-
-        return identity;
     }
 
     /// <summary>Accepts only an existing file whose path, without links, lies inside the shared packages
@@ -160,34 +137,6 @@ internal static class WorkspacePaths
         return target.StartsWith(value: root, comparisonType: StringComparison.Ordinal)
                 ? "must not be the checkout or inside it, except its .local folder" : null;
     }
-
-    // Ordered most specific first, so the first matching row is the longest legacy prefix.
-    private static readonly (string Legacy, bool Shared, string Current)[] _legacy =
-    [
-        (".phase1/cache/phase4-exports", true, "downloads/export-templates"),
-        (".phase1/cache", true, "downloads/godot"),
-        (".phase1/tools/linux-vm", true, "tools/linux-vm"),
-        (".phase1/tools/linux-prep", true, "downloads/linux-prep"),
-        (".phase1/tools", true, "tools/godot"),
-        (".phase1/feed", false, "nuget/feed"),
-        (".phase1/packages", true, "nuget/global-packages"),
-        (".phase1/http-cache", true, "nuget/http"),
-        (".phase1/cli-home", false, "temp/cli-home"),
-        (".phase1/dotnet-home", false, "temp/cli-home"),
-        (".phase1/temp", false, "temp"),
-        (".phase1/runs", false, "runs/verification"),
-        (".phase1/check.lock", false, "locks/check.lock"),
-        (".phase1", false, "temp/verification"),
-        (".phase2/runs", false, "runs/gameplay-checks"),
-        (".phase2/completions", false, "runs/gameplay-checks/completions"),
-        (".phase2/desktop.lock", true, "locks/desktop.lock"),
-        (".phase2", false, "temp/gameplay-checks"),
-        (".phase3/runs", false, "runs/lan-checks"),
-        (".phase3", false, "temp/lan-checks"),
-        (".phase4/runs", false, "runs/asset-pipeline"),
-        (".phase4/acceptance", false, "runs/asset-pipeline/acceptance"),
-        (".phase4", false, "temp/asset-pipeline"),
-    ];
 
     private static readonly Lazy<string> _shared = new(valueFactory: ResolveShared);
 

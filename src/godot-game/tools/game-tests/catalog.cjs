@@ -64,7 +64,7 @@ const ruleInputs = {
   engine: [tests + 'EngineRun.cs', 'src/godot-game/game/proofs/'],
   runner: [tools + 'verification/', tests + 'RunnerContractTests.cs', tests + 'RunnerProcessFixture.cs'],
   pins: [tools + 'verification/toolchain.json', tools + 'verification/bootstrap.cjs',
-    'src/godot-game/global.json', 'src/godot-game/NuGet.config', 'src/godot-game/Directory.Packages.props'],
+    tools + 'godot-engine.cjs', tools + 'godot-engine.test.cjs', 'src/godot-game/global.json', 'src/godot-game/NuGet.config', 'src/godot-game/Directory.Packages.props'],
   docs: [tests + 'DocumentationFixture.cs', tests + 'DocumentationValidator.cs',
     'docs/code/README.md', 'docs/architecture/README.md'],
   state: [tests + 'StateInputTests.cs', 'src/godot-game/game/proofs/']
