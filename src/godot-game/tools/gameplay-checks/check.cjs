@@ -8,7 +8,7 @@ const baseline = require('../verification/check.cjs');
 const { rendered, command, prepareRenderedProject } = require('./rendered.cjs');
 const evidence = require('./evidence.cjs');
 const workspace = require('../workspace-paths.cjs');
-const {hash,requireTrue,inside,read,reconcile,loadReport,aggregate,verifyCompletion} = evidence;
+const {hash,requireTrue,inside,read,reconcile,loadReport,aggregate} = evidence;
 function select(catalog, args) {
   requireTrue(args.length === 1 && ['--all','--list'].includes(args[0]) || args.length === 2 && ['--case','--group','--failed'].includes(args[0]), 'USAGE: --case ID[,ID] | --group GROUP | --all | --failed REPORT | --list');
   if(args[0]==='--failed') return {repair:args[1]};
@@ -59,11 +59,6 @@ async function csharp(context,item) {
 }
 async function main(root,args) {
   const catalog=evidence.catalog(root);
-  if(args[0]==='--verify-completion' || args[0]==='--verify-platforms') {
-    requireTrue(args.length===2,'USAGE_COMPLETION');
-    const completion=verifyCompletion(root,read(inside(root,args[1])),catalog.cases);
-    console.log('PASS temporary development-OS completion; Phase5 platform/resolution acceptance deferred');return completion;
-  }
   if(args[0]==='--complete') {
     requireTrue(args.length>1,'COMPLETION_EMPTY');
     const references=args.slice(1).map(relative=>({path:relative,sha256:hash(fs.readFileSync(inside(root,relative)))}));

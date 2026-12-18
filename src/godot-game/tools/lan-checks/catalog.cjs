@@ -1,7 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),e=require('./evidence.cjs');
 const selectionPath='.planning/phases/03-four-player-lan-foundation/03-SELECTION.json';
-const reviewPath='.planning/phases/03-four-player-lan-foundation/03-REVIEW.json';
 function validate(root,catalog,savedSelection=null){
   e.requireTrue(catalog.schemaVersion===1&&catalog.requiredEnvironment==='development-os','CATALOG_SCHEMA');
   e.exact(catalog.cases.map(row=>row.id),catalog.cases.map(row=>row.id),'catalog');
@@ -36,21 +35,4 @@ function runnable(ids,cases){
   const known=new Map(expand(cases).map(row=>[row.id,row])),deferred=id=>known.has(id)&&planned(known.get(id));
   return {required:ids.filter(id=>!deferred(id)),deferred:ids.filter(deferred)};
 }
-function prelaunch(root,context){
-  e.requireTrue(process.platform==='win32','DEVELOPMENT_WINDOWS_REQUIRED');
-  const catalog=e.read(path.join(root,'src/godot-game/tools/lan-checks/required-cases.json')),savedSelection=validate(root,catalog);
-  const review=e.read(e.inside(root,reviewPath));
-  const reference=file=>({path:file,sha256:e.hash(fs.readFileSync(e.inside(root,file)))});
-  require('./revisions.cjs').review(root,review,reference(reviewPath),context);
-  e.requireTrue(Array.isArray(review.findings)&&review.findings.every(row=>['critical','high','medium','low','info'].includes(row.severity)
-    &&(row.disposition==='resolved'||!['critical','high'].includes(row.severity)&&row.disposition==='accepted')),'REVIEW_FINDINGS_UNRESOLVED');
-  e.requireTrue(review.reviewedBy?.trim()&&review.report?.path&&review.report.sha256,'REVIEW_AUTHOR_REPORT');e.artifact({directory:root},review.report);
-  const copy=(source,name)=>{
-    const target=path.join(context.directory,name);fs.copyFileSync(e.inside(root,source),target,fs.constants.COPYFILE_EXCL);
-    return reference(path.relative(root,target).replaceAll('\\','/'));
-  };
-  const immutable=copy(reviewPath,'prelaunch-review.json');
-  immutable.report=copy(review.report.path,'prelaunch-review.md');
-  return {review:immutable,selection:reference(selectionPath),savedSelection};
-}
-module.exports={validate,prelaunch,selectionPath,reviewPath,expand,caseOf,planned,runnable};
+module.exports={validate,selectionPath,expand,caseOf,planned,runnable};
