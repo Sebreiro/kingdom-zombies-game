@@ -6,7 +6,7 @@ const {createCaseRegistry,loadCaseModules}=require('./case-discovery.cjs');
 const {physical}=require('./layout.cjs');
 const content=require('./content.cjs');
 const ROOT=path.resolve(__dirname,'../../../..');
-const {PYTHON,verifyPython,isPython}=require('./python.cjs');
+const {verifyPython,isPython}=require('./python.cjs');
 const ID='common.bow';
 const FILES={media:'src/godot-game/assets/common/bow.png',pack:'src/godot-game/content/packs/tracer.json',
   scene:'src/godot-game/inspection/Inspection.tscn',source:'production/phase4/tracer-source.json'};
@@ -187,9 +187,9 @@ function createRun(caseId){
 function engine(){
   const pins=document(ROOT,'src/godot-game/tools/verification/toolchain.json');need(process.platform==='win32'&&process.arch==='x64','PINNED_PLATFORM_REQUIRED');
   need(process.version==='v'+pins.node,'NODE_PIN');
-  const pin=pins.archives['win32-x64'],executable=content.sharedFile('tools',pin.directory,pin.executable);
-  need(hash(content.sharedBytes(executable,268435456))===pin.executableSha256,'ENGINE_HASH',executable);
-  return {executable,version:pins.engineFullVersion,sha256:pin.executableSha256};
+  // Godot through KZ_GODOT or PATH, accepted by its version (docs/workflow/setup.md#godot).
+  const godot=require('../godot-engine.cjs').locate();
+  return {executable:godot.console,native:godot.native,version:godot.version};
 }
 function validate(root){
   const source=document(root,FILES.source),pack=document(root,FILES.pack);
@@ -362,11 +362,8 @@ async function tracerAssemblies(context){
 async function runTracer(root,context,{interrupt=false,compiled}={}){
   compiled??=await tracerAssemblies(context);
   const initial=fingerprint(root);save(context.directory,'inputs.json',initial);
-  const {source}=validate(root),tool=engine(),pin=document(ROOT,'src/godot-game/tools/verification/toolchain.json').archives['win32-x64'];
-  const executable=path.join(path.dirname(tool.executable),pin.executable.replace('_console.exe','.exe')),archive=content.sharedFile('downloads',pin.file),entry=pin.directory+'/'+path.basename(executable);
-  need(hash(fs.readFileSync(archive))===pin.sha256,'ENGINE_ARCHIVE_HASH');
-  const auth=await command(context,'engine-auth',PYTHON,['-B','-c','import sys,zipfile,hashlib; z=zipfile.ZipFile(sys.argv[1]); r=[x for x in z.infolist() if x.filename==sys.argv[2]]; assert len(r)==1 and 0<r[0].file_size<=268435456; print(hashlib.sha256(z.read(r[0])).hexdigest())',archive,entry]);
-  need(hash(fs.readFileSync(executable))===auth.stdout.trim(),'ENGINE_NATIVE_ENTRY_HASH');tool.executable=executable;tool.sha256=auth.stdout.trim();save(context.directory,'engine.json',{...tool,archiveSha256:pin.sha256,entry});
+  const {source}=validate(root),tool=engine();
+  tool.executable=tool.native;save(context.directory,'engine.json',tool);
   const version=await command(context,'engine-version',tool.executable,['--headless','--version']);need(version.stdout.trim()===tool.version,'ENGINE_VERSION');
   const project=inside(context.directory,'project');fs.mkdirSync(project);
   for(const file of ['project.godot','inspection','foundation','content','assets','.godot/mono/temp/bin/Debug'])fs.cpSync(inside(root,'src/godot-game/game/'+file),inside(project,file),{recursive:true});
@@ -391,7 +388,7 @@ async function runTracer(root,context,{interrupt=false,compiled}={}){
   need(loaded.stdout.includes('TRACER_COMPLETE '+context.nonce+' '+ID),'NATIVE_COMPLETION_MISSING',FILES.scene);
   need(JSON.stringify(initial)===JSON.stringify(fingerprint(root)),'SOURCE_CHANGED');
   return {id:ID,mediaSha256:source.image.pngSha256,rgbaSha256:source.image.rgbaSha256,
-    sceneSha256:initial[FILES.scene],engineSha256:tool.sha256,nativeCompletion:true,visiblePixels:source.image.visiblePixels};
+    sceneSha256:initial[FILES.scene],engine:tool.executable,engineVersion:tool.version,nativeCompletion:true,visiblePixels:source.image.visiblePixels};
 }
 const registry=createCaseRegistry(),{cases,registerCase}=registry;
 let caseModules;

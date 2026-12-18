@@ -1,8 +1,7 @@
 'use strict';
 // Helpers shared by several case modules. This module sits outside cases/, so case discovery never loads it as a case.
 // The runner and case modules are required lazily, inside the functions that use them.
-const fs=require('node:fs'),path=require('node:path');
-const {ROOT,need,document,hash,sharedFile}=require('./content.cjs');
+const {ROOT,need,hash}=require('./content.cjs');
 const workspace=require('../workspace-paths.cjs');
 
 /** Reads a 16-bit stereo 44.1 kHz PCM WAV file and returns its format, frame count and PCM hash. */
@@ -23,13 +22,9 @@ function pcm(value){
   return {...format,frames:data.length/4,pcmBytes:data.length,pcmSha256:hash(data)};
 }
 
-/** Returns the non-console Godot executable after checking it against the pinned downloaded archive entry. */
-async function authenticate(context){
- const runner=require('./check.cjs');
- const tool=require('./cases/items.cjs').engine(),pin=document(ROOT,'src/godot-game/tools/verification/toolchain.json').archives['win32-x64'];
- const archive=sharedFile('downloads',pin.file);need(fs.statSync(archive).size<=268435456&&hash(fs.readFileSync(archive))===pin.sha256,'BODY_ARCHIVE_PIN');
- const result=await runner.command(context,'body-native-origin','powershell.exe',['-NoProfile','-NonInteractive','-Command',"Add-Type -AssemblyName System.IO.Compression.FileSystem; $zip=[IO.Compression.ZipFile]::OpenRead('"+sharedFile('downloads','Godot_v4.7.2-stable_mono_win64.zip').replaceAll("'","''")+"'); try { $entry=$zip.Entries | Where-Object { $_.FullName -ceq 'Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64.exe' }; if(@($entry).Count -ne 1){throw 'ARCHIVE_ENTRY'}; $stream=$entry.Open(); try { $sha=[Security.Cryptography.SHA256]::Create(); [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','').ToLowerInvariant() } finally { $stream.Dispose() } } finally { $zip.Dispose() }"]);
- const executable=path.join(path.dirname(tool.executable),pin.executable.replace('_console.exe','.exe'));need(hash(fs.readFileSync(executable))===result.stdout.trim()&&!executable.endsWith('_console.exe'),'BODY_NONCONSOLE_PIN');return executable;
+/** Returns the non-console Godot executable beside the console one that the item cases use. */
+function nativeEngine(){
+ const executable=require('./cases/items.cjs').engine().native;need(!executable.endsWith('_console.exe'),'BODY_NONCONSOLE_ENGINE');return executable;
 }
 
 /** The isolated child environment for dotnet and Godot children of a case. */
@@ -64,4 +59,4 @@ def _image_info(image):
 m=types.SimpleNamespace(need=_need,sha=_sha,digest=_digest,loads=_loads,image_info=_image_info)
 `;
 
-module.exports={pcm,authenticate,isolated,STATE_OWN,stateFiles,IMAGE_HELPERS};
+module.exports={pcm,nativeEngine,isolated,STATE_OWN,stateFiles,IMAGE_HELPERS};

@@ -178,20 +178,13 @@ func inspect():
     quit(0)
 `;}
 async function observe(root,context,name='profile',expected={qualified:INSPECTION,inspection:INSPECTION,active:false,actual:FOUNDATION}){
-  const pins=runner.document(ROOT,'src/godot-game/tools/verification/toolchain.json'),pin=pins.archives['win32-x64'];
+  const pins=runner.document(ROOT,'src/godot-game/tools/verification/toolchain.json');
   need(process.platform==='win32'&&process.arch==='x64'&&process.version==='v'+pins.node,'PROFILE_PLATFORM','src/godot-game/tools/verification/toolchain.json');
-  const console=content.sharedFile('tools',pin.directory,pin.executable);
-  need(runner.hash(fs.readFileSync(console))===pin.executableSha256,'PROFILE_ENGINE_HASH',console);
-  const archive=content.sharedFile('downloads',pin.file),nativeName=pin.executable.replace('_console.exe','.exe');
-  need(runner.hash(fs.readFileSync(archive))===pin.sha256,'PROFILE_ARCHIVE_HASH',pin.file);
-  const authentication=await runner.command(context,name+'-tool-origin','powershell.exe',['-NoProfile','-NonInteractive','-Command',
-    "Add-Type -AssemblyName System.IO.Compression.FileSystem; $zip=[IO.Compression.ZipFile]::OpenRead('"+archive.replaceAll("'","''")+"'); try { $entry=$zip.Entries | Where-Object { $_.Name -ceq '"+nativeName+"' }; if(@($entry).Count -ne 1){throw 'ARCHIVE_ENTRY'}; $stream=$entry.Open(); try { $sha=[Security.Cryptography.SHA256]::Create(); [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','').ToLowerInvariant() } finally { $stream.Dispose() } } finally { $zip.Dispose() }"]);
-  const executable=path.join(path.dirname(console),nativeName),engineSha256=runner.hash(fs.readFileSync(executable));
-  need(/^[a-f0-9]{64}$/.test(authentication.stdout.trim())&&engineSha256===authentication.stdout.trim(),
-    'PROFILE_NATIVE_ENGINE_HASH',nativeName);
+  // Godot through KZ_GODOT or PATH, accepted by its version (docs/workflow/setup.md#godot).
+  const godot=require('../../godot-engine.cjs').locate(),executable=godot.native;
   const version=await runner.command(context,name+'-version',executable,['--headless','--version']);
   // The version is read from the native executable that every later profile command runs, so a failure names it.
-  need(version.stdout.trim()===pins.engineFullVersion,'PROFILE_ENGINE_VERSION',executable);
+  need(version.stdout.trim()===godot.version,'PROFILE_ENGINE_VERSION',executable);
   const project=runner.inside(context.directory,name+'-project');fs.mkdirSync(project);
   const profile=runner.document(root,PROFILE),inputs={},sources=productionSources();
   const closure=sceneClosure(root,profile.resources),expectations='src/godot-game/content/expected-obligations.json';
@@ -208,8 +201,8 @@ async function observe(root,context,name='profile',expected={qualified:INSPECTIO
   write(importer,'project.godot','config_version=5\n[application]\nconfig/name="Profile media import fixture"\n');
   const media=resources.filter(file=>/\.(png|svg|ttf|otf)$/.test(file));
   for(const file of media)write(importer,file.slice('src/godot-game/'.length),read(root,file));
-  write(context.directory,name+'-inputs.json',{inputs,sources,assemblies,probeSha256:runner.hash(script),engineSha256,
-    consoleSha256:pin.executableSha256,archiveSha256:pin.sha256,executable,version:pins.engineFullVersion,scope:SOURCE_ONLY});
+  write(context.directory,name+'-inputs.json',{inputs,sources,assemblies,probeSha256:runner.hash(script),
+    executable,version:godot.version,scope:SOURCE_ONLY});
   const imported=await runner.command(context,name+'-import',executable,['--headless','--path',importer,'--editor','--import']);
   need(!/ERROR:|SCRIPT ERROR:|Failed to load|Error importing/i.test(imported.stdout+imported.stderr),'PROFILE_NATIVE_IMPORT',
     'src/godot-game/assets/common/bow.png '+name+'-import.command.json');

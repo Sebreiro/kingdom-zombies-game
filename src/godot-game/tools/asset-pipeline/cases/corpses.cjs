@@ -44,7 +44,7 @@ async function native(context,source=harness()){
  for(const file of files().filter(p=>require('../layout.cjs').physical(p).startsWith('src/godot-game/game/')&&!p.endsWith('.cs')))write(project,file.slice('src/godot-game/'.length),bytes(ROOT,file,67108864));
  write(project,'probe.gd',Buffer.from('extends SceneTree\nfunc _initialize():\n root.add_child(load("res://AnimationHarness.cs").new())\n'));
  const build=await runner.command(context,'appearance-harness-build','dotnet',['build',inside(project,'AppearanceProof.csproj'),'--disable-build-servers','-p:UseSharedCompilation=false','-nodeReuse:false','-p:NuGetAudit=false','-p:RestoreIgnoreFailedSources=true','-v:q'],{env:bodies.isolated()});need(/0 Warning\(s\)[\s\S]*0 Error\(s\)/.test(build.stdout),'APPEARANCE_HARNESS_CLEAN');
- const executable=await require('../case-support.cjs').authenticate(context),env={...bodies.isolated(),ANIMATION_PROOF_NONCE:context.nonce};
+ const executable=require('../case-support.cjs').nativeEngine(),env={...bodies.isolated(),ANIMATION_PROOF_NONCE:context.nonce};
  await runner.command(context,'appearance-native-import',executable,['--headless','--path',project,'--editor','--import','--quit'],{env});
  const child=await runner.command(context,'appearance-native-run',executable,['--headless','--path',project,'--script','res://probe.gd','--quit-after','800'],{env});
  need(!/ERROR:|SCRIPT ERROR:|FATAL/i.test(child.stdout+child.stderr)&&child.stdout.includes('ANIMATION_NATIVE_COMPLETE '+context.nonce),'APPEARANCE_NATIVE_MARKER');

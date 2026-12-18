@@ -5,7 +5,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const {spawnSync} = require('node:child_process');
 const {isDeepStrictEqual:equal} = require('node:util');
-const {inside, parse, hash, runsPath, sharedFile} = require('./content.cjs');
+const {inside, parse, hash, runsPath} = require('./content.cjs');
 
 const PHASE = '.planning/phases/04-asset-production/';
 const TARGETS = 'src/godot-game/tools/asset-pipeline/reviewed-source.targets';
@@ -37,12 +37,15 @@ function exact(expected, actual, label, ordered = false) {
     (ordered ? equal(expected, actual) : expected.every(value => actual.includes(value))), 'EVIDENCE_SET', label);
 }
 
-// The Godot editor lives in the repository's shared root. Evidence names it by its place below that root, so the
-// spelling is the same in every checkout; every other evidence path stays inside the checkout.
-const SHARED_TOOLS = 'shared:tools/godot/';
+// Godot is the one godot-engine.cjs locates through KZ_GODOT or PATH (docs/workflow/setup.md#godot). Evidence names
+// its two executables by role, so the spelling is the same on every machine; every other evidence path stays inside
+// the checkout.
+const GODOT_NATIVE = 'godot:native', GODOT_CONSOLE = 'godot:console';
 function located(root, relative) {
-  if (typeof relative === 'string' && relative.startsWith(SHARED_TOOLS))
-    return sharedFile('tools', ...relative.slice(SHARED_TOOLS.length).split('/'));
+  if (relative === GODOT_NATIVE || relative === GODOT_CONSOLE) {
+    const godot = require('../godot-engine.cjs').locate();
+    return relative === GODOT_NATIVE ? godot.native : godot.console;
+  }
   return inside(root, relative);
 }
 
@@ -130,9 +133,7 @@ function identifyTool(root) {
   const pinFile = 'src/godot-game/tools/verification/toolchain.json';
   const pins = document(root, pinFile);
   need(platform === 'win32-x64' && process.version === 'v' + pins.node, 'EVIDENCE_ENVIRONMENT');
-  const archive = pins.archives[platform];
-  const engine = reference(root, SHARED_TOOLS + archive.directory + '/' + archive.executable, MAX_BYTES);
-  need(engine.sha256 === archive.executableSha256, 'EVIDENCE_ENGINE');
+  const engine = {executable:GODOT_CONSOLE, version:require('../godot-engine.cjs').locate().version};
   const sdk = spawnSync('dotnet', ['--version'], {cwd:root, encoding:'utf8', windowsHide:true, timeout:10000});
   need(!sdk.error && sdk.status === 0 && sdk.stdout.trim() === pins.sdk, 'EVIDENCE_SDK');
   const node = hash(fs.readFileSync(process.execPath));
@@ -586,7 +587,7 @@ function freshFinal(selected, reports, expected) {
   return previous;
 }
 
-module.exports = {SHARED_TOOLS, located, PHASE, TARGETS, IDENTITY, REVISION, HEX, UUID, need, named, instant, exact,
+module.exports = {GODOT_NATIVE, GODOT_CONSOLE, located, PHASE, TARGETS, IDENTITY, REVISION, HEX, UUID, need, named, instant, exact,
   read, reference, artifact, document, writeExclusive, git, committedRef, identifySource,
   identifyTool, identity, reviewReport, validateProcess, validateNamed, listeningExpectations,
   audioAuthority, audioPlayback, writeAuditionMedia, listeningSubjects,

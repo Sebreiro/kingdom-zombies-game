@@ -129,7 +129,6 @@ function selectCases(registry, option, value) {
 }
 
 const MANAGED_NAMES = ['KingdomZombies','KingdomZombies.Core','KingdomZombies.Multiplayer.Abstractions','GodotSharp'];
-const NATIVE_ENGINE_HASH = '45336315eb6f1a52a8923bc4f2ce8079a03dc4939dcb7d531047890f1f7cdfab';
 const SOURCE_LOAD_CONTEXT = 'GodotPlugins.PluginLoadContext';
 const DOTNET='C:/Program Files/dotnet/dotnet.exe';
 // Records prepared before the verified-archive feed was retired copied the four Godot nupkgs into this checkout-relative
@@ -143,9 +142,8 @@ async function prepareSource(root,revision,{restoreProject=false}={}) {
   const {command,environment}=require('./check.cjs');
   const context={directory,nonce,revision,caseId:'rendered-source-preparation'};
   const pin=e.document(root,'src/godot-game/tools/verification/toolchain.json');
-  const win=pin.archives['win32-x64'];
-  const engine=e.reference(root,e.SHARED_TOOLS+win.directory+'/'+win.executable.replace('_console.exe','.exe'),256*1024*1024);
-  e.need(engine.sha256===NATIVE_ENGINE_HASH,'RENDERED_EXECUTABLE');
+  // The located Godot GUI executable, recorded by role and version (godot-engine.cjs accepted it).
+  const engine={path:e.GODOT_NATIVE,version:require('../godot-engine.cjs').locate().version};
   e.committedRef(root,e.git(root,['rev-parse','HEAD']).trim(),e.reference(root,e.TARGETS));
   for (const ref of source.files.filter(row=>/^(?:src\/godot-game\/(?:game\/|core\/|multiplayer-abstractions\/|tools\/code-rules\/|build\/|Directory\.|global\.json$|NuGet\.config$)|\.(?:editorconfig|gitattributes)$)/.test(row.path))) {
     const stored=e.writeExclusive(root,copy+ref.path,e.artifact(root,ref).data,ref.bytes);
@@ -554,7 +552,7 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
   const owner = owned.observeChildren();
   const role = group === 'G1-hub' ? 'inspection-hub' : 'packaged-inspection';
   const target = role === 'inspection-hub' ? build.engine : subject.executable;
-  e.artifact(root,target);
+  if (role !== 'inspection-hub') e.artifact(root,target);
   const executable = e.located(root,target.path);
   const project = role === 'inspection-hub' ? ['--path',path.join(root,build.sourceProject.path),'res://inspection/Inspection.tscn'] : [];
   const directory = path.join(root,relative);

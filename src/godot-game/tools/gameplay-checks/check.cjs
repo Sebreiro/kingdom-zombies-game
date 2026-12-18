@@ -99,15 +99,9 @@ async function main(root,args) {
     const native=selection.selected.filter(row=>row.implementation==='native');
     if(native.length) {
       unlock=acquireLock(root,nonce);
-      const pins=read(path.join(root,'src/godot-game/tools/verification/toolchain.json')),archive=pins.archives[platform];
-      requireTrue(archive,'PLATFORM_UNSUPPORTED');
-      const engine=workspace.locations(root).tools('godot',archive.directory,archive.executable);
-      requireTrue(fs.existsSync(engine),'ENGINE_MISSING');requireTrue(workspace.insideShared(engine,root),'ENGINE_OUTSIDE_SHARED');
-      const executableHash=hash(fs.readFileSync(engine));
-      if(archive.executableSha256)requireTrue(executableHash===archive.executableSha256,'ENGINE_HASH');
-      context.engine=process.platform==='win32'?engine.replace('_console.exe','.exe'):engine;
-      if(process.platform==='win32')requireTrue(hash(fs.readFileSync(context.engine))==='45336315eb6f1a52a8923bc4f2ce8079a03dc4939dcb7d531047890f1f7cdfab','NATIVE_ENGINE_HASH');
-      requireTrue((await command(engine,['--version'],{cwd:root,env})).stdout.trim()===pins.engineFullVersion,'ENGINE_VERSION');
+      // Godot through KZ_GODOT or PATH, accepted by its version (docs/workflow/setup.md#godot); the game runs in the
+      // GUI executable.
+      context.engine=require('../godot-engine.cjs').locate().native;
       const session=await nativeContext(context);
       const nativeDirectory=path.join(directory,'session');fs.mkdirSync(nativeDirectory);
       const nativeResults=await rendered({...session,directory:nativeDirectory},native);

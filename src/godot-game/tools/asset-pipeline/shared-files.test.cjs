@@ -20,9 +20,12 @@ test('a shared file below a linked folder of the shared root is refused', t => {
   const shared = sharedRoot(t);
   fs.mkdirSync(path.join(shared, 'elsewhere', 'packages', 'p'), {recursive: true});
   fs.writeFileSync(path.join(shared, 'elsewhere', 'packages', 'p', 'p.nupkg'), 'package');
-  fs.mkdirSync(path.join(shared, 'downloads', 'godot'), {recursive: true});
-  fs.writeFileSync(path.join(shared, 'downloads', 'godot', 'g.zip'), 'archive');
-  assert.equal(content.sharedFile('downloads', 'g.zip'), path.join(shared, 'downloads', 'godot', 'g.zip'));
+  fs.mkdirSync(path.join(shared, 'nuget', 'global-packages', 'q'), {recursive: true});
+  fs.writeFileSync(path.join(shared, 'nuget', 'global-packages', 'q', 'q.nupkg'), 'package');
+  assert.equal(content.sharedFile('packages', 'q', 'q.nupkg'), path.join(shared, 'nuget', 'global-packages', 'q', 'q.nupkg'));
+  assert.throws(() => content.sharedFile('downloads', 'q.zip'), /SHARED_PATH_DENIED/);
+  assert.throws(() => content.sharedFile('tools', 'q.exe'), /SHARED_PATH_DENIED/);
+  fs.rmSync(path.join(shared, 'nuget'), {recursive: true, force: true});
   try {
     fs.symlinkSync(path.join(shared, 'elsewhere'), path.join(shared, 'nuget'), 'junction');
   } catch {
@@ -33,10 +36,10 @@ test('a shared file below a linked folder of the shared root is refused', t => {
 });
 
 test('a hard-linked shared file is refused and a single-link file is read', t => {
-  const shared = sharedRoot(t), folder = path.join(shared, 'downloads', 'godot');
+  const shared = sharedRoot(t), folder = path.join(shared, 'nuget', 'global-packages', 'p');
   fs.mkdirSync(folder, {recursive: true});
-  fs.writeFileSync(path.join(folder, 'g.zip'), 'archive');
-  assert.equal(content.sharedBytes(path.join(folder, 'g.zip'), 1024).toString(), 'archive');
-  fs.linkSync(path.join(folder, 'g.zip'), path.join(folder, 'second-name.zip'));
-  assert.throws(() => content.sharedBytes(path.join(folder, 'g.zip'), 1024), /FILE_INVALID/);
+  fs.writeFileSync(path.join(folder, 'p.nupkg'), 'package');
+  assert.equal(content.sharedBytes(path.join(folder, 'p.nupkg'), 1024).toString(), 'package');
+  fs.linkSync(path.join(folder, 'p.nupkg'), path.join(folder, 'second-name.nupkg'));
+  assert.throws(() => content.sharedBytes(path.join(folder, 'p.nupkg'), 1024), /FILE_INVALID/);
 });

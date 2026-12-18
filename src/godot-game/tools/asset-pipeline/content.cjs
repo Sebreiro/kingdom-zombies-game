@@ -41,11 +41,10 @@ function legacyLocal(identity){
   const absolute=workspace.legacyPath(identity);need(absolute,'LEGACY_PATH_UNKNOWN',identity);
   const rel=workspacePath(absolute);need(!rel.startsWith('..')&&!path.isAbsolute(rel),'LEGACY_PATH_SHARED',identity);return rel;
 }
-// The narrow shared-root allowance: Godot downloads, the Godot editor and NuGet packages, read from the
-// repository's shared root by real path. Everything else stays inside the checkout.
+// The narrow shared-root allowance: NuGet packages, read from the repository's shared root by real path. Godot comes
+// from godot-engine.cjs; everything else stays inside the checkout.
 function sharedFile(kind,...parts){
-  const where=workspace.locations(),file=kind==='downloads'?where.downloads('godot',...parts):kind==='tools'?
-    where.tools('godot',...parts):kind==='packages'?path.join(where.nuget.packages,...parts):null;
+  const where=workspace.locations(),file=kind==='packages'?path.join(where.nuget.packages,...parts):null;
   need(file&&parts.every(part=>typeof part==='string'&&part.length>0&&!part.includes('..'))&&workspace.insideShared(file),
     'SHARED_PATH_DENIED',kind+' '+parts.join('/'));
   need(!workspace.linkedComponent(where.shared,file),'PATH_REPARSE',file);

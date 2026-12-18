@@ -4,7 +4,7 @@ const fs=require('node:fs'),path=require('node:path');
 const {isDeepStrictEqual:equal}=require('node:util');
 const {registerCase,cases,command}=require('../check.cjs');
 const tool=require('../export.cjs');
-const {ROOT,need,write,inside,parse,hash,document,sharedFile}=require('../content.cjs');
+const {ROOT,need,write,inside,parse,hash,document}=require('../content.cjs');
 const PACK='KingdomZombies.pck',INDEX='content/pack-index.json',AUTHORITY='content/expected-obligations.json';
 const MISSING='content/packs/items-11-24.json',MISSING_ID='IT-11',SIBLING_ID='IT-07';
 
@@ -88,24 +88,12 @@ func verify_items():
     quit(0)
 `;
 }
-async function fixtureEngine(context){
-  const pin=document(ROOT,'src/godot-game/tools/verification/toolchain.json').archives['win32-x64'];
-  const name=pin.executable.replace('_console.exe','.exe'),entry=pin.directory+'/'+name;
-  const archive=sharedFile('downloads',pin.file);
-  need(await tool.digest(archive)===pin.sha256,'PORTABLE_FIXTURE_ENGINE_ARCHIVE');
-  const executable=sharedFile('tools',pin.directory,name);
-  const program="Add-Type -AssemblyName System.IO.Compression.FileSystem; "+
-    "$zip=[IO.Compression.ZipFile]::OpenRead('"+archive.replaceAll("'","''")+"'); "+
-    "try { $rows=@($zip.Entries | Where-Object { $_.FullName -ceq '"+entry+"' }); "+
-    "if($rows.Count -ne 1 -or $rows[0].Length -lt 1 -or $rows[0].Length -gt 268435456){throw 'EDITOR_ENTRY'}; "+
-    "$stream=$rows[0].Open(); $sha=[Security.Cryptography.SHA256]::Create(); "+
-    "try { [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','').ToLowerInvariant() } "+
-    "finally { $sha.Dispose(); $stream.Dispose() } } finally { $zip.Dispose() }";
-  const origin=await command(context,'fixture-engine-origin','powershell.exe',['-NoProfile','-NonInteractive','-Command',program]);
-  const digest=await tool.digest(executable);
-  need(origin.stdout.trim()===digest,'PORTABLE_FIXTURE_ENGINE_IDENTITY',entry);
-  write(context.directory,'fixture-engine.json',{executable,entry,archiveSha256:pin.sha256,sha256:digest});
-  return executable;
+// The GUI executable of the Godot found through KZ_GODOT or PATH and accepted by its version
+// (docs/workflow/setup.md#godot).
+function fixtureEngine(context){
+  const godot=require('../../godot-engine.cjs').locate();
+  write(context.directory,'fixture-engine.json',{executable:godot.native,version:godot.version});
+  return godot.native;
 }
 async function inspectItems(context,engine,name,pck,reason){
   const mounted=await tool.mountPackage(context,name,engine,pck,itemProbe(pck,context.nonce));
@@ -150,7 +138,7 @@ async function portability(context){
   const delivered=validateDelivery(built);
   const pck=inside(clean,PACK),positive=fs.readFileSync(pck);
   const initial=await tool.portable(context,'clean-start',clean,contract);
-  const editor=await fixtureEngine(context);
+  const editor=fixtureEngine(context);
   const directory=tool.cloneOutput(context,'negative-package',clean,closure.rows.filter(x=>x.path!==PACK));
   const current=inside(directory,PACK),controls=[];
   const baseline=new Map([...built.packageData.files].map(([name,row])=>[name,row.data]));

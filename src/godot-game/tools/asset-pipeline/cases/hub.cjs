@@ -445,18 +445,9 @@ async function native(context,lifecycle=false){
     .map(x=>[x,runner.hash(fs.readFileSync(path.join(game,binaries,x)))]));
   fs.writeFileSync(path.join(context.directory,'native-assemblies.json'),JSON.stringify(closure,null,2));
   fs.writeFileSync(path.join(project,'probe.gd'),lifecycle?DRIVER.replace('    var result = {',LIFECYCLE+'    var result = {'):DRIVER);
-  const pins=JSON.parse(fs.readFileSync(path.join(ROOT,'src/godot-game/tools/verification/toolchain.json'),'utf8'));
-  const pin=pins.archives[process.platform+'-'+process.arch];
-  const console=content.sharedFile('tools',pin.directory,pin.executable);
-  assert.equal(runner.hash(fs.readFileSync(console)),pin.executableSha256,'GODOT_CONSOLE_PIN');
-  // Run the actual engine rather than its Windows console wrapper, authenticating the companion
-  // directly against its entry in the already pinned installed distribution archive.
-  const archive=content.sharedFile('downloads',pin.file),name=pin.executable.replace('_console.exe','.exe');
-  assert.equal(runner.hash(fs.readFileSync(archive)),pin.sha256,'GODOT_ARCHIVE_PIN');
-  const authentication=await runner.command(context,'native-tool-origin','powershell.exe',['-NoProfile','-NonInteractive','-Command',
-    "Add-Type -AssemblyName System.IO.Compression.FileSystem; $zip=[IO.Compression.ZipFile]::OpenRead('"+content.sharedFile('downloads','Godot_v4.7.2-stable_mono_win64.zip').replaceAll("'","''")+"'); try { $entry=$zip.Entries | Where-Object { $_.Name -ceq 'Godot_v4.7.2-stable_mono_win64.exe' }; if(@($entry).Count -ne 1){throw 'ARCHIVE_ENTRY'}; $stream=$entry.Open(); try { $sha=[Security.Cryptography.SHA256]::Create(); [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','').ToLowerInvariant() } finally { $stream.Dispose() } } finally { $zip.Dispose() }"]);
-  const executable=path.join(path.dirname(console),name);
-  assert.equal(runner.hash(fs.readFileSync(executable)),authentication.stdout.trim(),'GODOT_NATIVE_ENTRY_PIN');
+  // Run the actual engine rather than its Windows console wrapper: the GUI executable of the Godot found through
+  // KZ_GODOT or PATH and accepted by its version (docs/workflow/setup.md#godot).
+  const executable=require('../../godot-engine.cjs').locate().native;
   const isolated={...env(),...runner.environment(context.directory),NUGET_PACKAGES:content.sharedFile('packages')};
   const imported=await runner.command(context,'native-import',executable,['--headless','--path',project,'--editor','--import','--quit'],{env:isolated});
   assert.equal(imported.stderr.trim(),'','HUB_IMPORT_STDERR');assert.doesNotMatch(imported.stdout+imported.stderr,/ERROR:|SCRIPT ERROR:|WARNING:|FATAL|leaked/i);

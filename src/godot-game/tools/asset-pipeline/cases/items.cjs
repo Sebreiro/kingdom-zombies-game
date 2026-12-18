@@ -1,13 +1,14 @@
 'use strict';
 const fs=require('node:fs'),equal=require('node:util').isDeepStrictEqual;
-const runner=require('../check.cjs'),{ROOT,need,inside,bytes,document,write,hash,sharedFile}=require('../content.cjs');
+const runner=require('../check.cjs'),{ROOT,need,inside,bytes,document,write,hash}=require('../content.cjs');
 const {PYTHON}=require('../python.cjs'),{IMAGE_HELPERS}=require('../case-support.cjs');
+// Godot through KZ_GODOT or PATH, accepted by its version (docs/workflow/setup.md#godot): executable is the console
+// executable and native the GUI one beside it.
 function engine(){
-  const pins=document(ROOT,'src/godot-game/tools/verification/toolchain.json'),pin=pins.archives['win32-x64'];
+  const pins=document(ROOT,'src/godot-game/tools/verification/toolchain.json');
   need(process.platform==='win32'&&process.arch==='x64'&&process.version==='v'+pins.node,'ITEM_PLATFORM_PIN');
-  const executable=sharedFile('tools',pin.directory,pin.executable),stat=fs.statSync(executable);
-  need(stat.isFile()&&stat.size>0&&stat.size<=268435456&&hash(fs.readFileSync(executable))===pin.executableSha256,'ITEM_ENGINE_IDENTITY');
-  return {executable,version:pins.engineFullVersion,sha256:pin.executableSha256};
+  const godot=require('../../godot-engine.cjs').locate();
+  return {executable:godot.console,native:godot.native,version:godot.version};
 }
 const VERIFY=String.raw`import pathlib,sys,json,io,copy,math
 sys.dont_write_bytecode=True
