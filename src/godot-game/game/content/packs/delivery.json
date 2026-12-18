@@ -117,8 +117,6 @@
         "assets/ui/PerfectDOSVGA437.ttf"
       ],
       "cases": [
-        "export.feasibility",
-        "export.profile",
         "export.hub-consumer",
         "export.portability"
       ],

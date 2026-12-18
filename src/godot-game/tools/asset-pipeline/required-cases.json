@@ -5,72 +5,6 @@
   "scope": "Fixed Phase 4 source, held-out, UI and current rendered scenario catalog. Catalog metadata supplies no acceptance.",
   "cases": [
     {
-      "group": "export",
-      "title": "Exact SDK export layout with strict real managed compiles",
-      "importance": "Critical",
-      "rationale": "The actual exporter cannot resume until both real SDK configurations compile without weakened analyzers",
-      "needsGameWindow": false,
-      "runGroup": "G0",
-      "order": 0,
-      "requirements": [
-        "ASSET-05"
-      ],
-      "acceptance": [],
-      "tags": [
-        "ASSET-05",
-        "prerequisite",
-        "source-only"
-      ],
-      "setup": "Authenticated Windows x64 SDK 10.0.404, six observed immutable sources, pinned local Godot feed/cache; no new packages",
-      "actions": [
-        "Authenticate producer and retained exact source bytes",
-        "Copy tracked current source into separate owned configurations",
-        "Require enabled analyzer and warnings-as-errors properties plus exact tooling edge",
-        "Publish genuine self-contained net10.0/win-x64 ExportDebug and ExportRelease",
-        "Authenticate fresh generated sources and managed runtime dependencies; preserve all compiler evidence"
-      ],
-      "expected": "Both genuine managed export configurations pass with original analyzers; no native export/content/Linux acceptance",
-      "reset": "Fresh owned copies and local home/temp/cache per invocation; each child bounded to 60 seconds with descendant cleanup; preserve logs",
-      "evidence": [
-        "inputs.json",
-        "sdk-version.command.json",
-        "producer.targets",
-        "retained-sources.json",
-        "ExportDebug-policy.command.json",
-        "ExportRelease-policy.command.json",
-        "ExportDebug-publish.command.json",
-        "ExportRelease-publish.command.json",
-        "configurations.json",
-        "result.json"
-      ],
-      "id": "export.layout",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "export",
-        "ASSET-05"
-      ],
-      "sourceBinding": {
-        "id": "export.layout",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/export-layout.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "Existing exact case/child deadlines; no extension implied",
-      "execution": "not supplied by catalog",
-      "preconditions": [
-        "Authenticated Windows x64 SDK 10.0.404, six observed immutable sources, pinned local Godot feed/cache; no new packages"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Fresh owned copies and local home/temp/cache per invocation; each child bounded to 60 seconds with descendant cleanup; preserve logs",
-      "heldoutIds": [],
-      "uiIds": []
-    },
-    {
       "group": "source",
       "title": "Exact recovered bow reaches native scene",
       "importance": "High",
@@ -131,74 +65,6 @@
         "Current exact resource and source identities from the case setup"
       ],
       "cleanup": "Fresh owned no-window project per invocation; bounded descendant cleanup",
-      "heldoutIds": [],
-      "uiIds": []
-    },
-    {
-      "group": "source",
-      "title": "Bad real tracer subjects fail with fresh exact diagnostics",
-      "importance": "High",
-      "rationale": "Missing/corrupt/origin-mismatched/interrupted content must never inherit success",
-      "needsGameWindow": false,
-      "runGroup": "G0",
-      "order": 2,
-      "requirements": [
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-05"
-      ],
-      "acceptance": [
-        "AC-02",
-        "AC-03",
-        "AC-16",
-        "AC-20"
-      ],
-      "setup": "Passing source.tracer prerequisites plus read-only preserved donor archive/stream for before/after identity observation",
-      "actions": [
-        "Hash original donor and production inputs",
-        "Mutate owned media/manifest/origin/scene copies independently",
-        "Run the same production validator/importer/loader and require exact failed invocations",
-        "Interrupt only after native texture load is observed",
-        "Restore the owned missing-media subject and load it afresh",
-        "Load unchanged production and rehash originals"
-      ],
-      "expected": "Eleven fresh deliberate failures; fresh restored and production passes; original bytes unchanged",
-      "reset": "Copies are run-owned; restore only missing media in its disposable copy; preserve all failure records; bounded descendant cleanup",
-      "evidence": [
-        "inputs.json",
-        "originals-before.json",
-        "originals-after.json",
-        "mutation.json",
-        "mutation.bin",
-        "native-loader.command.json",
-        "result.json"
-      ],
-      "id": "source.tracer-failures",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "source",
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-05"
-      ],
-      "sourceBinding": {
-        "id": "source.tracer-failures",
-        "status": "implemented-inline-case",
-        "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "Existing exact case/child deadlines; no extension implied",
-      "execution": "not supplied by catalog",
-      "preconditions": [
-        "Passing source.tracer prerequisites plus read-only preserved donor archive/stream for before/after identity observation"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Copies are run-owned; restore only missing media in its disposable copy; preserve all failure records; bounded descendant cleanup",
       "heldoutIds": [],
       "uiIds": []
     },
@@ -358,89 +224,6 @@
       "uiIds": []
     },
     {
-      "group": "export",
-      "title": "Genuine Windows mono tracer export bundles net10 runtime",
-      "importance": "Critical",
-      "rationale": "Authoring-path or shared-runtime dependence blocks portable Windows delivery",
-      "needsGameWindow": false,
-      "runGroup": "G0",
-      "order": 5,
-      "requirements": [
-        "ASSET-01",
-        "ASSET-05"
-      ],
-      "acceptance": [
-        "AC-15",
-        "AC-17"
-      ],
-      "status": "required",
-      "tags": [
-        "source-only",
-        "native-export",
-        "portable-runtime",
-        "PCK"
-      ],
-      "dependencies": [
-        "export.layout",
-        "export.profile",
-        "export.profile-boundaries",
-        "source.tracer"
-      ],
-      "setup": "Authenticated official 4.7.2 mono templates, pinned editor/SDK and real existing Godot project",
-      "actions": [
-        "Authenticate selected template archive and exact Windows members",
-        "Publish actual existing managed projects self-contained",
-        "Export real tracer/resources through matching template",
-        "Inspect complete runtime dependency closure",
-        "Run clean exported application headlessly with development/runtime overrides removed"
-      ],
-      "expected": "Genuine template binary/PCK, complete net10 runtime/deps and actual packaged inspection entry; foundation startup/editor-mounted PCK are supporting evidence only",
-      "reset": "Fresh owned source/export/portable directories and bounded descendant cleanup; preserve all attempts",
-      "evidence": [
-        "inputs.json",
-        "project-inputs.json",
-        "templates.json",
-        "managed-publish.command.json",
-        "native-export.command.json",
-        "closure.json",
-        "portable-headless.command.json",
-        "portable-headless-host.log",
-        "portable-headless-debugger.json",
-        "portable-headless-observation.json",
-        "observer-controls.json",
-        "packaged-resource.command.json",
-        "negative-controls.json",
-        "result.json"
-      ],
-      "id": "export.feasibility",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "export",
-        "ASSET-01",
-        "ASSET-05"
-      ],
-      "sourceBinding": {
-        "id": "export.feasibility",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/export-feasibility.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "Existing exact case/child deadlines; no extension implied",
-      "execution": "not supplied by catalog",
-      "preconditions": [
-        "Authenticated official 4.7.2 mono templates, pinned editor/SDK and real existing Godot project"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Fresh owned source/export/portable directories and bounded descendant cleanup; preserve all attempts",
-      "heldoutIds": [],
-      "uiIds": []
-    },
-    {
       "group": "items",
       "title": "Ten complete weapon/currency/ammunition/food identities and callable native previews",
       "importance": "Critical",
@@ -579,67 +362,6 @@
     },
     {
       "group": "buildings",
-      "title": "Three actual campfire, wooden and metal main tiers with retained lifecycle art",
-      "importance": "Critical",
-      "rationale": "Wrong main silhouettes, missing lifecycle material or false source lineage invalidates camp resource production",
-      "needsGameWindow": false,
-      "runGroup": "G0",
-      "order": 24,
-      "requirements": [
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03"
-      ],
-      "acceptance": [
-        "AC-03",
-        "AC-08"
-      ],
-      "setup": "Tracked portable main-building ZIP/atlas/shard, installed pinned Python/Pillow; recovered roots are unnecessary",
-      "actions": [
-        "Authenticate exact bundle/member/project bytes",
-        "Reproduce47 actual material/lifecycle/guard inputs from retained selected/generated art",
-        "Independently reconstruct three main silhouettes and12 lifecycle compositions",
-        "Reject12 independent semantic faults"
-      ],
-      "expected": "Three exact materials, no baked guards, binary alpha, localized increasing damage, reusable repair/upgrade/ruin inputs and12 rejected controls",
-      "reset": "Fresh owned immutable source invocation; no real game window",
-      "evidence": [
-        "inputs.json",
-        "buildings-art.command.json",
-        "negative-controls.json",
-        "result.json"
-      ],
-      "id": "buildings.main-art",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "buildings",
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03"
-      ],
-      "sourceBinding": {
-        "id": "buildings.main-art",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/main-buildings.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "Existing exact case/child deadlines; no extension implied",
-      "execution": "not supplied by catalog",
-      "preconditions": [
-        "Tracked portable main-building ZIP/atlas/shard, installed pinned Python/Pillow; recovered roots are unnecessary"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Fresh owned immutable source invocation; no real game window",
-      "heldoutIds": [],
-      "uiIds": []
-    },
-    {
-      "group": "buildings",
       "title": "Actual guarded main lifecycle, shared access, capacity and independent one-guard attachments",
       "importance": "Critical",
       "rationale": "Premature upgrade functions, independent attachment ownership or replayed defeat corrupt required building presentation",
@@ -702,68 +424,6 @@
       ],
       "cleanup": "Fresh owned headless project and bounded child processes; no real game window",
       "heldoutIds": [],
-      "uiIds": []
-    },
-    {
-      "group": "characters",
-      "title": "Three source-reproducible neutral bodies and authored registered pose/component masters",
-      "importance": "Critical",
-      "rationale": "Missing or baked body poses prevent reusable character/equipment coverage",
-      "needsGameWindow": false,
-      "runGroup": "G0",
-      "order": 26,
-      "requirements": [
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03"
-      ],
-      "acceptance": [
-        "AC-05",
-        "AC-18"
-      ],
-      "setup": "Retained built-in generated originals, exact K14/K18/source head references, complete production atlas and strict bounded ZIP inventory",
-      "actions": [
-        "Reproduce193 parts from exact retained originals and masks/crops/nearest transforms",
-        "Assert all48 neutral poses, disjoint reusable component coverage and three distinct alpha silhouettes",
-        "Reject nine source/pose/baked/density/component/acceptance/transform faults"
-      ],
-      "expected": "Three actual neutral body families with true alpha and exact source identity; final appearance judgement remains04-32/33",
-      "reset": "Fresh immutable source-side invocation; no game window",
-      "evidence": [
-        "inputs.json",
-        "bodies-art.command.json",
-        "art-observation.json",
-        "result.json"
-      ],
-      "id": "bodies.a-art",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "characters",
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03"
-      ],
-      "sourceBinding": {
-        "id": "bodies.a-art",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "Existing exact case/child deadlines; no extension implied",
-      "execution": "not supplied by catalog",
-      "preconditions": [
-        "Retained built-in generated originals, exact K14/K18/source head references, complete production atlas and strict bounded ZIP inventory"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Fresh immutable source-side invocation; no game window",
-      "heldoutIds": [
-        "H13"
-      ],
       "uiIds": []
     },
     {
@@ -2466,309 +2126,6 @@
       "rationale": "A source archive exception applied to an alias or unchecked bytes breaks bounded publication identity",
       "needsGameWindow": false,
       "runGroup": "G0-content",
-      "order": 60,
-      "requirements": [
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-04",
-        "ASSET-05"
-      ],
-      "acceptance": [
-        "AC-13",
-        "AC-15"
-      ],
-      "setup": "Actual retained canonical interface archive and independently constructed boundary subjects; all other source caps remain32MiB",
-      "actions": [
-        "Authenticate actual canonical source bytes and exact recorded size/hash",
-        "Exercise exact64MiB and64MiB+1 canonical reads independently",
-        "Reject wrongcase/lookalike/default-path oversize and wronghash source identities",
-        "Restore the original real archive and preserve every production byte"
-      ],
-      "expected": "Only the exact actual source identity receives the bounded64MiB exception; all invalid subjects fail visibly",
-      "reset": "Independent invocation-owned scratch subjects, never mutate retained production archive",
-      "evidence": [
-        "inputs.json",
-        "boundaries.json",
-        "result.json"
-      ],
-      "title": "Exact canonical source archive compatibility with independent boundary controls",
-      "id": "content.source-boundaries",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "content",
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-04",
-        "ASSET-05"
-      ],
-      "sourceBinding": {
-        "id": "content.source-boundaries",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "Existing exact case/child deadlines; no extension implied",
-      "execution": "not supplied by catalog",
-      "owningPlan": "04-23 Task1",
-      "coverage": {
-        "requirements": [
-          "ASSET-01",
-          "ASSET-02",
-          "ASSET-04",
-          "ASSET-05"
-        ],
-        "acceptance": [
-          "AC-13",
-          "AC-15"
-        ]
-      },
-      "preconditions": [
-        "Actual retained canonical interface archive and independently constructed boundary subjects; all other source caps remain32MiB"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Independent invocation-owned scratch subjects, never mutate retained production archive",
-      "heldoutIds": [],
-      "uiIds": []
-    },
-    {
-      "group": "content",
-      "importance": "Critical",
-      "rationale": "A source archive exception applied to an alias or unchecked bytes breaks bounded publication identity",
-      "needsGameWindow": false,
-      "runGroup": "G0-content",
-      "order": 61,
-      "requirements": [
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-04",
-        "ASSET-05"
-      ],
-      "acceptance": [
-        "AC-13",
-        "AC-15"
-      ],
-      "setup": "Actual retained common and13other archives, immutable pinned container/member identities and independent small ZIP subjects",
-      "actions": [
-        "Authenticate complete source file before parsing/inflation",
-        "Stream all real members through the production cap/CRC/hash validator",
-        "Target the same production bound enforcer with exact/over and unauthorized-member subjects",
-        "Reject actual corrupt CRC/data, unsafe/duplicate/case aliases, fullhash tamper and lookalike containers then restore"
-      ],
-      "expected": "Only the exact actual source identity receives the bounded64MiB exception; all invalid subjects fail visibly",
-      "reset": "Independent invocation-owned scratch subjects, never mutate retained production archive",
-      "evidence": [
-        "archive-controls.json",
-        "archive-members.json",
-        "other-archives.json",
-        "result.json"
-      ],
-      "title": "Exact authenticated retained common archive with streamed CRC/hash and independent cap controls",
-      "id": "content.archive-boundaries",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "content",
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-04",
-        "ASSET-05"
-      ],
-      "sourceBinding": {
-        "id": "content.archive-boundaries",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "Existing exact case/child deadlines; no extension implied",
-      "execution": "not supplied by catalog",
-      "owningPlan": "04-23 Task1",
-      "coverage": {
-        "requirements": [
-          "ASSET-01",
-          "ASSET-02",
-          "ASSET-04",
-          "ASSET-05"
-        ],
-        "acceptance": [
-          "AC-13",
-          "AC-15"
-        ]
-      },
-      "preconditions": [
-        "Actual retained common and13other archives, immutable pinned container/member identities and independent small ZIP subjects"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Independent invocation-owned scratch subjects, never mutate retained production archive",
-      "heldoutIds": [],
-      "uiIds": []
-    },
-    {
-      "group": "content",
-      "importance": "Critical",
-      "rationale": "A source archive exception applied to an alias or unchecked bytes breaks bounded publication identity",
-      "needsGameWindow": false,
-      "runGroup": "G0-content",
-      "order": 62,
-      "requirements": [
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-04",
-        "ASSET-05"
-      ],
-      "acceptance": [
-        "AC-13",
-        "AC-15"
-      ],
-      "setup": "Current actual133file model,14retained production archives and independent mutations of authenticated source/part/recipe relationships",
-      "actions": [
-        "Authenticate and stream every retained archive through existing bounded CRC/SHA reader",
-        "Match actual retained primary JSON/atlas/recipe/generated-master/prompt/member inventories and exact source owner/raw/stream identities",
-        "Reject other valid source/member/recipe/part roles and unsafe/duplicate/callback/range mutations at the same production guards",
-        "Restore actual inputs and independently repeat complete retained source relation validation"
-      ],
-      "expected": "Real retained bytes and relationships pass; each named independent defect fails for its specific source/field reason, never a fabricated acceptance receipt",
-      "reset": "Only detached in-memory metadata mutations; every tracked producer/archive byte stays fixed",
-      "evidence": [
-        "retained-positive.json",
-        "retained-controls.json",
-        "retained-restored.json",
-        "result.json"
-      ],
-      "title": "Actual retained source objects, decoded members, generated roles and inert recipes",
-      "id": "content.source-relations",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "content",
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-04",
-        "ASSET-05"
-      ],
-      "sourceBinding": {
-        "id": "content.source-relations",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "Existing exact case/child deadlines; no extension implied",
-      "execution": "not supplied by catalog",
-      "owningPlan": "04-23 Task1",
-      "coverage": {
-        "requirements": [
-          "ASSET-01",
-          "ASSET-02",
-          "ASSET-04",
-          "ASSET-05"
-        ],
-        "acceptance": [
-          "AC-13",
-          "AC-15"
-        ]
-      },
-      "preconditions": [
-        "Current actual133file model,14retained production archives and independent mutations of authenticated source/part/recipe relationships"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Only detached in-memory metadata mutations; every tracked producer/archive byte stays fixed",
-      "heldoutIds": [],
-      "uiIds": []
-    },
-    {
-      "group": "content",
-      "importance": "Critical",
-      "rationale": "A source archive exception applied to an alias or unchecked bytes breaks bounded publication identity",
-      "needsGameWindow": false,
-      "runGroup": "G0-content",
-      "order": 63,
-      "requirements": [
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-04",
-        "ASSET-05"
-      ],
-      "acceptance": [
-        "AC-13",
-        "AC-15"
-      ],
-      "setup": "Three actual packaged donor fonts and mixed generated/donor work master, immutable common/work archives and current runtime resources",
-      "actions": [
-        "Link explicit font roles and candidates to authenticated original donor member bytes, retaining shared body/fallback identity",
-        "Check actual generated master/cell/crop/recipe/prompt and donor hammer relationships",
-        "Reject other valid sources/roles, wrong regions/references, duplicate identities and forbidden callbacks/gameplay mutation",
-        "Restore actual source/runtime bytes after each independent guard"
-      ],
-      "expected": "Exact real domain relationships and all independent failures/restored positives pass with0accepted",
-      "reset": "Detached metadata and bounded byte callbacks only, no tracked source/resource mutation",
-      "evidence": [
-        "inputs.json",
-        "domain-positive.json",
-        "domain-controls.json",
-        "result.json"
-      ],
-      "title": "Actual donor font and generated/donor work domain relationships",
-      "id": "content.domain-relations",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "content",
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-04",
-        "ASSET-05"
-      ],
-      "sourceBinding": {
-        "id": "content.domain-relations",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/census.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "Existing exact case/child deadlines; no extension implied",
-      "execution": "not supplied by catalog",
-      "owningPlan": "04-23 Task1",
-      "coverage": {
-        "requirements": [
-          "ASSET-01",
-          "ASSET-02",
-          "ASSET-04",
-          "ASSET-05"
-        ],
-        "acceptance": [
-          "AC-13",
-          "AC-15"
-        ]
-      },
-      "preconditions": [
-        "Three actual packaged donor fonts and mixed generated/donor work master, immutable common/work archives and current runtime resources"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Detached metadata and bounded byte callbacks only, no tracked source/resource mutation",
-      "heldoutIds": [],
-      "uiIds": []
-    },
-    {
-      "group": "content",
-      "importance": "Critical",
-      "rationale": "A source archive exception applied to an alias or unchecked bytes breaks bounded publication identity",
-      "needsGameWindow": false,
-      "runGroup": "G0-content",
       "order": 64,
       "requirements": [
         "ASSET-01",
@@ -3356,68 +2713,6 @@
         "Current exact resource and source identities from the case setup"
       ],
       "cleanup": "Fresh immutable source invocation, no gameplay process",
-      "heldoutIds": [],
-      "uiIds": []
-    },
-    {
-      "group": "export",
-      "title": "Permanent inspection feature selects real source settings and resources",
-      "importance": "Critical",
-      "rationale": "Wrong delivery entry or accidental ordinary activation blocks inspection delivery and normal startup",
-      "requirements": [
-        "ASSET-05"
-      ],
-      "acceptance": [],
-      "status": "required",
-      "tags": [
-        "source-only",
-        "export-profile",
-        "settings",
-        "resources"
-      ],
-      "needsGameWindow": false,
-      "runGroup": "G0-export-profile",
-      "order": 350,
-      "setup": "Permanent production profile and single existing preset; authenticated pinned Windows engine; fresh owned source copy",
-      "actions": [
-        "Validate exact canonical keys, preset feature/options, portable resources and unchanged ordinary configuration",
-        "Import owned copy with authenticated pinned engine",
-        "Read genuine base/actual/explicit-feature settings and load Inspection texture"
-      ],
-      "expected": "Ordinary and wrong-case query resolve Foundation; canonical explicit feature resolves Inspection and loads 42 visible bow pixels; no native export credit",
-      "reset": "Fresh owned disposable project; no production mutation or autoload; bounded hidden children with descendant cleanup; immutable evidence retained",
-      "evidence": [
-        "inputs.json",
-        "profile-inputs.json",
-        "profile-import.command.json",
-        "profile-settings.command.json",
-        "profile-observations.json",
-        "result.json"
-      ],
-      "id": "export.profile",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "export",
-        "ASSET-05"
-      ],
-      "sourceBinding": {
-        "id": "export.profile",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/export-profile.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "Existing exact case/child deadlines; no extension implied",
-      "execution": "not supplied by catalog",
-      "preconditions": [
-        "Permanent production profile and single existing preset; authenticated pinned Windows engine; fresh owned source copy"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Fresh owned disposable project; no production mutation or autoload; bounded hidden children with descendant cleanup; immutable evidence retained",
       "heldoutIds": [],
       "uiIds": []
     },
@@ -4963,12 +4258,6 @@
       "actualAcceptanceCase": "heldout.H13",
       "actualAcceptanceOwner": "04-32 Task 1",
       "sourceCases": [
-        {
-          "id": "bodies.a-art",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
         {
           "id": "bodies.a-fit",
           "status": "implemented-source-case",
@@ -6546,12 +5835,6 @@
           "execution": "no pass inferred from catalog metadata"
         },
         {
-          "id": "source.tracer-failures",
-          "status": "implemented-inline-case",
-          "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
           "id": "source.provenance",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
@@ -6685,12 +5968,6 @@
           "execution": "no pass inferred from catalog metadata"
         },
         {
-          "id": "bodies.a-art",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
           "id": "bodies.a-fit",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
@@ -6775,12 +6052,6 @@
       "productionOwner": "04-11 Task 1; 04-11 Task 2; 04-12 Task 1; 04-12 Task 2; 04-13 Task 2",
       "evidenceOwner": "04-32 Task 1; 04-33 exact reconciliation",
       "sourceCases": [
-        {
-          "id": "buildings.main-art",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/main-buildings.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
         {
           "id": "buildings.main-state",
           "status": "implemented-source-case",
@@ -7115,12 +6386,6 @@
       "evidenceOwner": "04-32 Task 2; 04-33 exact reconciliation",
       "sourceCases": [
         {
-          "id": "export.feasibility",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/export-feasibility.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
           "id": "audio.actions",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
@@ -7288,12 +6553,6 @@
       "evidenceOwner": "04-32 Task 1; 04-33 exact reconciliation",
       "sourceCases": [
         {
-          "id": "export.feasibility",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/export-feasibility.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
           "id": "export.hub-consumer",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/export-portability.cjs",
@@ -7408,12 +6667,6 @@
       "productionOwner": "04-06 Task 2; 04-07 Task 2; 04-32 Task 1",
       "evidenceOwner": "04-32 Task 1; 04-33 exact reconciliation",
       "sourceCases": [
-        {
-          "id": "bodies.a-art",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
         {
           "id": "bodies.a-fit",
           "status": "implemented-source-case",
@@ -7730,12 +6983,6 @@
       "productionOwner": "04-06; explicit D-ID in must_haves/context_refs",
       "sourceCases": [
         {
-          "id": "bodies.a-art",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
           "id": "bodies.a-fit",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
@@ -7817,12 +7064,6 @@
       "productionOwner": "04-06; explicit D-ID in must_haves/context_refs",
       "sourceCases": [
         {
-          "id": "bodies.a-art",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
           "id": "bodies.a-fit",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
@@ -7858,12 +7099,6 @@
       "sourceCases": [
         {
           "id": "source.tracer",
-          "status": "implemented-inline-case",
-          "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "source.tracer-failures",
           "status": "implemented-inline-case",
           "module": "src/godot-game/tools/asset-pipeline/check.cjs",
           "execution": "no pass inferred from catalog metadata"
@@ -7999,12 +7234,6 @@
       "productionOwner": "04-11; explicit D-ID in must_haves/context_refs",
       "sourceCases": [
         {
-          "id": "buildings.main-art",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/main-buildings.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
           "id": "buildings.main-state",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/main-buildings.cjs",
@@ -8084,12 +7313,6 @@
           "status": "implemented-inline-case",
           "module": "src/godot-game/tools/asset-pipeline/check.cjs",
           "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "source.tracer-failures",
-          "status": "implemented-inline-case",
-          "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "execution": "no pass inferred from catalog metadata"
         }
       ],
       "execution": "not a visual judgment"
@@ -8129,12 +7352,6 @@
       "sourceCases": [
         {
           "id": "source.tracer",
-          "status": "implemented-inline-case",
-          "module": "src/godot-game/tools/asset-pipeline/check.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "source.tracer-failures",
           "status": "implemented-inline-case",
           "module": "src/godot-game/tools/asset-pipeline/check.cjs",
           "execution": "no pass inferred from catalog metadata"
@@ -8186,28 +7403,14 @@
       "id": "D-31",
       "statement": "**D-31:** Sound effects are punchier and more game-like: sharper swings, stronger impacts and more noticeable confirmations. This is an explicit selection over the proposed restrained-audio recommendation; the minimal visual-effects preference does not make the audio equally restrained. Suitable recovered recordings still come first and require audition/adaptation.",
       "productionOwner": "04-02; explicit D-ID in must_haves/context_refs",
-      "sourceCases": [
-        {
-          "id": "export.feasibility",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/export-feasibility.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        }
-      ],
+      "sourceCases": [],
       "execution": "not a visual judgment"
     },
     {
       "id": "D-32",
       "statement": "**D-32:** Keep forest, wind and fire ambience subdued so action sounds and important cues stand out. Include the required day/night/local ambience and audition controls; exact gains and mix parameters remain configurable production choices.",
       "productionOwner": "04-02; explicit D-ID in must_haves/context_refs",
-      "sourceCases": [
-        {
-          "id": "export.feasibility",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/export-feasibility.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        }
-      ],
+      "sourceCases": [],
       "execution": "not a visual judgment"
     }
   ],

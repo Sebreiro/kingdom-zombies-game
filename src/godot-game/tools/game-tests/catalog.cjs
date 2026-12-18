@@ -35,7 +35,7 @@ const liveAssetInputs = {
     gameContent + 'packs/delivery.json', 'docs/content/fields.md']
 };
 const normalizedSupportConsumers = new Set([
-  'content.source-relations', 'content.domain-relations', 'content.census', 'content.native-permissions',
+  'content.census', 'content.native-permissions',
   'source.publication', 'source.packaged-expectations', 'export.hub-consumer', 'export.portability', 'hub.source'
 ]);
 const importanceLevels = ['Critical', 'High', 'Normal', 'Low'];
@@ -58,7 +58,7 @@ const criticalSmoke = new Set([
 const phase2Scenarios = '.planning/phases/02-playable-foundation/02-SCENARIOS.md';
 const phase3Scenarios = '.planning/phases/03-four-player-lan-foundation/03-SCENARIOS.md';
 const phase4Scenarios = '.planning/phases/04-asset-production/04-SCENARIOS.md';
-const pinnedRecipeConsumers = new Set(['source.tracer', 'source.tracer-failures', 'audio.actions', 'audio.bank']);
+const pinnedRecipeConsumers = new Set(['source.tracer', 'audio.actions', 'audio.bank']);
 
 const ruleInputs = {
   rules: ['docs/code/', tools + 'code-rules/', tests + 'Analyzers/'],

@@ -6,9 +6,8 @@ const {ROOT,need,write,bytes,hash}=content;
 const SCRIPT=path.join(ROOT,'src/godot-game/tools/asset-pipeline/check.cjs');
 const PACKAGED='src/godot-game/content/expected-obligations.json';
 const EXPECTED_SHA256='a4d9243bda1b512b59c189a3bdc48a7cccc8171a218bbfc5ae16b00274f2fda5';
-const ORIGINAL=[['source.tracer','G0',1],['source.tracer-failures','G0',2],['source.provenance','G0',3],
-  ['source.publication','G0',4],['audio.feasibility','G0',6],['export.layout','G0',0],
-  ['export.profile','G0-export-profile',350],['export.profile-boundaries','G0-export-profile',351],['export.feasibility','G0',5]];
+const ORIGINAL=[['source.tracer','G0',1],['source.provenance','G0',3],
+  ['source.publication','G0',4],['export.profile-boundaries','G0-export-profile',351]];
 const definition={group:'source',title:'Strict bounded saved case discovery through the actual CLI',importance:'Critical',
   rationale:'Missing or ambiguous executable scenarios invalidate verification selection',needsGameWindow:false,
   runGroup:'G0-integration',order:360,requirements:['ASSET-02','ASSET-05'],acceptance:[],

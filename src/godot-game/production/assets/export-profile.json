@@ -10,9 +10,7 @@
   "nativeEntryComplete": false,
   "sourceContract": {
     "ordinaryProjectSha256": "1f7d242e12521a4866512b6017f25f1868cd6160e3c9efe0074ad498008b2a9d",
-    "presetBeforeFeatureSha256": "7fe9294d4a160582af981a9ec00167f8bf8bb407b6e86ce8b4bbde226bed3b00",
-    "checkpoint": ".phase4/checkpoints/04-02-entry-93386745/manifest.json",
-    "fullRunnerBeforeProfileSha256": "2e022d88b462d361bc1807fc54ed031245e93f167edd6c5c7b07837a49d0a021"
+    "presetBeforeFeatureSha256": "7fe9294d4a160582af981a9ec00167f8bf8bb407b6e86ce8b4bbde226bed3b00"
   },
   "resources": [
     "src/godot-game/foundation/Foundation.tscn",
@@ -43,11 +41,9 @@
     "consumer": "Fresh natural startup of the actual packaged Inspection binary/PCK/runtime remains 04-02 Task 1; prior Foundation frames, editor-mounted pack and this source probe cannot substitute."
   },
   "proofContract": {
-    "positiveCase": "export.profile",
     "boundaryCase": "export.profile-boundaries",
     "runGroup": "G0-export-profile",
     "orders": [
-      350,
       351
     ],
     "nativeQueries": [

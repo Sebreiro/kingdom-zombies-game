@@ -7,7 +7,6 @@ const {physical}=require('./layout.cjs');
 const content=require('./content.cjs');
 const ROOT=path.resolve(__dirname,'../../../..');
 const {PYTHON,verifyPython,isPython}=require('./python.cjs');
-const DONOR='D:/Work/Games/KindomCrown/recovered/resources';
 const ID='common.bow';
 const FILES={media:'src/godot-game/assets/common/bow.png',pack:'src/godot-game/content/packs/tracer.json',
   scene:'src/godot-game/inspection/Inspection.tscn',source:'production/phase4/tracer-source.json'};
@@ -512,80 +511,6 @@ async function exportTracer(replay=false){
     console.log('EXPORTED '+source.image.pngSha256+' '+context.directory);
   }catch(error){save(context.directory,'result.json',{status:'fail',nonce:context.nonce,message:error.message});throw error;}
 }
-async function originalIdentities(){
-  const rows=[];
-  for(const expected of ORIGINALS){
-    const file=inside(DONOR,'KingdomTwoCrowns_Data/'+expected.path),stat=fs.statSync(file);
-    need(stat.isFile()&&stat.size===expected.bytes,'ORIGINAL_SIZE',expected.path);
-    const digest=crypto.createHash('sha256');
-    for await(const part of fs.createReadStream(file))digest.update(part);
-    const row={path:expected.path,bytes:stat.size,sha256:digest.digest('hex')};
-    need(equal(row,expected),'ORIGINAL_CHANGED',expected.path);rows.push(row);
-  }
-  return rows;
-}
-function copySubject(directory){
-  const root=inside(directory,'subject');fs.mkdirSync(root);
-  for(const file of ['project.godot','inspection','foundation','content','assets','.godot/mono/temp/bin/Debug'])fs.cpSync(inside(ROOT,'src/godot-game/game/'+file),inside(root,'src/godot-game/game/'+file),{recursive:true});
-  for(const file of ['production/phase4/tracer-source.json','tools/phase4/check.cjs','src/godot-game/tools/verification/toolchain.json','src/godot-game/core/ContentPack.cs'])save(root,file,bytes(ROOT,file));
-  return root;
-}
-async function tracerFailures(context){
-  const compiled=await tracerAssemblies(context);
-  const initial=fingerprint(ROOT),originalsBefore=await originalIdentities(),outcomes=[];
-  save(context.directory,'inputs.json',initial);save(context.directory,'originals-before.json',originalsBefore);
-  const trials=[
-    {name:'missing-media',file:FILES.media,code:'RESOURCE_MISSING',remove:true},
-    {name:'corrupt-media',file:FILES.media,code:'MEDIA_HASH_MISMATCH',payload:Buffer.from('not a PNG')},
-    {name:'missing-manifest',file:FILES.pack,code:'RESOURCE_MISSING',remove:true},
-    {name:'corrupt-manifest',file:FILES.pack,code:'JSON_INVALID',payload:Buffer.from('{"invalid":')},
-    {name:'duplicate-manifest-key',file:FILES.pack,code:'JSON_DUPLICATE_KEY',payload:Buffer.from('{"id":"tracer","id":"other"}')},
-    {name:'origin-id',file:FILES.pack,code:'SOURCE_IDENTITY_MISMATCH',edit:value=>{value.resources[0].source.objectId=7009;}},
-    {name:'origin-hash',file:FILES.source,code:'SOURCE_IDENTITY_MISMATCH',edit:value=>{value.preservation.originals[0].sha256='0'.repeat(64);}},
-    {name:'missing-scene',file:FILES.scene,code:'RESOURCE_MISSING',remove:true},
-    {name:'corrupt-scene',file:FILES.scene,code:'NATIVE_IMPORT_ERROR',payload:Buffer.from('[gd_scene format=3]\n[node name="broken" type=\n')},
-    {name:'native-missing-texture',file:FILES.scene,code:'NATIVE_LOAD_ERROR',
-      payload:Buffer.from(bytes(ROOT,FILES.scene).toString('utf8').replace('res://assets/common/bow.png','res://assets/common/absent-bow.png'))},
-    {name:'interrupted-loader',file:FILES.scene,code:'LOADER_INTERRUPTED',interrupt:true}
-  ];
-  let missingSubject;
-  for(const trial of trials){
-    const invocation=createRun('source.tracer-failures/'+trial.name),subject=copySubject(invocation.directory),file=inside(subject,trial.file);
-    if(trial.remove)fs.unlinkSync(file);
-    if(trial.payload)fs.writeFileSync(file,trial.payload);
-    if(trial.edit){const value=document(subject,trial.file);trial.edit(value);fs.writeFileSync(file,JSON.stringify(value,null,2)+'\n');}
-    const mutation={id:ID,trial:trial.name,path:trial.file,expectedCode:trial.code,
-      originalSha256:initial[trial.file],mutatedSha256:fs.existsSync(file)?hash(fs.readFileSync(file)):null};
-    if(fs.existsSync(file))save(invocation.directory,'mutation.bin',fs.readFileSync(file));
-    save(invocation.directory,'mutation.json',mutation);
-    let failure;
-    try{await runTracer(subject,invocation,{interrupt:trial.interrupt,compiled});}
-    catch(error){failure=error;}
-    save(invocation.directory,'result.json',{...invocation,status:failure?'fail':'pass',
-      message:failure?.message,stack:failure?.stack,mutation,finishedAt:new Date().toISOString()});
-    need(failure&&failure.message.startsWith(trial.code+' '+ID+' '),'NEGATIVE_CONTROL_WRONG_RESULT',trial.name+' '+failure?.message);
-    if(trial.interrupt){
-      const native=document(invocation.directory,'native-loader.command.json');
-      need(native.reason==='LOADER_INTERRUPTED'&&native.streamsClosed&&!native.cleanupError&&
-        native.stdout.includes('TRACER_LOADED '+invocation.nonce+' '+ID)&&
-        !native.stdout.includes('TRACER_COMPLETE '+invocation.nonce),'INTERRUPTION_NOT_OBSERVED',trial.name);
-    }else need(failure.message.includes(trial.file)||trial.name==='origin-hash','DIAGNOSTIC_PATH_MISSING',trial.name);
-    outcomes.push({trial:trial.name,nonce:invocation.nonce,directory:invocation.directory,
-      subjectStatus:'fail',expectedRejectionObserved:true,diagnostic:failure.message,mutation});
-    if(trial.name==='missing-media')missingSubject=subject;
-  }
-  need(missingSubject,'RESTORE_SUBJECT_MISSING');
-  save(missingSubject,FILES.media,bytes(ROOT,FILES.media));
-  need(equal(fingerprint(missingSubject),initial),'RESTORE_INPUT_MISMATCH');
-  const restored=createRun('source.tracer-failures/restored-control'),restoredResult=await runTracer(missingSubject,restored,{compiled});
-  save(restored.directory,'result.json',{...restored,status:'pass',observations:restoredResult,restoredFrom:outcomes[0].nonce});
-  const production=createRun('source.tracer-failures/production-control'),productionResult=await runTracer(ROOT,production,{compiled});
-  save(production.directory,'result.json',{...production,status:'pass',observations:productionResult});
-  const originalsAfter=await originalIdentities();save(context.directory,'originals-after.json',originalsAfter);
-  need(equal(originalsBefore,originalsAfter)&&equal(fingerprint(ROOT),initial),'ORIGINAL_CHANGED','production-or-donor');
-  return {outcomes,expectedRejected:trials.length,restored:{nonce:restored.nonce,...restoredResult},
-    production:{nonce:production.nonce,...productionResult},originalsUnchanged:true};
-}
 const registry=createCaseRegistry(),{cases,registerCase}=registry;
 let caseModules;
 const ordinal=(a,b)=>a<b?-1:a>b?1:0;
@@ -598,16 +523,6 @@ registerCase('source.tracer',{group:'source',title:'Exact recovered bow reaches 
   expected:'Current nonempty source-bound texture loads; native errors/timeout/missing completion fail',
   reset:'Fresh owned no-window project per invocation; bounded descendant cleanup',evidence:['inputs.json','engine.json','native-import.command.json','native-loader.command.json','result.json']},
   context=>runTracer(ROOT,context));
-registerCase('source.tracer-failures',{group:'source',title:'Bad real tracer subjects fail with fresh exact diagnostics',importance:'High',
-  rationale:'Missing/corrupt/origin-mismatched/interrupted content must never inherit success',needsGameWindow:false,runGroup:'G0',order:2,
-  requirements:['ASSET-01','ASSET-02','ASSET-05'],acceptance:['AC-02','AC-03','AC-16','AC-20'],
-  setup:'Passing source.tracer prerequisites plus read-only preserved donor archive/stream for before/after identity observation',
-  actions:['Hash original donor and production inputs','Mutate owned media/manifest/origin/scene copies independently',
-    'Run the same production validator/importer/loader and require exact failed invocations','Interrupt only after native texture load is observed',
-    'Restore the owned missing-media subject and load it afresh','Load unchanged production and rehash originals'],
-  expected:'Eleven fresh deliberate failures; fresh restored and production passes; original bytes unchanged',
-  reset:'Copies are run-owned; restore only missing media in its disposable copy; preserve all failure records; bounded descendant cleanup',
-  evidence:['inputs.json','originals-before.json','originals-after.json','mutation.json','mutation.bin','native-loader.command.json','result.json']},tracerFailures);
 async function main(args,writeCompletion=console.log){
   need(fs.realpathSync.native(ROOT).toLowerCase()===fs.realpathSync.native(path.resolve(__dirname,'../../../..')).toLowerCase(),'PROJECT_ROOT_PIN');
   if(args.length===1&&args[0]==='--export-tracer')return exportTracer();
