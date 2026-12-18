@@ -2,7 +2,6 @@
   "id": "fields-zombies",
   "version": 1,
   "sourceDocument": "specs/0.1/initial-spec.md",
-  "sourceRevision": "524b311",
   "sourceScope": "Exact relevant source sections, independent baseline and production references; no gameplay implementation",
   "sourceSections": [
     {

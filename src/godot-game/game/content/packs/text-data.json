@@ -46,7 +46,7 @@
     },
     {
       "path": "content/config/local-preferences.json",
-      "sha256": "f45aeb48d4f988efd8c30811d5cb1afb9f9e3939c994f8f9009a01ba4a3da112"
+      "sha256": "55104b1edad5612a6a8780fd362cde891f45a93d9507e80b5bde007a60652745"
     },
     {
       "path": "content/config/map-sites.json",
@@ -54,11 +54,11 @@
     },
     {
       "path": "content/config/portals-assaults.json",
-      "sha256": "7b51db1b76ce5cd00e1155068265aea67326df20f7d69c2c756f6ec660ebeeee"
+      "sha256": "c7cf9e83babeb1c8224ef4c249020f0d13971280ab297a837f2de69473d3304f"
     },
     {
       "path": "content/config/presentation.json",
-      "sha256": "1c708e3d84970f2d61044db228e438aa8dcb79f7c91df09ee3818576f2ec5750"
+      "sha256": "b41b261eb2caf53e8572c66f2e6270de26019587a4d1ce264d432d4ddbba85db"
     },
     {
       "path": "content/config/run.json",
@@ -66,7 +66,7 @@
     },
     {
       "path": "content/config/session-save.json",
-      "sha256": "582380f356c414ff1d7019d223e6deb45c4a12f8c6a939ce076218a7273197f8"
+      "sha256": "3ea8bd7694285ebe38767d9ad20276fae0ca1db7a4b9728c37cd494bd9413cd9"
     },
     {
       "path": "content/config/structures.json",
@@ -126,11 +126,11 @@
     },
     {
       "path": "content/schema/fields-foundation.json",
-      "sha256": "c3a059aeb1204a3d9cecd19acfce837cda503f6be9633b1c6a02b2de76178230"
+      "sha256": "0ad8432ad43e609db739b9a3ed8f830fde4444cd2df9a16618f8b428a368dc5a"
     },
     {
       "path": "content/schema/fields-items-combat.json",
-      "sha256": "016dbd2ecf53a40cfcdbd0fdf08ead97d271c1728b106ecae93ac1cd853bbc49"
+      "sha256": "9b4eeb76a9197e34642894dcd5fc45b80cfad5264c5877a8c1c04cb0f3791b44"
     },
     {
       "path": "content/schema/fields-world.json",
@@ -138,7 +138,7 @@
     },
     {
       "path": "content/schema/fields-zombies.json",
-      "sha256": "5c3fc218cfcdc5eb083db11d80603cb2353c58f9d563a17ba448dfe1d321b03c"
+      "sha256": "d8aec248ab9b1aa464d33f19a7c8d621df1126273c827140c13e3986b9a698bf"
     },
     {
       "path": "content/audio/events.json",

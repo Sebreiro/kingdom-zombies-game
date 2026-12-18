@@ -1,10 +1,9 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {TextDecoder,isDeepStrictEqual:equal}=require('node:util');
-const {spawnSync}=require('node:child_process');
 const runner=require('../check.cjs'),content=require('../content.cjs');
 const {ROOT,hash,write,inside,need}=content;
-const BASE='src/godot-game/content/',SOURCE_REVISION='0c6e9590c66ad2f3fe975bb36ce09d24ea72adca';
+const BASE='src/godot-game/content/',SPEC='specs/0.1/initial-spec.md';
 const FOUNDATION=['run','time','survivors'];
 function fault(file,field,value,reason){
  const diagnostic={file,field,value:Number.isFinite(value)||typeof value!=='number'?value:String(value),reason};
@@ -31,8 +30,9 @@ function strictParse(raw,file){
  const result=value('',0);ws();check(at===text.length,file,'',text.slice(at,at+64),'JSON_TRAILING');return result;
 }
 function read(file){const name=inside(ROOT,file),stat=fs.statSync(name);check(stat.isFile()&&stat.nlink===1&&stat.size>0&&stat.size<=1048576,file,'',stat.size,'SIZE');return strictParse(content.bytes(ROOT,file),file);}
-function source(){const child=spawnSync('git',['show',SOURCE_REVISION+':specs/0.1/initial-spec.md'],{cwd:ROOT,encoding:'utf8',timeout:10000,maxBuffer:1048576,windowsHide:true});
- need(!child.error&&child.status===0,'SOURCE_READ',child.error?.message??child.stderr);return child.stdout;}
+// The working-tree specification is the source; the checkout keeps LF line endings (.gitattributes eol=lf).
+function source(){let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(content.bytes(ROOT,SPEC));}catch(error){need(false,'SOURCE_READ',error.message);}
+ need(text.length>0&&text.length<=1048576&&!text.includes('\r'),'SOURCE_READ',SPEC);return text;}
 function section(text,id){const start=text.indexOf('### '+id+' ');need(start>=0,'SOURCE_SECTION',id);return text.slice(start).split(/\n(?=###? )/)[0];}
 function row(text,id,label){const found=section(text,id).split('\n').filter(x=>x.startsWith('| '+label+' |'));need(found.length===1,'SOURCE_ROW',id+' '+label);return found[0].split('|').slice(1,-1).map(x=>x.trim());}
 function numbers(text){return [...text.replaceAll(',','').matchAll(/\d+(?:\.\d+)?/g)].map(x=>Number(x[0]));}
@@ -136,7 +136,7 @@ function foundationSource(docs,text){const {run:r,time:t,survivors:s}=docs,obser
  return observations;
 }
 function loadDomains(names,schemaName){const schema=read(BASE+'schema/'+schemaName+'.json'),docs=Object.fromEntries(names.map(name=>[name,read(BASE+'config/'+name+'.json')]));
- check(schema.sourceRevision===SOURCE_REVISION,BASE+'schema/'+schemaName+'.json','/sourceRevision',schema.sourceRevision,'SOURCE_REVISION');return {schema,docs};}
+ return {schema,docs};}
 function validateSet(docs,schema,refs){let fields=0;for(const file of schema.files){const name=path.basename(file.path,'.json');check(Object.hasOwn(docs,name),file.path,'',name,'MISSING_DOMAIN');fields+=validateDocument(file.path,docs[name],file,refs);}return fields;}
 function schemaEvidence(schema,docs,text){check(hash(text)===schema.sourceSha256,'schema','/sourceSha256',schema.sourceSha256,'SOURCE_HASH');
  const units={weightKilograms:'kg/item',footprint:'cells',storage:'cells',pageGrid:'cells',maxStack:'items/stack',quantity:'items',stackQuantity:'items/stack',stacks:'stacks',daylightSeconds:'seconds',nightSeconds:'seconds',jumpAirborneSeconds:'seconds',staminaRegenerationDelaySeconds:'seconds',safeRestDelaySeconds:'seconds',foodCooldownSeconds:'seconds',intervalSeconds:'seconds',lifetimeSeconds:'seconds',emptyDelaySeconds:'seconds',accessSeconds:'seconds',softKilograms:'kg',severeKilograms:'kg',walkSpeedUnitsPerSecond:'u/second',sprintSpeedUnitsPerSecond:'u/second',speedUnitsPerSecond:'u/second',jumpHeightUnits:'u',safeEnemyDistanceUnits:'u',refugeDistanceUnits:'u',reachUnits:'u',targetRangeUnits:'u',mainBuildingUnits:'u',npcUnits:'u',corpseUnits:'u',siteUnits:'u',rallyUnits:'u',airWalkControlMultiplier:'ratio',minimumSpeedMultiplier:'ratio',maximumActionCostMultiplier:'ratio',reductionFraction:'ratio',rawDamageWearFraction:'ratio',maximumReductionFraction:'ratio',returnSoftLoadFraction:'ratio',friendlyDamageMultiplier:'ratio',slowdownFraction:'ratio'};
@@ -167,10 +167,10 @@ async function foundation(context){const before=inputs(FOUNDATION,'fields-founda
 }
 function inputs(names,schema){const paths=[...names.map(x=>BASE+'config/'+x+'.json'),BASE+'schema/'+schema+'.json','tools/phase4/cases/data-foundation.cjs','tools/phase4/check.cjs','tools/phase4/content.cjs','tools/phase4/case-discovery.cjs','tools/phase4/expected-obligations.json',...['items-01-10','items-11-24','bodies-a'].map(x=>BASE+'packs/'+x+'.json')];
  if(names.includes('items'))paths.push(BASE+'animation/fits-a.json',BASE+'config/survivors.json',...['items-01-10','items-11-24'].map(x=>'src/godot-game/'+read(BASE+'packs/'+x+'.json').atlas.path));
- return {node:process.version,sourceRevision:SOURCE_REVISION,files:paths.map(file=>({file,sha256:hash(content.bytes(ROOT,file))}))};}
+ return {node:process.version,files:paths.map(file=>({file,sha256:hash(content.bytes(ROOT,file))}))};}
 const metadata={group:'data',title:'Complete run time survivor baseline and exhaustive source field inventory',importance:'Critical',rationale:'Invalid shared baseline or silent fallback would prevent a coherent run and lose source identity',needsGameWindow:false,runGroup:'G0-data',order:40,requirements:['ASSET-02','ASSET-04'],acceptance:['AC-03','AC-11','AC-13'],setup:'Pinned committed specification, actual item/body packs, authored separate configs and field inventory; no game window',actions:['Read strict bounded UTF-8 documents with exact ordinal paths','Walk every field and its meaning unit default range dependencies and source','Compare complete numerical source rows and prose-derived relationships','Reject independent malformed documents missing fields references bounds and incoherent relationships','Accept independent designer edits without a hidden fallback'],expected:'Exact baseline/source crosswalk and strict validation pass; actual gameplay and final resource inspection remain pending',reset:'Fresh immutable source invocation; isolated in-memory edits only; no process or window',evidence:['inputs.json','source-spec.md','source-crosswalk.json','fields.json','negative-controls.json','valid-edit.json','result.json'],backstops:[{id:'H24',observation:'authored-units-and-exact-source-baselines',renderedCheckpoint:'data-formatting'},{id:'UI-TEXT-STATUS/error',observation:'file-field-value-reason',renderedCheckpoint:'data-errors'}]};
 runner.registerCase('data.foundation',metadata,foundation);
-module.exports={BASE,SOURCE_REVISION,FOUNDATION,fault,check,strictParse,read,source,section,row,numbers,capture,roster,referenceSets,describeFields,validateDocument,validateFoundation,foundationSource,loadDomains,validateSet,schemaEvidence,negative,foundation,inputs,metadata};
+module.exports={BASE,SPEC,FOUNDATION,fault,check,strictParse,read,source,section,row,numbers,capture,roster,referenceSets,describeFields,validateDocument,validateFoundation,foundationSource,loadDomains,validateSet,schemaEvidence,negative,foundation,inputs,metadata};
 
 const ITEMS_COMBAT=['items','combat','inventory'];
 function legalLoadout(left,right,definitions){
