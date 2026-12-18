@@ -67,9 +67,10 @@ test('without KZ_GODOT the first godot on PATH resolves', () => {
   assert.equal(godot.locate(linux.options({PATH: '/usr/bin:/usr/local/bin'})).native, '/usr/local/bin/godot');
 });
 
-test('Windows accepts godot without an extension after godot.exe', () => {
-  const fake = machine({files: ['D:\\a\\godot']});
-  assert.equal(godot.locate(fake.options({PATH: 'D:\\a'})).console, 'D:\\a\\godot');
+test('Windows skips godot without an extension, which it cannot start, and finds a later godot.exe', () => {
+  const fake = machine({files: ['D:\\a\\godot', 'D:\\b\\godot.exe']});
+  assert.equal(godot.locate(fake.options({PATH: 'D:\\a;D:\\b'})).console, 'D:\\b\\godot.exe');
+  refused(() => godot.locate(machine({files: ['D:\\a\\godot']}).options({PATH: 'D:\\a'})), godot.GODOT_MISSING);
 });
 
 test('nothing on PATH fails with GODOT_MISSING', () => {
@@ -95,11 +96,14 @@ test('the official version without a build id passes', () => {
   assert.equal(godot.versionAccepted(OFFICIAL, VERSION), true);
 });
 
-test('a process that cannot start fails with GODOT_VERSION', () => {
+test('a process that cannot start fails with GODOT_MISSING and one that hangs with GODOT_VERSION', () => {
   const file = '/opt/godot';
-  const options = {...machine({files: [file], platform: 'linux'}).options({KZ_GODOT: file}),
-    run: () => ({error: new Error('spawn EACCES')})};
-  refused(() => godot.locate(options), godot.GODOT_VERSION);
+  const options = error => ({...machine({files: [file], platform: 'linux'}).options({KZ_GODOT: file}),
+    run: () => ({error})});
+  refused(() => godot.locate(options(Object.assign(new Error('spawn EACCES'), {code: 'EACCES'}))),
+    godot.GODOT_MISSING);
+  refused(() => godot.locate(options(Object.assign(new Error('spawnSync ETIMEDOUT'), {code: 'ETIMEDOUT'}))),
+    godot.GODOT_VERSION);
 });
 
 test('missing export templates fail with GODOT_TEMPLATES_MISSING', () => {

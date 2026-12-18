@@ -62,14 +62,13 @@ function candidate(env, isFile, platform) {
     return configured;
   }
   const key = Object.keys(env).find(name => platform === 'win32' ? name.toUpperCase() === 'PATH' : name === 'PATH');
-  const names = platform === 'win32' ? ['godot.exe', 'godot'] : ['godot'];
+  // Windows starts only a file with an executable extension, so an extensionless `godot` there is never a candidate.
+  const name = platform === 'win32' ? 'godot.exe' : 'godot';
   for (const entry of String(key ? env[key] : '').split(platform === 'win32' ? ';' : ':')) {
     const folder = entry.trim().replace(/^"(.*)"$/, '$1');
     if (!folder) continue;
-    for (const name of names) {
-      const file = paths.join(folder, name);
-      if (isFile(file)) return file;
-    }
+    const file = paths.join(folder, name);
+    if (isFile(file)) return file;
   }
   return fail(GODOT_MISSING, 'set KZ_GODOT to the Godot executable or put godot on PATH');
 }
@@ -85,7 +84,8 @@ function locate(options = {}) {
   const file = candidate(env, isFile, platform);
   const result = pair(file, exists, platform === 'win32');
   const output = run(result.console, ['--headless', '--version']);
-  if (output.error) fail(GODOT_VERSION, result.console + ' did not report a version (' + output.error.message + ')');
+  if (output.error?.code === 'ETIMEDOUT') fail(GODOT_VERSION, result.console + ' did not report a version in time');
+  if (output.error) fail(GODOT_MISSING, result.console + ' cannot start (' + output.error.message + ')');
   const line = String(output.stdout ?? '').trim().split(/\r?\n/)[0].trim();
   if (output.status !== 0 || !versionAccepted(line, version)) {
     fail(GODOT_VERSION, result.console + ' reports "' + line + '"; expected ' + version
