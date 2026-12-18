@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),equal=require('node:util').isDeepStrictEqual;
-const runner=require('../check.cjs'),{ROOT,inside,bytes,document,write,hash,need,tempPath}=require('../content.cjs');
+const runner=require('../check.cjs'),{ROOT,inside,bytes,document,write,hash,need}=require('../content.cjs');
 const workspace=require('../../workspace-paths.cjs');
 const {PYTHON}=require('../python.cjs'),{IMAGE_HELPERS}=require('../case-support.cjs');
 const PACK='src/godot-game/content/packs/ui-kit.json';
@@ -37,21 +37,6 @@ function fontInfo(data){
  need(codepoints.size>0&&codepoints.size<=131072,'FONT_COVERAGE');return {names,codepoints:[...codepoints].sort((a,b)=>a-b)};
 }
 function diagnose(text,fonts){const missing=[...new Set([...text].map(c=>c.codePointAt(0)).filter(cp=>!fonts.some(f=>f.codepoints.includes(cp))))];return missing.map(cp=>'MISSING_GLYPH U+'+cp.toString(16).toUpperCase().padStart(4,'0'));}
-function authorKit(){
- const common=document(ROOT,'src/godot-game/content/packs/common.json'),fontData=document(ROOT,tempPath('04-14-font-inspection.json'));
- const candidates=common.resources.filter(x=>x.id.startsWith('common.font.')).map(row=>{const data=Buffer.from(fontData[row.member],'base64'),info=fontInfo(data);need(hash(data)===row.sha256&&data.length===row.bytes,'FONT_ORIGIN');return {...row,coverage:{count:info.codepoints.length,sha256:hash(JSON.stringify(info.codepoints)),missing:diagnose(FIXTURE,[info])},names:info.names};});
- const roles=[['body','common.font.6004'],['display','common.font.6003'],['fallback','common.font.6004']];
- const fonts=roles.map(([role,id],i)=>{const origin=candidates.find(x=>x.id===id);write(ROOT,FONT_FILES[i],Buffer.from(fontData[origin.member],'base64'));return {role,path:FONT_FILES[i].replace('src/godot-game/',''),id,sha256:origin.sha256,bytes:origin.bytes,member:origin.member,fallbacks:role==='fallback'?[]:['assets/ui/Fallback.ttf']};});
- const frames=[['normal','common.s0.7837'],['hover','common.s0.7900'],['pressed','common.s0.6925'],['disabled','common.s0.8151']].map(([state,id])=>{const row=common.resources.find(x=>x.id===id);return {state,id,atlasRect:row.atlasRect,source:row.source,member:row.member,pngSha256:row.pngSha256,rgbaSha256:row.image.rgbaSha256,corners:[8,8,8,8],edgeMode:'tile',drawCenter:false};});
- const pack={schemaVersion:1,id:'ui-kit',version:1,obligations:['UI-01','UI-02'],sampleDataOnly:true,atlas:common.atlas,fonts,fontCandidates:candidates,
-  fontPolicy:{fixture:FIXTURE,expanded:'Équipement — 999,999 / 1,000,000 · Unsupported code points show MISSING_GLYPH with the exact U+ identity.',unsupported:[0x10ffff],fallbackChoice:'Exact inspected Liberation Sans bytes; independent packaged resource, no system fallback; no universal Unicode claim.',licenseEvidence:'Embedded name records retained verbatim. Liberation Sans states SIL OFL1.1; PerfectDOS exposes author/URL only, no embedded license statement. No license is inferred from extraction.'},
-  spacing:[4,8,16,24,32,48,64],typography:[{role:'body',size:16,weight:400,lineHeight:1.5},{role:'label',size:20,weight:400,lineHeight:1.5},{role:'heading',size:24,weight:700,lineHeight:1.2},{role:'display',size:32,weight:400,lineHeight:1.2}],weights:[400,700],bold:{method:'FontVariation.variation_embolden',value:0.5,source:'assets/ui/LiberationSans.ttf'},
-  palette:{background:'#18252B',secondary:'#35433F',accent:'#F0C46A',text:'#F4F2E8',hover:'#44554F',pressed:'#252F2C',disabled:'#2F3331',destructive:'#B84740'},frames,focus:{color:'#F0C46A',outer:4,changesLayout:false},selection:{color:'#F0C46A',inset:4,changesLayout:false},
-  controls:['Button','PanelContainer','TabBar','ItemList','HScrollBar','VScrollBar','LineEdit','TextEdit','HSlider','VSlider','CheckBox','TooltipPanel','PopupPanel','ToastPanel'],states:['normal','hover','focus','pressed','disabled','selected','empty','loading','error'],
-  fixtures:[{id:'empty',label:'No resources',reason:'No entries match this filter.'},{id:'loading',label:'Loading resources…',reason:'Waiting for current resource validation.'},{id:'error',label:'! Error · UI-01',reason:'Unavailable resource assets/ui/missing.ttf. Recheck resources.'},{id:'disabled',label:'Inspect resource',reason:'Unavailable until a valid resource is selected.'},{id:'selected',label:'Selected resource · UI-01',reason:'Inset selection and outer keyboard focus are independent.'}],
-  scales:[0.8,1,1.5],scalePolicy:'Scale the UI canvas once. World/preview zoom is independent. Keep native font sizes unchanged; logical layout width is viewport width divided by UI scale.',theme:'assets/ui/InspectionTheme.tres',preview:'inspection/Inspection.tscn',acceptance:{visual:'pending-04-32/04-33',humanApproval:null,completedObligations:[]}};
- write(ROOT,PACK,pack);return pack;
-}
 function validateKit(pack,read){
  need(pack.schemaVersion===1&&pack.version===1&&pack.id==='ui-kit'&&pack.sampleDataOnly===true,'UI_KIT_ID');
  need(equal(pack.obligations,['UI-01','UI-02'])&&equal(pack.acceptance,{visual:'pending-04-32/04-33',humanApproval:null,completedObligations:[]}),'UI_FALSE_ACCEPTANCE');
@@ -84,7 +69,7 @@ async function kit(context){
  write(context.directory,'negative-controls.json',controls);write(context.directory,'verify-ui-source.py',Buffer.from(SOURCE_VERIFY));const child=await runner.command(context,'ui-source',PYTHON,['-B',inside(context.directory,'verify-ui-source.py'),ROOT]);const replay=JSON.parse(child.stdout.trim());need(replay.woodRegions===4&&replay.exactPixels,'UI_SOURCE_REPLAY');need(equal(before,fingerprint(KIT_FILES)),'UI_SOURCE_CHANGED');return {...result,replay,negativeControls:controls.length};
 }
 runner.registerCase('layouts.kit',{group:'layouts',title:'Exact recovered wood states and packaged text roles with explicit glyph diagnostics',importance:'High',rationale:'Missing native-control states or packaged glyphs make the reusable game UI unusable',needsGameWindow:false,runGroup:'G0',order:30,requirements:['ASSET-01','ASSET-02','ASSET-04','ASSET-05'],acceptance:['AC-10','AC-11'],setup:'Exact common donor kit and UI atlas, four inspected font candidates, three packaged font resources; no donor root or system font',actions:['Authenticate font/source/name/license/cmap records of the packaged font files','Compare all four wood atlas regions with their recorded RGBA pixel hashes','Require type/spacing/native-control/state/focus contract and reject malformed fonts and independent semantic faults','Diagnose unsupported U+10FFFF explicitly'],expected:'Source-bound UI-01/UI-02 kit passes; physical input and appearance/readability remain pending04-32/33',reset:'Fresh immutable source invocation; no game window',evidence:['inputs.json','negative-controls.json','ui-source.command.json','result.json']},kit);
-module.exports={fontInfo,diagnose,FIXTURE,FONT_FILES,KIT_FILES,fingerprint,authorKit,validateKit,kit};
+module.exports={fontInfo,diagnose,FIXTURE,FONT_FILES,KIT_FILES,fingerprint,validateKit,kit};
 // Identity helpers deliberately load sibling cases only inside running cases.
 const IDENTITY='src/godot-game/content/packs/ui-identity.json';
 const IDENTITY_MEDIA=['src/godot-game/assets/ui/identity-symbols.png','src/godot-game/assets/ui/kingdom-zombies.ico'];
@@ -108,13 +93,7 @@ function bindingView(binding,all){
  const conflicts=all.filter(other=>other.id!==binding.id&&other.context===binding.context&&other.events.some(e=>binding.events.some(x=>equal(e,x)))).map(x=>x.id).sort();
  return {id:binding.id,label:binding.label,text:rendered.length?rendered.join(' / '):'Unbound',state:conflicts.length?'Conflict':!rendered.length?'Unbound':binding.remapped?'Remapped':'Current',conflicts};
 }
-function authorIdentity(){
- const art=document(ROOT,tempPath('04-28-art.json')),kit=document(ROOT,PACK);
- const bindings=[['move-left','Move left','gameplay',['A','Left']],['move-right','Move right','gameplay',['D','Right']],['activate','Activate focused control','gui',['Enter','Space','Kp Enter']],['dismiss','Dismiss','inspection',['Escape']]].map(([id,label,context,keys])=>({id,label,context,remapped:false,events:keys.map(key=>({kind:'key',key,modifiers:[]}))}));
- const pack={...art,theme:{path:kit.theme,sha256:hash(bytes(ROOT,'src/godot-game/'+kit.theme)),fonts:kit.fonts,frames:kit.frames},items:itemIdentities(),statuses:STATUS_NAMES.map((label,i)=>({id:'status.'+label.toLowerCase(),label,glyph:i})),players:[['P1','Élodie','square','#F0C46A'],['P2','Jérôme','triangle','#74BDE0'],['P3','Alex','diamond','#DB91B8'],['P4','Alex','cross','#A3CC83']].map(([number,name,shape,color],i)=>({id:'player-'+(i+1),number,name,shape,color,state:['Host','Guest','Controller','Spectator'][i]})),playerStates:['Host','Guest','Controller','Spectator','Offline'],bindings,bindingScope:'Source-backed current foundation/inspection keys; remapping fixtures do not claim a delivered gameplay remapping system.',conditionPolicy:'One exact item canonical icon at every condition; numeric current / maximum and separate Broken glyph at zero; no condition display for null maximum.',selection:{steady:true,outlinePixels:1,color:'#F4F2E8',marker:'diamond',crownRecoverableLoot:false},nativePermissions:[],integration:{hubOwner:'04-23',exportOwner:'04-31',actualReviewOwner:'04-32/04-33'}};
- const staging=tempPath('04-28-identity-'+require('node:crypto').randomUUID()+'.json');write(ROOT,staging,pack);fs.renameSync(inside(ROOT,staging),inside(ROOT,IDENTITY));return pack;
-}
-Object.assign(module.exports,{IDENTITY,IDENTITY_MEDIA,STATUS_NAMES,itemIdentities,conditionView,bindingView,authorIdentity});
+Object.assign(module.exports,{IDENTITY,IDENTITY_MEDIA,STATUS_NAMES,itemIdentities,conditionView,bindingView});
 function icoFrames(data){
  need(Buffer.isBuffer(data)&&data.length>=6&&data.length<=1048576&&data.readUInt16LE(0)===0&&data.readUInt16LE(2)===1,'IDENTITY_ICO_HEADER');
  const count=data.readUInt16LE(4);need(count===7&&data.length>=6+count*16,'IDENTITY_ICO_COUNT');let end=6+count*16;
