@@ -8,7 +8,7 @@ For pull-request, focused and phase-end testing, see the [shared game test comma
 
 ## Shared test policy
 
-The [shared commands](shared-game-tests.md) list the active catalog, run the three tiers and choose the reduced phase-end set. The pull-request workflow runs the strict build with analyzers, repository and catalog checks, one pure test process, and one headless solo game on both Windows and Ubuntu. The cached PR target is about ten minutes per operating system. Rendered inspection, four-process LAN, inherited rule proofs and coverage have their own selections.
+The [shared commands](shared-game-tests.md) list the active catalog, run the three tiers and choose the reduced phase-end set. The pull-request workflow runs the strict build with analyzers, repository and catalog checks, one pure test process, and one headless solo game on both Windows and Ubuntu. The cached PR target is about ten minutes per operating system. Rendered inspection, four-process LAN, inherited rule proofs and coverage have their own selections. Every test and case reads only the inputs the [fresh-clone rule](local-testing.md#test-inputs-on-a-fresh-clone) allows.
 
 The phase-end run compares source with `origin/dev` and includes the fixed Critical set, new or changed cases, and their affected consumers. An unknown change blocks selection. After review, use the development OS at 1280×720 and reconcile every selected result and omission. Repair batches use fresh focused runs followed by the full reduced selection. Record visual judgments against the current native captures.
 

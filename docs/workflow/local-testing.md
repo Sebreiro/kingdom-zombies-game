@@ -74,6 +74,18 @@ Once Phase 5 delivers the shared runner and catalog, a phase adds test files and
 
 Keep group identity distinct from an execution's invocation identity. Shared process/logs are allowed, but every scenario retains its own outcome and evidence references. Use fresh scenario state inside a reused process. Never silently add a launch per case; record why additional groups/processes are necessary.
 
+## Test inputs on a fresh clone
+
+Creator rule of 2026-12-18 (quick task 261218-h68). Every test and every verification case passes on a fresh clone of the repository after the steps in [setup](setup.md). There is no exception.
+
+A test reads only three kinds of input:
+
+- Files tracked in the repository.
+- Files the test generates in its own run.
+- Files the documented setup provides: Godot through `KZ_GODOT` or `godot` on `PATH`, the export templates file, the pinned Python with Pillow and the .NET tools.
+
+A test never reads `.phase*` folders, `.local/temp`, `.local/runs` from earlier runs, donor folders, old production archives or commits outside the current history. A test that needs a new input adds a tracked file, a generator or a setup step.
+
 ## Evidence and broader verification
 
 Preserve original reports, tested revisions, invocation IDs, logs, images, failures and repair attempts until the task ends. During the task, delete only the bulky payload of superseded runs, as [workspace cleanup](cleanup.md#during-a-task) describes. At task end, record the results and reproduction steps of every run and delete the local files, as [workspace cleanup](cleanup.md) requires. Link the step 4 focused runs, the initial selected-set run of step 5, the focused repair runs and the final selected-set runs in the record by their recorded identities (revision, invocation, report hash), because the local files do not survive cleanup. The report shows selection reasons, importance, run-group membership, launches/process roles, results, review status and omissions. Log collection does not turn an assertion failure into success.

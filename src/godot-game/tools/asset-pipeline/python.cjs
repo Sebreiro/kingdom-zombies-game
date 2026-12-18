@@ -1,8 +1,7 @@
 'use strict';
 
-// One pinned interpreter runs every Phase 4 Python script. The pin covers the executable, its runtime library, the
-// reported version and the site libraries the scripts import. UnityPy is loaded from the donor resource folder and
-// each script asserts its version separately.
+// One pinned interpreter runs every asset-pipeline Python check. The pin covers the executable, its runtime library,
+// the reported version and the site libraries the checks import.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
