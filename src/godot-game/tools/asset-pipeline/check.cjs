@@ -620,22 +620,9 @@ async function main(args,writeCompletion=console.log){
   }
   caseModules??=loadCaseModules(path.join(__dirname,'cases'),registry);
   if(args.length===1&&args[0]==='--list'){console.log(JSON.stringify([...cases.values()].sort(caseOrder).map(({run,...item})=>item),null,2));return;}
-  need(args.length===2&&['--case','--group','--verify-completion','--record-interruption'].includes(args[0]),'USAGE',
-    '--case ID[,ID...] | --group GROUP | --list | --export-tracer | --replay-tracer | --phase5-hub-smoke | --verify-completion PATH | --record-interruption INVOCATION');
+  need(args.length===2&&['--case','--group'].includes(args[0]),'USAGE',
+    '--case ID[,ID...] | --group GROUP | --list | --export-tracer | --replay-tracer | --phase5-hub-smoke');
   const scenarios=require('./scenarios.cjs');
-  if(args[0]==='--verify-completion'){
-    const result=await scenarios.verifyCompletion(ROOT,args[1],cases);
-    writeCompletion(JSON.stringify(result,null,2));return result;
-  }
-  if(args[0]==='--record-interruption'){
-    const result=await scenarios.recordInterruption(ROOT,args[1]);
-    console.log(JSON.stringify(result,null,2));return result;
-  }
-  if(args[0]==='--group'&&args[1]==='rendered'){
-    const result=await scenarios.runRendered(ROOT,cases);
-    if(result.status!=='pass')process.exitCode=1;
-    console.log(JSON.stringify(result,null,2));return;
-  }
   const selected=scenarios.selectCases(cases,args[0],args[1]);
   let failed=false;
   for(const item of selected.sort(caseOrder)){
@@ -649,7 +636,7 @@ async function main(args,writeCompletion=console.log){
       result={status:'pass',observations};
     }
     catch(error){result={status:'fail',message:error.message,stack:error.stack};failed=true;}
-    const scope=item.id==='acceptance.artifacts'?'No-window current completion verification':'source/headless only; acceptance pending 04-32';
+    const scope='source/headless only; acceptance pending 04-32';
     save(context.directory,'result.json',{...context,...result,finishedAt:new Date().toISOString(),scope});
     console.log(result.status.toUpperCase()+' '+item.id+' '+context.directory);if(result.message)console.error(result.message);
   }

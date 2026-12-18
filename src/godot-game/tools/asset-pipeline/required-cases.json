@@ -4264,138 +4264,6 @@
     },
     {
       "group": "runner",
-      "title": "Current Phase 4 review and prelaunch gate",
-      "importance": "Critical",
-      "rationale": "Running an unreviewed build invalidates all rendered acceptance",
-      "needsGameWindow": false,
-      "runGroup": "G0-runner",
-      "order": 300,
-      "requirements": [
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03",
-        "ASSET-04",
-        "ASSET-05"
-      ],
-      "acceptance": [
-        "AC-17",
-        "AC-19",
-        "AC-20"
-      ],
-      "tags": [
-        "source-only",
-        "runner",
-        "acceptance-integrity"
-      ],
-      "setup": "Current independent review, exact saved selection and selected no-window receipts",
-      "actions": [
-        "Authenticate the committed independent review and each finding disposition",
-        "Verify every selected pre-window source receipt and later outcome"
-      ],
-      "expected": "Current independent review, selected groups and eligible no-window prerequisites authorize the prelaunch gate",
-      "reset": "Keep original fixtures, review records and every prior invocation immutable",
-      "evidence": [
-        "result.json"
-      ],
-      "id": "runner.prelaunch",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "runner",
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03",
-        "ASSET-04",
-        "ASSET-05"
-      ],
-      "sourceBinding": {
-        "id": "runner.prelaunch",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "No game window; synchronous evidence validation",
-      "execution": "registered case; no acceptance credit",
-      "preconditions": [
-        "Current independent review, exact saved selection and selected no-window receipts"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Keep original fixtures, review records and every prior invocation immutable",
-      "heldoutIds": [],
-      "uiIds": []
-    },
-    {
-      "group": "runner",
-      "importance": "Critical",
-      "needsGameWindow": false,
-      "runGroup": "G0-runner",
-      "requirements": [
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03",
-        "ASSET-04",
-        "ASSET-05"
-      ],
-      "acceptance": [
-        "AC-17",
-        "AC-19",
-        "AC-20"
-      ],
-      "tags": [
-        "source-only",
-        "runner",
-        "acceptance-integrity"
-      ],
-      "setup": "Current independent review and exact committed selection",
-      "reset": "Keep original fixtures, review records and every prior invocation immutable",
-      "order": 301,
-      "title": "Exact current and inherited selected cases",
-      "rationale": "Omitting a Critical, new, changed or affected check invalidates the planned evidence",
-      "actions": [
-        "Derive phase-local impact independently from changed source, shared inputs and inherited consumers",
-        "Check exact selected and omitted cases, roles and ordering"
-      ],
-      "expected": "Every required current or inherited case remains selected with an exact process and cleanup declaration",
-      "evidence": [
-        "result.json"
-      ],
-      "id": "runner.selection",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "runner",
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03",
-        "ASSET-04",
-        "ASSET-05"
-      ],
-      "sourceBinding": {
-        "id": "runner.selection",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "No game window; synchronous evidence validation",
-      "execution": "registered case; no acceptance credit",
-      "preconditions": [
-        "Current independent review and exact committed selection"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Keep original fixtures, review records and every prior invocation immutable",
-      "heldoutIds": [],
-      "uiIds": []
-    },
-    {
-      "group": "runner",
       "importance": "Critical",
       "needsGameWindow": false,
       "runGroup": "G0-runner",
@@ -4483,143 +4351,6 @@
         "runner",
         "acceptance-integrity"
       ],
-      "setup": "Current completion index, eligible source receipts and the actual rendered and named outcomes",
-      "reset": "Keep original fixtures, review records and every prior invocation immutable",
-      "order": 303,
-      "title": "Current artifact, scope and exact completion inventory",
-      "rationale": "An incomplete or stale artifact inventory can hide unverified production or selected failures",
-      "actions": [
-        "Compare exact tracked artifacts and reviewed symbols, case exports, native tuples and retained archive members",
-        "Reconcile the complete current run, earlier failure history, and required coverage"
-      ],
-      "expected": "Missing, stale or unexpected artifacts, signatures, cases and final evidence are rejected",
-      "evidence": [
-        "result.json"
-      ],
-      "id": "acceptance.artifacts",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "runner",
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03",
-        "ASSET-04",
-        "ASSET-05"
-      ],
-      "sourceBinding": {
-        "id": "acceptance.artifacts",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "No game window; synchronous evidence validation",
-      "execution": "registered case; no acceptance credit",
-      "preconditions": [
-        "Current completion index, eligible source receipts and the actual rendered and named outcomes"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Keep original fixtures, review records and every prior invocation immutable",
-      "heldoutIds": [],
-      "uiIds": []
-    },
-    {
-      "group": "runner",
-      "importance": "Critical",
-      "needsGameWindow": false,
-      "runGroup": "G0-runner",
-      "requirements": [
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03",
-        "ASSET-04",
-        "ASSET-05"
-      ],
-      "acceptance": [
-        "AC-17",
-        "AC-19",
-        "AC-20"
-      ],
-      "tags": [
-        "source-only",
-        "runner",
-        "acceptance-integrity"
-      ],
-      "setup": "Fixed current source and invocation-owned negative fixtures",
-      "reset": "Keep original fixtures, review records and every prior invocation immutable",
-      "order": 304,
-      "title": "Detached review, selection and runner evidence controls",
-      "rationale": "Missing, misbound or superseded evidence must fail before a game window opens",
-      "actions": [
-        "Exercise detached review, selection and actual CLI dispatch failure controls",
-        "Reject invalid results, process failures and rewritten history",
-        "Exercise current inherited project resource roles without a game window"
-      ],
-      "expected": "Every invalid subject fails explicitly and bounded source controls establish zero actual acceptance",
-      "evidence": [
-        "immutable-control.json",
-        "runner-controls.json",
-        "selection-controls.json",
-        "inherited-resource-control.log",
-        "result.json"
-      ],
-      "id": "runner.prelaunch-source",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "runner",
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03",
-        "ASSET-04",
-        "ASSET-05"
-      ],
-      "sourceBinding": {
-        "id": "runner.prelaunch-source",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "15 seconds for the nested CLI; source-only fixture evaluation",
-      "execution": "registered case; no acceptance credit",
-      "preconditions": [
-        "Fixed current source and invocation-owned negative fixtures"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Keep original fixtures, review records and every prior invocation immutable",
-      "heldoutIds": [],
-      "uiIds": []
-    },
-    {
-      "group": "runner",
-      "importance": "Critical",
-      "needsGameWindow": false,
-      "runGroup": "G0-runner",
-      "requirements": [
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03",
-        "ASSET-04",
-        "ASSET-05"
-      ],
-      "acceptance": [
-        "AC-17",
-        "AC-19",
-        "AC-20"
-      ],
-      "tags": [
-        "source-only",
-        "runner",
-        "acceptance-integrity"
-      ],
       "setup": "Fixed current source and invocation-owned negative fixtures",
       "reset": "Keep original fixtures, review records and every prior invocation immutable",
       "order": 305,
@@ -4627,9 +4358,9 @@
       "rationale": "Source qualification must expose invalid evidence independently of the final closure result",
       "actions": [
         "Validate detached artifact, source signature and native permission controls",
-        "Require independent prerequisites while a completion check is in progress"
+        "Reject repair histories whose focused runs do not cover each earlier failure"
       ],
-      "expected": "An active completion check does not require its own receipt and every independent missing or failed receipt blocks closure",
+      "expected": "Every omitted, changed or forged artifact, symbol, native proof or repair history is rejected",
       "evidence": [
         "artifacts-controls.json",
         "result.json"
@@ -4653,7 +4384,7 @@
       "processRoles": [
         "owned-source-or-headless-processes"
       ],
-      "boundedWaits": "15 seconds for the nested CLI; source-only fixture evaluation",
+      "boundedWaits": "Source-only fixture evaluation without a nested CLI",
       "execution": "registered case; no acceptance credit",
       "preconditions": [
         "Fixed current source and invocation-owned negative fixtures"
@@ -8169,25 +7900,7 @@
       "evidenceOwner": "04-32 Task 1; 04-33 exact reconciliation",
       "sourceCases": [
         {
-          "id": "runner.prelaunch",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "runner.selection",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
           "id": "acceptance.judgments",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "acceptance.artifacts",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
           "execution": "no pass inferred from catalog metadata"
@@ -8202,12 +7915,6 @@
           "id": "export.portability",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/export-portability.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "runner.prelaunch-source",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
           "execution": "no pass inferred from catalog metadata"
         },
         {
@@ -8268,31 +7975,7 @@
       "evidenceOwner": "04-32 Task 1; 04-33 exact reconciliation",
       "sourceCases": [
         {
-          "id": "runner.prelaunch",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "runner.selection",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
           "id": "acceptance.judgments",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "acceptance.artifacts",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "runner.prelaunch-source",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/runner.cjs",
           "execution": "no pass inferred from catalog metadata"

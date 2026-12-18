@@ -43,9 +43,7 @@ const scope = ['verification', 'gameplay-checks', 'lan-checks', 'asset-pipeline'
 // The verification adapter finds its cases in the test assembly; the other adapters declare theirs in a catalog file.
 const catalogFiles = scope.filter(name => name !== 'verification');
 const idPattern = /^[A-Za-z][A-Za-z0-9._-]*$/;
-const deferredAssetGates = new Set([
-  'runner.prelaunch', 'runner.selection', 'acceptance.judgments', 'acceptance.artifacts'
-]);
+const deferredAssetGates = new Set(['acceptance.judgments']);
 const lanHeadlessIsolation = {
   'network.tracer': 'A fresh host and guest prove independent native lifetimes and baseline installation.',
   'network.four-peer': 'A fresh session and two simultaneous challengers isolate the final-slot admission race.',

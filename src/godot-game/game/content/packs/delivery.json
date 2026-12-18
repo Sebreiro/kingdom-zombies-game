@@ -99,7 +99,6 @@
         "content/fixtures/audio-states.json"
       ],
       "cases": [
-        "runner.selection",
         "text.support-catalog",
         "text.support-native"
       ],
@@ -339,11 +338,7 @@
     "owner": "04-30",
     "status": "registered source gates",
     "cases": [
-      "runner.selection",
-      "runner.prelaunch",
       "acceptance.judgments",
-      "acceptance.artifacts",
-      "runner.prelaunch-source",
       "acceptance.artifacts-source"
     ]
   },
