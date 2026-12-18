@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const {isDeepStrictEqual:equal}=require('node:util');
 const runner=require('../check.cjs');
 const {ROOT,inside,bytes,document,write,hash,need,tempPath,sharedFile}=require('../content.cjs');
-const {pcm}=require('./audio-feasibility.cjs');
+const {pcm}=require('../case-support.cjs');
 const {PYTHON}=require('../python.cjs');
 const PACK='src/godot-game/content/packs/audio-actions.json';
 const BANK='src/godot-game/assets/audio/actions.wav';
@@ -1594,7 +1594,7 @@ async function audioHub(context,sourceInputs,heldout=false){
  need(hash(fs.readFileSync(sharedFile('downloads',pin.file)))===pin.sha256
   &&engine.archiveSha256===pin.sha256&&hash(fs.readFileSync(engine.executable))===engine.sha256,'AUDIO_HUB_ENGINE_AUTH');
  write(context.directory,'audio-hub-engine.json',engine);
- const nonce=context.nonce+'.hub',env={...require('./defenses.cjs').isolated(),AUDIO_HUB_NONCE:nonce};
+ const nonce=context.nonce+'.hub',env={...require('../case-support.cjs').isolated(),AUDIO_HUB_NONCE:nonce};
  const imported=await runner.command(context,'audio-hub-import',engine.executable,
   ['--headless','--path',project,'--editor','--import','--quit'],{env});
  write(context.directory,'audio-hub-import-controls.json',audioHubImportControls());requireAudioHubImport(imported);
@@ -1657,7 +1657,7 @@ function controllerOutcomeIds(heldout=false){
 async function lifecycle(context,heldout=false){
  const files=audioPreviewFiles(),before=Object.fromEntries(files.map(file=>[file,hash(bytes(ROOT,file))]));
  write(context.directory,'audio-inputs.json',before);
- const env=require('./defenses.cjs').isolated();
+ const env=require('../case-support.cjs').isolated();
  const build=await runner.command(context,'audio-strict-build','dotnet',['build',inside(ROOT,'src/godot-game/KingdomZombies.slnx'),
   '--no-restore','--disable-build-servers','-p:UseSharedCompilation=false','-nodeReuse:false','-p:NuGetAudit=false','-v:q'],{env});
  need(/0 Warning\(s\)[\s\S]*0 Error\(s\)/.test(build.stdout),'AUDIO_STRICT_BUILD');

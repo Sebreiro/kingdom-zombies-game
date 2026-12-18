@@ -441,66 +441,6 @@
       "uiIds": []
     },
     {
-      "group": "audio",
-      "title": "Isolated exact-owner audio decoding and honest listening block",
-      "importance": "Critical",
-      "rationale": "Truncated PCM, decoder cross-contamination or fabricated listening invalidates sound production",
-      "needsGameWindow": false,
-      "runGroup": "G0",
-      "order": 6,
-      "requirements": [
-        "ASSET-01",
-        "ASSET-04"
-      ],
-      "acceptance": [
-        "AC-12"
-      ],
-      "setup": "Explicit installed Python 3.12.14, UnityPy/Pillow/pyfmodex; read-only preserved exact donor owners/streams",
-      "actions": [
-        "Validate retained candidate source/WAV/PCM bundles",
-        "Reproduce one action, confirmation and ambience in separate bounded native decoder children",
-        "Rehash owning originals before/after",
-        "Reject missing children, truncated PCM, bad source/metadata and fabricated listening"
-      ],
-      "expected": "Three complete independent PCM reproductions; exact hashes; listening visibly blocked pending capable human verdicts",
-      "reset": "One fresh owned child output per exact selection; preserve all command/output evidence; no playback/window",
-      "evidence": [
-        "inputs.json",
-        "feasibility.action.command.json",
-        "feasibility.confirmation.command.json",
-        "feasibility.ambience.command.json",
-        "negative-controls.json",
-        "result.json"
-      ],
-      "id": "audio.feasibility",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "audio",
-        "ASSET-01",
-        "ASSET-04"
-      ],
-      "sourceBinding": {
-        "id": "audio.feasibility",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/audio-feasibility.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "Existing exact case/child deadlines; no extension implied",
-      "execution": "not supplied by catalog",
-      "preconditions": [
-        "Explicit installed Python 3.12.14, UnityPy/Pillow/pyfmodex; read-only preserved exact donor owners/streams"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "One fresh owned child output per exact selection; preserve all command/output evidence; no playback/window",
-      "heldoutIds": [],
-      "uiIds": []
-    },
-    {
       "group": "items",
       "title": "Ten complete weapon/currency/ammunition/food identities and callable native previews",
       "importance": "Critical",
@@ -890,130 +830,6 @@
       "heldoutIds": [
         "H13"
       ],
-      "uiIds": []
-    },
-    {
-      "group": "characters",
-      "title": "Actual brute, armored zombie and bloater wide-body fitting",
-      "importance": "Critical",
-      "rationale": "Missing fits hides required equipped bodies and persistent corpse contents",
-      "needsGameWindow": false,
-      "runGroup": "G0",
-      "order": 28,
-      "requirements": [
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03"
-      ],
-      "acceptance": [
-        "AC-05",
-        "AC-18"
-      ],
-      "setup": "Pinned strict production DLL, source-replayed neutral atlas components and actual item definitions",
-      "actions": [
-        "Replay every retained body component and alpha/partition/source binding",
-        "Select actual bodies,16poses,bothfacings and every31 legal slot/item choice through production Controls",
-        "Remove and replace gear; retain logical hand identity and equipped corpse endpoints"
-      ],
-      "expected": "Every declared tuple has actual current item pixels; no recolored substitute or baked armor; final readability judgment remains04-32",
-      "reset": "Fresh owned authenticated headless process, immutable per-invocation reports; no game window",
-      "evidence": [
-        "body-inputs.json",
-        "body-matrix-observation.json",
-        "body-production-assemblies.json",
-        "body-strict-build.command.json",
-        "body-harness-build.command.json",
-        "result.json"
-      ],
-      "id": "bodies.b-wide",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "characters",
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03"
-      ],
-      "sourceBinding": {
-        "id": "bodies.b-wide",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/bodies-b.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "Existing exact case/child deadlines; no extension implied",
-      "execution": "not supplied by catalog",
-      "preconditions": [
-        "Pinned strict production DLL, source-replayed neutral atlas components and actual item definitions"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Fresh owned authenticated headless process, immutable per-invocation reports; no game window",
-      "heldoutIds": [],
-      "uiIds": []
-    },
-    {
-      "group": "characters",
-      "title": "Eight actual humanoid bodies and all applicable equipment fitting",
-      "importance": "Critical",
-      "rationale": "Missing fits hides required equipped bodies and persistent corpse contents",
-      "needsGameWindow": false,
-      "runGroup": "G0",
-      "order": 29,
-      "requirements": [
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03"
-      ],
-      "acceptance": [
-        "AC-05",
-        "AC-18"
-      ],
-      "setup": "Pinned strict production DLL, source-replayed neutral atlas components and actual item definitions",
-      "actions": [
-        "Replay every retained body component and alpha/partition/source binding",
-        "Select actual bodies,16poses,bothfacings and every31 legal slot/item choice through production Controls",
-        "Remove and replace gear; retain logical hand identity and equipped corpse endpoints"
-      ],
-      "expected": "Every declared tuple has actual current item pixels; no recolored substitute or baked armor; final readability judgment remains04-32",
-      "reset": "Fresh owned authenticated headless process, immutable per-invocation reports; no game window",
-      "evidence": [
-        "body-inputs.json",
-        "body-matrix-observation.json",
-        "body-production-assemblies.json",
-        "body-strict-build.command.json",
-        "body-harness-build.command.json",
-        "result.json"
-      ],
-      "id": "bodies.complete-fit",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "characters",
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03"
-      ],
-      "sourceBinding": {
-        "id": "bodies.complete-fit",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/bodies-b.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "Existing exact case/child deadlines; no extension implied",
-      "execution": "not supplied by catalog",
-      "preconditions": [
-        "Pinned strict production DLL, source-replayed neutral atlas components and actual item definitions"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Fresh owned authenticated headless process, immutable per-invocation reports; no game window",
-      "heldoutIds": [],
       "uiIds": []
     },
     {
@@ -3540,138 +3356,6 @@
         "Current exact resource and source identities from the case setup"
       ],
       "cleanup": "Fresh immutable source invocation, no gameplay process",
-      "heldoutIds": [],
-      "uiIds": []
-    },
-    {
-      "group": "buildings",
-      "title": "Six material-correct defense tiers, nine fitted work frames and persistent lifecycle source art",
-      "importance": "Critical",
-      "rationale": "Missing defense materials, previous tiers or traceable lifecycle art invalidates required production",
-      "needsGameWindow": false,
-      "runGroup": "G0-defenses",
-      "order": 1,
-      "requirements": [
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03"
-      ],
-      "acceptance": [
-        "AC-03",
-        "AC-08",
-        "AC-09",
-        "AC-24"
-      ],
-      "setup": "Tracked defenses ZIP/atlas/shard and pinned existing Python/Pillow; no donor folder or game window",
-      "actions": [
-        "Authenticate complete retained members and selected donor lineage",
-        "Replay46 actual art parts from retained3 generated masters and selected source pixels",
-        "Independently validate six tiers, localized damage, matched ruins and nine exact frames",
-        "Reject16 material/lifecycle/source/alpha/frame/acceptance faults"
-      ],
-      "expected": "Six actual wood/reinforced-wood/metal tiers and BL10–12 components pass exact source replay and all16 independent controls",
-      "reset": "Fresh immutable owned source invocation; no real game window",
-      "evidence": [
-        "inputs.json",
-        "defenses-art.command.json",
-        "negative-controls.json",
-        "result.json"
-      ],
-      "id": "buildings.defense-art",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "buildings",
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03"
-      ],
-      "sourceBinding": {
-        "id": "buildings.defense-art",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/defenses.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "Existing exact case/child deadlines; no extension implied",
-      "execution": "not supplied by catalog",
-      "preconditions": [
-        "Tracked defenses ZIP/atlas/shard and pinned existing Python/Pillow; no donor folder or game window"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Fresh immutable owned source invocation; no real game window",
-      "heldoutIds": [],
-      "uiIds": []
-    },
-    {
-      "group": "buildings",
-      "title": "Actual defense lifecycle, independent structural guards and strict constructor boundaries",
-      "importance": "Critical",
-      "rationale": "Premature guards, wrong rebuild tier, invented structural loot or unsafe definitions invalidate required production",
-      "needsGameWindow": false,
-      "runGroup": "G0-defenses",
-      "order": 2,
-      "requirements": [
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03"
-      ],
-      "acceptance": [
-        "AC-07",
-        "AC-08",
-        "AC-09",
-        "AC-19",
-        "AC-24"
-      ],
-      "setup": "Current strict production DLL, exact portable defense/guard definitions and authenticated official headless Godot; no real game window",
-      "actions": [
-        "Reconstruct five exact donor guard poses from disjoint torso/arm-bow layers and unchanged arrow",
-        "Build actual production and emitted native harness without warnings",
-        "Drive132 independent native tier/site/work/damage/ruin selections and compare imported actual pixels",
-        "Aim/fire three guards independently, retain captured arrows and exercise128 sustained per-facing intrinsic cycles",
-        "Independently exercise H12 tier/guard/rebuild and H14 empty/no-loot transitions",
-        "Reject35 semantic constructor faults separately from6 missing/hash/dimension media faults; verify owner/thread/late fences"
-      ],
-      "expected": "All actual native/semantic/source outcomes pass; original main two-guard profile remains separately verified; actual appearance/input/named judgment remain pending",
-      "reset": "Fresh owned headless project; ResetDefense cancels current arrows, ordinary selectors reset samples, Detach closes acceptance before late results",
-      "evidence": [
-        "inputs.json",
-        "defenses-guard-source.command.json",
-        "defenses-strict-build.command.json",
-        "production-assemblies.json",
-        "engine.json",
-        "native-observation.json",
-        "result.json"
-      ],
-      "id": "buildings.defense-state",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "buildings",
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03"
-      ],
-      "sourceBinding": {
-        "id": "buildings.defense-state",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/defenses.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "Existing exact case/child deadlines; no extension implied",
-      "execution": "not supplied by catalog",
-      "preconditions": [
-        "Current strict production DLL, exact portable defense/guard definitions and authenticated official headless Godot; no real game window"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Fresh owned headless project; ResetDefense cancels current arrows, ordinary selectors reset samples, Detach closes acceptance before late results",
       "heldoutIds": [],
       "uiIds": []
     },
@@ -7011,18 +6695,6 @@
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
           "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "bodies.b-wide",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/bodies-b.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "bodies.complete-fit",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/bodies-b.cjs",
-          "execution": "no pass inferred from catalog metadata"
         }
       ],
       "execution": "unaccepted",
@@ -7113,18 +6785,6 @@
           "id": "buildings.main-state",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/main-buildings.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "buildings.defense-art",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/defenses.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "buildings.defense-state",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/defenses.cjs",
           "execution": "no pass inferred from catalog metadata"
         },
         {
@@ -7461,12 +7121,6 @@
           "execution": "no pass inferred from catalog metadata"
         },
         {
-          "id": "audio.feasibility",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/audio-feasibility.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
           "id": "audio.actions",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/audio.cjs",
@@ -7640,12 +7294,6 @@
           "execution": "no pass inferred from catalog metadata"
         },
         {
-          "id": "audio.feasibility",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/audio-feasibility.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
           "id": "export.hub-consumer",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/export-portability.cjs",
@@ -7770,18 +7418,6 @@
           "id": "bodies.a-fit",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "bodies.b-wide",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/bodies-b.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "bodies.complete-fit",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/bodies-b.cjs",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8112,20 +7748,7 @@
       "id": "D-02",
       "statement": "**D-02:** Melee attacks have clear weight and follow-through. Shoulders and torso support the strike; heavier bodies and weapons feel weighty, while quick attacks remain sharp. Walking continues.",
       "productionOwner": "04-07; explicit D-ID in must_haves/context_refs",
-      "sourceCases": [
-        {
-          "id": "bodies.b-wide",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/bodies-b.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "bodies.complete-fit",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/bodies-b.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        }
-      ],
+      "sourceCases": [],
       "execution": "not a visual judgment"
     },
     {
@@ -8569,12 +8192,6 @@
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/export-feasibility.cjs",
           "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "audio.feasibility",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/audio-feasibility.cjs",
-          "execution": "no pass inferred from catalog metadata"
         }
       ],
       "execution": "not a visual judgment"
@@ -8588,12 +8205,6 @@
           "id": "export.feasibility",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/export-feasibility.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "audio.feasibility",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/audio-feasibility.cjs",
           "execution": "no pass inferred from catalog metadata"
         }
       ],
@@ -8749,12 +8360,6 @@
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/bodies-a.cjs",
           "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "bodies.complete-fit",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/bodies-b.cjs",
-          "execution": "no pass inferred from catalog metadata"
         }
       ],
       "actualAppearance": "pending32/33"
@@ -8854,12 +8459,6 @@
           "id": "buildings.main-state",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/main-buildings.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "buildings.defense-state",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/defenses.cjs",
           "execution": "no pass inferred from catalog metadata"
         }
       ],

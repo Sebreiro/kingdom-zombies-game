@@ -739,7 +739,7 @@ async function proveCompiledNativePermissions(context){
  const sourceInputs=()=>phase1.snapshot(ROOT,{inputs:[...phase1.INPUTS]});
  const source=sourceInputs();
  need(process.versions.node===pins.node,'NATIVE_PERMISSIONS_NODE_PIN');
- const dotnet='C:/Program Files/dotnet/dotnet.exe',env=require('./defenses.cjs').isolated();
+ const dotnet='C:/Program Files/dotnet/dotnet.exe',env=require('../case-support.cjs').isolated();
  const version=await runner.command(context,'native-permissions-sdk',dotnet,['--version'],{env});
  need(version.stdout.trim()===pins.sdk&&version.stderr==='','NATIVE_PERMISSIONS_SDK_PIN');
  const build=await runner.command(context,'native-permissions-strict-build',dotnet,

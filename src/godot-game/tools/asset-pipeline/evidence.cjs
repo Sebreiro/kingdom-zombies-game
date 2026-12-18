@@ -213,7 +213,7 @@ function validateNamed(root, row, kind, expected, current) {
     need(named(row.version) && row.version === expected.version && wave &&
       (!expected.sampleSha256 || row.sampleSha256 === expected.sampleSha256), 'EVIDENCE_LISTENING_SAMPLE', row.id);
     const data = artifact(root,wave,64*1024*1024).data;
-    try {require('./cases/audio-feasibility.cjs').pcm(data);} catch (error) {throw new Error('EVIDENCE_WAV_FORMAT ' + row.id,{cause:error});}
+    try {require('./case-support.cjs').pcm(data);} catch (error) {throw new Error('EVIDENCE_WAV_FORMAT ' + row.id,{cause:error});}
   }
   return row.verdict === 'pass';
 }
@@ -318,7 +318,7 @@ function auditionMedia(root, invocation, preparedAt, emit = false) {
   need(UUID.test(invocation) && instant(preparedAt),'EVIDENCE_AUDIO_MEDIA_INVOCATION');
   const prefix = runsPath('acceptance',invocation)+'/audio-media/';
   const banks = new Map(), samples = new Map(), loops = new Map();
-  const readPcm = require('./cases/audio-feasibility.cjs').pcm;
+  const readPcm = require('./case-support.cjs').pcm;
   function wave(header, pcm, repeats = 1) {
     const data = Buffer.concat([header,...Array(repeats).fill(pcm)]);
     data.writeUInt32LE(data.length-8,4);
