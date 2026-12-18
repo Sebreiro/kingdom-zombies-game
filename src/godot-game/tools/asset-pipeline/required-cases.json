@@ -576,7 +576,7 @@
       "setup": "Strict production and authored native harness, exact theme/fonts/common atlas and actual scriptless UiKit subtree from Inspection.tscn",
       "actions": [
         "Compile and discover all three ThemeLayoutTests with zero skips",
-        "Authenticate the official native binary, child PID/nonce/production DLL and owning ALC",
+        "Check the version-accepted native binary, child PID/nonce/production DLL and owning ALC",
         "Load actual Theme/FontFile/FontVariation/StyleBoxTexture resources and native controls",
         "Observe font/fallback/state/focus contracts plus six authored canvas/scale combinations with normal and doubled text",
         "Check local scrolling, copyable unbroken identity, one/zero/many resources, contrast and deliberately tiny text rejection"
@@ -676,7 +676,7 @@
         "Check the emblem binary alpha, exact donor cursor/keycap regions and the tracked identity atlas pixels",
         "Parse all7 ICO frames and bind each to the tracked emblem without claiming current export adoption",
         "Build strict production and native proof with zero warnings/errors",
-        "Authenticate native binary/archive/PID/nonce/production DLL/owning ALC and project actual24items/18statuses/4bindings/4players",
+        "Check the version-accepted native binary, PID/nonce/production DLL/owning ALC and project actual24items/18statuses/4bindings/4players",
         "Reject duplicate keys, wrong thread, closed and detached state; replace rows and close one instance while an independent neighbor retains shared resources"
       ],
       "expected": "Exact source/native identities pass with native editable labels and current numeric condition; final icon application and visual/prohibition judgment remain31/32/33",
@@ -810,7 +810,7 @@
         "AC-14",
         "AC-24"
       ],
-      "setup": "Actual DT04 item definitions, canonical single item masters and native packaged theme; strict production assembly and authenticated Godot process; no gameplay transactions",
+      "setup": "Actual DT04 item definitions, canonical single item masters and native packaged theme; strict production assembly and version-accepted Godot process; no gameplay transactions",
       "actions": [
         "Authenticate all exact dependency paths and SHA256 bindings",
         "Discover and execute three compiled production behavior tests with zero skips",
@@ -895,7 +895,7 @@
       "boundedWaits": "Existing exact case/child deadlines; no extension implied",
       "execution": "not supplied by catalog",
       "preconditions": [
-        "Actual DT04 item definitions, canonical single item masters and native packaged theme; strict production assembly and authenticated Godot process; no gameplay transactions"
+        "Actual DT04 item definitions, canonical single item masters and native packaged theme; strict production assembly and version-accepted Godot process; no gameplay transactions"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
@@ -1907,7 +1907,7 @@
     },
     {
       "group": "layouts",
-      "title": "Exact retained current application PNG and authenticated native import",
+      "title": "Exact current application PNG and version-checked native import",
       "importance": "High",
       "rationale": "Incorrect application identity or borrowed export credit violates source and game identity",
       "needsGameWindow": false,
@@ -1924,14 +1924,14 @@
         "AC-15",
         "AC-23"
       ],
-      "setup": "Current exact project icon path and retained original256PNG; authenticated existing headless Godot",
+      "setup": "Current exact project icon path and tracked original256PNG; headless Godot from KZ_GODOT or PATH, accepted by its version",
       "actions": [
         "Authenticate current project icon bytes",
         "Reject missing changed old and wrongcase icon subjects",
         "Decode/import actual256PNG and compare alpha/visibleRGB natively"
       ],
       "expected": "Exact source and current native PNG pass; all invalid subjects reject; no Windows executable or visual judgment claimed",
-      "reset": "Dispose only owned native images and keep retained archive/ICO unchanged",
+      "reset": "Dispose only owned native images and keep the tracked icon files unchanged",
       "evidence": [
         "inputs.json",
         "controls.json",
@@ -1960,12 +1960,12 @@
       "boundedWaits": "Existing exact case/child deadlines; no extension implied",
       "execution": "not supplied by catalog",
       "preconditions": [
-        "Current exact project icon path and retained original256PNG; authenticated existing headless Godot"
+        "Current exact project icon path and tracked original256PNG; headless Godot from KZ_GODOT or PATH, accepted by its version"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
       ],
-      "cleanup": "Dispose only owned native images and keep retained archive/ICO unchanged",
+      "cleanup": "Dispose only owned native images and keep the tracked icon files unchanged",
       "heldoutIds": [],
       "uiIds": []
     },
@@ -3252,7 +3252,7 @@
         "Restore each positive and preserve original sourceContract/support scope"
       ],
       "expected": "Current exact source icon passes; every changed/missing/aliased subject rejects; final native export remains31-owned",
-      "reset": "Restore only disposable subject files; never mutate current source or retained archive",
+      "reset": "Restore only disposable subject files; never mutate current source",
       "evidence": [
         "icon-controls.json",
         "result.json"
@@ -3281,7 +3281,7 @@
       "input": [
         "Current exact resource and source identities from the case setup"
       ],
-      "cleanup": "Restore only disposable subject files; never mutate current source or retained archive",
+      "cleanup": "Restore only disposable subject files; never mutate current source",
       "heldoutIds": [],
       "uiIds": []
     },
@@ -3371,7 +3371,7 @@
         "AC-19",
         "AC-20"
       ],
-      "setup": "Current strict actual production DLL, authenticated official headless Godot, isolated controller and separate actual KingdomZombies hub process",
+      "setup": "Current strict actual production DLL, version-accepted official headless Godot, isolated controller and separate actual KingdomZombies hub process",
       "actions": [
         "Inspect actual current fields defaults typed messages plurals current binding and packaged documentation",
         "Independently exercise all16 native UI-TEXT-STATUS and DATA-TEXT-INSPECTOR states",
@@ -3411,7 +3411,7 @@
       "boundedWaits": "Existing exact case/child deadlines; no extension implied",
       "execution": "not supplied by catalog",
       "preconditions": [
-        "Current strict actual production DLL, authenticated official headless Godot, isolated controller and separate actual KingdomZombies hub process"
+        "Current strict actual production DLL, version-accepted official headless Godot, isolated controller and separate actual KingdomZombies hub process"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
@@ -3584,7 +3584,7 @@
         "AC-09",
         "AC-24"
       ],
-      "setup": "Tracked world/common definitions and atlas; pinned existing Python/Pillow and authenticated headless Godot; no donor directory",
+      "setup": "Tracked world/common definitions and atlas; pinned existing Python/Pillow and version-accepted headless Godot; no donor directory",
       "actions": [
         "Check42 published art parts against exact atlas pixels and binary alpha",
         "Independently compare every mirrored baseline site and separate geometry/references",
@@ -3621,7 +3621,7 @@
       "boundedWaits": "Existing exact case/child deadlines; no extension implied",
       "execution": "not supplied by catalog",
       "preconditions": [
-        "Tracked world/common definitions and atlas; pinned existing Python/Pillow and authenticated headless Godot; no donor directory"
+        "Tracked world/common definitions and atlas; pinned existing Python/Pillow and version-accepted headless Godot; no donor directory"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
@@ -3650,7 +3650,7 @@
         "AC-21",
         "AC-24"
       ],
-      "setup": "Source-bound world/effects/common resources,current strict production DLL and authenticated headless Godot;no donor or game window",
+      "setup": "Source-bound world/effects/common resources,current strict production DLL and version-accepted headless Godot;no donor or game window",
       "actions": [
         "Independently check176 exact parts against tracked atlas and donor-kit pixels,six clip timings and51 required effect IDs",
         "Restore24 current world/portal/stock/clearing/loop samples silently",
@@ -3689,7 +3689,7 @@
       "boundedWaits": "Existing exact case/child deadlines; no extension implied",
       "execution": "not supplied by catalog",
       "preconditions": [
-        "Source-bound world/effects/common resources,current strict production DLL and authenticated headless Godot;no donor or game window"
+        "Source-bound world/effects/common resources,current strict production DLL and version-accepted headless Godot;no donor or game window"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
@@ -3716,7 +3716,7 @@
         "AC-16",
         "AC-20"
       ],
-      "setup": "Current strict production assembly, actual CSharp hub and authenticated headless Godot in owned isolated project",
+      "setup": "Current strict production assembly, actual CSharp hub and version-accepted headless Godot in owned isolated project",
       "actions": [
         "Select all24items and9structure tiers through real hub signals",
         "Select every world/effect current state,pan edges and zoom without changing authored positions",
@@ -3752,7 +3752,7 @@
       "boundedWaits": "Existing exact case/child deadlines; no extension implied",
       "execution": "not supplied by catalog",
       "preconditions": [
-        "Current strict production assembly, actual CSharp hub and authenticated headless Godot in owned isolated project"
+        "Current strict production assembly, actual CSharp hub and version-accepted headless Godot in owned isolated project"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
