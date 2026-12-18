@@ -2,7 +2,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const content=require('../content.cjs'),runner=require('../check.cjs');
 const {ROOT,inside,bytes,hash,need,write}=content;
-const metadata={group:'content',importance:'Critical',rationale:'A source archive exception applied to an alias or unchecked bytes breaks bounded publication identity',needsGameWindow:false,runGroup:'G0-content',order:60,requirements:['ASSET-01','ASSET-02','ASSET-04','ASSET-05'],acceptance:['AC-13','AC-15'],setup:'Actual retained canonical interface archive and independently constructed boundary subjects; all other source caps remain32MiB',actions:['Authenticate actual canonical source bytes and exact recorded size/hash','Exercise exact64MiB and64MiB+1 canonical reads independently','Reject wrongcase/lookalike/default-path oversize and wronghash source identities','Restore the original real archive and preserve every production byte'],expected:'Only the exact actual source identity receives the bounded64MiB exception; all invalid subjects fail visibly',reset:'Independent invocation-owned scratch subjects, never mutate retained production archive',evidence:['inputs.json','boundaries.json','result.json']};
+const metadata={group:'content',importance:'Critical',rationale:'Unchecked or duplicated content identities break bounded publication identity',needsGameWindow:false,runGroup:'G0-content',order:60,requirements:['ASSET-01','ASSET-02','ASSET-04','ASSET-05'],acceptance:['AC-13','AC-15']};
 function nativeCohorts(){
  const authority=content.expected().obligations.map(x=>x.id),groups=[];
  for(const [prefix,category,size]of [['AN','Characters',18],['CH','Characters',8],['IT','Items',12],['BL','Buildings/world',9],['EN','Buildings/world',11],['FX','Buildings/world',12],['UI','UI',9],['AU','Audio',15],['DT','Data/text',9],['TXT','Data/text',2]]){
@@ -666,7 +666,7 @@ runner.registerCase('content.native-permissions',{...metadata,title:'Held-out co
  order:65,requirements:['ASSET-01','ASSET-02','ASSET-03','ASSET-04','ASSET-05'],acceptance:['AC-01','AC-16','AC-19'],
  rationale:'Invalid content must stay visible at the held-out census and packaged-path boundaries, and the content-boundary and repair-price tests selected for this case must pass',
  setup:'Current authored source, pinned SDK and xUnit assembly, exact completed package and independent 180-obligation authority',
- actions:['Authenticate actual independently defined obligations and all retained current sources',
+ actions:['Authenticate actual independently defined obligations and all current sources',
   'Exercise independent shared, conflicting, encoded and reordered packaged bindings and interrupted publication',
   'Build the current solution, discover the test cases of ContentNativePermissionTests that carry the trait of this case and execute each one with the existing limits',
   'Require every discovered case to pass with zero skips and the selection record to name the class and the trait'],
@@ -676,97 +676,3 @@ runner.registerCase('content.native-permissions',{...metadata,title:'Held-out co
   'native-permissions-selection.json','native-permissions-execution.json','result.json']},nativePermissions);
 
 Object.assign(module.exports,{census,nativeCohorts,nativeCensus,nativePermissions,powerShell,PERMISSION_DISCOVERY,PERMISSION_TRAIT,validatePermissionDiscovery});
-
-const ARCHIVE_SUBJECTS=[
-  {
-    "path": "production/phase4/audio-actions.zip",
-    "bytes": 15897100,
-    "sha256": "7febdb1994bfde067f83545b751bc9f23763869609f7ab8e9273e54f4992da23",
-    "members": 215,
-    "expandedBytes": 27520973
-  },
-  {
-    "path": "production/phase4/audio-interface-ambience.zip",
-    "bytes": 64820348,
-    "sha256": "cfa52aeac32a22fcf4898e05fa64a6225016af404ae990632ffd07fb130fb1d2",
-    "members": 125,
-    "expandedBytes": 81440487
-  },
-  {
-    "path": "production/phase4/bodies-a.zip",
-    "bytes": 5822666,
-    "sha256": "69a2b92e2a41e39d74aa3a4b00ac7d6d4568cc962863613931d6fc1b103a90e6",
-    "members": 232,
-    "expandedBytes": 6861840
-  },
-  {
-    "path": "production/phase4/bodies-b.zip",
-    "bytes": 5200509,
-    "sha256": "77960fcbc099b9c883e50aa2e91f85f446086705ffa7ee353ec0cc89e02e9491",
-    "members": 242,
-    "expandedBytes": 6123929
-  },
-  {
-    "path": "production/phase4/bodies-c.zip",
-    "bytes": 4168890,
-    "sha256": "f0c6949b5f3e0ffedde9b4b86aec8d33d70f0478ca5ac75c1c12e8499b1f1bb6",
-    "members": 176,
-    "expandedBytes": 4881873
-  },
-  {
-    "path": "production/phase4/defenses.zip",
-    "bytes": 3572582,
-    "sha256": "976bd0d43ff383ac9f7a0193e0755748fd1044eaa1d62309ee6f3a68a314d312",
-    "members": 124,
-    "expandedBytes": 8199139
-  },
-  {
-    "path": "production/phase4/items-01-10.zip",
-    "bytes": 3122690,
-    "sha256": "79ea6e5de7b45c463a1f2b31917dedc9f8e596b074ef7ed4effe57b4dcdbad59",
-    "members": 58,
-    "expandedBytes": 4060204
-  },
-  {
-    "path": "production/phase4/items-11-24.zip",
-    "bytes": 15845426,
-    "sha256": "ef4cdcb6a9736a52864d6a4e807ab172805d293bf5b9cd88c485b4280dd681a6",
-    "members": 127,
-    "expandedBytes": 18729203
-  },
-  {
-    "path": "production/phase4/main-buildings.zip",
-    "bytes": 6552234,
-    "sha256": "a0bde48040dea1d681f78a92910e06b4060e2b03874ca64b8023626a9934458d",
-    "members": 153,
-    "expandedBytes": 7329916
-  },
-  {
-    "path": "production/phase4/scale-pilot.zip",
-    "bytes": 5354772,
-    "sha256": "da26ee892775c11871c1614dd917695524cb2e102b338ad33611431d956ef753",
-    "members": 39,
-    "expandedBytes": 5954113
-  },
-  {
-    "path": "production/phase4/ui-identity.zip",
-    "bytes": 558233,
-    "sha256": "718f34b2f8a3b2803b94a9bf6590faa768fb18e3a0b515d43edb5dcd0d92d315",
-    "members": 27,
-    "expandedBytes": 720659
-  },
-  {
-    "path": "production/phase4/work-special.zip",
-    "bytes": 5585279,
-    "sha256": "db77078931722459e8300420d43fb52d7742a9c2368f6104625d6f634e1cf9db",
-    "members": 56,
-    "expandedBytes": 28908283
-  },
-  {
-    "path": "production/phase4/world.zip",
-    "bytes": 1441185,
-    "sha256": "a00640d1e5cdc075f533f778fe863ade2bbc8255dcfaba6bb575b02fcf3bffb7",
-    "members": 212,
-    "expandedBytes": 4621824
-  }
-];

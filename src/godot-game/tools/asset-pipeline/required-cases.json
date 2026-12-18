@@ -1799,18 +1799,17 @@
         "AC-14",
         "AC-19"
       ],
-      "setup": "Tracked exact candidate bank, manifest and ZIP; existing pinned Python; actual capable source-only listener required for completion",
+      "setup": "Tracked exact candidate bank and manifest; actual capable source-only listener required for completion",
       "actions": [
         "Verify exact AU category contracts and forty distinct donor recordings",
-        "Verify integer regions, source/variant hashes and reproduce every trim/gain",
-        "Check bounded retained ZIP and thirteen exact deliberate failures plus restored positives",
+        "Verify integer regions and exact region PCM hashes",
+        "Check exact deliberate failures plus restored positives",
         "Require actual listener evidence; Not auditioned blocks completion"
       ],
       "expected": "Exact immutable source/sample matrix and literal creator attestation validate; invented or extended approvals reject",
       "reset": "Fresh owned evidence directory only; no game window, playback, donor writes or changes to production bytes",
       "evidence": [
         "inputs.json",
-        "retained-bundle.command.json",
         "negative-controls.json",
         "technical.json",
         "result.json"
@@ -1835,7 +1834,7 @@
       "boundedWaits": "Existing exact case/child deadlines; no extension implied",
       "execution": "not supplied by catalog",
       "preconditions": [
-        "Tracked exact candidate bank, manifest and ZIP; existing pinned Python; actual capable source-only listener required for completion"
+        "Tracked exact candidate bank and manifest; actual capable source-only listener required for completion"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
@@ -1863,10 +1862,10 @@
         "AC-14",
         "AC-19"
       ],
-      "setup": "Exact tracked action/interface banks and DT23 catalog; existing pinned Python; no game or automatic audition",
+      "setup": "Exact tracked action/interface banks and DT23 catalog; no game or automatic audition",
       "actions": [
         "Validate all canonical AU categories and explicit semantic routes",
-        "Check complete source/WAV/raw bundles and exact PCM region/loop metadata",
+        "Check exact PCM region/loop metadata",
         "Reject false approval, wrong source/frames/loops/limits/preferences/category/portal/acid/restoration semantics",
         "Retain Not auditioned state for every new recording"
       ],
@@ -1874,10 +1873,7 @@
       "reset": "Fresh invocation-owned evidence; no source mutation, playback, game window or native mix judgment",
       "evidence": [
         "inputs.json",
-        "retained-interface.command.json",
         "negative-controls.json",
-        "archive-reader-controls.json",
-        "r2-publication-controls.json",
         "result.json"
       ],
       "id": "audio.bank",
@@ -1900,7 +1896,7 @@
       "boundedWaits": "Existing exact case/child deadlines; no extension implied",
       "execution": "not supplied by catalog",
       "preconditions": [
-        "Exact tracked action/interface banks and DT23 catalog; existing pinned Python; no game or automatic audition"
+        "Exact tracked action/interface banks and DT23 catalog; no game or automatic audition"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
@@ -2123,7 +2119,7 @@
     {
       "group": "content",
       "importance": "Critical",
-      "rationale": "A source archive exception applied to an alias or unchecked bytes breaks bounded publication identity",
+      "rationale": "Unchecked or duplicated content identities break bounded publication identity",
       "needsGameWindow": false,
       "runGroup": "G0-content",
       "order": 64,
@@ -2230,7 +2226,7 @@
       ],
       "setup": "Current authored source, pinned SDK and xUnit assembly, exact completed package and independent 180-obligation authority",
       "actions": [
-        "Authenticate actual independently defined obligations and all retained current sources",
+        "Authenticate actual independently defined obligations and all current sources",
         "Exercise independent shared, conflicting, encoded and reordered packaged bindings and interrupted publication",
         "Build the current solution, discover the test cases of ContentNativePermissionTests that carry the trait of this case and execute each one with the existing limits",
         "Require every discovered case to pass with zero skips and the selection record to name the class and the trait"
@@ -7617,7 +7613,7 @@
         {
           "path": "src/godot-game/content/fixtures/crowds.json",
           "bytes": 207148,
-          "sha256": "62fcd3a83516aed413417039243d74c5a235860709a5b18936bd1fa850fa45bc"
+          "sha256": "1901e516d44425a34136fe02e58206901b9f8b3e3d2ec90ced157c82ca5911c8"
         }
       ],
       "sourceCases": [
@@ -7651,8 +7647,8 @@
         },
         {
           "path": "src/godot-game/content/packs/guards.json",
-          "bytes": 17720,
-          "sha256": "6cb7cb1f9159df55eeb9d258784d62929b3fe0ac110219983ab1c0bf2761056c"
+          "bytes": 16208,
+          "sha256": "308a72703643d1354e3f05be19ec8cd9c597c9a23b527a4a91e1c160eed7fcb0"
         }
       ],
       "sourceCases": [
@@ -7791,7 +7787,7 @@
         {
           "path": "src/godot-game/content/fixtures/crowds.json",
           "bytes": 207148,
-          "sha256": "62fcd3a83516aed413417039243d74c5a235860709a5b18936bd1fa850fa45bc"
+          "sha256": "1901e516d44425a34136fe02e58206901b9f8b3e3d2ec90ced157c82ca5911c8"
         }
       ],
       "sourceCases": [

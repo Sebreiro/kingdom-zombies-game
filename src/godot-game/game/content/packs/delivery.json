@@ -197,7 +197,7 @@
     {
       "path": "src/godot-game/content/fixtures/crowds.json",
       "bytes": 207148,
-      "sha256": "62fcd3a83516aed413417039243d74c5a235860709a5b18936bd1fa850fa45bc"
+      "sha256": "1901e516d44425a34136fe02e58206901b9f8b3e3d2ec90ced157c82ca5911c8"
     },
     {
       "path": "src/godot-game/content/world/main-assemblies.json",
@@ -211,8 +211,8 @@
     },
     {
       "path": "src/godot-game/content/packs/guards.json",
-      "bytes": 17720,
-      "sha256": "6cb7cb1f9159df55eeb9d258784d62929b3fe0ac110219983ab1c0bf2761056c"
+      "bytes": 16208,
+      "sha256": "308a72703643d1354e3f05be19ec8cd9c597c9a23b527a4a91e1c160eed7fcb0"
     },
     {
       "path": "src/godot-game/content/world/map.json",
@@ -328,7 +328,7 @@
   },
   "textPackBinding": {
     "path": "content/packs/text-data.json",
-    "sha256": "4fc4af9037562d13f6f0ecc93b2330568a123a788fd23c24233468fe241b8f73"
+    "sha256": "aafd02b11618d8db8275dde23c6de6ad9d59d32ea99c1de624991ad881ad864a"
   },
   "runtimeInclusion": "The exporter verifies exact indexed runtime bytes alongside Godot's imported resources, the independent register and the packaged inspection guide.",
   "futureExecutableGates": {

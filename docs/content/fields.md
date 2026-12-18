@@ -5619,7 +5619,7 @@ Source SHA256: `9379b50244a47c16da9da1c613aad621af84be1e152d8996cbd938da63e57009
 
 ### src/godot-game/content/fixtures/crowds.json
 
-Source SHA256: `62fcd3a83516aed413417039243d74c5a235860709a5b18936bd1fa850fa45bc`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `1901e516d44425a34136fe02e58206901b9f8b3e3d2ec90ced157c82ca5911c8`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5671,7 +5671,7 @@ Source SHA256: `62fcd3a83516aed413417039243d74c5a235860709a5b18936bd1fa850fa45bc
 
 ### src/godot-game/content/fixtures/world-states.json
 
-Source SHA256: `3259c4e9b2934784f5a1e67d5e97692ef70a6790acb25241ce5da991456afa51`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `1f3312feb7ceed81a32c7dc06f84aaf99d1652c4c829ad00e1cd6b1590246610`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -7595,7 +7595,7 @@ Source SHA256: `97fe3ff1f1c2733ac8a7b5f9a89ca7bfa80719ad7b6d24c359c1b88f9154e8be
 
 ### src/godot-game/content/packs/guards.json
 
-Source SHA256: `6cb7cb1f9159df55eeb9d258784d62929b3fe0ac110219983ab1c0bf2761056c`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `308a72703643d1354e3f05be19ec8cd9c597c9a23b527a4a91e1c160eed7fcb0`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -7611,20 +7611,6 @@ Source SHA256: `6cb7cb1f9159df55eeb9d258784d62929b3fe0ac110219983ab1c0bf2761056c
 | `/atlas/size/*` | number | 256 |
 | `/atlas/sha256` | string | "8efd6431d869fc122acd6b341b4421aa1a0e990681715a05dc16b43adf519c56" |
 | `/atlas/rgbaSha256` | string | "7ba61f9fe4bb653da862c22c2fdc5994d5cea157dda0088fc909b16a955a18e0" |
-| `/sourceBundle` | object | complete children below |
-| `/sourceBundle/path` | string | "production/phase4/main-buildings.zip" |
-| `/sourceBundle/sha256` | string | "a0bde48040dea1d681f78a92910e06b4060e2b03874ca64b8023626a9934458d" |
-| `/sourceBundle/clip` | string | "sources/guard-shoot.json" |
-| `/sourceBundle/clipId` | string | "common.clip.783" |
-| `/sourceBundle/frames` | array | complete children below |
-| `/sourceBundle/frames/*` | object | complete children below |
-| `/sourceBundle/frames/*/member` | string | "parts/guard-shoot-0.png" |
-| `/sourceBundle/frames/*/sha256` | string | "4648ad14380cebaaf8f506d831f0b083d42f9ec5b2811e891992cc24be7ba16b" |
-| `/sourceBundle/frames/*/anchor` | array | complete children below |
-| `/sourceBundle/frames/*/anchor/*` | number | 11 |
-| `/sourceBundle/frames/*/time` | number | 0 |
-| `/sourceBundle/arrowMember` | string | "parts/arrow.png" |
-| `/sourceBundle/arrowSha256` | string | "2d63c98b0c2bdc1076206d49ebaaa7c278c3814d48458d4051d6906e5229b541" |
 | `/parts` | array | complete children below |
 | `/parts/*` | object | complete children below |
 | `/parts/*/key` | string | "torso-0" |
@@ -8170,7 +8156,7 @@ Source SHA256: `54fc6b5cc758cd82e69a81abae28ff08f6e05387a86782c934a6b26f458fb346
 
 ### src/godot-game/content/packs/player-identities.json
 
-Source SHA256: `6e3fc2669f34ea7477e69416c3af713fa13aa0c5bb732d3a3cb740304ed9e7f4`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `b7bca44094cb6ae3bf4f9a4c3e55b90c4539592bd3fa51a5c326ea909a68b0f0`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -8253,9 +8239,6 @@ Source SHA256: `6e3fc2669f34ea7477e69416c3af713fa13aa0c5bb732d3a3cb740304ed9e7f4
 | `/retainedMembers/*` | object | complete children below |
 | `/retainedMembers/*/member` | string | "images/resources.assets/10160.png" |
 | `/retainedMembers/*/sha256` | string | "150f9890f9c54506d2de9877293b9a6e2c24cfe962718e2a52b0286e6114ca8a" |
-| `/sourceArchive` | object | complete children below |
-| `/sourceArchive/path` | string | "production/phase4/common-selected.zip" |
-| `/sourceArchive/sha256` | string | "2f66618305221d32d503bba04be755ae38e606408a7c5d9d8f65a1db19d9e6d9" |
 | `/recipe` | object | complete children below |
 | `/recipe/mode` | string | "deterministic donor palette adaptation and packing" |
 | `/recipe/source` | string | "content/packs/common.json and assets/common/donor-kit.png" |

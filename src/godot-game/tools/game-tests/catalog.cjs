@@ -58,7 +58,6 @@ const criticalSmoke = new Set([
 const phase2Scenarios = '.planning/phases/02-playable-foundation/02-SCENARIOS.md';
 const phase3Scenarios = '.planning/phases/03-four-player-lan-foundation/03-SCENARIOS.md';
 const phase4Scenarios = '.planning/phases/04-asset-production/04-SCENARIOS.md';
-const pinnedRecipeConsumers = new Set(['source.tracer', 'audio.actions', 'audio.bank']);
 
 const ruleInputs = {
   rules: ['docs/code/', tools + 'code-rules/', tests + 'Analyzers/'],
@@ -345,7 +344,6 @@ function assetRows(manifest, handoff) {
       'text.support-catalog'].includes(item.id)) {
       inputs.push('src/godot-game/game/content/packs/ui-identity.json');
     }
-    if (pinnedRecipeConsumers.has(item.id)) inputs.push(tools + 'asset-pipeline/run-pinned-recipe.py');
     return legacy('asset-pipeline', phase11 ? 11 : 4, item, {
       status: phase11 ? 'planned' : 'required',
       acceptancePhase: item.id === 'world.replacement' ? 5 : undefined,
