@@ -101,7 +101,7 @@ function foundationSource(docs,text){const {run:r,time:t,survivors:s}=docs,obser
  eq('time','stageOriginDay',r.initialDay,'2.1 dawn on day1;3.2 stage boundaries');
  eq('time','stageOriginIndex',capture(section(text,'3.2'),/days 1–3 are stage (\d+)/),'3.2');
  eq('time','regularWavesPerLivingPortalPerNight',words.indexOf(row(text,'3.2','Regular waves')[1].split(' ')[0].toLowerCase()),'3.2 regular wave table');
- exact('run','/succession/delaySeconds',r.succession.delaySeconds,capture(section(text,'2.2'),/transfer takes (\d+) second/),'2.2 succession delay');
+ exact('run','/succession/delaySeconds',r.succession.delaySeconds,words.indexOf(/configured (\w+)-second baseline/.exec(section(text,'2.2'))?.[1]),'2.2 succession delay');
  function policy(domain,p,value,expected,id,quote){need(section(text,id).includes(quote),'SOURCE_POLICY',quote);exact(domain,p,value,expected,id+' '+quote);}
  const policies=[
  ['run','/defaultMap',r.defaultMap,'EN-01','3.1','The terrain, sites, plants, and portal positions are authored content.'],
