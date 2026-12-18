@@ -18,8 +18,8 @@
     {
       "id": "file.913d8941c01c0b9691a7",
       "path": "docs/content/fields.md",
-      "bytes": 2668974,
-      "sha256": "a43f96ba9eb343704853a062c4b39b098013c46bada641bb2c5da492f260c321",
+      "bytes": 2667729,
+      "sha256": "60bf32908dc88342648603418c067c1b8525217676fac3c056223fe10c55191d",
       "version": 1,
       "role": "source-support"
     },
@@ -619,7 +619,7 @@
       "id": "file.1de392368b796634707d",
       "path": "src/godot-game/content/fixtures/crowds.json",
       "bytes": 207148,
-      "sha256": "62fcd3a83516aed413417039243d74c5a235860709a5b18936bd1fa850fa45bc",
+      "sha256": "1901e516d44425a34136fe02e58206901b9f8b3e3d2ec90ced157c82ca5911c8",
       "version": 1,
       "role": "runtime"
     },
@@ -627,7 +627,7 @@
       "id": "file.710ca76c7dc75b9e44de",
       "path": "src/godot-game/content/fixtures/world-states.json",
       "bytes": 3010,
-      "sha256": "3259c4e9b2934784f5a1e67d5e97692ef70a6790acb25241ce5da991456afa51",
+      "sha256": "1f3312feb7ceed81a32c7dc06f84aaf99d1652c4c829ad00e1cd6b1590246610",
       "version": 1,
       "role": "runtime"
     },
@@ -691,7 +691,7 @@
       "id": "file.b06c3bcbf43bbc4a501b",
       "path": "src/godot-game/content/packs/compatibility.json",
       "bytes": 1123,
-      "sha256": "89febd67b41c31771474514b46fe21ce40eb6a7244bbf030f83110ccd37b9ce9",
+      "sha256": "08cf74bc0cd1a772b8650abca2b3b8d7cc1ecd4575481f3ba4d219702bc444b7",
       "version": 1,
       "role": "runtime"
     },
@@ -714,8 +714,8 @@
     {
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
-      "bytes": 84102,
-      "sha256": "117b2b1436d34b6126653b9c86ab78618bf970eff24725d707d44ce64f2dc2d5",
+      "bytes": 83942,
+      "sha256": "70f1bd0c460caaa3ffda33ae1c160680beb55cac00edb0b2f599d399838d2888",
       "version": 1,
       "role": "runtime"
     },
@@ -730,8 +730,8 @@
     {
       "id": "file.11a30edb11a70ce07e65",
       "path": "src/godot-game/content/packs/guards.json",
-      "bytes": 17720,
-      "sha256": "6cb7cb1f9159df55eeb9d258784d62929b3fe0ac110219983ab1c0bf2761056c",
+      "bytes": 16208,
+      "sha256": "308a72703643d1354e3f05be19ec8cd9c597c9a23b527a4a91e1c160eed7fcb0",
       "version": 1,
       "role": "runtime"
     },
@@ -762,8 +762,8 @@
     {
       "id": "file.dfba54ca637bbfe7aeea",
       "path": "src/godot-game/content/packs/player-identities.json",
-      "bytes": 88969,
-      "sha256": "6e3fc2669f34ea7477e69416c3af713fa13aa0c5bb732d3a3cb740304ed9e7f4",
+      "bytes": 88809,
+      "sha256": "b7bca44094cb6ae3bf4f9a4c3e55b90c4539592bd3fa51a5c326ea909a68b0f0",
       "version": 1,
       "role": "runtime"
     },
@@ -778,8 +778,8 @@
     {
       "id": "file.439290d849049e1308b4",
       "path": "src/godot-game/content/packs/text-data.json",
-      "bytes": 235755,
-      "sha256": "4fc4af9037562d13f6f0ecc93b2330568a123a788fd23c24233468fe241b8f73",
+      "bytes": 235411,
+      "sha256": "aafd02b11618d8db8275dde23c6de6ad9d59d32ea99c1de624991ad881ad864a",
       "version": 1,
       "role": "runtime"
     },
@@ -1050,8 +1050,8 @@
     {
       "id": "file.8ad5f271f27a8b5b02f4",
       "path": "tools/phase4/required-cases.json",
-      "bytes": 581390,
-      "sha256": "60f3313f89ddc39cbf163ab490fa7056d902a396efe3a95eea610d4e9bbbe4f8",
+      "bytes": 580993,
+      "sha256": "a502544b2069ab8042d0d5fa0931f287bcec0b8ccfa0ba3f35fbe568e45dd4d5",
       "version": 1,
       "role": "source-support"
     }
@@ -1292,8 +1292,7 @@
       ],
       "dependencies": [
         "file.11a30edb11a70ce07e65",
-        "file.9900858cc6630acb4ad6",
-        "file.ea781edf05e015af43a3"
+        "file.9900858cc6630acb4ad6"
       ],
       "sharedFileId": "shared.file.11a30edb11a70ce07e65",
       "obligations": [
@@ -1418,7 +1417,6 @@
         "file.4c1e846a1034e0f86c19",
         "file.54588835a0053cc678a0",
         "file.5d51408cedb210f00609",
-        "file.718d6624efe037405c1a",
         "file.7899a93e37a6b5709b51",
         "file.9576c69175bc4d0ed95b",
         "file.affba9a407afa729331b",
@@ -2157,8 +2155,7 @@
       ],
       "dependencies": [
         "file.11a30edb11a70ce07e65",
-        "file.9900858cc6630acb4ad6",
-        "file.ea781edf05e015af43a3"
+        "file.9900858cc6630acb4ad6"
       ],
       "sharedFileId": "shared.file.11a30edb11a70ce07e65",
       "obligations": [
@@ -4631,7 +4628,6 @@
         "file.dbe1f5f7361a96bc7f21",
         "file.e47cb42c9b2c71e98759",
         "file.e6e26e560414673f5e09",
-        "file.ea781edf05e015af43a3",
         "file.eb746566b5159bf491bb"
       ],
       "sharedFileId": "shared.file.0af63ae8483f5520c338",
@@ -4691,7 +4687,6 @@
         "file.dbe1f5f7361a96bc7f21",
         "file.e47cb42c9b2c71e98759",
         "file.e6e26e560414673f5e09",
-        "file.ea781edf05e015af43a3",
         "file.eb746566b5159bf491bb"
       ],
       "sharedFileId": "shared.file.0af63ae8483f5520c338",
@@ -4751,7 +4746,6 @@
         "file.dbe1f5f7361a96bc7f21",
         "file.e47cb42c9b2c71e98759",
         "file.e6e26e560414673f5e09",
-        "file.ea781edf05e015af43a3",
         "file.eb746566b5159bf491bb"
       ],
       "sharedFileId": "shared.file.0af63ae8483f5520c338",
@@ -4811,7 +4805,6 @@
         "file.dbe1f5f7361a96bc7f21",
         "file.e47cb42c9b2c71e98759",
         "file.e6e26e560414673f5e09",
-        "file.ea781edf05e015af43a3",
         "file.eb746566b5159bf491bb"
       ],
       "sharedFileId": "shared.file.0af63ae8483f5520c338",
@@ -6221,8 +6214,7 @@
         "file.a01c57a146a6608d76db",
         "file.b5b3bf22703f510414d9",
         "file.dbe1f5f7361a96bc7f21",
-        "file.e6e26e560414673f5e09",
-        "file.ea781edf05e015af43a3"
+        "file.e6e26e560414673f5e09"
       ],
       "sharedFileId": "shared.file.45d8201aca8d6745c145",
       "obligations": [
@@ -6258,8 +6250,7 @@
         "file.9900858cc6630acb4ad6",
         "file.a01c57a146a6608d76db",
         "file.dbe1f5f7361a96bc7f21",
-        "file.e6e26e560414673f5e09",
-        "file.ea781edf05e015af43a3"
+        "file.e6e26e560414673f5e09"
       ],
       "sharedFileId": "shared.file.446c2bdceac17667e538",
       "obligations": [
@@ -6467,7 +6458,6 @@
         "file.dbe1f5f7361a96bc7f21",
         "file.e6e26e560414673f5e09",
         "file.ea26be87a89d8b9a35a5",
-        "file.ea781edf05e015af43a3",
         "file.f00c8c77aabc9e46c3d0",
         "file.f6f10aa4b9df5fa73177",
         "file.ffd37ea148c850567fbf"
@@ -6608,7 +6598,6 @@
         "file.e6e26e560414673f5e09",
         "file.e7cd281fac88a1ac0e03",
         "file.ea26be87a89d8b9a35a5",
-        "file.ea781edf05e015af43a3",
         "file.f00c8c77aabc9e46c3d0",
         "file.f6f10aa4b9df5fa73177",
         "file.fc58a4221da28bfcec9d",
@@ -7036,7 +7025,6 @@
         "file.e6e26e560414673f5e09",
         "file.e7cd281fac88a1ac0e03",
         "file.ea26be87a89d8b9a35a5",
-        "file.ea781edf05e015af43a3",
         "file.f00c8c77aabc9e46c3d0",
         "file.f6f10aa4b9df5fa73177",
         "file.fc58a4221da28bfcec9d",
@@ -7198,7 +7186,6 @@
         "file.e6e26e560414673f5e09",
         "file.e7cd281fac88a1ac0e03",
         "file.ea26be87a89d8b9a35a5",
-        "file.ea781edf05e015af43a3",
         "file.eb746566b5159bf491bb",
         "file.ed8cf7ea71864c983adc",
         "file.f00c8c77aabc9e46c3d0",
@@ -7336,7 +7323,6 @@
         "file.e6e26e560414673f5e09",
         "file.e7cd281fac88a1ac0e03",
         "file.ea26be87a89d8b9a35a5",
-        "file.ea781edf05e015af43a3",
         "file.eb746566b5159bf491bb",
         "file.ed8cf7ea71864c983adc",
         "file.f00c8c77aabc9e46c3d0",
@@ -7406,7 +7392,6 @@
         "file.e6e26e560414673f5e09",
         "file.e7cd281fac88a1ac0e03",
         "file.ea26be87a89d8b9a35a5",
-        "file.ea781edf05e015af43a3",
         "file.f6f10aa4b9df5fa73177",
         "file.fc58a4221da28bfcec9d",
         "file.ffd37ea148c850567fbf"
@@ -7471,7 +7456,6 @@
         "file.e6e26e560414673f5e09",
         "file.e7cd281fac88a1ac0e03",
         "file.ea26be87a89d8b9a35a5",
-        "file.ea781edf05e015af43a3",
         "file.f6f10aa4b9df5fa73177",
         "file.fc58a4221da28bfcec9d",
         "file.ffd37ea148c850567fbf"
