@@ -74,6 +74,8 @@ A single `MotionSystem` node owns all rigs and iterates them in one `_Process`. 
 | Crowd | On screen, beyond a distance or above a character count | Gait + action only, no IK/secondary, update every 2nd or 3rd frame, staggered by entity id |
 | Off | Off screen (camera rect test with a margin) | Phase still advances (cheap arithmetic); no bone writes |
 
+Draw cost: all parts of a character layer share one atlas texture (§8.1), so characters of the same archetype batch together instead of breaking the batch on every part.
+
 Fallback if the spike shows `Bone2D` writes too slow at 400 characters: drive part transforms through `RenderingServer` canvas items directly, keeping the same pose pipeline.
 
 ### 3.6 Multiplayer
@@ -169,11 +171,11 @@ src/godot-game/
 ├─ game/assets/characters/<character>/   one folder per character
 │  ├─ <character>.tscn               inherited scene of the rig; part textures and offsets, written by the art pipeline
 │  ├─ <character>.motion.tres        MotionProfile
-│  └─ parts/<layer>/<part>.png       cutout textures per layer (body, clothing, armor)
+│  └─ parts/<layer>.png              one atlas of cutout parts per layer (body, clothing, armor)
 ├─ game/assets/motion/actions/<action>.tres   shared ActionMotion definitions (club-swing, bow-draw, chop, hammer, carry, spit, …)
 ├─ production/rig-art/               art pipeline inputs and records (tracked, not shipped)
 │  ├─ templates/<rig>/               generated slot layout guides per rig and layer
-│  ├─ styles/                        style reference images and the shared style brief
+│  ├─ styles/                        the shared style brief (§8.4)
 │  └─ characters/<character>/        brief, prompts, selected generations, manifest.json, approval
 └─ tools/rig-art/                    art pipeline program and its self-tests (§8)
 ```
@@ -219,7 +221,7 @@ Rendered scenarios (per the [local testing strategy](../../docs/workflow/local-t
 
 | Step | Work | Done when |
 | --- | --- | --- |
-| 0. Spike | On 4.7.2: rig scene with placeholder parts, rest pose from editor and code, flip by visual-root scale, write cost of `Bone2D.Rotation` from C# for 400 × 16 bones; one Codex part sheet for the humanoid cut out by a throwaway script and rotated through the joint limits. | Numbers recorded; rig and write path confirmed or the `RenderingServer` fallback chosen; art density chosen (§8.4). |
+| 0. Spike | On 4.7.2: rig scene with placeholder parts, rest pose from editor and code, flip by visual-root scale, write cost of `Bone2D.Rotation` from C# for 400 × 16 bones; one Codex part sheet for the humanoid cut out by a throwaway script and rotated through the joint limits and viewed at the on-screen sizes of §8.4. | Numbers recorded; rig and write path confirmed or the `RenderingServer` fallback chosen; survivor height in u fixed and the §8.4 sizes confirmed on screen. |
 | A. Art pipeline | `tools/rig-art` with templates, cutout, checks and scene writer (§8); runs in parallel with steps 1–6. | The CH-01 survivor body passes the checks and the creator approves its contact sheet. |
 | 1. Core motion | `core/motion/*` with the tests of §6. | Tests pass without a game window. |
 | 2. Humanoid rig + system | Rig scene, `RigSpec`, `RigBinding`, `MotionSystem`, motion lab. | One placeholder humanoid idles and walks in the lab. |
@@ -244,20 +246,23 @@ rig template ─► prompt package ─► Codex generation ─► select ─► 
  (code)            (code)            (Codex)          (human)   (code)    (code)      (code)          (Godot, headless)    (manifest)
 ```
 
-1. **Template** (`rig-art template <rig> --layer body|clothing|armor`): from `RigSpec`, draw a slot-layout guide: one box per part on a flat key-color background, every part upright with the proximal joint at the top, joint dots, proportion boxes. Far limbs have no slot: code derives them from the near limb (step 5).
-2. **Prompt package** (`rig-art prompt <character>`): the character brief, the shared style brief, the style references, the template and, for derived characters, the approved base sheet. The pipeline prints it with the image files to attach.
-3. **Generation**: a Codex session produces several candidates. Rules in the prompt: side view facing right, one part per slot, flat lighting, no cast shadows, rounded overlapping ends at joints, key-color background, nothing outside the slots. Zombie archetypes and clothing/armor layers are image edits of an approved base sheet, so style and slot layout stay aligned. Whether Codex's non-interactive mode can run this step automatically is checked in step 0.
+1. **Template** (`rig-art template <rig> --layer body|clothing|armor`): from `RigSpec`, draw a slot-layout guide: one box per part on a flat key-color background, every part upright with the proximal joint at the top, joint dots, proportion boxes. Far limbs have no slot: they reuse the near limb's texture (step 7). The template is 1024×1536 and sized so every part meets the source density of §8.4.
+2. **Prompt package** (`rig-art prompt <character>`): the character brief, the shared style brief, the template and, for derived characters, the approved base sheet. The pipeline prints it with the image files to attach.
+3. **Generation**, two stages in a Codex session, several candidates each:
+   - **Concept:** the whole character, side view facing right, neutral standing pose, 1024×1536. The creator approves the look here, before any cutting.
+   - **Part sheet:** an image edit of the approved concept onto the template. Rules in the prompt: one part per slot, flat even lighting, no cast shadows, rounded overlapping ends at joints, key-color background, nothing outside the slots.
+
+   Zombie archetypes and clothing/armor layers are image edits of an approved base sheet, so look and slot layout stay aligned. Whether Codex's non-interactive mode can run this step automatically is checked in step 0.
 4. **Select**: the chosen candidates go to `production/rig-art/characters/<id>/generations/`. The manifest records the prompt, attached inputs, tool and model, date, and SHA-256 of every candidate.
 5. **Cutout** (`rig-art cut <character>`):
    - Matte: key-color removal with edge despill; semi-transparent halo pixels below a threshold are removed.
    - Segment: connected components, merged per slot. Each component is matched to its slot by nearest centre and expected aspect ratio. The model's placement is not trusted; an ambiguous match fails and asks for a new generation.
    - Joints: the part's principal axis (PCA of the alpha mask), oriented by the template's proximal-up rule. Pivot = proximal end inset by the cap radius, distal joint = the same at the far end.
-   - Scale: one uniform scale per character from the torso reference length; each part is then compared with its bone length.
-   - Far limbs: a copy of the near limb, darkened by a fixed factor in code.
-   - Optional palette quantization to the shared palette.
+   - Scale: one uniform downscale per character (Lanczos) from the source to the runtime density of §8.4, set by the torso reference length; each part is then compared with its bone length.
+   - Pack: all parts of one layer into one atlas per character, 8 px padding, colour bled into the transparent border so mipmaps and linear filtering leave no dark fringe.
 6. **Checks** (`rig-art check <character>`; §8.3).
-7. **Scene writer**: writes `assets/characters/<id>/<id>.tscn` as an inherited scene of the rig, plus `parts/<layer>/<part>.png`. Each part's `Offset` puts its pivot on the bone origin; `ZIndex` comes from the template. Same inputs give the same bytes.
-8. **Contact sheet** (`rig-art preview <character>`): headless Godot renders the rig in rest pose and six sample procedural poses (walk phases, strike, death) for both facings into `.local/runs/rig-art/`.
+7. **Scene writer**: writes `assets/characters/<id>/<id>.tscn` as an inherited scene of the rig, plus `parts/<layer>.png`. Each part is a `Sprite2D` region of the atlas; its `Offset` puts the pivot on the bone origin; `ZIndex` comes from the template. Far limbs use the near limb's region with a darker `Modulate`. Same inputs give the same bytes.
+8. **Contact sheet** (`rig-art preview <character>`): headless Godot renders the rig in rest pose and six sample procedural poses (walk phases, strike, death) for both facings into `.local/runs/rig-art/`, each enlarged and at its real on-screen size at 1920×1080.
 9. **Approval**: the creator approves the contact sheet. The manifest records the approval against the hashes of the selected sources; changing a source voids it.
 
 ### 8.2 Implementation
@@ -272,20 +277,45 @@ rig template ─► prompt package ─► Codex generation ─► select ─► 
 | --- | --- |
 | Completeness | A part of the rig, or of a layer the character declares, is missing |
 | Matte | Key-color pixels remain, or the halo of partial alpha is wider than 1 px |
+| Resolution | A part's source density is below 1.5× the runtime density (it would be upscaled or barely downscaled) |
 | Proportion | A part's length differs from its bone length by more than the rig's tolerance (profiles may widen it, e.g. brute arms) |
 | Pivot | A pivot or distal joint falls outside the opaque area |
 | Joint cover | Rotating the child part through the joint limits uncovers any pixel of the joint disk (no gaps at bends) |
 | Layer registration | A clothing or armor pixel lies more than N px outside its body part's mask |
 | Determinism | Cutting the same sources twice gives different bytes |
 
-### 8.4 Art density (open, decided in step 0)
+### 8.4 Art size and look (creator decision, 2026-12-18)
 
-Rotated parts and pixel art conflict: nearest filtering makes rotated 32 px parts shimmer, linear filtering blurs them.
+Characters are high-resolution, smoothly filtered 2D art with a realistic look. No pixel-art style and no fixed house style for now.
 
-- **Recommended:** parts at a higher logical density (survivor about 96–128 px tall) with linear filtering and mipmaps, and a crisp outline style chosen in the style brief.
-- **Alternative:** keep the pixel look by rendering the world at a low internal resolution so rotations snap to the pixel grid. This changes rendering for the whole game, not just characters.
+**What sets the size.** The camera shows 80 u across the screen ([specification §13.2](../../specs/0.1/initial-spec.md#132-proposed-default-controls)), and the project stretches the canvas (`canvas_items`), so textures are drawn at the display's real resolution. A character is therefore small on screen whatever the art size:
 
-Step 0 renders both with the same Codex sheet; the creator picks from screenshots.
+| Display | Screen px per u | Survivor on screen (3.75 u tall) |
+| --- | ---: | ---: |
+| 1280×720 | 16 | 60 px |
+| 1920×1080 (target) | 24 | 90 px |
+| 2560×1440 | 32 | 120 px |
+| 3840×2160 | 48 | 180 px |
+
+The survivor height in u (3.5–4 u for realistic proportions when 1 u is a body width) is fixed in step 0 against walls and towers; 3.75 u is used here.
+
+**Sizes.**
+
+| Stage | Density | Survivor | Why |
+| --- | ---: | --- | --- |
+| Runtime texture | **96 px per u** | about 360 px tall; one 512×512 atlas per layer | 2× the 4K on-screen size and 4× the 1080p size: enough oversampling for clean rotation and a 2× camera zoom at 4K, and an exact mip level at 1080p and 4K |
+| Codex part sheet (source) | **≥ 192 px per u** | parts of a 720 px tall figure, spread over one 1024×1536 sheet | 2× the runtime density: downscaling hides generation noise and gives clean cutout edges |
+| Codex concept | free | figure about 1300 px tall in 1024×1536 | Look approval and identity reference only; never cut |
+
+- Larger runtime textures add nothing visible: at 1080p the character is 90 px tall, and 128 px per u costs 1.8× the memory for detail no display in the table can show.
+- Memory at 96 px per u: about 1.4 MB per atlas with mipmaps, an estimated 50 MB or less for all bodies and layers of the roster, uncompressed.
+- Big characters (brute, bloater) use a 1024×512 atlas, and two source sheets if their parts do not fit one at 192 px per u.
+- Import settings, set by the pipeline: mipmaps on, alpha border fix on, lossless; the rig root sets `TextureFilter` to linear with mipmaps.
+- The rig scene is authored in texture pixels at 96 px per u and scaled once at the visual root to the world scale.
+
+**Look rules for the style brief**, because of the small on-screen size: readable silhouette at 90 px tall; no detail thinner than 4 px at runtime density (8 px in the source); large value contrast between body, clothing and equipment; lighting flat enough that a part looks right at any rotation.
+
+**Consequence outside this plan:** the environment, buildings and items stay at their current pixel-art density (8 px per u). Realistic high-resolution characters will not match them until that art is redone; this plan covers characters only.
 
 ## 9. Replacement surface
 
@@ -299,16 +329,17 @@ Found by search; listed only so the switch-over removes them. None of it is reus
 
 ## 10. Specification amendment (to apply when the work is scheduled)
 
-Changes to [assets-and-resources.md](../../specs/0.1/assets-and-resources.md). Requirement IDs CH-xx and AN-xx stay unchanged, so traceability to acceptance holds.
+Changes to [assets-and-resources.md](../../specs/0.1/assets-and-resources.md), plus two lines of the [game specification](../../specs/0.1/initial-spec.md). Requirement IDs CH-xx and AN-xx stay unchanged, so traceability to acceptance holds.
 
 | Section | Change |
 | --- | --- |
-| Purpose, §1 | Character art is cutout parts generated with Codex and cut out by code (§8). Donors K12–K19 and the local zombie frames become style and motion references only. |
+| Game specification §13.3, §15.2 | "Pixel-art materials, proportions, palette" and the zombie reference's "pixel-art treatment" no longer apply to characters: they are high-resolution realistic 2D art (§8.4). |
+| Purpose, §1 | Character art is cutout parts generated with Codex and cut out by code (§8). Donors K12–K19 and the local zombie frames become motion references only. |
 | §3.5 step 3 | Clip and frame resolution no longer applies to characters. |
-| §4.1 | For character parts, replace frame metadata (frame rectangles, loop, frame timing, events) with part metadata: rig, bone, layer, pivot, distal joint, cap radius, draw order. Add the art density chosen in §8.4; the "do not smooth pixel art" rule then applies only to non-character sprites if the recommended option wins. |
+| §4.1 | For character parts, replace frame metadata (frame rectangles, loop, frame timing, events) with part metadata: rig, bone, layer, atlas region, pivot, distal joint, cap radius, draw order. Character density is 96 px per u with linear filtering and mipmaps (§8.4); the 32 px human frame and the "do not smooth pixel art" rule apply only to non-character sprites. |
 | §4.2 | Fitting is by sockets: each held or worn item defines a grip point and attachment offset; mirroring is the visual-root flip. Two-hand and bow poses come from arm IK, not drawn frames. |
 | §4.3 | Recipes and provenance for character parts live in `production/rig-art` manifests. |
-| §5.1 | "Reuse route" for CH-01–CH-11 becomes a Codex part sheet from the style references (zombie archetypes and layers as edits of the base sheet). CH-13 corpses: final pose of the owner's rig. |
+| §5.1 | "Reuse route" for CH-01–CH-11 becomes a Codex concept and part sheet (zombie archetypes and layers as edits of the base sheet). CH-13 corpses: final pose of the owner's rig. |
 | §5.2 | Opening sentence: every AN row is realised procedurally; the "Reuse / missing work" column is replaced by the realisation in §4.3 of this plan. Synchronisation rule (visuals follow accepted actions) stays. |
 | §5.3 | Zombie walk and attack frames: reference only, not production input. |
 
@@ -319,4 +350,4 @@ Changes to [assets-and-resources.md](../../specs/0.1/assets-and-resources.md). R
 | Plan only: no roadmap, specification or code change now | Creator, 2026-12-18 |
 | Part art is generated with Codex and cut out by code in a separate pipeline (§8) | Creator, 2026-12-18 |
 | The specification amendment is recorded in this plan (§10) and applied when the work is scheduled | Creator, 2026-12-18 |
-| Art density (§8.4) | Open; decided by the creator from the step 0 screenshots |
+| Characters are high-resolution, smoothly filtered art with a realistic 2D look; no pixel art and no fixed house style for now. Sizes: 96 px per u at runtime, ≥ 192 px per u in the 1024×1536 Codex sheet (§8.4) | Creator, 2026-12-18; sizes proposed here and confirmed on screen in step 0 |
