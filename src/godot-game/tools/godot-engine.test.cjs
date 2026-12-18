@@ -73,6 +73,13 @@ test('Windows skips godot without an extension, which it cannot start, and finds
   refused(() => godot.locate(machine({files: ['D:\\a\\godot']}).options({PATH: 'D:\\a'})), godot.GODOT_MISSING);
 });
 
+test('a relative PATH entry is skipped', () => {
+  const windows = machine({files: ['bin\\godot.exe', 'D:\\c\\godot.exe']});
+  assert.equal(godot.locate(windows.options({PATH: 'bin;D:\\c'})).console, 'D:\\c\\godot.exe');
+  const linux = machine({files: ['bin/godot'], platform: 'linux'});
+  refused(() => godot.locate(linux.options({PATH: 'bin:./bin'})), godot.GODOT_MISSING);
+});
+
 test('nothing on PATH fails with GODOT_MISSING', () => {
   refused(() => godot.locate(machine().options({PATH: 'D:\\a;D:\\b'})), godot.GODOT_MISSING);
   refused(() => godot.locate(machine({platform: 'linux'}).options({})), godot.GODOT_MISSING);

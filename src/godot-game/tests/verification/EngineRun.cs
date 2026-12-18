@@ -106,13 +106,14 @@ internal sealed class EngineRun
     }
 
     // Windows starts only a file with an executable extension, so an extensionless godot there is never a candidate.
+    // A relative entry is skipped: it would name another file once Godot runs from another working directory.
     private static string? SearchPath()
     {
         string name = OperatingSystem.IsWindows() ? "godot.exe" : "godot";
         string entries = Environment.GetEnvironmentVariable(variable: "PATH") ?? "";
         return entries.Split(separator: Path.PathSeparator)
                 .Select(selector: entry => entry.Trim().Trim(trimChar: '"'))
-                .Where(predicate: folder => folder.Length > 0)
+                .Where(predicate: folder => folder.Length > 0 && Path.IsPathFullyQualified(path: folder))
                 .Select(selector: folder => Path.Combine(path1: folder, path2: name))
                 .FirstOrDefault(predicate: File.Exists);
     }

@@ -66,7 +66,8 @@ function candidate(env, isFile, platform) {
   const name = platform === 'win32' ? 'godot.exe' : 'godot';
   for (const entry of String(key ? env[key] : '').split(platform === 'win32' ? ';' : ':')) {
     const folder = entry.trim().replace(/^"(.*)"$/, '$1');
-    if (!folder) continue;
+    // A relative entry would name another file once a caller runs Godot from another working directory.
+    if (!folder || !paths.isAbsolute(folder)) continue;
     const file = paths.join(folder, name);
     if (isFile(file)) return file;
   }
