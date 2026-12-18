@@ -1,6 +1,6 @@
 # Procedural skeletal animation plan
 
-Status: proposal for creator review (2026-12-18). Replaces the sprite-sheet character animation. Written from the Godot documentation and the 0.1 specification only; the current animation implementation was not used as input and is not reused.
+Status: plan only (2026-12-18). It changes no roadmap, specification, code or asset; the specification changes it needs are listed in §10. Replaces the sprite-sheet character animation. Written from the Godot documentation and the 0.1 specification only; the current animation implementation was not used as input and is not reused.
 
 ## 1. Goal and hard rules
 
@@ -94,7 +94,7 @@ hips (root)
 │          └─ [socket_back]
 ├─ leg_near_upper ─ leg_near_lower ─ foot_near
 └─ leg_far_upper  ─ leg_far_lower  ─ foot_far
-head ─ [socket_head]
+head ─ [socket_head], [socket_mouth]
 ```
 
 - 16 bones. Sockets are `Marker2D` children used to attach weapons, tools, carried loads and headgear.
@@ -108,20 +108,42 @@ head ─ [socket_head]
 
 ### 4.3 Coverage of the 0.1 roster
 
-| Character | Rig | Motion beyond shared locomotion |
+Characters (IDs from [assets-and-resources.md §5.1](../../specs/0.1/assets-and-resources.md#51-required-character-families)):
+
+| Character | Rig | Specific to this character |
 | --- | --- | --- |
-| Player survivor, unassigned NPC | Humanoid | Jump/fall, melee swing, bow draw/release, build/repair hammering, tree clearing, carry/haul, hit, death |
-| Gatherer | Humanoid | Gather (crouch, reach, stow) |
-| Hunter, warrior archer | Humanoid | Bow aim with arm IK to the string and head look-at to target |
-| Melee warrior | Humanoid | Per-weapon swing profiles (knife stab, bat/club/machete swing) |
-| Tower archer, tower guard | Humanoid | Upper body only; legs fixed in rest pose |
-| Shambler, runner, brute, armored | Humanoid | Profile only: stride, cadence, lean, limp asymmetry, reaching arms, wobble, scale |
-| Spitter | Humanoid | Spit action (torso pump, head thrust) |
-| Zombie archer | Humanoid | Bow actions shared with survivors, zombie profile on top |
-| Acid bloater | Humanoid, skinned belly | Belly jiggle spring; death splash timing from gameplay |
-| Deer | Quadruped | Graze idle, walk, flee |
-| Rabbit | Hopper | Hop, idle twitch |
-| Corpses | Owner's rig | Final settled death pose, computed from seed, facing and archetype; not updated per frame, so loading or late join shows the same pose without replaying the death |
+| CH-01 survivor body (players and every NPC role) | Humanoid | Roles differ by equipment and actions only |
+| CH-02–CH-05 shambler, runner, brute, armored | Humanoid | Profile only: proportions, stride, cadence, lean, limp asymmetry, reaching arms, wobble |
+| CH-06 spitter | Humanoid | `socket_mouth` for the projectile origin |
+| CH-07 zombie archer | Humanoid | Survivor bow actions under a zombie profile |
+| CH-08 acid bloater | Humanoid, skinned belly | Belly jiggle spring |
+| CH-09 structural tower archer | Humanoid | Upper body only; legs fixed; one rig instance per guard anchor |
+| CH-10 rabbit | Hopper | — |
+| CH-11 deer | Quadruped | — |
+| CH-13 corpses | Owner's rig | Final settled death pose computed from seed, facing and archetype; drawn once, not updated per frame, so loading or late join shows the same pose without replaying the death; looting updates only part layers |
+
+Actions and states (IDs from [§5.2](../../specs/0.1/assets-and-resources.md#52-actionstate-matrix)):
+
+| ID | Procedural realisation |
+| --- | --- |
+| AN-01 idle, combat idle, turning | Base layer idle with breathing; combat idle = profile pose offset; turning = visual-root flip with a short spring squash on the spine |
+| AN-02 walk, faster movement | Distance-driven gait; speed selects stride/cadence/lean from the profile |
+| AN-03 jump, airborne, landing | `Airborne` state: takeoff crouch, tuck by vertical velocity, landing compression spring |
+| AN-04 fist strike | Action `fist-strike`, free hand chosen by equipment state |
+| AN-05 one-handed melee | Actions per weapon class (`knife-thrust`, `knife-slash`, `club-swing`, `machete-slash`); weapon sprite on the hand socket keeps its real size and grip point |
+| AN-06 two weapons | Both arm chains run the action with a per-arm phase offset; interval from the slower weapon comes from gameplay |
+| AN-07 bow prepare, aim, release, recover | Arm IK: bow hand to the aim line, string hand to the nock; aim angle from mouse/AI target, unrestricted within joint limits |
+| AN-08 empty arrow hand, broken weapon | Attachment state only: socket shows the actual item or nothing; no motion data |
+| AN-09 hit, death, final pose | Additive flinch impulse; `Dying` springs to a seeded death pose with gravity on the root until ground contact |
+| AN-10 sit near fire, stand | `Seated` pose layer with spring transitions; fireside placement from gameplay |
+| AN-11 gather | Action `gather`: crouch, reach IK to the plant point, stow toward `socket_back` |
+| AN-12 build, hammer, chop | Actions `hammer` and `chop`; strike phase on the gameplay work tick; tool prop on the hand socket |
+| AN-13 pick up, carry, deliver | Action `pick-up` (reach IK to the item); carry = upper-body mask with arms holding the load socket |
+| AN-14 eat | Action `eat`: short hand-to-mouth, never delays the gameplay consumption |
+| AN-15 spit | Action `spit`: torso pump, head thrust, release at gameplay fire time from `socket_mouth` |
+| AN-16 bloater burst | Death variant: belly spring overshoot, then the corpse settle; splash is an effect, not motion |
+| AN-17 prey states | Quadruped/hopper gaits, graze idle, flee speed, death settle |
+| AN-18 guard idle, aim, fire | CH-09 upper body with the AN-07 bow actions |
 
 ## 5. Files and folders
 
@@ -145,10 +167,15 @@ src/godot-game/
 │  ├─ <rig>.tscn                     Skeleton2D, Bone2D tree, sockets, placeholder parts
 │  └─ <rig>.rig.tres                 RigSpec: bone ids, chains, masks, limits
 ├─ game/assets/characters/<character>/   one folder per character
-│  ├─ <character>.tscn               inherited scene of the rig; part textures only
+│  ├─ <character>.tscn               inherited scene of the rig; part textures and offsets, written by the art pipeline
 │  ├─ <character>.motion.tres        MotionProfile
-│  └─ parts/<part>.png               cutout textures
-└─ game/assets/motion/actions/<action>.tres   shared ActionMotion definitions (melee-swing, bow-draw, chop, hammer, carry, spit, …)
+│  └─ parts/<layer>/<part>.png       cutout textures per layer (body, clothing, armor)
+├─ game/assets/motion/actions/<action>.tres   shared ActionMotion definitions (club-swing, bow-draw, chop, hammer, carry, spit, …)
+├─ production/rig-art/               art pipeline inputs and records (tracked, not shipped)
+│  ├─ templates/<rig>/               generated slot layout guides per rig and layer
+│  ├─ styles/                        style reference images and the shared style brief
+│  └─ characters/<character>/        brief, prompts, selected generations, manifest.json, approval
+└─ tools/rig-art/                    art pipeline program and its self-tests (§8)
 ```
 
 Rules:
@@ -160,8 +187,8 @@ Rules:
 
 ### 5.1 Adding a character
 
-1. Create `assets/characters/<id>/` with an inherited scene of the right rig.
-2. Draw or place part textures in `parts/`; set offsets so each part's pivot sits on its bone origin.
+1. Write `production/rig-art/characters/<id>/brief.md` (rig, silhouette, palette notes, spec ID).
+2. Run the art pipeline (§8): it generates, cuts out and checks the parts, then writes `assets/characters/<id>/` with the inherited scene and `parts/`.
 3. Create `<id>.motion.tres` from the closest existing profile and tune it in the motion lab.
 4. Register the id in content; the rig check (§6) must pass.
 
@@ -192,20 +219,75 @@ Rendered scenarios (per the [local testing strategy](../../docs/workflow/local-t
 
 | Step | Work | Done when |
 | --- | --- | --- |
-| 0. Spike | On 4.7.2: rig scene with placeholder parts, rest pose from editor and code, flip by visual-root scale, write cost of `Bone2D.Rotation` from C# for 400 × 16 bones. | Numbers recorded; rig and write path confirmed or the `RenderingServer` fallback chosen. |
+| 0. Spike | On 4.7.2: rig scene with placeholder parts, rest pose from editor and code, flip by visual-root scale, write cost of `Bone2D.Rotation` from C# for 400 × 16 bones; one Codex part sheet for the humanoid cut out by a throwaway script and rotated through the joint limits. | Numbers recorded; rig and write path confirmed or the `RenderingServer` fallback chosen; art density chosen (§8.4). |
+| A. Art pipeline | `tools/rig-art` with templates, cutout, checks and scene writer (§8); runs in parallel with steps 1–6. | The CH-01 survivor body passes the checks and the creator approves its contact sheet. |
 | 1. Core motion | `core/motion/*` with the tests of §6. | Tests pass without a game window. |
 | 2. Humanoid rig + system | Rig scene, `RigSpec`, `RigBinding`, `MotionSystem`, motion lab. | One placeholder humanoid idles and walks in the lab. |
 | 3. Locomotion | Idle, walk, run, jump, fall, stagger, death for survivors and players. | Lab and in-game walk without foot slide. |
 | 4. Actions | Melee per weapon, bow, hammer, chop, gather, carry, spit; replicated start-tick audit. | Hits line up with gameplay on host and guest. |
 | 5. Zombies | Seven profiles, bloater belly. | All archetypes readable by silhouette and gait alone. |
 | 6. Wildlife | Quadruped and hopper rigs and gaits. | Deer and rabbit graze, move and flee. |
-| 7. Appearance | Part textures, clothing/armor layers, equipment on sockets. | Every equipment appearance in the spec shows on the rig. |
-| 8. Switch-over | Replace the sprite-sheet presentation in game and inspection; retire its content, asset-pipeline cases and tests (§8). | No consumer of the old animation data remains; catalog and scenarios updated. |
+| 7. Appearance | Run the art pipeline for every character and clothing/armor layer; equipment on sockets. | Every CH row and equipment appearance in the spec shows on its rig. |
+| 8. Switch-over | Replace the sprite-sheet presentation in game and inspection; retire its content, asset-pipeline cases and tests (§9). | No consumer of the old animation data remains; catalog and scenarios updated. |
 | 9. Performance | LOD tiers, pooling, crowd run. | Crowd scenario within the frame budget set in step 0. |
 
 Placeholder parts (simple shapes) unblock steps 1–6; final art only lands in step 7.
 
-## 8. Replacement surface
+## 8. Art pipeline: Codex generation and code cutout
+
+Part images are generated with Codex and cut out by code in a separate pipeline, `tools/rig-art`. It is independent of the existing `asset-pipeline` tool. Generation is the only manual step; everything after the selected image is deterministic and repeatable.
+
+### 8.1 Flow
+
+```
+rig template ─► prompt package ─► Codex generation ─► select ─► cutout ─► checks ─► scene writer ─► contact sheet ─► creator approval
+ (code)            (code)            (Codex)          (human)   (code)    (code)      (code)          (Godot, headless)    (manifest)
+```
+
+1. **Template** (`rig-art template <rig> --layer body|clothing|armor`): from `RigSpec`, draw a slot-layout guide: one box per part on a flat key-color background, every part upright with the proximal joint at the top, joint dots, proportion boxes. Far limbs have no slot: code derives them from the near limb (step 5).
+2. **Prompt package** (`rig-art prompt <character>`): the character brief, the shared style brief, the style references, the template and, for derived characters, the approved base sheet. The pipeline prints it with the image files to attach.
+3. **Generation**: a Codex session produces several candidates. Rules in the prompt: side view facing right, one part per slot, flat lighting, no cast shadows, rounded overlapping ends at joints, key-color background, nothing outside the slots. Zombie archetypes and clothing/armor layers are image edits of an approved base sheet, so style and slot layout stay aligned. Whether Codex's non-interactive mode can run this step automatically is checked in step 0.
+4. **Select**: the chosen candidates go to `production/rig-art/characters/<id>/generations/`. The manifest records the prompt, attached inputs, tool and model, date, and SHA-256 of every candidate.
+5. **Cutout** (`rig-art cut <character>`):
+   - Matte: key-color removal with edge despill; semi-transparent halo pixels below a threshold are removed.
+   - Segment: connected components, merged per slot. Each component is matched to its slot by nearest centre and expected aspect ratio. The model's placement is not trusted; an ambiguous match fails and asks for a new generation.
+   - Joints: the part's principal axis (PCA of the alpha mask), oriented by the template's proximal-up rule. Pivot = proximal end inset by the cap radius, distal joint = the same at the far end.
+   - Scale: one uniform scale per character from the torso reference length; each part is then compared with its bone length.
+   - Far limbs: a copy of the near limb, darkened by a fixed factor in code.
+   - Optional palette quantization to the shared palette.
+6. **Checks** (`rig-art check <character>`; §8.3).
+7. **Scene writer**: writes `assets/characters/<id>/<id>.tscn` as an inherited scene of the rig, plus `parts/<layer>/<part>.png`. Each part's `Offset` puts its pivot on the bone origin; `ZIndex` comes from the template. Same inputs give the same bytes.
+8. **Contact sheet** (`rig-art preview <character>`): headless Godot renders the rig in rest pose and six sample procedural poses (walk phases, strike, death) for both facings into `.local/runs/rig-art/`.
+9. **Approval**: the creator approves the contact sheet. The manifest records the approval against the hashes of the selected sources; changing a source voids it.
+
+### 8.2 Implementation
+
+- Python on the pinned shared CPython with hash-locked Pillow and NumPy wheels, self-tests beside the tool, invoked like the other tools from the repository root.
+- The new `.local/runs/rig-art` and `.local/temp/rig-art` locations go through `workspace-paths.cjs`, `.gitignore` and the cleanup command together, as the [cleanup rules](../../docs/workflow/cleanup.md#what-to-delete-and-keep) require.
+- Selected generations are tracked in `production/rig-art`, because regeneration is not reproducible. Rejected candidates are not committed.
+
+### 8.3 Checks
+
+| Check | Fails when |
+| --- | --- |
+| Completeness | A part of the rig, or of a layer the character declares, is missing |
+| Matte | Key-color pixels remain, or the halo of partial alpha is wider than 1 px |
+| Proportion | A part's length differs from its bone length by more than the rig's tolerance (profiles may widen it, e.g. brute arms) |
+| Pivot | A pivot or distal joint falls outside the opaque area |
+| Joint cover | Rotating the child part through the joint limits uncovers any pixel of the joint disk (no gaps at bends) |
+| Layer registration | A clothing or armor pixel lies more than N px outside its body part's mask |
+| Determinism | Cutting the same sources twice gives different bytes |
+
+### 8.4 Art density (open, decided in step 0)
+
+Rotated parts and pixel art conflict: nearest filtering makes rotated 32 px parts shimmer, linear filtering blurs them.
+
+- **Recommended:** parts at a higher logical density (survivor about 96–128 px tall) with linear filtering and mipmaps, and a crisp outline style chosen in the style brief.
+- **Alternative:** keep the pixel look by rendering the world at a low internal resolution so rotations snap to the pixel grid. This changes rendering for the whole game, not just characters.
+
+Step 0 renders both with the same Codex sheet; the creator picks from screenshots.
+
+## 9. Replacement surface
 
 Found by search; listed only so the switch-over removes them. None of it is reused.
 
@@ -213,10 +295,28 @@ Found by search; listed only so the switch-over removes them. None of it is reus
 - Assets: whole-body sheets in `game/assets/characters/` (`bodies-*.png`, `identity-wildlife.png`, `structural-guard.png`, `work-special.png`).
 - Code: `game/foundation/world/FoundationAppearanceAssets.cs`, `game/inspection/CharacterPreview.cs`, `game/inspection/CorpsePreview.cs`, `game/inspection/character/*`, `game/inspection/data/DataTextSource.cs`, `core/population/CharacterDefinitionCheck.cs`, `core/content/ObligationSources.cs`, `core/content/CompletedIndexReader.cs`.
 - Tools and tests: asset-pipeline cases `animation`, `bodies-a`, `bodies-b`, `bow-work`, `corpses`, `census`, `data-foundation` and `required-cases.json`; `tools/game-tests/catalog.cjs`; `CharacterPresentationTests`, `CharacterBowTests`, `CharacterFitTests`, `FoundationLanInputTests`; `tests/scenarios/phase06-*`.
-- Specification: the character sections of [assets-and-resources.md](../../specs/0.1/assets-and-resources.md) must change from frame sheets to cutout parts.
+- Specification: see §10.
 
-## 9. Creator decisions needed
+## 10. Specification amendment (to apply when the work is scheduled)
 
-1. Roadmap placement: a new phase, or an inserted phase before the remaining content phases.
-2. Part art source: who produces the cutout textures for step 7, and whether placeholders may ship meanwhile.
-3. Approval to amend the asset specification (§8) from frame sheets to cutout parts.
+Changes to [assets-and-resources.md](../../specs/0.1/assets-and-resources.md). Requirement IDs CH-xx and AN-xx stay unchanged, so traceability to acceptance holds.
+
+| Section | Change |
+| --- | --- |
+| Purpose, §1 | Character art is cutout parts generated with Codex and cut out by code (§8). Donors K12–K19 and the local zombie frames become style and motion references only. |
+| §3.5 step 3 | Clip and frame resolution no longer applies to characters. |
+| §4.1 | For character parts, replace frame metadata (frame rectangles, loop, frame timing, events) with part metadata: rig, bone, layer, pivot, distal joint, cap radius, draw order. Add the art density chosen in §8.4; the "do not smooth pixel art" rule then applies only to non-character sprites if the recommended option wins. |
+| §4.2 | Fitting is by sockets: each held or worn item defines a grip point and attachment offset; mirroring is the visual-root flip. Two-hand and bow poses come from arm IK, not drawn frames. |
+| §4.3 | Recipes and provenance for character parts live in `production/rig-art` manifests. |
+| §5.1 | "Reuse route" for CH-01–CH-11 becomes a Codex part sheet from the style references (zombie archetypes and layers as edits of the base sheet). CH-13 corpses: final pose of the owner's rig. |
+| §5.2 | Opening sentence: every AN row is realised procedurally; the "Reuse / missing work" column is replaced by the realisation in §4.3 of this plan. Synchronisation rule (visuals follow accepted actions) stays. |
+| §5.3 | Zombie walk and attack frames: reference only, not production input. |
+
+## 11. Decisions
+
+| Decision | Source |
+| --- | --- |
+| Plan only: no roadmap, specification or code change now | Creator, 2026-12-18 |
+| Part art is generated with Codex and cut out by code in a separate pipeline (§8) | Creator, 2026-12-18 |
+| The specification amendment is recorded in this plan (§10) and applied when the work is scheduled | Creator, 2026-12-18 |
+| Art density (§8.4) | Open; decided by the creator from the step 0 screenshots |
