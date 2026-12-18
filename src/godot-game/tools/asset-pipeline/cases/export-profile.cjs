@@ -9,9 +9,7 @@ const THEME='src/godot-game/assets/ui/InspectionTheme.tres';
 const RESOURCE_LIMIT=1048576,THEME_LIMIT=2097152,CLOSURE_COUNT=128,CLOSURE_DEPTH=16,CLOSURE_BYTES=16777216;
 const SOURCE_ONLY='source/headless configuration/resource proof only; actual packaged Inspection startup pending 04-02 Task 1';
 const CONTRACT={ordinaryProjectSha256:'1f7d242e12521a4866512b6017f25f1868cd6160e3c9efe0074ad498008b2a9d',
-  presetBeforeFeatureSha256:'7fe9294d4a160582af981a9ec00167f8bf8bb407b6e86ce8b4bbde226bed3b00',
-  checkpoint:'.phase4/checkpoints/04-02-entry-93386745/manifest.json',
-  fullRunnerBeforeProfileSha256:'2e022d88b462d361bc1807fc54ed031245e93f167edd6c5c7b07837a49d0a021'};
+  presetBeforeFeatureSha256:'7fe9294d4a160582af981a9ec00167f8bf8bb407b6e86ce8b4bbde226bed3b00'};
 const RESOURCES=['foundation/Foundation.tscn','inspection/Inspection.tscn','assets/common/bow.png','content/pack-index.json',
   'content/packs/tracer.json','assets/ui/kingdom-zombies-icon.png','docs/README.md'].map(file=>'src/godot-game/'+file);
 const PRESET_OPTIONS={platform:'Windows Desktop',export_filter:'all_resources',
@@ -180,20 +178,13 @@ func inspect():
     quit(0)
 `;}
 async function observe(root,context,name='profile',expected={qualified:INSPECTION,inspection:INSPECTION,active:false,actual:FOUNDATION}){
-  const pins=runner.document(ROOT,'src/godot-game/tools/verification/toolchain.json'),pin=pins.archives['win32-x64'];
+  const pins=runner.document(ROOT,'src/godot-game/tools/verification/toolchain.json');
   need(process.platform==='win32'&&process.arch==='x64'&&process.version==='v'+pins.node,'PROFILE_PLATFORM','src/godot-game/tools/verification/toolchain.json');
-  const console=content.sharedFile('tools',pin.directory,pin.executable);
-  need(runner.hash(fs.readFileSync(console))===pin.executableSha256,'PROFILE_ENGINE_HASH',console);
-  const archive=content.sharedFile('downloads',pin.file),nativeName=pin.executable.replace('_console.exe','.exe');
-  need(runner.hash(fs.readFileSync(archive))===pin.sha256,'PROFILE_ARCHIVE_HASH',pin.file);
-  const authentication=await runner.command(context,name+'-tool-origin','powershell.exe',['-NoProfile','-NonInteractive','-Command',
-    "Add-Type -AssemblyName System.IO.Compression.FileSystem; $zip=[IO.Compression.ZipFile]::OpenRead('"+archive.replaceAll("'","''")+"'); try { $entry=$zip.Entries | Where-Object { $_.Name -ceq '"+nativeName+"' }; if(@($entry).Count -ne 1){throw 'ARCHIVE_ENTRY'}; $stream=$entry.Open(); try { $sha=[Security.Cryptography.SHA256]::Create(); [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','').ToLowerInvariant() } finally { $stream.Dispose() } } finally { $zip.Dispose() }"]);
-  const executable=path.join(path.dirname(console),nativeName),engineSha256=runner.hash(fs.readFileSync(executable));
-  need(/^[a-f0-9]{64}$/.test(authentication.stdout.trim())&&engineSha256===authentication.stdout.trim(),
-    'PROFILE_NATIVE_ENGINE_HASH',nativeName);
+  // Godot through KZ_GODOT or PATH, accepted by its version (docs/workflow/setup.md#godot).
+  const godot=require('../../godot-engine.cjs').locate(),executable=godot.native;
   const version=await runner.command(context,name+'-version',executable,['--headless','--version']);
   // The version is read from the native executable that every later profile command runs, so a failure names it.
-  need(version.stdout.trim()===pins.engineFullVersion,'PROFILE_ENGINE_VERSION',executable);
+  need(version.stdout.trim()===godot.version,'PROFILE_ENGINE_VERSION',executable);
   const project=runner.inside(context.directory,name+'-project');fs.mkdirSync(project);
   const profile=runner.document(root,PROFILE),inputs={},sources=productionSources();
   const closure=sceneClosure(root,profile.resources),expectations='src/godot-game/content/expected-obligations.json';
@@ -210,8 +201,8 @@ async function observe(root,context,name='profile',expected={qualified:INSPECTIO
   write(importer,'project.godot','config_version=5\n[application]\nconfig/name="Profile media import fixture"\n');
   const media=resources.filter(file=>/\.(png|svg|ttf|otf)$/.test(file));
   for(const file of media)write(importer,file.slice('src/godot-game/'.length),read(root,file));
-  write(context.directory,name+'-inputs.json',{inputs,sources,assemblies,probeSha256:runner.hash(script),engineSha256,
-    consoleSha256:pin.executableSha256,archiveSha256:pin.sha256,executable,version:pins.engineFullVersion,scope:SOURCE_ONLY});
+  write(context.directory,name+'-inputs.json',{inputs,sources,assemblies,probeSha256:runner.hash(script),
+    executable,version:godot.version,scope:SOURCE_ONLY});
   const imported=await runner.command(context,name+'-import',executable,['--headless','--path',importer,'--editor','--import']);
   need(!/ERROR:|SCRIPT ERROR:|Failed to load|Error importing/i.test(imported.stdout+imported.stderr),'PROFILE_NATIVE_IMPORT',
     'src/godot-game/assets/common/bow.png '+name+'-import.command.json');
@@ -249,14 +240,6 @@ async function observe(root,context,name='profile',expected={qualified:INSPECTIO
   need(JSON.stringify(productionSources())===JSON.stringify(sources),'PROFILE_OBSERVATION_SOURCE_CHANGED',name);
   write(context.directory,name+'-observations.json',observation);return observation;
 }
-async function profileCase(context){const before=snapshot(ROOT);write(context.directory,'inputs.json',before);
-  // The pinned checkpoint identity resolves through the workspace map; the inputs it names were declared lost.
-  const manifest=content.legacyLocal(CONTRACT.checkpoint),checkpoint=runner.document(ROOT,manifest);for(const row of checkpoint)
-    need(runner.hash(read(ROOT,manifest.replace('manifest.json','')+row.path))===row.sha256,'PROFILE_CHECKPOINT',row.path);
-  need(checkpoint.some(row=>row.path==='tools/phase4/check.cjs'&&row.sha256===CONTRACT.fullRunnerBeforeProfileSha256),
-    'PROFILE_CHECKPOINT','tools/phase4/check.cjs');
-  const observation=await observe(ROOT,context);need(JSON.stringify(snapshot(ROOT))===JSON.stringify(before),'PROFILE_SOURCE_CHANGED',PROJECT);
-  return {observation,scope:SOURCE_ONLY,nativeEntryComplete:false};}
 const definition={group:'export',title:'Permanent inspection feature selects real source settings and resources',importance:'Critical',
   rationale:'Wrong delivery entry or accidental ordinary activation blocks inspection delivery and normal startup',requirements:['ASSET-05'],acceptance:[],
   status:'required',tags:['source-only','export-profile','settings','resources'],needsGameWindow:false,runGroup:'G0-export-profile',order:350,
@@ -266,7 +249,6 @@ const definition={group:'export',title:'Permanent inspection feature selects rea
   expected:'Ordinary and wrong-case query resolve Foundation; canonical explicit feature resolves Inspection and loads 42 visible bow pixels; no native export credit',
   reset:'Fresh owned disposable project; no production mutation or autoload; bounded hidden children with descendant cleanup; immutable evidence retained',
   evidence:['inputs.json','profile-inputs.json','profile-import.command.json','profile-settings.command.json','profile-observations.json','result.json']};
-runner.registerCase('export.profile',definition,profileCase);
 function trialContext(context,name){
   const directory=runner.inside(context.directory,'trials/'+name);fs.mkdirSync(directory,{recursive:true});
   const child={...context,directory,nonce:require('node:crypto').randomUUID(),caseId:context.caseId+'/'+name,startedAt:new Date().toISOString()};
@@ -279,9 +261,8 @@ function registry(){
   const rows=[...runner.cases.values()].map(({run,...item})=>item),ids=new Set(),orders=new Set();
   for(const row of rows){need(!ids.has(row.id),'PROFILE_REGISTRY_ID',row.id);ids.add(row.id);
     const position=row.runGroup+'/'+row.order;need(!orders.has(position),'PROFILE_REGISTRY_ORDER',row.id+' '+position);orders.add(position);}
-  for(const [id,group,order]of [['export.layout','G0',0],['source.tracer','G0',1],['source.tracer-failures','G0',2],
-    ['source.provenance','G0',3],['source.publication','G0',4],['audio.feasibility','G0',6],
-    ['export.profile','G0-export-profile',350],['export.profile-boundaries','G0-export-profile',351]]){
+  for(const [id,group,order]of [['source.tracer','G0',1],
+    ['source.provenance','G0',3],['source.publication','G0',4],['export.profile-boundaries','G0-export-profile',351]]){
     const row=rows.find(row=>row.id===id);need(row&&row.runGroup===group&&row.order===order&&row.needsGameWindow===false,
       'PROFILE_REGISTRY_CHANGED',id);}
   return rows;
@@ -466,7 +447,7 @@ function applicationIconControls(context){const before=snapshot(ROOT),root=copyS
   for(const kind of ['missing','changed','old-project','wrongcase-project']){let caught;try{if(kind==='missing')fs.unlinkSync(iconPath);if(kind==='changed')fs.writeFileSync(iconPath,Buffer.concat([source.subarray(0,-1),Buffer.from([source.at(-1)^1])]));if(kind==='old-project')fs.writeFileSync(projectPath,project.toString('utf8').replace('res://assets/ui/kingdom-zombies-icon.png','res://icon.svg'));if(kind==='wrongcase-project')fs.writeFileSync(projectPath,project.toString('utf8').replace('kingdom-zombies-icon.png','Kingdom-zombies-icon.png'));validate(root);}catch(error){caught=error;}finally{fs.writeFileSync(iconPath,source);fs.writeFileSync(projectPath,project);}
     need(caught,'PROFILE_ICON_CONTROL_ACCEPTED',kind);controls.push({id:kind,rejected:true,diagnostic:caught.message});validate(root);controls.push({id:kind+'-restored',passed:true});}
   need(JSON.stringify(snapshot(ROOT))===JSON.stringify(before),'PROFILE_ICON_SOURCE_DRIFT',PROJECT);write(context.directory,'icon-controls.json',{before,controls});return {controls,scope:SOURCE_ONLY,nativeEntryComplete:false};}
-runner.registerCase('export.application-icon',{group:'export',title:'Current source icon config and resource binding without export acceptance',importance:'High',rationale:'Missing or aliased application art invalidates current delivery identity',needsGameWindow:false,runGroup:'G0-source-icon-profile',order:1,requirements:['ASSET-01','ASSET-05'],acceptance:['AC-03','AC-15','AC-23'],setup:'Current exact icon/project/profile bytes and original historical ordinary-config contract',actions:['Validate current source icon and bounded resource closure','Independently remove corrupt and alias icon/config in owned copies','Restore each positive and preserve original sourceContract/support scope'],expected:'Current exact source icon passes; every changed/missing/aliased subject rejects; final native export remains31-owned',reset:'Restore only disposable subject files; never mutate current source or retained archive',evidence:['icon-controls.json','result.json']},applicationIconControls);
-module.exports={read,sceneClosure,sourceControls,validate,snapshot,probeScript,observe,profileCase,trialContext,copySubject,mutate,registry,helperControls,boundaries,selfTest,helperSelfTest,applicationIconControls};
+runner.registerCase('export.application-icon',{group:'export',title:'Current source icon config and resource binding without export acceptance',importance:'High',rationale:'Missing or aliased application art invalidates current delivery identity',needsGameWindow:false,runGroup:'G0-source-icon-profile',order:1,requirements:['ASSET-01','ASSET-05'],acceptance:['AC-03','AC-15','AC-23'],setup:'Current exact icon/project/profile bytes and original historical ordinary-config contract',actions:['Validate current source icon and bounded resource closure','Independently remove corrupt and alias icon/config in owned copies','Restore each positive and preserve original sourceContract/support scope'],expected:'Current exact source icon passes; every changed/missing/aliased subject rejects; final native export remains31-owned',reset:'Restore only disposable subject files; never mutate current source',evidence:['icon-controls.json','result.json']},applicationIconControls);
+module.exports={read,sceneClosure,sourceControls,validate,snapshot,probeScript,observe,trialContext,copySubject,mutate,registry,helperControls,boundaries,selfTest,helperSelfTest,applicationIconControls};
 if(require.main===module&&process.argv[2]==='--self-test')selfTest();
 if(require.main===module&&process.argv[2]==='--self-test-helper')helperSelfTest();

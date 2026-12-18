@@ -1,13 +1,11 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const fs=require('node:fs'),path=require('node:path');
 const {isDeepStrictEqual:equal}=require('node:util');
 const runner=require('../check.cjs');
-const {ROOT,inside,bytes,document,write,hash,need,tempPath,sharedFile}=require('../content.cjs');
-const {pcm}=require('./audio-feasibility.cjs');
-const {PYTHON}=require('../python.cjs');
+const {ROOT,inside,bytes,document,write,hash,need,tempPath}=require('../content.cjs');
+const {pcm}=require('../case-support.cjs');
 const PACK='src/godot-game/content/packs/audio-actions.json';
 const BANK='src/godot-game/assets/audio/actions.wav';
-const ZIP='production/phase4/audio-actions.zip';
 const APPROVAL={id:'creator-au01-15-v1',provenance:'creator-user-chat-attestation',listener:'creator/user',
   statement:'All is approved',observedAtUtc:'2026-11-18T10:25:36Z',personalName:null,outputDevice:null,playbackMethod:null,
   hearingTimestamp:null,detailedObservations:null,assistantHearing:false,finalNativeMixApproved:false,
@@ -51,168 +49,6 @@ const COVERAGE=[
 ];
 const ids=()=>COVERAGE.map(x=>x[0]);
 const sourceChannels=id=>[2880,3700,3131,3554,3811].includes(id)?1:2;
-function decoderRecipe(){
-  let source=bytes(ROOT,'tools/phase4/extract-audio.py').toString('utf8');
-  source=source.replace('ROOT = pathlib.Path(__file__).resolve().parents[2]',"ROOT = pathlib.Path('D:/Work/Games/KingdomZombies')");
-  const selections=Object.fromEntries(CANDIDATES.map(([id,name])=>['candidate.'+id,['resources.assets',id,name,0]]));
-  source=source.replace(/SELECTIONS = \{[\s\S]*?\n\}/,'SELECTIONS = '+JSON.stringify(selections));
-  source=source.replace('frames == expected_frames and channels == 2',
-    '0 < frames <= 44100 * 120 and abs(frames - round(clip.m_Length * rate)) <= 1 and channels == clip.m_Channels and channels == (1 if object_id in [2880,3700,3131,3554,3811] else 2)');
-  need(source.includes('0 < frames <= 44100 * 120'),'AUDIO_RECIPE_TEMPLATE');
-  return source;
-}
-const ASSEMBLE=String.raw`import array, hashlib, io, json, math, pathlib, sys, wave, zipfile
-root=pathlib.Path(sys.argv[1]).resolve()
-assert root.is_relative_to(pathlib.Path('D:/Work/Games/KingdomZombies/.phase4').resolve())
-sha=lambda b:hashlib.sha256(b).hexdigest()
-config=json.loads((root/'selection.json').read_text())
-samples=[]
-members={}
-bank=array.array('h')
-def wav(pcm):
-    out=io.BytesIO()
-    with wave.open(out,'wb') as f:
-        f.setnchannels(2);f.setsampwidth(2);f.setframerate(44100);f.writeframes(pcm)
-    return out.getvalue()
-for object_id,name in config['candidates']:
-    folder=root/('candidate.'+str(object_id))
-    original=(folder/(name+'.wav')).read_bytes()
-    record=json.loads((folder/'sample.json').read_text())
-    import base64
-    prefix='sources/'+str(object_id)
-    members[prefix+'/original.wav']=original
-    members[prefix+'/stream.fsb']=base64.b64decode(record['bundle']['originalPayloadBase64'])
-    members[prefix+'/audioclip.bin']=base64.b64decode(record['bundle']['rawAudioClipBase64'])
-    del record['bundle']
-    members[prefix+'/provenance.json']=(json.dumps(record,indent=2)+'\n').encode()
-    with wave.open(io.BytesIO(original),'rb') as f:
-        raw=f.readframes(f.getnframes())
-    data=array.array('h');data.frombytes(raw)
-    assert sys.byteorder=='little'
-    source_channels=record['output']['channels']
-    if source_channels==1:data=array.array('h',(v for value in data for v in (value,value)))
-    peak=max(abs(v) for v in data)
-    assert peak>0
-    # Candidate headroom normalization is a technical transform, not audible approval.
-    gain=min(1.0,24575/peak)
-    variants=[('full',0,len(data)//2)]
-    if object_id in [3294,4949]:variants.append(('jump-trim',0,min(5292,len(data)//2)))
-    if object_id in [4523,3574]:variants.append(('break-trim',0,min(6174,len(data)//2)))
-    for role,start,end in variants:
-        adapted=array.array('h',(round(v*gain) for v in data[start*2:end*2]))
-        payload=adapted.tobytes();output=wav(payload)
-        identity='action.'+str(object_id)+'.'+role
-        variant='variants/'+identity+'.wav';members[variant]=output
-        first=len(bank)//2;bank.extend(adapted)
-        samples.append({'id':identity,'version':1,'candidateId':object_id,'candidateName':name,
-          'source':record['source'],'preservation':record['preservation'],'tools':record['tools'],
-          'original':record['output'],'sourceMember':prefix+'/original.wav','variantMember':variant,
-          'sha256':sha(output),'pcmSha256':sha(payload),'frames':end-start,'channels':2,'rate':44100,'sampleWidth':2,
-          'durationSeconds':(end-start)/44100,'trimFrames':[start,end],'gainLinear':gain,'gainDb':20*math.log10(gain),
-          'channelTransform':'duplicate-mono-to-stereo' if source_channels==1 else 'preserve-stereo',
-          'regionFrames':[first,len(bank)//2],'loop':None,'listening':{'status':'Not auditioned','listener':None,'verdict':None},
-          'technical':{'peak':max(abs(v) for v in adapted),'rms':math.sqrt(sum(v*v for v in adapted)/len(adapted)),
-             'nonzeroSamples':sum(v!=0 for v in adapted),'sourceFullScaleSamples':sum(abs(v)>=32767 for v in data),
-             'fullScaleSamples':sum(abs(v)>=32767 for v in adapted)}})
-    bank.extend([0]*4410) # 50ms indexed separator, excluded from every region
-bankbytes=wav(bank.tobytes())
-pack={'schemaVersion':1,'id':'audio-actions','version':1,'status':'candidate-review-blocked',
- 'scope':'AU01-15 source-only candidate review; no completion, suitability, native mix or final acceptance credit',
- 'bank':{'path':'assets/audio/actions.wav','sha256':sha(bankbytes),'frames':len(bank)//2,'channels':2,'rate':44100,'sampleWidth':2},
- 'categories':[],'samples':samples,'listening':{'status':'Not auditioned','listener':None,'verdicts':[],
- 'blockedBy':'Actual capable listener must hear exact candidate and adapted sample versions before Task1 completion'},
- 'donorPolicy':{'authority':'specs/0.1/assets-and-resources.md section10',
- 'selection':'All forty exact relevant donor anchors exported independently before any replacement synthesis',
- 'synthesisPerformed':False,'unsuitabilityClaims':[],
- 'remaining':'Auditory suitability/material classification/wet-versus-fire/speech/music/source identity/punch remain unknown'},
- 'recipes':{'decoderMember':'recipes/decode.py','decoderSha256':sha((root/'decode.py').read_bytes()),
- 'assemblerMember':'recipes/assemble.py','assemblerSha256':sha(pathlib.Path(__file__).read_bytes()),
- 'selectionMember':'recipes/selection.json'}}
-for identity,title,anchors,question in config['coverage']:
-    wanted='jump-trim' if identity=='AU-02' else 'break-trim' if identity=='AU-05' else 'full'
-    selected=[s['id'] for s in samples if s['candidateId'] in anchors and s['id'].endswith('.'+wanted)]
-    pack['categories'].append({'id':identity,'title':title,'candidateIds':anchors,'sampleIds':selected,
-      'status':'Not auditioned','suitability':'Unknown until actual hearing','question':question})
-members['recipes/decode.py']=(root/'decode.py').read_bytes()
-members['recipes/assemble.py']=pathlib.Path(__file__).read_bytes()
-members['recipes/selection.json']=(root/'selection.json').read_bytes()
-members['review/README.txt']=('Extract this ZIP to a new folder; open review/index.html locally. Each Play is deliberate. '
- 'Listen to the full source and adapted variant. Nothing autoplays. All samples are Not auditioned. '
- 'Report name, actual device/player, UTC date, sample ID/version/hash, entire-sample hearing, '
- 'music/speech/identity/silence/clipping/onset-tail/punch and accepted/changes-required/blocked verdict. '
- 'Use exact seconds for suggested edits. No game window or mix review is performed here.').encode()
-import html
-rows=[]
-for category in pack['categories']:
-    rows.append('<h2>'+category['id']+' '+html.escape(category['title'])+'</h2><p>'+html.escape(category['question'])+'</p>')
-    for identity in category['sampleIds']:
-        sample=next(s for s in samples if s['id']==identity)
-        rows.append('<details><summary>'+identity+' v1 | '+str(sample['frames'])+' frames | '+str(round(sample['durationSeconds'],3))+'s | Not auditioned</summary>'
-        +'<p>Source: resources.assets AudioClip '+str(sample['candidateId'])+' '+html.escape(sample['candidateName'])+'</p>'
-        +'<p>Full source</p><audio controls preload="none" src="../'+sample['sourceMember']+'"></audio>'
-        +'<p>Adapted variant: trim '+str(sample['trimFrames'])+'; gain '+str(sample['gainDb'])+'dB; bank '+str(sample['regionFrames'])+'</p>'
-        +'<audio controls preload="none" src="../'+sample['variantMember']+'"></audio><p>WAV SHA256 '+sample['sha256']+'</p></details>')
-members['review/index.html']=('<!doctype html><html lang="en"><meta charset="utf-8"><title>AU01-15 candidate review</title>'
- '<style>body{max-width:950px;margin:2rem auto;font:16px sans-serif;background:#181b1e;color:#eee}details{padding:12px;border:1px solid #777;margin:8px}audio{width:100%}p{overflow-wrap:anywhere}</style>'
- '<h1>AU01-15 source-only candidate review</h1><p>All candidates: Not auditioned. Start each playback deliberately. '
- 'Confirm an audible device at comfortable volume. Assess source and adapted version; no game/mix approval is requested. '
- 'Some source clips may include unwanted voice, music or source identity: these are unapproved candidates.</p>'+''.join(rows)+'</html>').encode()
-pack['bundleMembers']=[{'path':key,'bytes':len(value),'sha256':sha(value)} for key,value in sorted(members.items())]
-members['review/manifest.json']=(json.dumps(pack,indent=2,allow_nan=False)+'\n').encode()
-with zipfile.ZipFile(root/'audio-actions.zip','w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
-    for key,value in sorted(members.items()):
-        info=zipfile.ZipInfo(key,(2026,11,18,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;z.writestr(info,value)
-pack['bundleSha256']=sha((root/'audio-actions.zip').read_bytes())
-(root/'actions.wav').write_bytes(bankbytes)
-(root/'audio-actions.json').write_text(json.dumps(pack,indent=2,allow_nan=False)+'\n',encoding='utf-8',newline='\n')
-print(json.dumps({'candidates':len(config['candidates']),'variants':len(samples),'frames':len(bank)//2,'zipBytes':(root/'audio-actions.zip').stat().st_size}))
-`;
-const PROMOTE=String.raw`import hashlib,json,pathlib,sys,zipfile
-root=pathlib.Path(sys.argv[1]).resolve()
-assert root.is_relative_to(pathlib.Path('D:/Work/Games/KingdomZombies/.phase4').resolve())
-sha=lambda b:hashlib.sha256(b).hexdigest()
-approval=json.loads((root/'approval.json').read_text())
-original=(root/'presented-manifest.json').read_bytes()
-assert sha(original)==approval['presentedManifestSha256']
-assert sha((root/'presented.zip').read_bytes())==approval['presentedPacketSha256']
-pack=json.loads(original)
-with zipfile.ZipFile(root/'presented.zip') as z:members={n:z.read(n) for n in z.namelist()}
-pack['status']='approved-production-source'
-pack['scope']='AU01-15 creator-approved exact production sources; final native mix/04-32/33 acceptance pending'
-pack['approval']=approval
-pack['listening']={'status':'Approved by creator attestation','listener':'creator/user','verdict':'accepted','approvalId':approval['id']}
-for sample in pack['samples']:sample['listening']=pack['listening'].copy()
-for category in pack['categories']:
-    category['status']='Selected by creator attestation'
-    category['suitability']='Approved for the presented source/category use'
-pack['donorPolicy']['remaining']='Final native mix/04-32/33 judgment pending; no new audio approved by this attestation'
-members['approval/presented-manifest.json']=original
-members['approval/creator-attestation.json']=(json.dumps(approval,indent=2)+'\n').encode()
-members['approval/coordinator-record.md']=(root/'coordinator-record.md').read_bytes()
-members['recipes/promote.py']=pathlib.Path(__file__).read_bytes()
-pack['recipes']['promotionMember']='recipes/promote.py'
-pack['recipes']['promotionSha256']=sha(members['recipes/promote.py'])
-pack['retainedManifestMember']='production/manifest.json'
-pack['bundleMembers']=[{'path':k,'bytes':len(v),'sha256':sha(v)} for k,v in sorted(members.items())]
-del pack['bundleSha256']
-members['production/manifest.json']=(json.dumps(pack,indent=2,allow_nan=False)+'\n').encode()
-with zipfile.ZipFile(root/'audio-actions.zip','w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
-    for name,payload in sorted(members.items()):
-        info=zipfile.ZipInfo(name,(2026,11,18,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;z.writestr(info,payload)
-pack['bundleSha256']=sha((root/'audio-actions.zip').read_bytes())
-(root/'audio-actions.json').write_text(json.dumps(pack,indent=2,allow_nan=False)+'\n',encoding='utf-8',newline='\n')
-print(json.dumps({'samples':len(pack['samples']),'members':len(members),'sourceApproval':approval['id']}))
-`;
-async function promote(){
-  const context={directory:inside(ROOT,tempPath('audio-approved',crypto.randomUUID()))};
-  fs.mkdirSync(context.directory,{recursive:true});
-  for(const [target,source]of [['presented-manifest.json',PACK],['presented.zip',ZIP],
-    ['coordinator-record.md','.planning/phases/04-asset-production/04-21-APPROVAL-AND-RESUME.md']])fs.copyFileSync(inside(ROOT,source),inside(context.directory,target));
-  write(context.directory,'approval.json',APPROVAL);fs.writeFileSync(inside(context.directory,'promote.py'),PROMOTE);
-  await runner.pinnedRecipe(context,'promote','assemble','promote.py',[context.directory],40000);
-  for(const [source,target]of [['audio-actions.json',PACK],['audio-actions.zip',ZIP]])fs.copyFileSync(inside(context.directory,source),inside(ROOT,target));
-  console.log(JSON.stringify({directory:context.directory,approval:APPROVAL.id}));
-}
 function validateApproval(pack){
   need(equal(pack.approval,APPROVAL),'AUDIO_APPROVAL_SCOPE');
   need(pack.status==='approved-production-source'&&equal(pack.listening,approvedListening()),'AUDIO_FALSE_AUDITION');
@@ -220,48 +56,7 @@ function validateApproval(pack){
     'AUDIO_UNAPPROVED_SAMPLE');
   need(hash(JSON.stringify(pack.categories.map(({status,suitability,...category})=>category)))===APPROVAL.categoryMatrixSha256,'AUDIO_UNAPPROVED_CATEGORY');
 }
-function inputs(){return Object.fromEntries(['tools/phase4/cases/audio.cjs','tools/phase4/extract-audio.py',PACK,BANK,ZIP].map(x=>[x,hash(bytes(ROOT,x))]));}
-// A replay reports the current decoder executable identity while preserving the released sample and recipe identities.
-function comparableReplay(row, omitListening=false){
-  const {pythonExeSha256,...tools}=row.tools;
-  const result={...row,tools};
-  if(omitListening)delete result.listening;
-  return result;
-}
-function sameReplayBank(observed,retained,wav){
-  return equal(observed.bank,retained.bank)&&hash(wav)===retained.bank.sha256&&
-    observed.recipes.assemblerSha256===retained.recipes.assemblerSha256&&
-    observed.recipes.decoderSha256===retained.recipes.decoderSha256&&
-    equal(observed.bundleMembers.filter(member=>member.path.startsWith('variants/')),
-      retained.bundleMembers.filter(member=>member.path.startsWith('variants/')));
-}
-async function prepare(replay=false){
-  const context={directory:inside(ROOT,tempPath('audio-candidates',crypto.randomUUID()))};
-  fs.mkdirSync(context.directory,{recursive:true});
-  fs.writeFileSync(inside(context.directory,'decode.py'),decoderRecipe());
-  fs.writeFileSync(inside(context.directory,'assemble.py'),ASSEMBLE);
-  write(context.directory,'selection.json',{candidates:CANDIDATES,coverage:COVERAGE});
-  for(const [id]of CANDIDATES){
-    await runner.pinnedRecipe(context,'decode-'+id,'decode','decode.py',
-      ['--child','candidate.'+id,inside(context.directory,'candidate.'+id)],40000);
-  }
-  await runner.pinnedRecipe(context,'assemble','assemble','assemble.py',[context.directory],40000);
-  if(replay){
-    const observed=document(context.directory,'audio-actions.json'),retained=document(ROOT,PACK);
-    validateApproval(retained);
-    need(observed.samples.length===44&&sameReplayBank(observed,retained,bytes(context.directory,'actions.wav'))&&
-      equal(observed.samples.map(row=>comparableReplay(row,true)),retained.samples.map(row=>comparableReplay(row,true)))&&
-      hash(bytes(context.directory,'audio-actions.zip'))===observed.bundleSha256,'AUDIO_ASSEMBLY_REPLAY');
-    return {status:'pass',directory:context.directory,samples:observed.samples.length,bankSha256:observed.bank.sha256,
-      decoderExecutable:observed.samples[0].tools.pythonExeSha256,
-      retainedDecoderExecutable:retained.samples[0].tools.pythonExeSha256,replay:true};
-  }
-  for(const [source,target]of [['actions.wav',BANK],['audio-actions.json',PACK],['audio-actions.zip',ZIP]]){
-    const output=inside(ROOT,target);need(!fs.existsSync(output),'AUDIO_OUTPUT_EXISTS',target);
-    fs.mkdirSync(path.dirname(output),{recursive:true});fs.copyFileSync(inside(context.directory,source),output);
-  }
-  console.log(JSON.stringify({directory:context.directory,files:[BANK,PACK,ZIP]}));
-}
+function inputs(){return Object.fromEntries(['tools/phase4/cases/audio.cjs',PACK,BANK].map(x=>[x,hash(bytes(ROOT,x))]));}
 function validate(pack,bank){
   const format=pcm(bank);
   need(pack.schemaVersion===1&&pack.id==='audio-actions'&&pack.version===1,'AUDIO_PACK_ID');
@@ -306,57 +101,9 @@ function validate(pack,bank){
   validateApproval(pack);
   return {categories:15,candidates:40,variants:44,frames:format.frames,seconds:format.frames/44100,clippedOutputSamples:0,listening:pack.listening,approval:pack.approval};
 }
-const ZIP_CHECK=String.raw`import array, hashlib, io, json, pathlib, sys, wave, zipfile
-root=pathlib.Path(sys.argv[1]); pack=json.loads((root/'src/godot-game/game/content/packs/audio-actions.json').read_text())
-sha=lambda b:hashlib.sha256(b).hexdigest()
-with zipfile.ZipFile(root/'src/godot-game/production/assets/audio-actions.zip') as z:
-    expected={x['path']:x for x in pack['bundleMembers']}
-    assert len(z.infolist())==len(expected)+1 and len(set(z.namelist()))==len(z.namelist()),'AUDIO_ZIP_COUNT'
-    assert set(z.namelist())==set(expected)|{'production/manifest.json'},'AUDIO_ZIP_MEMBERS'
-    for item in z.infolist():
-        p=pathlib.PurePosixPath(item.filename)
-        assert not p.is_absolute() and '..' not in p.parts and '\\' not in item.filename and ':' not in item.filename,'AUDIO_ZIP_PATH'
-        assert 0<item.file_size<=32*1024*1024,'AUDIO_ZIP_BOUND'
-    assert sum(x.file_size for x in z.infolist())<=128*1024*1024,'AUDIO_ZIP_TOTAL'
-    for name,record in expected.items():
-        value=z.read(name);assert len(value)==record['bytes'] and sha(value)==record['sha256'],'AUDIO_ZIP_HASH'
-    retained=json.loads(z.read('production/manifest.json'))
-    assert retained=={k:v for k,v in pack.items() if k!='bundleSha256'},'AUDIO_REBOUND_MANIFEST'
-    assert sha(z.read('recipes/decode.py'))==pack['recipes']['decoderSha256'],'AUDIO_RECIPE_HASH'
-    assert sha(z.read('recipes/assemble.py'))==pack['recipes']['assemblerSha256'],'AUDIO_RECIPE_HASH'
-    assert sha(z.read('recipes/promote.py'))==pack['recipes']['promotionSha256'],'AUDIO_RECIPE_HASH'
-    assert sha(z.read('approval/presented-manifest.json'))==pack['approval']['presentedManifestSha256'],'AUDIO_APPROVED_BASELINE'
-    assert json.loads(z.read('approval/creator-attestation.json'))==pack['approval'],'AUDIO_APPROVAL_REBOUND'
-    baseline=json.loads(z.read('approval/presented-manifest.json'))
-    assert len(baseline['samples'])==len(pack['samples'])==44,'AUDIO_APPROVED_COUNT'
-    for old,new in zip(baseline['samples'],pack['samples']):
-        assert {k:v for k,v in old.items() if k!='listening'}=={k:v for k,v in new.items() if k!='listening'},'AUDIO_UNAPPROVED_SAMPLE'
-    for sample in pack['samples']:
-        original=z.read(sample['sourceMember']);adapted=z.read(sample['variantMember'])
-        assert sha(original)==sample['original']['sha256'] and sha(adapted)==sample['sha256'],'AUDIO_FULL_WAV_HASH'
-        prefix='sources/'+str(sample['candidateId'])
-        assert sha(z.read(prefix+'/stream.fsb'))==sample['source']['stream']['sha256'],'AUDIO_RAW_SOURCE_HASH'
-        assert sha(z.read(prefix+'/audioclip.bin'))==sample['source']['rawObjectSha256'],'AUDIO_RAW_OBJECT_HASH'
-        with wave.open(io.BytesIO(original),'rb') as f:
-            assert f.getnframes()==sample['original']['frames'] and f.getnchannels()==sample['original']['channels'] and f.getframerate()==44100 and f.getsampwidth()==2,'AUDIO_SOURCE_FORMAT'
-            data=f.readframes(f.getnframes()+1)
-            assert len(data)==f.getnframes()*f.getnchannels()*2 and sha(data)==sample['original']['pcmSha256'],'AUDIO_SOURCE_TRUNCATED'
-        original_pcm=array.array('h');original_pcm.frombytes(data)
-        if sample['original']['channels']==1:original_pcm=array.array('h',(v for value in original_pcm for v in (value,value)))
-        start,end=sample['trimFrames'];expected_pcm=array.array('h',(round(v*sample['gainLinear']) for v in original_pcm[start*2:end*2]))
-        with wave.open(io.BytesIO(adapted),'rb') as f:
-            actual=f.readframes(f.getnframes()+1)
-            assert f.getnframes()==sample['frames'] and len(actual)==sample['frames']*4,'AUDIO_VARIANT_TRUNCATED'
-            assert actual==expected_pcm.tobytes() and sha(actual)==sample['pcmSha256'],'AUDIO_RECIPE_REPRODUCTION'
-print(json.dumps({'members':len(expected)+1,'fullSources':40,'variants':44,'reproduced':True}))
-`;
 async function technical(context){
   const before=inputs();write(context.directory,'inputs.json',before);
   const pack=document(ROOT,PACK),bank=bytes(ROOT,BANK);const result=validate(pack,bank);
-  need(hash(bytes(ROOT,ZIP))===pack.bundleSha256,'AUDIO_ZIP_IDENTITY');
-  need(hash(decoderRecipe())===pack.recipes.decoderSha256&&hash(ASSEMBLE)===pack.recipes.assemblerSha256&&hash(PROMOTE)===pack.recipes.promotionSha256,'AUDIO_RECIPE_IDENTITY');
-  fs.writeFileSync(inside(context.directory,'verify-zip.py'),ZIP_CHECK);
-  const bundle=await runner.command(context,'retained-bundle',PYTHON,['-B',inside(context.directory,'verify-zip.py'),ROOT],{timeout:40000});
   const controls=[];
   for(const [name,code,edit]of [
     ['wrong-category','AUDIO_CATEGORY_IDS',x=>{x.categories[0].id='AU-30';}],
@@ -386,7 +133,7 @@ async function technical(context){
   let truncated;try{validate(pack,bank.subarray(0,100));}catch(error){truncated=error.message;}
   need(truncated?.split(' ')[0]==='WAV_HEADER','AUDIO_TRUNCATION_CONTROL');controls.push({name:'truncated-bank',actual:truncated});
   need(equal(before,inputs()),'AUDIO_INPUT_CHANGED');write(context.directory,'negative-controls.json',controls);
-  const complete={...result,bundle:JSON.parse(bundle.stdout),negativeControls:controls.length,restoredPositives:18,
+  const complete={...result,negativeControls:controls.length,restoredPositives:18,
     inputHashes:before,scope:'Exact creator-attested source/category production approval; no assistant hearing or final native mix acceptance.'};
   write(context.directory,'technical.json',complete);return complete;
 }
@@ -396,150 +143,15 @@ async function actions(context){
 runner.registerCase('audio.actions',{group:'audio',title:'AU01-15 exact donor source/PCM/region integrity and actual listening gate',importance:'Critical',
   rationale:'False audio identity, truncated samples or invented hearing invalidates required action content',needsGameWindow:false,runGroup:'G0',order:121,
   requirements:['ASSET-01','ASSET-02','ASSET-04'],acceptance:['AC-03','AC-12','AC-14','AC-19'],
-  setup:'Tracked exact candidate bank, manifest and ZIP; existing pinned Python; actual capable source-only listener required for completion',
-  actions:['Verify exact AU category contracts and forty distinct donor recordings','Verify integer regions, source/variant hashes and reproduce every trim/gain',
-    'Check bounded retained ZIP and thirteen exact deliberate failures plus restored positives','Require actual listener evidence; Not auditioned blocks completion'],
+  setup:'Tracked exact candidate bank and manifest; actual capable source-only listener required for completion',
+  actions:['Verify exact AU category contracts and forty distinct donor recordings','Verify integer regions and exact region PCM hashes',
+    'Check exact deliberate failures plus restored positives','Require actual listener evidence; Not auditioned blocks completion'],
   expected:'Exact immutable source/sample matrix and literal creator attestation validate; invented or extended approvals reject',
   reset:'Fresh owned evidence directory only; no game window, playback, donor writes or changes to production bytes',
-  evidence:['inputs.json','retained-bundle.command.json','negative-controls.json','technical.json','result.json']},actions);
+  evidence:['inputs.json','negative-controls.json','technical.json','result.json']},actions);
 const INTERFACE_PACK='src/godot-game/content/packs/audio-interface-ambience.json';
 const INTERFACE_BANK='src/godot-game/assets/audio/interface-ambience.wav';
-const INTERFACE_ZIP='production/phase4/audio-interface-ambience.zip';
 const EVENTS='src/godot-game/content/audio/events.json';
-function archiveLimit(relative){return relative===INTERFACE_ZIP?64*1024*1024:32*1024*1024;}
-function archiveFile(file,destinationIdentity,expectedHash){
-  need(typeof expectedHash==='string'&&/^[a-f0-9]{64}$/.test(expectedHash),'AUDIO_ARCHIVE_EXPECTED_HASH');
-  const stat=fs.lstatSync(file);
-  need(!stat.isSymbolicLink()&&stat.isFile()&&stat.nlink===1&&stat.size>0&&stat.size<=archiveLimit(destinationIdentity),'AUDIO_ARCHIVE_SIZE',destinationIdentity);
-  const value=fs.readFileSync(file);need(value.length===stat.size,'AUDIO_ARCHIVE_CHANGED',destinationIdentity);
-  need(hash(value)===expectedHash,'AUDIO_ARCHIVE_HASH',destinationIdentity);return value;
-}
-function archiveBytes(root,relative,expectedHash){return archiveFile(inside(root,relative),relative,expectedHash);}
-function publishArchive(sourceRoot,sourceRelative,destinationRoot,destinationRelative,expectedHash){
-  const source=inside(sourceRoot,sourceRelative),destination=inside(destinationRoot,destinationRelative);
-  const value=archiveFile(source,destinationRelative,expectedHash);
-  if(destinationRelative===INTERFACE_ZIP&&fs.existsSync(destination)){
-    const existing=archiveBytes(destinationRoot,destinationRelative,expectedHash);
-    need(existing.length===value.length&&existing.equals(value),'AUDIO_PUBLICATION_CONFLICT',destinationRelative);
-    return {bytes:value.length,sha256:expectedHash,destination:destinationRelative,cap:archiveLimit(destinationRelative),preservedExisting:true};
-  }
-  need(!fs.existsSync(destination),'AUDIO_PUBLICATION_EXISTS',destinationRelative);fs.mkdirSync(path.dirname(destination),{recursive:true});
-  fs.writeFileSync(destination,value,{flag:'wx'});
-  need(archiveBytes(destinationRoot,destinationRelative,expectedHash).equals(value),'AUDIO_PUBLICATION_CHANGED');
-  return {bytes:value.length,sha256:expectedHash,destination:destinationRelative,cap:archiveLimit(destinationRelative)};
-}
-const serializeEvents=value=>Buffer.from(JSON.stringify(value,null,2)+'\n','utf8');
-function preflightEvents(root,expected){
-  const target=inside(root,EVENTS),exists=fs.existsSync(target);
-  if(exists)need(bytes(root,EVENTS).equals(expected),'AUDIO_EVENTS_CONFLICT',EVENTS);
-  return {existed:exists,bytes:expected.length,sha256:hash(expected)};
-}
-function finishEvents(root,expected,state){
-  need(state.bytes===expected.length&&state.sha256===hash(expected),'AUDIO_EVENTS_EXPECTATION_CHANGED');
-  if(state.existed)need(fs.existsSync(inside(root,EVENTS))&&bytes(root,EVENTS).equals(expected),'AUDIO_EVENTS_CHANGED',EVENTS);
-  else{
-    const target=inside(root,EVENTS);need(!fs.existsSync(target),'AUDIO_EVENTS_APPEARED',EVENTS);
-    fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,expected,{flag:'wx'});
-  }
-  need(bytes(root,EVENTS).equals(expected),'AUDIO_EVENTS_FINAL_IDENTITY',EVENTS);
-  return {...state,preservedExisting:state.existed,verifiedFinal:true};
-}
-async function publishInterface(directory){
-  const staged=path.resolve(directory);need(staged.startsWith(inside(ROOT,tempPath())+path.sep),'INTERFACE_STAGING_ROOT');
-  const context={directory:inside(ROOT,tempPath('audio-publication',crypto.randomUUID()))};fs.mkdirSync(context.directory,{recursive:true});
-  const p=document(staged,'audio-interface-ambience.json'),e=eventCatalog(p),bank=bytes(staged,'interface-ambience.wav');
-  validateInterface(p,bank,e);const expectedEvents=serializeEvents(e),eventState=preflightEvents(ROOT,expectedEvents);
-  const known={
-    [INTERFACE_BANK]:'e61d445d30ab28d65d163ea89fcc185484b4746f35703cb2ed088f13308ba5b9',
-    [INTERFACE_PACK]:'2e107c4ef6eb57262a8f571a1226b694f552a15b806117bcb67e6be7ddfda069'};
-  for(const [destination,source]of [[INTERFACE_BANK,'interface-ambience.wav'],[INTERFACE_PACK,'audio-interface-ambience.json']]){
-    need(hash(bytes(ROOT,destination))===known[destination]&&hash(bytes(staged,source))===known[destination],'INTERFACE_PARTIAL_IDENTITY',destination);
-  }
-  const result=publishArchive(staged,'audio-interface-ambience.zip',ROOT,INTERFACE_ZIP,p.bundleSha256);
-  const finalEvents=finishEvents(ROOT,expectedEvents,eventState);
-  write(context.directory,'authoring-complete.json',{completed:true,archive:result,events:finalEvents,knownOwnedPartial:known,bankUnchanged:true,manifestUnchanged:true,
-    scope:'Exact local producer archive only; content/provenance consumer compatibility remains04-23/31'});
-  console.log(JSON.stringify({directory:context.directory,completed:true,...result,events:finalEvents}));
-}
-function archiveControls(context){
-  const root=inside(context.directory,'archive-reader-controls');fs.mkdirSync(root);const outcomes=[];
-  const zero32='83ee47245398adee79bd9c0a8bc57b821e92aba10f5f9ade8a5d1fae4d8c4302',zero64='3b6a07d0d404fab4e23b6d34bc6696a6a312dd92821332385e5af7c01c421351';
-  const create=(relative,size)=>{const file=inside(root,relative);fs.mkdirSync(path.dirname(file),{recursive:true});const fd=fs.openSync(file,'wx');try{fs.ftruncateSync(fd,size);}finally{fs.closeSync(fd);}return file;};
-  const resize=(file,size)=>{const fd=fs.openSync(file,'r+');try{fs.ftruncateSync(fd,size);}finally{fs.closeSync(fd);}};
-  const reject=(name,code,run)=>{let diagnostic;try{run();}catch(error){diagnostic=error.message;}need(diagnostic?.split(' ')[0]===code,'ARCHIVE_CONTROL',name+' '+diagnostic);outcomes.push({name,expected:code,diagnostic});};
-  const canonical=create(INTERFACE_ZIP,64*1024*1024);
-  need(archiveBytes(root,INTERFACE_ZIP,zero64).length===64*1024*1024,'ARCHIVE_64_BOUNDARY');outcomes.push({name:'canonical64MiB',status:'accepted'});
-  resize(canonical,64*1024*1024+1);reject('canonical64MiBplus1','AUDIO_ARCHIVE_SIZE',()=>archiveBytes(root,INTERFACE_ZIP,zero64));
-  resize(canonical,64*1024*1024);need(archiveBytes(root,INTERFACE_ZIP,zero64).length===64*1024*1024,'ARCHIVE_64_RESTORED');
-  const ordinary='production/phase4/audio-actions.zip',other=create(ordinary,32*1024*1024);
-  need(archiveBytes(root,ordinary,zero32).length===32*1024*1024,'ARCHIVE_32_BOUNDARY');outcomes.push({name:'ordinary32MiB',status:'accepted'});
-  resize(other,32*1024*1024+1);reject('ordinary32MiBplus1','AUDIO_ARCHIVE_SIZE',()=>archiveBytes(root,ordinary,zero32));
-  resize(other,32*1024*1024);need(archiveBytes(root,ordinary,zero32).length===32*1024*1024,'ARCHIVE_32_RESTORED');
-  reject('wrongcase','PATH_CASE',()=>archiveBytes(root,'production/phase4/Audio-interface-ambience.zip',zero64));
-  for(const relative of ['production/phase4/audio-interface-ambience-copy.zip','production/other/audio-interface-ambience.zip']){
-    create(relative,32*1024*1024+1);reject(relative,'AUDIO_ARCHIVE_SIZE',()=>archiveBytes(root,relative,zero32));
-  }
-  reject('wrong-expected-hash','AUDIO_ARCHIVE_HASH',()=>archiveBytes(root,INTERFACE_ZIP,'0'.repeat(64)));
-  need(archiveBytes(root,INTERFACE_ZIP,zero64).length===64*1024*1024,'ARCHIVE_HASH_RESTORED');
-  const stage='staging/arbitrary-name.zip';create(stage,64*1024*1024);
-  reject('staging-basename-no-read-exception','AUDIO_ARCHIVE_SIZE',()=>archiveBytes(root,stage,zero64));
-  const output=inside(context.directory,'archive-publication-controls');fs.mkdirSync(output);
-  const published=publishArchive(root,stage,output,INTERFACE_ZIP,zero64);need(published.bytes===64*1024*1024,'ARCHIVE_CANONICAL_PUBLICATION');
-  reject('publication-lookalike','AUDIO_ARCHIVE_SIZE',()=>publishArchive(root,stage,output,'production/phase4/audio-interface-ambience-copy.zip',zero64));
-  reject('publication-otherpath','AUDIO_ARCHIVE_SIZE',()=>publishArchive(root,stage,output,'production/phase4/audio-actions.zip',zero64));
-  write(context.directory,'archive-reader-controls.json',{outcomes,restoredActualBoundaries:true,capScope:INTERFACE_ZIP,
-    independentExpectedZeroHashes:'Python hashlib over32/64 one-MiB zero chunks; these fixtures establish reader limits, not ZIP validity'});
-  return outcomes.length;
-}
-function publicationControls(context){
-  const fixture=Buffer.from('audio-publication-r2-fixture\n'),expectedHash=hash(fixture);
-  const expectedEvents=Buffer.from('{\n  "id": "r2-events",\n  "version": 1\n}\n');
-  need(serializeEvents({id:'r2-events',version:1}).equals(expectedEvents),'R2_EXPECTED_SERIALIZATION');
-  const outcomes=[];
-  const create=(name,events,archive)=>{
-    const root=inside(context.directory,'r2-'+name);fs.mkdirSync(root);
-    const put=(relative,value)=>{const f=inside(root,relative);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,value,{flag:'wx'});};
-    put('stage/archive.zip',fixture);if(events!==undefined)put(EVENTS,events);if(archive!==undefined)put(INTERFACE_ZIP,archive);return {root,put};
-  };
-  const reject=(name,code,run)=>{let diagnostic;try{run();}catch(error){diagnostic=error.message;}
-    need(diagnostic?.split(' ')[0]===code,'R2_PUBLICATION_CONTROL',name+' '+diagnostic);outcomes.push({name,diagnostic,expected:code});};
-  for(const [name,present]of [['exact-existing',true],['missing-events',false],['restored-positive',true]]){
-    const {root}=create(name,present?expectedEvents:undefined,present?fixture:undefined),state=preflightEvents(root,expectedEvents);
-    const archive=publishArchive(root,'stage/archive.zip',root,INTERFACE_ZIP,expectedHash),events=finishEvents(root,expectedEvents,state);
-    need(events.verifiedFinal&&events.preservedExisting===present&&archiveBytes(root,INTERFACE_ZIP,expectedHash).equals(fixture)&&bytes(root,EVENTS).equals(expectedEvents),'R2_POSITIVE',name);
-    outcomes.push({name,status:'pass',archivePreserved:archive.preservedExisting===true,eventsPreserved:events.preservedExisting});
-  }
-  {
-    const wrong=Buffer.from('conflicting-events\n'),{root}=create('conflicting-events',wrong);
-    reject('conflicting-events-before-publication','AUDIO_EVENTS_CONFLICT',()=>{
-      const state=preflightEvents(root,expectedEvents);publishArchive(root,'stage/archive.zip',root,INTERFACE_ZIP,expectedHash);finishEvents(root,expectedEvents,state);
-    });
-    need(!fs.existsSync(inside(root,INTERFACE_ZIP))&&bytes(root,EVENTS).equals(wrong),'R2_EVENTS_CONFLICT_MUTATED');
-  }
-  {
-    const wrong=Buffer.from('conflicting-archive\n'),{root}=create('conflicting-archive',expectedEvents,wrong),state=preflightEvents(root,expectedEvents);
-    reject('conflicting-archive-preserves-catalog','AUDIO_ARCHIVE_HASH',()=>{publishArchive(root,'stage/archive.zip',root,INTERFACE_ZIP,expectedHash);finishEvents(root,expectedEvents,state);});
-    need(bytes(root,EVENTS).equals(expectedEvents)&&fs.readFileSync(inside(root,INTERFACE_ZIP)).equals(wrong),'R2_ARCHIVE_CONFLICT_MUTATED');
-  }
-  {
-    const {root,put}=create('ordinary-duplicate',expectedEvents);put('production/phase4/audio-actions.zip',fixture);
-    reject('ordinary-duplicate-still-rejected','AUDIO_PUBLICATION_EXISTS',()=>publishArchive(root,'stage/archive.zip',root,'production/phase4/audio-actions.zip',expectedHash));
-  }
-  {
-    const {root}=create('existing-mutation-fence',expectedEvents),state=preflightEvents(root,expectedEvents),wrong=Buffer.from('changed-after-preflight\n');
-    fs.writeFileSync(inside(root,EVENTS),wrong);publishArchive(root,'stage/archive.zip',root,INTERFACE_ZIP,expectedHash);
-    reject('existing-events-mutation-fence','AUDIO_EVENTS_CHANGED',()=>finishEvents(root,expectedEvents,state));
-    need(bytes(root,EVENTS).equals(wrong),'R2_MUTATION_OVERWRITTEN');
-  }
-  {
-    const {root,put}=create('exclusive-creation-fence'),state=preflightEvents(root,expectedEvents),wrong=Buffer.from('appeared-after-preflight\n');
-    publishArchive(root,'stage/archive.zip',root,INTERFACE_ZIP,expectedHash);put(EVENTS,wrong);
-    reject('missing-events-exclusive-fence','AUDIO_EVENTS_APPEARED',()=>finishEvents(root,expectedEvents,state));
-    need(bytes(root,EVENTS).equals(wrong),'R2_RACE_OVERWRITTEN');
-  }
-  write(context.directory,'r2-publication-controls.json',{outcomes,fixtureSha256:expectedHash,expectedEventsSha256:hash(expectedEvents),productionFilesMutated:false});
-  return outcomes.length;
-}
 const INTERFACE_CANDIDATES=[
   ['r',3254,'coin_pickup_v3'],['r',4864,'coin_drophitgroundv2'],['r',3195,'peasant_pickupbow'],['r',3863,'peasant_pickuphammer_v2'],
   ['r',4973,'soldiercloth_paid'],['r',3755,'chest_open'],['r',5586,'horn_blown_reverb'],['r',3558,'env_portalnormal'],
@@ -550,11 +162,6 @@ const INTERFACE_CANDIDATES=[
   ['s2',152,'amblayer_forest_123_wind01_loop_q0003']
 ];
 const ownerOf=key=>key==='r'?'resources.assets':key==='s0'?'sharedassets0.assets':'sharedassets2.assets';
-function interfaceDecoder(){
-  const selections=Object.fromEntries(INTERFACE_CANDIDATES.map(([key,id,name])=>['interface.'+key+id,[ownerOf(key),id,name,0]]));
-  return decoderRecipe().replace(/SELECTIONS = [^\n]+/,'SELECTIONS = '+JSON.stringify(selections))
-    .replace('[2880,3700,3131,3554,3811]','[2860,5582]');
-}
 const EVENT_IDS=['footstep','jump.land','melee.swing','melee.impact','equipment.broken','bow.release','arrow.contact','spit.release-impact',
   'zombie.move-attack-hit-death','survivor.hit-death-succession','wildlife.flee-hit-death','work.build-repair','tree.clear','structure.begin-complete',
   'structure.hit-collapse','money.payment','recruit.equip','inventory.transfer','food.use-sale','warning.day-night-retaliation-assault',
@@ -629,121 +236,6 @@ function eventCatalog(interfacePack){
     acceptance:{newRecordings:'Not auditioned',creatorActionApprovalScope:APPROVAL.id,finalNativeMix:'pending-04-32',noMusicOrDialogueBank:true,
       existingContextSensitiveConsumerRoutes:'pending-04-23-classification'}};
 }
-const INTERFACE_ASSEMBLE=String.raw`import array,base64,hashlib,html,io,json,math,pathlib,random,sys,wave,zipfile
-root=pathlib.Path(sys.argv[1]).resolve();assert root.is_relative_to(pathlib.Path('D:/Work/Games/KingdomZombies/.phase4').resolve())
-sha=lambda x:hashlib.sha256(x).hexdigest()
-config=json.loads((root/'selection.json').read_text());members={};sources=[];samples=[];bank=array.array('h')
-def wav(pcm):
-    out=io.BytesIO()
-    with wave.open(out,'wb') as f:f.setnchannels(2);f.setsampwidth(2);f.setframerate(44100);f.writeframes(pcm)
-    return out.getvalue()
-def add(identity,data,source,trim,gain,loop=None,transform='trim-gain'):
-    pcm=data.tobytes();payload=wav(pcm);first=len(bank)//2;bank.extend(data);end=len(bank)//2;bank.extend([0]*4410)
-    member='variants/'+identity+'.wav';members[member]=payload
-    peak=max(abs(v) for v in data);rms=math.sqrt(sum(v*v for v in data)/len(data))
-    samples.append({'id':identity,'version':1,'sourceId':source,'variantMember':member,'sha256':sha(payload),'pcmSha256':sha(pcm),
-      'frames':len(data)//2,'channels':2,'rate':44100,'sampleWidth':2,'durationSeconds':len(data)/2/44100,'trimFrames':trim,
-      'gainLinear':gain,'gainDb':20*math.log10(gain),'regionFrames':[first,end],'loop':loop,'transform':transform,
-      'listening':{'status':'Not auditioned','listener':None,'verdict':None,'finalOwner':'04-32'},
-      'technical':{'peak':peak,'rms':rms,'nonzeroSamples':sum(v!=0 for v in data),'fullScaleSamples':sum(abs(v)>=32767 for v in data)}})
-for key,object_id,name in config['candidates']:
-    identity=key+str(object_id);folder=root/('interface.'+identity);record=json.loads((folder/'sample.json').read_text())
-    original=(folder/(name+'.wav')).read_bytes();prefix='sources/'+identity
-    members[prefix+'/original.wav']=original;members[prefix+'/stream.fsb']=base64.b64decode(record['bundle']['originalPayloadBase64'])
-    members[prefix+'/audioclip.bin']=base64.b64decode(record['bundle']['rawAudioClipBase64']);del record['bundle']
-    members[prefix+'/provenance.json']=(json.dumps(record,indent=2)+'\n').encode()
-    sources.append({**record,'id':identity,'sourceMember':prefix+'/original.wav'})
-    with wave.open(io.BytesIO(original),'rb') as f:raw=f.readframes(f.getnframes())
-    values=array.array('h');values.frombytes(raw)
-    if record['output']['channels']==1:values=array.array('h',(v for x in values for v in (x,x)))
-    gain=min(1.0,24575/max(abs(v) for v in values))
-    if object_id in [3558,4441,125,138,152]:
-        fade=512;count=min(len(values)//2,44100*8+fade);original_trim=values[:count*2]
-        out=array.array('h')
-        for i in range(count-fade):
-            for channel in range(2):
-                value=original_trim[i*2+channel]
-                if i<fade:
-                    t=i/(fade-1);value=value*t+original_trim[(count-fade+i)*2+channel]*(1-t)
-                out.append(round(value*gain))
-        loop={'mode':'forward','startFrame':0,'endFrame':len(out)//2,'crossfadeFrames':fade,'sourceTrimFrames':[0,count],
-          'method':'tail-head-overlap-add','auditorySeamVerdict':'Not auditioned'}
-        add('interface.'+identity+'.loop',out,identity,[0,count],gain,loop,'trim-overlap-add-gain')
-    else:
-        add('interface.'+identity+'.full',array.array('h',(round(v*gain) for v in values)),identity,[0,len(values)//2],gain)
-    if key=='s0' and object_id==485:
-        count=min(6615,len(values)//2);one=array.array('h',(round(v*gain*0.7) for v in values[:count*2]))
-        add('interface.s0485.negative',one+array.array('h',[0]*4410)+one,identity,[0,count],gain*0.7,None,'two-pulses-with-2205-frame-gap')
-    if key=='r' and object_id==3755:
-        count=min(6615,len(values)//2)
-        add('interface.handling.v1',array.array('h',(round(v*gain*0.5) for v in values[:count*2])),identity,[0,count],gain*0.5)
-# AU19 is an explicit source-backed catalog gap, not an unheard donor rejection.
-# Deterministic non-tonal contact/crunch texture; no music, speech model or downloaded recording.
-rng=random.Random(190021);food=array.array('h');previous=0.0
-for i in range(11025):
-    t=i/44100;noise=rng.uniform(-1,1);high=noise-previous;previous=noise
-    envelope=sum(math.exp(-max(0,t-onset)*55) if t>=onset else 0 for onset in [0.01,0.07,0.13,0.19])
-    value=round(max(-1,min(1,high*envelope*0.15))*16384);food.extend([value,value])
-add('interface.food-crunch.v1',food,'generated-food-crunch',[0,11025],1,None,'seed190021-four-noise-transients')
-with zipfile.ZipFile(config['actionsZip']) as z:
-    a=json.loads(z.read('production/manifest.json'));s=next(x for x in a['samples'] if x['id']=='action.2790.full')
-    with wave.open(io.BytesIO(z.read(s['variantMember'])),'rb') as f:burst=array.array('h');burst.frombytes(f.readframes(min(f.getnframes(),13230)))
-add('interface.bloater-burst.v1',array.array('h',(round(v*0.65) for v in burst)),'action.2790.full',[0,len(burst)//2],0.65,None,'shared-approved-source-new-trim-not-auditioned')
-pack={'schemaVersion':1,'id':'audio-interface-ambience','version':1,'status':'production-resources-listening-pending',
- 'scope':'AU16-30 actual source/variant resources; all new variants Not auditioned; native mix and loop hearing pending04-32',
- 'bank':{'path':'assets/audio/interface-ambience.wav','sha256':sha(wav(bank.tobytes())),'frames':len(bank)//2,'channels':2,'rate':44100,'sampleWidth':2},
- 'sources':sources,'samples':samples,'listening':{'status':'Not auditioned','listener':None,'verdicts':[],'acceptanceOwner':'04-32'},
- 'donorGap':{'category':'AU-19','authority':'specs/0.1/assets-and-resources.md section10 AU-19',
- 'evidence':'Food-use detail has no verified suitable human donor in the approved donor inventory; animal-eating recordings are not selected as human food sounds',
- 'synthesis':'Deterministic non-tonal contact/crunch texture seed190021; needs real audition','unsupportedDonorUnsuitabilityClaims':[]},
- 'sharedSources':[{'id':'action.2790.full','pack':'packs/audio-actions.json','wavSha256':s['sha256'],'use':'New cosmetic burst trim; creator approval not extended'}],
- 'recipes':{'decoderMember':'recipes/decode-interface.py','decoderSha256':sha((root/'decode-interface.py').read_bytes()),
- 'assemblerMember':'recipes/assemble-interface.py','assemblerSha256':sha(pathlib.Path(__file__).read_bytes())}}
-members['recipes/decode-interface.py']=(root/'decode-interface.py').read_bytes();members['recipes/assemble-interface.py']=pathlib.Path(__file__).read_bytes()
-members['recipes/selection.json']=(root/'selection.json').read_bytes()
-rows=[]
-for s in samples:
-    rows.append('<h2>'+s['id']+' v1 — Not auditioned</h2><p>Frames '+str(s['regionFrames'])+'; trim '+str(s['trimFrames'])+'; SHA256 '+s['sha256']+'</p>'
-    +'<audio controls preload="none" '+('loop ' if s['loop'] else '')+'src="../'+s['variantMember']+'"></audio>')
-members['review/index.html']=('<!doctype html><html lang="en"><meta charset="utf-8"><title>AU16-30 source review</title><style>body{font:16px sans-serif;max-width:900px;margin:auto}p{overflow-wrap:anywhere}audio{width:100%}</style>'
- '<h1>AU16-30 — Not auditioned</h1><p>Deliberate playback only. Check full source and variant for suitability/music/speech/identity/distortion/onset/tail. '
- 'Repeat ambience across boundaries; record seam/pump/drop observations. No final game mix approval is presumed.</p>'+''.join(rows)+'</html>').encode()
-members['review/questions.txt']=b'For each exact version: suitable category and material? unwanted speech/music/source identity? silence/distortion? onset/tail/punch? For five loops hear several boundaries and quiet action-overlay balance in later native mix. Record actual listener/device/time and verdict; creator action approval does not cover these new versions.'
-pack['bundleMembers']=[{'path':k,'bytes':len(v),'sha256':sha(v)} for k,v in sorted(members.items())]
-members['production/manifest.json']=(json.dumps(pack,indent=2,allow_nan=False)+'\n').encode()
-with zipfile.ZipFile(root/'audio-interface-ambience.zip','w',compression=zipfile.ZIP_DEFLATED,compresslevel=9) as z:
-    for name,payload in sorted(members.items()):
-        info=zipfile.ZipInfo(name,(2026,11,18,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;z.writestr(info,payload,compresslevel=9)
-pack['bundleSha256']=sha((root/'audio-interface-ambience.zip').read_bytes())
-(root/'audio-interface-ambience.json').write_text(json.dumps(pack,indent=2,allow_nan=False)+'\n',encoding='utf-8',newline='\n')
-(root/'interface-ambience.wav').write_bytes(wav(bank.tobytes()))
-print(json.dumps({'sources':len(sources),'variants':len(samples),'zipBytes':(root/'audio-interface-ambience.zip').stat().st_size,'bankBytes':len(wav(bank.tobytes()))}))
-`;
-async function prepareInterface(replay=false){
-  const context={directory:inside(ROOT,tempPath('audio-interface',crypto.randomUUID()))};
-  fs.mkdirSync(context.directory,{recursive:true});
-  fs.writeFileSync(inside(context.directory,'decode-interface.py'),interfaceDecoder());fs.writeFileSync(inside(context.directory,'assemble-interface.py'),INTERFACE_ASSEMBLE);
-  write(context.directory,'selection.json',{candidates:INTERFACE_CANDIDATES,actionsZip:inside(ROOT,ZIP)});
-  for(const [key,id]of INTERFACE_CANDIDATES)await runner.pinnedRecipe(context,'decode-'+key+id,'decode','decode-interface.py',
-    ['--child','interface.'+key+id,inside(context.directory,'interface.'+key+id)],40000);
-  await runner.pinnedRecipe(context,'assemble','assemble','assemble-interface.py',[context.directory],40000);
-  const stagedPack=document(context.directory,'audio-interface-ambience.json');
-  if(replay){
-    const retained=document(ROOT,INTERFACE_PACK);
-    need(equal(stagedPack.samples,retained.samples)&&
-      equal(stagedPack.sources.map(row=>comparableReplay(row)),retained.sources.map(row=>comparableReplay(row)))&&
-      sameReplayBank(stagedPack,retained,bytes(context.directory,'interface-ambience.wav')),'INTERFACE_ASSEMBLY_REPLAY');
-    return {status:'pass',directory:context.directory,samples:stagedPack.samples.length,bankSha256:stagedPack.bank.sha256,
-      decoderExecutable:stagedPack.sources[0].tools.pythonExeSha256,
-      retainedDecoderExecutable:retained.sources[0].tools.pythonExeSha256,replay:true};
-  }
-  const catalog=eventCatalog(stagedPack),expectedEvents=serializeEvents(catalog),eventState=preflightEvents(ROOT,expectedEvents);
-  for(const [source,target]of [['interface-ambience.wav',INTERFACE_BANK],['audio-interface-ambience.json',INTERFACE_PACK],['audio-interface-ambience.zip',INTERFACE_ZIP]]){
-    need(!fs.existsSync(inside(ROOT,target)),'AUDIO_OUTPUT_EXISTS',target);fs.mkdirSync(path.dirname(inside(ROOT,target)),{recursive:true});
-    need(fs.statSync(inside(context.directory,source)).size<=archiveLimit(target),'AUDIO_EXISTING_READER_BOUND',source);fs.copyFileSync(inside(context.directory,source),inside(ROOT,target));
-  }
-  archiveBytes(ROOT,INTERFACE_ZIP,stagedPack.bundleSha256);finishEvents(ROOT,expectedEvents,eventState);console.log(JSON.stringify({directory:context.directory}));
-}
 function validateInterface(pack,bank,events){
   const f=pcm(bank);need(pack.id==='audio-interface-ambience'&&pack.version===1,'INTERFACE_PACK');
   need(hash(bank)===pack.bank.sha256&&f.frames===pack.bank.frames,'INTERFACE_BANK_HASH');
@@ -786,65 +278,12 @@ function validateInterface(pack,bank,events){
     events.defaults.gameplayConcurrentLimit===presentation.audio.gameplayConcurrentLimit&&events.defaults.repeatedEffectLimit===presentation.audio.repeatedEffectLimit,'AUDIO_DEFAULT_SOURCE');
   return {categories:30,sources:23,newVariants:27,loopCount:loops,events:events.events.length,routes:events.events.reduce((n,e)=>n+e.routes.length,0),listening:'New variants Not auditioned; final04-32 pending'};
 }
-const INTERFACE_ZIP_CHECK=String.raw`import array,hashlib,io,json,math,pathlib,random,sys,wave,zipfile
-root=pathlib.Path(sys.argv[1]);pack=json.loads((root/'src/godot-game/game/content/packs/audio-interface-ambience.json').read_text());sha=lambda b:hashlib.sha256(b).hexdigest()
-with zipfile.ZipFile(root/'src/godot-game/production/assets/audio-interface-ambience.zip') as z:
-    expected={x['path']:x for x in pack['bundleMembers']}
-    assert len(z.infolist())==len(expected)+1 and set(z.namelist())==set(expected)|{'production/manifest.json'},'INTERFACE_ZIP_MEMBERS'
-    assert sum(i.file_size for i in z.infolist())<=128*1024*1024,'INTERFACE_ZIP_TOTAL'
-    for i in z.infolist():
-        p=pathlib.PurePosixPath(i.filename);assert not p.is_absolute() and '..' not in p.parts and '\\' not in i.filename and ':' not in i.filename and 0<i.file_size<=32*1024*1024,'INTERFACE_ZIP_PATH'
-    for name,record in expected.items():
-        b=z.read(name);assert sha(b)==record['sha256'] and len(b)==record['bytes'],'INTERFACE_ZIP_HASH'
-    assert json.loads(z.read('production/manifest.json'))=={k:v for k,v in pack.items() if k!='bundleSha256'},'INTERFACE_ZIP_REBOUND'
-    for s in pack['sources']:
-        b=z.read(s['sourceMember']);assert sha(b)==s['output']['sha256'],'INTERFACE_ORIGINAL_HASH'
-        prefix='sources/'+s['id'];assert sha(z.read(prefix+'/stream.fsb'))==s['source']['stream']['sha256'] and sha(z.read(prefix+'/audioclip.bin'))==s['source']['rawObjectSha256'],'INTERFACE_RAW_HASH'
-        with wave.open(io.BytesIO(b),'rb') as f:
-            pcm=f.readframes(f.getnframes()+1);assert f.getnframes()==s['output']['frames'] and f.getnchannels()==s['output']['channels'] and f.getframerate()==44100 and len(pcm)==f.getnframes()*f.getnchannels()*2 and sha(pcm)==s['output']['pcmSha256'],'INTERFACE_SOURCE_TRUNCATED'
-    for s in pack['samples']:
-        b=z.read(s['variantMember']);assert sha(b)==s['sha256'],'INTERFACE_VARIANT_HASH'
-        with wave.open(io.BytesIO(b),'rb') as f:
-            pcm=f.readframes(f.getnframes()+1);assert f.getnframes()==s['frames'] and f.getnchannels()==2 and f.getframerate()==44100 and len(pcm)==s['frames']*4 and sha(pcm)==s['pcmSha256'],'INTERFACE_VARIANT_TRUNCATED'
-        if s['sourceId']=='generated-food-crunch':
-            rng=random.Random(190021);out=array.array('h');previous=0.0
-            for i in range(11025):
-                t=i/44100;noise=rng.uniform(-1,1);high=noise-previous;previous=noise
-                envelope=sum(math.exp(-max(0,t-onset)*55) if t>=onset else 0 for onset in [0.01,0.07,0.13,0.19])
-                v=round(max(-1,min(1,high*envelope*0.15))*16384);out.extend([v,v])
-        else:
-            if s['sourceId']=='action.2790.full':
-                with zipfile.ZipFile(root/'src/godot-game/production/assets/audio-actions.zip') as actions:
-                    a=json.loads(actions.read('production/manifest.json'));source=next(v for v in a['samples'] if v['id']==s['sourceId'])
-                    original=actions.read(source['variantMember'])
-            else:
-                source=next(v for v in pack['sources'] if v['id']==s['sourceId']);original=z.read(source['sourceMember'])
-            with wave.open(io.BytesIO(original),'rb') as f:values=array.array('h');values.frombytes(f.readframes(f.getnframes()));channels=f.getnchannels()
-            if channels==1:values=array.array('h',(v for x in values for v in (x,x)))
-            start,end=s['trimFrames'];assert 0<=start<end<=len(values)//2,'INTERFACE_TRIM_BOUNDS';values=values[start*2:end*2]
-            if s['loop']:
-                count=len(values)//2;fade=s['loop']['crossfadeFrames'];out=array.array('h')
-                for i in range(count-fade):
-                    for ch in range(2):
-                        value=values[i*2+ch]
-                        if i<fade:
-                            t=i/(fade-1);value=value*t+values[(count-fade+i)*2+ch]*(1-t)
-                        out.append(round(value*s['gainLinear']))
-            else:
-                out=array.array('h',(round(v*s['gainLinear']) for v in values))
-                if s['transform']=='two-pulses-with-2205-frame-gap':out=out+array.array('h',[0]*4410)+out
-        assert out.tobytes()==pcm,'INTERFACE_RECIPE_REPRODUCTION'
-print(json.dumps({'members':len(expected)+1,'completeSources':len(pack['sources']),'completeVariants':len(pack['samples']),'exactRecipeReproductions':len(pack['samples'])}))
-`;
 async function bank(context){
-  const files=[INTERFACE_PACK,INTERFACE_BANK,INTERFACE_ZIP,EVENTS,PACK,ZIP,'tools/phase4/cases/audio.cjs','tools/phase4/extract-audio.py',
+  const files=[INTERFACE_PACK,INTERFACE_BANK,EVENTS,PACK,'tools/phase4/cases/audio.cjs',
     'src/godot-game/content/config/presentation.json','src/godot-game/content/config/local-preferences.json'];
   const p=document(ROOT,INTERFACE_PACK);
-  const before=Object.fromEntries(files.map(file=>[file,hash(file===INTERFACE_ZIP?archiveBytes(ROOT,file,p.bundleSha256):bytes(ROOT,file))]));write(context.directory,'inputs.json',before);
+  const before=Object.fromEntries(files.map(file=>[file,hash(bytes(ROOT,file))]));write(context.directory,'inputs.json',before);
   const b=bytes(ROOT,INTERFACE_BANK),e=document(ROOT,EVENTS),observations=validateInterface(p,b,e);
-  need(hash(interfaceDecoder())===p.recipes.decoderSha256&&hash(INTERFACE_ASSEMBLE)===p.recipes.assemblerSha256,'INTERFACE_RECIPE_IDENTITY');
-  fs.writeFileSync(inside(context.directory,'check-interface.py'),INTERFACE_ZIP_CHECK);
-  const archive=await runner.command(context,'retained-interface',PYTHON,['-B',inside(context.directory,'check-interface.py'),ROOT],{timeout:40000});
   const controls=[];
   for(const [name,code,edit]of [
     ['missing-source','INTERFACE_COUNTS',x=>x.sources.pop()],['source-rebound','INTERFACE_SOURCE_IDENTITY',x=>{x.sources[0].source.objectId=4864;}],
@@ -864,28 +303,23 @@ async function bank(context){
   }
   let truncation;try{validateInterface(p,b.subarray(0,100),e);}catch(error){truncation=error.message;}
   need(truncation?.split(' ')[0]==='WAV_HEADER','INTERFACE_TRUNCATION_CONTROL');controls.push({name:'truncated-bank',diagnostic:truncation});validateInterface(p,b,e);
-  const boundaryControls=archiveControls(context);
-  const r2Controls=publicationControls(context);
-  need(equal(before,Object.fromEntries(files.map(file=>[file,hash(file===INTERFACE_ZIP?archiveBytes(ROOT,file,p.bundleSha256):bytes(ROOT,file))]))),'INTERFACE_INPUT_CHANGED');write(context.directory,'negative-controls.json',controls);
-  need(archiveBytes(ROOT,INTERFACE_ZIP,p.bundleSha256).length<=64*1024*1024,'INTERFACE_RESTORED_ARCHIVE');
-  return {...observations,archive:JSON.parse(archive.stdout),rejectedControls:controls.length,restoredPositives:controls.length,boundaryControls,r2Controls,scope:'Source/headless definitions and real recordings; no new hearing/mix credit'};
+  need(equal(before,Object.fromEntries(files.map(file=>[file,hash(bytes(ROOT,file))]))),'INTERFACE_INPUT_CHANGED');write(context.directory,'negative-controls.json',controls);
+  return {...observations,rejectedControls:controls.length,restoredPositives:controls.length,scope:'Source/headless definitions and real recordings; no new hearing/mix credit'};
 }
 runner.registerCase('audio.bank',{group:'audio',title:'Thirty canonical sound categories and exact interface/ambience event resources',importance:'Critical',
   rationale:'Missing sound resources, invalid loops or false approval invalidate required production content',needsGameWindow:false,runGroup:'G0',order:122,
   requirements:['ASSET-01','ASSET-02','ASSET-04'],acceptance:['AC-03','AC-12','AC-14','AC-19'],
-  setup:'Exact tracked action/interface banks and DT23 catalog; existing pinned Python; no game or automatic audition',
-  actions:['Validate all canonical AU categories and explicit semantic routes','Check complete source/WAV/raw bundles and exact PCM region/loop metadata',
+  setup:'Exact tracked action/interface banks and DT23 catalog; no game or automatic audition',
+  actions:['Validate all canonical AU categories and explicit semantic routes','Check exact PCM region/loop metadata',
     'Reject false approval, wrong source/frames/loops/limits/preferences/category/portal/acid/restoration semantics','Retain Not auditioned state for every new recording'],
   expected:'Thirty categories resolve actual recordings, configurable24/4 and80/80/60 defaults, owned current loops and truthful pending hearing',
   reset:'Fresh invocation-owned evidence; no source mutation, playback, game window or native mix judgment',
-  evidence:['inputs.json','retained-interface.command.json','negative-controls.json','archive-reader-controls.json','r2-publication-controls.json','result.json']},bank);
-module.exports={CANDIDATES,COVERAGE,ASSEMBLE,PROMOTE,APPROVAL,decoderRecipe,prepare,promote,validate,technical,actions,
-  INTERFACE_CANDIDATES,INTERFACE_ASSEMBLE,interfaceDecoder,eventCatalog,prepareInterface,publishInterface,validateInterface,archiveBytes,publishArchive,bank};
+  evidence:['inputs.json','negative-controls.json','result.json']},bank);
+module.exports={CANDIDATES,COVERAGE,APPROVAL,validate,technical,actions,INTERFACE_CANDIDATES,eventCatalog,validateInterface,bank};
 if(require.main===module){
   const command=process.argv[2];
-  (command==='--prepare'?prepare():command==='--replay-assembly'?prepare(true):command==='--approve-actions'?promote():
-    command==='--prepare-interface'?prepareInterface():command==='--replay-interface-assembly'?prepareInterface(true):command==='--publish-interface'?publishInterface(process.argv[3]):command==='--technical'?technical({directory:(fs.mkdirSync(inside(ROOT,tempPath()),{recursive:true}),fs.mkdtempSync(inside(ROOT,tempPath('audio-technical-'))))}):
-    Promise.reject(new Error('USAGE --prepare | --technical'))).then(value=>{if(value)console.log(JSON.stringify(value));}).catch(error=>{console.error(error.stack);process.exitCode=1;});
+  (command==='--technical'?technical({directory:(fs.mkdirSync(inside(ROOT,tempPath()),{recursive:true}),fs.mkdtempSync(inside(ROOT,tempPath('audio-technical-'))))}):
+    Promise.reject(new Error('USAGE --technical'))).then(value=>{if(value)console.log(JSON.stringify(value));}).catch(error=>{console.error(error.stack);process.exitCode=1;});
 }
 
 // Native observations below are technical playback evidence, never hearing or final mix approval.
@@ -1590,11 +1024,10 @@ async function audioHub(context,sourceInputs,heldout=false){
  write(context.directory,'audio-hub-production-assemblies.json',closure);
  write(project,'audio-hub-probe.gd',Buffer.from(AUDIO_HUB_DRIVER.replace(' # AUDIO_HELDOUT_HUB',heldout?AUDIO_HELDOUT_HUB:'')));
  const engine=document(context.directory,'inventory-engine.json');
- const pin=document(ROOT,'src/godot-game/tools/verification/toolchain.json').archives['win32-x64'];
- need(hash(fs.readFileSync(sharedFile('downloads',pin.file)))===pin.sha256
-  &&engine.archiveSha256===pin.sha256&&hash(fs.readFileSync(engine.executable))===engine.sha256,'AUDIO_HUB_ENGINE_AUTH');
+ // The inventory controller ran the located Godot GUI executable (godot-engine.cjs); the hub runs the same one.
+ need(engine.executable===require('../../godot-engine.cjs').locate().native,'AUDIO_HUB_ENGINE');
  write(context.directory,'audio-hub-engine.json',engine);
- const nonce=context.nonce+'.hub',env={...require('./defenses.cjs').isolated(),AUDIO_HUB_NONCE:nonce};
+ const nonce=context.nonce+'.hub',env={...require('../case-support.cjs').isolated(),AUDIO_HUB_NONCE:nonce};
  const imported=await runner.command(context,'audio-hub-import',engine.executable,
   ['--headless','--path',project,'--editor','--import','--quit'],{env});
  write(context.directory,'audio-hub-import-controls.json',audioHubImportControls());requireAudioHubImport(imported);
@@ -1657,7 +1090,7 @@ function controllerOutcomeIds(heldout=false){
 async function lifecycle(context,heldout=false){
  const files=audioPreviewFiles(),before=Object.fromEntries(files.map(file=>[file,hash(bytes(ROOT,file))]));
  write(context.directory,'audio-inputs.json',before);
- const env=require('./defenses.cjs').isolated();
+ const env=require('../case-support.cjs').isolated();
  const build=await runner.command(context,'audio-strict-build','dotnet',['build',inside(ROOT,'src/godot-game/KingdomZombies.slnx'),
   '--no-restore','--disable-build-servers','-p:UseSharedCompilation=false','-nodeReuse:false','-p:NuGetAudit=false','-v:q'],{env});
  need(/0 Warning\(s\)[\s\S]*0 Error\(s\)/.test(build.stdout),'AUDIO_STRICT_BUILD');

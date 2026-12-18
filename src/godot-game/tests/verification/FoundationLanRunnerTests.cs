@@ -66,7 +66,7 @@ public sealed class FoundationLanRunnerTests
         {
             child.Kill(entireProcessTree: true);
             child.WaitForExit();
-            throw new TimeoutException(message: "Phase 3 isolated Git and SDK/child controls exceeded 65 seconds");
+            throw new TimeoutException(message: "Phase 3 LAN runner fixture controls exceeded 65 seconds");
         }
 
         return (child.ExitCode, output.GetAwaiter().GetResult() + error.GetAwaiter().GetResult());

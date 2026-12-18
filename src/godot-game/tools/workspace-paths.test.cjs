@@ -215,7 +215,7 @@ test('every legacy-map row resolves to its layout location; the longest prefix w
     [legacy('3/controls/x'), L, 'temp/lan-checks/controls/x'],
     [legacy('4/runs/n/a.json'), L, 'runs/asset-pipeline/n/a.json'],
     [legacy('4/acceptance/a.json'), L, 'runs/asset-pipeline/acceptance/a.json'],
-    [legacy('4/04-23-current-model/normalized-index.json'), L, 'temp/asset-pipeline/04-23-current-model/normalized-index.json'],
+    [legacy('4/sample-model/index.json'), L, 'temp/asset-pipeline/sample-model/index.json'],
   ];
   const longest = identity => paths.LEGACY_MAP.filter(entry => identity === entry[0] || identity.startsWith(entry[0] + '/'))
     .sort((a, b) => b[0].length - a[0].length)[0][0];

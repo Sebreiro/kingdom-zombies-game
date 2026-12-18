@@ -34,6 +34,8 @@ function repairIds(catalog,previous){
   requireTrue(required.length>0,'NO_FAILED_CASES_BEFORE_PHASE_11 '+deferred.join(','));return {ids:required,deferred};
 }
 const deferredNote=ids=>'Deferred to Phase 11 (06-CONTEXT D-49), not run: '+ids.join(', ');
+// Window scenarios run through the shared runner (node src/godot-game/tools/game-tests/check.cjs), never from here.
+const windowNote=ids=>'Window scenarios run through node src/godot-game/tools/game-tests/check.cjs, not run here: '+ids.join(', ');
 function inputManifest(){return {inputs:['src','.editorconfig','docs/code','docs/architecture','docs/workflow/local-testing.md','docs/workflow/ai-collaboration.md','.planning/phases/03-four-player-lan-foundation/03-SCENARIOS.md','.planning/phases/03-four-player-lan-foundation/03-SELECTION.json']};}
 function environment(root){return {...workspace.isolationEnv(root),
   CustomAfterMicrosoftCommonTargets:path.join(root,'src/godot-game/tools/lan-checks/reviewed-source.targets')};}
@@ -67,10 +69,6 @@ async function csharp(context,item){
 }
 async function main(root,args){
   const catalog=e.read(path.join(root,'src/godot-game/tools/lan-checks/required-cases.json'));
-  if(args[0]==='--verify-completion'){
-    requireTrue(args.length===2,'USAGE_COMPLETION');const index=e.read(e.inside(root,args[1]));
-    const current=createIdentity(root);const result=e.verifyCompletion(root,index,catalog.cases,current);console.log(JSON.stringify(result));return result;
-  }
   const selection=select(catalog,args);
   if(selection.list){require('./catalog.cjs').validate(root,catalog);console.log(JSON.stringify(selection.selected,null,2));return;}
   let repairOf;
@@ -81,35 +79,29 @@ async function main(root,args){
     Object.assign(selection,{selected:select(catalog,['--case',ids.join(',')]).selected,deferred});repairOf={path:selection.repair,sha256:hash(fs.readFileSync(file)),nonce:previous.nonce};
   }
   if(selection.deferred.length)console.log(deferredNote(selection.deferred));
+  const windowed=selection.selected.filter(row=>row.needsGameWindow).map(row=>row.id);
+  if(windowed.length){console.log(windowNote(windowed));selection.selected=selection.selected.filter(row=>!row.needsGameWindow);}
+  requireTrue(selection.selected.length>0,'SELECTION_WINDOW_ONLY '+windowed.join(','));
   const nonce=crypto.randomUUID(),identity=createIdentity(root),directory=workspace.locations(root).runs('lan-checks',identity.platform,nonce);
   fs.mkdirSync(directory,{recursive:true});fs.writeFileSync(path.join(directory,'observation.owner'),nonce,{flag:'wx'});
   const context={root,directory,nonce,...identity,env:environment(root)};
   fs.writeFileSync(path.join(directory,'inputs.json'),JSON.stringify(baseline.snapshot(root,inputManifest()),null,2),{flag:'wx'});
-  const startedAt=Date.now(),results=[];let prelaunchReview,selectionSha256,inherited,launches=[];
-  const native=selection.selected.filter(row=>row.needsGameWindow);
-  for(const item of selection.selected.filter(row=>!row.needsGameWindow)){
+  const startedAt=Date.now(),results=[];
+  for(const item of selection.selected){
     console.log('Checking '+item.id);
     try{const result=item.implementation==='csharp'?await csharp(context,item):item.id==='runner.timing'?await require('./rendered.cjs').timingControl(context,item):await observed(context,item);
       e.reconcile([item],[result],context);results.push(result);
     }catch(error){fs.writeFileSync(path.join(directory,item.id+'.failure.log'),error.stack,{flag:'wx'});results.push({id:item.id,status:'fail',...identity,nonce,message:error.message,stack:error.stack});}
   }
-  if(native.length)try{
-    requireTrue(results.every(row=>row.status==='pass'),'NONWINDOW_PREREQUISITE_FAILED');
-    const gate=require('./catalog.cjs').prelaunch(root,context);prelaunchReview=gate.review;selectionSha256=gate.selection.sha256;
-    if(selection.all)inherited=await require('./inherited.cjs').run(context,gate.savedSelection);
-    requireTrue(!inherited||inherited.nativeAllowed,'INHERITED_PREREQUISITE_FAILED '+inherited?.nativeBlockers.join(','));
-    const rendered=await require('./scenarios.cjs').run(context,native);results.push(...rendered.results);launches=rendered.launches;
-  }catch(error){for(const item of native)if(!results.some(row=>row.id===item.id))results.push({id:item.id,status:'blocked',...identity,nonce,message:error.message});}
   for(const result of results.filter(row=>row.status==='pass'))try{e.reconcile([selection.selected.find(item=>item.id===result.id)],[result],context);}catch(error){result.status='fail';result.message=error.message;}
   if(baseline.snapshot(root,inputManifest()).sha256!==context.input)for(const result of results){result.status='fail';result.message='SOURCE_CHANGED';}
-  const status=results.length===selection.selected.length&&results.every(row=>row.status==='pass')&&(!inherited||inherited.status==='pass')?'pass':'fail';
-  const summary={schemaVersion:2,...identity,nonce,status,selected:selection.selected.map(row=>row.id),deferred:selection.deferred,results,repairOf,prelaunchReview,selectionSha256,inherited,
-    startedAt,finishedAt:Date.now(),launches,gameWindows:launches.length,scope:native.length?'Windows 1280x720 local; no VM':'headless diagnostics and pure proofs only'};
+  const status=results.length===selection.selected.length&&results.every(row=>row.status==='pass')?'pass':'fail';
+  const summary={schemaVersion:2,...identity,nonce,status,selected:selection.selected.map(row=>row.id),deferred:selection.deferred,windowed,results,repairOf,
+    startedAt,finishedAt:Date.now(),gameWindows:0,scope:'headless diagnostics and pure proofs only'};
   for(const result of results)fs.writeFileSync(path.join(directory,result.id+'.result.json'),JSON.stringify(result,null,2),{flag:'wx'});
   fs.writeFileSync(path.join(directory,'summary.json'),JSON.stringify(summary,null,2),{flag:'wx'});
   console.log(status.toUpperCase()+' '+results.filter(row=>row.status==='pass').length+'/'+selection.selected.length+'; '+path.relative(root,path.join(directory,'summary.json')));
   for(const result of results.filter(row=>row.status!=='pass'))console.error(result.id+': '+result.message);
-  for(const result of inherited?.commands??[])if(result.status!=='pass')console.error('Inherited '+result.family+' '+result.args.join(' ')+': '+result.status+' '+result.reason);
   if(status!=='pass')process.exitCode=1;return summary;
 }
 module.exports={main,select,repairIds,csharp,requireTrue,hash,inputManifest,createIdentity,environment};

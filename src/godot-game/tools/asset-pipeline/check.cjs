@@ -6,8 +6,7 @@ const {createCaseRegistry,loadCaseModules}=require('./case-discovery.cjs');
 const {physical}=require('./layout.cjs');
 const content=require('./content.cjs');
 const ROOT=path.resolve(__dirname,'../../../..');
-const {PYTHON,verifyPython,isPython}=require('./python.cjs');
-const DONOR='D:/Work/Games/KindomCrown/recovered/resources';
+const {verifyPython,isPython}=require('./python.cjs');
 const ID='common.bow';
 const FILES={media:'src/godot-game/assets/common/bow.png',pack:'src/godot-game/content/packs/tracer.json',
   scene:'src/godot-game/inspection/Inspection.tscn',source:'production/phase4/tracer-source.json'};
@@ -24,75 +23,6 @@ const REGISTRATION={logicalRect:{x:0,y:0,width:16,height:18},pivotNormalizedBott
   sourcePixelsPerUnit:32,sourceOffset:{x:-2,y:0},trimOffset:{x:0,y:0},atlasRectOffset:{x:576,y:526},
   atlasTextureRect:{x:578,y:526,width:16,height:18},atlasSettingsRaw:67,alphaTextureId:0,
   display:{centered:false,offsetTopLeft:[-6,-9],scale:[1,1],filter:'nearest'}};
-const RECIPE=String.raw`import base64, hashlib, io, json, pathlib, sys
-sys.dont_write_bytecode = True
-sys.path.insert(0, 'D:/Work/Games/KindomCrown/.tools/resource-python')
-import UnityPy
-from PIL import Image
-assert UnityPy.__version__ == '1.23.0' and Image.__version__ == '13.0.0', 'AUTHORING_TOOL_PIN'
-root = pathlib.Path('D:/Work/Games/KindomCrown/recovered/resources')
-data = root / 'KingdomTwoCrowns_Data'
-target = pathlib.Path(sys.argv[1]).resolve()
-assert target.is_relative_to(pathlib.Path('D:/Work/Games/KingdomZombies/.phase4').resolve()), 'EXPORT_PATH'
-sha = lambda b: hashlib.sha256(b).hexdigest()
-manifest_bytes = (root / 'manifest.json').read_bytes()
-manifest = json.loads(manifest_bytes)
-originals = []
-for name in ['sharedassets0.assets', 'sharedassets0.assets.resS']:
-    entry = next(x for x in manifest['files'] if x['path'] == name)
-    with (data / name).open('rb') as stream:
-        actual = hashlib.file_digest(stream, 'sha256').hexdigest()
-    assert actual == entry['sha256'] and (data / name).stat().st_size == entry['bytes'], 'PRESERVATION_MISMATCH'
-    originals.append(entry)
-env = UnityPy.load(str(data / 'sharedassets0.assets'))
-owner = next(x for x in env.files.values() if pathlib.Path(x.name).name == 'sharedassets0.assets')
-obj = owner.objects[7008]
-assert obj.type.name == 'Sprite'
-sprite = obj.read()
-assert sprite.m_Name == 'tools_bow'
-atlas = sprite.m_SpriteAtlas.read()
-assert atlas.object_reader.path_id == 25376 and atlas.m_Name == 'objects'
-render = next(v for k,v in atlas.m_RenderDataMap if k == sprite.m_RenderDataKey)
-texture = render.texture.read()
-assert texture.object_reader.path_id == 178 and texture.m_Name == 'sactx-0-1024x1024-Uncompressed-objects-07654c7b'
-stream = texture.object_reader.read_typetree()['m_StreamData']
-assert stream == {'offset':280718128, 'size':4194304, 'path':'sharedassets0.assets.resS'}
-with (data / stream['path']).open('rb') as handle:
-    handle.seek(stream['offset'])
-    stream_bytes = handle.read(stream['size'])
-image = sprite.image.convert('RGBA')
-assert image.size == (16,18) and image.getbbox() == (6,1,10,17)
-output = io.BytesIO()
-image.save(output, format='PNG', optimize=False, compress_level=9)
-png = output.getvalue()
-raw = obj.get_raw_data()
-tree = obj.read_typetree()
-portable = lambda x: json.loads(json.dumps(x,default=lambda b:{'base64':base64.b64encode(b).decode('ascii')}))
-rgba = image.tobytes()
-result = {'schemaVersion':1, 'id':'common.bow', 'version':1, 'route':'reused-native-pixels',
- 'source':{'owner':'sharedassets0.assets','type':'Sprite','objectId':7008,'name':'tools_bow',
- 'atlasId':25376,'atlasName':'objects','textureId':178,'textureName':texture.m_Name,'stream':stream},
- 'preservation':{'locator':str(root), 'manifestSha256':sha(manifest_bytes),'originals':originals,
- 'streamRangeSha256':sha(stream_bytes),'rawSpriteSha256':sha(raw)},
- 'registration':{'logicalRect':tree['m_Rect'],'pivotNormalizedBottomLeft':tree['m_Pivot'],
- 'sourcePixelsPerUnit':tree['m_PixelsToUnits'],'sourceOffset':tree['m_Offset'],
- 'trimOffset':tree['m_RD']['textureRectOffset'],'atlasRectOffset':{'x':render.atlasRectOffset.x,'y':render.atlasRectOffset.y},
- 'atlasTextureRect':{'x':render.textureRect.x,'y':render.textureRect.y,'width':render.textureRect.width,'height':render.textureRect.height},
- 'atlasSettingsRaw':render.settingsRaw,'alphaTextureId':render.alphaTexture.path_id,
- 'display':{'centered':False,'offsetTopLeft':[-6,-9],'scale':[1,1],'filter':'nearest'}},
- 'image':{'width':16,'height':18,'mode':'RGBA','alphaBBox':list(image.getbbox()),
- 'visiblePixels':sum(1 for a in rgba[3::4] if a),'rgbaSha256':sha(rgba),'pngSha256':sha(png),'pngBytes':len(png)},
- 'tools':{'UnityPy':UnityPy.__version__,'Pillow':Image.__version__,'python':sys.version.split()[0]},
- 'bundle':{'originalExportPngBase64':base64.b64encode(png).decode('ascii'),
- 'rawSpriteBase64':base64.b64encode(raw).decode('ascii'),'rawSpriteTree':portable(tree),
- 'textureTree':portable(texture.object_reader.read_typetree())},
- 'validation':{'sourceSelection':'exact-owner-type-id-name-and-dependencies-verified',
- 'production':'source-headless-only','visualReview':'pending-04-32','listening':'not-applicable',
- 'obligationCompletion':'not-claimed'}}
-(target / 'bow.png').write_bytes(png)
-(target / 'source.json').write_text(json.dumps(result,indent=2,allow_nan=False)+'\n',encoding='utf-8')
-print(json.dumps({'id':'common.bow','pngSha256':sha(png),'rgbaSha256':sha(rgba)}))
-`;
 function hash(value){return crypto.createHash('sha256').update(value).digest('hex');}
 function need(condition,code,detail=''){if(!condition)throw new Error(code+' '+ID+' '+detail);}
 function inside(root,relative){
@@ -257,9 +187,9 @@ function createRun(caseId){
 function engine(){
   const pins=document(ROOT,'src/godot-game/tools/verification/toolchain.json');need(process.platform==='win32'&&process.arch==='x64','PINNED_PLATFORM_REQUIRED');
   need(process.version==='v'+pins.node,'NODE_PIN');
-  const pin=pins.archives['win32-x64'],executable=content.sharedFile('tools',pin.directory,pin.executable);
-  need(hash(content.sharedBytes(executable,268435456))===pin.executableSha256,'ENGINE_HASH',executable);
-  return {executable,version:pins.engineFullVersion,sha256:pin.executableSha256};
+  // Godot through KZ_GODOT or PATH, accepted by its version (docs/workflow/setup.md#godot).
+  const godot=require('../godot-engine.cjs').locate();
+  return {executable:godot.console,native:godot.native,version:godot.version};
 }
 function validate(root){
   const source=document(root,FILES.source),pack=document(root,FILES.pack);
@@ -274,7 +204,7 @@ function validate(root){
     'SOURCE_IDENTITY_MISMATCH','retained-source-hashes');
   need(equal(source.image,IMAGE),'MEDIA_IDENTITY_MISMATCH',FILES.media);
   need(equal(source.registration,REGISTRATION),'REGISTRATION_MISMATCH',FILES.source);
-  need(source.recipe.code===RECIPE&&source.recipe.sha256===hash(RECIPE),'SOURCE_RECIPE_MISMATCH',FILES.source);
+  need(typeof source.recipe.code==='string'&&source.recipe.sha256===hash(source.recipe.code),'SOURCE_RECIPE_MISMATCH',FILES.source);
   const png=bytes(root,FILES.media,65536),retained=Buffer.from(source.bundle.originalExportPngBase64,'base64');
   need(hash(png)===source.image.pngSha256&&png.equals(retained),'MEDIA_HASH_MISMATCH',FILES.media);
   need(hash(Buffer.from(source.bundle.rawSpriteBase64,'base64'))===source.preservation.rawSpriteSha256,'SOURCE_IDENTITY_MISMATCH','rawSprite');
@@ -432,11 +362,8 @@ async function tracerAssemblies(context){
 async function runTracer(root,context,{interrupt=false,compiled}={}){
   compiled??=await tracerAssemblies(context);
   const initial=fingerprint(root);save(context.directory,'inputs.json',initial);
-  const {source}=validate(root),tool=engine(),pin=document(ROOT,'src/godot-game/tools/verification/toolchain.json').archives['win32-x64'];
-  const executable=path.join(path.dirname(tool.executable),pin.executable.replace('_console.exe','.exe')),archive=content.sharedFile('downloads',pin.file),entry=pin.directory+'/'+path.basename(executable);
-  need(hash(fs.readFileSync(archive))===pin.sha256,'ENGINE_ARCHIVE_HASH');
-  const auth=await command(context,'engine-auth',PYTHON,['-B','-c','import sys,zipfile,hashlib; z=zipfile.ZipFile(sys.argv[1]); r=[x for x in z.infolist() if x.filename==sys.argv[2]]; assert len(r)==1 and 0<r[0].file_size<=268435456; print(hashlib.sha256(z.read(r[0])).hexdigest())',archive,entry]);
-  need(hash(fs.readFileSync(executable))===auth.stdout.trim(),'ENGINE_NATIVE_ENTRY_HASH');tool.executable=executable;tool.sha256=auth.stdout.trim();save(context.directory,'engine.json',{...tool,archiveSha256:pin.sha256,entry});
+  const {source}=validate(root),tool=engine();
+  tool.executable=tool.native;save(context.directory,'engine.json',tool);
   const version=await command(context,'engine-version',tool.executable,['--headless','--version']);need(version.stdout.trim()===tool.version,'ENGINE_VERSION');
   const project=inside(context.directory,'project');fs.mkdirSync(project);
   for(const file of ['project.godot','inspection','foundation','content','assets','.godot/mono/temp/bin/Debug'])fs.cpSync(inside(root,'src/godot-game/game/'+file),inside(project,file),{recursive:true});
@@ -461,130 +388,7 @@ async function runTracer(root,context,{interrupt=false,compiled}={}){
   need(loaded.stdout.includes('TRACER_COMPLETE '+context.nonce+' '+ID),'NATIVE_COMPLETION_MISSING',FILES.scene);
   need(JSON.stringify(initial)===JSON.stringify(fingerprint(root)),'SOURCE_CHANGED');
   return {id:ID,mediaSha256:source.image.pngSha256,rgbaSha256:source.image.rgbaSha256,
-    sceneSha256:initial[FILES.scene],engineSha256:tool.sha256,nativeCompletion:true,visiblePixels:source.image.visiblePixels};
-}
-// The pinned extractors keep their bytes and accept outputs only below one folder of the checkout that runs them.
-function extractorRoot(script,target,id){
-  const source=bytes(ROOT,'src/godot-game/tools/asset-pipeline/'+script,4*1024*1024).toString('utf8');
-  const folders=[...new Set([...source.matchAll(/ROOT \/ '([^'\/]+)'/g)].map(match=>match[1]))];
-  need(folders.length===1,'CAPTURED_ROOT_UNKNOWN',id);
-  const relative=path.relative(path.join(ROOT,folders[0]),path.resolve(target));
-  need(relative&&!relative.startsWith('..')&&!path.isAbsolute(relative),'CAPTURED_ROOT_REQUIRED',id+': the pinned '+
-    script+' accepts outputs only below the checkout folder '+folders[0]+'; Phase 5 makes the Phase 4 checks it runs '+
-    'work in the relocated tree (05-CONTEXT D-46)');
-}
-async function pinnedRecipe(context,name,kind,file,args,timeout){
-  const relative=path.relative(ROOT,context.directory).split(path.sep).join('/');
-  const bases=[content.runsPath(),content.tempPath()];
-  need(bases.some(base=>relative.startsWith(base+'/'))&&inside(ROOT,relative)===context.directory,
-    'PINNED_RECIPE_RUN_OWNER',relative);
-  return command(context,name,PYTHON,['-B',inside(ROOT,'tools/phase4/run-pinned-recipe.py'),kind,
-    inside(context.directory,file),context.directory,...args],{timeout});
-}
-async function exportTracer(replay=false){
-  const context=createRun(replay?'authoring.replay-tracer':'authoring.export-tracer');
-  const staging=inside(context.directory,'staging');fs.mkdirSync(staging);
-  try{
-    save(context.directory,'export.py',RECIPE);
-    await pinnedRecipe(context,'donor-export','assemble','export.py',[staging]);
-    const source=document(staging,'source.json');
-    need(equal(source.source,EXPECTED)&&equal(source.preservation.originals,ORIGINALS),
-      'SOURCE_IDENTITY_MISMATCH','export');
-    source.recipe={language:'Python 3.12',code:RECIPE,sha256:hash(RECIPE),transformations:[
-      'UnityPy Sprite.image resolves atlas/tight packing/rotation/alpha; convert RGBA',
-      'Preserve all 16x18 native pixels; lossless PNG compress_level=9; no resizing/recoloring',
-      'Top-left Godot offset(-6,-9) preserves normalized bottom-left donor pivot(.375,.5) on full untrimmed canvas']};
-    if(replay){
-      const retained=validate(ROOT);
-      need(equal(source,retained.source)&&retained.png.equals(bytes(staging,'bow.png',65536)),
-        'TRACER_REPLAY_MISMATCH',ID);
-      const result={status:'pass',nonce:context.nonce,mediaSha256:source.image.pngSha256,sourceRecipeSha256:hash(RECIPE),
-        directory:context.directory,replay:true};
-      save(context.directory,'result.json',result);console.log(JSON.stringify(result));return result;
-    }
-    save(ROOT,FILES.media,bytes(staging,'bow.png',65536));save(ROOT,FILES.source,source);
-    save(ROOT,FILES.pack,{schemaVersion:1,id:'tracer',version:1,status:'incomplete-phase-pack',resources:[{
-      id:ID,name:'Bow',version:1,path:'assets/common/bow.png',scene:'inspection/Inspection.tscn',sha256:source.image.pngSha256,
-      source:source.source,registration:source.registration,image:source.image,route:source.route,
-      validation:{source:'verified-export',headless:'run-source.tracer-for-current-evidence',visual:'pending-04-32'},
-      obligations:['IT-07'],obligationStatus:'partial-master-only'}]});
-    save(context.directory,'result.json',{status:'pass',nonce:context.nonce,mediaSha256:source.image.pngSha256});
-    console.log('EXPORTED '+source.image.pngSha256+' '+context.directory);
-  }catch(error){save(context.directory,'result.json',{status:'fail',nonce:context.nonce,message:error.message});throw error;}
-}
-async function originalIdentities(){
-  const rows=[];
-  for(const expected of ORIGINALS){
-    const file=inside(DONOR,'KingdomTwoCrowns_Data/'+expected.path),stat=fs.statSync(file);
-    need(stat.isFile()&&stat.size===expected.bytes,'ORIGINAL_SIZE',expected.path);
-    const digest=crypto.createHash('sha256');
-    for await(const part of fs.createReadStream(file))digest.update(part);
-    const row={path:expected.path,bytes:stat.size,sha256:digest.digest('hex')};
-    need(equal(row,expected),'ORIGINAL_CHANGED',expected.path);rows.push(row);
-  }
-  return rows;
-}
-function copySubject(directory){
-  const root=inside(directory,'subject');fs.mkdirSync(root);
-  for(const file of ['project.godot','inspection','foundation','content','assets','.godot/mono/temp/bin/Debug'])fs.cpSync(inside(ROOT,'src/godot-game/game/'+file),inside(root,'src/godot-game/game/'+file),{recursive:true});
-  for(const file of ['production/phase4/tracer-source.json','tools/phase4/check.cjs','src/godot-game/tools/verification/toolchain.json','src/godot-game/core/ContentPack.cs'])save(root,file,bytes(ROOT,file));
-  return root;
-}
-async function tracerFailures(context){
-  const compiled=await tracerAssemblies(context);
-  const initial=fingerprint(ROOT),originalsBefore=await originalIdentities(),outcomes=[];
-  save(context.directory,'inputs.json',initial);save(context.directory,'originals-before.json',originalsBefore);
-  const trials=[
-    {name:'missing-media',file:FILES.media,code:'RESOURCE_MISSING',remove:true},
-    {name:'corrupt-media',file:FILES.media,code:'MEDIA_HASH_MISMATCH',payload:Buffer.from('not a PNG')},
-    {name:'missing-manifest',file:FILES.pack,code:'RESOURCE_MISSING',remove:true},
-    {name:'corrupt-manifest',file:FILES.pack,code:'JSON_INVALID',payload:Buffer.from('{"invalid":')},
-    {name:'duplicate-manifest-key',file:FILES.pack,code:'JSON_DUPLICATE_KEY',payload:Buffer.from('{"id":"tracer","id":"other"}')},
-    {name:'origin-id',file:FILES.pack,code:'SOURCE_IDENTITY_MISMATCH',edit:value=>{value.resources[0].source.objectId=7009;}},
-    {name:'origin-hash',file:FILES.source,code:'SOURCE_IDENTITY_MISMATCH',edit:value=>{value.preservation.originals[0].sha256='0'.repeat(64);}},
-    {name:'missing-scene',file:FILES.scene,code:'RESOURCE_MISSING',remove:true},
-    {name:'corrupt-scene',file:FILES.scene,code:'NATIVE_IMPORT_ERROR',payload:Buffer.from('[gd_scene format=3]\n[node name="broken" type=\n')},
-    {name:'native-missing-texture',file:FILES.scene,code:'NATIVE_LOAD_ERROR',
-      payload:Buffer.from(bytes(ROOT,FILES.scene).toString('utf8').replace('res://assets/common/bow.png','res://assets/common/absent-bow.png'))},
-    {name:'interrupted-loader',file:FILES.scene,code:'LOADER_INTERRUPTED',interrupt:true}
-  ];
-  let missingSubject;
-  for(const trial of trials){
-    const invocation=createRun('source.tracer-failures/'+trial.name),subject=copySubject(invocation.directory),file=inside(subject,trial.file);
-    if(trial.remove)fs.unlinkSync(file);
-    if(trial.payload)fs.writeFileSync(file,trial.payload);
-    if(trial.edit){const value=document(subject,trial.file);trial.edit(value);fs.writeFileSync(file,JSON.stringify(value,null,2)+'\n');}
-    const mutation={id:ID,trial:trial.name,path:trial.file,expectedCode:trial.code,
-      originalSha256:initial[trial.file],mutatedSha256:fs.existsSync(file)?hash(fs.readFileSync(file)):null};
-    if(fs.existsSync(file))save(invocation.directory,'mutation.bin',fs.readFileSync(file));
-    save(invocation.directory,'mutation.json',mutation);
-    let failure;
-    try{await runTracer(subject,invocation,{interrupt:trial.interrupt,compiled});}
-    catch(error){failure=error;}
-    save(invocation.directory,'result.json',{...invocation,status:failure?'fail':'pass',
-      message:failure?.message,stack:failure?.stack,mutation,finishedAt:new Date().toISOString()});
-    need(failure&&failure.message.startsWith(trial.code+' '+ID+' '),'NEGATIVE_CONTROL_WRONG_RESULT',trial.name+' '+failure?.message);
-    if(trial.interrupt){
-      const native=document(invocation.directory,'native-loader.command.json');
-      need(native.reason==='LOADER_INTERRUPTED'&&native.streamsClosed&&!native.cleanupError&&
-        native.stdout.includes('TRACER_LOADED '+invocation.nonce+' '+ID)&&
-        !native.stdout.includes('TRACER_COMPLETE '+invocation.nonce),'INTERRUPTION_NOT_OBSERVED',trial.name);
-    }else need(failure.message.includes(trial.file)||trial.name==='origin-hash','DIAGNOSTIC_PATH_MISSING',trial.name);
-    outcomes.push({trial:trial.name,nonce:invocation.nonce,directory:invocation.directory,
-      subjectStatus:'fail',expectedRejectionObserved:true,diagnostic:failure.message,mutation});
-    if(trial.name==='missing-media')missingSubject=subject;
-  }
-  need(missingSubject,'RESTORE_SUBJECT_MISSING');
-  save(missingSubject,FILES.media,bytes(ROOT,FILES.media));
-  need(equal(fingerprint(missingSubject),initial),'RESTORE_INPUT_MISMATCH');
-  const restored=createRun('source.tracer-failures/restored-control'),restoredResult=await runTracer(missingSubject,restored,{compiled});
-  save(restored.directory,'result.json',{...restored,status:'pass',observations:restoredResult,restoredFrom:outcomes[0].nonce});
-  const production=createRun('source.tracer-failures/production-control'),productionResult=await runTracer(ROOT,production,{compiled});
-  save(production.directory,'result.json',{...production,status:'pass',observations:productionResult});
-  const originalsAfter=await originalIdentities();save(context.directory,'originals-after.json',originalsAfter);
-  need(equal(originalsBefore,originalsAfter)&&equal(fingerprint(ROOT),initial),'ORIGINAL_CHANGED','production-or-donor');
-  return {outcomes,expectedRejected:trials.length,restored:{nonce:restored.nonce,...restoredResult},
-    production:{nonce:production.nonce,...productionResult},originalsUnchanged:true};
+    sceneSha256:initial[FILES.scene],engine:tool.executable,engineVersion:tool.version,nativeCompletion:true,visiblePixels:source.image.visiblePixels};
 }
 const registry=createCaseRegistry(),{cases,registerCase}=registry;
 let caseModules;
@@ -598,20 +402,8 @@ registerCase('source.tracer',{group:'source',title:'Exact recovered bow reaches 
   expected:'Current nonempty source-bound texture loads; native errors/timeout/missing completion fail',
   reset:'Fresh owned no-window project per invocation; bounded descendant cleanup',evidence:['inputs.json','engine.json','native-import.command.json','native-loader.command.json','result.json']},
   context=>runTracer(ROOT,context));
-registerCase('source.tracer-failures',{group:'source',title:'Bad real tracer subjects fail with fresh exact diagnostics',importance:'High',
-  rationale:'Missing/corrupt/origin-mismatched/interrupted content must never inherit success',needsGameWindow:false,runGroup:'G0',order:2,
-  requirements:['ASSET-01','ASSET-02','ASSET-05'],acceptance:['AC-02','AC-03','AC-16','AC-20'],
-  setup:'Passing source.tracer prerequisites plus read-only preserved donor archive/stream for before/after identity observation',
-  actions:['Hash original donor and production inputs','Mutate owned media/manifest/origin/scene copies independently',
-    'Run the same production validator/importer/loader and require exact failed invocations','Interrupt only after native texture load is observed',
-    'Restore the owned missing-media subject and load it afresh','Load unchanged production and rehash originals'],
-  expected:'Eleven fresh deliberate failures; fresh restored and production passes; original bytes unchanged',
-  reset:'Copies are run-owned; restore only missing media in its disposable copy; preserve all failure records; bounded descendant cleanup',
-  evidence:['inputs.json','originals-before.json','originals-after.json','mutation.json','mutation.bin','native-loader.command.json','result.json']},tracerFailures);
 async function main(args,writeCompletion=console.log){
   need(fs.realpathSync.native(ROOT).toLowerCase()===fs.realpathSync.native(path.resolve(__dirname,'../../../..')).toLowerCase(),'PROJECT_ROOT_PIN');
-  if(args.length===1&&args[0]==='--export-tracer')return exportTracer();
-  if(args.length===1&&args[0]==='--replay-tracer')return exportTracer(true);
   if(args.length===1&&args[0]==='--phase5-hub-smoke'){
     const result=await require('./phase5-hub.cjs').run();
     writeCompletion(JSON.stringify(result,null,2));
@@ -620,22 +412,9 @@ async function main(args,writeCompletion=console.log){
   }
   caseModules??=loadCaseModules(path.join(__dirname,'cases'),registry);
   if(args.length===1&&args[0]==='--list'){console.log(JSON.stringify([...cases.values()].sort(caseOrder).map(({run,...item})=>item),null,2));return;}
-  need(args.length===2&&['--case','--group','--verify-completion','--record-interruption'].includes(args[0]),'USAGE',
-    '--case ID[,ID...] | --group GROUP | --list | --export-tracer | --replay-tracer | --phase5-hub-smoke | --verify-completion PATH | --record-interruption INVOCATION');
+  need(args.length===2&&['--case','--group'].includes(args[0]),'USAGE',
+    '--case ID[,ID...] | --group GROUP | --list | --phase5-hub-smoke');
   const scenarios=require('./scenarios.cjs');
-  if(args[0]==='--verify-completion'){
-    const result=await scenarios.verifyCompletion(ROOT,args[1],cases);
-    writeCompletion(JSON.stringify(result,null,2));return result;
-  }
-  if(args[0]==='--record-interruption'){
-    const result=await scenarios.recordInterruption(ROOT,args[1]);
-    console.log(JSON.stringify(result,null,2));return result;
-  }
-  if(args[0]==='--group'&&args[1]==='rendered'){
-    const result=await scenarios.runRendered(ROOT,cases);
-    if(result.status!=='pass')process.exitCode=1;
-    console.log(JSON.stringify(result,null,2));return;
-  }
   const selected=scenarios.selectCases(cases,args[0],args[1]);
   let failed=false;
   for(const item of selected.sort(caseOrder)){
@@ -649,7 +428,7 @@ async function main(args,writeCompletion=console.log){
       result={status:'pass',observations};
     }
     catch(error){result={status:'fail',message:error.message,stack:error.stack};failed=true;}
-    const scope=item.id==='acceptance.artifacts'?'No-window current completion verification':'source/headless only; acceptance pending 04-32';
+    const scope='source/headless only; acceptance pending 04-32';
     save(context.directory,'result.json',{...context,...result,finishedAt:new Date().toISOString(),scope});
     console.log(result.status.toUpperCase()+' '+item.id+' '+context.directory);if(result.message)console.error(result.message);
   }
@@ -710,6 +489,6 @@ function editorImportSelfTest(){
       const {run,project,file}=setup(dir,scenario,text),record=await start(run,'import-'+scenario,importArgs(project));
       assert.deepEqual(seen(record),Buffer.from(expected),scenario);assert.deepEqual(disk(file),Buffer.from(expected),scenario);}}));
 }
-module.exports={main,registerCase,cases,runTracer,validate,hash,inside,document,command,environment,pinnedRecipe,extractorRoot};
+module.exports={main,registerCase,cases,runTracer,validate,hash,inside,document,command,environment};
 if(require.main===module){const argv=process.argv.slice(2);if(argv.length===1&&argv[0]==='--self-test-editor-import')editorImportSelfTest();
   else main(argv).catch(error=>{console.error(error.stack);process.exitCode=1;});}

@@ -2,7 +2,6 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),dgram=require('node:dgram');
 const {spawn}=require('node:child_process');
 const {acquireLock}=require('../gameplay-checks/check.cjs');
-const workspace=require('../workspace-paths.cjs');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function requireTrue(value,message){if(!value)throw new Error(message);}
 async function allocatePort(){
@@ -15,20 +14,14 @@ function frames(peer){
   const text=fs.readFileSync(file,'utf8'),lines=text.split('\n');lines.pop();
   return lines.filter(Boolean).map(line=>JSON.parse(line));
 }
-function engineIdentity(context){
-  const pins=JSON.parse(fs.readFileSync(path.join(context.root,'src/godot-game/tools/verification/toolchain.json'),'utf8'));
-  const archive=pins.archives[context.platform];requireTrue(archive,'ENGINE_PLATFORM');
-  const consoleEngine=workspace.locations(context.root).tools('godot',archive.directory,archive.executable);
-  requireTrue(fs.existsSync(consoleEngine),'ENGINE_MISSING');requireTrue(workspace.insideShared(consoleEngine,context.root),'ENGINE_OUTSIDE_SHARED');
-  const digest=crypto.createHash('sha256').update(fs.readFileSync(consoleEngine)).digest('hex');
-  if(archive.executableSha256)requireTrue(digest===archive.executableSha256,'ENGINE_HASH');
-  const engine=process.platform==='win32'?consoleEngine.replace('_console.exe','.exe'):consoleEngine;
-  if(process.platform==='win32')requireTrue(crypto.createHash('sha256').update(fs.readFileSync(engine)).digest('hex')===
-    '45336315eb6f1a52a8923bc4f2ce8079a03dc4939dcb7d531047890f1f7cdfab','ENGINE_NATIVE_HASH');
-  return {engine,consoleEngine,digest};
+// Godot through KZ_GODOT or PATH, accepted by its version (docs/workflow/setup.md#godot): the game runs in the GUI
+// executable, the import in the console one.
+function engineIdentity(){
+  const godot=require('../godot-engine.cjs').locate();
+  return {engine:godot.native,consoleEngine:godot.console,version:godot.version};
 }
 async function prepareProject(context){
-  const {consoleEngine}=engineIdentity(context);
+  const {consoleEngine}=engineIdentity();
   const project=path.join(context.directory,'imported-game');
   const original=path.join(context.root,'src/godot-game/game');
   fs.mkdirSync(project);
@@ -90,7 +83,7 @@ function claimWindowSlot(cover=null){
 }
 function launch(context,role,port,retainedRoot=null){
   const directory=path.join(context.directory,role);fs.mkdirSync(directory);
-  const {engine,digest}=engineIdentity(context);
+  const {engine,version}=engineIdentity();
   const profileRoot=retainedRoot??path.join(directory,"profiles");fs.mkdirSync(profileRoot,{recursive:true});
   const profileFile=path.join(profileRoot,"profiles.json");
   if(!fs.existsSync(profileFile)){const id=crypto.randomUUID().replaceAll("-","");fs.writeFileSync(profileFile,JSON.stringify({schema:1,selected:id,profiles:[{id,name:"Player 1",ordinal:1}]}));}
@@ -115,8 +108,7 @@ function launch(context,role,port,retainedRoot=null){
   child.once('error',error=>peer.error=error);require('./terminal.cjs').track(peer,context);
   fs.writeFileSync(path.join(directory,'launch.json'),JSON.stringify({role,profile,pid:child.pid,port,headless:!context.rendered,
     inputDriver:context.rendered?'declared-per-event-external-driver':'synthetic-native-ParseInputEvent',
-    mainScene:'res://foundation/Foundation.tscn',engine,engineHash:crypto.createHash('sha256').update(fs.readFileSync(engine)).digest('hex'),
-    consoleEngineHash:digest,nonce:context.nonce,windowSlot:window?.slot??null,windowPosition:window?windowPosition(window.slot):null},null,2));
+    mainScene:'res://foundation/Foundation.tscn',engine,engineVersion:version,nonce:context.nonce,windowSlot:window?.slot??null,windowPosition:window?windowPosition(window.slot):null},null,2));
   return peer;
 }
 async function waitFor(peers,deadline,predicate,message){

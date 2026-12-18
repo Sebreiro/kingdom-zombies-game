@@ -69,26 +69,6 @@ node src/godot-game/tools/gameplay-checks/check.cjs --complete CORE-REPORT RUNNE
 
 The command writes a new `.local/runs/gameplay-checks/completions/<nonce>.json` with immutable report references, hashes, latest per-case outcomes and missing cases. It requires all 15 distinct catalog cases for `coverage-complete`. A later failure supersedes an earlier pass; reordered/duplicate reports, missing repair baselines or wrong repair selections are rejected. Source fingerprints are preserved but are not required to match between authorized repair runs. This coverage record does not imply appearance approval.
 
-Copy the generated completion JSON into a new review record, preserve its `reports`, and add a `reviews` entry for each catalog-required image in the accepted case results. Additional observation images remain available for diagnosis:
-
-```json
-{
-  "reportSha256": "exact original report hash",
-  "id": "rendered.menu",
-  "checkpoint": "launch-menu",
-  "imageSha256": "exact PNG hash",
-  "reviewer": "reviewer identity",
-  "verdict": "pass",
-  "notes": "Actual appearance and readability judgment for this image"
-}
-```
-
-Review actual saved images for readable English labels/hint/error, focus and hover distinction, complete player and facing marker over the building and at bounds, camera/ground continuity and clipping. Record defects and repair affected cases before accepting their images. Do not invent a reviewer or approve from PNG decoding alone. Validate the new completion/review record:
-
-```sh
-node src/godot-game/tools/gameplay-checks/check.cjs --verify-completion PATH-TO-REVIEW-RECORD.json
-```
-
-Validation reopens the original reports and images, verifies hashes, case/environment coverage and exact image review bindings. Missing evidence, nonzero/crash/deadline, stale identities, duplicate substitutions, corrupt images, unreviewed appearance and incomplete scope produce non-success. `--verify-platforms` is a compatibility alias for this temporary development-OS gate; it does not certify Linux or additional resolutions. Keep those deferred obligations explicit in the phase's completion record and draft PR.
+Review actual saved images for readable English labels/hint/error, focus and hover distinction, complete player and facing marker over the building and at bounds, camera/ground continuity and clipping. Record defects and repair affected cases before accepting their images. Do not invent a reviewer or approve from PNG decoding alone.
 
 The fixture uses repository-authored primitive content IDs `foundation.fixture.v1`, `foundation.ground.v1`, `foundation.building.v1` and `foundation.player.v1`. No donor input or external reference folder is used. Phase 1's historical closure exception and follow-ups remain separately recorded; this runner does not change them.

@@ -40,7 +40,7 @@ After each plan, wave or repair iteration, first record its evidence as [record 
 | `imported-game` folders under `.local/runs/lan-checks/` and `.local/runs/game-tests/` | [network.cjs](../../src/godot-game/tools/lan-checks/network.cjs) and the game-tests suites | As above |
 | `home`, `temp`, `cache`, `packages` and `http-cache` folders inside case folders under `.local/runs/asset-pipeline/` | The per-case environment of [check.cjs](../../src/godot-game/tools/asset-pipeline/check.cjs) | Once the case finished |
 | `.local/temp/lan-checks/revision-control-*`, `.local/temp/lan-checks/stopped-control-*`, `.local/temp/lan-checks/controls/*` and `.local/temp/gameplay-checks/controls/*` | Tools tests and runner controls; each copy has its own CLI home, and a killed test leaves it behind | When no tools test or runner control runs |
-| Folders under `.local/temp/asset-pipeline/`, such as `lifecycle-red`, `compiled-proof`, `tdd`, `audio-candidates`, `audio-approved`, `audio-publication` and `audio-technical-*` | Asset-pipeline cases | Once the case finished; keep `audio-interface` until `audio.cjs --publish-interface` has read its staged folder |
+| Folders under `.local/temp/asset-pipeline/`, such as `lifecycle-red`, `compiled-proof`, `tdd` and `audio-technical-*` | Asset-pipeline cases and `audio.cjs --technical` | Once the case or command finished |
 
 Keep the checkout's own `.local/temp/cli-home` until task end.
 
@@ -61,9 +61,7 @@ Ignored outputs are deleted at task end, including reports that a record cites. 
 
 - Put every result the task relies on into its committed record (summary, verification record or pull request): the command, tested revision, exit status, pass/fail/blocked counts, failures and the key identities the report printed. A report path in a record names local evidence that no longer exists after cleanup.
 - Write reproduction steps: the exact commands from the checkout root, required setup, run groups, manual steps and expected results, so the creator can rerun every check.
-- Move anything a later task needs as input, such as approved assets or scenario definitions, into a tracked location. Ignored folders are not storage between tasks.
-
-Known exceptions: Phase 4 `export.layout` and `export.profile`, the model tests of `ContentNativePermissionTests` (the `content.native-permissions` case runs only the tests of that class that carry the `AssetPipelineCase=content.native-permissions` trait, so these model tests belong to no case) and the Phase 2 completion check `node src/godot-game/tools/gameplay-checks/check.cjs --verify-completion .planning/phases/02-playable-foundation/02-PLATFORM-EVIDENCE.json` read run outputs that only ever existed in ignored folders. Their records name them under the legacy `.phase4/` and `.phase2/` folders, which the [historical path map](../architecture/repository-layout.md#historical-paths) resolves to `.local/runs/`. The creator declared the Phase 4 inputs (the checkpoint manifest, the current model and the three JSON reports) lost on 2026-11-23. These checks stay blocked under the owners the [roadmap](../../.planning/ROADMAP.md) assigns: Phase 5 makes the Phase 4 checks it runs work in the relocated tree, and Phase 11 renews the review-bound gates under TEST-12. Phase 5 regenerated the exact inputs for the two Phase 1 SDK export-layout proofs from the pinned SDK. The Phase 3 completion check of `03-EVIDENCE.json` and the Phase 4 `runner.prelaunch`, `runner.selection`, rendered groups, `acceptance.artifacts` and completion check also need deleted runs, although they already fail on `dev` for other reasons.
+- Move anything a later task needs as input, such as approved assets or scenario definitions, into a tracked location. Ignored folders are not storage between tasks: no test may read them, as the [fresh-clone rule](local-testing.md#test-inputs-on-a-fresh-clone) says.
 
 Every pull request description has a **How to reproduce** section with those steps.
 
@@ -73,7 +71,7 @@ Within one task, keep reports immutable and reuse them as [verification](verific
 
 | Location | Content | At task end |
 | --- | --- | --- |
-| `.local/tools/`, `.local/downloads/`, `.local/nuget/` | Node, Godot and the Linux VM; pinned archives and export templates; NuGet `global-packages`, HTTP cache and scratch, and the retired `packages` and `feed` folders | Keep |
+| `.local/tools/`, `.local/downloads/`, `.local/nuget/` | Node, CPython, PowerShell and the Linux VM; their pinned archives, the Godot export templates file and VM preparation archives; NuGet `global-packages`, HTTP cache and scratch, and the retired `packages` and `feed` folders. No tool reads a `godot` folder in `tools/` or `downloads/` any more: Godot is installed outside the repository ([setup](setup.md#godot)) | Keep |
 | `.local/runs/`, `.local/temp/` and every other `.local/` entry | Runs, completions, controls, probes, generated media, temporary files, CLI homes and drafts such as pull request bodies | Delete |
 | `.local/locks/` | Runner and toolchain locks; see the lock rule below | Delete only when empty; a file there blocks `--apply` |
 | Legacy `.phase1/` folders `cache`, `cli-home`, `dotnet-home`, `feed`, `http-cache`, `packages`, `tools` | Toolchain caches from before the `.local/` layout | Keep until `workspace-migrate.cjs` retires them; see [setup](setup.md#moving-a-checkout-to-the-local-folder) |

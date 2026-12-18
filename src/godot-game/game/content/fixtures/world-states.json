@@ -15,7 +15,7 @@
     { "file": "content/world/main-assemblies.json", "sha256": "8c2a51b0398edc691d071dfb11ed0f03adb30764938cc4f07eb6cfb956a1bd24" },
     { "file": "content/world/defense-assemblies.json", "sha256": "6bdd2955ca227e07e93b8a718d551a127443a7cbd460085f3dc4ab7d1a4ff767" },
     { "file": "content/packs/camp-access.json", "sha256": "4c2c08f4475505b5d5e9dbd991a06930b28fd20538548ececf281020dec567b7" },
-    { "file": "content/packs/guards.json", "sha256": "6cb7cb1f9159df55eeb9d258784d62929b3fe0ac110219983ab1c0bf2761056c" }
+    { "file": "content/packs/guards.json", "sha256": "308a72703643d1354e3f05be19ec8cd9c597c9a23b527a4a91e1c160eed7fcb0" }
   ],
   "backstops": [
     { "id": "WORLD-ITEM-PREVIEW.empty", "action": "Filter with independently absent ID", "expected": "Zero rows and visible recovery instructions", "actualOwner": "04-32" },

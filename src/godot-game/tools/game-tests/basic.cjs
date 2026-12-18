@@ -11,11 +11,12 @@ const workspace = require('../workspace-paths.cjs');
 const tools = 'src/godot-game/tools';
 const assemblyPath = 'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll';
 const testOptions = ['--no-ansi', '--progress', 'off', '--parallel', 'none', '--timeout', '240s'];
-// The node tests that basic.repository runs in every pull request; the last holds the proofs of the verification
-// runner's discovery guards.
+// The node tests that basic.repository runs in every pull request: the catalog and runner tests, the proofs of the
+// verification runner's discovery guards and the Godot locator tests, which need no Godot.
 const repositoryControls = [
   ...['basic.test.cjs', 'catalog.test.cjs', 'runner.test.cjs'].map(file => tools + '/game-tests/' + file),
   tools + '/verification/check.test.cjs',
+  tools + '/godot-engine.test.cjs',
 ];
 const operations = ['basic.strict-build', 'basic.repository', 'basic.pure', 'basic.headless'];
 

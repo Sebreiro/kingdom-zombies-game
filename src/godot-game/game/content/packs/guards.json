@@ -15,61 +15,6 @@
     "sha256": "8efd6431d869fc122acd6b341b4421aa1a0e990681715a05dc16b43adf519c56",
     "rgbaSha256": "7ba61f9fe4bb653da862c22c2fdc5994d5cea157dda0088fc909b16a955a18e0"
   },
-  "sourceBundle": {
-    "path": "production/phase4/main-buildings.zip",
-    "sha256": "a0bde48040dea1d681f78a92910e06b4060e2b03874ca64b8023626a9934458d",
-    "clip": "sources/guard-shoot.json",
-    "clipId": "common.clip.783",
-    "frames": [
-      {
-        "member": "parts/guard-shoot-0.png",
-        "sha256": "4648ad14380cebaaf8f506d831f0b083d42f9ec5b2811e891992cc24be7ba16b",
-        "anchor": [
-          11,
-          21
-        ],
-        "time": 0.0
-      },
-      {
-        "member": "parts/guard-shoot-1.png",
-        "sha256": "d47342f160415ef54ef29d590a94f285abd4dd6a65aedd40adbf018b69054426",
-        "anchor": [
-          10,
-          21
-        ],
-        "time": 0.125
-      },
-      {
-        "member": "parts/guard-shoot-2.png",
-        "sha256": "24e5ad45ff716b3d81a72ff80c4dc4929812ca2bec9b745e8f853bec7515c75f",
-        "anchor": [
-          10,
-          21
-        ],
-        "time": 0.25
-      },
-      {
-        "member": "parts/guard-shoot-3.png",
-        "sha256": "5c8173afcd509c262c1a6d547f826d958e6d12775dbb93a7b3917055435dec61",
-        "anchor": [
-          10,
-          21
-        ],
-        "time": 0.375
-      },
-      {
-        "member": "parts/guard-shoot-4.png",
-        "sha256": "8d9e11ceabeeebdc1f6bd9ba3775b05cb7d1d2d174fc3b7970e346dd067e5803",
-        "anchor": [
-          9,
-          21
-        ],
-        "time": 0.5
-      }
-    ],
-    "arrowMember": "parts/arrow.png",
-    "arrowSha256": "2d63c98b0c2bdc1076206d49ebaaa7c278c3814d48458d4051d6906e5229b541"
-  },
   "parts": [
     {
       "key": "torso-0",

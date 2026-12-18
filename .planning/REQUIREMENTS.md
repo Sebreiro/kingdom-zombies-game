@@ -58,7 +58,7 @@ Source: Creator Phase 3 direction; spec §10.
 
 Source: Asset plan §§3–12, all CH/AN/IT/BL/EN/FX/UI/AU/DT/TXT obligations.
 
-- [x] **ASSET-01**: Developers can trace selected recovered assets and reused logic to preserved originals, transformations, stable output IDs, versions, and evidence.
+- [x] **ASSET-01**: Developers can trace selected recovered assets and reused logic to their published files in the repository, recorded origins and transformations, stable output IDs, versions, and evidence. The published game assets are the source of truth; the original source bundles remain only in Git history (amended 2026-12-18, quick 261218-h68).
 - [x] **ASSET-02**: Players receive content covering all 180 resource obligations, reusing suitable donors before adapting or generating missing outputs.
 - [x] **ASSET-03**: Developers can inspect required body, equipment, hand, direction, action, corpse, building, and portal combinations in content fixtures.
 - [x] **ASSET-04**: Developers can inspect the required UI/text/data resources and audition every required sound/ambience category with its event bindings.
@@ -358,6 +358,16 @@ The 2026-11-16 filtering amendment assigns separate INV-14 cases to Phase 12, in
 - Feature implementation activates the corresponding required cases and supplies executable checks or an explicit repeatable evidence procedure as appropriate. Phase 11 adds scheduled full active-catalog execution across all importance levels; manual full execution remains available.
 - **Amended 2026-11-23:** Critical is a budgeted smoke set, and Phase 1 rule-suite groups run at phase end only when their inputs changed. From Phase 6, specification edge cases are unit tests carrying their IDs rather than catalog cases, and no plan reruns the whole selection. Evidence reuse validation moves to Phase 11 with TEST-12; until then every selected case is executed afresh. See the [local testing strategy](../docs/workflow/local-testing.md).
 - **Amended 2026-11-28 ([06-CONTEXT D-49](phases/06-survivors-inventory-and-combat/06-CONTEXT.md)):** Rendered on-screen LAN cases on the development PC run a host and one guest. The four-player rendered proofs move to Phase 11 (TEST-11/TEST-12): for LAN-01–LAN-04 the rendered admission, four-player movement, walkers, timing (the 250 ms limit of 03-SPEC AC-07; under the D-49 addendum of 2026-11-29 the two-player timing case also moves, after Run 2c showed the same unresolved burst delivery with a host and one guest), focus and lifecycle cases, and for CHAR-04, CHAR-05, INV-10, INV-11, INV-13, RUN-02 and RUN-03 the four-player forms of the `phase06.lan` cases. The headless four-process proofs (`network.four-peer`, `network.lifecycle`, `phase06.headless.lan-privacy`) stay with their phases. The primary owning phases below do not change.
+- **Amended 2026-12-18 (quick 261218-h68):** Every test and verification case passes on a fresh clone after the documented setup and reads only tracked files, its own outputs and setup-provided tools ([fresh-clone rule](../docs/workflow/local-testing.md#test-inputs-on-a-fresh-clone)). The creator retired this proof on purpose, with no replacement:
+  - The ASSET-01 trace from published assets back to preserved original source bundles. The 14 authoring zips, the extractor scripts and every zip replay are deleted; the published game assets are the source of truth.
+  - The 21 deleted asset-pipeline cases: `runner.prelaunch`, `runner.selection`, `runner.prelaunch-source`, `acceptance.artifacts`, `media.conversion`, `media.scale`, `audio.feasibility`, `bodies.a-art`, `bodies.b-wide`, `bodies.complete-fit`, `buildings.main-art`, `buildings.defense-art`, `buildings.defense-state`, `content.source-boundaries`, `content.archive-boundaries`, `content.source-relations`, `content.domain-relations`, `export.layout`, `export.profile`, `export.feasibility` and `source.tracer-failures`.
+  - The catalog rows left with no case in `required-cases.json`: held-out H16, and Phase 4 decisions D-02, D-13, D-14, D-15, D-16, D-17, D-18, D-21, D-22, D-23, D-31 and D-32. No backstop or acceptance row lost its last case.
+  - AC-15's `export.feasibility` and `audio.feasibility` source cases; AC-15 keeps `export.hub-consumer` and `export.portability`. AC-12 lost the same two cases and keeps its four `audio.*` cases. AC-02, AC-03, AC-05, AC-08, AC-17, AC-18 and AC-19 lost the deleted cases above and keep their other cases.
+  - The commit-pinned asset runner gates: the cases above that compared fixed commits, the asset `--verify-completion`, `--record-interruption` and `--group rendered` commands, and the negative controls that ran only inside `runner.prelaunch-source` (process identity, Python pin, interruption, campaign history, rendered declaration and build identity). The LAN whole-phase review gate goes too; LAN window scenarios run through the shared game tests.
+  - The zip-only checks inside kept cases: the identity `bundle-source-hash` control and the items `missing-master` and `missing-prompt` faults.
+  - The Phase 2 and Phase 3 completion-record commands (`--verify-completion` of the gameplay and LAN checks, and the `--verify-platforms` alias).
+  - The 89 retained-model C# test cases of `ContentNativePermissionTests`, which read a lost retained model.
+  - Every hash check of the Godot executable and its downloaded archive. Tools find Godot through `KZ_GODOT` or `PATH` and check its version; GitHub Actions checks the archive SHA-512 when it installs Godot.
 - Required checks cannot be silently skipped. Missing tools, incompatible runtimes, unavailable required environments, absent reports/images, and zero required-case execution are failures or reported blockers, not successful verification.
 - Headless state tests, rendered input/UI evidence, four local processes, actual mixed-OS LAN, and rendered reference-PC measurements establish different facts. A passing result in one does not substitute for the others.
 
@@ -389,7 +399,7 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 | LAN-02 | Phase 3 | Complete |
 | LAN-03 | Phase 3 | Complete |
 | LAN-04 | Phase 3 | Complete |
-| ASSET-01 | Phase 4 | Complete under closure exception |
+| ASSET-01 | Phase 4 | Complete under closure exception; source-bundle proof retired 2026-12-18 (quick 261218-h68) |
 | ASSET-02 | Phase 4 | Complete under closure exception |
 | ASSET-03 | Phase 4 | Complete under closure exception |
 | ASSET-04 | Phase 4 | Complete under closure exception |

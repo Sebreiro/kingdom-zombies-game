@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -68,6 +69,15 @@ internal static class PackLinkCheck
                 ? "src/godot-game/" + path : path;
     }
 
+    // The fourteen source bundles deleted with quick task 261218-h68; the published assets are the source of truth.
+    // Packs may still name them with their last hash. Every other unindexed production/phase4/ reference is refused.
+    private static readonly FrozenSet<string> _retiredBundles = new[]
+    {
+        "audio-actions", "audio-interface-ambience", "bodies-a", "bodies-b", "bodies-c", "common-selected",
+        "defenses", "items-01-10", "items-11-24", "main-buildings", "scale-pilot", "ui-identity", "work-special",
+        "world",
+    }.Select(selector: name => "production/phase4/" + name + ".zip").ToFrozenSet(comparer: StringComparer.Ordinal);
+
     private static void CompletedBoundTree(JsonElement value, Dictionary<string, JsonElement> paths,
             Dictionary<string, string> pixels, string pointer, string source)
     {
@@ -98,7 +108,8 @@ internal static class PackLinkCheck
                     }
                 }
                 else if (path.StartsWith(value: "src/godot-game/", comparisonType: StringComparison.Ordinal)
-                        || path.StartsWith(value: "production/phase4/", comparisonType: StringComparison.Ordinal))
+                        || (path.StartsWith(value: "production/phase4/", comparisonType: StringComparison.Ordinal)
+                                && !_retiredBundles.Contains(item: path)))
                 {
                     throw new FormatException(message: "actual dependency unavailable " + pointer + " " + raw);
                 }

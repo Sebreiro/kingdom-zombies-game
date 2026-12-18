@@ -10,14 +10,14 @@
 | `src/core/` Phase 4 changes | `src/godot-game/core/` |
 | `tests/phase1/` Phase 4 tests, including newly added test files | `src/godot-game/tests/verification/` |
 | `tools/phase4/` programs, case modules, manifests and proof-build targets | `src/godot-game/tools/asset-pipeline/` |
-| `production/phase4/` authoring bundles, recipes and export inputs | `src/godot-game/production/assets/`, outside the Godot resource root |
+| `production/phase4/` authoring records and export inputs | `src/godot-game/production/assets/`, outside the Godot resource root. It now holds only the export profile, the export toolchain pin and the tracer source; the published game assets are the source of truth |
 | `docs/content/` and `docs/workflow/engine-defects.md` | Keep these locations and update links and commands for the relocated files. |
 
 ## Reconcile live references
 
 1. Carry over changes from both branches to Core, the test suite and the inherited runners. Inspect newly added files that Git merged automatically, since a conflict list alone misses files that can land outside their new directories. Keep both sets of completed quick-task records in `.planning/STATE.md`.
-2. Update project references, CommonJS imports and repository-root discovery, the Python extraction entry points, proof-build targets, reviewed-source file sets, case bindings and fixture paths. Include the Windows export profile, input hashes and package prerequisites. Preserve resource IDs and shipped bytes, and keep generated package paths aligned with the portable inspection contract.
-3. Update commands and links in the [setup](setup.md), [verification](verification.md), production, Windows inspection and Godot defect guides. Keep the single-threaded Windows editor-import workaround and document its relocated self-test. Keep the two Windows export-layout checks outside the historical Phase 1 selection.
+2. Update project references, CommonJS imports and repository-root discovery, proof-build targets, reviewed-source file sets, case bindings and fixture paths. Include the Windows export profile, input hashes and package prerequisites. Preserve resource IDs and shipped bytes, and keep generated package paths aligned with the portable inspection contract.
+3. Update commands and links in the [setup](setup.md), [verification](verification.md), production, Windows inspection and Godot defect guides. Keep the single-threaded Windows editor-import workaround and document its relocated self-test. The two Windows export-layout checks this step once kept outside the historical Phase 1 selection were deleted on 2026-12-18 (quick task 261218-h68), because they read retained export runs.
 4. Keep `.phase4/` ignored at the repository root, alongside the existing report and cache directories. Keep captured provenance, previous report paths and original revision identities. Rebind the live catalog while preserving the focused Phase 4 handoff and its deferred scenario ownership.
 
 ## Verify the integrated checkout

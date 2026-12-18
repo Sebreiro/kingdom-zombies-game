@@ -194,7 +194,7 @@ Corpse poses use the same remaining-equipment state. Looting a visible weapon, h
 
 Generate rectangles, grid lines, clipping masks, progress/health/stamina bars, text labels, stack counts, durability overlays, selection outlines, player numbers, map masks, and basic particles from definitions. Generate item thumbnails from the same master item artwork where legible. Reuse one generic ground-loot container and its interaction UI rather than demanding 24 separate drop animations.
 
-Save generation recipes, source selections, palettes, seeds where applicable, and composition parameters so assets can be reproduced. Generated source images/audio are ordinary production outputs, not hidden hardcoded balance settings. Game-relevant measurements remain in the documented configuration.
+Record generation recipes, source selections, palettes, seeds where applicable, and composition parameters with each published asset as its origin. The published game assets in the repository are the source of truth. The original source bundles remain only in Git history, and no test replays them (amended 2026-12-18, quick task 261218-h68). Generated source images/audio are ordinary production outputs, not hidden hardcoded balance settings. Game-relevant measurements remain in the documented configuration.
 
 ## 5. Characters and animation
 
@@ -478,7 +478,7 @@ Document every field's meaning, unit, default, allowed values, and dependencies.
 
 | ID | Resource | Required content |
 | --- | --- | --- |
-| DT-19 | Asset provenance/export manifest | Output ID/path/version; donor owning file/type/path ID/name; original file identity from preservation manifest; exported dimensions/hash; transformation/generation recipe; evidence/approval state |
+| DT-19 | Asset provenance/export manifest | Output ID/path/version; donor owning file/type/path ID/name; original file identity from preservation manifest; exported dimensions/hash; transformation/generation recipe; evidence/approval state. The published asset is the source of truth; the manifest records its origin, and the original source bundles remain only in Git history |
 | DT-20 | Animation and fitting library | AN-01–AN-18 clips, frames/timing/events/loops; per-body attachment/occlusion/palette data; direction rules, effect/sound bindings, corpse endpoint metadata; no callbacks for excluded mechanics |
 | DT-21 | World assembly and interaction metadata | Building layers and damage fragments; three tier footprints, work/repair points, fireside and guard sockets, projectile origins, collision/faction blocking, pickup/stash/rally anchors, navigation and map icon associations |
 | DT-22 | UI layouts/themes | UI-01–UI-27 compositions, inventory/page templates, eleven equipment-slot layouts, two-hand combinations, scalable typography, state/error styles, expanded-text fixtures |

@@ -102,8 +102,7 @@ internal static class CompletedIndexReader
         string identity = "file." + Digest(bytes: Encoding.UTF8.GetBytes(s: path))[..20];
         if (!StringComparer.Ordinal.Equals(x: Text(row: row, field: "id"), y: identity)
                 || digest.Length != 64 || digest.Any(predicate: value => !(value is >= '0' and <= '9'
-                        or >= 'a' and <= 'f')) || size <= 0 || size > (path is
-                        "production/phase4/audio-interface-ambience.zip" ? 67_108_864 : 33_554_432)
+                        or >= 'a' and <= 'f')) || size <= 0 || size > 33_554_432
                 || role is not "runtime" and not "authoring" and not "source-support"
                 || path.Contains(value: ':') || path.Contains(value: '\\') || path.StartsWith(value: '/')
                 || path.Split(separator: '/').Any(predicate: part => part is "" or "." or ".."))

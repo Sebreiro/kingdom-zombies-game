@@ -1,8 +1,8 @@
 'use strict';
 const fs=require('node:fs'),equal=require('node:util').isDeepStrictEqual;
 const runner=require('../check.cjs'),{ROOT,inside,bytes,document,write,hash,need}=require('../content.cjs');
-const animation=require('./animation.cjs'),bodies=require('./bodies-a.cjs');
-function files(){return [...animation.files(),'tools/phase4/cases/bodies-a.cjs','tools/phase4/extract-media.py','tools/phase4/cases/bow-work.cjs','src/godot-game/tests/verification/CharacterBowTests.cs'];}
+const animation=require('./animation.cjs'),bodies=require('./bodies-a.cjs'),{IMAGE_HELPERS}=require('../case-support.cjs');
+function files(){return [...animation.files(),'tools/phase4/cases/bodies-a.cjs','tools/phase4/cases/bow-work.cjs','src/godot-game/tests/verification/CharacterBowTests.cs'];}
 function fingerprint(){return files().map(file=>({file,sha256:hash(bytes(ROOT,file))}));}
 const BOW_METHOD=String.raw`
  private object _bow=null!;
@@ -198,9 +198,10 @@ function source(){
  }
  return{...result,controls,restored:validateSource(bow,common)};
 }
-const SOURCE_PIXELS=String.raw`import pathlib,sys,json,hashlib,importlib.util
+const SOURCE_PIXELS=String.raw`import pathlib,sys,json,hashlib
 sys.dont_write_bytecode=True
-root=pathlib.Path(sys.argv[1]);spec=importlib.util.spec_from_file_location('media',root/'src/godot-game/tools/asset-pipeline/extract-media.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);Image=m.image_module()
+from PIL import Image
+${IMAGE_HELPERS}root=pathlib.Path(sys.argv[1])
 bow=json.loads((root/'src/godot-game/game/content/animation/bow.json').read_bytes());common=json.loads((root/'src/godot-game/game/content/packs/common.json').read_bytes());atlas=Image.open(root/'src/godot-game/game/assets/common/donor-kit.png').convert('RGBA')
 assert hashlib.sha256(atlas.tobytes()).hexdigest()==common['atlas']['rgbaSha256'],'BOW_FULL_COMMON_RGBA'
 rows=[]
@@ -304,34 +305,22 @@ const WORK_METHOD=String.raw`
  }
  private void Work(Node2D root,object preview){WorkNegatives();WorkMatrix(root,preview);WorkBoundaries(root,preview);WorkReset(root,preview);}
 `;
-function workFiles(){return [...files(),'src/godot-game/content/animation/work-special.json','src/godot-game/assets/characters/work-special.png','production/phase4/work-special.zip'].filter((f,i,a)=>a.indexOf(f)===i);}
+function workFiles(){return [...files(),'src/godot-game/content/animation/work-special.json','src/godot-game/assets/characters/work-special.png'].filter((f,i,a)=>a.indexOf(f)===i);}
 function workHarness(){return animation.HARNESS.replace(' public override async void _Ready()',WORK_METHOD+' public override async void _Ready()').replace('await Matrix(root,preview);','Work(root,preview);await Matrix(root,preview);').replace('restoredBindingAccepted=_restoredBindingAccepted};','restoredBindingAccepted=_restoredBindingAccepted,workSamples=_workSamples,workControls=_workControls,workResetControls=_workResetControls,workResets=_workResets};');}
-const WORK_SOURCE=String.raw`import pathlib,sys,io,json,hashlib,importlib.util
+const WORK_SOURCE=String.raw`import pathlib,sys,json
 sys.dont_write_bytecode=True
-root=pathlib.Path(sys.argv[1]);spec=importlib.util.spec_from_file_location('media',root/'src/godot-game/tools/asset-pipeline/extract-media.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);Image=m.image_module()
-sha=lambda b:hashlib.sha256(b).hexdigest()
-data=m.read_archive(root/'src/godot-game/production/assets/work-special.zip');pack=m.loads(data['work-special.json']);atlas=Image.open(io.BytesIO(data['work-special.png'])).convert('RGBA')
-assert data['work-special.json']==(root/'src/godot-game/game/content/animation/work-special.json').read_bytes() and data['work-special.png']==(root/'src/godot-game/game/assets/characters/work-special.png').read_bytes()
-members=m.loads(data['members.json']);assert len(members)+1==len(data)
-for r in members:assert len(data[r['path']])==r['bytes'] and sha(data[r['path']])==r['sha256']
-assert sha(data['generated/work-effects-master.png'])==pack['provenance']['masterSha256'] and sha(data['prompts/work-effects.txt'])==pack['provenance']['promptSha256']
-master=Image.open(io.BytesIO(data['generated/work-effects-master.png'])).convert('RGBA');assert master.getchannel('A').getextrema()==(0,255)
+from PIL import Image
+${IMAGE_HELPERS}root=pathlib.Path(sys.argv[1])
+pack=m.loads((root/'src/godot-game/game/content/animation/work-special.json').read_bytes());atlas=Image.open(root/'src/godot-game/game/assets/characters/work-special.png').convert('RGBA')
 for r in pack['components']:
- if r['key']=='hammer':expected=Image.open(io.BytesIO(data[r['source']])).convert('RGBA')
- else:
-  kind,index=r['key'].split('.');row=['spit','splash','stain','axe'].index(kind);col=int(index);w,h=master.size;cell=master.crop((col*w//4,row*h//4,(col+1)*w//4,(row+1)*h//4));cell.putalpha(cell.getchannel('A').point(lambda a:255 if a>=128 else 0));crop=cell.crop(cell.getbbox());size={'spit':(8,5),'splash':(16,16),'stain':(16,5),'axe':(10,16)}[kind];ratio=min(size[0]/crop.width,size[1]/crop.height);expected=crop.resize((max(1,round(crop.width*ratio)),max(1,round(crop.height*ratio))),Image.Resampling.NEAREST)
- x,y,w,h=r['atlasRect'];actual=atlas.crop((x,y,x+w,y+h));assert actual.size==expected.size and actual.tobytes()==expected.tobytes() and sha(expected.tobytes())==r['rgbaSha256'] and r['rgbRetained']
-for family,body in [('a','CH-01'),('b','CH-08'),('c','CH-06')]:
- for path in [f'src/godot-game/content/packs/bodies-{family}.json',f'src/godot-game/assets/characters/bodies-{family}.png',f'src/godot-game/content/animation/fits-{family}.json']:
-  live=path.replace('src/godot-game/','src/godot-game/game/',1)
-  assert data['retained/'+path]==(root/live).read_bytes()
- assert data[f'retained/bodies-{family}/masters/{body}.png'] and data[f'retained/bodies-{family}/prompts/{body}.txt']
+ x,y,w,h=r['atlasRect'];m.need(w>0 and h>0 and 0<=x and 0<=y and x+w<=atlas.width and y+h<=atlas.height,'WORK_COMPONENT_REGION '+r['key'])
+ m.need(m.sha(atlas.crop((x,y,x+w,y+h)).tobytes())==r['rgbaSha256'] and r['rgbRetained'],'WORK_COMPONENT_PIXELS '+r['key'])
 assert [c['id'] for c in pack['actions']]==['Sit','Stand','Gather','Put away','Build','Hammer','Repair','Chop','Pickup','Carry','Deliver','Stash','Equip','Eat','Spit','Burst']
 assert pack['obligations']==[f'AN-{i:02}' for i in range(10,17)]
 combat=json.loads((root/'src/godot-game/game/content/config/combat.json').read_bytes());spit=next(p for p in combat['projectiles'] if p['projectileId']=='spit')
 for k,v in spit.items():assert pack['spit'][k]==v
 assert pack['spit']['intervalSeconds']==next(a['intervalSeconds'] for a in combat['attacks'] if a['attackId']=='spitter.spit')
-print(json.dumps({'members':len(data),'components':len(pack['components']),'actions':len(pack['actions']),'sourceBodyMasters':3,'sourceClips':['common.clip.1245','common.clip.915','common.clip.823'],'atlasRgba':sha(atlas.tobytes()),'generatedMasterAlpha':[0,255],'rgbRetained':True}))
+print(json.dumps({'components':len(pack['components']),'actions':len(pack['actions']),'atlasRgba':m.sha(atlas.tobytes()),'rgbRetained':True}))
 `;
 async function workRun(context){
  const before=workFiles().map(file=>({file,sha256:hash(bytes(ROOT,file,67108864))}));write(context.directory,'work-inputs.json',before);

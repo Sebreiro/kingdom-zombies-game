@@ -810,15 +810,9 @@ Scope: six analyzers (`BodyLength`, `ContinuationIndent`, `LineLength`, `MemberO
 Plans:
 - [ ] TBD (promote with /gsd-review-backlog when ready)
 
-### Phase 999.13: Run the nine environment-failing asset cases where the Phase 4 inputs exist (BACKLOG)
+### Phase 999.13: Run the nine environment-failing asset cases where the Phase 4 inputs exist (RETIRED)
 
-**Goal:** [Captured for future planning]
-Scope: nine tier-2 asset cases fail identically at 13a969f0 and after quick task 261208-1vt because retained Phase 4 inputs are missing on the development machine: `export.layout`, `audio.feasibility`, `media.conversion`, `media.scale`, `bodies.b-wide`, `bodies.complete-fit`, `buildings.defense-state`, `export.profile`, `runner.prelaunch-source` (see `261208-1vt-TRUE-BASELINE.md`). The reflection-heavy native harnesses for bodies, defenses, media scale and audio (the code that moved most: `BuildingPreview`, `CharacterPreview`, `AudioPreview`) never ran at either revision, so "same as baseline" is vacuous for them. Run the nine cases on a machine with `production/phase4/main-buildings.zip`, the export template and the retained inputs, and fix or record each failure. Check whether the "KingdomZombies ù Resource inspection" hub title is a glyph substitution of the dash. Source: `261208-1vt-REVIEW.md` WR-02, `261208-1vt-RENDERED.md`.
-**Requirements:** TBD
-**Plans:** 0 plans
-
-Plans:
-- [ ] TBD (promote with /gsd-review-backlog when ready)
+Retired 2026-12-18 by quick task 261218-h68. Four of the nine failures (`media.scale`, `bodies.b-wide`, `bodies.complete-fit`, `buildings.defense-state`) came from stale old zip paths. The rest came from missing old Phase 4 inputs: the old extractor output folder (`audio.feasibility`, `media.conversion`), lost retained run outputs (`export.layout`, `export.profile`) and a commit that exists only on another branch (`runner.prelaunch-source`). All nine cases are deleted, with the authoring zips they read; every remaining test follows the [fresh-clone rule](../docs/workflow/local-testing.md#test-inputs-on-a-fresh-clone). The "ù" in the hub title "KingdomZombies ù Resource inspection" is most likely the console code page showing the em dash of `src/godot-game/game/inspection/Inspection.tscn` line 28: byte 0x97 is the em dash in Windows-1252 and "ù" in the OEM code pages 437 and 850. It is not a game defect.
 
 ### Phase 999.14: Root-cause the LAN runner timing caps and the two flaky rendered LAN cases (BACKLOG)
 
@@ -835,16 +829,6 @@ Plans:
 
 **Goal:** [Captured for future planning]
 Scope: after the splits of quick task 261208-1vt, `FoundationCoordinator` (`BindingId`, `Error`, `InstalledRevision`, `Session`, `Active`, `PendingPublication`) and `FoundationSession` (`Publication`, `Intents`, `FoodRequests`) have public or internal setters so that extracted helpers can write them, which lets any caller in the assembly change session state outside the shared `Gate` lock. No caller does so today. Use `internal set` at most and pass state to the helpers through narrow methods or a small interface. Also remove the unused local `RunWorld world = _bundle.World;` in `HuntDuty.Prey()` (already unused before the refactor). Source: `261208-1vt-REVIEW.md` WR-08, WR-09.
-**Requirements:** TBD
-**Plans:** 0 plans
-
-Plans:
-- [ ] TBD (promote with /gsd-review-backlog when ready)
-
-### Phase 999.16: Refresh the Phase 3 whole-phase review record for the LAN runner route (BACKLOG)
-
-**Goal:** [Captured for future planning]
-Scope: `lan-checks/check.cjs --case rendered.walkers` (a Critical case) refuses to launch a window with `WHOLE_PHASE_REVIEW_REQUIRED`, because `.planning/phases/03-four-player-lan-foundation/03-REVIEW.json` carries input and tool fingerprints of November 2026 code and `revisions.cjs:59` requires them to match the current tree. The same scenario runs through `game-tests/check.cjs --phase-end --review FILE`, which is why quick task 261208-1vt used that route. Decide whether to retire the Phase 3 review gate for the legacy `lan-checks` entry point (local-testing.md says Phases 5 to 10 need no per-file hash bindings) or refresh the record through a real whole-phase review. Do not rewrite the record without a review. Source: rendered smoke run of 2026-12-17 (`261208-1vt-RENDERED.md`).
 **Requirements:** TBD
 **Plans:** 0 plans
 

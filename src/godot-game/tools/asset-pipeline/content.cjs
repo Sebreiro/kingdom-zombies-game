@@ -2,16 +2,12 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {TextDecoder,isDeepStrictEqual:equal}=require('node:util');
 const {spawnSync}=require('node:child_process');
-const zlib=require('node:zlib'),{pipeline}=require('node:stream/promises'),{Readable}=require('node:stream');
 const {physical,logical}=require('./layout.cjs');
 const workspace=require('../workspace-paths.cjs');
 const ROOT=path.resolve(__dirname,'../../../..'),INDEX='src/godot-game/content/pack-index.json';
 const EXPECTED='tools/phase4/expected-obligations.json',MAX_FILE=32*1024*1024,MAX_TOTAL=256*1024*1024;
 const PACKAGED_EXPECTED='src/godot-game/content/expected-obligations.json',EXPECTED_BYTES=25345;
 const EXPECTED_SHA256='a4d9243bda1b512b59c189a3bdc48a7cccc8171a218bbfc5ae16b00274f2fda5';
-const COMMON_ARCHIVE='production/phase4/common-selected.zip',COMMON_ARCHIVE_HASH='2f66618305221d32d503bba04be755ae38e606408a7c5d9d8f65a1db19d9e6d9';
-const COMMON_STREAM='streams/sharedassets0.assets.resS/167471920-67108864.bin',COMMON_STREAM_HASH='dc0a7a109f52fbadf7249a714e8b5116d57c5af4a3e86f43befd4fca4545a0e4';
-const archiveAuthentications=new WeakSet(),crcTable=Array.from({length:256},(_,value)=>{for(let bit=0;bit<8;bit++)value=value&1?0xedb88320^(value>>>1):value>>>1;return value>>>0;});
 const hash=value=>crypto.createHash('sha256').update(value).digest('hex');
 function need(ok,code,detail=''){if(!ok)throw new Error(code+' '+detail);}
 function text(value,label){need(typeof value==='string'&&value.length>0&&value.length<=4096&&
@@ -40,33 +36,18 @@ function inside(root,name){
 function workspacePath(absolute){return path.relative(workspace.checkoutRoot(),absolute).split(path.sep).join('/');}
 function runsPath(...parts){return workspacePath(workspace.locations().runs('asset-pipeline',...parts));}
 function tempPath(...parts){return workspacePath(workspace.locations().temp('asset-pipeline',...parts));}
-// Historical record identities resolve through the workspace map, still relative to the checkout.
-function legacyLocal(identity){
-  const absolute=workspace.legacyPath(identity);need(absolute,'LEGACY_PATH_UNKNOWN',identity);
-  const rel=workspacePath(absolute);need(!rel.startsWith('..')&&!path.isAbsolute(rel),'LEGACY_PATH_SHARED',identity);return rel;
-}
-// The narrow shared-root allowance: Godot downloads, the Godot editor and NuGet packages, read from the
-// repository's shared root by real path. Everything else stays inside the checkout.
+// The narrow shared-root allowance: NuGet packages, read from the repository's shared root by real path. Godot comes
+// from godot-engine.cjs; everything else stays inside the checkout.
 function sharedFile(kind,...parts){
-  const where=workspace.locations(),file=kind==='downloads'?where.downloads('godot',...parts):kind==='tools'?
-    where.tools('godot',...parts):kind==='packages'?path.join(where.nuget.packages,...parts):null;
+  const where=workspace.locations(),file=kind==='packages'?path.join(where.nuget.packages,...parts):null;
   need(file&&parts.every(part=>typeof part==='string'&&part.length>0&&!part.includes('..'))&&workspace.insideShared(file),
     'SHARED_PATH_DENIED',kind+' '+parts.join('/'));
   need(!workspace.linkedComponent(where.shared,file),'PATH_REPARSE',file);
   return file;
 }
-function legacyShared(identity){
-  const absolute=workspace.legacyPath(identity);need(absolute&&workspace.insideShared(absolute),'LEGACY_PATH_NOT_SHARED',identity);
-  need(!workspace.linkedComponent(workspace.locations().shared,absolute),'PATH_REPARSE',identity);return absolute;
-}
-// Shared files obey the same single-link rule as bytes(): no hard link to another name.
-function sharedBytes(file,limit){
-  const stat=fs.statSync(file);need(stat.isFile()&&stat.nlink===1&&stat.size>0&&stat.size<=limit,'FILE_INVALID',file);
-  const value=fs.readFileSync(file);need(value.length===stat.size,'FILE_CHANGED',file);return value;
-}
 function bytes(root,name){
-  const file=inside(root,name),stat=fs.statSync(file),limit=name==='production/phase4/audio-interface-ambience.zip'?64*1024*1024:MAX_FILE;
-  need(stat.isFile()&&stat.nlink===1&&stat.size>0&&stat.size<=limit,'FILE_INVALID',name);
+  const file=inside(root,name),stat=fs.statSync(file);
+  need(stat.isFile()&&stat.nlink===1&&stat.size>0&&stat.size<=MAX_FILE,'FILE_INVALID',name);
   const value=fs.readFileSync(file);need(value.length===stat.size,'FILE_CHANGED',name);return value;
 }
 function parse(value,label){
@@ -137,203 +118,6 @@ function recipe(root,ref,files){
   need(Array.isArray(record.recipe.transformations)&&record.recipe.transformations.length>0&&record.recipe.transformations.every(x=>typeof x==='string'&&x.length>0),'TRANSFORMATIONS_REQUIRED',ref.path);
   digest(record.recipe.sha256,'recipe.sha256');need(hash(record.recipe.code)===record.recipe.sha256,'RECIPE_HASH',ref.path);
   return record;
-}
-function archiveBounds(auth,{name,bytes,expanded,sha256}){
-  need(archiveAuthentications.has(auth),'ARCHIVE_AUTH_REQUIRED');relative(name);
-  const exact=auth.common&&name===COMMON_STREAM,limit=exact?67108864:MAX_FILE;
-  need(Number.isSafeInteger(bytes)&&bytes>=0&&bytes<=limit,'ARCHIVE_MEMBER_LIMIT',name);
-  need(Number.isSafeInteger(expanded)&&expanded>=0&&expanded<=(auth.common?279502632:128*1024*1024),'ARCHIVE_EXPANDED_LIMIT',auth.path);
-  if(exact&&sha256!==undefined)need(bytes===67108864&&sha256===COMMON_STREAM_HASH,'ARCHIVE_MEMBER_IDENTITY',name);
-}
-async function archiveSource(root,ref,consume){
-  need(ref&&typeof ref==='object','FILE_REFERENCE_REQUIRED');relative(ref.path);digest(ref.sha256,ref.path);
-  const file=inside(root,ref.path),stat=fs.statSync(file),limit=ref.path==='production/phase4/audio-interface-ambience.zip'?64*1024*1024:MAX_FILE,common=ref.path===COMMON_ARCHIVE;
-  need(stat.isFile()&&stat.nlink===1&&stat.size>0&&stat.size<=limit,'FILE_INVALID',ref.path);
-  need(Number.isSafeInteger(ref.bytes)&&ref.bytes===stat.size,'FILE_HASH_MISMATCH',ref.path);
-  if(common)need(ref.bytes===12308215&&ref.sha256===COMMON_ARCHIVE_HASH,'ARCHIVE_SOURCE_IDENTITY',ref.path);
-  const fd=fs.openSync(file,'r');
-  try{
-    const same=()=>{const current=fs.fstatSync(fd);need(current.dev===stat.dev&&current.ino===stat.ino&&current.size===stat.size&&current.mtimeMs===stat.mtimeMs&&current.ctimeMs===stat.ctimeMs&&current.nlink===1,'FILE_CHANGED',ref.path);};
-    const authenticate=async()=>{same();const state=crypto.createHash('sha256');let count=0;while(count<stat.size){const chunk=archiveRead(fd,count,Math.min(65536,stat.size-count),stat.size);count+=chunk.length;state.update(chunk);}need(count===stat.size&&state.digest('hex')===ref.sha256,'FILE_HASH_MISMATCH',ref.path);same();};
-    await authenticate();const auth=Object.freeze({path:ref.path,sha256:ref.sha256,bytes:ref.bytes,common});archiveAuthentications.add(auth);
-    const result=await consume(auth,fd,stat.size,file);await authenticate();inside(root,ref.path);return result;
-  }finally{fs.closeSync(fd);}
-}
-async function authenticateArchive(root,ref){return archiveSource(root,ref,auth=>auth);}
-function archiveRead(fd,position,length,size){
-  need(Number.isSafeInteger(position)&&Number.isSafeInteger(length)&&position>=0&&length>=0&&length<=65557&&position+length<=size,'ARCHIVE_EXTENT');
-  const value=Buffer.alloc(length);let count=0;while(count<length){const next=fs.readSync(fd,value,count,length-count,position+count);need(next>0,'ARCHIVE_TRUNCATED');count+=next;}return value;
-}
-function archiveDirectory(auth,fd,size){
-  const tailStart=Math.max(0,size-65557),tail=archiveRead(fd,tailStart,size-tailStart,size);let end=-1;
-  for(let index=tail.length-22;index>=0;index--)if(tail.readUInt32LE(index)===0x06054b50&&index+22+tail.readUInt16LE(index+20)===tail.length){end=index;break;}
-  need(end>=0,'ARCHIVE_END');const count=tail.readUInt16LE(end+10),start=tail.readUInt32LE(end+16),length=tail.readUInt32LE(end+12),endAt=tailStart+end;
-  need(tail.readUInt16LE(end+4)===0&&tail.readUInt16LE(end+6)===0&&tail.readUInt16LE(end+8)===count&&count>0&&count<=4096,'ARCHIVE_MEMBER_COUNT');
-  need(!auth.common||count===2395,'ARCHIVE_SOURCE_MEMBER_COUNT');need(start+length===endAt,'ARCHIVE_DIRECTORY_EXTENT');
-  const members=[],names=new Set(),aliases=new Set();let position=start,expanded=0;
-  for(let index=0;index<count;index++){
-    const header=archiveRead(fd,position,46,size);need(header.readUInt32LE(0)===0x02014b50,'ARCHIVE_CENTRAL_HEADER');
-    const nameLength=header.readUInt16LE(28),extra=header.readUInt16LE(30),comment=header.readUInt16LE(32),flags=header.readUInt16LE(8),method=header.readUInt16LE(10);
-    need(nameLength>0&&nameLength<220&&header.readUInt16LE(6)<=20&&(flags&~0x800)===0&&[0,8].includes(method)&&header.readUInt16LE(34)===0,'ARCHIVE_MEMBER_FORMAT');
-    need(((header.readUInt32LE(38)>>>16)&0xf000)!==0xa000,'ARCHIVE_MEMBER_REPARSE');
-    const rawName=archiveRead(fd,position+46,nameLength,size),name=new TextDecoder('utf-8',{fatal:true}).decode(rawName);relative(name);
-    need((flags&0x800)!==0||rawName.every(x=>x<128),'ARCHIVE_MEMBER_ENCODING');need(!names.has(name),'ARCHIVE_MEMBER_DUPLICATE',name);need(!aliases.has(name.toLowerCase()),'ARCHIVE_MEMBER_ALIAS',name);names.add(name);aliases.add(name.toLowerCase());
-    const member={path:name,bytes:header.readUInt32LE(24),compressedBytes:header.readUInt32LE(20),crc:header.readUInt32LE(16),local:header.readUInt32LE(42),method,flags};
-    expanded+=member.bytes;archiveBounds(auth,{name,bytes:member.bytes,expanded});
-    need(member.compressedBytes<0xffffffff&&member.bytes<0xffffffff&&member.local<start,'ARCHIVE_MEMBER_EXTENT',name);
-    const local=archiveRead(fd,member.local,30,size);need(local.readUInt32LE(0)===0x04034b50&&local.readUInt16LE(4)<=20&&local.readUInt16LE(6)===flags&&local.readUInt16LE(8)===method&&local.readUInt32LE(14)===member.crc&&local.readUInt32LE(18)===member.compressedBytes&&local.readUInt32LE(22)===member.bytes&&local.readUInt16LE(26)===nameLength,'ARCHIVE_LOCAL_BINDING',name);
-    need(archiveRead(fd,member.local+30,nameLength,size).equals(rawName),'ARCHIVE_LOCAL_NAME',name);member.offset=member.local+30+nameLength+local.readUInt16LE(28);member.end=member.offset+member.compressedBytes;
-    need(member.end<=start,'ARCHIVE_MEMBER_EXTENT',name);members.push(member);position+=46+nameLength+extra+comment;need(position<=endAt,'ARCHIVE_DIRECTORY_EXTENT');
-  }
-  need(position===endAt,'ARCHIVE_DIRECTORY_EXTENT');let endOfData=0;for(const member of [...members].sort((a,b)=>a.local-b.local)){need(member.local===endOfData,'ARCHIVE_OVERLAPPING_OR_HIDDEN_MEMBER',member.path);endOfData=member.end;}need(endOfData===start,'ARCHIVE_DIRECTORY_EXTENT');
-  need(!auth.common||expanded===279502632,'ARCHIVE_SOURCE_EXPANDED_IDENTITY');return members;
-}
-async function archive(root,ref,{capture=[]}={}){
-  need(Array.isArray(capture)&&capture.length<=1024&&new Set(capture).size===capture.length,'ARCHIVE_CAPTURE_SELECTION');for(const name of capture)relative(name);
-  const selected=new Set(capture),retained=new Map();let retainedBytes=0;
-  return archiveSource(root,ref,async(auth,fd,size,file)=>{
-    const members=archiveDirectory(auth,fd,size),observations=[];let expandedBytes=0,maxOutputChunkBytes=0;
-    for(const member of members){
-      const state=crypto.createHash('sha256'),chunks=[];let crc=0xffffffff,count=0;
-      const accept=chunk=>{count+=chunk.length;maxOutputChunkBytes=Math.max(maxOutputChunkBytes,chunk.length);archiveBounds(auth,{name:member.path,bytes:count,expanded:expandedBytes+count});need(count<=member.bytes,'ARCHIVE_MEMBER_SIZE',member.path);for(const byte of chunk)crc=crcTable[(crc^byte)&255]^(crc>>>8);state.update(chunk);if(selected.has(member.path)){retainedBytes+=chunk.length;need(count<=MAX_FILE&&retainedBytes<=MAX_TOTAL,'ARCHIVE_CAPTURE_BOUND',member.path);chunks.push(Buffer.from(chunk));}};
-      if(member.compressedBytes>0){
-        const chunks=function*(){for(let position=member.offset;position<member.end;position+=16384)yield archiveRead(fd,position,Math.min(16384,member.end-position),size);};
-        const source=Readable.from(chunks(),{objectMode:false,highWaterMark:16384}),inflate=member.method===8?zlib.createInflateRaw({chunkSize:16384}):null;
-        try{if(inflate){await pipeline(source,inflate,async output=>{for await(const chunk of output)accept(chunk);});need(inflate.bytesWritten===member.compressedBytes,'ARCHIVE_COMPRESSED_EXTENT',member.path);}else{for await(const chunk of source)accept(chunk);}}finally{source.destroy();inflate?.destroy();}
-      }
-      const actualHash=state.digest('hex');need(count===member.bytes,'ARCHIVE_MEMBER_SIZE',member.path);need(((crc^0xffffffff)>>>0)===member.crc,'ARCHIVE_MEMBER_CRC',member.path);expandedBytes+=count;archiveBounds(auth,{name:member.path,bytes:count,expanded:expandedBytes,sha256:actualHash});
-      observations.push({path:member.path,bytes:count,compressedBytes:member.compressedBytes,sha256:actualHash,crc32:member.crc.toString(16).padStart(8,'0')});
-      if(selected.has(member.path))retained.set(member.path,Buffer.concat(chunks));
-    }
-    need(retained.size===selected.size,'ARCHIVE_CAPTURE_MISSING');
-    return {path:ref.path,bytes:ref.bytes,sha256:ref.sha256,members:observations,expandedBytes,maxOutputChunkBytes,authenticationChunkBytes:65536,extent:'All source bytes authenticated before parse and after full member EOF; each member CRC/SHA checked without retaining unselected expanded payloads',...(selected.size?{retained}: {})};
-  });
-}
-const retainedContracts=[
-  ['common-selected','common','common.json','donor-kit.png'],
-  ['bodies-a','bodies-a','bodies-a.json','bodies-a.png'],['bodies-b','bodies-b','bodies-b.json','bodies-b.png'],['bodies-c','bodies-c','bodies-c.json','bodies-c.png'],
-  ['items-01-10','items-01-10','items-01-10.json','items-01-10.png'],['items-11-24','items-11-24','items-11-24.json','items-11-24.png'],
-  ['main-buildings','main-buildings','main-buildings.json','main-tiers.png'],['defenses','defenses','defenses.json','defenses.png'],
-  ['scale-pilot','scale-pilot','scale-pilot.json','scale-pilot.png'],['world','world','world.json','environment.png'],
-  ['audio-actions','audio-actions','production/manifest.json'],['audio-interface-ambience','audio-interface-ambience','production/manifest.json'],
-  ['work-special',null,'work-special.json'],['ui-identity',null,'recipes/identity.json']
-];
-function retainedMember(proof,name,sha256,bytes){
-  relative(name);const found=proof.members.filter(x=>x.path===name);need(found.length===1,'SOURCE_MEMBER_UNAVAILABLE',proof.path+'#'+name);
-  const row=found[0];if(sha256!==undefined){digest(sha256,name);need(row.sha256===sha256,'SOURCE_MEMBER_HASH',proof.path+'#'+name);}if(bytes!==undefined)need(Number.isSafeInteger(bytes)&&bytes>0&&row.bytes===bytes,'SOURCE_MEMBER_EXTENT',proof.path+'#'+name);return row;
-}
-function retainedInventory(proof,inventory){
-  need(Array.isArray(inventory)&&inventory.length===proof.members.length-1,'SOURCE_INVENTORY_EXTENT',proof.path);const seen=new Set();
-  for(const row of inventory){need(row.path!=='members.json'&&!seen.has(row.path),'SOURCE_INVENTORY_DUPLICATE',proof.path+'#'+row.path);seen.add(row.path);retainedMember(proof,row.path,row.sha256,row.bytes);}
-}
-function retainedRecipe(proof,body,name){
-  const recipe=body.recipe??body.recipes;if(!recipe)return;
-  const known={common:'recipes/extract-media.py','bodies-a':'recipes/build-bodies.py','bodies-b':'recipes/build-bodies.py','bodies-c':'recipes/build-bodies.py','items-01-10':'recipes/build-items.py','items-11-24':'recipes/build-items.py','main-buildings':'recipes/build-main.py',defenses:'recipes/build-defenses.py','scale-pilot':'recipes/build-scale.py',world:'recipes/build-world.py'};
-  if(known[name]){const member=recipe.member??recipe.path;need(member===known[name],'SOURCE_RECIPE_ROLE',name);retainedMember(proof,member,recipe.sha256);}
-  const actual={
-    'audio-actions':[['decoder','recipes/decode.py'],['assembler','recipes/assemble.py'],['promotion','recipes/promote.py']],
-    'audio-interface-ambience':[['decoder','recipes/decode-interface.py'],['assembler','recipes/assemble-interface.py']],
-    'scale-pilot':[['verifier','recipes/verify-scale.py']]
-  };
-  for(const [role,member]of actual[name]??[]){need(recipe[role+'Member']===member,'SOURCE_RECIPE_ROLE',name+' '+role);retainedMember(proof,member,recipe[role+'Sha256']);}
-}
-function retainedCommon(proof,pack,manifest){
-  retainedMember(proof,'preserved-manifest.json',pack.preservation?.manifestSha256);need(Array.isArray(manifest.files)&&Array.isArray(pack.preservation?.originals),'SOURCE_ORIGINAL_MANIFEST');
-  const originals=new Map();for(const original of pack.preservation.originals){need(!originals.has(original.path),'SOURCE_ORIGINAL_DUPLICATE',original.path);const found=manifest.files.filter(x=>x.path===original.path);need(found.length===1&&found[0].sha256===original.sha256&&found[0].bytes===original.bytes,'SOURCE_ORIGINAL_IDENTITY',original.path);originals.set(original.path,original);}
-  const ids=new Set(),sources=new Set();let edges=0;
-  function raw(source,scope){
-    need(source&&['Sprite','Texture2D','Font','AnimationClip','SpriteAtlas'].includes(source.type)&&Number.isSafeInteger(source.objectId)&&source.objectId>0,'SOURCE_OBJECT_IDENTITY',scope);
-    relative(source.owner);const original=originals.get(source.owner);need(original&&original.sha256===source.ownerSha256,'SOURCE_OWNER_IDENTITY',scope);
-    const member='raw/'+source.owner+'/'+source.objectId+'.bin';need(source.rawMember===member,'SOURCE_RAW_IDENTITY',scope);retainedMember(proof,member,source.rawSha256);edges++;
-    if(source.stream){const stream=source.stream,owner=originals.get(stream.path);need(owner&&Number.isSafeInteger(stream.offset)&&stream.offset>=0&&Number.isSafeInteger(stream.bytes)&&stream.bytes>0&&stream.offset<=owner.bytes-stream.bytes,'SOURCE_STREAM_RANGE',scope);need(stream.member==='streams/'+stream.path+'/'+stream.offset+'-'+stream.bytes+'.bin','SOURCE_STREAM_IDENTITY',scope);retainedMember(proof,stream.member,stream.sha256,stream.bytes);edges++;}
-  }
-  for(const row of [...pack.resources,...pack.clips]){
-    need(typeof row.id==='string'&&!ids.has(row.id),'SOURCE_RESOURCE_DUPLICATE',row.id);ids.add(row.id);
-    if(row.id==='common.save-indicator'){need(row.source?.path==='KingdomTwoCrowns_Data/StreamingAssets/SaveIcon.png','SOURCE_SAVE_ICON_IDENTITY');retainedMember(proof,row.member,row.source.sha256);continue;}
-    const source=row.source;raw(source,row.id);const identity=source.owner+'#'+source.type+'#'+source.objectId;need(!sources.has(identity),'SOURCE_OBJECT_DUPLICATE',row.id);sources.add(identity);
-    const prefix=source.type==='Sprite'?(source.owner==='resources.assets'?'common.r.':source.owner==='sharedassets0.assets'?'common.s0.':'invalid.'):{Texture2D:'common.texture.',Font:'common.font.',AnimationClip:'common.clip.'}[source.type];
-    need(row.id===prefix+source.objectId&&row.name===source.name,'SOURCE_RESOURCE_IDENTITY',row.id);
-    if(row.member){const group={Sprite:['images','.png'],Texture2D:['textures','.png'],Font:['fonts','.ttf']}[source.type];need(group&&row.member===group[0]+'/'+source.owner+'/'+source.objectId+group[1],'SOURCE_DECODED_MEMBER_IDENTITY',row.id);retainedMember(proof,row.member,row.pngSha256??row.sha256,row.bytes);}
-    const dependencies=new Set();for(const dep of row.dependencies??[]){const key=dep.owner+'#'+dep.type+'#'+dep.objectId;need(!dependencies.has(key),'SOURCE_DEPENDENCY_DUPLICATE',row.id);dependencies.add(key);raw(dep,row.id+' '+key);}
-    if(source.type==='AnimationClip'){need(row.callbacksExecutable===false&&Array.isArray(row.events)&&row.events.every(x=>x.id==='work.contact'&&x.execution==='presentation-data-only'),'SOURCE_CALLBACK_EXECUTION',row.id);need(Number.isFinite(row.start)&&Number.isFinite(row.stop)&&row.stop>=row.start&&Number.isFinite(row.sampleRate)&&row.sampleRate>0&&Array.isArray(row.layers)&&row.layers.length>0,'SOURCE_CLIP_RANGE',row.id);}
-  }
-  return{resources:pack.resources.length,clips:pack.clips.length,rawAndStreamEdges:edges};
-}
-function retainedParts(proof,body,name){
-  if(!Array.isArray(body.parts))return;
-  const parts=new Map();for(const part of body.parts){need(typeof part.key==='string'&&part.key.length>0&&!parts.has(part.key),'SOURCE_PART_IDENTITY',name);parts.set(part.key,part);if(part.member)retainedMember(proof,part.member,part.sha256);if(part.origin&&proof.members.some(x=>x.path===part.origin))retainedMember(proof,part.origin);}
-  if(name.startsWith('bodies-'))for(const character of body.bodies){retainedMember(proof,character.master,character.masterSha256);retainedMember(proof,character.prompt,character.promptSha256);const poses=new Set();for(const pose of character.poses){need(typeof pose.id==='string'&&!poses.has(pose.id),'SOURCE_POSE_DUPLICATE',character.id);poses.add(pose.id);for(const [role,key]of Object.entries(pose.parts)){need(['full','head','upper','lower'].includes(role)&&key===character.id+'.'+pose.id+'.'+role&&parts.has(key),'SOURCE_POSE_PART_ROLE',character.id+' '+pose.id+' '+role);}}}
-  if(name.startsWith('items-'))for(const item of body.items){need(parts.has(item.canonicalIcon)&&parts.has(item.master)&&Array.isArray(item.iconVariants)&&item.iconVariants.every(x=>parts.has(x)),'SOURCE_ITEM_ICON_ROLE',item.id);for(const component of item.components)need(parts.has(component.part),'SOURCE_ITEM_COMPONENT',item.id+' '+component.name);}
-}
-function retainedPcm(value,label){
-  need(Buffer.isBuffer(value)&&value.length>=44&&value.length<=16*1024*1024&&value.toString('ascii',0,4)==='RIFF'&&value.readUInt32LE(4)===value.length-8&&value.toString('ascii',8,12)==='WAVE'&&value.toString('ascii',12,16)==='fmt '&&value.readUInt32LE(16)===16&&value.readUInt16LE(20)===1&&value.readUInt16LE(22)===2&&value.readUInt32LE(24)===44100&&value.readUInt32LE(28)===176400&&value.readUInt16LE(32)===4&&value.readUInt16LE(34)===16&&value.toString('ascii',36,40)==='data'&&value.readUInt32LE(40)===value.length-44&&(value.length-44)%4===0,'SOURCE_INTERFACE_PCM_FORMAT',label);return value.subarray(44);
-}
-function retainedRound(value){const floor=Math.floor(value),fraction=value-floor;return fraction===0.5?(floor%2===0?floor:floor+1):Math.round(value);}
-function retainedFonts(proof,common,kit,read){
-  const roles={body:['assets/ui/LiberationSans.ttf','common.font.6004'],display:['assets/ui/PerfectDOSVGA437.ttf','common.font.6003'],fallback:['assets/ui/Fallback.ttf','common.font.6004']},seen=new Set();need(Array.isArray(kit.fonts)&&kit.fonts.length===3,'SOURCE_FONT_ROLES');
-  for(const font of kit.fonts){const expected=roles[font.role];need(expected&&!seen.has(font.role)&&font.path===expected[0]&&font.id===expected[1],'SOURCE_FONT_ROLE',font.role);seen.add(font.role);const candidates=common.resources.filter(x=>x.id===font.id);need(candidates.length===1&&candidates[0].source.type==='Font','SOURCE_FONT_ORIGIN',font.role);const origin=candidates[0];need(font.member===origin.member&&font.sha256===origin.sha256&&font.bytes===origin.bytes,'SOURCE_FONT_MEMBER_ROLE',font.role);retainedMember(proof,origin.member,origin.sha256,origin.bytes);const actual=read(font.path);need(Buffer.isBuffer(actual)&&actual.length===origin.bytes&&hash(actual)===origin.sha256,'SOURCE_FONT_RUNTIME_BYTES',font.role);need(equal(font.fallbacks,font.role==='fallback'?[]:['assets/ui/Fallback.ttf']),'SOURCE_FONT_FALLBACK_ROLE',font.role);}
-  for(const candidate of kit.fontCandidates){const origin=common.resources.find(x=>x.id===candidate.id);need(origin&&origin.source.type==='Font'&&equal(candidate.source,origin.source)&&candidate.member===origin.member&&candidate.sha256===origin.sha256&&candidate.bytes===origin.bytes,'SOURCE_FONT_CANDIDATE_ORIGIN',candidate.id);}
-  return{roles:[...seen],actualRetainedFonts:3,sharedBodyFallback:'Explicit distinct runtime roles, same common.font.6004 immutable donor bytes'};
-}
-function retainedWork(proof,body,common,read){
-  need(body.id==='work-special'&&body.clock==='explicit-elapsed-only'&&body.provenance?.master==='generated/work-effects-master.png'&&body.provenance.prompt==='prompts/work-effects.txt'&&body.provenance.recipe==='recipes/produce.py','SOURCE_WORK_GENERATION_ROLE');
-  retainedMember(proof,body.provenance.master,body.provenance.masterSha256);retainedMember(proof,body.provenance.prompt,body.provenance.promptSha256);retainedMember(proof,body.provenance.recipe);
-  const master=proof.retained.get(body.provenance.master);need(master&&master.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')),'SOURCE_WORK_MASTER_FORMAT');const width=master.readUInt32BE(16),height=master.readUInt32BE(20),components=new Set();
-  function rectangle(value,w,h,label){need(Array.isArray(value)&&value.length===4&&value.every(Number.isSafeInteger)&&value[0]>=0&&value[1]>=0&&value[2]>value[0]&&value[3]>value[1]&&value[2]<=w&&value[3]<=h,'SOURCE_WORK_SOURCE_REGION',label);}
-  for(const part of body.components){need(typeof part.key==='string'&&!components.has(part.key),'SOURCE_WORK_COMPONENT_IDENTITY',part.key);components.add(part.key);need(part.filter==='nearest'&&part.rgbRetained===true,'SOURCE_WORK_COMPONENT_ROLE',part.key);if(part.key==='hammer'){const origin=common.resources.find(x=>x.id==='common.s0.6853');need(origin&&part.source==='retained/common/'+origin.member,'SOURCE_WORK_DONOR_ROLE',part.key);retainedMember(proof,part.source,origin.pngSha256);}else{need(part.source===body.provenance.master&&part.alphaThreshold===128,'SOURCE_WORK_COMPONENT_ROLE',part.key);rectangle(part.cell,width,height,part.key+' cell');rectangle(part.crop,part.cell[2]-part.cell[0],part.cell[3]-part.cell[1],part.key+' crop');}}
-  const clips=new Set(common.clips.map(x=>x.id)),actions=new Set();for(const action of body.actions){need(typeof action.id==='string'&&!actions.has(action.id),'SOURCE_WORK_ACTION_IDENTITY',action.id);actions.add(action.id);need(action.inventoryMutation===false&&Number.isFinite(action.duration)&&action.duration>0&&Array.isArray(action.samples)&&action.samples.length>0&&action.samples.every(x=>Number.isFinite(x.duration)&&x.duration>0)&&Math.abs(action.samples.reduce((sum,x)=>sum+x.duration,0)-action.duration)<1e-12,'SOURCE_WORK_ACTION_DOMAIN',action.id);
-    if(action.id==='Chop'){const origin=common.resources.find(x=>x.id==='common.s0.4399');need(action.obligation==='AN-12'&&action.body==='CH-01'&&action.sourceClip==='common.s0.4399'&&origin?.source.type==='Sprite','SOURCE_WORK_CLIP_REFERENCE',action.id);retainedMember(proof,'retained/common/'+origin.source.rawMember,origin.source.rawSha256);retainedMember(proof,'retained/common/'+origin.member,origin.pngSha256);}
-    else need(action.sourceClip===null||clips.has(action.sourceClip),'SOURCE_WORK_CLIP_REFERENCE',action.id);
-    need(action.tool===null||[...components].some(key=>key===action.tool||key.startsWith(action.tool+'.')),'SOURCE_WORK_TOOL_REFERENCE',action.id);if(action.event)need(equal(Object.keys(action.event).sort(),['sound','time'])&&Number.isFinite(action.event.time)&&action.event.time>=0&&action.event.time<=action.duration&&/^AU-\d\d$/.test(action.event.sound),'SOURCE_WORK_INERT_EVENT',action.id);}
-  need(body.atlas.path==='src/godot-game/assets/characters/work-special.png'&&hash(read(body.atlas.path))===retainedMember(proof,'work-special.png',body.atlas.sha256).sha256,'SOURCE_WORK_RUNTIME_ATLAS');return{components:components.size,actions:actions.size,generatedMaster:[width,height],recipeExecution:false};
-}
-function retainedInterface(proof,body,actionsProof,actions,bank){
-  need(body.recipes?.assemblerMember==='recipes/assemble-interface.py'&&body.recipes.assemblerSha256==='4d1b537ffe933e13c11955e9437422bddc5532a85ae5596684940ff4e2868b37','SOURCE_INTERFACE_RECIPE_IDENTITY');retainedMember(proof,body.recipes.assemblerMember,body.recipes.assemblerSha256);
-  const sources=new Map();for(const source of body.sources){need(typeof source.id==='string'&&!sources.has(source.id)&&source.output&&typeof source.sourceMember==='string','SOURCE_INTERFACE_ORIGIN_IDENTITY');sources.set(source.id,source);retainedMember(proof,source.sourceMember,source.output.sha256,source.output.bytes);retainedMember(proof,'sources/'+source.id+'/audioclip.bin',source.source.rawObjectSha256);retainedMember(proof,'sources/'+source.id+'/stream.fsb',source.source.stream.sha256,source.source.stream.bytes);}
-  const identities=new Map(body.samples.map(x=>[x.id,x]));need(identities.size===body.samples.length,'SOURCE_INTERFACE_VARIANT_DUPLICATE');
-  const food=identities.get('interface.food-crunch.v1'),burst=identities.get('interface.bloater-burst.v1');need(food&&burst,'SOURCE_INTERFACE_SPECIAL_VARIANTS');
-  for(const sample of body.samples){need(sources.has(sample.sourceId)||(sample.id===food.id&&sample.sourceId==='generated-food-crunch')||(sample.id===burst.id&&sample.sourceId==='action.2790.full'),'SOURCE_INTERFACE_VARIANT_ORIGIN',sample.id);retainedMember(proof,sample.variantMember,sample.sha256);}
-  need(body.donorGap?.category==='AU-19'&&body.donorGap.authority==='specs/0.1/assets-and-resources.md section10 AU-19'&&body.donorGap.synthesis==='Deterministic non-tonal contact/crunch texture seed190021; needs real audition'&&Array.isArray(body.donorGap.unsupportedDonorUnsuitabilityClaims)&&body.donorGap.unsupportedDonorUnsuitabilityClaims.length===0,'SOURCE_INTERFACE_GENERATED_AUTHORITY');
-  need(food.sourceId==='generated-food-crunch'&&food.transform==='seed190021-four-noise-transients','SOURCE_INTERFACE_GENERATED_ROLE');need(food.frames===11025&&equal(food.trimFrames,[0,11025])&&food.gainLinear===1&&food.gainDb===0,'SOURCE_INTERFACE_GENERATED_RECIPE');
-  need(burst.sourceId==='action.2790.full'&&burst.transform==='shared-approved-source-new-trim-not-auditioned','SOURCE_INTERFACE_SHARED_ROLE');need(burst.frames===13230&&equal(burst.trimFrames,[0,13230])&&burst.gainLinear===0.65&&Math.abs(burst.gainDb-20*Math.log10(0.65))<1e-12,'SOURCE_INTERFACE_SHARED_RECIPE');
-  need(actionsProof&&actions&&Array.isArray(body.sharedSources)&&body.sharedSources.length===1,'SOURCE_INTERFACE_SHARED_DEPENDENCY');const shared=body.sharedSources[0],matched=actions.samples.filter(x=>x.id==='action.2790.full');need(matched.length===1&&shared.id==='action.2790.full'&&shared.pack==='packs/audio-actions.json'&&shared.wavSha256===matched[0].sha256,'SOURCE_INTERFACE_SHARED_DEPENDENCY');const action=matched[0];retainedMember(actionsProof,action.variantMember,action.sha256);retainedMember(actionsProof,action.sourceMember,action.original.sha256,action.original.bytes);
-  need(body.bank&&hash(bank)===body.bank.sha256,'SOURCE_INTERFACE_BANK_HASH');const actualBank=retainedPcm(bank,'actual interface runtime bank'),sourcePcm=retainedPcm(actionsProof.retained.get(action.variantMember),'actual shared action source');
-  for(const sample of [food,burst]){
-    need(sample.variantMember==='variants/'+sample.id+'.wav','SOURCE_INTERFACE_VARIANT_MEMBER_ROLE',sample.id);const value=proof.retained.get(sample.variantMember);need(value&&hash(value)===sample.sha256,'SOURCE_INTERFACE_VARIANT_BYTES',sample.id);const pcm=retainedPcm(value,sample.id);
-    need(sample.channels===2&&sample.rate===44100&&sample.sampleWidth===2&&sample.loop===null&&sample.durationSeconds===sample.frames/44100&&pcm.length===sample.frames*4,'SOURCE_INTERFACE_VARIANT_EXTENT',sample.id);
-    need(sample.listening?.status==='Not auditioned'&&sample.listening.listener===null&&sample.listening.verdict===null,'SOURCE_INTERFACE_FALSE_AUDITION',sample.id);
-    need(Array.isArray(sample.regionFrames)&&sample.regionFrames.length===2&&sample.regionFrames.every(Number.isSafeInteger)&&sample.regionFrames[0]>=0&&sample.regionFrames[1]-sample.regionFrames[0]===sample.frames&&sample.regionFrames[1]<=actualBank.length/4,'SOURCE_INTERFACE_BANK_REGION',sample.id);
-    need(hash(pcm)===sample.pcmSha256&&pcm.equals(actualBank.subarray(sample.regionFrames[0]*4,sample.regionFrames[1]*4)),'SOURCE_INTERFACE_PCM_REGION',sample.id);
-    if(sample===burst){need(sourcePcm.length>=pcm.length,'SOURCE_INTERFACE_SHARED_SOURCE_EXTENT');for(let offset=0;offset<pcm.length;offset+=2)need(pcm.readInt16LE(offset)===retainedRound(sourcePcm.readInt16LE(offset)*0.65),'SOURCE_INTERFACE_SHARED_PCM_RECIPE',sample.id);}
-  }
-  return{localSources:sources.size,generated:food.id,shared:burst.id,pcmFrames:[food.frames,burst.frames],recipe:'Authenticated data only; generated PCM reconstruction has separate unchanged audio.bank proof'};
-}
-async function validateCompletedSources(root=ROOT,model=normalizeCurrent(root)){
-  need(model.model==='completed-shards-v1'&&model.schemaVersion===1,'SOURCE_COMPLETED_MODEL');const files=new Map(),byPath=new Map();
-  for(const ref of model.files){need(!byPath.has(ref.path),'SOURCE_FILE_DUPLICATE',ref.path);byPath.set(ref.path,ref);fileRef(root,ref,files);}
-  const register=expected(),ids=model.outputs.map(x=>x.id);packagedExpected(root,model,register,files);need(ids.length===180&&new Set(ids).size===180&&equal([...ids].sort(),register.obligations.map(x=>x.id).sort()),'SOURCE_INDEPENDENT_OBLIGATIONS');
-  const observations=[];let common,commonBody,actionsSource,interfaceSource,fontSource,workSource;
-  for(const [archiveName,packName,documentMember,atlasMember]of retainedContracts){
-    const archivePath='production/phase4/'+archiveName+'.zip',ref=byPath.get(archivePath);need(ref&&ref.role==='authoring','SOURCE_ARCHIVE_ROLE',archivePath);
-    const capture=[documentMember];if(!['common-selected','audio-actions','audio-interface-ambience','ui-identity'].includes(archiveName))capture.push('members.json');if(archiveName==='common-selected')capture.push('preserved-manifest.json');if(archiveName==='audio-actions')capture.push('variants/action.2790.full.wav');if(archiveName==='audio-interface-ambience')capture.push('variants/interface.food-crunch.v1.wav','variants/interface.bloater-burst.v1.wav');if(archiveName==='work-special')capture.push('generated/work-effects-master.png');
-    const proof=await archive(root,ref,{capture}),retained=parse(proof.retained.get(documentMember),archivePath+'#'+documentMember);
-    if(proof.retained.has('members.json'))retainedInventory(proof,parse(proof.retained.get('members.json'),archivePath+'#members.json'));
-    if(packName){
-      const packPath='src/godot-game/content/packs/'+packName+'.json',body=document(root,packPath);retainedRecipe(proof,body,packName);retainedParts(proof,body,packName);
-      if(packName==='common'){common=retainedCommon(proof,body,parse(proof.retained.get('preserved-manifest.json'),archivePath+'#preserved-manifest.json'));commonBody=body;fontSource=retainedFonts(proof,body,document(root,'src/godot-game/content/packs/ui-kit.json'),path=>bytes(root,'src/godot-game/'+path));}
-      if(packName.startsWith('audio-')){
-        const detached={...body};delete detached.bundleSha256;need(equal(detached,retained)&&body.bundleSha256===ref.sha256,'SOURCE_RETAINED_AUDIO_DOCUMENT',packPath);
-        if(packName==='audio-actions'){for(const sample of body.samples){need(sample.original&&typeof sample.sourceMember==='string','SOURCE_ACTION_INLINE_ORIGIN',sample.id);retainedMember(proof,sample.variantMember,sample.sha256);retainedMember(proof,sample.sourceMember,sample.original.sha256,sample.original.bytes);}actionsSource={proof,body};}
-        else interfaceSource=retainedInterface(proof,body,actionsSource?.proof,actionsSource?.body,bytes(root,'src/godot-game/assets/audio/interface-ambience.wav'));
-      }
-      else need(proof.retained.get(documentMember).equals(bytes(root,packPath)),'SOURCE_RETAINED_DOCUMENT',packPath);
-      if(atlasMember){const path='src/godot-game/'+body.atlas.path.replace(/^res:\/\//,'');need(hash(bytes(root,path))===retainedMember(proof,atlasMember).sha256,'SOURCE_RETAINED_ATLAS',path);}
-    }
-    if(archiveName==='work-special'){const path='src/godot-game/content/animation/work-special.json',body=document(root,path);workSource=retainedWork(proof,body,commonBody,path=>bytes(root,path));need(bytes(root,path).equals(proof.retained.get(documentMember)),'SOURCE_RETAINED_WORK_DOCUMENT',path);}
-    if(archiveName==='ui-identity')for(const [path,member]of [['src/godot-game/assets/ui/kingdom-zombies-icon.png','outputs/icon-256.png'],['src/godot-game/assets/ui/identity-symbols.png','outputs/identity-symbols.png'],['src/godot-game/assets/ui/kingdom-zombies.ico','outputs/kingdom-zombies.ico']])need(hash(bytes(root,path))===retainedMember(proof,member).sha256,'SOURCE_CURRENT_IDENTITY_MEMBER',path);
-    observations.push({path:archivePath,members:proof.members.length,expandedBytes:proof.expandedBytes,sha256:ref.sha256,actualMemberCrcSha:true});
-  }
-  return{status:'retained-source-relations-validated',expectedIds:register.obligations.map(x=>x.id),archiveObservations:observations,common,interfaceSource,fontSource,workSource,files:files.size,aggregateBytes:[...files.values()].reduce((sum,x)=>sum+x.length,0),accepted:0,scope:'Actual bounded retained bytes, source identities, member/recipe/role relationships; compiled domain/native reachability and later judgments remain distinct'};
 }
 function normalizeCurrent(root=ROOT){
   const assert=require('node:assert/strict'),base='src/godot-game/',register=expected(),files=new Map(),documents=new Map(),definitions=new Map();
@@ -570,14 +354,13 @@ async function publishCompleted({sourceRoot,index,publicationRoot,invocation,obs
   try{
     observe('locked');
     const checked=validate(sourceRoot,structuredClone(index));need(checked.sourceComplete,'PUBLICATION_INVALID_OUTPUT');
-    const sourceProof=await validateCompletedSources(sourceRoot,index);
     if(fs.existsSync(inside(root,'current.json'))){const previous=readPublished(root);need(previous.index.model==='completed-shards-v1'&&previous.index.outputs.every(x=>index.outputs.some(y=>equal(x,y))),'PUBLICATION_REGRESSION');}
     const staged=inside(root,stage);fs.mkdirSync(staged);write(staged,INDEX,index);for(const [name,value]of checked.files)write(staged,name,value);
     observe('staged');const proof=validate(staged,document(staged,INDEX));need(proof.sourceComplete,'STAGED_INVALID');
-    const retained=await validateCompletedSources(staged,index);need(equal(retained,sourceProof),'STAGED_SOURCE_CHANGED');observe('validated');
+    observe('validated');
     fs.mkdirSync(inside(root,'generations'),{recursive:true});need(!fs.existsSync(inside(root,generation)),'INVOCATION_REUSED');fs.renameSync(staged,inside(root,generation));moved=true;
     write(root,pointer,{schemaVersion:1,invocation,generation,indexSha256:hash(bytes(inside(root,generation),INDEX)),status:proof.status});observe('before-commit');fs.renameSync(inside(root,pointer),inside(root,'current.json'));committed=true;
-    return{invocation,generation,status:proof.status,complete:false,sourceComplete:true,accepted:0,sourceProof,outputs:proof.valid.map(({id,version,sha256})=>({id,version,sha256}))};
+    return{invocation,generation,status:proof.status,complete:false,sourceComplete:true,accepted:0,outputs:proof.valid.map(({id,version,sha256})=>({id,version,sha256}))};
   }finally{
     if(fs.existsSync(inside(root,pointer)))fs.unlinkSync(inside(root,pointer));const cleanup=moved?generation:stage;if(!committed&&fs.existsSync(inside(root,cleanup)))fs.rmSync(inside(root,cleanup),{recursive:true});
     releasePublicationOwnership(root,'publication.lock',owner);
@@ -649,5 +432,5 @@ async function worker(args){
   }});
   console.log(JSON.stringify(result));
 }
-module.exports={ROOT,INDEX,runsPath,tempPath,legacyLocal,legacyShared,sharedFile,sharedBytes,EXPECTED,PACKAGED_EXPECTED,EXPECTED_BYTES,EXPECTED_SHA256,hash,need,text,relative,inside,bytes,parse,document,expected,packagedExpected,sourceKey,resolveOrigin,validate,merge,destination,write,publish,readPublished,recoverPublication,worker,normalizeCurrent,archive,authenticateArchive,archiveBounds,validateCompletedSources,retainedCommon,retainedRecipe,retainedParts,retainedInterface,retainedFonts,retainedWork};
+module.exports={ROOT,INDEX,runsPath,tempPath,sharedFile,EXPECTED,PACKAGED_EXPECTED,EXPECTED_BYTES,EXPECTED_SHA256,hash,need,text,relative,inside,bytes,parse,document,expected,packagedExpected,sourceKey,resolveOrigin,validate,merge,destination,write,publish,readPublished,recoverPublication,worker,normalizeCurrent};
 if(require.main===module)worker(process.argv.slice(2)).catch(error=>{console.error(error.stack);process.exitCode=1;});

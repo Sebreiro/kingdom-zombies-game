@@ -99,13 +99,4 @@ function aggregate(root, references, cases) {
   return { status:missing.length ? 'incomplete' : 'coverage-complete', missing, results:[...latest.values()],
     reports:references, policy:'creator-authorized-temporary-pre-phase5', dependencyAwareReuseCertified:false };
 }
-function verifyCompletion(root, index, cases) {
-  const result = aggregate(root,index.reports,cases);
-  requireTrue(result.status === 'coverage-complete', 'COMPLETION_MISSING ' + result.missing.join(','));
-  for (const row of result.results) for (const image of (row.images ?? []).filter(image=>cases.find(item=>item.id===row.id).images?.includes(image.checkpoint))) {
-    const reviews = (index.reviews ?? []).filter(review => review.reportSha256 === row.reportSha256 && review.id === row.id && review.checkpoint===image.checkpoint && review.imageSha256 === image.sha256);
-    requireTrue(reviews.length === 1 && reviews[0].verdict === 'pass' && typeof reviews[0].reviewer === 'string' && reviews[0].reviewer.trim() && typeof reviews[0].notes === 'string' && reviews[0].notes.trim(), 'APPEARANCE_REVIEW_REQUIRED ' + row.id + '/' + image.checkpoint);
-  }
-  return result;
-}
-module.exports = {hash,read,inside,requireTrue,catalog,reconcile,loadReport,aggregate,verifyCompletion};
+module.exports = {hash,read,inside,requireTrue,catalog,reconcile,loadReport,aggregate};

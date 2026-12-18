@@ -4,20 +4,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const {spawnSync} = require('node:child_process');
-const {isDeepStrictEqual:equal, TextDecoder} = require('node:util');
-const {inside, parse, hash, runsPath, sharedFile} = require('./content.cjs');
+const {isDeepStrictEqual:equal} = require('node:util');
+const {inside, parse, hash, runsPath} = require('./content.cjs');
 
 const PHASE = '.planning/phases/04-asset-production/';
-const REVIEW = PHASE + '04-REVIEW.json';
-const REVIEW_REPORT = PHASE + '04-REVIEW.md';
-const ORIGINAL_REVIEW = 'e9a1bc4ff9d66f3c79aaf4d572e7f2a78db73be2';
-const SELECTION = PHASE + '04-SELECTION.json';
-const FIXES = PHASE + '04-REVIEW-FIXES.json';
 const TARGETS = 'src/godot-game/tools/asset-pipeline/reviewed-source.targets';
-const PHASE_BASE = '5428da86b6dc753d43472ea8460acb997d7e15dd';
-const LISTENING = PHASE + '04-LISTENING.json';
-const JUDGMENTS = PHASE + '04-JUDGMENTS.json';
-const COMPLETION = PHASE + '04-COMPLETION.json';
 const IDENTITY = ['revision', 'source', 'media', 'tool', 'build'];
 const HEX = /^[a-f0-9]{64}$/;
 const REVISION = /^[a-f0-9]{40}$/;
@@ -46,12 +37,15 @@ function exact(expected, actual, label, ordered = false) {
     (ordered ? equal(expected, actual) : expected.every(value => actual.includes(value))), 'EVIDENCE_SET', label);
 }
 
-// The Godot editor lives in the repository's shared root. Evidence names it by its place below that root, so the
-// spelling is the same in every checkout; every other evidence path stays inside the checkout.
-const SHARED_TOOLS = 'shared:tools/godot/';
+// Godot is the one godot-engine.cjs locates through KZ_GODOT or PATH (docs/workflow/setup.md#godot). Evidence names
+// its two executables by role, so the spelling is the same on every machine; every other evidence path stays inside
+// the checkout.
+const GODOT_NATIVE = 'godot:native', GODOT_CONSOLE = 'godot:console';
 function located(root, relative) {
-  if (typeof relative === 'string' && relative.startsWith(SHARED_TOOLS))
-    return sharedFile('tools', ...relative.slice(SHARED_TOOLS.length).split('/'));
+  if (relative === GODOT_NATIVE || relative === GODOT_CONSOLE) {
+    const godot = require('../godot-engine.cjs').locate();
+    return relative === GODOT_NATIVE ? godot.native : godot.console;
+  }
   return inside(root, relative);
 }
 
@@ -110,13 +104,6 @@ function committedRef(root, revision, ref) {
   need(committed.length === working.bytes && hash(committed) === working.sha256, 'EVIDENCE_COMMIT_FILE', working.path);
 }
 
-function sameCommittedSource(root, revision, current) {
-  need(REVISION.test(revision) && REVISION.test(current),'EVIDENCE_HISTORY_REVISION');
-  if (revision === current) return true;
-  return git(root,['diff','--name-only','-z',revision,current,'--',...SOURCE_ROOTS]).split('\0')
-    .filter(file => file && file !== TARGETS).length === 0;
-}
-
 function identifySource(root, revision = git(root, ['rev-parse', 'HEAD']).trim()) {
   need(REVISION.test(revision), 'EVIDENCE_REVISION');
   const list = git(root, ['ls-tree', '-r', '-z', revision, '--', ...SOURCE_ROOTS]).split('\0').filter(Boolean);
@@ -141,46 +128,12 @@ function identifySource(root, revision = git(root, ['rev-parse', 'HEAD']).trim()
   return {revision, source:hash(JSON.stringify(files)), media:hash(JSON.stringify(media)), files};
 }
 
-// Reproduces the inherited runners' snapshot() fingerprint from a revision's committed blobs instead of the working
-// tree: sorted path/SHA-256 rows of every file below the declared inputs, skipping bin, obj and .godot directories.
-function committedSnapshot(root, revision, inputs) {
-  need(REVISION.test(revision) && Array.isArray(inputs) && inputs.length > 0 && inputs.every(named), 'EVIDENCE_INPUT_MANIFEST');
-  const listed = git(root, ['ls-tree', '-r', '-z', revision, '--', ...inputs], 'utf8').split('\0').filter(Boolean).map(line => {
-    const match = /^(100644|100755) blob ([a-f0-9]{40})\t(.+)$/u.exec(line);
-    need(match, 'EVIDENCE_SOURCE_MODE', line);
-    return {oid:match[2], path:match[3]};
-  }).filter(row => !row.path.split('/').some(part => ['bin', 'obj', '.godot'].includes(part)));
-  for (const input of inputs) need(listed.some(row => row.path === input || row.path.startsWith(input + '/')), 'EVIDENCE_INPUT_MISSING', input);
-  const rows = [];
-  for (let start = 0; start < listed.length; start += 64) {
-    const chunk = listed.slice(start, start + 64);
-    const batch = spawnSync('git', ['cat-file', '--batch'], {cwd:root, input:chunk.map(row => row.oid).join('\n') + '\n',
-      windowsHide:true, timeout:60000, maxBuffer:2 ** 31 - 1});
-    need(!batch.error && batch.status === 0, 'EVIDENCE_GIT', 'cat-file ' + (batch.error?.message ?? String(batch.stderr).trim()));
-    let at = 0;
-    for (const row of chunk) {
-      const end = batch.stdout.indexOf(10, at);
-      const [oid, type, size] = batch.stdout.toString('utf8', at, end).split(' ');
-      need(oid === row.oid && type === 'blob' && /^\d+$/.test(size), 'EVIDENCE_INPUT_BLOB', row.path);
-      const data = batch.stdout.subarray(end + 1, end + 1 + Number(size));
-      rows.push({path:row.path, sha256:hash(data)});
-      at = end + 1 + Number(size) + 1;
-    }
-    need(at === batch.stdout.length, 'EVIDENCE_INPUT_BLOB', 'trailing output');
-  }
-  rows.sort((a, b) => a.path.localeCompare(b.path, 'en'));
-  need(rows.length > 0 && new Set(rows.map(row => row.path)).size === rows.length, 'EVIDENCE_INPUT_MANIFEST', 'empty or overlapping');
-  return hash(JSON.stringify(rows));
-}
-
 function identifyTool(root) {
   const platform = process.platform + '-' + process.arch;
   const pinFile = 'src/godot-game/tools/verification/toolchain.json';
   const pins = document(root, pinFile);
   need(platform === 'win32-x64' && process.version === 'v' + pins.node, 'EVIDENCE_ENVIRONMENT');
-  const archive = pins.archives[platform];
-  const engine = reference(root, SHARED_TOOLS + archive.directory + '/' + archive.executable, MAX_BYTES);
-  need(engine.sha256 === archive.executableSha256, 'EVIDENCE_ENGINE');
+  const engine = {executable:GODOT_CONSOLE, version:require('../godot-engine.cjs').locate().version};
   const sdk = spawnSync('dotnet', ['--version'], {cwd:root, encoding:'utf8', windowsHide:true, timeout:10000});
   need(!sdk.error && sdk.status === 0 && sdk.stdout.trim() === pins.sdk, 'EVIDENCE_SDK');
   const node = hash(fs.readFileSync(process.execPath));
@@ -193,13 +146,6 @@ function identifyTool(root) {
 function identity(expected, actual, label) {
   need(expected && actual && REVISION.test(expected.revision) && IDENTITY.slice(1).every(key => HEX.test(expected[key])) &&
     IDENTITY.every(key => actual[key] === expected[key]), 'EVIDENCE_IDENTITY', label);
-}
-
-function textArtifact(root, ref) {
-  const record = artifact(root, ref, 2 * 1024 * 1024);
-  const text = new TextDecoder('utf-8', {fatal:true}).decode(record.data);
-  need(named(text.trim().split(/\r?\n/)[0]), 'EVIDENCE_TEXT', ref.path);
-  return text;
 }
 
 function reviewReport(text) {
@@ -250,162 +196,11 @@ function reviewReport(text) {
     revision:field(header, 'revision'), source:field(header, 'source'), media:field(header, 'media'), tool:field(header, 'tool')};
 }
 
-function validateReview(review, fixes, current, declarations) {
-  need(review?.schemaVersion === 1 && review.status === 'complete' && review.scope === 'phase-04-whole-source' &&
-    review.independent === true && named(review.reviewedBy) && named(review.implementedBy) &&
-    review.reviewedBy.toLowerCase() !== review.implementedBy.toLowerCase() && instant(review.reviewedAt), 'REVIEW_SCHEMA');
-  identity(current, review, 'review');
-  const report = reviewReport(declarations.report);
-  need(['reviewedBy','reviewedAt','revision','source','media','tool'].every(key => report[key] === review[key]) &&
-    report.status === review.reportStatus, 'REVIEW_REPORT_ATTESTATION');
-  need(fixes?.schemaVersion === 1 && fixes.reviewReport === review.report.sha256 &&
-    fixes.originalReport === declarations.originalReport.sha256, 'REVIEW_FIX_BINDING');
-  need(Array.isArray(review.findings) && Array.isArray(fixes.findings), 'REVIEW_FINDINGS');
-  exact(report.findings.map(row => row.id), review.findings.map(row => row.id), 'current review findings');
-  const required = new Map(reviewReport(declarations.originalReport.text).findings.map(row => [row.id,row]));
-  for (const finding of report.findings) {
-    const declared = review.findings.find(row => row.id === finding.id);
-    need(declared.severity === finding.severity && declared.summary === finding.summary, 'REVIEW_FINDING_IDENTITY', finding.id);
-    const original = required.get(finding.id);
-    need(!original || original.severity === finding.severity && original.summary === finding.summary,
-      'REVIEW_FINDING_ID_COLLISION', finding.id);
-    if (!original) required.set(finding.id, finding);
-  }
-  exact([...required.keys()], fixes.findings.map(row => row.id), 'review dispositions');
-  for (const finding of required.values()) {
-    const disposition = fixes.findings.find(row => row.id === finding.id);
-    const cosmetic = ['low','info'].includes(finding.severity) && finding.classification === 'COSMETIC';
-    need(named(disposition.reason) && (disposition.status === 'resolved' && disposition.proof ||
-      cosmetic && disposition.status === 'accepted'), 'REVIEW_FINDINGS_UNRESOLVED', finding.id);
-    if (disposition.status === 'resolved') declarations.verifyProof(finding, disposition.proof);
-  }
-}
-
 function validateProcess(row) {
   need(row && named(row.role) && Number.isSafeInteger(row.pid) && row.pid > 0 && instant(row.startedAt) &&
     instant(row.finishedAt) && row.finishedAt > row.startedAt && row.timedOut === false && row.crashed === false &&
     row.exitCode === 0 && row.signal === null && row.streamsClosed === true && row.inputReleased === true &&
     Array.isArray(row.remainingPids) && row.remainingPids.length === 0, 'EVIDENCE_PROCESS', row?.role);
-}
-
-function validateRenderedOutcome(root, row, report, driver, build = null) {
-  need(Array.isArray(row.checkpoints) && row.checkpoints.length > 0 && Array.isArray(row.processes) &&
-    row.processes.length > 0 && driver?.id === row.id && Array.isArray(driver.steps),'EVIDENCE_RENDERED_MISSING',row.id);
-  exact(driver.steps.map(item => item.id),row.checkpoints.map(item => item.id),'declared physical checkpoint IDs',true);
-  const {relaunchCase,validateProcessRuntime,savedNativeSnapshot} = require('./scenarios.cjs');
-  const contracts=require('./rendered-contracts.cjs');
-  const audition = row.id === contracts.AUDIO_CASE ? audioAuthority(root) : null;
-  const relaunch = relaunchCase(row.id);
-  need(row.processes.length === (relaunch ? 2 : 1) && (!relaunch || driver.steps.length >= 2),'EVIDENCE_RENDERED_LAUNCHES',row.id);
-  const processes = row.processes.map(ref => document(root, ref));
-  for (const process of processes) {
-    validateProcess(process);
-    need(process.startedAt >= report.startedAt && process.finishedAt <= report.finishedAt,'EVIDENCE_PROCESS_TIME',row.id);
-    artifact(root,process.log,8*1024*1024);artifact(root,process.executable);
-    if (build) {
-      const prefix=runsPath('acceptance',report.invocation)+'/'+row.runGroup+'-launch-';
-      const relative=path.posix.dirname(process.log.path);
-      need(relative.startsWith(prefix) && /^\d+$/.test(relative.slice(prefix.length)) &&
-        process.profile===relative+'/profile' && process.runtime?.path===relative+'/runtime.json' &&
-        Array.isArray(process.ownedPids) && process.ownedPids.includes(process.pid) &&
-        process.role===(row.runGroup==='G1-hub'?'inspection-hub':'packaged-inspection'),
-        'EVIDENCE_PROCESS_ROLE',row.id);
-      validateProcessRuntime(root,build,process);
-    }
-    if (build && row.runGroup === 'G2-packaged') {
-      const id = Object.hasOwn(require('./export.cjs').RENDERED_FIXTURES,row.id) ? row.id : null;
-      need(process.role === 'packaged-inspection' && process.fixture === id,'EVIDENCE_PACKAGE_SUBJECT',row.id);
-      artifact(root,process.package,64*1024*1024);
-      if (id) {
-        const subject = runsPath('acceptance',report.invocation)+'/'+id+'-subject/';
-        const approved = build.renderedFixtures[id];
-        need(driver.fixture?.pckSha256 === approved.sha256 && process.package.path === subject+'KingdomZombies.pck' &&
-          process.package.sha256 === approved.sha256 && process.package.bytes === approved.bytes &&
-          process.executable.path === subject+'KingdomZombies.exe' && process.executable.sha256 === build.package.sha256,
-          'EVIDENCE_PACKAGE_FIXTURE',row.id);
-      } else need(equal(process.package,build.pck) && equal(process.executable,build.package),
-        'EVIDENCE_PACKAGE_IDENTITY',row.id);
-    }
-  }
-  exact(processes.map(process => process.pid), processes.map(process => process.pid), 'rendered process IDs');
-  if (relaunch) need(processes[0].finishedAt <= processes[1].startedAt && equal(processes[0].executable,processes[1].executable) &&
-    equal(processes[0].package,processes[1].package) && processes[0].profile !== processes[1].profile &&
-    processes.every(process => process.role === 'packaged-inspection'),'EVIDENCE_RELAUNCH_OWNERSHIP');
-  const frames=new Map(), tokens=new Set();
-  for (const [index,item] of row.checkpoints.entries()) {
-    const step = driver.steps[index], owner = processes[(step.lifetime ?? 1)-1];
-    need(owner,'EVIDENCE_RENDERED_LIFETIME',row.id);
-    const draw = document(root, item.draw);
-    const input = document(root, item.input);
-    if (build) {
-      const prefix=path.posix.dirname(owner.log.path)+'/'+row.id+'-'+step.id;
-      need(item.draw.path===prefix+'-draw.json' && item.input.path===prefix+'-input.json' && item.image.path===prefix+'.png' &&
-        draw.before?.path===prefix+'-before.json' && draw.observed?.path===prefix+'-observed.json' &&
-        draw.after?.path===prefix+'-after.json','EVIDENCE_RENDERED_CHECKPOINT_SCOPE',row.id+' '+step.id);
-    }
-    const runtime=document(root,owner.runtime);
-    const handshake=require('./native-observer.cjs').decode(artifact(root,runtime.pidPacket,1048576).data);
-    need(named(item.id) && draw.caseId === row.id && draw.checkpoint === item.id && draw.invocation === report.invocation &&
-      draw.drawn === true && Number.isSafeInteger(draw.frame) && draw.frame > (frames.get(owner.pid)??0) &&
-      instant(draw.at) && draw.at >= report.startedAt && draw.at <= owner.finishedAt && owner.pid === draw.pid &&
-      handshake[0]==='set_pid' && equal(handshake[2],[owner.pid]) && UUID.test(draw.token) && !tokens.has(draw.token),
-      'EVIDENCE_NATIVE_DRAW', row.id);
-    frames.set(owner.pid,draw.frame);tokens.add(draw.token);
-    need(input.caseId === row.id && input.checkpoint === item.id && input.invocation === report.invocation &&
-      input.pid === draw.pid && input.token===draw.token && input.control===step.control && input.focused === true &&
-      instant(input.actionStartedAt) && instant(input.at) && input.at >= input.actionStartedAt && input.actionStartedAt >= owner.startedAt &&
-      input.at <= draw.at && input.clientWidth === 1280 && input.clientHeight === 720 &&
-      input.action === step.action && (step.action === 'click' ? input.method === 'physical-mouse' && input.x === step.x && input.y === step.y :
-        input.method === 'physical-keyboard' && input.key === step.key),'EVIDENCE_NATIVE_INPUT',row.id);
-    const image = artifact(root, item.image, 16 * 1024 * 1024);
-    need(draw.imageSha256 === image.sha256 && image.path.endsWith('.png'), 'EVIDENCE_DRAW_PNG', row.id);
-    require('../gameplay-checks/rendered.cjs').decodePng(inside(root, image.path), 1280, 720);
-    need(draw.frameSource==='composited-client-between-native-observations' && input.acknowledgement?.pid===draw.pid &&
-      input.acknowledgement.focused===true && input.acknowledgement.width===1280 && input.acknowledgement.height===720 &&
-      input.acknowledgement.action===input.action && (input.action!=='tap'||input.acknowledgement.key===input.key) &&
-      draw.capture?.token===draw.token && draw.capture.pid===draw.pid && draw.capture.window===input.acknowledgement.window &&
-      draw.capture.imageSha256===image.sha256 && instant(draw.capture.at),'EVIDENCE_PHYSICAL_RECEIPT',row.id);
-    if(step.recheck) need(input.recheck?.x===step.recheck.x && input.recheck.y===step.recheck.y && instant(input.recheck.at) &&
-      input.recheck.at>=input.actionStartedAt && input.recheck.at<input.at && input.recheck.acknowledgement?.pid===owner.pid &&
-      input.recheck.acknowledgement.action==='click' && input.recheck.acknowledgement.focused===true &&
-      input.recheck.acknowledgement.window===input.acknowledgement.window,'EVIDENCE_PHYSICAL_RECHECK',row.id);
-    if(step.openMenu) need(input.openMenu?.x===step.openMenu.x && input.openMenu.y===step.openMenu.y &&
-      instant(input.openMenu.at) && input.openMenu.at>=input.actionStartedAt && input.openMenu.at<input.at &&
-      input.openMenu.acknowledgement?.pid===owner.pid && input.openMenu.acknowledgement.action==='click' &&
-      input.openMenu.acknowledgement.focused===true && input.openMenu.acknowledgement.window===input.acknowledgement.window,
-      'EVIDENCE_PHYSICAL_MENU',step.id);
-    if (step.focusClick || input.focusClick) {
-      const click=input.focusClick, ack=click?.acknowledgement;
-      need(step.focusClick && click?.x===step.focusClick.x && click.y===step.focusClick.y &&
-        instant(click.at) && click.at>=input.actionStartedAt && click.at<input.at && ack?.pid===owner.pid &&
-        ack.action==='click' && ack.focused===true && ack.width===1280 && ack.height===720 &&
-        ack.window===input.acknowledgement.window,'EVIDENCE_PHYSICAL_SEARCH_FOCUS',step.id);
-    }
-    need(equal(draw.ready,owner.ready),'EVIDENCE_NATIVE_READY_OWNER',row.id);
-    const ready=savedNativeSnapshot(root,draw.ready,contracts.readyChecks,handshake[1]);
-    const before=savedNativeSnapshot(root,draw.before,step.checks,handshake[1]);
-    const observed=savedNativeSnapshot(root,draw.observed,step.checks,handshake[1]);
-    const after=savedNativeSnapshot(root,draw.after,step.checks,handshake[1]);
-    need(owner.startedAt<=ready.at && ready.at<before.at && before.at<=input.actionStartedAt && input.at<observed.at &&
-      observed.at<=draw.capture.at && draw.capture.at<=after.at && after.at<=draw.at,
-      'EVIDENCE_NATIVE_CAPTURE_ORDER',row.id+' '+step.id);
-    need(contracts.readyChecks.every((check,index)=>contracts.matches(check,ready.values[index].value)),
-      'EVIDENCE_NATIVE_READY',row.id);
-    need(step.checks.every((check,index)=>contracts.matches(check,observed.values[index].value)) &&
-      before.values.some((row,index)=>!equal(row.value,observed.values[index].value)),
-      'EVIDENCE_NATIVE_TRANSITION',row.id+' '+step.id);
-    need(equal(observed.values,after.values),'EVIDENCE_NATIVE_CAPTURE_DRIFT',row.id+' '+step.id);
-    const playback = audition && contracts.AUDIO_PLAYBACK.has(step.id);
-    if (playback) {
-      const exactPlayback = audioPlayback(audition,step.id,before.values[0],observed.values[0]);
-      need(equal(item.playback,exactPlayback),'EVIDENCE_AUDIO_CHECKPOINT',step.id);
-    } else need(item.playback === undefined,'EVIDENCE_AUDIO_CHECKPOINT',step.id);
-  }
-  if (audition) {
-    const media = validateAudioMedia(root,row,report);
-    need(media.preparedAt>=document(root,row.checkpoints.at(-1).draw).at &&
-      media.preparedAt<=report.finishedAt,'EVIDENCE_AUDIO_MEDIA_TIME',row.id);
-  }
 }
 
 function validateNamed(root, row, kind, expected, current) {
@@ -419,7 +214,7 @@ function validateNamed(root, row, kind, expected, current) {
     need(named(row.version) && row.version === expected.version && wave &&
       (!expected.sampleSha256 || row.sampleSha256 === expected.sampleSha256), 'EVIDENCE_LISTENING_SAMPLE', row.id);
     const data = artifact(root,wave,64*1024*1024).data;
-    try {require('./cases/audio-feasibility.cjs').pcm(data);} catch (error) {throw new Error('EVIDENCE_WAV_FORMAT ' + row.id,{cause:error});}
+    try {require('./case-support.cjs').pcm(data);} catch (error) {throw new Error('EVIDENCE_WAV_FORMAT ' + row.id,{cause:error});}
   }
   return row.verdict === 'pass';
 }
@@ -524,7 +319,7 @@ function auditionMedia(root, invocation, preparedAt, emit = false) {
   need(UUID.test(invocation) && instant(preparedAt),'EVIDENCE_AUDIO_MEDIA_INVOCATION');
   const prefix = runsPath('acceptance',invocation)+'/audio-media/';
   const banks = new Map(), samples = new Map(), loops = new Map();
-  const readPcm = require('./cases/audio-feasibility.cjs').pcm;
+  const readPcm = require('./case-support.cjs').pcm;
   function wave(header, pcm, repeats = 1) {
     const data = Buffer.concat([header,...Array(repeats).fill(pcm)]);
     data.writeUInt32LE(data.length-8,4);
@@ -640,12 +435,6 @@ function validateListeningRow(root, row, expected, current, final, subjects) {
   need(validateNamed(root,row,expected.kind,expected,current),'EVIDENCE_LISTENING_FAILED',row.id);
 }
 
-function judgmentExpectations(catalog) {
-  const ids = {'P1':'AC-22','P2':'AC-23','P3':'AC-24','P4':'AC-21'};
-  return catalog.judgments.map(row => ({id:row.id,statement:row.statement,criterion:ids[row.id],
-    cases:catalog.acceptance.find(item => item.id === ids[row.id]).actualCases}));
-}
-
 function validateJudgmentImages(row, final) {
   const outcomes=new Map(final.outcomes.filter(item=>item.status==='pass').map(item=>[item.id,item]));
   const includes=image=>Boolean(image && row.files?.some(file=>equal(image,file)));
@@ -678,90 +467,6 @@ function validateJudgments(root, listening, judgments, current, expectedAudio, e
   }
 }
 
-function ancestor(root, revision, head) {
-  if (!REVISION.test(revision) || !REVISION.test(head)) return false;
-  const result = spawnSync('git',['merge-base','--is-ancestor',revision,head],{cwd:root,windowsHide:true,timeout:15000});
-  need(!result.error && [0,1,128].includes(result.status),'EVIDENCE_GIT','merge-base');
-  return result.status === 0;
-}
-
-// `scope` names the gate an attempt is admitted under: {head, reviewSha256, selectionSha256}. Every started attempt that
-// shares its review or selection with the declared campaign, or whose gate is an ancestor of the current gate, belongs
-// to that campaign. A fresh campaign identifier therefore cannot conceal an earlier failed or interrupted attempt.
-function campaignAttempts(root, campaign, scope = null) {
-  need(UUID.test(campaign),'EVIDENCE_CAMPAIGN');
-  need(!scope || REVISION.test(scope.head) && HEX.test(scope.reviewSha256) && HEX.test(scope.selectionSha256),'EVIDENCE_CAMPAIGN_SCOPE');
-  const base = inside(root,runsPath('acceptance'));
-  if (!fs.existsSync(base)) return [];
-  const attempts = [], foreign = [];
-  for (const row of fs.readdirSync(base,{withFileTypes:true})) {
-    if (!row.isDirectory() || !UUID.test(row.name)) continue;
-    const directory = runsPath('acceptance',row.name);
-    const startPath = directory+'/start.json', reportPath = directory+'/report.json', interruptionPath = directory+'/interrupted.json';
-    const exists = relative => fs.existsSync(inside(root,relative));
-    if (!exists(startPath)) {
-      // A legacy run cannot be adopted by a current campaign. A declaration without start.json never launched a process.
-      if (exists(reportPath)) need(document(root,reportPath).campaign !== campaign,'EVIDENCE_CAMPAIGN_START_MISSING',row.name);
-      continue;
-    }
-    const start = reference(root,startPath), opening = document(root,start);
-    if (opening.campaign !== campaign) {
-      foreign.push({name:row.name,opening});
-      continue;
-    }
-    need(opening.schemaVersion === 1 && opening.invocation === row.name && instant(opening.startedAt) &&
-      opening.drivers?.path === directory+'/declared-drivers.json','EVIDENCE_CAMPAIGN_START',row.name);
-    artifact(root,opening.drivers,8*1024*1024);
-    need(exists(reportPath) !== exists(interruptionPath),'EVIDENCE_CAMPAIGN_TERMINAL',row.name);
-    const terminal = reference(root,exists(reportPath)?reportPath:interruptionPath), report = document(root,terminal);
-    identity(opening,report,'campaign start');
-    const startFields = ['invocation','campaign','startedAt','kind','selected','previousInvocation','repairReason',
-      'drivers','reviewSha256','selectionSha256','gateRevision','newlyAffectedCaseIds'];
-    need(equal(start,report.start) && startFields.every(key => equal(opening[key],report[key])) &&
-      (terminal.path === reportPath || (report.status === 'fail' && named(report.interruption))),
-      'EVIDENCE_CAMPAIGN_REPORT',terminal.path);
-    attempts.push({terminal,report});
-  }
-  if (scope) {
-    const reviews = new Set([scope.reviewSha256,...attempts.map(row => row.report.reviewSha256)].filter(value => HEX.test(value)));
-    const selections = new Set([scope.selectionSha256,...attempts.map(row => row.report.selectionSha256)].filter(value => HEX.test(value)));
-    for (const {name,opening} of foreign)
-      need(!reviews.has(opening.reviewSha256) && !selections.has(opening.selectionSha256) &&
-        !ancestor(root,opening.gateRevision,scope.head),'EVIDENCE_CAMPAIGN_CONCEALED',name);
-  }
-  return attempts.sort((a,b) => a.report.startedAt.localeCompare(b.report.startedAt));
-}
-
-function historyDocuments(root, refs, campaign, scope = null) {
-  need(Array.isArray(refs) && refs.length > 0,'EVIDENCE_CAMPAIGN');
-  const attempts = campaignAttempts(root,campaign,scope);
-  exact(attempts.map(row => row.terminal.path),refs.map(ref => ref.path),'immutable campaign history',true);
-  const reports = attempts.map(({terminal,report},index) => {
-    need(equal(terminal,refs[index]),'EVIDENCE_CAMPAIGN_REFERENCE',terminal.path);
-    return report;
-  });
-  return reports;
-}
-
-function validateCoverage(index, expected, receipts) {
-  for (const key of ['obligations','acceptance','heldout','backstops','decisions','judgments']) {
-    const supplied = index[key];
-    need(Array.isArray(supplied) && expected[key].length > 0,'EVIDENCE_COVERAGE',key);
-    exact(expected[key].map(row => row.id),supplied.map(row => row.id),key);
-    for (const row of expected[key]) {
-      const found = supplied.find(item => item.id === row.id);
-      exact(row.cases,found.cases,row.id+' coverage receipts');
-      need(found.cases.length > 0 && found.cases.every(id => receipts.has(id)),'EVIDENCE_COVERAGE_RECEIPT',row.id);
-    }
-  }
-}
-
-function changedFiles(root, revision) {
-  need(REVISION.test(revision),'EVIDENCE_REVISION');
-  git(root,['merge-base','--is-ancestor',PHASE_BASE,revision]);
-  return git(root,['diff','--name-only','--diff-filter=ACMRT','-z',PHASE_BASE,revision]).split('\0').filter(Boolean);
-}
-
 function validateNativeHostProof(root, record, result) {
   need(record && result && result.path.endsWith('/result.json'),'EVIDENCE_NATIVE_HOST_RESULT');
   const subject = document(root,result);
@@ -791,12 +496,6 @@ function validateNativeHostProof(root, record, result) {
     need(report.summary.tests === 1 && report.summary.passed === 1 && report.summary.failed === 0 && report.summary.skipped === 0 &&
       report.tests.length === 1 && report.tests[0].extra.id === test.testUid,'EVIDENCE_NATIVE_HOST_CTRF',test.uid);
   }
-}
-
-function inventoryExpectation(root, revision, catalog) {
-  const files = changedFiles(root,revision);
-  const tracked = files.filter(file => file.startsWith('production/phase4/') && file.endsWith('.zip'));
-  return {files, cases:catalog.cases.map(row => row.id), archives:tracked};
 }
 
 function validateArtifactInventory(root, record, expected, sourceAudit, current) {
@@ -888,10 +587,9 @@ function freshFinal(selected, reports, expected) {
   return previous;
 }
 
-module.exports = {SHARED_TOOLS, located, PHASE, REVIEW, REVIEW_REPORT, ORIGINAL_REVIEW, SELECTION, FIXES, TARGETS, PHASE_BASE, LISTENING, JUDGMENTS, COMPLETION, IDENTITY, REVISION, HEX, UUID, need, named, instant, exact,
-  read, reference, artifact, document, writeExclusive, git, committedRef, sameCommittedSource, identifySource, committedSnapshot,
-  identifyTool, identity,
-  textArtifact, reviewReport, validateReview, validateProcess, validateRenderedOutcome, validateNamed, listeningExpectations, judgmentExpectations,
+module.exports = {GODOT_NATIVE, GODOT_CONSOLE, located, PHASE, TARGETS, IDENTITY, REVISION, HEX, UUID, need, named, instant, exact,
+  read, reference, artifact, document, writeExclusive, git, committedRef, identifySource,
+  identifyTool, identity, reviewReport, validateProcess, validateNamed, listeningExpectations,
   audioAuthority, audioPlayback, writeAuditionMedia, listeningSubjects,
-  validateJudgments, validateJudgmentImages, campaignAttempts, historyDocuments, validateCoverage, changedFiles, validateNativeHostProof, inventoryExpectation, validateArtifactInventory,
+  validateJudgments, validateJudgmentImages, validateNativeHostProof, validateArtifactInventory,
   expectedOutcome, reconcile, repairHistory, freshFinal};

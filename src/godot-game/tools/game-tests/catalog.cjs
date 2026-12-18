@@ -35,7 +35,7 @@ const liveAssetInputs = {
     gameContent + 'packs/delivery.json', 'docs/content/fields.md']
 };
 const normalizedSupportConsumers = new Set([
-  'content.source-relations', 'content.domain-relations', 'content.census', 'content.native-permissions',
+  'content.census', 'content.native-permissions',
   'source.publication', 'source.packaged-expectations', 'export.hub-consumer', 'export.portability', 'hub.source'
 ]);
 const importanceLevels = ['Critical', 'High', 'Normal', 'Low'];
@@ -43,9 +43,7 @@ const scope = ['verification', 'gameplay-checks', 'lan-checks', 'asset-pipeline'
 // The verification adapter finds its cases in the test assembly; the other adapters declare theirs in a catalog file.
 const catalogFiles = scope.filter(name => name !== 'verification');
 const idPattern = /^[A-Za-z][A-Za-z0-9._-]*$/;
-const deferredAssetGates = new Set([
-  'runner.prelaunch', 'runner.selection', 'acceptance.judgments', 'acceptance.artifacts'
-]);
+const deferredAssetGates = new Set(['acceptance.judgments']);
 const lanHeadlessIsolation = {
   'network.tracer': 'A fresh host and guest prove independent native lifetimes and baseline installation.',
   'network.four-peer': 'A fresh session and two simultaneous challengers isolate the final-slot admission race.',
@@ -60,14 +58,13 @@ const criticalSmoke = new Set([
 const phase2Scenarios = '.planning/phases/02-playable-foundation/02-SCENARIOS.md';
 const phase3Scenarios = '.planning/phases/03-four-player-lan-foundation/03-SCENARIOS.md';
 const phase4Scenarios = '.planning/phases/04-asset-production/04-SCENARIOS.md';
-const pinnedRecipeConsumers = new Set(['source.tracer', 'source.tracer-failures', 'audio.actions', 'audio.bank']);
 
 const ruleInputs = {
   rules: ['docs/code/', tools + 'code-rules/', tests + 'Analyzers/'],
   engine: [tests + 'EngineRun.cs', 'src/godot-game/game/proofs/'],
   runner: [tools + 'verification/', tests + 'RunnerContractTests.cs', tests + 'RunnerProcessFixture.cs'],
   pins: [tools + 'verification/toolchain.json', tools + 'verification/bootstrap.cjs',
-    'src/godot-game/global.json', 'src/godot-game/NuGet.config', 'src/godot-game/Directory.Packages.props'],
+    tools + 'godot-engine.cjs', tools + 'godot-engine.test.cjs', 'src/godot-game/global.json', 'src/godot-game/NuGet.config', 'src/godot-game/Directory.Packages.props'],
   docs: [tests + 'DocumentationFixture.cs', tests + 'DocumentationValidator.cs',
     'docs/code/README.md', 'docs/architecture/README.md'],
   state: [tests + 'StateInputTests.cs', 'src/godot-game/game/proofs/']
@@ -347,7 +344,6 @@ function assetRows(manifest, handoff) {
       'text.support-catalog'].includes(item.id)) {
       inputs.push('src/godot-game/game/content/packs/ui-identity.json');
     }
-    if (pinnedRecipeConsumers.has(item.id)) inputs.push(tools + 'asset-pipeline/run-pinned-recipe.py');
     return legacy('asset-pipeline', phase11 ? 11 : 4, item, {
       status: phase11 ? 'planned' : 'required',
       acceptancePhase: item.id === 'world.replacement' ? 5 : undefined,
@@ -555,7 +551,7 @@ function liveSupportOnly(catalog, baseCommit) {
   return supportStampOnly(before, fs.readFileSync(path.join(catalog.root, assetContentPath), 'utf8'));
 }
 
-function affected(catalog, changes, baseCommit) {
+function affected(catalog, changes, baseCommit, deleted) {
   const tags = new Set();
   const unknown = [];
   for (const file of changes) {
@@ -566,7 +562,8 @@ function affected(catalog, changes, baseCommit) {
     }
     const matched = Object.entries(catalog.impact).filter(([, paths]) => paths.some(pattern => covers(pattern, file)));
     for (const [tag] of matched) tags.add(tag);
-    if (!matched.length && !catalog.neutralPaths.some(pattern => covers(pattern, file)) &&
+    // A deleted file with no mapping has no consumers left; the files that used it show up as changed themselves.
+    if (!matched.length && !deleted.includes(file) && !catalog.neutralPaths.some(pattern => covers(pattern, file)) &&
       !catalog.cases.some(item => item.inputs?.some(pattern => covers(pattern, file)))) unknown.push(file);
   }
   requireValue(!unknown.length, 'SELECTION_UNKNOWN_IMPACT ' + unknown.join(', '));
@@ -606,10 +603,11 @@ function unmappedVerificationSources(catalog, changes) {
     !catalog.verificationOutside?.has(file));
 }
 
-function select(catalog, {mode, value, changes = [], baseCommit}) {
+function select(catalog, {mode, value, changes = [], deleted = [], baseCommit}) {
   const modes = ['pr', 'phase-end', 'full', 'case', 'group', 'tier'];
   requireValue(modes.includes(mode), 'SELECTION_MODE ' + mode);
   requireValue(Array.isArray(changes) && changes.every(validText), 'SELECTION_CHANGES');
+  requireValue(Array.isArray(deleted) && deleted.every(file => changes.includes(file)), 'SELECTION_DELETED');
   const phase = mode === 'phase-end' && value !== undefined ? Number(value) : 5;
   requireValue(Number.isSafeInteger(phase) && phase > 0 &&
     (mode !== 'phase-end' || value === undefined || /^[1-9]\d*$/.test(String(value))), 'SELECTION_PHASE');
@@ -626,7 +624,7 @@ function select(catalog, {mode, value, changes = [], baseCommit}) {
   }
   if (mode === 'group') requireValue(catalog.groups.some(group => group.id === value) ||
     catalog.cases.some(item => item.runGroup === value), 'SELECTION_GROUP ' + value);
-  const affectedTags = mode === 'phase-end' ? affected(catalog, changes, baseCommit) : new Set();
+  const affectedTags = mode === 'phase-end' ? affected(catalog, changes, baseCommit, deleted) : new Set();
   const changedDeclarations = mode === 'phase-end' ? changedCaseIds(catalog, changes, baseCommit) : new Set();
   const unmappedSources = mode === 'phase-end' ? unmappedVerificationSources(catalog, changes) : [];
   const selected = [], omitted = [];

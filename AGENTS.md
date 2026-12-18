@@ -19,7 +19,7 @@ Before starting or finishing phase implementation, follow the [phase branch and 
 | Toolchain prerequisites and isolated setup | [Development setup](docs/workflow/setup.md) |
 | Known defects in the pinned Godot engine and their workarounds | [Engine defects](docs/workflow/engine-defects.md) |
 | Selecting proofs and interpreting current evidence | [Verification](docs/workflow/verification.md) |
-| Local test selection, saved scenarios, run grouping, and the phase repair cycle | [Local testing strategy](docs/workflow/local-testing.md) |
+| Local test selection, saved scenarios, run grouping, the phase repair cycle, and the inputs a test may read | [Local testing strategy](docs/workflow/local-testing.md), [test inputs on a fresh clone](docs/workflow/local-testing.md#test-inputs-on-a-fresh-clone) |
 | Required game behavior, balance baseline, exclusions, and acceptance scenarios | [Version 0.1 specification](specs/0.1/initial-spec.md) |
 | Required assets, recovered donors, and production checks | [Asset and resource plan](specs/0.1/assets-and-resources.md) |
 | Project context and decisions | [PROJECT.md](.planning/PROJECT.md) |

@@ -19,7 +19,6 @@ jobs:
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
       DOTNET_NOLOGO: '1'
-      PHASE1_IGNORE_DOWNLOADS: '1'
     steps:
       - name: Record setup start
         shell: pwsh
@@ -41,11 +40,52 @@ jobs:
           # The 8.0.410 SDK supplies Godot's 8.0.16 editor runtime.
           dotnet-version: 8.0.410
           skip-lts-prepass: true
+      # The tools find Godot only through KZ_GODOT or PATH (docs/workflow/setup.md#godot), so CI installs it here: the
+      # official archive named in toolchain.json, checked against its SHA-512 there before extraction. The extracted
+      # folder is cached, so a run downloads it only when toolchain.json changes.
+      - uses: actions/cache@v6
+        id: godot
+        with:
+          path: ${{ runner.temp }}/godot
+          key: godot-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/godot-game/tools/verification/toolchain.json') }}
+      - name: Install Godot
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            read -r url
+            read -r sha512
+            read -r directory
+            read -r executable
+          } < <(node -e "
+            const archive = require('./src/godot-game/tools/verification/toolchain.json').archives[process.platform + '-' + process.arch];
+            if (!archive) throw new Error('toolchain.json has no Godot archive for ' + process.platform + '-' + process.arch);
+            console.log([archive.url, archive.sha512, archive.directory, archive.executable].join('\n'));")
+          folder="$RUNNER_TEMP/godot"
+          target="$folder/$directory/$executable"
+          if [ -f "$target" ]; then
+            echo "Godot restored from the cache: $target"
+          else
+            archive="$RUNNER_TEMP/godot-archive.zip"
+            curl -fL --retry 3 --silent --show-error -o "$archive" "$url"
+            node -e "
+              const actual = require('node:crypto').createHash('sha512').update(require('node:fs').readFileSync(process.argv[1])).digest('hex');
+              if (actual !== process.argv[2]) { console.error('Godot archive SHA-512 ' + actual + ' differs from toolchain.json ' + process.argv[2]); process.exit(1); }
+              console.log('Godot archive SHA-512 matches toolchain.json');" "$archive" "$sha512"
+            mkdir -p "$folder"
+            if [ "$RUNNER_OS" = "Windows" ]; then
+              KZ_ARCHIVE="$archive" KZ_FOLDER="$folder" pwsh -NoProfile -NonInteractive -Command 'Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory($env:KZ_ARCHIVE, $env:KZ_FOLDER)'
+            else
+              unzip -q "$archive" -d "$folder"
+              chmod +x "$target"
+            fi
+            rm -f "$archive"
+          fi
+          echo "KZ_GODOT=$target" >> "$GITHUB_ENV"
       - uses: actions/cache@v6
         id: dependencies
         with:
           path: |
-            .local/downloads/godot
             .local/nuget/global-packages
             .local/nuget/http
           key: game-basic-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('src/godot-game/**/packages.lock.json', 'src/godot-game/tools/verification/toolchain.json', 'src/godot-game/NuGet.config') }}

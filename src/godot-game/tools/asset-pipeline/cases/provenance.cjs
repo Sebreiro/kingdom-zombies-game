@@ -43,8 +43,6 @@ function sharedSubject(context){
 }
 async function provenance(context){
   const before=snapshot(),register=expected(),legacy=subject(context,'legacy-baseline'),index=legacy.index,sourceRoot=legacy.root,production=validate(sourceRoot,structuredClone(index));runner.validate(ROOT);
-  const retained=await content.archive(ROOT,{path:'production/phase4/common-selected.zip',bytes:12308215,sha256:'2f66618305221d32d503bba04be755ae38e606408a7c5d9d8f65a1db19d9e6d9'});
-  write(context.directory,'current-common-archive.json',retained);
   need(register.obligations.length===180&&register.obligations.some(x=>x.id==='TXT-01')&&register.obligations.some(x=>x.id==='TXT-02'),'CENSUS_REQUIRED');
   need(production.valid.length===1&&production.covered.length===0&&!production.complete&&production.diagnostics.filter(x=>x.code==='OBLIGATION_INCOMPLETE').length===180,'PARTIAL_PACK_REQUIRED');
   write(context.directory,'inputs.json',before);write(context.directory,'pack-diagnostics.json',{...production,files:undefined});const controls=[];
@@ -96,9 +94,8 @@ async function provenance(context){
   need(merge1.outputs.length===1&&equal(content.merge(merge1,index),merge1),'H33_MERGE_IDEMPOTENCY');
   need(equal(snapshot(),before),'PRODUCTION_CHANGED');write(context.directory,'inputs-after.json',snapshot());
   return {expected:180,validOutputs:production.valid.length,completedObligations:0,status:'incomplete',controls,
-    currentRetainedSource:{path:retained.path,sha256:retained.sha256,members:retained.members.length,expandedBytes:retained.expandedBytes,scope:'Authenticated streamed retained archive only; current fullpack adoption and acceptance remain unperformed'},
     heldout:{H01:'pass-source',H02:'pass-source',H03:'pass-source',H04:'pass-source',H05:'pass-source-basic',H33:'pass-source-basic'},
-    finalNativeListeningJudgment:'pending-04-32/04-33',originals:'No authoring donor access; tracked originals/source bundle unchanged'};
+    finalNativeListeningJudgment:'pending-04-32/04-33',originals:'No authoring donor access; tracked published assets unchanged'};
 }
 const definition={group:'source',title:'Exact independent census, provenance and staged publication',importance:'Critical',
   rationale:'False identity/coverage or publication can corrupt production provenance',needsGameWindow:false,runGroup:'G0',order:3,

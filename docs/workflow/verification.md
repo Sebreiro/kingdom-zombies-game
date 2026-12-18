@@ -8,7 +8,7 @@ For pull-request, focused and phase-end testing, see the [shared game test comma
 
 ## Shared test policy
 
-The [shared commands](shared-game-tests.md) list the active catalog, run the three tiers and choose the reduced phase-end set. The pull-request workflow runs the strict build with analyzers, repository and catalog checks, one pure test process, and one headless solo game on both Windows and Ubuntu. The cached PR target is about ten minutes per operating system. Rendered inspection, four-process LAN, inherited rule proofs and coverage have their own selections.
+The [shared commands](shared-game-tests.md) list the active catalog, run the three tiers and choose the reduced phase-end set. The pull-request workflow runs the strict build with analyzers, repository and catalog checks, one pure test process, and one headless solo game on both Windows and Ubuntu. The cached PR target is about ten minutes per operating system. Rendered inspection, four-process LAN, inherited rule proofs and coverage have their own selections. Every test and case reads only the inputs the [fresh-clone rule](local-testing.md#test-inputs-on-a-fresh-clone) allows.
 
 The phase-end run compares source with `origin/dev` and includes the fixed Critical set, new or changed cases, and their affected consumers. An unknown change blocks selection. After review, use the development OS at 1280×720 and reconcile every selected result and omission. Repair batches use fresh focused runs followed by the full reduced selection. Record visual judgments against the current native captures.
 
@@ -37,7 +37,7 @@ The seven floors, one for each of the six groups and one for `control`, are the 
 | Canonical navigation tracer | `node src/godot-game/tools/verification/check.cjs --case docs.navigation` |
 | Portable documentation contract | `node src/godot-game/tools/verification/check.cjs --case docs.portable` |
 | Every grouped case (the explicit `control` fixtures of the runner's own tests are never part of it) | `node src/godot-game/tools/verification/check.cjs --all` |
-| Raw toolchain/native bootstrap compatibility | `node src/godot-game/tools/verification/bootstrap.cjs --probe engine` |
+| Setup check: raw toolchain and engine compatibility; needs Godot through `KZ_GODOT` or `godot` on `PATH` ([setup](setup.md#godot)) | `node src/godot-game/tools/verification/bootstrap.cjs --probe engine` |
 
 The original two-local-OS/VM policy is superseded for routine local testing by the current strategy above. Hosted full-workflow compatibility and distinct release procedures retain their own actual-evidence requirements. Planning/prose-only changes use focused docs and consistency checks (D-11). Failures, skips, empty execution selection, stale evidence and missing results remain failures. Groups are `pins`, `runner`, `rules`, `state`, `engine` and `docs`.
 

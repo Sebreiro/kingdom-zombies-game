@@ -15,4 +15,4 @@ The summary shows the selected ID, name and status. Use **Show details** for pro
 | DT-27 | Windows package and source guides |
 | TXT-01 and TXT-02 | English messages and an expanded-text inspection fixture |
 
-The production references explain how to edit definitions and trace them to the source assets. Retained authoring bundles hold recovered source material, recorded recipes, masters and prompts. [Production contracts](production.md) · [Designer fields](fields.md) · [Asset and resource plan](../../specs/0.1/assets-and-resources.md)
+The production references explain how to edit definitions and trace them to the source assets. The published game assets are the source of truth; the original authoring bundles remain only in Git history. [Production contracts](production.md) · [Designer fields](fields.md) · [Asset and resource plan](../../specs/0.1/assets-and-resources.md)
