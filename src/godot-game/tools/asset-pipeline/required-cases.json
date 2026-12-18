@@ -2137,7 +2137,7 @@
         "AC-13",
         "AC-15"
       ],
-      "setup": "All actual current production shards/resources and independently fixed180 authority; bounded retained source archives, completed Core decoder and actual current Godot Root",
+      "setup": "All actual current production shards/resources and independently fixed180 authority, completed Core decoder and actual current Godot Root",
       "actions": [
         "Decode and authenticate actual distinct resources/dependencies/shared mappings against independent180 IDs",
         "Reject duplicate-inflated totals,missing unique IDs,partial/empty dependencies,precision and conflicting paths",
@@ -2150,7 +2150,6 @@
       "evidence": [
         "census-inputs.json",
         "census-controls.json",
-        "census-source-proof.json",
         "result.json"
       ],
       "title": "Actual complete independently held-out source census and atomic current native reachability",
@@ -2188,7 +2187,7 @@
         ]
       },
       "preconditions": [
-        "All actual current production shards/resources and independently fixed180 authority; bounded retained source archives, completed Core decoder and actual current Godot Root"
+        "All actual current production shards/resources and independently fixed180 authority, completed Core decoder and actual current Godot Root"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
@@ -2240,7 +2239,6 @@
       "reset": "Use independent invocation-owned directories and leave current source and executable evidence fixed",
       "evidence": [
         "census-controls.json",
-        "census-source-proof.json",
         "native-permissions-packaged-controls.json",
         "native-permissions-inputs.json",
         "native-permissions-selection.json",

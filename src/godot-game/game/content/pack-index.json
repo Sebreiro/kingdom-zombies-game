@@ -18,8 +18,8 @@
     {
       "id": "file.913d8941c01c0b9691a7",
       "path": "docs/content/fields.md",
-      "bytes": 2669210,
-      "sha256": "e84fa13e3e821b85edc66c098d56cb1c7f9f398657de4fd81106b7696bd8b2a1",
+      "bytes": 2668974,
+      "sha256": "a43f96ba9eb343704853a062c4b39b098013c46bada641bb2c5da492f260c321",
       "version": 1,
       "role": "source-support"
     },
@@ -691,7 +691,7 @@
       "id": "file.b06c3bcbf43bbc4a501b",
       "path": "src/godot-game/content/packs/compatibility.json",
       "bytes": 1123,
-      "sha256": "27b54a5dbfa79967370ede794d48586a93c8249b678bdee7c9a756a364594433",
+      "sha256": "89febd67b41c31771474514b46fe21ce40eb6a7244bbf030f83110ccd37b9ce9",
       "version": 1,
       "role": "runtime"
     },
@@ -714,8 +714,8 @@
     {
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
-      "bytes": 84130,
-      "sha256": "518a510bed950d34022a83caf301bf04a3b4367dba5f75b323cd34c264e94ede",
+      "bytes": 84102,
+      "sha256": "117b2b1436d34b6126653b9c86ab78618bf970eff24725d707d44ce64f2dc2d5",
       "version": 1,
       "role": "runtime"
     },
@@ -778,8 +778,8 @@
     {
       "id": "file.439290d849049e1308b4",
       "path": "src/godot-game/content/packs/text-data.json",
-      "bytes": 235727,
-      "sha256": "35fd4a9197110a972d590d3282d5852d98fb34dac89e0ca6e75559e7d6da0130",
+      "bytes": 235755,
+      "sha256": "4fc4af9037562d13f6f0ecc93b2330568a123a788fd23c24233468fe241b8f73",
       "version": 1,
       "role": "runtime"
     },
@@ -818,8 +818,8 @@
     {
       "id": "file.e4815ea8bad615bc1591",
       "path": "src/godot-game/content/packs/ui-kit.json",
-      "bytes": 24312,
-      "sha256": "cdfbbf4880fdcc14d200dcb3df0b4ac173fec4a30c65d15a6736a7d30591341a",
+      "bytes": 24153,
+      "sha256": "c3ba0a94939f800d3a9138e2c1a801cdb509028d40dac3ff1f1873485665fe5a",
       "version": 1,
       "role": "runtime"
     },
@@ -1050,8 +1050,8 @@
     {
       "id": "file.8ad5f271f27a8b5b02f4",
       "path": "tools/phase4/required-cases.json",
-      "bytes": 581530,
-      "sha256": "4d419c8a0735fd4fa9e13350f170e05e98bce69e464f9b4af21fb1925c41f689",
+      "bytes": 581390,
+      "sha256": "60f3313f89ddc39cbf163ab490fa7056d902a396efe3a95eea610d4e9bbbe4f8",
       "version": 1,
       "role": "source-support"
     }
@@ -3999,7 +3999,6 @@
       ],
       "dependencies": [
         "file.4c1e846a1034e0f86c19",
-        "file.718d6624efe037405c1a",
         "file.9576c69175bc4d0ed95b",
         "file.affba9a407afa729331b",
         "file.ca3ad9c1b9c7254dd465",
@@ -4033,7 +4032,6 @@
       ],
       "dependencies": [
         "file.4c1e846a1034e0f86c19",
-        "file.718d6624efe037405c1a",
         "file.9576c69175bc4d0ed95b",
         "file.affba9a407afa729331b",
         "file.ca3ad9c1b9c7254dd465",
@@ -6502,7 +6500,6 @@
         "file.3aea1772ea5bcd14678d",
         "file.48858864216a388c9bac",
         "file.4c1e846a1034e0f86c19",
-        "file.718d6624efe037405c1a",
         "file.9576c69175bc4d0ed95b",
         "file.96a3034e921021abb9c0",
         "file.a6c34e04cb6d3b5db1db",
@@ -6572,7 +6569,6 @@
         "file.63ef6e0afd3ee15c2b53",
         "file.6d146cb201209bbe8f4d",
         "file.6d61b47b9b52574a102f",
-        "file.718d6624efe037405c1a",
         "file.789bf7e7ff4d1080e2b2",
         "file.7c253f7b2100e01272d9",
         "file.7edb47e1e6c91456f6e9",
@@ -6894,7 +6890,6 @@
         "file.5d51408cedb210f00609",
         "file.5e8f35d970c62de68ba4",
         "file.7121a345da52c058d872",
-        "file.718d6624efe037405c1a",
         "file.7899a93e37a6b5709b51",
         "file.9576c69175bc4d0ed95b",
         "file.abde9141ba7e8132b0e5",
@@ -7000,7 +6995,6 @@
         "file.63ef6e0afd3ee15c2b53",
         "file.6d146cb201209bbe8f4d",
         "file.6d61b47b9b52574a102f",
-        "file.718d6624efe037405c1a",
         "file.789bf7e7ff4d1080e2b2",
         "file.7c253f7b2100e01272d9",
         "file.7edb47e1e6c91456f6e9",
