@@ -50,8 +50,8 @@
     {
       "id": "file.c8ebe22f7f73aa206d27",
       "path": "production/phase4/export-toolchain.json",
-      "bytes": 1923,
-      "sha256": "9de0808747f124e7d9748b64f83efe37fc26c3f3e2c4f147262018e5b3fbe469",
+      "bytes": 1366,
+      "sha256": "8bf60b00b0d92dca0ec42b5c73051ab21a4608b24af20db03014f2097eefe114",
       "version": 1,
       "role": "authoring"
     },
