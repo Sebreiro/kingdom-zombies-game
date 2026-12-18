@@ -1,5 +1,7 @@
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -151,8 +153,7 @@ internal sealed class EngineRun
         };
         start.ArgumentList.Add(item: "--headless");
         start.ArgumentList.Add(item: "--version");
-        using Process process = Process.Start(startInfo: start)
-                ?? throw new InvalidOperationException(message: "GODOT_VERSION: " + console + " did not start" + Setup);
+        using Process process = StartVersion(start: start, console: console);
         Task<string> output = process.StandardOutput.ReadToEndAsync();
         Task<string> error = process.StandardError.ReadToEndAsync();
         if (!process.WaitForExit(milliseconds: 30000))
@@ -162,9 +163,28 @@ internal sealed class EngineRun
             throw new TimeoutException(message: "GODOT_VERSION: " + console + " exceeded 30 seconds" + Setup);
         }
 
-        _ = error.GetAwaiter().GetResult();
         string text = output.GetAwaiter().GetResult().Trim();
-        return process.ExitCode == 0 ? text.Split(separator: '\n')[0].Trim() : "";
+        string errors = error.GetAwaiter().GetResult().Trim();
+        string exit = process.ExitCode.ToString(provider: CultureInfo.InvariantCulture);
+        string printed = (text.Length > 0 ? text : errors).Split(separator: '\n')[0].Trim();
+        return process.ExitCode == 0 ? text.Split(separator: '\n')[0].Trim() : throw new InvalidOperationException(
+                message: "GODOT_VERSION: " + console + " exited with " + exit + " and printed \"" + printed + "\""
+                        + Setup);
+    }
+
+    // Like godot-engine.cjs, a file that cannot be started at all (missing, or not an executable) is GODOT_MISSING.
+    private static Process StartVersion(ProcessStartInfo start, string console)
+    {
+        try
+        {
+            return Process.Start(startInfo: start) ?? throw new InvalidOperationException(message: "GODOT_MISSING: "
+                    + console + " cannot start" + Setup);
+        }
+        catch (Win32Exception error)
+        {
+            throw new InvalidOperationException(message: "GODOT_MISSING: " + console + " cannot start ("
+                    + error.Message + ")" + Setup, innerException: error);
+        }
     }
 
     private static string PinnedEngine()
