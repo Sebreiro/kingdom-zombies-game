@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),equal=require('node:util')
 const runner=require('../check.cjs'),{ROOT,inside,bytes,document,write,hash,need,sharedFile}=require('../content.cjs');
 const workspace=require('../../workspace-paths.cjs');
 function engine(){return require('./items.cjs').engine();}
-const ART_FILES=['src/godot-game/assets/characters/bodies-a.png','src/godot-game/content/packs/bodies-a.json','production/phase4/bodies-a.zip','tools/phase4/cases/bodies-a.cjs'];
+const ART_FILES=['src/godot-game/assets/characters/bodies-a.png','src/godot-game/content/packs/bodies-a.json','tools/phase4/cases/bodies-a.cjs'];
 function fingerprint(files){return files.map(file=>({file,sha256:hash(bytes(ROOT,file,67108864))}));}
 function isolated(){return {...workspace.isolationEnv(ROOT),PHASE1_ROOT:ROOT};}
 const DRIVER=String.raw`extends SceneTree

@@ -40,7 +40,7 @@ After each plan, wave or repair iteration, first record its evidence as [record 
 | `imported-game` folders under `.local/runs/lan-checks/` and `.local/runs/game-tests/` | [network.cjs](../../src/godot-game/tools/lan-checks/network.cjs) and the game-tests suites | As above |
 | `home`, `temp`, `cache`, `packages` and `http-cache` folders inside case folders under `.local/runs/asset-pipeline/` | The per-case environment of [check.cjs](../../src/godot-game/tools/asset-pipeline/check.cjs) | Once the case finished |
 | `.local/temp/lan-checks/revision-control-*`, `.local/temp/lan-checks/stopped-control-*`, `.local/temp/lan-checks/controls/*` and `.local/temp/gameplay-checks/controls/*` | Tools tests and runner controls; each copy has its own CLI home, and a killed test leaves it behind | When no tools test or runner control runs |
-| Folders under `.local/temp/asset-pipeline/`, such as `lifecycle-red`, `compiled-proof`, `tdd`, `audio-candidates`, `audio-approved`, `audio-publication` and `audio-technical-*` | Asset-pipeline cases | Once the case finished; keep `audio-interface` until `audio.cjs --publish-interface` has read its staged folder |
+| Folders under `.local/temp/asset-pipeline/`, such as `lifecycle-red`, `compiled-proof`, `tdd` and `audio-technical-*` | Asset-pipeline cases and `audio.cjs --technical` | Once the case or command finished |
 
 Keep the checkout's own `.local/temp/cli-home` until task end.
 

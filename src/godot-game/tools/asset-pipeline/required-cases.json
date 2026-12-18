@@ -243,15 +243,15 @@
         "AC-06",
         "AC-22"
       ],
-      "setup": "Tracked retained item ZIP/atlas/pack/scriptless scene; pinned installed Python/Pillow and headless Godot4.7.2; no donor access",
+      "setup": "Tracked item atlas/pack/scriptless scene; pinned installed Python/Pillow and headless Godot4.7.2; no donor access",
       "actions": [
-        "Reproduce every component from retained donor/generated masters and bounded crop/nearest recipes",
+        "Check every component region against the tracked atlas pixels, binary alpha and recorded image metadata",
         "Validate exact independent IT-01â€“10 roster/grips/canonical icons/conditional overlays and distinct bundle/projectile/food identities",
-        "Reject17 semantic faults beyond outer archive hashes",
+        "Reject15 semantic faults",
         "Emit real selection/state/zoom button signals for each item twice; inspect exclusive groups, actual texture pixels and compact identity/status",
-        "Reach every component through native scroll ranges at1/2/4/8x; reject malformed/current and retained original-overflow scenes"
+        "Reach every component through native scroll ranges at1/2/4/8x; reject malformed and overflowing current scenes"
       ],
-      "expected": "Ten complete source identities and components,17 semantic rejections, all native button/zoom transitions and two native rejections; final acceptance remains pending",
+      "expected": "Ten complete source identities and components,15 semantic rejections, all native button/zoom transitions and two native rejections; final acceptance remains pending",
       "reset": "Fresh owned immutable invocation and bounded headless children; no real game window",
       "evidence": [
         "inputs.json",
@@ -282,7 +282,7 @@
       "boundedWaits": "Existing exact case/child deadlines; no extension implied",
       "execution": "not supplied by catalog",
       "preconditions": [
-        "Tracked retained item ZIP/atlas/pack/scriptless scene; pinned installed Python/Pillow and headless Godot4.7.2; no donor access"
+        "Tracked item atlas/pack/scriptless scene; pinned installed Python/Pillow and headless Godot4.7.2; no donor access"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
@@ -311,16 +311,16 @@
         "AC-06",
         "AC-22"
       ],
-      "setup": "Tracked retained wearable ZIP/atlas/pack/scriptless scene, prior ten-item pack, pinned Python/Pillow and headless Godot4.7.2; no donor access",
+      "setup": "Tracked wearable atlas/pack/scriptless scene, prior ten-item pack, pinned Python/Pillow and headless Godot4.7.2; no donor access",
       "actions": [
         "Validate independent exact24-item union and one canonical icon per item",
-        "Reproduce every cropped torso/sleeve/leg/head/hand/foot/strap/corpse input from14 original built-in masters",
+        "Check every cropped torso/sleeve/leg/head/hand/foot/strap/corpse region against the tracked atlas pixels",
         "Validate seven exact storage diagrams and11-slot membership; pouch stored-only and bags hidden when nested",
-        "Reject23 semantic missing-source/component/slot/baked/crown/mouth/condition/operation-bound faults",
+        "Reject21 semantic component/slot/baked/crown/mouth/condition/operation-bound faults",
         "Exercise every native item/zoom and exclusive removable states twice, including current identity/status and previous-group retirement",
-        "Reach every component through native scroll ranges at1/2/4/8x; reject malformed/current and retained original-overflow scenes"
+        "Reach every component through native scroll ranges at1/2/4/8x; reject malformed and overflowing current scenes"
       ],
-      "expected": "Fourteen distinct masters and all modular inputs;23 semantic rejections; exact native item/storage/pixel/zoom outcomes; rendered/body-fit/hub acceptance remains pending",
+      "expected": "Fourteen distinct masters and all modular inputs;21 semantic rejections; exact native item/storage/pixel/zoom outcomes; rendered/body-fit/hub acceptance remains pending",
       "reset": "Fresh owned immutable invocation and bounded headless children; no real window",
       "evidence": [
         "inputs.json",
@@ -351,7 +351,7 @@
       "boundedWaits": "Existing exact case/child deadlines; no extension implied",
       "execution": "not supplied by catalog",
       "preconditions": [
-        "Tracked retained wearable ZIP/atlas/pack/scriptless scene, prior ten-item pack, pinned Python/Pillow and headless Godot4.7.2; no donor access"
+        "Tracked wearable atlas/pack/scriptless scene, prior ten-item pack, pinned Python/Pillow and headless Godot4.7.2; no donor access"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
@@ -510,10 +510,10 @@
         "AC-10",
         "AC-11"
       ],
-      "setup": "Exact selected common bundle and atlas, four inspected font candidates, three packaged font resources; no donor root or system font",
+      "setup": "Exact common donor kit and UI atlas, four inspected font candidates, three packaged font resources; no donor root or system font",
       "actions": [
-        "Authenticate font/source/name/license/cmap records and replay font bytes",
-        "Compare all four wood atlas regions with retained original RGBA pixels",
+        "Authenticate font/source/name/license/cmap records of the packaged font files",
+        "Compare all four wood atlas regions with their recorded RGBA pixel hashes",
         "Require type/spacing/native-control/state/focus contract and reject malformed fonts and independent semantic faults",
         "Diagnose unsupported U+10FFFF explicitly"
       ],
@@ -546,7 +546,7 @@
       "boundedWaits": "Existing exact case/child deadlines; no extension implied",
       "execution": "not supplied by catalog",
       "preconditions": [
-        "Exact selected common bundle and atlas, four inspected font candidates, three packaged font resources; no donor root or system font"
+        "Exact common donor kit and UI atlas, four inspected font candidates, three packaged font resources; no donor root or system font"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
@@ -673,8 +673,8 @@
       ],
       "setup": "Exact04-14 theme/fonts/wood, actual24 item definitions and canonical atlas regions; source-backed foundation defaults; actual scriptless IdentityKit and production internal projector",
       "actions": [
-        "Replay original generated master/prompt/crop/nearest-alpha recipes and exact donor cursor/keycap bytes",
-        "Parse all7 ICO frames and bind portable bytes to original artwork without claiming current export adoption",
+        "Check the emblem binary alpha, exact donor cursor/keycap regions and the tracked identity atlas pixels",
+        "Parse all7 ICO frames and bind each to the tracked emblem without claiming current export adoption",
         "Build strict production and native proof with zero warnings/errors",
         "Authenticate native binary/archive/PID/nonce/production DLL/owning ALC and project actual24items/18statuses/4bindings/4players",
         "Reject duplicate keys, wrong thread, closed and detached state; replace rows and close one instance while an independent neighbor retains shared resources"
@@ -742,7 +742,7 @@
       ],
       "setup": "Committed source-backed identity case plus actual production IdentityKit, DT04 definitions, all24 canonical item icons and an independent live neighboring instance",
       "actions": [
-        "Reject independent altered canonical icon/region/source hash/max/ID/player cue/master/bundle/application-scope fixtures and restore originals",
+        "Reject independent altered canonical icon/region/source hash/max/ID/player cue/master/application-scope fixtures and restore originals",
         "Project equal-label IDs and four equal-name player cues in reversed order; prove native exact metadata and current states",
         "Project keyboard/modifier and mouse remaps, unbound/conflict/context/reset snapshots through actual production Project",
         "Check zero/usable/maximum numeric condition and exact single canonical icon for all24 DT04 items; reject illegal range and invented null-item wear",
@@ -1926,7 +1926,7 @@
       ],
       "setup": "Current exact project icon path and retained original256PNG; authenticated existing headless Godot",
       "actions": [
-        "Authenticate exact ZIP member and current project bytes",
+        "Authenticate current project icon bytes",
         "Reject missing changed old and wrongcase icon subjects",
         "Decode/import actual256PNG and compare alpha/visibleRGB natively"
       ],
@@ -3584,9 +3584,9 @@
         "AC-09",
         "AC-24"
       ],
-      "setup": "Tracked world/common bundles and atlas; pinned existing Python/Pillow and authenticated headless Godot; no donor directory",
+      "setup": "Tracked world/common definitions and atlas; pinned existing Python/Pillow and authenticated headless Godot; no donor directory",
       "actions": [
-        "Replay42 source-bound art parts and212 retained members",
+        "Check42 published art parts against exact atlas pixels and binary alpha",
         "Independently compare every mirrored baseline site and separate geometry/references",
         "Reject23 deliberate semantic faults",
         "Instantiate13 real PackedScenes with275 declared composition nodes and inspect native pixels,stock,clearing,food,reveal,identity and moving rally resources"
@@ -3621,7 +3621,7 @@
       "boundedWaits": "Existing exact case/child deadlines; no extension implied",
       "execution": "not supplied by catalog",
       "preconditions": [
-        "Tracked world/common bundles and atlas; pinned existing Python/Pillow and authenticated headless Godot; no donor directory"
+        "Tracked world/common definitions and atlas; pinned existing Python/Pillow and authenticated headless Godot; no donor directory"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
@@ -3652,7 +3652,7 @@
       ],
       "setup": "Source-bound world/effects/common resources,current strict production DLL and authenticated headless Godot;no donor or game window",
       "actions": [
-        "Independently authenticate176 exact donor parts,six clip timings and51 required effect IDs",
+        "Independently check176 exact parts against tracked atlas and donor-kit pixels,six clip timings and51 required effect IDs",
         "Restore24 current world/portal/stock/clearing/loop samples silently",
         "Trigger each effect explicitly and verify limits,expiry,first contact,Reset/epoch/thread/neighbor/closed boundaries",
         "Reject31 parent-rebound malformed semantic subjects before native attachment,plus separate wrong hash and restored positive",

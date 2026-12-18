@@ -36,9 +36,32 @@ async function authenticate(context){
 function isolated(){return {...workspace.isolationEnv(ROOT),PHASE1_ROOT:ROOT};}
 
 // The defense and building inputs that world cases fingerprint before and after a run.
-const DEFENSE_INPUTS=['src/godot-game/assets/buildings/defenses.png','src/godot-game/content/packs/defenses.json','production/phase4/defenses.zip',
-  'production/phase4/common-selected.zip','production/phase4/main-buildings.zip','src/godot-game/content/packs/common.json','src/godot-game/content/packs/main-buildings.json'];
+const DEFENSE_INPUTS=['src/godot-game/assets/buildings/defenses.png','src/godot-game/content/packs/defenses.json',
+  'src/godot-game/content/packs/common.json','src/godot-game/content/packs/main-buildings.json'];
 const STATE_OWN=['src/godot-game/assets/characters/structural-guard.png','src/godot-game/content/packs/guards.json','src/godot-game/content/world/defense-assemblies.json','src/godot-game/inspection/BuildingPreview.cs'];
 function stateFiles(){return [...new Set([...DEFENSE_INPUTS,...STATE_OWN,...require('./cases/animation.cjs').files(),...require('./cases/main-buildings.cjs').STATE_FILES])];}
 
-module.exports={pcm,authenticate,isolated,STATE_OWN,stateFiles};
+// Python helpers for the image verifiers. A verifier imports Image itself (from PIL import Image) and then includes
+// this text. The verifiers run on the pinned Python, whose Pillow version the documented setup installs and checks.
+const IMAGE_HELPERS=String.raw`import hashlib,json,types,warnings
+Image.MAX_IMAGE_PIXELS=16777216
+warnings.simplefilter('error',Image.DecompressionBombWarning)
+def _need(ok,code):
+ if not ok:raise ValueError(code)
+def _sha(value):return hashlib.sha256(value).hexdigest()
+def _digest(file):
+ with file.open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()
+def _loads(value):
+ def pairs(items):
+  result={}
+  for key,item in items:
+   _need(key not in result and key not in ('__proto__','constructor','prototype'),'JSON_KEY');result[key]=item
+  return result
+ return json.loads(value.decode('utf-8',errors='strict'),object_pairs_hook=pairs,parse_constant=lambda _:_need(False,'JSON_NUMBER'))
+def _image_info(image):
+ rgba=image.convert('RGBA');alpha=rgba.getchannel('A')
+ return {'width':rgba.width,'height':rgba.height,'rgbaSha256':_sha(rgba.tobytes()),'alphaBBox':list(alpha.getbbox()) if alpha.getbbox() else None,'alphaValues':sorted(set(alpha.tobytes())),'visiblePixels':sum(x>0 for x in alpha.tobytes())}
+m=types.SimpleNamespace(need=_need,sha=_sha,digest=_digest,loads=_loads,image_info=_image_info)
+`;
+
+module.exports={pcm,authenticate,isolated,STATE_OWN,stateFiles,IMAGE_HELPERS};

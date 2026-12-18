@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),equal=require('node:util')
 const runner=require('../check.cjs'),{ROOT,inside,bytes,document,write,hash,need,sharedFile}=require('../content.cjs');
 const workspace=require('../../workspace-paths.cjs');
 const {engine}=require('./items.cjs');
-const ART_FILES=['src/godot-game/assets/buildings/main-tiers.png','src/godot-game/content/packs/main-buildings.json','production/phase4/main-buildings.zip','tools/phase4/cases/main-buildings.cjs'];
+const ART_FILES=['src/godot-game/assets/buildings/main-tiers.png','src/godot-game/content/packs/main-buildings.json','tools/phase4/cases/main-buildings.cjs'];
 function fingerprint(files){return files.map(file=>({file,sha256:hash(bytes(ROOT,file,67108864))}));}
 const STATE_FILES=[...ART_FILES,'src/godot-game/inspection/BuildingPreview.cs','src/godot-game/content/world/main-assemblies.json','src/godot-game/content/packs/camp-access.json','src/godot-game/tests/verification/BuildingPresentationTests.cs'];
 function validateState(a,s,p){

@@ -70,7 +70,7 @@ Completed phase summaries, review records, captured donor provenance and immutab
 | `tools/code-rules/` | `src/godot-game/tools/code-rules/` |
 | `tools/dotnet.cjs`, `tools/repository-layout.test.cjs`, `tools/workspace-cleanup.cjs`, `tools/workspace-cleanup.test.cjs` | Same names under `src/godot-game/tools/` |
 | `tools/phase4/` | `src/godot-game/tools/asset-pipeline/` |
-| `production/phase4/` | `src/godot-game/production/assets/` |
+| `production/phase4/` | `src/godot-game/production/assets/`, which holds only the remaining authoring records: the export profile, the export toolchain pin and the tracer source |
 | `.phase1/cache/phase4-exports/` | Shared `.local/downloads/export-templates/` |
 | `.phase1/cache/` | Shared `.local/downloads/godot/` |
 | `.phase1/tools/linux-vm/` | Shared `.local/tools/linux-vm/`, recreated by the phase that needs a VM |
@@ -92,6 +92,6 @@ For the legacy `.phaseN` folders the longest matching prefix wins. `workspace-pa
 
 When integrating unfinished work from another feature branch, apply this mapping to new files, project references, runner paths and live navigation. Keep `res://` paths relative to the new `game/` resource root. Revalidate builds, permissions and affected scenarios; a previous branch's execution reports describe its original inputs.
 
-Phase 4 content and pack records keep paths under `src/godot-game/`, `production/phase4/` and `tools/phase4/` as stable logical identities, so resource IDs, archive members and pinned recipe bytes do not change with the layout. [layout.cjs](../../src/godot-game/tools/asset-pipeline/layout.cjs) is the one map that resolves these identities to the physical folders above and back. Runner bindings, such as case-module paths and hashes, use physical paths.
+Phase 4 content and pack records keep paths under `src/godot-game/`, `production/phase4/` and `tools/phase4/` as stable logical identities, so resource IDs and recorded recipe text do not change with the layout. The published game assets under `src/godot-game/game/` are the source of truth; paths that name the former authoring bundles in game data record origin only, and those bundles are no longer in the repository. [layout.cjs](../../src/godot-game/tools/asset-pipeline/layout.cjs) is the one map that resolves these identities to the physical folders above and back. Runner bindings, such as case-module paths and hashes, use physical paths.
 
 The [Phase 4 integration guide](../workflow/phase4-layout-integration.md) was applied when the asset-production PR landed.

@@ -61,8 +61,8 @@ function sharedBytes(file,limit){
   const value=fs.readFileSync(file);need(value.length===stat.size,'FILE_CHANGED',file);return value;
 }
 function bytes(root,name){
-  const file=inside(root,name),stat=fs.statSync(file),limit=name==='production/phase4/audio-interface-ambience.zip'?64*1024*1024:MAX_FILE;
-  need(stat.isFile()&&stat.nlink===1&&stat.size>0&&stat.size<=limit,'FILE_INVALID',name);
+  const file=inside(root,name),stat=fs.statSync(file);
+  need(stat.isFile()&&stat.nlink===1&&stat.size>0&&stat.size<=MAX_FILE,'FILE_INVALID',name);
   const value=fs.readFileSync(file);need(value.length===stat.size,'FILE_CHANGED',name);return value;
 }
 function parse(value,label){
