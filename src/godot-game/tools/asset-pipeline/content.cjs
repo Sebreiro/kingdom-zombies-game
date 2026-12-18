@@ -50,10 +50,6 @@ function sharedFile(kind,...parts){
   need(!workspace.linkedComponent(where.shared,file),'PATH_REPARSE',file);
   return file;
 }
-function legacyShared(identity){
-  const absolute=workspace.legacyPath(identity);need(absolute&&workspace.insideShared(absolute),'LEGACY_PATH_NOT_SHARED',identity);
-  need(!workspace.linkedComponent(workspace.locations().shared,absolute),'PATH_REPARSE',identity);return absolute;
-}
 // Shared files obey the same single-link rule as bytes(): no hard link to another name.
 function sharedBytes(file,limit){
   const stat=fs.statSync(file);need(stat.isFile()&&stat.nlink===1&&stat.size>0&&stat.size<=limit,'FILE_INVALID',file);
@@ -446,5 +442,5 @@ async function worker(args){
   }});
   console.log(JSON.stringify(result));
 }
-module.exports={ROOT,INDEX,runsPath,tempPath,legacyLocal,legacyShared,sharedFile,sharedBytes,EXPECTED,PACKAGED_EXPECTED,EXPECTED_BYTES,EXPECTED_SHA256,hash,need,text,relative,inside,bytes,parse,document,expected,packagedExpected,sourceKey,resolveOrigin,validate,merge,destination,write,publish,readPublished,recoverPublication,worker,normalizeCurrent};
+module.exports={ROOT,INDEX,runsPath,tempPath,legacyLocal,sharedFile,sharedBytes,EXPECTED,PACKAGED_EXPECTED,EXPECTED_BYTES,EXPECTED_SHA256,hash,need,text,relative,inside,bytes,parse,document,expected,packagedExpected,sourceKey,resolveOrigin,validate,merge,destination,write,publish,readPublished,recoverPublication,worker,normalizeCurrent};
 if(require.main===module)worker(process.argv.slice(2)).catch(error=>{console.error(error.stack);process.exitCode=1;});

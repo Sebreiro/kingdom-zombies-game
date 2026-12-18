@@ -73,7 +73,7 @@ Within one task, keep reports immutable and reuse them as [verification](verific
 
 | Location | Content | At task end |
 | --- | --- | --- |
-| `.local/tools/`, `.local/downloads/`, `.local/nuget/` | Node, Godot and the Linux VM; pinned archives and export templates; NuGet `global-packages`, HTTP cache and scratch, and the retired `packages` and `feed` folders | Keep |
+| `.local/tools/`, `.local/downloads/`, `.local/nuget/` | Node, CPython, PowerShell and the Linux VM; their pinned archives, the Godot export templates file and VM preparation archives; NuGet `global-packages`, HTTP cache and scratch, and the retired `packages` and `feed` folders. No tool reads a `godot` folder in `tools/` or `downloads/` any more: Godot is installed outside the repository ([setup](setup.md#godot)) | Keep |
 | `.local/runs/`, `.local/temp/` and every other `.local/` entry | Runs, completions, controls, probes, generated media, temporary files, CLI homes and drafts such as pull request bodies | Delete |
 | `.local/locks/` | Runner and toolchain locks; see the lock rule below | Delete only when empty; a file there blocks `--apply` |
 | Legacy `.phase1/` folders `cache`, `cli-home`, `dotnet-home`, `feed`, `http-cache`, `packages`, `tools` | Toolchain caches from before the `.local/` layout | Keep until `workspace-migrate.cjs` retires them; see [setup](setup.md#moving-a-checkout-to-the-local-folder) |

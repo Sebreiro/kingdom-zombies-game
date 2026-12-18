@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const {isDeepStrictEqual:equal}=require('node:util');
 const runner=require('../check.cjs');
-const {ROOT,inside,bytes,document,write,hash,need,tempPath,sharedFile}=require('../content.cjs');
+const {ROOT,inside,bytes,document,write,hash,need,tempPath}=require('../content.cjs');
 const {pcm}=require('../case-support.cjs');
 const PACK='src/godot-game/content/packs/audio-actions.json';
 const BANK='src/godot-game/assets/audio/actions.wav';
@@ -1024,9 +1024,8 @@ async function audioHub(context,sourceInputs,heldout=false){
  write(context.directory,'audio-hub-production-assemblies.json',closure);
  write(project,'audio-hub-probe.gd',Buffer.from(AUDIO_HUB_DRIVER.replace(' # AUDIO_HELDOUT_HUB',heldout?AUDIO_HELDOUT_HUB:'')));
  const engine=document(context.directory,'inventory-engine.json');
- const pin=document(ROOT,'src/godot-game/tools/verification/toolchain.json').archives['win32-x64'];
- need(hash(fs.readFileSync(sharedFile('downloads',pin.file)))===pin.sha256
-  &&engine.archiveSha256===pin.sha256&&hash(fs.readFileSync(engine.executable))===engine.sha256,'AUDIO_HUB_ENGINE_AUTH');
+ // The inventory controller ran the located Godot GUI executable (godot-engine.cjs); the hub runs the same one.
+ need(engine.executable===require('../../godot-engine.cjs').locate().native,'AUDIO_HUB_ENGINE');
  write(context.directory,'audio-hub-engine.json',engine);
  const nonce=context.nonce+'.hub',env={...require('../case-support.cjs').isolated(),AUDIO_HUB_NONCE:nonce};
  const imported=await runner.command(context,'audio-hub-import',engine.executable,

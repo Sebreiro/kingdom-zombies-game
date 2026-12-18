@@ -31,6 +31,16 @@ Install the Godot 4.7.2 .NET build once per machine, outside the repository. No 
 
 `KZ_GODOT` wins over `PATH`. Every Node tool ([godot-engine.cjs](../../src/godot-game/tools/godot-engine.cjs)) and the C# engine tests use the same rule: `KZ_GODOT` must be an absolute path of an existing file, and `--version` must print `4.7.2.stable.mono.official`, optionally followed by a dot and Godot's build id, which is not compared. Without Godot they stop with `GODOT_MISSING`, and with another build with `GODOT_VERSION`; both messages name this page. No test checks a hash of the Godot executable or of its archive. The GitHub Actions workflow downloads the archive itself, checks the SHA-512 from toolchain.json before it extracts it, and sets `KZ_GODOT` for the run.
 
+### Export templates
+
+The release-build checks (`phase06.packaged`, `export.portability` and `export.hub-consumer`) export the game, so they need the Godot 4.7.2 .NET export templates. Download them once per repository, on Windows x64:
+
+1. Download [Godot_v4.7.2-stable_mono_export_templates.tpz](https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_mono_export_templates.tpz) from the official release (about 1.2 GB).
+2. Put it in the main checkout's shared local folder as `.local/downloads/export-templates/Godot_v4.7.2-stable_mono_export_templates.tpz`. With `KZ_SHARED_LOCAL` set, use `downloads/export-templates/` inside that folder.
+3. Optionally compare its SHA-512 with the line for that file in the release's [SHA512-SUMS.txt](https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/SHA512-SUMS.txt), for example with `sha512sum` in Git Bash.
+
+The checks read the file from there and accept it when its `templates/version.txt` says `4.7.2.stable.mono`. Without it they stop with `GODOT_TEMPLATES_MISSING`, which names this page; with another version they stop with `TEMPLATE_VERSION`.
+
 ## Workspace folder
 
 Every checkout keeps ignored, regenerable state in one root folder, `.local/`. [workspace-paths.cjs](../../src/godot-game/tools/workspace-paths.cjs) resolves every location in it; the [layout policy](../architecture/repository-layout.md#commands-and-generated-state) lists the subfolders. `tools/`, `downloads/` and `nuget/` live once per repository, in the main checkout's `.local/` (the shared root), which every linked worktree finds through `git rev-parse --path-format=absolute --git-common-dir`. Runs, temp, CLI homes and the check lock stay in each checkout's own `.local/`.

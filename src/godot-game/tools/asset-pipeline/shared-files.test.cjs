@@ -23,8 +23,8 @@ test('a shared file below a linked folder of the shared root is refused', t => {
   fs.mkdirSync(path.join(shared, 'nuget', 'global-packages', 'q'), {recursive: true});
   fs.writeFileSync(path.join(shared, 'nuget', 'global-packages', 'q', 'q.nupkg'), 'package');
   assert.equal(content.sharedFile('packages', 'q', 'q.nupkg'), path.join(shared, 'nuget', 'global-packages', 'q', 'q.nupkg'));
-  assert.throws(() => content.sharedFile('downloads', 'q.zip'), /SHARED_PATH_DENIED/);
-  assert.throws(() => content.sharedFile('tools', 'q.exe'), /SHARED_PATH_DENIED/);
+  // Godot comes from godot-engine.cjs, so the shared Godot download and tool kinds are gone.
+  for (const kind of ['downloads', 'tools']) assert.throws(() => content.sharedFile(kind, 'q'), /SHARED_PATH_DENIED/);
   fs.rmSync(path.join(shared, 'nuget'), {recursive: true, force: true});
   try {
     fs.symlinkSync(path.join(shared, 'elsewhere'), path.join(shared, 'nuget'), 'junction');

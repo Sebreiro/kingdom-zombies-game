@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),equal=require('node:util').isDeepStrictEqual;
-const runner=require('../check.cjs'),{ROOT,inside,bytes,document,write,hash,need,sharedFile}=require('../content.cjs');
+const runner=require('../check.cjs'),{ROOT,inside,bytes,document,write,hash,need}=require('../content.cjs');
 const workspace=require('../../workspace-paths.cjs');
 function engine(){return require('./items.cjs').engine();}
 const ART_FILES=['src/godot-game/assets/characters/bodies-a.png','src/godot-game/content/packs/bodies-a.json','tools/phase4/cases/bodies-a.cjs'];
@@ -58,12 +58,7 @@ async function nativeFit(context){
  const game=inside(ROOT,'src/godot-game/game');
  for(const item of ['project.godot','foundation','inspection','content','assets','.godot/mono/temp/bin/Debug'])fs.cpSync(path.join(game,item),path.join(project,item),{recursive:true});
  write(project,'probe.gd',Buffer.from(DRIVER));
- const tool=engine(),pin=document(ROOT,'src/godot-game/tools/verification/toolchain.json').archives['win32-x64'];
- const archive=sharedFile('downloads',pin.file);need(fs.statSync(archive).size<=268435456&&hash(fs.readFileSync(archive))===pin.sha256,'CHARACTER_ARCHIVE_PIN');
- const authentication=await runner.command(context,'character-native-tool-origin','powershell.exe',['-NoProfile','-NonInteractive','-Command',
-  "Add-Type -AssemblyName System.IO.Compression.FileSystem; $zip=[IO.Compression.ZipFile]::OpenRead('"+sharedFile('downloads','Godot_v4.7.2-stable_mono_win64.zip').replaceAll("'","''")+"'); try { $entry=$zip.Entries | Where-Object { $_.FullName -ceq 'Godot_v4.7.2-stable_mono_win64/Godot_v4.7.2-stable_mono_win64.exe' }; if(@($entry).Count -ne 1){throw 'ARCHIVE_ENTRY'}; $stream=$entry.Open(); try { $sha=[Security.Cryptography.SHA256]::Create(); [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','').ToLowerInvariant() } finally { $stream.Dispose() } } finally { $zip.Dispose() }"]);
- const executable=path.join(path.dirname(tool.executable),pin.executable.replace('_console.exe','.exe'));
- need(hash(fs.readFileSync(executable))===authentication.stdout.trim(),'CHARACTER_NATIVE_PIN');
+ const executable=engine().native;
  const env={...isolated(),...runner.environment(context.directory),CHARACTER_PROOF_NONCE:context.nonce};
  const imported=await runner.command(context,'character-import',executable,['--headless','--path',project,'--editor','--import','--quit'],{env});
  need(imported.stderr.trim()===''&&!/ERROR:|SCRIPT ERROR:|WARNING:|FATAL|leaked/i.test(imported.stdout+imported.stderr),'CHARACTER_IMPORT_CLEAN');
@@ -143,7 +138,7 @@ async function nativeMatrix(context){
  for(const file of FIT_FILES.filter(x=>require('../layout.cjs').physical(x).startsWith('src/godot-game/game/')&&!x.endsWith('.cs')&&!x.endsWith('.tscn')))write(project,file.replace('src/godot-game/',''),bytes(ROOT,file));
  write(project,'probe.gd',Buffer.from('extends SceneTree\nfunc _initialize():\n var proof=load("res://CharacterHarness.cs").new()\n root.add_child(proof)\n'));
  const build=await runner.command(context,'character-harness-build','dotnet',['build',inside(project,'CharacterProof.csproj'),'--disable-build-servers','-p:UseSharedCompilation=false','-nodeReuse:false','-p:NuGetAudit=false','-p:RestoreIgnoreFailedSources=true','-v:q'],{env:isolated()});need(/0 Warning\(s\)[\s\S]*0 Error\(s\)/.test(build.stdout),'CHARACTER_HARNESS_CLEAN_BUILD');
- const executable=path.join(path.dirname(engine().executable),document(ROOT,'src/godot-game/tools/verification/toolchain.json').archives['win32-x64'].executable.replace('_console.exe','.exe')),env={...isolated(),CHARACTER_PROOF_NONCE:context.nonce};
+ const executable=engine().native,env={...isolated(),CHARACTER_PROOF_NONCE:context.nonce};
  await runner.command(context,'character-matrix-import',executable,['--headless','--path',project,'--editor','--import','--quit'],{env});const child=await runner.command(context,'character-matrix-native',executable,['--headless','--path',project,'--script','res://probe.gd','--quit-after','800'],{env});
  need(!/ERROR:|SCRIPT ERROR:/.test(child.stdout+child.stderr)&&child.stdout.includes('CHARACTER_MATRIX_COMPLETE '+context.nonce+' PASS'),'CHARACTER_MATRIX_MARKER');const result=document(project,'native-results.json');need(result.pid===child.pid&&result.nonce===context.nonce&&!result.failed&&result.outcomes.every(x=>x.pass)&&result.matrix.tuples===2976&&result.matrix.failed===0&&result.h13.passed===12,'CHARACTER_MATRIX_RESULTS');need(result.assemblySha256===closure.find(x=>x.file==='KingdomZombies.dll').sha256&&result.coreSha256===closure.find(x=>x.file==='KingdomZombies.Core.dll').sha256&&result.owningAlc&&result.coreOwningAlc,'CHARACTER_MATRIX_ASSEMBLY');write(context.directory,'matrix-observation.json',result);return result;
 }

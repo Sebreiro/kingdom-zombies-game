@@ -27,21 +27,18 @@ function snapshot(){
     'tools/phase4/cases/export-portability.cjs','tools/phase4/content.cjs',content.EXPECTED,content.PACKAGED_EXPECTED]
     .map(file=>[file,hash(bytes(ROOT,file))]));
 }
-async function templates(context,pin){
+// The Godot .NET export templates file is the one setup download kept in the shared downloads folder
+// (docs/workflow/setup.md#godot). Its templates/version.txt identifies it; later steps compare the exported binaries with
+// the members extracted here, in the same run.
+async function templates(context,pin,archive=require('../godot-engine.cjs').exportTemplates(ROOT)){
   need(pin.engine==='4.7.2.stable.mono'&&Array.isArray(pin.templates)&&pin.templates.join(',')===
     'windows_debug_x86_64.exe,windows_debug_x86_64_console.exe,windows_release_x86_64.exe,windows_release_x86_64_console.exe','TEMPLATE_SELECTION');
-  // The pinned template identities name the original download folder; they resolve through the workspace map.
-  const archive=content.legacyShared(pin.archive.path),stat=fs.statSync(archive);
-  need(stat.isFile()&&stat.size===pin.archive.bytes,'TEMPLATE_SIZE');
-  need(await digest(archive,'sha512')===pin.archive.sha512,'TEMPLATE_SHA512');
-  const sums=content.sharedBytes(content.legacyShared(pin.archive.checksums),32*1024*1024).toString('utf8');
-  need(sums.split(/\r?\n/).some(line=>line.trim()===pin.archive.sha512+'  '+path.basename(archive)),'OFFICIAL_CHECKSUM');
   const directory=inside(context.directory,'templates');fs.mkdirSync(directory);
-  const code=`import hashlib,json,pathlib,sys,zipfile\na=pathlib.Path(sys.argv[1]); out=pathlib.Path(sys.argv[2]); names=json.loads(sys.argv[3]); rows=[]\nwith zipfile.ZipFile(a) as z:\n assert z.read('templates/version.txt').decode().strip()=='4.7.2.stable.mono', 'TEMPLATE_VERSION'\n for name in names:\n  i=z.getinfo('templates/'+name)\n  assert 0<i.file_size<200000000 and not i.is_dir(), 'TEMPLATE_ENTRY'\n  b=z.read(i); (out/name).write_bytes(b); rows.append({'name':name,'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()})\nprint(json.dumps(rows))`;
-  const result=await runner.command(context,'authenticate-extract',PYTHON,['-B','-c',code,archive,directory,JSON.stringify(pin.templates)],{timeout:60000});
-  const rows=JSON.parse(result.stdout);need(rows.length===4,'TEMPLATE_COUNT');
-  for(const row of rows)need(pin.templateMembers[row.name]?.bytes===row.bytes&&pin.templateMembers[row.name]?.sha256===row.sha256,'TEMPLATE_MEMBER_IDENTITY',row.name);
-  write(context.directory,'templates.json',{archive:pin.archive,version:pin.engine,files:rows});
+  const code=`import hashlib,json,pathlib,sys,zipfile\na=pathlib.Path(sys.argv[1]); out=pathlib.Path(sys.argv[2]); names=json.loads(sys.argv[3]); rows=[]\nwith zipfile.ZipFile(a) as z:\n version=z.read('templates/version.txt').decode().strip()\n if version==sys.argv[4]:\n  for name in names:\n   i=z.getinfo('templates/'+name)\n   assert 0<i.file_size<200000000 and not i.is_dir(), 'TEMPLATE_ENTRY'\n   b=z.read(i); (out/name).write_bytes(b); rows.append({'name':name,'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()})\nprint(json.dumps({'version':version,'rows':rows}))`;
+  const result=await runner.command(context,'templates-extract',PYTHON,['-B','-c',code,archive,directory,JSON.stringify(pin.templates),pin.engine],{timeout:60000});
+  const {version,rows}=JSON.parse(result.stdout);
+  need(version===pin.engine,'TEMPLATE_VERSION',archive+' '+version);need(rows.length===4,'TEMPLATE_COUNT');
+  write(context.directory,'templates.json',{archive,version,files:rows});
   return {directory,rows};
 }
 function cleanEnvironment(directory){
@@ -393,7 +390,7 @@ function validatePortableReceipt(root,build,receipt){
   const exe=files.find(row=>row.path==='KingdomZombies.exe'), pck=files.find(row=>row.path===PCK);
   const matching=(actual,ref)=>actual&&actual.bytes===ref.bytes&&actual.sha256===ref.sha256;
   need(build.package.path===directory+'/KingdomZombies.exe'&&build.pck.path===directory+'/'+PCK&&
-    matching(exe,build.package)&&matching(exe,pin.templateMembers['windows_debug_x86_64.exe'])&&matching(pck,build.pck),
+    matching(exe,build.package)&&matching(pck,build.pck),
     'RENDERED_PORTABLE_TARGET');
   need(equal(files,receipt.files)&&resolve(receipt.portable)===absolute&&resolve(receipt.executable)===resolve(build.package.path)&&
     resolve(receipt.pck)===resolve(build.pck.path)&&receipt.pckSha256===build.pck.sha256,'RENDERED_PORTABLE_CLOSURE');
@@ -465,10 +462,11 @@ async function negatives(context,output,closure,pin,engine,selected,contract){
     need(diagnostic?.startsWith(code),'EXPORT_NEGATIVE_CONTROL',name+' '+diagnostic);
     const row={name,status:'fail',expectedRejectionObserved:true,diagnostic};write(context.directory,name+'.json',row);outcomes.push(row);
   }
-  await rejected('wrong-template-sha512','TEMPLATE_SHA512',()=>templates(context,{...pin,archive:{...pin.archive,sha512:'0'.repeat(128)}}));
-  await rejected('wrong-template-member','TEMPLATE_MEMBER_IDENTITY',async()=>{
-    const subject=structuredClone(pin);subject.templateMembers['windows_debug_x86_64.exe'].sha256='0'.repeat(64);
-    const child={...context,directory:inside(context.directory,'bad-member')};fs.mkdirSync(child.directory);await templates(child,subject);
+  await rejected('wrong-template-version','TEMPLATE_VERSION',async()=>{
+    const child={...context,directory:inside(context.directory,'bad-version')};fs.mkdirSync(child.directory);
+    const archive=inside(child.directory,'wrong-version.tpz');
+    await runner.command(child,'wrong-version-templates',PYTHON,['-B','-c',"import sys,zipfile\nwith zipfile.ZipFile(sys.argv[1],'w') as z: z.writestr('templates/version.txt','4.7.1.stable.mono\\n')",archive]);
+    await templates(child,pin,archive);
   });
   const original=fs.readFileSync(inside(output,'KingdomZombies.pck'));
   await rejected('truncated-pck','PCK_HEADER',()=>pack(original.subarray(0,60)));
@@ -501,10 +499,11 @@ async function buildPackage(context,{gameplay=false}={}){
   const contract=sourceContract();require('./cases/export-profile.cjs').validate(ROOT);
   const pin=document(ROOT,PIN),tools=document(ROOT,'src/godot-game/tools/verification/toolchain.json');
   need(process.platform==='win32'&&process.arch==='x64'&&process.version==='v'+tools.node,'PLATFORM_PIN');
-  const engine=content.sharedFile('tools',tools.archives['win32-x64'].directory,tools.archives['win32-x64'].executable);
-  need(await digest(engine)===tools.archives['win32-x64'].executableSha256,'ENGINE_HASH');
+  // Godot through KZ_GODOT or PATH, accepted by its version (docs/workflow/setup.md#godot); the export runs in the
+  // console executable.
+  const godot=require('../godot-engine.cjs').locate(),engine=godot.console;
   const selected=await templates(context,pin);
-  const version=await runner.command(context,'engine-version',engine,['--headless','--version']);need(version.stdout.trim()===tools.engineFullVersion,'ENGINE_VERSION');
+  const version=await runner.command(context,'engine-version',engine,['--headless','--version']);need(version.stdout.trim()===godot.version,'ENGINE_VERSION');
   const sdk=await runner.command(context,'sdk-version','C:/Program Files/dotnet/dotnet.exe',['--version']);need(sdk.stdout.trim()===tools.sdk,'SDK_PIN');
   const inputs=await runner.command(context,'tracked-inputs','git',['-C',ROOT,'ls-files','--',...EXPORT_PATHSPEC]);
   const source=inside(context.directory,'source');fs.mkdirSync(source);
@@ -550,7 +549,7 @@ async function buildPackage(context,{gameplay=false}={}){
   completePack(context,output,contract);
   const closure=dependencies(output,pin),packageData=packaged(output,contract);
   const template=gameplay?'windows_release_x86_64.exe':'windows_debug_x86_64.exe';
-  need(await digest(binary)===pin.templateMembers[template].sha256,'TEMPLATE_BINARY_MISMATCH');
+  need(await digest(binary)===selected.rows.find(row=>row.name===template).sha256,'TEMPLATE_BINARY_MISMATCH');
   need(await digest(binary)!==await digest(engine),'EDITOR_AS_OUTPUT');
   const clean=cloneOutput(context,'portable',output,closure.rows);
   return {binary,closure,packageData,clean,engine,initial,inputHashes,output,pin,selected,contract,project,authoring};
