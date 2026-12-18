@@ -207,8 +207,10 @@ function audioJudgmentFixture(root,report,picture,reject) {
   const base = 'src/godot-game/';
   for (const file of ['content/audio/events.json','content/fixtures/audio-states.json','content/packs/audio-actions.json',
     'content/packs/audio-interface-ambience.json','assets/audio/actions.wav','assets/audio/interface-ambience.wav']) {
-    fs.mkdirSync(path.dirname(path.join(root,base+file)),{recursive:true});
-    fs.copyFileSync(path.join(ROOT,base+file),path.join(root,base+file),fs.constants.COPYFILE_EXCL);
+    // Logical record paths resolve to the physical game folder in both trees, as audioAuthority reads them.
+    const target = content.inside(root,base+file);
+    fs.mkdirSync(path.dirname(target),{recursive:true});
+    fs.copyFileSync(content.inside(ROOT,base+file),target,fs.constants.COPYFILE_EXCL);
   }
   const authority = e.audioAuthority(root);
   const id = AUDIO_CASE, invocation = report.invocation;
