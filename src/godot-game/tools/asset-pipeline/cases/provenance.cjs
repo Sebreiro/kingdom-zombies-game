@@ -94,9 +94,8 @@ async function provenance(context){
   need(merge1.outputs.length===1&&equal(content.merge(merge1,index),merge1),'H33_MERGE_IDEMPOTENCY');
   need(equal(snapshot(),before),'PRODUCTION_CHANGED');write(context.directory,'inputs-after.json',snapshot());
   return {expected:180,validOutputs:production.valid.length,completedObligations:0,status:'incomplete',controls,
-    currentRetainedSource:{path:retained.path,sha256:retained.sha256,members:retained.members.length,expandedBytes:retained.expandedBytes,scope:'Authenticated streamed retained archive only; current fullpack adoption and acceptance remain unperformed'},
     heldout:{H01:'pass-source',H02:'pass-source',H03:'pass-source',H04:'pass-source',H05:'pass-source-basic',H33:'pass-source-basic'},
-    finalNativeListeningJudgment:'pending-04-32/04-33',originals:'No authoring donor access; tracked originals/source bundle unchanged'};
+    finalNativeListeningJudgment:'pending-04-32/04-33',originals:'No authoring donor access; tracked published assets unchanged'};
 }
 const definition={group:'source',title:'Exact independent census, provenance and staged publication',importance:'Critical',
   rationale:'False identity/coverage or publication can corrupt production provenance',needsGameWindow:false,runGroup:'G0',order:3,
