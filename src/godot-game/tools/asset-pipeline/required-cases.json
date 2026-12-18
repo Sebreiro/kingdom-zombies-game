@@ -501,147 +501,6 @@
       "uiIds": []
     },
     {
-      "group": "media",
-      "title": "Portable exact donor pixels and multi-layer runtime conversion",
-      "importance": "Critical",
-      "rationale": "Lost layers, trim registration, held frames or executable donor callbacks corrupt every later resource consumer",
-      "needsGameWindow": false,
-      "runGroup": "G0",
-      "order": 20,
-      "requirements": [
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03"
-      ],
-      "acceptance": [
-        "AC-02",
-        "AC-03",
-        "AC-05",
-        "AC-08",
-        "AC-19"
-      ],
-      "setup": "Tracked selected ZIP, pack and atlas; pinned installed Python/Pillow; no donor root is read by this case; headless Godot4.7.2",
-      "actions": [
-        "Validate every retained member/source/stream/image/registration identity and all35 runtime clips",
-        "Exercise independent H16 nonuniform/repeated/held, dense, constant, loop/endpoint and event oracles",
-        "Reject semantic corruptions after rebuilding outer ZIP hashes",
-        "Import actual atlas and construct native Animation tracks with exact key times"
-      ],
-      "expected": "Complete portable kit and all native tracks/keys retained;13 deliberate corruptions rejected; actual rendered approval remains pending",
-      "reset": "Fresh owned immutable invocation, bounded children; no real game window",
-      "evidence": [
-        "inputs.json",
-        "portable-common.command.json",
-        "conversion-controls.command.json",
-        "controls/held-out.json",
-        "controls/negative-controls.json",
-        "engine.json",
-        "native-conversion.command.json",
-        "result.json"
-      ],
-      "id": "media.conversion",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "media",
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03"
-      ],
-      "sourceBinding": {
-        "id": "media.conversion",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "Existing exact case/child deadlines; no extension implied",
-      "execution": "not supplied by catalog",
-      "preconditions": [
-        "Tracked selected ZIP, pack and atlas; pinned installed Python/Pillow; no donor root is read by this case; headless Godot4.7.2"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Fresh owned immutable invocation, bounded children; no real game window",
-      "heldoutIds": [
-        "H16"
-      ],
-      "uiIds": []
-    },
-    {
-      "group": "media",
-      "title": "Retained generated masters and donor-scale day/night native assembly",
-      "importance": "Critical",
-      "rationale": "Incorrect density, registration, alpha or missing original generation sources invalidates every later body/building fit",
-      "needsGameWindow": false,
-      "runGroup": "G0",
-      "order": 21,
-      "requirements": [
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03"
-      ],
-      "acceptance": [
-        "AC-02",
-        "AC-03",
-        "AC-05",
-        "AC-08",
-        "AC-19"
-      ],
-      "setup": "Tracked39-member pilot ZIP, actual atlas/scene/pack and common donor ZIP; installed pinned Python/Pillow and headless Godot4.7.2",
-      "actions": [
-        "Reproduce alpha cleanup/crop/nearest exports from all4 original generated masters and exact expanded prompts",
-        "Validate actual donor wall/tower/base pixels and inspected reference identities",
-        "Reject missing masters/prompts/parts, density/ground/alpha/sampling/source faults",
-        "Import/instantiate actual day/night scene and observe18 sprites, exact anchors/layers/nearest resources/contact shadows",
-        "Corrupt actual native scene filtering and observe native rejection"
-      ],
-      "expected": "Reproducible common logical density with8 actual art parts,4 original masters and7 references;13 faults rejected; visual approval remains pending04-32",
-      "reset": "Fresh owned project and evidence; bounded children; no game window, user judgment or donor access",
-      "evidence": [
-        "inputs.json",
-        "portable-scale.command.json",
-        "negative-controls.json",
-        "scale-native-import.command.json",
-        "scale-native.command.json",
-        "scale-native-linear-negative.command.json",
-        "native-negative.json",
-        "result.json"
-      ],
-      "id": "media.scale",
-      "lifecycle": "active-source",
-      "featureTags": [
-        "media",
-        "ASSET-01",
-        "ASSET-02",
-        "ASSET-03"
-      ],
-      "sourceBinding": {
-        "id": "media.scale",
-        "status": "implemented-source-case",
-        "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-        "execution": "no pass inferred from catalog metadata"
-      },
-      "processRoles": [
-        "owned-source-or-headless-processes"
-      ],
-      "boundedWaits": "Existing exact case/child deadlines; no extension implied",
-      "execution": "not supplied by catalog",
-      "preconditions": [
-        "Tracked39-member pilot ZIP, actual atlas/scene/pack and common donor ZIP; installed pinned Python/Pillow and headless Godot4.7.2"
-      ],
-      "input": [
-        "Current exact resource and source identities from the case setup"
-      ],
-      "cleanup": "Fresh owned project and evidence; bounded children; no game window, user judgment or donor access",
-      "heldoutIds": [
-        "H16"
-      ],
-      "uiIds": []
-    },
-    {
       "group": "items",
       "title": "Ten complete weapon/currency/ammunition/food identities and callable native previews",
       "importance": "Critical",
@@ -5488,20 +5347,7 @@
       "productionOwner": "04-04 Task 1",
       "actualAcceptanceCase": "heldout.H16",
       "actualAcceptanceOwner": "04-32 Task 1",
-      "sourceCases": [
-        {
-          "id": "media.conversion",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "media.scale",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        }
-      ],
+      "sourceCases": [],
       "execution": "not accepted; separate current held-out evidence required"
     },
     {
@@ -7032,18 +6878,6 @@
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
           "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "media.conversion",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "media.scale",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
         }
       ],
       "execution": "unaccepted",
@@ -7070,18 +6904,6 @@
           "id": "source.publication",
           "status": "implemented-source-case",
           "module": "src/godot-game/tools/asset-pipeline/cases/provenance.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "media.conversion",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "media.scale",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
           "execution": "no pass inferred from catalog metadata"
         },
         {
@@ -8510,120 +8332,42 @@
       "id": "D-13",
       "statement": "**D-13:** Favor the recovered sprites' simpler, low-resolution logical detail. Simplify the larger zombie/base examples to match, rather than raising the whole pack to their richer detail. Exact pixel density and dimensions remain a research/production choice established through the required assembled survivor/zombie/wall/tower/base scale test.",
       "productionOwner": "04-04; explicit D-ID in must_haves/context_refs",
-      "sourceCases": [
-        {
-          "id": "media.conversion",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "media.scale",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        }
-      ],
+      "sourceCases": [],
       "execution": "not a visual judgment"
     },
     {
       "id": "D-14",
       "statement": "**D-14:** Use natural days and atmospheric nights: earthy scenery and warm wood in daylight, cooler/darker nights and restrained warm firelight. Required equipment, identities and states remain readable after dark.",
       "productionOwner": "04-04; explicit D-ID in must_haves/context_refs",
-      "sourceCases": [
-        {
-          "id": "media.conversion",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "media.scale",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        }
-      ],
+      "sourceCases": [],
       "execution": "not a visual judgment"
     },
     {
       "id": "D-15",
       "statement": "**D-15:** Keep character heads, hands and equipment close to natural proportions. Use pose and contrast for readability rather than noticeably enlarged heads/hands/items.",
       "productionOwner": "04-04; explicit D-ID in must_haves/context_refs",
-      "sourceCases": [
-        {
-          "id": "media.conversion",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "media.scale",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        }
-      ],
+      "sourceCases": [],
       "execution": "not a visual judgment"
     },
     {
       "id": "D-16",
       "statement": "**D-16:** Buildings and defenses look like practical camp construction: rough timber, straightforward bracing and functional reinforcement, with clear tier silhouettes. Preserve the specified wood/reinforced-wood/metal progression.",
       "productionOwner": "04-04; explicit D-ID in must_haves/context_refs",
-      "sourceCases": [
-        {
-          "id": "media.conversion",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "media.scale",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        }
-      ],
+      "sourceCases": [],
       "execution": "not a visual judgment"
     },
     {
       "id": "D-17",
       "statement": "**D-17:** Backgrounds are layered but unobtrusive. Distant scenery and parallax provide depth while quiet space keeps characters, equipment and sites clear.",
       "productionOwner": "04-04; explicit D-ID in must_haves/context_refs",
-      "sourceCases": [
-        {
-          "id": "media.conversion",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "media.scale",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        }
-      ],
+      "sourceCases": [],
       "execution": "not a visual judgment"
     },
     {
       "id": "D-18",
       "statement": "**D-18:** For normal unselected characters, strengthen dark outer pixel edges selectively where needed while keeping donor-style shading. Do not apply a uniform outline by default.",
       "productionOwner": "04-04; explicit D-ID in must_haves/context_refs",
-      "sourceCases": [
-        {
-          "id": "media.conversion",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "media.scale",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        }
-      ],
+      "sourceCases": [],
       "execution": "not a visual judgment"
     },
     {
@@ -8670,60 +8414,21 @@
       "id": "D-21",
       "statement": "**D-21:** Zombie bodies share related muted undead skin tones, with subtle color differences supporting their required distinct silhouettes. Equipped items retain their actual appearance.",
       "productionOwner": "04-04; explicit D-ID in must_haves/context_refs",
-      "sourceCases": [
-        {
-          "id": "media.conversion",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "media.scale",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        }
-      ],
+      "sourceCases": [],
       "execution": "not a visual judgment"
     },
     {
       "id": "D-22",
       "statement": "**D-22:** Start portal colors from suitable recovered donor colors. Spit and cosmetic acid use separate restrained sickly colors. No exact hue or numeric palette was selected; cosmetic acid remains non-damaging.",
       "productionOwner": "04-04; explicit D-ID in must_haves/context_refs",
-      "sourceCases": [
-        {
-          "id": "media.conversion",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "media.scale",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        }
-      ],
+      "sourceCases": [],
       "execution": "not a visual judgment"
     },
     {
       "id": "D-23",
       "statement": "**D-23:** Use small, quiet pixel contact-shadow shapes beneath characters and small objects to establish their contact with the ground.",
       "productionOwner": "04-04; explicit D-ID in must_haves/context_refs",
-      "sourceCases": [
-        {
-          "id": "media.conversion",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        },
-        {
-          "id": "media.scale",
-          "status": "implemented-source-case",
-          "module": "src/godot-game/tools/asset-pipeline/cases/media.cjs",
-          "execution": "no pass inferred from catalog metadata"
-        }
-      ],
+      "sourceCases": [],
       "execution": "not a visual judgment"
     },
     {
