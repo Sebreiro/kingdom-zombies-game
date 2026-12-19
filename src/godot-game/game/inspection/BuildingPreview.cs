@@ -223,6 +223,7 @@ internal sealed class BuildingPreview
             node.QueueFree();
         }
 
+        _state.Textures.Retire();
         _state.Atlas = null;
         _state.GuardAtlas = null;
     }

@@ -95,6 +95,7 @@ public sealed partial class InspectionRoot : Node2D
         GetNode<Button>(path: "Shell/Toolbar/Cancel").Pressed -= Cancel;
         GetNode<Button>(path: "Shell/Workspace/Preview/Actions/Details").Pressed -= Details;
         GetNode<Button>(path: "Shell/Workspace/Preview/Actions/Copy").Pressed -= Copy;
+        _load.Scenes.Retire();
         HubResources.Close();
     }
 
