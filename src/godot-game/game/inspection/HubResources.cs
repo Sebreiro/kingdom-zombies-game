@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace KingdomZombies.Inspection;
@@ -5,8 +6,10 @@ namespace KingdomZombies.Inspection;
 /// <summary>
 /// Keeps the managed wrapper of every resource an inspection hub session loads reachable until that session ends.
 /// A reachable wrapper is never finalized while Godot hands its cached native resource to a later selection. This is
-/// the workaround for the item preview managed handle failure in docs/workflow/engine-defects.md. Outside a hub
-/// session it retains nothing.
+/// the workaround for the item preview managed handle failure in docs/workflow/engine-defects.md. When the last
+/// session ends it disposes the wrappers itself, on the main thread. A wrapper left to the garbage collector frees
+/// its texture from the finalizer thread, and a texture freed there after the last drawn frame is reported as leaked
+/// when the process exits (the hub exit texture leak on the same page). Outside a hub session it retains nothing.
 /// </summary>
 internal static class HubResources
 {
@@ -16,7 +19,7 @@ internal static class HubResources
         _sessions++;
     }
 
-    /// <summary>Ends one hub session; ending the last open session releases every retained wrapper.</summary>
+    /// <summary>Ends one hub session; ending the last open session disposes and releases every wrapper.</summary>
     internal static void Close()
     {
         if (_sessions == 0)
@@ -27,6 +30,11 @@ internal static class HubResources
         _sessions--;
         if (_sessions == 0)
         {
+            foreach (object resource in _held)
+            {
+                (resource as IDisposable)?.Dispose();
+            }
+
             _held.Clear();
         }
     }

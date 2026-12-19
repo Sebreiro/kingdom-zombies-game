@@ -78,13 +78,14 @@ Run `node src/godot-game/tools/asset-pipeline/check.cjs --self-test-editor-impor
 **Workaround.** [InspectionRoot](../../src/godot-game/game/inspection/InspectionRoot.cs) keeps resource wrappers alive for the lifetime of its inspection hub in two ways:
 
 - It retains the weapons and wearables [scene wrappers](../../src/godot-game/game/inspection/WorldPreview.cs) (`WorldPreview.ItemScenes`, Phase 5). Individual selections still authenticate the scene before instantiating it. Replacing or resetting a preview retires its child nodes while the hub keeps the two scene wrappers alive.
-- It opens a hub session in [HubResources](../../src/godot-game/game/inspection/HubResources.cs) when it becomes ready and closes it when it leaves the tree (Phase 7). Every other `ResourceLoader.Load` in the inspection hub passes its result to `HubResources.Keep`, which returns it unchanged and holds it until the session closes. This covers the world and effect atlases in `WorldPreview.Attach`, the building and guard atlases, the character, corpse, crowd, identity, inventory and camp textures, the inspection theme and the typography fonts. Each load still runs on every selection, so what is loaded and shown does not change. The wrappers' lifetime changes, and with it the lifetime of the native textures, themes and fonts they reference, which stay loaded and decoded for the whole hub session. A wrapper of a cached resource is held once, so the held set is bounded by the number of distinct resources. All the PNGs under `game/assets` together are about 55 MiB of decoded image data (RGBA8; mipmaps are not confirmed, because no `.import` file is tracked for the PNGs), reached only if a session visits every atlas, and the themes and fonts are small. The hub scene already held the inspection theme and its 21.6 MiB `donor-kit.png` atlas before the extension, so it adds at most about 34 MiB. The creator accepted this residency in D-43 in the [Phase 7 context](../../.planning/phases/07-camp-economy-and-development/07-CONTEXT.md). Outside a hub session, for example when gameplay uses a class the hub also uses, `Keep` holds nothing.
+- It opens a hub session in [HubResources](../../src/godot-game/game/inspection/HubResources.cs) when it becomes ready and closes it when it leaves the tree (Phase 7). Every other `ResourceLoader.Load` in the inspection hub passes its result to `HubResources.Keep`, which returns it unchanged and holds it until the session closes. When the last session closes, `HubResources` disposes each held wrapper on the main thread before it drops it ([hub exit texture leak](#hub-exit-texture-leak)). This covers the world and effect atlases in `WorldPreview.Attach`, the building and guard atlases, the character, corpse, crowd, identity, inventory and camp textures, the inspection theme and the typography fonts. Each load still runs on every selection, so what is loaded and shown does not change. The wrappers' lifetime changes, and with it the lifetime of the native textures, themes and fonts they reference, which stay loaded and decoded for the whole hub session. A wrapper of a cached resource is held once, so the held set is bounded by the number of distinct resources. All the PNGs under `game/assets` together are about 55 MiB of decoded image data (RGBA8; mipmaps are not confirmed, because no `.import` file is tracked for the PNGs), reached only if a session visits every atlas, and the themes and fonts are small. The hub scene already held the inspection theme and its 21.6 MiB `donor-kit.png` atlas before the extension, so it adds at most about 34 MiB. The creator accepted this residency in D-43 in the [Phase 7 context](../../.planning/phases/07-camp-economy-and-development/07-CONTEXT.md). Outside a hub session, for example when gameplay uses a class the hub also uses, `Keep` holds nothing.
 
 **Known limits of the hub session.** None of these happens in any current harness or player path. Every harness creates one hub per process and frees it before quitting, and no player path hosts the hub.
 
 - `HubResources.Close()` is the last statement of `InspectionRoot._ExitTree`. An exception earlier in that teardown leaves the session open until the process exits, and any later `Keep` in that process, including one reached from gameplay, then retains too.
 - Removing the same `InspectionRoot` and adding it again closes the session without reopening it, because `_Ready` does not run again.
-- A hub created in the same process after an earlier hub has closed starts loading as that session releases its wrappers, so its first loads are not protected. Two hubs that exist at the same time share one counted session and stay protected until the last one closes.
+- A hub created in the same process after an earlier hub has closed loads its resources anew: the earlier session disposed its wrappers when it closed. Two hubs that exist at the same time share one counted session and stay protected until the last one closes.
+- Closing the last session disposes every held wrapper. Godot hands one managed wrapper per native resource to every caller, so code outside the hub that still holds a resource the hub also loaded would find its wrapper disposed. No such code exists: no process runs the hub and gameplay together.
 - A `Close` without an `Open` is silently ignored.
 
 **Verification.** Run `node src/godot-game/tools/asset-pipeline/check.cjs --case world.replacement` with the pinned Windows toolchain. The existing case exercises rapid replacement, error and recovery through the native hub and requires clean stderr. `asset-pipeline.content.census` also requires clean stderr from every hub cohort. The Tier 1 `HubResourceRetentionTests` prove, without the engine, that the compiled holder keeps a wrapper reachable while a session is open and releases it after the last close, that it holds nothing outside a session, that every `ResourceLoader.Load` in the inspection hub except the item preview scene passes its result to `HubResources.Keep`, and that `InspectionRoot` opens the session before any selection and closes it on exit. They do not prove that retention removes the failure. Neither does a passing `world.replacement` or census run: the failure is intermittent, five `world.replacement` reruns passed in Phase 4 and the census passed in Phase 7 Runs 1 and 8 at the unextended code. Keep the workaround until engine source or a targeted trace establishes safe wrapper reuse. A passing rerun alone cannot resolve the intermittent failure.
@@ -92,3 +93,38 @@ Run `node src/godot-game/tools/asset-pipeline/check.cjs --self-test-editor-impor
 **Not covered.** Gameplay resource loads outside the inspection hub, such as `FoundationAppearanceAssets` and `FoundationInventoryArt`, are not retained. The failure has not been seen there.
 
 The original invocation and the five reruns are recorded in the [Phase 4 review summary](../../.planning/phases/04-asset-production/04-24-SUMMARY.md) and the [closure exception](../../.planning/phases/04-asset-production/04-CLOSURE-EXCEPTION.md).
+
+## Hub exit texture leak
+
+**Symptom.** On `748dc228` (quick task 261219-m5e), `asset-pipeline.content.census` failed with `CENSUS_NATIVE_CONTENT fx-0 []` in two runs out of two. Every census outcome passed and the hub process exited with code 0, but Godot printed at exit:
+
+```text
+ERROR: 1 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+WARNING: 1 ObjectDB instance was leaked at exit (run with `--verbose` for details).
+```
+
+With `--verbose` the leaked instance is an `Image` with reference count 1: the image a texture holds. The census requires clean output from every hub cohort, so the case fails.
+
+**Evidence.** The `fx-0` cohort driver was run repeatedly on one imported project copy; each run visits FX-01 to FX-12 in one hub and quits.
+
+| Run | Leaked at exit |
+| --- | --- |
+| Unchanged, 12 effect rows | 4 of 6 and 5 of 8 runs |
+| Without the fire light gradient texture the page builds in code | 7 of 10 runs |
+| Unchanged, any 1, 3 or 6 of the rows | 0 of 66 runs |
+| `DOTNET_GCgen0size=0x20000000` (no collection during the run) | 0 of 8 runs |
+| `DOTNET_gcConcurrent=0` | 0 of 8 runs |
+| `HubResources` never drops its wrappers | 8 of 10 runs |
+| `HubResources.Close` disposes its wrappers | 0 of 12 runs |
+
+A listing of the managed wrappers alive at the end of `InspectionRoot._ExitTree` showed three, all textures the hub had loaded and kept: `main-tiers.png` and `environment.png` with a native reference count of 1 (only the wrapper held them) and `effects.png`, still used by the page's nodes.
+
+**Working diagnosis.** After the session closed, nothing reachable held those wrappers, so the garbage collector could finalize them. The finalizer thread then releases the last reference and deletes the texture on that thread. A rendering resource freed from a thread other than the main one is queued until the next drawn frame; when the process quits first, the queue is never run and the engine reports the texture as leaked. Whether a collection falls into that window depends on how much the process has allocated, which is why only the long cohort leaked and why any change to allocation moves the failure. The order of these operations inside the engine was not traced. The code involved predates the task; `dev` was not measured.
+
+Keeping the wrappers for the whole process did not help: they are then disposed while the engine unloads the .NET runtime, which is also too late for the rendering queue.
+
+**Workaround.** `HubResources.Close` disposes every held wrapper when the last hub session ends, in `InspectionRoot._ExitTree` on the main thread. A texture nobody else uses is freed at once; one that nodes still use loses only the wrapper's reference and is freed with those nodes, also on the main thread. The engine binary stays official and unpatched.
+
+**Verification.** Run `node src/godot-game/tools/asset-pipeline/check.cjs --case content.census` with the pinned Windows toolchain. The Tier 1 `HubResourceRetentionTests` prove that the last close disposes a kept wrapper and that an earlier close does not. Like the handle failure above, the leak is intermittent, so one passing run does not prove its absence; the table above is the evidence.
+
+**Not covered.** Gameplay drops the wrappers of cached resources without disposing them, because other holders share them (`RigLibrary`, `FoundationInventoryArt`). The same leak report at exit is possible there. It has not been seen in the headless game checks.

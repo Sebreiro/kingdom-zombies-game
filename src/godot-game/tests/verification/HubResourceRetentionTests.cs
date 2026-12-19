@@ -38,6 +38,40 @@ public sealed class HubResourceRetentionTests
         kept.IsAlive.ShouldBeFalse();
     }
 
+    /// <summary>
+    /// The last close disposes each kept wrapper itself, so its native resource is freed on the main thread and not
+    /// later by the finalizer thread. An earlier close leaves the wrapper usable.
+    /// </summary>
+    [Fact]
+    public void Close_LastHubSession_DisposesKeptWrappers()
+    {
+        Type subject = Subject();
+        Call(subject: subject, name: "Open");
+        Call(subject: subject, name: "Open");
+        MethodInfo keep = subject.GetMethod(name: "Keep", bindingAttr: BindingFlags.NonPublic | BindingFlags.Static)
+                ?? throw new InvalidOperationException(message: "Keep");
+        using var wrapper = new MemoryStream();
+        keep.MakeGenericMethod(typeArguments: typeof(MemoryStream)).Invoke(obj: null, parameters: [wrapper])
+                .ShouldBeSameAs(expected: wrapper);
+        Call(subject: subject, name: "Close");
+        wrapper.CanRead.ShouldBeTrue();
+        Call(subject: subject, name: "Close");
+        wrapper.CanRead.ShouldBeFalse();
+    }
+
+    /// <summary>A wrapper kept outside a hub session is not disposed by a close.</summary>
+    [Fact]
+    public void Close_NoHubSession_DisposesNothing()
+    {
+        Type subject = Subject();
+        MethodInfo keep = subject.GetMethod(name: "Keep", bindingAttr: BindingFlags.NonPublic | BindingFlags.Static)
+                ?? throw new InvalidOperationException(message: "Keep");
+        using var wrapper = new MemoryStream();
+        _ = keep.MakeGenericMethod(typeArguments: typeof(MemoryStream)).Invoke(obj: null, parameters: [wrapper]);
+        Call(subject: subject, name: "Close");
+        wrapper.CanRead.ShouldBeTrue();
+    }
+
     /// <summary>Outside a hub session, such as gameplay, keeping a resource leaves its lifetime unchanged.</summary>
     [Fact]
     public void Keep_NoHubSession_RetainsNothing()
