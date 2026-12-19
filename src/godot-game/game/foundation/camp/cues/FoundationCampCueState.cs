@@ -169,7 +169,8 @@ internal sealed class FoundationCampCueState
         }
 
         double x = scene.ScreenX(x: site.X);
-        int top = GroundScreenY - art.TopPixels(site: site);
+        int top = GroundScreenY - (int)Math.Round(value: art.TopPixels(site: site) * WorldCamera.Zoom,
+                mode: MidpointRounding.AwayFromZero);
         if (site.Workers == 0)
         {
             return new CampCue(key: Key(kind: CampCueKind.Waiting, subject: site.Id), kind: CampCueKind.Waiting,
@@ -419,12 +420,14 @@ internal sealed class FoundationCampCueState
 
         internal double ScreenX(decimal x)
         {
-            return Offset + ((double)(x - Origin) * FoundationSpectator.PixelsPerUnit / 1000);
+            return Offset + ((double)(x - Origin) * FoundationSpectator.PixelsPerUnit / 1000
+                    * WorldCamera.Zoom);
         }
 
         internal double ScreenY(decimal y)
         {
-            return GroundScreenY - ((double)(y - Ground) * FoundationSpectator.PixelsPerUnit / 1000);
+            return GroundScreenY - ((double)(y - Ground) * FoundationSpectator.PixelsPerUnit / 1000
+                    * WorldCamera.Zoom);
         }
     }
 }

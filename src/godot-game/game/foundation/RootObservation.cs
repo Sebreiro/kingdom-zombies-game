@@ -5,6 +5,7 @@ using System.Text.Json;
 using Godot;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Automation;
+using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 
@@ -85,7 +86,8 @@ internal static class RootObservation
                     errorVisible = root.GetNode<Control>(path: "Menu/Error").Visible,
                     menuVisible = root.GetNode<Control>(path: "Menu").Visible,
                     cameraX = coordinator?.LocalActor is null
-                            ? 0 : 640 - root.GetNode<Node2D>(path: "World").Position.X,
+                            ? 0 : WorldCamera.At(
+                                    worldOffsetX: root.GetNode<Node2D>(path: "World").Position.X),
                     focused = root.GetWindow().HasFocus(),
                     width = image.GetWidth(),
                     height = image.GetHeight(),
