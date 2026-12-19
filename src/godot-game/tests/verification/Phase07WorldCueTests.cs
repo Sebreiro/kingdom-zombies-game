@@ -63,7 +63,7 @@ public sealed class Phase07WorldCueTests
         (waiting.Frame.Width, waiting.Frame.Height).ShouldBe(expected: (96, 32));
         waiting.Frame.X.ShouldBe(expected: (int)Math.Round(value: Anchor(readback: bought, x: frame.X) - 48,
                 mode: MidpointRounding.AwayFromZero));
-        (waiting.Frame.Y + waiting.Frame.Height).ShouldBe(expected: 540 - 96 - 8);
+        (waiting.Frame.Y + waiting.Frame.Height).ShouldBe(expected: 540 - 240 - 8);
         Inside(cue: waiting);
         FoundationRunReadback working = Staffed(coordinator: solo);
         CampCueSite row = Row(readback: working);
@@ -175,7 +175,8 @@ public sealed class Phase07WorldCueTests
 
     /// <summary>
     /// UIC-11: cues sit 8 px above their anchors, stack upward in ordinal order and clamp into (24, 136, 1232, 504),
-    /// never reaching the action row at y 648.
+    /// never reaching the action row at y 648. A tier 3 main building is taller than that box at the 2.5 world zoom,
+    /// so its cue rests on the top edge of the box.
     /// </summary>
     [Fact]
     public void WorldCueBox_Anchors_ClampAndStack()
@@ -185,17 +186,17 @@ public sealed class Phase07WorldCueTests
         object main = Site(id: "main", kind: "Main", side: "Center", x: 0, tier: 3, health: 3000, maximum: 3200,
                 order: "Repair", workers: 1);
         Cue repair = Cues(copy: copy, art: art, world: World(sites: [main], actorX: 0)).ShouldHaveSingleItem();
-        (repair.Frame.Y + repair.Frame.Height).ShouldBe(expected: 540 - 176 - 8);
+        repair.Frame.Y.ShouldBe(expected: 136);
         Cues(copy: copy, art: art, world: World(sites: [Staffed(id: Wall, x: -39_375)], actorX: -39_375))
                 .ShouldHaveSingleItem().Frame.X.ShouldBe(expected: 24);
         Cues(copy: copy, art: art, world: World(sites: [Staffed(id: Wall, x: 39_375)], actorX: 39_375))
                 .ShouldHaveSingleItem().Frame.X.ShouldBe(expected: 1160);
-        object[] pair = [Staffed(id: Wall, x: -25_000), Staffed(id: Tower, x: -21_000, kind: "Tower")];
-        ImmutableArray<Cue> stacked = Cues(copy: copy, art: art, world: World(sites: pair, actorX: -23_000));
+        object[] pair = [Staffed(id: Wall, x: -7000, kind: "Tower"), Staffed(id: Tower, x: -5000, kind: "Tower")];
+        ImmutableArray<Cue> stacked = Cues(copy: copy, art: art, world: World(sites: pair, actorX: -6000));
         Cue tower = stacked.Single(predicate: cue => StringComparer.Ordinal.Equals(x: cue.Subject, y: Tower));
         Cue wall = stacked.Single(predicate: cue => StringComparer.Ordinal.Equals(x: cue.Subject, y: Wall));
-        (tower.Frame.X - wall.Frame.X).ShouldBe(expected: 64);
-        (tower.Frame.Y + tower.Frame.Height).ShouldBe(expected: 540 - 96 - 8);
+        (tower.Frame.X - wall.Frame.X).ShouldBe(expected: 80);
+        (tower.Frame.Y + tower.Frame.Height).ShouldBe(expected: 540 - 240 - 8);
         wall.Frame.Y.ShouldBe(expected: tower.Frame.Y - 4 - wall.Frame.Height);
         object[] high = [new { Id = Owner, X = 0m, Y = 0m }, new { Id = Second, X = 1000m, Y = 20_000m }];
         Cue raised = Cues(copy: copy, art: art, world: World(sites: [], actorX: null, actors: high,
@@ -221,7 +222,7 @@ public sealed class Phase07WorldCueTests
         Cue cue = Cues(copy: copy, art: art, world: Pair(events: danger)).ShouldHaveSingleItem();
         (cue.Kind, cue.Glyph, cue.Label, cue.Emphasis, cue.Subject, cue.EventId).ShouldBe(
                 expected: (CueKind.Danger, "!", "Danger", true, Second, (long?)7));
-        (cue.Frame.Y + cue.Frame.Height).ShouldBe(expected: 540 - 112 - 8);
+        (cue.Frame.Y + cue.Frame.Height).ShouldBe(expected: 540 - 152 - 8);
         Cue night = Cues(copy: copy, art: art, world: Pair(events: [Event(id: 8, kind: "InterruptedNightfall",
                 at: 5000, subject: Second)])).ShouldHaveSingleItem();
         (night.Kind, night.Glyph, night.Label, night.Emphasis).ShouldBe(
@@ -770,6 +771,7 @@ public sealed class Phase07WorldCueTests
     private const string Wall = "left.wall.1";
     private const string Second = "survivor-02";
     private const string Clearing = "left.clearing.1";
+    private const double Zoom = 2.5;
 
     /// <summary>The text band of an 88 × 235 slot label at y 600 with 22 px lines and no margins or spacing.</summary>
     private static (float Top, float Height) Band(Align alignment, int lines)
@@ -880,17 +882,19 @@ public sealed class Phase07WorldCueTests
                         .GetString(), y: Owner)).GetProperty(propertyName: "X").GetDecimal();
     }
 
-    /// <summary>Gets the world node's screen offset: 640 minus the camera centred on the local survivor.</summary>
+    /// <summary>
+    /// Gets the world node's screen offset: 640 minus the camera centred on the local survivor, at the 2.5 world zoom.
+    /// </summary>
     private static double Offset(FoundationRunReadback readback)
     {
         decimal origin = readback.World.ShouldNotBeNull().GetProperty(propertyName: "OriginX").GetDecimal();
-        return 640 - ((double)(ActorX(readback: readback) - origin) * 16 / 1000);
+        return 640 - ((double)(ActorX(readback: readback) - origin) * 16 / 1000 * Zoom);
     }
 
     private static double Anchor(FoundationRunReadback readback, long x)
     {
         decimal origin = readback.World.ShouldNotBeNull().GetProperty(propertyName: "OriginX").GetDecimal();
-        return Offset(readback: readback) + ((double)(x - origin) * 16 / 1000);
+        return Offset(readback: readback) + ((double)(x - origin) * 16 / 1000 * Zoom);
     }
 
     private static void Inside(Cue cue)
@@ -980,7 +984,7 @@ public sealed class Phase07WorldCueTests
                 StringComparer.Ordinal.Equals(x: actor.GetProperty(propertyName: "Id").GetString(), y: Second))
                 .GetProperty(propertyName: "X").GetDecimal();
         return [.. state.Build(copy: copy, world: world, local: null, worldOffsetX: 640 - ((double)(x - origin) * 16
-                / 1000), viewportWidth: 1280, sessionId: sessionId, art: art).Where(predicate: cue =>
+                / 1000 * Zoom), viewportWidth: 1280, sessionId: sessionId, art: art).Where(predicate: cue =>
                         cue.Kind is CueKind.Danger or CueKind.Nightfall)];
     }
 
