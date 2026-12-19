@@ -19,8 +19,11 @@ function rolesFor(selected) {
   return wide.length ? four : pair;
 }
 
-// FoundationSpectator.CameraLimitPixels (07-08): the travel limit ±320 u in runtime pixels minus half the viewport.
-const cameraLimitPixels = 4480;
+// FoundationSpectator.CameraLimitPixels (07-08), in world pixels: the travel limit ±320 u (16 px per u) minus the half
+// viewport the world zoom leaves (640 / WorldCamera.Zoom).
+const cameraLimitPixels = 4864;
+// The world pixels the 1280 px screen shows at WorldCamera.Zoom (2.5).
+const cameraSpanPixels = 1280 / 2.5;
 const center = (row, id) => Math.max(-cameraLimitPixels, Math.min(cameraLimitPixels,
   (actor(row, id)?.X - row.phase06.World.OriginX) * 16 / 1000));
 const stableCamera = (frame, draw) => frame.input.spectator.Camera === draw.input.spectator.Camera
@@ -67,8 +70,9 @@ function rosterMatches(draw, count) {
     + entry.Label) && rows.filter(row => row.text.includes('(You)')).length === 1;
 }
 
-// Spec 3.1 defines u as about a standing survivor's body width; the world draws 1000 subunits (1 u) as 16 px.
-const bodyWidth = 16;
+// Spec 3.1 defines u as about a standing survivor's body width; the world draws 1000 subunits (1 u) as 16 world
+// pixels, which WorldCamera.Zoom (2.5) enlarges to 40 screen px. A drawn actor's screenX is in screen px.
+const bodyWidth = 40;
 
 // The `count` controlled bodies stand at pairwise different drawn X, at least one body width apart.
 function spread(draw, count) {
@@ -415,12 +419,13 @@ function respawnGate(rows, survivor) {
     row.spectator.CanRespawn).frame};
 }
 
-// UI-SPEC: a successor within a quarter of the 1280 px camera span from the held center gets a 0.25 s smooth
-// handover; a greater displacement cuts to it. Judged from the committed frames that show the transfer notice.
+// UI-SPEC: a successor within a quarter of the camera span from the held center gets a 0.25 s smooth handover; a
+// greater displacement cuts to it. The camera centers are world pixels, and the 1280 px screen shows 1280 /
+// WorldCamera.Zoom (2.5) = 512 of them. Judged from the committed frames that show the transfer notice.
 function handover(rows, held, target) {
   const transfer = rows.filter(row => row.spectator?.TransferNotice?.startsWith('Control transferred'));
   if (!transfer.length || !Number.isFinite(held) || !Number.isFinite(target)) return null;
-  const expected = Math.abs(target - held) <= 1280 / 4 ? 'smooth' : 'cut';
+  const expected = Math.abs(target - held) <= cameraSpanPixels / 4 ? 'smooth' : 'cut';
   const between = value => value > Math.min(held, target) && value < Math.max(held, target);
   const observed = transfer.some(row => row.spectator.Smoothing && between(row.spectator.Camera)) ? 'smooth'
     : !transfer[0].spectator.Smoothing && Math.abs(transfer[0].spectator.Camera - target) < 0.02 ? 'cut' : 'none';

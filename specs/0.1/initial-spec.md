@@ -1024,3 +1024,16 @@ These proposals do not add an engine requirement or a development deadline. They
 **Primary balance checks:** the opening supply must support a viable camp; food and zombie money must fund growth without removing tradeoffs; arrows and equipment durability must create replacement demand without unavoidable ammunition starvation; expanding and destroying portals must reduce ordinary attack sources while retaliation remains threatening; both solo and four-player play must support the intended run length at the same configured difficulty.
 
 Changing a proposed value should update its configuration and this baseline record. Changing a confirmed feature or exclusion is a scope change and should be recorded explicitly rather than silently inherited from a reference game.
+
+## 17. Amendments
+
+Dated changes to the text above. An amendment replaces the sentences it names; those sentences stay in place because the configuration documents quote their sections.
+
+### 17.1 Skeletal vector characters and a closer camera (2026-12-19, quick 261219-m5e)
+
+Requested by the creator. It changes how characters look and how close the camera is. It changes no gameplay rule.
+
+- **Characters.** The survivor and the seven zombie archetypes are drawn as detailed vector figures in a realistic style and animated by a skeleton with blended, interpolated motion. This replaces "pixel-art" for characters in the Presentation row of section 1 and in section 13.3. The current figures are generated placeholders; hand-drawn art replaces them later on the same skeleton contract.
+- **Other art.** Buildings, the map, wildlife, effects, item icons and the interface keep their pixel art.
+- **Camera.** The default camera shows 32 u horizontally at 16:9. This replaces "80 u" in section 13.2. Smoothing and map bounds are unchanged. The `camera.horizontalUnits` value of the presentation configuration still records 80; the game does not read it yet, and it changes when the game starts reading the presentation configuration.
+- **Unchanged.** Visible equipped clothing, armor and weapons on every body, logical left and right hands on either facing, the bow's aim range, attack and release moments, corpses that keep their remaining equipment, and the crown rules.

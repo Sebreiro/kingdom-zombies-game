@@ -12,14 +12,13 @@ const specificationPath = 'specs/0.1/initial-spec.md';
 const catalogPath = tools + 'game-tests/catalog.json';
 const assetContentPath = tools + 'asset-pipeline/content.cjs';
 const gameContent = 'src/godot-game/game/content/';
-const characterInputs = ['src/godot-game/core/population/CharacterPresentation.cs',
-  'src/godot-game/core/population/CharacterDefinitionCheck.cs',
-  'src/godot-game/core/population/CharacterBowState.cs',
-  'src/godot-game/game/inspection/CharacterPreview.cs', 'src/godot-game/game/inspection/character/',
-  gameContent + 'animation/locomotion-melee.json',
+// The skeletal character rigs: the generator, the scenes and sheets it writes, the code that drives a rig in the world
+// and in the inspection hub, and the generated documents that deliver the rigs.
+const characterInputs = [tools + 'character-rig/', 'src/godot-game/game/assets/characters/rig/',
+  'src/godot-game/game/foundation/rig/', 'src/godot-game/game/inspection/rig/',
+  gameContent + 'animation/locomotion-melee.json', gameContent + 'animation/fits-a.json',
   gameContent + 'config/combat.json', gameContent + 'config/items.json',
-  ...['a', 'b', 'c'].flatMap(family => [gameContent + 'packs/bodies-' + family + '.json',
-    gameContent + 'animation/fits-' + family + '.json'])];
+  ...['a', 'b', 'c'].map(family => gameContent + 'packs/bodies-' + family + '.json')];
 const caseModule = name => tools + 'asset-pipeline/cases/' + name + '.cjs';
 const liveAssetInputs = {
   'animation.cjs': [...characterInputs, 'src/godot-game/game/inspection/InspectionRoot.cs'],

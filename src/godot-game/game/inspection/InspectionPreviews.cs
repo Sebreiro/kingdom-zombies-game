@@ -16,7 +16,7 @@ internal sealed class InspectionPreviews : IDisposable
 
     internal InspectionInput? Input { get; set; }
 
-    internal CharacterPreview? Character { get; set; }
+    internal RigPreview? Character { get; set; }
 
     internal WorldPreview? World { get; set; }
 
@@ -35,6 +35,7 @@ internal sealed class InspectionPreviews : IDisposable
     internal void Tick(double delta)
     {
         Shell?.Tick(delta: delta);
+        Character?.Tick(delta: delta);
         Audio?.Tick(delta: delta);
         Data?.Tick(delta: delta);
         Resource?.Tick(delta: delta);

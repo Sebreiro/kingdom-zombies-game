@@ -1925,6 +1925,11 @@ async function mainCase(state) {
 // therefore finds it outside with the carcass already shown.
 const NightLead = Object.freeze({ms: 25_000, min: 20_000, max: 25_000});
 
+// The world is drawn 2.5 times enlarged (WorldCamera.Zoom), so the 1280 px screen shows 32 u: 16 u each side of the
+// controlled survivor the camera follows. A world position counts as in camera view within 15 u of that survivor, one
+// unit (40 screen px) inside the screen edge.
+const ViewSubunits = 15_000;
+
 async function nightCase(state) {
   const peer = at(state), start = started(state);
   const first = await run.enter(state, peer, 'camp');
@@ -1958,7 +1963,7 @@ async function nightCase(state) {
   await run.tap(state, peer, key.inventory);
   const mainX = siteX(first.input, 'main');
   await walkTo(state, peer, mainX + 40_000, 1000);
-  const inView = (row, x) => Math.abs(x - actor(row).X) <= 38_000;
+  const inView = (row, x) => Math.abs(x - actor(row).X) <= ViewSubunits;
   const untilEdge = () => ends - 1000 - world(run.last(peer).input).Elapsed;
   const kill = await nearUntil(state, peer, row => world(row).Loot.some(entry => entry.Id.startsWith('carcass.')
     && inView(row, entry.X)), 'a carcass in camera view before nightfall', Math.max(0, untilEdge()));
@@ -1968,7 +1973,8 @@ async function nightCase(state) {
   // The player follows the hunter when it leaves the camera view (real time, no step).
   const away = actor(run.last(peer).input, hunter);
   if (away && !inView(run.last(peer).input, away.X)) {
-    await walkTo(state, peer, away.X, 30_000, row => !!actor(row, hunter) && inView(row, actor(row, hunter).X));
+    await walkTo(state, peer, away.X, ViewSubunits - 5000, row => !!actor(row, hunter)
+      && inView(row, actor(row, hunter).X));
   }
   // Steps of at most 1 000 ms until 1 000 ms before nightfall (Pitfall 4, D-36).
   await restStepTo(state, peer, ends - 1000, [ends], {window: 60_000, far: RestlessStepMs, reason: 'into the evening'});
@@ -2011,7 +2017,8 @@ async function nightCase(state) {
     'right-zone animals drawn');
   const portalX = world(first.input).Portals.find(entry => entry.Id === 'right.portal.1')?.X;
   if (!Number.isFinite(portalX)) throw new Error('CAMP_PRECONDITION right.portal.1');
-  await walkTo(state, peer, portalX, 30_000);
+  // East until the portal is in camera view, a few units inside the screen edge.
+  await walkTo(state, peer, portalX, ViewSubunits - 3000);
   const portal = await shot(state, peer, 'night-portal', row => (row.campArt ?? []).includes('right.portal.1:active'));
   return run.finish(state, 'phase07.solo.night', [peer], start, {hunter, carcass, ends, lead, hunterX, nightfall,
     nightCues, interrupted, span, dawn: dawn.length, steps: state.steps}, [carcassShot, cueShot, portal]);

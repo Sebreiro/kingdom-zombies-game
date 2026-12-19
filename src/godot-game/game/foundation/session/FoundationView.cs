@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
@@ -24,7 +25,7 @@ internal static class FoundationView
         Project(world: world, actor: local.Actor, gateway: gateway);
         if (camera is { } at)
         {
-            world.Position = new Vector2(x: 640 - (float)at, y: 0);
+            Place(world: world, camera: at);
         }
         foreach (Node child in world.GetChildren())
         {
@@ -67,14 +68,18 @@ internal static class FoundationView
             marker.Text = "P" + participant.Slot.ToString(provider: CultureInfo.InvariantCulture)
                     + (own ? " · You" : "");
             marker.Modulate = color;
+            marker.Scale = new Vector2(x: 1 / Zoom, y: 1 / Zoom);
             marker.Position = new Vector2(x: FoundationPresentation.MarkerOffset(
                     actorScreenX: remote.GetGlobalTransformWithCanvas().Origin.X, markerWidth: marker.Size.X,
-                    viewportWidth: world.GetViewportRect().Size.X), y: -112 - FoundationPresentation.LabelOffset(
-                            snapshot: snapshot, participant: participant));
+                    viewportWidth: world.GetViewportRect().Size.X), y: -MarkerTop - FoundationPresentation.LabelOffset(
+                            snapshot: snapshot, participant: participant)) / Zoom;
         }
     }
 
-    /// <summary>Reads position and facing, then projects them at sixteen logical pixels per unit.</summary>
+    /// <summary>
+    /// Reads position and facing, then projects them at sixteen world pixels per unit; the world node enlarges them
+    /// by the world zoom.
+    /// </summary>
     internal static void Project(Node2D world, FoundationActorState actor, MainThreadGateway gateway)
     {
         gateway.RequireThread();
@@ -88,12 +93,22 @@ internal static class FoundationView
         double now = Time.GetTicksMsec();
         double previous = world.GetMeta(name: "projection_tick", @default: -1).AsDouble();
         double seconds = Math.Clamp(value: (now - previous) / 1000, min: 0, max: 0.25);
-        float camera = previous < 0 ? target : (float)(640 - world.Position.X
-                + (target - (640 - world.Position.X)) * (1 - Math.Exp(d: -seconds / 0.15)));
+        double shown = WorldCamera.At(worldOffsetX: world.Position.X);
+        float camera = previous < 0 ? target : (float)(shown + ((target - shown) * (1 - Math.Exp(d: -seconds / 0.15))));
         camera = float.IsFinite(f: camera) ? camera : target;
-        world.Position = new Vector2(x: 640 - Math.Clamp(value: camera,
-                min: -(float)FoundationSpectator.CameraLimitPixels, max: (float)FoundationSpectator.CameraLimitPixels),
-                y: 0);
+        Place(world: world, camera: Math.Clamp(value: camera,
+                min: -(float)FoundationSpectator.CameraLimitPixels,
+                max: (float)FoundationSpectator.CameraLimitPixels));
         world.SetMeta(name: "projection_tick", value: now);
+    }
+
+    private const float Zoom = (float)WorldCamera.Zoom;
+    private const float MarkerTop = CampCueStyle.ActorTopPixels;
+
+    private static void Place(Node2D world, double camera)
+    {
+        (double x, double y) = WorldCamera.Offset(camera: camera);
+        world.Scale = new Vector2(x: Zoom, y: Zoom);
+        world.Position = new Vector2(x: (float)x, y: (float)y);
     }
 }

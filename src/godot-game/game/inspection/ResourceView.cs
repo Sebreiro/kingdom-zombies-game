@@ -11,7 +11,7 @@ using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Inspection;
 
-/// <summary>Owns exact existing character, corpse, identity and environment inspection presenters.</summary>
+/// <summary>Owns exact existing character, corpse, guard, identity and environment inspection presenters.</summary>
 internal sealed class ResourceView : IDisposable
 {
     /// <summary>Revokes the current presenter before its shell retires owned native nodes.</summary>
@@ -36,7 +36,8 @@ internal sealed class ResourceView : IDisposable
 
     internal static bool Handles(string id)
     {
-        return UiHandles(id: id) || id is "CH-10" or "CH-11" or "CH-12" or "CH-13" or "AN-09" or "AN-17"
+        return UiHandles(id: id) || id is "CH-09" or "CH-10" or "CH-11" or "CH-12" or "CH-13" or "AN-09"
+                or "AN-17" or "AN-18"
                 or "EN-01" or "EN-02" or "EN-03" or "EN-04" or "EN-05" or "EN-06" or "EN-07"
                 or "EN-08" or "EN-09" or "EN-10" or "EN-11";
     }
@@ -177,6 +178,7 @@ internal sealed class ResourceView : IDisposable
         if (UiHandles(id: _id)) { _library.BuildUi(art: Art, artLeft: ArtLeft, gutter: Gutter); }
         else if (_id.StartsWith(value: "EN-", comparisonType: StringComparison.Ordinal)) { Scenes.BuildWorld(); }
         else if (_id is "CH-10" or "CH-11" or "CH-12" or "AN-17") { Scenes.BuildCrowd(); }
+        else if (_id is "CH-09" or "AN-18") { Scenes.BuildGuard(); }
         else { Scenes.BuildCorpse(); }
 
         if (_controls.Count == 0)

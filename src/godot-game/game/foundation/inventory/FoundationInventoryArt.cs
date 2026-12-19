@@ -5,12 +5,16 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Rig;
 using KingdomZombies.Inspection;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Inventory;
 
-/// <summary>Loads only the tracked inventory theme, item definitions and authored icon atlases.</summary>
+/// <summary>
+/// Loads only the tracked inventory theme, item definitions, authored icon atlases and the survivor rig that
+/// stands as the dark figure between the equipment slots.
+/// </summary>
 internal sealed class FoundationInventoryArt : IDisposable
 {
     public void Dispose()
@@ -22,6 +26,8 @@ internal sealed class FoundationInventoryArt : IDisposable
         }
 
         _icons.Clear();
+        _figure?.Dispose();
+        _figure = null;
     }
 
     internal FoundationInventoryArt(MainThreadGateway gateway)
@@ -68,16 +74,53 @@ internal sealed class FoundationInventoryArt : IDisposable
         return Atlas(pack: group, key: icon, expected: "assets/equipment/" + group + ".png");
     }
 
-    internal Texture2D Silhouette()
+    /// <summary>
+    /// Builds the dark figure of the equipment pane: the survivor rig at rest, without its worn layers and its
+    /// animation nodes, scaled to stand centred inside a frame of the given place and size.
+    /// </summary>
+    internal Control Silhouette(Vector2 position, Vector2 size)
     {
         _gateway.RequireThread();
-        return Atlas(pack: "bodies-a", key: "CH-01.idle.full", expected: "assets/characters/bodies-a.png");
+        _figure ??= ResourceLoader.Load<PackedScene>(path: "res://" + RigBodies.ScenePath(body: RigBodies.Survivor))
+                ?? throw new InvalidDataException(message: "INVENTORY_SILHOUETTE");
+        Node2D rig = _figure.Instantiate<Node2D>();
+        rig.Name = "Rig";
+        foreach (Node node in rig.GetChildren().Where(predicate: child => child is AnimationMixer).Concat(
+                second: rig.GetNode(path: "Art").GetChildren().Where(predicate: layer =>
+                        layer is CanvasItem { Visible: false })))
+        {
+            node.GetParent().RemoveChild(node: node);
+            node.QueueFree();
+        }
+
+        float height = rig.GetMeta(name: "height").AsSingle();
+        float scale = Math.Min(val1: size.X / (height * FigureAspect), val2: size.Y / (height * FigureMargin));
+        rig.Scale = new Vector2(x: scale, y: scale);
+        rig.Position = new Vector2(x: size.X / 2, y: (size.Y + (height * scale)) / 2);
+        rig.Modulate = _figureTint;
+        var frame = new Control
+        {
+            Name = "Silhouette",
+            Position = position,
+            Size = size,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        frame.AddChild(node: rig);
+        return frame;
     }
+
+    /// <summary>Width a standing figure needs, as a share of its height.</summary>
+    private const float FigureAspect = 0.4f;
+    /// <summary>Height a standing figure needs with a little air above and below, as a share of its height.</summary>
+    private const float FigureMargin = 1.06f;
+
+    private static readonly Color _figureTint = new(r: 0.2f, g: 0.21f, b: 0.25f, a: 0.9f);
 
     private readonly MainThreadGateway _gateway;
     private readonly Dictionary<string, string> _names;
     private readonly Dictionary<string, AtlasTexture> _icons = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<string, JsonElement> _packs = new(comparer: StringComparer.Ordinal);
+    private PackedScene? _figure;
 
     private AtlasTexture Atlas(string pack, string key, string expected)
     {
@@ -94,9 +137,7 @@ internal sealed class FoundationInventoryArt : IDisposable
         }
 
         JsonElement atlas = definition.GetProperty(propertyName: "atlas");
-        string expectedReference = pack is "bodies-a" ? "res://" + expected : expected;
-        if (!StringComparer.Ordinal.Equals(x: atlas.GetProperty(propertyName: "path").GetString(),
-                y: expectedReference))
+        if (!StringComparer.Ordinal.Equals(x: atlas.GetProperty(propertyName: "path").GetString(), y: expected))
         {
             throw new InvalidDataException(message: "INVENTORY_ICON_ATLAS");
         }
@@ -137,7 +178,7 @@ internal sealed class FoundationInventoryArt : IDisposable
         }
 
         return path is "content/config/items.json" ? JsonSerializer.Deserialize<JsonElement>(utf8Json: bytes)
-                : CharacterPreview.ReadDefinition(bytes: bytes, expectedId: Path.GetFileNameWithoutExtension(
+                : DefinitionReader.Read(bytes: bytes, expectedId: Path.GetFileNameWithoutExtension(
                         path: path));
     }
 }

@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Foundation.Rig;
 
 namespace KingdomZombies.Foundation.Inventory;
 
@@ -76,8 +76,6 @@ internal static class FoundationEquipmentProjection
 
     private static readonly string[] _fittedOrder =
             ["headwear", "face", "torso", "legs", "armor", "gloves", "boots", "backpack", "belt", "left", "right"];
-    private static readonly string[] _bodies =
-            ["CH-01", "CH-02", "CH-03", "CH-04", "CH-05", "CH-06", "CH-07", "CH-08"];
 
     private static EquipmentProjectionSubject Live(JsonElement data)
     {
@@ -93,8 +91,8 @@ internal static class FoundationEquipmentProjection
             throw new InvalidDataException(message: "RUN_APPEARANCE_ACTOR");
         }
 
-        return new EquipmentProjectionSubject(id: id, body: Body(id: id, hostile: hostile), at: Contact(data: data),
-                facing: Facing(data: data), layers: Layers(data: data),
+        return new EquipmentProjectionSubject(id: id, body: RigBodies.For(id: id, hostile: hostile),
+                at: Contact(data: data), facing: Facing(data: data), layers: Layers(data: data),
                 crowned: binding is JsonValueKind.String && !hostile, hostile: hostile,
                 movement: movement, strikeAt: Number(data: data, field: "StrikeAt"),
                 strikeUntil: Number(data: data, field: "StrikeUntil"), aim: aimX.HasValue && aimY.HasValue
@@ -106,7 +104,8 @@ internal static class FoundationEquipmentProjection
     {
         bool hostile = data.GetProperty(propertyName: "Hostile").GetBoolean();
         return new EquipmentProjectionSubject(id: Text(data: data, field: "Id"),
-                body: Body(id: Text(data: data, field: "SurvivorId"), hostile: hostile), at: Contact(data: data),
+                body: RigBodies.For(id: Text(data: data, field: "SurvivorId"), hostile: hostile),
+                at: Contact(data: data),
                 facing: Facing(data: data), layers: Layers(data: data), crowned: false, hostile: hostile,
                 movement: "idle", diedAt: Finite(data: data, field: "At"));
     }
@@ -166,20 +165,6 @@ internal static class FoundationEquipmentProjection
             "right-hand" => "right",
             _ => slot,
         };
-    }
-
-    private static string Body(string id, bool hostile)
-    {
-        if (hostile)
-        {
-            return "CH-08";
-        }
-
-        const string Prefix = "survivor-";
-        return id.StartsWith(value: Prefix, comparisonType: StringComparison.Ordinal)
-                && int.TryParse(s: id.AsSpan(start: Prefix.Length), style: NumberStyles.None,
-                        provider: CultureInfo.InvariantCulture, result: out int ordinal) && ordinal > 0
-                ? _bodies[(ordinal - 1) % _bodies.Length] : _bodies[0];
     }
 
     private static string Text(JsonElement data, string field)

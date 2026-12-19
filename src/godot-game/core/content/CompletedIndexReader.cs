@@ -258,12 +258,30 @@ internal static class CompletedIndexReader
         {
             CompletedFont(bytes: bytes);
         }
+        else if (path.EndsWith(value: ".svg", comparisonType: StringComparison.Ordinal))
+        {
+            CompletedVector(bytes: bytes);
+        }
         else
         {
             throw new FormatException(message: "unsupported named runtime media contract");
         }
 
         return "";
+    }
+
+    private static void CompletedVector(byte[] bytes)
+    {
+        string text = bytes.Length > MaxDocumentBytes ? "" : new UTF8Encoding(
+                encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetString(bytes: bytes);
+        if (!text.StartsWith(value: "<svg ", comparisonType: StringComparison.Ordinal)
+                || text.Contains(value: "<script", comparisonType: StringComparison.OrdinalIgnoreCase)
+                || text.Contains(value: "<image", comparisonType: StringComparison.OrdinalIgnoreCase)
+                || text.Contains(value: "href", comparisonType: StringComparison.OrdinalIgnoreCase)
+                || text.Contains(value: "<!", comparisonType: StringComparison.Ordinal))
+        {
+            throw new FormatException(message: "actual bounded self-contained vector sheet required");
+        }
     }
 
     private static string CompletedDocumentIdentity(string path)

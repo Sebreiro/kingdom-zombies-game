@@ -99,13 +99,14 @@ internal static class FoundationNativeRegression
         {
             FoundationView.Project(world: world, actor: actor, gateway: gateway);
             Require(value: world.Position.IsFinite() && world.GetNode<Node2D>(path: "Player").Position.IsFinite()
-                    && world.Position.X == 624, message: "HOSTILE_TIME_FINITE_CAMERA");
+                    && world.Position.X == 600, message: "HOSTILE_TIME_FINITE_CAMERA");
         }
 
         world.Position = new Vector2(x: float.NaN, y: float.PositiveInfinity);
         FoundationView.Project(world: world, actor: Participant(id: "local", slot: 1).Actor, gateway: gateway);
-        Require(value: world.Position.IsFinite() && world.Position.X >= 640 - FoundationSpectator.CameraLimitPixels
-                && world.Position.X <= 640 + FoundationSpectator.CameraLimitPixels, message: "FINITE_CAMERA_RECOVERY");
+        double camera = WorldCamera.At(worldOffsetX: world.Position.X);
+        Require(value: world.Position.IsFinite() && camera >= -FoundationSpectator.CameraLimitPixels
+                && camera <= FoundationSpectator.CameraLimitPixels, message: "FINITE_CAMERA_RECOVERY");
         foreach ((FoundationSnapshot Snapshot, string Binding) sample in MarkerCases())
         {
             world.RemoveMeta(name: "projection_tick");
