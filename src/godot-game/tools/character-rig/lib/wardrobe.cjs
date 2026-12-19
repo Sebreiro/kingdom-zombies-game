@@ -314,9 +314,9 @@ function heldArt(painter) {
     + painter.shape([[-16.4, -3.6], [-13, -3.6], [-13, 3.8], [-16.4, 3.8]], CLOTH.steel, {tension: 0.3, width: 0.6});
   items['IT-06'] = {svg: bat, box: [-19, -8, 90, 8], angle: 65};
   let arrows = '';
-  for (const offset of [-3, 0, 3]) arrows += arrowShape(painter, -22, offset, 62);
+  for (const offset of [-4.5, 0, 4.5]) arrows += arrowShape(painter, -22, offset, 62);
   arrows += painter.line([[-2, -5], [-2, 5]], CLOTH.belt.base, {width: 2.4});
-  items['IT-02'] = {svg: arrows, box: [-26, -8, 46, 8], angle: 12};
+  items['IT-02'] = {svg: arrows, box: [-26, -11, 46, 11], angle: 12};
   const berries = [[0, 0, 3.4], [4.6, 2.4, 3], [1.6, 5.4, 3.2], [-3.6, 3.6, 3], [5, -3, 2.8]]
     .map(([x, y, r]) => painter.circle(x + 3, y + 2, r, '#7b2947', {stroke: '#3f1226', width: 0.6})).join('')
     + painter.line([[3, -2], [6, -7], [10, -8]], '#3f6a34', {width: 1.2});
@@ -345,23 +345,23 @@ function heldArt(painter) {
     const y = step * 8.4;
     stave.push([y, -BRACE * Math.abs(step / 10) ** 1.7]);
   }
-  const outer = stave.map(([y, x]) => [x + 2.2 - Math.abs(y) / 84 * 1.2, y]);
-  const inner = stave.map(([y, x]) => [x - 2.2 + Math.abs(y) / 84 * 1.2, y]).reverse();
+  const outer = stave.map(([y, x]) => [x + 3 - Math.abs(y) / 84 * 1.4, y]);
+  const inner = stave.map(([y, x]) => [x - 3 + Math.abs(y) / 84 * 1.4, y]).reverse();
   bow += painter.shape([...outer, ...inner], CLOTH.wood, {tension: 0.4, vertical: true, width: 0.8});
   bow += painter.shape([[-3, -9], [3, -9], [3, 9], [-3, 9]], CLOTH.darkWood, {tension: 0.3, vertical: true});
   items['IT-07'] = {svg: bow, box: [-BRACE - 4, -88, 6, 88], angle: 0, bow: true};
-  items.arrow = {svg: arrowShape(painter, -BRACE, 0, 80), box: [-BRACE - 2, -5, -BRACE + 84, 5], angle: 0};
+  items.arrow = {svg: arrowShape(painter, -BRACE, 0, 80), box: [-BRACE - 2, -7, -BRACE + 84, 7], angle: 0};
   items.string = {svg: '<rect x="0" y="0" width="8" height="8" fill="#d8ceb4"/>', box: [0, 0, 8, 8], angle: 0};
   return items;
 }
 
 function arrowShape(painter, x, y, length) {
-  return painter.line([[x, y], [x + length - 6, y]], '#3a2c1c', {width: 2.6, sharp: true})
-    + painter.line([[x, y], [x + length - 6, y]], '#e2cd9c', {width: 1.5, sharp: true})
-    + painter.patch([[x + length - 8, y - 2.6], [x + length, y], [x + length - 8, y + 2.6]], '#8e959c',
+  return painter.line([[x, y], [x + length - 6, y]], '#3a2c1c', {width: 4, sharp: true})
+    + painter.line([[x, y], [x + length - 6, y]], '#e2cd9c', {width: 2.6, sharp: true})
+    + painter.patch([[x + length - 10, y - 4], [x + length, y], [x + length - 10, y + 4]], '#8e959c',
       {sharp: true})
-    + painter.patch([[x + 1, y], [x + 4, y - 3.4], [x + 14, y - 3.4], [x + 11, y]], '#b9473e', {sharp: true})
-    + painter.patch([[x + 1, y], [x + 4, y + 3.4], [x + 14, y + 3.4], [x + 11, y]], '#d9d2c2', {sharp: true});
+    + painter.patch([[x + 1, y], [x + 4, y - 5], [x + 15, y - 5], [x + 12, y]], '#b9473e', {sharp: true})
+    + painter.patch([[x + 1, y], [x + 4, y + 5], [x + 15, y + 5], [x + 12, y]], '#d9d2c2', {sharp: true});
 }
 
 // A held thing placed in a hand of the body: its SVG wrapped into rig space, its box there, and the four corners

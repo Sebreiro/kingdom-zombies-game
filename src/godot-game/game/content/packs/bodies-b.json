@@ -12,11 +12,11 @@
       "name": "Brute",
       "scene": {
         "path": "res://assets/characters/rig/ch04.tscn",
-        "sha256": "48d47194a97b86df19ddd2a4301fe4c47fcd0fbd772ec85d0bb6e1dcba2c3272"
+        "sha256": "60724a98bb75d8e2cb7b4d45cbfb0b77972d4a0874a8a6166f243bb8c764d725"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch04.svg",
-        "sha256": "b1764d701e4614feac2be95c3daa0abd42c63fe5ba61524722932b445aed1b0c"
+        "sha256": "2981f7591d8b76e508d46066faac999dc3105141c3e9678f1c58e1c12f7d7a0f"
       },
       "heightUnits": 2.163,
       "strideUnits": {
@@ -331,11 +331,11 @@
       "name": "Armored zombie",
       "scene": {
         "path": "res://assets/characters/rig/ch05.tscn",
-        "sha256": "306ce57471a524e7590e5d8c725ca52ef2fb7aa52a8879700b018c4434a71d23"
+        "sha256": "a1d98f0ef7a5db88fb0eff85d748312057e9e14ebab79f1623ee736bf37f4cb3"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch05.svg",
-        "sha256": "3b4370cbbe3100ed6dc604285fe6fcb4220557ee5e9fe87af170ddc4cbe5cf6f"
+        "sha256": "ab4c054e2a697a42011bfad774e5e3ae38ba59b1174f9085792d0c72b3fae1e6"
       },
       "heightUnits": 2.008,
       "strideUnits": {
@@ -650,11 +650,11 @@
       "name": "Acid bloater",
       "scene": {
         "path": "res://assets/characters/rig/ch08.tscn",
-        "sha256": "6feb4459b43b46c95746d812877abec63a223732f96ce8d790e68e0f32124463"
+        "sha256": "85325adbaf59168edb3c77544811ac278dd6abad3e4002e1289f3687a3a73f05"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch08.svg",
-        "sha256": "b50098c32cd3d51eefa16815e15c1d4b4a9e3a2abea16c05d4f5d6e958f56f14"
+        "sha256": "0bc8a7473126f2e9bcb4b7d243495f72123a002e29e67ba25cd3ed4482896691"
       },
       "heightUnits": 1.887,
       "strideUnits": {

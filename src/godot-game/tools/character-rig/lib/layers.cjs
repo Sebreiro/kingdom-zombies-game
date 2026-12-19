@@ -12,6 +12,8 @@ const {armArt, headArt, heldArt, legArt, packArt, place, torsoArt} = require('./
 const FAR = 0.78;
 const HELD = ['IT-02', 'IT-03', 'IT-04', 'IT-05', 'IT-06', 'IT-07', 'IT-08', 'IT-09', 'IT-10'];
 const TOOLS = ['hammer', 'axe'];
+// Half the width of the bow string in rig pixels: wide enough to stay a solid line at the in-game scale.
+const STRING = 2;
 
 const grow = (box, by) => ({x1: Math.floor(box.x1 - by), y1: Math.floor(box.y1 - by), x2: Math.ceil(box.x2 + by),
   y2: Math.ceil(box.y2 + by)});
@@ -98,8 +100,8 @@ function layersOf(painter, spec, J) {
   };
   const bowExtras = (side, shift, far, slot) => {
     const placed = place(held['IT-07'], spec, J, shift);
-    const points = [[-BRACE - 0.8, -84], [-BRACE + 0.8, -84], [-BRACE - 0.8, 0], [-BRACE + 0.8, 0],
-      [-BRACE - 0.8, 84], [-BRACE + 0.8, 84]];
+    const points = [[-BRACE - STRING, -84], [-BRACE + STRING, -84], [-BRACE - STRING, 0], [-BRACE + STRING, 0],
+      [-BRACE - STRING, 84], [-BRACE + STRING, 84]];
     const nock = [0, 0, 1, 1, 0, 0];
     layers.push({
       name: 'Held' + side + '_String', cell: 'Held_string', quads: [[0, 1, 3, 2], [2, 3, 5, 4]],

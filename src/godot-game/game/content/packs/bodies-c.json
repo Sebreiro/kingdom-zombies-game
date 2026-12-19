@@ -12,11 +12,11 @@
       "name": "Spitter",
       "scene": {
         "path": "res://assets/characters/rig/ch06.tscn",
-        "sha256": "9a9cbd80f154f63aa68f994d7513610deccb763d5ddc7590dada0e33caf8b8fe"
+        "sha256": "9cb5c41c217491a7f78f73bb23796a47e20805caee38017c89e1c54e265b6540"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch06.svg",
-        "sha256": "416ebafa075367f6e15c7b6a1ca24b4164ff7f8b1ae92f4b6d8efe8b3af3ea8a"
+        "sha256": "72b695ee004dcae42c25efae2203b3601e89552489b3a0f683236db580680027"
       },
       "heightUnits": 2.055,
       "strideUnits": {
@@ -331,11 +331,11 @@
       "name": "Zombie archer",
       "scene": {
         "path": "res://assets/characters/rig/ch07.tscn",
-        "sha256": "9e01e58d2083d47fcf245574c576dc5ba20d9dd0c7341885eab44bf723c03f96"
+        "sha256": "f9e3d3fb6743b8c8e00435daa5316d6a430e7523627265f210feb7d1d52cedad"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch07.svg",
-        "sha256": "43c7178f331690b2da5f6c1ed9219045c17462dfcaeac0c2931f838de4434f26"
+        "sha256": "e9414a999b4ae089ba0992ae2d9becfe81f8a36e0a846b8de05e3f11619b8eb9"
       },
       "heightUnits": 2.008,
       "strideUnits": {
