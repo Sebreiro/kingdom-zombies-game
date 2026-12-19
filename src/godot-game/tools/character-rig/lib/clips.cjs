@@ -13,7 +13,7 @@ const GRIP = [2, 12];
 const BRACE = 20;
 const DRAW = 74;
 // Bow clips cover aim elevations from -AIM_LIMIT to AIM_LIMIT degrees across their length.
-const AIM_LIMIT = 75;
+const AIM_LIMIT = 90;
 const TAU = Math.PI * 2;
 
 const GAITS = {

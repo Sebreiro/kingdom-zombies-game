@@ -49,7 +49,7 @@ function validateBow(d) {
   need(doc.prepareSeconds === d.runtime.prepareSeconds && doc.releaseFraction === d.runtime.releaseFraction
     && doc.nockFraction === d.runtime.nockFraction, 'BOW_RUNTIME_TIMING');
   const limit = Math.round(d.runtime.aimLimitDegrees * Math.PI / 180 * 1000) / 1000;
-  need(equal(doc.aimRangeRadians, [-limit, limit]) && limit === 1.309, 'BOW_AIM_RANGE');
+  need(equal(doc.aimRangeRadians, [-limit, limit]) && limit === 1.571, 'BOW_AIM_RANGE');
   const attack = d.combat.attacks.find(row => row.itemRef === 'IT-07');
   const arrow = d.combat.projectiles.find(row => row.projectileId === attack?.projectile);
   need(attack !== undefined && arrow !== undefined && doc.releaseSound === attack.releaseSound

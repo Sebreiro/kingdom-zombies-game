@@ -10,18 +10,15 @@ namespace KingdomZombies.Foundation.Rig;
 /// <summary>
 /// The generated rig scenes of the humanoid bodies, loaded once and shared by every actor that wears them, and the
 /// texture of a flying arrow. The rigs are drawn smaller than their sheets, so the sheets need mipmaps: when a
-/// project copy was imported without the tracked import settings, the library builds them itself.
+/// project copy was imported without the tracked import settings, the library builds them itself. Loaded scenes and
+/// textures belong to the engine's resource cache and are shared with every other holder (the inventory figure
+/// among them), so the library only drops them; it disposes just the copies it built.
 /// </summary>
 internal sealed class RigLibrary : IDisposable
 {
     public void Dispose()
     {
         _gateway.RequireThread();
-        foreach (PackedScene scene in _scenes.Values)
-        {
-            scene.Dispose();
-        }
-
         _scenes.Clear();
         foreach (ImageTexture? sheet in _sheets.Values)
         {
@@ -29,7 +26,8 @@ internal sealed class RigLibrary : IDisposable
         }
 
         _sheets.Clear();
-        _arrow?.Dispose();
+        _arrowCopy?.Dispose();
+        _arrowCopy = null;
         _arrow = null;
     }
 
@@ -47,7 +45,8 @@ internal sealed class RigLibrary : IDisposable
             {
                 Texture2D loaded = ResourceLoader.Load<Texture2D>(path: "res://" + RigBodies.ArrowPath)
                         ?? throw new InvalidDataException(message: "RIG_ARROW_MISSING");
-                _arrow = Smooth(sheet: loaded) ?? loaded;
+                _arrowCopy = Smooth(sheet: loaded);
+                _arrow = _arrowCopy ?? loaded;
             }
 
             return _arrow;
@@ -89,6 +88,7 @@ internal sealed class RigLibrary : IDisposable
     private readonly Dictionary<string, PackedScene> _scenes = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<string, ImageTexture?> _sheets = new(comparer: StringComparer.Ordinal);
     private Texture2D? _arrow;
+    private ImageTexture? _arrowCopy;
 
     private static ImageTexture? Smooth(Texture2D sheet)
     {

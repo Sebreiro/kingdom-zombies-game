@@ -278,10 +278,31 @@ internal static class CompletedIndexReader
                 || text.Contains(value: "<script", comparisonType: StringComparison.OrdinalIgnoreCase)
                 || text.Contains(value: "<image", comparisonType: StringComparison.OrdinalIgnoreCase)
                 || text.Contains(value: "href", comparisonType: StringComparison.OrdinalIgnoreCase)
-                || text.Contains(value: "<!", comparisonType: StringComparison.Ordinal))
+                || text.Contains(value: "<foreignObject", comparisonType: StringComparison.OrdinalIgnoreCase)
+                || text.Contains(value: "@import", comparisonType: StringComparison.OrdinalIgnoreCase)
+                || text.Contains(value: "<!", comparisonType: StringComparison.Ordinal)
+                || ReachesOutside(text: text))
         {
             throw new FormatException(message: "actual bounded self-contained vector sheet required");
         }
+    }
+
+    private static bool ReachesOutside(string text)
+    {
+        const string Reference = "url(";
+        int at = text.IndexOf(value: Reference, comparisonType: StringComparison.OrdinalIgnoreCase);
+        while (at >= 0)
+        {
+            int target = at + Reference.Length;
+            if (target >= text.Length || text[target] != '#')
+            {
+                return true;
+            }
+
+            at = text.IndexOf(value: Reference, startIndex: target, comparisonType: StringComparison.OrdinalIgnoreCase);
+        }
+
+        return false;
     }
 
     private static string CompletedDocumentIdentity(string path)

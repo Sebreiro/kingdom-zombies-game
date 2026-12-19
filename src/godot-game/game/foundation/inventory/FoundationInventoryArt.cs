@@ -26,7 +26,6 @@ internal sealed class FoundationInventoryArt : IDisposable
         }
 
         _icons.Clear();
-        _figure?.Dispose();
         _figure = null;
     }
 

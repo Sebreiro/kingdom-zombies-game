@@ -877,8 +877,7 @@ function replacementObservation(d, result) {
   expectPage(d, row('reopened'), base);
   const failure = 'CH-06: RIG_BODIES_MISSING c';
   expectPage(d, row('failed body swap'), {...base, error: failure});
-  // The page keeps the last swap error after a later swap succeeds; the body and the rig are the proof here.
-  expectPage(d, row('body swap after restore'), {...base, body: 'CH-06', error: row('body swap after restore').error});
+  expectPage(d, row('body swap after restore'), {...base, body: 'CH-06'});
   const empty = row('empty');
   need(empty.open === false && empty.pages === 0 && empty.rows === 0
     && empty.status === 'Unavailable — choose a matching resource'

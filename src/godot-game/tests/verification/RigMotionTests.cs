@@ -46,6 +46,13 @@ public sealed class RigMotionTests
         Travel(speed: 5.0, stepMilliseconds: 50, steps: 40).GaitBlend.ShouldBeGreaterThan(expected: 1.95);
     }
 
+    /// <summary>A runner shows the run gait on its first step instead of easing in from the walk.</summary>
+    [Fact]
+    public void Run_StartsAtTheRunGait()
+    {
+        Travel(speed: 5.0, stepMilliseconds: 50, steps: 1).GaitBlend.ShouldBeGreaterThan(expected: 1.95);
+    }
+
     /// <summary>An actor that walks against an obstacle keeps stepping at a plain walking pace.</summary>
     [Fact]
     public void Walk_BlockedActorStillSteps()
@@ -115,11 +122,22 @@ public sealed class RigMotionTests
         start.BowStage.ShouldBe(expected: RigNames.BowPrepare);
         start.LeftArrow.ShouldBeTrue();
         start.RightArrow.ShouldBeFalse();
-        half.ActSeek.ShouldBe(expected: 0.8, tolerance: 0.0001);
+        half.ActSeek.ShouldBe(expected: 0.75, tolerance: 0.0001);
         half.BowDraw.ShouldBe(expected: 0.5, tolerance: 0.0001);
         held.Facing.ShouldBe(expected: -1);
         held.BowStage.ShouldBe(expected: RigNames.BowAim);
         held.BowDraw.ShouldBe(expected: 1);
+    }
+
+    /// <summary>The bow follows the aim all the way from straight down to straight up.</summary>
+    [Theory]
+    [InlineData(-5000, 0.0)]
+    [InlineData(5000, 1.0)]
+    public void Bow_FollowsTheAimToTheVertical(double height, double seek)
+    {
+        EquipmentProjectionSubject archer = Subject(arrowReady: true, layers: [Layer(slot: "left", item: "IT-07")]);
+        Motion().Advance(subject: archer, elapsed: 1000, cursor: (0, height), work: null).ActSeek
+                .ShouldBe(expected: seek, tolerance: 0.0001);
     }
 
     /// <summary>A bow without arrows keeps aiming but draws nothing.</summary>

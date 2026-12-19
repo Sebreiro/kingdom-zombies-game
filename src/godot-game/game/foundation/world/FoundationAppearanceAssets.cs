@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Inventory;
@@ -36,6 +37,27 @@ internal sealed class FoundationAppearanceAssets : IDisposable
     }
 
     internal RigLibrary Rigs { get; }
+
+    /// <summary>
+    /// Gets how long a dying body takes to fall, in milliseconds, as the corpse document states it; read once.
+    /// </summary>
+    internal double CollapseMilliseconds
+    {
+        get
+        {
+            _gateway.RequireThread();
+            if (_collapse is null)
+            {
+                using var corpses = JsonDocument.Parse(
+                        utf8Json: Required(path: "content/packs/corpses-wildlife.json"));
+                double seconds = corpses.RootElement.GetProperty(propertyName: "collapseSeconds").GetDouble();
+                _collapse = seconds is > 0 and <= 2 ? seconds * 1000
+                        : throw new InvalidDataException(message: "RUN_APPEARANCE_COLLAPSE");
+            }
+
+            return _collapse.Value;
+        }
+    }
 
     internal byte[]? Read(string path)
     {
@@ -141,6 +163,7 @@ internal sealed class FoundationAppearanceAssets : IDisposable
     private readonly Dictionary<string, byte[]> _metadata = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<(string Pack, string Key), AtlasTexture> _parts = [];
     private CampArtCatalog? _campArt;
+    private double? _collapse;
 
     private byte[] Required(string path)
     {

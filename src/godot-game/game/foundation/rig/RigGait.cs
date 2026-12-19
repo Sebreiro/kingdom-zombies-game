@@ -21,7 +21,6 @@ internal sealed class RigGait
             double x, long elapsed, double delta)
     {
         double moved = _seen ? Math.Abs(value: x - _lastX) : 0;
-        bool first = !_seen;
         _lastX = x;
         _seen = true;
         double jump = 0;
@@ -37,7 +36,11 @@ internal sealed class RigGait
 
         if (movement is "walk" or "faster")
         {
-            Step(moved: moved, delta: delta, first: first);
+            Step(moved: moved, delta: delta);
+        }
+        else
+        {
+            _stepping = false;
         }
 
         double idle = (elapsed / 1000.0) + (_offset * RigNames.IdleSeconds);
@@ -60,9 +63,10 @@ internal sealed class RigGait
     private double _blend;
     private double _lastX;
     private bool _seen;
+    private bool _stepping;
     private long? _jumpStart;
 
-    private void Step(double moved, double delta, bool first)
+    private void Step(double moved, double delta)
     {
         if (delta <= 0)
         {
@@ -76,7 +80,8 @@ internal sealed class RigGait
         }
 
         double target = Blend(speed: speed);
-        _blend = first ? target : _blend + ((target - _blend) * Math.Min(val1: 1, val2: delta * 8));
+        _blend = _stepping ? _blend + ((target - _blend) * Math.Min(val1: 1, val2: delta * 8)) : target;
+        _stepping = true;
         double stride = _blend <= 1 ? _walk + ((_jog - _walk) * _blend) : _jog + ((_run - _jog) * (_blend - 1));
         double phase = _phase + (speed * delta / stride);
         _phase = phase - Math.Floor(d: phase);

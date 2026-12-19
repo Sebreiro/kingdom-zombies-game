@@ -75,9 +75,9 @@ public sealed class AppearanceStateTests
                 selected: true);
         subject.TriggerDeath();
         subject.Snapshot.GetProperty(propertyName: "pose").GetString().ShouldBe(expected: "collapse-a");
-        subject.Advance(elapsedSeconds: 0.17);
+        subject.Advance(elapsedSeconds: 0.36);
         subject.Snapshot.GetProperty(propertyName: "pose").GetString().ShouldBe(expected: "collapse-b");
-        subject.Advance(elapsedSeconds: 0.16);
+        subject.Advance(elapsedSeconds: 0.35);
         subject.Snapshot.GetProperty(propertyName: "pose").GetString().ShouldBe(expected: "corpse");
         subject.Advance(elapsedSeconds: 20);
         subject.Snapshot.GetProperty(propertyName: "equipment").TryGetProperty(propertyName: "crown", value: out _)

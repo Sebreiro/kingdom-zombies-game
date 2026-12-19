@@ -60,7 +60,7 @@ Rig (Node2D)             origin at the feet, facing right; the game mirrors it f
 └─ Tree (AnimationTree)  process callback manual: the game advances it on the game clock
 ```
 
-- **Size.** 128 rig pixels per world unit; the game scales the rig down. The root has metadata `body`, `height`, `stride_walk`, `stride_jog` and `stride_run` (world units per cycle).
+- **Size.** 128 rig pixels per world unit; the game scales the rig down. The root has metadata `body`, `height`, `stride_walk`, `stride_jog` and `stride_run` (the height and the distance one cycle covers, in rig pixels).
 - **Hands.** The logical right hand is the near arm (`Front`), the left hand the far arm (`Back`), on either facing.
 - **Equipment layers.** A layer with metadata `slot` and `item` starts hidden. The game shows the layers of what the actor wears or holds. Slots: `headwear`, `face`, `torso`, `legs`, `armor`, `gloves`, `boots`, `backpack`, `belt`, `left`, `right`, `left-arrow`, `right-arrow` (the nocked arrow), `tool` (`hammer`, `axe`) and `crown`. The crown layer is named `Crown`.
 - **Clips.** `idle`, `walk`, `jog`, `run`, `jump`, `strike_<near>_<far>` with each hand `none`, `punch`, `thrust` or `swing`, `bow_hold_front`, `bow_drawn_front`, `bow_hold_back`, `bow_drawn_back`, `hammer`, `chop`, `carry`, `reach`, `eat`, `spit`, `sit`, `gather`, `death`, `flinch`. A bow clip runs from aiming straight down to straight up across its length.

@@ -17,8 +17,8 @@
   "recoverable": false,
   "clock": "explicit-elapsed-only",
   "aimRangeRadians": [
-    -1.309,
-    1.309
+    -1.571,
+    1.571
   ],
   "aim": "each bow clip covers the aim range across its length; the draw blends the hold clip into the drawn clip",
   "clips": {
@@ -66,15 +66,15 @@
     },
     {
       "path": "src/godot-game/content/packs/bodies-a.json",
-      "sha256": "c4dac772b24a24951e435ae541f2936ead83dc364e25a0d43b89fb129c0d8860"
+      "sha256": "1370e6869e653f123405aaa529a3df053e102f9cd31bf5c178e5fe35223e6371"
     },
     {
       "path": "src/godot-game/content/packs/bodies-b.json",
-      "sha256": "9fe768d3a9f6a31923b676ed836ffa7cfaa6e325d681f1fe632544551b239aaa"
+      "sha256": "a70925cd8eb10ee572a8af5d09c0ae3bbf43667e65862f2c4c583309396e0b98"
     },
     {
       "path": "src/godot-game/content/packs/bodies-c.json",
-      "sha256": "f9c85536f1a37c691472a3cff32b02594525151cbcb11083907b0e3f4a30b6ef"
+      "sha256": "9edb97cbd86f196b40f6e87c685d74364222639406e4e7fb26c9f65d2dabca91"
     }
   ],
   "acceptance": {

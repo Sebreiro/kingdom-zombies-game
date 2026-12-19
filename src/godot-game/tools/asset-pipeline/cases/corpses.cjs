@@ -92,7 +92,7 @@ public sealed partial class AppearanceHarness : Node
    var standing=Stage(root,"idle");bool outlineDrawn;using(var outline=root.GetNode<Sprite2D>("Visual/SelectedOutline").Texture.GetImage())outlineDrawn=!outline.IsInvisible();
    A(root.HasNode("Visual/SelectedMarker")&&root.HasNode("Visual/ContactShadow"),id+"-selected-marker");
    C(subject,"TriggerDeath");A(!Crowned(root),id+"-no-crown-loot");
-   var first=Stage(root,"death");C(subject,"Advance",.17);var second=Stage(root,"death");C(subject,"Advance",.16);var third=Stage(root,"death");
+   var first=Stage(root,"death");C(subject,"Advance",.36);var second=Stage(root,"death");C(subject,"Advance",.35);var third=Stage(root,"death");
    A(first.time>0&&first.time<second.time&&second.time<third.time,id+"-collapse-advances");
    A(Differs(standing.pose,first.pose)&&Differs(first.pose,second.pose)&&Differs(second.pose,third.pose),id+"-collapse-poses");
    C(subject,"Advance",5d);var rest=Stage(root,"death");A(rest.time==third.time&&!Differs(rest.pose,third.pose),id+"-corpse-pose-stays");

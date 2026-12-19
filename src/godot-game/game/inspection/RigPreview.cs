@@ -151,6 +151,7 @@ internal sealed class RigPreview
     private void Restore()
     {
         _panel.Clear();
+        _root.RemoveMeta(name: "error");
         (_clip, _time) = RigDefaults.Clip(id: _id);
         _panel.Choose(id: "Body", value: _body);
         _panel.Choose(id: "Animation", value: _clip);
@@ -198,6 +199,7 @@ internal sealed class RigPreview
             next.Node.Name = "Rig";
             _figure = next;
             _body = body;
+            _root.RemoveMeta(name: "error");
         }
         catch (Exception error) when (error is InvalidDataException or JsonException or FormatException)
         {

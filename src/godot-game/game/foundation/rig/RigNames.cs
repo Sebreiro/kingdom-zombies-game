@@ -24,6 +24,6 @@ internal static class RigNames
     internal const double IdleSeconds = 3;
     internal const double JumpSeconds = 0.8;
     internal const double CarrySeconds = 0.8;
-    internal const double AimLimitDegrees = 75;
+    internal const double AimLimitDegrees = 90;
     internal const double RigPixelsPerUnit = 128;
 }

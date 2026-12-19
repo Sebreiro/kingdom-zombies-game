@@ -33,7 +33,7 @@ internal sealed class FoundationActorArt : IDisposable
         _motion = new RigMotion(walkStride: _rig.Stride(gait: "walk"), jogStride: _rig.Stride(gait: "jog"),
                 runStride: _rig.Stride(gait: "run"),
                 offset: RigBodies.Hash(text: root.Name.ToString()) % 1000 / 1000.0,
-                collapseMilliseconds: CollapseMilliseconds);
+                collapseMilliseconds: assets.CollapseMilliseconds);
     }
 
     internal void Apply(EquipmentProjectionSubject subject, long elapsed, Vector2 at,
@@ -57,8 +57,6 @@ internal sealed class FoundationActorArt : IDisposable
             _root.SetMeta(name: "bow_stage", value: frame.BowStage);
         }
     }
-
-    private const double CollapseMilliseconds = 700;
 
     private readonly Node2D _root;
     private readonly MainThreadGateway _gateway;
