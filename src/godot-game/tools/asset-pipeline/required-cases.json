@@ -444,21 +444,26 @@
         "AC-18",
         "AC-19"
       ],
-      "setup": "Strict compiled production hub, real body/item atlases and saved fit definitions",
+      "setup": "Strict current build, the fits document, the body documents, the eight rig scenes and the real inspection hub in an owned headless copy of the game project",
       "actions": [
-        "Select CH-01 through actual category/resource controls",
-        "Select coat, cover with armor and remove armor",
-        "Assert actual exposed torso is the selected IT-13 coat"
+        "Check the body documents and the fits document against the eight rig scenes, with negative controls",
+        "Open CH-01 to CH-08 and wear or hold each fitted item alone on each body",
+        "Put armor over a coat, replace and remove the armor, then replace the coat",
+        "Hold a club and a knife through facing, body and animation changes, exchange the hands, then wear a whole outfit with the crown",
+        "Inject three body faults in the owned copy and run the compiled appearance tests"
       ],
-      "expected": "Current composition retains selected equipment and clears replaced layers; actual appearance remains04-32/33",
-      "reset": "Fresh owned headless native hub and report; no game window",
+      "expected": "Each item shows exactly its declared layers on every body, skinned to that body; the coat returns when the armor is removed; each logical hand keeps its own item; every fault is named on the page",
+      "reset": "Reset the page, restore each injected fault in the owned copy and close the hub; no game window",
       "evidence": [
         "inputs.json",
-        "native-observation.json",
-        "matrix-observation.json",
+        "fit-controls.json",
+        "character-assemblies.json",
+        "character-native.json",
         "fit-observation.json",
         "character-strict-build.command.json",
+        "character-native-run.command.json",
         "character-compiled.command.json",
+        "compiled/tests.xml",
         "result.json"
       ],
       "id": "bodies.a-fit",
@@ -481,12 +486,12 @@
       "boundedWaits": "Existing exact case/child deadlines; no extension implied",
       "execution": "not supplied by catalog",
       "preconditions": [
-        "Strict compiled production hub, real body/item atlases and saved fit definitions"
+        "Strict current build, the fits document, the body documents, the eight rig scenes and the real inspection hub in an owned headless copy of the game project"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
       ],
-      "cleanup": "Fresh owned headless native hub and report; no game window",
+      "cleanup": "Reset the page, restore each injected fault in the owned copy and close the hub; no game window",
       "heldoutIds": [
         "H13"
       ],
@@ -1400,20 +1405,22 @@
         "AC-06",
         "AC-19"
       ],
-      "setup": "Strict current production assemblies and exact eight-body/fits/item/configuration bytes in an authenticated owned headless engine",
+      "setup": "Strict current build, the generated rig scenes and documents, and the real inspection hub in an owned headless copy of the game project",
       "actions": [
-        "Select actual logical club and knife with walking and melee",
-        "Advance explicit deterministic elapsed time",
-        "Inspect actual lower and upper segments then execute compiled assertions"
+        "Check the body documents and the clip library against the eight rig scenes, with negative controls",
+        "Open AN-01 to AN-06 in the hub, swap all eight bodies and pose every hand combination of the melee weapons",
+        "Blend a strike over the walk cycle in the animation tree of every body",
+        "Inject five clip library faults in the owned copy and run the compiled rig motion tests"
       ],
-      "expected": "Stride changes beneath the same weighted windup without swapping logical hands; no gameplay actions or damage are created",
-      "reset": "Detach current preview and retire owned process; no game window, sound or real input",
+      "expected": "Every body delivers every declared clip; each hand combination poses its own strike clip with each weapon in its logical hand; the legs keep the walk cycle under the strike; every fault is named on the page",
+      "reset": "Restore each injected fault in the owned copy and close the hub; no game window, sound or real input",
       "evidence": [
         "animation-inputs.json",
+        "animation-controls.json",
         "animation-assemblies.json",
+        "animation-native.json",
         "animation-observation.json",
         "animation-strict-build.command.json",
-        "animation-harness-build.command.json",
         "animation-native-run.command.json",
         "compiled/tests.xml",
         "result.json"
@@ -1437,12 +1444,12 @@
       "boundedWaits": "Existing exact case/child deadlines; no extension implied",
       "execution": "not supplied by catalog",
       "preconditions": [
-        "Strict current production assemblies and exact eight-body/fits/item/configuration bytes in an authenticated owned headless engine"
+        "Strict current build, the generated rig scenes and documents, and the real inspection hub in an owned headless copy of the game project"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
       ],
-      "cleanup": "Detach current preview and retire owned process; no game window, sound or real input",
+      "cleanup": "Restore each injected fault in the owned copy and close the hub; no game window, sound or real input",
       "heldoutIds": [
         "H15",
         "H18"
@@ -1467,18 +1474,22 @@
         "AC-16",
         "AC-19"
       ],
-      "setup": "Exact current production assemblies, full owned resource copy and actual native inspection root using its unchanged scene children",
+      "setup": "Strict current build and the real inspection hub in an owned headless copy of the game project",
       "actions": [
-        "Prove actual CH-06 controls load before the negative fixture",
-        "Duplicate a required animation key only in the owned native project",
-        "Invoke actual production selection and inspect visible exact diagnostics and recheck transport",
-        "Restore original valid definition bytes and retain authenticated native and compiled outcomes"
+        "Open AN-08; empty the arrow hand, remove and replace the arrow stack, then fall back to a knife and to fists",
+        "Replace the body, the facing and the time; play, pause, reset and reopen the page",
+        "Swap to a body whose document is missing, then restore it",
+        "Search for no match, duplicate a library key, recheck, and inject five body document faults"
       ],
-      "expected": "The current character failure remains visible with exact resource identity and cause; unaffected controls remain usable",
-      "reset": "Restore the exact owned definition in finally and close actual root and native process; no game window",
+      "expected": "Only the selected layers stay on the rig after each replacement; a failed body swap keeps the current body and names the cause; each definition fault closes the page with its named diagnostic and the page reopens after the file is restored",
+      "reset": "Restore each injected fault in the owned copy and close the hub; no game window",
       "evidence": [
         "animation-inputs.json",
+        "animation-controls.json",
+        "animation-assemblies.json",
+        "animation-native.json",
         "animation-observation.json",
+        "animation-strict-build.command.json",
         "animation-native-run.command.json",
         "compiled/tests.xml",
         "result.json"
@@ -1502,12 +1513,12 @@
       "boundedWaits": "Existing exact case/child deadlines; no extension implied",
       "execution": "not supplied by catalog",
       "preconditions": [
-        "Exact current production assemblies, full owned resource copy and actual native inspection root using its unchanged scene children"
+        "Strict current build and the real inspection hub in an owned headless copy of the game project"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
       ],
-      "cleanup": "Restore the exact owned definition in finally and close actual root and native process; no game window",
+      "cleanup": "Restore each injected fault in the owned copy and close the hub; no game window",
       "heldoutIds": [
         "H15",
         "H18"
@@ -1539,19 +1550,21 @@
         "AC-06",
         "AC-24"
       ],
-      "setup": "Actual production preview and exact current bodies, equipment and configuration in authenticated owned headless engine",
+      "setup": "Strict current build, the bow document, the runtime bow constants and the real inspection hub in an owned headless copy of the game project",
       "actions": [
-        "Equip actual usable bow and opposite arrow hand",
-        "Observe real live action selectors and composed output",
-        "Run 64 consecutive structural cycles in both facings with empty inventory, zero arrows and Broken ordinary condition",
-        "Reject duplicate and stale releases, then revoke structural authority through ordinary zero-ammo, non-bow and detach",
-        "Execute compiled finite-stack, legacy six-argument and explicit intrinsic behavior assertions"
+        "Check the bow document against the eight rig scenes, the combat configuration and the runtime constants, with negative controls",
+        "Open AN-07 and AN-08; hold and draw the bow in either hand with and without the nocked arrow",
+        "Step each bow clip across its length on the page and pose all four clips on every body",
+        "Draw the bow over the walk cycle in the animation tree of every body",
+        "Inject five bow document faults in the owned copy and run the compiled bow tests"
       ],
-      "expected": "Finite ordinary ammunition and explicit unlimited structural ammunition preserve configured 1.2-second timing, real source arrows, logical hands and generation-bound releases without loot or gameplay events",
-      "reset": "Detach owned preview and close owned headless process; no actual game window",
+      "expected": "The arrow layer shows only with ammunition on the hand that holds the bow; each clip sweeps the whole aim range; drawing pulls the hands apart on every body; the legs keep walking under the draw; every fault is named on the page",
+      "reset": "Restore each injected fault in the owned copy and close the hub; no game window",
       "evidence": [
         "bow-inputs.json",
+        "bow-controls.json",
         "animation-assemblies.json",
+        "animation-native.json",
         "animation-observation.json",
         "compiled/tests.xml",
         "result.json"
@@ -1575,12 +1588,12 @@
       "boundedWaits": "Existing exact case/child deadlines; no extension implied",
       "execution": "not supplied by catalog",
       "preconditions": [
-        "Actual production preview and exact current bodies, equipment and configuration in authenticated owned headless engine"
+        "Strict current build, the bow document, the runtime bow constants and the real inspection hub in an owned headless copy of the game project"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
       ],
-      "cleanup": "Detach owned preview and close owned headless process; no actual game window",
+      "cleanup": "Restore each injected fault in the owned copy and close the hub; no game window",
       "heldoutIds": [
         "H12",
         "H14"
@@ -1604,22 +1617,24 @@
         "AC-06",
         "AC-24"
       ],
-      "setup": "Actual production preview with current fitted sources, retained generated effects, exact DT05 projectile configuration and authenticated owning Core/game assemblies",
+      "setup": "Strict current build, the kept work document with its effect atlas, the clip library and the real inspection hub in an owned headless copy of the game project",
       "actions": [
-        "Select16 applicable work/special actions with live facing, logical tool hand and real fitted bags/clothing",
-        "Sample authored boundaries with silent restoration and explicit transient events",
-        "Change actual transfer fixture and verify real food artwork without free capacity",
-        "Release mouth spit through covering, stop at first contact and expire lifetime",
-        "Expire cosmetic stain while keeping equipped corpse",
-        "Interrupt to live locomotion and reject malformed actual work definitions"
+        "Check the work document against its atlas pixels and the spit configuration",
+        "Check the work clips, the tool layers and the work actions against the eight rig scenes, with negative controls",
+        "Open AN-10 to AN-16; swap the hammer for the axe; pose the nine work clips on every body",
+        "Work over the walk cycle, sit and resume walking in the animation tree of every body",
+        "Inject three faults in the owned copy and run the compiled work and death motion tests"
       ],
-      "expected": "240 independent native pose/source/grip outcomes plus distinct boundary/negative controls; original704 melee/five controls remain intact; clean authenticated exit",
-      "reset": "Clear work and ordinary gear through live selectors; detach owned preview; no actual game window",
+      "expected": "Every body poses every work clip; hammering, chopping, carrying, reaching, eating and spitting leave the legs to locomotion while sitting, gathering and dying move the whole body; the tool is a prop outside the inventory; the spitter and the bloater pages use their own bodies; every fault is named on the page",
+      "reset": "Restore each injected fault in the owned copy and close the hub; no game window",
       "evidence": [
         "work-inputs.json",
         "work-source.json",
+        "work-controls.json",
         "animation-assemblies.json",
+        "animation-native.json",
         "animation-observation.json",
+        "compiled/tests.xml",
         "result.json"
       ],
       "id": "animation.work-special",
@@ -1641,12 +1656,12 @@
       "boundedWaits": "Existing exact case/child deadlines; no extension implied",
       "execution": "not supplied by catalog",
       "preconditions": [
-        "Actual production preview with current fitted sources, retained generated effects, exact DT05 projectile configuration and authenticated owning Core/game assemblies"
+        "Strict current build, the kept work document with its effect atlas, the clip library and the real inspection hub in an owned headless copy of the game project"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
       ],
-      "cleanup": "Clear work and ordinary gear through live selectors; detach owned preview; no actual game window",
+      "cleanup": "Restore each injected fault in the owned copy and close the hub; no game window",
       "heldoutIds": [
         "H12",
         "H14"
@@ -1670,13 +1685,14 @@
         "AC-14",
         "AC-19"
       ],
-      "setup": "Exact actual body/fits/item/common sources and owning Core/game assemblies",
+      "setup": "Strict current build, the rig scenes with the fits document, the item and common sources and the owning Core and game assemblies",
       "actions": [
-        "Inspect all8 collapse and persistent endpoints in both facings",
-        "Remove/repopulate current gear and selected pile/wildlife meat",
-        "Repeat silent resets/restores and enforce lifetime/resource isolation"
+        "Collapse all 8 rig bodies in both facings through the death clip to the persistent corpse",
+        "Remove and repopulate the current gear, the selected pile and the wildlife meat",
+        "Repeat silent resets and restores and enforce lifetime and resource isolation",
+        "Refuse changed corpse bindings and missing or changed rig sources by name"
       ],
-      "expected": "Actual source layers remain after transient expiry; no default coat/crown/structural corpse or past effects",
+      "expected": "Each corpse is one frozen rig of its body that shows exactly the fitted layers of its remaining gear after the transient expiry; no default coat, crown loot, structural corpse or past effects",
       "reset": "Reset and close owned native previews; no window/input/listening",
       "evidence": [
         "appearance-inputs.json",
@@ -1704,7 +1720,7 @@
       "boundedWaits": "Existing exact case/child deadlines; no extension implied",
       "execution": "not supplied by catalog",
       "preconditions": [
-        "Exact actual body/fits/item/common sources and owning Core/game assemblies"
+        "Strict current build, the rig scenes with the fits document, the item and common sources and the owning Core and game assemblies"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
@@ -1733,14 +1749,14 @@
         "AC-09",
         "AC-14"
       ],
-      "setup": "Actual600 native equipped owners, retained wildlife/crown atlas and exact existing28 four-player palette",
+      "setup": "Actual 600 native equipped owners on rig bodies, the retained wildlife atlas and the exact existing four-player palette",
       "actions": [
-        "Instantiate100survivors300zombies and200nonempty equipped corpses/piles",
-        "Select overlapping target and change remaining gear without hiding neighbours",
-        "Transfer realK21 crown with headgear and inspect all four name/number/shape/color forms",
+        "Instantiate 100 survivors and 300 zombies as rigs and 200 nonempty equipped corpses and piles",
+        "Select an overlapping target and change its remaining gear without hiding neighbours",
+        "Transfer the K21 crown layer with headgear and inspect all four name/number/shape/color forms",
         "Sample every retained wildlife cycle/final endpoint and day/night"
       ],
-      "expected": "Real source-bound actors/gear/identity/wildlife resources, no FPS/LAN/endurance inference",
+      "expected": "Every humanoid is one rig of its body showing exactly the fitted layers of its gear; real source-bound pile, identity and wildlife resources; no FPS/LAN/endurance inference",
       "reset": "Close owned native crowd, preserving immutable borrowed resources; no actual game window",
       "evidence": [
         "crowd-inputs.json",
@@ -1769,7 +1785,7 @@
       "boundedWaits": "Existing exact case/child deadlines; no extension implied",
       "execution": "not supplied by catalog",
       "preconditions": [
-        "Actual600 native equipped owners, retained wildlife/crown atlas and exact existing28 four-player palette"
+        "Actual 600 native equipped owners on rig bodies, the retained wildlife atlas and the exact existing four-player palette"
       ],
       "input": [
         "Current exact resource and source identities from the case setup"
@@ -7523,22 +7539,22 @@
         {
           "path": "src/godot-game/content/packs/bodies-a.json",
           "bytes": 21192,
-          "sha256": "0e475a1d4ba276740f8863eb66ef80beab368c8ef7b902caf43339cc7b276666"
+          "sha256": "c4dac772b24a24951e435ae541f2936ead83dc364e25a0d43b89fb129c0d8860"
         },
         {
           "path": "src/godot-game/content/packs/bodies-b.json",
           "bytes": 21202,
-          "sha256": "8b75fa9b97d05e4d35aafe4c1f608722c120da602a8022972124a71dfa284920"
+          "sha256": "9fe768d3a9f6a31923b676ed836ffa7cfaa6e325d681f1fe632544551b239aaa"
         },
         {
           "path": "src/godot-game/content/packs/bodies-c.json",
           "bytes": 14273,
-          "sha256": "0be7894f750737d6e4f4b54623b7c65878e156332be47ca16097d854f8a04664"
+          "sha256": "f9c85536f1a37c691472a3cff32b02594525151cbcb11083907b0e3f4a30b6ef"
         },
         {
           "path": "src/godot-game/content/animation/fits-a.json",
           "bytes": 4370,
-          "sha256": "cefc55667b0b63efad966d9da9d8bf02f741f1aa06eb9179bedf6bfe87bdbe9e"
+          "sha256": "0ded4854579d55dbde206ceae03555c70832dcf1eef88ad2c858864e94ea26ba"
         }
       ],
       "sourceCases": [
@@ -7557,12 +7573,12 @@
         {
           "path": "src/godot-game/content/animation/locomotion-melee.json",
           "bytes": 5111,
-          "sha256": "ac7aa85cfb9d7f1a4a89adb2b68bbf9664e6ad314d4b24be1f25aec66e7a839c"
+          "sha256": "65b2443e97ab985e7a941682ddd68f46590c8b0f2639379be37dfc3b971d0b5c"
         },
         {
           "path": "src/godot-game/content/animation/bow.json",
           "bytes": 2033,
-          "sha256": "edc8153cf02fa08ebedbd9d7ef211445950a63b25402e721079a6f1e020d3a54"
+          "sha256": "2a1056f762784ac8a4c165463a3076bf8fe1ef9a6b5dcb95edb1166ecafa6d2f"
         },
         {
           "path": "src/godot-game/content/animation/work-special.json",
