@@ -5264,7 +5264,7 @@ Source SHA256: `9379b50244a47c16da9da1c613aad621af84be1e152d8996cbd938da63e57009
 
 ### src/godot-game/content/fixtures/crowds.json
 
-Source SHA256: `ea0eb62ef6e9789d8152d478ca806240b74c949165fe448ff298f84cf8a66983`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `4d3124bcd6f753be6cdf935396c32b7626231872e82ee048d4e4de035250a8e1`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5312,7 +5312,7 @@ Source SHA256: `ea0eb62ef6e9789d8152d478ca806240b74c949165fe448ff298f84cf8a66983
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/file` | string | "content/packs/corpses-wildlife.json" |
-| `/bindings/*/sha256` | string | "62f8e8830ceeb2dd8cba2b1332bd07accf2ae13e83a2c850211f61223fac7a2f" |
+| `/bindings/*/sha256` | string | "843eec7baf7082ae1a5253282ffe797e9261b4783204573e08324caf50e26783" |
 
 ### src/godot-game/content/fixtures/world-states.json
 
