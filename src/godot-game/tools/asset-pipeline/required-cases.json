@@ -7539,22 +7539,22 @@
         {
           "path": "src/godot-game/content/packs/bodies-a.json",
           "bytes": 21192,
-          "sha256": "c4dac772b24a24951e435ae541f2936ead83dc364e25a0d43b89fb129c0d8860"
+          "sha256": "1370e6869e653f123405aaa529a3df053e102f9cd31bf5c178e5fe35223e6371"
         },
         {
           "path": "src/godot-game/content/packs/bodies-b.json",
           "bytes": 21202,
-          "sha256": "9fe768d3a9f6a31923b676ed836ffa7cfaa6e325d681f1fe632544551b239aaa"
+          "sha256": "a70925cd8eb10ee572a8af5d09c0ae3bbf43667e65862f2c4c583309396e0b98"
         },
         {
           "path": "src/godot-game/content/packs/bodies-c.json",
           "bytes": 14273,
-          "sha256": "f9c85536f1a37c691472a3cff32b02594525151cbcb11083907b0e3f4a30b6ef"
+          "sha256": "9edb97cbd86f196b40f6e87c685d74364222639406e4e7fb26c9f65d2dabca91"
         },
         {
           "path": "src/godot-game/content/animation/fits-a.json",
           "bytes": 4370,
-          "sha256": "0ded4854579d55dbde206ceae03555c70832dcf1eef88ad2c858864e94ea26ba"
+          "sha256": "4e5d7946d9101fda05a6235e0e96b7bbb69df4be42735899c3916c79c63a9716"
         }
       ],
       "sourceCases": [
@@ -7573,12 +7573,12 @@
         {
           "path": "src/godot-game/content/animation/locomotion-melee.json",
           "bytes": 5111,
-          "sha256": "65b2443e97ab985e7a941682ddd68f46590c8b0f2639379be37dfc3b971d0b5c"
+          "sha256": "d8e34c2f433658353563b9b072735e676b59d4b66d8190f071da8290d5398231"
         },
         {
           "path": "src/godot-game/content/animation/bow.json",
           "bytes": 2033,
-          "sha256": "2a1056f762784ac8a4c165463a3076bf8fe1ef9a6b5dcb95edb1166ecafa6d2f"
+          "sha256": "86b07b67dad90b4f13b4317f1ffe03ab2325a4eaa897d48dbcb7ff5b7274a5b4"
         },
         {
           "path": "src/godot-game/content/animation/work-special.json",
@@ -7613,8 +7613,8 @@
       "resources": [
         {
           "path": "src/godot-game/content/packs/corpses-wildlife.json",
-          "bytes": 30203,
-          "sha256": "62f8e8830ceeb2dd8cba2b1332bd07accf2ae13e83a2c850211f61223fac7a2f"
+          "bytes": 30202,
+          "sha256": "843eec7baf7082ae1a5253282ffe797e9261b4783204573e08324caf50e26783"
         },
         {
           "path": "src/godot-game/content/fixtures/crowds.json",
