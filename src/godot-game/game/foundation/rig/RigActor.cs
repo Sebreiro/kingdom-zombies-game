@@ -11,7 +11,8 @@ namespace KingdomZombies.Foundation.Rig;
 /// <summary>
 /// One rig instance in the world: the skeleton, its skinned layers and its animation tree. It shows the worn and
 /// held layers the equipment names and applies a rig frame to the tree, which it advances by the game clock. A rig
-/// outside the view is hidden and not animated, so only the characters on screen cost time.
+/// outside the view keeps its last pose and is not animated, so only the characters on screen cost time; every clip
+/// is positioned by the game clock, so the rig shows the right pose in the frame it comes back into view.
 /// </summary>
 internal sealed class RigActor : IDisposable
 {
@@ -84,15 +85,13 @@ internal sealed class RigActor : IDisposable
     internal void Show(RigFrame frame)
     {
         _gateway.RequireThread();
+        _rig.Scale = new Vector2(x: frame.Facing * WorldScale, y: WorldScale);
         float screen = _rig.GetGlobalTransformWithCanvas().Origin.X;
-        bool inView = screen > -ViewMargin && screen < _rig.GetViewportRect().Size.X + ViewMargin;
-        _rig.Visible = inView;
-        if (!inView)
+        if (screen < -ViewMargin || screen > _rig.GetViewportRect().Size.X + ViewMargin)
         {
             return;
         }
 
-        _rig.Scale = new Vector2(x: frame.Facing * WorldScale, y: WorldScale);
         Request(node: _locoRequest, input: frame.Loco, current: ref _loco);
         Request(node: _actRequest, input: frame.Act, current: ref _act);
         Request(node: _fullRequest, input: frame.Full, current: ref _full);

@@ -53,7 +53,8 @@ The game ([RigActor](../../../game/foundation/rig/RigActor.cs), [RigMotion](../.
 
 ```text
 Rig (Node2D)             origin at the feet, facing right; the game mirrors it for the other facing
-├─ Skeleton (Skeleton2D) Hips, Spine, Chest, Neck, Head; arms and legs as Front and Back chains
+├─ Skeleton (Skeleton2D) Hips, Spine, Chest, Neck, Head; arms and legs as Front and Back chains;
+│                        NockFront and NockBack under the hands carry the bow string and the nocked arrow
 ├─ Art (Node2D)          Polygon2D layers skinned to the bones, drawn back to front in tree order
 ├─ Clips (AnimationPlayer)
 └─ Tree (AnimationTree)  process callback manual: the game advances it on the game clock
