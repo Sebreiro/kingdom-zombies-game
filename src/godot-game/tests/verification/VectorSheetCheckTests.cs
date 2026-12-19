@@ -38,19 +38,34 @@ public sealed class VectorSheetCheckTests
 
     /// <summary>A sheet that could run code or reach outside itself is refused.</summary>
     [Theory]
-    [InlineData("<script>alert(1)</script>")]
-    [InlineData("<image width=\"4\" height=\"4\"/>")]
-    [InlineData("<use xlink:href=\"other.svg#a\"/>")]
-    [InlineData("<foreignObject><p/></foreignObject>")]
-    [InlineData("<s:foreignObject/>")]
-    [InlineData("<style>@import 'a.css';</style>")]
-    [InlineData("<style>@\\69mport 'a.css';</style>")]
-    [InlineData("<path fill=\"url(http://example.invalid/a.svg#g)\"/>")]
-    [InlineData("<path fill=\"URL( #g)\"/>")]
-    [InlineData("<path fill=\"&#117;rl(http://example.invalid/a.svg)\"/>")]
-    [InlineData("<path fill=\"url(\"/>")]
-    public void Sheet_ReachingOutsideItself_IsRefused(string body)
+    [InlineData("script")]
+    [InlineData("image")]
+    [InlineData("link")]
+    [InlineData("foreign")]
+    [InlineData("prefixed-foreign")]
+    [InlineData("import")]
+    [InlineData("escaped-import")]
+    [InlineData("outside-paint")]
+    [InlineData("spaced-paint")]
+    [InlineData("character-reference")]
+    [InlineData("open-paint")]
+    public void Sheet_ReachingOutsideItself_IsRefused(string fault)
     {
+        string body = fault switch
+        {
+            "script" => "<script>alert(1)</script>",
+            "image" => "<image width=\"4\" height=\"4\"/>",
+            "link" => "<use xlink:href=\"other.svg#a\"/>",
+            "foreign" => "<foreignObject><p/></foreignObject>",
+            "prefixed-foreign" => "<s:foreignObject/>",
+            "import" => "<style>@import 'a.css';</style>",
+            "escaped-import" => "<style>@\\69mport 'a.css';</style>",
+            "outside-paint" => "<path fill=\"url(http://example.invalid/a.svg#g)\"/>",
+            "spaced-paint" => "<path fill=\"URL( #g)\"/>",
+            "character-reference" => "<path fill=\"&#117;rl(http://example.invalid/a.svg)\"/>",
+            "open-paint" => "<path fill=\"url(\"/>",
+            _ => throw new ArgumentOutOfRangeException(paramName: nameof(fault)),
+        };
         Should.Throw<FormatException>(actual: () => CompletedIndexReader.CompletedVector(bytes: Sheet(body: body)));
     }
 
