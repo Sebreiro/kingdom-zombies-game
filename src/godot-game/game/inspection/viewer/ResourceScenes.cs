@@ -3,11 +3,12 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Inspection.Rig;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Inspection.Viewer;
 
-/// <summary>Owns the corpse, crowd and world scenes of one resource preview.</summary>
+/// <summary>Owns the corpse, crowd, guard and world scenes of one resource preview.</summary>
 internal sealed class ResourceScenes
 {
     internal ResourceScenes(MainThreadGateway gateway, string id, Node2D art, float artLeft,
@@ -23,9 +24,10 @@ internal sealed class ResourceScenes
     }
 
     internal string Controller => _world is not null ? "WorldPreview"
-            : _crowd is not null ? "CrowdPreview" : "CorpsePreview";
+            : _crowd is not null ? "CrowdPreview" : _guard is not null ? "GuardPreview" : "CorpsePreview";
 
-    internal string Source => _world is not null ? "content/world/map.json" : "content/fixtures/crowds.json";
+    internal string Source => _world is not null ? "content/world/map.json"
+            : _guard is not null ? ResourceGuard.Source : "content/fixtures/crowds.json";
 
     internal JsonElement? CorpseSnapshot => _corpse?.Snapshot;
 
@@ -48,9 +50,10 @@ internal sealed class ResourceScenes
         {
             var character = new Node2D { Name = "Character", Position = new Vector2(x: -CompanionOffset, y: 0) };
             _art.AddChild(node: character);
-            _character = CharacterPreview.Open(root: character, gateway: _gateway, read: _read, body: "CH-01");
-            _character.Attach();
-            _character.SelectObligation(id: "AN-09");
+            _companion = new RigFigure(parent: character, gateway: _gateway,
+                    scenes: new RigScenes(gateway: _gateway, read: _read), body: "CH-01");
+            _companion.Node.Position = new Vector2(x: BodyInset, y: BodyHeight);
+            _companion.Node.Scale = new Vector2(x: RigScale, y: RigScale);
         }
         else
         {
@@ -60,6 +63,18 @@ internal sealed class ResourceScenes
             JsonElement row = Actor(kind: "pile");
             _pile.Restore(body: "pile", kind: "pile", equipment: row.GetProperty(propertyName: "equipment"),
                     selected: false);
+        }
+    }
+
+    internal void BuildGuard()
+    {
+        _gateway.RequireThread();
+        _guard = new ResourceGuard(gateway: _gateway, art: _art, read: _read,
+                definition: DefinitionReader.Read(bytes: _read(arg: ResourceGuard.Source)
+                        ?? throw new InvalidDataException(message: "GUARD_DEFINITION_MISSING"), expectedId: "guards"));
+        foreach (string state in _id is "AN-18" ? new[] { Release, Hold } : [Hold, Release])
+        {
+            _controls.AddState(state: state);
         }
     }
 
@@ -131,6 +146,10 @@ internal sealed class ResourceScenes
         {
             SelectCrowd();
         }
+        else if (_guard is not null)
+        {
+            _guard.Show(release: _controls.State is Release, seconds: _controls.Clock.Value);
+        }
         else if (_corpse is not null)
         {
             SelectCorpse();
@@ -140,7 +159,8 @@ internal sealed class ResourceScenes
     internal void Close()
     {
         _gateway.RequireThread();
-        _character?.Detach();
+        _companion?.Close();
+        _guard?.Close();
         _corpse?.Close();
         _pile?.Close();
         _crowd?.Close();
@@ -153,6 +173,12 @@ internal sealed class ResourceScenes
     private const float BodyInset = 24;
     /// <summary>Horizontal origin of the first wildlife subject in a crowd preview.</summary>
     private const float WildlifeX = 850;
+    /// <summary>Height of the frame a body stands in; its feet rest on the bottom edge.</summary>
+    private const float BodyHeight = 48;
+    /// <summary>Scale that shows a rig at the size of the world: 128 rig pixels are 16 pixels.</summary>
+    private const float RigScale = 0.125f;
+    private const string Hold = "hold";
+    private const string Release = "release";
 
     private readonly MainThreadGateway _gateway;
     private readonly string _id;
@@ -161,7 +187,8 @@ internal sealed class ResourceScenes
     private readonly Func<string, byte[]?> _read;
     private readonly Func<string, JsonElement> _readJson;
     private readonly ResourceControls _controls;
-    private CharacterPreview? _character;
+    private RigFigure? _companion;
+    private ResourceGuard? _guard;
     private CorpsePreview? _corpse;
     private CorpsePreview? _pile;
     private CrowdPreview? _crowd;
@@ -228,6 +255,14 @@ internal sealed class ResourceScenes
         {
             Corpse.TriggerDeath();
             Corpse.Advance(elapsedSeconds: _controls.Clock.Value);
+        }
+
+        if (_companion is not null)
+        {
+            bool dying = _controls.State is "current death";
+            string clip = dying ? "death" : "flinch";
+            _companion.Pose(clip: clip, seconds: dying
+                    ? Math.Min(val1: _controls.Clock.Value, val2: _companion.Length(clip: clip)) : 0);
         }
     }
 

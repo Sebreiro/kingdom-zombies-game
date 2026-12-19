@@ -63,7 +63,7 @@ public sealed class HubResourceRetentionTests
                                         comparisonType: StringComparison.Ordinal)
                                         || call.Expression.ToString().StartsWith(value: "GD.Load",
                                                 comparisonType: StringComparison.Ordinal))];
-        loads.Length.ShouldBe(expected: 25);
+        loads.Length.ShouldBe(expected: 26);
         loads.Where(predicate: call => !Retained(load: call)).Select(selector: Site).ShouldBe(
                 expected: ["WorldInspectorViews.ProjectInspectorItem ResourceLoader.Load<PackedScene>"]);
         loads.Where(predicate: call => Site(load: call) is "WorldPreview.Attach ResourceLoader.Load<Texture2D>").Select(

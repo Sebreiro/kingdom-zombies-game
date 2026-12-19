@@ -168,8 +168,7 @@ internal sealed class DataTextSource
         {
             "DT-19" => ["content/packs/delivery.json", "content/packs/compatibility.json"],
             "DT-20" => ["content/animation/locomotion-melee.json", "content/animation/bow.json",
-                "content/animation/work-special.json", "content/animation/fits-a.json",
-                "content/animation/fits-b.json", "content/animation/fits-c.json"],
+                "content/animation/work-special.json", "content/animation/fits-a.json"],
             "DT-21" => ["content/world/map.json", "content/world/main-assemblies.json",
                 "content/world/defense-assemblies.json", "content/world/portal-assemblies.json"],
             "DT-22" => ["content/packs/ui-kit.json", "content/packs/ui-identity.json",

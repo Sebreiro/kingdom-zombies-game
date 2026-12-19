@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Godot;
 using KingdomZombies.Inspection.Crowd;
+using KingdomZombies.Inspection.Rig;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Inspection;
@@ -19,6 +20,7 @@ internal sealed class CrowdPreview
         _root = root;
         _gateway = gateway;
         _definitions = new CrowdDefinitions(read: read);
+        _rigs = new RigScenes(gateway: gateway, read: _definitions.Read);
     }
 
     internal JsonElement Snapshot => JsonSerializer.SerializeToElement(value: new
@@ -70,7 +72,7 @@ internal sealed class CrowdPreview
             surface.AddChild(node: actor);
             _subjects.Add(key: id, value: new CorpsePreview(root: actor, gateway: _gateway, read: _definitions.Read,
                     definition: _definitions.CorpseDefinition, common: _definitions.Common,
-                    weapons: _definitions.Weapons, clothing: _definitions.Clothing));
+                    weapons: _definitions.Weapons, clothing: _definitions.Clothing, rigs: _rigs));
             _current.Add(key: id, value: row.Clone());
             ProjectActor(id: id, selected: false);
         }
@@ -267,6 +269,7 @@ internal sealed class CrowdPreview
     private readonly Node2D _root;
     private readonly MainThreadGateway _gateway;
     private readonly CrowdDefinitions _definitions;
+    private readonly RigScenes _rigs;
     private readonly Dictionary<string, CorpsePreview> _subjects = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<string, JsonElement> _current = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<string, AtlasTexture> _textures = new(comparer: StringComparer.Ordinal);

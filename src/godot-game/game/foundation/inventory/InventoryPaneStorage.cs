@@ -39,16 +39,8 @@ internal sealed class InventoryPaneStorage
 
         _layout.LabelAt(parent: _owner.Content, text: "Equipment",
                 at: new InventoryModelRect(x: 16, y: 4, width: 300, height: 36), heading: true);
-        var silhouette = new TextureRect
-        {
-            Texture = _owner.Art.Silhouette(),
-            Position = new Vector2(x: 120, y: 78),
-            Size = new Vector2(x: 80, y: 280),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        _owner.Content.AddChild(node: silhouette);
+        _owner.Content.AddChild(node: _owner.Art.Silhouette(position: new Vector2(x: 120, y: 78),
+                size: new Vector2(x: 80, y: 280)));
         ImmutableArray<InventoryModelItem> equipment = Items(view: _owner.Own);
         Font font = _owner.Art.Theme.DefaultFont;
         int[] tops = [InventoryPaneLayout.EquipmentTop, InventoryPaneLayout.EquipmentTop];
