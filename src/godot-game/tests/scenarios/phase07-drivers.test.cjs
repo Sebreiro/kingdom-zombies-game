@@ -2373,6 +2373,26 @@ test('FollowUntil_ActorWalksOn_PlayerWalksAfterIt', async t => {
     assert.deepEqual(calls, ['wait', 'east', 'wait', 'west', 'wait']);
     assert.equal(end.input.phase06.World.Elapsed, 9001);
   });
+  await t.test('an actor that left the world is not walked after', async () => {
+    const gone = Elapsed => ({phase06: {control: 'me', World: {Elapsed, Actors: [{Id: 'me', X: 39_000}]}}});
+    const calls = [];
+    let waits = 0;
+    const driver = loadWith(soloFile, {'./phase06-rendered.cjs': {...rendered,
+      committed: async (peer, predicate) => {
+        calls.push('wait');
+        if (waits++ === 0) return {drawFrame: 100, input: row(1000, 39_000, 39_000 + FollowSubunits + 1)};
+        assert.equal(predicate(gone(5000)), false, 'no actor to follow and the clock is before the end');
+        return {drawFrame: 102, input: gone(9000)};
+      },
+      moveUntil: async (state, peer, code, predicate) => {
+        calls.push('walk');
+        assert.equal(predicate(row(2000, 40_000, 47_000)), false, 'the actor still walks on');
+        assert.equal(predicate(gone(3000)), true, 'the walk ends when the actor is gone');
+        return {drawFrame: 101, input: gone(3000)};
+      }}});
+    await driver.helpers.followUntil({root: repository}, {role: 'solo'}, 'hunter', 9000);
+    assert.deepEqual(calls, ['wait', 'walk', 'wait']);
+  });
   await t.test('an actor within reach is not followed', async () => {
     const stays = row(1000, 39_000, 39_000 + FollowSubunits);
     const calls = [];
