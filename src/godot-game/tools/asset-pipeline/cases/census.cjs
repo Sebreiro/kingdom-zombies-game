@@ -446,7 +446,7 @@ function nativeUiAuthority(){
 function nativeDataAuthority(){
  const paths={
   'DT-19':['content/packs/delivery.json','content/packs/compatibility.json'],
-  'DT-20':['content/animation/locomotion-melee.json','content/animation/bow.json','content/animation/work-special.json','content/animation/fits-a.json','content/animation/fits-b.json','content/animation/fits-c.json'],
+  'DT-20':['content/animation/locomotion-melee.json','content/animation/bow.json','content/animation/work-special.json','content/animation/fits-a.json'],
   'DT-21':['content/world/map.json','content/world/main-assemblies.json','content/world/defense-assemblies.json','content/world/portal-assemblies.json'],
   'DT-22':['content/packs/ui-kit.json','content/packs/ui-identity.json','content/packs/ui-inventory.json','content/packs/ui-legacy-stash.json','content/packs/ui-camp.json','content/packs/ui-map-warnings.json','content/packs/ui-session.json','content/packs/ui-settings.json'],
   'DT-23':['content/audio/events.json','content/packs/audio-actions.json','content/packs/audio-interface-ambience.json']

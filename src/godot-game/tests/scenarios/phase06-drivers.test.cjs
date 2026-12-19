@@ -745,13 +745,23 @@ test('SpectatorCenter_CameraLimit_MatchesFoundationSpectator', () => {
   const spectator = sourceFile('FoundationSpectator.cs');
   const constant = name => Number(spectator.match(new RegExp('const \\w+ ' + name + ' = ([\\d_]+);'))[1]
     .replaceAll('_', ''));
-  const limit = constant('TravelLimitSubunits') * constant('PixelsPerUnit') / 1000 - constant('HalfViewportPixels');
-  assert.match(spectator, /CameraLimitPixels = TravelLimitSubunits \* PixelsPerUnit \/ 1000 - HalfViewportPixels;/);
+  // The world is drawn enlarged (WorldCamera.Zoom), so the half viewport covers fewer world pixels.
+  const zoom = Number(sourceFile('WorldCamera.cs').match(/const double Zoom = ([\d.]+);/)[1]);
+  assert.equal(zoom, 2.5);
+  const limit = constant('TravelLimitSubunits') * constant('PixelsPerUnit') / 1000
+    - constant('HalfViewportPixels') / zoom;
+  assert(spectator.replace(/\s+/g, ' ').includes('CameraLimitPixels = (TravelLimitSubunits * PixelsPerUnit / 1000)'
+    + ' - (HalfViewportPixels / WorldCamera.Zoom);'), 'the limit is the travel limit minus the zoomed half viewport');
   const source = fs.readFileSync(lanFile, 'utf8');
   const clamp = Number(source.match(/const cameraLimitPixels = (\d+);/)?.[1]);
   assert.equal(clamp, limit);
-  assert.equal(clamp, 4480);
+  assert.equal(clamp, 4864);
   assert.match(source, /Math\.max\(-cameraLimitPixels, Math\.min\(cameraLimitPixels,/);
+  // The quarter-span handover rule and the body width read the same zoom: the 1280 px screen shows 1280 / Zoom world
+  // pixels, and 1 u (16 world px) is 16 * Zoom screen px.
+  assert.equal(Number(source.match(/const cameraSpanPixels = 1280 \/ ([\d.]+);/)?.[1]), zoom);
+  assert.match(source, /Math\.abs\(target - held\) <= cameraSpanPixels \/ 4 \? 'smooth' : 'cut'/);
+  assert.equal(Number(source.match(/const bodyWidth = (\d+);/)?.[1]), constant('PixelsPerUnit') * zoom);
 });
 
 // 07-28 changed regressions: the Phase 6 stash cases reach the stash through the camp window and close it with Close
@@ -1020,10 +1030,13 @@ test('Roster_DistinctNames_MatchSnapshotSlots', async t => {
   });
   await t.test('the four controlled bodies must stand one body width apart', () => {
     const bodies = xs => ({actors: xs.map(screenX => ({screenX, visible: true}))});
-    assert.equal(lan.spread(bodies([611.5, 635.5, 659.5, 683.5]), 4), true);
-    assert.equal(lan.spread(bodies([611.5, 621.1, 659.5, 683.5]), 4), false, 'run-1 bodies 9.6 px apart');
-    assert.equal(lan.spread(bodies([611.5, 611.5, 659.5, 683.5]), 4), false);
-    assert.equal(lan.spread(bodies([611.5, 635.5, 659.5]), 4), false);
+    // Screen px at WorldCamera.Zoom 2.5: 1 u is 40 px, so bodies 1.5 u apart stand 60 px apart.
+    assert.equal(lan.spread(bodies([640, 700, 760, 820]), 4), true);
+    assert.equal(lan.spread(bodies([640, 680, 720, 760]), 4), true, 'exactly one body width apart');
+    assert.equal(lan.spread(bodies([640, 664, 760, 820]), 4), false, 'run-1 bodies 0.6 u (24 px) apart');
+    assert.equal(lan.spread(bodies([640, 679, 760, 820]), 4), false, 'under one body width (40 px)');
+    assert.equal(lan.spread(bodies([640, 640, 760, 820]), 4), false);
+    assert.equal(lan.spread(bodies([640, 700, 760]), 4), false);
   });
 });
 
@@ -1046,8 +1059,8 @@ test('LanRoles_DevelopmentPcAndPhase11Variants_SelectHostAndGuestOrFourRoles', a
     assert.equal(lan.rosterMatches(two, 4), false);
     assert.equal(lan.rosterMatches(rosterDraw('b1'), 2), false);
     const bodies = xs => ({actors: xs.map(screenX => ({screenX, visible: true}))});
-    assert.equal(lan.spread(bodies([611.5, 635.5]), 2), true);
-    assert.equal(lan.spread(bodies([611.5, 621.1]), 2), false);
+    assert.equal(lan.spread(bodies([640, 700]), 2), true);
+    assert.equal(lan.spread(bodies([640, 664]), 2), false);
   });
   await t.test('every saved case and variant has a driver entry', () => {
     const {cases} = require('./phase06-lan.cjs');
@@ -1155,6 +1168,11 @@ test('Succession_RespawnGateAndHandover_FollowTheirRules', async t => {
     assert.equal(lan.handover([notice(1, 300, false)], -128, 300).expected, 'cut');
     const near = lan.handover([notice(1, -128, false)], -110, -128);
     assert.notEqual(near.observed, near.expected);
+  });
+  await t.test('the quarter span is 128 world px at the 2.5 world zoom', () => {
+    assert.equal(lan.handover([notice(1, 0, false)], -128, 0).expected, 'smooth');
+    assert.equal(lan.handover([notice(1, 0.5, false)], -128, 0.5).expected, 'cut');
+    assert.equal(lan.handover([notice(1, 72, false)], -128, 72).expected, 'cut', '200 world px, beyond the quarter');
   });
 });
 

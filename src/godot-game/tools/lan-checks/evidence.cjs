@@ -6,6 +6,8 @@ const hash=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
 function requireTrue(value,message){if(!value)throw new Error(message);}
 // The DT-09 travel limit in subunits; mirrors RunWorld.TravelLimitSubunits (±320 u x 1 000).
 const travelLimitSubunits=320000;
+// The world is drawn enlarged about the ground line; mirrors WorldCamera.Zoom. Actor x and cameraX stay in world pixels.
+const worldZoom=2.5;
 function read(file){return JSON.parse(fs.readFileSync(file,'utf8'));}
 function inside(root,relative){
   const file=baseline.inside(root,relative),canonicalRoot=fs.realpathSync(root);
@@ -73,7 +75,7 @@ function image(context,row,peer){
     const actor=state.actors.find(row=>row.actorId===participant.Actor.ActorId);
     requireTrue(actor&&actor.playerId===participant.Actor.PlayerId&&actor.bindingId===participant.BindingId,'IMAGE_ROSTER');
     requireTrue(Math.abs(actor.x-participant.Actor.PositionSubunits*16/1000)<0.001&&actor.facing===participant.Actor.Facing,'IMAGE_TRANSFORM');
-    requireTrue(Math.abs(actor.screenX-(actor.x+640-state.cameraX))<0.001&&actor.y===540&&Number.isFinite(state.cameraX),'IMAGE_CAMERA');
+    requireTrue(Math.abs(actor.screenX-(640+(actor.x-state.cameraX)*worldZoom))<0.001&&actor.y===540&&Number.isFinite(state.cameraX),'IMAGE_CAMERA');
   }
   return state;
 }

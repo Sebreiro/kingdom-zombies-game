@@ -21,12 +21,22 @@ const expectedConfig = {
   'content/config/survivors.json': 'DT-03', 'content/config/combat.json': 'DT-05',
   'content/config/food-wildlife.json': 'DT-08', 'content/config/inventory.json': 'DT-06',
 };
-const assetPaths = ['content/animation/locomotion-melee.json', 'content/animation/bow.json',
-  'content/animation/fits-a.json', 'content/packs/bodies-a.json', 'content/packs/corpses-wildlife.json',
+const rigFolder = 'assets/characters/rig/';
+const bodyPacks = ['bodies-a', 'bodies-b', 'bodies-c'].map(name => 'content/packs/' + name + '.json');
+const fitsPath = 'content/animation/fits-a.json';
+const clipPaths = ['content/animation/locomotion-melee.json', 'content/animation/bow.json'];
+// The generated rig files of the eight bodies and the flying arrow: each source file is packaged beside the remap or
+// import member Godot loads it through (export.cjs completePack).
+const rigPaths = [...Array.from({length: 8}, (_, index) => rigFolder + 'ch0' + (index + 1)).flatMap(rig =>
+  [rig + '.tscn', rig + '.tscn.remap', rig + '.svg', rig + '.svg.import']),
+rigFolder + 'arrow.svg', rigFolder + 'arrow.svg.import'];
+const assetPaths = [...clipPaths, fitsPath, ...bodyPacks, 'content/packs/corpses-wildlife.json',
   'content/packs/items-01-10.json', 'content/packs/items-11-24.json', 'content/packs/common.json',
-  'assets/characters/bodies-a.png.import', 'assets/common/donor-kit.png.import',
+  ...rigPaths, 'assets/common/donor-kit.png.import',
   'assets/equipment/items-01-10.png.import', 'assets/equipment/items-11-24.png.import',
   'assets/ui/InspectionTheme.tres.remap', 'foundation/Foundation.tscn.remap'];
+// Every survivor wears the survivor rig (RigBodies.Survivor).
+const survivorBody = 'CH-01';
 
 const gameplayProbe = `extends Node
 
@@ -50,10 +60,58 @@ func crop(texture: AtlasTexture) -> Dictionary:
     var box := texture.region
     return {"atlas": texture.atlas.resource_path, "rect": [box.position.x, box.position.y, box.size.x, box.size.y]}
 
+func region(layer: Polygon2D) -> Array:
+    var points := layer.uv
+    if points.is_empty():
+        return []
+    var low := points[0]
+    var high := points[0]
+    for point in points:
+        low = Vector2(minf(low.x, point.x), minf(low.y, point.y))
+        high = Vector2(maxf(high.x, point.x), maxf(high.y, point.y))
+    return [low.x, low.y, high.x - low.x, high.y - low.y]
+
+func observe_rig(actor: Node) -> Dictionary:
+    var rig := actor.get_node_or_null("Rig") as Node2D
+    if not rig:
+        return {}
+    var skeleton := rig.get_node_or_null("Skeleton") as Skeleton2D
+    var art := rig.get_node_or_null("Art") as Node2D
+    var clips := rig.get_node_or_null("Clips") as AnimationPlayer
+    var tree := rig.get_node_or_null("Tree") as AnimationTree
+    if not skeleton or not art or not clips or not tree or tree.get_node_or_null(tree.anim_player) != clips:
+        return {}
+    var layers: Array[String] = []
+    var shown: Array[String] = []
+    var regions: Dictionary = {}
+    var sheet: Array = []
+    var crowned := false
+    for child in art.get_children():
+        var layer := child as Polygon2D
+        if not layer or not layer.texture or layer.get_node_or_null(layer.skeleton) != skeleton:
+            return {}
+        var size := [layer.texture.get_width(), layer.texture.get_height()]
+        if not sheet.is_empty() and sheet != size:
+            return {}
+        sheet = size
+        layers.append(String(layer.name))
+        regions[String(layer.name)] = region(layer)
+        if layer.visible:
+            shown.append(String(layer.name))
+            crowned = crowned or layer.get_meta("slot", "") == "crown"
+    var bones: Array[String] = []
+    for bone in skeleton.find_children("*", "Bone2D", true, false):
+        bones.append(String(bone.name))
+    return {"body": rig.get_meta("body", ""), "scene": rig.scene_file_path, "tree": tree.active, "shown": shown,
+        "crowned": crowned, "bones": bones, "layers": layers, "clips": Array(clips.get_animation_list()),
+        "sheet": sheet, "regions": regions}
+
 func observe_gameplay_assets(scene: Node) -> bool:
     var appearance := scene.get_node_or_null("World/RunAppearance") as Node2D
     var workspace := scene.get_node_or_null("InventoryWorkspace") as Control
-    if not appearance or appearance.get_child_count() != 8 or not workspace or not workspace.theme:
+    if not appearance or not appearance.visible or appearance.get_child_count() != 8:
+        return false
+    if not workspace or not workspace.theme:
         return false
     var icons: Dictionary = {}
     for slot in ["torso-clothing", "legs", "boots"]:
@@ -62,23 +120,18 @@ func observe_gameplay_assets(scene: Node) -> bool:
         icons[slot] = crop(icon)
         if icons[slot].is_empty():
             return false
-    var crowns: Array[Dictionary] = []
-    var body: Dictionary = {}
+    var rigs: Array[Dictionary] = []
+    var crowned: Array[Dictionary] = []
     for survivor in appearance.get_children():
-        var node := survivor.get_node_or_null("Crown") as Sprite2D
-        if node and node.visible:
-            var crown := node.texture as AtlasTexture
-            var crown_crop := crop(crown)
-            if crown_crop.is_empty():
-                return false
-            crowns.append(crown_crop)
-            for part in ["lower", "upper", "head"]:
-                var sprite := survivor.get_node_or_null("Art/Body_" + part) as Sprite2D
-                if not sprite or not sprite.visible:
-                    return false
-                body[part] = {"key": sprite.get_meta("part", ""), "crop": crop(sprite.texture as AtlasTexture)}
+        var rig := observe_rig(survivor)
+        if rig.is_empty():
+            return false
+        rigs.append({"body": rig["body"], "scene": rig["scene"], "tree": rig["tree"], "shown": rig["shown"]})
+        if rig["crowned"]:
+            crowned.append({"bones": rig["bones"], "layers": rig["layers"], "clips": rig["clips"],
+                "sheet": rig["sheet"], "regions": rig["regions"]})
     print("PHASE06_GAMEPLAY_RESOURCES " + JSON.stringify({"actors": appearance.get_child_count(),
-        "theme": workspace.theme.resource_path, "icons": icons, "crowns": crowns, "body": body}))
+        "theme": workspace.theme.resource_path, "icons": icons, "rigs": rigs, "crowned": crowned}))
     return true
 
 func run_probe() -> void:
@@ -158,12 +211,25 @@ function verifyResources(state, files) {
   for (const name of [...Object.keys(expectedConfig), ...assetPaths]) {
     const member = files.get(name);
     assert(member, name + ' missing from the release package');
-    if (name.endsWith('.json')) assert.deepEqual(member.data, fs.readFileSync(source(state, name)), name);
+    if (/\.(?:json|tscn|svg)$/.test(name)) assert.deepEqual(member.data, fs.readFileSync(source(state, name)), name);
     receipts.push({path: name, sha256: member.sha256, bytes: member.bytes});
   }
   const configs = json(files, 'content/config/items.json').definitions;
   assert.deepEqual(configs.map(row => row.id), Array.from({length: 24}, (_, index) =>
     'IT-' + String(index + 1).padStart(2, '0')));
+  // The body documents deliver the rigs: each of the eight bodies names its packaged scene and sheet by their bytes,
+  // carries the crown layer, and the fits document covers every body.
+  const bodies = bodyPacks.flatMap(name => json(files, name).bodies).sort((a, b) => a.id.localeCompare(b.id));
+  assert.deepEqual(bodies.map(row => row.id), Array.from({length: 8}, (_, index) => 'CH-0' + (index + 1)));
+  for (const body of bodies) {
+    for (const [part, extension] of [[body.scene, '.tscn'], [body.sheet, '.svg']]) {
+      const name = part.path.replace(/^res:\/\//, '');
+      assert(rigPaths.includes(name) && name.endsWith(extension), body.id + ' rig file ' + part.path);
+      assert.equal(content.hash(files.get(name).data), part.sha256, body.id + ' packaged ' + name);
+    }
+    assert.equal(body.layers.filter(layer => layer.slot === 'crown').length, 1, body.id + ' crown layer');
+  }
+  assert.deepEqual([...json(files, fitsPath).bodies].sort(), bodies.map(row => row.id), 'fits cover every body');
   const common = json(files, 'content/packs/common.json');
   assert(common.resources.some(row => row.id === 'common.s0.7985'), 'authored crown resource');
   const weapons = json(files, 'content/packs/items-01-10.json');
@@ -176,34 +242,78 @@ function verifyResources(state, files) {
   return receipts;
 }
 
-function expectedCrops(state) {
-  const read = name => JSON.parse(fs.readFileSync(source(state, 'content/' + name + '.json')));
-  const body = read('packs/bodies-a'), gear = read('packs/items-11-24'), common = read('packs/common');
-  const starting = read('config/run').startingOutfit;
+// The sheet rectangle [x, y, width, height] each rig layer draws: the bounds of its uv points in the generated scene
+// source. The generator places every layer on whole sheet pixels, so the live values compare exactly.
+function layerRegions(scene) {
+  const regions = {};
+  const layers = /^\[node name="([^"]+)" type="Polygon2D" parent="Art"\]\n((?:(?!\[).*\n)*)/gm;
+  for (const [, name, body] of scene.matchAll(layers)) {
+    const points = body.match(/^uv = PackedVector2Array\(([^)]*)\)$/m)[1].split(',').map(Number);
+    const xs = points.filter((_, index) => index % 2 === 0), ys = points.filter((_, index) => index % 2 === 1);
+    const region = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs),
+      Math.max(...ys) - Math.min(...ys)];
+    assert(points.length >= 6 && region.every(Number.isInteger), 'whole-pixel sheet region of ' + name);
+    regions[name] = region;
+  }
+  return regions;
+}
+
+// What the packaged game must show after Start: the starting outfit icons, and eight survivor rigs built from the
+// generated documents, each with its body layers and the layers of the starting outfit shown, the crown layer on the
+// controlled survivor alone, and that survivor's bones, layers, clips, sheet size and layer regions.
+function expectedArt(state) {
+  const read = name => JSON.parse(fs.readFileSync(source(state, name)));
+  const gear = read('content/packs/items-11-24.json'), fits = read(fitsPath);
+  const starting = read(runPath).startingOutfit;
   const icons = {};
-  for (const {id, slot, appearance} of read('config/items').definitions) {
+  for (const {id, slot, appearance} of read('content/config/items.json').definitions) {
     if (starting.includes(id)) {
       icons[slot] = {atlas: 'res://' + gear.atlas.path,
         rect: gear.parts.find(part => part.key === appearance.canonicalIcon).atlasRect};
     }
   }
-  const idle = body.bodies.find(row => row.id === 'CH-01').poses.find(pose => pose.id === 'idle');
-  const segments = Object.fromEntries(['lower', 'upper', 'head'].map(name => {
-    const key = idle.parts[name];
-    return [name, {key, crop: {atlas: body.atlas.path, rect: body.parts.find(part => part.key === key).atlasRect}}];
-  }));
-  const crown = common.resources.find(row => row.id === 'common.s0.7985');
+  const body = bodyPacks.flatMap(name => read(name).bodies).find(row => row.id === survivorBody);
+  const worn = new Set(starting.flatMap(id => fits.items.find(item => item.id === id).layers));
+  const shown = crowned => body.layers.filter(layer => !layer.slot || worn.has(layer.name)
+    || (crowned && layer.slot === 'crown')).map(layer => layer.name);
+  const rig = crowned => ({body: body.id, scene: body.scene.path, tree: true, shown: shown(crowned)});
+  const scenePath = body.scene.path.replace(/^res:\/\//, ''), sheetPath = body.sheet.path.replace(/^res:\/\//, '');
+  const sheet = fs.readFileSync(source(state, sheetPath), 'utf8').match(/^<svg [^>]*\bwidth="(\d+)" height="(\d+)"/);
+  const regions = layerRegions(fs.readFileSync(source(state, scenePath), 'utf8'));
+  assert.deepEqual(Object.keys(regions), body.layers.map(layer => layer.name), 'the scene holds the documented layers');
+  assert(shown(true).length === shown(false).length + 1 && worn.size > 0, 'a dressed survivor and one crown layer');
   return {actors: 8, theme: 'res://assets/ui/InspectionTheme.tres', icons,
-    crowns: [{atlas: 'res://' + common.atlas.path, rect: crown.atlasRect}], body: segments};
+    rigs: [...Array.from({length: 7}, () => rig(false)), rig(true)],
+    crowned: [{bones: [...body.bones].sort(), layers: body.layers.map(layer => layer.name),
+      clips: clipPaths.flatMap(name => Object.keys(read(name).clips)).sort(),
+      sheet: [Number(sheet[1]), Number(sheet[2])], regions}]};
 }
 
-function verifyCrops(state, assets) {
-  const expected = expectedCrops(state);
-  const exact = observed => assert.deepEqual(observed, expected, 'exact authored live gameplay atlas regions');
+// The observation in a fixed order: the crowned rig last, and the bone and clip names sorted. RESET is the rest pose
+// every generated clip library carries beside the documented clips.
+function ordered(assets) {
+  const crowned = rig => rig.shown.length;
+  return {...assets, rigs: [...assets.rigs].sort((a, b) => crowned(a) - crowned(b)),
+    crowned: assets.crowned.map(rig => ({...rig, bones: [...rig.bones].sort(),
+      clips: rig.clips.filter(name => name !== 'RESET').sort()}))};
+}
+
+function verifyArt(state, assets) {
+  const expected = expectedArt(state);
+  const exact = observed => assert.deepEqual(ordered(observed), expected, 'exact generated live gameplay rigs');
   exact(assets);
-  const unrelated = structuredClone(assets);
-  unrelated.body.lower.crop.rect = assets.body.head.crop.rect;
-  assert.throws(() => exact(unrelated), {code: 'ERR_ASSERTION'});
+  const regions = expected.crowned[0].regions, [first] = Object.keys(regions);
+  const second = Object.keys(regions).find(name => String(regions[name]) !== String(regions[first]));
+  for (const change of [
+    unrelated => { unrelated.crowned[0].regions[first] = assets.crowned[0].regions[second]; },
+    unrelated => { unrelated.rigs.at(-1).shown = unrelated.rigs[0].shown; },
+    unrelated => { unrelated.rigs[0].shown = unrelated.rigs[0].shown.slice(1); },
+    unrelated => { unrelated.crowned[0].clips = unrelated.crowned[0].clips.slice(1); },
+  ]) {
+    const unrelated = ordered(structuredClone(assets));
+    change(unrelated);
+    assert.throws(() => exact(unrelated), {code: 'ERR_ASSERTION'});
+  }
 }
 
 function portableEnvironment(state, role) {
@@ -300,7 +410,7 @@ async function launchScenario(state, role, directory, diagnostic) {
       const marker = peer.output.split(/\r?\n/).find(line => line.startsWith('PHASE06_GAMEPLAY_RESOURCES '));
       assert(marker, 'missing native asset observation');
       assets = JSON.parse(marker.slice('PHASE06_GAMEPLAY_RESOURCES '.length));
-      verifyCrops(state, assets);
+      verifyArt(state, assets);
     }
     const loaded = validateLoaded(peer, directory);
     report = {role, pid: peer.pid, menu, started, inventory, moved, loaded, assets, diagnostic};

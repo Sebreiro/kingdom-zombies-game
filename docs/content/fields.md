@@ -4752,7 +4752,7 @@ Each row identifies a structural field in the actual support resource. Array ind
 
 ### src/godot-game/content/animation/bow.json
 
-Source SHA256: `763d64d390563c78ffd1e192fc5c33c1b6264f7958001a2416ccc8b3cf6ebd43`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `edc8153cf02fa08ebedbd9d7ef211445950a63b25402e721079a6f1e020d3a54`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -4762,96 +4762,54 @@ Source SHA256: `763d64d390563c78ffd1e192fc5c33c1b6264f7958001a2416ccc8b3cf6ebd43
 | `/version` | number | 1 |
 | `/obligations` | array | complete children below |
 | `/obligations/*` | string | "AN-07" |
-| `/prepareFraction` | number | 0.15 |
-| `/releaseFraction` | number | 0.5 |
+| `/kind` | string | "rig-bow" |
+| `/generator` | string | "src/godot-game/tools/character-rig/generate.cjs" |
+| `/prepareSeconds` | number | 0.2 |
+| `/releaseFraction` | number | 0.1 |
+| `/nockFraction` | number | 0.5 |
 | `/releaseSound` | string | "AU-06" |
 | `/impactSound` | string | "AU-07" |
 | `/fallback` | string | "usable-melee-then-fists" |
 | `/recoverable` | boolean | false |
 | `/clock` | string | "explicit-elapsed-only" |
-| `/structuralAmmunition` | string | "explicit-intrinsic-zero-inventory" |
 | `/aimRangeRadians` | array | complete children below |
-| `/aimRangeRadians/*` | number | -1.5707963267948966 |
-| `/generation` | object | complete children below |
-| `/generation/recipe` | string | "Retain normal authored torso/head and independent lower stride. Fit real reusable arms, sleeves and held bow to explicit continuous shoulder-to-hand aim. One generation-bound visual arrow release; no (full value in authenticated source) |
-| `/generation/retainedSources` | array | complete children below |
-| `/generation/retainedSources/*` | string | "production/phase4/common-selected.zip" |
-| `/generation/scaleDecision` | string | "D-13-pilot-1" |
-| `/guard` | object | complete children below |
-| `/guard/sourcePack` | string | "content/packs/common.json" |
-| `/guard/sourceSha256` | string | "96a6328ef771e2418358d5bfd9d31ee1f2b34c5c785e6985884887827c0289c5" |
-| `/guard/sourceClip` | string | "common.clip.783" |
-| `/guard/sourceSeconds` | array | complete children below |
-| `/guard/sourceSeconds/*` | number | 0 |
-| `/guard/sourceDuration` | number | 0.625 |
-| `/guard/builtInBow` | boolean | true |
-| `/guard/loot` | boolean | false |
-| `/guard/frames` | array | complete children below |
-| `/guard/frames/*` | object | complete children below |
-| `/guard/frames/*/id` | string | "common.s0.6762" |
-| `/guard/frames/*/atlasRect` | array | complete children below |
-| `/guard/frames/*/atlasRect/*` | number | 1088 |
-| `/guard/frames/*/offsetTopLeft` | array | complete children below |
-| `/guard/frames/*/offsetTopLeft/*` | number | -12.923879623413086 |
-| `/guard/composition` | object | complete children below |
-| `/guard/composition/sourceFrame` | string | "common.s0.8351" |
-| `/guard/composition/shoulders` | object | complete children below |
-| `/guard/composition/shoulders/left` | array | complete children below |
-| `/guard/composition/shoulders/left/*` | number | 8 |
-| `/guard/composition/shoulders/right` | array | complete children below |
-| `/guard/composition/shoulders/right/*` | number | 10 |
-| `/guard/composition/armRect` | array | complete children below |
-| `/guard/composition/armRect/*` | number | 11 |
-| `/guard/composition/bowRect` | array | complete children below |
-| `/guard/composition/bowRect/*` | number | 14 |
-| `/guard/composition/bowGrip` | array | complete children below |
-| `/guard/composition/bowGrip/*` | number | 2 |
-| `/guard/composition/clearBowRows` | array | complete children below |
-| `/guard/composition/clearBowRows/*` | number | 6 |
-| `/guard/composition/upperCutouts` | array | complete children below |
-| `/guard/composition/upperCutouts/*` | array | complete children below |
-| `/guard/composition/upperCutouts/*/*` | number | 11 |
-| `/guard/composition/lowerLogicalY` | number | 27 |
-| `/guard/composition/recipe` | string | "Mechanical crops of inspected K15 archer_shoot_1 pixels: preserve upper core/head/quiver; clear extracted sleeve and bow spans, rotate two copied sleeve strips and actual bow around registered should (full value in authenticated source) |
-| `/guard/locomotion` | array | complete children below |
-| `/guard/locomotion/*` | object | complete children below |
-| `/guard/locomotion/*/id` | string | "common.clip.777" |
-| `/guard/locomotion/*/movement` | string | "idle" |
-| `/guard/locomotion/*/duration` | number | 1.6666665077209473 |
-| `/guard/locomotion/*/frames` | array | complete children below |
-| `/guard/locomotion/*/frames/*` | object | complete children below |
-| `/guard/locomotion/*/frames/*/id` | string | "common.s0.7733" |
-| `/guard/locomotion/*/frames/*/seconds` | number | 0 |
-| `/guard/locomotion/*/frames/*/atlasRect` | array | complete children below |
-| `/guard/locomotion/*/frames/*/atlasRect/*` | number | 47 |
-| `/guard/locomotion/*/frames/*/offsetTopLeft` | array | complete children below |
-| `/guard/locomotion/*/frames/*/offsetTopLeft/*` | number | -7.923879623413086 |
-| `/guard/locomotion/*/stridePeriod` | number | 0.24 |
+| `/aimRangeRadians/*` | number | -1.309 |
+| `/aim` | string | "each bow clip covers the aim range across its length; the draw blends the hold clip into the drawn clip" |
+| `/clips` | object | complete children below |
+| `/clips/bow_hold_front` | object | complete children below |
+| `/clips/bow_hold_front/seconds` | number | 1 |
+| `/clips/bow_hold_front/loop` | boolean | false |
+| `/clips/bow_drawn_front` | object | complete children below |
+| `/clips/bow_drawn_front/seconds` | number | 1 |
+| `/clips/bow_drawn_front/loop` | boolean | false |
+| `/clips/bow_hold_back` | object | complete children below |
+| `/clips/bow_hold_back/seconds` | number | 1 |
+| `/clips/bow_hold_back/loop` | boolean | false |
+| `/clips/bow_drawn_back` | object | complete children below |
+| `/clips/bow_drawn_back/seconds` | number | 1 |
+| `/clips/bow_drawn_back/loop` | boolean | false |
+| `/tree` | object | complete children below |
+| `/tree/inputs` | array | complete children below |
+| `/tree/inputs/*` | string | "bow_front" |
+| `/tree/draw` | array | complete children below |
+| `/tree/draw/*` | string | "BowFront" |
+| `/tree/seek` | string | "ActSeek" |
+| `/tree/mix` | string | "UpperMix" |
+| `/hands` | object | complete children below |
+| `/hands/left` | string | "bow_back" |
+| `/hands/right` | string | "bow_front" |
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/path` | string | "src/godot-game/content/config/items.json" |
 | `/bindings/*/sha256` | string | "fa9bb09bfc3a999dd21349274f5010e5a653a868d4a0d0be73a46caaef226720" |
-| `/boundaries` | object | complete children below |
-| `/boundaries/H12` | string | "last-arrow-empty-replacement-broken-usable" |
-| `/boundaries/H14` | string | "independent-empty-bow-opposite-hands" |
-| `/boundaries/tierCorpseOwners` | array | complete children below |
-| `/boundaries/tierCorpseOwners/*` | string | "04-10" |
 | `/acceptance` | object | complete children below |
-| `/acceptance/visual` | string | "pending-04-32/04-33" |
-| `/acceptance/gameplayEvents` | number | 0 |
+| `/acceptance/visual` | string | "pending" |
+| `/acceptance/humanApproval` | null | null |
 | `/acceptance/completedObligations` | array | complete children below |
-| `/bodyComposition` | array | complete children below |
-| `/bodyComposition/*` | object | complete children below |
-| `/bodyComposition/*/id` | string | "CH-01" |
-| `/bodyComposition/*/retiredArms` | array | complete children below |
-| `/bodyComposition/*/retiredArms/*` | array | complete children below |
-| `/bodyComposition/*/retiredArms/*/*` | number | 19 |
-| `/bodyComposition/*/armRect` | array | complete children below |
-| `/bodyComposition/*/armRect/*` | number | 27 |
 
 ### src/godot-game/content/animation/fits-a.json
 
-Source SHA256: `66f5e551bcff45ec4832c408743ca13c0c5a19310dd0d90f002a5e21784b0a0c`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `cefc55667b0b63efad966d9da9d8bf02f741f1aa06eb9179bedf6bfe87bdbe9e`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -4859,409 +4817,37 @@ Source SHA256: `66f5e551bcff45ec4832c408743ca13c0c5a19310dd0d90f002a5e21784b0a0c
 | `/schemaVersion` | number | 1 |
 | `/version` | number | 1 |
 | `/id` | string | "fits-a" |
-| `/logicalPixelsPerWorldPixel` | number | 1 |
-| `/acceptance` | object | complete children below |
-| `/acceptance/visual` | string | "pending" |
-| `/acceptance/owner` | string | "04-32/04-33" |
-| `/acceptance/humanApproval` | null | null |
-| `/acceptance/completedObligations` | array | complete children below |
-| `/bindings` | array | complete children below |
-| `/bindings/*` | object | complete children below |
-| `/bindings/*/path` | string | "content/packs/bodies-a.json" |
-| `/bindings/*/sha256` | string | "71f49b2b6c7c0f87c108e2d9db025d577c319ea3bea928131464ea8d6ae86de1" |
-| `/slots` | array | complete children below |
-| `/slots/*` | object | complete children below |
-| `/slots/*/id` | string | "headwear" |
-| `/slots/*/label` | string | "Headwear" |
-| `/slots/*/items` | array | complete children below |
-| `/slots/*/items/*` | string | "IT-14" |
+| `/kind` | string | "rig-layer-fits" |
+| `/generator` | string | "src/godot-game/tools/character-rig/generate.cjs" |
+| `/rule` | string | "Every body carries the same layers. A worn or held item shows the layers whose slot and item name it; a hand item shows on the hand that holds it, and a broken item is drawn darker." |
 | `/bodies` | array | complete children below |
-| `/bodies/*` | object | complete children below |
-| `/bodies/*/id` | string | "CH-01" |
-| `/bodies/*/width` | number | 5 |
-| `/bodies/*/poses` | array | complete children below |
-| `/bodies/*/poses/*` | object | complete children below |
-| `/bodies/*/poses/*/id` | string | "idle" |
-| `/bodies/*/poses/*/bodyParts` | object | complete children below |
-| `/bodies/*/poses/*/bodyParts/full` | string | "CH-01.idle.full" |
-| `/bodies/*/poses/*/bodyParts/head` | string | "CH-01.idle.head" |
-| `/bodies/*/poses/*/bodyParts/upper` | string | "CH-01.idle.upper" |
-| `/bodies/*/poses/*/bodyParts/lower` | string | "CH-01.idle.lower" |
-| `/bodies/*/poses/*/anchors` | object | complete children below |
-| `/bodies/*/poses/*/anchors/head` | array | complete children below |
-| `/bodies/*/poses/*/anchors/head/*` | number | 24 |
-| `/bodies/*/poses/*/anchors/face` | array | complete children below |
-| `/bodies/*/poses/*/anchors/face/*` | number | 25 |
-| `/bodies/*/poses/*/anchors/torso` | array | complete children below |
-| `/bodies/*/poses/*/anchors/torso/*` | number | 24 |
-| `/bodies/*/poses/*/anchors/hips` | array | complete children below |
-| `/bodies/*/poses/*/anchors/hips/*` | number | 24 |
-| `/bodies/*/poses/*/anchors/backpack` | array | complete children below |
-| `/bodies/*/poses/*/anchors/backpack/*` | number | 21 |
-| `/bodies/*/poses/*/anchors/leftShoulder` | array | complete children below |
-| `/bodies/*/poses/*/anchors/leftShoulder/*` | number | 22 |
-| `/bodies/*/poses/*/anchors/rightShoulder` | array | complete children below |
-| `/bodies/*/poses/*/anchors/rightShoulder/*` | number | 26 |
-| `/bodies/*/poses/*/anchors/leftHand` | array | complete children below |
-| `/bodies/*/poses/*/anchors/leftHand/*` | number | 21 |
-| `/bodies/*/poses/*/anchors/rightHand` | array | complete children below |
-| `/bodies/*/poses/*/anchors/rightHand/*` | number | 28 |
-| `/bodies/*/poses/*/anchors/leftFoot` | array | complete children below |
-| `/bodies/*/poses/*/anchors/leftFoot/*` | number | 22 |
-| `/bodies/*/poses/*/anchors/rightFoot` | array | complete children below |
-| `/bodies/*/poses/*/anchors/rightFoot/*` | number | 26 |
-| `/bodies/*/poses/*/torsoLength` | number | 10 |
-| `/bodies/*/poses/*/persistent` | boolean | false |
+| `/bodies/*` | string | "CH-01" |
+| `/slots` | array | complete children below |
+| `/slots/*` | string | "headwear" |
 | `/items` | array | complete children below |
 | `/items/*` | object | complete children below |
 | `/items/*/id` | string | "IT-02" |
 | `/items/*/slot` | string | "hand" |
-| `/items/*/atlas` | string | "assets/equipment/items-01-10.png" |
 | `/items/*/layers` | array | complete children below |
-| `/items/*/layers/*` | object | complete children below |
-| `/items/*/layers/*/component` | string | "held" |
-| `/items/*/layers/*/part` | string | "IT_02_master" |
-| `/items/*/layers/*/anchor` | string | "hand" |
-| `/items/*/layers/*/end` | null | null |
-| `/items/*/layers/*/size` | array | complete children below |
-| `/items/*/layers/*/size/*` | number | 8 |
-| `/items/*/layers/*/z` | number | 80 |
-| `/items/*/layers/*/surface` | string | "both" |
-| `/items/*/layers/*/side` | string | "logical" |
-| `/items/*/layers/*/occludes` | array | complete children below |
-| `/items/*/layers/*/pivot` | array | complete children below |
-| `/items/*/layers/*/pivot/*` | number | 2 |
-| `/items/*/broken` | null | null |
-| `/items/*/layers/*/occludes/*` | string | "torso" |
-| `/facings` | array | complete children below |
-| `/facings/*` | number | -1 |
-| `/layerRules` | object | complete children below |
-| `/layerRules/selectedTorsoSurvivesArmor` | boolean | true |
-| `/layerRules/logicalHandsNeverSwap` | boolean | true |
-| `/layerRules/replacement` | string | "retire-all-old-layers-before-project" |
-| `/layerRules/clothSway` | boolean | false |
-| `/layerRules/occlusion` | string | "actual-opaque-armor-pixels-cover-selected-torso" |
-| `/layerRules/imageSampling` | string | "nearest" |
-| `/layerRules/corpse` | string | "same-selected-equipment-at-authored-endpoint" |
-| `/sourceAdaptation` | object | complete children below |
-| `/sourceAdaptation/poseEndpoints` | object | complete children below |
-| `/sourceAdaptation/poseEndpoints/idle` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/idle/*` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/idle/*/*` | number | -3 |
-| `/sourceAdaptation/poseEndpoints/walk-near` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/walk-near/*` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/walk-near/*/*` | number | -6 |
-| `/sourceAdaptation/poseEndpoints/walk-far` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/walk-far/*` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/walk-far/*/*` | number | 6 |
-| `/sourceAdaptation/poseEndpoints/run` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/run/*` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/run/*/*` | number | -6 |
-| `/sourceAdaptation/poseEndpoints/windup` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/windup/*` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/windup/*/*` | number | -4 |
-| `/sourceAdaptation/poseEndpoints/strike` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/strike/*` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/strike/*/*` | number | 7 |
-| `/sourceAdaptation/poseEndpoints/recover` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/recover/*` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/recover/*/*` | number | -5 |
-| `/sourceAdaptation/poseEndpoints/aim` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/aim/*` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/aim/*/*` | number | 10 |
-| `/sourceAdaptation/poseEndpoints/hit` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/hit/*` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/hit/*/*` | number | -8 |
-| `/sourceAdaptation/poseEndpoints/collapse-a` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/collapse-a/*` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/collapse-a/*/*` | number | -6 |
-| `/sourceAdaptation/poseEndpoints/collapse-b` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/collapse-b/*` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/collapse-b/*/*` | number | -2 |
-| `/sourceAdaptation/poseEndpoints/corpse` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/corpse/*` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/corpse/*/*` | number | 7 |
-| `/sourceAdaptation/poseEndpoints/sit` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/sit/*` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/sit/*/*` | number | -5 |
-| `/sourceAdaptation/poseEndpoints/gather` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/gather/*` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/gather/*/*` | number | 4 |
-| `/sourceAdaptation/poseEndpoints/eat` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/eat/*` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/eat/*/*` | number | 0 |
-| `/sourceAdaptation/poseEndpoints/carry` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/carry/*` | array | complete children below |
-| `/sourceAdaptation/poseEndpoints/carry/*/*` | number | 7 |
-| `/sourceAdaptation/coordinateSpace` | string | "48x40 registered body pixels; facing reflects X about24" |
-| `/sourceAdaptation/itemSizing` | string | "nearest integer fitting of retained separate components; no new raster masters" |
-| `/sourceAdaptation/localHead` | string | "CH-02 idle uses retained adapted local head component" |
-| `/heldOutReview` | object | complete children below |
-| `/heldOutReview/id` | string | "H13" |
-| `/heldOutReview/owner` | string | "04-32" |
-| `/heldOutReview/selection` | string | "independent test client chooses different coat/armor/belt/backpack/hands and nearby body IDs, not author presets" |
-| `/heldOutReview/required` | array | complete children below |
-| `/heldOutReview/required/*` | string | "overlap" |
-
-### src/godot-game/content/animation/fits-b.json
-
-Source SHA256: `e730aaf7a60b15677149f9c8b7587dff1247b6d676a3e826873db0ea60e3f20b`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
-
-| Field shape | Type | Default/example and allowed representation |
-| --- | --- | --- |
-| `` | object | complete children below |
-| `/schemaVersion` | number | 1 |
-| `/version` | number | 1 |
-| `/id` | string | "fits-b" |
-| `/logicalPixelsPerWorldPixel` | number | 1 |
-| `/acceptance` | object | complete children below |
-| `/acceptance/visual` | string | "pending" |
-| `/acceptance/owner` | string | "04-32/04-33" |
-| `/acceptance/humanApproval` | null | null |
-| `/acceptance/completedObligations` | array | complete children below |
+| `/items/*/layers/*` | string | "HeldBack_IT02" |
+| `/props` | object | complete children below |
+| `/props/tool` | array | complete children below |
+| `/props/tool/*` | string | "hammer" |
+| `/props/crown` | array | complete children below |
+| `/props/crown/*` | string | "crown" |
+| `/props/nockedArrow` | string | "IT-02" |
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
-| `/bindings/*/path` | string | "content/packs/bodies-b.json" |
-| `/bindings/*/sha256` | string | "b68027421b7bf489824cb78f8a1335f25cdd80a05cbd24fc192ccda16a74dd66" |
-| `/slots` | array | complete children below |
-| `/slots/*` | object | complete children below |
-| `/slots/*/id` | string | "headwear" |
-| `/slots/*/label` | string | "Headwear" |
-| `/slots/*/items` | array | complete children below |
-| `/slots/*/items/*` | string | "IT-14" |
-| `/bodies` | array | complete children below |
-| `/bodies/*` | object | complete children below |
-| `/bodies/*/id` | string | "CH-04" |
-| `/bodies/*/width` | number | 9 |
-| `/bodies/*/componentWidths` | object | complete children below |
-| `/bodies/*/componentWidths/sleeve-left-front` | number | 5 |
-| `/bodies/*/componentWidths/sleeve-left-rear` | number | 5 |
-| `/bodies/*/componentWidths/sleeve-right-front` | number | 5 |
-| `/bodies/*/componentWidths/sleeve-right-rear` | number | 5 |
-| `/bodies/*/componentWidths/waist` | number | 11 |
-| `/bodies/*/componentWidths/leg-left` | number | 4 |
-| `/bodies/*/componentWidths/leg-right` | number | 4 |
-| `/bodies/*/componentWidths/hem` | number | 11 |
-| `/bodies/*/componentWidths/belt-front` | number | 11 |
-| `/bodies/*/componentWidths/belt-rear` | number | 11 |
-| `/bodies/*/componentWidths/pouch-left` | number | 11 |
-| `/bodies/*/componentWidths/pouch-right` | number | 11 |
-| `/bodies/*/poses` | array | complete children below |
-| `/bodies/*/poses/*` | object | complete children below |
-| `/bodies/*/poses/*/id` | string | "idle" |
-| `/bodies/*/poses/*/bodyParts` | object | complete children below |
-| `/bodies/*/poses/*/bodyParts/full` | string | "CH-04.idle.full" |
-| `/bodies/*/poses/*/bodyParts/head` | string | "CH-04.idle.head" |
-| `/bodies/*/poses/*/bodyParts/upper` | string | "CH-04.idle.upper" |
-| `/bodies/*/poses/*/bodyParts/lower` | string | "CH-04.idle.lower" |
-| `/bodies/*/poses/*/anchors` | object | complete children below |
-| `/bodies/*/poses/*/anchors/head` | array | complete children below |
-| `/bodies/*/poses/*/anchors/head/*` | number | 30 |
-| `/bodies/*/poses/*/anchors/face` | array | complete children below |
-| `/bodies/*/poses/*/anchors/face/*` | number | 32 |
-| `/bodies/*/poses/*/anchors/torso` | array | complete children below |
-| `/bodies/*/poses/*/anchors/torso/*` | number | 24 |
-| `/bodies/*/poses/*/anchors/hips` | array | complete children below |
-| `/bodies/*/poses/*/anchors/hips/*` | number | 23 |
-| `/bodies/*/poses/*/anchors/backpack` | array | complete children below |
-| `/bodies/*/poses/*/anchors/backpack/*` | number | 21 |
-| `/bodies/*/poses/*/anchors/leftShoulder` | array | complete children below |
-| `/bodies/*/poses/*/anchors/leftShoulder/*` | number | 23 |
-| `/bodies/*/poses/*/anchors/rightShoulder` | array | complete children below |
-| `/bodies/*/poses/*/anchors/rightShoulder/*` | number | 25 |
-| `/bodies/*/poses/*/anchors/leftHand` | array | complete children below |
-| `/bodies/*/poses/*/anchors/leftHand/*` | number | 25 |
-| `/bodies/*/poses/*/anchors/rightHand` | array | complete children below |
-| `/bodies/*/poses/*/anchors/rightHand/*` | number | 29 |
-| `/bodies/*/poses/*/anchors/leftFoot` | array | complete children below |
-| `/bodies/*/poses/*/anchors/leftFoot/*` | number | 20 |
-| `/bodies/*/poses/*/anchors/rightFoot` | array | complete children below |
-| `/bodies/*/poses/*/anchors/rightFoot/*` | number | 27 |
-| `/bodies/*/poses/*/torsoLength` | number | 10 |
-| `/bodies/*/poses/*/persistent` | boolean | false |
-| `/bodies/*/poses/*/unlinkedRotation` | number | 0 |
-| `/bodies/*/poses/*/mouthRelease` | null | null |
-| `/items` | array | complete children below |
-| `/items/*` | object | complete children below |
-| `/items/*/id` | string | "IT-02" |
-| `/items/*/slot` | string | "hand" |
-| `/items/*/atlas` | string | "assets/equipment/items-01-10.png" |
-| `/items/*/layers` | array | complete children below |
-| `/items/*/layers/*` | object | complete children below |
-| `/items/*/layers/*/component` | string | "held" |
-| `/items/*/layers/*/part` | string | "IT_02_master" |
-| `/items/*/layers/*/anchor` | string | "hand" |
-| `/items/*/layers/*/end` | null | null |
-| `/items/*/layers/*/size` | array | complete children below |
-| `/items/*/layers/*/size/*` | number | 8 |
-| `/items/*/layers/*/z` | number | 80 |
-| `/items/*/layers/*/surface` | string | "both" |
-| `/items/*/layers/*/side` | string | "logical" |
-| `/items/*/layers/*/occludes` | array | complete children below |
-| `/items/*/layers/*/pivot` | array | complete children below |
-| `/items/*/layers/*/pivot/*` | number | 2 |
-| `/items/*/broken` | null | null |
-| `/items/*/layers/*/occludes/*` | string | "torso" |
-| `/facings` | array | complete children below |
-| `/facings/*` | number | -1 |
-| `/layerRules` | object | complete children below |
-| `/layerRules/selectedTorsoSurvivesArmor` | boolean | true |
-| `/layerRules/logicalHandsNeverSwap` | boolean | true |
-| `/layerRules/replacement` | string | "retire-all-old-layers-before-project" |
-| `/layerRules/clothSway` | boolean | false |
-| `/layerRules/occlusion` | string | "actual-opaque-armor-pixels-cover-selected-torso" |
-| `/layerRules/imageSampling` | string | "nearest" |
-| `/layerRules/corpse` | string | "same-selected-equipment-at-authored-endpoint" |
-| `/sourceAdaptation` | object | complete children below |
-| `/sourceAdaptation/coordinateSpace` | string | "48x40 registered density1; facing reflects X about24" |
-| `/sourceAdaptation/landmarks` | string | "recipes/landmarks.json; separately authored per body/pose from retained sources" |
-| `/sourceAdaptation/itemSizing` | string | "Actual24 item masters:22 wearable/held presentations; IT-01 money and IT-22 pouch remain inventory/container only, never invented worn bags" |
-| `/sourceAdaptation/sampling` | string | "nearest" |
-| `/sourceAdaptation/unlinkedRotation` | string | "corpse/collapse/task alignment follows authored torso; held item master size is unchanged" |
-| `/heldOutReview` | object | complete children below |
-| `/heldOutReview/id` | string | "H13" |
-| `/heldOutReview/owner` | string | "04-32" |
-| `/heldOutReview/selection` | string | "independent test client chooses different coat/armor/belt/backpack/hands and nearby body IDs, not author presets" |
-| `/heldOutReview/required` | array | complete children below |
-| `/heldOutReview/required/*` | string | "overlap" |
-
-### src/godot-game/content/animation/fits-c.json
-
-Source SHA256: `47b29fbafea490d2d3a5b9b6f9f5d3c90956a4c79a6994502e3ee457c3170f2d`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
-
-| Field shape | Type | Default/example and allowed representation |
-| --- | --- | --- |
-| `` | object | complete children below |
-| `/schemaVersion` | number | 1 |
-| `/version` | number | 1 |
-| `/id` | string | "fits-c" |
-| `/logicalPixelsPerWorldPixel` | number | 1 |
+| `/bindings/*/path` | string | "src/godot-game/content/packs/bodies-a.json" |
+| `/bindings/*/sha256` | string | "0e475a1d4ba276740f8863eb66ef80beab368c8ef7b902caf43339cc7b276666" |
 | `/acceptance` | object | complete children below |
 | `/acceptance/visual` | string | "pending" |
-| `/acceptance/owner` | string | "04-32/04-33" |
 | `/acceptance/humanApproval` | null | null |
 | `/acceptance/completedObligations` | array | complete children below |
-| `/bindings` | array | complete children below |
-| `/bindings/*` | object | complete children below |
-| `/bindings/*/path` | string | "content/packs/bodies-c.json" |
-| `/bindings/*/sha256` | string | "b0320abb367f4667a304830450354c4a608edc65803b2626205ab36ab8a5680a" |
-| `/slots` | array | complete children below |
-| `/slots/*` | object | complete children below |
-| `/slots/*/id` | string | "headwear" |
-| `/slots/*/label` | string | "Headwear" |
-| `/slots/*/items` | array | complete children below |
-| `/slots/*/items/*` | string | "IT-14" |
-| `/bodies` | array | complete children below |
-| `/bodies/*` | object | complete children below |
-| `/bodies/*/id` | string | "CH-06" |
-| `/bodies/*/width` | number | 5 |
-| `/bodies/*/componentWidths` | object | complete children below |
-| `/bodies/*/componentWidths/sleeve-left-front` | number | 3 |
-| `/bodies/*/componentWidths/sleeve-left-rear` | number | 3 |
-| `/bodies/*/componentWidths/sleeve-right-front` | number | 3 |
-| `/bodies/*/componentWidths/sleeve-right-rear` | number | 3 |
-| `/bodies/*/componentWidths/waist` | number | 7 |
-| `/bodies/*/componentWidths/leg-left` | number | 3 |
-| `/bodies/*/componentWidths/leg-right` | number | 3 |
-| `/bodies/*/componentWidths/hem` | number | 7 |
-| `/bodies/*/componentWidths/belt-front` | number | 7 |
-| `/bodies/*/componentWidths/belt-rear` | number | 7 |
-| `/bodies/*/componentWidths/pouch-left` | number | 7 |
-| `/bodies/*/componentWidths/pouch-right` | number | 7 |
-| `/bodies/*/poses` | array | complete children below |
-| `/bodies/*/poses/*` | object | complete children below |
-| `/bodies/*/poses/*/id` | string | "idle" |
-| `/bodies/*/poses/*/bodyParts` | object | complete children below |
-| `/bodies/*/poses/*/bodyParts/full` | string | "CH-06.idle.full" |
-| `/bodies/*/poses/*/bodyParts/head` | string | "CH-06.idle.head" |
-| `/bodies/*/poses/*/bodyParts/upper` | string | "CH-06.idle.upper" |
-| `/bodies/*/poses/*/bodyParts/lower` | string | "CH-06.idle.lower" |
-| `/bodies/*/poses/*/anchors` | object | complete children below |
-| `/bodies/*/poses/*/anchors/head` | array | complete children below |
-| `/bodies/*/poses/*/anchors/head/*` | number | 30 |
-| `/bodies/*/poses/*/anchors/face` | array | complete children below |
-| `/bodies/*/poses/*/anchors/face/*` | number | 31 |
-| `/bodies/*/poses/*/anchors/torso` | array | complete children below |
-| `/bodies/*/poses/*/anchors/torso/*` | number | 25 |
-| `/bodies/*/poses/*/anchors/hips` | array | complete children below |
-| `/bodies/*/poses/*/anchors/hips/*` | number | 24 |
-| `/bodies/*/poses/*/anchors/backpack` | array | complete children below |
-| `/bodies/*/poses/*/anchors/backpack/*` | number | 23 |
-| `/bodies/*/poses/*/anchors/leftShoulder` | array | complete children below |
-| `/bodies/*/poses/*/anchors/leftShoulder/*` | number | 24 |
-| `/bodies/*/poses/*/anchors/rightShoulder` | array | complete children below |
-| `/bodies/*/poses/*/anchors/rightShoulder/*` | number | 26 |
-| `/bodies/*/poses/*/anchors/leftHand` | array | complete children below |
-| `/bodies/*/poses/*/anchors/leftHand/*` | number | 25 |
-| `/bodies/*/poses/*/anchors/rightHand` | array | complete children below |
-| `/bodies/*/poses/*/anchors/rightHand/*` | number | 28 |
-| `/bodies/*/poses/*/anchors/leftFoot` | array | complete children below |
-| `/bodies/*/poses/*/anchors/leftFoot/*` | number | 22 |
-| `/bodies/*/poses/*/anchors/rightFoot` | array | complete children below |
-| `/bodies/*/poses/*/anchors/rightFoot/*` | number | 27 |
-| `/bodies/*/poses/*/torsoLength` | number | 10 |
-| `/bodies/*/poses/*/persistent` | boolean | false |
-| `/bodies/*/poses/*/unlinkedRotation` | number | 0 |
-| `/bodies/*/poses/*/mouthRelease` | array | complete children below |
-| `/bodies/*/poses/*/mouthRelease/*` | number | 31 |
-| `/items` | array | complete children below |
-| `/items/*` | object | complete children below |
-| `/items/*/id` | string | "IT-02" |
-| `/items/*/slot` | string | "hand" |
-| `/items/*/atlas` | string | "assets/equipment/items-01-10.png" |
-| `/items/*/layers` | array | complete children below |
-| `/items/*/layers/*` | object | complete children below |
-| `/items/*/layers/*/component` | string | "held" |
-| `/items/*/layers/*/part` | string | "IT_02_master" |
-| `/items/*/layers/*/anchor` | string | "hand" |
-| `/items/*/layers/*/end` | null | null |
-| `/items/*/layers/*/size` | array | complete children below |
-| `/items/*/layers/*/size/*` | number | 8 |
-| `/items/*/layers/*/z` | number | 80 |
-| `/items/*/layers/*/surface` | string | "both" |
-| `/items/*/layers/*/side` | string | "logical" |
-| `/items/*/layers/*/occludes` | array | complete children below |
-| `/items/*/layers/*/pivot` | array | complete children below |
-| `/items/*/layers/*/pivot/*` | number | 2 |
-| `/items/*/broken` | null | null |
-| `/items/*/layers/*/occludes/*` | string | "torso" |
-| `/facings` | array | complete children below |
-| `/facings/*` | number | -1 |
-| `/layerRules` | object | complete children below |
-| `/layerRules/selectedTorsoSurvivesArmor` | boolean | true |
-| `/layerRules/logicalHandsNeverSwap` | boolean | true |
-| `/layerRules/replacement` | string | "retire-all-old-layers-before-project" |
-| `/layerRules/clothSway` | boolean | false |
-| `/layerRules/occlusion` | string | "actual-opaque-armor-pixels-cover-selected-torso" |
-| `/layerRules/imageSampling` | string | "nearest" |
-| `/layerRules/corpse` | string | "same-selected-equipment-at-authored-endpoint" |
-| `/sourceAdaptation` | object | complete children below |
-| `/sourceAdaptation/coordinateSpace` | string | "48x40 registered density1; facing reflects X about24" |
-| `/sourceAdaptation/landmarks` | string | "recipes/landmarks.json; separately authored per body/pose from retained sources" |
-| `/sourceAdaptation/itemSizing` | string | "Actual24 item masters:22 wearable/held presentations; IT-01 money and IT-22 pouch remain inventory/container only, never invented worn bags" |
-| `/sourceAdaptation/sampling` | string | "nearest" |
-| `/sourceAdaptation/unlinkedRotation` | string | "corpse/collapse/task alignment follows authored torso; held item master size is unchanged" |
-| `/heldOutReview` | object | complete children below |
-| `/heldOutReview/id` | string | "H13" |
-| `/heldOutReview/owner` | string | "04-32" |
-| `/heldOutReview/selection` | string | "independent test client chooses different coat/armor/belt/backpack/hands and nearby body IDs, not author presets" |
-| `/heldOutReview/required` | array | complete children below |
-| `/heldOutReview/required/*` | string | "overlap" |
-| `/applicability` | array | complete children below |
-| `/applicability/*` | object | complete children below |
-| `/applicability/*/item` | string | "IT-01" |
-| `/applicability/*/presentation` | string | "inventory-container-only" |
-| `/applicability/*/bodies` | array | complete children below |
-| `/applicability/*/bodies/*` | string | "CH-06" |
-| `/applicability/*/poses` | array | complete children below |
-| `/applicability/*/facings` | array | complete children below |
-| `/applicability/*/reason` | string | "Money has no wearable slot; portable pouch contents do not create a worn bag" |
-| `/applicability/*/poses/*` | string | "idle" |
-| `/applicability/*/facings/*` | number | -1 |
 
 ### src/godot-game/content/animation/locomotion-melee.json
 
-Source SHA256: `12e5a1cd705fef3d18dae2a99472be2871252409d4ea68debbf241341cb4e7ee`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `ac7aa85cfb9d7f1a4a89adb2b68bbf9664e6ad314d4b24be1f25aec66e7a839c`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5271,79 +4857,139 @@ Source SHA256: `12e5a1cd705fef3d18dae2a99472be2871252409d4ea68debbf241341cb4e7ee
 | `/version` | number | 1 |
 | `/obligations` | array | complete children below |
 | `/obligations/*` | string | "AN-01" |
+| `/kind` | string | "rig-clip-library" |
+| `/generator` | string | "src/godot-game/tools/character-rig/generate.cjs" |
 | `/bodies` | array | complete children below |
 | `/bodies/*` | string | "CH-01" |
-| `/generation` | object | complete children below |
-| `/generation/tool` | string | "Codex project-authored track composition" |
-| `/generation/recipe` | string | "Exact existing registered48x40 head/upper/lower parts and fits; reuse immutable original atlases. Compose authored lower samples beneath upper poses, use per-weapon grip angles and small pixel should (full value in authenticated source) |
-| `/generation/donorReferences` | array | complete children below |
-| `/generation/donorReferences/*` | string | "K14" |
-| `/generation/retainedSources` | array | complete children below |
-| `/generation/retainedSources/*` | string | "production/phase4/common-selected.zip" |
-| `/generation/scaleDecision` | string | "D-13-pilot-1" |
 | `/timing` | object | complete children below |
 | `/timing/unit` | string | "seconds" |
-| `/timing/meleeDurations` | string | "fractions-of-configured-accepted-interval" |
-| `/timing/source` | string | "content/config/combat.json" |
-| `/timing/dual` | string | "maximum-of-both" |
-| `/timing/contactFraction` | number | 0.32 |
-| `/timing/flinchSeconds` | number | 0.12 |
-| `/timing/weightShiftSeconds` | number | 0.08 |
-| `/timing/contactSeconds` | number | 0.04 |
 | `/timing/clock` | string | "explicit-elapsed-only" |
 | `/timing/gameplayEvents` | number | 0 |
-| `/registration` | object | complete children below |
-| `/registration/canvas` | array | complete children below |
-| `/registration/canvas/*` | number | 48 |
-| `/registration/pivot` | array | complete children below |
-| `/registration/pivot/*` | number | 24 |
-| `/registration/filter` | string | "nearest" |
-| `/registration/logicalHandsNeverSwap` | boolean | true |
-| `/registration/lowerIndependent` | boolean | true |
-| `/registration/jumpBody` | string | "CH-01" |
-| `/registration/jumpNote` | string | "Authored takeoff/run crouch, alternating raised stride legs at airborne heights, landing compression; all segments and equipment retain registered anchors." |
+| `/timing/meleeDurations` | string | "fractions-of-configured-accepted-interval" |
+| `/timing/source` | string | "content/config/combat.json" |
+| `/timing/contactFraction` | number | 0.32 |
+| `/timing/flinchSeconds` | number | 0.25 |
+| `/timing/gait` | string | "the cycle turns with the distance covered; walk, jog and run blend by speed" |
 | `/clips` | object | complete children below |
-| `/clips/idle` | array | complete children below |
-| `/clips/idle/*` | object | complete children below |
-| `/clips/idle/*/duration` | number | 0.24 |
-| `/clips/idle/*/pose` | string | "idle" |
-| `/clips/idle/*/stage` | string | "neutral" |
-| `/clips/idle/*/offset` | array | complete children below |
-| `/clips/idle/*/offset/*` | number | 0 |
-| `/clips/walk` | array | complete children below |
-| `/clips/walk/*` | object | complete children below |
-| `/clips/walk/*/duration` | number | 0.12 |
-| `/clips/walk/*/pose` | string | "walk-near" |
-| `/clips/walk/*/stage` | string | "near" |
-| `/clips/walk/*/offset` | array | complete children below |
-| `/clips/walk/*/offset/*` | number | 0 |
-| `/clips/faster` | array | complete children below |
-| `/clips/faster/*` | object | complete children below |
-| `/clips/faster/*/duration` | number | 0.08 |
-| `/clips/faster/*/pose` | string | "run" |
-| `/clips/faster/*/stage` | string | "drive" |
-| `/clips/faster/*/offset` | array | complete children below |
-| `/clips/faster/*/offset/*` | number | 0 |
-| `/clips/jump` | array | complete children below |
-| `/clips/jump/*` | object | complete children below |
-| `/clips/jump/*/duration` | number | 0.08 |
-| `/clips/jump/*/pose` | string | "run" |
-| `/clips/jump/*/stage` | string | "takeoff" |
-| `/clips/jump/*/offset` | array | complete children below |
-| `/clips/jump/*/offset/*` | number | 0 |
-| `/clips/melee` | array | complete children below |
-| `/clips/melee/*` | object | complete children below |
-| `/clips/melee/*/duration` | number | 0.32 |
-| `/clips/melee/*/pose` | string | "windup" |
-| `/clips/melee/*/stage` | string | "windup" |
-| `/clips/melee/*/offset` | array | complete children below |
-| `/clips/melee/*/offset/*` | number | -1 |
-| `/clips/melee/*/angles` | object | complete children below |
-| `/clips/melee/*/angles/fists` | number | -0.25 |
-| `/clips/melee/*/angles/knife` | number | -0.4 |
-| `/clips/melee/*/angles/club` | number | -1.15 |
-| `/clips/melee/*/angles/machete` | number | -0.8 |
-| `/clips/melee/*/angles/bat` | number | -1.3 |
+| `/clips/idle` | object | complete children below |
+| `/clips/idle/seconds` | number | 3 |
+| `/clips/idle/loop` | boolean | true |
+| `/clips/walk` | object | complete children below |
+| `/clips/walk/seconds` | number | 1 |
+| `/clips/walk/loop` | boolean | true |
+| `/clips/jog` | object | complete children below |
+| `/clips/jog/seconds` | number | 1 |
+| `/clips/jog/loop` | boolean | true |
+| `/clips/run` | object | complete children below |
+| `/clips/run/seconds` | number | 1 |
+| `/clips/run/loop` | boolean | true |
+| `/clips/jump` | object | complete children below |
+| `/clips/jump/seconds` | number | 0.8 |
+| `/clips/jump/loop` | boolean | false |
+| `/clips/strike_none_punch` | object | complete children below |
+| `/clips/strike_none_punch/seconds` | number | 1 |
+| `/clips/strike_none_punch/loop` | boolean | false |
+| `/clips/strike_none_thrust` | object | complete children below |
+| `/clips/strike_none_thrust/seconds` | number | 1 |
+| `/clips/strike_none_thrust/loop` | boolean | false |
+| `/clips/strike_none_swing` | object | complete children below |
+| `/clips/strike_none_swing/seconds` | number | 1 |
+| `/clips/strike_none_swing/loop` | boolean | false |
+| `/clips/strike_punch_none` | object | complete children below |
+| `/clips/strike_punch_none/seconds` | number | 1 |
+| `/clips/strike_punch_none/loop` | boolean | false |
+| `/clips/strike_punch_punch` | object | complete children below |
+| `/clips/strike_punch_punch/seconds` | number | 1 |
+| `/clips/strike_punch_punch/loop` | boolean | false |
+| `/clips/strike_punch_thrust` | object | complete children below |
+| `/clips/strike_punch_thrust/seconds` | number | 1 |
+| `/clips/strike_punch_thrust/loop` | boolean | false |
+| `/clips/strike_punch_swing` | object | complete children below |
+| `/clips/strike_punch_swing/seconds` | number | 1 |
+| `/clips/strike_punch_swing/loop` | boolean | false |
+| `/clips/strike_thrust_none` | object | complete children below |
+| `/clips/strike_thrust_none/seconds` | number | 1 |
+| `/clips/strike_thrust_none/loop` | boolean | false |
+| `/clips/strike_thrust_punch` | object | complete children below |
+| `/clips/strike_thrust_punch/seconds` | number | 1 |
+| `/clips/strike_thrust_punch/loop` | boolean | false |
+| `/clips/strike_thrust_thrust` | object | complete children below |
+| `/clips/strike_thrust_thrust/seconds` | number | 1 |
+| `/clips/strike_thrust_thrust/loop` | boolean | false |
+| `/clips/strike_thrust_swing` | object | complete children below |
+| `/clips/strike_thrust_swing/seconds` | number | 1 |
+| `/clips/strike_thrust_swing/loop` | boolean | false |
+| `/clips/strike_swing_none` | object | complete children below |
+| `/clips/strike_swing_none/seconds` | number | 1 |
+| `/clips/strike_swing_none/loop` | boolean | false |
+| `/clips/strike_swing_punch` | object | complete children below |
+| `/clips/strike_swing_punch/seconds` | number | 1 |
+| `/clips/strike_swing_punch/loop` | boolean | false |
+| `/clips/strike_swing_thrust` | object | complete children below |
+| `/clips/strike_swing_thrust/seconds` | number | 1 |
+| `/clips/strike_swing_thrust/loop` | boolean | false |
+| `/clips/strike_swing_swing` | object | complete children below |
+| `/clips/strike_swing_swing/seconds` | number | 1 |
+| `/clips/strike_swing_swing/loop` | boolean | false |
+| `/clips/hammer` | object | complete children below |
+| `/clips/hammer/seconds` | number | 1 |
+| `/clips/hammer/loop` | boolean | true |
+| `/clips/chop` | object | complete children below |
+| `/clips/chop/seconds` | number | 1 |
+| `/clips/chop/loop` | boolean | true |
+| `/clips/carry` | object | complete children below |
+| `/clips/carry/seconds` | number | 0.8 |
+| `/clips/carry/loop` | boolean | true |
+| `/clips/reach` | object | complete children below |
+| `/clips/reach/seconds` | number | 1 |
+| `/clips/reach/loop` | boolean | false |
+| `/clips/eat` | object | complete children below |
+| `/clips/eat/seconds` | number | 1 |
+| `/clips/eat/loop` | boolean | false |
+| `/clips/spit` | object | complete children below |
+| `/clips/spit/seconds` | number | 1 |
+| `/clips/spit/loop` | boolean | false |
+| `/clips/sit` | object | complete children below |
+| `/clips/sit/seconds` | number | 3 |
+| `/clips/sit/loop` | boolean | true |
+| `/clips/gather` | object | complete children below |
+| `/clips/gather/seconds` | number | 1 |
+| `/clips/gather/loop` | boolean | true |
+| `/clips/death` | object | complete children below |
+| `/clips/death/seconds` | number | 1 |
+| `/clips/death/loop` | boolean | false |
+| `/clips/flinch` | object | complete children below |
+| `/clips/flinch/seconds` | number | 0.1 |
+| `/clips/flinch/loop` | boolean | false |
+| `/tree` | object | complete children below |
+| `/tree/locomotion` | object | complete children below |
+| `/tree/locomotion/transition` | string | "Loco" |
+| `/tree/locomotion/inputs` | array | complete children below |
+| `/tree/locomotion/inputs/*` | string | "idle" |
+| `/tree/locomotion/gaitBlend` | string | "Gait" |
+| `/tree/locomotion/seeks` | array | complete children below |
+| `/tree/locomotion/seeks/*` | string | "IdleSeek" |
+| `/tree/upperBody` | object | complete children below |
+| `/tree/upperBody/transition` | string | "Act" |
+| `/tree/upperBody/inputs` | array | complete children below |
+| `/tree/upperBody/inputs/*` | string | "strike_none_punch" |
+| `/tree/upperBody/seek` | string | "ActSeek" |
+| `/tree/upperBody/mix` | string | "UpperMix" |
+| `/tree/fullBody` | object | complete children below |
+| `/tree/fullBody/transition` | string | "Full" |
+| `/tree/fullBody/inputs` | array | complete children below |
+| `/tree/fullBody/inputs/*` | string | "sit" |
+| `/tree/fullBody/seek` | string | "FullSeek" |
+| `/tree/fullBody/mix` | string | "FullMix" |
+| `/tree/additive` | object | complete children below |
+| `/tree/additive/flinch` | string | "Flinch" |
+| `/strikeStyles` | object | complete children below |
+| `/strikeStyles/IT-03` | string | "thrust" |
+| `/strikeStyles/IT-04` | string | "swing" |
+| `/strikeStyles/IT-05` | string | "swing" |
+| `/strikeStyles/IT-06` | string | "swing" |
+| `/strikeStyles/empty` | string | "punch" |
+| `/strikeStyles/clip` | string | "strike_<right hand style>_<left hand style>" |
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/path` | string | "src/godot-game/content/config/items.json" |
@@ -5351,7 +4997,6 @@ Source SHA256: `12e5a1cd705fef3d18dae2a99472be2871252409d4ea68debbf241341cb4e7ee
 | `/acceptance` | object | complete children below |
 | `/acceptance/visual` | string | "pending" |
 | `/acceptance/humanApproval` | null | null |
-| `/acceptance/owner` | string | "04-32/04-33" |
 | `/acceptance/completedObligations` | array | complete children below |
 
 ### src/godot-game/content/animation/work-special.json
@@ -5619,7 +5264,7 @@ Source SHA256: `9379b50244a47c16da9da1c613aad621af84be1e152d8996cbd938da63e57009
 
 ### src/godot-game/content/fixtures/crowds.json
 
-Source SHA256: `1901e516d44425a34136fe02e58206901b9f8b3e3d2ec90ced157c82ca5911c8`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `ea0eb62ef6e9789d8152d478ca806240b74c949165fe448ff298f84cf8a66983`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5667,7 +5312,7 @@ Source SHA256: `1901e516d44425a34136fe02e58206901b9f8b3e3d2ec90ced157c82ca5911c8
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/file` | string | "content/packs/corpses-wildlife.json" |
-| `/bindings/*/sha256` | string | "67ee6b280269e3d68d72906b9b3be2d621bf4d76cd01fb90b0c9712ecf012f50" |
+| `/bindings/*/sha256` | string | "62f8e8830ceeb2dd8cba2b1332bd07accf2ae13e83a2c850211f61223fac7a2f" |
 
 ### src/godot-game/content/fixtures/world-states.json
 
@@ -6052,7 +5697,7 @@ Source SHA256: `2e107c4ef6eb57262a8f571a1226b694f552a15b806117bcb67e6be7ddfda069
 
 ### src/godot-game/content/packs/bodies-a.json
 
-Source SHA256: `71f49b2b6c7c0f87c108e2d9db025d577c319ea3bea928131464ea8d6ae86de1`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `0e475a1d4ba276740f8863eb66ef80beab368c8ef7b902caf43339cc7b276666`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -6060,378 +5705,118 @@ Source SHA256: `71f49b2b6c7c0f87c108e2d9db025d577c319ea3bea928131464ea8d6ae86de1
 | `/schemaVersion` | number | 1 |
 | `/id` | string | "bodies-a" |
 | `/version` | number | 1 |
-| `/logicalPixelsPerWorldPixel` | number | 1 |
-| `/scaleDecision` | string | "D-13-pilot-1" |
-| `/stylePrecedence` | string | "D-13 LOW-RESOLUTION OVERRIDES older richer sprite defaults" |
-| `/atlas` | object | complete children below |
-| `/atlas/path` | string | "res://assets/characters/bodies-a.png" |
-| `/atlas/size` | array | complete children below |
-| `/atlas/size/*` | number | 768 |
-| `/atlas/sha256` | string | "002148ddb40d3cc5a4c2695e45e3ebca765e79c06f53e0f7d120d22cdf9f5141" |
-| `/commonBundleSha256` | string | "2f66618305221d32d503bba04be755ae38e606408a7c5d9d8f65a1db19d9e6d9" |
-| `/pilotBundleSha256` | string | "da26ee892775c11871c1614dd917695524cb2e102b338ad33611431d956ef753" |
+| `/kind` | string | "skeletal-rig" |
+| `/generator` | string | "src/godot-game/tools/character-rig/generate.cjs" |
+| `/rigPixelsPerWorldUnit` | number | 128 |
+| `/style` | string | "Code-drawn vector placeholder. Hand-drawn art replaces the sheet on the same skeleton and layers." |
 | `/bodies` | array | complete children below |
 | `/bodies/*` | object | complete children below |
 | `/bodies/*/id` | string | "CH-01" |
-| `/bodies/*/name` | string | "Shared survivor" |
-| `/bodies/*/master` | string | "masters/CH-01.png" |
-| `/bodies/*/masterSha256` | string | "91c129c5f6975b096608e22c684b11af2aa7907f2fe8f145add79181ef687963" |
-| `/bodies/*/prompt` | string | "prompts/CH-01.txt" |
-| `/bodies/*/promptSha256` | string | "91e835604d62404c21eefce75f0697ceb202abac7bb5fbdc4a2932a0f7097c13" |
-| `/bodies/*/tool` | string | "built-in image_gen" |
-| `/bodies/*/sourceCanvas` | array | complete children below |
-| `/bodies/*/sourceCanvas/*` | number | 1285 |
-| `/bodies/*/sourceAlphaRange` | array | complete children below |
-| `/bodies/*/sourceAlphaRange/*` | number | 0 |
-| `/bodies/*/logicalStandingHeight` | number | 30 |
-| `/bodies/*/sharedScale` | number | 0.11494252873563218 |
-| `/bodies/*/silhouette` | string | "upright-natural" |
-| `/bodies/*/poses` | array | complete children below |
-| `/bodies/*/poses/*` | object | complete children below |
-| `/bodies/*/poses/*/id` | string | "idle" |
-| `/bodies/*/poses/*/parts` | object | complete children below |
-| `/bodies/*/poses/*/parts/full` | string | "CH-01.idle.full" |
-| `/bodies/*/poses/*/parts/head` | string | "CH-01.idle.head" |
-| `/bodies/*/poses/*/parts/upper` | string | "CH-01.idle.upper" |
-| `/bodies/*/poses/*/parts/lower` | string | "CH-01.idle.lower" |
-| `/bodies/*/poses/*/pivot` | array | complete children below |
-| `/bodies/*/poses/*/pivot/*` | number | 24 |
-| `/bodies/*/poses/*/head` | array | complete children below |
-| `/bodies/*/poses/*/head/*` | number | 24 |
-| `/bodies/*/poses/*/hips` | array | complete children below |
-| `/bodies/*/poses/*/hips/*` | number | 24 |
-| `/bodies/*/poses/*/sourceCell` | array | complete children below |
-| `/bodies/*/poses/*/sourceCell/*` | number | 0 |
-| `/bodies/*/poses/*/sourceCrop` | array | complete children below |
-| `/bodies/*/poses/*/sourceCrop/*` | number | 126 |
-| `/bodies/*/poses/*/nativeSize` | array | complete children below |
-| `/bodies/*/poses/*/nativeSize/*` | number | 7 |
-| `/bodies/*/poses/*/nativePlacement` | array | complete children below |
-| `/bodies/*/poses/*/nativePlacement/*` | number | 21 |
-| `/bodies/*/poses/*/duration` | number | 0.12 |
-| `/bodies/*/poses/*/persistent` | boolean | false |
-| `/bodies/*/poses/*/authored` | boolean | true |
-| `/bodies/*/poses/*/bakedEquipment` | array | complete children below |
-| `/bodies/*/bakedEquipment` | array | complete children below |
-| `/parts` | array | complete children below |
-| `/parts/*` | object | complete children below |
-| `/parts/*/key` | string | "CH-01.idle.full" |
-| `/parts/*/member` | string | "native/CH-01.idle.full.png" |
-| `/parts/*/origin` | string | "masters/CH-01.png" |
-| `/parts/*/sha256` | string | "d3265b162b0c735dac53a7bbaf1525cd8ab9a3e311fa68b4ec45199b631e9ee2" |
-| `/parts/*/rgbaSha256` | string | "864583318d6f8267d987eca7df3b2ba29fe8429bbf120705ac0846cb499667bb" |
-| `/parts/*/atlasRect` | array | complete children below |
-| `/parts/*/atlasRect/*` | number | 0 |
-| `/parts/*/pivot` | array | complete children below |
-| `/parts/*/pivot/*` | number | 24 |
-| `/parts/*/density` | number | 1 |
-| `/parts/*/worldSize` | array | complete children below |
-| `/parts/*/worldSize/*` | number | 48 |
-| `/parts/*/operations` | array | complete children below |
-| `/parts/*/operations/*` | object | complete children below |
-| `/parts/*/operations/*/op` | string | "mask" |
-| `/parts/*/operations/*/alphaAtLeast` | number | 240 |
-| `/parts/*/operations/*/removeRedMatte` | array | complete children below |
-| `/parts/*/operations/*/removeRedMatte/*` | number | 180 |
-| `/parts/*/operations/*/box` | array | complete children below |
-| `/parts/*/operations/*/box/*` | number | 126 |
-| `/parts/*/operations/*/connectivity` | number | 8 |
-| `/parts/*/operations/*/size` | array | complete children below |
-| `/parts/*/operations/*/size/*` | number | 7 |
-| `/parts/*/operations/*/canvas` | array | complete children below |
-| `/parts/*/operations/*/canvas/*` | number | 48 |
-| `/parts/*/operations/*/at` | array | complete children below |
-| `/parts/*/operations/*/at/*` | number | 21 |
-| `/parts/*/operations/*/bounds` | array | complete children below |
-| `/parts/*/operations/*/bounds/*` | number | 0 |
-| `/parts/*/operations/*/exclude` | array | complete children below |
-| `/parts/*/operations/*/exclude/*` | array | complete children below |
-| `/parts/*/operations/*/exclude/*/*` | number | 21 |
-| `/sourceSuitability` | array | complete children below |
-| `/sourceSuitability/*` | object | complete children below |
-| `/sourceSuitability/*/source` | string | "common.s0.2361" |
-| `/sourceSuitability/*/sourceIdentity` | object | complete children below |
-| `/sourceSuitability/*/sourceIdentity/owner` | string | "sharedassets0.assets" |
-| `/sourceSuitability/*/sourceIdentity/objectId` | number | 2361 |
-| `/sourceSuitability/*/sourceIdentity/type` | string | "Sprite" |
-| `/sourceSuitability/*/sourceIdentity/ownerSha256` | string | "3648658d475170661517c4907e50977a4ab932441b404a681cd0ce485592f3ff" |
-| `/sourceSuitability/*/sourceIdentity/rawSha256` | string | "6cd6f59d5c40bc8ccb05f9c35a76595e1aa2c59854c6606b57193bbaa267bb42" |
-| `/sourceSuitability/*/sourceIdentity/rawMember` | string | "raw/sharedassets0.assets/2361.bin" |
-| `/sourceSuitability/*/sourceIdentity/name` | string | "peasant_idle_0" |
-| `/sourceSuitability/*/suitability` | string | "K14/K18 proportions and motion reference; baked clothes excluded from neutral body pixels; all newly authored neutral pixels identified as generated, never unchanged donor reuse" |
-| `/sourceSuitability/*/sha256` | string | "4ee3de061acfde95a0c92f36c42167b19b4a4c7a1eac716ba73c039a6289b26f" |
-| `/sourceSuitability/*/cell` | number | 0 |
-| `/sourceSuitability/*/pose` | string | "idle" |
-| `/headAdaptation` | object | complete children below |
-| `/headAdaptation/body` | string | "CH-02" |
-| `/headAdaptation/member` | string | "adapted/local-shambler-head.png" |
-| `/headAdaptation/source` | string | "references/zombie-idle-original-size.png" |
-| `/headAdaptation/operations` | array | complete children below |
-| `/headAdaptation/operations/*` | object | complete children below |
-| `/headAdaptation/operations/*/op` | string | "crop" |
-| `/headAdaptation/operations/*/box` | array | complete children below |
-| `/headAdaptation/operations/*/box/*` | number | 560 |
-| `/headAdaptation/operations/*/alphaAtLeast` | number | 240 |
-| `/headAdaptation/operations/*/size` | array | complete children below |
-| `/headAdaptation/operations/*/size/*` | number | 5 |
-| `/headAdaptation/sha256` | string | "acef1dd0e423b9f37de5579011ce4f5ea7f788e0d482015b88667d13979a858d" |
-| `/headAdaptation/binding` | string | "head component source; integrated with per-pose facing in04-06 fit renderer" |
+| `/bodies/*/name` | string | "Survivor" |
+| `/bodies/*/scene` | object | complete children below |
+| `/bodies/*/scene/path` | string | "res://assets/characters/rig/ch01.tscn" |
+| `/bodies/*/scene/sha256` | string | "af1c285ebf893c924ddab3029f6d077094421107a2a56d3ed4deeeddb6293b69" |
+| `/bodies/*/sheet` | object | complete children below |
+| `/bodies/*/sheet/path` | string | "res://assets/characters/rig/ch01.svg" |
+| `/bodies/*/sheet/sha256` | string | "619cfb0982a67cf85f30e4ace9f3d1a4a8427572348f43512900bd2131d38981" |
+| `/bodies/*/heightUnits` | number | 2.008 |
+| `/bodies/*/strideUnits` | object | complete children below |
+| `/bodies/*/strideUnits/walk` | number | 1.172 |
+| `/bodies/*/strideUnits/jog` | number | 1.569 |
+| `/bodies/*/strideUnits/run` | number | 2.47 |
+| `/bodies/*/bones` | array | complete children below |
+| `/bodies/*/bones/*` | string | "Hips" |
+| `/bodies/*/layers` | array | complete children below |
+| `/bodies/*/layers/*` | object | complete children below |
+| `/bodies/*/layers/*/name` | string | "HeldBack_IT02" |
+| `/bodies/*/layers/*/slot` | string | "left" |
+| `/bodies/*/layers/*/item` | string | "IT-02" |
 | `/acceptance` | object | complete children below |
 | `/acceptance/visual` | string | "pending" |
 | `/acceptance/humanApproval` | null | null |
-| `/acceptance/owner` | string | "04-32/04-33" |
 | `/acceptance/completedObligations` | array | complete children below |
-| `/recipe` | object | complete children below |
-| `/recipe/member` | string | "recipes/build-bodies.py" |
-| `/recipe/sha256` | string | "8a1837d35ed80515ef45311492a23040d7ba38501c5c572d4757e0e9b41fb362" |
-| `/recipe/Python` | string | "3.12.14" |
-| `/recipe/Pillow` | string | "13.0.0" |
 
 ### src/godot-game/content/packs/bodies-b.json
 
-Source SHA256: `b68027421b7bf489824cb78f8a1335f25cdd80a05cbd24fc192ccda16a74dd66`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `8b75fa9b97d05e4d35aafe4c1f608722c120da602a8022972124a71dfa284920`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
 | `` | object | complete children below |
 | `/schemaVersion` | number | 1 |
-| `/version` | number | 1 |
 | `/id` | string | "bodies-b" |
-| `/logicalPixelsPerWorldPixel` | number | 1 |
-| `/scaleDecision` | string | "D-13-pilot-1" |
-| `/stylePrecedence` | string | "D-13 LOW-RESOLUTION OVERRIDES older richer defaults" |
-| `/atlas` | object | complete children below |
-| `/atlas/path` | string | "res://assets/characters/bodies-b.png" |
-| `/atlas/size` | array | complete children below |
-| `/atlas/size/*` | number | 768 |
-| `/atlas/sha256` | string | "ce3b0528737039b3e88afde4ade2688ee3f611410418cf33f10e92887db056ff" |
-| `/commonBundleSha256` | string | "2f66618305221d32d503bba04be755ae38e606408a7c5d9d8f65a1db19d9e6d9" |
-| `/pilotBundleSha256` | string | "da26ee892775c11871c1614dd917695524cb2e102b338ad33611431d956ef753" |
+| `/version` | number | 1 |
+| `/kind` | string | "skeletal-rig" |
+| `/generator` | string | "src/godot-game/tools/character-rig/generate.cjs" |
+| `/rigPixelsPerWorldUnit` | number | 128 |
+| `/style` | string | "Code-drawn vector placeholder. Hand-drawn art replaces the sheet on the same skeleton and layers." |
 | `/bodies` | array | complete children below |
 | `/bodies/*` | object | complete children below |
 | `/bodies/*/id` | string | "CH-04" |
 | `/bodies/*/name` | string | "Brute" |
-| `/bodies/*/master` | string | "masters/CH-04.png" |
-| `/bodies/*/masterSha256` | string | "371e2e0989d64ea36b56604c20b5614132d01a28554e1b5ec90900cdf057952d" |
-| `/bodies/*/prompt` | string | "prompts/CH-04.txt" |
-| `/bodies/*/promptSha256` | string | "319506f9c548ee1946637b58d55791b98ec03d8aea0ec5d300fd1cb979be4885" |
-| `/bodies/*/tool` | string | "built-in image_gen" |
-| `/bodies/*/sourceCanvas` | array | complete children below |
-| `/bodies/*/sourceCanvas/*` | number | 1266 |
-| `/bodies/*/sourceAlphaRange` | array | complete children below |
-| `/bodies/*/sourceAlphaRange/*` | number | 0 |
-| `/bodies/*/logicalStandingHeight` | number | 32 |
-| `/bodies/*/sharedScale` | number | 0.12903225806451613 |
-| `/bodies/*/silhouette` | string | "broad-heavy-arms" |
-| `/bodies/*/poses` | array | complete children below |
-| `/bodies/*/poses/*` | object | complete children below |
-| `/bodies/*/poses/*/id` | string | "idle" |
-| `/bodies/*/poses/*/parts` | object | complete children below |
-| `/bodies/*/poses/*/parts/full` | string | "CH-04.idle.full" |
-| `/bodies/*/poses/*/parts/head` | string | "CH-04.idle.head" |
-| `/bodies/*/poses/*/parts/upper` | string | "CH-04.idle.upper" |
-| `/bodies/*/poses/*/parts/lower` | string | "CH-04.idle.lower" |
-| `/bodies/*/poses/*/pivot` | array | complete children below |
-| `/bodies/*/poses/*/pivot/*` | number | 24 |
-| `/bodies/*/poses/*/head` | array | complete children below |
-| `/bodies/*/poses/*/head/*` | number | 30 |
-| `/bodies/*/poses/*/hips` | array | complete children below |
-| `/bodies/*/poses/*/hips/*` | number | 23 |
-| `/bodies/*/poses/*/sourceCell` | array | complete children below |
-| `/bodies/*/poses/*/sourceCell/*` | number | 0 |
-| `/bodies/*/poses/*/sourceCrop` | array | complete children below |
-| `/bodies/*/poses/*/sourceCrop/*` | number | 87 |
-| `/bodies/*/poses/*/nativeSize` | array | complete children below |
-| `/bodies/*/poses/*/nativeSize/*` | number | 19 |
-| `/bodies/*/poses/*/nativePlacement` | array | complete children below |
-| `/bodies/*/poses/*/nativePlacement/*` | number | 15 |
-| `/bodies/*/poses/*/duration` | number | 0.12 |
-| `/bodies/*/poses/*/persistent` | boolean | false |
-| `/bodies/*/poses/*/authored` | boolean | true |
-| `/bodies/*/poses/*/bakedEquipment` | array | complete children below |
-| `/bodies/*/bakedEquipment` | array | complete children below |
-| `/parts` | array | complete children below |
-| `/parts/*` | object | complete children below |
-| `/parts/*/key` | string | "CH-04.idle.full" |
-| `/parts/*/member` | string | "native/CH-04.idle.full.png" |
-| `/parts/*/origin` | string | "masters/CH-04.png" |
-| `/parts/*/sha256` | string | "5a68e1499ec8b2075c56703678181c0c40d6de058032dc249b6b02c3dba33c10" |
-| `/parts/*/rgbaSha256` | string | "fc964357b4177b795d6ce52bcf6b6ea72ecd181de651363876e59502e2b30c70" |
-| `/parts/*/atlasRect` | array | complete children below |
-| `/parts/*/atlasRect/*` | number | 0 |
-| `/parts/*/pivot` | array | complete children below |
-| `/parts/*/pivot/*` | number | 24 |
-| `/parts/*/density` | number | 1 |
-| `/parts/*/worldSize` | array | complete children below |
-| `/parts/*/worldSize/*` | number | 48 |
-| `/parts/*/operations` | array | complete children below |
-| `/parts/*/operations/*` | object | complete children below |
-| `/parts/*/operations/*/op` | string | "mask" |
-| `/parts/*/operations/*/alphaAtLeast` | number | 240 |
-| `/parts/*/operations/*/removeRedMatte` | array | complete children below |
-| `/parts/*/operations/*/removeRedMatte/*` | number | 180 |
-| `/parts/*/operations/*/box` | array | complete children below |
-| `/parts/*/operations/*/box/*` | number | 87 |
-| `/parts/*/operations/*/connectivity` | number | 8 |
-| `/parts/*/operations/*/size` | array | complete children below |
-| `/parts/*/operations/*/size/*` | number | 19 |
-| `/parts/*/operations/*/canvas` | array | complete children below |
-| `/parts/*/operations/*/canvas/*` | number | 48 |
-| `/parts/*/operations/*/at` | array | complete children below |
-| `/parts/*/operations/*/at/*` | number | 15 |
-| `/parts/*/operations/*/bounds` | array | complete children below |
-| `/parts/*/operations/*/bounds/*` | number | 0 |
-| `/parts/*/operations/*/exclude` | array | complete children below |
-| `/parts/*/operations/*/exclude/*` | array | complete children below |
-| `/parts/*/operations/*/exclude/*/*` | number | 28 |
-| `/sourceSuitability` | array | complete children below |
-| `/sourceSuitability/*` | object | complete children below |
-| `/sourceSuitability/*/source` | string | "common.r.6011" |
-| `/sourceSuitability/*/sourceIdentity` | object | complete children below |
-| `/sourceSuitability/*/sourceIdentity/owner` | string | "resources.assets" |
-| `/sourceSuitability/*/sourceIdentity/objectId` | number | 6011 |
-| `/sourceSuitability/*/sourceIdentity/type` | string | "Sprite" |
-| `/sourceSuitability/*/sourceIdentity/ownerSha256` | string | "878915bf9ed642977abf5712bb86f804c8b59c1e8651d888816813c89bace91c" |
-| `/sourceSuitability/*/sourceIdentity/rawSha256` | string | "89cdfc3660cb22041fbf3c8b050c59e39f2aeeb21cc0d3c72199a989a4e9e3fc" |
-| `/sourceSuitability/*/sourceIdentity/rawMember` | string | "raw/resources.assets/6011.bin" |
-| `/sourceSuitability/*/sourceIdentity/name` | string | "archer_idle_1" |
-| `/sourceSuitability/*/suitability` | string | "K15 posture/timing reference only; clothed fantasy actor pixels excluded from neutral bodies. Actual K20 bow/arrow is separate IT-07/02 gear." |
-| `/sourceSuitability/*/sha256` | string | "ae89005fec1683d9ffec84a5b29cdd5b3284abf2c455f900a239e46373b4e2c2" |
-| `/sourceSuitability/*/cell` | number | 0 |
-| `/sourceSuitability/*/pose` | string | "idle" |
+| `/bodies/*/scene` | object | complete children below |
+| `/bodies/*/scene/path` | string | "res://assets/characters/rig/ch04.tscn" |
+| `/bodies/*/scene/sha256` | string | "48d47194a97b86df19ddd2a4301fe4c47fcd0fbd772ec85d0bb6e1dcba2c3272" |
+| `/bodies/*/sheet` | object | complete children below |
+| `/bodies/*/sheet/path` | string | "res://assets/characters/rig/ch04.svg" |
+| `/bodies/*/sheet/sha256` | string | "b1764d701e4614feac2be95c3daa0abd42c63fe5ba61524722932b445aed1b0c" |
+| `/bodies/*/heightUnits` | number | 2.163 |
+| `/bodies/*/strideUnits` | object | complete children below |
+| `/bodies/*/strideUnits/walk` | number | 0.942 |
+| `/bodies/*/strideUnits/jog` | number | 1.271 |
+| `/bodies/*/strideUnits/run` | number | 2.048 |
+| `/bodies/*/bones` | array | complete children below |
+| `/bodies/*/bones/*` | string | "Hips" |
+| `/bodies/*/layers` | array | complete children below |
+| `/bodies/*/layers/*` | object | complete children below |
+| `/bodies/*/layers/*/name` | string | "HeldBack_IT02" |
+| `/bodies/*/layers/*/slot` | string | "left" |
+| `/bodies/*/layers/*/item` | string | "IT-02" |
 | `/acceptance` | object | complete children below |
 | `/acceptance/visual` | string | "pending" |
 | `/acceptance/humanApproval` | null | null |
-| `/acceptance/owner` | string | "04-32/04-33" |
 | `/acceptance/completedObligations` | array | complete children below |
-| `/recipe` | object | complete children below |
-| `/recipe/member` | string | "recipes/build-bodies.py" |
-| `/recipe/sha256` | string | "d42c5f203ad1bb9745794ce6e2ec5437cf813f48e0b1ce6074fab4f47ab669e1" |
-| `/recipe/Python` | string | "3.12.14" |
-| `/recipe/Pillow` | string | "13.0.0" |
 
 ### src/godot-game/content/packs/bodies-c.json
 
-Source SHA256: `b0320abb367f4667a304830450354c4a608edc65803b2626205ab36ab8a5680a`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `0be7894f750737d6e4f4b54623b7c65878e156332be47ca16097d854f8a04664`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
 | `` | object | complete children below |
 | `/schemaVersion` | number | 1 |
-| `/version` | number | 1 |
 | `/id` | string | "bodies-c" |
-| `/logicalPixelsPerWorldPixel` | number | 1 |
-| `/scaleDecision` | string | "D-13-pilot-1" |
-| `/stylePrecedence` | string | "D-13 LOW-RESOLUTION OVERRIDES older richer defaults" |
-| `/atlas` | object | complete children below |
-| `/atlas/path` | string | "res://assets/characters/bodies-c.png" |
-| `/atlas/size` | array | complete children below |
-| `/atlas/size/*` | number | 768 |
-| `/atlas/sha256` | string | "cb659d3e0d09ffbda3d5098ff7dad3aff80643ea9e3de32507948124dca1531d" |
-| `/commonBundleSha256` | string | "2f66618305221d32d503bba04be755ae38e606408a7c5d9d8f65a1db19d9e6d9" |
-| `/pilotBundleSha256` | string | "da26ee892775c11871c1614dd917695524cb2e102b338ad33611431d956ef753" |
+| `/version` | number | 1 |
+| `/kind` | string | "skeletal-rig" |
+| `/generator` | string | "src/godot-game/tools/character-rig/generate.cjs" |
+| `/rigPixelsPerWorldUnit` | number | 128 |
+| `/style` | string | "Code-drawn vector placeholder. Hand-drawn art replaces the sheet on the same skeleton and layers." |
 | `/bodies` | array | complete children below |
 | `/bodies/*` | object | complete children below |
 | `/bodies/*/id` | string | "CH-06" |
 | `/bodies/*/name` | string | "Spitter" |
-| `/bodies/*/master` | string | "masters/CH-06.png" |
-| `/bodies/*/masterSha256` | string | "f50a4040013164c031967f38feaedeaaff68c828d495ce783513f75be1569180" |
-| `/bodies/*/prompt` | string | "prompts/CH-06.txt" |
-| `/bodies/*/promptSha256` | string | "a271fa34499ab734d538fde6f631b9b1ef83d0a3ffcaf5816ec2c68d6bf2d247" |
-| `/bodies/*/tool` | string | "built-in image_gen" |
-| `/bodies/*/sourceCanvas` | array | complete children below |
-| `/bodies/*/sourceCanvas/*` | number | 1261 |
-| `/bodies/*/sourceAlphaRange` | array | complete children below |
-| `/bodies/*/sourceAlphaRange/*` | number | 0 |
-| `/bodies/*/logicalStandingHeight` | number | 30 |
-| `/bodies/*/sharedScale` | number | 0.1111111111111111 |
-| `/bodies/*/silhouette` | string | "long-neck-forward-mouth" |
-| `/bodies/*/poses` | array | complete children below |
-| `/bodies/*/poses/*` | object | complete children below |
-| `/bodies/*/poses/*/id` | string | "idle" |
-| `/bodies/*/poses/*/parts` | object | complete children below |
-| `/bodies/*/poses/*/parts/full` | string | "CH-06.idle.full" |
-| `/bodies/*/poses/*/parts/head` | string | "CH-06.idle.head" |
-| `/bodies/*/poses/*/parts/upper` | string | "CH-06.idle.upper" |
-| `/bodies/*/poses/*/parts/lower` | string | "CH-06.idle.lower" |
-| `/bodies/*/poses/*/pivot` | array | complete children below |
-| `/bodies/*/poses/*/pivot/*` | number | 24 |
-| `/bodies/*/poses/*/head` | array | complete children below |
-| `/bodies/*/poses/*/head/*` | number | 30 |
-| `/bodies/*/poses/*/hips` | array | complete children below |
-| `/bodies/*/poses/*/hips/*` | number | 24 |
-| `/bodies/*/poses/*/sourceCell` | array | complete children below |
-| `/bodies/*/poses/*/sourceCell/*` | number | 0 |
-| `/bodies/*/poses/*/sourceCrop` | array | complete children below |
-| `/bodies/*/poses/*/sourceCrop/*` | number | 86 |
-| `/bodies/*/poses/*/nativeSize` | array | complete children below |
-| `/bodies/*/poses/*/nativeSize/*` | number | 15 |
-| `/bodies/*/poses/*/nativePlacement` | array | complete children below |
-| `/bodies/*/poses/*/nativePlacement/*` | number | 17 |
-| `/bodies/*/poses/*/duration` | number | 0.12 |
-| `/bodies/*/poses/*/persistent` | boolean | false |
-| `/bodies/*/poses/*/authored` | boolean | true |
-| `/bodies/*/poses/*/bakedEquipment` | array | complete children below |
-| `/bodies/*/bakedEquipment` | array | complete children below |
-| `/parts` | array | complete children below |
-| `/parts/*` | object | complete children below |
-| `/parts/*/key` | string | "CH-06.idle.full" |
-| `/parts/*/member` | string | "native/CH-06.idle.full.png" |
-| `/parts/*/origin` | string | "masters/CH-06.png" |
-| `/parts/*/sha256` | string | "13e12167f7370f31a65db90a16c81c2f12e66a57849375c2fda767ad0b35bc8b" |
-| `/parts/*/rgbaSha256` | string | "04dcf767a70bc8f6c31e75a3e4d7d1f303d18acb4cd364fe0031615bdecfdd1c" |
-| `/parts/*/atlasRect` | array | complete children below |
-| `/parts/*/atlasRect/*` | number | 0 |
-| `/parts/*/pivot` | array | complete children below |
-| `/parts/*/pivot/*` | number | 24 |
-| `/parts/*/density` | number | 1 |
-| `/parts/*/worldSize` | array | complete children below |
-| `/parts/*/worldSize/*` | number | 48 |
-| `/parts/*/operations` | array | complete children below |
-| `/parts/*/operations/*` | object | complete children below |
-| `/parts/*/operations/*/op` | string | "mask" |
-| `/parts/*/operations/*/alphaAtLeast` | number | 240 |
-| `/parts/*/operations/*/removeRedMatte` | array | complete children below |
-| `/parts/*/operations/*/removeRedMatte/*` | number | 180 |
-| `/parts/*/operations/*/box` | array | complete children below |
-| `/parts/*/operations/*/box/*` | number | 86 |
-| `/parts/*/operations/*/connectivity` | number | 8 |
-| `/parts/*/operations/*/size` | array | complete children below |
-| `/parts/*/operations/*/size/*` | number | 15 |
-| `/parts/*/operations/*/canvas` | array | complete children below |
-| `/parts/*/operations/*/canvas/*` | number | 48 |
-| `/parts/*/operations/*/at` | array | complete children below |
-| `/parts/*/operations/*/at/*` | number | 17 |
-| `/parts/*/operations/*/bounds` | array | complete children below |
-| `/parts/*/operations/*/bounds/*` | number | 0 |
-| `/parts/*/operations/*/exclude` | array | complete children below |
-| `/parts/*/operations/*/exclude/*` | array | complete children below |
-| `/parts/*/operations/*/exclude/*/*` | number | 28 |
-| `/sourceSuitability` | array | complete children below |
-| `/sourceSuitability/*` | object | complete children below |
-| `/sourceSuitability/*/source` | string | "common.r.6011" |
-| `/sourceSuitability/*/sourceIdentity` | object | complete children below |
-| `/sourceSuitability/*/sourceIdentity/owner` | string | "resources.assets" |
-| `/sourceSuitability/*/sourceIdentity/objectId` | number | 6011 |
-| `/sourceSuitability/*/sourceIdentity/type` | string | "Sprite" |
-| `/sourceSuitability/*/sourceIdentity/ownerSha256` | string | "878915bf9ed642977abf5712bb86f804c8b59c1e8651d888816813c89bace91c" |
-| `/sourceSuitability/*/sourceIdentity/rawSha256` | string | "89cdfc3660cb22041fbf3c8b050c59e39f2aeeb21cc0d3c72199a989a4e9e3fc" |
-| `/sourceSuitability/*/sourceIdentity/rawMember` | string | "raw/resources.assets/6011.bin" |
-| `/sourceSuitability/*/sourceIdentity/name` | string | "archer_idle_1" |
-| `/sourceSuitability/*/suitability` | string | "K15 posture/timing reference only; clothed fantasy actor pixels excluded from neutral bodies. Actual K20 bow/arrow is separate IT-07/02 gear." |
-| `/sourceSuitability/*/sha256` | string | "ae89005fec1683d9ffec84a5b29cdd5b3284abf2c455f900a239e46373b4e2c2" |
-| `/sourceSuitability/*/cell` | number | 0 |
-| `/sourceSuitability/*/pose` | string | "idle" |
+| `/bodies/*/scene` | object | complete children below |
+| `/bodies/*/scene/path` | string | "res://assets/characters/rig/ch06.tscn" |
+| `/bodies/*/scene/sha256` | string | "9a9cbd80f154f63aa68f994d7513610deccb763d5ddc7590dada0e33caf8b8fe" |
+| `/bodies/*/sheet` | object | complete children below |
+| `/bodies/*/sheet/path` | string | "res://assets/characters/rig/ch06.svg" |
+| `/bodies/*/sheet/sha256` | string | "416ebafa075367f6e15c7b6a1ca24b4164ff7f8b1ae92f4b6d8efe8b3af3ea8a" |
+| `/bodies/*/heightUnits` | number | 2.055 |
+| `/bodies/*/strideUnits` | object | complete children below |
+| `/bodies/*/strideUnits/walk` | number | 0.861 |
+| `/bodies/*/strideUnits/jog` | number | 1.169 |
+| `/bodies/*/strideUnits/run` | number | 1.886 |
+| `/bodies/*/bones` | array | complete children below |
+| `/bodies/*/bones/*` | string | "Hips" |
+| `/bodies/*/layers` | array | complete children below |
+| `/bodies/*/layers/*` | object | complete children below |
+| `/bodies/*/layers/*/name` | string | "HeldBack_IT02" |
+| `/bodies/*/layers/*/slot` | string | "left" |
+| `/bodies/*/layers/*/item` | string | "IT-02" |
 | `/acceptance` | object | complete children below |
 | `/acceptance/visual` | string | "pending" |
 | `/acceptance/humanApproval` | null | null |
-| `/acceptance/owner` | string | "04-32/04-33" |
 | `/acceptance/completedObligations` | array | complete children below |
-| `/recipe` | object | complete children below |
-| `/recipe/member` | string | "recipes/build-bodies.py" |
-| `/recipe/sha256` | string | "b3e93c5dadc8fcf96fa537255472671992c167c7cc96d607f30f60ebbe4b4fbf" |
-| `/recipe/Python` | string | "3.12.14" |
-| `/recipe/Pillow` | string | "13.0.0" |
 
 ### src/godot-game/content/packs/camp-access.json
 
@@ -6961,7 +6346,7 @@ Source SHA256: `96a6328ef771e2418358d5bfd9d31ee1f2b34c5c785e6985884887827c0289c5
 
 ### src/godot-game/content/packs/corpses-wildlife.json
 
-Source SHA256: `67ee6b280269e3d68d72906b9b3be2d621bf4d76cd01fb90b0c9712ecf012f50`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `62f8e8830ceeb2dd8cba2b1332bd07accf2ae13e83a2c850211f61223fac7a2f`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
