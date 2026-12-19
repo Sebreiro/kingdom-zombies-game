@@ -114,21 +114,23 @@ internal sealed class RootScene : IDisposable
                 connected: _spectator.State.CanDrive && !coordinator.WaitingForHost, now: now);
         _inventory.UpdateTargetMarker(world: world);
         (double x, double y)? aim = _worldInput.Point(readback: readback, frame: _appearance?.Frame);
-        bool drawn = readback is not null && (readback.World.HasValue || _appearance is not null);
-        bool created = drawn && _appearance is null;
-        if (created)
+        FoundationView.ProjectCamera(world: world, snapshot: snapshot, bindingId: coordinator.BindingId,
+                gateway: _gateway, camera: _spectator.State.Camera);
+        if (readback is not null && (readback.World.HasValue || _appearance is not null))
         {
-            _appearance = new FoundationAppearance(world: world, gateway: _gateway);
+            if (_appearance is null)
+            {
+                _appearance = new FoundationAppearance(world: world, gateway: _gateway);
+            }
+            else
+            {
+                _appearance.RetiredLocal = _spectator.State.RetiredSurvivor;
+                _appearance.Project(readback: readback, local: coordinator.LocalRunControl?.survivorId, aim: aim);
+            }
         }
-
         FoundationView.ProjectRoster(world: world, snapshot: snapshot, bindingId: coordinator.BindingId,
-                gateway: _gateway, camera: _spectator.State.Camera, ownLiving: _spectator.State.CanDrive);
-        if (drawn && !created && _appearance is not null && readback is not null)
-        {
-            _appearance.RetiredLocal = _spectator.State.RetiredSurvivor;
-            _appearance.Project(readback: readback, local: coordinator.LocalRunControl?.survivorId, aim: aim);
-        }
-
+                gateway: _gateway, camera: _spectator.State.Camera, ownLiving: _spectator.State.CanDrive,
+                cameraPlaced: true);
         _spectator.Remember(world: world);
     }
 

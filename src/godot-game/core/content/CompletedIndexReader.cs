@@ -93,6 +93,24 @@ internal static class CompletedIndexReader
         }
     }
 
+    /// <summary>
+    /// Requires a vector sheet that draws only from itself: no script, embedded image, link, import, foreign content,
+    /// document type, character reference, escape or reference to anything but its own definitions.
+    /// </summary>
+    internal static void CompletedVector(byte[] bytes)
+    {
+        string text = bytes.Length > MaxDocumentBytes ? "" : new UTF8Encoding(
+                encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetString(bytes: bytes);
+        string[] refused = ["<script", "<image", "href", "foreignObject", "@import", "<!", "&#", "\\"];
+        if (!text.StartsWith(value: "<svg ", comparisonType: StringComparison.Ordinal)
+                || refused.Any(predicate: part => text.Contains(value: part,
+                        comparisonType: StringComparison.OrdinalIgnoreCase))
+                || ReachesOutside(text: text))
+        {
+            throw new FormatException(message: "actual bounded self-contained vector sheet required");
+        }
+    }
+
     private static void CompletedReference(JsonElement row)
     {
         CompletedVersion(row: row);
@@ -268,23 +286,6 @@ internal static class CompletedIndexReader
         }
 
         return "";
-    }
-
-    private static void CompletedVector(byte[] bytes)
-    {
-        string text = bytes.Length > MaxDocumentBytes ? "" : new UTF8Encoding(
-                encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetString(bytes: bytes);
-        if (!text.StartsWith(value: "<svg ", comparisonType: StringComparison.Ordinal)
-                || text.Contains(value: "<script", comparisonType: StringComparison.OrdinalIgnoreCase)
-                || text.Contains(value: "<image", comparisonType: StringComparison.OrdinalIgnoreCase)
-                || text.Contains(value: "href", comparisonType: StringComparison.OrdinalIgnoreCase)
-                || text.Contains(value: "<foreignObject", comparisonType: StringComparison.OrdinalIgnoreCase)
-                || text.Contains(value: "@import", comparisonType: StringComparison.OrdinalIgnoreCase)
-                || text.Contains(value: "<!", comparisonType: StringComparison.Ordinal)
-                || ReachesOutside(text: text))
-        {
-            throw new FormatException(message: "actual bounded self-contained vector sheet required");
-        }
     }
 
     private static bool ReachesOutside(string text)

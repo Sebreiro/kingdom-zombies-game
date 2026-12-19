@@ -53,6 +53,19 @@ public sealed class RigMotionTests
         Travel(speed: 5.0, stepMilliseconds: 50, steps: 1).GaitBlend.ShouldBeGreaterThan(expected: 1.95);
     }
 
+    /// <summary>A mover that stopped and starts again shows the gait of its new speed on the first step.</summary>
+    [Fact]
+    public void Run_AfterAStop_StartsAtTheRunGait()
+    {
+        RigMotion motion = Motion();
+        _ = motion.Advance(subject: Subject(movement: "walk"), elapsed: 0, cursor: null, work: null);
+        _ = motion.Advance(subject: Subject(movement: "walk", x: 100), elapsed: 50, cursor: null, work: null);
+        _ = motion.Advance(subject: Subject(movement: "idle", x: 100), elapsed: 100, cursor: null, work: null);
+        RigFrame run = motion.Advance(subject: Subject(movement: "walk", x: 350), elapsed: 150, cursor: null,
+                work: null);
+        run.GaitBlend.ShouldBeGreaterThan(expected: 1.95);
+    }
+
     /// <summary>An actor that walks against an obstacle keeps stepping at a plain walking pace.</summary>
     [Fact]
     public void Walk_BlockedActorStillSteps()

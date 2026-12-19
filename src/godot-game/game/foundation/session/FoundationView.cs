@@ -14,12 +14,14 @@ namespace KingdomZombies.Foundation.Session;
 /// <summary>Projects authoritative fixed-point state onto the authored primitive scene.</summary>
 internal static class FoundationView
 {
-    /// <summary>Projects each ready actor while following only the locally assigned actor.</summary>
-    internal static void ProjectRoster(Node2D world, FoundationSnapshot snapshot, string bindingId,
-            MainThreadGateway gateway, double? camera = null, bool ownLiving = true)
+    /// <summary>
+    /// Places the local actor and the camera for this frame. The game calls it before it poses the rigs, which test
+    /// whether they are in view, and then projects the roster with <c>cameraPlaced</c> set.
+    /// </summary>
+    internal static void ProjectCamera(Node2D world, FoundationSnapshot snapshot, string bindingId,
+            MainThreadGateway gateway, double? camera = null)
     {
         gateway.RequireThread();
-        bool authored = world.GetNodeOrNull<Node2D>(path: "RunAppearance")?.Visible == true;
         FoundationParticipantState local = FoundationPresentation.Local(snapshot: snapshot, bindingId: bindingId)
                 ?? throw new InvalidOperationException(message: "PRESENTATION_LOCAL_NOT_READY");
         Project(world: world, actor: local.Actor, gateway: gateway);
@@ -27,6 +29,21 @@ internal static class FoundationView
         {
             Place(world: world, camera: at);
         }
+    }
+
+    /// <summary>Projects each ready actor while following only the locally assigned actor.</summary>
+    internal static void ProjectRoster(Node2D world, FoundationSnapshot snapshot, string bindingId,
+            MainThreadGateway gateway, double? camera = null, bool ownLiving = true, bool cameraPlaced = false)
+    {
+        gateway.RequireThread();
+        bool authored = world.GetNodeOrNull<Node2D>(path: "RunAppearance")?.Visible == true;
+        FoundationParticipantState local = FoundationPresentation.Local(snapshot: snapshot, bindingId: bindingId)
+                ?? throw new InvalidOperationException(message: "PRESENTATION_LOCAL_NOT_READY");
+        if (!cameraPlaced)
+        {
+            ProjectCamera(world: world, snapshot: snapshot, bindingId: bindingId, gateway: gateway, camera: camera);
+        }
+
         foreach (Node child in world.GetChildren())
         {
             string childName = child.Name;
