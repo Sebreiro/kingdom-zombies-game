@@ -196,6 +196,8 @@ internal static class NativeSceneCheck
             "src/godot-game/assets/ui/InspectionTheme.tres" => "res://assets/common/donor-kit.png",
             "src/godot-game/inspection/ItemsWeaponsPreview.tscn" => "res://assets/equipment/items-01-10.png",
             "src/godot-game/inspection/ItemsWearablesPreview.tscn" => "res://assets/equipment/items-11-24.png",
+            _ when CompletedRigScene(path: path) => "res://" + path["src/godot-game/".Length..^".tscn".Length]
+                    + ".svg",
             _ => throw new FormatException(message: "unknown native source contract"),
         };
         if (!StringComparer.Ordinal.Equals(x: resource, y: expected)
@@ -205,6 +207,16 @@ internal static class NativeSceneCheck
         }
 
         CompletedNativeFile(path: resource, files: files);
+    }
+
+    /// <summary>
+    /// A generated character rig scene (tools/character-rig): one skeleton with skinned layers, clips and an
+    /// animation tree over the vector sheet of the same name.
+    /// </summary>
+    private static bool CompletedRigScene(string path)
+    {
+        return Regex.IsMatch(input: path, pattern: "^src/godot-game/assets/characters/rig/ch0[1-8]\\.tscn$",
+                options: RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
     }
 
     private static JsonElement CompletedNativeFile(string path, Dictionary<string, JsonElement> files)
@@ -248,10 +260,18 @@ internal static class NativeSceneCheck
             CompletedNativeRectangle(text: CompletedNativeProperty(block: block, name: rectangle),
                     width: width, height: height);
         }
-        else if (type is not "FontVariation" and not "StyleBoxFlat" and not "Animation" and not "AnimationLibrary")
+        else if (type is not "FontVariation" and not "StyleBoxFlat" and not "Animation" and not "AnimationLibrary"
+                && !CompletedAnimationNode(type: type))
         {
             throw new FormatException(message: "unsupported current native resource type " + type);
         }
+    }
+
+    private static bool CompletedAnimationNode(string type)
+    {
+        return type is "AnimationNodeBlendTree" or "AnimationNodeAnimation" or "AnimationNodeBlendSpace1D"
+                or "AnimationNodeBlend2" or "AnimationNodeAdd2" or "AnimationNodeTransition"
+                or "AnimationNodeTimeSeek";
     }
 
     private static void CompletedNativeUseTypes(string type, string block, Dictionary<string, string> sections)
@@ -271,6 +291,9 @@ internal static class NativeSceneCheck
                 "FontFile" or "FontVariation" => actual is "FontFile",
                 "AnimationLibrary" => actual is "Animation",
                 "Animation" => actual is "AtlasTexture",
+                "AnimationNodeBlendTree" => CompletedAnimationNode(type: actual)
+                        && actual is not "AnimationNodeBlendTree",
+                "AnimationNodeBlendSpace1D" => actual is "AnimationNodeAnimation",
                 "AtlasTexture" or "StyleBoxTexture" or "StyleBoxFlat" => false,
                 _ => false,
             };
@@ -375,7 +398,8 @@ internal static class NativeSceneCheck
         string type = CompletedNativeAttribute(line: block.Split(separator: '\n')[0], name: "type", required: true);
         if (type is not "AnimationPlayer" and not "Button" and not "Control" and not "HBoxContainer"
                 and not "Label" and not "Node2D" and not "ScrollContainer" and not "Sprite2D"
-                and not "VBoxContainer")
+                and not "VBoxContainer" and not "Skeleton2D" and not "Bone2D" and not "Polygon2D"
+                and not "AnimationTree")
         {
             throw new FormatException(message: "unsupported current native node type " + type);
         }
@@ -387,7 +411,8 @@ internal static class NativeSceneCheck
             string actual = CompletedNativeAttribute(line: resource.Split(separator: '\n')[0],
                     name: "type", required: true);
             if (!(type is "AnimationPlayer" && actual is "AnimationLibrary")
-                    && !(type is "Sprite2D" && actual is "AtlasTexture"))
+                    && !(type is "Sprite2D" && actual is "AtlasTexture")
+                    && !(type is "AnimationTree" && actual is "AnimationNodeBlendTree"))
             {
                 throw new FormatException(message: "native node resource type mismatch " + type + " -> " + actual);
             }
