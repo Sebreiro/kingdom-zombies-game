@@ -61,8 +61,8 @@ function repairHistoryControls(reject) {
   reject('final-skips-unresolved-invalid-case',/EVIDENCE_REPAIR_PROOF/,() =>
     e.freshFinal(items,[initial,partial,report('final',partial,[[0,'pass'],[1,'pass']])],current));
   const selection={...current,groups:[{id:'G1-hub',cases:[h12,h13]}],selected:[
-    {id:h12,dependencies:['src/godot-game/inspection/BuildingPreview.cs']},{id:h13,dependencies:['src/godot-game/inspection/CharacterPreview.cs']}]};
-  const affected=s.repairAffected(selection,selection,['src/godot-game/inspection/CharacterPreview.cs']);
+    {id:h12,dependencies:['src/godot-game/inspection/BuildingPreview.cs']},{id:h13,dependencies:['src/godot-game/inspection/RigPreview.cs']}]};
+  const affected=s.repairAffected(selection,selection,['src/godot-game/inspection/RigPreview.cs']);
   assert.deepEqual(affected,[h13]);
   const previous={path:'detached/initial.json',sha256:'a'.repeat(64),bytes:1};
   const declaration={...current,campaign,kind:'focused',declaredAt:initial.startedAt,previousRun:previous,repairReason:partial.repairReason,

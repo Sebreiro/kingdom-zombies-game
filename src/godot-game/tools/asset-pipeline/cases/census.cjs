@@ -178,6 +178,7 @@ func observe(id):
  var queue = current.get_children()
  var nodes = []
  var sprites = []
+ var rig_layers = []
  var widgets = []
  var playing = []
  var facts = []
@@ -188,6 +189,8 @@ func observe(id):
   if node is CanvasItem and not node.is_visible_in_tree():
    continue
   nodes.append({"path":str(current.get_path_to(node)),"class":node.get_class(),"instance":node.get_instance_id()})
+  if node is Polygon2D and node.texture != null and node.polygon.size() >= 3:
+   rig_layers.append({"path":str(current.get_path_to(node)),"name":str(node.name),"slot":str(node.get_meta("slot","")),"item":str(node.get_meta("item",""))})
   if node is Sprite2D and node.texture != null:
    sprites.append({"path":str(current.get_path_to(node)),"width":node.texture.get_width(),"height":node.texture.get_height(),"part":str(node.get_meta("part","")),"source":str(node.get_meta("source","")),"resourceId":str(node.get_meta("resource_id",""))})
   for key in ["appearance","wildlife","identity","zone","site"]:
@@ -216,7 +219,7 @@ func observe(id):
   if node is AudioStreamPlayer and node.playing:
    playing.append(node.get_instance_id())
   queue.append_array(node.get_children())
- var state = {"id":id,"summaryId":hub.get_node("Summary/ResourceId").text,"status":hub.get_node("Summary/Status").text,"epoch":int(hub.get("_generation")),"nativeNodes":nodes,"sprites":sprites,"widgets":widgets,"playing":playing,"packStatus":hub.get_node("Summary/PackStatus").text,"errors":hub.get_node("Shell/Workspace/Preview/Failures").text,"verified":false,"reason":"No actual selected preview/controller content"}
+ var state = {"id":id,"summaryId":hub.get_node("Summary/ResourceId").text,"status":hub.get_node("Summary/Status").text,"epoch":int(hub.get("_generation")),"nativeNodes":nodes,"sprites":sprites,"rigLayers":rig_layers,"widgets":widgets,"playing":playing,"packStatus":hub.get_node("Summary/PackStatus").text,"errors":hub.get_node("Shell/Workspace/Preview/Failures").text,"verified":false,"reason":"No actual selected preview/controller content"}
  state.nativeFacts = facts
  state.nativeResources = native_resources
  state.uiFacts = ui_facts
@@ -227,26 +230,30 @@ func observe(id):
  var audio = current.get_node_or_null("AudioPreview/Audio/Content/Event")
  var resource = current.get_node_or_null("ResourcePreview")
  if (id.begins_with("CH-") or id.begins_with("AN-")) and character != null:
-  state.characterState = {"composition":str(character.get_meta("composition","")),"sample":str(character.get_meta("sample","")),"work":str(character.get_meta("work","")),"obligation":str(character.get_meta("obligation","")),"activation":str(character.get_meta("activation",""))}
+  var rig = character.get_node_or_null("Rig")
+  state.characterState = {"obligation":str(character.get_meta("obligation","")),"body":str(character.get_meta("body","")),"clip":str(character.get_meta("clip","")),"time":float(character.get_meta("time",-1.0)),"layers":str(character.get_meta("layers","")),"error":str(character.get_meta("error",""))}
   state.characterControls = {}
-  for key in ["Body","Movement","Action","WorkAction","left","right","BowSubject","Ammunition"]:
+  for key in ["Body","Animation","Facing","left","right","left-arrow","tool"]:
    var control = character.get_node_or_null("Controls/Slots/"+key+"/Select")
    if control != null:
     state.characterControls[key] = control.get_item_text(control.selected)
-  var expected_body = id if id.begins_with("CH-") and id!="CH-09" else "CH-06" if id=="AN-15" else "CH-08" if id=="AN-16" else "CH-01"
-  var real_body = sprites.any(func(row):return row.part.begins_with(expected_body+"."))
-  if id in ["CH-09","AN-18"]:
-   real_body = sprites.any(func(row):return row.path.contains("Guard")) and state.characterControls.get("BowSubject","")=="Structural guard"
-  var selected_state = true
-  var required = {"AN-01":{"Movement":"Idle"},"AN-02":{"Movement":"Walk"},"AN-03":{"Movement":"Jump"},"AN-04":{"Action":"Melee","left":"Empty","right":"Empty"},"AN-05":{"Action":"Melee","left":"IT-03"},"AN-06":{"Action":"Melee","left":"IT-03","right":"IT-04"},"AN-07":{"Action":"Bow"},"AN-08":{"Action":"Bow","Ammunition":"0"},"AN-10":{"WorkAction":"Sit"},"AN-11":{"WorkAction":"Gather"},"AN-12":{"WorkAction":"Build"},"AN-13":{"WorkAction":"Pickup"},"AN-14":{"WorkAction":"Eat"},"AN-15":{"WorkAction":"Spit"},"AN-16":{"WorkAction":"Burst"},"AN-18":{"BowSubject":"Structural guard"}}
+  var expected_body = id if id.begins_with("CH-") else "CH-06" if id=="AN-15" else "CH-08" if id=="AN-16" else "CH-01"
+  var drawn = rig_layers.filter(func(row):return row.path.begins_with("Character/Rig/Art/"))
+  var worn = PackedStringArray(drawn.filter(func(row):return row.slot!="").map(func(row):return row.name))
+  var real_body = rig != null and str(rig.get_meta("body",""))==expected_body and drawn.any(func(row):return row.slot=="" and row.name.begins_with("Body_")) and ",".join(worn)==state.characterState.layers
+  var selected_state = state.characterState.obligation==id and state.characterState.error=="" and state.characterState.clip==state.characterControls.get("Animation","")
+  var required = {"AN-01":{"Animation":"idle"},"AN-02":{"Animation":"walk"},"AN-03":{"Animation":"jump"},"AN-04":{"Animation":"strike_punch_none","left":"Empty","right":"Empty"},"AN-05":{"Animation":"strike_none_thrust","left":"IT-03"},"AN-06":{"Animation":"strike_swing_thrust","left":"IT-03","right":"IT-04"},"AN-07":{"Animation":"bow_hold_back","left":"IT-07","left-arrow":"IT-02"},"AN-08":{"Animation":"bow_drawn_back","left":"IT-07","left-arrow":"IT-02"},"AN-10":{"Animation":"sit"},"AN-11":{"Animation":"gather"},"AN-12":{"Animation":"hammer","tool":"hammer"},"AN-13":{"Animation":"reach"},"AN-14":{"Animation":"eat"},"AN-15":{"Animation":"spit"},"AN-16":{"Animation":"death"}}
   for key in required.get(id,{}):
    selected_state = selected_state and state.characterControls.get(key,"")==required[id][key]
   state.verified = real_body and selected_state and not widgets.is_empty() and state.characterControls.get("Body","")==expected_body
-  state.reason = "Actual character/animation sprites, controller controls and selected source identity"
+  state.reason = "Actual rig body layers, animation clip, controller controls and selected source identity"
  elif resource != null and resource.has_meta("resource_view"):
   state.resourceView = JSON.parse_string(str(resource.get_meta("resource_view")))
-  var real_content = not sprites.is_empty() and not widgets.is_empty()
-  if id in ["AN-09","CH-13"]:
+  var real_content = not (sprites.is_empty() and rig_layers.is_empty()) and not widgets.is_empty()
+  if id in ["CH-09","AN-18"]:
+   var guard = resource.get_node_or_null("Art/Guard")
+   real_content = real_content and guard != null and guard.has_meta("guard") and sprites.any(func(row):return row.path.ends_with("Art/Guard/Body"))
+  elif id in ["AN-09","CH-13"]:
    real_content = real_content and facts.any(func(row):return row.kind=="appearance" and row.value.persistent and row.value.gameplayEvents==0)
   elif id in ["CH-10","CH-11","AN-17"]:
    var species = "deer" if id=="CH-11" else "rabbit"

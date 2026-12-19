@@ -117,7 +117,7 @@ const exists = node => ({node, property: null, match: 'present'});
 const absent = node => ({node, property: null, match: 'absent'});
 const text = (node, value) => check(node, 'text', value);
 const subject = id => text(summary + '/ResourceId', id);
-const sample = (key, value, node = character, property = 'metadata/sample') =>
+const sample = (key, value, node, property) =>
   ({node, property, key, value, match: 'field'});
 const view = (key, value) => sample(key, value, resource, 'metadata/resource_view');
 const appearance = (key, value) => sample(key, value, corpse, 'metadata/appearance');
@@ -125,7 +125,14 @@ const library = (key, value) => sample(key, value, collection, 'metadata/ui_libr
 const oneBody = {node: corpse, property: null, childClass: 'Node2D', value: 1, match: 'child-count'};
 const positive = (node, property) => ({node, property, match: 'positive-count'});
 const click = (id, control, checks, scroll) => ({id, control, checks, drive: driver => driver.click(control, {scroll})});
-const signature = id => [subject(id), check(character, 'metadata/body', id), exists(character + '/Art/Body_upper')];
+// The rig page: its metas, the art layers of the rig and the equipment layers it shows in draw order.
+const art = character + '/Rig/Art';
+const rig = (key, value) => check(character, 'metadata/' + key, value);
+const posed = (clip, seconds) => [rig('clip', clip), rig('time', seconds)];
+const layers = (...names) => [rig('layers', names.join(',')),
+  ...names.map(name => check(art + '/' + name, 'visible', true))];
+const hidden = name => check(art + '/' + name, 'visible', false);
+const signature = id => [subject(id), rig('body', id), exists(art + '/Body_Torso')];
 const simple = (stimulus, steps) => async () => ({stimulus, steps});
 const option = (id, node, label, checks = [], scroll) => ({
   id, control: node, checks, async drive(driver) {
@@ -242,61 +249,42 @@ const characterStep = (id = 'character', body = 'CH-06') => resourceStep(id, 'Ch
 const select = (id, name, label, checks = []) =>
   option(id, slots + '/' + name + '/Select', label, checks, characterScroll);
 const transport = (id, name, checks) => click(id, slots + '/' + name, checks, characterScroll);
-const paces = (pose, seconds) => [sample('movement', 'walk'), sample('lowerPose', pose),
-  sample('strideSeconds', seconds), sample('lowerOffset', [0, 0]), exists(character + '/Art/Body_lower')];
+// One checkpoint after several presses of the same transport button.
+const transports = (id, name, presses, checks) => ({id, control: slots + '/' + name, checks, async drive(driver) {
+  for (let press = 0; press < presses; press++) await driver.click(slots + '/' + name, {scroll: characterScroll});
+}});
 
-// CharacterPresentation sampling: a sample covers [start, end) less a 1e-8 tolerance, Step advances by
-// nextSampleSeconds, walk loops and jump holds just before its end. The same double arithmetic as the C# source.
-const tolerance = 0.00000001;
-const authoredClip = (definition, clip) => definition.clips[clip];
+// RigPreview.Step: a press advances the paused clip by this much and returns to the start once the clip end has
+// been shown. The same rounding as the C# source.
+const stepSeconds = 0.05;
 
-function authoredSample(definition, clip, seconds) {
-  const samples = authoredClip(definition, clip);
-  let time = seconds;
-  for (const row of samples) {
-    if (time < row.duration - tolerance) return row;
-    time -= row.duration;
+function stepTimes(start, presses, length) {
+  let time = start;
+  for (let press = 0; press < presses; press++) {
+    const next = Math.round((time + stepSeconds) * 10000) / 10000;
+    time = next > length ? 0 : next;
   }
-  return samples.at(-1);
+  return time;
 }
 
-function remaining(definition, clip, seconds) {
-  let time = seconds;
-  for (const row of authoredClip(definition, clip)) {
-    if (time < row.duration - tolerance) return row.duration - time;
-    time -= row.duration;
-  }
-  return 0.0000001;
-}
-
-function steppedTimes(definition, clip, steps) {
-  const length = authoredClip(definition, clip).reduce((sum, row) => sum + row.duration, 0);
-  const times = [0];
-  for (let index = 0; index < steps; index++) {
-    const next = times.at(-1) + remaining(definition, clip, times.at(-1));
-    times.push(clip === 'jump' ? Math.min(length - 0.0000001, next) : next % length);
-  }
-  return times;
-}
-
-function authoredChecks(definition, clip, seconds) {
-  const row = authoredSample(definition, clip, seconds);
-  return [sample('movement', clip), sample('lowerPose', row.pose), sample('stage', row.stage),
-    sample('lowerOffset', row.offset), sample('strideSeconds', seconds), exists(character + '/Art/Body_lower')];
-}
+// AN-03 opens the jump clip at this time (RigDefaults).
+const jumpStart = 0.4;
 
 function h16Steps(definition) {
-  const walk = steppedTimes(definition, 'walk', 2);
-  const jump = steppedTimes(definition, 'jump', 3);
+  const walk = definition.clips.walk.seconds, jump = definition.clips.jump.seconds;
+  let toEnd = 1;
+  while (toEnd < 64 && stepTimes(jumpStart, toEnd, jump) !== jump) toEnd++;
+  assert(walk > 2 * stepSeconds && toEnd > 1 && toEnd < 64, 'H16 clip lengths do not fit the step');
   return [
-    characterStep('authored-walk', 'CH-01'),
-    select('start-walk', 'Movement', 'Walk', authoredChecks(definition, 'walk', walk[0])),
-    transport('exact-second-frame', 'Step', authoredChecks(definition, 'walk', walk[1])),
-    transport('held-walk-endpoint', 'Step', authoredChecks(definition, 'walk', walk[2])),
-    select('start-jump', 'Movement', 'Jump', authoredChecks(definition, 'jump', jump[0])),
-    transport('step-nonuniform-jump', 'Step', authoredChecks(definition, 'jump', jump[1])),
-    transport('step-held-jump', 'Step', authoredChecks(definition, 'jump', jump[2])),
-    transport('step-jump-landing', 'Step', authoredChecks(definition, 'jump', jump[3])),
+    resourceStep('authored-walk', 'Characters', 'AN-02', [rig('body', 'CH-01'), ...posed('walk', 0),
+      exists(art + '/Body_Torso')]),
+    transport('exact-second-frame', 'Step', posed('walk', stepTimes(0, 1, walk))),
+    transport('exact-third-frame', 'Step', posed('walk', stepTimes(0, 2, walk))),
+    resourceStep('start-jump', 'Characters', 'AN-03', [rig('body', 'CH-01'), ...posed('jump', jumpStart)]),
+    transport('step-jump', 'Step', posed('jump', stepTimes(jumpStart, 1, jump))),
+    transports('jump-clip-end', 'Step', toEnd - 1, posed('jump', jump)),
+    transport('jump-loop-start', 'Step', posed('jump', 0)),
+    transport('reset-authored-time', 'Reset', posed('jump', jumpStart)),
   ];
 }
 
@@ -341,9 +329,11 @@ recipes.set('heldout.H14', async state => {
     return Buffer.from(JSON.stringify(authored));
   });
   const gear = {torso: 'IT-13', headwear: 'IT-18', backpack: 'IT-24', left: 'IT-03', right: 'IT-04'};
-  const inspectBody = (id, equipment) => resourceStep(id, 'Characters', 'CH-13',
-    [view('state', 'persistent corpse'), appearance('equipment', equipment), exists(corpse + '/Visual')]);
-  const empty = inspectBody('empty-corpse', {});
+  // The corpse is one frozen rig that shows exactly the fitted layers of the gear that remains on it.
+  const inspectBody = (id, equipment, shown) => resourceStep(id, 'Characters', 'CH-13',
+    [view('state', 'persistent corpse'), appearance('equipment', equipment), exists(corpse + '/Visual'),
+      check(corpse + '/Visual/Rig', 'metadata/layers', shown), check(corpse + '/Visual/Rig', 'metadata/clip', 'death')]);
+  const empty = inspectBody('empty-corpse', {}, '');
   const emptyDrive = empty.drive;
   empty.drive = async function (driver) {
     await typeSearch(driver, 'CH-06');
@@ -352,34 +342,38 @@ recipes.set('heldout.H14', async state => {
     await emptyDrive.call(this, driver);
   };
   return {stimulus: variant.identity, cleanup: variant.restore, steps: [
-    resourceStep('bow-preview', 'Characters', 'AN-07', [sample('action', 'bow'), sample('nocked', true)]),
-    select('actual-empty-ammo', 'Ammunition', '0', [sample('nocked', false)]),
-    select('empty-left', 'left', 'Empty', [sample('leftItem', 'Empty'), absent(character + '/Art/left_held')]),
-    select('empty-right', 'right', 'Empty', [sample('rightItem', 'Empty'), absent(character + '/Art/right_held')]),
-    // Empty hands keep nocked false either way, so the selector itself proves that Condition became Broken.
-    select('broken-equipped-preview', 'Condition', 'Broken', [check(slots + '/Condition/Select', 'selected', 1),
-      sample('nocked', false)]),
-    select('intrinsic-guard', 'BowSubject', 'Structural guard', [sample('nocked', true),
-      exists(character + '/Art/GuardBow'), exists(character + '/Art/GuardArrow'),
-      check(character + '/Art/StructuralGuard', 'metadata/loot', false),
-      absent(character + '/Art/left_held'), absent(character + '/Art/right_held')]),
-    inspectBody('nonempty-corpse', gear), empty,
+    resourceStep('bow-preview', 'Characters', 'AN-07', [...posed('bow_hold_back', 0.5),
+      ...layers('HeldBack_IT07', 'HeldBack_String', 'HeldBack_Arrow', 'HeldFront_IT02')]),
+    select('actual-empty-ammo', 'left-arrow', 'Empty', [
+      ...layers('HeldBack_IT07', 'HeldBack_String', 'HeldFront_IT02'), hidden('HeldBack_Arrow')]),
+    select('empty-left', 'left', 'Empty', [...layers('HeldFront_IT02'), hidden('HeldBack_IT07'),
+      hidden('HeldBack_String')]),
+    select('empty-right', 'right', 'Empty', [rig('layers', ''), hidden('HeldFront_IT02')]),
+    // The rig page has no item condition: a broken bow leaves the hands, and the fallback strike is the fist clip.
+    select('broken-equipped-preview', 'Animation', 'strike_punch_none', [...posed('strike_punch_none', 0),
+      rig('layers', '')]),
+    // The structural guard is its own page: a fixed body with its bow arms, no rig and nothing to loot.
+    resourceStep('intrinsic-guard', 'Characters', 'AN-18', [view('controller', 'GuardPreview'), absent(character),
+      exists(resource + '/Art/Guard/Body'), exists(resource + '/Art/Guard/Arms'),
+      sample('loot', false, resource + '/Art/Guard', 'metadata/guard')]),
+    inspectBody('nonempty-corpse', gear,
+      'HeldBack_IT03,IT13_ArmBack,IT24_Pack,IT13_Torso,IT24_Strap,IT18_Head,HeldFront_IT04,IT13_ArmFront'), empty,
   ]};
 });
 
 // Expectations derive from the authored track of the checkout under test, never from observations.
 recipes.set('heldout.H16', async state => ({
-  stimulus: 'Authored body registration, frame step and loop boundaries',
+  stimulus: 'Authored clip time, frame step and clip end boundaries',
   steps: h16Steps(JSON.parse(fs.readFileSync(locomotionFile(state.root), 'utf8'))),
 }));
 
 recipes.set('heldout.H17', simple('Current transport reset and silent persistent corpse restore', [
   characterStep('character-preview', 'CH-04'),
-  select('walking', 'Movement', 'Walk', paces('walk-near', 0)),
-  select('active-melee', 'Action', 'Melee', [sample('action', 'melee')]),
-  transport('advance-transport', 'Step', [sample('action', 'melee'), sample('movement', 'walk')]),
-  transport('reset-transport', 'Reset', [sample('action', 'none'), sample('movement', 'idle'),
-    sample('actionSeconds', 0), absent(character + '/Art/Contact')]),
+  select('walking', 'Animation', 'walk', posed('walk', 0)),
+  select('active-melee', 'Animation', 'strike_punch_none', posed('strike_punch_none', 0)),
+  transport('advance-transport', 'Step', posed('strike_punch_none', stepTimes(0, 1, 1))),
+  transport('reset-transport', 'Reset', [rig('body', 'CH-04'), ...posed('idle', 0), rig('layers', ''),
+    rig('playing', false)]),
   resourceStep('persistent-corpse', 'Characters', 'CH-13', [appearance('eventCount', 0),
     appearance('currentLoops', 0), appearance('transientVisible', false), oneBody]),
   columnOption('explicit-death', 'current death', [view('state', 'current death'), appearance('eventCount', 1)],
@@ -392,26 +386,31 @@ recipes.set('heldout.H17', simple('Current transport reset and silent persistent
     appearance('eventCount', 1), appearance('currentLoops', 0), appearance('transientVisible', false), oneBody]),
 ]));
 
-recipes.set('heldout.H18', simple('Replace a body and its actual gear during combined locomotion and a strike', [
+recipes.set('heldout.H18', simple('Replace a body and its actual gear while a walk and a strike are stepped', [
   characterStep('walking-melee-body', 'CH-04'),
-  // A static pose has no presentation sample yet (CharacterPreview.Compose), so held gear is read from its art.
-  select('held-left', 'left', 'IT-05', [check(character + '/Art/left_held', 'metadata/item', 'IT-05')]),
-  select('held-right', 'right', 'IT-06', [check(character + '/Art/right_held', 'metadata/item', 'IT-06')]),
-  select('start-locomotion', 'Movement', 'Walk', [...paces('walk-near', 0), sample('leftItem', 'IT-05'),
-    sample('rightItem', 'IT-06')]),
-  select('start-melee', 'Action', 'Melee', [sample('action', 'melee'), sample('movement', 'walk')]),
+  select('held-left', 'left', 'IT-05', [...layers('HeldBack_IT05'),
+    check(art + '/HeldBack_IT05', 'metadata/item', 'IT-05')]),
+  select('held-right', 'right', 'IT-06', [...layers('HeldBack_IT05', 'HeldFront_IT06'),
+    check(art + '/HeldFront_IT06', 'metadata/item', 'IT-06')]),
+  select('start-locomotion', 'Animation', 'walk', [...posed('walk', 0), ...layers('HeldBack_IT05', 'HeldFront_IT06')]),
+  // Two swung weapons strike with the clip of both hands.
+  select('start-melee', 'Animation', 'strike_swing_swing', [...posed('strike_swing_swing', 0),
+    ...layers('HeldBack_IT05', 'HeldFront_IT06')]),
   ...[1, 2, 3].map(index => transport('step-active-melee-' + index, 'Step',
-    [sample('action', 'melee'), sample('movement', 'walk'), exists(character + '/Art/Body_lower')])),
-  select('replace-body', 'Body', 'CH-07', [sample('body', 'CH-07'), absent(character + '/Art/Contact')]),
-  select('replace-left-gear', 'left', 'IT-03', [sample('leftItem', 'IT-03'),
-    check(character + '/Art/left_held', 'metadata/item', 'IT-03'), absent(character + '/Art/Contact')]),
-  select('replace-right-gear', 'right', 'IT-04', [sample('rightItem', 'IT-04'),
-    check(character + '/Art/right_held', 'metadata/item', 'IT-04'), absent(character + '/Art/Contact')]),
-  select('clear-old-action', 'Action', 'None', [sample('action', 'none'), absent(character + '/Art/Contact')]),
-  select('restart-new-action', 'Action', 'Melee', [sample('body', 'CH-07'), sample('action', 'melee'),
-    sample('movement', 'walk'), sample('leftItem', 'IT-03'), sample('rightItem', 'IT-04')]),
-  transport('advance-concurrent-restart', 'Step', [sample('body', 'CH-07'), sample('action', 'melee'),
-    sample('movement', 'walk'), exists(character + '/Art/Body_lower')]),
+    [...posed('strike_swing_swing', stepTimes(0, index, 1)), exists(art + '/Body_Torso')])),
+  // A replaced body keeps the clip, the time and the held gear of the page.
+  select('replace-body', 'Body', 'CH-07', [rig('body', 'CH-07'), check(character + '/Rig', 'metadata/body', 'CH-07'),
+    ...posed('strike_swing_swing', stepTimes(0, 3, 1)), ...layers('HeldBack_IT05', 'HeldFront_IT06')]),
+  select('replace-left-gear', 'left', 'IT-03', [...layers('HeldBack_IT03', 'HeldFront_IT06'),
+    hidden('HeldBack_IT05'), check(art + '/HeldBack_IT03', 'metadata/item', 'IT-03')]),
+  select('replace-right-gear', 'right', 'IT-04', [...layers('HeldBack_IT03', 'HeldFront_IT04'),
+    hidden('HeldFront_IT06'), check(art + '/HeldFront_IT04', 'metadata/item', 'IT-04')]),
+  select('clear-old-action', 'Animation', 'idle', [...posed('idle', 0), ...layers('HeldBack_IT03', 'HeldFront_IT04')]),
+  // A knife in the left hand and a club in the right hand strike with a swing over a thrust.
+  select('restart-new-action', 'Animation', 'strike_swing_thrust', [rig('body', 'CH-07'),
+    ...posed('strike_swing_thrust', 0), ...layers('HeldBack_IT03', 'HeldFront_IT04')]),
+  transport('advance-concurrent-restart', 'Step', [rig('body', 'CH-07'),
+    ...posed('strike_swing_thrust', stepTimes(0, 1, 1)), exists(art + '/Body_Torso')]),
 ]));
 
 recipes.set('UIH.CHARACTER-PREVIEW.empty', simple('Absent character identity through the native resource search', [
@@ -452,8 +451,9 @@ function malformedCharacter(state, file, transform, diagnostic) {
 recipes.set('UIH.CHARACTER-PREVIEW.error', async state => malformedCharacter(state,
   'content/animation/locomotion-melee.json', () => Buffer.from('{"id":"locomotion-melee","id":"locomotion-melee"}'),
   'CHARACTER_DUPLICATE_KEY'));
+// CH-06 lives in the third body document; without it the page fails while the other bodies stay inspectable.
 recipes.set('UIH.CHARACTER-PREVIEW.partial', async state => malformedCharacter(state,
-  'content/animation/fits-c.json', () => null, 'CHARACTER_FITS_MISSING'));
+  'content/packs/bodies-c.json', () => null, 'RIG_BODIES_MISSING c'));
 
 recipes.set('UIH.CHARACTER-PREVIEW.overflow', simple('Scroll the bounded authored character control column', [
   characterStep(),

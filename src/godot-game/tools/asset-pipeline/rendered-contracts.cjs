@@ -54,7 +54,17 @@ const cleanPackage=[
   open('reachable-first','IT-07',[...itemBody('IT-07'),...readyChecks.slice(0,2)]),
   open('reachable-second','IT-07',[...itemBody('IT-07'),...readyChecks.slice(0,2)])
 ];
-const character=field(CHAR,'metadata/sample','action','bow');
+// The rig page of a character or animation obligation: the clips of its Animation selector in menu order, the
+// art layers of the rig and the mirrored scale of a rig that faces left.
+const CLIPS=['bow_drawn_back','bow_drawn_front','bow_hold_back','bow_hold_front','carry','chop','death','eat','flinch',
+  'gather','hammer','idle','jog','jump','reach','run','sit','spit','strike_none_punch','strike_none_swing',
+  'strike_none_thrust','strike_punch_none','strike_punch_punch','strike_punch_swing','strike_punch_thrust',
+  'strike_swing_none','strike_swing_punch','strike_swing_swing','strike_swing_thrust','strike_thrust_none',
+  'strike_thrust_punch','strike_thrust_swing','strike_thrust_thrust','walk'];
+const ART=CHAR+'/Rig/Art', FACING_LEFT=eq(CHAR+'/Rig','scale',{type:5,values:[-1,1]});
+const clip=name=>eq(CHAR,'metadata/clip',name);
+const COAT=['IT13_ArmBack','IT13_Torso','IT13_ArmFront'];
+const BOW_NOCKED=['HeldBack_IT07','HeldBack_String','HeldBack_Arrow','HeldFront_IT02'];
 const detail=(id,resource,shared)=>stage(id,DETAILS,[subject(resource),show(METADATA),
   contains(METADATA,'text','"id":"'+resource+'"'),contains(METADATA,'text','"sharedFileId":"'+shared+'"'),
   contains(METADATA,'text','Explicit shared mappings: ')]);
@@ -82,9 +92,9 @@ const dayFire='ambience.day-night.forest-day,ambience.fire-wind.local-fire';
 const nightWind='ambience.day-night.forest-night,ambience.fire-wind.wind';
 const restoreAudio=(id,index,loops)=>audioMenu(id,'CurrentState',index,[eq(AUDIO,'metadata/loops',loops)]);
 const stopAudio=id=>stage(id,AUDIO+'/Stopall',[eq(AUDIO,'metadata/players',0),eq(AUDIO,'metadata/loops','')]);
-function gear(slot,part,id) {
-  const node=CHAR+'/Art/'+slot+'_'+part;
-  return [show(node),eq(node,'metadata/item',id),eq(node,'metadata/slot',slot)];
+// The rig page shows exactly these equipment layers, in draw order, and each of them is visible.
+function worn(...layers) {
+  return [eq(CHAR,'metadata/layers',layers.join(',')),...layers.map(name=>show(ART+'/'+name))];
 }
 const worldMeta=(key,value)=>field(WORLD,'metadata/library_view',key,value);
 const terrain=[show(WORLD_OWNER),child('Sprite2D',20,'metadata/resource_id','ground_20'),child('Sprite2D',20,'visible',true)];
@@ -95,9 +105,8 @@ const death=(time)=>[subject('FX-08'),worldMeta('id','FX-08'),worldMeta('state',
   worldMeta('eventCount',1),worldMeta('time',time),childCount('CPUParticles2D',time<0.25?1:0),
   ...(time<0.25?[child('CPUParticles2D',0,'metadata/resource_id','effect.character.death'),
     child('CPUParticles2D',0,'metadata/preview_time',time),child('CPUParticles2D',0,'visible',true)]:[])];
-const walk=(pose,stride)=>[subject('CH-01'),field(CHAR,'metadata/sample','movement','walk'),
-  field(CHAR,'metadata/sample','lowerPose',pose),field(CHAR,'metadata/sample','strideSeconds',stride),
-  show(CHAR+'/Art/Body_lower'),...gear('right','held','IT-03')];
+const walk=time=>[subject('CH-01'),clip('walk'),eq(CHAR,'metadata/time',time),show(ART+'/Body_Torso'),
+  ...worn('HeldFront_IT03')];
 const P4_DEATH_CHECKPOINTS=['death-step','death-retired'];
 
 const CASES = new Map([
@@ -108,11 +117,13 @@ const CASES = new Map([
     dismissDetails('dismiss-second-owner')
   ]],
   ['heldout.H12',[
-    choice('stage-bow',SELECT('Ammunition'),2,[subject('AN-08'),character]),
-    choice('empty-arrows',SELECT('Ammunition'),0,[subject('AN-08'),character,field(CHAR,'metadata/sample','nocked',false)]),
-    choice('last-arrow',SELECT('Ammunition'),1,[subject('AN-08'),character,field(CHAR,'metadata/sample','nocked',true)]),
-    choice('broken',SELECT('Condition'),1,[subject('AN-08'),field(CHAR,'metadata/sample','nocked',false)]),
-    choice('usable',SELECT('Condition'),0,[subject('AN-08'),character]),
+    choice('stage-bow',SELECT('Animation'),CLIPS.indexOf('bow_hold_back'),[subject('AN-08'),clip('bow_hold_back'),
+      ...worn(...BOW_NOCKED)]),
+    choice('empty-arrows',SELECT('left-arrow'),0,[subject('AN-08'),clip('bow_hold_back'),
+      ...worn('HeldBack_IT07','HeldBack_String','HeldFront_IT02'),eq(ART+'/HeldBack_Arrow','visible',false)]),
+    choice('last-arrow',SELECT('left-arrow'),1,[subject('AN-08'),clip('bow_hold_back'),...worn(...BOW_NOCKED)]),
+    choice('broken',SELECT('left'),0,[subject('AN-08'),...worn('HeldBack_Arrow','HeldFront_IT02')]),
+    choice('usable',SELECT('left'),6,[subject('AN-08'),clip('bow_hold_back'),...worn(...BOW_NOCKED)]),
     ...[1,2,3].flatMap(count=>[
       open('tower-'+count,'BL-0'+(6+count),[show(DEFENSE+'/Status')]),
       choice('ready-guards-'+count,WORLD_STATE,8,[eq(DEFENSE,'metadata/functional_tier',count),
@@ -128,24 +139,29 @@ const CASES = new Map([
     stage('death-retired',WORLD_STEP,death(0.25))
   ]],
   ['heldout.H13',[
-    choice('coat',SELECT('torso'),2,[subject('CH-01'),...gear('torso','torso-front','IT-13')]),
-    choice('armor',SELECT('armor'),2,[...gear('armor','torso-front','IT-20')]),
-    choice('belt',SELECT('belt'),1,[...gear('belt','belt-front','IT-21')]),
-    choice('bag',SELECT('backpack'),2,[...gear('backpack','bag-body','IT-24')]),
-    choice('overlap',SELECT('right'),6,[subject('CH-01'),...gear('right','held','IT-07'),
-      ...gear('torso','torso-front','IT-13'),...gear('armor','torso-front','IT-20'),
-      ...gear('belt','belt-front','IT-21'),...gear('backpack','bag-body','IT-24')]),
+    choice('coat',SELECT('torso'),2,[subject('CH-01'),...worn(...COAT)]),
+    choice('armor',SELECT('armor'),2,[...worn('IT13_ArmBack','IT20_ArmBack','IT13_Torso','IT20_Torso','IT13_ArmFront',
+      'IT20_ArmFront')]),
+    choice('belt',SELECT('belt'),1,[...worn('IT13_ArmBack','IT20_ArmBack','IT13_Torso','IT20_Torso','IT21_Torso',
+      'IT13_ArmFront','IT20_ArmFront')]),
+    choice('bag',SELECT('backpack'),2,[...worn('IT13_ArmBack','IT20_ArmBack','IT24_Pack','IT13_Torso','IT20_Torso',
+      'IT21_Torso','IT24_Strap','IT13_ArmFront','IT20_ArmFront')]),
+    choice('overlap',SELECT('right'),6,[subject('CH-01'),...worn('IT13_ArmBack','IT20_ArmBack','IT24_Pack','IT13_Torso',
+      'IT20_Torso','IT21_Torso','IT24_Strap','HeldFront_IT07','IT13_ArmFront','IT20_ArmFront','HeldFront_String')]),
     view('nearby-bodies','CH-12',[resourceState('controller','CrowdPreview'),exists(RESOURCE+'/Art/Crowd/survivor-001')]),
     choice('nearby-target',RESOURCE+'/Controls/State',1,[resourceState('state','survivor-001'),
       exists(RESOURCE+'/Art/Crowd/survivor-001/Visual/SelectedMarker'),show(RESOURCE+'/Controls/Identity')])
   ]],
   ['heldout.H15',[
-    choice('facing',SELECT('Facing'),1,[subject('AN-07'),eq(CHAR,'metadata/facing',-1)]),
-    choice('melee',SELECT('Action'),1,[subject('AN-07'),field(CHAR,'metadata/sample','action','melee'),eq(CHAR,'metadata/facing',-1)]),
-    choice('action',SELECT('Action'),2,[subject('AN-07'),character,eq(CHAR,'metadata/facing',-1)]),
-    choice('gear-away',SELECT('left'),2,[eq(CHAR,'metadata/facing',-1),...gear('left','held','IT-03')]),
-    choice('gear-order',SELECT('left'),6,[subject('AN-07'),eq(CHAR,'metadata/facing',-1),...gear('left','held','IT-07'),
-      eq(CHAR+'/Art/left_held','metadata/logical_hand','left'),field(CHAR,'metadata/sample','bowHand','left'),show(CHAR+'/Status')])
+    choice('facing',SELECT('Facing'),1,[subject('AN-07'),clip('bow_hold_back'),FACING_LEFT]),
+    choice('melee',SELECT('Animation'),CLIPS.indexOf('strike_none_thrust'),[subject('AN-07'),clip('strike_none_thrust'),
+      FACING_LEFT]),
+    choice('action',SELECT('Animation'),CLIPS.indexOf('bow_hold_back'),[subject('AN-07'),clip('bow_hold_back'),FACING_LEFT]),
+    choice('gear-away',SELECT('left'),2,[FACING_LEFT,...worn('HeldBack_IT03','HeldBack_Arrow','HeldFront_IT02'),
+      eq(ART+'/HeldBack_IT03','metadata/slot','left')]),
+    choice('gear-order',SELECT('left'),6,[subject('AN-07'),FACING_LEFT,...worn(...BOW_NOCKED),
+      eq(ART+'/HeldBack_IT07','metadata/slot','left'),eq(ART+'/HeldBack_Arrow','metadata/slot','left-arrow'),
+      show(CHAR+'/Status')])
   ]],
   ['heldout.H21',[
     choice('search-data-category',CATEGORY,4,[show(RESOURCES)]),
@@ -166,11 +182,11 @@ const CASES = new Map([
       show(RESOURCES),show(SUMMARY+'/PackStatus')])
   ]],
   ['UIH.CHARACTER-PREVIEW.populated',[
-    open('character','CH-01',[eq(CHAR,'metadata/body','CH-01'),show(CHAR+'/Status'),show(CHAR+'/Art/Body_upper')]),
-    choice('equip-walking-character',SELECT('right'),2,[subject('CH-01'),...gear('right','held','IT-03')]),
-    choice('start-walking',SELECT('Movement'),2,walk('walk-near',0)),
-    stage('walk-far',CHAR_STEP,walk('walk-far',0.12)),
-    stage('walk-near',CHAR_STEP,walk('walk-near',0))
+    open('character','CH-01',[eq(CHAR,'metadata/body','CH-01'),clip('idle'),show(CHAR+'/Status'),show(ART+'/Body_Torso')]),
+    choice('equip-walking-character',SELECT('right'),2,[subject('CH-01'),...worn('HeldFront_IT03')]),
+    choice('start-walking',SELECT('Animation'),CLIPS.indexOf('walk'),walk(0)),
+    stage('walk-first-step',CHAR_STEP,walk(0.05)),
+    stage('walk-second-step',CHAR_STEP,walk(0.1))
   ]],
   ['UIH.WORLD-ITEM-PREVIEW.populated',[
     open('world-item','IT-07',[...itemBody('IT-07'),show(SUMMARY+'/ResourceName')]),
@@ -295,5 +311,5 @@ function validateDeclaration(driver,item) {
   return driver;
 }
 
-module.exports={CASES,template,validateDeclaration,matches,readyChecks,baseline,P4_DEATH_CHECKPOINTS,
+module.exports={CASES,CLIPS,template,validateDeclaration,matches,readyChecks,baseline,P4_DEATH_CHECKPOINTS,
   AUDIO_CASE,AUDITION_PROPERTY,AUDIO_PLAYBACK,AUDIO_DECISIONS};
