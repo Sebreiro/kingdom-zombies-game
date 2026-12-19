@@ -241,7 +241,7 @@ internal sealed class WorldInspectorViews
         WorldItemScenes scenes = _state.ItemScenes
                 ?? throw new InvalidOperationException(message: "WORLD_INSPECTOR_OWNER");
         PackedScene scene = (number <= 10 ? scenes.Weapons : scenes.Wearables)
-                ?? ResourceLoader.Load<PackedScene>(path: "res://" + file)
+                ?? HubResources.Keep(resource: ResourceLoader.Load<PackedScene>(path: "res://" + file))
                         ?? throw new InvalidDataException(message: "WORLD_INSPECTOR_SCENE " + file);
         if (number <= 10)
         {

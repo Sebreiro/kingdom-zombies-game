@@ -90,23 +90,23 @@ public sealed class HubResourceRetentionTests
         MethodDeclarationSyntax close = Parse(path: Path.Combine(path1: ProofProtocol.Root,
                 path2: "src/godot-game/game/inspection/HubResources.cs")).DescendantNodes()
                 .OfType<MethodDeclarationSyntax>().Single(predicate: method => method.Identifier.ValueText is "Close");
-        close.DescendantNodes().OfType<InvocationExpressionSyntax>().Select(
+        IfStatementSyntax last = close.DescendantNodes().OfType<IfStatementSyntax>().Last();
+        last.Condition.ToString().ShouldBe(expected: "_sessions == 0");
+        last.Statement.DescendantNodes().OfType<InvocationExpressionSyntax>().Select(
                 selector: call => call.Expression.ToString()).TakeLast(count: 3).ShouldBe(
                         expected: ["_held.Clear", "GC.Collect", "GC.WaitForPendingFinalizers"]);
+        close.DescendantNodes().OfType<InvocationExpressionSyntax>().Count(
+                predicate: call => call.Expression.ToString() is "GC.Collect").ShouldBe(expected: 1);
     }
 
     /// <summary>
-    /// The hub disposes the wrappers it holds outside the keeper too: the item preview scenes just before the
-    /// session closes, and every region texture the building preview creates through its texture record.
+    /// Every region texture the building preview creates goes through its texture record, which disposes it when
+    /// it is replaced or when the preview detaches.
     /// </summary>
     [Fact]
-    public void Hub_WrappersOutsideTheKeeper_AreDisposedByTheirOwner()
+    public void Building_RegionTextures_AreDisposedByTheirRecord()
     {
         string hub = Path.Combine(path1: ProofProtocol.Root, path2: "src/godot-game/game/inspection");
-        MethodDeclarationSyntax[] methods = [.. Parse(path: Path.Combine(path1: hub, path2: "InspectionRoot.cs"))
-                .DescendantNodes().OfType<MethodDeclarationSyntax>()];
-        Statements(methods: methods, name: "_ExitTree").TakeLast(count: 2).ShouldBe(
-                expected: ["_load.Scenes.Retire();", "HubResources.Close();"]);
         string[] created = [.. Directory.EnumerateFiles(path: Path.Combine(path1: hub, path2: "building"),
                 searchPattern: "*.cs").SelectMany(selector: file => Parse(path: file)
                         .DescendantNodes().OfType<ObjectCreationExpressionSyntax>()).Where(
@@ -134,7 +134,7 @@ public sealed class HubResourceRetentionTests
 
     /// <summary>
     /// Every ResourceLoader.Load in the hub passes its result straight to HubResources.Keep, including the two Run 10
-    /// atlases in WorldPreview.Attach. The only other site is the item preview scene the ItemScenes owner retains.
+    /// atlases in WorldPreview.Attach and the item preview scene the ItemScenes owner also retains.
     /// </summary>
     [Fact]
     public void Load_EveryHubLoadSite_IsRetainedForTheSession()
@@ -147,8 +147,7 @@ public sealed class HubResourceRetentionTests
                                         || call.Expression.ToString().StartsWith(value: "GD.Load",
                                                 comparisonType: StringComparison.Ordinal))];
         loads.Length.ShouldBe(expected: 26);
-        loads.Where(predicate: call => !Retained(load: call)).Select(selector: Site).ShouldBe(
-                expected: ["WorldInspectorViews.ProjectInspectorItem ResourceLoader.Load<PackedScene>"]);
+        loads.Where(predicate: call => !Retained(load: call)).Select(selector: Site).ShouldBeEmpty();
         loads.Where(predicate: call => Site(load: call) is "WorldPreview.Attach ResourceLoader.Load<Texture2D>").Select(
                 selector: call => call.ArgumentList.Arguments.Single().Expression.ToString()).ShouldBe(
                         expected: ["\"res://assets/world/environment.png\"", "\"res://assets/effects/effects.png\""]);
