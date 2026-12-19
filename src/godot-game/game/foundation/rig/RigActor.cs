@@ -10,7 +10,8 @@ namespace KingdomZombies.Foundation.Rig;
 
 /// <summary>
 /// One rig instance in the world: the skeleton, its skinned layers and its animation tree. It shows the worn and
-/// held layers the equipment names and applies a rig frame to the tree, which it advances by the game clock.
+/// held layers the equipment names and applies a rig frame to the tree, which it advances by the game clock. A rig
+/// outside the view is hidden and not animated, so only the characters on screen cost time.
 /// </summary>
 internal sealed class RigActor : IDisposable
 {
@@ -83,21 +84,25 @@ internal sealed class RigActor : IDisposable
     internal void Show(RigFrame frame)
     {
         _gateway.RequireThread();
+        float screen = _rig.GetGlobalTransformWithCanvas().Origin.X;
+        bool inView = screen > -ViewMargin && screen < _rig.GetViewportRect().Size.X + ViewMargin;
+        _rig.Visible = inView;
+        if (!inView)
+        {
+            return;
+        }
+
         _rig.Scale = new Vector2(x: frame.Facing * WorldScale, y: WorldScale);
-        Request(node: "Loco", input: frame.Loco, current: ref _loco);
-        Request(node: "Act", input: frame.Act, current: ref _act);
-        Request(node: "Full", input: frame.Full, current: ref _full);
-        Parameter(name: "IdleSeek/seek_request", value: frame.IdleSeek);
-        Parameter(name: "GaitSeek/seek_request", value: frame.GaitSeek);
-        Parameter(name: "JumpSeek/seek_request", value: frame.JumpSeek);
-        Parameter(name: "ActSeek/seek_request", value: frame.ActSeek);
-        Parameter(name: "FullSeek/seek_request", value: frame.FullSeek);
-        Parameter(name: "Gait/blend_position", value: frame.GaitBlend);
-        Parameter(name: "BowFront/blend_amount", value: frame.BowDraw);
-        Parameter(name: "BowBack/blend_amount", value: frame.BowDraw);
-        Parameter(name: "UpperMix/blend_amount", value: frame.UpperMix);
-        Parameter(name: "FullMix/blend_amount", value: frame.FullMix);
-        Parameter(name: "Flinch/add_amount", value: frame.Flinch);
+        Request(node: _locoRequest, input: frame.Loco, current: ref _loco);
+        Request(node: _actRequest, input: frame.Act, current: ref _act);
+        Request(node: _fullRequest, input: frame.Full, current: ref _full);
+        double[] values = [frame.IdleSeek, frame.GaitSeek, frame.JumpSeek, frame.ActSeek, frame.FullSeek,
+            frame.GaitBlend, frame.BowDraw, frame.BowDraw, frame.UpperMix, frame.FullMix, frame.Flinch];
+        for (int index = 0; index < values.Length; index++)
+        {
+            _tree.Set(property: _parameters[index], value: (float)values[index]);
+        }
+
         _tree.Advance(delta: frame.Delta);
         Props(slot: "tool", item: frame.Tool);
         Props(slot: "left-arrow", item: frame.LeftArrow ? "IT-02" : null);
@@ -105,6 +110,16 @@ internal sealed class RigActor : IDisposable
     }
 
     private const float WorldScale = 0.125f;
+    private const float ViewMargin = 240;
+
+    private static readonly StringName _locoRequest = "parameters/Loco/transition_request";
+    private static readonly StringName _actRequest = "parameters/Act/transition_request";
+    private static readonly StringName _fullRequest = "parameters/Full/transition_request";
+    private static readonly StringName[] _parameters = ["parameters/IdleSeek/seek_request",
+        "parameters/GaitSeek/seek_request", "parameters/JumpSeek/seek_request", "parameters/ActSeek/seek_request",
+        "parameters/FullSeek/seek_request", "parameters/Gait/blend_position", "parameters/BowFront/blend_amount",
+        "parameters/BowBack/blend_amount", "parameters/UpperMix/blend_amount", "parameters/FullMix/blend_amount",
+        "parameters/Flinch/add_amount"];
 
     private static readonly Color _brokenTint = new(r: 0.55f, g: 0.5f, b: 0.5f);
 
@@ -116,20 +131,15 @@ internal sealed class RigActor : IDisposable
     private string? _act;
     private string? _full;
 
-    private void Request(string node, string? input, ref string? current)
+    private void Request(StringName node, string? input, ref string? current)
     {
         if (input is null || StringComparer.Ordinal.Equals(x: input, y: current))
         {
             return;
         }
 
-        _tree.Set(property: "parameters/" + node + "/transition_request", value: input);
+        _tree.Set(property: node, value: input);
         current = input;
-    }
-
-    private void Parameter(string name, double value)
-    {
-        _tree.Set(property: "parameters/" + name, value: (float)value);
     }
 
     private void Props(string slot, string? item)
