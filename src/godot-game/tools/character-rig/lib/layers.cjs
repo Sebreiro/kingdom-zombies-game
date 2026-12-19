@@ -1,0 +1,156 @@
+'use strict';
+
+// The layer list of one body: which sheet cells exist and which skinned meshes show them, in draw order (far side
+// first). A cell is drawn once; the far arm and leg reuse the near side's cell, shifted and darkened.
+
+const {BRACE} = require('./clips.cjs');
+const {tones} = require('./bodies.cjs');
+const {drawArm, drawHead, drawLeg, drawTorso, partBoxes} = require('./figure.cjs');
+const {mesh, weights} = require('./rig.cjs');
+const {armArt, headArt, heldArt, legArt, packArt, place, torsoArt} = require('./wardrobe.cjs');
+
+const FAR = 0.78;
+const HELD = ['IT-02', 'IT-03', 'IT-04', 'IT-05', 'IT-06', 'IT-07', 'IT-08', 'IT-09', 'IT-10'];
+const TOOLS = ['hammer', 'axe'];
+
+const grow = (box, by) => ({x1: Math.floor(box.x1 - by), y1: Math.floor(box.y1 - by), x2: Math.ceil(box.x2 + by),
+  y2: Math.ceil(box.y2 + by)});
+const tag = (item) => item.replace('-', '');
+
+function layersOf(painter, spec, J) {
+  const s = spec.scale;
+  const k = s * spec.head;
+  const palette = tones(spec);
+  const weightOf = weights(spec, J);
+  const raw = partBoxes(spec, J);
+  const boxes = {
+    Arm: grow(raw.ArmFront, 4 * s),
+    Leg: grow(raw.LegFront, 4 * s),
+    Torso: grow(raw.Torso, 4 * s),
+    Head: {x1: Math.floor(J.head[0] - 26 * k), y1: Math.floor(J.head[1] - 46 * k), x2: Math.ceil(J.head[0] + 25 * k),
+      y2: Math.ceil(J.head[1] + 15 * k)},
+  };
+  const cells = [];
+  const layers = [];
+  const cell = (name, box, svg) => cells.push({name, box, svg});
+
+  // A grid mesh over a cell, moved by `offset` in rig space.
+  const grid = (name, cellName, box, weightAt, options = {}) => {
+    const offset = options.offset ?? [0, 0];
+    const built = mesh(box, (x, y) => weightAt(x + offset[0], y + offset[1]), options.step);
+    layers.push({
+      name, cell: cellName, quads: built.quads, bones: built.bones,
+      vertices: built.vertices.map(([x, y]) => [x + offset[0], y + offset[1]]),
+      uvs: built.vertices.map(([x, y]) => [x - box.x1, y - box.y1]),
+      color: options.far ? FAR : 1, hidden: options.hidden ?? false, slot: options.slot, item: options.item,
+    });
+  };
+  const rigid = (name, cellName, box, bone, options = {}) => grid(name, cellName, box, () => ({[bone]: 1}),
+    {...options, step: [9999, 9999]});
+  // A one-quad mesh for a held thing drawn in its own frame.
+  const quad = (name, cellName, placed, bone, options) => {
+    const local = placed.local;
+    layers.push({
+      name, cell: cellName, quads: [[0, 1, 2, 3]], bones: new Map([[bone, [1, 1, 1, 1]]]),
+      vertices: placed.corners,
+      uvs: [[0, 0], [local.x2 - local.x1, 0], [local.x2 - local.x1, local.y2 - local.y1], [0, local.y2 - local.y1]],
+      color: options.far ? FAR : 1, hidden: true, slot: options.slot, item: options.item,
+    });
+  };
+
+  const arms = armArt(painter, spec, J);
+  const legs = legArt(painter, spec, J);
+  const torso = torsoArt(painter, spec, J);
+  const head = headArt(painter, spec, J);
+  const held = heldArt(painter);
+  cell('Body_Arm', boxes.Arm, drawArm(painter, spec, J, palette, false));
+  cell('Body_Leg', boxes.Leg, drawLeg(painter, spec, J, palette, false));
+  cell('Body_Torso', boxes.Torso, drawTorso(painter, spec, J, palette));
+  cell('Body_Head', boxes.Head, drawHead(painter, spec, J, palette));
+  const armPieces = [['IT-11', 'torso', arms.shirt], ['IT-13', 'torso', arms.coat],
+    ['IT-19', 'armor', arms.improvised], ['IT-20', 'armor', arms.plated], ['IT-16', 'gloves', arms.gloves]];
+  const legPieces = [['IT-12', 'legs', legs.trousers], ['IT-17', 'boots', legs.boots]];
+  const torsoPieces = [['IT-12', 'legs', torso.trousers], ['IT-11', 'torso', torso.shirt],
+    ['IT-13', 'torso', torso.coat], ['IT-19', 'armor', torso.improvised], ['IT-20', 'armor', torso.plated],
+    ['IT-21', 'belt', torso.belt]];
+  const headPieces = [['IT-15', 'face', head.mask], ['IT-14', 'headwear', head.cap],
+    ['IT-18', 'headwear', head.helmet]];
+  for (const [item, , svg] of armPieces) cell(tag(item) + '_Arm', boxes.Arm, svg);
+  for (const [item, , svg] of legPieces) cell(tag(item) + '_Leg', boxes.Leg, svg);
+  for (const [item, , svg] of torsoPieces) cell(tag(item) + '_Torso', boxes.Torso, svg);
+  for (const [item, , svg] of headPieces) cell(tag(item) + '_Head', boxes.Head, svg);
+  cell('Strap', boxes.Torso, torso.strap);
+  cell('Crown', boxes.Head, head.crown);
+  const packs = [['IT-23', packArt(painter, spec, J, false)], ['IT-24', packArt(painter, spec, J, true)]];
+  for (const [item, pack] of packs) cell(tag(item) + '_Pack', pack.box, pack.svg);
+  for (const [name, item] of Object.entries(held)) {
+    const [x1, y1, x2, y2] = item.box;
+    cell('Held_' + tag(name), {x1, y1, x2, y2}, item.svg);
+  }
+
+  const hand = (side, shift, far, slot) => {
+    const bone = 'Hand' + side;
+    for (const name of [...HELD, ...(side === 'Front' ? TOOLS : [])]) {
+      const options = {far, slot: TOOLS.includes(name) ? 'tool' : slot, item: name};
+      quad((TOOLS.includes(name) ? 'Tool_' : 'Held' + side + '_') + tag(name), 'Held_' + tag(name),
+        place(held[name], spec, J, shift), bone, options);
+    }
+  };
+  const bowExtras = (side, shift, far, slot) => {
+    const placed = place(held['IT-07'], spec, J, shift);
+    const points = [[-BRACE - 0.8, -84], [-BRACE + 0.8, -84], [-BRACE - 0.8, 0], [-BRACE + 0.8, 0],
+      [-BRACE - 0.8, 84], [-BRACE + 0.8, 84]];
+    const nock = [0, 0, 1, 1, 0, 0];
+    layers.push({
+      name: 'Held' + side + '_String', cell: 'Held_string', quads: [[0, 1, 3, 2], [2, 3, 5, 4]],
+      bones: new Map([['Hand' + side, nock.map((value) => 1 - value)], ['Nock' + side, nock]]),
+      vertices: points.map(([x, y]) => placed.turn(x, y)), uvs: points.map(() => [4, 4]),
+      color: far ? FAR : 1, hidden: true, slot, item: 'IT-07',
+    });
+    quad('Held' + side + '_Arrow', 'Held_arrow', place(held.arrow, spec, J, shift), 'Nock' + side,
+      {far, slot: slot + '-arrow', item: 'IT-02'});
+  };
+  const arm = (side, shift, far) => {
+    const weightAt = weightOf['Arm' + side];
+    grid('Body_Arm' + side, 'Body_Arm', boxes.Arm, weightAt, {offset: shift, far});
+    for (const [item, slot] of armPieces) {
+      grid(tag(item) + '_Arm' + side, tag(item) + '_Arm', boxes.Arm, weightAt, {offset: shift, far, hidden: true,
+        slot, item});
+    }
+  };
+  const leg = (side, shift, far) => {
+    const weightAt = weightOf['Leg' + side];
+    grid('Body_Leg' + side, 'Body_Leg', boxes.Leg, weightAt, {offset: shift, far});
+    for (const [item, slot] of legPieces) {
+      grid(tag(item) + '_Leg' + side, tag(item) + '_Leg', boxes.Leg, weightAt, {offset: shift, far, hidden: true,
+        slot, item});
+    }
+  };
+
+  hand('Back', J.back, true, 'left');
+  bowExtras('Back', J.back, true, 'left');
+  arm('Back', J.back, true);
+  for (const [item, pack] of packs) {
+    rigid(tag(item) + '_Pack', tag(item) + '_Pack', pack.box, 'Chest', {hidden: true, slot: 'backpack', item});
+  }
+  leg('Back', J.back, true);
+  grid('Body_Torso', 'Body_Torso', boxes.Torso, weightOf.Torso);
+  for (const [item, slot] of torsoPieces) {
+    grid(tag(item) + '_Torso', tag(item) + '_Torso', boxes.Torso, weightOf.Torso, {hidden: true, slot, item});
+  }
+  for (const [item] of packs) {
+    grid(tag(item) + '_Strap', 'Strap', boxes.Torso, weightOf.Torso, {hidden: true, slot: 'backpack', item});
+  }
+  rigid('Body_Head', 'Body_Head', boxes.Head, 'Head');
+  for (const [item, slot] of headPieces) {
+    rigid(tag(item) + '_Head', tag(item) + '_Head', boxes.Head, 'Head', {hidden: true, slot, item});
+  }
+  rigid('Crown', 'Crown', boxes.Head, 'Head', {hidden: true, slot: 'crown', item: 'crown'});
+  leg('Front', [0, 0], false);
+  hand('Front', [0, 0], false, 'right');
+  arm('Front', [0, 0], false);
+  bowExtras('Front', [0, 0], false, 'right');
+  return {cells, layers};
+}
+
+module.exports = {HELD, TOOLS, layersOf};
