@@ -1,7 +1,7 @@
 'use strict';
 
 // The AnimationTree of a rig, written as scene sub-resources. Every body gets the same tree; the game drives it by
-// the parameter names below, so the names are a contract with the runtime (RigTreeNames in the game code).
+// the parameter names below, so the names are a contract with the runtime (RigNames in the game code).
 //
 //   Idle, Gait, Jump -> Loco (transition)                      what the legs do
 //   Act (transition over the upper-body clips) -> UpperMix     an arm action over the legs, upper-body bones only
