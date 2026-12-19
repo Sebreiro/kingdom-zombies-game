@@ -49,7 +49,7 @@ const BODIES = [
   zombie({
     id: 'CH-02', file: 'ch02', label: 'Shambler', limb: 0.92, depth: 0.95, hump: 4,
     posture: {spine: 10, chest: 9, neck: 14, head: -6, shoulder: 22, elbow: 18},
-    gait: {stride: 0.72, lift: 0.5, sway: 1.6, limp: 0.35},
+    gait: {stride: 0.92, lift: 0.5, sway: 1.6, limp: 0.35},
   }),
   zombie({
     id: 'CH-03', file: 'ch03', label: 'Runner', skin: '#93a17c', limb: 0.84, depth: 0.86, legs: 1.05, arms: 1.04,

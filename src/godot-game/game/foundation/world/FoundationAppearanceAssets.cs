@@ -1,25 +1,24 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Text.Json;
 using Godot;
-using KingdomZombies.Core.Population;
 using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Inventory;
-using KingdomZombies.Inspection;
+using KingdomZombies.Foundation.Rig;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.World;
 
-/// <summary>Resolves the tracked Phase 4 metadata and exact imported gameplay atlas references.</summary>
+/// <summary>
+/// Resolves the art the running world draws: the character rigs, the tracked camp metadata and the exact imported
+/// camp atlas references.
+/// </summary>
 internal sealed class FoundationAppearanceAssets : IDisposable
 {
     public void Dispose()
     {
         _gateway.RequireThread();
-        Crown.Dispose();
-        Arrow.Dispose();
+        Rigs.Dispose();
         foreach (AtlasTexture part in _parts.Values)
         {
             part.Dispose();
@@ -33,35 +32,10 @@ internal sealed class FoundationAppearanceAssets : IDisposable
     {
         _gateway = gateway;
         _gateway.RequireThread();
-        byte[] corpse = Required(path: "content/packs/corpses-wildlife.json");
-        _death = CharacterPreview.ReadDefinition(bytes: corpse, expectedId: "corpses-wildlife");
-        JsonElement common = CorpsePreview.ReadPack(read: Read, id: "common");
-        JsonElement tools = CharacterPreview.ReadDefinition(bytes: Required(path: "content/packs/items-01-10.json"),
-                expectedId: "items-01-10");
-        Crown = SpriteTexture(pack: common, rows: "resources", identity: "id",
-                key: "common.s0.7985", expectedPath: "assets/common/donor-kit.png");
-        Arrow = SpriteTexture(pack: tools, rows: "parts", identity: "key",
-                key: "IT_02_master", expectedPath: "assets/equipment/items-01-10.png");
+        Rigs = new RigLibrary(gateway: gateway);
     }
 
-    internal AtlasTexture Crown { get; }
-    internal AtlasTexture Arrow { get; }
-    internal double CollapseMilliseconds => _death.GetProperty(propertyName: "collapseSeconds").GetDouble() * 1000;
-
-    internal AppearanceState State()
-    {
-        _gateway.RequireThread();
-        return new AppearanceState(definition: Required(path: "content/packs/corpses-wildlife.json"));
-    }
-
-    internal CharacterPresentation Presentation()
-    {
-        _gateway.RequireThread();
-        return new CharacterPresentation(animation: Required(path: "content/animation/locomotion-melee.json"),
-                items: Required(path: "content/config/items.json"),
-                combat: Required(path: "content/config/combat.json"),
-                bow: Required(path: "content/animation/bow.json"));
-    }
+    internal RigLibrary Rigs { get; }
 
     internal byte[]? Read(string path)
     {
@@ -157,12 +131,8 @@ internal sealed class FoundationAppearanceAssets : IDisposable
     }
 
     private static readonly HashSet<string> _expected = new(collection:
-            ["content/animation/fits-a.json", "content/animation/fits-b.json", "content/animation/fits-c.json",
-                "content/packs/bodies-a.json", "content/packs/bodies-b.json", "content/packs/bodies-c.json",
-                "content/packs/items-01-10.json", "content/packs/items-11-24.json", "content/packs/common.json",
-                "content/packs/corpses-wildlife.json", "content/animation/locomotion-melee.json",
-                "content/config/items.json", "content/config/combat.json", "content/animation/bow.json",
-                "content/packs/defenses.json", "content/packs/main-buildings.json", "content/packs/world.json",
+            ["content/packs/common.json", "content/packs/corpses-wildlife.json", "content/packs/defenses.json",
+                "content/packs/main-buildings.json", "content/packs/world.json",
                 "content/world/map.json", "content/packs/guards.json", "content/packs/effects-portals.json",
                 "content/world/portal-assemblies.json", "content/animation/work-special.json",
                 "content/config/structures.json", "content/config/towers.json", "content/config/inventory.json"],
@@ -170,43 +140,10 @@ internal sealed class FoundationAppearanceAssets : IDisposable
     private readonly MainThreadGateway _gateway;
     private readonly Dictionary<string, byte[]> _metadata = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<(string Pack, string Key), AtlasTexture> _parts = [];
-    private readonly JsonElement _death;
     private CampArtCatalog? _campArt;
 
     private byte[] Required(string path)
     {
         return Read(path: path) ?? throw new InvalidDataException(message: "RUN_APPEARANCE_RESOURCE_MISSING " + path);
-    }
-
-    private AtlasTexture SpriteTexture(JsonElement pack, string rows, string identity, string key, string expectedPath)
-    {
-        _gateway.RequireThread();
-        string? path = pack.GetProperty(propertyName: "atlas").GetProperty(propertyName: "path").GetString();
-        if (!StringComparer.Ordinal.Equals(x: path, y: expectedPath))
-        {
-            throw new InvalidDataException(message: "RUN_APPEARANCE_ATLAS " + key);
-        }
-
-        JsonElement resource = pack.GetProperty(propertyName: rows).EnumerateArray().Single(predicate: part =>
-                StringComparer.Ordinal.Equals(x: part.GetProperty(propertyName: identity).GetString(), y: key));
-        JsonElement rect = resource.GetProperty(propertyName: "atlasRect");
-        Texture2D texture = ResourceLoader.Load<Texture2D>(path: "res://" + expectedPath)
-                ?? throw new InvalidDataException(message: "RUN_APPEARANCE_ATLAS " + expectedPath);
-        int x = rect[0].GetInt32();
-        int y = rect[1].GetInt32();
-        int width = rect[2].GetInt32();
-        int height = rect[3].GetInt32();
-        if (x < 0 || y < 0 || width <= 0 || height <= 0 || x > texture.GetWidth() - width
-                || y > texture.GetHeight() - height)
-        {
-            throw new InvalidDataException(message: "RUN_APPEARANCE_ATLAS_REGION " + key);
-        }
-
-        return new AtlasTexture
-        {
-            Atlas = texture,
-            Region = new Rect2(x: x, y: y, width: width, height: height),
-            FilterClip = true,
-        };
     }
 }

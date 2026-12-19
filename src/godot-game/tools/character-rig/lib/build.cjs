@@ -6,6 +6,7 @@
 const {Painter} = require('./draw.cjs');
 const {joints} = require('./bodies.cjs');
 const {layersOf} = require('./layers.cjs');
+const {heldArt} = require('./wardrobe.cjs');
 const {skeleton} = require('./rig.cjs');
 const {pack} = require('./sheet.cjs');
 const {FULL, GRIP, UPPER, library} = require('./clips.cjs');
@@ -153,4 +154,12 @@ function build(spec, options) {
   return {scene: scene.toString(), svg: sheet.svg, strides, sheet, layers, bones, joints: J};
 }
 
-module.exports = {TEXTURE_SCALE, build};
+// The flying arrow as its own small sheet: the same art the bow hand holds.
+function arrow() {
+  const painter = new Painter('g');
+  const art = heldArt(painter).arrow;
+  const [x1, y1, x2, y2] = art.box;
+  return pack([{name: 'arrow', box: {x1, y1, x2, y2}, svg: art.svg}], painter.defs, x2 - x1 + 8).svg;
+}
+
+module.exports = {TEXTURE_SCALE, arrow, build};

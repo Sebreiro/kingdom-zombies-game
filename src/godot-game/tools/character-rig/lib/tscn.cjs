@@ -63,7 +63,9 @@ class Scene {
   }
 
   toString() {
-    const blocks = ['[gd_scene format=3]', this.external.join('\n'), ...this.internal, ...this.nodes];
+    const steps = this.external.length + this.internal.length + 1;
+    const blocks = ['[gd_scene load_steps=' + steps + ' format=3]', this.external.join('\n'), ...this.internal,
+      ...this.nodes];
     return blocks.filter((block) => block.length > 0).map((block) => block.trimEnd()).join('\n\n') + '\n';
   }
 }

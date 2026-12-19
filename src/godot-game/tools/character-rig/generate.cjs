@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 
-// Generates the character rigs: one SVG sheet and one rig scene per humanoid body.
+// Generates the character rigs: one SVG sheet and one rig scene per humanoid body, and the flying arrow.
 //
 //   node generate.cjs --write            write the generated files into the game
 //   node generate.cjs --check            fail if a generated file differs from the tool's output
@@ -11,10 +11,10 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const {BODIES} = require('./lib/bodies.cjs');
-const {build, TEXTURE_SCALE} = require('./lib/build.cjs');
+const {arrow, build, TEXTURE_SCALE} = require('./lib/build.cjs');
 
 const GAME = path.resolve(__dirname, '..', '..', 'game');
-const RESOURCE_DIR = 'foundation/rig/art';
+const RESOURCE_DIR = 'assets/characters/rig';
 
 const UID_CHARACTERS = 'abcdefghijklmnopqrstuvwxy012345678';
 
@@ -52,6 +52,8 @@ function outputs(resourceDir) {
     files.set(spec.file + '.svg.import', importText('res://' + resourceDir + '/' + spec.file + '.svg'));
     files.set(spec.file + '.tscn', body.scene);
   }
+  files.set('arrow.svg', arrow());
+  files.set('arrow.svg.import', importText('res://' + resourceDir + '/arrow.svg'));
   return files;
 }
 

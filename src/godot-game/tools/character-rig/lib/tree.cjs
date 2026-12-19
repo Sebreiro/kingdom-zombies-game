@@ -8,7 +8,8 @@
 //   Full (transition over the whole-body clips) -> FullMix     sitting, gathering, dying
 //   Flinch (additive)                                          a short recoil on top of everything
 //
-// Every clip is positioned by a TimeSeek node, so the game clock decides the pose and nothing drifts.
+// Every clip is positioned by a TimeSeek node, so the game clock decides the pose and nothing drifts. The Act and
+// Full transitions sit under a seek and switch at once; the two mix amounts fade an action in and out.
 
 const {nodePath, raw, stringName, vector} = require('./tscn.cjs');
 
@@ -71,7 +72,7 @@ function tree(scene, names, filters) {
     connect(name, 1, name + 'Drawn');
     acts.push(['bow_' + side, name]);
   }
-  place('Act', transition('act', acts.map(([input]) => input), 0.08), 5);
+  place('Act', transition('act', acts.map(([input]) => input), 0), 5);
   acts.forEach(([, node], index) => connect('Act', index, node));
   place('ActSeek', seek('act'), 5);
   connect('ActSeek', 0, 'Act');
@@ -84,7 +85,7 @@ function tree(scene, names, filters) {
 
   column = 0;
   names.full.forEach((clip) => place('Full_' + clip, animation(clip), 6));
-  place('Full', transition('full', names.full, 0.12), 6);
+  place('Full', transition('full', names.full, 0), 6);
   names.full.forEach((clip, index) => connect('Full', index, 'Full_' + clip));
   place('FullSeek', seek('full'), 6);
   connect('FullSeek', 0, 'Full');

@@ -138,7 +138,7 @@ internal sealed class FoundationDrawObserver
                         screenX = screen.X,
                         screenY = screen.Y,
                         visible = found.IsVisibleInTree(),
-                        crown = found.GetNodeOrNull<Sprite2D>(path: "Crown")
+                        crown = found.GetNodeOrNull<CanvasItem>(path: "Rig/Art/Crown")
                                 ?.IsVisibleInTree() == true,
                         bowStage = found.GetMeta(
                                 name: "bow_stage", @default: "inactive").AsString()
