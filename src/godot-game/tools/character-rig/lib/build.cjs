@@ -151,7 +151,7 @@ function build(spec, options) {
     anim_player: nodePath('../Clips'),
     callback_mode_process: 2,
   });
-  return {scene: scene.toString(), svg: sheet.svg, strides, sheet, layers, bones, joints: J};
+  return {scene: scene.toString(), svg: sheet.svg, strides, sheet, layers, bones, joints: J, clips};
 }
 
 // The flying arrow as its own small sheet: the same art the bow hand holds.
