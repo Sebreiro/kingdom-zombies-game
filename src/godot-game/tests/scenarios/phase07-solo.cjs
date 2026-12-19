@@ -1131,6 +1131,21 @@ function allAimedAccepted(aimed) {
   return aimed;
 }
 
+// Aimed arrows at the controlled survivor until it falls, twelve at most. The loop ends on the row its own wait
+// returned. The newest draw (`run.last`) can still be the one before the death, because the wait reads the frame
+// records and a frame's draw record follows it. In the 261219-m5e rendered run one more aimed request was sent after
+// the death and waited for a survivor who no longer lived. A hit that leaves no health is not a next hit: the wait
+// goes on to the spectator view.
+async function shootUntilFallen(state, peer, survivorId) {
+  let fallen = run.last(peer).input.spectator?.Visible === true;
+  for (let count = 0; count < 12 && !fallen; count++) {
+    const shotAt = await aimedAttack(state, peer, survivorId);
+    const struck = await nearUntil(state, peer, row => row.spectator?.Visible === true
+      || (row.hud?.Health > 0 && row.hud.Health < shotAt.input.hud.Health), 'the next hit', 15_000);
+    fallen = struck.spectator?.Visible === true;
+  }
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Case 2: People (D-06 to D-09, D-22, UIC-01, UIC-13, UIC-17).
 
@@ -1930,6 +1945,29 @@ const NightLead = Object.freeze({ms: 25_000, min: 20_000, max: 25_000});
 // unit (40 screen px) inside the screen edge.
 const ViewSubunits = 15_000;
 
+// The reach of following: the player starts after an actor that is more than FollowSubunits away and stops within
+// FollowNearSubunits of it, so the actor stays well inside the 15 u of ViewSubunits. One wait or walk lasts at most
+// the night lead and a margin of real time.
+const FollowSubunits = 6000;
+const FollowNearSubunits = 3000;
+const FollowDeadlineMs = NightLead.max + 15_000;
+
+// Keeps the actor `id` in the picture until the world clock reaches `until`: the player walks after it in real time,
+// with no time step. A step moves the actor up to 3 u while the player stands, and the 261219-m5e rendered run lost
+// the hunter that way: it carried its carcass 21 u from the player during the evening steps.
+async function followUntil(state, peer, id, until) {
+  const gap = row => (actor(row, id)?.X ?? actor(row).X) - actor(row).X;
+  const over = row => world(row).Elapsed >= until;
+  for (;;) {
+    const here = await run.committed(peer, row => !!actor(row) && (over(row) || Math.abs(gap(row)) > FollowSubunits),
+      'the followed ' + id + ' walks on or the wait ends', 0, FollowDeadlineMs);
+    if (over(here.input)) return here;
+    const east = gap(here.input) > 0;
+    await run.moveUntil(state, peer, east ? key.right : key.left, row => !!actor(row) && (over(row)
+      || (east ? gap(row) <= FollowNearSubunits : gap(row) >= -FollowNearSubunits)), 'follow ' + id, FollowDeadlineMs);
+  }
+}
+
 async function nightCase(state) {
   const peer = at(state), start = started(state);
   const first = await run.enter(state, peer, 'camp');
@@ -1970,14 +2008,9 @@ async function nightCase(state) {
   const carcass = world(kill).Loot.find(entry => entry.Id.startsWith('carcass.')).Id;
   const carcassShot = await shot(state, peer, 'night-carcass', row => (row.campArt ?? []).some(entry =>
     entry.startsWith(carcass + ':')));
-  // The player follows the hunter when it leaves the camera view (real time, no step).
-  const away = actor(run.last(peer).input, hunter);
-  if (away && !inView(run.last(peer).input, away.X)) {
-    await walkTo(state, peer, away.X, ViewSubunits - 5000, row => !!actor(row, hunter)
-      && inView(row, actor(row, hunter).X));
-  }
-  // Steps of at most 1 000 ms until 1 000 ms before nightfall (Pitfall 4, D-36).
-  await restStepTo(state, peer, ends - 1000, [ends], {window: 60_000, far: RestlessStepMs, reason: 'into the evening'});
+  // The hunter fetches the carcass and carries it home while the evening passes. The player walks after it in real
+  // time, with no step, until 1 000 ms before nightfall (Pitfall 4, D-36).
+  await followUntil(state, peer, hunter, ends - 1000);
   const edge = await run.committed(peer, () => true, 'the last frame before nightfall');
   const hunterX = actor(edge.input, hunter)?.X;
   if (world(edge.input).Clock.Night || world(edge.input).Elapsed >= ends) {
@@ -2087,11 +2120,7 @@ async function dangerCase(state) {
   const damageShot = await shot(state, peer, 'danger-damage', (row, draw) => row.campWindow?.Open === true
     && visible(draw).some(entry => entry.path === 'DamageTint' || entry.path.endsWith('/DamageTint')));
   assert.equal(hurt.campWindow?.Open, true, 'nonlethal damage keeps the window open');
-  for (let count = 0; count < 12 && !run.last(peer).input.spectator?.Visible; count++) {
-    const shotAt = await aimedAttack(state, peer, controlled);
-    await nearUntil(state, peer, row => row.spectator?.Visible === true
-      || row.hud?.Health < shotAt.input.hud.Health, 'the next hit', 15_000);
-  }
+  await shootUntilFallen(state, peer, controlled);
   const dead = await run.committed(peer, row => row.spectator?.Visible === true, 'the spectator view');
   const deadFrom = dead.input.frame;
   await run.tap(state, peer, key.interact);
@@ -2163,6 +2192,7 @@ module.exports = {open: context => run.open(context, ['solo']), reset: run.reset
     requestPending, quickDenied, quickWithdraw, bagRows, fillBag, wholeDrawn, rowInView, routeCooldownMs, routeSpaced,
     bowIntervalMs, uiPlays, allAimedAccepted, rosterTabLimit, rosterNamed, repairQuote, repairFee, tabMove, tabCycle,
     closeCamp, withdrawMoney, walkTo, walkDeadlineMs, uiSequence, openSite, structureAttack, aimedAttack, cueSpan,
+    shootUntilFallen, followUntil, FollowSubunits, FollowNearSubunits,
     stepTo, restStepTo, stepAllowed, atRest, RestlessStepMs, NightLead, playsSince, playsFrom, spanCount, openLayers,
     closePanels, equipBag, stashPage, stashCount, edges, record, stopRecording, eventsSince, oneCuePerEvent, allPlays,
     selectRow, rosterOrder, rosterScroll, bodyScroll, headerRects, headerKept, activate, typeText, topUp, escapeSite, panelRules, Route,
