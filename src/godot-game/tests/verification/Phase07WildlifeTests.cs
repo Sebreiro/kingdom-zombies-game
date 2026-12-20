@@ -706,7 +706,7 @@ public sealed class Phase07WildlifeTests
         Shoot(session: session, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
         var second = new ItemActionController(sessionId: "combat", bindingId: "binding-2",
                 generation: lease.Generation);
-        session.Attack(controller: second, sequence: 1, aim: new CombatAim(x: -26_000, y: 0)).Status
+        session.Attack(controller: second, sequence: 1, aim: AnimalAim(session: session)).Status
                 .ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 200);
         CombatState combat = Phase07CampSeamTests.Root(session: session).Combat;
@@ -727,8 +727,13 @@ public sealed class Phase07WildlifeTests
         Phase06MeleeTests.Enemy(session: session, id: "archer", x: -20_000);
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-07", slot: "right-hand", owner: "archer");
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "left-hand", owner: "archer");
-        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: 0, y: 0)).Status
-                .ShouldBe(expected: CombatStatus.Accepted);
+        WorldPoint feet = Ground(session: session);
+        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: feet.X, y: feet.Y))
+                .Status.ShouldBe(expected: CombatStatus.Accepted);
+        ProjectileArrow arrow = Phase07CampSeamTests.Root(session: session).Combat.Arrows.ShouldHaveSingleItem();
+        (decimal x, decimal y) over = arrow.At(now: arrow.LaunchedAt + (-14_000m - arrow.Position.x)
+                / arrow.Velocity.x);
+        (over.y - feet.Y).ShouldBeInRange(from: 0, to: CampWildlifeResources.AnimalHeightSubunits);
         session.Step(elapsedMilliseconds: 600);
         ProjectileImpact impact = Phase07CampSeamTests.Root(session: session).Combat.Impacts
                 .ShouldHaveSingleItem();
@@ -786,7 +791,19 @@ public sealed class Phase07WildlifeTests
     private static CombatOutcome Shoot(FoundationSession session, long sequence)
     {
         return session.Attack(controller: Phase06MeleeTests.Control(), sequence: sequence,
-                aim: new CombatAim(x: -26_000, y: 0));
+                aim: AnimalAim(session: session));
+    }
+
+    /// <summary>
+    /// Aims at the middle of the contact box of the living animal nearest to the owner, as a hunter does. A shot
+    /// leaves from 1.6 u above the feet and an animal box is 1 u tall, so a level shot would fly over the animal.
+    /// </summary>
+    private static CombatAim AnimalAim(FoundationSession session)
+    {
+        WorldPoint feet = Ground(session: session);
+        CampAnimal nearest = Animals(session: session).OrderBy(keySelector: animal =>
+                Math.Abs(value: animal.X - feet.X)).First();
+        return new CombatAim(x: (double)nearest.X, y: feet.Y + (CampWildlifeResources.AnimalHeightSubunits / 2));
     }
 
     private static CampAnimal Prey(string id, string species, int day, decimal x)

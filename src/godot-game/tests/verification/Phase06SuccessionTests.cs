@@ -189,7 +189,8 @@ public sealed class Phase06SuccessionTests
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand", owner: "archer");
         session.TryUpdateVitals(survivorId: Phase06MeleeTests.Owner, health: 1, stamina: 100).ShouldBeTrue();
         session.AttackUncontrolled(survivorId: "archer", sequence: 1,
-                aim: new CombatAim(x: -10000, y: 0)).Status.ShouldBe(expected: CombatStatus.Accepted);
+                aim: new CombatAim(x: -10000, y: Phase06MeleeTests.LevelAim)).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 91);
         View(session: session).OpensAt.ShouldBe(expected: 1090.02m);
         View(session: session).DeathGeneration.ShouldBe(expected: 1);

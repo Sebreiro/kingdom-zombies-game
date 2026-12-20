@@ -6,6 +6,18 @@ namespace KingdomZombies.Core.Combat;
 /// <summary>Clips an arrow against linear horizontal motion and exact parabolic jump height.</summary>
 internal static class RunTrajectoryContact
 {
+    /// <summary>
+    /// The height of the arrow hit box of a survivor or zombie above its feet contact: 2 u, the height of a drawn
+    /// body. A level shot from the release height of 1.6 u therefore meets a standing target.
+    /// </summary>
+    internal const long HeightSubunits = 2000;
+
+    /// <summary>The half width of the arrow hit box of a survivor or zombie: 0.25 u each side of its contact.</summary>
+    internal const long HalfWidthSubunits = 250;
+
+    /// <summary>The middle of the arrow hit box above the feet contact: 1 u. A defending survivor aims here.</summary>
+    internal const long CentreSubunits = HeightSubunits / 2;
+
     internal static decimal? First(ProjectileArrow arrow,
             RunWorld world, LocomotionMotion[] slices, LocomotionSettings tuning, long from, long to)
     {
@@ -21,8 +33,8 @@ internal static class RunTrajectoryContact
             var path = new RelativePath(arrow: arrow, world: world, slice: slice, tuning: tuning);
             decimal first = 0;
             decimal last = end - start;
-            if (RunWorldGeometry.Clip(start: path.X(at: start), end: path.X(at: end), minimum: -250,
-                    maximum: 250, duration: last, first: ref first, last: ref last)
+            if (RunWorldGeometry.Clip(start: path.X(at: start), end: path.X(at: end), minimum: -HalfWidthSubunits,
+                    maximum: HalfWidthSubunits, duration: last, first: ref first, last: ref last)
                     && Vertical(path: path, from: start + first, to: start + last) is { } contact)
             {
                 return Math.Clamp(value: decimal.Round(d: contact, decimals: 6), min: start, max: end);
@@ -46,13 +58,13 @@ internal static class RunTrajectoryContact
     private static decimal? Monotone(RelativePath path, decimal from, decimal to)
     {
         decimal start = path.Y(at: from);
-        if (start is >= 0 and <= 1000)
+        if (start is >= 0 and <= HeightSubunits)
         {
             return from;
         }
 
         decimal end = path.Y(at: to);
-        if (start < 0 ? end < 0 : end > 1000)
+        if (start < 0 ? end < 0 : end > HeightSubunits)
         {
             return null;
         }
@@ -60,7 +72,7 @@ internal static class RunTrajectoryContact
         for (int refinement = 0; refinement < 60 && to - from > 0.0000000001m; refinement++)
         {
             decimal middle = from + (to - from) / 2;
-            if (start < 0 ? path.Y(at: middle) < 0 : path.Y(at: middle) > 1000)
+            if (start < 0 ? path.Y(at: middle) < 0 : path.Y(at: middle) > HeightSubunits)
             {
                 from = middle;
             }

@@ -100,7 +100,7 @@ public sealed class Phase07AttachmentTests
         Building(session: session, tier: 3);
         Phase07GuardTests.Hostile(session: session, id: "archer", contactX: MainX - 25_000, bow: true);
         session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: (double)(MainX
-                - 11_000), y: 0)).Status.ShouldBe(expected: CombatStatus.Accepted);
+                - 11_000), y: Phase06MeleeTests.LevelAim)).Status.ShouldBe(expected: CombatStatus.Accepted);
         decimal maximum = Health(session: session);
         session.Step(elapsedMilliseconds: 1000);
         Phase07GuardTests.Root(session: session).World.Defenses.Select(selector: defense => defense.Id)

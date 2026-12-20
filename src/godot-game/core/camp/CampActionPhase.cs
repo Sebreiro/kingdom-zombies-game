@@ -48,6 +48,10 @@ internal static class CampActionPhase
         return Of(root: frame);
     }
 
+    /// <summary>
+    /// Turns one defender toward the nearest living hostile and strikes. The aim is the middle of the target body,
+    /// 1 u above its feet contact, so an arrow released from 1.6 u flies close to level. A melee strike ignores it.
+    /// </summary>
     private static RunPublication Strike(RunPublication frame, string survivorId)
     {
         RunSurvivor? attacker = frame.Population.Survivors.FirstOrDefault(predicate: row =>
@@ -68,7 +72,7 @@ internal static class CampActionPhase
                 population: frame.Population.Replace(previous: attacker, current: turned), inventory: frame.Inventory,
                 world: frame.World, combat: frame.Combat));
         (CombatStatus status, CombatCandidate? candidate) = RunCombat.Prepare(current: frame, attacker: turned,
-                aim: new CombatAim(x: (double)to.x, y: (double)to.y));
+                aim: new CombatAim(x: (double)to.x, y: (double)(to.y + RunTrajectoryContact.CentreSubunits)));
         return status != CombatStatus.Accepted || candidate is null ? frame : Frame(root: frame,
                 bundle: new CampBundle(camp: frame.Camp, population: candidate.Population,
                         inventory: candidate.Inventory, world: frame.World, combat: candidate.Combat));

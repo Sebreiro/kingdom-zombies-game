@@ -190,7 +190,8 @@ public sealed class Phase06DeathTests
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand");
         _ = Phase06MeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand");
         session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1,
-                aim: new CombatAim(x: 10000, y: 0)).Status.ShouldBe(expected: CombatStatus.Accepted);
+                aim: new CombatAim(x: 10000, y: Phase06MeleeTests.LevelAim)).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
         long revision = session.Snapshot.Revision;
         session.Step(elapsedMilliseconds: 91);
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
