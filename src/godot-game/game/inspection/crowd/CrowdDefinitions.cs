@@ -61,7 +61,7 @@ internal sealed class CrowdDefinitions
         if (!_bytes.TryGetValue(key: file, value: out byte[]? data))
         {
             byte[] source = read(arg: file) ?? throw new InvalidDataException(message: "CROWD_MISSING " + file);
-            if (source.Length is 0 or > 16777216 || _bytes.Count >= 32)
+            if (source.Length is 0 or > 16777216 || _bytes.Count >= 48)
             {
                 throw new InvalidDataException(message: "CROWD_SOURCE_BOUND");
             }
@@ -75,7 +75,7 @@ internal sealed class CrowdDefinitions
 
     private JsonElement Definition(string path, string id)
     {
-        return CharacterPreview.ReadDefinition(bytes: _read(arg: path)
+        return DefinitionReader.Read(bytes: _read(arg: path)
                 ?? throw new InvalidDataException(message: "CROWD_MISSING " + path), expectedId: id);
     }
 

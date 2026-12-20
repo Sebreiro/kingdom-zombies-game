@@ -245,13 +245,13 @@ internal sealed class BuildingScene
                 throw new InvalidDataException(message: "BUILDING_ATLAS_BOUNDS");
             }
 
-            sprite.Texture = new AtlasTexture
+            _state.Textures.Show(sprite: sprite, texture: new AtlasTexture
             {
                 Atlas = _state.Atlas,
                 Region = new Rect2(x: x, y: y,
                         width: width, height: height),
                 FilterClip = true
-            };
+            });
             sprite.SetMeta(name: "part_key", value: key);
             return;
         }

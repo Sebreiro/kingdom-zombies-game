@@ -244,15 +244,39 @@ test('changed native character sources select only their real active appearance 
   const catalog = loadCatalog(root);
   const from = file => select(catalog, {mode: 'phase-end', value: 6, changes: [file]}).selected
     .filter(row => row.reason === 'declared input changed' && row.adapter === 'asset-pipeline');
-  const animation = from('src/godot-game/core/population/CharacterPresentation.cs');
-  assert.deepEqual(ids(animation).sort(), ['animation.bow', 'animation.melee', 'animation.replacement',
-    'animation.work-special', 'appearance.corpses', 'appearance.crowds'].map(id => 'asset-pipeline.' + id).sort());
+  const consumers = ['animation.bow', 'animation.melee', 'animation.replacement',
+    'animation.work-special', 'appearance.corpses', 'appearance.crowds'].map(id => 'asset-pipeline.' + id).sort();
+  const animation = from('src/godot-game/game/foundation/rig/RigMotion.cs');
+  assert.deepEqual(ids(animation).sort(), consumers);
   assert(animation.every(row => row.owner === 4 && row.status === 'required' && !row.needsGameWindow));
+  // The rig generator, the scenes and sheets it writes and the hub code that shows a rig reach the same rows.
+  for (const file of ['tools/character-rig/generate.cjs', 'tools/character-rig/lib/clips.cjs',
+    'game/assets/characters/rig/ch01.tscn', 'game/assets/characters/rig/ch08.svg', 'game/inspection/rig/RigFigure.cs',
+    'game/content/packs/bodies-b.json', 'game/content/animation/fits-a.json']) {
+    assert.deepEqual(ids(from('src/godot-game/' + file)).sort(), consumers, file);
+  }
   assert.deepEqual(ids(from('src/godot-game/game/inspection/CorpsePreview.cs')).sort(),
     ['asset-pipeline.appearance.corpses', 'asset-pipeline.appearance.crowds']);
   assert.deepEqual(ids(from('src/godot-game/game/content/animation/bow.json')).sort(),
     ['asset-pipeline.animation.bow', 'asset-pipeline.animation.work-special']);
   assert.equal(select(catalog, {mode: 'group', value: 'phase06.inspection'}).selected.length, 18);
+});
+
+// World actors are instances of the generated rig scenes, so the generator and its scenes are world appearance too: a
+// change to either selects what a change to the rig scenes together with the world rig code selects.
+test('RigGenerator_Change_SelectsTheRigSceneAndWorldAppearanceRows', () => {
+  const catalog = loadCatalog(root);
+  const pick = files => ids(select(catalog, {mode: 'phase-end', value: 8,
+    changes: files.map(file => 'src/godot-game/' + file)}).selected).sort();
+  const world = pick(['game/assets/characters/rig/ch01.tscn', 'game/foundation/rig/RigActor.cs']);
+  assert.deepEqual(pick(['tools/character-rig/generate.cjs']), world);
+  assert.deepEqual(pick(['tools/character-rig/lib/tscn.cjs']), world);
+  assert.deepEqual(pick(['game/assets/characters/rig/ch01.tscn']), world);
+  for (const id of ['phase06.solo.combat', 'phase06.lan.succession', 'phase06.packaged', 'phase07.solo.people',
+    'gameplay-checks.rendered.world', 'lan-checks.rendered.walkers', 'asset-pipeline.rendered.hub-navigation',
+    'asset-pipeline.animation.melee']) {
+    assert(world.includes(id), id);
+  }
 });
 
 // Phase 4 handoff rows activated in the kept inspection hub (07-04, D-24, A-05). This hosted --pr file never requires
@@ -463,7 +487,7 @@ test('AssetCatalog_InspectionFeatureFolderChange_ReselectsItsAssetRows', () => {
   assert(world.every(id => selectedBy('world/WorldCanvas.cs').includes(id)));
   const inputRows = pattern => ids(catalog.cases.filter(row => row.status === 'required'
     && row.inputs?.includes(base + pattern)));
-  for (const [file, folder] of [['character/CharacterArt.cs', 'character/'], ['crowd/CrowdDefinitions.cs', 'crowd/']]) {
+  for (const [file, folder] of [['rig/RigFigure.cs', 'rig/'], ['crowd/CrowdDefinitions.cs', 'crowd/']]) {
     const rows = inputRows(folder);
     assert(rows.length > 0, folder);
     assert(rows.every(id => selectedBy(file).includes(id)), file);

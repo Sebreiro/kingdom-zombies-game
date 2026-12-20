@@ -139,7 +139,10 @@ internal sealed class WorldPreview
 
     internal static string InspectorResourcePath(string path)
     {
-        if (path is "inspection/ItemsWeaponsPreview.tscn" or "inspection/ItemsWearablesPreview.tscn")
+        if (path is "inspection/ItemsWeaponsPreview.tscn" or "inspection/ItemsWearablesPreview.tscn"
+                || (path.StartsWith(value: "assets/characters/rig/ch0", comparisonType: StringComparison.Ordinal)
+                        && path.Length == "assets/characters/rig/ch01.tscn".Length
+                        && path.EndsWith(value: ".tscn", comparisonType: StringComparison.Ordinal)))
         {
             return path;
         }

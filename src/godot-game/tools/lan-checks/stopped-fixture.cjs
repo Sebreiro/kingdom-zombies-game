@@ -27,7 +27,7 @@ function run(directory){
         let reversalWitness;
         if(action==='reversal'){
           const previous=draw(observer,{},7),actor=previous.actors.find(row=>row.actorId===origin.actor);
-          actor.x=2;actor.screenX=642;previous.snapshot.Participants.find(row=>row.Actor.ActorId===origin.actor).Actor.PositionSubunits=125;
+          actor.x=2;actor.screenX=645;previous.snapshot.Participants.find(row=>row.Actor.ActorId===origin.actor).Actor.PositionSubunits=125;
           reversalWitness={beforeFrame:previous.drawFrame,beforeX:2,afterX:0,afterFacing:-1};
         }
         const state=draw(observer,{},7),file=observer.role+'-'+origin.role+'-'+action+'.json';state.checkpoint=file;

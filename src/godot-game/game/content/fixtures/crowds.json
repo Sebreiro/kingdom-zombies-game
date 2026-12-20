@@ -10835,7 +10835,7 @@
   "bindings": [
     {
       "file": "content/packs/corpses-wildlife.json",
-      "sha256": "67ee6b280269e3d68d72906b9b3be2d621bf4d76cd01fb90b0c9712ecf012f50"
+      "sha256": "843eec7baf7082ae1a5253282ffe797e9261b4783204573e08324caf50e26783"
     },
     {
       "file": "content/packs/player-identities.json",

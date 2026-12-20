@@ -1,171 +1,955 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),equal=require('node:util').isDeepStrictEqual;
-const runner=require('../check.cjs'),{ROOT,inside,bytes,document,write,hash,need}=require('../content.cjs');
-function prior(){return require('./bodies-a.cjs');}
-const INPUTS=['src/godot-game/inspection/InspectionRoot.cs','src/godot-game/inspection/Inspection.tscn','src/godot-game/inspection/CharacterPreview.cs','src/godot-game/tests/verification/CharacterPresentationTests.cs','tools/phase4/cases/animation.cjs',...['a','b','c'].flatMap(p=>['src/godot-game/content/packs/bodies-'+p+'.json','src/godot-game/content/animation/fits-'+p+'.json','src/godot-game/assets/characters/bodies-'+p+'.png']),...['items-01-10','items-11-24'].flatMap(p=>['src/godot-game/content/packs/'+p+'.json','src/godot-game/assets/equipment/'+p+'.png']),'src/godot-game/content/config/items.json','src/godot-game/content/config/combat.json','src/godot-game/tools/verification/toolchain.json'];
-function files(){return [...INPUTS,'src/godot-game/content/animation/bow.json','src/godot-game/content/animation/work-special.json','src/godot-game/assets/characters/work-special.png','src/godot-game/content/packs/common.json','src/godot-game/assets/common/donor-kit.png',...['src/godot-game/core/population/CharacterPresentation.cs','src/godot-game/core/population/CharacterDefinitionCheck.cs','src/godot-game/core/population/CharacterBowState.cs','src/godot-game/content/animation/locomotion-melee.json'].filter(p=>fs.existsSync(inside(ROOT,p)))];}
-function fingerprint(){return files().map(file=>({file,sha256:hash(bytes(ROOT,file))}));}
-const HARNESS=String.raw`using System;
-using System.Linq;
-using System.Collections.Generic;
-using System.Reflection;
-using System.Runtime.Loader;
-using System.Security.Cryptography;
-using System.Text.Json;
-using System.Text.Json.Nodes;
-using System.Threading.Tasks;
-using Godot;
-namespace KingdomZombies.AnimationProof;
-public sealed partial class AnimationHarness : Node
-{
- private Assembly _assembly=null!; private Type _type=null!;
- private object Invoke(object owner,string name,params object[] args){return _type.GetMethod(name,BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(owner,args)!;}
- private object Create(Node2D root){var gateway=Activator.CreateInstance(_assembly.GetType("KingdomZombies.Proofs.MainThreadGateway")!,true)!;Func<string,byte[]?> read=file=>FileAccess.GetFileAsBytes("res://"+file);return _type.GetMethod("Open",BindingFlags.Static|BindingFlags.NonPublic)!.Invoke(null,new object[]{root,gateway,read,"CH-01"})!;}
- private static void Select(Node2D root,string id,string value){var c=root.GetNode<OptionButton>("Controls/Slots/"+id+"/Select");for(int i=0;i<c.ItemCount;i++){if(StringComparer.Ordinal.Equals(c.GetItemText(i),value)){c.Select(i);c.EmitSignal(OptionButton.SignalName.ItemSelected,i);return;}}throw new InvalidOperationException("ANIMATION_CONTROL "+id+" "+value);}
- private static string Part(Node2D root,string part){return root.GetNode<Sprite2D>("Art/Body_"+part).GetMeta("part").AsString();}
- private readonly List<object> _samples=new();
- private readonly List<object> _negatives=new();
- private bool _restoredBindingAccepted;
- private static JsonElement Sample(Node2D root){using var doc=JsonDocument.Parse(root.GetMeta("sample").AsString());return doc.RootElement.Clone();}
- private static JsonElement Read(string path){using var doc=JsonDocument.Parse(FileAccess.GetFileAsBytes("res://"+path));return doc.RootElement.Clone();}
- private static void Check(bool pass,string id){if(!pass)throw new InvalidOperationException("ANIMATION_OBSERVATION "+id);}
- private static Sprite2D[] Gear(Node2D root,string slot){return root.GetNode("Art").GetChildren().OfType<Sprite2D>().Where(s=>s.HasMeta("slot")&&StringComparer.Ordinal.Equals(s.GetMeta("slot").AsString(),slot)).ToArray();}
- private void Negatives(){
-  foreach(string defect in new[]{"missing","hash","binding","duplicate","traversal"}){var root=new Node2D();AddChild(root);var gateway=Activator.CreateInstance(_assembly.GetType("KingdomZombies.Proofs.MainThreadGateway")!,true)!;var animation=JsonNode.Parse(FileAccess.GetFileAsString("res://content/animation/locomotion-melee.json"))!;if(StringComparer.Ordinal.Equals(defect,"hash"))animation["bindings"]![0]!["sha256"]=new string('0',64);if(StringComparer.Ordinal.Equals(defect,"binding"))animation["bindings"]!.AsArray().RemoveAt(0);if(StringComparer.Ordinal.Equals(defect,"traversal"))animation["bindings"]![0]!["path"]="src/godot-game/../escape.json";Func<string,byte[]?> read=file=>StringComparer.Ordinal.Equals(file,"content/animation/locomotion-melee.json")?(StringComparer.Ordinal.Equals(defect,"missing")?null:StringComparer.Ordinal.Equals(defect,"duplicate")?System.Text.Encoding.UTF8.GetBytes("{\"id\":\"locomotion-melee\",\"id\":\"locomotion-melee\"}"):JsonSerializer.SerializeToUtf8Bytes(animation)):FileAccess.GetFileAsBytes("res://"+file);bool rejected=false;string exceptionType=string.Empty,message=string.Empty;try{_type.GetMethod("Open",BindingFlags.Static|BindingFlags.NonPublic)!.Invoke(null,new object[]{root,gateway,read,"CH-01"});}catch(TargetInvocationException e){exceptionType=e.InnerException?.GetType().FullName??string.Empty;message=e.InnerException?.Message??string.Empty;rejected=StringComparer.Ordinal.Equals(defect,"traversal")?e.InnerException?.GetType()==typeof(FormatException)&&StringComparer.Ordinal.Equals(message,"canonical relative path required: src/godot-game/../escape.json"):e.InnerException is System.IO.InvalidDataException;}_negatives.Add(new{defect,rejected,exceptionType,message});Check(rejected,"strict-native-source-"+defect);root.QueueFree();}
-  var restoredRoot=new Node2D();AddChild(restoredRoot);object restored=Create(restoredRoot);Invoke(restored,"Attach");_restoredBindingAccepted=true;Invoke(restored,"Detach");restoredRoot.QueueFree();
- }
- private void Jump(Node2D root,object preview){Select(root,"Action","None");Select(root,"Body","CH-01");Select(root,"left","Empty");Select(root,"right","Empty");Select(root,"Movement","Idle");Select(root,"Movement","Jump");double[] deltas={0,.081,.16,.16};string[] poses={"run","walk-far","walk-near","run"};string[] stages={"takeoff","airborne-up","airborne-down","landing"};for(int i=0;i<4;i++){Invoke(preview,"Tick",deltas[i]);var sample=Sample(root);Check(StringComparer.Ordinal.Equals(sample.GetProperty("stage").GetString(),stages[i]),"native-jump-"+stages[i]);Body(root,"CH-01",poses[i],poses[i],root.GetMeta("facing").AsInt32());}}
- private static bool Pixels(Sprite2D sprite,JsonElement pack,string atlas,string key){
-  var part=pack.GetProperty("parts").EnumerateArray().Single(p=>StringComparer.Ordinal.Equals(p.GetProperty("key").GetString(),key));var r=part.GetProperty("atlasRect");using var source=new Image();Check(source.LoadPngFromBuffer(FileAccess.GetFileAsBytes("res://"+atlas))==Error.Ok,"source-image");using var expected=source.GetRegion(new Rect2I(r[0].GetInt32(),r[1].GetInt32(),r[2].GetInt32(),r[3].GetInt32()));using var actual=sprite.Texture.GetImage();if(actual.GetSize()!=expected.GetSize())return false;for(int y=0;y<actual.GetHeight();y++)for(int x=0;x<actual.GetWidth();x++){var a=actual.GetPixel(x,y);var b=expected.GetPixel(x,y);if(a.A!=b.A||(a.A!=0&&(a.R!=b.R||a.G!=b.G||a.B!=b.B)))return false;}return true;
- }
- private static void Body(Node2D root,string body,string lower,string upper,int facing){
-  string family=body is "CH-01" or "CH-02" or "CH-03"?"a":body is "CH-04" or "CH-05" or "CH-08"?"b":"c";var pack=Read("content/packs/bodies-"+family+".json");foreach(string component in new[]{"lower","upper","head"}){string pose=StringComparer.Ordinal.Equals(component,"lower")?lower:upper;string key=body+"."+pose+"."+component;if(StringComparer.Ordinal.Equals(body,"CH-02")&&StringComparer.Ordinal.Equals(pose,"idle")&&StringComparer.Ordinal.Equals(component,"head"))key="CH-02.local-head";var sprite=root.GetNode<Sprite2D>("Art/Body_"+component);Check(StringComparer.Ordinal.Equals(Part(root,component),key)&&sprite.Scale.X==facing&&sprite.TextureFilter==CanvasItem.TextureFilterEnum.Nearest&&Pixels(sprite,pack,"assets/characters/bodies-"+family+".png",key),"registered-body-"+key);}
- }
- private static void Grips(Node2D root,string body,string pose,string left,string right,int facing,double[] angles){
-  string family=body is "CH-01" or "CH-02" or "CH-03"?"a":body is "CH-04" or "CH-05" or "CH-08"?"b":"c";var fit=Read("content/animation/fits-"+family+".json");var anchors=fit.GetProperty("bodies").EnumerateArray().Single(b=>StringComparer.Ordinal.Equals(b.GetProperty("id").GetString(),body)).GetProperty("poses").EnumerateArray().Single(p=>StringComparer.Ordinal.Equals(p.GetProperty("id").GetString(),pose)).GetProperty("anchors");var sample=Sample(root);var lower=sample.GetProperty("lowerOffset");var upper=sample.GetProperty("upperOffset");int hand=0;foreach(var pair in new[]{("left",left),("right",right)}){var sprites=Gear(root,pair.Item1);if(StringComparer.Ordinal.Equals(pair.Item2,"Empty")){Check(sprites.Length==0,"empty-fist-hand");hand++;continue;}Check(sprites.Length==1,"one-hand-layer");var sprite=sprites[0];var at=anchors.GetProperty(pair.Item1+"Hand");float x=at[0].GetSingle()+lower[0].GetSingle()+upper[0].GetSingle()+sample.GetProperty("flinchOffset").GetSingle(),y=at[1].GetSingle()+lower[1].GetSingle()+upper[1].GetSingle()+sample.GetProperty("transitionOffset").GetSingle();Check(StringComparer.Ordinal.Equals(sprite.GetMeta("item").AsString(),pair.Item2)&&StringComparer.Ordinal.Equals(sprite.GetMeta("logical_hand").AsString(),pair.Item1)&&Math.Abs(sprite.Position.X-(facing==1?x:48-x))<.001&&Math.Abs(sprite.Position.Y-y)<.001&&Math.Abs(sprite.Rotation-facing*angles[hand])<.001,"registered-grip-"+body+"-"+pose+"-"+pair.Item1);hand++;}
- }
- private async Task Matrix(Node2D root,object preview){
-  var rows=new[]{("Empty","Empty",.7), ("IT-03","Empty",.5),("IT-04","Empty",.9),("IT-05","Empty",.75),("IT-06","Empty",1.1),("Empty","IT-03",.5),("Empty","IT-04",.9),("Empty","IT-05",.75),("Empty","IT-06",1.1),("IT-03","IT-04",.9),("IT-06","IT-05",1.1)};
-  var angles=new Dictionary<string,double[]>(StringComparer.Ordinal){{"Empty",new[]{-.25,.5,.1,0}},{"IT-03",new[]{-.4,1.1,.5,0}},{"IT-04",new[]{-1.15,1.4,1,.2}},{"IT-05",new[]{-.8,1.6,.8,.1}},{"IT-06",new[]{-1.3,1.5,1.1,.25}}};
-  foreach(string body in Enumerable.Range(1,8).Select(i=>"CH-"+i.ToString("00",System.Globalization.CultureInfo.InvariantCulture))){foreach(int facing in new[]{1,-1})foreach(var row in rows){Select(root,"Action","None");Select(root,"Movement","Idle");Select(root,"Body",body);Select(root,"Facing",facing==1?"Right":"Left");Select(root,"left",row.Item1);Select(root,"right",row.Item2);Select(root,"Movement","Walk");Select(root,"Action","Melee");string before=Part(root,"lower");Invoke(preview,"Tick",.13);var sample=Sample(root);Check(!StringComparer.Ordinal.Equals(before,Part(root,"lower"))&&sample.GetProperty("intervalSeconds").GetDouble()==row.Item3,"native-stride-interval");
-   double elapsed=.13;string[] poses={"windup","strike","recover","idle"};double[] times={.13,row.Item3*.34,row.Item3*.55,row.Item3*.85};for(int stage=0;stage<4;stage++){if(stage>0)Invoke(preview,"Tick",times[stage]-elapsed);elapsed=times[stage];sample=Sample(root);string lower=sample.GetProperty("lowerPose").GetString()!;Body(root,body,lower,poses[stage],facing);Grips(root,body,poses[stage],row.Item1,row.Item2,facing,new[]{angles[row.Item1][stage],angles[row.Item2][stage]});Check(sample.GetProperty("gameplayEvents").GetInt32()==0&&StringComparer.Ordinal.Equals(sample.GetProperty("releaseSound").GetString(),"AU-03")&&StringComparer.Ordinal.Equals(sample.GetProperty("impactSound").GetString(),"AU-04"),"no-gameplay-config-events");if(stage==1){var contact=root.GetNode<Polygon2D>("Art/Contact");Check(contact.Polygon.Length==4&&contact.Polygon.Max(p=>p.X)-contact.Polygon.Min(p=>p.X)==2&&contact.Polygon.Max(p=>p.Y)-contact.Polygon.Min(p=>p.Y)==2,"minimal-native-contact");Invoke(preview,"Tick",0.0);Check(root.HasNode("Art/Contact"),"one-shot-contact-not-retriggered");}if(stage>=2)Check(!root.HasNode("Art/Contact"),"contact-expired");_samples.Add(new{body,left=row.Item1,right=row.Item2,facing,stage=poses[stage],lower,interval=row.Item3,gameplayEvents=0});}
-  }await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);}
- }
- public override async void _Ready(){try{await Run();}catch(Exception error){GD.PrintErr(error.ToString());GetTree().Quit(1);}}
- private async Task Run(){
-  var context=AssemblyLoadContext.GetLoadContext(GetType().Assembly)!;var core=context.LoadFromAssemblyPath(ProjectSettings.GlobalizePath("res://subjects/KingdomZombies.Core.dll"));_assembly=context.LoadFromAssemblyPath(ProjectSettings.GlobalizePath("res://subjects/KingdomZombies.dll"));_type=_assembly.GetType("KingdomZombies.Inspection.CharacterPreview",true)!;
-  var root=new Node2D();AddChild(root);object preview=Create(root);Invoke(preview,"Attach");
-  bool available=root.HasNode("Controls/Slots/Movement/Select");
-  Select(root,"left","IT-04");Select(root,"right","IT-03");
-  if(available){Select(root,"Movement","Walk");Select(root,"Action","Melee");}else Select(root,"Pose","windup");
-  string before=Part(root,"lower");if(available)Invoke(preview,"Tick",0.13);string after=Part(root,"lower");
-  bool stride=available&&!StringComparer.Ordinal.Equals(before,after)&&Part(root,"upper").Contains("windup",StringComparison.Ordinal);
-  await Matrix(root,preview);
-  Jump(root,preview);Negatives();
-  var result=new{pid=OS.GetProcessId(),nonce=OS.GetEnvironment("ANIMATION_PROOF_NONCE"),assemblySha256=Convert.ToHexStringLower(SHA256.HashData(System.IO.File.ReadAllBytes(_assembly.Location))),coreSha256=Convert.ToHexStringLower(SHA256.HashData(System.IO.File.ReadAllBytes(core.Location))),coreOwningAlc=ReferenceEquals(AssemblyLoadContext.GetLoadContext(core),context),owningAlc=ReferenceEquals(AssemblyLoadContext.GetLoadContext(_assembly),context),strideAdvancesDuringMelee=stride,before,after,samples=_samples,negatives=_negatives,restoredBindingAccepted=_restoredBindingAccepted};
-  Invoke(preview,"Detach");root.QueueFree();
-  using(var file=FileAccess.Open("res://native-results.json",FileAccess.ModeFlags.Write)){file.StoreString(JsonSerializer.Serialize(result));}GD.Print("ANIMATION_NATIVE_COMPLETE "+result.nonce);GetTree().Quit();
- }
+// The delivered skeletal rigs, proven for the character cases. Three kinds of proof are shared from here:
+//   - the generated documents checked against the generated rig scenes, each with negative controls;
+//   - the real inspection hub, driven by a script in an owned copy of the game project, whose rig page is recorded
+//     after each action and after each injected fault;
+//   - the compiled rig tests.
+// bow-work.cjs, bodies-a.cjs and corpses.cjs build their cases from the same readers, hub probe and controls.
+const fs = require('node:fs'), path = require('node:path'), equal = require('node:util').isDeepStrictEqual;
+const runner = require('../check.cjs');
+const {ROOT, inside, bytes, document, write, hash, need} = require('../content.cjs');
+
+const CONTENT = 'src/godot-game/content/', RIG = 'src/godot-game/assets/characters/rig/';
+const LIBRARY = CONTENT + 'animation/locomotion-melee.json', BOW = CONTENT + 'animation/bow.json';
+const FITS = CONTENT + 'animation/fits-a.json';
+const BODIES = Array.from({length: 8}, (_, index) => 'CH-0' + (index + 1));
+const PACKS = {a: ['CH-01', 'CH-02', 'CH-03'], b: ['CH-04', 'CH-05', 'CH-08'], c: ['CH-06', 'CH-07']};
+const BOW_CLIPS = ['bow_hold_front', 'bow_drawn_front', 'bow_hold_back', 'bow_drawn_back'];
+const STYLES = ['none', 'punch', 'thrust', 'swing'];
+const PENDING = {visual: 'pending', humanApproval: null, completedObligations: []};
+const LEGS = ['HipsY', 'Hips', 'LegBackUpper', 'LegBackLower', 'FootBack', 'LegFrontUpper', 'LegFrontLower',
+  'FootFront'];
+const BACK_ARM = ['ArmBackUpper', 'ArmBackLower', 'HandBack'];
+const FRONT_ARM = ['ArmFrontUpper', 'ArmFrontLower', 'HandFront'];
+const UPPER = ['Spine', 'Chest', 'Neck', 'Head', ...BACK_ARM, ...FRONT_ARM];
+
+const INPUTS = ['src/godot-game/inspection/InspectionRoot.cs', 'src/godot-game/inspection/Inspection.tscn',
+  'src/godot-game/inspection/RigPreview.cs', 'tools/phase4/cases/animation.cjs',
+  ...['a', 'b', 'c'].map(pack => CONTENT + 'packs/bodies-' + pack + '.json'), FITS,
+  ...BODIES.flatMap(body => ['tscn', 'svg'].map(kind => RIG + sceneName(body) + '.' + kind)), RIG + 'arrow.svg',
+  ...['items-01-10', 'items-11-24'].flatMap(pack => [CONTENT + 'packs/' + pack + '.json',
+    'src/godot-game/assets/equipment/' + pack + '.png']),
+  CONTENT + 'config/items.json', CONTENT + 'config/combat.json', 'src/godot-game/tools/verification/toolchain.json'];
+
+/** The files the character cases read. case-support.cjs also folds them into the state inputs of kept cases. */
+function files() {
+  return [...INPUTS, BOW, CONTENT + 'animation/work-special.json', 'src/godot-game/assets/characters/work-special.png',
+    CONTENT + 'packs/common.json', 'src/godot-game/assets/common/donor-kit.png', LIBRARY];
 }
+
+function fingerprint(list = files()) {
+  return list.map(file => ({file, sha256: hash(bytes(ROOT, file))}));
+}
+
+function sceneName(body) {
+  return 'ch' + body.slice(3);
+}
+
+function isolated() {
+  return require('../case-support.cjs').isolated();
+}
+
+/** Reads what one generated rig scene delivers: its body, clips, bones and layers. */
+function sceneFacts(text) {
+  const clips = {};
+  for (const block of text.split(/\r?\n(?=\[sub_resource type="Animation" )/).slice(1)) {
+    const tracks = block.indexOf('\ntracks/'), head = block.slice(0, tracks < 0 ? 400 : tracks);
+    const name = /^resource_name = "([^"]+)"/m.exec(head)?.[1];
+    const seconds = Number(/^length = ([0-9.]+)/m.exec(head)?.[1]);
+    need(name !== undefined && Number.isFinite(seconds), 'RIG_SCENE_CLIP', head.slice(0, 80));
+    clips[name] = {seconds, loop: /^loop_mode = 1/m.test(head)};
+  }
+  const nodes = text.split(/\r?\n(?=\[node )/).slice(1).map(block => ({
+    name: /^\[node name="([^"]+)"/.exec(block)[1], type: /^\[node [^\]]*type="([^"]+)"/.exec(block)?.[1],
+    parent: /^\[node [^\]]*parent="([^"]+)"/.exec(block)?.[1], block,
+  }));
+  const meta = (block, key) => new RegExp('^metadata/' + key + ' = "?([^"\\r\\n]+)"?', 'm').exec(block)?.[1];
+  const root = nodes.find(node => node.parent === undefined);
+  need(root !== undefined, 'RIG_SCENE_ROOT');
+  return {
+    body: meta(root.block, 'body'),
+    strides: Object.fromEntries(['walk', 'jog', 'run'].map(gait => [gait, Number(meta(root.block, 'stride_' + gait))])),
+    height: Number(meta(root.block, 'height')),
+    clips,
+    bones: nodes.filter(node => node.type === 'Bone2D').map(node => node.name),
+    layers: nodes.filter(node => node.type === 'Polygon2D' && node.parent === 'Art').map(node => ({
+      name: node.name, slot: meta(node.block, 'slot'), item: meta(node.block, 'item'),
+      hidden: /^visible = false/m.test(node.block), textured: /^texture = ExtResource\(/m.test(node.block),
+      skinned: /^skeleton = NodePath\("\.\.\/\.\.\/Skeleton"\)/m.test(node.block) && /^bones = \["/m.test(node.block),
+    })),
+    nodes: nodes.filter(node => node.parent === '.').map(node => node.name + ':' + node.type),
+  };
+}
+
+/** Everything the rig documents deliver, loaded once; the validators and their negative controls work on a copy. */
+function delivery() {
+  const scenes = {}, hashes = {};
+  for (const body of BODIES) {
+    const scene = bytes(ROOT, RIG + sceneName(body) + '.tscn'), resource = 'res://assets/characters/rig/';
+    scenes[body] = sceneFacts(scene.toString('utf8'));
+    hashes[resource + sceneName(body) + '.tscn'] = hash(scene);
+    hashes[resource + sceneName(body) + '.svg'] = hash(bytes(ROOT, RIG + sceneName(body) + '.svg'));
+  }
+  const bound = [CONTENT + 'config/items.json', CONTENT + 'config/combat.json',
+    ...Object.keys(PACKS).map(pack => CONTENT + 'packs/bodies-' + pack + '.json')];
+  for (const file of bound) hashes[file] = hash(bytes(ROOT, file));
+  return {
+    scenes, hashes,
+    packs: Object.fromEntries(Object.keys(PACKS).map(pack =>
+      [pack, document(ROOT, CONTENT + 'packs/bodies-' + pack + '.json')])),
+    library: document(ROOT, LIBRARY), bow: document(ROOT, BOW), fits: document(ROOT, FITS),
+    items: document(ROOT, CONTENT + 'config/items.json'), combat: document(ROOT, CONTENT + 'config/combat.json'),
+  };
+}
+
+/** The layers a rig shows, in draw order, for hub selections such as {left: 'IT-03', tool: 'hammer'}. */
+function worn(d, selections) {
+  return d.scenes['CH-01'].layers.filter(layer => layer.slot !== undefined && selections[layer.slot] === layer.item)
+    .map(layer => layer.name);
+}
+
+function bindings(d, rows, expected, code) {
+  need(Array.isArray(rows) && equal(rows.map(row => row.path), expected), code, 'paths');
+  for (const row of rows) need(row.sha256 === d.hashes[row.path], code, row.path);
+}
+
+/** The body documents name the generated scenes by hash and repeat their bones and layers. */
+function validateBodies(d) {
+  const units = value => value / 128, close = (left, right) => Math.abs(left - right) <= 0.0011;
+  for (const [pack, ids] of Object.entries(PACKS)) {
+    const doc = d.packs[pack];
+    need(doc.id === 'bodies-' + pack && doc.kind === 'skeletal-rig' && doc.schemaVersion === 1 && doc.version === 1
+      && doc.rigPixelsPerWorldUnit === 128, 'RIG_PACK_ID', pack);
+    need(equal(doc.acceptance, PENDING), 'RIG_PACK_FALSE_ACCEPTANCE', pack);
+    need(Array.isArray(doc.bodies) && equal(doc.bodies.map(body => body.id), ids), 'RIG_PACK_BODIES', pack);
+    for (const body of doc.bodies) {
+      const scene = d.scenes[body.id], file = 'res://assets/characters/rig/' + sceneName(body.id);
+      need(body.scene?.path === file + '.tscn' && body.sheet?.path === file + '.svg', 'RIG_PACK_SCENE_PATH', body.id);
+      need(body.scene.sha256 === d.hashes[file + '.tscn'], 'RIG_PACK_SCENE_HASH', body.id);
+      need(body.sheet.sha256 === d.hashes[file + '.svg'], 'RIG_PACK_SHEET_HASH', body.id);
+      need(scene.body === body.id && equal(scene.nodes, ['Skeleton:Skeleton2D', 'Art:Node2D', 'Clips:AnimationPlayer',
+        'Tree:AnimationTree']), 'RIG_PACK_SCENE_BODY', body.id);
+      need(equal(body.bones, scene.bones) && scene.bones.length === 19, 'RIG_PACK_BONES', body.id);
+      need(equal(body.layers, scene.layers.map(layer => layer.slot === undefined ? {name: layer.name}
+        : {name: layer.name, slot: layer.slot, item: layer.item})), 'RIG_PACK_LAYERS', body.id);
+      need(['walk', 'jog', 'run'].every(gait => close(body.strideUnits?.[gait], units(scene.strides[gait])))
+        && close(body.heightUnits, units(scene.height)), 'RIG_PACK_MEASURES', body.id);
+    }
+  }
+  const first = d.scenes['CH-01'], shape = scene => scene.layers.map(layer => [layer.name, layer.slot, layer.item]);
+  for (const body of BODIES) {
+    need(equal(d.scenes[body].bones, first.bones) && equal(shape(d.scenes[body]), shape(first)), 'RIG_SAME_RIG', body);
+    need(d.scenes[body].layers.every(layer => layer.skinned && layer.textured
+      && layer.hidden === (layer.slot !== undefined)), 'RIG_LAYER_SKIN', body);
+  }
+}
+
+const BODY_CONTROLS = [
+  ['pack-kind', d => { d.packs.a.kind = 'pixel-atlas'; }, 'RIG_PACK_ID'],
+  ['false-acceptance', d => { d.packs.b.acceptance.visual = 'approved'; }, 'RIG_PACK_FALSE_ACCEPTANCE'],
+  ['missing-body', d => { d.packs.c.bodies.pop(); }, 'RIG_PACK_BODIES'],
+  ['scene-outside-rig-folder', d => { d.packs.a.bodies[0].scene.path = 'res://assets/other/ch01.tscn'; },
+    'RIG_PACK_SCENE_PATH'],
+  ['stale-scene-hash', d => { d.packs.a.bodies[1].scene.sha256 = '0'.repeat(64); }, 'RIG_PACK_SCENE_HASH'],
+  ['stale-sheet-hash', d => { d.packs.b.bodies[0].sheet.sha256 = '0'.repeat(64); }, 'RIG_PACK_SHEET_HASH'],
+  ['scene-of-another-body', d => { d.scenes['CH-03'].body = 'CH-02'; }, 'RIG_PACK_SCENE_BODY'],
+  ['missing-bone', d => { d.scenes['CH-05'].bones.pop(); }, 'RIG_PACK_BONES'],
+  ['undeclared-layer', d => { d.packs.c.bodies[0].layers.pop(); }, 'RIG_PACK_LAYERS'],
+  ['wrong-stride', d => { d.packs.a.bodies[0].strideUnits.walk += 0.5; }, 'RIG_PACK_MEASURES'],
+  ['body-with-other-layers', d => {
+    d.scenes['CH-04'].layers[3].item = 'IT-99';
+    d.packs.b.bodies[0].layers[3].item = 'IT-99';
+  }, 'RIG_SAME_RIG'],
+  ['unskinned-layer', d => { d.scenes['CH-07'].layers[20].skinned = false; }, 'RIG_LAYER_SKIN'],
+  ['item-shown-by-default', d => { d.scenes['CH-08'].layers[0].hidden = false; }, 'RIG_LAYER_SKIN'],
+];
+
+/** The melee clip the runtime picks for what the two hands hold; mirrors RigStrike for unbroken items. */
+function strikeClip(d, right, left) {
+  const style = item => d.library.strikeStyles[item] ?? 'none';
+  let front = style(right), back = style(left);
+  if (front === 'none' && back === 'none') {
+    if (right !== 'Empty' && left === 'Empty') back = d.library.strikeStyles.empty;
+    else front = d.library.strikeStyles.empty;
+  }
+  return 'strike_' + front + '_' + back;
+}
+
+/** The melee weapons of the combat configuration: every attack that needs an item and fires no projectile. */
+function meleeWeapons(d) {
+  return d.combat.attacks.filter(attack => attack.itemRef !== null && attack.projectile === null)
+    .map(attack => attack.itemRef);
+}
+
+/** What one hand can hold in the strike checks: nothing, each melee weapon, and the bow as a non-melee item. */
+function handItems(d) {
+  return ['Empty', ...meleeWeapons(d), 'IT-07'];
+}
+
+/** The clip library: locomotion and melee clips of every body and the strike table of both hands. */
+function validateLibrary(d) {
+  const doc = d.library, clips = doc.clips ?? {};
+  need(doc.id === 'locomotion-melee' && doc.kind === 'rig-clip-library' && doc.schemaVersion === 1 && doc.version === 1
+    && equal(doc.obligations, ['AN-01', 'AN-02', 'AN-03', 'AN-04', 'AN-05', 'AN-06']) && equal(doc.bodies, BODIES),
+  'ANIMATION_LIBRARY_ID');
+  need(equal(doc.acceptance, PENDING), 'ANIMATION_FALSE_ACCEPTANCE');
+  const timing = doc.timing ?? {};
+  need(timing.unit === 'seconds' && timing.clock === 'explicit-elapsed-only' && timing.gameplayEvents === 0
+    && timing.source === 'content/config/combat.json' && timing.contactFraction === 0.32
+    && timing.flinchSeconds === 0.25, 'ANIMATION_TIMING');
+  for (const body of BODIES) {
+    const scene = d.scenes[body].clips, declared = new Set([...Object.keys(clips), ...BOW_CLIPS, 'RESET']);
+    for (const [name, clip] of Object.entries(clips)) {
+      need(equal(scene[name], clip), 'ANIMATION_CLIP_SCENE', body + ' ' + name);
+    }
+    for (const name of Object.keys(scene)) need(declared.has(name), 'ANIMATION_CLIP_UNDECLARED', body + ' ' + name);
+  }
+  need(equal(clips.idle, {seconds: 3, loop: true})
+    && ['walk', 'jog', 'run'].every(name => equal(clips[name], {seconds: 1, loop: true}))
+    && equal(clips.jump, {seconds: 0.8, loop: false}) && equal(clips.flinch, {seconds: 0.1, loop: false})
+    && equal(clips.death, {seconds: 1, loop: false}), 'ANIMATION_LOCOMOTION');
+  const weapons = meleeWeapons(d), styles = doc.strikeStyles ?? {};
+  need(equal(Object.keys(styles).sort(), [...weapons, 'clip', 'empty'].sort()) && styles.empty === 'punch'
+    && styles.clip === 'strike_<right hand style>_<left hand style>'
+    && weapons.every(item => ['thrust', 'swing'].includes(styles[item])), 'ANIMATION_STRIKE_STYLES');
+  for (const right of handItems(d)) {
+    for (const left of handItems(d)) {
+      need(equal(clips[strikeClip(d, right, left)], {seconds: 1, loop: false}), 'ANIMATION_HAND_COMBINATION',
+        right + ' ' + left);
+    }
+  }
+  const strikes = STYLES.flatMap(front => STYLES.map(back => 'strike_' + front + '_' + back))
+    .filter(name => name !== 'strike_none_none');
+  need(equal(Object.keys(clips).filter(name => name.startsWith('strike_')).sort(), [...strikes].sort())
+    && strikes.every(name => equal(clips[name], {seconds: 1, loop: false})), 'ANIMATION_STRIKE_TABLE');
+  const tree = doc.tree ?? {};
+  need(equal(tree.locomotion, {transition: 'Loco', inputs: ['idle', 'move', 'air'], gaitBlend: 'Gait',
+    seeks: ['IdleSeek', 'GaitSeek', 'JumpSeek']})
+    && equal(tree.upperBody, {transition: 'Act', inputs: [...strikes, 'hammer', 'chop', 'carry', 'reach', 'eat', 'spit',
+      'bow_front', 'bow_back'], seek: 'ActSeek', mix: 'UpperMix'})
+    && equal(tree.fullBody, {transition: 'Full', inputs: ['sit', 'gather', 'death'], seek: 'FullSeek', mix: 'FullMix'})
+    && equal(tree.additive, {flinch: 'Flinch'}), 'ANIMATION_TREE');
+  bindings(d, doc.bindings, [CONTENT + 'config/items.json', CONTENT + 'config/combat.json',
+    ...Object.keys(PACKS).map(pack => CONTENT + 'packs/bodies-' + pack + '.json')], 'ANIMATION_BINDING');
+}
+
+function withoutClip(d, name) {
+  delete d.library.clips[name];
+  for (const body of BODIES) delete d.scenes[body].clips[name];
+}
+
+const LIBRARY_CONTROLS = [
+  ['other-document', d => { d.library.kind = 'pixel-clips'; }, 'ANIMATION_LIBRARY_ID'],
+  ['missing-body', d => { d.library.bodies.pop(); }, 'ANIMATION_LIBRARY_ID'],
+  ['false-acceptance', d => { d.library.acceptance.completedObligations.push('AN-04'); }, 'ANIMATION_FALSE_ACCEPTANCE'],
+  ['gameplay-event', d => { d.library.timing.gameplayEvents = 1; }, 'ANIMATION_TIMING'],
+  ['late-contact', d => { d.library.timing.contactFraction = 0.5; }, 'ANIMATION_TIMING'],
+  ['clip-missing-in-one-body', d => { delete d.scenes['CH-03'].clips.walk; }, 'ANIMATION_CLIP_SCENE'],
+  ['clip-length-differs', d => { d.library.clips.jog.seconds = 2; }, 'ANIMATION_CLIP_SCENE'],
+  ['undeclared-scene-clip', d => { d.scenes['CH-06'].clips.dance = {seconds: 1, loop: true}; },
+    'ANIMATION_CLIP_UNDECLARED'],
+  ['idle-does-not-loop', d => {
+    d.library.clips.idle.loop = false;
+    for (const body of BODIES) d.scenes[body].clips.idle.loop = false;
+  }, 'ANIMATION_LOCOMOTION'],
+  ['weapon-without-style', d => { delete d.library.strikeStyles['IT-05']; }, 'ANIMATION_STRIKE_STYLES'],
+  ['unknown-style', d => { d.library.strikeStyles['IT-06'] = 'slam'; }, 'ANIMATION_STRIKE_STYLES'],
+  ['club-and-knife-without-clip', d => withoutClip(d, 'strike_swing_thrust'), 'ANIMATION_HAND_COMBINATION'],
+  ['fists-without-clip', d => withoutClip(d, 'strike_punch_none'), 'ANIMATION_HAND_COMBINATION'],
+  ['incomplete-strike-table', d => withoutClip(d, 'strike_punch_punch'), 'ANIMATION_STRIKE_TABLE'],
+  ['tree-without-strike', d => { d.library.tree.upperBody.inputs.shift(); }, 'ANIMATION_TREE'],
+  ['stale-binding', d => { d.library.bindings[1].sha256 = '0'.repeat(64); }, 'ANIMATION_BINDING'],
+  ['missing-binding', d => { d.library.bindings.pop(); }, 'ANIMATION_BINDING'],
+];
+
+/** Runs every negative control on a copy of the delivery; each must fail with its named diagnostic. */
+function controls(d, validate, rows) {
+  validate(d);
+  return rows.map(([id, mutate, code]) => {
+    const copy = structuredClone(d);
+    mutate(copy);
+    let message;
+    try { validate(copy); } catch (error) { message = error.message; }
+    need(message !== undefined && message.startsWith(code + ' '), 'RIG_NEGATIVE_CONTROL', id + ': ' + message);
+    return {id, diagnostic: message.trim()};
+  });
+}
+
+// The hub driver. Each case appends its constants and its own `run()`.
+const HUB_DRIVER = String.raw`extends SceneTree
+# Drives the real inspection hub in an owned copy of the game project. It records what the rig page shows after each
+# action; the case that started it asserts on the recorded rows.
+const CURRENT := "Shell/Workspace/Preview/Surface/Current"
+const FAILURES := "Shell/Workspace/Preview/Failures"
+const BROWSER := "Shell/Workspace/Controls/Browser/"
+var hub: Node
+var rows: Array = []
+var notes: Dictionary = {}
+var originals: Dictionary = {}
+
+func _initialize() -> void:
+  call_deferred("main")
+
+func main() -> void:
+  root.size = Vector2i(1280, 720)
+  hub = load("res://inspection/Inspection.tscn").instantiate()
+  root.add_child(hub)
+  await loaded()
+  var script_path: String = hub.get_script().resource_path
+  await run()
+  for target in originals.keys():
+    restore(target)
+  hub.queue_free()
+  await process_frame
+  var digest := HashingContext.new()
+  digest.start(HashingContext.HASH_SHA256)
+  digest.update(FileAccess.get_file_as_bytes("res://.godot/mono/temp/bin/Debug/KingdomZombies.dll"))
+  var nonce := OS.get_environment("RIG_PROOF_NONCE")
+  var file := FileAccess.open("res://native-results.json", FileAccess.WRITE)
+  file.store_string(JSON.stringify({"pid": OS.get_process_id(), "nonce": nonce, "script": script_path,
+    "assemblySha256": digest.finish().hex_encode(), "rows": rows, "notes": notes}))
+  file.close()
+  print("RIG_PROBE_COMPLETE " + nonce)
+  quit()
+
+func loaded() -> void:
+  for i in 900:
+    await process_frame
+    if hub.get_node("Shell/Toolbar/Cancel").disabled:
+      return
+
+func choose(control: OptionButton, value: String) -> bool:
+  for i in control.item_count:
+    if control.get_item_text(i) == value:
+      control.select(i)
+      control.item_selected.emit(i)
+      return true
+  return false
+
+func open(id: String) -> bool:
+  var category: OptionButton = hub.get_node("Shell/Workspace/Navigation/Category")
+  if category.selected < 0 or category.get_item_text(category.selected) != "Characters":
+    choose(category, "Characters")
+  var list: ItemList = hub.get_node(BROWSER + "Resources")
+  for i in list.item_count:
+    if list.get_item_text(i).begins_with(id + " · "):
+      list.select(i)
+      list.item_selected.emit(i)
+      await process_frame
+      return true
+  return false
+
+func page() -> Node:
+  return hub.get_node_or_null(CURRENT + "/Character")
+
+func pick(row: String, value: String) -> bool:
+  return choose(page().get_node("Controls/Slots/" + row + "/Select"), value)
+
+func press(button: String) -> void:
+  page().get_node("Controls/Slots/" + button).pressed.emit()
+
+# Steps the paused preview until it shows the given time of the clip.
+func step_to(seconds: float) -> void:
+  for i in 80:
+    if absf(page().get_meta("time") - seconds) < 0.0001:
+      return
+    press("Step")
+
+func search(query: String) -> void:
+  var field: LineEdit = hub.get_node(BROWSER + "Search")
+  field.text = query
+  field.text_changed.emit(query)
+  await process_frame
+
+func shown(rig: Node) -> Array:
+  var names: Array = []
+  for layer in rig.get_node("Art").get_children():
+    if layer is Polygon2D and layer.has_meta("slot") and layer.visible:
+      names.append(str(layer.name))
+  return names
+
+# The shown equipment layers that can really draw: textured, with a mesh, and skinned to the skeleton of this rig.
+func drawable(rig: Node) -> Array:
+  var names: Array = []
+  for layer in rig.get_node("Art").get_children():
+    if layer is Polygon2D and layer.has_meta("slot") and layer.visible and layer.texture != null \
+        and layer.polygon.size() >= 3 and layer.get_node_or_null(layer.skeleton) == rig.get_node("Skeleton"):
+      names.append(str(layer.name))
+  return names
+
+func bones(rig: Node) -> Dictionary:
+  var out := {"HipsY": snappedf(rig.get_node("Skeleton/Hips").position.y, 0.01)}
+  for bone in rig.get_node("Skeleton").find_children("*", "Bone2D", true, false):
+    out[str(bone.name)] = snappedf(bone.rotation, 0.0001)
+  return out
+
+# Where the two hands are, seen from the chest: the direction of each hand and the distance between them.
+func hands(rig: Node) -> Dictionary:
+  var skeleton: Node = rig.get_node("Skeleton")
+  var chest: Vector2 = skeleton.find_child("Chest", true, false).global_position
+  var back: Vector2 = skeleton.find_child("HandBack", true, false).global_position - chest
+  var front: Vector2 = skeleton.find_child("HandFront", true, false).global_position - chest
+  return {"back": snappedf(back.angle(), 0.001), "front": snappedf(front.angle(), 0.001),
+    "apart": snappedf(back.distance_to(front), 0.1)}
+
+func selections() -> Dictionary:
+  var out := {}
+  for row in page().get_node("Controls/Slots").get_children():
+    var select := row.get_node_or_null("Select") as OptionButton
+    if select != null:
+      out[str(row.name)] = select.get_item_text(select.selected) if select.selected >= 0 else ""
+  return out
+
+func options(row: String) -> Array:
+  var select: OptionButton = page().get_node("Controls/Slots/" + row + "/Select")
+  var out: Array = []
+  for i in select.item_count:
+    out.append(select.get_item_text(i))
+  return out
+
+func snap(label: String, extra: Dictionary = {}) -> void:
+  var character := page()
+  var failures: String = hub.get_node(FAILURES).text
+  var row := {"label": label, "open": character != null, "status": hub.get_node("Summary/Status").text,
+    "failures": failures.substr(maxi(0, failures.length() - 600)), "failuresVisible": hub.get_node(FAILURES).visible,
+    "pages": hub.get_node(CURRENT).get_child_count(), "recheck": not hub.get_node("Shell/Toolbar/Recheck").disabled}
+  if character != null:
+    var rig: Node2D = character.get_node("Rig")
+    for key in ["obligation", "body", "clip", "time", "layers", "playing", "error"]:
+      row[key] = character.get_meta(key) if character.has_meta(key) else null
+    row["line"] = character.get_node("Status").text
+    row["rig"] = {"body": rig.get_meta("body"), "clip": rig.get_meta("clip"), "time": rig.get_meta("time"),
+      "layers": rig.get_meta("layers"), "facing": rig.scale.x, "shown": shown(rig), "drawable": drawable(rig)}
+    row["selected"] = selections()
+    row["stepDisabled"] = character.get_node("Controls/Slots/Step").disabled
+    row["play"] = character.get_node("Controls/Slots/Play").text
+  row.merge(extra)
+  rows.append(row)
+
+func inject(target: String, fault: String) -> void:
+  var file := "res://" + target
+  if not originals.has(target):
+    originals[target] = FileAccess.get_file_as_bytes(file)
+  if fault == "":
+    DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+    return
+  var out := FileAccess.open(file, FileAccess.WRITE)
+  out.store_buffer(FileAccess.get_file_as_bytes("res://faults/" + fault))
+  out.close()
+
+func restore(target: String) -> void:
+  var out := FileAccess.open("res://" + target, FileAccess.WRITE)
+  out.store_buffer(originals[target])
+  out.close()
+  originals.erase(target)
+
+# Each fault is [label, obligation, file, replacement under faults/ or "" to delete the file].
+func faults(list: Array) -> void:
+  for item in list:
+    inject(item[2], item[3])
+    await open(item[1])
+    snap("fault " + item[0])
+    restore(item[2])
+    await open(item[1])
+    snap("restored " + item[0])
+
+func mount(body: String) -> Node2D:
+  var rig: Node2D = load("res://assets/characters/rig/ch" + body.substr(3) + ".tscn").instantiate()
+  root.add_child(rig)
+  return rig
+
+func clip_bones(rig: Node, clip: String, seconds: float) -> Dictionary:
+  var player: AnimationPlayer = rig.get_node("Clips")
+  player.play(clip)
+  player.seek(seconds, true)
+  player.pause()
+  return bones(rig)
+
+# Applies animation tree parameters the way the game does and returns the settled pose. The first advance lets the
+# cross-fades of the transitions finish; the values are then applied again without moving time.
+func tree_bones(rig: Node, requests: Dictionary, values: Dictionary) -> Dictionary:
+  var tree: AnimationTree = rig.get_node("Tree")
+  tree.active = true
+  for key in requests:
+    tree.set("parameters/" + key + "/transition_request", requests[key])
+  for turn in 3:
+    for key in values:
+      tree.set("parameters/" + key, values[key])
+    tree.advance(0.5 if turn == 0 else 0.0)
+  return bones(rig)
 `;
-const REPLACEMENT_METHOD=String.raw`
- private object? _replacementError;
- private readonly List<object> _replacementChecks=new();
- private readonly List<object> _states=new();
- private void Observe(bool pass,string id){Check(pass,id);_replacementChecks.Add(new{id,pass});}
- private static string Layers(Node2D root){return string.Join("|",root.GetNode("Art").GetChildren().OfType<Sprite2D>().Select(s=>s.Name+":"+(s.HasMeta("item")?s.GetMeta("item").AsString():s.GetMeta("part").AsString())+":"+s.ZIndex.ToString(System.Globalization.CultureInfo.InvariantCulture)+":"+s.Position.X.ToString(System.Globalization.CultureInfo.InvariantCulture)+","+s.Position.Y.ToString(System.Globalization.CultureInfo.InvariantCulture)).Order(StringComparer.Ordinal));}
- private static object Presentation(object preview){return preview.GetType().GetField("_presentation",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(preview)!;}
- private static bool Contact(object presentation,long generation){return (bool)presentation.GetType().GetMethod("TryContact")!.Invoke(presentation,new object[]{generation})!;}
- private static void Button(Node2D root,string id){root.GetNode<Button>("Controls/Slots/"+id).EmitSignal(Godot.Button.SignalName.Pressed);}
- private void Prepare(Node2D root,object preview){Button(root,"Reset");Select(root,"Body","CH-04");Select(root,"left","IT-05");Select(root,"right","IT-06");Select(root,"Movement","Walk");Select(root,"Action","Melee");Invoke(preview,"Tick",.4);Check(root.HasNode("Art/Contact"),"replacement-mid-contact");}
- private async Task Operations(Node2D root,object preview){
-  var neighbour=new Node2D();AddChild(neighbour);object other=Create(neighbour);Invoke(other,"Attach");Select(neighbour,"left","IT-04");Select(neighbour,"Movement","Walk");Select(neighbour,"Action","Melee");Invoke(other,"Tick",.15);string unchanged=Layers(neighbour),sample=neighbour.GetMeta("sample").AsString();var texture=neighbour.GetNode<Sprite2D>("Art/Body_lower").Texture;using var image=texture.GetImage();byte[] pixels=image.GetData();
-  string? final=null;foreach(bool facingFirst in new[]{true,false}){Prepare(root,preview);var before=Sample(root);if(facingFirst)Select(root,"Facing","Left");Select(root,"left","IT-03");Select(root,"right","IT-04");if(!facingFirst)Select(root,"Facing","Left");var after=Sample(root);string layers=Layers(root);if(final is null)final=layers;Observe(StringComparer.Ordinal.Equals(layers,final)&&StringComparer.Ordinal.Equals(after.GetProperty("leftItem").GetString(),"IT-03")&&StringComparer.Ordinal.Equals(after.GetProperty("rightItem").GetString(),"IT-04")&&after.GetProperty("facing").GetInt32()==-1,"H15-order-"+(facingFirst?"facing-gear":"gear-facing"));Observe(after.GetProperty("strideSeconds").GetDouble()==before.GetProperty("strideSeconds").GetDouble(),"H15-stride-order-"+(facingFirst?"a":"b"));}
-  foreach(var order in new[]{new[]{"Facing","Body","left","armor","right"},new[]{"right","armor","left","Body","Facing"},new[]{"Body","right","Facing","left","armor"}}){Prepare(root,preview);foreach(string key in order)Select(root,key,key switch{"Facing"=>"Left","Body"=>"CH-08","left"=>"IT-03","right"=>"IT-04",_=>"IT-19"});var s=Sample(root);Observe(StringComparer.Ordinal.Equals(s.GetProperty("body").GetString(),"CH-08")&&s.GetProperty("facing").GetInt32()==-1&&StringComparer.Ordinal.Equals(s.GetProperty("leftItem").GetString(),"IT-03")&&StringComparer.Ordinal.Equals(s.GetProperty("rightItem").GetString(),"IT-04")&&Gear(root,"armor").All(g=>StringComparer.Ordinal.Equals(g.GetMeta("item").AsString(),"IT-19")),"H15-rapid-"+string.Join("-",order));Select(root,"armor","Empty");}
-  foreach(var change in new[]{("Body","CH-07"),("left","IT-03"),("right","IT-04"),("armor","IT-20"),("Movement","Faster"),("Action","None")}){Prepare(root,preview);var retired=root.GetNode("Art").GetChildren().ToArray();long generation=Sample(root).GetProperty("generation").GetInt64();object presentation=Presentation(preview);Select(root,change.Item1,change.Item2);Observe(retired.All(n=>n.GetParent() is null)&&!root.HasNode("Art/Contact")&&!Contact(presentation,generation),"H18-retired-"+change.Item1);var current=Sample(root);Observe(current.GetProperty("generation").GetInt64()>generation,"H18-generation-"+change.Item1);Select(root,"Action","Melee");string lower=Part(root,"lower");Invoke(preview,"Tick",.13);Observe(!StringComparer.Ordinal.Equals(Part(root,"lower"),lower)&&StringComparer.Ordinal.Equals(Sample(root).GetProperty("action").GetString(),"melee"),"H18-restart-"+change.Item1);if(StringComparer.Ordinal.Equals(change.Item1,"armor"))Select(root,"armor","Empty");}
-  Prepare(root,preview);var facing=Sample(root);Select(root,"Facing","Left");var flipped=Sample(root);Observe(flipped.GetProperty("actionSeconds").GetDouble()==facing.GetProperty("actionSeconds").GetDouble()&&flipped.GetProperty("strideSeconds").GetDouble()==facing.GetProperty("strideSeconds").GetDouble()&&flipped.GetProperty("generation").GetInt64()==facing.GetProperty("generation").GetInt64(),"H15-immediate-facing-phase");
-  using var afterImage=texture.GetImage();Observe(StringComparer.Ordinal.Equals(unchanged,Layers(neighbour))&&StringComparer.Ordinal.Equals(sample,neighbour.GetMeta("sample").AsString())&&pixels.SequenceEqual(afterImage.GetData()),"shared-neighbour-isolation");
-  Button(root,"Reset");Select(root,"Movement","Walk");Select(root,"Action","Melee");double start=Sample(root).GetProperty("strideSeconds").GetDouble();Button(root,"Step");Observe(Sample(root).GetProperty("strideSeconds").GetDouble()>start,"transport-single-step");double paused=Sample(root).GetProperty("strideSeconds").GetDouble();await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);Observe(Sample(root).GetProperty("strideSeconds").GetDouble()==paused,"transport-paused");
-  foreach(string speed in new[]{"0.25×","0.5×","1×","2×"}){Select(root,"PlaybackSpeed",speed);Button(root,"Play");await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);double before=Sample(root).GetProperty("strideSeconds").GetDouble();Invoke(preview,"Frame");double delta=root.GetProcessDeltaTime()*(speed switch{"0.25×"=>.25,"0.5×"=>.5,"1×"=>1,_=>2});double after=Sample(root).GetProperty("strideSeconds").GetDouble();Observe(Math.Abs(after-(before+delta)% .24)<.00001&&root.GetNode<Button>("Controls/Slots/Step").Disabled,"transport-speed-"+speed);Button(root,"Play");Observe(!root.GetNode<Button>("Controls/Slots/Step").Disabled,"transport-pause-"+speed);}
-  Button(root,"Reset");var reset=Sample(root);Observe(StringComparer.Ordinal.Equals(reset.GetProperty("movement").GetString(),"idle")&&StringComparer.Ordinal.Equals(reset.GetProperty("action").GetString(),"none")&&StringComparer.Ordinal.Equals(reset.GetProperty("leftItem").GetString(),"Empty")&&reset.GetProperty("actionSeconds").GetDouble()==0,"transport-reset");
-  Prepare(neighbour,other);long old=Sample(neighbour).GetProperty("generation").GetInt64();object late=Presentation(other);var oldControl=neighbour.GetNode<OptionButton>("Controls/Slots/left/Select");Invoke(other,"Detach");oldControl.EmitSignal(OptionButton.SignalName.ItemSelected,0);bool rejected=false;try{Invoke(other,"Tick",.1);}catch(TargetInvocationException error) when(error.InnerException is InvalidOperationException e&&StringComparer.Ordinal.Equals(e.Message,"CHARACTER_DETACHED")){rejected=true;}Observe(rejected&&!Contact(late,old)&&neighbour.GetNode("Art").GetChildCount()==0,"detached-late-callback-contact");neighbour.QueueFree();
- }
- private void State(bool pass,string id,string setup){Check(pass,"CHARACTER-PREVIEW-"+id);_states.Add(new{id,pass,setup});}
- private async Task Replacement(){
-  var hubType=_assembly.GetType("KingdomZombies.Inspection.InspectionRoot",true)!;
-  var skeleton=ResourceLoader.Load<PackedScene>("res://inspection-fixture.tscn").Instantiate<Node2D>();
-  var hub=(Node2D)Activator.CreateInstance(hubType)!;
-  foreach(Node child in skeleton.FindChildren("*","",true,false))child.Owner=null;
-  foreach(Node child in skeleton.GetChildren()){skeleton.RemoveChild(child);hub.AddChild(child);}
-  skeleton.QueueFree();AddChild(hub);
-  for(int frame=0;frame<200&&!hub.GetNode<Button>("Shell/Toolbar/Cancel").Disabled;frame++)await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
-  Check(hub.GetNode<Button>("Shell/Toolbar/Cancel").Disabled,"replacement-hub-ready");
-  var selected=hubType.GetField("_selected",BindingFlags.Instance|BindingFlags.NonPublic)!;
-  var category=hubType.GetField("_category",BindingFlags.Instance|BindingFlags.NonPublic)!;
-  var selection=hubType.GetMethod("Selection",BindingFlags.Instance|BindingFlags.NonPublic)!;
-  var recheck=hubType.GetMethod("Recheck",BindingFlags.Instance|BindingFlags.NonPublic)!;
-  selected.SetValue(hub,"CH-no-data");category.SetValue(hub,"Characters");selection.Invoke(hub,null);State(!hub.HasNode("Shell/Workspace/Preview/Surface/Current/Character")&&hub.GetNode<TextEdit>("Shell/Workspace/Preview/Metadata").Text.Contains("No validated definition",StringComparison.Ordinal),"empty","absent character identity, no native body");
-  recheck.Invoke(hub,null);State(hub.GetNode<Label>("Summary/Status").Text.Contains("Loading",StringComparison.Ordinal)&&!hub.GetNode<Button>("Shell/Toolbar/Cancel").Disabled,"loading","new bounded resource read before completion");
-  for(int frame=0;frame<200&&!hub.GetNode<Button>("Shell/Toolbar/Cancel").Disabled;frame++)await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
-  selected.SetValue(hub,"CH-06");category.SetValue(hub,"Characters");selection.Invoke(hub,null);
-  Check(hub.HasNode("Shell/Workspace/Preview/Surface/Current/Character/Controls/Slots/Movement/Select"),"replacement-valid-character-control");
-  var character=hub.GetNode<Node2D>("Shell/Workspace/Preview/Surface/Current/Character");State(character.HasNode("Art/Body_upper")&&character.HasNode("Controls/Slots/Play"),"populated","valid CH-06 with real authored body and transport");
-  await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);var scroll=character.GetNode<ScrollContainer>("Controls");State(scroll.GetNode<Control>("Slots").Size.Y>scroll.Size.Y&&scroll.GetVScrollBar().MaxValue>scroll.GetVScrollBar().Page,"overflow","all actual equipment and transport rows exceed bounded scroll viewport");scroll.ScrollVertical=200;State(scroll.ScrollVertical>0,"overflow-scroll","real native scrolling changes offset");
-  string longName=string.Join(" ",Enumerable.Repeat("extended character provenance",40));selected.SetValue(hub,longName);selection.Invoke(hub,null);hub.GetNode<Button>("Shell/Workspace/Preview/Actions/Details").EmitSignal(Godot.Button.SignalName.Pressed);State(StringComparer.Ordinal.Equals(hub.GetNode<Label>("Summary/ResourceId").Text,longName)&&hub.GetNode<Label>("Summary/ResourceId").AutowrapMode==TextServer.AutowrapMode.WordSmart&&hub.GetNode<TextEdit>("Shell/Workspace/Preview/Metadata").Visible,"long-text","unusually long absent-selection identity projected through actual Selection and native wrapping summary");selected.SetValue(hub,"CH-06");selection.Invoke(hub,null);
-  string file=ProjectSettings.GlobalizePath("res://content/animation/locomotion-melee.json");
-  byte[] original=System.IO.File.ReadAllBytes(file);string exceptionType=string.Empty,message=string.Empty;
-  try{
-   System.IO.File.WriteAllText(file,"{\"id\":\"locomotion-melee\",\"id\":\"locomotion-melee\"}");
-   try{selection.Invoke(hub,null);}catch(TargetInvocationException error) when(error.InnerException is System.IO.InvalidDataException){exceptionType=error.InnerException.GetType().FullName!;message=error.InnerException.Message;}
-   string failures=hub.GetNode<TextEdit>("Shell/Workspace/Preview/Failures").Text;
-   bool errorVisible=hub.GetNode<TextEdit>("Shell/Workspace/Preview/Failures").Visible&&failures.Contains("content/animation/locomotion-melee.json",StringComparison.Ordinal)&&failures.Contains("CHARACTER_DUPLICATE_KEY",StringComparison.Ordinal);
-   bool transportUsable=hub.GetNode<Button>("Shell/Toolbar/Recheck").Visible&&!hub.GetNode<Button>("Shell/Toolbar/Recheck").Disabled;
-   State(errorVisible&&transportUsable&&!hub.HasNode("Shell/Workspace/Preview/Surface/Current/Character"),"error","duplicate required animation key through actual Selection");
-   System.IO.File.WriteAllBytes(file,original);recheck.Invoke(hub,null);for(int frame=0;frame<200&&!hub.GetNode<Button>("Shell/Toolbar/Cancel").Disabled;frame++)await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);selected.SetValue(hub,"CH-06");selection.Invoke(hub,null);bool recovered=hub.HasNode("Shell/Workspace/Preview/Surface/Current/Character/Art/Body_lower")&&!hub.GetNode<TextEdit>("Shell/Workspace/Preview/Failures").Text.Contains("CHARACTER_DUPLICATE_KEY",StringComparison.Ordinal);Observe(recovered,"actual-root-recheck-recovery");
-   string partial=ProjectSettings.GlobalizePath("res://content/animation/fits-c.json");byte[] fitted=System.IO.File.ReadAllBytes(partial);try{System.IO.File.Delete(partial);selection.Invoke(hub,null);string diagnostic=hub.GetNode<TextEdit>("Shell/Workspace/Preview/Failures").Text;State(!hub.HasNode("Shell/Workspace/Preview/Surface/Current/Character")&&diagnostic.Contains("content/animation/fits-c.json",StringComparison.Ordinal)&&diagnostic.Contains("CHARACTER_FITS_MISSING",StringComparison.Ordinal),"partial","only profile c absent while profiles a/b and other selected content remain present");}finally{System.IO.File.WriteAllBytes(partial,fitted);}selection.Invoke(hub,null);Observe(hub.HasNode("Shell/Workspace/Preview/Surface/Current/Character/Art/Body_lower"),"partial-restored");
-   _replacementError=new{body="CH-06",fixture="duplicate-animation-definition",exceptionType,message,failures,errorVisible,transportUsable,recovered};
-  }finally{System.IO.File.WriteAllBytes(file,original);hub.QueueFree();}
-  await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
- }
+
+const GAME_ITEMS = ['project.godot', 'foundation', 'inspection', 'content', 'assets', '.godot/mono/temp/bin/Debug'];
+
+function clean(record) {
+  return record.stderr.trim() === '' && !/ERROR:|SCRIPT ERROR:|WARNING:|FATAL|leaked/i.test(record.stdout);
+}
+
+/**
+ * Runs a hub script in an owned copy of the game project and returns what it recorded. `faults` are replacement
+ * files the script may copy over a content file of the copy; the tracked files are never touched.
+ */
+async function probe(context, name, script, faults = {}) {
+  const project = inside(context.directory, name + '-project'), game = path.join(ROOT, 'src/godot-game/game');
+  fs.mkdirSync(project);
+  for (const item of GAME_ITEMS) fs.cpSync(path.join(game, item), path.join(project, item), {recursive: true});
+  for (const [file, value] of Object.entries(faults)) write(project, 'faults/' + file, Buffer.from(value));
+  write(project, 'probe.gd', Buffer.from(HUB_DRIVER + script));
+  const debug = path.join(game, '.godot/mono/temp/bin/Debug');
+  const closure = fs.readdirSync(debug).filter(file => fs.statSync(path.join(debug, file)).isFile())
+    .map(file => ({file, sha256: hash(fs.readFileSync(path.join(debug, file)))}));
+  write(context.directory, name + '-assemblies.json', closure);
+  const executable = require('../case-support.cjs').nativeEngine();
+  const env = {...isolated(), ...runner.environment(context.directory), RIG_PROOF_NONCE: context.nonce};
+  const imported = await runner.command(context, name + '-native-import', executable,
+    ['--headless', '--path', project, '--editor', '--import', '--quit'], {env});
+  need(clean(imported), 'RIG_IMPORT_CLEAN', name);
+  const child = await runner.command(context, name + '-native-run', executable,
+    ['--headless', '--path', project, '--script', 'res://probe.gd', '--quit-after', '20000'], {env});
+  need(clean(child) && child.stdout.includes('RIG_PROBE_COMPLETE ' + context.nonce), 'RIG_PROBE_MARKER', name);
+  const result = document(project, 'native-results.json');
+  need(result.pid === child.pid && result.nonce === context.nonce
+    && result.script === 'res://inspection/InspectionRoot.cs', 'RIG_PROBE_IDENTITY', name);
+  need(result.assemblySha256 === closure.find(row => row.file === 'KingdomZombies.dll').sha256, 'RIG_PROBE_ASSEMBLY',
+    name);
+  return result;
+}
+
+async function strictBuild(context, name) {
+  const build = await runner.command(context, name, 'dotnet', ['build',
+    inside(ROOT, 'src/godot-game/KingdomZombies.slnx'), '--no-restore', '--disable-build-servers',
+    '-p:UseSharedCompilation=false', '-nodeReuse:false', '-p:NuGetAudit=false', '-v:q'], {env: isolated()});
+  need(/0 Warning\(s\)[\s\S]*0 Error\(s\)/.test(build.stdout), 'RIG_CLEAN_BUILD', name);
+}
+
+/** Runs compiled tests by filter and requires at least `minimum` of them, all passing. */
+async function compiled(context, name, filter, minimum) {
+  const directory = inside(context.directory, 'compiled');
+  fs.mkdirSync(directory, {recursive: true});
+  const assembly = inside(ROOT, 'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll');
+  await runner.command(context, name, 'dotnet', [assembly, ...filter, '--report-xunit-junit',
+    '--report-xunit-junit-filename', 'tests.xml', '--results-directory', directory, '--no-ansi', '--progress', 'off',
+    '--parallel', 'none', '--timeout', '45s'], {env: isolated()});
+  const report = fs.readFileSync(path.join(directory, 'tests.xml'), 'utf8');
+  const cases = [...report.matchAll(/<testcase\b/g)].length;
+  const bad = [...report.matchAll(/<(failure|error|skipped)\b/g)].length;
+  need(cases >= minimum && bad === 0, 'RIG_COMPILED_TESTS', name + ' ' + JSON.stringify({cases, bad, minimum}));
+  return {name, cases};
+}
+
+/** The rig page defaults of each obligation: body, clip, seconds into the clip and the equipment layers shown. */
+function defaults(d) {
+  const bow = {left: 'IT-07', right: 'IT-02', 'left-arrow': 'IT-02'};
+  const table = {
+    'AN-01': ['CH-01', 'idle', 0], 'AN-02': ['CH-01', 'walk', 0], 'AN-03': ['CH-01', 'jump', 0.4],
+    'AN-04': ['CH-01', 'strike_punch_none', 0.32], 'AN-05': ['CH-01', 'strike_none_thrust', 0.32, {left: 'IT-03'}],
+    'AN-06': ['CH-01', 'strike_swing_thrust', 0.32, {left: 'IT-03', right: 'IT-04'}],
+    'AN-07': ['CH-01', 'bow_hold_back', 0.5, bow], 'AN-08': ['CH-01', 'bow_drawn_back', 0.5, bow],
+    'AN-10': ['CH-01', 'sit', 0], 'AN-11': ['CH-01', 'gather', 0], 'AN-12': ['CH-01', 'hammer', 0, {tool: 'hammer'}],
+    'AN-13': ['CH-01', 'reach', 0.5], 'AN-14': ['CH-01', 'eat', 0.5], 'AN-15': ['CH-06', 'spit', 0.5],
+    'AN-16': ['CH-08', 'death', 0.5],
+  };
+  for (const body of BODIES) table[body] = [body, 'idle', 0];
+  return Object.fromEntries(Object.entries(table).map(([id, [body, clip, time, selections = {}]]) =>
+    [id, {obligation: id, body, clip, time, layers: worn(d, selections)}]));
+}
+
+function clipSeconds(d, clip) {
+  return (d.library.clips[clip] ?? d.bow.clips[clip]).seconds;
+}
+
+/**
+ * Requires one recorded rig page row to show the expected state. The page metas, the rig metas, the layers that are
+ * actually visible in the scene, the selectors and the status line must agree with each other and the expectation.
+ */
+function expectPage(d, row, expected) {
+  const fail = detail => need(false, 'RIG_PAGE', row.label + ': ' + detail + ' '
+    + JSON.stringify({...row, failures: undefined, selected: undefined}));
+  if (!row.open || row.pages !== 1) fail('not open');
+  const layers = expected.layers.join(','), facing = expected.facing ?? 1, playing = expected.playing ?? false;
+  if (row.obligation !== expected.obligation) fail('obligation');
+  if (row.body !== expected.body || row.rig.body !== expected.body || row.selected.Body !== expected.body) fail('body');
+  if (row.clip !== expected.clip || row.rig.clip !== expected.clip || row.selected.Animation !== expected.clip) {
+    fail('clip');
+  }
+  if (Math.abs(row.time - expected.time) > 1e-6 || row.rig.time !== row.time) fail('time');
+  if (row.layers !== layers || row.rig.layers !== layers || row.rig.shown.join(',') !== layers
+    || row.rig.drawable.join(',') !== layers) fail('layers');
+  if (row.rig.facing !== facing || row.selected.Facing !== (facing === 1 ? 'Right' : 'Left')) fail('facing');
+  if (row.playing !== playing || row.stepDisabled !== playing
+    || row.play !== (playing ? 'Pause preview' : 'Play preview')) fail('transport');
+  const line = [expected.obligation, expected.body, expected.clip, row.time.toFixed(3) + ' s of '
+    + clipSeconds(d, expected.clip).toFixed(3) + ' s'].join(' · ');
+  if (row.line !== line) fail('status line');
+  if ((row.error ?? null) !== (expected.error ?? null)) fail('error');
+}
+
+/** Requires a recorded fault row: no rig page, and the named diagnostic of the selected obligation is visible. */
+function expectFault(row, obligation, diagnostic) {
+  need(row.open === false && row.pages === 0 && row.failuresVisible === true && row.recheck === true
+    && row.failures.includes(obligation + ': ' + diagnostic)
+    && row.status === 'Error — ' + obligation + '; choose Recheck resources', 'RIG_FAULT',
+  row.label + ' expected ' + diagnostic + ' got ' + JSON.stringify({...row, failures: row.failures.slice(-240)}));
+}
+
+function near(left, right, names, tolerance = 0.002) {
+  return names.every(name => Math.abs(left[name] - right[name]) <= tolerance);
+}
+
+function rowOf(result, label) {
+  const found = result.rows.filter(row => row.label === label);
+  need(found.length === 1, 'RIG_PROBE_ROW', label + ' ' + found.length);
+  return found[0];
+}
+
+const DUPLICATE_KEY = Buffer.from('{"id":"locomotion-melee","id":"locomotion-melee"}');
+
+/** A content document with one change, as the bytes of an injected fault. */
+function changed(value, mutate) {
+  const copy = structuredClone(value);
+  mutate(copy);
+  return Buffer.from(JSON.stringify(copy, null, 2) + '\n');
+}
+
+// A fault is [label, obligation, content file, replacement bytes or null to delete the file, expected diagnostic].
+function faultFiles(list) {
+  return Object.fromEntries(list.filter(fault => fault[3] !== null).map(fault => [fault[0] + '.bin', fault[3]]));
+}
+
+function faultScript(list) {
+  return JSON.stringify(list.map(([label, obligation, file, replacement]) =>
+    [label, obligation, file.slice('src/godot-game/'.length), replacement === null ? '' : label + '.bin']));
+}
+
+function expectFaults(d, result, list) {
+  for (const [label, obligation, , , diagnostic] of list) {
+    expectFault(rowOf(result, 'fault ' + label), obligation, diagnostic);
+    expectPage(d, rowOf(result, 'restored ' + label), defaults(d)[obligation]);
+  }
+  return list.map(([label, obligation, file, , diagnostic]) => ({label, obligation, file, diagnostic}));
+}
+
+function meleeFaults(d) {
+  const library = LIBRARY.slice('src/godot-game/'.length);
+  return [
+    ['library-duplicate-key', 'AN-06', LIBRARY, DUPLICATE_KEY, library + ' — CHARACTER_DUPLICATE_KEY'],
+    ['library-missing', 'AN-04', LIBRARY, null, library + ' — ANIMATION_MISSING ' + library],
+    ['library-other-id', 'AN-05', LIBRARY, changed(d.library, doc => { doc.id = 'other'; }),
+      library + ' — CHARACTER_DEFINITION_ID'],
+    ['library-without-clips', 'AN-01', LIBRARY, changed(d.library, doc => { delete doc.clips; }),
+      library + ' — RIG_CLIPS_DECLARED locomotion-melee'],
+    ['library-undelivered-clip', 'AN-06', LIBRARY,
+      changed(d.library, doc => { doc.clips.strike_none_none = {seconds: 1, loop: false}; }),
+      'assets/characters/rig/ch01.tscn — RIG_CLIP_UNDECLARED strike_none_none'],
+  ];
+}
+
+function meleeScript(d) {
+  const combos = handItems(d).flatMap(right => handItems(d).map(left => [right, left, strikeClip(d, right, left)]));
+  return String.raw`
+const BODIES := ${JSON.stringify(BODIES)}
+const COMBOS := ${JSON.stringify(combos)}
+const FAULTS := ${faultScript(meleeFaults(d))}
+
+func run() -> void:
+  for id in ["AN-01", "AN-02", "AN-03", "AN-04", "AN-05", "AN-06"]:
+    await open(id)
+    snap("default " + id, {"animations": options("Animation"), "bodies": options("Body")})
+  # Every body delivers every clip; the page keeps the clip, the time and the weapons through the swap.
+  for body in BODIES:
+    pick("Body", body)
+    var player: AnimationPlayer = page().get_node("Rig/Clips")
+    var clips := {}
+    for clip in player.get_animation_list():
+      var animation := player.get_animation(clip)
+      clips[clip] = {"seconds": snappedf(animation.length, 0.0001),
+        "loop": animation.loop_mode == Animation.LOOP_LINEAR}
+    snap("body " + body, {"clips": clips})
+  pick("Body", "CH-01")
+  # Every hand combination poses its own strike clip with each item in its logical hand.
+  for combo in COMBOS:
+    press("Reset")
+    pick("right", combo[0])
+    pick("left", combo[1])
+    pick("Animation", combo[2])
+    var rest := bones(page().get_node("Rig"))
+    for i in 6:
+      press("Step")
+    snap("hands " + combo[0] + " " + combo[1], {"rest": rest, "windup": bones(page().get_node("Rig"))})
+  pick("Facing", "Left")
+  snap("facing left")
+  press("Reset")
+  snap("reset")
+  await faults(FAULTS)
+  # The animation tree of every body keeps the legs on the walk cycle while the arms strike.
+  for body in BODIES:
+    var reference := mount(body)
+    var rig := mount(body)
+    var note := {"strike": clip_bones(reference, "strike_swing_thrust", 0.32), "walk": [], "mixed": [], "plain": []}
+    for phase in [0.1, 0.6]:
+      note["walk"].append(clip_bones(reference, "walk", phase))
+      note["plain"].append(tree_bones(rig, {"Loco": "move"}, {"Gait/blend_position": 0.0,
+        "GaitSeek/seek_request": phase, "UpperMix/blend_amount": 0.0}))
+      note["mixed"].append(tree_bones(rig, {"Loco": "move", "Act": "strike_swing_thrust"},
+        {"Gait/blend_position": 0.0, "GaitSeek/seek_request": phase, "ActSeek/seek_request": 0.32,
+        "UpperMix/blend_amount": 1.0}))
+    notes["tree " + body] = note
+    reference.queue_free()
+    rig.queue_free()
 `;
-const REPLACEMENT_HARNESS=HARNESS.replace(' public override async void _Ready()',REPLACEMENT_METHOD+' public override async void _Ready()').replace('Jump(root,preview);Negatives();','Jump(root,preview);Negatives();await Operations(root,preview);await Replacement();').replace('restoredBindingAccepted=_restoredBindingAccepted};','restoredBindingAccepted=_restoredBindingAccepted,replacementError=_replacementError,replacementChecks=_replacementChecks,states=_states};');
-async function native(context,harness=HARNESS){
- const project=inside(context.directory,'animation-native');fs.mkdirSync(project);write(project,'Directory.Build.props',Buffer.from('<Project />'));write(project,'Directory.Build.targets',Buffer.from('<Project />'));
- const original=inside(ROOT,'src/godot-game/game/.godot/mono/temp/bin/Debug');fs.cpSync(original,inside(project,'subjects'),{recursive:true});
- const closure=fs.readdirSync(original).filter(n=>fs.statSync(path.join(original,n)).isFile()).map(file=>({file,sha256:hash(fs.readFileSync(path.join(original,file)))}));write(context.directory,'animation-assemblies.json',closure);
- write(project,'AnimationProof.csproj',Buffer.from('<Project Sdk="Godot.NET.Sdk/4.7.2"><PropertyGroup><TargetFramework>net10.0</TargetFramework><AssemblyName>AnimationProof</AssemblyName><Nullable>enable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors><EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup></Project>'));
- write(project,'AnimationHarness.cs',Buffer.from(harness));write(project,'project.godot',Buffer.from('config_version=5\n[application]\nconfig/name="AnimationProof"\n[dotnet]\nproject/assembly_name="AnimationProof"\n[display]\nwindow/size/viewport_width=1280\nwindow/size/viewport_height=720\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n'));
- for(const file of files().filter(p=>require('../layout.cjs').physical(p).startsWith('src/godot-game/game/')&&!p.endsWith('.cs')))write(project,file.slice('src/godot-game/'.length),bytes(ROOT,file));
- if(harness===REPLACEMENT_HARNESS){for(const folder of ['content','assets'])fs.cpSync(inside(ROOT,'src/godot-game/'+folder),inside(project,folder),{recursive:true});const scene=bytes(ROOT,'src/godot-game/inspection/Inspection.tscn').toString('utf8').replace('[gd_scene load_steps=4 format=3]','[gd_scene load_steps=3 format=3]').replace('[ext_resource type="Script" path="res://inspection/InspectionRoot.cs" id="2_root"]','').replace('script = ExtResource("2_root")','');write(project,'inspection-fixture.tscn',Buffer.from(scene));}
- write(project,'probe.gd',Buffer.from('extends SceneTree\nfunc _initialize():\n root.add_child(load("res://AnimationHarness.cs").new())\n'));
- const build=await runner.command(context,'animation-harness-build','dotnet',['build',inside(project,'AnimationProof.csproj'),'--disable-build-servers','-p:UseSharedCompilation=false','-nodeReuse:false','-p:NuGetAudit=false','-p:RestoreIgnoreFailedSources=true','-v:q'],{env:prior().isolated()});need(/0 Warning\(s\)[\s\S]*0 Error\(s\)/.test(build.stdout),'ANIMATION_HARNESS_CLEAN');
- const executable=require('../case-support.cjs').nativeEngine(),env={...prior().isolated(),ANIMATION_PROOF_NONCE:context.nonce};
- await runner.command(context,'animation-native-import',executable,['--headless','--path',project,'--editor','--import','--quit'],{env});
- const child=await runner.command(context,'animation-native-run',executable,['--headless','--path',project,'--script','res://probe.gd','--quit-after','800'],{env});
- need(!/ERROR:|SCRIPT ERROR:/.test(child.stdout+child.stderr)&&child.stdout.includes('ANIMATION_NATIVE_COMPLETE '+context.nonce),'ANIMATION_NATIVE_MARKER');
- const result=document(project,'native-results.json');need(result.pid===child.pid&&result.nonce===context.nonce&&result.owningAlc&&result.coreOwningAlc&&result.coreSha256===closure.find(x=>x.file==='KingdomZombies.Core.dll').sha256&&result.assemblySha256===closure.find(x=>x.file==='KingdomZombies.dll').sha256,'ANIMATION_NATIVE_IDENTITY');
- need(equal(result.negatives.map(n=>n.defect),['missing','hash','binding','duplicate','traversal'])&&result.negatives.every(n=>n.rejected===true&&typeof n.message==='string'&&n.message.length>0&&n.exceptionType===(n.defect==='traversal'?'System.FormatException':'System.IO.InvalidDataException'))&&result.negatives[4].message==='canonical relative path required: src/godot-game/../escape.json'&&result.restoredBindingAccepted===true,'ANIMATION_NATIVE_SOURCE_CONTROLS');write(context.directory,'animation-observation.json',result);return result;
 }
-async function run(context,replacement=false){
- const before=fingerprint();write(context.directory,'animation-inputs.json',before);
- const build=await runner.command(context,'animation-strict-build','dotnet',['build',inside(ROOT,'src/godot-game/KingdomZombies.slnx'),'--no-restore','--disable-build-servers','-p:UseSharedCompilation=false','-nodeReuse:false','-p:NuGetAudit=false','-v:q'],{env:prior().isolated()});need(/0 Warning\(s\)[\s\S]*0 Error\(s\)/.test(build.stdout),'ANIMATION_CLEAN_BUILD');
- const observation=await native(context,REPLACEMENT_HARNESS),compiled=inside(context.directory,'compiled');fs.mkdirSync(compiled);
- await runner.command(context,'animation-compiled','dotnet',[inside(ROOT,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll'),'--filter-class','*CharacterPresentationTests','--report-xunit-junit','--report-xunit-junit-filename','tests.xml','--report-xunit-ctrf','--report-xunit-ctrf-filename','tests.json','--results-directory',compiled,'--no-ansi','--progress','off','--parallel','none','--timeout','45s'],{env:{...prior().isolated(),ANIMATION_NATIVE_REPORT:inside(context.directory,'animation-observation.json')}});
- need(equal(before,fingerprint()),'ANIMATION_INPUT_CHANGED');return observation;
+
+function meleeObservation(d, result) {
+  const table = defaults(d), animations = [...Object.keys(d.library.clips), ...BOW_CLIPS].sort();
+  for (const id of d.library.obligations) {
+    const row = rowOf(result, 'default ' + id);
+    expectPage(d, row, table[id]);
+    need(equal(row.animations, animations) && equal(row.bodies, BODIES), 'RIG_PAGE_CHOICES', id);
+  }
+  const declared = {...d.library.clips, ...d.bow.clips, RESET: {seconds: 0.001, loop: false}};
+  for (const body of BODIES) {
+    const row = rowOf(result, 'body ' + body);
+    expectPage(d, row, {...table['AN-06'], body});
+    need(equal(Object.keys(row.clips).sort(), Object.keys(declared).sort())
+      && Object.entries(row.clips).every(([name, clip]) => equal(clip, declared[name])), 'RIG_BODY_CLIPS', body);
+  }
+  const moved = (row, names) => names.some(name => Math.abs(row.windup[name] - row.rest[name]) > 0.05);
+  let last;
+  for (const right of handItems(d)) {
+    for (const left of handItems(d)) {
+      const row = rowOf(result, 'hands ' + right + ' ' + left), clip = strikeClip(d, right, left);
+      const selections = {...(left === 'Empty' ? {} : {left}), ...(right === 'Empty' ? {} : {right})};
+      last = {...table['AN-06'], clip, time: clip === table['AN-06'].clip ? 0.62 : 0.3, layers: worn(d, selections)};
+      expectPage(d, row, last);
+      const [, front, back] = clip.split('_');
+      need(front === 'none' || moved(row, FRONT_ARM), 'RIG_STRIKE_FRONT_ARM', row.label);
+      need(back === 'none' || moved(row, BACK_ARM), 'RIG_STRIKE_BACK_ARM', row.label);
+    }
+  }
+  expectPage(d, rowOf(result, 'facing left'), {...last, facing: -1});
+  expectPage(d, rowOf(result, 'reset'), table['AN-06']);
+  const faults = expectFaults(d, result, meleeFaults(d));
+  for (const body of BODIES) {
+    const note = result.notes['tree ' + body];
+    need(note !== undefined && !near(note.walk[0], note.walk[1], LEGS), 'RIG_TREE_WALK', body);
+    for (const index of [0, 1]) {
+      need(near(note.plain[index], note.walk[index], [...LEGS, ...UPPER]), 'RIG_TREE_PLAIN_WALK', body + ' ' + index);
+      need(near(note.mixed[index], note.walk[index], LEGS), 'RIG_TREE_STRIDE_UNDER_STRIKE', body + ' ' + index);
+      need(near(note.mixed[index], note.strike, UPPER), 'RIG_TREE_STRIKE_OVER_STRIDE', body + ' ' + index);
+    }
+    need(!near(note.strike, note.walk[0], UPPER), 'RIG_TREE_STRIKE_POSE', body);
+  }
+  return {pages: d.library.obligations.length, bodies: BODIES.length, clipsPerBody: Object.keys(declared).length,
+    handCombinations: handItems(d).length ** 2, treeBodies: BODIES.length, faults, rows: result.rows.length};
 }
-runner.registerCase('animation.melee',{group:'characters',title:'Concurrent authored lower locomotion and upper weighted melee',importance:'Critical',rationale:'Stopping stride or misidentifying equipment breaks required concurrent presentation',needsGameWindow:false,runGroup:'G0',order:50,requirements:['ASSET-02','ASSET-03'],acceptance:['AC-04','AC-06','AC-19'],setup:'Strict current production assemblies and exact eight-body/fits/item/configuration bytes in an authenticated owned headless engine',actions:['Select actual logical club and knife with walking and melee','Advance explicit deterministic elapsed time','Inspect actual lower and upper segments then execute compiled assertions'],expected:'Stride changes beneath the same weighted windup without swapping logical hands; no gameplay actions or damage are created',reset:'Detach current preview and retire owned process; no game window, sound or real input',evidence:['animation-inputs.json','animation-assemblies.json','animation-observation.json','animation-strict-build.command.json','animation-harness-build.command.json','animation-native-run.command.json','compiled/tests.xml','result.json']},run);
-runner.registerCase('animation.replacement',{group:'characters',title:'Independent current character replacement and visible definition errors',importance:'Critical',rationale:'Obsolete selections or invisible required-resource failures break live inspection integrity',needsGameWindow:false,runGroup:'G0',order:51,requirements:['ASSET-02','ASSET-03'],acceptance:['AC-04','AC-06','AC-16','AC-19'],setup:'Exact current production assemblies, full owned resource copy and actual native inspection root using its unchanged scene children',actions:['Prove actual CH-06 controls load before the negative fixture','Duplicate a required animation key only in the owned native project','Invoke actual production selection and inspect visible exact diagnostics and recheck transport','Restore original valid definition bytes and retain authenticated native and compiled outcomes'],expected:'The current character failure remains visible with exact resource identity and cause; unaffected controls remain usable',reset:'Restore the exact owned definition in finally and close actual root and native process; no game window',evidence:['animation-inputs.json','animation-observation.json','animation-native-run.command.json','compiled/tests.xml','result.json']},context=>run(context,true));
-const SCENARIOS=[
- ['H15-orders','Critical','Logical hand swaps break equipped identity','Prepare CH-04 walking melee with IT-05 left/IT-06 right at .4 seconds','Facing then IT-03/IT-04; repeat gear then facing; repeat three rapid body/armor/hand/facing permutations','Identical final logical IDs, registered layers and occlusion; facing preserves stride/action phase'],
- ['H18-replacement','Critical','Retired layers or contacts break current-selection integrity','Independently prepare mid-contact CH-04 walk/melee before each change','Replace body CH-07, left IT-03, right IT-04, armor IT-20, movement Faster, action None; restart melee and advance .13 seconds','Every old layer detached immediately; old contact generation rejected; clean concurrent stride/action restart'],
- ['lifetime-isolation','Critical','Late callbacks can mutate retired owners','Create two real previews sharing actual resource bytes','Mutate first; compare second sample/layers/pixels; detach second then emit saved control callback and attempt Tick/old contact','Neighbour unchanged; detached Tick rejected, old callback and contact cannot restore art'],
- ['transport','High','Inspection timing must be controllable','Paused valid walking/melee preview','Single-step; wait native frames; Play each .25/.5/1/2 speed; Pause; Reset through real buttons','Single-step advances one sample; paused clock stable; real Frame scales exact native delta; Reset reconciles displayed selectors and sample'],
- ['empty','Normal','Absent content needs a usable empty surface','Actual Root with absent CH-no-data selection','Invoke production Selection','No Character body remains; metadata says No validated definition'],
- ['loading','High','Pending reads must not present old validation','Actual Root with previous selection','Invoke Recheck before processing queued resource reads','Loading status and usable cancellation while current validation is pending'],
- ['error','High','Required definition failure must remain visible','Valid actual CH-06 baseline; owned duplicate animation key','Select again; inspect Failures/status/Recheck; restore exact bytes and Recheck','Exact selected ID/resource path/CHARACTER_DUPLICATE_KEY visible; no stale body; actual preview reopens and old cause clears'],
- ['populated','Normal','Happy path requires real content and controls','Actual Root, valid CH-06','Select and inspect native hierarchy','Authored body and current movement/gear/transport controls present'],
- ['partial','High','Incomplete required assets must not masquerade as valid','Owned copy with profiles a/b present and only fits-c absent','Select real CH-06; inspect diagnostic; restore exact profile and select again','Exact missing profile path/cause visible, old body absent, restored profile reopens preview'],
- ['overflow','Normal','All equipment/transport rows must remain reachable','Actual character controls with all rows in 260x320 scroll container','Await native layout, compare content/viewport and scrollbar; scroll to 200','Content exceeds viewport, real scrollbar has range and offset changes'],
- ['long-text','Normal','Long identity text must remain inspectable','Run-owned 40-phrase absent identity through actual Root Selection','Open actual Details and inspect native wrapping ResourceId plus metadata surface','Exact long identity retained, WordSmart wrapping enabled and metadata visible']
-].map(([id,importance,rationale,setup,actions,expected],index)=>({id:'04-08.'+id,importance,rationale,status:'required',phase:'04',requirements:['ASSET-02','ASSET-03'],dependencies:['CharacterPresentation','CharacterPreview','InspectionRoot','locomotion-melee','fits-a/b/c','items','combat'],setup,actions:actions.split('; '),expected,headless:{command:'node tools/phase4/check.cjs --case animation.replacement',runGroup:'G0',order:51+index/100,evidence:['animation-inputs.json','animation-observation.json','animation-native-run.command.json','compiled/tests.xml'],reset:'Fresh scenario state through Reset/Selection/Recheck; restore owned byte mutations in finally; detach and close owned process'},actualInputImage:{status:'pending-04-32-after-whole-phase-independent-review',environment:'Windows 1280x720; no VM',runGroup:'W04-character',order:index+1,actions:'Use real navigation and controls for the same scenario; fixture-only absent/long-identity/content defects require an independently prepared owned copy',expected,evidence:['current source/media/run identities','real input log','before/after current-build screenshots','named appearance/readability judgment'],reset:'Reset valid preview or restore owned fixture and Recheck before next scenario; exit last'}}));
-module.exports={INPUTS,files,fingerprint,HARNESS,REPLACEMENT_HARNESS,SCENARIOS,native,run};
+
+async function melee(context) {
+  const before = fingerprint();
+  write(context.directory, 'animation-inputs.json', before);
+  const d = delivery();
+  const negative = [...controls(d, validateBodies, BODY_CONTROLS), ...controls(d, validateLibrary, LIBRARY_CONTROLS)];
+  write(context.directory, 'animation-controls.json', negative);
+  await strictBuild(context, 'animation-strict-build');
+  const result = await probe(context, 'animation', meleeScript(d), faultFiles(meleeFaults(d)));
+  write(context.directory, 'animation-native.json', result);
+  const observation = {...meleeObservation(d, result), negativeControls: negative.length};
+  observation.compiled = await compiled(context, 'animation-compiled', ['--filter-class', '*RigMotionTests'], 15);
+  write(context.directory, 'animation-observation.json', observation);
+  need(equal(before, fingerprint()), 'ANIMATION_INPUT_CHANGED');
+  return observation;
+}
+
+function replacementFaults(d) {
+  const library = LIBRARY.slice('src/godot-game/'.length), scene = 'assets/characters/rig/ch06.tscn';
+  const pack = 'content/packs/bodies-c.json', file = CONTENT + 'packs/bodies-c.json';
+  return [
+    ['pack-missing', 'CH-06', file, null, pack + ' — RIG_BODIES_MISSING c'],
+    ['pack-stale-scene-hash', 'CH-06', file,
+      changed(d.packs.c, doc => { doc.bodies[0].scene.sha256 = '0'.repeat(64); }),
+      scene + ' — RIG_SCENE_HASH ' + scene],
+    ['pack-scene-outside-folder', 'CH-07', file,
+      changed(d.packs.c, doc => { doc.bodies[1].scene.path = 'res://assets/common/ch07.tscn'; }),
+      pack + ' — RIG_SCENE_PATH CH-07'],
+    ['pack-scene-absent', 'CH-07', file,
+      changed(d.packs.c, doc => { doc.bodies[1].scene.path = 'res://assets/characters/rig/ch09.tscn'; }),
+      'assets/characters/rig/ch09.tscn — RIG_SCENE_MISSING assets/characters/rig/ch09.tscn'],
+    ['pack-body-undeclared', 'CH-06', file, changed(d.packs.c, doc => { doc.bodies.shift(); }),
+      pack + ' — RIG_BODY_UNDECLARED CH-06'],
+    ['library-duplicate-key', 'AN-08', LIBRARY, DUPLICATE_KEY, library + ' — CHARACTER_DUPLICATE_KEY'],
+  ];
+}
+
+function replacementScript(d) {
+  return String.raw`
+const FAULTS := ${faultScript(replacementFaults(d))}
+
+func run() -> void:
+  await open("AN-08")
+  snap("default")
+  # Empty arrow hand, the replacement stack and the fallback after the bow leaves the hand.
+  pick("left-arrow", "Empty")
+  snap("empty arrow hand")
+  pick("right", "Empty")
+  snap("no arrow stack")
+  pick("right", "IT-02")
+  pick("left-arrow", "IT-02")
+  snap("replacement stack")
+  pick("left", "Empty")
+  pick("left-arrow", "Empty")
+  pick("right", "IT-03")
+  pick("Animation", "strike_thrust_none")
+  snap("fallback melee")
+  pick("right", "Empty")
+  pick("Animation", "strike_punch_none")
+  snap("fallback fists")
+  press("Reset")
+  snap("reset")
+  # Replacing the body, the facing and the time keeps everything else that is selected.
+  pick("Body", "CH-07")
+  snap("body replaced")
+  pick("Facing", "Left")
+  snap("facing replaced")
+  press("Step")
+  snap("stepped")
+  press("Play")
+  for i in 4:
+    await process_frame
+  snap("playing")
+  press("Play")
+  snap("paused")
+  for i in 4:
+    await process_frame
+  snap("still paused")
+  press("Reset")
+  snap("reset keeps body")
+  await open("AN-04")
+  snap("other page")
+  await open("AN-08")
+  snap("reopened")
+  # A body that cannot load leaves the current body on the page and names the cause.
+  inject("content/packs/bodies-c.json", "")
+  pick("Body", "CH-06")
+  snap("failed body swap")
+  restore("content/packs/bodies-c.json")
+  pick("Body", "CH-06")
+  snap("body swap after restore")
+  # No match, a definition error, loading and recovery through Recheck.
+  await search("no-such-character")
+  snap("empty", {"metadata": hub.get_node("Shell/Workspace/Preview/Metadata").text,
+    "rows": hub.get_node(BROWSER + "Resources").item_count})
+  await search("")
+  await open("AN-08")
+  snap("populated")
+  inject("content/animation/locomotion-melee.json", "library-duplicate-key.bin")
+  await open("AN-08")
+  snap("error")
+  restore("content/animation/locomotion-melee.json")
+  hub.get_node("Shell/Toolbar/Recheck").pressed.emit()
+  snap("loading", {"cancel": not hub.get_node("Shell/Toolbar/Cancel").disabled})
+  await loaded()
+  await process_frame
+  snap("rechecked")
+  await faults(FAULTS)
+`;
+}
+
+function replacementObservation(d, result) {
+  const table = defaults(d), base = table['AN-08'], row = label => rowOf(result, label);
+  expectPage(d, row('default'), base);
+  expectPage(d, row('empty arrow hand'), {...base, layers: worn(d, {left: 'IT-07', right: 'IT-02'})});
+  expectPage(d, row('no arrow stack'), {...base, layers: worn(d, {left: 'IT-07'})});
+  expectPage(d, row('replacement stack'), base);
+  expectPage(d, row('fallback melee'),
+    {...base, clip: 'strike_thrust_none', time: 0, layers: worn(d, {right: 'IT-03'})});
+  expectPage(d, row('fallback fists'), {...base, clip: 'strike_punch_none', time: 0, layers: []});
+  expectPage(d, row('reset'), base);
+  const replaced = {...base, body: 'CH-07'}, turned = {...replaced, facing: -1};
+  expectPage(d, row('body replaced'), replaced);
+  expectPage(d, row('facing replaced'), turned);
+  expectPage(d, row('stepped'), {...turned, time: 0.55});
+  const playing = row('playing'), paused = row('paused');
+  expectPage(d, playing, {...turned, time: playing.time, playing: true});
+  need(playing.time !== 0.55 && playing.time >= 0 && playing.time < 1, 'RIG_TRANSPORT_PLAY', String(playing.time));
+  expectPage(d, paused, {...turned, time: paused.time});
+  expectPage(d, row('still paused'), {...turned, time: paused.time});
+  expectPage(d, row('reset keeps body'), replaced);
+  expectPage(d, row('other page'), table['AN-04']);
+  expectPage(d, row('reopened'), base);
+  const failure = 'CH-06: RIG_BODIES_MISSING c';
+  expectPage(d, row('failed body swap'), {...base, error: failure});
+  expectPage(d, row('body swap after restore'), {...base, body: 'CH-06'});
+  const empty = row('empty');
+  need(empty.open === false && empty.pages === 0 && empty.rows === 0
+    && empty.status === 'Unavailable — choose a matching resource'
+    && empty.metadata.includes('No validated definition'), 'RIG_STATE_EMPTY', JSON.stringify(empty));
+  expectPage(d, row('populated'), base);
+  expectFault(row('error'), 'AN-08', 'content/animation/locomotion-melee.json — CHARACTER_DUPLICATE_KEY');
+  const loading = row('loading'), rechecked = row('rechecked');
+  need(loading.status.startsWith('Loading ') && loading.cancel === true, 'RIG_STATE_LOADING', JSON.stringify(loading));
+  expectPage(d, rechecked, base);
+  need(!rechecked.failures.includes('CHARACTER_DUPLICATE_KEY'), 'RIG_STATE_RECOVERED', rechecked.failures.slice(-240));
+  const faults = expectFaults(d, result, replacementFaults(d));
+  return {states: ['empty', 'populated', 'error', 'loading', 'rechecked'], faults, rows: result.rows.length};
+}
+
+async function replacement(context) {
+  const before = fingerprint();
+  write(context.directory, 'animation-inputs.json', before);
+  const d = delivery();
+  const negative = controls(d, validateBodies, BODY_CONTROLS);
+  write(context.directory, 'animation-controls.json', negative);
+  await strictBuild(context, 'animation-strict-build');
+  const result = await probe(context, 'animation', replacementScript(d), faultFiles(replacementFaults(d)));
+  write(context.directory, 'animation-native.json', result);
+  const observation = {...replacementObservation(d, result), negativeControls: negative.length};
+  observation.compiled = await compiled(context, 'animation-compiled', ['--filter-method',
+    '*RigMotionTests.Strike_PicksTheClipOfBothHands', '--filter-method', '*RigMotionTests.Bow_*'], 4);
+  write(context.directory, 'animation-observation.json', observation);
+  need(equal(before, fingerprint()), 'ANIMATION_INPUT_CHANGED');
+  return observation;
+}
+
+const EVIDENCE = ['animation-inputs.json', 'animation-controls.json', 'animation-assemblies.json',
+  'animation-native.json', 'animation-observation.json', 'animation-strict-build.command.json',
+  'animation-native-run.command.json', 'compiled/tests.xml', 'result.json'];
+
+runner.registerCase('animation.melee', {
+  group: 'characters', title: 'Concurrent authored lower locomotion and upper weighted melee', importance: 'Critical',
+  rationale: 'Stopping stride or misidentifying equipment breaks required concurrent presentation',
+  needsGameWindow: false, runGroup: 'G0', order: 50, requirements: ['ASSET-02', 'ASSET-03'],
+  acceptance: ['AC-04', 'AC-06', 'AC-19'],
+  setup: 'Strict current build, the generated rig scenes and documents, and the real inspection hub in an owned '
+    + 'headless copy of the game project',
+  actions: ['Check the body documents and the clip library against the eight rig scenes, with negative controls',
+    'Open AN-01 to AN-06 in the hub, swap all eight bodies and pose every hand combination of the melee weapons',
+    'Blend a strike over the walk cycle in the animation tree of every body',
+    'Inject five clip library faults in the owned copy and run the compiled rig motion tests'],
+  expected: 'Every body delivers every declared clip; each hand combination poses its own strike clip with each '
+    + 'weapon in its logical hand; the legs keep the walk cycle under the strike; every fault is named on the page',
+  reset: 'Restore each injected fault in the owned copy and close the hub; no game window, sound or real input',
+  evidence: EVIDENCE,
+}, melee);
+runner.registerCase('animation.replacement', {
+  group: 'characters', title: 'Independent current character replacement and visible definition errors',
+  importance: 'Critical',
+  rationale: 'Obsolete selections or invisible required-resource failures break live inspection integrity',
+  needsGameWindow: false, runGroup: 'G0', order: 51, requirements: ['ASSET-02', 'ASSET-03'],
+  acceptance: ['AC-04', 'AC-06', 'AC-16', 'AC-19'],
+  setup: 'Strict current build and the real inspection hub in an owned headless copy of the game project',
+  actions: ['Open AN-08; empty the arrow hand, remove and replace the arrow stack, then fall back to a knife and to '
+    + 'fists', 'Replace the body, the facing and the time; play, pause, reset and reopen the page',
+  'Swap to a body whose document is missing, then restore it',
+  'Search for no match, duplicate a library key, recheck, and inject five body document faults'],
+  expected: 'Only the selected layers stay on the rig after each replacement; a failed body swap keeps the current '
+    + 'body and names the cause; each definition fault closes the page with its named diagnostic and the page '
+    + 'reopens after the file is restored',
+  reset: 'Restore each injected fault in the owned copy and close the hub; no game window',
+  evidence: EVIDENCE,
+}, replacement);
+
+module.exports = {
+  INPUTS, files, fingerprint, BODIES, PACKS, BOW_CLIPS, PENDING, LEGS, UPPER, BACK_ARM, FRONT_ARM, CONTENT, LIBRARY,
+  BOW, FITS, HUB_DRIVER, sceneFacts, delivery, worn, bindings, validateBodies, BODY_CONTROLS, validateLibrary,
+  LIBRARY_CONTROLS, controls, probe, strictBuild, compiled, defaults, expectPage, expectFault, expectFaults,
+  faultFiles, faultScript, changed, near, rowOf, strikeClip, meleeWeapons, handItems, isolated,
+};

@@ -77,7 +77,7 @@
       "IT-10"
     ]
   },
-  "collapseSeconds": 0.32,
+  "collapseSeconds": 0.7,
   "effectSeconds": 0.8,
   "obligations": [
     "CH-10",
@@ -1242,42 +1242,6 @@
     {
       "file": "assets/common/donor-kit.png",
       "sha256": "bf3b0b91be9b772184f034d8e681e4a8b21210cfa5197aac2c03fc773c4b88d4"
-    },
-    {
-      "file": "content/animation/fits-a.json",
-      "sha256": "66f5e551bcff45ec4832c408743ca13c0c5a19310dd0d90f002a5e21784b0a0c"
-    },
-    {
-      "file": "content/packs/bodies-a.json",
-      "sha256": "71f49b2b6c7c0f87c108e2d9db025d577c319ea3bea928131464ea8d6ae86de1"
-    },
-    {
-      "file": "assets/characters/bodies-a.png",
-      "sha256": "002148ddb40d3cc5a4c2695e45e3ebca765e79c06f53e0f7d120d22cdf9f5141"
-    },
-    {
-      "file": "content/animation/fits-b.json",
-      "sha256": "e730aaf7a60b15677149f9c8b7587dff1247b6d676a3e826873db0ea60e3f20b"
-    },
-    {
-      "file": "content/packs/bodies-b.json",
-      "sha256": "b68027421b7bf489824cb78f8a1335f25cdd80a05cbd24fc192ccda16a74dd66"
-    },
-    {
-      "file": "assets/characters/bodies-b.png",
-      "sha256": "ce3b0528737039b3e88afde4ade2688ee3f611410418cf33f10e92887db056ff"
-    },
-    {
-      "file": "content/animation/fits-c.json",
-      "sha256": "47b29fbafea490d2d3a5b9b6f9f5d3c90956a4c79a6994502e3ee457c3170f2d"
-    },
-    {
-      "file": "content/packs/bodies-c.json",
-      "sha256": "b0320abb367f4667a304830450354c4a608edc65803b2626205ab36ab8a5680a"
-    },
-    {
-      "file": "assets/characters/bodies-c.png",
-      "sha256": "cb659d3e0d09ffbda3d5098ff7dad3aff80643ea9e3de32507948124dca1531d"
     },
     {
       "file": "content/packs/items-01-10.json",

@@ -114,6 +114,8 @@ internal sealed class RootScene : IDisposable
                 connected: _spectator.State.CanDrive && !coordinator.WaitingForHost, now: now);
         _inventory.UpdateTargetMarker(world: world);
         (double x, double y)? aim = _worldInput.Point(readback: readback, frame: _appearance?.Frame);
+        FoundationView.ProjectCamera(world: world, snapshot: snapshot, bindingId: coordinator.BindingId,
+                gateway: _gateway, camera: _spectator.State.Camera);
         if (readback is not null && (readback.World.HasValue || _appearance is not null))
         {
             if (_appearance is null)
@@ -127,7 +129,8 @@ internal sealed class RootScene : IDisposable
             }
         }
         FoundationView.ProjectRoster(world: world, snapshot: snapshot, bindingId: coordinator.BindingId,
-                gateway: _gateway, camera: _spectator.State.Camera, ownLiving: _spectator.State.CanDrive);
+                gateway: _gateway, camera: _spectator.State.Camera, ownLiving: _spectator.State.CanDrive,
+                cameraPlaced: true);
         _spectator.Remember(world: world);
     }
 

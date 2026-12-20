@@ -64,9 +64,6 @@ internal static class PngCheck
         return path switch
         {
             "assets/buildings/defenses.png" or "assets/buildings/main-tiers.png" => (1024, 512),
-            "assets/characters/bodies-a.png" => (768, 520),
-            "assets/characters/bodies-b.png" => (768, 480),
-            "assets/characters/bodies-c.png" => (768, 320),
             "assets/characters/identity-wildlife.png" => (512, 108),
             "assets/characters/structural-guard.png" or "assets/ui/identity-symbols.png" => (256, 64),
             "assets/characters/work-special.png" => (128, 64),

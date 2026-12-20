@@ -401,10 +401,9 @@ public sealed partial class InspectionRoot : Node2D
                         id: _selected, choices: _load.Selections, itemScenes: _load.Scenes);
                 previewStatus = _previews.World.InspectorStatus;
             }
-            else if (_selected is "CH-01" or "CH-02" or "CH-03" or "CH-04" or "CH-05" or "CH-06" or "CH-07" or "CH-08"
-                    || CharacterPreview.HandlesObligation(id: _selected))
+            else if (RigPreview.Handles(id: _selected))
             {
-                _previews.Character = CharacterPreview.TryOpenAttached(shell: _previews.Shell, gateway: _gateway,
+                _previews.Character = RigPreview.TryOpenAttached(shell: _previews.Shell, gateway: _gateway,
                         read: Read, id: _selected, owner: this);
                 previewStatus = _previews.Character is null ? GetNode<Label>(path: "Summary/Status").Text : null;
             }

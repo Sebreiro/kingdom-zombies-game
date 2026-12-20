@@ -48,4 +48,9 @@ internal sealed class BuildingState
     internal float[] OriginX { get; } = [0, 0, 0];
 
     internal float[] OriginY { get; } = [0, 0, 0];
+
+    /// <summary>Created on first use, so this state can still be built in a process without the engine.</summary>
+    internal BuildingTextures Textures => _textures ??= new BuildingTextures();
+
+    private BuildingTextures? _textures;
 }

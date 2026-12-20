@@ -93,6 +93,24 @@ internal static class CompletedIndexReader
         }
     }
 
+    /// <summary>
+    /// Requires a vector sheet that draws only from itself: no script, embedded image, link, import, foreign content,
+    /// document type, character reference, escape or reference to anything but its own definitions.
+    /// </summary>
+    internal static void CompletedVector(byte[] bytes)
+    {
+        string text = bytes.Length > MaxDocumentBytes ? "" : new UTF8Encoding(
+                encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true).GetString(bytes: bytes);
+        string[] refused = ["<script", "<image", "href", "foreignObject", "@import", "<!", "&#", "\\"];
+        if (!text.StartsWith(value: "<svg ", comparisonType: StringComparison.Ordinal)
+                || refused.Any(predicate: part => text.Contains(value: part,
+                        comparisonType: StringComparison.OrdinalIgnoreCase))
+                || ReachesOutside(text: text))
+        {
+            throw new FormatException(message: "actual bounded self-contained vector sheet required");
+        }
+    }
+
     private static void CompletedReference(JsonElement row)
     {
         CompletedVersion(row: row);
@@ -258,12 +276,34 @@ internal static class CompletedIndexReader
         {
             CompletedFont(bytes: bytes);
         }
+        else if (path.EndsWith(value: ".svg", comparisonType: StringComparison.Ordinal))
+        {
+            CompletedVector(bytes: bytes);
+        }
         else
         {
             throw new FormatException(message: "unsupported named runtime media contract");
         }
 
         return "";
+    }
+
+    private static bool ReachesOutside(string text)
+    {
+        const string Reference = "url(";
+        int at = text.IndexOf(value: Reference, comparisonType: StringComparison.OrdinalIgnoreCase);
+        while (at >= 0)
+        {
+            int target = at + Reference.Length;
+            if (target >= text.Length || text[target] != '#')
+            {
+                return true;
+            }
+
+            at = text.IndexOf(value: Reference, startIndex: target, comparisonType: StringComparison.OrdinalIgnoreCase);
+        }
+
+        return false;
     }
 
     private static string CompletedDocumentIdentity(string path)

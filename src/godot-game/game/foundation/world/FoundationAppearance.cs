@@ -144,7 +144,7 @@ internal sealed class FoundationAppearance : IDisposable
                 var node = new Node2D { Name = FoundationActorNode.Name(actorId: subject.Id) };
                 _root.AddChild(node: node);
                 visual = new FoundationActorArt(root: node, gateway: _gateway, assets: _assets,
-                        body: subject.Body, hostile: subject.Hostile);
+                        body: subject.Body);
                 art.Add(key: subject.Id, value: visual);
             }
 
@@ -170,7 +170,9 @@ internal sealed class FoundationAppearance : IDisposable
                 node = new Sprite2D
                 {
                     Name = "Arrow_" + arrow.Id.ToString(provider: CultureInfo.InvariantCulture),
-                    Texture = _assets.Arrow,
+                    Texture = _assets.Rigs.Arrow,
+                    TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
+                    Scale = new Vector2(x: 0.125f, y: 0.125f),
                     ZIndex = 45,
                 };
                 _root.AddChild(node: node);

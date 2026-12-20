@@ -2291,6 +2291,123 @@ test('RouteSpaced_HeaderClick_WaitsTheRouteCooldown', async t => {
   });
 });
 
+// 261219-m5e rendered run: the wait returned the frame of the death while the newest draw was still the one before
+// it, so a sixth aimed request was sent and waited 12 s for a survivor who no longer lived.
+test('ShootUntilFallen_NewestDrawBeforeTheDeath_StopsOnTheWaitedRow', async t => {
+  const row = (Health, Visible) => ({...standRow(1000, []), hud: Health === null ? undefined : {Health},
+    spectator: {Visible}, runAction: {sequence: 1, kind: 'fixture-attack', status: 'Accepted'}});
+  const drive = hits => {
+    const calls = [];
+    let health = 34, sequence = 1, elapsed = 1000;
+    const stubRun = {...rendered,
+      last: () => ({drawFrame: 99, input: row(health, false)}),
+      committed: async (peer, predicate, label) => {
+        if (label === 'survivor before the aimed arrow') return {drawFrame: 100, input: row(health, false)};
+        sequence++;
+        const receipt = row(health, false);
+        return {drawFrame: 101, input: {...receipt, runAction: {...receipt.runAction, sequence},
+          phase06: {...receipt.phase06, World: {...receipt.phase06.World, Elapsed: elapsed}}}};
+      },
+      fixture: async (state, peer, request) => { calls.push(request.action); }};
+    const camp7Stub = {helpers: {...require('./phase07-headless.cjs').helpers,
+      waitCamp: async (state, peer, predicate, label) => {
+        if (label !== 'the next hit') {
+          elapsed += 1200;
+          return row(health, false);
+        }
+        for (;;) {
+          const next = hits.shift();
+          assert(next, 'the wait ran past the scripted rows');
+          calls.push('row ' + next.hud?.Health + ' ' + next.spectator.Visible);
+          if (predicate(next)) {
+            health = next.hud?.Health ?? 0;
+            return next;
+          }
+        }
+      }}};
+    const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun, './phase07-headless.cjs': camp7Stub});
+    return {calls, shoot: () => driver.helpers.shootUntilFallen({root: repository}, {role: 'solo'}, 'me')};
+  };
+  await t.test('the death row ends the loop although the newest draw shows no spectator view', async () => {
+    const {calls, shoot} = drive([row(12, false), row(null, true)]);
+    await shoot();
+    assert.deepEqual(calls, ['fixture-attack', 'row 12 false', 'fixture-attack', 'row undefined true']);
+  });
+  await t.test('a hit that leaves no health waits for the spectator view instead of one more arrow', async () => {
+    const {calls, shoot} = drive([row(0, false), row(null, true)]);
+    await shoot();
+    assert.deepEqual(calls, ['fixture-attack', 'row 0 false', 'row undefined true']);
+  });
+});
+
+// 261219-m5e rendered run: the hunter carried its carcass home during the evening steps and was 21 u from the
+// standing player at nightfall, outside the 15 u the camera shows on each side.
+test('FollowUntil_ActorWalksOn_PlayerWalksAfterIt', async t => {
+  const {FollowSubunits, FollowNearSubunits} = solo.helpers;
+  const row = (Elapsed, me, hunter) => ({phase06: {control: 'me', World: {Elapsed, Actors: [{Id: 'me', X: me},
+    {Id: 'hunter', X: hunter}]}}});
+  const drive = rows => {
+    const calls = [];
+    const next = (predicate, name) => {
+      const input = rows.shift();
+      assert(input, name + ' ran past the scripted rows');
+      assert.equal(predicate(input), true, name + ' ends on its scripted row');
+      return {drawFrame: 100, input};
+    };
+    const stubRun = {...rendered,
+      committed: async (peer, predicate) => { calls.push('wait'); return next(predicate, 'wait'); },
+      moveUntil: async (state, peer, code, predicate) => {
+        calls.push(code === rendered.key.right ? 'east' : code === rendered.key.left ? 'west' : 'key ' + code);
+        return next(predicate, 'walk');
+      }};
+    const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun});
+    return {calls, follow: until => driver.helpers.followUntil({root: repository}, {role: 'solo'}, 'hunter', until)};
+  };
+  await t.test('the reach keeps the actor inside the camera view', () => {
+    assert(FollowNearSubunits < FollowSubunits && FollowSubunits + 3000 < 15_000);
+  });
+  await t.test('walks east after the actor, then west, and stops when the clock reaches the end', async () => {
+    const {calls, follow} = drive([row(1000, 39_000, 39_000 + FollowSubunits + 1), row(3000, 42_000, 45_000),
+      row(5000, 42_000, 42_000 - FollowSubunits - 1), row(9000, 24_000, 18_000), row(9001, 24_000, 18_000)]);
+    const end = await follow(9000);
+    assert.deepEqual(calls, ['wait', 'east', 'wait', 'west', 'wait']);
+    assert.equal(end.input.phase06.World.Elapsed, 9001);
+  });
+  await t.test('an actor that left the world is not walked after', async () => {
+    const gone = Elapsed => ({phase06: {control: 'me', World: {Elapsed, Actors: [{Id: 'me', X: 39_000}]}}});
+    const calls = [];
+    let waits = 0;
+    const driver = loadWith(soloFile, {'./phase06-rendered.cjs': {...rendered,
+      committed: async (peer, predicate) => {
+        calls.push('wait');
+        if (waits++ === 0) return {drawFrame: 100, input: row(1000, 39_000, 39_000 + FollowSubunits + 1)};
+        assert.equal(predicate(gone(5000)), false, 'no actor to follow and the clock is before the end');
+        return {drawFrame: 102, input: gone(9000)};
+      },
+      moveUntil: async (state, peer, code, predicate) => {
+        calls.push('walk');
+        assert.equal(predicate(row(2000, 40_000, 47_000)), false, 'the actor still walks on');
+        assert.equal(predicate(gone(3000)), true, 'the walk ends when the actor is gone');
+        return {drawFrame: 101, input: gone(3000)};
+      }}});
+    await driver.helpers.followUntil({root: repository}, {role: 'solo'}, 'hunter', 9000);
+    assert.deepEqual(calls, ['wait', 'walk', 'wait']);
+  });
+  await t.test('an actor within reach is not followed', async () => {
+    const stays = row(1000, 39_000, 39_000 + FollowSubunits);
+    const calls = [];
+    const driver = loadWith(soloFile, {'./phase06-rendered.cjs': {...rendered,
+      committed: async (peer, predicate) => {
+        calls.push('wait');
+        assert.equal(predicate(stays), false, 'within reach and before the end');
+        return {drawFrame: 100, input: row(9000, 39_000, 39_000 + FollowSubunits)};
+      },
+      moveUntil: async () => assert.fail('no walk for an actor within reach')}});
+    await driver.helpers.followUntil({root: repository}, {role: 'solo'}, 'hunter', 9000);
+    assert.deepEqual(calls, ['wait']);
+  });
+});
+
 // 07-31 Run 3 F48: the first aimed request was Accepted at Elapsed 6 367; the second, at 7 496 (inside the 1 200 ms
 // bow interval), came back Cooldown and no arrow flew.
 test('AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus', async t => {

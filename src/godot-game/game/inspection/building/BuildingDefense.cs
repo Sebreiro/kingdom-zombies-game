@@ -361,13 +361,13 @@ internal sealed class BuildingDefense
         _gateway.RequireThread();
         JsonElement rect = BuildingJson.DefensePart(pack: guard ? _access : _art,
                 key: key).GetProperty(propertyName: "atlasRect");
-        sprite.Texture = new AtlasTexture
+        _state.Textures.Show(sprite: sprite, texture: new AtlasTexture
         {
             Atlas = guard ? _state.GuardAtlas : _state.Atlas,
             Region = new Rect2(x: rect[0].GetInt32(), y: rect[1].GetInt32(), width: rect[2].GetInt32(),
                     height: rect[3].GetInt32()),
             FilterClip = true
-        };
+        });
         sprite.SetMeta(name: "part_key", value: key);
     }
 }

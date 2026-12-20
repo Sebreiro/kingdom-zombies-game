@@ -38,6 +38,89 @@ public sealed class HubResourceRetentionTests
         kept.IsAlive.ShouldBeFalse();
     }
 
+    /// <summary>
+    /// The last close disposes each kept wrapper itself, so its native resource is freed on the main thread and not
+    /// later by the finalizer thread. An earlier close leaves the wrapper usable.
+    /// </summary>
+    [Fact]
+    public void Close_LastHubSession_DisposesKeptWrappers()
+    {
+        Type subject = Subject();
+        Call(subject: subject, name: "Open");
+        Call(subject: subject, name: "Open");
+        MethodInfo keep = subject.GetMethod(name: "Keep", bindingAttr: BindingFlags.NonPublic | BindingFlags.Static)
+                ?? throw new InvalidOperationException(message: "Keep");
+        using var wrapper = new MemoryStream();
+        keep.MakeGenericMethod(typeArguments: typeof(MemoryStream)).Invoke(obj: null, parameters: [wrapper])
+                .ShouldBeSameAs(expected: wrapper);
+        Call(subject: subject, name: "Close");
+        wrapper.CanRead.ShouldBeTrue();
+        Call(subject: subject, name: "Close");
+        wrapper.CanRead.ShouldBeFalse();
+    }
+
+    /// <summary>A wrapper kept outside a hub session is not disposed when a later session closes.</summary>
+    [Fact]
+    public void Close_WrapperKeptOutsideASession_IsNotDisposed()
+    {
+        Type subject = Subject();
+        MethodInfo keep = subject.GetMethod(name: "Keep", bindingAttr: BindingFlags.NonPublic | BindingFlags.Static)
+                ?? throw new InvalidOperationException(message: "Keep");
+        using var wrapper = new MemoryStream();
+        _ = keep.MakeGenericMethod(typeArguments: typeof(MemoryStream)).Invoke(obj: null, parameters: [wrapper]);
+        Call(subject: subject, name: "Open");
+        Call(subject: subject, name: "Close");
+        wrapper.CanRead.ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// The last close runs a blocking collection and waits for the finalizers, so what the hub left to the garbage
+    /// collector is released at that point and not while the engine shuts down.
+    /// </summary>
+    [Fact]
+    public void Close_LastHubSession_CollectsAndWaitsForFinalizers()
+    {
+        Type subject = Subject();
+        Call(subject: subject, name: "Open");
+        Call(subject: subject, name: "Open");
+        WeakReference dropped = Dropped();
+        Call(subject: subject, name: "Close");
+        Call(subject: subject, name: "Close");
+        dropped.IsAlive.ShouldBeFalse();
+        MethodDeclarationSyntax close = Parse(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/inspection/HubResources.cs")).DescendantNodes()
+                .OfType<MethodDeclarationSyntax>().Single(predicate: method => method.Identifier.ValueText is "Close");
+        IfStatementSyntax last = close.DescendantNodes().OfType<IfStatementSyntax>().Last();
+        last.Condition.ToString().ShouldBe(expected: "_sessions == 0");
+        last.Statement.DescendantNodes().OfType<InvocationExpressionSyntax>().Select(
+                selector: call => call.Expression.ToString()).TakeLast(count: 3).ShouldBe(
+                        expected: ["_held.Clear", "GC.Collect", "GC.WaitForPendingFinalizers"]);
+        close.DescendantNodes().OfType<InvocationExpressionSyntax>().Count(
+                predicate: call => call.Expression.ToString() is "GC.Collect").ShouldBe(expected: 1);
+    }
+
+    /// <summary>
+    /// Every region texture the building preview creates goes through its texture record, which disposes it when
+    /// it is replaced or when the preview detaches.
+    /// </summary>
+    [Fact]
+    public void Building_RegionTextures_AreDisposedByTheirRecord()
+    {
+        string hub = Path.Combine(path1: ProofProtocol.Root, path2: "src/godot-game/game/inspection");
+        string[] created = [.. Directory.EnumerateFiles(path: Path.Combine(path1: hub, path2: "building"),
+                searchPattern: "*.cs").SelectMany(selector: file => Parse(path: file)
+                        .DescendantNodes().OfType<ObjectCreationExpressionSyntax>()).Where(
+                                predicate: creation => creation.Type.ToString() is "AtlasTexture").Select(
+                                        selector: creation => creation.Parent is ArgumentSyntax
+                                        {
+                                            Parent.Parent: InvocationExpressionSyntax show
+                                        } ? show.Expression.ToString() : "untracked")];
+        created.ShouldBe(expected: ["_state.Textures.Show", "_state.Textures.Show"]);
+        Parse(path: Path.Combine(path1: hub, path2: "BuildingPreview.cs")).DescendantNodes()
+                .OfType<InvocationExpressionSyntax>().Any(
+                        predicate: call => call.Expression.ToString() is "_state.Textures.Retire").ShouldBeTrue();
+    }
+
     /// <summary>Outside a hub session, such as gameplay, keeping a resource leaves its lifetime unchanged.</summary>
     [Fact]
     public void Keep_NoHubSession_RetainsNothing()
@@ -51,7 +134,7 @@ public sealed class HubResourceRetentionTests
 
     /// <summary>
     /// Every ResourceLoader.Load in the hub passes its result straight to HubResources.Keep, including the two Run 10
-    /// atlases in WorldPreview.Attach. The only other site is the item preview scene the ItemScenes owner retains.
+    /// atlases in WorldPreview.Attach and the item preview scene the ItemScenes owner also retains.
     /// </summary>
     [Fact]
     public void Load_EveryHubLoadSite_IsRetainedForTheSession()
@@ -63,9 +146,8 @@ public sealed class HubResourceRetentionTests
                                         comparisonType: StringComparison.Ordinal)
                                         || call.Expression.ToString().StartsWith(value: "GD.Load",
                                                 comparisonType: StringComparison.Ordinal))];
-        loads.Length.ShouldBe(expected: 25);
-        loads.Where(predicate: call => !Retained(load: call)).Select(selector: Site).ShouldBe(
-                expected: ["WorldInspectorViews.ProjectInspectorItem ResourceLoader.Load<PackedScene>"]);
+        loads.Length.ShouldBe(expected: 26);
+        loads.Where(predicate: call => !Retained(load: call)).Select(selector: Site).ShouldBeEmpty();
         loads.Where(predicate: call => Site(load: call) is "WorldPreview.Attach ResourceLoader.Load<Texture2D>").Select(
                 selector: call => call.ArgumentList.Arguments.Single().Expression.ToString()).ShouldBe(
                         expected: ["\"res://assets/world/environment.png\"", "\"res://assets/effects/effects.png\""]);
@@ -112,6 +194,12 @@ public sealed class HubResourceRetentionTests
         keep.MakeGenericMethod(typeArguments: typeof(Version)).Invoke(obj: null, parameters: [resource])
                 .ShouldBeSameAs(expected: resource);
         return new WeakReference(target: resource);
+    }
+
+    [MethodImpl(methodImplOptions: MethodImplOptions.NoInlining)]
+    private static WeakReference Dropped()
+    {
+        return new WeakReference(target: new Version(major: 4, minor: 7));
     }
 
     private static void Collect()

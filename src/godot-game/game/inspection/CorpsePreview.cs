@@ -6,19 +6,24 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Core.Population;
+using KingdomZombies.Inspection.Rig;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Inspection;
 
-/// <summary>Owns one silent current corpse or pile composition and explicit transient preview state.</summary>
+/// <summary>
+/// Owns one silent current corpse or pile composition and explicit transient preview state. A humanoid is a rig
+/// held in one pose: idle while alive, the death clip while it collapses and its last frame as a corpse.
+/// </summary>
 internal sealed class CorpsePreview
 {
     internal CorpsePreview(Node2D root, MainThreadGateway gateway, Func<string, byte[]?> read,
-            JsonElement definition, JsonElement common, JsonElement weapons, JsonElement clothing)
+            JsonElement definition, JsonElement common, JsonElement weapons, JsonElement clothing,
+            RigScenes? rigs = null)
     {
         _root = root;
         _gateway = gateway;
-        _read = read;
+        _rigs = rigs ?? new RigScenes(gateway: gateway, read: read);
         _definition = definition;
         _common = common;
         _packs = [weapons, clothing];
@@ -30,7 +35,7 @@ internal sealed class CorpsePreview
     internal static CorpsePreview Open(Node2D root, MainThreadGateway gateway, Func<string, byte[]?> read)
     {
         gateway.RequireThread();
-        JsonElement definition = CharacterPreview.ReadDefinition(bytes: read(arg: "content/packs/corpses-wildlife.json")
+        JsonElement definition = DefinitionReader.Read(bytes: read(arg: "content/packs/corpses-wildlife.json")
                 ?? throw new InvalidDataException(message: "CORPSE_DEFINITION_MISSING"),
                 expectedId: "corpses-wildlife");
         string?[] declared = [.. definition.GetProperty(propertyName: "sourceBindings").EnumerateArray().Select(
@@ -123,7 +128,7 @@ internal sealed class CorpsePreview
                 ?? throw new InvalidDataException(message: "CORPSE_PACK_MISSING " + id);
         if (id is not "common")
         {
-            return CharacterPreview.ReadDefinition(bytes: bytes, expectedId: id);
+            return DefinitionReader.Read(bytes: bytes, expectedId: id);
         }
 
         if (bytes.Length is 0 or > 4194304 || bytes[0] == 239)
@@ -146,21 +151,22 @@ internal sealed class CorpsePreview
         return result.Clone();
     }
 
+    /// <summary>Scale that shows a rig at the size of the world: 128 rig pixels are 16 pixels.</summary>
+    private const float RigScale = 0.125f;
+
     private static readonly string[] _requiredSources = ["content/packs/common.json", "assets/common/donor-kit.png",
-        "content/animation/fits-a.json", "content/animation/fits-b.json", "content/animation/fits-c.json",
-        "content/packs/bodies-a.json", "content/packs/bodies-b.json", "content/packs/bodies-c.json",
-        "assets/characters/bodies-a.png", "assets/characters/bodies-b.png", "assets/characters/bodies-c.png",
         "content/packs/items-01-10.json", "content/packs/items-11-24.json", "assets/equipment/items-01-10.png",
         "assets/equipment/items-11-24.png"];
+    /// <summary>Where the feet of a body rest inside its 48 pixel frame.</summary>
+    private static readonly Vector2 _feet = new(x: 24, y: 48);
     private readonly Node2D _root;
     private readonly MainThreadGateway _gateway;
-    private readonly Func<string, byte[]?> _read;
+    private readonly RigScenes _rigs;
     private readonly JsonElement _definition;
     private readonly JsonElement _common;
     private readonly JsonElement[] _packs;
     private readonly AppearanceState _state;
     private readonly List<Texture2D> _owned = [];
-    private CharacterPreview? _character;
     private bool _closed;
     private int _facing = 1;
 
@@ -214,8 +220,6 @@ internal sealed class CorpsePreview
     private void Retire()
     {
         _gateway.RequireThread();
-        _character?.CloseComposition();
-        _character = null;
         if (_root.HasNode(path: "Visual"))
         {
             Node visual = _root.GetNode(path: "Visual");
@@ -243,20 +247,8 @@ internal sealed class CorpsePreview
         JsonElement equipment = sample.GetProperty(propertyName: "equipment");
         if (kind is "alive" or "corpse")
         {
-            var owner = new Node2D { Name = "Composition" };
-            visual.AddChild(node: owner);
-            _character = CharacterPreview.OpenComposition(root: owner, gateway: _gateway, read: _read, body: body);
-            JsonElement fitted = JsonSerializer.SerializeToElement(value: equipment.EnumerateObject()
-                    .Where(predicate: value => value.Name is not "crown").ToDictionary(
-                            keySelector: value => value.Name, elementSelector: value => value.Value.GetString(),
-                            comparer: StringComparer.Ordinal));
-            _character.RestoreComposition(body: body,
-                    pose: sample.GetProperty(propertyName: "pose").GetString() ?? MissingText(),
-                    facing: _facing, equipment: fitted);
-            if (equipment.TryGetProperty(propertyName: "crown", value: out _))
-            {
-                _ = CommonSprite(parent: visual, id: "common.s0.7985", name: "Crown", at: new Vector2(x: 24, y: 5));
-            }
+            Humanoid(visual: visual, body: body, equipment: equipment,
+                    pose: sample.GetProperty(propertyName: "pose").GetString() ?? MissingText());
         }
         else if (kind is "wildlife" or "wildlife-alive")
         {
@@ -287,6 +279,32 @@ internal sealed class CorpsePreview
         }
 
         _root.SetMeta(name: "appearance", value: sample.GetRawText());
+    }
+
+    private void Humanoid(Node2D visual, string body, JsonElement equipment, string pose)
+    {
+        _gateway.RequireThread();
+        var figure = new RigFigure(parent: visual, gateway: _gateway, scenes: _rigs, body: body);
+        figure.Node.Position = _feet;
+        figure.Node.Scale = new Vector2(x: _facing * RigScale, y: RigScale);
+        figure.Wear(worn: RigFigure.Worn(equipment: equipment));
+        double fraction = pose switch
+        {
+            "collapse-a" => 1.0 / 3,
+            "collapse-b" => 2.0 / 3,
+            "corpse" => 1,
+            _ => -1,
+        };
+        if (fraction < 0)
+        {
+            figure.Pose(clip: "idle", seconds: 0);
+        }
+        else
+        {
+            figure.Pose(clip: "death", seconds: fraction * figure.Length(clip: "death"));
+        }
+
+        figure.Freeze();
     }
 
     private void Wildlife(Node2D visual, string body, JsonElement sample)

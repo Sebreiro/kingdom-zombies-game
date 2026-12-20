@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
 
@@ -138,7 +139,7 @@ internal sealed class FoundationDrawObserver
                         screenX = screen.X,
                         screenY = screen.Y,
                         visible = found.IsVisibleInTree(),
-                        crown = found.GetNodeOrNull<Sprite2D>(path: "Crown")
+                        crown = found.GetNodeOrNull<CanvasItem>(path: "Rig/Art/Crown")
                                 ?.IsVisibleInTree() == true,
                         bowStage = found.GetMeta(
                                 name: "bow_stage", @default: "inactive").AsString()
@@ -396,7 +397,7 @@ internal sealed class FoundationDrawObserver
     {
         _gateway.RequireThread();
         string record = Serialize(width: width, height: height, focused: _root.GetWindow().HasFocus(),
-                cameraX: _world is null ? 0 : 640 - _world.Position.X);
+                cameraX: _world is null ? 0 : (float)WorldCamera.At(worldOffsetX: _world.Position.X));
         File.AppendAllText(path: Path.Combine(path1: Directory, path2: "draws.ndjson"), contents: record + "\n");
         if (_checkpoint is not null)
         {

@@ -1,167 +1,283 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),equal=require('node:util').isDeepStrictEqual;
-const runner=require('../check.cjs'),{ROOT,inside,bytes,document,write,hash,need}=require('../content.cjs');
-const workspace=require('../../workspace-paths.cjs');
-function engine(){return require('./items.cjs').engine();}
-const ART_FILES=['src/godot-game/assets/characters/bodies-a.png','src/godot-game/content/packs/bodies-a.json','tools/phase4/cases/bodies-a.cjs'];
-function fingerprint(files){return files.map(file=>({file,sha256:hash(bytes(ROOT,file,67108864))}));}
-function isolated(){return {...workspace.isolationEnv(ROOT),PHASE1_ROOT:ROOT};}
-const DRIVER=String.raw`extends SceneTree
-var hub: Node
-func choose(control: OptionButton, value: String) -> bool:
- for i in control.item_count:
-  if control.get_item_text(i).begins_with(value):
-   control.select(i)
-   control.item_selected.emit(i)
-   return true
- return false
-func _initialize() -> void:
- call_deferred("run")
+// `bodies.a-fit`: every worn and held item has its layers on every body. The fits document is checked against the
+// eight rig scenes, and the real inspection hub wears each item on each body.
+const equal = require('node:util').isDeepStrictEqual;
+const runner = require('../check.cjs');
+const {ROOT, bytes, write, need} = require('../content.cjs');
+const rig = require('./animation.cjs');
+
+const {BODIES, CONTENT} = rig;
+const SLOTS = ['headwear', 'face', 'torso', 'legs', 'armor', 'gloves', 'boots', 'backpack', 'belt', 'left', 'right'];
+const WORN_SLOTS = SLOTS.filter(slot => slot !== 'left' && slot !== 'right');
+// Items that are never worn or held: money and the pouch that only lives inside other storage.
+const UNFITTED = ['IT-01', 'IT-22'];
+const CONFIG_SLOTS = {'either-logical-hand': 'hand', 'torso-clothing': 'torso', 'body-armor': 'armor'};
+const PROPS = {tool: ['hammer', 'axe'], crown: ['crown'], nockedArrow: 'IT-02'};
+const HAND_SLOTS = ['left', 'right', 'left-arrow', 'right-arrow'];
+
+function files() {
+  return [...rig.files(), 'tools/phase4/cases/bodies-a.cjs'];
+}
+
+/** The isolated child environment; kept here because other cases take it from this module. */
+function isolated() {
+  return rig.isolated();
+}
+
+function position(scene, name) {
+  return scene.layers.findIndex(layer => layer.name === name);
+}
+
+/** The fits document: every fitted item names the layers that every body really carries for it. */
+function validateFits(d) {
+  const doc = d.fits;
+  need(doc.id === 'fits-a' && doc.kind === 'rig-layer-fits' && doc.schemaVersion === 1 && doc.version === 1, 'FIT_ID');
+  need(equal(doc.acceptance, rig.PENDING), 'FIT_FALSE_ACCEPTANCE');
+  need(equal(doc.bodies, BODIES), 'FIT_BODIES');
+  need(equal(doc.slots, SLOTS), 'FIT_SLOTS');
+  need(equal(doc.props, PROPS), 'FIT_PROPS');
+  const configured = d.items.definitions.filter(item => !UNFITTED.includes(item.id));
+  need(equal((doc.items ?? []).map(item => item.id), configured.map(item => item.id)), 'FIT_ITEM_ROSTER');
+  for (const item of doc.items) {
+    const config = configured.find(row => row.id === item.id);
+    need(config.slot === null ? item.slot === 'hand' : item.slot === (CONFIG_SLOTS[config.slot] ?? config.slot),
+      'FIT_ITEM_SLOT', item.id);
+    need(item.slot === 'hand' || WORN_SLOTS.includes(item.slot), 'FIT_ITEM_SLOT', item.id);
+    for (const body of BODIES) {
+      const layers = d.scenes[body].layers.filter(layer => layer.item === item.id);
+      need(layers.length > 0 && equal(layers.map(layer => layer.name), item.layers), 'FIT_ITEM_LAYERS',
+        item.id + ' ' + body);
+      need(layers.every(layer => layer.hidden && layer.skinned && layer.textured), 'FIT_LAYER_SKIN',
+        item.id + ' ' + body);
+      const slots = [...new Set(layers.map(layer => layer.slot))];
+      need(item.slot === 'hand' ? slots.includes('left') && slots.includes('right')
+        && slots.every(slot => HAND_SLOTS.includes(slot)) : equal(slots, [item.slot]), 'FIT_LAYER_SLOT',
+      item.id + ' ' + body);
+    }
+  }
+  const fitted = new Set(doc.items.flatMap(item => item.layers));
+  for (const body of BODIES) {
+    const scene = d.scenes[body];
+    for (const layer of scene.layers.filter(row => row.slot !== undefined)) {
+      const prop = layer.slot === 'tool' ? doc.props.tool.includes(layer.item) && layer.name === 'Tool_' + layer.item
+        : layer.slot === 'crown' && doc.props.crown.includes(layer.item) && layer.name === 'Crown';
+      need(fitted.has(layer.name) || prop, 'FIT_UNDECLARED_LAYER', body + ' ' + layer.name);
+    }
+    need(doc.props.tool.every(tool => position(scene, 'Tool_' + tool) >= 0) && position(scene, 'Crown') >= 0,
+      'FIT_PROP_LAYER', body);
+    // A logical hand never changes side: the left hand item is drawn behind the body, the right one in front.
+    const torso = position(scene, 'Body_Torso');
+    need(scene.layers.every((layer, index) => !['left', 'left-arrow'].includes(layer.slot) || index < torso)
+      && scene.layers.every((layer, index) => !['right', 'right-arrow'].includes(layer.slot) || index > torso),
+    'FIT_HAND_SIDES', body);
+    // Armor is its own layer above the torso clothing, so taking the armor off shows the selected coat again.
+    for (const part of ['ArmBack', 'Torso', 'ArmFront']) {
+      const clothing = scene.layers.filter(layer => layer.slot === 'torso' && layer.name.endsWith('_' + part));
+      const armor = scene.layers.filter(layer => layer.slot === 'armor' && layer.name.endsWith('_' + part));
+      need(clothing.length > 0 && armor.length > 0 && Math.max(...clothing.map(layer => position(scene, layer.name)))
+        < Math.min(...armor.map(layer => position(scene, layer.name))), 'FIT_COAT_UNDER_ARMOR', body + ' ' + part);
+    }
+  }
+  rig.bindings(d, doc.bindings, Object.keys(rig.PACKS).map(pack => CONTENT + 'packs/bodies-' + pack + '.json'),
+    'FIT_BINDING');
+}
+
+function sceneLayer(d, body, name) {
+  return d.scenes[body].layers.find(layer => layer.name === name);
+}
+
+const FIT_CONTROLS = [
+  ['other-document', d => { d.fits.kind = 'pixel-anchors'; }, 'FIT_ID'],
+  ['false-acceptance', d => { d.fits.acceptance.visual = 'approved'; }, 'FIT_FALSE_ACCEPTANCE'],
+  ['missing-body', d => { d.fits.bodies.pop(); }, 'FIT_BODIES'],
+  ['slot-renamed', d => { d.fits.slots[0] = 'hat'; }, 'FIT_SLOTS'],
+  ['crown-as-item', d => { d.fits.props.crown = ['IT-14']; }, 'FIT_PROPS'],
+  ['missing-item', d => { d.fits.items.pop(); }, 'FIT_ITEM_ROSTER'],
+  ['unconfigured-item', d => { d.fits.items.push({id: 'IT-99', slot: 'belt', layers: ['IT99_Torso']}); },
+    'FIT_ITEM_ROSTER'],
+  ['armor-in-clothing-slot', d => { d.fits.items.find(item => item.id === 'IT-19').slot = 'torso'; }, 'FIT_ITEM_SLOT'],
+  ['empty-fit', d => { d.fits.items[0].layers = []; }, 'FIT_ITEM_LAYERS'],
+  ['layer-missing-on-one-body', d => { sceneLayer(d, 'CH-05', 'IT13_Torso').item = 'IT-11'; }, 'FIT_ITEM_LAYERS'],
+  ['layer-not-declared', d => { d.fits.items.find(item => item.id === 'IT-23').layers.pop(); }, 'FIT_ITEM_LAYERS'],
+  ['item-shown-by-default', d => { sceneLayer(d, 'CH-02', 'IT17_LegBack').hidden = false; }, 'FIT_LAYER_SKIN'],
+  ['unskinned-layer', d => { sceneLayer(d, 'CH-08', 'IT20_Torso').skinned = false; }, 'FIT_LAYER_SKIN'],
+  ['hand-item-on-one-hand', d => { sceneLayer(d, 'CH-03', 'HeldFront_IT05').slot = 'left'; }, 'FIT_LAYER_SLOT'],
+  ['worn-item-in-two-slots', d => { sceneLayer(d, 'CH-06', 'IT16_ArmFront').slot = 'armor'; }, 'FIT_LAYER_SLOT'],
+  ['unfitted-scene-layer', d => { sceneLayer(d, 'CH-07', 'Tool_axe').item = 'saw'; }, 'FIT_UNDECLARED_LAYER'],
+  ['hands-on-the-wrong-side', d => {
+    sceneLayer(d, 'CH-04', 'HeldBack_IT08').slot = 'right';
+    sceneLayer(d, 'CH-04', 'HeldFront_IT08').slot = 'left';
+  }, 'FIT_HAND_SIDES'],
+  ['armor-under-coat', d => {
+    const layers = d.scenes['CH-01'].layers, coat = position(d.scenes['CH-01'], 'IT13_Torso');
+    const armor = position(d.scenes['CH-01'], 'IT19_Torso');
+    [layers[coat], layers[armor]] = [layers[armor], layers[coat]];
+  }, 'FIT_COAT_UNDER_ARMOR'],
+  ['stale-binding', d => { d.fits.bindings[2].sha256 = '0'.repeat(64); }, 'FIT_BINDING'],
+];
+
+/** Every selector choice of the hub that wears or holds one fitted item: [slot, item]. */
+function choices(d) {
+  return d.fits.items.flatMap(item => item.slot === 'hand' ? [['left', item.id], ['right', item.id]]
+    : [[item.slot, item.id]]);
+}
+
+const OUTFIT = {headwear: 'IT-18', face: 'IT-15', torso: 'IT-13', legs: 'IT-12', armor: 'IT-20', gloves: 'IT-16',
+  boots: 'IT-17', backpack: 'IT-24', belt: 'IT-21', left: 'IT-04', right: 'IT-03', crown: 'crown'};
+
+function fitFaults(d) {
+  const scene = 'src/godot-game/assets/characters/rig/ch02.tscn', packA = CONTENT + 'packs/bodies-a.json';
+  return [
+    ['scene-changed-after-binding', 'CH-02', scene, Buffer.concat([bytes(ROOT, scene), Buffer.from('\n')]),
+      'assets/characters/rig/ch02.tscn — RIG_SCENE_HASH assets/characters/rig/ch02.tscn'],
+    ['body-without-scene', 'CH-03', packA, rig.changed(d.packs.a, doc => { delete doc.bodies[2].scene; }),
+      'content/packs/bodies-a.json — RIG_BODY_UNDECLARED CH-03'],
+    ['pack-other-id', 'CH-05', CONTENT + 'packs/bodies-b.json', rig.changed(d.packs.b, doc => { doc.id = 'bodies-x'; }),
+      'content/packs/bodies-b.json — CHARACTER_DEFINITION_ID'],
+  ];
+}
+
+function fitScript(d) {
+  return String.raw`
+const BODIES := ${JSON.stringify(BODIES)}
+const CHOICES := ${JSON.stringify(choices(d))}
+const OUTFIT := ${JSON.stringify(OUTFIT)}
+const FAULTS := ${rig.faultScript(fitFaults(d))}
+
 func run() -> void:
- root.size = Vector2i(1280,720)
- hub=load("res://inspection/Inspection.tscn").instantiate()
- root.add_child(hub)
- for i in range(160):
-  await process_frame
-  if hub.get_node("Shell/Toolbar/Cancel").disabled: break
- choose(hub.get_node("Shell/Workspace/Navigation/Category"),"Characters")
- var rows=hub.get_node("Shell/Workspace/Controls/Browser/Resources")
- for i in rows.item_count:
-  if rows.get_item_text(i).begins_with("CH-01 · "):
-   rows.select(i)
-   rows.item_selected.emit(i)
-   break
- await process_frame
- var preview=hub.get_node_or_null("Shell/Workspace/Preview/Surface/Current/Character")
- var coat: Variant = null
- if preview != null:
-  choose(preview.get_node("Controls/Slots/torso/Select"),"IT-13")
-  choose(preview.get_node("Controls/Slots/armor/Select"),"IT-20")
-  choose(preview.get_node("Controls/Slots/armor/Select"),"Empty")
-  for sprite in preview.get_node("Art").get_children():
-   if sprite.has_meta("slot") and sprite.get_meta("slot") == "torso" and sprite.visible:
-    coat=sprite.get_meta("item")
- var digest=HashingContext.new()
- digest.start(HashingContext.HASH_SHA256)
- digest.update(FileAccess.get_file_as_bytes("res://.godot/mono/temp/bin/Debug/KingdomZombies.dll"))
- var result={"pid":OS.get_process_id(),"nonce":OS.get_environment("CHARACTER_PROOF_NONCE"),"script":hub.get_script().resource_path,"assemblySha256":digest.finish().hex_encode(),"coatAfterArmorRemoval":coat,"characterControlsPresent":preview != null}
- var file=FileAccess.open("res://native-results.json",FileAccess.WRITE)
- file.store_string(JSON.stringify(result,"\t"))
- file.close()
- print("CHARACTER_NATIVE_COMPLETE "+result.nonce)
- hub.queue_free()
- await process_frame
- quit()
+  # Each body wears and holds each fitted item alone, on its own page.
+  for body in BODIES:
+    await open(body)
+    snap("default " + body, {"slots": page().get_node("Controls/Slots").get_child_count()})
+    for choice in CHOICES:
+      pick(choice[0], choice[1])
+      snap("fit %s %s %s" % [body, choice[0], choice[1]])
+      pick(choice[0], "Empty")
+    snap("cleared " + body)
+  # The selected coat stays under the armor and shows again when the armor is taken off.
+  await open("CH-01")
+  pick("torso", "IT-13")
+  snap("coat")
+  pick("armor", "IT-20")
+  snap("coat under armor")
+  pick("armor", "IT-19")
+  snap("armor replaced")
+  pick("armor", "Empty")
+  snap("coat restored")
+  pick("torso", "IT-11")
+  snap("shirt replaces coat")
+  press("Reset")
+  # Each logical hand keeps its item through facing, body and time changes.
+  pick("left", "IT-04")
+  pick("right", "IT-03")
+  snap("hands")
+  pick("Facing", "Left")
+  snap("hands facing left")
+  pick("Body", "CH-05")
+  snap("hands on another body")
+  pick("Animation", "walk")
+  step_to(0.5)
+  snap("hands walking")
+  pick("left", "IT-03")
+  pick("right", "IT-04")
+  snap("hands exchanged")
+  press("Reset")
+  pick("Body", "CH-01")
+  # A whole outfit with the crown shows every selected layer at once and Reset takes all of it off.
+  for slot in OUTFIT:
+    pick(slot, OUTFIT[slot])
+  snap("outfit")
+  pick("Body", "CH-08")
+  snap("outfit on another body")
+  press("Reset")
+  snap("outfit reset")
+  await faults(FAULTS)
 `;
-async function nativeFit(context){
- const project=inside(context.directory,'native-character');fs.mkdirSync(project);
- const game=inside(ROOT,'src/godot-game/game');
- for(const item of ['project.godot','foundation','inspection','content','assets','.godot/mono/temp/bin/Debug'])fs.cpSync(path.join(game,item),path.join(project,item),{recursive:true});
- write(project,'probe.gd',Buffer.from(DRIVER));
- const executable=engine().native;
- const env={...isolated(),...runner.environment(context.directory),CHARACTER_PROOF_NONCE:context.nonce};
- const imported=await runner.command(context,'character-import',executable,['--headless','--path',project,'--editor','--import','--quit'],{env});
- need(imported.stderr.trim()===''&&!/ERROR:|SCRIPT ERROR:|WARNING:|FATAL|leaked/i.test(imported.stdout+imported.stderr),'CHARACTER_IMPORT_CLEAN');
- const child=await runner.command(context,'character-native',executable,['--headless','--path',project,'--script','res://probe.gd','--quit-after','800'],{env});
- need(child.stderr.trim()===''&&!/ERROR:|SCRIPT ERROR:|WARNING:|FATAL|leaked/i.test(child.stdout+child.stderr)&&child.stdout.includes('CHARACTER_NATIVE_COMPLETE '+context.nonce),'CHARACTER_NATIVE_MARKER');
- const result=document(project,'native-results.json');need(result.pid===child.pid&&result.nonce===context.nonce&&result.script==='res://inspection/InspectionRoot.cs','CHARACTER_NATIVE_IDENTITY');
- need(result.assemblySha256===hash(fs.readFileSync(path.join(game,'.godot/mono/temp/bin/Debug/KingdomZombies.dll'))),'CHARACTER_NATIVE_ASSEMBLY');
- write(context.directory,'native-observation.json',result);return result;
 }
-async function fit(context){
- const inputs=FIT_FILES;
- const before=fingerprint(inputs);write(context.directory,'inputs.json',before);
- const controls=fitControls(document(ROOT,'src/godot-game/content/animation/fits-a.json'));write(context.directory,'negative-controls.json',controls);
- const build=await runner.command(context,'character-strict-build','dotnet',['build',inside(ROOT,'src/godot-game/KingdomZombies.slnx'),'--no-restore','--disable-build-servers','-p:UseSharedCompilation=false','-nodeReuse:false','-p:NuGetAudit=false','-v:q'],{env:isolated()});
- need(/0 Warning\(s\)[\s\S]*0 Error\(s\)/.test(build.stdout),'CHARACTER_CLEAN_BUILD');
- const native=await nativeFit(context),matrix=await nativeMatrix(context),dir=inside(context.directory,'compiled');fs.mkdirSync(dir);
- write(context.directory,'fit-observation.json',{...native,matrix:matrix.matrix,h13:matrix.h13,logicalHandsPreserved:matrix.logicalHandsPreserved,replacementRetired:matrix.replacementRetired,workerRejected:matrix.workerRejected,detachedRejected:matrix.detachedRejected,matrixPid:matrix.pid});
- const assembly=inside(ROOT,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll');
- const discovery=await runner.command(context,'character-discovery','dotnet',[assembly,'--list-tests','--filter-class','*CharacterFitTests','--no-ansi'],{env:isolated()});
- const names=[...discovery.stdout.matchAll(/CharacterFitTests\.([A-Za-z0-9_]+)/g)].map(x=>x[1]);need(names.length===10&&new Set(names).size===5,'CHARACTER_COMPILED_DISCOVERY');
- await runner.command(context,'character-compiled','dotnet',[inside(ROOT,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll'),'--filter-class','*CharacterFitTests','--report-xunit-trx','--report-xunit-trx-filename','tests.trx','--report-xunit-ctrf','--report-xunit-ctrf-filename','tests.json','--results-directory',dir,'--no-ansi','--progress','off','--parallel','none','--timeout','45s'],{env:{...isolated(),CHARACTER_NATIVE_REPORT:inside(context.directory,'fit-observation.json')}});
- const report=document(dir,'tests.json');need(report.results.summary.tests===10&&report.results.summary.passed===10&&report.results.summary.failed===0&&report.results.summary.skipped===0,'CHARACTER_COMPILED_RESULTS');
- need(equal(before,fingerprint(inputs)),'CHARACTER_SOURCE_CHANGED');return {hub:native,matrix:{pid:matrix.pid,tuples:matrix.matrix.tuples,observations:matrix.outcomes.length,h13:matrix.h13.passed},compiled:10,negativeControls:controls.length,scope:'Actual compiled source/native observations only; appearance and full-pack adoption remain04-32/33 and04-23'};
-}
-runner.registerCase('bodies.a-fit',{group:'characters',title:'Actual character gear fitting, selected coat restoration and logical hands',importance:'Critical',rationale:'Incorrect replacement loses selected equipment and character identity',needsGameWindow:false,runGroup:'G0',order:27,requirements:['ASSET-01','ASSET-02','ASSET-03'],acceptance:['AC-05','AC-18','AC-19'],setup:'Strict compiled production hub, real body/item atlases and saved fit definitions',actions:['Select CH-01 through actual category/resource controls','Select coat, cover with armor and remove armor','Assert actual exposed torso is the selected IT-13 coat'],expected:'Current composition retains selected equipment and clears replaced layers; actual appearance remains04-32/33',reset:'Fresh owned headless native hub and report; no game window',evidence:['inputs.json','native-observation.json','matrix-observation.json','fit-observation.json','character-strict-build.command.json','character-compiled.command.json','result.json']},fit);
-module.exports={isolated,DRIVER,nativeFit,fit};
 
-const FIT_FILES=[...ART_FILES,"src/godot-game/content/animation/bow.json","src/godot-game/content/animation/work-special.json","src/godot-game/assets/characters/work-special.png","src/godot-game/content/packs/common.json","src/godot-game/assets/common/donor-kit.png","src/godot-game/content/animation/locomotion-melee.json","src/godot-game/content/config/items.json","src/godot-game/content/config/combat.json","src/godot-game/core/population/CharacterPresentation.cs","src/godot-game/core/population/CharacterDefinitionCheck.cs","src/godot-game/core/population/CharacterBowState.cs",'src/godot-game/content/animation/fits-a.json','src/godot-game/inspection/CharacterPreview.cs','src/godot-game/inspection/InspectionRoot.cs','src/godot-game/tests/verification/CharacterFitTests.cs',...['items-01-10','items-11-24'].flatMap(x=>['src/godot-game/content/packs/'+x+'.json','src/godot-game/assets/equipment/'+x+'.png']),'src/godot-game/inspection/Inspection.tscn','src/godot-game/tools/verification/toolchain.json',...['b','c'].flatMap(x=>['src/godot-game/content/packs/bodies-'+x+'.json','src/godot-game/content/animation/fits-'+x+'.json','src/godot-game/assets/characters/bodies-'+x+'.png'])];
-const FIT_HARNESS=String.raw`using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using System.Runtime.Loader;
-using System.Security.Cryptography;
-using System.Text.Json;
-using System.Threading.Tasks;
-using Godot;
-namespace KingdomZombies.CharacterProof;
-public sealed partial class CharacterHarness : Node
-{
- private Assembly _assembly=null!; private Assembly _core=null!; private Type _type=null!; private readonly List<object> _observations=new();private bool _failed;private int _tuples;private int _tupleFailures;private int _h13;
- private object Invoke(object owner,string method,params object[] args){return _type.GetMethod(method,BindingFlags.Instance|BindingFlags.NonPublic)!.Invoke(owner,args)!;}
- private JsonElement Read(string file,string identity){return (JsonElement)_type.GetMethod("ReadDefinition",BindingFlags.Static|BindingFlags.NonPublic)!.Invoke(null,new object[]{FileAccess.GetFileAsBytes(file),identity})!;}
- private object Create(Node2D root){var gateway=Activator.CreateInstance(_assembly.GetType("KingdomZombies.Proofs.MainThreadGateway")!,true)!;return Activator.CreateInstance(_type,BindingFlags.Instance|BindingFlags.NonPublic,null,new object[]{root,gateway,Read("res://content/animation/fits-a.json","fits-a"),Read("res://content/packs/bodies-a.json","bodies-a"),Read("res://content/packs/items-01-10.json","items-01-10"),Read("res://content/packs/items-11-24.json","items-11-24"),"CH-01"},null)!;}
- private void Check(string id,bool pass,object detail){_observations.Add(new{id,pass,detail});_failed|=!pass;}
- private static void Select(Node2D root,string id,int index){var c=root.GetNode<OptionButton>("Controls/Slots/"+id+"/Select");c.Select(index);c.EmitSignal(OptionButton.SignalName.ItemSelected,index);}
- private static void Item(Node2D root,string id,string value){var c=root.GetNode<OptionButton>("Controls/Slots/"+id+"/Select");for(int i=0;i<c.ItemCount;i++){if(c.GetItemText(i).StartsWith(value,StringComparison.Ordinal)){Select(root,id,i);return;}}throw new InvalidOperationException("CONTROL_ITEM "+id+" "+value);}
- private static Sprite2D[] Gear(Node2D root,string slot){return root.GetNode("Art").GetChildren().OfType<Sprite2D>().Where(s=>s.HasMeta("slot")&&StringComparer.Ordinal.Equals(s.GetMeta("slot").AsString(),slot)).ToArray();}
- private static string Signature(Node2D root){return string.Join("|",root.GetNode("Art").GetChildren().OfType<Sprite2D>().Select(s=>s.Name+":"+s.Position+":"+s.GetMeta("part").AsString()));}
- private static bool Nonempty(Sprite2D sprite){using var im=sprite.Texture.GetImage();for(int y=0;y<im.GetHeight();y++){for(int x=0;x<im.GetWidth();x++){if(im.GetPixel(x,y).A>0)return true;}}return false;}
- private static bool ExactPixels(Sprite2D sprite,JsonElement[] packs,string item){var pack=packs.Single(p=>p.GetProperty("items").EnumerateArray().Any(i=>StringComparer.Ordinal.Equals(i.GetProperty("id").GetString(),item)));string key=sprite.GetMeta("part").AsString();var part=pack.GetProperty("parts").EnumerateArray().Single(p=>StringComparer.Ordinal.Equals(p.GetProperty("key").GetString(),key));var r=part.GetProperty("atlasRect");using var source=new Image();if(source.LoadPngFromBuffer(FileAccess.GetFileAsBytes("res://"+pack.GetProperty("atlas").GetProperty("path").GetString()))!=Error.Ok)throw new InvalidOperationException("EXPECTED_ATLAS_DECODE");using var im=source.GetRegion(new Rect2I(r[0].GetInt32(),r[1].GetInt32(),r[2].GetInt32(),r[3].GetInt32()));using var actual=sprite.Texture.GetImage();im.Resize(actual.GetWidth(),actual.GetHeight(),Image.Interpolation.Nearest);for(int y=0;y<im.GetHeight();y++){for(int x=0;x<im.GetWidth();x++){var a=actual.GetPixel(x,y);var b=im.GetPixel(x,y);if(a.A!=b.A||(a.A!=0&&(a.R!=b.R||a.G!=b.G||a.B!=b.B)))return false;}}return true;}
- public override async void _Ready(){try{await Run();}catch(Exception e){Check("fixture-exception",false,e.ToString());}var result=new{pid=OS.GetProcessId(),nonce=OS.GetEnvironment("CHARACTER_PROOF_NONCE"),assemblySha256=Convert.ToHexStringLower(SHA256.HashData(System.IO.File.ReadAllBytes(ProjectSettings.GlobalizePath("res://subjects/KingdomZombies.dll")))),coreSha256=Convert.ToHexStringLower(SHA256.HashData(System.IO.File.ReadAllBytes(_core.Location))),coreOwningAlc=ReferenceEquals(AssemblyLoadContext.GetLoadContext(_core),AssemblyLoadContext.GetLoadContext(GetType().Assembly)),owningAlc=ReferenceEquals(AssemblyLoadContext.GetLoadContext(_assembly),AssemblyLoadContext.GetLoadContext(GetType().Assembly)),outcomes=_observations,failed=_failed,matrix=new{tuples=_tuples,failed=_tupleFailures},h13=new{passed=_h13},logicalHandsPreserved=_hands,replacementRetired=_replacement,workerRejected=_worker,detachedRejected=_detached};using(var file=FileAccess.Open("res://native-results.json",FileAccess.ModeFlags.Write)){file.StoreString(JsonSerializer.Serialize(result));}GD.Print("CHARACTER_MATRIX_COMPLETE "+result.nonce+" "+(_failed?"FAIL":"PASS"));GetTree().Quit(_failed?1:0);}
- private bool _hands;private bool _replacement;private bool _worker;private bool _detached;
- private async Task Run(){
-  GetTree().Root.Size=new Vector2I(1280,720);var context=AssemblyLoadContext.GetLoadContext(GetType().Assembly)!;_core=context.LoadFromAssemblyPath(ProjectSettings.GlobalizePath("res://subjects/KingdomZombies.Core.dll"));_assembly=context.LoadFromAssemblyPath(ProjectSettings.GlobalizePath("res://subjects/KingdomZombies.dll"));_type=_assembly.GetType("KingdomZombies.Inspection.CharacterPreview",true)!;Check("actual-internal-production-type",!_type.IsPublic&&StringComparer.Ordinal.Equals(_type.Assembly.GetName().Name,"KingdomZombies"),_type.FullName!);
-  var primary=new Node2D{Name="Primary"};AddChild(primary);var preview=Create(primary);Invoke(preview,"Attach");var other=new Node2D{Name="Nearby",Position=new Vector2(18,0)};AddChild(other);var neighbor=Create(other);Invoke(neighbor,"Attach");
-  var packs=new[]{Read("res://content/packs/items-01-10.json","items-01-10"),Read("res://content/packs/items-11-24.json","items-11-24")};
-  var slots=new Dictionary<string,string[]>(StringComparer.Ordinal){{"headwear",new[]{"IT-14","IT-18"}},{"face",new[]{"IT-15"}},{"torso",new[]{"IT-11","IT-13"}},{"legs",new[]{"IT-12"}},{"armor",new[]{"IT-19","IT-20"}},{"gloves",new[]{"IT-16"}},{"boots",new[]{"IT-17"}},{"backpack",new[]{"IT-23","IT-24"}},{"belt",new[]{"IT-21"}},{"left",Enumerable.Range(2,9).Select(i=>"IT-"+i.ToString("00",System.Globalization.CultureInfo.InvariantCulture)).ToArray()},{"right",Enumerable.Range(2,9).Select(i=>"IT-"+i.ToString("00",System.Globalization.CultureInfo.InvariantCulture)).ToArray()}};
-  Check("eleven-real-labeled-slots",slots.All(s=>primary.HasNode("Controls/Slots/"+s.Key+"/Label")&&primary.GetNode<OptionButton>("Controls/Slots/"+s.Key+"/Select").ItemCount==s.Value.Length+1),slots.Keys.ToArray());
-  for(int b=0;b<3;b++){Select(primary,"Body",b);for(int p=0;p<16;p++){Select(primary,"Pose",p);for(int f=0;f<2;f++){Select(primary,"Facing",f);foreach(var slot in slots){foreach(var item in slot.Value){Item(primary,slot.Key,item);var sprites=Gear(primary,slot.Key);bool exact=sprites.Length>0&&sprites.All(s=>StringComparer.Ordinal.Equals(s.GetMeta("item").AsString(),item)&&s.TextureFilter==CanvasItem.TextureFilterEnum.Nearest&&Nonempty(s)&&ExactPixels(s,packs,item));if(StringComparer.Ordinal.Equals(slot.Key,"left")||StringComparer.Ordinal.Equals(slot.Key,"right"))exact&=sprites.Length==1&&StringComparer.Ordinal.Equals(sprites[0].GetMeta("logical_hand").AsString(),slot.Key);_tuples++;if(!exact)_tupleFailures++;Check("fit-"+b+"-"+p+"-"+f+"-"+slot.Key+"-"+item,exact,new{parts=sprites.Select(s=>s.GetMeta("part").AsString()).ToArray(),positions=sprites.Select(s=>s.Position.ToString()).ToArray()});Item(primary,slot.Key,"Empty");Check("empty-"+_tuples,Gear(primary,slot.Key).Length==0,"all previous children removed synchronously");} }await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);}}}
-  Item(primary,"left","IT-03");Item(primary,"right","IT-06");Select(primary,"Facing",0);float left=Gear(primary,"left")[0].Position.X;Select(primary,"Facing",1);_hands=StringComparer.Ordinal.Equals(Gear(primary,"left")[0].GetMeta("item").AsString(),"IT-03")&&StringComparer.Ordinal.Equals(Gear(primary,"right")[0].GetMeta("item").AsString(),"IT-06")&&Math.Abs(left+Gear(primary,"left")[0].Position.X-48)<0.01;Check("logical-hands-reflect-without-swapping",_hands,"left knife/right bat");
-  Item(primary,"torso","IT-13");Item(primary,"armor","IT-20");Item(primary,"armor","Empty");_replacement=Gear(primary,"torso").All(s=>StringComparer.Ordinal.Equals(s.GetMeta("item").AsString(),"IT-13"))&&Gear(primary,"armor").Length==0;Item(primary,"torso","IT-11");_replacement&=Gear(primary,"torso").All(s=>StringComparer.Ordinal.Equals(s.GetMeta("item").AsString(),"IT-11"));Check("selected-coat-and-replacement",_replacement,"selected coat survives armor; shirt replacement removes every coat component");
-  Item(other,"torso","IT-13");Item(other,"backpack","IT-24");string independent=Signature(other);
-  for(int i=0;i<12;i++){Select(primary,"Body",i%3);Select(primary,"Pose",new[]{0,3,5,11}[i%4]);Select(primary,"Facing",i%2);Item(primary,"torso",i%2==0?"IT-13":"IT-11");Item(primary,"armor",i%2==0?"IT-19":"IT-20");Item(primary,"belt","IT-21");Item(primary,"backpack",i%2==0?"IT-24":"IT-23");Item(primary,"gloves","IT-16");Item(primary,"boots","IT-17");Item(primary,"headwear",i%2==0?"IT-14":"IT-18");var armor=Gear(primary,"armor");var torso=Gear(primary,"torso");bool pass=armor.Any()&&torso.Any()&&armor.Min(s=>s.ZIndex)>torso.Min(s=>s.ZIndex)&&slots.Where(s=>!StringComparer.Ordinal.Equals(s.Key,"face")&&!StringComparer.Ordinal.Equals(s.Key,"legs")).All(s=>Gear(primary,s.Key).Length>0)&&StringComparer.Ordinal.Equals(independent,Signature(other))&&StringComparer.Ordinal.Equals(primary.GetMeta("body").AsString(),"CH-0"+(i%3+1));foreach(var slot in slots.Keys)pass&=Gear(primary,slot).All(s=>Nonempty(s));Check("H13-independent-"+i,pass,new{body=primary.GetMeta("body").AsString(),pose=primary.GetMeta("pose").AsString(),nearby=other.GetMeta("body").AsString(),parts=primary.GetNode("Art").GetChildCount()});if(pass)_h13++;}
-  Select(primary,"Condition",1);Check("real-broken-master",Gear(primary,"armor").Any(s=>s.GetMeta("part").AsString().Contains("broken",StringComparison.Ordinal)),Gear(primary,"armor").Select(s=>s.GetMeta("part").AsString()).ToArray());
-  Item(primary,"right","Empty");Item(primary,"left","IT-07");var opposite=primary.GetNode<OptionButton>("Controls/Slots/right/Select");Check("bow-illegal-new-combinations-disabled",Enumerable.Range(1,opposite.ItemCount-1).All(i=>opposite.IsItemDisabled(i)==!StringComparer.Ordinal.Equals(opposite.GetItemText(i),"IT-02")),"only arrows or empty opposite bow");
-  await Task.Run(()=>{try{Invoke(preview,"Changed",0L);}catch(TargetInvocationException e){_worker=StringComparer.Ordinal.Equals(e.InnerException?.Message,"THREAD_ACCESS");}});Check("worker-before-native-rejected",_worker,"captured gateway before any native work");Invoke(preview,"Detach");try{Invoke(preview,"Changed",0L);}catch(TargetInvocationException e){_detached=StringComparer.Ordinal.Equals(e.InnerException?.Message,"CHARACTER_DETACHED");}Check("detached-callback-rejected",_detached,"acceptance closed and signals disconnected");Invoke(neighbor,"Detach");primary.QueueFree();other.QueueFree();await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);
- }
+function fitObservation(d, result) {
+  const table = rig.defaults(d), row = label => rig.rowOf(result, label);
+  let fits = 0;
+  for (const body of BODIES) {
+    const first = row('default ' + body);
+    rig.expectPage(d, first, table[body]);
+    // The page offers one selector per fitted slot and prop, next to the three transport buttons.
+    need(equal(Object.keys(first.selected).sort(), ['Body', 'Animation', 'Facing', ...SLOTS, 'left-arrow',
+      'right-arrow', 'tool', 'crown'].sort()) && first.slots === Object.keys(first.selected).length + 3,
+    'FIT_PAGE_SLOTS', body);
+    for (const [slot, item] of choices(d)) {
+      const fitted = d.fits.items.find(entry => entry.id === item);
+      const layers = rig.worn(d, {[slot]: item});
+      // The hub must show exactly the layers the fits document names for this item on this side.
+      const declared = fitted.slot !== 'hand' ? fitted.layers : fitted.layers.filter(name =>
+        name.startsWith(slot === 'left' ? 'HeldBack_' : 'HeldFront_') && !name.endsWith('_Arrow'));
+      need(equal(layers, declared) && layers.length > 0, 'FIT_DECLARED_LAYERS', item + ' ' + slot);
+      rig.expectPage(d, row('fit ' + body + ' ' + slot + ' ' + item), {...table[body], layers});
+      fits++;
+    }
+    rig.expectPage(d, row('cleared ' + body), table[body]);
+  }
+  const base = table['CH-01'], page = (label, selections, more = {}) =>
+    rig.expectPage(d, row(label), {...base, ...more, layers: rig.worn(d, selections)});
+  page('coat', {torso: 'IT-13'});
+  page('coat under armor', {torso: 'IT-13', armor: 'IT-20'});
+  page('armor replaced', {torso: 'IT-13', armor: 'IT-19'});
+  page('coat restored', {torso: 'IT-13'});
+  page('shirt replaces coat', {torso: 'IT-11'});
+  const hands = {left: 'IT-04', right: 'IT-03'};
+  need(equal(rig.worn(d, hands), ['HeldBack_IT04', 'HeldFront_IT03']), 'FIT_LOGICAL_HANDS');
+  page('hands', hands);
+  page('hands facing left', hands, {facing: -1});
+  page('hands on another body', hands, {facing: -1, body: 'CH-05'});
+  page('hands walking', hands, {facing: -1, body: 'CH-05', clip: 'walk', time: 0.5});
+  page('hands exchanged', {left: 'IT-03', right: 'IT-04'}, {facing: -1, body: 'CH-05', clip: 'walk', time: 0.5});
+  need(rig.worn(d, OUTFIT).length === Object.entries(OUTFIT).reduce((count, [slot, item]) =>
+    count + rig.worn(d, {[slot]: item}).length, 0), 'FIT_OUTFIT_LAYERS');
+  page('outfit', OUTFIT);
+  page('outfit on another body', OUTFIT, {body: 'CH-08'});
+  page('outfit reset', {}, {body: 'CH-08'});
+  const faults = rig.expectFaults(d, result, fitFaults(d));
+  return {bodies: BODIES.length, choicesPerBody: choices(d).length, fits, outfitLayers: rig.worn(d, OUTFIT).length,
+    faults, rows: result.rows.length};
 }
-`;
-async function nativeMatrix(context){
- const project=inside(context.directory,'character-matrix');fs.mkdirSync(project);write(project,'Directory.Build.props',Buffer.from('<Project />'));write(project,'Directory.Build.targets',Buffer.from('<Project />'));
- const original=inside(ROOT,'src/godot-game/game/.godot/mono/temp/bin/Debug');fs.cpSync(original,inside(project,'subjects'),{recursive:true});
- const closure=fs.readdirSync(original).filter(x=>fs.statSync(path.join(original,x)).isFile()).map(file=>({file,sha256:hash(fs.readFileSync(path.join(original,file)))}));write(context.directory,'production-assemblies.json',closure);
- write(project,'CharacterProof.csproj',Buffer.from('<Project Sdk="Godot.NET.Sdk/4.7.2"><PropertyGroup><TargetFramework>net10.0</TargetFramework><AssemblyName>CharacterProof</AssemblyName><Nullable>enable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors><EnableDynamicLoading>true</EnableDynamicLoading></PropertyGroup></Project>'));
- write(project,'CharacterHarness.cs',Buffer.from(FIT_HARNESS));write(project,'project.godot',Buffer.from('config_version=5\n[application]\nconfig/name="CharacterProof"\n[dotnet]\nproject/assembly_name="CharacterProof"\n[display]\nwindow/size/viewport_width=1280\nwindow/size/viewport_height=720\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n'));
- for(const file of FIT_FILES.filter(x=>require('../layout.cjs').physical(x).startsWith('src/godot-game/game/')&&!x.endsWith('.cs')&&!x.endsWith('.tscn')))write(project,file.replace('src/godot-game/',''),bytes(ROOT,file));
- write(project,'probe.gd',Buffer.from('extends SceneTree\nfunc _initialize():\n var proof=load("res://CharacterHarness.cs").new()\n root.add_child(proof)\n'));
- const build=await runner.command(context,'character-harness-build','dotnet',['build',inside(project,'CharacterProof.csproj'),'--disable-build-servers','-p:UseSharedCompilation=false','-nodeReuse:false','-p:NuGetAudit=false','-p:RestoreIgnoreFailedSources=true','-v:q'],{env:isolated()});need(/0 Warning\(s\)[\s\S]*0 Error\(s\)/.test(build.stdout),'CHARACTER_HARNESS_CLEAN_BUILD');
- const executable=engine().native,env={...isolated(),CHARACTER_PROOF_NONCE:context.nonce};
- await runner.command(context,'character-matrix-import',executable,['--headless','--path',project,'--editor','--import','--quit'],{env});const child=await runner.command(context,'character-matrix-native',executable,['--headless','--path',project,'--script','res://probe.gd','--quit-after','800'],{env});
- need(!/ERROR:|SCRIPT ERROR:/.test(child.stdout+child.stderr)&&child.stdout.includes('CHARACTER_MATRIX_COMPLETE '+context.nonce+' PASS'),'CHARACTER_MATRIX_MARKER');const result=document(project,'native-results.json');need(result.pid===child.pid&&result.nonce===context.nonce&&!result.failed&&result.outcomes.every(x=>x.pass)&&result.matrix.tuples===2976&&result.matrix.failed===0&&result.h13.passed===12,'CHARACTER_MATRIX_RESULTS');need(result.assemblySha256===closure.find(x=>x.file==='KingdomZombies.dll').sha256&&result.coreSha256===closure.find(x=>x.file==='KingdomZombies.Core.dll').sha256&&result.owningAlc&&result.coreOwningAlc,'CHARACTER_MATRIX_ASSEMBLY');write(context.directory,'matrix-observation.json',result);return result;
-}
-Object.assign(module.exports,{FIT_FILES,FIT_HARNESS,nativeMatrix});
 
-const SLOT_ITEMS=[['headwear',['IT-14','IT-18']],['face',['IT-15']],['torso',['IT-11','IT-13']],['legs',['IT-12']],['armor',['IT-19','IT-20']],['gloves',['IT-16']],['boots',['IT-17']],['backpack',['IT-23','IT-24']],['belt',['IT-21']],['left',Array.from({length:9},(_,i)=>'IT-'+String(i+2).padStart(2,'0'))],['right',Array.from({length:9},(_,i)=>'IT-'+String(i+2).padStart(2,'0'))]];
-function validateFits(p){
- need(p.id==='fits-a'&&p.schemaVersion===1&&p.version===1&&p.logicalPixelsPerWorldPixel===1,'FIT_ID_DENSITY');
- need(equal(p.acceptance,{visual:'pending',owner:'04-32/04-33',humanApproval:null,completedObligations:[]}),'FIT_FALSE_ACCEPTANCE');
- need(equal(p.slots.map(x=>[x.id,x.items]),SLOT_ITEMS)&&p.slots.every(x=>typeof x.label==='string'&&x.label.length>0),'FIT_SLOTS');
- need(equal(p.bindings.map(x=>x.path),['content/packs/bodies-a.json','content/packs/items-01-10.json','content/packs/items-11-24.json'])&&p.bindings.every(x=>hash(bytes(ROOT,'src/godot-game/'+x.path))===x.sha256),'FIT_SOURCE_BINDING');
- need(equal(p.facings,[-1,1])&&p.layerRules.logicalHandsNeverSwap===true&&p.layerRules.selectedTorsoSurvivesArmor===true&&p.layerRules.clothSway===false&&p.layerRules.imageSampling==='nearest'&&p.layerRules.replacement==='retire-all-old-layers-before-project','FIT_LAYER_RULES');
- const poseIds=['idle','walk-near','walk-far','run','windup','strike','recover','aim','hit','collapse-a','collapse-b','corpse','sit','gather','eat','carry'];
- need(equal(p.bodies.map(x=>x.id),['CH-01','CH-02','CH-03'])&&p.bodies.every(x=>equal(x.poses.map(y=>y.id),poseIds)),'FIT_BODY_POSES');
- const anchors=['head','face','torso','hips','backpack','leftShoulder','rightShoulder','leftHand','rightHand','leftFoot','rightFoot'];
- for(const body of p.bodies)for(const pose of body.poses)need(equal(Object.keys(pose.anchors),anchors)&&Object.values(pose.anchors).every(a=>a.length===2&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=48))&&pose.persistent===(pose.id==='corpse')&&pose.torsoLength>0&&pose.torsoLength<32,'FIT_ANCHORS');
- const expected=[...new Set(SLOT_ITEMS.flatMap(x=>x[1]))].sort();need(equal(p.items.map(x=>x.id).sort(),expected),'FIT_ITEM_ROSTER');
- for(const item of p.items){const pack=document(ROOT,'src/godot-game/content/packs/'+(Number(item.id.slice(3))<=10?'items-01-10':'items-11-24')+'.json'),parts=new Set(pack.parts.map(x=>x.key));
-  need(item.layers.length>0&&item.layers.length<=7&&item.atlas===pack.atlas.path,'FIT_ITEM_LAYERS');
-  for(const layer of item.layers)need(parts.has(layer.part)&&[...anchors,'hand'].includes(layer.anchor)&&(layer.end===null||anchors.includes(layer.end))&&layer.size.length===2&&layer.size.every(n=>Number.isInteger(n)&&n>0&&n<=32)&&['front','rear','both'].includes(layer.surface)&&Number.isInteger(layer.z)&&layer.z>=0&&layer.z<=100,'FIT_PART_TRANSFORM');
- }
- need(p.heldOutReview.id==='H13'&&p.heldOutReview.owner==='04-32'&&equal(p.heldOutReview.required,['overlap','nearby-body-identity','both-facing','replacement','corpse']),'FIT_H13');
+async function fit(context) {
+  const before = rig.fingerprint(files());
+  write(context.directory, 'inputs.json', before);
+  const d = rig.delivery();
+  const negative = [...rig.controls(d, rig.validateBodies, rig.BODY_CONTROLS),
+    ...rig.controls(d, validateFits, FIT_CONTROLS)];
+  write(context.directory, 'fit-controls.json', negative);
+  await rig.strictBuild(context, 'character-strict-build');
+  const result = await rig.probe(context, 'character', fitScript(d), rig.faultFiles(fitFaults(d)));
+  write(context.directory, 'character-native.json', result);
+  const observation = {...fitObservation(d, result), negativeControls: negative.length};
+  observation.compiled = await rig.compiled(context, 'character-compiled',
+    ['--filter-class', '*Phase06AppearanceTests'], 5);
+  write(context.directory, 'fit-observation.json', observation);
+  need(equal(before, rig.fingerprint(files())), 'CHARACTER_INPUT_CHANGED');
+  return observation;
 }
-function fitControls(pack){validateFits(pack);const rows=[];for(const [id,mutate,code]of[
- ['density',p=>p.logicalPixelsPerWorldPixel=2,'FIT_ID_DENSITY'],['false-acceptance',p=>p.acceptance.visual='approved','FIT_FALSE_ACCEPTANCE'],['slot-identity',p=>p.slots[0].id='hat','FIT_SLOTS'],['missing-source',p=>p.bindings[0].sha256='0'.repeat(64),'FIT_SOURCE_BINDING'],['logical-hand-swap',p=>p.layerRules.logicalHandsNeverSwap=false,'FIT_LAYER_RULES'],['default-shirt',p=>p.layerRules.selectedTorsoSurvivesArmor=false,'FIT_LAYER_RULES'],['sway',p=>p.layerRules.clothSway=true,'FIT_LAYER_RULES'],['linear-filter',p=>p.layerRules.imageSampling='linear','FIT_LAYER_RULES'],['missing-pose',p=>p.bodies[0].poses.pop(),'FIT_BODY_POSES'],['invalid-anchor',p=>p.bodies[1].poses[0].anchors.head=[999,2],'FIT_ANCHORS'],['missing-item',p=>p.items.pop(),'FIT_ITEM_ROSTER'],['empty-fit',p=>p.items[0].layers=[],'FIT_ITEM_LAYERS'],['wrong-part',p=>p.items[0].layers[0].part='absent','FIT_PART_TRANSFORM'],['missing-H13',p=>p.heldOutReview.required.pop(),'FIT_H13']]){const p=structuredClone(pack);mutate(p);let error;try{validateFits(p);}catch(e){error=e.message;}need(error?.startsWith(code),'FIT_NEGATIVE_DIAGNOSTIC',id+':'+error);rows.push({id,diagnostic:error});}return rows;}
-Object.assign(module.exports,{validateFits,fitControls});
+
+runner.registerCase('bodies.a-fit', {
+  group: 'characters', title: 'Actual character gear fitting, selected coat restoration and logical hands',
+  importance: 'Critical', rationale: 'Incorrect replacement loses selected equipment and character identity',
+  needsGameWindow: false, runGroup: 'G0', order: 27, requirements: ['ASSET-01', 'ASSET-02', 'ASSET-03'],
+  acceptance: ['AC-05', 'AC-18', 'AC-19'],
+  setup: 'Strict current build, the fits document, the body documents, the eight rig scenes and the real inspection '
+    + 'hub in an owned headless copy of the game project',
+  actions: ['Check the body documents and the fits document against the eight rig scenes, with negative controls',
+    'Open CH-01 to CH-08 and wear or hold each fitted item alone on each body',
+    'Put armor over a coat, replace and remove the armor, then replace the coat',
+    'Hold a club and a knife through facing, body and animation changes, exchange the hands, then wear a whole '
+    + 'outfit with the crown',
+    'Inject three body faults in the owned copy and run the compiled appearance tests'],
+  expected: 'Each item shows exactly its declared layers on every body, skinned to that body; the coat returns when '
+    + 'the armor is removed; each logical hand keeps its own item; every fault is named on the page',
+  reset: 'Reset the page, restore each injected fault in the owned copy and close the hub; no game window',
+  evidence: ['inputs.json', 'fit-controls.json', 'character-assemblies.json', 'character-native.json',
+    'fit-observation.json', 'character-strict-build.command.json', 'character-native-run.command.json',
+    'character-compiled.command.json', 'compiled/tests.xml', 'result.json'],
+}, fit);
+
+module.exports = {isolated, files, validateFits, FIT_CONTROLS, choices, fit};

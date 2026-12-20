@@ -745,13 +745,23 @@ test('SpectatorCenter_CameraLimit_MatchesFoundationSpectator', () => {
   const spectator = sourceFile('FoundationSpectator.cs');
   const constant = name => Number(spectator.match(new RegExp('const \\w+ ' + name + ' = ([\\d_]+);'))[1]
     .replaceAll('_', ''));
-  const limit = constant('TravelLimitSubunits') * constant('PixelsPerUnit') / 1000 - constant('HalfViewportPixels');
-  assert.match(spectator, /CameraLimitPixels = TravelLimitSubunits \* PixelsPerUnit \/ 1000 - HalfViewportPixels;/);
+  // The world is drawn enlarged (WorldCamera.Zoom), so the half viewport covers fewer world pixels.
+  const zoom = Number(sourceFile('WorldCamera.cs').match(/const double Zoom = ([\d.]+);/)[1]);
+  assert.equal(zoom, 2.5);
+  const limit = constant('TravelLimitSubunits') * constant('PixelsPerUnit') / 1000
+    - constant('HalfViewportPixels') / zoom;
+  assert(spectator.replace(/\s+/g, ' ').includes('CameraLimitPixels = (TravelLimitSubunits * PixelsPerUnit / 1000)'
+    + ' - (HalfViewportPixels / WorldCamera.Zoom);'), 'the limit is the travel limit minus the zoomed half viewport');
   const source = fs.readFileSync(lanFile, 'utf8');
   const clamp = Number(source.match(/const cameraLimitPixels = (\d+);/)?.[1]);
   assert.equal(clamp, limit);
-  assert.equal(clamp, 4480);
+  assert.equal(clamp, 4864);
   assert.match(source, /Math\.max\(-cameraLimitPixels, Math\.min\(cameraLimitPixels,/);
+  // The quarter-span handover rule and the body width read the same zoom: the 1280 px screen shows 1280 / Zoom world
+  // pixels, and 1 u (16 world px) is 16 * Zoom screen px.
+  assert.equal(Number(source.match(/const cameraSpanPixels = 1280 \/ ([\d.]+);/)?.[1]), zoom);
+  assert.match(source, /Math\.abs\(target - held\) <= cameraSpanPixels \/ 4 \? 'smooth' : 'cut'/);
+  assert.equal(Number(source.match(/const bodyWidth = (\d+);/)?.[1]), constant('PixelsPerUnit') * zoom);
 });
 
 // 07-28 changed regressions: the Phase 6 stash cases reach the stash through the camp window and close it with Close
@@ -1020,10 +1030,13 @@ test('Roster_DistinctNames_MatchSnapshotSlots', async t => {
   });
   await t.test('the four controlled bodies must stand one body width apart', () => {
     const bodies = xs => ({actors: xs.map(screenX => ({screenX, visible: true}))});
-    assert.equal(lan.spread(bodies([611.5, 635.5, 659.5, 683.5]), 4), true);
-    assert.equal(lan.spread(bodies([611.5, 621.1, 659.5, 683.5]), 4), false, 'run-1 bodies 9.6 px apart');
-    assert.equal(lan.spread(bodies([611.5, 611.5, 659.5, 683.5]), 4), false);
-    assert.equal(lan.spread(bodies([611.5, 635.5, 659.5]), 4), false);
+    // Screen px at WorldCamera.Zoom 2.5: 1 u is 40 px, so bodies 1.5 u apart stand 60 px apart.
+    assert.equal(lan.spread(bodies([640, 700, 760, 820]), 4), true);
+    assert.equal(lan.spread(bodies([640, 680, 720, 760]), 4), true, 'exactly one body width apart');
+    assert.equal(lan.spread(bodies([640, 664, 760, 820]), 4), false, 'run-1 bodies 0.6 u (24 px) apart');
+    assert.equal(lan.spread(bodies([640, 679, 760, 820]), 4), false, 'under one body width (40 px)');
+    assert.equal(lan.spread(bodies([640, 640, 760, 820]), 4), false);
+    assert.equal(lan.spread(bodies([640, 700, 760]), 4), false);
   });
 });
 
@@ -1046,8 +1059,8 @@ test('LanRoles_DevelopmentPcAndPhase11Variants_SelectHostAndGuestOrFourRoles', a
     assert.equal(lan.rosterMatches(two, 4), false);
     assert.equal(lan.rosterMatches(rosterDraw('b1'), 2), false);
     const bodies = xs => ({actors: xs.map(screenX => ({screenX, visible: true}))});
-    assert.equal(lan.spread(bodies([611.5, 635.5]), 2), true);
-    assert.equal(lan.spread(bodies([611.5, 621.1]), 2), false);
+    assert.equal(lan.spread(bodies([640, 700]), 2), true);
+    assert.equal(lan.spread(bodies([640, 664]), 2), false);
   });
   await t.test('every saved case and variant has a driver entry', () => {
     const {cases} = require('./phase06-lan.cjs');
@@ -1156,6 +1169,11 @@ test('Succession_RespawnGateAndHandover_FollowTheirRules', async t => {
     const near = lan.handover([notice(1, -128, false)], -110, -128);
     assert.notEqual(near.observed, near.expected);
   });
+  await t.test('the quarter span is 128 world px at the 2.5 world zoom', () => {
+    assert.equal(lan.handover([notice(1, 0, false)], -128, 0).expected, 'smooth');
+    assert.equal(lan.handover([notice(1, 0.5, false)], -128, 0.5).expected, 'cut');
+    assert.equal(lan.handover([notice(1, 72, false)], -128, 72).expected, 'cut', '200 world px, beyond the quarter');
+  });
 });
 
 const inspectionFile = path.join(__dirname, 'phase06-inspection.cjs');
@@ -1195,11 +1213,11 @@ test('InspectionDriver_FixtureIdentity_UsesExportedHash', async t => {
     assert.equal(typeof recipe.cleanup, 'function');
   });
   await t.test('an edit stays in the prepared copy and restore writes the original bytes back', () => {
-    const state = preparedProject(t, ['content/animation/fits-c.json']);
-    const file = path.join(state.root, 'project/content/animation/fits-c.json');
+    const state = preparedProject(t, ['content/packs/bodies-c.json']);
+    const file = path.join(state.root, 'project/content/packs/bodies-c.json');
     const original = fs.readFileSync(file);
-    const removed = inspection.fixture(state, 'content/animation/fits-c.json', () => null);
-    assert.deepEqual(removed.identity, {path: 'content/animation/fits-c.json', original: sha256(original),
+    const removed = inspection.fixture(state, 'content/packs/bodies-c.json', () => null);
+    assert.deepEqual(removed.identity, {path: 'content/packs/bodies-c.json', original: sha256(original),
       prepared: null});
     removed.edit();
     assert.equal(fs.existsSync(file), false);
@@ -1212,37 +1230,35 @@ test('InspectionDriver_FixtureIdentity_UsesExportedHash', async t => {
 test('H16Expectations_AuthoredLocomotion_MatchSteps', async t => {
   const definition = JSON.parse(fs.readFileSync(path.join(gameRoot, 'content/animation/locomotion-melee.json'), 'utf8'));
   const {steps} = await inspection.recipes.get('heldout.H16')({root: path.resolve(gameRoot, '../../..')});
-  const fields = step => Object.fromEntries(step.checks.filter(check => check.match === 'field')
-    .map(check => [check.key, check.value]));
-  // Step k from a clip start lands on authored sample k at the sum of the k earlier durations; walk loops.
-  const expected = (clip, step) => {
-    const rows = definition.clips[clip];
-    const index = clip === 'walk' ? step % rows.length : step;
-    const start = rows.slice(0, index).reduce((sum, row) => sum + row.duration, 0);
-    return {movement: clip, row: rows[index], start};
-  };
-  const plan = {'start-walk': ['walk', 0], 'exact-second-frame': ['walk', 1], 'held-walk-endpoint': ['walk', 2],
-    'start-jump': ['jump', 0], 'step-nonuniform-jump': ['jump', 1], 'step-held-jump': ['jump', 2],
-    'step-jump-landing': ['jump', 3]};
+  const posed = step => Object.fromEntries(step.checks.filter(check => /^metadata\/(clip|time)$/.test(check.property))
+    .map(check => [check.property.slice('metadata/'.length), check.value]));
+  // A press of Step shows the clip 0.05 s later; the press after the clip end shows the clip start again. AN-03
+  // opens the jump clip at 0.4 s and Reset returns to it.
+  const jump = definition.clips.jump.seconds;
+  const plan = {'authored-walk': ['walk', 0], 'exact-second-frame': ['walk', 0.05], 'exact-third-frame': ['walk', 0.1],
+    'start-jump': ['jump', 0.4], 'step-jump': ['jump', 0.45], 'jump-clip-end': ['jump', jump],
+    'jump-loop-start': ['jump', 0], 'reset-authored-time': ['jump', 0.4]};
 
-  await t.test('the original H16 step identities and order are kept', () => {
-    assert.deepEqual(steps.map(step => step.id), ['authored-walk', ...Object.keys(plan)]);
+  await t.test('the H16 step identities and order are kept', () => {
+    assert.deepEqual(steps.map(step => step.id), Object.keys(plan));
   });
-  await t.test('every step expects the authored pace, stage, offset and time', () => {
-    for (const [id, [clip, index]] of Object.entries(plan)) {
-      const want = expected(clip, index);
-      const got = fields(steps.find(step => step.id === id));
-      assert.equal(got.movement, want.movement, id);
-      assert.equal(got.lowerPose, want.row.pose, id);
-      assert.equal(got.stage, want.row.stage, id);
-      assert.deepEqual(got.lowerOffset, want.row.offset, id);
-      assert(Math.abs(got.strideSeconds - want.start) < 1e-9, id + ' ' + got.strideSeconds + ' ' + want.start);
+  await t.test('every step expects the authored clip and its stepped time', () => {
+    for (const [id, [clip, time]] of Object.entries(plan)) {
+      assert.deepEqual(posed(steps.find(step => step.id === id)), {clip, time}, id);
     }
   });
-  await t.test('the run-1 failing step expects the authored airborne-down sample at 0.24 s', () => {
-    const held = fields(steps.find(step => step.id === 'step-held-jump'));
-    assert.deepEqual(held, {movement: 'jump', lowerPose: 'walk-near', stage: 'airborne-down', lowerOffset: [0, -3],
-      strideSeconds: 0.24});
+  await t.test('the delivered clips fit the plan', () => {
+    assert.deepEqual(definition.clips.walk, {seconds: 1, loop: true});
+    assert.deepEqual(definition.clips.jump, {seconds: 0.8, loop: false});
+  });
+  await t.test('the clip end is reached by whole presses of Step, one checkpoint after the last', async () => {
+    const end = steps.find(step => step.id === 'jump-clip-end');
+    const clicks = [];
+    await end.drive({click: async (node, options) => clicks.push([node, options.scroll])});
+    assert.equal(clicks.length, Math.round((jump - 0.45) / 0.05));
+    assert(clicks.every(([node, scroll]) => node === end.control && node.endsWith('/Slots/Step')
+      && scroll === node.slice(0, -'/Slots/Step'.length)));
+    assert(Math.abs(0.45 + clicks.length * 0.05 - jump) < 1e-9);
   });
 });
 
@@ -1675,13 +1691,20 @@ test('Choose_MissedMenuTaps_WalksTheMenuOnceMore', async t => {
       + restoreStep.control + ' expected=0 persistent corpse selected=2');
     await assert.rejects(run([1, null]), error => /^INSPECTION_MENU_SELECTION .* selected=null$/.test(error.message));
   });
-  await t.test('the H14 broken preview proves the Condition selector chose Broken (RR3-01)', async inner => {
-    const preview = sourceFile('CharacterPreview.cs');
-    assert.match(preview, /id: "Condition", label: "Equipment condition", values: \["Usable", "Broken"\]\);/);
+  await t.test('the H14 broken preview falls back to the fist strike with empty hands (RR3-01)', async inner => {
+    // The rig page has no item condition: a broken bow is a bow that left the hands.
+    assert.doesNotMatch(sourceFile('RigPanel.cs'), /Condition/);
     const h14 = await inspection.recipes.get('heldout.H14')(preparedProject(inner, ['content/fixtures/crowds.json']));
+    const page = '/root/Inspection/Shell/Workspace/Preview/Surface/Current/Character';
+    const meta = (key, value) => ({node: page, property: 'metadata/' + key, value, match: 'equal'});
     const broken = h14.steps.find(step => step.id === 'broken-equipped-preview');
-    assert(broken.control.endsWith('/Slots/Condition/Select'));
-    assert.deepEqual(broken.checks[0], {node: broken.control, property: 'selected', value: 1, match: 'equal'});
+    assert(broken.control.endsWith('/Slots/Animation/Select'));
+    assert.deepEqual(broken.checks, [meta('clip', 'strike_punch_none'), meta('time', 0), meta('layers', '')]);
+    const before = h14.steps[h14.steps.indexOf(broken) - 1];
+    assert.deepEqual(before.checks[0], meta('layers', ''), 'both hands are empty before the fallback strike');
+    const guard = h14.steps.find(step => step.id === 'intrinsic-guard');
+    assert.deepEqual(guard.checks.filter(check => check.key === 'loot').map(check => check.value), [false]);
+    assert(guard.checks.some(check => check.node === page && check.match === 'absent'));
   });
   await t.test('the silent restore keeps the one explicit death in eventCount (run 905d4778)', () => {
     const counts = name => steps.find(step => step.id === name).checks

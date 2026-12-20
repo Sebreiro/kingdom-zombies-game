@@ -1,12 +1,13 @@
+using System;
 using System.Collections.Immutable;
-using System.IO;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Inventory;
-using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Rig;
 using KingdomZombies.Foundation.World;
 using Shouldly;
 using Xunit;
@@ -112,29 +113,30 @@ public sealed class FoundationLanInputTests
         FoundationInput.Aim(localX: 16000001, localY: 540, origin: 0, ground: 0).ShouldBeNull();
     }
 
-    /// <summary>An actual held bow stays toward the cursor with zero nocked arrows or synthetic release.</summary>
+    /// <summary>
+    /// A held bow with no arrow ready keeps aiming toward the cursor: it stays in the aim stage with no nocked
+    /// arrow and an undrawn string, however long the aim lasts.
+    /// </summary>
     [Fact]
     public void Input_UnloadedBow_RetainsAimAndCannotRelease()
     {
-        string content = Path.Combine(path1: ProofProtocol.Root, path2: "src/godot-game/game/content");
-        var presentation = new CharacterPresentation(
-                animation: File.ReadAllBytes(path: Path.Combine(path1: content,
-                        path2: "animation/locomotion-melee.json")),
-                items: File.ReadAllBytes(path: Path.Combine(path1: content, path2: "config/items.json")),
-                combat: File.ReadAllBytes(path: Path.Combine(path1: content, path2: "config/combat.json")),
-                bow: File.ReadAllBytes(path: Path.Combine(path1: content, path2: "animation/bow.json")));
-        presentation.Configure(body: "CH-01", movement: "idle", action: "bow", leftItem: "IT-07",
-                rightItem: "Empty", facing: -1);
-        presentation.ConfigureBow(aimRadians: 0.5, leftArrows: 0, rightArrows: 0, leftUsable: true,
-                rightUsable: true, stackIdentity: "unloaded", intrinsicAmmunition: false, holdUnloaded: true);
-        presentation.Advance(elapsedSeconds: 0.8);
-        JsonElement sample = presentation.Snapshot;
-        sample.GetProperty(propertyName: "aimRadians").GetDouble().ShouldBe(expected: 0.5);
-        sample.GetProperty(propertyName: "bowStage").GetString().ShouldBe(expected: "aim");
-        sample.GetProperty(propertyName: "nocked").GetBoolean().ShouldBeFalse();
-        sample.GetProperty(propertyName: "fallback").GetString().ShouldBe(expected: "none");
-        presentation.TryRelease(generation: sample.GetProperty(propertyName: "generation").GetInt64())
-                .ShouldBeFalse();
+        var subject = new EquipmentProjectionSubject(id: "survivor-01", body: "CH-01", at: (0, 0), facing: 1,
+                layers: [new EquipmentProjectionLayer(slot: "left", item: "IT-07", broken: false)], crowned: false,
+                hostile: false, movement: "idle", arrowReady: false);
+        (double x, double y) cursor = (-1000 * Math.Cos(d: 0.5), 1000 * Math.Sin(a: 0.5));
+        var bow = new RigBow();
+        foreach (long elapsed in new long[] { 0, 800 })
+        {
+            (bool active, int facing, double seek, double draw, bool arrow, string stage) = bow.Advance(
+                    subject: subject, elapsed: elapsed, cursor: cursor);
+            active.ShouldBeTrue();
+            facing.ShouldBe(expected: -1);
+            seek.ShouldBe(expected: ((0.5 * 180 / Math.PI) + RigNames.AimLimitDegrees)
+                    / (2 * RigNames.AimLimitDegrees), tolerance: 0.000001);
+            stage.ShouldBe(expected: RigNames.BowAim);
+            arrow.ShouldBeFalse();
+            draw.ShouldBe(expected: 0);
+        }
     }
 
     /// <summary>A numbered food press uses current recipient authority without exposing its nested window.</summary>

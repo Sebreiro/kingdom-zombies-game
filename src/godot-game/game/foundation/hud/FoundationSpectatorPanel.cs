@@ -34,7 +34,8 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _gateway.RequireThread();
         double span = _root.GetViewportRect().Size.X;
         State.Observe(readback: coordinator.WaitingForHost ? null : readback, binding: coordinator.BindingId,
-                now: now, center: span / 2 - world.Position.X, span: span);
+                now: now, center: WorldCamera.At(worldOffsetX: world.Position.X, viewportWidth: span),
+                span: span / WorldCamera.Zoom);
         if (State.Visible || State.TransferNotice.Length > 0)
         {
             Build();
@@ -47,7 +48,8 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     {
         _gateway.RequireThread();
         double span = _root.GetViewportRect().Size.X;
-        State.RememberVisible(center: span / 2 - world.Position.X, span: span);
+        State.RememberVisible(center: WorldCamera.At(worldOffsetX: world.Position.X,
+                viewportWidth: span), span: span / WorldCamera.Zoom);
     }
 
     internal void Reset()
