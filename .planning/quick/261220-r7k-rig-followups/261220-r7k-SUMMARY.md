@@ -95,4 +95,6 @@ The pull request description records the verification groups run on the final he
 
 ## Windows build
 
-A release export of `1ca96fda`, made by the packaged-game case of the tier 2 run, was copied to `D:\Work\Games\KingdomZombies-builds\261220-r7k-rig-followups\` (`KingdomZombies.exe`, `KingdomZombies.pck` and the `data_KingdomZombies_windows_x86_64` folder; keep the three together). Started once from that folder: the process was still responding after 12 seconds.
+A release export of `1ca96fda`, made by the packaged-game case of the tier 2 run, is kept in the main checkout at `.local/builds/261220-r7k-rig-followups/` (`KingdomZombies.exe`, `KingdomZombies.pck` and the `data_KingdomZombies_windows_x86_64` folder; keep the three together). Started once: the process was still responding after 12 seconds.
+
+The creator asked for a rule on where kept game builds go, and this task added it: the main checkout's `.local/builds/<task>-<name>/` ([workspace cleanup](../../../docs/workflow/cleanup.md#game-builds)). The cleanup command keeps that folder and `workspace-paths.cjs` resolves it. Tools tests for both passed (46).

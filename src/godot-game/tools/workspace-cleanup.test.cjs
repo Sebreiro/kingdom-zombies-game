@@ -256,19 +256,20 @@ test('--worktrees-only removes a worktree and leaves the current checkout output
   assert.ok(exists(context.root, '.phase4/runs/r.txt'));
 });
 
-test('the .local root keeps tools, downloads and nuget and deletes runs, temp and every other entry', t => {
+test('the .local root keeps tools, downloads, nuget and builds and deletes runs, temp and every other entry', t => {
   const {root} = repository(t);
   write(root, '.local/tools/node/node.exe');
   write(root, '.local/downloads/godot/godot.zip');
   write(root, '.local/nuget/packages/p.nupkg');
   write(root, '.local/nuget/feed/f.nupkg');
+  write(root, '.local/builds/261220-r7k-name/KingdomZombies.exe');
   write(root, '.local/runs/verification/a/summary.json');
   write(root, '.local/temp/cli-home/x.txt');
   write(root, '.local/other/y.txt');
   const dry = invoke(root);
   assert.equal(dry.code, 0, dry.err);
-  for (const name of ['tools', 'downloads', 'nuget']) {
-    assert.match(dry.out, new RegExp('keep\\s+\\.local/' + name + '\\s+\\(shared toolchain, download or NuGet cache\\)'));
+  for (const name of ['tools', 'downloads', 'nuget', 'builds']) {
+    assert.match(dry.out, new RegExp('keep\\s+\\.local/' + name + '\\s+\\(shared toolchain, download or NuGet cache, or kept game builds\\)'));
   }
   for (const name of ['runs', 'temp', 'other']) assert.match(dry.out, new RegExp('delete\\s+\\.local/' + name + '\\s'));
   assert.match(dry.out, /3 output\(s\) would be deleted/);
@@ -277,7 +278,7 @@ test('the .local root keeps tools, downloads and nuget and deletes runs, temp an
   assert.equal(applied.code, 0, applied.err);
   for (const gone of ['.local/runs', '.local/temp', '.local/other']) assert.ok(!exists(root, gone), gone);
   for (const kept of ['.local/tools/node/node.exe', '.local/downloads/godot/godot.zip', '.local/nuget/packages/p.nupkg',
-    '.local/nuget/feed/f.nupkg']) assert.ok(exists(root, kept), kept);
+    '.local/nuget/feed/f.nupkg', '.local/builds/261220-r7k-name/KingdomZombies.exe']) assert.ok(exists(root, kept), kept);
 });
 
 test('a lock in this checkout or in the shared root stops all deletion', t => {

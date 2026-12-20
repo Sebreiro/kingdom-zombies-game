@@ -1,7 +1,7 @@
 'use strict';
 
 // The one resolver for the ignored, regenerable workspace root `.local/`.
-// Shared (once per repository, in the main checkout): tools, downloads, nuget global-packages/http/scratch, toolchain
+// Shared (once per repository, in the main checkout): tools, downloads, builds, nuget global-packages/http/scratch, toolchain
 // and desktop locks. Per checkout: runs, temp and the check lock. The shared nuget/global-packages folder is the one
 // src/godot-game/NuGet.config names in a main checkout; the older nuget/packages and nuget/feed folders are not used.
 // KZ_SHARED_LOCAL overrides the shared root for CI, extra clones, bare repositories and source copies; overrideProblem
@@ -89,6 +89,7 @@ function locations(root, env) {
     checkout, local, shared, source,
     tools: (...parts) => path.join(shared, 'tools', ...parts),
     downloads: (...parts) => path.join(shared, 'downloads', ...parts),
+    builds: (...parts) => path.join(shared, 'builds', ...parts),
     nuget: {
       packages: path.join(shared, 'nuget', 'global-packages'),
       http: path.join(shared, 'nuget', 'http'),
