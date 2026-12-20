@@ -100,7 +100,7 @@ public sealed partial class AppearanceHarness : Node
    GearSet(A,root,full,id+"-stable");
    A(CS(subject).GetProperty("persistent").GetBoolean()&&!CS(subject).GetProperty("transientVisible").GetBoolean()&&CS(subject).GetProperty("eventCount").GetInt64()==1,id+"-persistent-after-expiry");
    A(root.HasNode("Visual/SelectedMarker"),id+"-selected-corpse-marker");
-   using(var lying=root.GetNode<Sprite2D>("Visual/SelectedOutline").Texture.GetImage())A(!lying.IsInvisible()&&lying.GetUsedRect().Size.X>=20,id+"-selected-corpse-outline-"+lying.GetUsedRect().Size.X);
+   using(var lying=root.GetNode<Sprite2D>("Visual/SelectedOutline").Texture.GetImage())A(!lying.IsInvisible()&&lying.GetUsedRect().Size.X>=28&&lying.GetUsedRect().Size.Y<=26&&lying.GetUsedRect().Size.Y<outlineHeight,id+"-selected-corpse-outline-lies-flat-"+lying.GetUsedRect().Size);
    foreach(string removed in new[]{"backpack","torso","headwear","left","right"}){
     var remaining=JsonSerializer.SerializeToElement(full.EnumerateObject().Where(x=>x.Name!=removed).ToDictionary(x=>x.Name,x=>x.Value.GetString(),StringComparer.Ordinal));
     C(subject,"Restore",body,"corpse",remaining,false,facing);GearSet(A,root,remaining,id+"-remove-"+removed);

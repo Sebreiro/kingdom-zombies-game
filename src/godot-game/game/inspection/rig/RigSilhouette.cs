@@ -112,27 +112,20 @@ internal static class RigSilhouette
                 ? frame * (moved[vertex] / total[vertex]) : placed * point)];
     }
 
+    /// <summary>Cuts each face into triangles at rest, as the engine does, and returns their vertex numbers.</summary>
     private static IEnumerable<(int A, int B, int C)> Triangles(Polygon2D layer, int count)
     {
-        if (layer.Polygons.Count == 0)
+        Vector2[] rest = layer.Polygon;
+        int[][] faces = layer.Polygons.Count == 0
+                ? [[.. Enumerable.Range(start: 0, count: Math.Max(val1: 0, val2: count - layer.InternalVertexCount))]]
+                : [.. layer.Polygons.Select(selector: face => face.AsInt32Array())];
+        foreach (int[] face in faces.Where(predicate: face => face.All(predicate: index => index >= 0
+                && index < count)))
         {
-            int[] cut = Geometry2D.TriangulatePolygon(polygon: layer.Polygon);
+            int[] cut = Geometry2D.TriangulatePolygon(polygon: [.. face.Select(selector: index => rest[index])]);
             for (int index = 0; index + 2 < cut.Length; index += 3)
             {
-                yield return (cut[index], cut[index + 1], cut[index + 2]);
-            }
-
-            yield break;
-        }
-
-        foreach (int[] face in layer.Polygons.Select(selector: face => face.AsInt32Array()))
-        {
-            for (int index = 1; index + 1 < face.Length; index++)
-            {
-                if (face[0] < count && face[index] < count && face[index + 1] < count)
-                {
-                    yield return (face[0], face[index], face[index + 1]);
-                }
+                yield return (face[cut[index]], face[cut[index + 1]], face[cut[index + 2]]);
             }
         }
     }
@@ -182,17 +175,18 @@ internal static class RigSilhouette
         return false;
     }
 
-    /// <summary>The pixels of one sheet texture, read once.</summary>
+    /// <summary>The pixels of one sheet texture, read once from a copy of the texture's image.</summary>
     private sealed class Sheet
     {
         internal static Sheet? Read(Texture2D texture)
         {
-            using Image? image = texture.GetImage();
-            if (image is null || image.IsEmpty())
+            using Image? source = texture.GetImage();
+            if (source is null || source.IsEmpty())
             {
                 return null;
             }
 
+            using var image = (Image)source.Duplicate();
             if (image.IsCompressed() && image.Decompress() != Error.Ok)
             {
                 return null;
