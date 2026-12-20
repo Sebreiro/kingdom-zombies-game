@@ -174,7 +174,11 @@ public sealed partial class FoundationRoot : Control
         Observe();
     }
 
-    /// <summary>Closes the lifetime before native teardown removes scene nodes.</summary>
+    /// <summary>
+    /// Closes the lifetime before native teardown removes scene nodes. It ends with a blocking collection that waits
+    /// for the finalizers, so every texture the game left to the garbage collector is released here and not while
+    /// the engine shuts down (the hub exit texture leak in docs/workflow/engine-defects.md).
+    /// </summary>
     public override void _ExitTree()
     {
         _gateway.RequireThread();
@@ -197,6 +201,9 @@ public sealed partial class FoundationRoot : Control
         {
             RenderingServer.FramePostDraw -= Capture;
         }
+
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
     }
 
     internal IInputWorkspace? WorkspaceInput { get; set; }
