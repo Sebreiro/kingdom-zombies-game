@@ -243,6 +243,7 @@ internal sealed class RigPreview
         int facing = _panel.Selected(id: "Facing") is "Left" ? -1 : 1;
         figure.Node.Position = _feet;
         figure.Node.Scale = new Vector2(x: facing * Zoom, y: Zoom);
+        _panel.LockArrows();
         figure.Wear(worn: _panel.Worn());
         _time = Math.Min(val1: _time, val2: figure.Length(clip: _clip));
         figure.Pose(clip: _clip, seconds: _time);
