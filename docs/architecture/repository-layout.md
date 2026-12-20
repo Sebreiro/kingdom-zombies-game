@@ -42,7 +42,7 @@ Generated, regenerable state lives in one ignored folder at the root of every ch
 | `tools/` | Node, CPython, PowerShell 7 and the Linux VM. Godot is not kept here: it is installed by hand and found through `KZ_GODOT` or `PATH` ([setup](../workflow/setup.md#godot)) | Shared |
 | `downloads/` | The Godot .NET export templates file in `downloads/export-templates/`, the one Godot setup download kept here ([setup](../workflow/setup.md#export-templates)); Node, CPython and PowerShell archives and VM preparation archives | Shared |
 | `nuget/` | NuGet packages in `nuget/global-packages/` (the Godot editor's default in the main checkout), the HTTP cache and scratch; the retired `nuget/packages/` and `nuget/feed/` folders of branches on the old locks | Shared; an editor opened in a linked worktree without `--print-env` fills that worktree's own `nuget/global-packages/` |
-| `builds/<task>-<name>/` | Game builds kept for the creator to start by hand, one subfolder per build ([rule](../workflow/cleanup.md#game-builds)) | Shared |
+| `builds/<task>-<name>/` | Game builds the creator asked for, one subfolder per build; not kept across cleanup ([rule](../workflow/cleanup.md#game-builds)) | Shared |
 | `locks/` | The toolchain and desktop locks; the check lock | Shared; the check lock is per checkout |
 | `runs/<tool>/` | Reports of `verification`, `gameplay-checks`, `lan-checks` and `asset-pipeline` | Per checkout |
 | `temp/` | Temporary files, the CLI home and per-purpose scratch | Per checkout |

@@ -8,10 +8,9 @@ const crypto = require('node:crypto');
 const {execFileSync, spawnSync} = require('node:child_process');
 const workspace = require('./workspace-paths.cjs');
 
-// The workspace root keeps its toolchain, downloads and NuGet caches and the game builds kept for the creator; runs,
-// temp and anything else go.
-const KEPT_LOCAL = new Set(['tools', 'downloads', 'nuget', 'builds']);
-const KEPT_LOCAL_REASON = 'shared toolchain, download or NuGet cache, or kept game builds';
+// The regenerable workspace root keeps its toolchain, downloads and NuGet caches; runs, temp and anything else go.
+const KEPT_LOCAL = new Set(['tools', 'downloads', 'nuget']);
+const KEPT_LOCAL_REASON = 'shared toolchain, download or NuGet cache';
 // Legacy per-phase folders keep today's rule until workspace-migrate.cjs retires them.
 const LEGACY_DURABLE = new Set(['cache', 'cli-home', 'dotnet-home', 'feed', 'http-cache', 'packages', 'tools']);
 const LEGACY_REASON = 'legacy toolchain cache; run workspace-migrate.cjs';
@@ -24,8 +23,8 @@ const USAGE = `Usage: node src/godot-game/tools/workspace-cleanup.cjs [--apply] 
        node src/godot-game/tools/workspace-cleanup.cjs [--apply] --path <path>...
 
 Every run prints free space on the checkout drive and the user profile drive after its header; --apply prints it
-again after deleting. Without --apply, only reports what would be deleted. Keeps .local/tools, .local/downloads, .local/nuget
-and .local/builds; deletes .local/runs, .local/temp and every other .local entry. Nothing is deleted while a file exists in this
+again after deleting. Without --apply, only reports what would be deleted. Keeps .local/tools, .local/downloads and .local/nuget;
+deletes .local/runs, .local/temp and every other .local entry. Nothing is deleted while a file exists in this
 checkout's .local/locks, the shared root's locks folder or a legacy runner lock.
   --apply                   Delete the listed task outputs and prune missing worktrees.
   --build                   Also delete ignored bin/, obj/ and .godot/ build outputs.
