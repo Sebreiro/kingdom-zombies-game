@@ -835,7 +835,7 @@
       "id": "file.9e99ecc9d43ba0f5d38f",
       "path": "src/godot-game/content/schema/fields-foundation.json",
       "bytes": 146896,
-      "sha256": "f11485f073728536440486e0fdf6f483ac3f8fc087a3a90bbf0e27703b76ee95",
+      "sha256": "ecfecd8c70f61679bff0ddeca059343f198a6b47239dffa1d481e7306f6f7816",
       "version": 1,
       "role": "runtime"
     },
@@ -843,7 +843,7 @@
       "id": "file.a4199f02f5026e9e22c7",
       "path": "src/godot-game/content/schema/fields-items-combat.json",
       "bytes": 640704,
-      "sha256": "18eb168058ccc6bc654677241e04b7103ab1c9be3f1b1a134dba33a74b56e172",
+      "sha256": "39d6795da666f77b305e92d475e5adb45e4f7de277161cf26b2f27f795411537",
       "version": 1,
       "role": "runtime"
     },
