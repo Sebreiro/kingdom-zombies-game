@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;
@@ -167,7 +168,7 @@ public sealed class Phase06BowTests
         double[] invalid = [double.NaN, double.PositiveInfinity, -1_000_000_000.25, -8000];
         foreach (double x in invalid)
         {
-            Fire(session: whole, sequence: ++sequence, aim: new CombatAim(x: x, y: 0)).Status
+            Fire(session: whole, sequence: ++sequence, aim: new CombatAim(x: x, y: Level)).Status
                     .ShouldBe(expected: CombatStatus.InvalidAim);
         }
 
@@ -187,7 +188,63 @@ public sealed class Phase06BowTests
         Math.Abs(value: wholeHit.At - splitHit.At).ShouldBeLessThan(expected: 0.000001m);
     }
 
-    /// <summary>A ground-level crossing during jump and at landing is independent of tick boundaries.</summary>
+    /// <summary>
+    /// A character arrow leaves from the release point: the feet contact of the shooter raised by 1 600 subunits,
+    /// with the jump height added. A shot aimed at that height flies level.
+    /// </summary>
+    [Fact]
+    public void Release_CharacterArrow_StartsAtTheReleaseHeightAboveTheFeet()
+    {
+        RunProjectiles.ReleaseHeightSubunits.ShouldBe(expected: 1600);
+        FoundationSession session = Phase06MeleeTests.Start(world: World());
+        _ = ArmBow(session: session, count: 2);
+        Fire(session: session).Status.ShouldBe(expected: CombatStatus.Accepted);
+        ProjectileArrow level = Combat(session: session).Arrows.Single();
+        level.Position.ShouldBe(expected: (-8000m, 1600m));
+        level.Velocity.ShouldBe(expected: (25m, 0m));
+        ItemActionController controller = Phase06MeleeTests.Control();
+        session.Step(elapsedMilliseconds: 1200);
+        session.TryAcceptMotion(controller: controller, sequence: 1, input: new LocomotionInput(jump: true))
+                .accepted.ShouldBeTrue();
+        session.Step(elapsedMilliseconds: 400);
+        RunSurvivor jumper = Phase06MeleeTests.Survivor(session: session);
+        jumper.HeightSubunits.ShouldBe(expected: 1500);
+        Fire(session: session, sequence: 2).Status.ShouldBe(expected: CombatStatus.Accepted);
+        ProjectileArrow raised = Combat(session: session).Arrows.Single(predicate: arrow => arrow.Id == 2);
+        raised.Position.ShouldBe(expected: (-8000m, 3100m));
+        raised.Position.ShouldBe(expected: RunProjectiles.Release(world: World(), shooter: jumper));
+    }
+
+    /// <summary>
+    /// The arrow hit box of a character is its body: 2 000 subunits tall from the feet and 250 either side. A level
+    /// shot at the release height hits a standing target, a shot that enters just under the top hits, and a shot
+    /// that passes above the top misses.
+    /// </summary>
+    [Theory]
+    [InlineData(1600, true)]
+    [InlineData(1990, true)]
+    [InlineData(2010, false)]
+    public void HitBox_StandingTarget_IsTheBodyHeight(double height, bool hits)
+    {
+        (RunTrajectoryContact.HeightSubunits, RunTrajectoryContact.HalfWidthSubunits).ShouldBe(expected: (2000, 250));
+        FoundationSession session = Phase06MeleeTests.Start(world: World());
+        Phase06MeleeTests.Enemy(session: session, id: "target", x: -5000);
+        _ = ArmBow(session: session);
+        Fire(session: session, aim: new CombatAim(x: -5250, y: height)).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
+        ProjectileArrow arrow = Combat(session: session).Arrows.Single();
+        arrow.At(now: 2750 / arrow.Velocity.x).y.ShouldBe(expected: (decimal)height, tolerance: 0.000001m);
+        session.Step(elapsedMilliseconds: 2000);
+        Combat(session: session).Impacts.Length.ShouldBe(expected: hits ? 1 : 0);
+        Phase06MeleeTests.Survivor(session: session, id: "target").Health.ShouldBe(expected: hits ? 78 : 100);
+    }
+
+    /// <summary>
+    /// A low crossing during a jump and at landing is independent of tick boundaries. Both arrows leave from the
+    /// release height and aim at the ground point of the jumper. The close archer shoots steeply, so that arrow
+    /// passes under the feet early in the jump and hits nothing. The arrow of the far archer comes in low: the
+    /// falling feet meet it 6.943 subunits above the ground, 0.926855 ms before the landing at 1 800 ms.
+    /// </summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -209,11 +266,14 @@ public sealed class Phase06BowTests
         if (landsOnArrow)
         {
             ProjectileImpact hit = Combat(session: whole).Impacts.Single();
-            (hit.TargetId, hit.At).ShouldBe(expected: (Phase06MeleeTests.Owner, 1800m));
+            (hit.TargetId, hit.At).ShouldBe(expected: (Phase06MeleeTests.Owner, LandingContact));
         }
     }
 
-    /// <summary>A moving victim leaves the corpse at the same impact position in either step grouping.</summary>
+    /// <summary>
+    /// A moving victim leaves the corpse at the same impact position in either step grouping. The victim dies in
+    /// the air just before landing, so the corpse keeps the height of that moment, rounded to 7 subunits.
+    /// </summary>
     [Fact]
     public void LethalFlight_SplitHostSteps_LeavesCorpseAtCommittedImpact()
     {
@@ -227,7 +287,7 @@ public sealed class Phase06BowTests
         split.Step(elapsedMilliseconds: 50);
         LootDeath corpse = Phase06DeathTests.Loot(session: whole).Deaths[Phase06MeleeTests.Owner];
         Phase06DeathTests.Loot(session: split).Deaths[Phase06MeleeTests.Owner].ShouldBe(expected: corpse);
-        (corpse.Contact.X, corpse.Contact.Y, corpse.At).ShouldBe(expected: (-3200L, 0L, 1800m));
+        (corpse.Contact.X, corpse.Contact.Y, corpse.At).ShouldBe(expected: (-3202L, 7L, LandingContact));
     }
 
     /// <summary>Recovery and lethal damage occur at their actual positions on the run clock.</summary>
@@ -254,6 +314,16 @@ public sealed class Phase06BowTests
         Phase06DeathTests.Loot(session: whole).Deaths.Count.ShouldBe(expected: lethal ? 1 : 0);
         Phase06DeathTests.Loot(session: split).Deaths.Count.ShouldBe(expected: lethal ? 1 : 0);
     }
+
+    /// <summary>The aim height of a level shot from flat ground: the release height above the feet.</summary>
+    private const double Level = Phase06MeleeTests.LevelAim;
+
+    /// <summary>
+    /// The time when the falling feet of a jump begun at 1 000 ms meet an arrow that left 20 u away at that moment
+    /// from the release height toward the landing point. Solve 6000·p·(1 − p) = 1600 − 25·(t − 1000)·1600/L with
+    /// p = (t − 1000)/800 and L = √(20000² + 1600²): t = 1 799.073145 ms.
+    /// </summary>
+    private const decimal LandingContact = 1799.073145m;
 
     private static FoundationSession RestingUnderArrow(decimal health)
     {
@@ -284,7 +354,7 @@ public sealed class Phase06BowTests
 
         StartEnemyBow(session: session, arrows: 1, position: lethal ? 16800 : landsOnArrow ? 15000 : -7500);
         session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(
-                x: landsOnArrow ? -10000 : 10000, y: 0)).Status.ShouldBe(expected: CombatStatus.Accepted);
+                x: lethal ? -3200 : -5000, y: 0)).Status.ShouldBe(expected: CombatStatus.Accepted);
         return session;
     }
 
@@ -344,7 +414,7 @@ public sealed class Phase06BowTests
     private static CombatOutcome Fire(FoundationSession session, long sequence = 1, CombatAim? aim = null)
     {
         return session.Attack(controller: Phase06MeleeTests.Control(), sequence: sequence,
-                aim: aim ?? new CombatAim(x: 10000, y: 0));
+                aim: aim ?? new CombatAim(x: 10000, y: Level));
     }
 
     private static (InventoryItem bow, InventoryItem ammo) ArmBow(FoundationSession session, int count = 1)
@@ -384,7 +454,7 @@ public sealed class Phase06BowTests
     private static CombatOutcome EnemyFire(FoundationSession session, long sequence)
     {
         return session.AttackUncontrolled(survivorId: "archer", sequence: sequence,
-                aim: new CombatAim(x: -10000, y: 0));
+                aim: new CombatAim(x: -10000, y: Level));
     }
 
     private static CombatState Combat(FoundationSession session)

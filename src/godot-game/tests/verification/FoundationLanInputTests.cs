@@ -123,7 +123,8 @@ public sealed class FoundationLanInputTests
         var subject = new EquipmentProjectionSubject(id: "survivor-01", body: "CH-01", at: (0, 0), facing: 1,
                 layers: [new EquipmentProjectionLayer(slot: "left", item: "IT-07", broken: false)], crowned: false,
                 hostile: false, movement: "idle", arrowReady: false);
-        (double x, double y) cursor = (-1000 * Math.Cos(d: 0.5), 1000 * Math.Sin(a: 0.5));
+        (double x, double y) cursor = (-1000 * Math.Cos(d: 0.5),
+                RigNames.ReleaseHeightSubunits + 1000 * Math.Sin(a: 0.5));
         var bow = new RigBow();
         foreach (long elapsed in new long[] { 0, 800 })
         {

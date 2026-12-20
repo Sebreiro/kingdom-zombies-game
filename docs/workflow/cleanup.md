@@ -72,7 +72,7 @@ Within one task, keep reports immutable and reuse them as [verification](verific
 | Location | Content | At task end |
 | --- | --- | --- |
 | `.local/tools/`, `.local/downloads/`, `.local/nuget/` | Node, CPython, PowerShell and the Linux VM; their pinned archives, the Godot export templates file and VM preparation archives; NuGet `global-packages`, HTTP cache and scratch, and the retired `packages` and `feed` folders. No tool reads a `godot` folder in `tools/` or `downloads/` any more: Godot is installed outside the repository ([setup](setup.md#godot)) | Keep |
-| `.local/runs/`, `.local/temp/` and every other `.local/` entry | Runs, completions, controls, probes, generated media, temporary files, CLI homes and drafts such as pull request bodies | Delete |
+| `.local/runs/`, `.local/temp/` and every other `.local/` entry | Runs, completions, controls, probes, generated media, temporary files, CLI homes and drafts such as pull request bodies, and the game builds in `.local/builds/` ([game builds](#game-builds)) | Delete |
 | `.local/locks/` | Runner and toolchain locks; see the lock rule below | Delete only when empty; a file there blocks `--apply` |
 | Legacy `.phase1/` folders `cache`, `cli-home`, `dotnet-home`, `feed`, `http-cache`, `packages`, `tools` | Toolchain caches from before the `.local/` layout | Keep until `workspace-migrate.cjs` retires them; see [setup](setup.md#moving-a-checkout-to-the-local-folder) |
 | Everything else in legacy `.phase1/`, and `.phase2/` and every later legacy `.phaseN/` folder | Old runs, temporary files and scratch | Delete |
@@ -86,6 +86,15 @@ The command keeps and reports a folder that contains a repository or cannot be s
 The `.local/` folder sits at the root of every checkout. In a linked worktree, `.local/tools/`, `.local/downloads/` and `.local/nuget/` normally stay empty, because those caches are shared once per repository from the main checkout's `.local/` (the shared root). A Godot editor opened in a linked worktree without `--print-env` fills that worktree's `.local/nuget/global-packages/`; that is safe, Git ignores it, and it is removed with the worktree. Runs and temp always stay in the checkout that produced them. Cleanup in a worktree never touches the shared root. [workspace-paths.cjs](../../src/godot-game/tools/workspace-paths.cjs) resolves every location; the [layout policy](../architecture/repository-layout.md#commands-and-generated-state) describes the sharing.
 
 The repository [ignore rules](../../.gitignore) cover `.local/` and, until the migration retires them, the legacy top-level `.phaseN` folders. Do not write task outputs to other ignored locations. A new output location is a `.local/runs/<tool>` or `.local/temp/<purpose>` folder resolved through `workspace-paths.cjs`; anything else needs an update to the ignore rules, this page and the cleanup command together.
+
+## Game builds
+
+Make a game build for the creator to start by hand only when the creator asks for one. It goes in the main checkout's `.local/builds/`, in its own subfolder `.local/builds/<task>-<name>/`, for example `.local/builds/261220-r7k-rig-followups/`. Do not put builds in a folder outside the repository.
+
+- Use the main checkout's `.local/` (the shared root), not a linked worktree's: a worktree's `.local/` is deleted with the worktree. `workspace-paths.cjs` resolves the folder as `builds`.
+- Keep the executable, its `.pck` file and its data folder together in the subfolder.
+- Builds are not kept. The cleanup command deletes `.local/builds/` like every other `.local/` entry when it next runs in the main checkout, so old builds do not pile up. The creator asks for a new build when one is needed.
+- Report the full path of the build to the creator.
 
 ## Worktrees
 

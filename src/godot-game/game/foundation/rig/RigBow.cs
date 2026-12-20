@@ -6,6 +6,8 @@ namespace KingdomZombies.Foundation.Rig;
 /// <summary>
 /// The bow of one rigged actor: whether it aims, where, how far the string is drawn and which stage shows. A
 /// committed shot releases at the strike and nocks the next arrow over the second half of the attack interval.
+/// The elevation is measured from the release point (the feet raised by the release height) to the aim, so the
+/// drawn bow points along the line the arrow flies.
 /// </summary>
 internal sealed class RigBow
 {
@@ -21,7 +23,7 @@ internal sealed class RigBow
         }
 
         double dx = aim.x - subject.At.x;
-        double dy = aim.y - subject.At.y;
+        double dy = aim.y - (subject.At.y + RigNames.ReleaseHeightSubunits);
         int facing = dx < 0 ? -1 : dx > 0 ? 1 : subject.Facing;
         double elevation = dx == 0 && dy == 0 ? 0 : Math.Atan2(y: dy, x: Math.Abs(value: dx)) * 180 / Math.PI;
         double seek = (Math.Clamp(value: elevation, min: -RigNames.AimLimitDegrees, max: RigNames.AimLimitDegrees)

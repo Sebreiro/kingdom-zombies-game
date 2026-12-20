@@ -14,10 +14,21 @@ namespace KingdomZombies.Core.Combat;
 /// <summary>Sweeps spent arrows through the committed elapsed interval in first-contact order.</summary>
 internal static class RunProjectiles
 {
+    /// <summary>
+    /// The height above the feet contact where a character releases an arrow: 1.6 u. This is the shoulder of the
+    /// standard body CH-01, 205 rig pixels at 128 pixels per unit, where the bow arm turns. Every body uses this one
+    /// value. Tower guards release from their mount instead.
+    /// </summary>
+    internal const long ReleaseHeightSubunits = 1600;
+
+    /// <summary>
+    /// Builds the arrow of a character shot. It leaves from the release point: the shooter feet contact, jump
+    /// height included, raised by <see cref="ReleaseHeightSubunits"/>. It flies in a straight line toward the aim.
+    /// </summary>
     internal static ProjectileArrow? Launch(RunPublication current, RunSurvivor shooter,
             CombatAim aim, decimal damage)
     {
-        (decimal x, decimal y) origin = RunCombat.Contact(world: current.World, survivor: shooter);
+        (decimal x, decimal y) origin = Release(world: current.World, shooter: shooter);
         ProjectileDefinition rule = current.Definitions.Combat.Arrow;
         if (Velocity(origin: origin, aim: aim, rule: rule) is not { } velocity)
         {
@@ -48,6 +59,13 @@ internal static class RunProjectiles
         return new ProjectileArrow(id: checked(combat.LastArrowId + 1), sourceId: sourceId, hostile: false,
                 damage: damage, launchedAt: now, expiresAt: now + rule.Lifetime, position: origin, velocity: velocity,
                 aim: aim, sourceKind: DamageSourceKind.Structure);
+    }
+
+    /// <summary>Gets the point where a character shot starts: the feet contact raised by the release height.</summary>
+    internal static (decimal x, decimal y) Release(RunWorld world, RunSurvivor shooter)
+    {
+        (decimal x, decimal y) = RunCombat.Contact(world: world, survivor: shooter);
+        return (x, y + ReleaseHeightSubunits);
     }
 
     internal static ProjectileFrame Advance(RunPublication current, long now,

@@ -793,9 +793,10 @@ func run() -> void:
   snap("no arrow stack")
   pick("right", "IT-02")
   pick("left-arrow", "IT-02")
-  snap("replacement stack")
+  snap("replacement stack", {"arrowLocked": page().get_node("Controls/Slots/left-arrow/Select").disabled})
+  # Taking the bow out of the hand hides the nocked arrow and locks its selector, which keeps its choice.
   pick("left", "Empty")
-  pick("left-arrow", "Empty")
+  snap("bow removed", {"arrowLocked": page().get_node("Controls/Slots/left-arrow/Select").disabled})
   pick("right", "IT-03")
   pick("Animation", "strike_thrust_none")
   snap("fallback melee")
@@ -859,6 +860,10 @@ function replacementObservation(d, result) {
   expectPage(d, row('empty arrow hand'), {...base, layers: worn(d, {left: 'IT-07', right: 'IT-02'})});
   expectPage(d, row('no arrow stack'), {...base, layers: worn(d, {left: 'IT-07'})});
   expectPage(d, row('replacement stack'), base);
+  expectPage(d, row('bow removed'), {...base, layers: worn(d, {right: 'IT-02'})});
+  need(row('replacement stack').arrowLocked === false && row('bow removed').arrowLocked === true
+    && row('bow removed').selected['left-arrow'] === 'IT-02', 'RIG_PAGE_NOCK',
+    JSON.stringify(row('bow removed').selected));
   expectPage(d, row('fallback melee'),
     {...base, clip: 'strike_thrust_none', time: 0, layers: worn(d, {right: 'IT-03'})});
   expectPage(d, row('fallback fists'), {...base, clip: 'strike_punch_none', time: 0, layers: []});

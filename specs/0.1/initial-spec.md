@@ -1037,3 +1037,12 @@ Requested by the creator. It changes how characters look and how close the camer
 - **Other art.** Buildings, the map, wildlife, effects, item icons and the interface keep their pixel art.
 - **Camera.** The default camera shows 32 u horizontally at 16:9. This replaces "80 u" in section 13.2. Smoothing and map bounds are unchanged. The `camera.horizontalUnits` value of the presentation configuration still records 80; the game does not read it yet, and it changes when the game starts reading the presentation configuration.
 - **Unchanged.** Visible equipped clothing, armor and weapons on every body, logical left and right hands on either facing, the bow's aim range, attack and release moments, corpses that keep their remaining equipment, and the crown rules.
+
+### 17.2 Arrows leave from bow height (2026-12-20, quick 261220-r7k)
+
+Requested by the creator. Characters are now drawn 2 u tall, so an arrow that started at the feet visibly left from the ground below the bow. This amendment adds supporting rules to section 4.2; it replaces no sentence there.
+
+- **Release point.** A survivor's or zombie's arrow starts 1.6 u above its feet, at the shoulder where the bow arm turns. Every body uses the same height. A jumping archer releases 1.6 u above its feet in the air. The arrow still flies in a straight line toward the aim point, and the drawn bow points along that line.
+- **Arrow hit box.** For arrows, a survivor or zombie is a box 0.5 u wide and 2 u tall that stands on its feet: the height of the drawn body. A level shot at shoulder height therefore hits a standing target, and a shot that passes above 2 u misses. Before this amendment the box was 1 u tall.
+- **NPC aim.** A defending NPC aims at the middle of the target's body, 1 u above the target's feet, so its arrow flies close to level.
+- **Unchanged.** Tower and main-building archers release from their own mounts and aim as before. Hunters aim at the middle of the animal. An animal's arrow box stays 1 u tall, and a defense's box stays 2.5 u tall. Arrow speed, lifetime, damage, melee reach and every other combat value are unchanged.

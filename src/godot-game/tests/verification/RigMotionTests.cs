@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
 using Shouldly;
@@ -121,15 +122,18 @@ public sealed class RigMotionTests
                 .ShouldBe(expected: expected);
     }
 
-    /// <summary>A loaded bow prepares, then aims where the cursor points and faces it.</summary>
+    /// <summary>
+    /// A loaded bow prepares, then aims where the cursor points and faces it. The cursor heights are measured from
+    /// the release point, so a cursor at the release height is a level aim.
+    /// </summary>
     [Fact]
     public void Bow_AimsAtTheCursor()
     {
         RigMotion motion = Motion();
         EquipmentProjectionSubject archer = Subject(arrowReady: true, layers: [Layer(slot: "left", item: "IT-07")]);
-        RigFrame start = motion.Advance(subject: archer, elapsed: 1000, cursor: (5000, 0), work: null);
-        RigFrame half = motion.Advance(subject: archer, elapsed: 1100, cursor: (1000, 1000), work: null);
-        RigFrame held = motion.Advance(subject: archer, elapsed: 1300, cursor: (-1000, 0), work: null);
+        RigFrame start = motion.Advance(subject: archer, elapsed: 1000, cursor: (5000, Release), work: null);
+        RigFrame half = motion.Advance(subject: archer, elapsed: 1100, cursor: (1000, Release + 1000), work: null);
+        RigFrame held = motion.Advance(subject: archer, elapsed: 1300, cursor: (-1000, Release), work: null);
         start.Act.ShouldBe(expected: RigNames.BowBack);
         start.ActSeek.ShouldBe(expected: 0.5, tolerance: 0.0001);
         start.BowStage.ShouldBe(expected: RigNames.BowPrepare);
@@ -153,6 +157,36 @@ public sealed class RigMotionTests
                 .ShouldBe(expected: seek, tolerance: 0.0001);
     }
 
+    /// <summary>
+    /// The bow elevation is measured from the release point, the feet raised by the release height, and not from
+    /// the feet: a cursor at the feet height points the bow down, and a jumping archer raises the release point.
+    /// </summary>
+    [Fact]
+    public void Bow_ElevationIsMeasuredFromTheReleasePoint()
+    {
+        ImmutableArray<EquipmentProjectionLayer> layers = [Layer(slot: "left", item: "IT-07")];
+        EquipmentProjectionSubject standing = Subject(arrowReady: true, layers: layers);
+        var jumping = new EquipmentProjectionSubject(id: "survivor-01", body: "CH-01", at: (0, 500), facing: 1,
+                layers: layers, crowned: false, hostile: false, movement: "jump", arrowReady: true);
+        double down = Math.Atan2(y: -Release, x: 5000) * 180 / Math.PI;
+        Motion().Advance(subject: standing, elapsed: 1000, cursor: (5000, Release), work: null).ActSeek
+                .ShouldBe(expected: 0.5, tolerance: 0.0001);
+        Motion().Advance(subject: standing, elapsed: 1000, cursor: (5000, 0), work: null).ActSeek
+                .ShouldBe(expected: (down + RigNames.AimLimitDegrees) / (2 * RigNames.AimLimitDegrees),
+                        tolerance: 0.0001);
+        Motion().Advance(subject: jumping, elapsed: 1000, cursor: (5000, Release + 500), work: null).ActSeek
+                .ShouldBe(expected: 0.5, tolerance: 0.0001);
+        Motion().Advance(subject: standing, elapsed: 1000, cursor: (Release, 2 * Release), work: null).ActSeek
+                .ShouldBe(expected: 0.75, tolerance: 0.0001);
+    }
+
+    /// <summary>The game copy of the release height equals the core rule that launches the arrow.</summary>
+    [Fact]
+    public void Bow_ReleaseHeightMatchesTheCoreRule()
+    {
+        RigNames.ReleaseHeightSubunits.ShouldBe(expected: RunProjectiles.ReleaseHeightSubunits);
+    }
+
     /// <summary>A bow without arrows keeps aiming but draws nothing.</summary>
     [Fact]
     public void Bow_UnloadedKeepsAimWithoutAnArrow()
@@ -171,7 +205,7 @@ public sealed class RigMotionTests
     public void Bow_ShotRecoversAndNocksTheNextArrow()
     {
         RigMotion motion = Motion();
-        EquipmentProjectionSubject shot = Subject(arrowReady: true, aim: (5000, 0), strikeAt: 1000,
+        EquipmentProjectionSubject shot = Subject(arrowReady: true, aim: (5000, Release), strikeAt: 1000,
                 strikeUntil: 2000, layers: [Layer(slot: "left", item: "IT-07")]);
         RigFrame release = motion.Advance(subject: shot, elapsed: 1050, cursor: null, work: null);
         RigFrame empty = motion.Advance(subject: shot, elapsed: 1300, cursor: null, work: null);
@@ -255,6 +289,7 @@ public sealed class RigMotionTests
     }
 
     private const double WalkStride = 1.2;
+    private const double Release = RigNames.ReleaseHeightSubunits;
 
     private static RigMotion Motion()
     {

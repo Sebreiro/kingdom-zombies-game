@@ -109,8 +109,8 @@ public sealed class Phase07StructureTests
                         health: 30)], blockers: [], hostiles: [], anchors: []);
         FoundationSession session = Phase06MeleeTests.Start(world: world);
         Archer(session: session, position: -2000, arrows: 1);
-        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: -10000, y: 0))
-                .Status.ShouldBe(expected: CombatStatus.Accepted);
+        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: -10000,
+                y: Phase06MeleeTests.LevelAim)).Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 1200);
         ProjectileImpact impact = Phase07OrderTests.Root(session: session).Combat.Impacts.Single();
         (impact.Kind, impact.TargetId, impact.Damage, impact.At).ShouldBe(expected: (ProjectileKind.Defense,

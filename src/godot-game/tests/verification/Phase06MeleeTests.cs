@@ -270,6 +270,12 @@ public sealed class Phase06MeleeTests
 
     internal const string Owner = "survivor-01";
 
+    /// <summary>
+    /// The aim height of a level shot from flat ground at height 0: the release height above the feet. An arrow
+    /// aimed here flies level at shoulder height, so its horizontal speed is the full arrow speed.
+    /// </summary>
+    internal const double LevelAim = RunProjectiles.ReleaseHeightSubunits;
+
     internal static FoundationSession Start(RunWorld? world = null)
     {
         return new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor",

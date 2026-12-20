@@ -169,6 +169,20 @@ public sealed class HubResourceRetentionTests
                         or "HubResources.Close").ShouldBe(expected: 2);
     }
 
+    /// <summary>
+    /// The game root ends its exit with the same blocking collection, so a texture the game left to the garbage
+    /// collector is released before the engine shuts down, as at hub exit.
+    /// </summary>
+    [Fact]
+    public void Exit_FoundationRoot_CollectsAndWaitsForFinalizers()
+    {
+        MethodDeclarationSyntax[] methods = [.. Parse(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/foundation/FoundationRoot.cs")).DescendantNodes()
+                .OfType<MethodDeclarationSyntax>()];
+        Statements(methods: methods, name: "_ExitTree").TakeLast(count: 2).ShouldBe(
+                expected: ["GC.Collect();", "GC.WaitForPendingFinalizers();"]);
+    }
+
     /// <summary>Loads a fresh copy of the game assembly, so each test has its own static session state.</summary>
     private static Type Subject()
     {

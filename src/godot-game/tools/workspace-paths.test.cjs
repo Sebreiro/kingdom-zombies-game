@@ -77,6 +77,7 @@ test('linked worktree: shared is the main .local and local is the worktree .loca
   same(where.locks.check, path.join(linked, '.local/locks/check.lock'));
   same(where.tools('godot'), path.join(main, '.local/tools/godot'));
   same(where.downloads('godot'), path.join(main, '.local/downloads/godot'));
+  same(where.builds('261220-r7k-name'), path.join(main, '.local/builds/261220-r7k-name'));
   same(where.runs('verification', 'n'), path.join(linked, '.local/runs/verification/n'));
   same(where.temp('x'), path.join(linked, '.local/temp/x'));
   same(where.cliHome, path.join(linked, '.local/temp/cli-home'));

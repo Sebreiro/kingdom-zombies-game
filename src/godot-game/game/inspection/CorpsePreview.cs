@@ -419,6 +419,7 @@ internal sealed class CorpsePreview
             }
         }
 
+        RigSilhouette.Mark(mask: mask, root: visual, offset: new Vector2(x: 24, y: 8));
         using var outline = Image.CreateEmpty(width: 96, height: 80, useMipmaps: false, format: Image.Format.Rgba8);
         for (int y = 1; y < 79; y++)
         {

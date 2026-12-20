@@ -26,4 +26,11 @@ internal static class RigNames
     internal const double CarrySeconds = 0.8;
     internal const double AimLimitDegrees = 90;
     internal const double RigPixelsPerUnit = 128;
+
+    /// <summary>
+    /// The height above the feet where an arrow leaves, in world subunits: 1.6 u, the shoulder of the standard body.
+    /// The game core owns this rule (the release height of a character shot). The game may not read core internals,
+    /// so this copy exists for the bow pose and a test fails when the two values differ.
+    /// </summary>
+    internal const double ReleaseHeightSubunits = 1600;
 }

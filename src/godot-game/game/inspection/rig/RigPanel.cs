@@ -102,11 +102,29 @@ internal sealed class RigPanel
         _selectors["Facing"].Select(idx: 0);
     }
 
+    /// <summary>
+    /// Returns the chosen layers. A nocked arrow is left out while its hand does not hold the bow, because an arrow
+    /// can only sit on a bow string.
+    /// </summary>
     internal HashSet<(string Slot, string Item)> Worn()
     {
         _gateway.RequireThread();
         return [.. _slots.Select(selector: slot => (slot, Selected(id: slot))).Where(predicate: layer =>
-                layer.Item2 is not Empty)];
+                layer.Item2 is not Empty && !Stringless(slot: layer.slot))];
+    }
+
+    /// <summary>
+    /// Locks the nocked arrow selector of each hand that does not hold the bow. The selector keeps its choice, so
+    /// the arrow shows again when the bow returns to that hand.
+    /// </summary>
+    internal void LockArrows()
+    {
+        _gateway.RequireThread();
+        foreach (string slot in _slots.Where(predicate: slot => slot.EndsWith(value: ArrowSuffix,
+                comparisonType: StringComparison.Ordinal)))
+        {
+            _selectors[slot].Disabled = Stringless(slot: slot);
+        }
     }
 
     internal void Playing(bool playing)
@@ -134,6 +152,8 @@ internal sealed class RigPanel
     }
 
     private const float Left = 390;
+    private const string Bow = "IT-07";
+    private const string ArrowSuffix = "-arrow";
 
     private static readonly string[] _order = ["headwear", "face", "torso", "legs", "armor", "gloves", "boots",
         "backpack", "belt", "left", "right", "left-arrow", "right-arrow", "tool", "crown"];
@@ -149,6 +169,18 @@ internal sealed class RigPanel
     {
         int index = Array.IndexOf(array: _order, value: slot);
         return index < 0 ? _order.Length : index;
+    }
+
+    /// <summary>Gets whether the slot is a nocked arrow whose hand does not hold the bow.</summary>
+    private bool Stringless(string slot)
+    {
+        if (!slot.EndsWith(value: ArrowSuffix, comparisonType: StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        string hand = slot[..^ArrowSuffix.Length];
+        return !_selectors.ContainsKey(key: hand) || Selected(id: hand) is not Bow;
     }
 
     private void AddSelector(Node parent, string id, string label, IEnumerable<string> values)

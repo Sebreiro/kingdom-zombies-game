@@ -187,6 +187,38 @@ public sealed class Phase07RefillTests
         ArcherDropPersists();
     }
 
+    /// <summary>
+    /// A defending archer aims at the middle of the target body, 1 000 subunits above its feet contact, and its
+    /// arrow leaves from the release height above its own feet, so the shot flies close to level.
+    /// </summary>
+    [Fact]
+    public void ActionPhase_DefendingArcher_AimsAtTheBodyCentre()
+    {
+        RunTrajectoryContact.CentreSubunits.ShouldBe(expected: 1000);
+        FoundationSession session = Phase07ReservesTests.Start();
+        Phase07ReservesTests.Place(session: session, survivorId: Worker, x: -8000, role: "warrior-archer");
+        _ = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "left-hand",
+                definitionId: Phase07ReservesTests.Bow);
+        _ = Phase07ReservesTests.Wear(session: session, survivorId: Worker, slot: "right-hand",
+                definitionId: Arrows);
+        Phase07SafetyTests.Threat(session: session, id: "hostile-1", x: -2000);
+        session.Step(elapsedMilliseconds: 1000);
+        RunPublication root = Phase07ReservesTests.Root(session: session);
+        Phase07ReservesTests.Activity(session: session, survivorId: Worker).Kind
+                .ShouldBe(expected: CampActivityKind.Defending);
+        (decimal x, decimal y) from = RunCombat.Contact(world: root.World,
+                survivor: Phase07ReservesTests.Survivor(session: session, id: Worker));
+        (decimal x, decimal y) to = RunCombat.Contact(world: root.World,
+                survivor: Phase07ReservesTests.Survivor(session: session, id: "hostile-1"));
+        ProjectileArrow arrow = root.Combat.Arrows.ShouldHaveSingleItem();
+        (arrow.SourceId, arrow.LaunchedAt).ShouldBe(expected: (Worker, (decimal)root.ElapsedMilliseconds));
+        (arrow.Aim.X, arrow.Aim.Y).ShouldBe(expected: ((double)to.x, (double)to.y + 1000));
+        arrow.Position.ShouldBe(expected: (from.x, from.y + 1600));
+        session.Step(elapsedMilliseconds: 1000);
+        ProjectileImpact impact = Phase07ReservesTests.Root(session: session).Combat.Impacts.ShouldHaveSingleItem();
+        (impact.Kind, impact.TargetId).ShouldBe(expected: (ProjectileKind.Survivor, "hostile-1"));
+    }
+
     /// <summary>An authored hunter's spent hand refills each Step; leased and plain survivors never refill.</summary>
     [Fact]
     public void UpkeepAct_HunterArrowHand_RefillsEveryStep()
