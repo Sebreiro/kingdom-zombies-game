@@ -227,7 +227,7 @@ public sealed class Phase07HuntTests
         decimal stamina = Survivor(session: session).Stamina;
         Stepped(session: session, elapsed: 200);
         ProjectileArrow first = Root(session: session).Combat.Arrows.Single();
-        (first.Aim.X, first.Aim.Y).ShouldBe(expected: (40_000d, 500d));
+        (first.Aim.X, first.Aim.Y).ShouldBe(expected: (40_000d, 750d));
         Hand(session: session, survivorId: Worker).ShouldBe(expected: 29);
         Survivor(session: session).Stamina.ShouldBe(expected: stamina - 6);
         session.Inventory.Find(itemId: bow).ShouldNotBeNull().Condition.ShouldBe(
@@ -792,14 +792,17 @@ public sealed class Phase07HuntTests
         }
     }
 
-    /// <summary>Touching rabbit and deer boxes stay distinct: the arrow strikes only the nearer rabbit.</summary>
+    /// <summary>
+    /// Touching rabbit and deer boxes (0.4 u and 2 u wide, specification 17.3) stay distinct: the arrow strikes only
+    /// the nearer rabbit.
+    /// </summary>
     private static void Neighbours()
     {
         FoundationSession session = Hunting();
         _ = Hunter(session: session, survivorId: Worker, x: 10_000);
         Park(session: session, keep: Worker);
         _ = Animal(session: session, id: Rabbit, species: "rabbit", x: 40_000);
-        _ = Animal(session: session, id: Deer, species: "deer", x: 40_500);
+        _ = Animal(session: session, id: Deer, species: "deer", x: 41_200);
         Stepped(session: session);
         Activity(session: session, survivorId: Worker).TargetId.ShouldBe(expected: Rabbit);
         Until(session: session, done: () => !Phase07WildlifeTests.Animals(session: session).Any(predicate: animal =>
