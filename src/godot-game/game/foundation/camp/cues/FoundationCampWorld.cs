@@ -10,6 +10,7 @@ using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
 using Art = KingdomZombies.Foundation.Camp.Cues.CampArtCatalog;
+using Scene = KingdomZombies.Foundation.Camp.Cues.CampWorldScene;
 using Site = KingdomZombies.Foundation.Camp.Cues.CampCueSite;
 
 namespace KingdomZombies.Foundation.Camp.Cues;
@@ -17,8 +18,8 @@ namespace KingdomZombies.Foundation.Camp.Cues;
 /// <summary>
 /// Draws the produced camp world art under the actors (B-11, C-06): structure tiers, frames, scaffolds, ruins and
 /// site markers, plant stock, clearing trees and stumps, portals, wildlife, carcasses and archers. Every choice comes
-/// from the engine-free <see cref="CampArtCatalog"/>; this presenter only reconciles nodes by row ID and
-/// places them at 16 px per unit with the authored art at AuthoredArtScale.
+/// from the engine-free <see cref="CampArtCatalog"/> and its layers from <see cref="CampArtLayout"/>; this presenter
+/// only reconciles nodes by row ID and places them at 16 px per unit with each layer at its scale.
 /// </summary>
 internal sealed class FoundationCampWorld : IDisposable
 {
@@ -142,7 +143,10 @@ internal sealed class FoundationCampWorld : IDisposable
         }
     }
 
-    /// <summary>Draws a structure's produced part at its DT-10 anchor, its scaffold overlay, or a clearing.</summary>
+    /// <summary>
+    /// Draws a structure's produced part as its <see cref="CampArtLayout"/> layers about its DT-10 anchor (a composed
+    /// main building draws its hall, crates, fire and chest), its scaffold overlay, or a clearing.
+    /// </summary>
     private void ProjectSite(Site site, Art art, Scene scene)
     {
         _gateway.RequireThread();
@@ -161,8 +165,12 @@ internal sealed class FoundationCampWorld : IDisposable
         int scale = FoundationSpectator.AuthoredArtScale;
         if (Group(name: NodeName(prefix: "Site", id: site.Id), key: part.Pack + "/" + part.Key) is { } group)
         {
-            _ = Sprite(parent: group, texture: _assets.Part(pack: part.Pack, key: part.Key), position: new Vector2(
-                    x: -part.AnchorX * scale, y: -part.AnchorY * scale), facing: 1);
+            foreach (CampArtLayer layer in CampArtLayout.Layers(model: art.Model, part: part))
+            {
+                _ = Sprite(parent: group, texture: _assets.Part(pack: layer.Pack, key: layer.Key),
+                        position: new Vector2(x: (float)layer.X, y: (float)layer.Y), facing: 1,
+                        scale: (float)layer.Scale);
+            }
         }
 
         Place(name: NodeName(prefix: "Site", id: site.Id), position: new Vector2(x: x, y: Scene.Ground));
@@ -176,7 +184,8 @@ internal sealed class FoundationCampWorld : IDisposable
         if (Group(name: NodeName(prefix: "Scaffold", id: site.Id), key: "scaffold") is { } overlay)
         {
             _ = Sprite(parent: overlay, texture: scaffold, position: new Vector2(
-                    x: -scaffold.Region.Size.X * scale / 2, y: -scaffold.Region.Size.Y * scale), facing: 1);
+                    x: -scaffold.Region.Size.X * scale / 2, y: -scaffold.Region.Size.Y * scale), facing: 1,
+                    scale: scale);
         }
 
         Place(name: NodeName(prefix: "Scaffold", id: site.Id), position: new Vector2(x: x, y: Scene.Ground));
@@ -227,7 +236,7 @@ internal sealed class FoundationCampWorld : IDisposable
         {
             AtlasTexture texture = _assets.Part(pack: Art.Environment, key: "stump");
             _ = Sprite(parent: group, texture: texture, position: new Vector2(x: pivot.X - (texture.Region.Size.X
-                    * scale / 2), y: -texture.Region.Size.Y * scale), facing: 1);
+                    * scale / 2), y: -texture.Region.Size.Y * scale), facing: 1, scale: scale);
             return;
         }
 
@@ -236,7 +245,7 @@ internal sealed class FoundationCampWorld : IDisposable
             CampMapNode node = art.MapNode(id: id) ?? throw new InvalidDataException(message: "CAMP_CUE_ART " + id);
             var at = new Vector2(x: node.X * scale, y: node.Y * scale);
             Sprite2D sprite = Sprite(parent: group, texture: _assets.Part(pack: Art.Environment, key: node.Part),
-                    position: pivot + (at - pivot).Rotated(angle: (float)angle), facing: 1);
+                    position: pivot + (at - pivot).Rotated(angle: (float)angle), facing: 1, scale: scale);
             sprite.Rotation = (float)(node.Rotation + angle);
             sprite.ZIndex = node.Z;
         }
@@ -245,7 +254,7 @@ internal sealed class FoundationCampWorld : IDisposable
         {
             AtlasTexture texture = _assets.Part(pack: Art.Environment, key: "tree-mark");
             _ = Sprite(parent: group, texture: texture, position: new Vector2(x: pivot.X - texture.Region.Size.X,
-                    y: -48 * scale), facing: 1);
+                    y: -48 * scale), facing: 1, scale: scale);
         }
     }
 
@@ -362,7 +371,8 @@ internal sealed class FoundationCampWorld : IDisposable
             foreach (string part in new[] { frame.Body, frame.Arms })
             {
                 _ = Sprite(parent: group, texture: _assets.Part(pack: Art.Guards, key: part), position: new Vector2(
-                        x: -facing * frame.Anchor.X * scale, y: -frame.Anchor.Y * scale), facing: facing);
+                        x: -facing * frame.Anchor.X * scale, y: -frame.Anchor.Y * scale), facing: facing,
+                        scale: scale);
             }
         }
 
@@ -379,7 +389,7 @@ internal sealed class FoundationCampWorld : IDisposable
         {
             CampMapNode node = art.MapNode(id: id) ?? throw new InvalidDataException(message: "CAMP_CUE_ART " + id);
             Sprite2D sprite = Sprite(parent: group, texture: _assets.Part(pack: Art.Environment, key: node.Part),
-                    position: new Vector2(x: node.X * scale, y: node.Y * scale), facing: 1);
+                    position: new Vector2(x: node.X * scale, y: node.Y * scale), facing: 1, scale: scale);
             sprite.Rotation = (float)node.Rotation;
             sprite.ZIndex = node.Z;
         }
@@ -392,7 +402,8 @@ internal sealed class FoundationCampWorld : IDisposable
         int scale = FoundationSpectator.AuthoredArtScale;
         int facing = sprite.Flip ? -1 : 1;
         _ = Sprite(parent: group, texture: _assets.Common(spriteId: sprite.Id), position: new Vector2(
-                x: (float)(facing * sprite.OffsetX * scale), y: (float)(sprite.OffsetY * scale)), facing: facing);
+                x: (float)(facing * sprite.OffsetX * scale), y: (float)(sprite.OffsetY * scale)), facing: facing,
+                scale: scale);
     }
 
     /// <summary>
@@ -434,11 +445,12 @@ internal sealed class FoundationCampWorld : IDisposable
         }
     }
 
-    /// <summary>Adds a nearest-filtered, top-left sprite at AuthoredArtScale, mirrored for facing -1.</summary>
-    private Sprite2D Sprite(Node2D parent, AtlasTexture texture, Vector2 position, int facing)
+    /// <summary>
+    /// Adds a nearest-filtered, top-left sprite at a scale in world pixels per art pixel, mirrored for facing -1.
+    /// </summary>
+    private Sprite2D Sprite(Node2D parent, AtlasTexture texture, Vector2 position, int facing, float scale)
     {
         _gateway.RequireThread();
-        int scale = FoundationSpectator.AuthoredArtScale;
         var sprite = new Sprite2D
         {
             Texture = texture,
@@ -469,32 +481,5 @@ internal sealed class FoundationCampWorld : IDisposable
     {
         return world.TryGetProperty(propertyName: name, value: out JsonElement rows)
                 && rows.ValueKind is JsonValueKind.Array ? [.. rows.EnumerateArray()] : [];
-    }
-
-    /// <summary>One world's projection: its origin, ground and elapsed time, at 16 px per unit.</summary>
-    private sealed record Scene
-    {
-        internal const float Ground = CampCueStyle.GroundScreenY;
-
-        internal Scene(decimal origin, decimal ground, long elapsed)
-        {
-            Origin = origin;
-            GroundY = ground;
-            Elapsed = elapsed;
-        }
-
-        internal decimal Origin { get; }
-        internal decimal GroundY { get; }
-        internal long Elapsed { get; }
-
-        internal float Local(decimal x)
-        {
-            return (float)((x - Origin) * FoundationSpectator.PixelsPerUnit / 1000);
-        }
-
-        internal float Height(decimal y)
-        {
-            return Ground - (float)((y - GroundY) * FoundationSpectator.PixelsPerUnit / 1000);
-        }
     }
 }

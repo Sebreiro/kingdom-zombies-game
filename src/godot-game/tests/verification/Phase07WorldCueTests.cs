@@ -175,8 +175,8 @@ public sealed class Phase07WorldCueTests
 
     /// <summary>
     /// UIC-11: cues sit 8 px above their anchors, stack upward in ordinal order and clamp into (24, 136, 1232, 504),
-    /// never reaching the action row at y 648. A tier 3 main building is taller than that box at the 2.5 world zoom,
-    /// so its cue rests on the top edge of the box.
+    /// never reaching the action row at y 648. A tier 3 main building is now 62 world px tall (specification 17.3), so
+    /// its cue sits 8 px above it; the risen actor's cue still rests on the top edge of the box.
     /// </summary>
     [Fact]
     public void WorldCueBox_Anchors_ClampAndStack()
@@ -186,7 +186,7 @@ public sealed class Phase07WorldCueTests
         object main = Site(id: "main", kind: "Main", side: "Center", x: 0, tier: 3, health: 3000, maximum: 3200,
                 order: "Repair", workers: 1);
         Cue repair = Cues(copy: copy, art: art, world: World(sites: [main], actorX: 0)).ShouldHaveSingleItem();
-        repair.Frame.Y.ShouldBe(expected: 136);
+        repair.Frame.Y.ShouldBe(expected: 337);
         Cues(copy: copy, art: art, world: World(sites: [Staffed(id: Wall, x: -39_375)], actorX: -39_375))
                 .ShouldHaveSingleItem().Frame.X.ShouldBe(expected: 24);
         Cues(copy: copy, art: art, world: World(sites: [Staffed(id: Wall, x: 39_375)], actorX: 39_375))

@@ -32,6 +32,11 @@ internal sealed class CampArtModel
             new(comparer: StringComparer.Ordinal);
     internal Dictionary<string, CampWorkClip> WorkClips { get; } = new(comparer: StringComparer.Ordinal);
     internal Dictionary<string, (int X, int Y)> Pivots { get; } = new(comparer: StringComparer.Ordinal);
+
+    /// <summary>Gets each composed main-building state's layers by its baked key (CampArtLayout.AddMain).</summary>
+    internal Dictionary<string, ImmutableArray<CampArtLayer>> Compositions { get; } =
+            new(comparer: StringComparer.Ordinal);
+
     internal ImmutableArray<CampGuardFrame> GuardFrames { get; set; } = [];
     internal string? PortalRuin { get; set; }
     internal double IntactAbove { get; set; }

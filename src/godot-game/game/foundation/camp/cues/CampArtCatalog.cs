@@ -84,8 +84,9 @@ internal sealed class CampArtCatalog
     }
 
     /// <summary>
-    /// Gets the row's drawn art height in screen pixels (part height × AuthoredArtScale); a clearing measures its
-    /// tallest authored tree node, or its stump once cleared.
+    /// Gets the row's drawn art height in world pixels: a structure's tallest drawn layer at its
+    /// <see cref="CampArtScale"/> factor (<see cref="CampArtLayout.Layers"/>, so a composed main building measures its
+    /// hall); a clearing measures its tallest authored tree node, or its stump once cleared, × AuthoredArtScale.
     /// </summary>
     internal int TopPixels(CampCueSite site)
     {
@@ -97,8 +98,8 @@ internal sealed class CampArtCatalog
             return height * FoundationSpectator.AuthoredArtScale;
         }
 
-        return Structure(site: site) is { } part ? Rects[(part.Pack, part.Key)].Height
-                * FoundationSpectator.AuthoredArtScale : 0;
+        return Structure(site: site) is { } part ? (int)Math.Round(value: CampArtLayout.Layers(model: Model,
+                part: part).Max(selector: layer => layer.Height), mode: MidpointRounding.AwayFromZero) : 0;
     }
 
     /// <summary>Gets a pack's atlas rect for a key, or null.</summary>

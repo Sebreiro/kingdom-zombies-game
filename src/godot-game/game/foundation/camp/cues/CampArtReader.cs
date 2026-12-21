@@ -198,6 +198,7 @@ internal sealed class CampArtReader
                 ["frame-damaged"] = damaged,
                 ["scaffold"] = ArtText(parent: tier, name: "upgradeOverlay"),
             });
+            CampArtLayout.AddMain(model: _model, tier: tier);
         }
     }
 
