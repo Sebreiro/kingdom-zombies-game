@@ -10,9 +10,10 @@ namespace KingdomZombies.Foundation.Camp.Cues;
 /// <summary>
 /// Lays out the drawn layers of a camp part at its <see cref="CampArtScale"/> factor (specification 17.3). The main
 /// building's intact and damaged states are composed from their parts (facade, crates, fire and chest at the tier's
-/// sourceComposition positions), so the hall and its props take their own factors; every other part, and the
-/// main building's frames and rubble, draws as one layer at its ground anchor. Authored map nodes (plants and
-/// portals) scale about their base.
+/// sourceComposition positions), so the hall and its props take their own factors; tier 1, whose facade is its
+/// crates, also composes its rubble in the crates' place. Every other part, and the main building's frames and
+/// tier 2 and 3 rubble, draws as one layer at its ground anchor. Authored map nodes (plants and portals) scale about
+/// their base.
 /// </summary>
 internal static class CampArtLayout
 {
@@ -21,7 +22,9 @@ internal static class CampArtLayout
     /// sourceComposition: the facade, the crates when authored, the fire and the closed chest, the state suffix on the
     /// facade and the crates. Each layer's bottom-centre keeps its canvas x scaled by the hall factor about the
     /// canvas centre, and every layer stands on the ground line (the authored 10 art px facade set-back is dropped).
-    /// A missing or malformed field or part throws CAMP_CUE_ART.
+    /// A tier without separate crates (tier 1, whose facade is the crates) draws its defeated state as the facade's
+    /// rubble part placed the same way, so the rubble lies where its crates stood at their scale. A missing or
+    /// malformed field or part throws CAMP_CUE_ART.
     /// </summary>
     internal static void AddMain(CampArtModel model, JsonElement tier)
     {
@@ -49,6 +52,14 @@ internal static class CampArtLayout
             layers.Add(item: Placed(model: model, key: "fire", left: fire.X, centre: centre));
             layers.Add(item: Placed(model: model, key: "chest-closed", left: chest.X, centre: centre));
             model.Compositions[ArtText(parent: states, name: state)] = layers.ToImmutable();
+        }
+
+        if (crates is null)
+        {
+            model.Compositions[ArtText(parent: states, name: "defeated")] =
+            [
+                Placed(model: model, key: facade + "-rubble", left: position.X, centre: centre),
+            ];
         }
     }
 

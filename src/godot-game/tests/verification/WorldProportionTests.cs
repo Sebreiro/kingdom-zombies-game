@@ -150,8 +150,8 @@ public sealed class WorldProportionTests
 
     /// <summary>
     /// TopPixels measures the tallest drawn layer: the composed hall 62, tier 1's crates 14, a main frame 88 at the
-    /// hall scale, tier 3 rubble 88 as one layer at (-80, -88), tier 1 rubble 62 at the prop scale; wall and tower
-    /// parts keep one layer at 2 world px per art px about their DT-10 anchor.
+    /// hall scale, tier 3 rubble 88 as one layer at (-80, -88), tier 1 rubble 11 (its crates' rubble at the prop
+    /// scale); wall and tower parts keep one layer at 2 world px per art px about their DT-10 anchor.
     /// </summary>
     [Fact]
     public void TopPixels_MeasuresTheTallestDrawnLayer()
@@ -171,7 +171,7 @@ public sealed class WorldProportionTests
         Near(actual: single.X, expected: -80);
         Near(actual: single.Y, expected: -88);
         art.TopPixels(site: ruin).ShouldBe(expected: 88);
-        art.TopPixels(site: MainRow(tier: 1, state: "Destroyed", health: 0)).ShouldBe(expected: 62);
+        art.TopPixels(site: MainRow(tier: 1, state: "Destroyed", health: 0)).ShouldBe(expected: 11);
         foreach (string kind in new[] { "Wall", "Tower" })
         {
             foreach (int tier in new[] { 1, 2, 3 })
@@ -190,6 +190,24 @@ public sealed class WorldProportionTests
                 art.TopPixels(site: site).ShouldBe(expected: height * 2);
             }
         }
+    }
+
+    /// <summary>
+    /// Destroyed tier 1 keeps its baked part key but draws its crates' rubble at the prop scale, centred where the
+    /// intact crates stood and standing on the ground line, so the ruin does not jump when tier 1 falls.
+    /// </summary>
+    [Fact]
+    public void MainBuilding_TierOneRubble_LiesWhereItsCratesStood()
+    {
+        Art art = Phase07WorldCueTests.Packaged();
+        CampArtPart ruin = art.Structure(site: MainRow(tier: 1, state: "Destroyed", health: 0)).ShouldNotBeNull();
+        (ruin.Pack, ruin.Key).ShouldBe(expected: (Art.MainBuildings, "tier-1-defeated"));
+        Layer rubble = CampArtLayout.Layers(model: art.Model, part: ruin).ShouldHaveSingleItem();
+        Layer crates = Find(layers: Layers(art: art, tier: 1), key: "boxes");
+        rubble.Key.ShouldBe(expected: "boxes-rubble");
+        Near(actual: rubble.Scale, expected: crates.Scale);
+        Near(actual: rubble.X + (rubble.Width / 2), expected: crates.X + (crates.Width / 2));
+        Near(actual: rubble.Y + rubble.Height, expected: 0);
     }
 
     /// <summary>
