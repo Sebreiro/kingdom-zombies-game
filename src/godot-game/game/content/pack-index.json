@@ -19,7 +19,7 @@
       "id": "file.913d8941c01c0b9691a7",
       "path": "docs/content/fields.md",
       "bytes": 2657215,
-      "sha256": "e95dc5009899b2b65ae7eb21299f0975964ddb0058353ab03c8abb1c81ee5df2",
+      "sha256": "a1e8bf564cf4a1a1d1e23f510c37eb5391f50f5ae145fbe2358c2a75336b87ac",
       "version": 1,
       "role": "source-support"
     },
@@ -659,7 +659,7 @@
       "id": "file.b06c3bcbf43bbc4a501b",
       "path": "src/godot-game/content/packs/compatibility.json",
       "bytes": 1123,
-      "sha256": "59e20b46bc238c0900fec08dc894970c61888cd2de7cafca057d97c8755a4f5f",
+      "sha256": "a968a465d62fc9afcd8e0fba8f2f7a4d5558e149c8cad30e1facdbee845eab13",
       "version": 1,
       "role": "runtime"
     },
@@ -683,7 +683,7 @@
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
       "bytes": 83907,
-      "sha256": "eeb99ad1bfb4ec2f34b6bb8ab78c5e280f9f9b386a439476e4dc3f8e440ee13b",
+      "sha256": "7d8858f3e4398f5e3e04d1c4dea839d38d8fc946619321cbfc2c2bb4ce119dbd",
       "version": 1,
       "role": "runtime"
     },
@@ -747,7 +747,7 @@
       "id": "file.439290d849049e1308b4",
       "path": "src/godot-game/content/packs/text-data.json",
       "bytes": 231707,
-      "sha256": "68337dbd8e403d6fe1b2e74fdc26f3b184871952406e7894f7e11aeb0d5e3573",
+      "sha256": "29751861e4da3e2e21816a0b6c87685d74538a8f41774063e135e11d9ded2a05",
       "version": 1,
       "role": "runtime"
     },
@@ -843,7 +843,7 @@
       "id": "file.9e99ecc9d43ba0f5d38f",
       "path": "src/godot-game/content/schema/fields-foundation.json",
       "bytes": 224482,
-      "sha256": "89ab200ac8f1a62884b1f1205abb4509ac420cd06f720af2a50920cda059063f",
+      "sha256": "ad84c6b59847b684bd035c33332a467e54438bcd532a0541f7a148fbbb7c250b",
       "version": 1,
       "role": "runtime"
     },
@@ -851,7 +851,7 @@
       "id": "file.a4199f02f5026e9e22c7",
       "path": "src/godot-game/content/schema/fields-items-combat.json",
       "bytes": 640704,
-      "sha256": "8820bce4ab0ff02af693cb3414cb4d8c4c90bf66c342ce087c74130afdec6d05",
+      "sha256": "12610cc9f2f5b48c4c22f63933feeb241bd7f0b59007bf89cfc905abf98a1920",
       "version": 1,
       "role": "runtime"
     },
