@@ -9,11 +9,11 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const inspection = require('./phase07-inspection.cjs');
-const phase06 = require('./phase06-inspection.cjs');
+const inspection = require('./camp-inspection.cjs');
+const survivors = require('./survivors-inspection.cjs');
 const {loadCatalog, select} = require('../../tools/game-tests/catalog.cjs');
 
-const inspectionFile = path.join(__dirname, 'phase07-inspection.cjs');
+const inspectionFile = path.join(__dirname, 'camp-inspection.cjs');
 const repository = path.resolve(__dirname, '../../../..');
 const gameRoot = path.join(repository, 'src/godot-game/game');
 const gameProject = gameRoot;
@@ -40,7 +40,7 @@ const suffixes = ['empty', 'loading', 'error', 'partial', 'overflow', 'long-text
 const sha256 = data => crypto.createHash('sha256').update(data).digest('hex');
 
 function scratch(t) {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-phase07-drivers-'));
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-camp-drivers-'));
   t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
   return directory;
 }
@@ -114,13 +114,13 @@ test('InspectionDriver_Handoff7_ExportsExactSixCasesAndLifecycle', async t => {
     const expected = handoff.map(id => 'asset-pipeline.' + id);
     assert.equal(expected.length, 6);
     assert.deepEqual(Object.keys(inspection.cases), expected);
-    assert.deepEqual(select(loadCatalog(repository), {mode: 'group', value: 'phase07.inspection'}).selected
+    assert.deepEqual(select(loadCatalog(repository), {mode: 'group', value: 'camp.inspection'}).selected
       .map(row => row.id), expected);
     assert.deepEqual([...inspection.recipes.keys()], handoff);
   });
   await t.test('close and reset are the Phase 6 exports, open and budgetMs are functions', () => {
-    assert.equal(inspection.close, phase06.close);
-    assert.equal(inspection.reset, phase06.reset);
+    assert.equal(inspection.close, survivors.close);
+    assert.equal(inspection.reset, survivors.reset);
     assert.equal(typeof inspection.open, 'function');
     assert.equal(typeof inspection.budgetMs, 'function');
   });
@@ -335,7 +335,7 @@ test('InspectionDriver_Budget_SumsSelectedCaseAllowances', async t => {
   await t.test('an unknown or empty selection is rejected', () => {
     assert.throws(() => inspection.budgetMs(['asset-pipeline.UIH.UI-COLLECTIONS.empty']), /INSPECTION_BUDGET_CASE/);
     assert.throws(() => inspection.budgetMs(['asset-pipeline.' + family + 'populated']), /INSPECTION_BUDGET_CASE/);
-    assert.throws(() => inspection.budgetMs(['phase07.solo.world']), /INSPECTION_BUDGET_CASE/);
+    assert.throws(() => inspection.budgetMs(['camp.solo.world']), /INSPECTION_BUDGET_CASE/);
     assert.throws(() => inspection.budgetMs([]), /INSPECTION_BUDGET_SELECTION/);
   });
 });
@@ -356,14 +356,14 @@ test('InspectionReset_AfterFailedFormsStep_ReleasesInputAndRestoresBaseline', as
 });
 
 // Window-free self-tests of the Phase 7 headless drivers (07-27): catalog order, step bounds, event ledger and budget.
-const headless = require('./phase07-headless.cjs');
+const headless = require('./camp-headless.cjs');
 const {maximumBudgetMs} = require('../../tools/game-tests/scenario-group.cjs');
 
 const runGroupIds = group => loadCatalog(repository).cases.filter(row => row.runGroup === group)
   .sort((a, b) => a.order - b.order).map(row => row.id);
 
 test('HeadlessDriver_Cases_FollowCatalogOrder', () => {
-  const expected = runGroupIds('phase07.headless');
+  const expected = runGroupIds('camp.headless');
   assert(expected.length > 0);
   assert.deepEqual(Object.keys(headless.cases), expected);
   assert.deepEqual(select(loadCatalog(repository), {mode: 'case', value: expected}).selected.map(row => row.id),
@@ -410,7 +410,7 @@ test('CampLedger_RepeatedRows_CountEachEventOnce', () => {
   const {ledger, cueEntries} = headless.helpers;
   const dawn = {Id: 1, Kind: 'Dawn', At: 0, Subject: 'dawn.1'};
   const night = {Id: 2, Kind: 'Nightfall', At: 600_000, Subject: 'night.1'};
-  const frame = (events, cues = []) => ({phase06: {World: {CampEvents: events}}, campCues: cues});
+  const frame = (events, cues = []) => ({survivors: {World: {CampEvents: events}}, campCues: cues});
   const rows = [frame([dawn]), frame([dawn]), frame([dawn, night], ['1:Dawn:day']), frame([night], ['1:Dawn:day',
     '2:Nightfall:night'])];
   assert.deepEqual([...ledger(rows).values()], [dawn, night]);
@@ -428,25 +428,25 @@ test('HeadlessDriver_Budget_SumsSelectedCaseAllowances', () => {
   assert.equal(headless.budgetMs([ids[0]]), headless.sessionAllowanceMs + allowances[ids[0]] + headless.resetAllowanceMs);
   assert(headless.budgetMs(ids) <= maximumBudgetMs);
   assert.throws(() => headless.budgetMs([]), /HEADLESS_BUDGET_SELECTION/);
-  assert.throws(() => headless.budgetMs(['phase07.headless.unknown']), /HEADLESS_BUDGET_CASE/);
+  assert.throws(() => headless.budgetMs(['camp.headless.unknown']), /HEADLESS_BUDGET_CASE/);
 });
 
 // The two-peer headless driver (07-27 Task 4; the host and guest-1 since 07-29 K-21, D-27): catalog order,
 // convergence and race judgments on fake frames.
-const lan = require('./phase07-headless-lan.cjs');
+const lan = require('./camp-headless-lan.cjs');
 
 test('LanDriver_Cases_FollowCatalogOrder', () => {
-  const expected = runGroupIds('phase07.headless.lan');
-  assert.deepEqual(expected, ['phase07.headless.lan.races', 'phase07.headless.lan.orders',
-    'phase07.headless.lan.spectator']);
+  const expected = runGroupIds('camp.headless.lan');
+  assert.deepEqual(expected, ['camp.headless.lan.races', 'camp.headless.lan.orders',
+    'camp.headless.lan.spectator']);
   assert.deepEqual(Object.keys(lan.cases), expected);
-  assert.deepEqual(select(loadCatalog(repository), {mode: 'group', value: 'phase07.headless.lan'}).selected
+  assert.deepEqual(select(loadCatalog(repository), {mode: 'group', value: 'camp.headless.lan'}).selected
     .map(row => row.id), expected);
   assert.deepEqual(Object.keys(lan.caseAllowanceMs), expected);
   assert.equal(lan.budgetMs(expected), lan.sessionAllowanceMs
     + expected.reduce((total, id) => total + lan.caseAllowanceMs[id] + lan.resetAllowanceMs, 0));
   assert(lan.budgetMs(expected) <= maximumBudgetMs);
-  assert.throws(() => lan.budgetMs(['phase07.headless.clock']), /HEADLESS_BUDGET_CASE/);
+  assert.throws(() => lan.budgetMs(['camp.headless.clock']), /HEADLESS_BUDGET_CASE/);
   assert.throws(() => lan.budgetMs([]), /HEADLESS_BUDGET_SELECTION/);
   for (const name of ['open', 'reset', 'close']) assert.equal(typeof lan[name], 'function', name);
 });
@@ -461,7 +461,7 @@ function peerFrames(change = () => {}) {
       const World = {Elapsed: elapsed, Clock: {Day: 1, Night: false}, Sites: [{...wall}], Portals: [], Plants: [],
         Wildlife: [], People: [{Id: 'survivor-02', Role: 'unassigned'}], Guards: [],
         CampEvents: [{Id: 7, Kind: 'Payment', At: 900, Subject: 'survivor-04'}]};
-      const row = {frame: index + 1, phase06: {World}};
+      const row = {frame: index + 1, survivors: {World}};
       change(role, row);
       return row;
     });
@@ -479,13 +479,13 @@ test('Convergence_DifferentCampRows_FailClosed', () => {
   late['guest-3'].pop();
   assert.equal(convergence(late).elapsed, 1100);
   assert.throws(() => convergence(peerFrames((role, row) => {
-    if (role === 'guest-2' && row.phase06.World.Elapsed === 1200) row.phase06.World.Sites[0].Health = 162;
+    if (role === 'guest-2' && row.survivors.World.Elapsed === 1200) row.survivors.World.Sites[0].Health = 162;
   })), /CAMP_CONVERGENCE Sites/);
   assert.throws(() => convergence(peerFrames((role, row) => {
-    if (role === 'guest-1') row.phase06.World.CampEvents = [];
+    if (role === 'guest-1') row.survivors.World.CampEvents = [];
   })), /CAMP_CONVERGENCE CampEvents/);
-  assert.throws(() => convergence({host: peerFrames().host, 'guest-1': [{frame: 1, phase06: {World: {
-    ...peerFrames().host[0].phase06.World, Elapsed: 5}}}]}), /CAMP_CONVERGENCE Elapsed/);
+  assert.throws(() => convergence({host: peerFrames().host, 'guest-1': [{frame: 1, survivors: {World: {
+    ...peerFrames().host[0].survivors.World, Elapsed: 5}}}]}), /CAMP_CONVERGENCE Elapsed/);
 });
 
 test('RaceJudge_OneWinnerOneCharge_Accepted', () => {
@@ -515,9 +515,9 @@ test('RaceJudge_OneWinnerOneCharge_Accepted', () => {
 // Window-free self-tests of the Phase 7 rendered drivers (07-28): camp layers in the shared settled view, the HUD
 // action row, the UA-2 header, TXT-01 copy, the hint budget, catalog order, helper references, pictures and budgets.
 const Module = require('node:module');
-const rendered = require('./phase06-rendered.cjs');
-const solo = require('./phase07-solo.cjs');
-const soloFile = path.join(__dirname, 'phase07-solo.cjs');
+const rendered = require('./survivors-rendered.cjs');
+const solo = require('./camp-solo.cjs');
+const soloFile = path.join(__dirname, 'camp-solo.cjs');
 const {groupLimit, limitMarginMs} = require('../../tools/game-tests/scenario-group.cjs');
 
 const fullScreen = {left: 0, top: 0, right: 1280, bottom: 720};
@@ -807,12 +807,12 @@ test('HintFits_FourLineBudget_Judged', async t => {
 });
 
 const soloRows = ['window', 'people', 'sales', 'sites', 'repairs', 'main', 'night', 'danger']
-  .map(name => 'phase07.solo.' + name);
+  .map(name => 'camp.solo.' + name);
 
 test('SoloRenderedDriver_Cases_FollowCatalogOrder', () => {
-  const expected = select(loadCatalog(repository), {mode: 'group', value: 'phase07.solo'}).selected.map(row => row.id);
+  const expected = select(loadCatalog(repository), {mode: 'group', value: 'camp.solo'}).selected.map(row => row.id);
   assert.deepEqual(expected, soloRows);
-  assert.deepEqual(expected, runGroupIds('phase07.solo'));
+  assert.deepEqual(expected, runGroupIds('camp.solo'));
   assert.deepEqual(Object.keys(solo.cases), expected);
   for (const name of ['open', 'reset', 'close', 'budgetMs']) assert.equal(typeof solo[name], 'function', name);
   assert.equal(solo.reset, rendered.reset);
@@ -847,7 +847,7 @@ function declaredNames(source) {
 
 const keywords = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return', 'typeof', 'await', 'async',
   'new', 'super', 'import', 'delete', 'void', 'in', 'of', 'do', 'else', 'try', 'finally', 'throw', 'case']);
-const lanRenderedFile = path.join(__dirname, 'phase07-lan.cjs');
+const lanRenderedFile = path.join(__dirname, 'camp-lan.cjs');
 const lanRendered = () => require(lanRenderedFile);
 const renderedDrivers = [soloFile, lanRenderedFile];
 
@@ -879,7 +879,7 @@ test('RenderedDrivers_AllCases_ReferenceDefinedHelpers', async t => {
           calls.push(entry);
           return pure.has(entry) ? rendered[entry](...args) : Promise.reject(stop);
         }]));
-      const driver = loadWith(file, {'./phase06-rendered.cjs': stub});
+      const driver = loadWith(file, {'./survivors-rendered.cjs': stub});
       assert(Object.keys(driver.cases).length > 0, name);
       for (const [id, invoke] of Object.entries(driver.cases)) {
         calls.length = 0;
@@ -1107,7 +1107,7 @@ test('RenderedDrivers_FinishEvidence_NamesDeclaredValues', async t => {
 // 07-29 4R-IN-01: each form that reads an identifier in finish evidence is checked, so an undeclared `kits` is reported
 // in every one; strings, template text, comments, property names, object keys and method names are not reads.
 test('RenderedDrivers_FinishEvidence_ReadsEveryForm', async t => {
-  const driver = evidence => "'use strict';\nconst run = require('./phase06-rendered.cjs');\n\n"
+  const driver = evidence => "'use strict';\nconst run = require('./survivors-rendered.cjs');\n\n"
     + 'async function probeCase(state) {\n  const shot = 1, steps = [];\n'
     + "  return run.finish(state, 'probe', [], 0, " + evidence + ');\n}\n';
   const read = ['probeCase:kits'];
@@ -1174,7 +1174,7 @@ test('RenderedPictures_UseSettledActionRowWrapper', () => {
 });
 
 test('SoloRenderedBudget_SumsSelectedCaseAllowances', async t => {
-  const ids = runGroupIds('phase07.solo');
+  const ids = runGroupIds('camp.solo');
   const {caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs} = solo.helpers;
   await t.test('every catalog case has an allowance of at least 120 000 ms', () => {
     assert.deepEqual(ids, soloRows);
@@ -1186,13 +1186,13 @@ test('SoloRenderedBudget_SumsSelectedCaseAllowances', async t => {
     assert.equal(solo.budgetMs(ids), sessionAllowanceMs
       + ids.reduce((total, id) => total + caseAllowanceMs[id] + resetAllowanceMs, 0));
     assert(solo.budgetMs(ids) <= 55 * 60_000);
-    assert.equal(solo.budgetMs(['phase07.solo.window']), 380_000);
+    assert.equal(solo.budgetMs(['camp.solo.window']), 380_000);
     assert.equal(groupLimit(solo, ids), solo.budgetMs(ids) + limitMarginMs);
   });
   await t.test('an unknown or empty selection is rejected', () => {
     assert.throws(() => solo.budgetMs([]), /RENDERED_BUDGET_SELECTION/);
-    assert.throws(() => solo.budgetMs(['phase07.solo.unknown']), /RENDERED_BUDGET_CASE/);
-    assert.throws(() => solo.budgetMs(['phase07.headless.clock']), /RENDERED_BUDGET_CASE/);
+    assert.throws(() => solo.budgetMs(['camp.solo.unknown']), /RENDERED_BUDGET_CASE/);
+    assert.throws(() => solo.budgetMs(['camp.headless.clock']), /RENDERED_BUDGET_CASE/);
   });
 });
 
@@ -1200,7 +1200,7 @@ test('CueSpan_WorldTime_ShownOnce', async t => {
   const {cueSpan} = solo.helpers;
   const event = {Id: 41, Kind: 'Nightfall', At: 600_000, Subject: 'survivor-09'};
   const key = 'Nightfall:survivor-09';
-  const frame = (elapsed, visible, shown = ['41:Nightfall:survivor-09']) => ({phase06: {World: {Elapsed: elapsed}},
+  const frame = (elapsed, visible, shown = ['41:Nightfall:survivor-09']) => ({survivors: {World: {Elapsed: elapsed}},
     campWorldCues: {Visible: visible ? [key] : [], Shown: shown}});
   const frames = () => [frame(599_984, false, []), frame(600_000, true), frame(600_016, true), frame(601_984, true),
     frame(602_000, false), frame(602_016, false)];
@@ -1251,19 +1251,19 @@ test('EmptyPoint_InsideSurface_AvoidsControls', async t => {
 });
 
 // The rendered LAN driver (07-28 Task 4): a host and one guest (06-CONTEXT D-49), planned four-player variants.
-const lanBase = ['purchase', 'sales', 'sites'].map(name => 'phase07.lan.' + name);
+const lanBase = ['purchase', 'sales', 'sites'].map(name => 'camp.lan.' + name);
 const lanVariants = lanBase.map(id => id + '.four-player');
 
 test('LanRenderedDriver_CasesAndVariants_FollowCatalogOrder', () => {
   const driver = lanRendered();
   const catalog = loadCatalog(repository);
-  assert.deepEqual(select(catalog, {mode: 'group', value: 'phase07.lan'}).selected.map(row => row.id), lanBase);
-  assert.deepEqual(runGroupIds('phase07.lan'), lanBase);
-  assert.deepEqual(runGroupIds('phase07.lan.four-player'), lanVariants);
+  assert.deepEqual(select(catalog, {mode: 'group', value: 'camp.lan'}).selected.map(row => row.id), lanBase);
+  assert.deepEqual(runGroupIds('camp.lan'), lanBase);
+  assert.deepEqual(runGroupIds('camp.lan.four-player'), lanVariants);
   assert.deepEqual(Object.keys(driver.cases), [...lanBase, ...lanVariants]);
   const {rolesFor} = driver.helpers;
   assert.deepEqual(rolesFor(lanBase), ['host', 'guest-1']);
-  assert.deepEqual(rolesFor(['phase07.lan.sites']), ['host', 'guest-1']);
+  assert.deepEqual(rolesFor(['camp.lan.sites']), ['host', 'guest-1']);
   assert.deepEqual(rolesFor(lanVariants), ['host', 'guest-1', 'guest-2', 'guest-3']);
   assert.throws(() => rolesFor([lanBase[0], lanVariants[1]]), /four-player/);
   assert.throws(() => rolesFor([]), /four-player/);
@@ -1330,7 +1330,7 @@ test('GuestSiteHint_NearestSiteInReach_Named', async t => {
 test('LanPurchase_GuestWalksToMainBeforeHint', async () => {
   const calls = [], stop = new Error('stop after the hint');
   const row = {snapshot: {SessionId: 's', Participants: [{Ready: true}, {Ready: true}]}, frame: 1,
-    phase06: {epoch: 1, control: {}, World: {Elapsed: 1, Actors: Array.from({length: 8}, (_, index) => ({Id: 'a'
+    survivors: {epoch: 1, control: {}, World: {Elapsed: 1, Actors: Array.from({length: 8}, (_, index) => ({Id: 'a'
       + index}))}, Views: {}}};
   const draw = {drawFrame: 10, input: row, controls: []};
   const stubRun = {...rendered, enter: async () => ({snapshot: row.snapshot}), join: async () => {},
@@ -1347,12 +1347,12 @@ test('LanPurchase_GuestWalksToMainBeforeHint', async () => {
   const soloStub = {...solo, helpers: {...solo.helpers, record: () => () => [],
     toMain: async (state, peer) => { calls.push('toMain ' + peer.role); return {drawFrame: 50}; },
     openCamp: async () => { throw stop; }}};
-  const camp7Stub = {helpers: {...require('./phase07-headless.cjs').helpers, content: () => ({}),
+  const camp7Stub = {helpers: {...require('./camp-headless.cjs').helpers, content: () => ({}),
     recruitPrice: () => 12}};
-  const driver = loadWith(lanRenderedFile, {'./phase06-rendered.cjs': stubRun, './phase07-solo.cjs': soloStub,
-    './phase07-headless.cjs': camp7Stub});
+  const driver = loadWith(lanRenderedFile, {'./survivors-rendered.cjs': stubRun, './camp-solo.cjs': soloStub,
+    './camp-headless.cjs': camp7Stub});
   const state = {peers: [{role: 'host'}, {role: 'guest-1'}], input: {records: []}, root: repository};
-  await assert.rejects(driver.helpers.purchase(state, 'phase07.lan.purchase'), error => error === stop);
+  await assert.rejects(driver.helpers.purchase(state, 'camp.lan.purchase'), error => error === stop);
   assert.deepEqual(calls, ['focus guest-1', 'toMain guest-1', 'after guest-1 49', 'focus guest-1']);
 });
 
@@ -1362,7 +1362,7 @@ test('SelectTab_ActiveTab_NotClickedAgain', async t => {
   const draw = tab => ({drawFrame: 20, drawMicroseconds: 98_571_410, input: {frame: 7, campWindow: {Open: true,
     Tab: tab, Pending: false}}});
   const state = {root: repository};
-  const load = shown => loadWith(soloFile, {'./phase06-rendered.cjs': {...rendered, last: () => shown,
+  const load = shown => loadWith(soloFile, {'./survivors-rendered.cjs': {...rendered, last: () => shown,
     // 07-31 Run 3 F47: every header click first waits out the AU-26 route cooldown after the newest draw.
     after: async (peer, predicate, label) => {
       calls.push('after ' + label);
@@ -1436,7 +1436,7 @@ test('PlaysFrom_EarlierHistory_NotCounted', async t => {
 });
 
 const standRow = (meX, defenses, extra = {}) => ({campWindow: {AtMainBuilding: true},
-  phase06: {control: 'me', World: {Actors: [{Id: 'me', X: meX}, {Id: 'fixture.camp.ranged', X: 6000, Hostile: true},
+  survivors: {control: 'me', World: {Actors: [{Id: 'me', X: meX}, {Id: 'fixture.camp.ranged', X: 6000, Hostile: true},
     {Id: 'survivor-01', X: -9000}, ...(extra.actors ?? [])], Corpses: [], Defenses: defenses}}});
 
 // 07-31 Run 2 F39: a hostile arrow stops at the first living defense on its line, so the aimed arrows need the
@@ -1460,7 +1460,7 @@ test('DangerStand_DefenseBetween_Rejected', async t => {
   await t.test('a fallen defense or a defense beyond both ends does not block', () => {
     assert.equal(defenseBetween(standRow(0, [{Id: 'main', X: 0, Living: false}]), 6000, -3968), false);
     assert.equal(defenseBetween(standRow(0, [{Id: 'right.wall.1', X: 25000, Living: true}]), 6000, -3968), false);
-    assert.equal(defenseBetween({phase06: {World: {}}}, 6000, -3968), false, 'no Defenses list');
+    assert.equal(defenseBetween({survivors: {World: {}}}, 6000, -3968), false, 'no Defenses list');
   });
   await t.test('a nearer survivor or a stand away from the main building is rejected', () => {
     assert.equal(dangerStand(standRow(1000, main, {actors: [{Id: 'survivor-02', X: 5000}]})), false);
@@ -1475,7 +1475,7 @@ test('RepairWalking_OpenUnworkedRepair_Only', async t => {
   const {repairWalking} = solo.helpers;
   const walkers = ['survivor-02', 'survivor-03', 'survivor-04'].map(Id => ({Id, Activity: 'Repairing',
     TargetId: 'right.wall.1'}));
-  const row = (site, people = []) => ({phase06: {World: {Sites: [{Id: 'right.wall.1', X: 20_530, ...site}],
+  const row = (site, people = []) => ({survivors: {World: {Sites: [{Id: 'right.wall.1', X: 20_530, ...site}],
     People: people, Actors: []}}});
   await t.test('the Run 2 shape: Order Repair, Workers 0, three Repairing survivors walking', () => {
     assert.equal(repairWalking(row({Order: 'Repair', Workers: 0}, walkers), 'right.wall.1'), true);
@@ -1490,8 +1490,8 @@ test('RepairWalking_OpenUnworkedRepair_Only', async t => {
   await t.test('the guard is judged again on the row the clear-line wait settles on', async () => {
     const calls = [];
     const load = settled => loadWith(soloFile, {
-      './phase06-rendered.cjs': {...rendered, fixture: async (state, peer, request) => { calls.push(request.action); }},
-      './phase07-headless.cjs': {helpers: {...require('./phase07-headless.cjs').helpers,
+      './survivors-rendered.cjs': {...rendered, fixture: async (state, peer, request) => { calls.push(request.action); }},
+      './camp-headless.cjs': {helpers: {...require('./camp-headless.cjs').helpers,
         waitCamp: async (state, peer, predicate, label) => {
           calls.push('wait ' + label);
           if (label.startsWith('nobody between')) return settled;
@@ -1517,7 +1517,7 @@ test('NightSteps_FarStepWhileSurvivorWalks_Rejected', async t => {
   const {stepAllowed, atRest, restStepTo, RestlessStepMs, NightLead} = solo.helpers;
   const person = (Id, Activity, AtMainBuilding, X, Movement, extra = {}) => ({person: {Id, Role: 'unassigned',
     Activity, AtMainBuilding, ...extra}, actor: {Id, X, Movement}});
-  const rowOf = (Elapsed, entries) => ({phase06: {control: 'survivor-01', World: {Elapsed,
+  const rowOf = (Elapsed, entries) => ({survivors: {control: 'survivor-01', World: {Elapsed,
     People: entries.map(entry => entry.person), Actors: entries.map(entry => entry.actor)}}});
   const player = person('survivor-01', 'Idle', true, -3935, 'walk', {ControllerSlot: 1});
   const resting = [player, person('survivor-02', 'Idle', true, -3995, 'idle'),
@@ -1528,7 +1528,7 @@ test('NightSteps_FarStepWhileSurvivorWalks_Rejected', async t => {
   const stranded = [player, person('survivor-02', 'Idle', false, -99_000, 'idle'),
     person('survivor-03', 'Idle', true, -3995, 'idle')];
   await t.test('the near step bound is 07-27 NearStepMs', () => {
-    assert.equal(RestlessStepMs, require('./phase07-headless.cjs').NearStepMs);
+    assert.equal(RestlessStepMs, require('./camp-headless.cjs').NearStepMs);
   });
   await t.test('a far step is allowed only while every ordinary survivor rests at the fire', () => {
     assert.equal(atRest(rowOf(0, resting)), true, 'the walking player is not an ordinary survivor');
@@ -1544,7 +1544,7 @@ test('NightSteps_FarStepWhileSurvivorWalks_Rejected', async t => {
   const drive = (entriesAt, ends) => {
     const sizes = [];
     let elapsed = 3000;
-    const driver = loadWith(soloFile, {'./phase07-headless.cjs': {helpers: {...require('./phase07-headless.cjs').helpers,
+    const driver = loadWith(soloFile, {'./camp-headless.cjs': {helpers: {...require('./camp-headless.cjs').helpers,
       sample: async () => rowOf(elapsed, entriesAt(elapsed)),
       step: async (state, peer, size) => { sizes.push(size); elapsed += size; }}}});
     return {sizes, run: (target, edges, options) => driver.helpers.restStepTo({}, {role: 'solo'}, target, edges, options),
@@ -1576,12 +1576,12 @@ test('NightSteps_FarStepWhileSurvivorWalks_Rejected', async t => {
 // 07-31 Run 2 F34: the bag drag waits on the workspace between its steps.
 test('DragItem_WaitsForPressAndBegunDrag', async t => {
   const {dragPressed, dragShown} = solo.helpers;
-  const press = (Sequence, Branch) => ({input: {phase06: {ItemPress: {Sequence, Branch}}}});
+  const press = (Sequence, Branch) => ({input: {survivors: {ItemPress: {Sequence, Branch}}}});
   await t.test('only a new press on the drag branch counts', () => {
     assert.equal(dragPressed(press(4, 'drag'), 3), true);
     assert.equal(dragPressed(press(3, 'drag'), 3), false, 'an earlier press');
     assert.equal(dragPressed(press(4, 'quick'), 3), false, 'another branch');
-    assert.equal(dragPressed({input: {phase06: {}}}, 3), false, 'no press');
+    assert.equal(dragPressed({input: {survivors: {}}}, 3), false, 'no press');
   });
   await t.test('only a visible placement preview shows a begun drag', () => {
     const preview = visible => ({controls: [{path: 'InventoryWorkspace/PlacementPreview', visible}]});
@@ -1609,7 +1609,7 @@ test('DragItem_WaitsForPressAndBegunDrag', async t => {
         }
         return {drawFrame: 34};
       }};
-    const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun});
+    const driver = loadWith(soloFile, {'./survivors-rendered.cjs': stubRun});
     await driver.helpers.dragItem({}, {role: 'solo'}, {x: 100, y: 200}, {x: 300, y: 400});
     assert.deepEqual(calls, ['after no pending workspace request before the item press undefined',
       'pointer 100,200 left true', 'after the item press on the drag branch 30', 'explain 3',
@@ -1622,7 +1622,7 @@ test('DragItem_WaitsForPressAndBegunDrag', async t => {
 test('SelectMax_AtStock_NotClicked', async t => {
   const food = 'IT-10';
   const row = (quantity, stock, chosen = food) => ({campWindow: {Food: chosen, Quantity: quantity},
-    phase06: {Views: {camp: {Header: {Foods: [{DefinitionId: food, Stock: stock}]}}}}});
+    survivors: {Views: {camp: {Header: {Foods: [{DefinitionId: food, Stock: stock}]}}}}});
   const {atMax} = lanRendered().helpers;
   await t.test('the quantity equal to the stock is at Max', () => {
     assert.equal(atMax(row(7, 7), food), true, 'the Run 2 clamped guest');
@@ -1658,7 +1658,7 @@ test('SelectMax_AtStock_NotClicked', async t => {
       }};
     const soloStub = {...solo, helpers: {...solo.helpers,
       activate: async (state, peer, target) => { calls.push('activate ' + target.split('/').pop()); }}};
-    const driver = loadWith(lanRenderedFile, {'./phase06-rendered.cjs': stubRun, './phase07-solo.cjs': soloStub});
+    const driver = loadWith(lanRenderedFile, {'./survivors-rendered.cjs': stubRun, './camp-solo.cjs': soloStub});
     await driver.helpers.selectMax({}, {role: 'guest-1'}, food);
     return calls;
   };
@@ -1673,7 +1673,7 @@ test('SelectMax_AtStock_NotClicked', async t => {
 
 test('CampPrivacy_PrivateFields_Rejected', async t => {
   const {campPrivacy} = lanRendered().helpers;
-  const row = (world, camp, epoch = 3) => ({frame: 1, phase06: {epoch, World: world, Views: camp ? {camp} : {}}});
+  const row = (world, camp, epoch = 3) => ({frame: 1, survivors: {epoch, World: world, Views: camp ? {camp} : {}}});
   const world = (extra = {}) => ({Elapsed: 1, Sites: [{Id: 'left.wall.1', Health: 250}], Actors: [{Id: 'survivor-01',
     Equipment: [{Slot: 'backpack', DefinitionId: 'IT-23'}]}], ...extra});
   await t.test('a public world without private members and the frame\'s own camp view pass', () => {
@@ -1712,13 +1712,13 @@ test('LanRenderedBudget_SumsSelectedCaseAllowances', async t => {
   });
   await t.test('an unknown or empty selection is rejected', () => {
     assert.throws(() => driver.budgetMs([]), /RENDERED_BUDGET_SELECTION/);
-    assert.throws(() => driver.budgetMs(['phase07.solo.window']), /RENDERED_BUDGET_CASE/);
-    assert.throws(() => driver.budgetMs(['phase07.lan.unknown']), /RENDERED_BUDGET_CASE/);
+    assert.throws(() => driver.budgetMs(['camp.solo.window']), /RENDERED_BUDGET_CASE/);
+    assert.throws(() => driver.budgetMs(['camp.lan.unknown']), /RENDERED_BUDGET_CASE/);
   });
 });
 
 // 07-29 1E-WR-03: stopping the recorder clears a stream error, so a later case never rethrows an earlier failure.
-test('Phase07Drivers_StopRecording_ClearsTheStreamError', () => {
+test('CampDrivers_StopRecording_ClearsTheStreamError', () => {
   const {stopRecording} = solo.helpers;
   const state = {pulling: null, streams: [], streamError: new Error('FRAME_SPAN_GAP from an earlier case')};
   stopRecording(state);
@@ -1729,7 +1729,7 @@ test('Phase07Drivers_StopRecording_ClearsTheStreamError', () => {
 // open bag window gets the berries by a drag onto its first cell before its item is right-clicked.
 test('FillBag_EmptyEquippedBag_GetsTheCarriedItem', async t => {
   const {bagRows} = solo.helpers;
-  const views = bagItems => ({phase06: {Views: {'own.1': {Header: {ContainerId: 1}, Rows: bagItems.length ? []
+  const views = bagItems => ({survivors: {Views: {'own.1': {Header: {ContainerId: 1}, Rows: bagItems.length ? []
     : [{Id: 51, DefinitionId: 'IT-08', Quantity: 10}]}, 'own.3': {Header: {ContainerId: 43}, Rows: bagItems},
   own: {Header: {ContainerId: null}, Rows: [{Id: 43, DefinitionId: 'IT-23'}]}}}});
   const run3 = views([]), filled = views([{Id: 51, DefinitionId: 'IT-08', Quantity: 10}]);
@@ -1739,7 +1739,7 @@ test('FillBag_EmptyEquippedBag_GetsTheCarriedItem', async t => {
   await t.test('the Run 3 views: the bag has no row, container 1 holds the berries', () => {
     assert.deepEqual(bagRows(run3, 43), []);
     assert.deepEqual(bagRows(filled, 43).map(entry => entry.Id), [51]);
-    assert.deepEqual(bagRows({phase06: {Views: {}}}, 43), [], 'no bag view');
+    assert.deepEqual(bagRows({survivors: {Views: {}}}, 43), [], 'no bag view');
   });
   const drive = opened => {
     const calls = [];
@@ -1763,7 +1763,7 @@ test('FillBag_EmptyEquippedBag_GetsTheCarriedItem', async t => {
         assert.equal(predicate(filled), true);
         return {drawFrame: 170, input: filled};
       }};
-    const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun});
+    const driver = loadWith(soloFile, {'./survivors-rendered.cjs': stubRun});
     return {calls, fill: () => driver.helpers.fillBag({}, {role: 'solo'}, 43, 51, opened)};
   };
   await t.test('an empty bag: the berries are dragged onto its first cell, then its row is awaited', async () => {
@@ -1839,7 +1839,7 @@ test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
         assert.equal(predicate({campWindow: {Selected: 'survivor-99'}}), false);
         return {drawFrame: 51};
       }};
-    const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun});
+    const driver = loadWith(soloFile, {'./survivors-rendered.cjs': stubRun});
     return {calls, select: id => driver.helpers.selectRow({}, {role: 'solo'}, id),
       cycle: () => driver.helpers.tabCycle({}, {role: 'solo'})};
   };
@@ -2031,7 +2031,7 @@ function run5People({focus = 'Detail/DetailBody/Job_warrior-archer', selected = 
         + name, (left + right) / 2, 184, right - left, 48, {interactive: false, text})),
       centred(content + 'Detail/DetailBody/DetailName', 888, 234, 704, 36, {interactive: false, text: game.selected})];
     return {drawFrame: game.frame, drawn: true, controls,
-      input: {phase06: {World: {}}, campWindow: {Open: true, Tab: 'People', Selected: game.selected}}};
+      input: {survivors: {World: {}}, campWindow: {Open: true, Tab: 'People', Selected: game.selected}}};
   };
   const fixedHeader = solo.helpers.headerRects(draw());
   game.money = money;
@@ -2086,7 +2086,7 @@ function run5People({focus = 'Detail/DetailBody/Job_warrior-archer', selected = 
       const index = stops.indexOf(game.focus);
       moveFocus(stops[(index + (game.shift ? stops.length - 1 : 1)) % stops.length]);
     }};
-  const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun});
+  const driver = loadWith(soloFile, {'./survivors-rendered.cjs': stubRun});
   return {game, rowPath, rows: rows.map(([id]) => rowPath(id)), last: () => current,
     scroll: () => driver.helpers.rosterScroll({}, {role: 'solo'}, fixedHeader),
     cycle: () => driver.helpers.tabCycle({}, {role: 'solo'})};
@@ -2165,7 +2165,7 @@ test('RosterScroll_Run5DrawOrder_WalksTheRosterInTreeOrder', async t => {
     const scene = run5People();
     const short = {...scene.last(), controls: scene.last().controls
       .filter(entry => !/Survivor_survivor-0[1-6]$/.test(entry.path))};
-    const fits = loadWith(soloFile, {'./phase06-rendered.cjs': {...rendered, last: () => short}});
+    const fits = loadWith(soloFile, {'./survivors-rendered.cjs': {...rendered, last: () => short}});
     assert.deepEqual(await fits.helpers.rosterScroll({}, {role: 'solo'}, {}), {fits: true});
   });
 });
@@ -2244,7 +2244,7 @@ test('BodyScroll_ReverseDrawOrder_FocusesTheLowestOrder', async () => {
       }
       throw new Error('RENDERED_DEADLINE solo ' + label);
     }};
-  const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun});
+  const driver = loadWith(soloFile, {'./survivors-rendered.cjs': stubRun});
   assert.deepEqual(await driver.helpers.bodyScroll({}, {role: 'solo'}),
     {bodyFits: false, last: column + 'Order_camp-upgrade', presses: 1});
   assert.equal(game.taps, 1);
@@ -2274,7 +2274,7 @@ test('RouteSpaced_HeaderClick_WaitsTheRouteCooldown', async t => {
         assert.equal(predicate({}), false, 'a draw without a sample');
         return {drawFrame: 5659, input: {nowMilliseconds: 98_622}};
       }};
-    const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun});
+    const driver = loadWith(soloFile, {'./survivors-rendered.cjs': stubRun});
     assert.deepEqual(await driver.helpers.routeSpaced({root: repository}, {role: 'solo'}, 'ui.action.confirm'),
       {route: 'ui.action.confirm', cooldown: 40, since: 98_572, ready: 98_622, drawFrame: 5659});
     assert.deepEqual(calls, ['ui.action.confirm cooldown after the newest draw']);
@@ -2306,10 +2306,10 @@ test('ShootUntilFallen_NewestDrawBeforeTheDeath_StopsOnTheWaitedRow', async t =>
         sequence++;
         const receipt = row(health, false);
         return {drawFrame: 101, input: {...receipt, runAction: {...receipt.runAction, sequence},
-          phase06: {...receipt.phase06, World: {...receipt.phase06.World, Elapsed: elapsed}}}};
+          survivors: {...receipt.survivors, World: {...receipt.survivors.World, Elapsed: elapsed}}}};
       },
       fixture: async (state, peer, request) => { calls.push(request.action); }};
-    const camp7Stub = {helpers: {...require('./phase07-headless.cjs').helpers,
+    const camp7Stub = {helpers: {...require('./camp-headless.cjs').helpers,
       waitCamp: async (state, peer, predicate, label) => {
         if (label !== 'the next hit') {
           elapsed += 1200;
@@ -2325,7 +2325,7 @@ test('ShootUntilFallen_NewestDrawBeforeTheDeath_StopsOnTheWaitedRow', async t =>
           }
         }
       }}};
-    const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun, './phase07-headless.cjs': camp7Stub});
+    const driver = loadWith(soloFile, {'./survivors-rendered.cjs': stubRun, './camp-headless.cjs': camp7Stub});
     return {calls, shoot: () => driver.helpers.shootUntilFallen({root: repository}, {role: 'solo'}, 'me')};
   };
   await t.test('the death row ends the loop although the newest draw shows no spectator view', async () => {
@@ -2344,7 +2344,7 @@ test('ShootUntilFallen_NewestDrawBeforeTheDeath_StopsOnTheWaitedRow', async t =>
 // standing player at nightfall, outside the 15 u the camera shows on each side.
 test('FollowUntil_ActorWalksOn_PlayerWalksAfterIt', async t => {
   const {FollowSubunits, FollowNearSubunits} = solo.helpers;
-  const row = (Elapsed, me, hunter) => ({phase06: {control: 'me', World: {Elapsed, Actors: [{Id: 'me', X: me},
+  const row = (Elapsed, me, hunter) => ({survivors: {control: 'me', World: {Elapsed, Actors: [{Id: 'me', X: me},
     {Id: 'hunter', X: hunter}]}}});
   const drive = rows => {
     const calls = [];
@@ -2360,7 +2360,7 @@ test('FollowUntil_ActorWalksOn_PlayerWalksAfterIt', async t => {
         calls.push(code === rendered.key.right ? 'east' : code === rendered.key.left ? 'west' : 'key ' + code);
         return next(predicate, 'walk');
       }};
-    const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun});
+    const driver = loadWith(soloFile, {'./survivors-rendered.cjs': stubRun});
     return {calls, follow: until => driver.helpers.followUntil({root: repository}, {role: 'solo'}, 'hunter', until)};
   };
   await t.test('the reach keeps the actor inside the camera view', () => {
@@ -2371,13 +2371,13 @@ test('FollowUntil_ActorWalksOn_PlayerWalksAfterIt', async t => {
       row(5000, 42_000, 42_000 - FollowSubunits - 1), row(9000, 24_000, 18_000), row(9001, 24_000, 18_000)]);
     const end = await follow(9000);
     assert.deepEqual(calls, ['wait', 'east', 'wait', 'west', 'wait']);
-    assert.equal(end.input.phase06.World.Elapsed, 9001);
+    assert.equal(end.input.survivors.World.Elapsed, 9001);
   });
   await t.test('an actor that left the world is not walked after', async () => {
-    const gone = Elapsed => ({phase06: {control: 'me', World: {Elapsed, Actors: [{Id: 'me', X: 39_000}]}}});
+    const gone = Elapsed => ({survivors: {control: 'me', World: {Elapsed, Actors: [{Id: 'me', X: 39_000}]}}});
     const calls = [];
     let waits = 0;
-    const driver = loadWith(soloFile, {'./phase06-rendered.cjs': {...rendered,
+    const driver = loadWith(soloFile, {'./survivors-rendered.cjs': {...rendered,
       committed: async (peer, predicate) => {
         calls.push('wait');
         if (waits++ === 0) return {drawFrame: 100, input: row(1000, 39_000, 39_000 + FollowSubunits + 1)};
@@ -2396,7 +2396,7 @@ test('FollowUntil_ActorWalksOn_PlayerWalksAfterIt', async t => {
   await t.test('an actor within reach is not followed', async () => {
     const stays = row(1000, 39_000, 39_000 + FollowSubunits);
     const calls = [];
-    const driver = loadWith(soloFile, {'./phase06-rendered.cjs': {...rendered,
+    const driver = loadWith(soloFile, {'./survivors-rendered.cjs': {...rendered,
       committed: async (peer, predicate) => {
         calls.push('wait');
         assert.equal(predicate(stays), false, 'within reach and before the end');
@@ -2413,10 +2413,10 @@ test('FollowUntil_ActorWalksOn_PlayerWalksAfterIt', async t => {
 test('AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus', async t => {
   const {bowIntervalMs} = solo.helpers;
   await t.test('the bow interval is the IT-07 attack interval', () => {
-    assert.equal(bowIntervalMs(require('./phase07-headless.cjs').helpers.content(repository)), 1200);
+    assert.equal(bowIntervalMs(require('./camp-headless.cjs').helpers.content(repository)), 1200);
   });
-  const stand = (Elapsed, runAction) => ({...standRow(1000, []), runAction, phase06: {...standRow(1000, []).phase06,
-    World: {...standRow(1000, []).phase06.World, Elapsed}}});
+  const stand = (Elapsed, runAction) => ({...standRow(1000, []), runAction, survivors: {...standRow(1000, []).survivors,
+    World: {...standRow(1000, []).survivors.World, Elapsed}}});
   const drive = (statuses, seed = {aimedAt: 6367}) => {
     const calls = [];
     let elapsed = 7496, sequence = 12;
@@ -2434,7 +2434,7 @@ test('AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus', async t => {
         return {drawFrame: 101, input: stand(elapsed, {sequence, kind: 'fixture-attack', status})};
       },
       fixture: async (state, peer, request) => { calls.push(request.action + ' ' + request.Survivor); }};
-    const camp7Stub = {helpers: {...require('./phase07-headless.cjs').helpers,
+    const camp7Stub = {helpers: {...require('./camp-headless.cjs').helpers,
       waitCamp: async (state, peer, predicate, label) => {
         const after = Number(label.split(' ').at(-1));
         assert.equal(predicate(stand(after + 1199)), false, label);
@@ -2443,7 +2443,7 @@ test('AimedAttack_WithinBowInterval_WaitsAndJudgesTheStatus', async t => {
         calls.push('wait ' + elapsed);
         return stand(elapsed);
       }}};
-    const driver = loadWith(soloFile, {'./phase06-rendered.cjs': stubRun, './phase07-headless.cjs': camp7Stub});
+    const driver = loadWith(soloFile, {'./survivors-rendered.cjs': stubRun, './camp-headless.cjs': camp7Stub});
     const state = {root: repository, ...seed};
     return {calls, state, aim: () => driver.helpers.aimedAttack(state, {role: 'solo'}, 'me')};
   };
@@ -2562,9 +2562,9 @@ function contestWorld({hostDrops = false, foreignOrder = false, staleSends = fal
     if (!row) throw new Error('SUBJECT_TIMEOUT ' + label);
     return row.input;
   };
-  const headlessDriver = require('./phase06-headless.cjs');
-  const driver = loadWith(lanRenderedFile, {'./phase06-rendered.cjs': stub,
-    './phase06-headless.cjs': {...headlessDriver, helpers: {...headlessDriver.helpers, receipt}},
+  const headlessDriver = require('./survivors-headless.cjs');
+  const driver = loadWith(lanRenderedFile, {'./survivors-rendered.cjs': stub,
+    './survivors-headless.cjs': {...headlessDriver, helpers: {...headlessDriver.helpers, receipt}},
     '../../tools/lan-checks/rendered.cjs': {draws: peer => history[peer.role]}});
   const contest = () => driver.helpers.contested({}, [{role: 'host'}, {role: 'guest-1'}], build, 'camp-build',
     'camp.pending.order', frame => frame.input.order === 'Construction', {quietFrames: 5, quietMs: 0});
@@ -2590,7 +2590,7 @@ test('Contested_OrderedContest_EachOutcomeProvenFromTheDraws', async t => {
       assert(lost.resting.drawFrame < won.decided, 'the guest read Build enabled before the host ordered');
       assert(lost.corrected > won.decided && lost.clicked >= lost.corrected && lost.clicked >= lost.refocused);
       assert(lost.quiet[1] - lost.quiet[0] + 1 >= 5);
-      const record = require('./phase07-lan.cjs').helpers.clickRecord(lost);
+      const record = require('./camp-lan.cjs').helpers.clickRecord(lost);
       assert.deepEqual([record.role, record.enabled, record.sent, record.restingFocused, record.receipt],
         ['guest-1', true, false, true, null]);
     });
@@ -2621,7 +2621,7 @@ test('Contested_OrderedContest_EachOutcomeProvenFromTheDraws', async t => {
 // at 2069-2070, true from 2071, Build enabled through 2072 and gone at 2073. The old driver read the resting draw 2069
 // and judged its click unsent at 2073, a pass that a lost click would also have produced.
 test('Contested_Run4GuestDraws_OldPassIsNowAFailure', async t => {
-  const {restingFor, inert, decision} = require('./phase07-lan.cjs').helpers;
+  const {restingFor, inert, decision} = require('./camp-lan.cjs').helpers;
   const build = 'SitePanel/SitePanels/SiteBody/SiteColumn/Order_camp-build';
   const pending = rendered.copy('camp.pending.order');
   const enabled = placedAt(build, 'Build Wall · 20 money', 824, 309, 1240, 357, {interactive: true});
@@ -2647,7 +2647,7 @@ test('Contested_Run4GuestDraws_OldPassIsNowAFailure', async t => {
   // Repair-13 review repair13R-IN-02: the accepted focused draw is at least two past the last draw on disk once the
   // driver acknowledged the foreground, so a stale focused draw flushed around the request is never taken.
   const focusPeer = t => {
-    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-phase07-focus-'));
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-camp-focus-'));
     t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
     const peer = {role: 'guest-1', pid: 14040, nonce: 'nonce-1', profile: 'profile-1', directory, budget: () => 400};
     const write = ([drawFrame, focused]) => fs.appendFileSync(path.join(directory, 'draws.ndjson'), JSON.stringify({
@@ -2692,7 +2692,7 @@ test('Contested_Run4GuestDraws_OldPassIsNowAFailure', async t => {
 // decided unsent at 2073 and fails as not handled (`Contested_Run4GuestDraws_OldPassIsNowAFailure`); which of the
 // click and the order came first in Run 4 is an inference, not a proven order (07-RENDERED-EVIDENCE, repair-12).
 test('Decision_DrawsAfterTheClick_DecideSent', async t => {
-  const {decision} = require('./phase07-lan.cjs').helpers;
+  const {decision} = require('./camp-lan.cjs').helpers;
   const build = 'SitePanel/SitePanels/SiteBody/SiteColumn/Order_camp-build';
   const pending = rendered.copy('camp.pending.order');
   const draw = (drawFrame, runAction, controls) => ({drawFrame, input: {runAction}, controls});
@@ -2787,7 +2787,7 @@ test('RepairQuote_DamagedTier3_OneEnabledRepairBesideTheHighestTierBlock', () =>
 test('RepairFee_MissingOrOtherPrice_FailsWithItsCode', () => {
   const {repairFee} = solo.helpers;
   const rules = {structures: {tiers: [{structureId: 'main-3', repairFee: 400}]}};
-  const row = rows => ({phase06: {Views: {camp: {Header: {}, Rows: rows}}}});
+  const row = rows => ({survivors: {Views: {camp: {Header: {}, Rows: rows}}}});
   const repair = (price, target = 'main') => ({Kind: 'camp-repair', TargetId: target, Status: 'Accepted', Price: price});
   assert.equal(repairFee(row([repair(400)]), rules), 400);
   assert.throws(() => repairFee(row([]), rules), /^Error: CAMP_REPAIR_PRICE missing camp-repair main row$/);
@@ -2799,16 +2799,16 @@ test('RepairFee_MissingOrOtherPrice_FailsWithItsCode', () => {
 // 07-31 Run 4 F53: guest-1 (the unsent loser) drew `No Meat in the stash.` in SaleFeedback from draw 335 on; fruit and
 // berries remained, so the all-stock-zero heading never appeared.
 test('SoldOut_SelectedFoodEmpty_IsTheCorrectedView', () => {
-  const {soldOut} = require('./phase07-lan.cjs').helpers;
+  const {soldOut} = require('./camp-lan.cjs').helpers;
   const content = 'CampWindow/CampPanels/CampContent/';
   const foods = (meat) => [{DefinitionId: 'IT-10', Stock: meat}, {DefinitionId: 'IT-09', Stock: 10},
     {DefinitionId: 'IT-08', Stock: 20}];
   const view = ({meat = 0, feedback = 'camp.food.empty.selected', text = 'No Meat in the stash.',
     disabled = true} = {}) => ({input: {campWindow: {Open: true, Tab: 'Food', Feedback: feedback},
-    phase06: {Views: {camp: {Header: {Foods: foods(meat)}}}}},
+    survivors: {Views: {camp: {Header: {Foods: foods(meat)}}}}},
   controls: [placedAt(content + 'SellButton', 'Sell 0 × Meat · 0 money', 900, 500, 1100, 540, {disabled}),
     placedAt(content + 'SaleFeedback', text, 840, 560, 1240, 580)]});
-  const stock = require('./phase07-headless.cjs').helpers.foodStock;
+  const stock = require('./camp-headless.cjs').helpers.foodStock;
   assert.equal(stock(view().input, 'IT-10'), 0, 'the fixture shape reads as stock 0');
   assert.equal(soldOut(view(), 'IT-10'), true, 'Run 4 guest-1 draw 337');
   assert.equal(soldOut(view({meat: 7}), 'IT-10'), false);
@@ -2892,7 +2892,7 @@ test('ClickPoint_HorizontalTrack_StaysInsideTheVisibleBar', async t => {
     const low = {origin: [839, 302], width: 411, height: 302};
     assert.deepEqual(clickPoint(bar, [low], {scrollPage: 1, across: true}), {x: 1242, y: 602});
   });
-  await t.test('every other call keeps its point (the callers in phase5-hub, phase06/07 inspection)', () => {
+  await t.test('every other call keeps its point (the callers in phase5-hub, survivors/camp inspection)', () => {
     const shapes = [];
     for (const width of [12, 40, 405, 1200]) for (const height of [12, 48, 600]) for (const x of [-400, 0, 839, 1100]) {
       for (const y of [-200, 0, 382, 700]) shapes.push({origin: [x, y], width, height});
@@ -2958,7 +2958,7 @@ test('NestedReveal_InnerScroll_JudgedByItsOwnClipsAndBarBands', async t => {
 // Repair-12 review repair12R-IN-01: the nested reveal sequence itself, run without a window against a simulated scene
 // of the Run 4 shape. The library scroll (845, 300, 411 x 284) holds the Settings Viewport (1 248 x 730, its horizontal
 // bar at y 1 014 when the library is unscrolled); the Viewport holds the form's LocalScroll, whose vertical bar is the
-// target (the former phase07-inspection pageForm; D-40 replaced it with the wheel, WheelReveal_Run6Scene). A track
+// target (the former camp-inspection pageForm; D-40 replaced it with the wheel, WheelReveal_Run6Scene). A track
 // click pages its scroll by one view, as Godot's ScrollBar does. The nested reveal is kept for its other callers.
 test('RevealNested_Run4Scene_EndsWithTheLocalBarClickable', async t => {
   const {revealNested, controlClick} = require('../../tools/asset-pipeline/scenarios.cjs');
@@ -3678,7 +3678,7 @@ test('WheelReveal_TallTarget_JudgedAgainstTheReachableRows', async t => {
   });
 });
 
-// 07-31 Run 8 F58: the phase06.inspection hub session failed with RENDERED_NATIVE_PACKET_TOTAL (256 MiB of debugger
+// 07-31 Run 8 F58: the survivors.inspection hub session failed with RENDERED_NATIVE_PACKET_TOTAL (256 MiB of debugger
 // traffic in one session) at its eighth case. Since repair-16 every click read its clipping ancestors three times
 // (controlClick, ancestorBars, requireUnclipped), each read a scene-tree request plus one property dump per clip.
 // The model below counts the native snapshots one click costs as the session's geometry makes them.
@@ -3960,7 +3960,7 @@ test('SessionAncestorBars_GivenClips_DoesNotReadThemAgain', async t => {
   });
 });
 
-// 07-31 Run 8: phase07.headless.repairs failed "the worker deposits before it works" because the chosen worker had
+// 07-31 Run 8: camp.headless.repairs failed "the worker deposits before it works" because the chosen worker had
 // built the opening wall as an unassigned survivor, before its gatherer role. The deposit rule is judged from the role.
 test('DepositsBeforeWork_Run8Trail_JudgesFromTheGathererRole', async t => {
   const {depositsBeforeWork} = headless.helpers;

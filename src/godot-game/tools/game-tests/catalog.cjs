@@ -293,14 +293,14 @@ function fourPlayerRow(row, item) {
 
 // Handoff owners whose rendered rows run as required hub scenarios in their owning phase (D-24, A-05).
 const handoffActivations = Object.freeze(new Map([
-  [6, Object.freeze({group: 'phase06.inspection', driver: 'src/godot-game/tests/scenarios/phase06-inspection.cjs',
-    tags: ['phase06', 'inspection', 'asset-rendered'], phaseEnd: true})],
-  [7, Object.freeze({group: 'phase07.inspection', driver: 'src/godot-game/tests/scenarios/phase07-inspection.cjs',
+  [6, Object.freeze({group: 'survivors.inspection', driver: 'src/godot-game/tests/scenarios/survivors-inspection.cjs',
+    tags: ['survivors', 'inspection', 'asset-rendered'], phaseEnd: true})],
+  [7, Object.freeze({group: 'camp.inspection', driver: 'src/godot-game/tests/scenarios/camp-inspection.cjs',
     tags: ['phase4-handoff', 'inspection', 'asset-rendered'],
     // 07-29 1E-WR-01: the hub driver also requires the asset-pipeline evidence and content helpers and the shared
     // rendered process helpers, so a change to any of them reselects the rows. 2R2-IN-05: the rows also run the game's
     // engine project and compile from its project file.
-    inputs: ['src/godot-game/tests/scenarios/phase06-inspection.cjs', 'src/godot-game/tools/asset-pipeline/evidence.cjs',
+    inputs: ['src/godot-game/tests/scenarios/survivors-inspection.cjs', 'src/godot-game/tools/asset-pipeline/evidence.cjs',
       'src/godot-game/tools/asset-pipeline/content.cjs', 'src/godot-game/tools/gameplay-checks/rendered.cjs',
       'src/godot-game/game/project.godot', 'src/godot-game/game/KingdomZombies.csproj']})]
 ]));

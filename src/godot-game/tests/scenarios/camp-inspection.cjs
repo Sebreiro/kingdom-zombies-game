@@ -1,7 +1,7 @@
 'use strict';
 
 // Phase 7 inspection hub driver for the six Phase 4 UI-FORMS-CONTROLS handoff rows owned by Phase 7 (D-24, A-05).
-// It follows phase06-inspection.cjs: the session lifecycle is the same, close and reset are the Phase 6 exports,
+// It follows survivors-inspection.cjs: the session lifecycle is the same, close and reset are the Phase 6 exports,
 // and each recipe opens the kept hub UI resource whose authored settings-errors.json sample carries the row's
 // backstop, then selects that sample through the State choice and asserts its authored observations.
 
@@ -17,7 +17,7 @@ const contracts = require('../../tools/asset-pipeline/rendered-contracts.cjs');
 const processes = require('../../tools/asset-pipeline/rendered-process.cjs');
 const desktop = require('../../tools/gameplay-checks/rendered.cjs');
 // Generic over driver state, and they carry the Phase 6 repair history.
-const {close, reset, requireColumn} = require('./phase06-inspection.cjs');
+const {close, reset, requireColumn} = require('./survivors-inspection.cjs');
 
 const recipes = new Map();
 const recordName = 'inspection-cleanup.json';

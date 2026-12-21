@@ -2,14 +2,14 @@
 
 // Phase 7 solo headless scenarios (07-27): fresh camp-fixture runs driven through production input in one owned
 // process, with every host-time step bounded by nextStep (research Pitfall 4). Shared helpers serve the two-peer
-// driver phase07-headless-lan.cjs (the host and guest-1, D-27).
+// driver camp-headless-lan.cjs (the host and guest-1, D-27).
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const network = require('../../tools/lan-checks/network.cjs');
 const {lines} = require('../../tools/lan-checks/rendered.cjs');
-const native = require('./phase06-headless.cjs');
+const native = require('./survivors-headless.cjs');
 
 const {key, current, actor, own, nearby, external, item, wait, observe, launch, seed, evidence, inject, receipt,
   framesAfter, begin} = native.helpers;
@@ -23,18 +23,18 @@ const resetAllowanceMs = 10_000;
 // Recalibrated by 07-27 Task 3: 1.4 x the slower of two measured solo runs (3793371a, 92515557), rounded up to
 // 10 000 ms with a 60 000 ms floor.
 const caseAllowanceMs = {
-  'phase07.headless.clock': 60_000,
-  'phase07.headless.sales': 60_000,
-  'phase07.headless.roles': 60_000,
-  'phase07.headless.gathering': 60_000,
-  'phase07.headless.hunting': 60_000,
-  'phase07.headless.safety': 60_000,
-  'phase07.headless.hauling': 60_000,
-  'phase07.headless.walls': 60_000,
-  'phase07.headless.repairs': 90_000,
-  'phase07.headless.main-tiers': 60_000,
-  'phase07.headless.guards': 60_000,
-  'phase07.headless.clearing': 200_000,
+  'camp.headless.clock': 60_000,
+  'camp.headless.sales': 60_000,
+  'camp.headless.roles': 60_000,
+  'camp.headless.gathering': 60_000,
+  'camp.headless.hunting': 60_000,
+  'camp.headless.safety': 60_000,
+  'camp.headless.hauling': 60_000,
+  'camp.headless.walls': 60_000,
+  'camp.headless.repairs': 90_000,
+  'camp.headless.main-tiers': 60_000,
+  'camp.headless.guards': 60_000,
+  'camp.headless.clearing': 200_000,
 };
 
 const stash = {TargetKind: 'Stash', TargetId: 'foundation.stash'};
@@ -74,7 +74,7 @@ function stream(state, peer, before, reduce = row => row) {
       if (row.frame < next) continue;
       if (row.frame !== next) throw new Error('FRAME_SPAN_GAP frame ' + next + ' missing before ' + row.frame);
       next += 1;
-      if (!row.phase06?.World) continue;
+      if (!row.survivors?.World) continue;
       assert.equal(row.pid, peer.pid, 'frame pid');
       assert.equal(row.nonce, state.nonce, 'frame nonce');
       assert.equal(row.provenance, 'read-only-state-observation');
@@ -98,7 +98,7 @@ function pullAll(state) {
 function sample(state, peer, predicate, label, ms = 15_000) {
   return wait(state, () => {
     pullAll(state);
-    const row = lines(path.join(peer.directory, 'frames.ndjson')).findLast(entry => entry.phase06?.World);
+    const row = lines(path.join(peer.directory, 'frames.ndjson')).findLast(entry => entry.survivors?.World);
     if (!row || !predicate(row)) return null;
     assert.equal(row.pid, peer.pid, label);
     assert.equal(row.nonce, state.nonce, label);
@@ -107,7 +107,7 @@ function sample(state, peer, predicate, label, ms = 15_000) {
   }, label, ms);
 }
 
-const elapsedOf = row => row.phase06.World.Elapsed;
+const elapsedOf = row => row.survivors.World.Elapsed;
 
 // One bounded fixture-step, recorded in the case evidence, then a committed frame at least that far ahead.
 async function step(state, host, size, reason) {
@@ -158,7 +158,7 @@ async function waitCamp(state, peer, predicate, label, options = {}) {
 }
 
 function summary(row) {
-  const world = row.phase06.World;
+  const world = row.survivors.World;
   return {frame: row.frame, Elapsed: world.Elapsed, Clock: world.Clock, People: world.People,
     Sites: world.Sites.filter(site => site.Order || site.State !== 'Unbuilt'), CampEvents: world.CampEvents,
     campWindow: row.campWindow, runAction: row.runAction};
@@ -167,21 +167,21 @@ function summary(row) {
 // ---------------------------------------------------------------------------------------------------------------
 // Readers.
 
-const world = row => row.phase06.World;
+const world = row => row.survivors.World;
 const camp = row => {
   const {Clock, Sites, Portals, Plants, Wildlife, People, Guards, CampEvents} = world(row);
   return {Clock, Sites, Portals, Plants, Wildlife, People, Guards, CampEvents};
 };
 const person = (row, id) => world(row).People.find(entry => entry.Id === id);
 const site = (row, id) => world(row).Sites.find(entry => entry.Id === id);
-const money = row => row.phase06.Views.status?.Header?.Hud?.Money ?? null;
-const campView = row => row.phase06.Views.camp ?? null;
+const money = row => row.survivors.Views.status?.Header?.Hud?.Money ?? null;
+const campView = row => row.survivors.Views.camp ?? null;
 
 // CampEvents by Id across frames; one Id showing two different contents fails with CAMP_EVENT_CONFLICT.
 function ledger(frames) {
   const events = new Map();
   for (const row of frames) {
-    const list = row.phase06?.World?.CampEvents ?? row.CampEvents ?? [];
+    const list = row.survivors?.World?.CampEvents ?? row.CampEvents ?? [];
     for (const event of list) {
       const text = JSON.stringify(event);
       const known = events.get(event.Id);
@@ -210,7 +210,7 @@ const members = ['Clock', 'Sites', 'Portals', 'Plants', 'Wildlife', 'People', 'G
 function convergence(framesByRole) {
   const roles = Object.keys(framesByRole);
   assert(roles.length >= 2, 'convergence needs at least two roles');
-  const byElapsed = roles.map(role => new Map(framesByRole[role].filter(row => row.phase06?.World)
+  const byElapsed = roles.map(role => new Map(framesByRole[role].filter(row => row.survivors?.World)
     .map(row => [elapsedOf(row), row])));
   const common = [...byElapsed[0].keys()].filter(elapsed => byElapsed.every(map => map.has(elapsed)));
   if (!common.length) throw new Error('CAMP_CONVERGENCE Elapsed');
@@ -254,7 +254,7 @@ async function enter(state, role, mode = null) {
   const peer = await launch(state, role);
   seed(peer, mode);
   await activate(state, peer, role === 'host' ? 'Menu/Host' : 'Menu/Start');
-  const first = await observe(state, peer, row => row.ready && row.phase06.FixtureName === mode,
+  const first = await observe(state, peer, row => row.ready && row.survivors.FixtureName === mode,
     role + ' current initial authority');
   assert(!fs.existsSync(path.join(peer.directory, 'fixture.request')), 'owned fixture request was consumed');
   return {peer, first};
@@ -265,14 +265,14 @@ async function join(state, role) {
   await activate(state, peer, 'Menu/Join');
   await inject(state, peer, {action: 'address', address: '127.0.0.1:' + state.port});
   await activate(state, peer, 'Browser/JoinAddress');
-  await observe(state, peer, row => row.ready && row.phase06.control, role + ' installed public and private state');
+  await observe(state, peer, row => row.ready && row.survivors.control, role + ' installed public and private state');
   return peer;
 }
 
-// Phase 6's action: a phase06-action request (Phase 6 item kinds or a camp kind) and its exact-sequence receipt.
+// Phase 6's action: a survivors-action request (Phase 6 item kinds or a camp kind) and its exact-sequence receipt.
 async function campAction(state, peer, kind, request, expected) {
   const before = current(peer);
-  const submitted = await inject(state, peer, {action: 'phase06-action', kind, request});
+  const submitted = await inject(state, peer, {action: 'survivors-action', kind, request});
   assert(Number.isSafeInteger(submitted) && submitted > (before.runAction?.sequence ?? 0),
     kind + ' input ack names the submitted sequence: ' + submitted);
   const result = await receipt(state, peer, kind, before, kind + ' receipt', {submitted});
@@ -316,7 +316,7 @@ async function withdraw(state, peer, count) {
 const campContent = 'CampWindow/CampPanels/CampContent/';
 const siteBody = 'SitePanel/SitePanels/';
 const xOf = (row, id) => actor(row, id)?.X;
-const eventList = row => row.phase06?.World?.CampEvents ?? row.CampEvents ?? [];
+const eventList = row => row.survivors?.World?.CampEvents ?? row.CampEvents ?? [];
 
 // The CampEvents committed after the frame `before`: first seen in a later frame, with an Id above every Id seen up
 // to and including `before`. Event Ids only grow, so expired earlier events cannot reappear as new ones.
@@ -512,7 +512,7 @@ async function clock(state) {
   for (const id of wildlifeIds) assert(last.Wildlife.includes(id), 'day-1 animal kept ' + id);
   for (const plant of last.Plants) assert.equal(plant.Stock, dawnStock.get(plant.Id), 'refilled ' + plant.Id);
   const warning = rows.filter(row => row.campClock?.Warning).map(row => row.campClock.RemainingMilliseconds);
-  return evidence(state, 'phase07.headless.clock', [peer], {first, opening, warning: {frames: warning.length,
+  return evidence(state, 'camp.headless.clock', [peer], {first, opening, warning: {frames: warning.length,
     first: warning[0], last: warning.at(-1)}, nightfall: nightfalls[0], dawn2: dawns[0], ledger: events, cues,
   wildlife: {day1: [...wildlifeIds], day2: last.Wildlife}, steps: state.steps});
 }
@@ -651,7 +651,7 @@ async function sales(state) {
   assert.equal(third.status, 'Accepted');
   const thirdAfter = await sample(state, peer, row => header(row)?.Population === 10, 'third recruit committed');
   frames.stop();
-  return evidence(state, 'phase07.headless.sales', [peer], {first, opened: opened.campWindow, sold,
+  return evidence(state, 'camp.headless.sales', [peer], {first, opened: opened.campWindow, sold,
     empty: {campWindow: empty.campWindow, camp: header(empty)}, withdrawn, recruit: {status: recruit.status,
       feedback: recruited.campWindow, camp: header(recruited), carried: [money(beforeRecruit), money(recruited)],
       events: recruitEvents, newcomer}, full: {status: full.runAction.status, carried: money(fullAfter)},
@@ -773,7 +773,7 @@ async function roles(state) {
   assert.equal(spent, recruits * recruitPrice(config) + hunters.length * rolePrice(config, 'hunter')
     + rolePrice(config, 'melee-warrior') + rolePrice(config, 'unassigned'), 'exact charges');
   frames.stop();
-  return evidence(state, 'phase07.headless.roles', [peer], {first, withdrawn, accepted, bows, allBows,
+  return evidence(state, 'camp.headless.roles', [peer], {first, withdrawn, accepted, bows, allBows,
     waiting, warrior, veteran, recruits, guarding: person(hunting.guarding, warrior), awayId, notAt: notAt.runAction,
     same: same.runAction, returner, preReturn: {bows: stashCount(preReturn, 'IT-07'),
       arrows: stashCount(preReturn, 'IT-02'), meat: stashCount(preReturn, 'IT-10')},
@@ -924,7 +924,7 @@ async function gathering(state) {
   for (let index = 1; index < eatingStarts.length; index++) {
     assert(eatingStarts[index] - eatingStarts[index - 1] >= 6000, 'meals at least 6 s apart');
   }
-  return evidence(state, 'phase07.headless.gathering', [peer], {first, withdrawn, gatherer, harvest, deliveries,
+  return evidence(state, 'camp.headless.gathering', [peer], {first, withdrawn, gatherer, harvest, deliveries,
     lost, delivered: delivered.frame, regathered: {frame: regathered.frame,
       target: person(regathered, gatherer).TargetId}, shots: shots.map(shot => shot.runAction), hitAt,
     eatingStarts, steps: state.steps});
@@ -985,7 +985,7 @@ async function hunting(state) {
   const expectedMeat = killed.reduce((total, id) => total + species[zoneOf(config.map, id).species], 0);
   const meat = stashCount(afterRestock, 'IT-10') - stashCount(afterTrip, 'IT-10');
   assert.equal(meat, expectedMeat, 'the stash gains each killed species meat');
-  return evidence(state, 'phase07.headless.hunting', [peer], {first, withdrawn, hunter, equipped: equipped.frame,
+  return evidence(state, 'camp.headless.hunting', [peer], {first, withdrawn, hunter, equipped: equipped.frame,
     arrowsTaken, carcass, prey, killed, meatPerPrey: species, meatBefore: foodStock(meatBefore, 'IT-10'),
     emptied: {frame: emptied.frame, meat: foodStock(emptied, 'IT-10')}, cleared: cleared.frame, meat, expectedMeat,
     shots: strikes, arrows: [stashCount(afterTrip, 'IT-02'), stashCount(afterRestock, 'IT-02')], steps: state.steps});
@@ -1071,7 +1071,7 @@ async function safety(state) {
   assert.equal([...ledger(rows).values()].filter(event => event.Kind === 'InterruptedNightfall'
     && event.Subject === recruit).length, 1, 'one InterruptedNightfall event');
   assert(evening.every(row => at(row, warrior)?.Activity === 'Guarding'), 'the warrior keeps guarding');
-  return evidence(state, 'phase07.headless.safety', [peer], {first, withdrawn, warrior, recruit, pairX,
+  return evidence(state, 'camp.headless.safety', [peer], {first, withdrawn, warrior, recruit, pairX,
     spawned: {frame: spawned.frame, x: xOf(spawned, recruit)}, fled: fled.frame, interrupted,
     defending: {frames: defending.length, from: defending[0].Elapsed, to: defending.at(-1).Elapsed,
       weapons: [...new Set(weapons.map(list => list.join('+')))]}, defendSteps: defendSteps.length,
@@ -1090,7 +1090,7 @@ async function inventoryIds(state, peer, target) {
   } else {
     base = await sample(state, peer, row => own(row), 'own inventory');
   }
-  return nestedIds(state, peer, scope, base.phase06.Views[scope].Rows);
+  return nestedIds(state, peer, scope, base.survivors.Views[scope].Rows);
 }
 
 // Every stash item Id on every page, nested windows included. A stash selection covers one page and its descendants,
@@ -1122,15 +1122,15 @@ async function nestedIds(state, peer, scope, top) {
     if (!containers.length) break;
     opened = [...opened, ...containers];
     const own = scope === 'own';
-    await inject(state, peer, {action: 'phase06-workspace', own: own ? opened : [], external: own ? [] : opened});
-    const windows = await sample(state, peer, row => opened.every(id => Object.entries(row.phase06.Views)
+    await inject(state, peer, {action: 'survivors-workspace', own: own ? opened : [], external: own ? [] : opened});
+    const windows = await sample(state, peer, row => opened.every(id => Object.entries(row.survivors.Views)
       .some(([name, view]) => name.startsWith(scope + '.') && view.Header.ContainerId === id)), 'nested ' + scope);
-    for (const [name, view] of Object.entries(windows.phase06.Views)) {
+    for (const [name, view] of Object.entries(windows.survivors.Views)) {
       if (!name.startsWith(scope + '.')) continue;
       for (const entry of view.Rows) if (!rows.some(known => known.Id === entry.Id)) rows.push(entry);
     }
   }
-  await inject(state, peer, {action: 'phase06-workspace', own: [], external: []});
+  await inject(state, peer, {action: 'survivors-workspace', own: [], external: []});
   return rows.map(({Id, DefinitionId, Quantity}) => ({Id, DefinitionId, Quantity}));
 }
 
@@ -1140,7 +1140,7 @@ async function hauling(state) {
   const frames = stream(state, peer, {frame: first.frame - 1}, compact);
   await toMain(state, peer);
   const withdrawn = await withdraw(state, peer, 1);
-  const owner = first.phase06.control;
+  const owner = first.survivors.control;
   const original = await inventoryIds(state, peer, null);
   const wall = config.map.walls.find(entry => entry.id === 'left.wall.1');
   const station = (wall.x - 2) * SubunitsPerUnit;
@@ -1149,7 +1149,7 @@ async function hauling(state) {
   const panel = await sample(state, peer, row => row.campWindow?.Site === wall.id, 'site panel of ' + wall.id);
   let alive = panel;
   const shots = [];
-  while (!(alive.spectator?.Visible || alive.phase06.deathEpoch > 0)) {
+  while (!(alive.spectator?.Visible || alive.survivors.deathEpoch > 0)) {
     assert(shots.length < 10, 'the player dies within ten arrows');
     shots.push((await shoot(state, peer, null)).runAction);
     await step(state, peer, NearStepMs, 'arrow flight');
@@ -1164,9 +1164,9 @@ async function hauling(state) {
   const corpse = corpseOf(deathFrame, owner).Id;
   const ready = await sample(state, peer, row => row.spectator?.CanRespawn, 'respawn gate');
   await activate(state, peer, 'SpectatorCard/Respawn');
-  const successor = await sample(state, peer, row => row.phase06.epoch > 0 && row.phase06.control
-    && row.phase06.control !== owner, 'explicit respawn');
-  const heir = successor.phase06.control;
+  const successor = await sample(state, peer, row => row.survivors.epoch > 0 && row.survivors.control
+    && row.survivors.control !== owner, 'explicit respawn');
+  const heir = successor.survivors.control;
   // The haulers walk to the corpse together and carry its items east. A stand-in arrow reaches a hauler only while it
   // stands or walks toward the stand-ins: arrows aimed at a receding hauler fall short (07-27 measurement), so the
   // carrier's death mid-delivery stays a Tier-1 proof (07-19). This row follows the hauling itself.
@@ -1209,7 +1209,7 @@ async function hauling(state) {
   const total = header(final).StashMoney + money(final) + sum(census.source);
   const opening = config.run.initialStash.find(entry => entry.item === 'IT-01').quantity;
   assert.equal(total, opening, 'stash, carried and corpse money');
-  return evidence(state, 'phase07.headless.hauling', [peer], {first, withdrawn, original, panel: panel.campWindow,
+  return evidence(state, 'camp.headless.hauling', [peer], {first, withdrawn, original, panel: panel.campWindow,
     shots, died: died.frame, corpse, ready: ready.frame, heir, haulers, carriers, loaded: loaded.frame, census,
     places, money: {stash: header(final).StashMoney, carried: money(final), source: sum(census.source), total},
     steps: state.steps});
@@ -1346,7 +1346,7 @@ async function equipBackpack(state, peer) {
     && external(row).Rows.some(entry => entry.DefinitionId === 'IT-23'), 'stash backpack');
   const bag = external(open).Rows.find(entry => entry.DefinitionId === 'IT-23');
   await campAction(state, peer, 'place', {Item: {Id: bag.Id, Stamp: bag.Stamp}, Token: external(open).Token,
-    Container: null, Amount: null, Destination: {Kind: 'equipment', TargetId: open.phase06.control,
+    Container: null, Amount: null, Destination: {Kind: 'equipment', TargetId: open.survivors.control,
       Slot: 'backpack', GridId: null, X: null, Y: null, Rotated: null}}, 'Applied');
   await sample(state, peer, row => own(row)?.Rows.some(entry => entry.Id === bag.Id), 'backpack equipped');
 }
@@ -1501,8 +1501,8 @@ async function walls(state) {
   await tap(state, peer, key.escape);
   const unpanelled = await sample(state, peer, row => row.ready && !row.campWindow?.Site, 'Escape closes the panel');
   await tap(state, peer, key.escape);
-  await wait(state, () => !current(peer)?.ready && !current(peer)?.phase06, 'Escape returns to the menu', 5000);
-  return evidence(state, 'phase07.headless.walls', [peer], {...evidenceRecord, escape: {list: unlisted.frame,
+  await wait(state, () => !current(peer)?.ready && !current(peer)?.survivors, 'Escape returns to the menu', 5000);
+  return evidence(state, 'camp.headless.walls', [peer], {...evidenceRecord, escape: {list: unlisted.frame,
     panel: unpanelled.frame}, steps: state.steps});
 }
 
@@ -1628,7 +1628,7 @@ async function repairs(state) {
     'no payment for damage during the order');
   assert(!rows.some(row => row.frame > closed.frame && row.People.some(entry => entry.Activity === 'Repairing'
     && entry.TargetId === wallId)), 'no repair after closure without a new purchase');
-  return evidence(state, 'phase07.headless.repairs', [peer], {first, withdrawn, mainShots,
+  return evidence(state, 'camp.headless.repairs', [peer], {first, withdrawn, mainShots,
     mainDamaged: site(mainDamaged, mainId), build: build.charged, built: site(built, wallId), wallShots,
     wallDamaged: site(wallDamaged, wallId), roles, charges: {main: mainRepair.charged, wall: wallRepair.charged,
       tower: towerBuild.charged, clearing: clearOrder.charged}, waiting: [mainId, wallId, towerId, clearId]
@@ -1705,7 +1705,7 @@ async function mainTiers(state) {
   assert.deepEqual(world(tier3).People.map(entry => entry.Id), peopleBefore, 'the upgrades add no survivor');
   assert.equal(header(tier3).Population, header(before).Population, 'the upgrades add no population');
   assert.equal(eligibility(highest, 'camp-upgrade', mainId).Price, null, 'the highest tier has no price');
-  return evidence(state, 'phase07.headless.main-tiers', [peer], {first, withdrawn, build: build.charged,
+  return evidence(state, 'camp.headless.main-tiers', [peer], {first, withdrawn, build: build.charged,
     early: early.runAction, up2: {status: up2.status, charged: up2.charged}, tier2: {site: site(tier2, mainId),
       camp: header(tier2)}, wallUp: wallUp.runAction, wallTier2: site(wallTier2, wallId), up3: {status: up3.status,
       charged: up3.charged}, tier3: {site: site(tier3, mainId), camp: header(tier3)}, mainGuards,
@@ -1794,7 +1794,7 @@ async function guards(state) {
   for (const definition of ['IT-07', 'IT-02']) {
     assert.equal(stashCount(stashAfter, definition), stashCount(stashBefore, definition), 'stash ' + definition);
   }
-  return evidence(state, 'phase07.headless.guards', [peer], {first, withdrawn, frame: site(framed, towerId),
+  return evidence(state, 'camp.headless.guards', [peer], {first, withdrawn, frame: site(framed, towerId),
     frameShots, ended: {site: site(ended, towerId), carried: money(ended), row: eligibility(ended, 'camp-build',
       towerId)}, reorder: {status: reorder.status, charged: reorder.charged}, completed: site(completed, towerId),
     targets, targeted: guardOf(targeted, towerId), attack, retarget: guardOf(retarget, towerId), dead: dead.frame,
@@ -1899,10 +1899,10 @@ async function clearing(state) {
   frames();
   frames.stop();
   const rows = frames.rows;
-  const minX = Math.min(...rows.map(row => row.Actors.find(entry => entry.Id === first.phase06.control)?.X)
+  const minX = Math.min(...rows.map(row => row.Actors.find(entry => entry.Id === first.survivors.control)?.X)
     .filter(x => x !== undefined));
   assert(minX > blockerWest, 'the player never passes the active portal: ' + minX);
-  assert(rows.some(row => row.frame > blockedAt.frame && row.Actors.find(entry => entry.Id === first.phase06.control)
+  assert(rows.some(row => row.frame > blockedAt.frame && row.Actors.find(entry => entry.Id === first.survivors.control)
     ?.Movement === 'jump'), 'the player jumped at the blocker');
   // Judgments: the first clearing, its plant and the portal.
   assert(rows.some(row => row.People.some(entry => entry.Activity === 'Clearing' && entry.TargetId === one)),
@@ -1936,7 +1936,7 @@ async function clearing(state) {
   const nearSteps = state.steps.filter(entry => entry.before >= elapsedOf(order2.before) && entry.before
     <= elapsedOf(cleared2));
   assert(nearSteps.every(entry => entry.size <= NearStepMs), 'steps of at most 1 s while the order is open');
-  return evidence(state, 'phase07.headless.clearing', [peer], {first, withdrawn,
+  return evidence(state, 'camp.headless.clearing', [peer], {first, withdrawn,
     blocked: pair.map(id => eligibility(blocked, 'camp-build', id)), order1: {status: order1.status,
       charged: order1.charged, feedback: order1.feedback}, dispatch1, cleared1: cleared1.frame,
     unlocked: pair.map(id => eligibility(unlocked, 'camp-build', id)), stash: {before: definitions(stashBefore),
@@ -1957,10 +1957,10 @@ async function reset(state) {
   if (!peer) return;
   for (let attempt = 0; attempt < 4; attempt++) {
     const row = current(peer);
-    if (!row?.ready && !row?.phase06) return;
+    if (!row?.ready && !row?.survivors) return;
     await tap(state, peer, key.escape);
     try {
-      await wait(state, () => !current(peer)?.ready && !current(peer)?.phase06, 'ordinary solo reset', 2000);
+      await wait(state, () => !current(peer)?.ready && !current(peer)?.survivors, 'ordinary solo reset', 2000);
       return;
     } catch (error) {
       if (!/SUBJECT_TIMEOUT/.test(error.message)) throw error;
@@ -1989,18 +1989,18 @@ const tracked = cases => Object.fromEntries(Object.entries(cases).map(([id, run]
 module.exports = {
   open: native.open, reset, close: state => native.close(state), budgetMs,
   cases: tracked({
-    'phase07.headless.clock': clock,
-    'phase07.headless.sales': sales,
-    'phase07.headless.roles': roles,
-    'phase07.headless.gathering': gathering,
-    'phase07.headless.hunting': hunting,
-    'phase07.headless.safety': safety,
-    'phase07.headless.hauling': hauling,
-    'phase07.headless.walls': walls,
-    'phase07.headless.repairs': repairs,
-    'phase07.headless.main-tiers': mainTiers,
-    'phase07.headless.guards': guards,
-    'phase07.headless.clearing': clearing,
+    'camp.headless.clock': clock,
+    'camp.headless.sales': sales,
+    'camp.headless.roles': roles,
+    'camp.headless.gathering': gathering,
+    'camp.headless.hunting': hunting,
+    'camp.headless.safety': safety,
+    'camp.headless.hauling': hauling,
+    'camp.headless.walls': walls,
+    'camp.headless.repairs': repairs,
+    'camp.headless.main-tiers': mainTiers,
+    'camp.headless.guards': guards,
+    'camp.headless.clearing': clearing,
   }),
   NearStepMs, MeleeStepMs, FarStepMs, EdgeWindowMs, caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs,
   helpers: {nextStep, advance, waitCamp, ledger, cueEntries, convergence, enter, join, campAction, withdraw, activate,

@@ -11,7 +11,7 @@ const network = require('../../tools/lan-checks/network.cjs');
 const terminal = require('../../tools/lan-checks/terminal.cjs');
 const {lines} = require('../../tools/lan-checks/rendered.cjs');
 
-const id = 'phase06.packaged';
+const id = 'survivors.packaged';
 const packName = 'KingdomZombies.pck';
 const runPath = 'content/config/run.json';
 const combatPath = 'content/config/combat.json';
@@ -376,7 +376,7 @@ async function bootUnmodified(state, directory) {
   const frames = lines(path.join(out, 'frames.ndjson'));
   assert(frames.length >= 8);
   assert(frames.every(row => row.pid === command.pid && row.nonce === state.nonce && row.profile?.PlayerId
-    && !row.ready && row.snapshot === null && row.phase06 === null), 'unmodified package booted into Foundation menu');
+    && !row.ready && row.snapshot === null && row.survivors === null), 'unmodified package booted into Foundation menu');
   const loaded = validateLoaded({pid: command.pid, attest, directory: out, nonce: state.nonce}, directory);
   return {pid: command.pid, menu: frames.at(-1), loaded, resolution: delivery.hostTrace(state, role, directory)};
 }
@@ -399,7 +399,7 @@ async function launchScenario(state, role, directory, diagnostic) {
     } else {
       started = await wait(peer, row => row.ready && row.runPose && row.hud?.slots === 4,
         'current gameplay authority and composed appearance');
-      assert.equal(started.phase06, null, 'release cannot enable debug fixture state');
+      assert.equal(started.survivors, null, 'release cannot enable debug fixture state');
       assert.equal(fs.readFileSync(fixture, 'utf8'), 'field', 'release never consumed the debug request');
       const position = network.actor(started, menu.profile.PlayerId).PositionSubunits;
       moved = await wait(peer, row => row.ready && network.actor(row, menu.profile.PlayerId)?.PositionSubunits

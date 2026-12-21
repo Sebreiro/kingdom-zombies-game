@@ -6,7 +6,7 @@ const path = require('node:path');
 const {createHash} = require('node:crypto');
 const render = require('../../tools/lan-checks/rendered.cjs');
 const terminal = require('../../tools/lan-checks/terminal.cjs');
-const {helpers: native} = require('./phase06-headless.cjs');
+const {helpers: native} = require('./survivors-headless.cjs');
 
 const method = 'physical-SendInput';
 const key = {...native.key, escape: 27, shift: 16, control: 17, enter: 13, rotate: 82};
@@ -128,7 +128,7 @@ function escaping(shown, draw) {
 // every subject of the frame is built, one per frame (Run 3 combat-ready-14 and combat-fired-15). A settled world
 // view draws every world actor and corpse with its visible authored node.
 function builtAppearance(draw) {
-  const world = draw?.input?.phase06?.World;
+  const world = draw?.input?.survivors?.World;
   if (!world || typeof world !== 'object') return true;
   const drawn = (kind, id) => (draw.appearance ?? []).some(art => art.kind === kind && String(art.id) === String(id)
     && art.visible === true);
@@ -149,7 +149,7 @@ function settledView(draw) {
   if (overlapping(shown) || escaping(shown, draw) || !builtAppearance(draw)) return false;
   const row = draw?.input;
   if (!row?.inventoryOpen) return true;
-  const views = row.phase06?.Views;
+  const views = row.survivors?.Views;
   if (!views?.own) return false;
   const grids = Object.entries(views).filter(([scope]) => scope.startsWith('own.')).map(([, view]) => view);
   return views.own.Rows.filter(entry => entry.StorageWidth > 0).every(storage => {
@@ -194,15 +194,15 @@ function after(peer, predicate, label, before = 0, milliseconds = undefined) {
   }, peer.role + ' ' + label, milliseconds);
 }
 
-// The last left or right item press the peer's workspace observed (`phase06.ItemPress` in one draw): the click's
+// The last left or right item press the peer's workspace observed (`survivors.ItemPress` in one draw): the click's
 // Ctrl and Shift flags beside the held keys, the drawn and current external tokens, the pending request, the external
 // kind and the branch item input took. Null before any press. The workspace never clears it, so a later draw can
 // still show an earlier press; only a higher `Sequence` proves a new one.
-const itemPress = draw => draw?.input?.phase06?.ItemPress ?? null;
+const itemPress = draw => draw?.input?.survivors?.ItemPress ?? null;
 
 // The highest item press `Sequence` among the peer's retained draws, 0 before any press. Read it just before an item
 // click, so the awaited press lies above it. Every run draw carries the last press, with the inventory open or closed
-// (FoundationDiagnostics.ReadPhase06), but the draw stream keeps only recent draws.
+// (FoundationDiagnostics.ReadSurvivors), but the draw stream keeps only recent draws.
 const pressMark = peer => Math.max(0, ...render.draws(peer).map(draw => itemPress(draw)?.Sequence ?? 0));
 
 // The newest item press whose `Sequence` is above mark, from any of the peer's draws, or 'none-since-click' when no
@@ -225,7 +225,7 @@ async function explainPress(peer, mark, waiting) {
 }
 
 function committed(peer, predicate, label, before = 0, milliseconds = undefined) {
-  return after(peer, frame => frame.input.phase06?.World && predicate(frame.input, frame), label, before, milliseconds);
+  return after(peer, frame => frame.input.survivors?.World && predicate(frame.input, frame), label, before, milliseconds);
 }
 
 function control(peer, selector) {
@@ -301,7 +301,7 @@ async function enter(state, peer, mode = null) {
   await focus(state, peer);
   native.seed(peer, mode);
   const before = await choose(state, peer, named(peer.role === 'host' ? 'Menu/Host' : 'Menu/Start'));
-  const current = await committed(peer, input => input.ready && input.phase06.FixtureName === mode,
+  const current = await committed(peer, input => input.ready && input.survivors.FixtureName === mode,
     'fresh normal Start and current binding', before);
   if (peer.previousSession) assert.notEqual(current.snapshot.SessionId, peer.previousSession, 'fresh session identity');
   assert(!fs.existsSync(path.join(peer.directory, 'fixture.request')));
@@ -345,7 +345,7 @@ const escapeOrder = [
     done: draw => browsing(draw) && shown(draw, dragging) === 0},
   {step: 'close item menu', active: draw => browsing(draw) && shown(draw, /\/ItemMenu\//) > 0,
     done: draw => browsing(draw) && shown(draw, /\/ItemMenu\//) === 0},
-  {step: 'leave nearby target list', active: draw => browsing(draw) && !!draw.input.phase06?.Views?.external
+  {step: 'leave nearby target list', active: draw => browsing(draw) && !!draw.input.survivors?.Views?.external
       && shown(draw, /\/NearbyChoice_[^/]+$/) > 0,
     done: draw => browsing(draw) && shown(draw, /\/NearbyChoice_[^/]+$/) === 0},
   {step: 'close bag window', active: draw => browsing(draw) && shown(draw, /\/CloseBag_[^/]+$/) > 0,
@@ -382,7 +382,7 @@ async function menu(state, peer) {
 async function reset(state) {
   state.interleaved = [];
   for (const peer of [...state.peers].reverse()) await menu(state, peer);
-  assert(state.peers.every(peer => !last(peer)?.input.phase06));
+  assert(state.peers.every(peer => !last(peer)?.input.survivors));
 }
 
 async function close(state) {
@@ -412,7 +412,7 @@ async function picture(state, peer, label, predicate, minimumFrame = 0) {
   assert.equal(draw.profile, peer.profile);
   assert.equal(draw.snapshot.SessionId, current.snapshot.SessionId);
   assert.equal(draw.bindingId, current.bindingId);
-  assert(draw.input.phase06.Revision >= current.input.phase06.Revision && predicate(draw.input, draw),
+  assert(draw.input.survivors.Revision >= current.input.survivors.Revision && predicate(draw.input, draw),
     label + ' changed before its image');
   assert.equal(draw.width, 1280);
   assert.equal(draw.height, 720);
@@ -440,7 +440,7 @@ const stashTab = 'Stash';
 // UA-3, D-01 (07-13): E within the main building always opens the camp window on Stash with the stash selected, so
 // E is sent only once the camp scope reports the main building in reach.
 async function stash(state, peer) {
-  if (last(peer).input.phase06.Views.external?.Header.Kind === 'Stash') return last(peer);
+  if (last(peer).input.survivors.Views.external?.Header.Kind === 'Stash') return last(peer);
   const reach = await committed(peer, row => row.campWindow?.AtMainBuilding === true,
     'camp scope reports the main building in reach');
   await tap(state, peer, key.interact);
@@ -452,7 +452,7 @@ async function stash(state, peer) {
 async function bagWindow(state, peer, selector, id, scope) {
   await choose(state, peer, selector, 'right');
   await choose(state, peer, title('Open'));
-  return committed(peer, (row, draw) => Object.entries(row.phase06.Views)
+  return committed(peer, (row, draw) => Object.entries(row.survivors.Views)
     .some(([name, view]) => name.startsWith(scope + '.') && view.Header.ContainerId === id)
       && draw.controls.some(entry => within('/Bag_' + id + '/', 'MoveBag')(entry) && entry.visible),
     'physically opened bag window');

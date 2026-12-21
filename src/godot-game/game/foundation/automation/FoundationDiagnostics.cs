@@ -111,7 +111,7 @@ internal sealed class FoundationDiagnostics
             inventoryOpen,
             inventorySlots,
             inventoryDetails,
-            phase06 = ReadPhase06(coordinator: coordinator, itemPress: itemPress),
+            survivors = ReadSurvivors(coordinator: coordinator, itemPress: itemPress),
             nearby = NearbyView(nearby: nearby),
             hud = HudView(hud: hud),
             spectator = SpectatorView(spectator: spectator, local: local, coordinator: coordinator),
@@ -131,7 +131,7 @@ internal sealed class FoundationDiagnostics
     private object? _lastInput;
     private FoundationDrawObserver? _draw;
 
-    private static object? ReadPhase06(FoundationCoordinator? coordinator,
+    private static object? ReadSurvivors(FoundationCoordinator? coordinator,
             InventoryModelItemPress? itemPress)
     {
 #if DEBUG

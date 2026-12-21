@@ -2,8 +2,8 @@
 
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const run = require('./phase06-rendered.cjs');
-const {helpers: native} = require('./phase06-headless.cjs');
+const run = require('./survivors-rendered.cjs');
+const {helpers: native} = require('./survivors-headless.cjs');
 const {draws, lines} = require('../../tools/lan-checks/rendered.cjs');
 const {named, within, key, actor, own, nearby, item, external} = run;
 // Rendered LAN on the development PC runs a host and one guest; each case's four-player form is a planned Phase 11
@@ -15,7 +15,7 @@ const variant = '.four-player';
 function rolesFor(selected) {
   const wide = selected.filter(id => id.endsWith(variant));
   assert(selected.length > 0 && (wide.length === 0 || wide.length === selected.length),
-    'one phase06.lan group runs either the host and guest cases or their four-player variants');
+    'one survivors.lan group runs either the host and guest cases or their four-player variants');
   return wide.length ? four : pair;
 }
 
@@ -25,7 +25,7 @@ const cameraLimitPixels = 4864;
 // The world pixels the 1280 px screen shows at WorldCamera.Zoom (2.5).
 const cameraSpanPixels = 1280 / 2.5;
 const center = (row, id) => Math.max(-cameraLimitPixels, Math.min(cameraLimitPixels,
-  (actor(row, id)?.X - row.phase06.World.OriginX) * 16 / 1000));
+  (actor(row, id)?.X - row.survivors.World.OriginX) * 16 / 1000));
 const stableCamera = (frame, draw) => frame.input.spectator.Camera === draw.input.spectator.Camera
   && Math.abs(frame.cameraX - draw.cameraX) < 0.02;
 const follows = (row, draw, id) => row.spectator?.Followed?.Survivor === id
@@ -34,7 +34,7 @@ const follows = (row, draw, id) => row.spectator?.Followed?.Survivor === id
 
 function formed(row, session, count) {
   return row.snapshot?.SessionId === session && row.snapshot.Participants.length === count
-    && row.snapshot.Participants.every(entry => entry.Ready) && row.phase06.World.Actors.length >= 8;
+    && row.snapshot.Participants.every(entry => entry.Ready) && row.survivors.World.Actors.length >= 8;
 }
 
 async function startLan(state, mode) {
@@ -46,7 +46,7 @@ async function startLan(state, mode) {
     row => formed(row, session, state.peers.length) && own(row)?.Rows.length >= 3, 'bound recipient view of every role')));
   const rows = roster.map(draw => draw.input);
   run.privacy(rows, state.peers);
-  const identities = rows.map(row => ({binding: row.bindingId, player: row.playerId, actor: row.phase06.control}));
+  const identities = rows.map(row => ({binding: row.bindingId, player: row.playerId, actor: row.survivors.control}));
   return {host, guests, session, roster, identities};
 }
 
@@ -87,8 +87,8 @@ const separation = [0, 1500, 3000, 4500];
 async function population(state, id) {
   const start = state.input.records.length, count = state.peers.length;
   const {host, guests, session, roster, identities} = await startLan(state, null);
-  assert(roster.every(draw => draw.input.phase06.World.Actors.length === 8
-    && draw.input.phase06.World.Actors.every(entry => !entry.Hostile)));
+  assert(roster.every(draw => draw.input.survivors.World.Actors.length === 8
+    && draw.input.survivors.World.Actors.every(entry => !entry.Hostile)));
   const targets = roster.map((draw, index) => ({id: identities[index].actor,
     x: actor(draw.input).X + separation[index]}));
   const movement = [];
@@ -133,7 +133,7 @@ async function withdraw(state, peer, point, frames) {
   } finally { await run.press(state, peer, key.control, false); }
 }
 
-const money = row => row.phase06.Views.status.Header.Hud.Money;
+const money = row => row.survivors.Views.status.Header.Hud.Money;
 
 // Every role but the winner shows in its final picture the carried total of its picture from before the conflict.
 // Both lists hold one picture per peer, in peer order.
@@ -240,14 +240,14 @@ async function succession(state, id) {
   // The host's committed draws after a known draw, so a hold is judged over every draw between it and a later one.
   const span = from => {
     const later = native.contiguous(() => draws(host), 'drawFrame', from.drawFrame + 1);
-    return to => [from, ...later().filter(draw => draw.drawFrame <= to.drawFrame && draw.input?.phase06?.World)];
+    return to => [from, ...later().filter(draw => draw.drawFrame <= to.drawFrame && draw.input?.survivors?.World)];
   };
   await run.focus(state, host);
   await run.fixture(state, host, {action: 'fixture-attack', Target: 'fixture.melee-a'});
   const death = await shot(state, host, 'succession-death', (row, draw) => row.spectator?.Visible
     && !own(row) && !row.hud && Number.isFinite(row.spectator.Camera) && !row.spectator.Followed
     && !row.spectator.CanRespawn && respawnButton(draw)?.disabled === true
-    && row.phase06.World.Corpses.some(entry => entry.SurvivorId === previous.actor && draw.appearance
+    && row.survivors.World.Corpses.some(entry => entry.SurvivorId === previous.actor && draw.appearance
       .some(art => art.id === entry.Id && art.kind === 'Corpses' && art.visible && !art.crown)));
   const dying = frames(death.draw.input.frame);
   const afterDeath = span(death.draw);
@@ -347,16 +347,16 @@ async function succession(state, id) {
       && follows(row, draw, target), 'every player ready before Respawn', chosen.draw.drawFrame);
   }
   const transferring = frames(respawnFrom.input.frame + 1);
-  const unbound = respawnFrom.input.phase06.World.Actors.filter(entry => !entry.Hostile && !entry.BindingId)
+  const unbound = respawnFrom.input.survivors.World.Actors.filter(entry => !entry.Hostile && !entry.BindingId)
     .map(entry => entry.Id);
   await run.choose(state, host, named('Respawn'));
   const transfer = await shot(state, host, 'succession-transfer', (row, draw) => transferring().length > 0
-    && formed(row, session, count) && row.phase06.epoch > 0 && row.phase06.control !== previous.actor
-    && unbound.includes(row.phase06.control) && row.bindingId === previous.binding && row.playerId === previous.player
-    && row.spectator?.TransferNotice === 'Control transferred · ' + row.phase06.control
+    && formed(row, session, count) && row.survivors.epoch > 0 && row.survivors.control !== previous.actor
+    && unbound.includes(row.survivors.control) && row.bindingId === previous.binding && row.playerId === previous.player
+    && row.spectator?.TransferNotice === 'Control transferred · ' + row.survivors.control
     && draw.controls.some(entry => named('ControlTransferred')(entry) && entry.visible
       && entry.text === row.spectator.TransferNotice), respawnFrom.drawFrame);
-  const successor = transfer.draw.input.phase06.control;
+  const successor = transfer.draw.input.survivors.control;
   assert(!identities.slice(1).some(entry => entry.actor === successor));
   const camera = handover(transferring().filter(row => row.frame <= transfer.draw.input.frame), respawnFrom.cameraX,
     center(transfer.draw.input, successor));
@@ -364,7 +364,7 @@ async function succession(state, id) {
     + JSON.stringify(camera));
   const final = await allPictures(state, 'succession-current', (row, draw, peer) => formed(row, session, count)
     && actor(row, successor)?.BindingId === previous.binding
-    && (peer === host || row.phase06.control === identities[state.peers.indexOf(peer)].actor)
+    && (peer === host || row.survivors.control === identities[state.peers.indexOf(peer)].actor)
     && draw.appearance.some(entry => entry.id === successor && entry.crown && entry.visible));
   return run.finish(state, id, state.peers, start,
     {identities, gate, order, successor, unbound, camera, deathHold, tracking, lostHold},
@@ -376,7 +376,7 @@ const respawnButton = draw => draw.controls.find(entry => named('SpectatorCard/R
 // The dead player's living teammates from its own status view, ready in the roster and in slot order.
 function eligible(row) {
   const ready = new Set((row.snapshot?.Participants ?? []).filter(entry => entry.Ready).map(entry => entry.BindingId));
-  return (row.phase06.Views.status?.Header.Teammates ?? []).filter(entry => ready.has(entry.BindingId)
+  return (row.survivors.Views.status?.Header.Teammates ?? []).filter(entry => ready.has(entry.BindingId)
     && entry.BindingId !== row.bindingId).sort((a, b) => a.Slot - b.Slot);
 }
 
@@ -406,11 +406,11 @@ const idleHoldDraws = 30;
 // AC-02 over committed frames from death to the enabled button: every frame before the authoritative opening time is
 // disabled, the opening is one second after the recorded death, and some frame after it is enabled.
 function respawnGate(rows, survivor) {
-  const dead = rows.filter(row => row.spectator?.Visible && row.phase06?.Views?.status?.Header.OpensAt != null);
-  const corpse = dead[0]?.phase06.World.Corpses.find(entry => entry.SurvivorId === survivor);
+  const dead = rows.filter(row => row.spectator?.Visible && row.survivors?.Views?.status?.Header.OpensAt != null);
+  const corpse = dead[0]?.survivors.World.Corpses.find(entry => entry.SurvivorId === survivor);
   if (!corpse || !dead.length) return null;
-  const opens = dead[0].phase06.Views.status.Header.OpensAt;
-  const time = row => row.phase06.Views.status.Header.RootTime;
+  const opens = dead[0].survivors.Views.status.Header.OpensAt;
+  const time = row => row.survivors.Views.status.Header.RootTime;
   const early = dead.filter(row => time(row) < opens);
   const late = dead.filter(row => time(row) >= opens);
   if (opens - corpse.At !== 1000 || !early.length || !late.some(row => row.spectator.CanRespawn)
@@ -436,7 +436,7 @@ const bodies = {population, conflicts, succession};
 
 module.exports = {open: context => run.open(context, rolesFor(context.selectedCases ?? [])), reset: run.reset,
   close: run.close, cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix => Object.entries(bodies)
-    .map(([name, body]) => ['phase06.lan.' + name + suffix, state => body(state, 'phase06.lan.' + name + suffix)])))),
+    .map(([name, body]) => ['survivors.lan.' + name + suffix, state => body(state, 'survivors.lan.' + name + suffix)])))),
   helpers: {rosterMatches, spread, cameraHold, respawnGate, handover, eligible, choicesMatch, rolesFor, othersUnchanged,
     awaitsFollow}};
 

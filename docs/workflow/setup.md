@@ -33,7 +33,7 @@ Install the Godot 4.7.2 .NET build once per machine, outside the repository. No 
 
 ### Export templates
 
-The release-build checks (`phase06.packaged`, `export.portability` and `export.hub-consumer`) export the game, so they need the Godot 4.7.2 .NET export templates. Download them once per repository, on Windows x64:
+The release-build checks (`survivors.packaged`, `export.portability` and `export.hub-consumer`) export the game, so they need the Godot 4.7.2 .NET export templates. Download them once per repository, on Windows x64:
 
 1. Download [Godot_v4.7.2-stable_mono_export_templates.tpz](https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_mono_export_templates.tpz) from the official release (about 1.2 GB).
 2. Put it in the main checkout's shared local folder as `.local/downloads/export-templates/Godot_v4.7.2-stable_mono_export_templates.tpz`. With `KZ_SHARED_LOCAL` set, use `downloads/export-templates/` inside that folder.

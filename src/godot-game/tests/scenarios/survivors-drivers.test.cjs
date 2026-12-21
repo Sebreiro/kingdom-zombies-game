@@ -8,12 +8,12 @@ const path = require('node:path');
 const Module = require('node:module');
 const network = require('../../tools/lan-checks/network.cjs');
 const terminal = require('../../tools/lan-checks/terminal.cjs');
-const run = require('./phase06-rendered.cjs');
-const {helpers: native} = require('./phase06-headless.cjs');
+const run = require('./survivors-rendered.cjs');
+const {helpers: native} = require('./survivors-headless.cjs');
 
 const nonce = '00000000-0000-4000-8000-000000000621';
-const soloFile = path.join(__dirname, 'phase06-solo.cjs');
-const lanFile = path.join(__dirname, 'phase06-lan.cjs');
+const soloFile = path.join(__dirname, 'survivors-solo.cjs');
+const lanFile = path.join(__dirname, 'survivors-lan.cjs');
 const gameProject = path.resolve(__dirname, '../../game');
 
 // Reads the one runtime source with this exact file name anywhere under the game project (Godot and build output
@@ -33,7 +33,7 @@ function sourceFile(name) {
 }
 
 function scratch(t) {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-phase06-drivers-'));
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-survivors-drivers-'));
   t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
   return directory;
 }
@@ -116,7 +116,7 @@ const cleanupRecord = state => path.join(state.directory, 'ordinary-cleanup.json
 test('Evidence_RenderedClose_ListsOnlyWrittenFiles', async t => {
   await t.test('successful rendered close writes every listed file', async t => {
     const state = renderedGroup(t);
-    const listed = native.evidence(state, 'phase06.test.case', state.peers, {probe: true}, [state.input.file]);
+    const listed = native.evidence(state, 'survivors.test.case', state.peers, {probe: true}, [state.input.file]);
     assert(listed.includes(cleanupRecord(state)), 'every case cites the ordinary cleanup record');
     await run.close(state);
     for (const file of listed) assert(fs.existsSync(file), 'listed evidence exists after close: ' + file);
@@ -189,7 +189,7 @@ test('SoloDriver_AllCases_ReferenceDefinedHelpers', async t => {
       .filter(name => !keywords.has(name));
     const undefinedCalls = [...new Set(called)]
       .filter(name => !declared.has(name) && !(name in globalThis) && name !== 'require');
-    assert.deepEqual(undefinedCalls, [], 'phase06-solo.cjs calls undefined helpers');
+    assert.deepEqual(undefinedCalls, [], 'survivors-solo.cjs calls undefined helpers');
   });
 
   await t.test('every run member and destructured helper is a rendered export', () => {
@@ -209,9 +209,9 @@ test('SoloDriver_AllCases_ReferenceDefinedHelpers', async t => {
         calls.push(name);
         return pure.has(name) ? run[name](...args) : Promise.reject(stop);
       }]));
-    const solo = loadWith(soloFile, {'./phase06-rendered.cjs': stub});
-    assert.deepEqual(Object.keys(solo.cases).sort(), ['phase06.solo.combat', 'phase06.solo.inventory',
-      'phase06.solo.life', 'phase06.solo.movement', 'phase06.solo.stash', 'phase06.solo.world']);
+    const solo = loadWith(soloFile, {'./survivors-rendered.cjs': stub});
+    assert.deepEqual(Object.keys(solo.cases).sort(), ['survivors.solo.combat', 'survivors.solo.inventory',
+      'survivors.solo.life', 'survivors.solo.movement', 'survivors.solo.stash', 'survivors.solo.world']);
     for (const [id, invoke] of Object.entries(solo.cases)) {
       calls.length = 0;
       await assert.rejects(invoke({peers: [{role: 'solo'}], input: {records: []}}), error => error === stop, id);
@@ -230,7 +230,7 @@ const equipped = [{Id: 1, DefinitionId: 'IT-11', StorageWidth: 2}, {Id: 2, Defin
 const grid = (id, rows) => ({Header: {ContainerId: id}, Rows: rows.map(Id => ({Id}))});
 
 function pendingDraw() {
-  return {drawFrame: 914, input: {inventoryOpen: true, inventorySlots: 11, phase06: {Views: {own: {Rows: equipped},
+  return {drawFrame: 914, input: {inventoryOpen: true, inventorySlots: 11, survivors: {Views: {own: {Rows: equipped},
     'own.2': grid(2, []), 'own.1': grid(1, []), 'own.3': grid(58, [63, 65, 66])}}},
   controls: [...hud(), control(carried('@Label@56'), 'Basic shirt'), control(carried('@Label@57'), 'Opening inventory…'),
     control(carried('@Label@58'), 'Trousers'), control(carried('@Label@59'), 'Opening inventory…'),
@@ -238,7 +238,7 @@ function pendingDraw() {
 }
 
 function installedDraw() {
-  return {drawFrame: 927, input: {inventoryOpen: true, inventorySlots: 11, phase06: {Views: {own: {Rows: equipped},
+  return {drawFrame: 927, input: {inventoryOpen: true, inventorySlots: 11, survivors: {Views: {own: {Rows: equipped},
     'own.2': grid(63, [64]), 'own.1': grid(58, [63, 65, 66]), 'own.4': grid(2, []), 'own.3': grid(1, [])}}},
   controls: [...hud(), control(carried('@Label@101'), 'Basic shirt'), control(carried('ItemCells')),
     control(carried('@Label@102'), 'Trousers'), control(carried('@Label@104'), 'Small backpack'),
@@ -267,7 +267,7 @@ test('SettledView_PendingOrClipped_Rejected', async t => {
     const unreported = installedDraw();
     delete unreported.controls[0].clipped;
     const missing = installedDraw();
-    delete missing.input.phase06.Views['own.4'];
+    delete missing.input.survivors.Views['own.4'];
     const undrawn = installedDraw();
     undrawn.controls = undrawn.controls.filter(entry => !entry.path.endsWith('/Item_66'));
     for (const draw of [unreported, missing, undrawn]) assert.equal(run.settledView(draw), false);
@@ -354,7 +354,7 @@ const worldDraw = controls => ({input: {inventoryOpen: false}, controls: [...hud
 const bowActors = ['survivor-01', 'survivor-02', 'survivor-03', 'survivor-04', 'survivor-05', 'survivor-06',
   'survivor-07', 'survivor-08', 'fixture.melee-a', 'fixture.melee-b', 'fixture.bow'];
 function bowDraw(built, visible, corpses = []) {
-  return {input: {inventoryOpen: false, phase06: {World: {Actors: bowActors.map(Id => ({Id})),
+  return {input: {inventoryOpen: false, survivors: {World: {Actors: bowActors.map(Id => ({Id})),
     Corpses: corpses.map(Id => ({Id}))}}}, controls: hud(),
   appearance: bowActors.slice(0, built).map(id => ({id, kind: 'Actors', visible}))};
 }
@@ -610,7 +610,7 @@ function scriptedEscapes(t, scenes, {acknowledge = () => true, apply = () => tru
 }
 
 const workspace = name => 'InventoryWorkspace/' + name;
-const inRun = (controls, open = true) => ({input: {inventoryOpen: open, phase06: {Views: {}}},
+const inRun = (controls, open = true) => ({input: {inventoryOpen: open, survivors: {Views: {}}},
   controls: [control('Menu/Start', 'Start', {visible: false}), ...controls]});
 const d14Scenes = () => [
   inRun([control(workspace('ItemMenu/Options/QuantityToMove'), '3'), control(workspace('InventoryPanels/Bag_58/CloseBag_58')),
@@ -665,11 +665,11 @@ test('CampStash_MainBuildingReach_OpensCampOnStash', async t => {
   const directory = scratch(t);
   const peer = fakePeer(directory, 'solo', 4301);
   const world = () => ({World: {Elapsed: 0}, Views: {}});
-  const away = {inventoryOpen: false, phase06: world(), nearby: null,
+  const away = {inventoryOpen: false, survivors: world(), nearby: null,
     campWindow: {Open: false, Tab: 'Stash', Pending: false, AtMainBuilding: false}};
   const reach = {...away, campWindow: {...away.campWindow, AtMainBuilding: true}};
   const stashTab = {inventoryOpen: true, nearby: {kind: 'Stash', page: 1},
-    phase06: {World: {Elapsed: 0}, Views: {external: {Header: {Kind: 'Stash', TargetId: 'foundation.stash'},
+    survivors: {World: {Elapsed: 0}, Views: {external: {Header: {Kind: 'Stash', TargetId: 'foundation.stash'},
       Rows: []}}}, campWindow: {Open: true, Tab: 'Stash', Pending: false, AtMainBuilding: true}};
   let scene = away, events = 0;
   const show = lastInput => writeDraw(peer, {inputEvents: events, lastInput, ...scene}, []);
@@ -693,11 +693,11 @@ test('CampStash_MainBuildingReach_OpensCampOnStash', async t => {
     [[69, true], [69, false]]);
   assert.equal(opened.input.campWindow.Open, true);
   assert.equal(opened.input.campWindow.Tab, 'Stash');
-  assert.equal(opened.input.phase06.Views.external.Header.Kind, 'Stash');
+  assert.equal(opened.input.survivors.Views.external.Header.Kind, 'Stash');
   assert.equal(opened.input.nearby.kind, 'Stash');
 });
 
-const campInput = (campWindow, open = false) => ({inventoryOpen: open, phase06: {Views: {}}, campWindow});
+const campInput = (campWindow, open = false) => ({inventoryOpen: open, survivors: {Views: {}}, campWindow});
 const campScene = (controls, campWindow, open = false) => ({input: campInput(campWindow, open),
   controls: [control('Menu/Start', 'Start', {visible: false}), ...controls]});
 const campOpen = (tab, extra = {}) => ({Open: true, Tab: tab, Pending: false, AtMainBuilding: true, ...extra});
@@ -766,7 +766,7 @@ test('SpectatorCenter_CameraLimit_MatchesFoundationSpectator', () => {
 
 // 07-28 changed regressions: the Phase 6 stash cases reach the stash through the camp window and close it with Close
 // camp; the own inventory opened with I keeps Close inventory.
-test('Phase06Rendered_StashCases_UseCampWindow', () => {
+test('SurvivorsRendered_StashCases_UseCampWindow', () => {
   const body = (source, name) => {
     const start = source.indexOf('async function ' + name + '(');
     assert(start >= 0, name);
@@ -807,7 +807,7 @@ function receiptFrames(t, rows, skip = []) {
   const peer = {role: 'guest-3', pid: 7, directory, quitRequested: false};
   const state = {nonce, peers: [peer]};
   const frame = (number, [, sequence, kind, status, replayed = false]) => ({frame: number, pid: 7, nonce,
-    provenance: 'read-only-state-observation', phase06: {World: {}}, runAction: {sequence, kind, status, replayed}});
+    provenance: 'read-only-state-observation', survivors: {World: {}}, runAction: {sequence, kind, status, replayed}});
   const written = rows.flatMap((row, index) => Array.from({length: (rows[index + 1]?.[0] ?? row[0] + 1) - row[0]},
     (_, offset) => frame(row[0] + offset, row))).filter(entry => !skip.includes(entry.frame));
   fs.writeFileSync(path.join(directory, 'frames.ndjson'), written.map(row => JSON.stringify(row) + '\n').join(''));
@@ -863,9 +863,9 @@ test('ExplainPress_FailedWait_NamesLastItemPress', async t => {
     ShiftFlag: false, ShiftHeld: false, DrawnToken: 4, ExternalToken: 4, Pending: null, ExternalPending: false,
     ExternalKind: 'Stash', Branch: 'quick'};
   assert.equal(run.pressMark(peer), 0);
-  const draw = writeDraw(peer, {phase06: {World: {}, ItemPress: press}}, []);
+  const draw = writeDraw(peer, {survivors: {World: {}, ItemPress: press}}, []);
   assert.deepEqual(run.itemPress(draw), press);
-  assert.equal(run.itemPress({input: {phase06: {World: {}}}}), null);
+  assert.equal(run.itemPress({input: {survivors: {World: {}}}}), null);
   assert.equal(await run.explainPress(peer, 2, Promise.resolve(draw)), draw);
   await assert.rejects(run.explainPress(peer, 2, Promise.reject(new Error('RENDERED_DEADLINE solo stash-withdrawal'))),
     error => error.message === 'RENDERED_DEADLINE solo stash-withdrawal itemPress=' + JSON.stringify(press));
@@ -881,16 +881,16 @@ test('PressSince_StalePressAfterReopen_ReportsNoneSinceClick', async t => {
   const press = sequence => ({Sequence: sequence, Item: 25, External: true, Button: 'left', CtrlFlag: false,
     CtrlHeld: true, ShiftFlag: false, ShiftHeld: false, DrawnToken: 4, ExternalToken: 4, Pending: null,
     ExternalPending: false, ExternalKind: 'Stash', Branch: 'quick'});
-  writeDraw(peer, {phase06: {World: {}, ItemPress: press(1)}}, []);
-  writeDraw(peer, {phase06: {World: {}}}, []);
+  writeDraw(peer, {survivors: {World: {}, ItemPress: press(1)}}, []);
+  writeDraw(peer, {survivors: {World: {}}}, []);
   const mark = run.pressMark(peer);
   assert.equal(mark, 1, 'the mark is the highest press seen, even when the latest draw shows none');
-  writeDraw(peer, {phase06: {World: {}, ItemPress: press(1)}}, []);
+  writeDraw(peer, {survivors: {World: {}, ItemPress: press(1)}}, []);
   assert.equal(run.pressSince(peer, mark), 'none-since-click', 'a reopened earlier press is not the awaited one');
   await assert.rejects(run.explainPress(peer, mark, Promise.reject(new Error('RENDERED_DEADLINE solo stash'))),
     error => error.message === 'RENDERED_DEADLINE solo stash itemPress=none-since-click');
-  writeDraw(peer, {phase06: {World: {}, ItemPress: press(2)}}, []);
-  writeDraw(peer, {phase06: {World: {}}}, []);
+  writeDraw(peer, {survivors: {World: {}, ItemPress: press(2)}}, []);
+  writeDraw(peer, {survivors: {World: {}}}, []);
   assert.deepEqual(run.pressSince(peer, mark), press(2), 'a newer press is found even after the record is hidden');
   const solo = fs.readFileSync(soloFile, 'utf8');
   const lan = fs.readFileSync(lanFile, 'utf8');
@@ -912,8 +912,8 @@ test('Conflicts_StaleCell_DecidedFromTheRestingDraw', () => {
 });
 
 test('OthersUnchanged_LoserTotalChangedAfterConflict_IsRejected', () => {
-  const {othersUnchanged} = require('./phase06-lan.cjs').helpers;
-  const picture = Money => ({draw: {input: {phase06: {Views: {status: {Header: {Hud: {Money}}}}}}}});
+  const {othersUnchanged} = require('./survivors-lan.cjs').helpers;
+  const picture = Money => ({draw: {input: {survivors: {Views: {status: {Header: {Hud: {Money}}}}}}}});
   const [host, guest] = [{role: 'host'}, {role: 'guest-1'}];
   const before = [picture(10), picture(4)];
   assert.equal(othersUnchanged([host, guest], host, before, [picture(13), picture(4)]), true,
@@ -985,7 +985,7 @@ test('Interleaved_Receipts_BelongToTheirCase', async t => {
   });
 });
 
-const lan = require('./phase06-lan.cjs').helpers;
+const lan = require('./survivors-lan.cjs').helpers;
 const people = [['local', 'Host'], ['b1', 'Guest 1'], ['b2', 'Guest 2'], ['b3', 'Guest 3']];
 
 // A receiver's draw: the snapshot's ready participants and the four roster rows FoundationHud.Project draws.
@@ -1042,13 +1042,13 @@ test('Roster_DistinctNames_MatchSnapshotSlots', async t => {
 
 test('LanRoles_DevelopmentPcAndPhase11Variants_SelectHostAndGuestOrFourRoles', async t => {
   await t.test('the saved cases run a host and one guest', () => {
-    assert.deepEqual(lan.rolesFor(['phase06.lan.population', 'phase06.lan.succession']), ['host', 'guest-1']);
+    assert.deepEqual(lan.rolesFor(['survivors.lan.population', 'survivors.lan.succession']), ['host', 'guest-1']);
   });
   await t.test('the Phase 11 variants run the four roles', () => {
-    assert.deepEqual(lan.rolesFor(['phase06.lan.conflicts.four-player']), ['host', 'guest-1', 'guest-2', 'guest-3']);
+    assert.deepEqual(lan.rolesFor(['survivors.lan.conflicts.four-player']), ['host', 'guest-1', 'guest-2', 'guest-3']);
   });
   await t.test('one group never mixes both forms or runs without a case', () => {
-    assert.throws(() => lan.rolesFor(['phase06.lan.population', 'phase06.lan.population.four-player']));
+    assert.throws(() => lan.rolesFor(['survivors.lan.population', 'survivors.lan.population.four-player']));
     assert.throws(() => lan.rolesFor([]));
   });
   await t.test('a host and guest roster and two bodies are judged at their own count', () => {
@@ -1063,16 +1063,16 @@ test('LanRoles_DevelopmentPcAndPhase11Variants_SelectHostAndGuestOrFourRoles', a
     assert.equal(lan.spread(bodies([640, 664]), 2), false);
   });
   await t.test('every saved case and variant has a driver entry', () => {
-    const {cases} = require('./phase06-lan.cjs');
+    const {cases} = require('./survivors-lan.cjs');
     assert.deepEqual(Object.keys(cases), ['population', 'conflicts', 'succession', 'population.four-player',
-      'conflicts.four-player', 'succession.four-player'].map(name => 'phase06.lan.' + name));
+      'conflicts.four-player', 'succession.four-player'].map(name => 'survivors.lan.' + name));
   });
 });
 
 // A dead host's committed draw: the spectator camera, the drawn camera center and one teammate's position.
 function heldDraw(drawFrame, cameraX, teammateX, extra = {}) {
   return {drawFrame, cameraX, input: {spectator: {Visible: true, Followed: null, Camera: -128, ...extra},
-    phase06: {World: {Actors: [{Id: 'survivor-02', X: teammateX}]}}}};
+    survivors: {World: {Actors: [{Id: 'survivor-02', X: teammateX}]}}}};
 }
 
 test('Succession_CameraHold_RequiresDistinctDraws', async t => {
@@ -1141,7 +1141,7 @@ test('SuccessionFollowControls_TargetAlreadyFollowed_CannotBeClicked', async t =
 
 // Committed frames of a dead host: its status view times and the corpse recording the death.
 function deadFrame(frame, rootTime, canRespawn, opensAt = 1115, deathAt = 115) {
-  return {frame, spectator: {Visible: true, CanRespawn: canRespawn}, phase06: {Views: {status: {Header:
+  return {frame, spectator: {Visible: true, CanRespawn: canRespawn}, survivors: {Views: {status: {Header:
     {OpensAt: opensAt, RootTime: rootTime}}}, World: {Corpses: [{SurvivorId: 'survivor-01', At: deathAt}]}}};
 }
 
@@ -1176,8 +1176,8 @@ test('Succession_RespawnGateAndHandover_FollowTheirRules', async t => {
   });
 });
 
-const inspectionFile = path.join(__dirname, 'phase06-inspection.cjs');
-const inspection = require('./phase06-inspection.cjs');
+const inspectionFile = path.join(__dirname, 'survivors-inspection.cjs');
+const inspection = require('./survivors-inspection.cjs');
 const gameRoot = path.resolve(__dirname, '../../game');
 const sha256 = data => require('node:crypto').createHash('sha256').update(data).digest('hex');
 
@@ -1849,7 +1849,7 @@ test('InspectionDriver_Budget_SumsSelectedCaseAllowances', async t => {
   });
   await t.test('an unknown or empty selection is rejected', () => {
     assert.throws(() => inspection.budgetMs(['asset-pipeline.heldout.H99']), /INSPECTION_BUDGET_CASE/);
-    assert.throws(() => inspection.budgetMs(['phase06.solo.world']), /INSPECTION_BUDGET_CASE/);
+    assert.throws(() => inspection.budgetMs(['survivors.solo.world']), /INSPECTION_BUDGET_CASE/);
     assert.throws(() => inspection.budgetMs([]), /INSPECTION_BUDGET_SELECTION/);
   });
   await t.test('the driver times its session from the selected cases', () => {
@@ -1862,7 +1862,7 @@ test('InspectionDriver_Budget_SumsSelectedCaseAllowances', async t => {
 
 // 07-31 Run 1 F11 to F13: a site's Health is public camp state (UA-13 bars), so it alone is excused from the scan.
 test('Privacy_PublicSiteHealth_OnlyMemberExcused', () => {
-  const row = world => ({phase06: {World: world}});
+  const row = world => ({survivors: {World: world}});
   const scan = world => /"(?:Stamp|Quantity|ItemId|RootTime|Quick|Health|Stamina)"/
     .test(JSON.stringify(native.publicWorld(row(world))));
   assert.equal(scan({Actors: [{Id: 'a'}], Sites: [{Id: 'right.wall.1', Health: 250, Maximum: 250}]}), false);
@@ -1949,7 +1949,7 @@ test('IdlePoll_WindowFromFirstFullFrame_LaterStallFails', () => {
 
 // 07-29 1E-IN-08: copy() truncates hundredths from the received number's own decimal spelling, as
 // FoundationCampCopy.Hundredths does, so a binary rounding step never moves a digit up.
-test('Phase06Rendered_CopyHundredths_TruncateLikeFoundationCampCopy', () => {
+test('SurvivorsRendered_CopyHundredths_TruncateLikeFoundationCampCopy', () => {
   assert.equal(run.copy('camp.site.health', {current: 0.999999999, maximum: 249.999999996}), 'Health 0.99 / 249.99');
   assert.equal(run.copy('camp.site.health', {current: 62.5, maximum: 250}), 'Health 62.5 / 250');
   assert.equal(run.copy('camp.site.health', {current: 0.0000001, maximum: 1.009}), 'Health 0 / 1');

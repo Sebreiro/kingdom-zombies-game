@@ -119,8 +119,8 @@ async function waitFor(peers,deadline,predicate,message){
 async function input(peer,context,deadline,request){
   const sequence=++peer.sequence,file=path.join(peer.directory,'input.request');
   fs.writeFileSync(file+'.tmp',JSON.stringify({nonce:context.nonce,sequence,...request}));fs.renameSync(file+'.tmp',file);
-  // The ack line holds this request's sequence, then, for a phase06-action request only, the sequence that request
-  // allocated. Every other request, including phase06-workspace, fixture-attack and spectator-proof-lethal requests,
+  // The ack line holds this request's sequence, then, for a survivors-action request only, the sequence that request
+  // allocated. Every other request, including survivors-workspace, fixture-attack and spectator-proof-lethal requests,
   // acks its own sequence alone.
   const ack=await waitFor([peer],deadline,()=>{const file=path.join(peer.directory,'input.ack');if(!fs.existsSync(file))return null;
     const match=/^(\d+)(?: (\d+))?\n$/.exec(fs.readFileSync(file,'utf8'));return match?.[1]===String(sequence)?{submitted:match[2]===undefined?null:Number(match[2])}:null;},'input ack '+peer.role);

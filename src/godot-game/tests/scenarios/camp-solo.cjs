@@ -9,9 +9,9 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const nodePath = require('node:path');
-const run = require('./phase06-rendered.cjs');
-const {helpers: native} = require('./phase06-headless.cjs');
-const {helpers: camp7} = require('./phase07-headless.cjs');
+const run = require('./survivors-rendered.cjs');
+const {helpers: native} = require('./survivors-headless.cjs');
+const {helpers: camp7} = require('./camp-headless.cjs');
 const {draws} = require('../../tools/lan-checks/rendered.cjs');
 const {named, within, title, key, actor, own, external} = run;
 
@@ -123,7 +123,7 @@ function playsSince(before = [], after = []) {
   return after;
 }
 
-// Only this wrapper takes pictures: a settled view (phase06-rendered settledView: no pending copy, every observed text
+// Only this wrapper takes pictures: a settled view (survivors-rendered settledView: no pending copy, every observed text
 // unclipped, no overlapping or escaping control) whose HUD action row is uncovered, and the case's own state.
 const shot = (state, peer, label, predicate, minimumFrame) => run.picture(state, peer, label,
   (row, draw) => run.settledView(draw) && (!draw.input.hud || actionRowUncovered(draw)) && predicate(row, draw),
@@ -183,7 +183,7 @@ async function walkTo(state, peer, x, tolerance = 500, until = () => false) {
 }
 
 async function toMain(state, peer) {
-  const here = await run.committed(peer, row => !!row.phase06.World.Sites, 'camp sites before the main building');
+  const here = await run.committed(peer, row => !!row.survivors.World.Sites, 'camp sites before the main building');
   if (here.input.campWindow?.AtMainBuilding === true) return here;
   await walkTo(state, peer, mainX(here.input), 0, row => row.campWindow?.AtMainBuilding === true);
   return run.committed(peer, row => row.campWindow?.AtMainBuilding === true, 'main building in reach');
@@ -284,7 +284,7 @@ async function stashPage(state, peer, wanted, label) {
   throw new Error('CAMP_PRECONDITION stash ' + label);
 }
 
-// Ctrl+click on a stash item (the phase06-solo stash pattern); resolves on `done` or a denied quick receipt.
+// Ctrl+click on a stash item (the survivors-solo stash pattern); resolves on `done` or a denied quick receipt.
 // 07-31 Run 3 F50: the guest's own `workspace` request 6 (Ready) arrived after the snapshot and was taken for a
 // denied withdrawal, so the driver equipped a bag while the quick request 7 was still pending. Only a receipt of kind
 // quick decides a denial.
@@ -365,7 +365,7 @@ async function equipBag(state, peer) {
 }
 
 // The rows of the own view whose container is the bag `id`, empty when that view is absent.
-const bagRows = (row, id) => Object.entries(row?.phase06?.Views ?? {}).find(([scope, view]) => scope.startsWith('own.')
+const bagRows = (row, id) => Object.entries(row?.survivors?.Views ?? {}).find(([scope, view]) => scope.startsWith('own.')
   && view.Header.ContainerId === id)?.[1].Rows ?? [];
 
 // 07-31 Run 3 F45: a quick withdrawal fills the first carried container with room (container 1 in Run 3), not the
@@ -440,10 +440,10 @@ async function restStepTo(state, peer, target, edges = [], options = {}) {
 // The committed draws of a peer after a known draw, read without gaps.
 const drawsAfter = (peer, draw) => native.contiguous(() => draws(peer), 'drawFrame', draw.drawFrame + 1);
 const settle = (peer, draw, count, label) => run.after(peer, later => later.drawFrame >= draw.drawFrame + count
-  && !!later.input?.phase06?.World, label);
+  && !!later.input?.survivors?.World, label);
 const slotQuantity = row => {
   const quick = own(row)?.Header.Quick.find(entry => entry.Slot === 1);
-  const views = Object.entries(row.phase06.Views).filter(([scope]) => scope === 'own' || scope.startsWith('own.'));
+  const views = Object.entries(row.survivors.Views).filter(([scope]) => scope === 'own' || scope.startsWith('own.'));
   return views.flatMap(([, view]) => view.Rows).find(entry => entry.Id === quick?.ItemId)?.Quantity ?? null;
 };
 const openInventory = draw => found(draw, 'RunHud/Actions/OpenInventory');
@@ -481,7 +481,7 @@ async function windowCase(state) {
   const berryPage = await stashPage(state, peer, entry => entry.DefinitionId === 'IT-08', 'berries');
   const berries = external(berryPage.input).Rows.find(entry => entry.DefinitionId === 'IT-08');
   const taken = await quickWithdraw(state, peer, berries, row => (own(row)?.Rows ?? []).concat(...Object.entries(
-    row.phase06.Views).filter(([scope]) => scope.startsWith('own.')).map(([, view]) => view.Rows))
+    row.survivors.Views).filter(([scope]) => scope.startsWith('own.')).map(([, view]) => view.Rows))
     .some(entry => entry.Id === berries.Id), 'stash berries withdrawn into carried storage');
   assert.equal(taken.input.runAction?.status, 'Applied', 'the berry withdrawal applies');
   await run.choose(state, peer, within('/CarriedStorage/', 'Item_' + berries.Id), 'right');
@@ -536,7 +536,7 @@ async function windowCase(state) {
     && row.runAction.sequence > (released.input.runAction?.sequence ?? 0), 'quick food after the window closed',
   released.drawFrame);
 
-  return run.finish(state, 'phase07.solo.window', [peer], start, {first: first.drawFrame, hint,
+  return run.finish(state, 'camp.solo.window', [peer], start, {first: first.drawFrame, hint,
     header: headers, stashLayout: stashLayoutRecord, capture, escape, bags, nightWarning,
     cues: {ui: state.uiPlays ?? [], entries: camp7.cueEntries([eaten.input])}, assigned: assigned.drawFrame,
     eaten: eaten.input.runAction, steps: state.steps},
@@ -590,9 +590,9 @@ async function captured(state, peer) {
   await run.press(state, peer, key.right, true);
   try {
     held = await run.after(peer, () => Date.now() - pressedAt >= 500
-      && span().filter(draw => draw.input?.phase06?.World).length >= 30, 'D held over 30 committed draws');
+      && span().filter(draw => draw.input?.survivors?.World).length >= 30, 'D held over 30 committed draws');
   } finally { await run.press(state, peer, key.right, false); }
-  const heldDraws = span().filter(draw => draw.input?.phase06?.World && draw.drawFrame <= held.drawFrame);
+  const heldDraws = span().filter(draw => draw.input?.survivors?.World && draw.drawFrame <= held.drawFrame);
   const x = actor(base.input).X;
   assert(heldDraws.length >= 30 && heldDraws.every(draw => actor(draw.input).X === x),
     'the open camp window captures movement');
@@ -632,7 +632,7 @@ async function escapeCamp(state, peer) {
     steps.push({step, drawFrame: after.drawFrame});
   }
   const rest = await settle(peer, run.last(peer), 30, 'drawn after the third Escape');
-  assert(!menu(rest) && !!rest.input.phase06?.World, 'the run menu never shows');
+  assert(!menu(rest) && !!rest.input.survivors?.World, 'the run menu never shows');
   return steps;
 }
 
@@ -653,7 +653,7 @@ async function peopleOpening(state, peer) {
 // clock stays visible, unclipped and uncovered; Open inventory is disabled with the close-camp-first reason.
 async function warnedOpen(state, peer) {
   const people = await selectTab(state, peer, 'People');
-  const ends = people.input.phase06.World.Clock.PhaseEndsAt;
+  const ends = people.input.survivors.World.Clock.PhaseEndsAt;
   if (!Number.isSafeInteger(ends)) throw new Error('CAMP_PRECONDITION daylight phase end');
   await stepTo(state, peer, ends - 25_000, [ends - 30_000, ends], {reason: 'night warning'});
   const blocked = run.copy('camp.hud.close-camp-first');
@@ -682,7 +682,7 @@ function slim() {
     return value;
   };
   return row => {
-    const shown = row.phase06.World;
+    const shown = row.survivors.World;
     return {frame: row.frame, Elapsed: shown.Elapsed, Clock: same('clock', shown.Clock),
       CampEvents: same('events', shown.CampEvents ?? []), campCues: same('cues', row.campCues ?? []),
       campWorldCues: same('world', row.campWorldCues ?? null), campArt: same('art', row.campArt ?? []),
@@ -723,7 +723,7 @@ const recorded = cases => Object.fromEntries(Object.entries(cases).map(([id, bod
   try { return await body(state, context); } finally { stopRecording(state); }
 }]));
 
-const elapsedOf = frame => (frame.input ?? frame).phase06?.World?.Elapsed ?? (frame.input ?? frame).Elapsed;
+const elapsedOf = frame => (frame.input ?? frame).survivors?.World?.Elapsed ?? (frame.input ?? frame).Elapsed;
 
 // D-17, UIC-11, E155: the World Elapsed span of the frames whose campWorldCues show `<kind>:<subject>`. Every such
 // frame lies in [At, At + 2 000) of world time, at least one frame shows it, and Shown never lists the event twice.
@@ -792,7 +792,7 @@ const spanCount = (rows, from, to, pattern) => playsFrom(rows, from, to).filter(
 // Camp readers and production controls of the People, Food sales, Main building and site panels.
 
 const rulesOf = state => camp7.content(state.root);
-const world = row => row.phase06.World;
+const world = row => row.survivors.World;
 const header = row => camp7.header(row);
 const nodeName = id => id.replace(/[.:@/"%]/g, '_');
 const content = (draw, name) => found(draw, campContent + name);
@@ -820,7 +820,7 @@ async function activate(state, peer, path) {
   return run.choose(state, peer, entry => entry.path === path);
 }
 
-// Ctrl+A then text into the focused field (the owned driver's text action, as phase06-rendered join does).
+// Ctrl+A then text into the focused field (the owned driver's text action, as survivors-rendered join does).
 async function typeText(state, peer, text) {
   await run.press(state, peer, key.control, true);
   try { await run.tap(state, peer, 65); }
@@ -1041,7 +1041,7 @@ function clearShot(row, targetX) {
 // between the stand-in at 6 000 and the player at -3 917).
 function defenseBetween(row, fromX, toX) {
   const [low, high] = [Math.min(fromX, toX), Math.max(fromX, toX)];
-  return (row?.phase06?.World?.Defenses ?? []).some(entry => entry.Living && entry.X + 250 > low
+  return (row?.survivors?.World?.Defenses ?? []).some(entry => entry.Living && entry.X + 250 > low
     && entry.X - 250 < high);
 }
 
@@ -1239,7 +1239,7 @@ async function peopleCase(state) {
   const fixedHeader = peopleHeader(headerShot.draw.input, headerShot.draw, price);
 
   // The controlled survivor: every job visible with its price, disabled with the controlled reason (D-08, UIC-13).
-  const controlled = headerShot.draw.input.phase06.control;
+  const controlled = headerShot.draw.input.survivors.control;
   const slot = camp7.person(headerShot.draw.input, controlled).ControllerSlot;
   await selectRow(state, peer, controlled);
   const blockedControlled = await run.after(peer, draw => jobButtons(draw).every(entry => entry?.disabled === true
@@ -1341,7 +1341,7 @@ async function peopleCase(state) {
   const final = await shot(state, peer, 'people-roles', (row, draw) => groupsMatch(row, draw));
   // D-38: Tab and Shift+Tab both wrap inside the camp window (repair-16 review repair16R-IN-02).
   const tabs = await tabCycle(state, peer);
-  return run.finish(state, 'phase07.solo.people', [peer], start, {withdrawn, bows, header: fixedHeader, controlled,
+  return run.finish(state, 'camp.solo.people', [peer], start, {withdrawn, bows, header: fixedHeader, controlled,
     slot, recruits, full: full.drawFrame, jobs, waiter, waiting: waitingDraw.drawFrame, awayId,
     away: blockedAway.drawFrame, back: back.frame, enabled: enabled.drawFrame, cues, roster, tabs, steps: state.steps},
   [headerShot, ...recruitPictures, final]);
@@ -1509,7 +1509,7 @@ async function salesCase(state) {
     && ['SellButton', 'QuantityDecrease', 'QuantityIncrease', 'QuantityMax'].every(name => !content(draw, name)
       || content(draw, name).disabled === true));
   pictures.push(empty);
-  return run.finish(state, 'phase07.solo.sales', [peer], start, {prices, quantities: steps, typed: typed.drawFrame,
+  return run.finish(state, 'camp.solo.sales', [peer], start, {prices, quantities: steps, typed: typed.drawFrame,
     invalid, restored: restored.drawFrame, sales, empty: {camp: header(empty.draw.input),
       window: empty.draw.input.campWindow}, boundary: {one, sellAtOne: lowest.draw.input.campWindow.Quantity === 1},
     steps: state.steps}, pictures);
@@ -1643,7 +1643,7 @@ async function sitesCase(state) {
     + ' completed', 300_000);
   const wallRows = rows().filter(row => row.frame >= build.before.input.frame && row.frame <= completed.frame);
   for (const row of wallRows) {
-    const shown = camp7.site({phase06: {World: {Sites: row.Sites}}}, wall);
+    const shown = camp7.site({survivors: {World: {Sites: row.Sites}}}, wall);
     const close = Math.abs(row.x - wallX) <= workRange;
     if (cueVisible(row, 'Waiting:' + wall)) assert(close && shown?.Workers === 0, 'Waiting only at 0 workers within 20 u');
     if (cueVisible(row, 'Work:' + wall)) assert(close && shown?.Workers > 0, 'Work only with workers within 20 u');
@@ -1662,7 +1662,7 @@ async function sitesCase(state) {
   const stashAfter = await (async () => { await openCamp(state, peer); return stashCount(state, peer, 'IT-01'); })();
   assert.deepEqual(stashAfter.definitions.filter(id => !stashBefore.definitions.includes(id)), [],
     'the clearing adds no stash definition');
-  return run.finish(state, 'phase07.solo.sites', [peer], start, {withdrawn, towerTitle, reach: reachBoth,
+  return run.finish(state, 'camp.solo.sites', [peer], start, {withdrawn, towerTitle, reach: reachBoth,
     selector, blocked: blockedDraw.drawFrame, clear: {charged: clear.charged, tree}, unblocked: freed.drawFrame,
     build: {charged: build.charged, feedback: build.feedback}, frame: camp7.site(framed.draw.input, wall), bodyFits,
     completed: camp7.site(done, wall), campLeft: world(done).CampLeft, cues: {begin, complete, work},
@@ -1817,7 +1817,7 @@ async function repairsCase(state) {
     && !entry.TargetId.startsWith('fixture.camp.'))), 'never a Wildlife Id');
   const archer = await shot(state, peer, 'repairs-tower', row => (row.campArt ?? []).some(entry => entry
     .startsWith(guard.Id + ':')));
-  return run.finish(state, 'phase07.solo.repairs', [peer], start, {withdrawn, build: build.charged, shots, fee,
+  return run.finish(state, 'camp.solo.repairs', [peer], start, {withdrawn, build: build.charged, shots, fee,
     quote: quoteDraw.drawFrame, repair: repair.charged, dip, closed: camp7.site(closed, wall), ruin,
     destroyed: {site: camp7.site(destroyed, wall), campRight: world(destroyed).CampRight}, rebuild: rebuild.charged,
     rebuildPrice, rebuilt: camp7.site(rebuilt, wall), tower: towerBuild.charged, guard, steps: state.steps},
@@ -1925,7 +1925,7 @@ async function mainCase(state) {
   // carry 0.` (disabled, no explanation). The fee is carried first, so the quote is the Accepted one.
   withdrawn.push(await topUp(state, peer, fee, 'Main'));
   const repairBlock = await shot(state, peer, 'main-repair', (row, draw) => repairQuote(draw, fee));
-  return run.finish(state, 'phase07.solo.main', [peer], start, {withdrawn, second, third, completes, guards,
+  return run.finish(state, 'camp.solo.main', [peer], start, {withdrawn, second, third, completes, guards,
     people: peopleBefore.length, population: populationBefore, hit, fee, steps: state.steps},
   [statusShot, empty, repairBlock]);
 }
@@ -2053,7 +2053,7 @@ async function nightCase(state) {
   // East until the portal is in camera view, a few units inside the screen edge.
   await walkTo(state, peer, portalX, ViewSubunits - 3000);
   const portal = await shot(state, peer, 'night-portal', row => (row.campArt ?? []).includes('right.portal.1:active'));
-  return run.finish(state, 'phase07.solo.night', [peer], start, {hunter, carcass, ends, lead, hunterX, nightfall,
+  return run.finish(state, 'camp.solo.night', [peer], start, {hunter, carcass, ends, lead, hunterX, nightfall,
     nightCues, interrupted, span, dawn: dawn.length, steps: state.steps}, [carcassShot, cueShot, portal]);
 }
 
@@ -2066,7 +2066,7 @@ function dangerStand(row) {
   const ranged = actor(row, 'fixture.camp.ranged');
   const me = actor(row);
   if (!ranged || !me || row.campWindow?.AtMainBuilding !== true) return false;
-  const others = living(row).filter(entry => !entry.Id.startsWith('fixture.') && entry.Id !== row.phase06.control);
+  const others = living(row).filter(entry => !entry.Id.startsWith('fixture.') && entry.Id !== row.survivors.control);
   return others.every(entry => Math.abs(entry.X - ranged.X) > Math.abs(me.X - ranged.X))
     && !defenseBetween(row, ranged.X, me.X);
 }
@@ -2113,7 +2113,7 @@ async function dangerCase(state) {
   if (!nearest(run.last(peer).input)) throw new Error('CAMP_PRECONDITION nearest survivor at the main building');
   await openCamp(state, peer);
   await selectTab(state, peer, 'People');
-  const controlled = run.last(peer).input.phase06.control;
+  const controlled = run.last(peer).input.survivors.control;
   const aimed = await aimedAttack(state, peer, controlled);
   const hurt = await nearUntil(state, peer, row => row.hud?.Health <= aimed.input.hud.Health - damage, 'the first hit',
     15_000);
@@ -2138,7 +2138,7 @@ async function dangerCase(state) {
   await run.choose(state, peer, named('Respawn'));
   await run.committed(peer, row => !row.spectator?.Visible && !!row.hud, 'respawned');
   const reopened = await openCamp(state, peer);
-  return run.finish(state, 'phase07.solo.danger', [peer], start, {recruit, events, interrupted, span,
+  return run.finish(state, 'camp.solo.danger', [peer], start, {recruit, events, interrupted, span,
     hurt: {before: aimed.input.hud.Health, after: hurt.hud?.Health}, dead: deadFrom, held: held.drawFrame,
     reopened: reopened.input.campWindow, aimed: allAimedAccepted(state.aimed), steps: state.steps},
   [cueShot, damageShot, spectatorShot]);
@@ -2155,14 +2155,14 @@ const resetAllowanceMs = 20_000;
 // 300 000; repairs 60 678 -> 150 000; main-tiers 37 845 -> 120 000; hunting 10 193 -> 80 000; safety 5 668 -> 70 000.
 // 07-31 raises each to at least 1.4 x its first measured rendered duration.
 const caseAllowanceMs = {
-  'phase07.solo.window': 240_000,
-  'phase07.solo.people': 360_000,
-  'phase07.solo.sales': 180_000,
-  'phase07.solo.sites': 420_000,
-  'phase07.solo.repairs': 420_000,
-  'phase07.solo.main': 420_000,
-  'phase07.solo.night': 300_000,
-  'phase07.solo.danger': 240_000,
+  'camp.solo.window': 240_000,
+  'camp.solo.people': 360_000,
+  'camp.solo.sales': 180_000,
+  'camp.solo.sites': 420_000,
+  'camp.solo.repairs': 420_000,
+  'camp.solo.main': 420_000,
+  'camp.solo.night': 300_000,
+  'camp.solo.danger': 240_000,
 };
 
 function budgetMs(ids) {
@@ -2177,14 +2177,14 @@ function budgetMs(ids) {
 
 module.exports = {open: context => run.open(context, ['solo']), reset: run.reset, close: run.close, budgetMs,
   cases: native.tracked(recorded({
-    'phase07.solo.window': windowCase,
-    'phase07.solo.people': peopleCase,
-    'phase07.solo.sales': salesCase,
-    'phase07.solo.sites': sitesCase,
-    'phase07.solo.repairs': repairsCase,
-    'phase07.solo.main': mainCase,
-    'phase07.solo.night': nightCase,
-    'phase07.solo.danger': dangerCase,
+    'camp.solo.window': windowCase,
+    'camp.solo.people': peopleCase,
+    'camp.solo.sales': salesCase,
+    'camp.solo.sites': sitesCase,
+    'camp.solo.repairs': repairsCase,
+    'camp.solo.main': mainCase,
+    'camp.solo.night': nightCase,
+    'camp.solo.danger': dangerCase,
   })),
   Surface, StashClamp, ActionRow, SitePanelRect, CueBox, HintBudgetPx,
   helpers: {shot, actionRowUncovered, campHeader, sameHeader, stashLayout, clamped, hintFits, inside, emptyPoint,

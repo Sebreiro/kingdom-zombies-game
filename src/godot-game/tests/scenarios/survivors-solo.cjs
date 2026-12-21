@@ -1,26 +1,26 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const run = require('./phase06-rendered.cjs');
-const {helpers: native} = require('./phase06-headless.cjs');
+const run = require('./survivors-rendered.cjs');
+const {helpers: native} = require('./survivors-headless.cjs');
 const {draws} = require('../../tools/lan-checks/rendered.cjs');
 const {named, within, title, key, actor, own, nearby, external, item} = run;
 
 const saved = (state, name, peer, start, observations, pictures) =>
-  run.finish(state, 'phase06.solo.' + name, [peer], start, observations, pictures);
+  run.finish(state, 'survivors.solo.' + name, [peer], start, observations, pictures);
 const at = state => state.peers[0];
 // Every solo image shows a settled, unclipped view in addition to the case's own state.
 const shot = (state, peer, label, predicate, minimumFrame) => run.picture(state, peer, label,
   (row, draw) => run.settledView(draw) && predicate(row, draw), minimumFrame);
 const field = draw => draw.controls.find(entry => named('QuantityToMove')(entry) && entry.visible);
-const contents = (row, id) => Object.entries(row.phase06.Views).find(([scope, view]) =>
+const contents = (row, id) => Object.entries(row.survivors.Views).find(([scope, view]) =>
   scope.startsWith('own.') && view.Header.ContainerId === id)?.[1].Rows ?? [];
 
 async function world(state) {
   const peer = at(state), start = state.input.records.length;
   const first = await run.enter(state, peer, 'field');
   const initial = first.input;
-  const camp = initial.phase06.World;
+  const camp = initial.survivors.World;
   assert(camp.CampLeft < camp.CampRight);
   const stationary = camp.Actors.filter(entry => entry.Hostile);
   assert.equal(stationary.length, 3);
@@ -34,7 +34,7 @@ async function world(state) {
     const local = draw.actors.find(entry => entry.local);
     return local?.insideCamera && local.visible && actor(row)?.X > actor(initial).X + 500
       && draw.appearance.filter(entry => entry.kind === 'Actors' && entry.visible).length === camp.Actors.length
-      && row.phase06.World.Actors.filter(entry => entry.Hostile)
+      && row.survivors.World.Actors.filter(entry => entry.Hostile)
         .every(entry => stationary.some(value => value.Id === entry.Id && value.X === entry.X));
   }, first.drawFrame);
   return saved(state, 'world', peer, start, {initial: first, walked}, [moved]);
@@ -44,7 +44,7 @@ async function movement(state) {
   const peer = at(state), start = state.input.records.length;
   const first = await run.enter(state, peer, 'field');
   assert.equal(first.input.hud.slots, 4);
-  assert(first.input.phase06.Views.status.Header.Hud.Weight > 0);
+  assert(first.input.survivors.Views.status.Header.Hud.Weight > 0);
   await run.press(state, peer, key.right, true);
   let walked, walking;
   try {
@@ -71,7 +71,7 @@ async function movement(state) {
   try {
     airborne = await shot(state, peer, 'movement-air', row => {
       const player = actor(row);
-      return player?.Movement === 'jump' && player.Y > row.phase06.World.Ground;
+      return player?.Movement === 'jump' && player.Y > row.survivors.World.Ground;
     }, beforeJump.drawFrame);
   } finally { await run.press(state, peer, key.jump, false); }
   await run.committed(peer, row => actor(row)?.Movement !== 'jump', 'first jump completed');
@@ -80,11 +80,11 @@ async function movement(state) {
   const airControl = await run.moveUntil(state, peer, key.left, row => actor(row)?.Movement === 'jump'
     && actor(row).X < actor(airStart.input).X, 'native aerial reversal');
   await run.press(state, peer, key.jump, false);
-  const settled = await run.committed(peer, row => actor(row)?.Y === row.phase06.World.Ground, 'normal landing');
+  const settled = await run.committed(peer, row => actor(row)?.Y === row.survivors.World.Ground, 'normal landing');
   await run.tap(state, peer, key.inventory);
   const panel = await run.committed(peer, row => row.inventoryOpen, 'inventory captures controls');
   await run.tap(state, peer, key.jump);
-  const blocked = await run.committed(peer, row => row.inventoryOpen && actor(row)?.Y === row.phase06.World.Ground,
+  const blocked = await run.committed(peer, row => row.inventoryOpen && actor(row)?.Y === row.survivors.World.Ground,
     'panel keeps jump at ground', panel.drawFrame);
   return saved(state, 'movement', peer, start, {first, walked, walking, sprint, airControl, settled, blocked},
     [sprinted, airborne]);
@@ -197,7 +197,7 @@ async function stash(state) {
   finally { await run.press(state, peer, key.control, false); }
   const committed = await run.explainPress(peer, mark, shot(state, peer, 'stash-withdrawal', row =>
     row.runAction?.status === 'Applied' && external(row)?.Rows.every(entry => entry.Id !== money.Id)
-    && row.phase06.Views.status.Header.Hud.Money >= money.Quantity, back.drawFrame));
+    && row.survivors.Views.status.Header.Hud.Money >= money.Quantity, back.drawFrame));
   const press = run.pressSince(peer, mark);
   await run.choose(state, peer, named('CloseCamp'));
   await run.moveUntil(state, peer, key.left, row => !nearby(row).some(entry => entry.Kind === 'Stash'),
@@ -243,17 +243,17 @@ async function combat(state) {
   const before = await run.click(state, peer, point);
   const fired = await shot(state, peer, 'combat-fired', (row, draw) => row.aim && !actor(row)?.ArrowReady
     && !item(row, 'own', 'IT-02') && item(row, 'own', 'IT-07')?.Condition < bow.Condition
-    && draw.appearance.some(art => art.id === row.phase06.control && art.bowStage === 'recovery'), before);
+    && draw.appearance.some(art => art.id === row.survivors.control && art.bowStage === 'recovery'), before);
   await run.committed(peer, row => actor(row)?.StrikeAt === null, 'bow ready to test the empty attempt');
   await run.click(state, peer, point);
   const empty = await shot(state, peer, 'combat-empty', (row, draw) => row.runAction?.status === 'EmptyAmmo'
     && !actor(row)?.ArrowReady && item(row, 'own', 'IT-07')?.Condition === item(fired.draw.input, 'own', 'IT-07').Condition
     && row.hud.Ammo === 0 && draw.crosshair && draw.appearance.some(art =>
-      art.id === row.phase06.control && art.bowStage === 'aim') && draw.controls.some(entry =>
+      art.id === row.survivors.control && art.bowStage === 'aim') && draw.controls.some(entry =>
       named('ActionNotice')(entry) && !entry.text));
   await run.fixture(state, peer, {action: 'fixture-attack', Target: 'fixture.bow'});
   await run.fixture(state, peer, {action: 'fixture-step', Elapsed: 500});
-  const defense = await shot(state, peer, 'combat-broken-defense', row => row.phase06.World.Defenses
+  const defense = await shot(state, peer, 'combat-broken-defense', row => row.survivors.World.Defenses
     .find(entry => entry.Id === 'fixture.living-wall')?.Living === false);
   return saved(state, 'combat', peer, start, {point}, [initial, fired, empty, defense]);
 }
@@ -261,19 +261,19 @@ async function combat(state) {
 async function life(state) {
   const peer = at(state), start = state.input.records.length;
   const first = await run.enter(state, peer, 'life');
-  const previous = first.input.phase06.control;
+  const previous = first.input.survivors.control;
   await run.moveUntil(state, peer, key.right, row => actor(row)?.X > actor(first.input).X + 300,
     'separate the death and eligible near successor camera centers');
   await run.fixture(state, peer, {action: 'fixture-attack', Target: 'fixture.melee-a'});
   const dead = await shot(state, peer, 'life-death', (row, draw) => row.spectator?.Visible && !row.hud && !own(row)
-    && row.phase06.World.Corpses.some(entry => entry.SurvivorId === previous
+    && row.survivors.World.Corpses.some(entry => entry.SurvivorId === previous
       && entry.Equipment.some(piece => piece.DefinitionId === 'IT-23')
       && draw.appearance.some(art => art.id === entry.Id && art.kind === 'Corpses' && art.visible && !art.crown)));
   const gate = await shot(state, peer, 'life-ready', row => row.spectator?.CanRespawn);
   const nearSpan = since(peer, gate.draw);
   await run.choose(state, peer, named('Respawn'));
   const transferred = await shot(state, peer, 'life-transfer', row => nearSpan().length > 0
-    && row.phase06.control !== previous && row.phase06.epoch > 0 && row.bindingId === first.bindingId
+    && row.survivors.control !== previous && row.survivors.epoch > 0 && row.bindingId === first.bindingId
     && !!row.spectator?.TransferNotice && !row.spectator.Smoothing);
   const near = handover(nearSpan, transferred.draw);
   const origin = dead.draw.cameraX;
@@ -284,11 +284,11 @@ async function life(state) {
   assert(travelled.length >= 2 && travelled.every((draw, index) => index === 0
     || Math.abs(draw.cameraX - destination) <= Math.abs(travelled[index - 1].cameraX - destination)),
   'near handover travels through successive intermediate native draws toward the successor');
-  const corpse = dead.draw.input.phase06.World.Corpses.find(entry => entry.SurvivorId === previous);
+  const corpse = dead.draw.input.survivors.World.Corpses.find(entry => entry.SurvivorId === previous);
   await run.fixture(state, peer, {action: 'fixture-step', Elapsed: 180000});
-  const cleanup = await shot(state, peer, 'life-cleanup', row => row.phase06.World.Corpses
-    .some(entry => entry.Id === corpse.Id) && row.phase06.World.Loot.some(entry => entry.Id === 'fixture.supplies')
-    && !row.phase06.World.Loot.some(entry => entry.Id === 'fixture.empty'));
+  const cleanup = await shot(state, peer, 'life-cleanup', row => row.survivors.World.Corpses
+    .some(entry => entry.Id === corpse.Id) && row.survivors.World.Loot.some(entry => entry.Id === 'fixture.supplies')
+    && !row.survivors.World.Loot.some(entry => entry.Id === 'fixture.empty'));
   await run.menu(state, peer);
   const distant = await farHandover(state, peer);
   return saved(state, 'life', peer, start, {first, corpse, travelled, cut: distant.cut},
@@ -307,7 +307,7 @@ function since(peer, previousDraw) {
 // The transfer draws of a gap-free span, up to the picture that ends the handover.
 function handover(span, lastDraw) {
   return span().filter(draw => draw.drawFrame <= lastDraw.drawFrame
-    && draw.input.phase06?.epoch === lastDraw.input.phase06.epoch
+    && draw.input.survivors?.epoch === lastDraw.input.survivors.epoch
     && draw.snapshot?.SessionId === lastDraw.snapshot.SessionId && draw.input.spectator?.TransferNotice);
 }
 
@@ -317,8 +317,8 @@ async function farHandover(state, peer) {
   const dead = await shot(state, peer, 'life-distant-death', row => row.spectator?.CanRespawn);
   const farSpan = since(peer, dead.draw);
   await run.choose(state, peer, named('Respawn'));
-  const live = await shot(state, peer, 'life-distant-cut', row => farSpan().length > 0 && row.phase06.epoch > 0
-    && first.input.phase06.control !== row.phase06.control && !!row.spectator?.TransferNotice);
+  const live = await shot(state, peer, 'life-distant-cut', row => farSpan().length > 0 && row.survivors.epoch > 0
+    && first.input.survivors.control !== row.survivors.control && !!row.spectator?.TransferNotice);
   const cut = handover(farSpan, live.draw);
   assert(cut.length > 0 && Math.abs(cut[0].cameraX - dead.draw.cameraX) > 300
     && cut.every(draw => !draw.input.spectator.Smoothing && Math.abs(draw.cameraX - live.draw.cameraX) < 0.02),
@@ -327,11 +327,11 @@ async function farHandover(state, peer) {
 }
 
 module.exports = {open: context => run.open(context, ['solo']), reset: run.reset, close: run.close, cases: {
-  'phase06.solo.world': world,
-  'phase06.solo.movement': movement,
-  'phase06.solo.inventory': inventory,
-  'phase06.solo.stash': stash,
-  'phase06.solo.combat': combat,
-  'phase06.solo.life': life,
+  'survivors.solo.world': world,
+  'survivors.solo.movement': movement,
+  'survivors.solo.inventory': inventory,
+  'survivors.solo.stash': stash,
+  'survivors.solo.combat': combat,
+  'survivors.solo.life': life,
 }};
 

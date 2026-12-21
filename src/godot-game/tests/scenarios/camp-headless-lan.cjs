@@ -7,8 +7,8 @@
 // Two local processes supply network proof only: no physical mixed-OS LAN, save or late-join claim (AC-47).
 
 const assert = require('node:assert/strict');
-const native = require('./phase06-headless.cjs');
-const solo = require('./phase07-headless.cjs');
+const native = require('./survivors-headless.cjs');
+const solo = require('./camp-headless.cjs');
 
 const {key, current, wait, evidence, inject, receipt} = native.helpers;
 const {enter, join, campAction, withdraw, activate, tap, money, sample, step, content, world, stream, convergence,
@@ -22,9 +22,9 @@ const resetAllowanceMs = 20_000;
 // Recalibrated for a host and one guest (07-29, D-27): 1.4 x the slower of two measured LAN runs (6e1e755a, 1026ba1c),
 // rounded up to 10 000 ms with a 60 000 ms floor.
 const caseAllowanceMs = {
-  'phase07.headless.lan.races': 60_000,
-  'phase07.headless.lan.orders': 60_000,
-  'phase07.headless.lan.spectator': 60_000,
+  'camp.headless.lan.races': 60_000,
+  'camp.headless.lan.orders': 60_000,
+  'camp.headless.lan.spectator': 60_000,
 };
 
 // Public World members that must never carry private state.
@@ -55,9 +55,9 @@ const concurrently = fns => Promise.all(fns.map(fn => fn()));
 
 // The public camp collections of one frame, after the privacy check every judged frame passes.
 function publicRow(row) {
-  const {Elapsed, Clock, Sites, Portals, Plants, Wildlife, People, Guards, CampEvents} = row.phase06.World;
-  assert(!privateMembers.test(JSON.stringify(row.phase06.World)), 'private member in the public world');
-  return {frame: row.frame, camp: row.phase06.Views.camp ? true : false, phase06: {World: {Elapsed, Clock, Sites,
+  const {Elapsed, Clock, Sites, Portals, Plants, Wildlife, People, Guards, CampEvents} = row.survivors.World;
+  assert(!privateMembers.test(JSON.stringify(row.survivors.World)), 'private member in the public world');
+  return {frame: row.frame, camp: row.survivors.Views.camp ? true : false, survivors: {World: {Elapsed, Clock, Sites,
     Portals, Plants, Wildlife, People, Guards, CampEvents}}};
 }
 
@@ -94,14 +94,14 @@ async function session(state, mode) {
   for (const role of roles.slice(1)) peers.push(await join(state, role));
   const all = await wait(state, () => {
     const rows = peers.map(current);
-    return rows.every(row => row?.ready && row.phase06?.control && row.snapshot?.Participants.length === roles.length
+    return rows.every(row => row?.ready && row.survivors?.control && row.snapshot?.Participants.length === roles.length
       && row.snapshot.Participants.every(entry => entry.Ready)) && rows;
   }, 'two ready peers');
   assert.equal(new Set(peers.map(peer => peer.pid)).size, roles.length, 'two distinct PIDs');
   assert.equal(new Set(all.map(row => row.bindingId)).size, roles.length, 'two distinct bindings');
-  assert.equal(new Set(all.map(row => row.phase06.control)).size, roles.length, 'two distinct controls');
+  assert.equal(new Set(all.map(row => row.survivors.control)).size, roles.length, 'two distinct controls');
   const identity = peers.map((peer, index) => ({role: peer.role, pid: peer.pid, binding: all[index].bindingId,
-    control: all[index].phase06.control}));
+    control: all[index].survivors.control}));
   return {peers, first, identity, byRole: Object.fromEntries(peers.map(peer => [peer.role, peer]))};
 }
 
@@ -140,7 +140,7 @@ async function races(state) {
   const filled = header(current(host));
   // Race 1: the host and guest-1 recruit for the last fireside place. Both racers send the wire request (07-29
   // 1E-WR-02): a panel press races badly, because the host's local commit can disable guest-1's Recruit before its
-  // press is processed, which submits nothing; the panel purchase is covered by phase07.headless.sales.
+  // press is processed, which submits nothing; the panel purchase is covered by camp.headless.sales.
   const g1 = byRole['guest-1'];
   for (const peer of [host, g1]) {
     await openCamp(state, peer);
@@ -238,7 +238,7 @@ async function races(state) {
     .map(kind => [kind, eventsOf(ledgerRows, kind).length]));
   assert.deepEqual(counts, {Recruited: recruits.length + 1, JobAssigned: 1, SaleProceeds: 2, OrderAccepted: 1},
     'one committed event per accepted request');
-  return evidence(state, 'phase07.headless.lan.races', peers, {identity, withdrawn, recruits, filled, results,
+  return evidence(state, 'camp.headless.lan.races', peers, {identity, withdrawn, recruits, filled, results,
     clamp: {stock, held: held.campWindow, clamped: clamped.campWindow}, corrected: corrected.campWindow,
     stash: [stashBefore, stashAfter], counts, convergences, steps: state.steps});
 }
@@ -291,7 +291,7 @@ async function orders(state) {
   // guest-1 stand at the wall and send camp-repair together. A panel press races badly with a wire request: the
   // losing panel's priced button disappears with the accepted order, so its press submits nothing; the race uses
   // the wire request on both peers. The panel purchase is covered by guest-1's construction above; the contested
-  // panel press is judged by the rendered phase07.lan.sites contest (07-31).
+  // panel press is judged by the rendered camp.lan.sites contest (07-31).
   await sample(state, host, row => eligibility(row, 'camp-repair', wallId) === undefined
     || eligibility(row, 'camp-repair', wallId)?.Status !== 'Accepted', 'host repair out of reach');
   const purseFar = money(current(host));
@@ -341,7 +341,7 @@ async function orders(state) {
   const purses = peers.reduce((total, peer) => total + money(current(peer)), 0);
   assert.equal(finalStash + purses, openingStash + openingPurses - tier.price - tier.repairFee,
     'carried money plus stash money');
-  return evidence(state, 'phase07.headless.lan.orders', peers, {identity, withdrawn, build: {status: build.status,
+  return evidence(state, 'camp.headless.lan.orders', peers, {identity, withdrawn, build: {status: build.status,
     notice: notice.campWindow,
     charged}, built: site(built, wallId), shots, damaged: site(damaged, wallId), race,
   host: {status: far.runAction.status, purse: [purseFar, farAfter]}, mid, closed: site(closed, wallId),
@@ -363,7 +363,7 @@ async function spectator(state) {
   await standAt(state, g1, 2000, 3500, 'guest-1 east of the fire');
   await openCamp(state, g1);
   const people = await campTab(state, g1, 'People');
-  const victim = current(g1).phase06.control;
+  const victim = current(g1).survivors.control;
   const clear = row => {
     const x = xOf(row, victim);
     return x !== undefined && world(row).Actors.filter(entry => !entry.Hostile && entry.Id !== victim
@@ -371,7 +371,7 @@ async function spectator(state) {
   };
   // Every guest-1 frame from before the lethal shot (07-29 1E-IN-02), so the close is judged from the death frame.
   const g1Frames = stream(state, g1, current(g1), row => ({frame: row.frame, elapsed: elapsedOf(row),
-    corpse: !!corpseOf(row, victim), open: !!row.campWindow?.Open, scope: !!row.phase06.Views.camp}));
+    corpse: !!corpseOf(row, victim), open: !!row.campWindow?.Open, scope: !!row.survivors.Views.camp}));
   const shots = [];
   while (!corpseOf(current(host), victim)) {
     assert(shots.length < 10, 'guest-1 dies within ten arrows');
@@ -383,7 +383,7 @@ async function spectator(state) {
   const death = elapsedOf(await sample(state, host, row => corpseOf(row, victim), 'guest-1 corpse on the host'));
   // Within one host step of its death, guest-1 has no window, no camp scope and the spectator card.
   const seen = await sample(state, g1, row => corpseOf(row, victim), 'guest-1 sees its corpse');
-  const closed = await sample(state, g1, row => !row.campWindow?.Open && !row.phase06.Views.camp
+  const closed = await sample(state, g1, row => !row.campWindow?.Open && !row.survivors.Views.camp
     && row.spectator?.Visible, 'guest-1 spectator without window or scope');
   assert(elapsedOf(closed) - elapsedOf(seen) <= solo.NearStepMs, 'closed within one host step of death');
   g1Frames();
@@ -402,7 +402,7 @@ async function spectator(state) {
   const deadRows = stream(state, g1, tapped, row => row);
   deadRows();
   deadRows.stop();
-  assert(deadRows.rows.every(row => !row.campWindow?.Open && !row.phase06.Views.camp), 'E while dead stays closed');
+  assert(deadRows.rows.every(row => !row.campWindow?.Open && !row.survivors.Views.camp), 'E while dead stays closed');
   // The host recruits meanwhile, and both peers converge on the new People row.
   await toMain(state, host);
   await openCamp(state, host);
@@ -416,11 +416,11 @@ async function spectator(state) {
     await sample(state, peer, row => world(row).People.some(entry => entry.Id === newcomer), peer.role + ' sees it');
   }
   const convergences = [await converge(state, peers, 'recruit while guest-1 is dead')];
-  assert(current(host).phase06.Views.camp, 'the host keeps its own camp scope');
+  assert(current(host).survivors.Views.camp, 'the host keeps its own camp scope');
   // After Respawn, the window opens on Stash only through E at the main building.
   await sample(state, g1, row => row.spectator?.CanRespawn, 'respawn gate');
   await activate(state, g1, 'SpectatorCard/Respawn');
-  const respawned = await sample(state, g1, row => row.phase06.control && row.phase06.control !== victim
+  const respawned = await sample(state, g1, row => row.survivors.control && row.survivors.control !== victim
     && !row.spectator?.Visible, 'guest-1 respawned');
   await toMain(state, g1);
   const ready = await sample(state, g1, row => row.campWindow?.AtMainBuilding === true, 'guest-1 at the main building');
@@ -429,11 +429,11 @@ async function spectator(state) {
   frames();
   frames.stop();
   assert.equal(eventsOf(frames.rows, 'Recruited').length, 1, 'one Recruited event');
-  return evidence(state, 'phase07.headless.lan.spectator', peers, {identity, withdrawn, people: people.campWindow,
+  return evidence(state, 'camp.headless.lan.spectator', peers, {identity, withdrawn, people: people.campWindow,
     victim, shots, death, closed: {frame: closed.frame, Elapsed: elapsedOf(closed), seen: elapsedOf(seen),
       campWindow: closed.campWindow}, dead: {from: elapsedOf(tapped), to: elapsedOf(later), frames:
       deadRows.rows.length}, recruit: {status: recruit.status, newcomer}, convergences,
-    respawned: respawned.phase06.control, reopened: reopened.campWindow, steps: state.steps});
+    respawned: respawned.survivors.control, reopened: reopened.campWindow, steps: state.steps});
 }
 
 async function reset(state) {
@@ -444,11 +444,11 @@ async function reset(state) {
     if (!peer) continue;
     for (let attempt = 0; ; attempt++) {
       const row = current(peer);
-      if (!row?.ready && !row?.phase06) break;
+      if (!row?.ready && !row?.survivors) break;
       if (attempt >= 4) throw new Error('CAMP_RESET ' + role + ' did not return to the ordinary menu');
       await tap(state, peer, key.escape);
       try {
-        await wait(state, () => !current(peer)?.ready && !current(peer)?.phase06, role + ' ordinary reset', 2000);
+        await wait(state, () => !current(peer)?.ready && !current(peer)?.survivors, role + ' ordinary reset', 2000);
       } catch (error) {
         if (!/SUBJECT_TIMEOUT/.test(error.message)) throw error;
       }
@@ -469,9 +469,9 @@ function budgetMs(ids) {
 module.exports = {
   open: native.open, reset, close: state => native.close(state), budgetMs,
   cases: solo.helpers.tracked({
-    'phase07.headless.lan.races': races,
-    'phase07.headless.lan.orders': orders,
-    'phase07.headless.lan.spectator': spectator,
+    'camp.headless.lan.races': races,
+    'camp.headless.lan.orders': orders,
+    'camp.headless.lan.spectator': spectator,
   }),
   caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs,
   helpers: {judgeRace, concurrently, converge, publicRow},

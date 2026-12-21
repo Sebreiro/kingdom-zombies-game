@@ -99,7 +99,7 @@ internal sealed class FoundationDrawObserver
     private void ObserveAppearance()
     {
         _gateway.RequireThread();
-        if (_world is null || !_sample.TryGetProperty(propertyName: "phase06", value: out JsonElement phase)
+        if (_world is null || !_sample.TryGetProperty(propertyName: "survivors", value: out JsonElement phase)
                 || phase.ValueKind is not JsonValueKind.Object
                 || !phase.TryGetProperty(propertyName: "World", value: out JsonElement state)
                 || state.ValueKind is not JsonValueKind.Object
@@ -198,7 +198,7 @@ internal sealed class FoundationDrawObserver
             }
         }
 
-        if (!_sample.TryGetProperty(propertyName: "phase06", value: out JsonElement phase)
+        if (!_sample.TryGetProperty(propertyName: "survivors", value: out JsonElement phase)
                 || phase.ValueKind is not JsonValueKind.Object)
         {
             return;

@@ -9,11 +9,11 @@
 // waits assert no delivery latency (B-14).
 
 const assert = require('node:assert/strict');
-const run = require('./phase06-rendered.cjs');
-const {helpers: native} = require('./phase06-headless.cjs');
-const {helpers: camp7} = require('./phase07-headless.cjs');
+const run = require('./survivors-rendered.cjs');
+const {helpers: native} = require('./survivors-headless.cjs');
+const {helpers: camp7} = require('./camp-headless.cjs');
 const {draws} = require('../../tools/lan-checks/rendered.cjs');
-const solo = require('./phase07-solo.cjs');
+const solo = require('./camp-solo.cjs');
 const {shot, hintFits, panelRules, toMain, openCamp, selectTab, withdrawMoney, walkTo, openSite, escapeSite, activate,
   typeText, eventsSince, record, stopRecording, oneCuePerEvent, campContent, sitePanels} = solo.helpers;
 const {key, actor} = run;
@@ -25,7 +25,7 @@ const variant = '.four-player';
 function rolesFor(selected) {
   const wide = selected.filter(id => id.endsWith(variant));
   assert(selected.length > 0 && (wide.length === 0 || wide.length === selected.length),
-    'one phase07.lan group runs either the host and guest cases or their four-player variants');
+    'one camp.lan group runs either the host and guest cases or their four-player variants');
   return wide.length ? four : pair;
 }
 
@@ -37,11 +37,11 @@ const privateMembers = ['Stamp', 'StashMoney', 'Foods', 'ItemId', 'Quick'];
 function campPrivacy(rows) {
   for (const frame of rows) {
     const row = frame.input ?? frame;
-    const text = JSON.stringify(row.phase06?.World ?? null);
+    const text = JSON.stringify(row.survivors?.World ?? null);
     const leaked = privateMembers.find(name => text.includes('"' + name + '"'));
     if (leaked) throw new Error('CAMP_PRIVACY ' + leaked);
-    const camp = row.phase06?.Views?.camp;
-    if (camp && camp.Epoch !== row.phase06.epoch) throw new Error('CAMP_PRIVACY camp');
+    const camp = row.survivors?.Views?.camp;
+    if (camp && camp.Epoch !== row.survivors.epoch) throw new Error('CAMP_PRIVACY camp');
   }
   return rows.length;
 }
@@ -70,13 +70,13 @@ function contest({winner, loser, before, after, price}) {
   return {winner, loser, price};
 }
 
-const world = row => row.phase06.World;
+const world = row => row.survivors.World;
 const header = row => camp7.header(row);
 const money = row => camp7.money(row);
 
 function formed(row, session, count) {
   return row.snapshot?.SessionId === session && row.snapshot.Participants.length === count
-    && row.snapshot.Participants.every(entry => entry.Ready) && row.phase06.World.Actors.length >= 8;
+    && row.snapshot.Participants.every(entry => entry.Ready) && row.survivors.World.Actors.length >= 8;
 }
 
 // The host enters with the fixture and each guest joins by address; every peer sees the formed session, and the
@@ -97,8 +97,8 @@ async function startCamp(state, mode) {
 // The public camp collections of one frame, after the privacy check every judged frame passes.
 function publicRow(row) {
   campPrivacy([row]);
-  const {Elapsed, Clock, Sites, Portals, Plants, Wildlife, People, Guards, CampEvents} = row.phase06.World;
-  return {frame: row.frame, phase06: {World: {Elapsed, Clock, Sites, Portals, Plants, Wildlife, People, Guards,
+  const {Elapsed, Clock, Sites, Portals, Plants, Wildlife, People, Guards, CampEvents} = row.survivors.World;
+  return {frame: row.frame, survivors: {World: {Elapsed, Clock, Sites, Portals, Plants, Wildlife, People, Guards,
     CampEvents}}};
 }
 
@@ -112,7 +112,7 @@ async function converge(state, label, peers = state.peers) {
     for (;;) {
       for (const pull of streams) pull();
       const framesByRole = Object.fromEntries(peers.map((peer, index) => [peer.role, streams[index].rows
-        .filter(row => row.phase06.World.Elapsed > base)]));
+        .filter(row => row.survivors.World.Elapsed > base)]));
       if (Object.values(framesByRole).every(rows => rows.length > 0)) {
         try { return {label, ...camp7.convergence(framesByRole)}; } catch (error) {
           if (!/CAMP_CONVERGENCE Elapsed/.test(error.message)) throw error;
@@ -334,7 +334,7 @@ async function purchase(state, id) {
   const cues = {host: oneCuePerEvent(rows.host(), recruited), [buyer.role]: oneCuePerEvent(rows[buyer.role](),
     recruited)};
   // The leaving guest returns to the menu through the Escape order; its survivor stays, unassigned (UIC-14, AC-13).
-  const leaverControl = run.last(leaver).input.phase06.control;
+  const leaverControl = run.last(leaver).input.survivors.control;
   const population = header(run.last(host).input).Population;
   await turn(state, leaver, () => run.menu(state, leaver));
   const overflow = await shot(state, host, 'purchase-overflow', (row, draw) => {
@@ -537,12 +537,12 @@ const resetAllowanceMs = 30_000;
 // to 10 000 ms; runs 278e6f8c and 93a4dd06) gives less: races 31 870 -> 110 000, orders 47 172 -> 130 000. The
 // four-player variants keep 480 000 ms for Phase 11.
 const caseAllowanceMs = {
-  'phase07.lan.purchase': 360_000,
-  'phase07.lan.sales': 360_000,
-  'phase07.lan.sites': 360_000,
-  'phase07.lan.purchase.four-player': 480_000,
-  'phase07.lan.sales.four-player': 480_000,
-  'phase07.lan.sites.four-player': 480_000,
+  'camp.lan.purchase': 360_000,
+  'camp.lan.sales': 360_000,
+  'camp.lan.sites': 360_000,
+  'camp.lan.purchase.four-player': 480_000,
+  'camp.lan.sales.four-player': 480_000,
+  'camp.lan.sites.four-player': 480_000,
 };
 
 function budgetMs(ids) {
@@ -559,8 +559,8 @@ const bodies = {purchase, sales, sites};
 
 module.exports = {open: context => run.open(context, rolesFor(context.selectedCases ?? [])), reset: run.reset,
   close: run.close, budgetMs, cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix =>
-    Object.entries(bodies).map(([name, body]) => ['phase07.lan.' + name + suffix, async state => {
-      try { return await body(state, 'phase07.lan.' + name + suffix); } finally { stopRecording(state); }
+    Object.entries(bodies).map(([name, body]) => ['camp.lan.' + name + suffix, async state => {
+      try { return await body(state, 'camp.lan.' + name + suffix); } finally { stopRecording(state); }
     }])))),
   helpers: {rolesFor, startCamp, contest, contested, decision, inert, restingFor, quietSince, clickRecord,
     QuietFrames, QuietMs, soldOut, guestSiteHint, purchase, atMax, selectMax, stockDisabled, campPrivacy, converge,

@@ -13,14 +13,14 @@ const key = {escape: 4194305, enter: 4194309, menu: 4194370, left: 65, right: 68
   inventory: 73, jump: 32, food1: 49, shift: 4194325};
 const stash = {TargetKind: 'Stash', TargetId: 'foundation.stash'};
 const current = peer => lines(path.join(peer.directory, 'frames.ndjson')).at(-1);
-const actor = (row, id = row.phase06.control) => row.phase06.World.Actors.find(entry => entry.Id === id);
-const own = row => row.phase06.Views.own;
-const nearby = row => row.phase06.Views.nearby?.Rows ?? [];
-const external = row => row.phase06.Views.external;
-const item = (row, scope, definition) => row.phase06.Views[scope]?.Rows.find(entry => entry.DefinitionId === definition);
+const actor = (row, id = row.survivors.control) => row.survivors.World.Actors.find(entry => entry.Id === id);
+const own = row => row.survivors.Views.own;
+const nearby = row => row.survivors.Views.nearby?.Rows ?? [];
+const external = row => row.survivors.Views.external;
+const item = (row, scope, definition) => row.survivors.Views[scope]?.Rows.find(entry => entry.DefinitionId === definition);
 const reference = ({Id, Stamp}) => ({Id, Stamp});
 function motionInterval(first, last, movement) {
-  const elapsed = last.phase06.World.Elapsed - first.phase06.World.Elapsed;
+  const elapsed = last.survivors.World.Elapsed - first.survivors.World.Elapsed;
   const distance = actor(last)?.X - actor(first)?.X;
   if (actor(first)?.Movement !== movement || actor(last)?.Movement !== movement || elapsed < 48 || distance <= 0)
     return null;
@@ -41,7 +41,7 @@ async function tap(state, peer, code) {
 function observe(state, peer, predicate, label) {
   return wait(state, () => {
     const frame = current(peer);
-    if (!frame?.phase06?.World || !predicate(frame)) return null;
+    if (!frame?.survivors?.World || !predicate(frame)) return null;
     assert.equal(frame.pid, peer.pid, label);
     assert.equal(frame.nonce, state.nonce, label);
     assert.equal(frame.provenance, 'read-only-state-observation');
@@ -65,7 +65,7 @@ async function open(context, rendered = false) {
 const profileNames = {solo: 'Survivor', host: 'Host', 'guest-1': 'Guest 1', 'guest-2': 'Guest 2', 'guest-3': 'Guest 3'};
 
 function profileRoot(state, role) {
-  assert(Object.hasOwn(profileNames, role), 'unnamed phase06 role ' + role);
+  assert(Object.hasOwn(profileNames, role), 'unnamed survivors role ' + role);
   const root = path.join(state.directory, 'profiles', role);
   const file = path.join(root, 'profiles.json');
   if (!fs.existsSync(file)) {
@@ -95,7 +95,7 @@ async function enter(state, role, mode = null) {
   const peer = await launch(state, role);
   seed(peer, mode);
   await activate(state, peer, role === 'host' ? 'Menu/Host' : 'Menu/Start');
-  const first = await observe(state, peer, row => row.ready && row.phase06.FixtureName === mode,
+  const first = await observe(state, peer, row => row.ready && row.survivors.FixtureName === mode,
     role + ' current initial authority');
   assert(!fs.existsSync(path.join(peer.directory, 'fixture.request')), 'owned fixture request was consumed');
   return {peer, first};
@@ -106,7 +106,7 @@ async function join(state, role) {
   await activate(state, peer, 'Menu/Join');
   await inject(state, peer, {action: 'address', address: '127.0.0.1:' + state.port});
   await activate(state, peer, 'Browser/JoinAddress');
-  await observe(state, peer, row => row.ready && row.phase06.control, role + ' installed public and private state');
+  await observe(state, peer, row => row.ready && row.survivors.control, role + ' installed public and private state');
   return peer;
 }
 
@@ -180,7 +180,7 @@ async function reset(state) {
   if (!peer || !current(peer)?.ready) return;
   await tap(state, peer, key.escape);
   if (current(peer).ready) await tap(state, peer, key.escape);
-  await wait(state, () => !current(peer)?.ready && !current(peer)?.phase06, 'ordinary solo reset');
+  await wait(state, () => !current(peer)?.ready && !current(peer)?.survivors, 'ordinary solo reset');
 }
 
 // Collects every row of a stream numbered `from` or later across reads. The shared reader keeps only its latest 256
@@ -206,7 +206,7 @@ const framesAfter = (peer, before) => contiguous(() => lines(path.join(peer.dire
 
 // A receipt belongs to a submitted request only when its kind matches, it is not a replay and its sequence follows
 // the one observed before submission. When the driver knows the sequence the game allocated to the request (only a
-// phase06-action request's input ack names it), only that exact sequence is the receipt. The workspace submits its own
+// survivors-action request's input ack names it), only that exact sequence is the receipt. The workspace submits its own
 // window, page and close requests, and their receipts can replace the requested one within a single poll (F13: place
 // Applied for 45 ms, then workspace Ready), so every frame written since submission is read, without gaps, not only
 // the latest. Other receipts seen while waiting, before the accepted one or replacing it, are recorded in the case
@@ -244,7 +244,7 @@ function receiptsAfter(rows, before) {
   const seen = [];
   for (const row of rows) {
     const entry = row.runAction;
-    if (row.frame <= after.frame || !row.phase06?.World || !(entry?.sequence > after.sequence)) continue;
+    if (row.frame <= after.frame || !row.survivors?.World || !(entry?.sequence > after.sequence)) continue;
     if (!seen.some(noted => sameReceipt(noted.entry, entry))) seen.push({row, entry});
   }
   return seen;
@@ -252,7 +252,7 @@ function receiptsAfter(rows, before) {
 
 async function action(state, peer, kind, request, expected) {
   const before = current(peer);
-  const submitted = await inject(state, peer, {action: 'phase06-action', kind, request});
+  const submitted = await inject(state, peer, {action: 'survivors-action', kind, request});
   assert(Number.isSafeInteger(submitted) && submitted > (before.runAction?.sequence ?? 0),
     kind + ' input ack names the submitted sequence: ' + submitted);
   const result = await receipt(state, peer, kind, before, kind + ' receipt', {submitted});
@@ -272,7 +272,7 @@ async function shot(state, peer) {
 
 async function world(state) {
   const {peer, first} = await enter(state, 'solo', 'field');
-  const initial = first.phase06.World;
+  const initial = first.survivors.World;
   const hostile = initial.Actors.filter(entry => entry.Hostile);
   assert.equal(hostile.length, 3);
   assert.equal(hostile[0].X, hostile[1].X);
@@ -298,17 +298,17 @@ async function world(state) {
   await tap(state, peer, key.jump);
   const jumped = await observe(state, peer, row => actor(row)?.Y > initial.Ground, 'native air pose');
   assert.equal(actor(jumped).Movement, 'jump');
-  assert.deepEqual(jumped.phase06.World.Actors.filter(entry => entry.Hostile).map(({Id, X}) => [Id, X]),
+  assert.deepEqual(jumped.survivors.World.Actors.filter(entry => entry.Hostile).map(({Id, X}) => [Id, X]),
     hostile.map(({Id, X}) => [Id, X]));
-  return evidence(state, 'phase06.headless.world', [peer], {first, walked, walking, sprinted, sprint, jumped});
+  return evidence(state, 'survivors.headless.world', [peer], {first, walked, walking, sprinted, sprint, jumped});
 }
 
 async function start(state) {
   const {peer, first} = await enter(state, 'solo');
   const config = JSON.parse(fs.readFileSync(path.join(state.root, 'src/godot-game/game/content/config/run.json')));
-  assert.equal(first.phase06.World.Actors.length, config.startingSurvivors);
-  assert(first.phase06.World.Actors.every(entry => !entry.Hostile));
-  assert.equal(first.phase06.World.Actors.filter(entry => entry.BindingId).length, 1);
+  assert.equal(first.survivors.World.Actors.length, config.startingSurvivors);
+  assert(first.survivors.World.Actors.every(entry => !entry.Hostile));
+  assert.equal(first.survivors.World.Actors.filter(entry => entry.BindingId).length, 1);
   assert.deepEqual(own(first).Rows.map(entry => entry.DefinitionId).sort(), [...config.startingOutfit].sort());
   await move(state, peer, key.right, row => nearby(row).some(target => target.Id === stash.TargetId),
     'normal stash reaches current actor');
@@ -327,7 +327,7 @@ async function start(state) {
     assert.equal(stacks.length, stack.stacks, stack.item);
     assert(stacks.every(entry => entry.Quantity === stack.stackQuantity), stack.item);
   }
-  return evidence(state, 'phase06.headless.start', [peer], {first, pages});
+  return evidence(state, 'survivors.headless.start', [peer], {first, pages});
 }
 
 async function inventory(state) {
@@ -337,7 +337,7 @@ async function inventory(state) {
   const browsing = await jumpWhileBrowsing(state, peer);
   const bag = item(shown, 'own', 'IT-23');
   assert(bag?.StorageWidth > 0);
-  const windows = own => inject(state, peer, {action: 'phase06-workspace', own, external: []});
+  const windows = own => inject(state, peer, {action: 'survivors-workspace', own, external: []});
   await windows([bag.Id]);
   const carried = await observe(state, peer, row => item(row, 'own.1', 'IT-22'), 'carried bag contents');
   const pouch = item(carried, 'own.1', 'IT-22');
@@ -361,24 +361,24 @@ async function inventory(state) {
     'one real berry spent');
   const stale = await action(state, peer, 'assign', {Item: reference(berries), Slot: 2}, 'StaleItem');
   assert(!own(stale).Header.Quick.some(entry => entry.Slot === 2));
-  return evidence(state, 'phase06.headless.inventory', [peer], {first, shown, browsing, carried, nesting, assigned,
+  return evidence(state, 'survivors.headless.inventory', [peer], {first, shown, browsing, carried, nesting, assigned,
     consumed, cooldown, changed, stale});
 }
 
 // The workspace captures the jump key (D-08, D-37): every committed frame after a Space tap keeps it open and grounded.
 async function jumpWhileBrowsing(state, peer) {
-  const before = lines(path.join(peer.directory, 'frames.ndjson')).filter(row => row.phase06?.World).at(-1);
+  const before = lines(path.join(peer.directory, 'frames.ndjson')).filter(row => row.survivors?.World).at(-1);
   assert.equal(before.inventoryOpen, true, 'JUMP_KEY_BASELINE');
   // Read at every poll, so the judged span holds every committed frame from Space to the later frame, or fails.
   const frames = framesAfter(peer, before);
   await tap(state, peer, key.jump);
   const later = await observe(state, peer, row => frames().length > 0 && row.frame > before.frame
-    && row.phase06.World.Elapsed >= before.phase06.World.Elapsed + 250, 'committed frames after Space while browsing');
-  const span = frames().filter(row => row.frame <= later.frame && row.phase06?.World);
+    && row.survivors.World.Elapsed >= before.survivors.World.Elapsed + 250, 'committed frames after Space while browsing');
+  const span = frames().filter(row => row.frame <= later.frame && row.survivors?.World);
   assert(span.length > 1, 'JUMP_KEY_SPAN');
   for (const row of span) {
     assert.equal(row.inventoryOpen, true, 'JUMP_KEY_CLOSED_INVENTORY');
-    assert.equal(actor(row).Y, row.phase06.World.Ground, 'JUMP_KEY_LEFT_GROUND');
+    assert.equal(actor(row).Y, row.survivors.World.Ground, 'JUMP_KEY_LEFT_GROUND');
     assert.notEqual(actor(row).Movement, 'jump', 'JUMP_KEY_STARTED_JUMP');
   }
   return later;
@@ -400,40 +400,40 @@ async function combat(state) {
   assert.equal(item(empty, 'own', 'IT-07').Condition, item(fired, 'own', 'IT-07').Condition);
   await inject(state, peer, {action: 'fixture-attack', Target: 'fixture.bow'});
   await inject(state, peer, {action: 'fixture-step', Elapsed: 500});
-  const wall = await observe(state, peer, row => row.phase06.World.Defenses.find(entry => entry.Id === 'fixture.living-wall')
+  const wall = await observe(state, peer, row => row.survivors.World.Defenses.find(entry => entry.Id === 'fixture.living-wall')
     ?.Living === false, 'actual hostile projectile destroyed living defense');
-  return evidence(state, 'phase06.headless.combat', [peer], {first, fired, empty, wall});
+  return evidence(state, 'survivors.headless.combat', [peer], {first, fired, empty, wall});
 }
 
 async function lifecycle(state) {
   const {peer, first} = await enter(state, 'solo', 'life');
   await inject(state, peer, {action: 'fixture-attack', Target: 'fixture.melee-a'});
-  const dead = await observe(state, peer, row => row.spectator?.Visible && row.phase06.deathEpoch > 0, 'committed lethal transition');
+  const dead = await observe(state, peer, row => row.spectator?.Visible && row.survivors.deathEpoch > 0, 'committed lethal transition');
   assert.equal(dead.hud, null);
   assert(!own(dead), 'dead control cannot read private carried views');
-  const corpse = dead.phase06.World.Corpses.find(body => body.SurvivorId === first.phase06.control);
+  const corpse = dead.survivors.World.Corpses.find(body => body.SurvivorId === first.survivors.control);
   assert(corpse?.Equipment.some(entry => entry.DefinitionId === 'IT-23'));
   assert.equal(dead.spectator.CanRespawn, false);
   const ready = await observe(state, peer, row => row.spectator?.CanRespawn, 'one second host-time gate');
   await activate(state, peer, 'SpectatorCard/Respawn');
-  const successor = await observe(state, peer, row => row.phase06.epoch > 0 && row.phase06.control !== first.phase06.control,
+  const successor = await observe(state, peer, row => row.survivors.epoch > 0 && row.survivors.control !== first.survivors.control,
     'explicit respawn assigned a different real survivor');
   assert.equal(successor.bindingId, first.bindingId);
   assert.equal(successor.playerId, first.playerId);
   assert.deepEqual(own(successor).Rows.map(entry => entry.DefinitionId).sort(), ['IT-11', 'IT-12', 'IT-17']);
   await inject(state, peer, {action: 'fixture-step', Elapsed: 180000});
-  const cleanup = await observe(state, peer, row => !row.phase06.World.Loot.some(entry => entry.Id === 'fixture.empty'),
+  const cleanup = await observe(state, peer, row => !row.survivors.World.Loot.some(entry => entry.Id === 'fixture.empty'),
     'empty loot expiry');
-  assert(cleanup.phase06.World.Loot.some(entry => entry.Id === 'fixture.supplies'));
-  assert(cleanup.phase06.World.Corpses.some(entry => entry.Id === corpse.Id));
-  return evidence(state, 'phase06.headless.lifecycle', [peer], {first, dead, ready, successor, cleanup});
+  assert(cleanup.survivors.World.Loot.some(entry => entry.Id === 'fixture.supplies'));
+  assert(cleanup.survivors.World.Corpses.some(entry => entry.Id === corpse.Id));
+  return evidence(state, 'survivors.headless.lifecycle', [peer], {first, dead, ready, successor, cleanup});
 }
 
 // The public World a role receives, with each Phase 7 camp site's structure Health left out: every peer sees a site's
 // health in the site panel (07-UI-SPEC), so that one member is public. Every other site member and every other World
 // collection is still scanned for the private field names.
 function publicWorld(row) {
-  const world = row.phase06.World;
+  const world = row.survivors.World;
   if (!Array.isArray(world.Sites)) return world;
   return {...world, Sites: world.Sites.map(({Health, ...site}) => site)};
 }
@@ -444,17 +444,17 @@ function privacy(agreement, peers) {
   assert(count >= 2 && agreement.length === count, 'one agreement row per role');
   assert.equal(new Set(peers.map(peer => peer.pid)).size, count);
   assert.equal(new Set(agreement.map(row => row.bindingId)).size, count);
-  assert.equal(new Set(agreement.map(row => row.phase06.control)).size, count);
+  assert.equal(new Set(agreement.map(row => row.survivors.control)).size, count);
   assert.equal(new Set(agreement.map(row => row.snapshot.SessionId)).size, 1);
-  assert.equal(agreement[0].phase06.World.Actors.filter(entry => !entry.Hostile).length, 8);
+  assert.equal(agreement[0].survivors.World.Actors.filter(entry => !entry.Hostile).length, 8);
   const personal = [];
   for (const row of agreement) {
     assert.equal(row.snapshot.Participants.length, count);
     assert(row.snapshot.Participants.every(entry => entry.Ready));
     assert.deepEqual(peers.map(peer => row.snapshot.Participants.find(entry => entry.Actor.PlayerId === peer.profile)
       ?.Label), peers.map(peer => profileNames[peer.role]), 'each player publishes its own distinct profile name');
-    assert.equal(own(row).Header.SurvivorId, row.phase06.control);
-    assert(own(row).Rows.length >= 3 && own(row).Rows.every(entry => entry.Location.TargetId === row.phase06.control));
+    assert.equal(own(row).Header.SurvivorId, row.survivors.control);
+    assert(own(row).Rows.length >= 3 && own(row).Rows.every(entry => entry.Location.TargetId === row.survivors.control));
     personal.push(...own(row).Rows.map(entry => entry.Id));
     assert(!/"(?:Stamp|Quantity|ItemId|RootTime|Quick|Health|Stamina)"/.test(JSON.stringify(publicWorld(row))),
       'private fields absent from public publication');
@@ -468,7 +468,7 @@ async function lanPrivacy(state) {
   for (let index = 1; index <= 3; index++) peers.push(await join(state, 'guest-' + index));
   const agreement = await wait(state, () => {
     const latest = peers.map(current);
-    return latest.every(row => row?.phase06?.World?.Loot.filter(entry =>
+    return latest.every(row => row?.survivors?.World?.Loot.filter(entry =>
       entry.Id.startsWith('fixture.wire-persistent-loot-')).length === 420 && own(row)?.Rows.length
       && row.snapshot?.Participants.length === 4 && row.snapshot.Participants.every(entry => entry.Ready)) && latest;
   }, 'four real recipient publications');
@@ -483,10 +483,10 @@ async function lanPrivacy(state) {
     'passive stash appears on moving into range');
   assert([apart, back].every(row => own(row).Revision === ownRevision && !external(row)),
     'unrelated owned item rows were not republished and no target was opened');
-  assert(apart.phase06.World.Elapsed > before.phase06.World.Elapsed && back.phase06.World.Elapsed > apart.phase06.World.Elapsed);
-  assert(Buffer.byteLength(JSON.stringify(back.phase06.World)) > 32768, 'real public state exceeds a single packet');
+  assert(apart.survivors.World.Elapsed > before.survivors.World.Elapsed && back.survivors.World.Elapsed > apart.survivors.World.Elapsed);
+  assert(Buffer.byteLength(JSON.stringify(back.survivors.World)) > 32768, 'real public state exceeds a single packet');
   assert(Math.abs(back.snapshot.Participants.find(row => row.BindingId === back.bindingId).Actor.PositionSubunits
-    - (actor(back).X - back.phase06.World.OriginX)) <= 0.5, 'current roster position travels with its world');
+    - (actor(back).X - back.survivors.World.OriginX)) <= 0.5, 'current roster position travels with its world');
   const atMain = await observe(state, watcher, row => row.campWindow?.AtMainBuilding === true,
     'camp scope reports the main building in reach');
   await tap(state, watcher, key.interact);
@@ -502,18 +502,18 @@ async function lanPrivacy(state) {
   'returning to Stash preselects the stash');
   await activate(state, watcher, 'InventoryWorkspace/InventoryPanels/NearbyTarget');
   await activate(state, watcher, 'InventoryWorkspace/InventoryPanels/NextNearbyPage');
-  const next = await observe(state, watcher, row => row.phase06.Views.nearby?.Header.Page === 2
+  const next = await observe(state, watcher, row => row.survivors.Views.nearby?.Header.Page === 2
     && nearby(row).length > 0 && !reachable(row), 'native next page keeps the bounded authorized target list');
   assert.equal(own(next).Revision, own(selector).Revision, 'paging never replaces its unrelated inventory rows');
   assert.deepEqual(own(next).Rows, own(selector).Rows);
-  const secondPageTarget = next.phase06.Views.nearby.Rows[0];
+  const secondPageTarget = next.survivors.Views.nearby.Rows[0];
   const node = 'NearbyChoice_Pile_' + Buffer.from(secondPageTarget.Id).toString('hex').toUpperCase();
   await activate(state, watcher, 'InventoryWorkspace/InventoryPanels/NearbyChoices/Rows/' + node);
   const pile = await observe(state, watcher, row => external(row)?.Header.TargetId === secondPageTarget.Id,
     'new page offers actual authorized loot');
   await activate(state, watcher, 'InventoryWorkspace/InventoryPanels/NearbyTarget');
   await activate(state, watcher, 'InventoryWorkspace/InventoryPanels/PreviousNearbyPage');
-  const returned = await observe(state, watcher, row => row.phase06.Views.nearby?.Header.Page === 1
+  const returned = await observe(state, watcher, row => row.survivors.Views.nearby?.Header.Page === 1
     && reachable(row) && external(row)?.Token === external(pile).Token,
   'return to the reachable stash page preserves the previously selected loot authorization');
   const dense = await checkLooseItems(state, watcher, peers);
@@ -530,7 +530,7 @@ async function lanPrivacy(state) {
     const open = await observe(state, peer, row => item(row, 'external', 'IT-23'), 'currently visible backpack');
     const bag = item(open, 'external', 'IT-23');
     await action(state, peer, 'place', {Item: reference(bag), Token: external(open).Token, Container: null,
-      Amount: null, Destination: {Kind: 'equipment', TargetId: open.phase06.control, Slot: 'backpack',
+      Amount: null, Destination: {Kind: 'equipment', TargetId: open.survivors.control, Slot: 'backpack',
         GridId: null, X: null, Y: null, Rotated: null}}, 'Applied');
     await observe(state, peer, row => item(row, 'own', 'IT-23')?.Id === bag.Id, 'guest equipped its own bag');
   }
@@ -543,13 +543,13 @@ async function lanPrivacy(state) {
   assert.deepEqual(receipts.map(row => row.runAction.status).sort(), ['AccessLost', 'Applied']);
   const corrected = await Promise.all(guests.map((peer, index) => {
     const storage = own(receipts[index]).Rows.filter(entry => entry.StorageWidth > 0).map(entry => entry.Id);
-    return inject(state, peer, {action: 'phase06-workspace', own: storage, external: []})
-      .then(() => observe(state, peer, row => storage.every(id => Object.entries(row.phase06.Views)
+    return inject(state, peer, {action: 'survivors-workspace', own: storage, external: []})
+      .then(() => observe(state, peer, row => storage.every(id => Object.entries(row.survivors.Views)
         .some(([scope, view]) => scope.startsWith('own.') && view.Header.ContainerId === id)) && external(row)?.Rows
         .every(entry => entry.Id !== contested.Id), 'corrected stash and own bag'));
   }));
   for (const [index, row] of corrected.entries()) {
-    const claimed = Object.entries(row.phase06.Views).filter(([scope]) => scope.startsWith('own.'))
+    const claimed = Object.entries(row.survivors.Views).filter(([scope]) => scope.startsWith('own.'))
       .flatMap(([, view]) => view.Rows).find(entry => entry.Id === contested.Id);
     if (receipts[index].runAction.status === 'Applied') assert.equal(claimed?.Id, contested.Id);
     else assert.equal(claimed, undefined);
@@ -564,7 +564,7 @@ async function lanPrivacy(state) {
     'settle the movement receipt before submitting the remote selection');
   const remote = await action(state, guest, 'select', stash, 'AccessLost');
   assert(!external(remote), 'remote stash reveals no rows or token');
-  return evidence(state, 'phase06.headless.lan-privacy', peers,
+  return evidence(state, 'survivors.headless.lan-privacy', peers,
     {agreement, apart, back, atMain, camp, people, selector, next, pile, returned, dense, selected, closedCamp, views,
       receipts, corrected, revoked, remote});
 }
@@ -572,7 +572,7 @@ async function lanPrivacy(state) {
 function settledNearbyWorkspace(row) {
   const owned = own(row);
   if (!row.inventoryOpen || !owned) return false;
-  const windows = Object.entries(row.phase06.Views).filter(([scope]) => scope.startsWith('own.'));
+  const windows = Object.entries(row.survivors.Views).filter(([scope]) => scope.startsWith('own.'));
   return owned.Rows.filter(item => item.Location.Kind === 'equipment' && item.StorageWidth > 0)
     .every(item => windows.some(([, view]) => view.Header.ContainerId === item.Id && view.Revision === owned.Revision));
 }
@@ -614,9 +614,9 @@ async function checkLooseItems(state, watcher, peers) {
   const grip = path + 'Bag_' + opened.pouch.Id + '/MoveBag';
   await inject(state, watcher, {action: 'focus', control: grip});
   const refreshed = await updateLoosePile(state, peers[0], watcher, bag.Id, opened.pouch.Id, target);
-  await inject(state, watcher, {action: 'phase06-focused', control: grip});
+  await inject(state, watcher, {action: 'survivors-focused', control: grip});
   await action(state, watcher, 'place', {Item: reference(bag), Token: external(refreshed).Token, Container: null,
-    Amount: null, Destination: {Kind: 'equipment', TargetId: first.phase06.control, Slot: 'backpack',
+    Amount: null, Destination: {Kind: 'equipment', TargetId: first.survivors.control, Slot: 'backpack',
       GridId: null, X: null, Y: null, Rotated: null}}, 'Applied');
   const moved = await observe(state, watcher, row => item(row, 'own', 'IT-23')?.Id === bag.Id && external(row)
     && !windowFor(row, bag.Id) && !windowFor(row, opened.pouch.Id),
@@ -642,7 +642,7 @@ async function updateLoosePile(state, host, watcher, bagId, pouchId, target) {
 }
 
 function windowFor(row, id) {
-  return Object.entries(row.phase06.Views).find(([scope, view]) => scope.startsWith('external.')
+  return Object.entries(row.survivors.Views).find(([scope, view]) => scope.startsWith('external.')
     && view.Header.ContainerId === id && view.Token === external(row)?.Token)?.[1];
 }
 
@@ -663,12 +663,12 @@ async function openLooseBagTree(state, peer, panels, bag) {
 }
 
 module.exports = {open, reset, close: state => close(state), cases: tracked({
-  'phase06.headless.world': world,
-  'phase06.headless.start': start,
-  'phase06.headless.inventory': inventory,
-  'phase06.headless.combat': combat,
-  'phase06.headless.lifecycle': lifecycle,
-  'phase06.headless.lan-privacy': lanPrivacy,
+  'survivors.headless.world': world,
+  'survivors.headless.start': start,
+  'survivors.headless.inventory': inventory,
+  'survivors.headless.combat': combat,
+  'survivors.headless.lifecycle': lifecycle,
+  'survivors.headless.lan-privacy': lanPrivacy,
 }), helpers: {open, close, ended, key, current, actor, own, nearby, external, item, wait, observe, launch, seed,
   evidence, privacy, publicWorld, inject, motionInterval, profileNames, receipt, receiptsAfter, contiguous, framesAfter,
   begin,
