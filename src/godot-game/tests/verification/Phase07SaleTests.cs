@@ -428,7 +428,7 @@ public sealed class Phase07SaleTests
 
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
         (AllBerries(session: session) + (sold ? 10 : 0)).ShouldBe(expected: 10);
-        StashMoney(session: session).ShouldBe(expected: sold ? 220 : 210);
+        StashMoney(session: session).ShouldBe(expected: sold ? 2020 : 2010);
     }
 
     private static void MoveStash(FoundationSession session, WorldPoint contact)
