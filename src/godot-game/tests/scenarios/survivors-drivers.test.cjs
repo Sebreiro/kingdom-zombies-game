@@ -1040,7 +1040,7 @@ test('Roster_DistinctNames_MatchSnapshotSlots', async t => {
   });
 });
 
-test('LanRoles_DevelopmentPcAndPhase11Variants_SelectHostAndGuestOrFourRoles', async t => {
+test('LanRoles_DevelopmentPcAndFourPlayerVariants_SelectHostAndGuestOrFourRoles', async t => {
   await t.test('the saved cases run a host and one guest', () => {
     assert.deepEqual(lan.rolesFor(['survivors.lan.population', 'survivors.lan.succession']), ['host', 'guest-1']);
   });

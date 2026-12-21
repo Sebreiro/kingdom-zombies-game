@@ -54,9 +54,9 @@ const criticalSmoke = new Set([
   'gameplay-checks.rendered.tracer',
   'lan-checks.rendered.walkers'
 ]);
-const phase2Scenarios = '.planning/phases/02-playable-foundation/02-SCENARIOS.md';
-const phase3Scenarios = '.planning/phases/03-four-player-lan-foundation/03-SCENARIOS.md';
-const phase4Scenarios = '.planning/phases/04-asset-production/04-SCENARIOS.md';
+const soloScenarios = '.planning/phases/02-playable-foundation/02-SCENARIOS.md';
+const lanScenarios = '.planning/phases/03-four-player-lan-foundation/03-SCENARIOS.md';
+const assetScenarios = '.planning/phases/04-asset-production/04-SCENARIOS.md';
 
 const ruleInputs = {
   rules: ['docs/code/', tools + 'code-rules/', tests + 'Analyzers/'],
@@ -230,7 +230,7 @@ function gameplayRows(manifest) {
         'Use fresh test inputs and release owned resources.',
       roles: rendered ? ['solo'] : ['test process'],
       evidence: rendered ? ['native input', 'observed state', 'component logs', ...item.images] : ['proof', 'test report', 'log'],
-      scenario: phase2Scenarios,
+      scenario: soloScenarios,
       freshProcessReason: rendered ? 'The solo group isolates its profile and desktop from LAN and inspection.' : undefined
     });
   });
@@ -245,7 +245,7 @@ function lanRows(manifest) {
     const native = item.implementation === 'native-headless';
     const critical = criticalSmoke.has('lan-checks.' + item.id);
     const deferred = item.deferredTo === 11;
-    const fourParticipants = deferred && !item.phase11Variant;
+    const fourParticipants = deferred && !item.fourPlayerVariant;
     const row = legacy('lan-checks', deferred ? 11 : 3, item, {
       status: deferred ? 'planned' : 'required',
       runGroup: native ? 'lan-checks.headless.' + item.id : 'lan-checks.' + item.runGroup + (fourParticipants ? '.four-player' : ''),
@@ -257,7 +257,7 @@ function lanRows(manifest) {
       rationale: critical ? 'A host and a guest must each walk while the other observes the same state.' :
         deferred ? item.deferredReason : item.rationale,
       tags: rendered ? ['foundation', 'lan', 'lan-rendered'] : ['foundation', 'lan', 'lan-proof'],
-      scenario: phase3Scenarios,
+      scenario: lanScenarios,
       setup: item.id === 'network.discovery-profile' ?
         'Use an owned pinned headless host and two successive profile processes sharing the same isolated profile root.' : item.setup,
       evidence: native ? [...item.evidence, 'subject durationMilliseconds and per-role launch records'] : item.evidence,
@@ -268,17 +268,17 @@ function lanRows(manifest) {
         item.runGroup === 'G4' ? 'Reuse live G3 peers if present. An isolated G4 replay needs a fresh host and guest.' :
         'The play group uses an owned host and one guest process.'
     });
-    return item.phase11Variant ? [row, fourPlayerRow(row, item)] : [row];
+    return item.fourPlayerVariant ? [row, fourPlayerRow(row, item)] : [row];
   });
 }
 
 // The four-player rendered form of a reduced LAN case, owned by Phase 11 and never selected before it (D-49).
 function fourPlayerRow(row, item) {
-  const variant = item.phase11Variant;
+  const variant = item.fourPlayerVariant;
   const hosts = variant.hosts ?? 1;
   return {
     ...row,
-    // Its own lan-checks ID, so the runner applies phase11Variant and maps the form's result to this row (RR4-01).
+    // Its own lan-checks ID, so the runner applies fourPlayerVariant and maps the form's result to this row (RR4-01).
     id: row.id + '.four-player', legacyId: row.legacyId + '.four-player', variant: 'four-player', variantOf: row.id,
     owner: 11, status: 'planned',
     acceptancePhase: undefined, runGroup: row.runGroup + '.four-player', importance: 'High',
@@ -296,7 +296,7 @@ const handoffActivations = Object.freeze(new Map([
   [6, Object.freeze({group: 'survivors.inspection', driver: 'src/godot-game/tests/scenarios/survivors-inspection.cjs',
     tags: ['survivors', 'inspection', 'asset-rendered'], phaseEnd: true})],
   [7, Object.freeze({group: 'camp.inspection', driver: 'src/godot-game/tests/scenarios/camp-inspection.cjs',
-    tags: ['phase4-handoff', 'inspection', 'asset-rendered'],
+    tags: ['asset-handoff', 'inspection', 'asset-rendered'],
     // 07-29 1E-WR-01: the hub driver also requires the asset-pipeline evidence and content helpers and the shared
     // rendered process helpers, so a change to any of them reselects the rows. 2R2-IN-05: the rows also run the game's
     // engine project and compile from its project file.
@@ -321,7 +321,7 @@ function assetRows(manifest, handoff) {
       importance: smoke ? 'High' : item.importance === 'Critical' ? 'High' : item.importance,
       rationale: item.rationale,
       tags: ['inspection', 'asset-rendered'],
-      scenario: phase4Scenarios,
+      scenario: assetScenarios,
       setup: smoke ? 'Launch the current reviewed, imported source inspection hub in a 1280×720 owned window.' : item.setup,
       actions: smoke ? ['Visit all eight categories using real input.', 'Read resource and category state and capture each category.'] : item.actions,
       expected: smoke ? 'Every category is reachable, has current observed state and supplies a decoded screenshot for P1–P4 review.' : item.expected,
@@ -336,15 +336,15 @@ function assetRows(manifest, handoff) {
     });
   });
   const source = manifest.cases.map(item => {
-    const phase11 = deferredAssetGates.has(item.id);
+    const nightly = deferredAssetGates.has(item.id);
     const module = item.sourceBinding?.module;
     const inputs = module ? [module, ...(liveAssetInputs[path.posix.basename(module)] ?? [])] : [];
     if (['layouts.identity', 'layouts.identity-integrity', 'layouts.application-icon', 'text.catalog',
       'text.support-catalog'].includes(item.id)) {
       inputs.push('src/godot-game/game/content/packs/ui-identity.json');
     }
-    return legacy('asset-pipeline', phase11 ? 11 : 4, item, {
-      status: phase11 ? 'planned' : 'required',
+    return legacy('asset-pipeline', nightly ? 11 : 4, item, {
+      status: nightly ? 'planned' : 'required',
       acceptancePhase: item.id === 'world.replacement' ? 5 : undefined,
       tier: 2, order: item.order + 1,
       importance: item.importance === 'Critical' ? 'High' : item.importance,
@@ -352,7 +352,7 @@ function assetRows(manifest, handoff) {
       tags: [...new Set(['asset-source', 'asset-' + item.group,
         ...(normalizedSupportConsumers.has(item.id) ? ['asset-live-support'] : [])])],
       inputs,
-      scenario: phase4Scenarios
+      scenario: assetScenarios
     });
   });
   return [...source, ...rendered];

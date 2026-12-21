@@ -82,7 +82,7 @@ test('Phase 6 rendered cases select only the saved roles and preserve aggregate 
   }
 });
 
-test('RenderedLan_DevelopmentPc_RunsHostAndOneGuestAndLeavesFourPlayerFormsToPhase11', () => {
+test('RenderedLan_DevelopmentPc_RunsHostAndOneGuestAndLeavesFourPlayerFormsToNightly', () => {
   const catalog = loadCatalog(root);
   const lan = catalog.cases.filter(row => row.tier === 3 && (row.adapter === 'lan-checks' || row.group === 'survivors.lan'));
   const participants = row => row.roles.filter(role => role === 'host' || role.startsWith('guest'));
@@ -133,12 +133,12 @@ test('FourPlayerVariant_LanChecksSelection_RunsItsOwnRolesHostsImagesAndScreens'
     const [item] = lanSelect(manifest, ['--case', row.legacyId], {planned: true}).selected;
     assert.equal(item.id, row.legacyId, row.id);
     assert.equal(item.variantOf, base.id, row.id);
-    assert.equal(item.phase11Variant, undefined, row.id);
-    assert.deepEqual(item.roles, base.phase11Variant.roles ?? base.roles, row.id);
+    assert.equal(item.fourPlayerVariant, undefined, row.id);
+    assert.deepEqual(item.roles, base.fourPlayerVariant.roles ?? base.roles, row.id);
     assert.deepEqual(item.roles, row.roles, row.id);
-    assert.equal(item.hosts, base.phase11Variant.hosts, row.id);
+    assert.equal(item.hosts, base.fourPlayerVariant.hosts, row.id);
     for (const key of ['imagesByRole', 'screensByRole']) {
-      if (base.phase11Variant[key]) assert.deepEqual(item[key], base.phase11Variant[key], row.id + '/' + key);
+      if (base.fourPlayerVariant[key]) assert.deepEqual(item[key], base.fourPlayerVariant[key], row.id + '/' + key);
     }
   }
   const pick = id => lanSelect(manifest, ['--case', id], {planned: true}).selected[0];
@@ -304,7 +304,7 @@ test('HandoffActivation_Owner7_RunsSixExactHubRowsInCampInspection', () => {
     assert.equal(row.procedure, 'src/godot-game/tools/asset-pipeline/check.cjs');
     assert.deepEqual(row.requirements, ['ASSET-04']);
     assert.deepEqual(row.roles, ['inspection-hub']);
-    assert.deepEqual(row.tags, ['phase4-handoff', 'inspection', 'asset-rendered']);
+    assert.deepEqual(row.tags, ['asset-handoff', 'inspection', 'asset-rendered']);
     assert.deepEqual(row.inputs, ['src/godot-game/tests/scenarios/survivors-inspection.cjs',
       'src/godot-game/tools/asset-pipeline/evidence.cjs', 'src/godot-game/tools/asset-pipeline/content.cjs',
       'src/godot-game/tools/gameplay-checks/rendered.cjs', 'src/godot-game/game/project.godot',
@@ -605,7 +605,7 @@ test('CampCatalog_RenderedInputs_ReselectRows', () => {
   }
 });
 
-test('CampCatalog_ReleaseRows_StayPlannedForPhase10', () => {
+test('CampCatalog_ReleaseRows_StayPlannedForRelease', () => {
   const catalog = loadCatalog(root);
   const release = ['A-06', 'A-10', 'A-11', 'A-12', 'A-13', 'A-15', 'A-18', 'A-19', 'A-20', 'A-21', 'A-25', 'A-29'];
   assert.deepEqual(ids(catalog.cases.filter(row => /^A-\d\d$/.test(row.id) && row.owner === 7)), release);

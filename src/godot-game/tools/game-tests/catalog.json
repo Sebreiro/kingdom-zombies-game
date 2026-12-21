@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "groups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.packaged", "phase11.certification", "release.environments", "camp.headless", "camp.solo", "camp.lan"],
-  "runGroups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.lan.four-player", "survivors.packaged", "phase11.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "camp.headless", "camp.headless.lan", "camp.solo", "camp.lan", "camp.lan.four-player"],
+  "groups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.packaged", "nightly.certification", "release.environments", "camp.headless", "camp.solo", "camp.lan"],
+  "runGroups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.lan.four-player", "survivors.packaged", "nightly.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "camp.headless", "camp.headless.lan", "camp.solo", "camp.lan", "camp.lan.four-player"],
   "cases": [
     {
       "id": "survivors.solo.world",
@@ -889,8 +889,8 @@
     {
       "id": "TEST-11",
       "adapter": "procedure",
-      "group": "phase11.certification",
-      "runGroup": "phase11.certification",
+      "group": "nightly.certification",
+      "runGroup": "nightly.certification",
       "order": 1,
       "owner": 11,
       "title": "Scheduled full regression testing",
@@ -910,8 +910,8 @@
     {
       "id": "TEST-12",
       "adapter": "procedure",
-      "group": "phase11.certification",
-      "runGroup": "phase11.certification",
+      "group": "nightly.certification",
+      "runGroup": "nightly.certification",
       "order": 2,
       "owner": 11,
       "title": "Complete runner and platform certification",

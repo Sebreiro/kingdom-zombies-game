@@ -10,7 +10,7 @@ test('exact all-selection preserves the independent required case set',()=>{
   for(const args of [['--case',''],['--case','one,one'],['--case','unknown'],['--group','unknown'],['--all','--case','one']])assert.throws(()=>select(catalog,args));
 });
 
-test('Select_DeferredAdmissionAndTimingBeforePhase11_AreLeftOutOfAllGroupAndFailedAndRejectedByCase',()=>{
+test('Select_DeferredAdmissionAndTimingBeforeNightly_AreLeftOutOfAllGroupAndFailedAndRejectedByCase',()=>{
   const manifest=require('./required-cases.json'),ids=rows=>rows.map(row=>row.id);
   for(const args of [['--all'],['--group','rendered']]){
     const selection=select(manifest,args);

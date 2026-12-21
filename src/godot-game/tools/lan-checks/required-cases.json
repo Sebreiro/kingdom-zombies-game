@@ -970,7 +970,7 @@
       "imageScreens": {
         "manual-ready": "game"
       },
-      "phase11Variant": {
+      "fourPlayerVariant": {
         "hosts": 4
       }
     },
@@ -1142,7 +1142,7 @@
       ],
       "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
       "needsGameWindow": true,
-      "phase11Variant": {
+      "fourPlayerVariant": {
         "roles": [
           "host",
           "guest1",
@@ -1203,7 +1203,7 @@
       ],
       "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
       "needsGameWindow": true,
-      "phase11Variant": {
+      "fourPlayerVariant": {
         "roles": [
           "host",
           "guest1",
@@ -1279,7 +1279,7 @@
           "timing-host-focus-stop"
         ]
       },
-      "phase11Variant": {
+      "fourPlayerVariant": {
         "roles": [
           "host",
           "guest1",
@@ -1402,7 +1402,7 @@
       ],
       "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
       "needsGameWindow": true,
-      "phase11Variant": {
+      "fourPlayerVariant": {
         "roles": [
           "host",
           "guest1",
@@ -1546,7 +1546,7 @@
       ],
       "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
       "needsGameWindow": true,
-      "phase11Variant": {
+      "fourPlayerVariant": {
         "roles": [
           "host",
           "guest1",
@@ -1605,7 +1605,7 @@
       ],
       "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
       "needsGameWindow": true,
-      "phase11Variant": {
+      "fourPlayerVariant": {
         "roles": [
           "host",
           "guest1",
@@ -1669,7 +1669,7 @@
         "host": "game",
         "guest1": "menu"
       },
-      "phase11Variant": {
+      "fourPlayerVariant": {
         "roles": [
           "host",
           "guest1",
