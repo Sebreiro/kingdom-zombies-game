@@ -567,7 +567,7 @@ test('Phase07Catalog_Impact_SelectsOnlyPhase07Rows', () => {
   // 07-29 1E-IN-03: each Phase 7 path selects every required Phase 7 row except the inspection hub rows, and the
   // text-data case module selects none of them (it is not a Phase 7 input).
   for (const file of ['core/camp/duty/BuildDuty.cs', 'game/foundation/camp/tabs/FoundationCampWindow.cs',
-    'tests/verification/Phase07CampSeamTests.cs', 'tests/scenarios/phase07-headless-lan.cjs', 'game/content/text/en.json']) {
+    'tests/verification/CampSeamTests.cs', 'tests/scenarios/phase07-headless-lan.cjs', 'game/content/text/en.json']) {
     const chosen = ids(pick(['src/godot-game/' + file]).filter(row => row.tags.includes('phase07')));
     assert.deepEqual(chosen, stored, file);
   }
@@ -792,7 +792,7 @@ test('VerificationCatalog_GroupSources_AreInputsOfTheirRow', () => {
       assert(!groups.get(name).some(file => groups.get(other).includes(file)), name + ' and ' + other + ' share a file');
     }
   }
-  assert(outside.has(verificationTests + 'Phase07CampSeamTests.cs'));
+  assert(outside.has(verificationTests + 'CampSeamTests.cs'));
   assert(!outside.has(verificationTests + 'ProofProtocol.cs'));
   assert.doesNotThrow(() => verifyVerificationGroups(rows.map(row => row.legacyId),
     Object.keys(FLOORS).filter(name => name !== CONTROL), new Map([...groups].filter(([name]) => name !== CONTROL))));
@@ -833,7 +833,7 @@ test('VerificationSelection_SourceOutsideEveryGroup_SelectsAllSixGroups', () => 
 test('VerificationSelection_TierOnlyTestOrBuildOutput_SelectsNoGroup', () => {
   const catalog = loadCatalog(root);
   // basic.pure runs a Tier-only test file at every phase end; bin and obj hold build output, not sources.
-  for (const file of ['Phase07CampSeamTests.cs', 'bin/Debug/net10.0/Generated.cs', 'obj/Debug/net10.0/Generated.cs',
+  for (const file of ['CampSeamTests.cs', 'bin/Debug/net10.0/Generated.cs', 'obj/Debug/net10.0/Generated.cs',
     'Models/obj/Generated.cs']) {
     assert.deepEqual(verificationPicks(catalog, [file]), [], file);
   }

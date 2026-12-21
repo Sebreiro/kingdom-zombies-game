@@ -523,7 +523,7 @@ test('SettledView_OutsidePanel_Rejected', async t => {
       String.raw`\{`, String.raw`return edges is \{ \} extent`,
       String.raw`\? new \{ left = extent\.Left, top = extent\.Top, right = extent\.Right, bottom = extent\.Bottom \} : null;`));
     // D-32: the drawn extent (text band, then every clipping ancestor) is recorded beside the full rect. The band and
-    // clip arithmetic is FoundationPresentation.TextBand and Clipped, executed by Phase07WorldCueTests
+    // clip arithmetic is FoundationPresentation.TextBand and Clipped, executed by CampWorldCueTests
     // (repair1R-IN-01); these pins hold the observer to calling them with the label's own values.
     assert.match(source, pattern(String.raw`drawn = Edges\(edges: drawn\)`, String.raw`\}\);`));
     assert.match(source, pattern(String.raw`if \(control is Label words && words\.GetThemeStylebox\(name: "normal"\) is StyleBoxEmpty style\)`,
