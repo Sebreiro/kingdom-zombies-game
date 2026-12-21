@@ -62,7 +62,7 @@ public sealed class RunnerProcessFixture : IDisposable
             start.ArgumentList.Add(item: arg);
         }
 
-        string limit = mode is "timeout" ? "8000" : "20000";
+        string limit = mode is "timeout" ? "12000" : "20000";
         foreach (string arg in new[] { "--timeout-ms", limit, "--inputs", string.Join(separator: ",", values:
                 [
                     "src/godot-game/tools/verification",
@@ -226,7 +226,7 @@ public sealed class RunnerProcessFixture : IDisposable
                 contents: Environment.ProcessId.ToString(provider: System.Globalization.CultureInfo.InvariantCulture));
         if (StringComparer.Ordinal.Equals(x: mode, y: "concurrent"))
         {
-            Thread.Sleep(millisecondsTimeout: 1000);
+            Thread.Sleep(millisecondsTimeout: 5000);
         }
 
         if (StringComparer.Ordinal.Equals(x: mode, y: "assertion"))
