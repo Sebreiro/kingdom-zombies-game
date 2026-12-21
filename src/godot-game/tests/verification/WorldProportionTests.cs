@@ -410,9 +410,12 @@ public sealed class WorldProportionTests
         }
     }
 
-    /// <summary>A hunter aiming at the middle of the smaller rabbit box and the larger deer box still hits.</summary>
+    /// <summary>
+    /// A player shot aimed at the middle of the smaller rabbit box and of the larger deer box, as a hunter aims, hits
+    /// the animal. HuntDuty itself is covered by Phase07HuntTests and the phase07.headless.hunting case.
+    /// </summary>
     [Fact]
-    public void AnimalBox_HunterShotStillHits()
+    public void AnimalBox_ShotAtBoxCentre_Hits()
     {
         foreach (string animalId in new[] { "left.wildlife.1.d1.rabbit.1", "left.wildlife.1.d1.deer.1" })
         {
