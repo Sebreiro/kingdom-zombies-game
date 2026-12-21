@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const {AIM_LIMIT, FULL, UPPER} = require('./clips.cjs');
+const {CELL} = require('./icons.cjs');
 
 const GENERATOR = 'src/godot-game/tools/character-rig/generate.cjs';
 const PACKS = {
@@ -72,7 +73,7 @@ function bound(files, names) {
   return names.map((name) => ({path: 'src/godot-game/' + name, sha256: sha(files.get(name))}));
 }
 
-function fits(built, bodyFiles) {
+function fits(built, bodyFiles, sheet, resourceDir) {
   const layers = built[0].body.layers.filter((layer) => /^IT-\d\d$/.test(layer.item ?? ''));
   const items = ITEMS.map((id) => {
     const own = layers.filter((layer) => layer.item === id);
@@ -98,6 +99,12 @@ function fits(built, bodyFiles) {
     slots: ['headwear', 'face', 'torso', 'legs', 'armor', 'gloves', 'boots', 'backpack', 'belt', 'left', 'right'],
     items,
     props: {tool: ['hammer', 'axe'], crown: ['crown'], nockedArrow: 'IT-02'},
+    icons: {
+      rule: 'One icon per item in the shape of its inventory footprint; rect is [x, y, width, height] in the sheet.',
+      pixelsPerCell: CELL,
+      sheet: {path: 'res://' + resourceDir + '/icons.svg', sha256: sha(sheet.svg)},
+      items: sheet.icons,
+    },
     bindings: bound(bodyFiles, [...bodyFiles.keys()]),
     acceptance: pending(),
   });
@@ -183,10 +190,10 @@ function bow(game, built, bodyFiles) {
 }
 
 // Every document as game-relative path -> text. Config hashes are read from the game folder.
-function documents(built, resourceDir, game) {
+function documents(built, sheet, resourceDir, game) {
   const bodyFiles = packs(built, resourceDir);
   const files = new Map(bodyFiles);
-  files.set('content/animation/fits-a.json', fits(built, bodyFiles));
+  files.set('content/animation/fits-a.json', fits(built, bodyFiles, sheet, resourceDir));
   files.set('content/animation/locomotion-melee.json', locomotion(game, built, bodyFiles));
   files.set('content/animation/bow.json', bow(game, built, bodyFiles));
   return files;

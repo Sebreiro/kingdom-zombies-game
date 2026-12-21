@@ -17,6 +17,7 @@ const PACKS = {a: ['CH-01', 'CH-02', 'CH-03'], b: ['CH-04', 'CH-05', 'CH-08'], c
 const BOW_CLIPS = ['bow_hold_front', 'bow_drawn_front', 'bow_hold_back', 'bow_drawn_back'];
 const STYLES = ['none', 'punch', 'thrust', 'swing'];
 const PENDING = {visual: 'pending', humanApproval: null, completedObligations: []};
+const ICONS = RIG + 'icons.svg';
 const LEGS = ['HipsY', 'Hips', 'LegBackUpper', 'LegBackLower', 'FootBack', 'LegFrontUpper', 'LegFrontLower',
   'FootFront'];
 const BACK_ARM = ['ArmBackUpper', 'ArmBackLower', 'HandBack'];
@@ -27,6 +28,7 @@ const INPUTS = ['src/godot-game/inspection/InspectionRoot.cs', 'src/godot-game/i
   'src/godot-game/inspection/RigPreview.cs', 'tools/phase4/cases/animation.cjs',
   ...['a', 'b', 'c'].map(pack => CONTENT + 'packs/bodies-' + pack + '.json'), FITS,
   ...BODIES.flatMap(body => ['tscn', 'svg'].map(kind => RIG + sceneName(body) + '.' + kind)), RIG + 'arrow.svg',
+  ICONS,
   ...['items-01-10', 'items-11-24'].flatMap(pack => [CONTENT + 'packs/' + pack + '.json',
     'src/godot-game/assets/equipment/' + pack + '.png']),
   CONTENT + 'config/items.json', CONTENT + 'config/combat.json', 'src/godot-game/tools/verification/toolchain.json'];
@@ -953,7 +955,7 @@ runner.registerCase('animation.replacement', {
 }, replacement);
 
 module.exports = {
-  INPUTS, files, fingerprint, BODIES, PACKS, BOW_CLIPS, PENDING, LEGS, UPPER, BACK_ARM, FRONT_ARM, CONTENT, LIBRARY,
+  INPUTS, files, fingerprint, BODIES, PACKS, BOW_CLIPS, PENDING, LEGS, UPPER, BACK_ARM, FRONT_ARM, CONTENT, ICONS, LIBRARY,
   BOW, FITS, HUB_DRIVER, sceneFacts, delivery, worn, bindings, validateBodies, BODY_CONTROLS, validateLibrary,
   LIBRARY_CONTROLS, controls, probe, strictBuild, compiled, defaults, expectPage, expectFault, expectFaults,
   faultFiles, faultScript, changed, near, rowOf, strikeClip, meleeWeapons, handItems, isolated,

@@ -3,10 +3,10 @@
 // eight rig scenes, and the real inspection hub wears each item on each body.
 const equal = require('node:util').isDeepStrictEqual;
 const runner = require('../check.cjs');
-const {ROOT, bytes, write, need} = require('../content.cjs');
+const {ROOT, bytes, hash, write, need} = require('../content.cjs');
 const rig = require('./animation.cjs');
 
-const {BODIES, CONTENT} = rig;
+const {BODIES, CONTENT, ICONS} = rig;
 const SLOTS = ['headwear', 'face', 'torso', 'legs', 'armor', 'gloves', 'boots', 'backpack', 'belt', 'left', 'right'];
 const WORN_SLOTS = SLOTS.filter(slot => slot !== 'left' && slot !== 'right');
 // Items that are never worn or held: money and the pouch that only lives inside other storage.
@@ -55,6 +55,7 @@ function validateFits(d) {
       item.id + ' ' + body);
     }
   }
+  validateIcons(d);
   const fitted = new Set(doc.items.flatMap(item => item.layers));
   for (const body of BODIES) {
     const scene = d.scenes[body];
@@ -82,6 +83,23 @@ function validateFits(d) {
     'FIT_BINDING');
 }
 
+/** The icon table: every configured item has its own rectangle, in the shape of its footprint, on the bound sheet. */
+function validateIcons(d) {
+  const {icons} = d.fits;
+  need(icons?.sheet?.path === 'res://assets/characters/rig/icons.svg', 'FIT_ICON_SHEET');
+  const sheet = bytes(ROOT, ICONS);
+  need(icons.sheet.sha256 === hash(sheet), 'FIT_ICON_SHEET_HASH');
+  const size = /^<svg [^>]*\bwidth="(\d+)" height="(\d+)"/.exec(sheet.toString('utf8')).slice(1).map(Number);
+  const configured = d.items.definitions;
+  need(equal(icons.items.map(icon => [icon.id, icon.key]),
+    configured.map(item => [item.id, item.appearance.canonicalIcon])), 'FIT_ICON_ROSTER');
+  icons.items.forEach(({id, rect: [x, y, width, height]}, index) => {
+    need(equal([width, height], configured[index].footprint.map(cells => cells * icons.pixelsPerCell)),
+      'FIT_ICON_FOOTPRINT', id);
+    need(x >= 0 && y >= 0 && x + width <= size[0] && y + height <= size[1], 'FIT_ICON_REGION', id);
+  });
+}
+
 function sceneLayer(d, body, name) {
   return d.scenes[body].layers.find(layer => layer.name === name);
 }
@@ -96,6 +114,10 @@ const FIT_CONTROLS = [
   ['unconfigured-item', d => { d.fits.items.push({id: 'IT-99', slot: 'belt', layers: ['IT99_Torso']}); },
     'FIT_ITEM_ROSTER'],
   ['armor-in-clothing-slot', d => { d.fits.items.find(item => item.id === 'IT-19').slot = 'torso'; }, 'FIT_ITEM_SLOT'],
+  ['icon-sheet-changed', d => { d.fits.icons.sheet.sha256 = '0'.repeat(64); }, 'FIT_ICON_SHEET_HASH'],
+  ['icon-missing', d => { d.fits.icons.items.pop(); }, 'FIT_ICON_ROSTER'],
+  ['icon-of-another-shape', d => { d.fits.icons.items[2].rect[3] = 64; }, 'FIT_ICON_FOOTPRINT'],
+  ['icon-off-the-sheet', d => { d.fits.icons.items[0].rect[0] = 1000; }, 'FIT_ICON_REGION'],
   ['empty-fit', d => { d.fits.items[0].layers = []; }, 'FIT_ITEM_LAYERS'],
   ['layer-missing-on-one-body', d => { sceneLayer(d, 'CH-05', 'IT13_Torso').item = 'IT-11'; }, 'FIT_ITEM_LAYERS'],
   ['layer-not-declared', d => { d.fits.items.find(item => item.id === 'IT-23').layers.pop(); }, 'FIT_ITEM_LAYERS'],

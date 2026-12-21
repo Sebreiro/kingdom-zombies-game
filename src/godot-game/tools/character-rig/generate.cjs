@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 
-// Generates the character rigs: one SVG sheet and one rig scene per humanoid body, the flying arrow, and the
-// content documents that deliver them (body packs, item fits, clip library, bow).
+// Generates the character rigs: one SVG sheet and one rig scene per humanoid body, the flying arrow, the inventory
+// icons of the items, and the content documents that deliver them (body packs, item fits, clip library, bow).
 //
 //   node generate.cjs --write            write the generated files into the game
 //   node generate.cjs --check            fail if a generated file differs from the tool's output
@@ -14,6 +14,7 @@ const path = require('node:path');
 const {BODIES} = require('./lib/bodies.cjs');
 const {arrow, build, TEXTURE_SCALE} = require('./lib/build.cjs');
 const {documents} = require('./lib/documents.cjs');
+const {iconSheet} = require('./lib/icons.cjs');
 
 const GAME = path.resolve(__dirname, '..', '..', 'game');
 const RESOURCE_DIR = 'assets/characters/rig';
@@ -59,7 +60,11 @@ function outputs(resourceDir, game = GAME) {
   }
   files.set('arrow.svg', arrow());
   files.set('arrow.svg.import', importText('res://' + resourceDir + '/arrow.svg'));
-  return {files, documents: documents(built, resourceDir, game)};
+  const items = JSON.parse(fs.readFileSync(path.join(game, 'content/config/items.json'), 'utf8')).definitions;
+  const sheet = iconSheet(items);
+  files.set('icons.svg', sheet.svg);
+  files.set('icons.svg.import', importText('res://' + resourceDir + '/icons.svg'));
+  return {files, documents: documents(built, sheet, resourceDir, game)};
 }
 
 function main(argv) {

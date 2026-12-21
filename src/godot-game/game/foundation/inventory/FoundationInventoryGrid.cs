@@ -62,24 +62,26 @@ internal sealed class FoundationInventoryGrid
         button.FocusEntered += () => ShowFocusDetails(button: button, details: details);
         button.FocusExited += () => ClearFocusDetails(button: button);
         button.MouseEntered += () => ClearFocusDetails(button: button);
+        var region = new Rect2(x: 4, y: equipment ? button.Size.Y - 34 : 2,
+                width: Math.Max(val1: 20, val2: button.Size.X - 8),
+                height: Math.Max(val1: 22, val2: equipment ? 24 : button.Size.Y - 6));
+        Texture2D icon = _art.Icon(item: item);
+        bool turned = equipment ? Lying(slot: item.Location.Slot, icon: icon) : item.Location.Rotated;
+        Vector2 size = turned ? new Vector2(x: region.Size.Y, y: region.Size.X) : region.Size;
         var image = new TextureRect
         {
             Name = "Icon",
-            Texture = _art.Icon(item: item),
+            Texture = icon,
+            TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
             StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             MouseFilter = Control.MouseFilterEnum.Ignore,
-            Position = new Vector2(x: 4, y: equipment ? button.Size.Y - 34 : 2),
-            Size = new Vector2(x: Math.Max(val1: 20, val2: button.Size.X - 8),
-                    y: Math.Max(val1: 22, val2: equipment ? 24 : button.Size.Y - 6)),
+            Position = region.GetCenter() - (size / 2),
+            Size = size,
+            PivotOffset = size / 2,
+            RotationDegrees = turned ? 90 : 0,
         };
         button.AddChild(node: image);
-        if (item.Location.Rotated)
-        {
-            image.PivotOffset = image.Size / 2;
-            image.RotationDegrees = 90;
-        }
-
         if (item.MaxStack > 1)
         {
             AddCount(button: button, quantity: item.Quantity);
@@ -223,6 +225,15 @@ internal sealed class FoundationInventoryGrid
             board.DrawLine(from: new Vector2(x: 0, y: y * Pitch),
                     to: new Vector2(x: width * Pitch, y: y * Pitch), color: seam);
         }
+    }
+
+    /// <summary>
+    /// Tells whether an equipment slot shows the icon on its side: a slot is wide and low, so a long thing held in a
+    /// hand lies along it.
+    /// </summary>
+    private static bool Lying(string? slot, Texture2D icon)
+    {
+        return slot is "left-hand" or "right-hand" && icon.GetHeight() > icon.GetWidth();
     }
 
     private void AddCount(Button button, int quantity)

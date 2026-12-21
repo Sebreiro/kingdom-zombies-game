@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -12,7 +11,7 @@ using KingdomZombies.Proofs;
 namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
-/// Loads only the tracked inventory theme, item definitions, authored icon atlases and the survivor rig that
+/// Loads only the tracked inventory theme, item definitions, the generated icon sheet and the survivor rig that
 /// stands as the dark figure between the equipment slots.
 /// </summary>
 internal sealed class FoundationInventoryArt : IDisposable
@@ -59,18 +58,32 @@ internal sealed class FoundationInventoryArt : IDisposable
         return Icon(definition: item.Definition, icon: item.Icon);
     }
 
+    /// <summary>
+    /// Gets the icon of an item from the generated icon sheet. The sheet is drawn larger than it is shown, so a control
+    /// that shows it filters with mipmaps.
+    /// </summary>
     internal Texture2D Icon(string definition, string icon)
     {
         _gateway.RequireThread();
-        if (definition.Length != 5 || !definition.StartsWith(value: "IT-", comparisonType:
-                StringComparison.Ordinal) || !int.TryParse(s: definition.AsSpan(start: 3),
-                        provider: CultureInfo.InvariantCulture, result: out int id) || id is < 1 or > 24)
+        if (_icons.TryGetValue(key: definition, value: out AtlasTexture? existing))
         {
-            throw new InvalidDataException(message: "INVENTORY_ICON_ID");
+            return existing;
         }
 
-        string group = id <= 10 ? "items-01-10" : "items-11-24";
-        return Atlas(pack: group, key: icon, expected: "assets/equipment/" + group + ".png");
+        _iconTable ??= Read(path: "content/animation/fits-a.json").GetProperty(propertyName: "icons");
+        JsonElement row = _iconTable.Value.GetProperty(propertyName: "items").EnumerateArray().FirstOrDefault(
+                predicate: item => StringComparer.Ordinal.Equals(x: item.GetProperty(propertyName: "id").GetString(),
+                        y: definition));
+        if (row.ValueKind is not JsonValueKind.Object || !StringComparer.Ordinal.Equals(
+                x: row.GetProperty(propertyName: "key").GetString(), y: icon))
+        {
+            throw new InvalidDataException(message: "INVENTORY_ICON_ID " + definition + " " + icon);
+        }
+
+        AtlasTexture texture = Region(sheet: _iconTable.Value.GetProperty(propertyName: "sheet")
+                .GetProperty(propertyName: "path").GetString(), layout: row.GetProperty(propertyName: "rect"));
+        _icons.Add(key: definition, value: texture);
+        return texture;
     }
 
     /// <summary>
@@ -108,6 +121,8 @@ internal sealed class FoundationInventoryArt : IDisposable
         return frame;
     }
 
+    private const string IconSheet = "res://assets/characters/rig/icons.svg";
+
     /// <summary>Width a standing figure needs, as a share of its height.</summary>
     private const float FigureAspect = 0.4f;
     /// <summary>Height a standing figure needs with a little air above and below, as a share of its height.</summary>
@@ -118,45 +133,28 @@ internal sealed class FoundationInventoryArt : IDisposable
     private readonly MainThreadGateway _gateway;
     private readonly Dictionary<string, string> _names;
     private readonly Dictionary<string, AtlasTexture> _icons = new(comparer: StringComparer.Ordinal);
-    private readonly Dictionary<string, JsonElement> _packs = new(comparer: StringComparer.Ordinal);
+    private JsonElement? _iconTable;
     private PackedScene? _figure;
 
-    private AtlasTexture Atlas(string pack, string key, string expected)
+    private AtlasTexture Region(string? sheet, JsonElement layout)
     {
         _gateway.RequireThread();
-        if (_icons.TryGetValue(key: key, value: out AtlasTexture? existing))
-        {
-            return existing;
-        }
-
-        if (!_packs.TryGetValue(key: pack, value: out JsonElement definition))
-        {
-            definition = Read(path: "content/packs/" + pack + ".json");
-            _packs.Add(key: pack, value: definition);
-        }
-
-        JsonElement atlas = definition.GetProperty(propertyName: "atlas");
-        if (!StringComparer.Ordinal.Equals(x: atlas.GetProperty(propertyName: "path").GetString(), y: expected))
+        if (!StringComparer.Ordinal.Equals(x: sheet, y: IconSheet))
         {
             throw new InvalidDataException(message: "INVENTORY_ICON_ATLAS");
         }
 
-        JsonElement row = definition.GetProperty(propertyName: "parts").EnumerateArray().Single(predicate: item =>
-                StringComparer.Ordinal.Equals(x: item.GetProperty(propertyName: "key").GetString(), y: key));
-        JsonElement layout = row.GetProperty(propertyName: "atlasRect");
-        Texture2D sheet = ResourceLoader.Load<Texture2D>(path: "res://" + expected)
+        Texture2D texture = ResourceLoader.Load<Texture2D>(path: IconSheet)
                 ?? throw new InvalidDataException(message: "INVENTORY_ICON_TEXTURE");
         var rectangle = new Rect2(x: layout[0].GetSingle(), y: layout[1].GetSingle(), width: layout[2].GetSingle(),
                 height: layout[3].GetSingle());
         if (rectangle.Position.X < 0 || rectangle.Position.Y < 0 || rectangle.Size.X <= 0 || rectangle.Size.Y <= 0
-                || rectangle.End.X > sheet.GetWidth() || rectangle.End.Y > sheet.GetHeight())
+                || rectangle.End.X > texture.GetWidth() || rectangle.End.Y > texture.GetHeight())
         {
             throw new InvalidDataException(message: "INVENTORY_ICON_REGION");
         }
 
-        var icon = new AtlasTexture { Atlas = sheet, Region = rectangle, FilterClip = true };
-        _icons.Add(key: key, value: icon);
-        return icon;
+        return new AtlasTexture { Atlas = texture, Region = rectangle, FilterClip = true };
     }
 
     private JsonElement Read(string path)

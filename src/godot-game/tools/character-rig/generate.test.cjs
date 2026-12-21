@@ -134,3 +134,24 @@ test('the documents bind every scene and sheet by the hash of its bytes', () => 
   const fits = JSON.parse(built.documents.get('content/animation/fits-a.json'));
   assert.deepEqual(fits.items.map((item) => item.id), [...HELD, ...Object.values(WORN).flat()].sort());
 });
+
+test('every item has an icon of its footprint on the bound icon sheet', () => {
+  const crypto = require('node:crypto');
+  const items = JSON.parse(fs.readFileSync(path.join(GAME, 'content/config/items.json'), 'utf8')).definitions;
+  const {icons} = JSON.parse(built.documents.get('content/animation/fits-a.json'));
+  const sheet = built.files.get('icons.svg');
+  assert.ok(sheet.startsWith('<svg ') && !/<script|<image|href|<!/i.test(sheet), 'self-contained icon sheet');
+  assert.equal(icons.sheet.path, 'res://' + RESOURCE_DIR + '/icons.svg');
+  assert.equal(icons.sheet.sha256, crypto.createHash('sha256').update(sheet).digest('hex'));
+  assert.deepEqual(icons.items.map(({id, key}) => [id, key]),
+    items.map((item) => [item.id, item.appearance.canonicalIcon]));
+  const [width, height] = /^<svg [^>]*width="(\d+)" height="(\d+)"/.exec(sheet).slice(1).map(Number);
+  icons.items.forEach(({id, rect: [x, y, w, h]}, index) => {
+    assert.deepEqual([w, h], items[index].footprint.map((cells) => cells * icons.pixelsPerCell), id + ' footprint');
+    assert.ok(x >= 0 && y >= 0 && x + w <= width && y + h <= height, id + ' inside the sheet');
+    for (const other of icons.items.slice(index + 1)) {
+      const [ox, oy, ow, oh] = other.rect;
+      assert.ok(x + w <= ox || ox + ow <= x || y + h <= oy || oy + oh <= y, id + ' overlaps ' + other.id);
+    }
+  });
+});

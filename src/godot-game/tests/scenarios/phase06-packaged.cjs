@@ -25,11 +25,11 @@ const rigFolder = 'assets/characters/rig/';
 const bodyPacks = ['bodies-a', 'bodies-b', 'bodies-c'].map(name => 'content/packs/' + name + '.json');
 const fitsPath = 'content/animation/fits-a.json';
 const clipPaths = ['content/animation/locomotion-melee.json', 'content/animation/bow.json'];
-// The generated rig files of the eight bodies and the flying arrow: each source file is packaged beside the remap or
-// import member Godot loads it through (export.cjs completePack).
+// The generated rig files of the eight bodies, the flying arrow and the item icons: each source file is packaged beside
+// the remap or import member Godot loads it through (export.cjs completePack).
 const rigPaths = [...Array.from({length: 8}, (_, index) => rigFolder + 'ch0' + (index + 1)).flatMap(rig =>
   [rig + '.tscn', rig + '.tscn.remap', rig + '.svg', rig + '.svg.import']),
-rigFolder + 'arrow.svg', rigFolder + 'arrow.svg.import'];
+...['arrow.svg', 'icons.svg'].flatMap(sheet => [rigFolder + sheet, rigFolder + sheet + '.import'])];
 const assetPaths = [...clipPaths, fitsPath, ...bodyPacks, 'content/packs/corpses-wildlife.json',
   'content/packs/items-01-10.json', 'content/packs/items-11-24.json', 'content/packs/common.json',
   ...rigPaths, 'assets/common/donor-kit.png.import',
@@ -232,12 +232,12 @@ function verifyResources(state, files) {
   assert.deepEqual([...json(files, fitsPath).bodies].sort(), bodies.map(row => row.id), 'fits cover every body');
   const common = json(files, 'content/packs/common.json');
   assert(common.resources.some(row => row.id === 'common.s0.7985'), 'authored crown resource');
-  const weapons = json(files, 'content/packs/items-01-10.json');
-  assert(weapons.parts.some(row => row.key === 'IT_02_master'), 'authored arrow resource');
-  const gear = json(files, 'content/packs/items-11-24.json');
-  for (const definition of json(files, runPath).startingOutfit) {
-    const item = configs.find(row => row.id === definition);
-    assert(gear.parts.some(part => part.key === item.appearance.canonicalIcon), definition + ' canonical icon');
+  const {icons} = json(files, fitsPath);
+  assert.equal(content.hash(files.get(icons.sheet.path.replace(/^res:\/\//, '')).data), icons.sheet.sha256,
+    'packaged icon sheet');
+  for (const item of configs) {
+    assert(icons.items.some(icon => icon.id === item.id && icon.key === item.appearance.canonicalIcon),
+      item.id + ' canonical icon');
   }
   return receipts;
 }
@@ -263,13 +263,12 @@ function layerRegions(scene) {
 // controlled survivor alone, and that survivor's bones, layers, clips, sheet size and layer regions.
 function expectedArt(state) {
   const read = name => JSON.parse(fs.readFileSync(source(state, name)));
-  const gear = read('content/packs/items-11-24.json'), fits = read(fitsPath);
+  const fits = read(fitsPath);
   const starting = read(runPath).startingOutfit;
   const icons = {};
-  for (const {id, slot, appearance} of read('content/config/items.json').definitions) {
+  for (const {id, slot} of read('content/config/items.json').definitions) {
     if (starting.includes(id)) {
-      icons[slot] = {atlas: 'res://' + gear.atlas.path,
-        rect: gear.parts.find(part => part.key === appearance.canonicalIcon).atlasRect};
+      icons[slot] = {atlas: fits.icons.sheet.path, rect: fits.icons.items.find(icon => icon.id === id).rect};
     }
   }
   const body = bodyPacks.flatMap(name => read(name).bodies).find(row => row.id === survivorBody);

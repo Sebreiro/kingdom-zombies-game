@@ -171,6 +171,7 @@ internal sealed class CampFoodTab
             {
                 Name = "Icon",
                 MouseFilter = Control.MouseFilterEnum.Ignore,
+                TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 Size = new Vector2(x: 32, y: 32),
