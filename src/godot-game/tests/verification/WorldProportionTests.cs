@@ -2,6 +2,10 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Camp.Resources;
+using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Hud;
 using Shouldly;
@@ -17,7 +21,7 @@ namespace KingdomZombies.Phase1.Tests;
 /// line with a door of about 2 m, its chest, crates and fire are drawn on their own at the prop scale with the chest
 /// inside the 4 u stash reach, and every other structure part keeps its authored size. Camp archers are about 2 u
 /// tall and the tier 3 main-building archers stand on tower-1 platforms; stumps, berry bushes, rabbits, deer and their
-/// carcasses are drawn at real size with their base on the ground.
+/// carcasses are drawn at real size with their base on the ground, and an animal's arrow box follows its drawn size.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed class WorldProportionTests
@@ -334,6 +338,58 @@ public sealed class WorldProportionTests
         art.TopPixels(site: cleared).ShouldBe(expected: 20);
         int trees = art.Model.Clearings[ClearingId].Top;
         art.TopPixels(site: cleared with { State = "Unbuilt" }).ShouldBe(expected: trees * 2);
+    }
+
+    /// <summary>
+    /// An animal's arrow box follows its drawn size (specification 17.3): a rabbit 0.4 u wide and 0.4 u tall, a deer
+    /// 2 u wide and 1.6 u tall; any other species fails closed with WILDLIFE_SPECIES.
+    /// </summary>
+    [Fact]
+    public void AnimalBox_SizeFollowsTheDrawnSpecies()
+    {
+        CampWildlifeResources.BoxSize(species: "rabbit").ShouldBe(expected: (200L, 400L));
+        CampWildlifeResources.BoxSize(species: "deer").ShouldBe(expected: (1000L, 1600L));
+        Should.Throw<InvalidOperationException>(actual: () => CampWildlifeResources.BoxSize(species: "wolf"))
+                .Message.ShouldBe(expected: "WILDLIFE_SPECIES wolf");
+    }
+
+    /// <summary>
+    /// An animal's arrow box is centred on its X and rises from the ground contact by its species' size.
+    /// </summary>
+    [Fact]
+    public void AnimalBox_StandsOnTheGroundCentredOnTheAnimal()
+    {
+        FoundationSession session = Phase07WildlifeTests.Authored();
+        session.Step(elapsedMilliseconds: 0);
+        RunWorld world = Phase07CampSeamTests.Root(session: session).World;
+        decimal ground = world.Origin.Y + world.GroundContactSubunits;
+        (string Species, decimal X, decimal HalfWidth, decimal Height)[] cases =
+        [
+            ("rabbit", -12_000m, 200m, 400m), ("deer", 9_500m, 1000m, 1600m),
+        ];
+        foreach ((string species, decimal x, decimal halfWidth, decimal height) in cases)
+        {
+            var animal = new CampAnimal(id: "w." + species, species: species, zone: "left.wildlife.1", day: 1, x: x,
+                    facing: 1, health: 10);
+            CampWildlifeResources.Box(world: world, animal: animal).ShouldBe(expected: (x - halfWidth, ground,
+                    x + halfWidth, ground + height), customMessage: species);
+        }
+    }
+
+    /// <summary>A hunter aiming at the middle of the smaller rabbit box and the larger deer box still hits.</summary>
+    [Fact]
+    public void AnimalBox_HunterShotStillHits()
+    {
+        foreach (string animalId in new[] { "left.wildlife.1.d1.rabbit.1", "left.wildlife.1.d1.deer.1" })
+        {
+            FoundationSession session = Phase07WildlifeTests.Hunting();
+            Phase07WildlifeTests.Place(session: session, animalId: animalId, x: -11_000);
+            Phase07WildlifeTests.Shoot(session: session, sequence: 1).Status
+                    .ShouldBe(expected: CombatStatus.Accepted);
+            session.Step(elapsedMilliseconds: 400);
+            ProjectileImpact impact = Phase07CampSeamTests.Root(session: session).Combat.Impacts.ShouldHaveSingleItem();
+            (impact.Kind, impact.TargetId).ShouldBe(expected: (ProjectileKind.Wildlife, animalId));
+        }
     }
 
     private const string TowerId = "left.tower.1";
