@@ -17,4 +17,7 @@ internal sealed record CampArtSprite
     internal double OffsetY { get; }
     internal bool Flip { get; }
     internal string? Clip { get; }
+
+    /// <summary>Gets the drawn species scale (<see cref="CampArtScale.Species"/>), 1 by default.</summary>
+    internal double Factor { get; init; } = 1;
 }

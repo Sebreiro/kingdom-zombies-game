@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Text.Json;
 using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Hud;
 using Shouldly;
@@ -14,7 +15,9 @@ namespace KingdomZombies.Phase1.Tests;
 /// Proves the realistic world proportions of specification 17.3 against the packaged art, without Godot: next to the
 /// unchanged 2 u survivor (about 1.75 m) the tier 2 and 3 main hall is drawn 8 u wide and 3.875 u tall on the ground
 /// line with a door of about 2 m, its chest, crates and fire are drawn on their own at the prop scale with the chest
-/// inside the 4 u stash reach, and every other structure part keeps its authored size.
+/// inside the 4 u stash reach, and every other structure part keeps its authored size. Camp archers are about 2 u
+/// tall and the tier 3 main-building archers stand on tower-1 platforms; stumps, berry bushes, rabbits, deer and their
+/// carcasses are drawn at real size with their base on the ground.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed class WorldProportionTests
@@ -181,6 +184,160 @@ public sealed class WorldProportionTests
         }
     }
 
+    /// <summary>
+    /// The scale table: the hall, its rubble and the main frames at 0.5; the chest, crates, fire and tier 1 rubble at
+    /// 0.35; berry layers at 0.625; guards at 0.75; the scaffold, walls, towers, trees, the fruit tree and the portal
+    /// keep 1; rabbits 0.25 and deer 0.625; every factor at least 0.2.
+    /// </summary>
+    [Fact]
+    public void Scale_Table_GivesEachPartItsFactor()
+    {
+        (string Pack, string Key, double Factor)[] parts =
+        [
+            (Art.MainBuildings, "wood", 0.5), (Art.MainBuildings, "metal-damage-heavy", 0.5),
+            (Art.MainBuildings, "tier-2-defeated", 0.5), (Art.Defenses, "main-3-frame", 0.5),
+            (Art.Environment, "stump", 0.5), (Art.MainBuildings, "chest-closed", 0.35),
+            (Art.MainBuildings, "boxes-rubble", 0.35), (Art.MainBuildings, "fire", 0.35),
+            (Art.MainBuildings, "tier-1-defeated", 0.35), (Art.Environment, "berry-base", 0.625),
+            (Art.Environment, "berry-stock-2", 0.625), (Art.Guards, "torso-0", 0.75),
+            (Art.MainBuildings, "scaffold", 1), (Art.Defenses, "wall-3", 1), (Art.Defenses, "tower-2", 1),
+            (Art.Environment, "trunk-oak", 1), (Art.Environment, "fruit-base", 1),
+            (Art.Environment, "portal-back", 1),
+        ];
+        foreach ((string pack, string key, double factor) in parts)
+        {
+            CampArtScale.Of(pack: pack, key: key).ShouldBe(expected: factor, tolerance: Tolerance,
+                    customMessage: pack + "/" + key);
+            CampArtScale.Of(pack: pack, key: key).ShouldBeGreaterThanOrEqualTo(expected: 0.2);
+        }
+
+        CampArtScale.Species(species: "rabbit").ShouldBe(expected: 0.25, tolerance: Tolerance);
+        CampArtScale.Species(species: "deer").ShouldBe(expected: 0.625, tolerance: Tolerance);
+        double[] factors =
+        [
+            CampArtScale.Hall, CampArtScale.Prop, CampArtScale.Archer, CampArtScale.Stump, CampArtScale.Bush,
+            CampArtScale.Rabbit, CampArtScale.Deer,
+        ];
+        factors.ShouldAllBe(elementPredicate: factor => factor >= 0.2);
+    }
+
+    /// <summary>
+    /// The tier 3 main-building archers keep their ±11 u posts and stand on a tower-1 platform at its first socket
+    /// height (84 world px, Core's release basis); a tower slot has no platform; an archer is drawn about 2 u tall.
+    /// </summary>
+    [Fact]
+    public void Archers_StandOnPlatformsAtRealSize()
+    {
+        Art art = Phase07WorldCueTests.Packaged();
+        CampCueSite tower = MainRow(tier: 1, state: "Completed", health: 1000) with
+        {
+            Id = TowerId,
+            Kind = "Tower",
+            X = -21_000,
+        };
+        ImmutableArray<CampCueSite> sites = [MainRow(tier: 3, state: "Completed", health: 1000), tower];
+        (string Slot, decimal X, int Facing)[] mains =
+        [
+            ("main.guard-left", -11_000m, -1), ("main.guard-right", 11_000m, 1),
+        ];
+        foreach ((string slot, decimal x, int facing) in mains)
+        {
+            CampGuardPost post = art.Post(guard: Guard(id: slot, structure: "main"), sites: sites);
+            (post.X, post.Height, post.Facing).ShouldBe(expected: (x, (48 - 6) * 2, facing));
+            CampArtPart platform = post.Platform.ShouldNotBeNull();
+            (platform.Pack, platform.Key, platform.AnchorX, platform.AnchorY).ShouldBe(
+                    expected: (Art.Defenses, "tower-1", 22, 48));
+        }
+
+        CampGuardPost slotPost = art.Post(guard: Guard(id: TowerId + ".guard-0", structure: TowerId), sites: sites);
+        slotPost.Platform.ShouldBeNull();
+        slotPost.Height.ShouldBe(expected: (48 - 6) * 2);
+        CampGuardFrame frame = art.Guard(seconds: 0);
+        double archer = frame.Anchor.Y * CampArtScale.Pixels(factor: CampArtScale.Of(pack: Art.Guards,
+                key: frame.Body)) / FoundationSpectator.PixelsPerUnit;
+        Near(actual: archer, expected: 21 * 1.5 / 16);
+        archer.ShouldBe(expected: 2, tolerance: 0.05);
+    }
+
+    /// <summary>
+    /// A berry bush scales about its base's bottom-centre and keeps its base on the ground; the fruit tree and the
+    /// portal keep their authored map positions × 2.
+    /// </summary>
+    [Fact]
+    public void Plants_ScaleAboutTheirBase()
+    {
+        Art art = Phase07WorldCueTests.Packaged();
+        ImmutableArray<string> bush = art.Plant(row: JsonSerializer.SerializeToElement(value: new
+        {
+            Id = "left.berry.1",
+            Food = "berries",
+            X = -10_000L,
+            Stock = 1000L,
+        }));
+        bush.Length.ShouldBeGreaterThan(expected: 1);
+        ImmutableArray<Layer> layers = CampArtLayout.Nodes(model: art.Model, ids: bush);
+        Layer bushBase = layers[0];
+        bushBase.Key.ShouldBe(expected: "berry-base");
+        Near(actual: bushBase.X, expected: -178.75);
+        Near(actual: bushBase.Y, expected: -25);
+        Near(actual: bushBase.Scale, expected: 1.25);
+        Near(actual: bushBase.Y + bushBase.Height, expected: 0);
+        Near(actual: layers[1].X, expected: -176.25);
+        Near(actual: layers[1].Y, expected: -22.5);
+        Layer fruit = CampArtLayout.Nodes(model: art.Model, ids: ["left.fruit.1.base"]).ShouldHaveSingleItem();
+        (fruit.X, fruit.Y, fruit.Scale).ShouldBe(expected: (-352d, -208d, 2d));
+        Layer portal = CampArtLayout.Nodes(model: art.Model, ids: ["right.portal.1.0", "right.portal.1.1"])[0];
+        (portal.X, portal.Y, portal.Scale).ShouldBe(expected: (1556d, -140d, 2d));
+        CampArtLayout.Nodes(model: art.Model, ids: []).ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// Rabbits and their carcasses carry the 0.25 factor and deer and theirs 0.625, standing and moving; an inactive
+    /// portal's ruin sprite keeps factor 1.
+    /// </summary>
+    [Fact]
+    public void Wildlife_CarriesItsSpeciesFactor()
+    {
+        Art art = Phase07WorldCueTests.Packaged();
+        foreach ((string id, string species, double factor) in new[] { ("w1", "rabbit", 0.25), ("w2", "deer", 0.625) })
+        {
+            CampArtSprite standing = art.Animal(row: Animal(id: id, species: species, x: -40_000), elapsed: 0);
+            standing.Clip.ShouldBeNull();
+            Near(actual: standing.Factor, expected: factor);
+            CampArtSprite moving = art.Animal(row: Animal(id: id, species: species, x: -39_000), elapsed: 1000);
+            moving.Clip.ShouldNotBeNull();
+            Near(actual: moving.Factor, expected: factor);
+        }
+
+        Near(actual: art.Carcass(lootId: "carcass.right.wildlife.1.d1.rabbit.1").ShouldNotBeNull().Factor,
+                expected: 0.25);
+        Near(actual: art.Carcass(lootId: "carcass.left.wildlife.1.d3.deer.2").ShouldNotBeNull().Factor,
+                expected: 0.625);
+        CampArtSprite ruin = art.Portal(row: JsonSerializer.SerializeToElement(value: new
+        {
+            Id = "right.portal.1",
+            Active = false,
+        })).Ruin.ShouldNotBeNull();
+        Near(actual: ruin.Factor, expected: 1);
+    }
+
+    /// <summary>A cleared clearing measures its stump at its factor (20 world px), an intact one its trees.</summary>
+    [Fact]
+    public void Clearing_StumpTopFollowsItsFactor()
+    {
+        Art art = Phase07WorldCueTests.Packaged();
+        CampCueSite cleared = MainRow(tier: 0, state: "Completed", health: 1000) with
+        {
+            Id = ClearingId,
+            Kind = "Clearing",
+        };
+        art.TopPixels(site: cleared).ShouldBe(expected: 20);
+        int trees = art.Model.Clearings[ClearingId].Top;
+        art.TopPixels(site: cleared with { State = "Unbuilt" }).ShouldBe(expected: trees * 2);
+    }
+
+    private const string TowerId = "left.tower.1";
+    private const string ClearingId = "left.clearing.1";
     private const int WoodDoorArtPixels = 36;
     private const int MetalDoorArtPixels = 38;
     private const double MetresPerUnit = 0.875;
@@ -197,6 +354,17 @@ public sealed class WorldProportionTests
         return new CampCueSite(id: "main", kind: "Main", x: 0, tier: tier, state: state, health: health,
                 maximum: 1000, order: null, orderTier: null, workDone: null, workTotal: null, workers: 0,
                 waiting: null);
+    }
+
+    private static JsonElement Guard(string id, string structure)
+    {
+        string? target = null;
+        return JsonSerializer.SerializeToElement(value: new { Id = id, StructureId = structure, TargetId = target });
+    }
+
+    private static JsonElement Animal(string id, string species, long x)
+    {
+        return JsonSerializer.SerializeToElement(value: new { Id = id, Species = species, X = x, Facing = 1 });
     }
 
     private static Layer Find(ImmutableArray<Layer> layers, string key)

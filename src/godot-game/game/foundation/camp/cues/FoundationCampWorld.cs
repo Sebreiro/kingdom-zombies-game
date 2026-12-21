@@ -27,7 +27,6 @@ internal sealed class FoundationCampWorld : IDisposable
     {
         _gateway.RequireThread();
         _groups.Clear();
-        _keys.Clear();
         _root.GetParent()?.RemoveChild(node: _root);
         _root.QueueFree();
     }
@@ -40,6 +39,7 @@ internal sealed class FoundationCampWorld : IDisposable
         _assets = assets;
         _root = new Node2D { Name = "CampWorld", ZIndex = 0 };
         world.AddChild(node: _root);
+        _groups = new CampWorldGroups(root: _root, gateway: gateway);
     }
 
     /// <summary>
@@ -57,7 +57,7 @@ internal sealed class FoundationCampWorld : IDisposable
     {
         _gateway.RequireThread();
         _drawn.Clear();
-        _present.Clear();
+        _groups.Begin();
         try
         {
             Art art = _assets.CampArt();
@@ -85,18 +85,16 @@ internal sealed class FoundationCampWorld : IDisposable
             _drawn.Add(item: "fault:" + error.Message);
         }
 
-        Prune();
+        _groups.Prune();
     }
 
     private readonly Node2D _world;
     private readonly Node2D _root;
     private readonly MainThreadGateway _gateway;
     private readonly FoundationAppearanceAssets _assets;
-    private readonly Dictionary<string, Node2D> _groups = new(comparer: StringComparer.Ordinal);
-    private readonly Dictionary<string, string> _keys = new(comparer: StringComparer.Ordinal);
+    private readonly CampWorldGroups _groups;
     private readonly Dictionary<string, long> _falls = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<string, long> _releases = new(comparer: StringComparer.Ordinal);
-    private readonly HashSet<string> _present = new(comparer: StringComparer.Ordinal);
     private readonly List<string> _drawn = [];
 
     private static string NodeName(string prefix, string id)
@@ -163,7 +161,7 @@ internal sealed class FoundationCampWorld : IDisposable
 
         float x = scene.Local(x: site.X);
         int scale = FoundationSpectator.AuthoredArtScale;
-        if (Group(name: NodeName(prefix: "Site", id: site.Id), key: part.Pack + "/" + part.Key) is { } group)
+        if (_groups.Group(name: NodeName(prefix: "Site", id: site.Id), key: part.Pack + "/" + part.Key) is { } group)
         {
             foreach (CampArtLayer layer in CampArtLayout.Layers(model: art.Model, part: part))
             {
@@ -173,7 +171,7 @@ internal sealed class FoundationCampWorld : IDisposable
             }
         }
 
-        Place(name: NodeName(prefix: "Site", id: site.Id), position: new Vector2(x: x, y: Scene.Ground));
+        _groups.Place(name: NodeName(prefix: "Site", id: site.Id), position: new Vector2(x: x, y: Scene.Ground));
         _drawn.Add(item: site.Id + ":" + part.Key);
         if (!part.Scaffold)
         {
@@ -181,14 +179,14 @@ internal sealed class FoundationCampWorld : IDisposable
         }
 
         AtlasTexture scaffold = _assets.Part(pack: Art.MainBuildings, key: "scaffold");
-        if (Group(name: NodeName(prefix: "Scaffold", id: site.Id), key: "scaffold") is { } overlay)
+        if (_groups.Group(name: NodeName(prefix: "Scaffold", id: site.Id), key: "scaffold") is { } overlay)
         {
             _ = Sprite(parent: overlay, texture: scaffold, position: new Vector2(
                     x: -scaffold.Region.Size.X * scale / 2, y: -scaffold.Region.Size.Y * scale), facing: 1,
                     scale: scale);
         }
 
-        Place(name: NodeName(prefix: "Scaffold", id: site.Id), position: new Vector2(x: x, y: Scene.Ground));
+        _groups.Place(name: NodeName(prefix: "Scaffold", id: site.Id), position: new Vector2(x: x, y: Scene.Ground));
     }
 
     /// <summary>
@@ -209,7 +207,7 @@ internal sealed class FoundationCampWorld : IDisposable
                 && age < art.Fall(tree: view.Trees[0]).Seconds;
         string name = NodeName(prefix: "Clearing", id: site.Id);
         string key = falling ? "falling:" + age.ToString(provider: CultureInfo.InvariantCulture) : view.State;
-        if (Group(name: name, key: key) is { } group)
+        if (_groups.Group(name: name, key: key) is { } group)
         {
             foreach (CampArtTree tree in view.Trees)
             {
@@ -219,11 +217,11 @@ internal sealed class FoundationCampWorld : IDisposable
             }
         }
 
-        Place(name: name, position: new Vector2(x: scene.Local(x: 0), y: Scene.Ground));
+        _groups.Place(name: name, position: new Vector2(x: scene.Local(x: 0), y: Scene.Ground));
         _drawn.Add(item: site.Id + ":" + (falling ? "falling" : view.State));
     }
 
-    /// <summary>Draws one clearing tree rotated about its base, or its stump, and the mark.</summary>
+    /// <summary>Draws one clearing tree rotated about its base, or its stump at its factor, and the mark.</summary>
     private void DrawTree(Node2D group, Art art, CampArtTree tree, bool stump, bool mark, double angle)
     {
         _gateway.RequireThread();
@@ -235,8 +233,9 @@ internal sealed class FoundationCampWorld : IDisposable
         if (stump)
         {
             AtlasTexture texture = _assets.Part(pack: Art.Environment, key: "stump");
+            float size = (float)CampArtScale.Pixels(factor: CampArtScale.Of(pack: Art.Environment, key: "stump"));
             _ = Sprite(parent: group, texture: texture, position: new Vector2(x: pivot.X - (texture.Region.Size.X
-                    * scale / 2), y: -texture.Region.Size.Y * scale), facing: 1, scale: scale);
+                    * size / 2), y: -texture.Region.Size.Y * size), facing: 1, scale: size);
             return;
         }
 
@@ -265,12 +264,12 @@ internal sealed class FoundationCampWorld : IDisposable
         string id = row.GetProperty(propertyName: "Id").GetString() ?? "";
         ImmutableArray<string> nodes = art.Plant(row: row);
         string name = NodeName(prefix: "Plant", id: id);
-        if (Group(name: name, key: string.Join(separator: "|", values: nodes)) is { } group)
+        if (_groups.Group(name: name, key: string.Join(separator: "|", values: nodes)) is { } group)
         {
             DrawNodes(group: group, art: art, nodes: nodes);
         }
 
-        Place(name: name, position: new Vector2(x: scene.Local(x: 0), y: Scene.Ground));
+        _groups.Place(name: name, position: new Vector2(x: scene.Local(x: 0), y: Scene.Ground));
         _drawn.Add(item: id + ":stock-" + Math.Max(val1: 0, val2: nodes.Length - 1).ToString(
                 provider: CultureInfo.InvariantCulture));
     }
@@ -284,23 +283,23 @@ internal sealed class FoundationCampWorld : IDisposable
         string name = NodeName(prefix: "Portal", id: id);
         if (portal.Ruin is { } ruin)
         {
-            if (Group(name: name, key: ruin.Id) is { } group)
+            if (_groups.Group(name: name, key: ruin.Id) is { } group)
             {
                 DrawCommon(group: group, sprite: ruin);
             }
 
-            Place(name: name, position: new Vector2(x: scene.Local(x: row.GetProperty(propertyName: "X")
+            _groups.Place(name: name, position: new Vector2(x: scene.Local(x: row.GetProperty(propertyName: "X")
                     .GetDecimal()), y: Scene.Ground));
             _drawn.Add(item: id + ":" + ruin.Id);
             return;
         }
 
-        if (Group(name: name, key: "active") is { } active)
+        if (_groups.Group(name: name, key: "active") is { } active)
         {
             DrawNodes(group: active, art: art, nodes: portal.Nodes);
         }
 
-        Place(name: name, position: new Vector2(x: scene.Local(x: 0), y: Scene.Ground));
+        _groups.Place(name: name, position: new Vector2(x: scene.Local(x: 0), y: Scene.Ground));
         _drawn.Add(item: id + ":active");
     }
 
@@ -311,13 +310,13 @@ internal sealed class FoundationCampWorld : IDisposable
         string id = row.GetProperty(propertyName: "Id").GetString() ?? "";
         CampArtSprite sprite = art.Animal(row: row, elapsed: scene.Elapsed);
         string name = NodeName(prefix: "Animal", id: id);
-        if (Group(name: name, key: sprite.Id + (sprite.Flip ? "|flip" : "")) is { } group)
+        if (_groups.Group(name: name, key: sprite.Id + (sprite.Flip ? "|flip" : "")) is { } group)
         {
             DrawCommon(group: group, sprite: sprite);
         }
 
-        Place(name: name, position: new Vector2(x: scene.Local(x: row.GetProperty(propertyName: "X").GetDecimal()),
-                y: Scene.Ground));
+        _groups.Place(name: name, position: new Vector2(x: scene.Local(x: row.GetProperty(propertyName: "X")
+                .GetDecimal()), y: Scene.Ground));
         _drawn.Add(item: id + ":" + (sprite.Clip ?? sprite.Id));
     }
 
@@ -333,19 +332,20 @@ internal sealed class FoundationCampWorld : IDisposable
         }
 
         string name = NodeName(prefix: "Carcass", id: id);
-        if (Group(name: name, key: sprite.Id) is { } group)
+        if (_groups.Group(name: name, key: sprite.Id) is { } group)
         {
             DrawCommon(group: group, sprite: sprite);
         }
 
-        Place(name: name, position: new Vector2(x: scene.Local(x: row.GetProperty(propertyName: "X").GetDecimal()),
-                y: scene.Height(y: row.GetProperty(propertyName: "Y").GetDecimal())));
+        _groups.Place(name: name, position: new Vector2(x: scene.Local(x: row.GetProperty(propertyName: "X")
+                .GetDecimal()), y: scene.Height(y: row.GetProperty(propertyName: "Y").GetDecimal())));
         _drawn.Add(item: id + ":" + sprite.Id);
     }
 
     /// <summary>
     /// Draws a guards.json archer at its post, facing its target actor when one resolves, playing the release frames
-    /// once when a new arrow first appears near the post and otherwise holding frame 0.
+    /// once when a new arrow first appears near the post and otherwise holding frame 0, at the archer factor. A
+    /// main-building archer stands on its watch platform, drawn under it at the post.
     /// </summary>
     private void ProjectGuard(JsonElement row, Art art, Scene scene, ImmutableArray<Site> sites,
             ImmutableArray<(long Id, decimal X)> arrows, Dictionary<string, decimal> actors)
@@ -364,9 +364,9 @@ internal sealed class FoundationCampWorld : IDisposable
         int facing = target is not null && actors.TryGetValue(key: target, value: out decimal at)
                 ? (at < post.X ? -1 : 1) : post.Facing;
         string name = NodeName(prefix: "Guard", id: post.Slot);
-        int scale = FoundationSpectator.AuthoredArtScale;
-        if (Group(name: name, key: frame.Body + "|" + facing.ToString(provider: CultureInfo.InvariantCulture)) is
-            { } group)
+        float scale = (float)CampArtScale.Pixels(factor: CampArtScale.Of(pack: Art.Guards, key: frame.Body));
+        if (_groups.Group(name: name, key: frame.Body + "|" + facing.ToString(
+                provider: CultureInfo.InvariantCulture)) is { } group)
         {
             foreach (string part in new[] { frame.Body, frame.Arms })
             {
@@ -376,73 +376,54 @@ internal sealed class FoundationCampWorld : IDisposable
             }
         }
 
-        Place(name: name, position: new Vector2(x: scene.Local(x: post.X), y: Scene.Ground - post.Height));
+        if (post.Platform is { } platform)
+        {
+            string stand = NodeName(prefix: "Platform", id: post.Slot);
+            if (_groups.Group(name: stand, key: platform.Key) is { } under)
+            {
+                foreach (CampArtLayer layer in CampArtLayout.Layers(model: art.Model, part: platform))
+                {
+                    Sprite(parent: under, texture: _assets.Part(pack: layer.Pack, key: layer.Key),
+                            position: new Vector2(x: (float)layer.X, y: (float)layer.Y), facing: 1,
+                            scale: (float)layer.Scale).ZIndex = -1;
+                }
+            }
+
+            _groups.Place(name: stand, position: new Vector2(x: scene.Local(x: post.X), y: Scene.Ground));
+        }
+
+        _groups.Place(name: name, position: new Vector2(x: scene.Local(x: post.X), y: Scene.Ground - post.Height));
         _drawn.Add(item: post.Slot + ":" + frame.Body);
     }
 
-    /// <summary>Draws authored map nodes at their offsets × AuthoredArtScale, with their z and rotation.</summary>
+    /// <summary>
+    /// Draws authored map nodes as their <see cref="CampArtLayout.Nodes"/> layers (scaled about the base), with their
+    /// z and rotation.
+    /// </summary>
     private void DrawNodes(Node2D group, Art art, ImmutableArray<string> nodes)
     {
         _gateway.RequireThread();
-        int scale = FoundationSpectator.AuthoredArtScale;
-        foreach (string id in nodes)
+        foreach (CampArtLayer layer in CampArtLayout.Nodes(model: art.Model, ids: nodes))
         {
-            CampMapNode node = art.MapNode(id: id) ?? throw new InvalidDataException(message: "CAMP_CUE_ART " + id);
-            Sprite2D sprite = Sprite(parent: group, texture: _assets.Part(pack: Art.Environment, key: node.Part),
-                    position: new Vector2(x: node.X * scale, y: node.Y * scale), facing: 1, scale: scale);
-            sprite.Rotation = (float)node.Rotation;
-            sprite.ZIndex = node.Z;
+            Sprite2D sprite = Sprite(parent: group, texture: _assets.Part(pack: layer.Pack, key: layer.Key),
+                    position: new Vector2(x: (float)layer.X, y: (float)layer.Y), facing: 1, scale: (float)layer.Scale);
+            sprite.Rotation = (float)layer.Rotation;
+            sprite.ZIndex = layer.Z;
         }
     }
 
-    /// <summary>Draws a common sprite at its registration offset from the ground contact, flipped by facing.</summary>
+    /// <summary>
+    /// Draws a common sprite at its species factor and its registration offset from the ground contact (scaled by
+    /// the same factor, so its feet stay on the ground), flipped by facing.
+    /// </summary>
     private void DrawCommon(Node2D group, CampArtSprite sprite)
     {
         _gateway.RequireThread();
-        int scale = FoundationSpectator.AuthoredArtScale;
+        float scale = (float)CampArtScale.Pixels(factor: sprite.Factor);
         int facing = sprite.Flip ? -1 : 1;
         _ = Sprite(parent: group, texture: _assets.Common(spriteId: sprite.Id), position: new Vector2(
                 x: (float)(facing * sprite.OffsetX * scale), y: (float)(sprite.OffsetY * scale)), facing: facing,
                 scale: scale);
-    }
-
-    /// <summary>
-    /// Gets the named group, created when missing; when its drawn key changed its sprites are cleared and the group
-    /// is returned for redrawing, otherwise null. Every group touched this frame is kept by <see cref="Prune"/>.
-    /// </summary>
-    private Node2D? Group(string name, string key)
-    {
-        _gateway.RequireThread();
-        _ = _present.Add(item: name);
-        if (!_groups.TryGetValue(key: name, value: out Node2D? group))
-        {
-            group = new Node2D { Name = name };
-            _root.AddChild(node: group);
-            _groups.Add(key: name, value: group);
-        }
-        else if (_keys.TryGetValue(key: name, value: out string? drawn) && StringComparer.Ordinal.Equals(x: drawn,
-                y: key))
-        {
-            return null;
-        }
-
-        foreach (Node child in group.GetChildren())
-        {
-            group.RemoveChild(node: child);
-            child.QueueFree();
-        }
-
-        _keys[name] = key;
-        return group;
-    }
-
-    private void Place(string name, Vector2 position)
-    {
-        _gateway.RequireThread();
-        if (_groups.TryGetValue(key: name, value: out Node2D? group))
-        {
-            group.Position = position;
-        }
     }
 
     /// <summary>
@@ -461,20 +442,6 @@ internal sealed class FoundationCampWorld : IDisposable
         };
         parent.AddChild(node: sprite);
         return sprite;
-    }
-
-    /// <summary>Frees every group no row drew this frame.</summary>
-    private void Prune()
-    {
-        _gateway.RequireThread();
-        foreach (string name in _groups.Keys.Where(predicate: name => !_present.Contains(item: name)).ToArray())
-        {
-            Node2D group = _groups[name];
-            _root.RemoveChild(node: group);
-            group.QueueFree();
-            _ = _groups.Remove(key: name);
-            _ = _keys.Remove(key: name);
-        }
     }
 
     private static ImmutableArray<JsonElement> Rows(JsonElement world, string name)

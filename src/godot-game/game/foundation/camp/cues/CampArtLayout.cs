@@ -11,7 +11,8 @@ namespace KingdomZombies.Foundation.Camp.Cues;
 /// Lays out the drawn layers of a camp part at its <see cref="CampArtScale"/> factor (specification 17.3). The main
 /// building's intact and damaged states are composed from their parts (facade, crates, fire and chest at the tier's
 /// sourceComposition positions), so the hall and its props take their own factors; every other part, and the
-/// main building's frames and rubble, draws as one layer at its ground anchor.
+/// main building's frames and rubble, draws as one layer at its ground anchor. Authored map nodes (plants and
+/// portals) scale about their base.
 /// </summary>
 internal static class CampArtLayout
 {
@@ -69,6 +70,45 @@ internal static class CampArtLayout
                 scale: scale, width: rect.Width * scale, height: rect.Height * scale)];
     }
 
+    /// <summary>
+    /// Gets the drawn layers of authored map nodes (a plant's base and stock, a portal's back and front): each node's
+    /// environment part, rotation and z at its <see cref="CampArtScale"/> factor, scaled about a pivot at the
+    /// bottom-centre of the first node's rect in map pixels (the plant's base, the portal's back), so a scaled plant
+    /// keeps its base on the ground. At factor 1 a node draws at its map position × AuthoredArtScale. A missing node
+    /// or part throws CAMP_CUE_ART.
+    /// </summary>
+    internal static ImmutableArray<CampArtLayer> Nodes(CampArtModel model, ImmutableArray<string> ids)
+    {
+        if (ids.IsEmpty)
+        {
+            return [];
+        }
+
+        CampMapNode first = Node(model: model, id: ids[0]);
+        Rect root = Region(model: model, pack: Environment, key: first.Part);
+        double pivotX = first.X + (root.Width / 2.0);
+        double pivotY = first.Y + root.Height;
+        double authored = CampArtScale.Pixels(factor: 1);
+        ImmutableArray<CampArtLayer>.Builder layers = ImmutableArray.CreateBuilder<CampArtLayer>(
+                initialCapacity: ids.Length);
+        foreach (string id in ids)
+        {
+            CampMapNode node = Node(model: model, id: id);
+            Rect rect = Region(model: model, pack: Environment, key: node.Part);
+            double scale = CampArtScale.Pixels(factor: CampArtScale.Of(pack: Environment, key: node.Part));
+            layers.Add(item: new CampArtLayer(pack: Environment, key: node.Part,
+                    x: (pivotX * authored) + ((node.X - pivotX) * scale),
+                    y: (pivotY * authored) + ((node.Y - pivotY) * scale), scale: scale, width: rect.Width * scale,
+                    height: rect.Height * scale)
+            {
+                Rotation = node.Rotation,
+                Z = node.Z,
+            });
+        }
+
+        return layers.MoveToImmutable();
+    }
+
     /// <summary>Places one main-buildings part by its canvas left edge, standing on the ground line.</summary>
     private static CampArtLayer Placed(CampArtModel model, string key, int left, double centre)
     {
@@ -85,5 +125,11 @@ internal static class CampArtLayout
     {
         return model.Rects.TryGetValue(key: (pack, key), value: out Rect rect) ? rect
                 : throw Fail(code: ArtCode, detail: key);
+    }
+
+    private static CampMapNode Node(CampArtModel model, string id)
+    {
+        return model.Nodes.TryGetValue(key: id, value: out CampMapNode? node) ? node
+                : throw Fail(code: ArtCode, detail: id);
     }
 }
