@@ -139,7 +139,7 @@ function requireGroups(rows, floors = FLOORS) {
 function environment(root) {
   return { ...workspace.isolationEnv(root),
     DOTNET_CLI_TELEMETRY_OPTOUT: '1', TESTINGPLATFORM_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1',
-    PHASE1_ROOT: root, PHASE1_NODE: process.execPath };
+    KZ_PROOF_ROOT: root, KZ_PROOF_NODE: process.execPath };
 }
 /** Asks the built test assembly for its cases and applies the discovery guards; the listing reflects the last build. */
 function discover(root) {
@@ -308,7 +308,7 @@ async function main(root, args) {
         const childContext = { ...context, directory: caseDir };
         const result = await command('dotnet', [assembly, '--filter-trait', `Case=${item.id}`, '--report-xunit-ctrf', '--report-xunit-ctrf-filename', 'tests.json', '--results-directory', caseDir,
           '--no-ansi', '--progress', 'off', '--parallel', 'none', '--explicit', 'on', '--timeout', CASE_ARGUMENT], childContext, 'test', options.timeoutMs ?? CASE_OUTER_MS,
-        { PHASE1_NONCE: nonce, PHASE1_INPUT: context.input, PHASE1_TOOL: context.tool, PHASE1_PLATFORM: context.platform, PHASE1_RESULT_DIRECTORY: caseDir });
+        { KZ_PROOF_NONCE: nonce, KZ_PROOF_INPUT: context.input, KZ_PROOF_TOOL: context.tool, KZ_PROOF_PLATFORM: context.platform, KZ_PROOF_RESULT_DIRECTORY: caseDir });
         const reportFile = path.join(caseDir, 'tests.json');
         if (!fs.existsSync(reportFile)) reject('REPORT_MISSING', item.id + ': child exit ' + result.code);
         verifyReport(read(reportFile), [item]);

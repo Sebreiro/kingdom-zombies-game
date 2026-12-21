@@ -5,13 +5,13 @@ using Godot;
 namespace KingdomZombies.Proofs;
 
 /// <summary>Provides the minimal actual-engine construction, ready and teardown bootstrap evidence.</summary>
-public sealed partial class Phase1 : Node
+public sealed partial class ProofScene : Node
 {
 
     /// <summary>Requires the invocation nonce and emits construction evidence for this engine instance.</summary>
-    public Phase1()
+    public ProofScene()
     {
-        _nonce = System.Environment.GetEnvironmentVariable(variable: "PHASE1_NONCE")
+        _nonce = System.Environment.GetEnvironmentVariable(variable: "KZ_PROOF_NONCE")
                 ?? throw new InvalidOperationException(message: "ENGINE_NONCE_MISSING");
         ProofSequence.Gateway.RequireThread();
         WriteEvidence(assertion: "construction");
@@ -22,7 +22,7 @@ public sealed partial class Phase1 : Node
     {
         ProofSequence.Gateway.RequireThread();
         WriteEvidence(assertion: "ready");
-        GD.Print(what: ["PHASE1_IDENTITY " + JsonSerializer.Serialize(value: new
+        GD.Print(what: ["ENGINE_PROOF_IDENTITY " + JsonSerializer.Serialize(value: new
         {
             nonce = _nonce,
             runtime = System.Environment.Version.ToString(),
@@ -50,7 +50,7 @@ public sealed partial class Phase1 : Node
     private void WriteEvidence(string assertion)
     {
         ProofSequence.Gateway.RequireThread();
-        GD.Print(what: ["PHASE1_ASSERT " + JsonSerializer.Serialize(value: new
+        GD.Print(what: ["ENGINE_PROOF_ASSERT " + JsonSerializer.Serialize(value: new
         {
             nonce = _nonce,
             assertion,

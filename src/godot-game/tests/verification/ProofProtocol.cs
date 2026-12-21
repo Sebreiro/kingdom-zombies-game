@@ -12,14 +12,14 @@ namespace KingdomZombies.Verification.Tests;
 public static class ProofProtocol
 {
     /// <summary>Gets the explicit proof checkout root, falling back to the current working directory.</summary>
-    public static string Root => Environment.GetEnvironmentVariable(variable: "PHASE1_ROOT") ?? Directory
+    public static string Root => Environment.GetEnvironmentVariable(variable: "KZ_PROOF_ROOT") ?? Directory
             .GetCurrentDirectory();
 
     /// <summary>Writes the case log and nonce-bound proof result when a result directory is configured.</summary>
     public static void Record(string id, string diagnostic = "ASSERTION_PASSED", string location = "C# assertion",
             IReadOnlyList<string>? artifacts = null)
     {
-        string? directory = Environment.GetEnvironmentVariable(variable: "PHASE1_RESULT_DIRECTORY");
+        string? directory = Environment.GetEnvironmentVariable(variable: "KZ_PROOF_RESULT_DIRECTORY");
         if (directory is null)
         {
             return;
@@ -30,10 +30,10 @@ public static class ProofProtocol
         var result = new
         {
             id,
-            nonce = Environment.GetEnvironmentVariable(variable: "PHASE1_NONCE"),
-            input = Environment.GetEnvironmentVariable(variable: "PHASE1_INPUT"),
-            tool = Environment.GetEnvironmentVariable(variable: "PHASE1_TOOL"),
-            platform = Environment.GetEnvironmentVariable(variable: "PHASE1_PLATFORM"),
+            nonce = Environment.GetEnvironmentVariable(variable: "KZ_PROOF_NONCE"),
+            input = Environment.GetEnvironmentVariable(variable: "KZ_PROOF_INPUT"),
+            tool = Environment.GetEnvironmentVariable(variable: "KZ_PROOF_TOOL"),
+            platform = Environment.GetEnvironmentVariable(variable: "KZ_PROOF_PLATFORM"),
             status = "pass",
             diagnostic,
             location,
@@ -55,7 +55,7 @@ public static class ProofProtocol
     /// on timeout.</summary>
     public static (int Exit, string Output) Node(string script, string? workingDirectory = null)
     {
-        var start = new ProcessStartInfo(fileName: Environment.GetEnvironmentVariable(variable: "PHASE1_NODE")
+        var start = new ProcessStartInfo(fileName: Environment.GetEnvironmentVariable(variable: "KZ_PROOF_NODE")
                 ?? "node")
         {
             WorkingDirectory = workingDirectory ?? Root,

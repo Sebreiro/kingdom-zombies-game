@@ -20,7 +20,7 @@ public sealed class RunnerProcessFixture : IDisposable
     public RunnerProcessFixture()
     {
         Root = ProofProtocol.Root;
-        Mode = Environment.GetEnvironmentVariable(variable: "PHASE1_MUTATION") ?? "pass";
+        Mode = Environment.GetEnvironmentVariable(variable: "KZ_PROOF_MUTATION") ?? "pass";
     }
 
     /// <summary>Gets the checkout or isolated fixture directory used as the child working directory.</summary>
@@ -44,7 +44,7 @@ public sealed class RunnerProcessFixture : IDisposable
     /// <summary>Starts a coordinator with an explicit mutation, redirected output and no visible console.</summary>
     public Process StartMode(string mode, params string[] args)
     {
-        var start = new ProcessStartInfo(fileName: Environment.GetEnvironmentVariable(variable: "PHASE1_NODE")
+        var start = new ProcessStartInfo(fileName: Environment.GetEnvironmentVariable(variable: "KZ_PROOF_NODE")
                 ?? "node")
         {
             WorkingDirectory = Root,
@@ -72,7 +72,7 @@ public sealed class RunnerProcessFixture : IDisposable
             start.ArgumentList.Add(item: arg);
         }
 
-        start.Environment["PHASE1_MUTATION"] = mode;
+        start.Environment["KZ_PROOF_MUTATION"] = mode;
         return Process.Start(startInfo: start) ?? throw new InvalidOperationException(
                 message: "Fixture coordinator did not start");
     }
@@ -126,7 +126,7 @@ public sealed class RunnerProcessFixture : IDisposable
     [Fact(Explicit = true), Trait("Case", "fixture.pass")]
     public void Run_ExplicitChild_EmitsSelectedResult()
     {
-        string mode = Environment.GetEnvironmentVariable(variable: "PHASE1_MUTATION") ?? "pass";
+        string mode = Environment.GetEnvironmentVariable(variable: "KZ_PROOF_MUTATION") ?? "pass";
         ExerciseProcessFailure(mode: mode);
         (2 + 2).ShouldBe(expected: 4);
         ProofProtocol.Record(id: "fixture.pass");
@@ -159,7 +159,7 @@ public sealed class RunnerProcessFixture : IDisposable
     private RunnerProcessFixture(string mode)
     {
         Mode = mode;
-        string parent = Environment.GetEnvironmentVariable(variable: "PHASE1_RESULT_DIRECTORY")
+        string parent = Environment.GetEnvironmentVariable(variable: "KZ_PROOF_RESULT_DIRECTORY")
                 ?? WorkspacePaths.TempFolder;
         Root = Path.GetFullPath(path: Path.Combine(path1: parent, path2: "fixture-" + Guid.NewGuid()));
         CopyFixtureInputs(mode: mode);
@@ -275,7 +275,7 @@ public sealed class RunnerProcessFixture : IDisposable
 
     private static void MutateEvidence(string mode)
     {
-        string directory = (Environment.GetEnvironmentVariable(variable: "PHASE1_RESULT_DIRECTORY")
+        string directory = (Environment.GetEnvironmentVariable(variable: "KZ_PROOF_RESULT_DIRECTORY")
                 ?? throw new System.InvalidOperationException(message: "Required proof value is null"));
         string file = Path.Combine(path1: directory, path2: "fixture.pass.proof.json");
         JsonNode result = (JsonNode.Parse(json: File.ReadAllText(path: file))

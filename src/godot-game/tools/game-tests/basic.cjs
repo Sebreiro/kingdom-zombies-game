@@ -153,7 +153,7 @@ async function executeBasic(context, ids) {
   assert.ok(ids.length > 0 && new Set(ids).size === ids.length && ids.every(id => operations.includes(id)),
     'BASIC_SELECTION');
   const env = workspace.isolationEnv(context.root, {
-    DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', PHASE1_ROOT: context.root,
+    DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', KZ_PROOF_ROOT: context.root,
   });
   context = { ...context, env };
   const folders = new Map(ids.map(id => [id, path.join(context.directory, id)]));

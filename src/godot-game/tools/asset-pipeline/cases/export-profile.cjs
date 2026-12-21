@@ -111,7 +111,7 @@ function productionSources(){
   return Object.fromEntries([...new Set(files)].sort().map(file=>[file,runner.hash(read(ROOT,file))]));
 }
 function buildEnvironment(context){const isolation=workspace.isolationEnv(ROOT);return {...runner.environment(context.directory),
-  ...Object.fromEntries(workspace.ISOLATION_KEYS.map(key=>[key,isolation[key]])),PHASE1_ROOT:ROOT};}
+  ...Object.fromEntries(workspace.ISOLATION_KEYS.map(key=>[key,isolation[key]])),KZ_PROOF_ROOT:ROOT};}
 function copyRuntime(project){
   const relative='src/godot-game/game/.godot/mono/temp/bin/Debug',source=runner.inside(ROOT,relative),files=fs.readdirSync(source).sort();
   need(files.length>0&&files.length<=32,'PROFILE_ASSEMBLY_COUNT',relative);const closure=[];let total=0;

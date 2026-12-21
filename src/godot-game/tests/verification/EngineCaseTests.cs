@@ -94,7 +94,7 @@ public sealed class EngineCaseTests
         run.Output.ShouldContain(expected: "res://proofs/" + scene);
         run.Output.ShouldContain(expected: "\"uses\":0");
         run.Output.ShouldContain(expected: run.Nonce);
-        run.Output.ShouldNotContain(expected: "PHASE1_SURFACE ");
+        run.Output.ShouldNotContain(expected: "ENGINE_PROOF_SURFACE ");
         return run;
     }
 }

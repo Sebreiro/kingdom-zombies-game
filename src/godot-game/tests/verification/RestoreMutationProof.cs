@@ -66,7 +66,8 @@ internal static class RestoreMutationProof
         };
         foreach (string key in start.Environment.Keys.ToArray())
         {
-            if (key.StartsWith(value: "PHASE1_", comparisonType: StringComparison.Ordinal))
+            if (key.StartsWith(value: "KZ_PROOF_", comparisonType: StringComparison.Ordinal)
+                    || key.Equals(value: "KZ_PACKAGE_CACHE", comparisonType: StringComparison.Ordinal))
             {
                 start.Environment.Remove(key: key);
             }

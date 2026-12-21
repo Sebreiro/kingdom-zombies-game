@@ -600,9 +600,9 @@ function validatePermissionDiscovery(tests,namespace,typeName){
 }
 
 async function proveCompiledNativePermissions(context){
- const path=require('node:path'),phase1=require('../../verification/check.cjs');
+ const path=require('node:path'),verification=require('../../verification/check.cjs');
  const pins=content.document(ROOT,'src/godot-game/tools/verification/toolchain.json');
- const sourceInputs=()=>phase1.snapshot(ROOT,{inputs:[...phase1.INPUTS]});
+ const sourceInputs=()=>verification.snapshot(ROOT,{inputs:[...verification.INPUTS]});
  const source=sourceInputs();
  need(process.versions.node===pins.node,'NATIVE_PERMISSIONS_NODE_PIN');
  const dotnet='C:/Program Files/dotnet/dotnet.exe',env=require('../case-support.cjs').isolated();
@@ -640,7 +640,7 @@ async function proveCompiledNativePermissions(context){
   const command=await runner.command({...context,directory},'xunit',dotnet,
    [assembly,'--filter-uid',test.uid,'--report-xunit-ctrf','--report-xunit-ctrf-filename','tests.json',
     '--results-directory',directory,'--no-ansi','--progress','off','--parallel','none','--explicit','on','--timeout',child],
-   {timeout:launcherMs,env:{...env,PHASE1_RESULT_DIRECTORY:directory}});
+   {timeout:launcherMs,env:{...env,KZ_PROOF_RESULT_DIRECTORY:directory}});
   const report=content.document(directory,'tests.json').results,[result]=report.tests;
   const summary=report.summary;
   need(command.stderr===''&&report.tool.version.split('+')[0]==='4.0.2'&&report.tests.length===1&&

@@ -94,9 +94,9 @@ test('NuGet.config globalPackagesFolder is the runner packages folder in a main 
   const base = scratch(t), main = repository(base), linked = path.join(base, 'linked');
   git(main, 'worktree', 'add', '-q', '-b', 'task', linked);
   withShared(t, '');
-  const cache = process.env.PHASE1_PACKAGE_CACHE;
-  delete process.env.PHASE1_PACKAGE_CACHE;
-  t.after(() => { if (cache !== undefined) process.env.PHASE1_PACKAGE_CACHE = cache; });
+  const cache = process.env.KZ_PACKAGE_CACHE;
+  delete process.env.KZ_PACKAGE_CACHE;
+  t.after(() => { if (cache !== undefined) process.env.KZ_PACKAGE_CACHE = cache; });
   same(path.resolve(main, 'src/godot-game', value), paths.locations(main, isolated(base)).nuget.packages, 'main');
   same(path.resolve(linked, 'src/godot-game', value), path.join(linked, '.local/nuget/global-packages'), 'linked');
   same(paths.isolationEnv(linked).NUGET_PACKAGES, path.join(main, '.local/nuget/global-packages'), 'linked runners');

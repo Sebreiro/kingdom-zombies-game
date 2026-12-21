@@ -43,7 +43,7 @@ function caseDeadlineMs(item) {
   return item.implementation==='csharp'?CaseCommandMs:0;
 }
 async function csharp(context,item) {
-  const env={...context.env,PHASE1_ROOT:context.root,PHASE1_RESULT_DIRECTORY:context.directory,PHASE1_NONCE:context.nonce,PHASE1_INPUT:context.input,PHASE1_TOOL:context.tool,PHASE1_PLATFORM:context.platform};
+  const env={...context.env,KZ_PROOF_ROOT:context.root,KZ_PROOF_RESULT_DIRECTORY:context.directory,KZ_PROOF_NONCE:context.nonce,KZ_PROOF_INPUT:context.input,KZ_PROOF_TOOL:context.tool,KZ_PROOF_PLATFORM:context.platform};
   let run;
   try {
     run=await command('dotnet',[path.join(context.root,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll'),'--filter-method',item.test,'--report-xunit-ctrf','--report-xunit-ctrf-filename',item.id+'.ctrf.json','--results-directory',context.directory],{cwd:dotnetLaunch(context.root,'dotnet',[]).cwd,env},CaseCommandMs);

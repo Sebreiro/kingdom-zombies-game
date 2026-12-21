@@ -288,7 +288,7 @@ function kitScene(){
  return rows.join('\n\n')+'\n';
 }
 Object.assign(module.exports,{THEME,SCENE,THEME_FILES,authorTheme,kitScene});
-function isolated(){return {...workspace.isolationEnv(ROOT),PHASE1_ROOT:ROOT};}
+function isolated(){return {...workspace.isolationEnv(ROOT),KZ_PROOF_ROOT:ROOT};}
 const HARNESS=String.raw`using System;
 using System.Collections.Generic;
 using System.Linq;

@@ -29,7 +29,7 @@ internal static class FoundationServiceSubstitutionProof
         CheckIdentity(identity: persisted, profile: profile);
         CheckConnection(identity: persisted, profile: profile);
         CoreHashes().ShouldBe(expected: before);
-        string? directory = Environment.GetEnvironmentVariable(variable: "PHASE1_RESULT_DIRECTORY");
+        string? directory = Environment.GetEnvironmentVariable(variable: "KZ_PROOF_RESULT_DIRECTORY");
         if (directory is not null)
         {
             string artifact = Path.Combine(path1: directory, path2: "adapters.substitutions.core-hashes.json");

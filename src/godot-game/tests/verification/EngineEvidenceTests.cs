@@ -70,7 +70,7 @@ public sealed class EngineEvidenceTests
         run.Exit.ShouldBe(expected: 0, customMessage: run.Output);
         EngineEvidencePolicy.Validate(output: run.Output, nonce: run.Nonce);
         string[] lines = [..run.Output.Split(separator: '\n').Where(predicate: line => line.StartsWith(
-                value: "PHASE1_SURFACE ", comparisonType: StringComparison.Ordinal))];
+                value: "ENGINE_PROOF_SURFACE ", comparisonType: StringComparison.Ordinal))];
         lines.Length.ShouldBe(expected: 21);
         foreach (string removed in lines)
         {

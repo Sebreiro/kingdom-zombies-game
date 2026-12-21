@@ -19,6 +19,8 @@ const manifestPath = path.join(__dirname, 'toolchain.json');
 // NuGet.config globalPackagesFolder, relative to src/godot-game; in a main checkout it is the shared runner folder.
 const PACKAGES_FOLDER = '../../.local/nuget/global-packages';
 const timeoutMs = 60_000;
+const ASSERT_MARKER = 'ENGINE_PROOF_ASSERT ';
+const IDENTITY_MARKER = 'ENGINE_PROOF_IDENTITY ';
 const fail = (id, message) => { const error = new Error(message); error.diagnostic = id; throw error; };
 const hash = (file, algorithm = 'sha256') => crypto.createHash(algorithm).update(fs.readFileSync(file)).digest('hex');
 // JSON.parse accepts repeated keys. Pins must reject them before parsing loses identity.
@@ -84,7 +86,7 @@ function environment(extra = {}) {
     NUGET_PACKAGES: where().nuget.packages,
     DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1',
     DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1',
-    PHASE1_NONCE: nonce,
+    KZ_PROOF_NONCE: nonce,
     ...extra,
   });
 }
@@ -343,13 +345,13 @@ async function engineProbe(manifest, godot) {
   validateEnginePackages(manifest, locked);
   await command('restore-locked', 'dotnet', ['restore', ...args, '--locked-mode'], { diagnostic: 'RESTORE_FAILED' });
   await command('build', 'dotnet', ['build', 'src/godot-game/game/KingdomZombies.csproj', '--no-restore', '--configuration', 'Debug', '-p:NuGetAudit=false'], { diagnostic: 'COMPILER_FAILED' });
-  const output = await command('engine', godot.console, ['--headless', '--path', project, '--rendering-method', 'gl_compatibility', '--scene', 'res://proofs/Phase1.tscn'], { diagnostic: 'ENGINE_FAILED' });
-  const assertions = output.split(/\r?\n/).filter(line => line.startsWith('PHASE1_ASSERT ')).map(line => JSON.parse(line.slice(14)));
+  const output = await command('engine', godot.console, ['--headless', '--path', project, '--rendering-method', 'gl_compatibility', '--scene', 'res://proofs/ProofScene.tscn'], { diagnostic: 'ENGINE_FAILED' });
+  const assertions = output.split(/\r?\n/).filter(line => line.startsWith(ASSERT_MARKER)).map(line => JSON.parse(line.slice(ASSERT_MARKER.length)));
   const expected = ['construction', 'ready', 'exit'];
   if (assertions.length !== expected.length || assertions.some((value, i) => value.nonce !== nonce || value.assertion !== expected[i])) fail('ENGINE_EVIDENCE', 'Expected exactly one fresh construction/ready/exit sequence');
-  const identities = output.split(/\r?\n/).filter(line => line.startsWith('PHASE1_IDENTITY ')).map(line => JSON.parse(line.slice(16)));
+  const identities = output.split(/\r?\n/).filter(line => line.startsWith(IDENTITY_MARKER)).map(line => JSON.parse(line.slice(IDENTITY_MARKER.length)));
   if (identities.length !== 1 || identities[0].nonce !== nonce || identities[0].runtime !== manifest.runtime) fail('RUNTIME_INCOMPATIBLE', 'Engine runtime identity missing or incompatible');
-  fs.writeFileSync(path.join(runDirectory(), 'compatibility.json'), JSON.stringify({ nonce, kind: 'raw-compatibility-only', identity, engineIdentity: identities[0], assertions, inputSha256: hash(manifestPath), scriptSha256: hash(path.join(project, 'proofs/Phase1.cs')) }, null, 2));
+  fs.writeFileSync(path.join(runDirectory(), 'compatibility.json'), JSON.stringify({ nonce, kind: 'raw-compatibility-only', identity, engineIdentity: identities[0], assertions, inputSha256: hash(manifestPath), scriptSha256: hash(path.join(project, 'proofs/ProofScene.cs')) }, null, 2));
   return assertions;
 }
 

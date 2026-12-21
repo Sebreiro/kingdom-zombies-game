@@ -47,7 +47,7 @@ public sealed class FoundationLanRunnerTests
     /// </summary>
     private static (int Exit, string Output) Node(string script)
     {
-        var start = new ProcessStartInfo(fileName: Environment.GetEnvironmentVariable(variable: "PHASE1_NODE")
+        var start = new ProcessStartInfo(fileName: Environment.GetEnvironmentVariable(variable: "KZ_PROOF_NODE")
                 ?? "node")
         {
             WorkingDirectory = ProofProtocol.Root,

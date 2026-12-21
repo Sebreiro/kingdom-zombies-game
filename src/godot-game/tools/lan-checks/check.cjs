@@ -51,8 +51,8 @@ function createIdentity(root){
       testBinary:hash(fs.readFileSync(path.join(root,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll')))}))};
 }
 async function csharp(context,item){
-  const env={...context.env,PHASE1_ROOT:context.root,PHASE1_RESULT_DIRECTORY:context.directory,
-    PHASE1_NONCE:context.nonce,PHASE1_INPUT:context.input,PHASE1_TOOL:context.tool,PHASE1_PLATFORM:context.platform};
+  const env={...context.env,KZ_PROOF_ROOT:context.root,KZ_PROOF_RESULT_DIRECTORY:context.directory,
+    KZ_PROOF_NONCE:context.nonce,KZ_PROOF_INPUT:context.input,KZ_PROOF_TOOL:context.tool,KZ_PROOF_PLATFORM:context.platform};
   const timeout=item.csharpTimeoutMs??180000;
   requireTrue(Number.isSafeInteger(timeout)&&timeout>0&&timeout<=600000,'CSHARP_CASE_TIMEOUT '+item.id);
   let run;

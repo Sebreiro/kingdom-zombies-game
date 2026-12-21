@@ -34,14 +34,14 @@ public sealed class GodotGeneratedCodeTests
                 location: generated);
     }
 
-    /// <summary>A positional argument inserted into the hand-written <c>Phase1</c> class is reported as
+    /// <summary>A positional argument inserted into the hand-written <c>ProofScene</c> class is reported as
     /// SCR0001.</summary>
     [Fact, Trait("Case", "rules.godot-companion-negative")]
     public void Build_HandwrittenGodotClassBody_ReportsDiagnostic()
     {
         var fixture = new BuildFixture(game: true);
         fixture.Restore();
-        string file = Path.Combine(path1: fixture.DirectoryPath, path2: "src/godot-game/game/proofs/Phase1.cs");
+        string file = Path.Combine(path1: fixture.DirectoryPath, path2: "src/godot-game/game/proofs/ProofScene.cs");
         string original = File.ReadAllText(path: file);
         string eol = original.Contains(value: "\r\n", comparisonType: StringComparison.Ordinal) ? "\r\n" : "\n";
         int anchor = original.IndexOf(value: "WriteEvidence(assertion: \"ready\");",
@@ -52,7 +52,7 @@ public sealed class GodotGeneratedCodeTests
         File.WriteAllText(path: file,
                 contents: original.Insert(startIndex: lineStart, value: "        _ = System.Math.Abs(-1);" + eol));
         (int Exit, string Output) result = fixture.Build();
-        BuildFixture.HasDiagnostic(result: result, id: "SCR0001", line: line, column: 29, file: "Phase1.cs")
+        BuildFixture.HasDiagnostic(result: result, id: "SCR0001", line: line, column: 29, file: "ProofScene.cs")
                 .ShouldBeTrue(customMessage: result.Output);
         ProofProtocol.Record(id: "rules.godot-companion-negative", diagnostic: "GODOT_HANDWRITTEN_SCR0001",
                 location: file + "(" + line.ToString(provider: CultureInfo.InvariantCulture) + ",29)");

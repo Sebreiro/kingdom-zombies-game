@@ -4,7 +4,7 @@ const {spawnSync}=require('node:child_process');
 const runner=require('../check.cjs'),content=require('../content.cjs'),workspace=require('../../workspace-paths.cjs');
 const ROOT=path.resolve(__dirname,'../../../../..');
 const assembly=path.join(ROOT,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll');
-function env(){return {...workspace.isolationEnv(ROOT),PHASE1_ROOT:ROOT,DOTNET_NOLOGO:'1'};}
+function env(){return {...workspace.isolationEnv(ROOT),KZ_PROOF_ROOT:ROOT,DOTNET_NOLOGO:'1'};}
 const COMPILED_SUBJECTS=[
   ['Load_PartialPack_PreservesBowAndCensus',1],['Load_ReorderedShards_PreservesIndependentDiagnostics',1],
   ['Load_BadExpectations_PreservesCensusAndBow',6],['Load_MalformedIndex_ReturnsExactFailure',4],
