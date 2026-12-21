@@ -83,8 +83,9 @@ internal static class CampWildlifeResources
     }
 
     /// <summary>
-    /// Returns a species' arrow contact box size, sized from the drawn animal (specification 17.3). Content validation
-    /// admits only the rabbit and deer prey, so any other species fails closed with WILDLIFE_SPECIES.
+    /// Returns a species' arrow contact box size, sized from the drawn animal (specification 17.3). Content loading
+    /// (CampWorldReader.ReadPrey) admits only the rabbit and deer prey, so another species never reaches here; one
+    /// that does fails closed with WILDLIFE_SPECIES.
     /// </summary>
     internal static (long HalfWidth, long Height) BoxSize(string species)
     {

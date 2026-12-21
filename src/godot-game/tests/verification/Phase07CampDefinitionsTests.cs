@@ -269,6 +269,8 @@ public sealed class Phase07CampDefinitionsTests
                 field: "cooldownSeconds");
         RejectChange(path: food, original: "\"meatItemRef\": \"IT-10\"", changed: "\"meatItemRef\": \"IT-09\"",
                 field: "meatItemRef");
+        RejectChange(path: food, original: "\"preyId\": \"deer\"", changed: "\"preyId\": \"wolf\"",
+                field: "preyId.wolf");
         RejectChange(path: food, original: "\"activePortalCrossing\": false",
                 changed: "\"activePortalCrossing\": true", field: "activePortalCrossing");
     }
