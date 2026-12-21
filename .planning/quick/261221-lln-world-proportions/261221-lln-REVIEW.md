@@ -297,3 +297,16 @@ This re-review read code only: no build or test was run by the reviewer, and I r
 _Reviewed: 2026-12-21_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
+
+## Review of the capture-review fix (f586a499)
+
+The final capture review (F3) found that the tier 3 main archers' watch platforms were invisible. Their sprites used
+z -1, which put them behind the opaque `Sky` ColorRect on the same canvas (`Foundation.tscn`). IN-02 had only
+considered `GroundLine`. Fix f586a499 draws the platform group at z 0 and moves it to the camp root's first child, so it
+sits behind every other camp sprite (bushes, characters, the archers) and in front of the sky.
+
+- Scope: `FoundationCampWorld.ProjectGuard` body and its summary only; no new member, no Core, content or test change.
+- Nothing in the presenter or `CampWorldGroups` depends on child order (`Prune` and `Place` look groups up by name).
+- The platform is redrawn only when its key changes. Moving it to index 0 on every redraw is idempotent.
+- `basic.strict-build` passes.
+- Verdict: **clean**. WR-04 (platform over the bushes) is now visible and is judged in the rerun capture review.
