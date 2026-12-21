@@ -121,7 +121,7 @@ public sealed class CampClearingTests
         FoundationSession plain = CampOrderTests.Plain(contactX: -50_000);
         ClearRows(session: plain).ShouldBeEmpty();
         RunCampActions.Eligibilities(root: Root(session: cleared),
-                        actor: SurvivorsMeleeTests.Survivor(session: cleared))
+                actor: SurvivorsMeleeTests.Survivor(session: cleared))
                 .Select(selector: row => (row.Kind, row.TargetId)).Distinct().Count()
                 .ShouldBe(expected: RunCampActions.Eligibilities(root: Root(session: cleared),
                         actor: SurvivorsMeleeTests.Survivor(session: cleared)).Length);

@@ -383,7 +383,8 @@ public sealed class CampConvergenceTests
     /// with its money unchanged, the host pays the price once, and both peers then hold the same camp collections.
     /// </summary>
     private static void Contest(SurvivorsPublicationTests.Room room, FoundationCoordinator guest,
-            FoundationSession host, long x, int price, string kind, JsonElement request, string loser, long elapsed = 0, int day = 0)
+            FoundationSession host, long x, int price, string kind, JsonElement request, string loser,
+            long elapsed = 0, int day = 0)
     {
         string mine = Leased(session: host, binding: "local");
         string theirs = Leased(session: host, binding: guest.BindingId);
