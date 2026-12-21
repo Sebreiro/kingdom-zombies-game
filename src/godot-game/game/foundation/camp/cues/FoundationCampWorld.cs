@@ -345,7 +345,9 @@ internal sealed class FoundationCampWorld : IDisposable
     /// <summary>
     /// Draws a guards.json archer at its post, facing its target actor when one resolves, playing the release frames
     /// once when a new arrow first appears near the post and otherwise holding frame 0, at the archer factor. A
-    /// main-building archer stands on its watch platform, drawn under it at the post.
+    /// main-building archer stands on its watch platform, drawn at the post as the camp
+    /// root's first child: behind every other camp sprite, yet in front of the opaque sky that a negative z would put
+    /// it behind.
     /// </summary>
     private void ProjectGuard(JsonElement row, Art art, Scene scene, ImmutableArray<Site> sites,
             ImmutableArray<(long Id, decimal X)> arrows, Dictionary<string, decimal> actors)
@@ -381,11 +383,12 @@ internal sealed class FoundationCampWorld : IDisposable
             string stand = NodeName(prefix: "Platform", id: post.Slot);
             if (_groups.Group(name: stand, key: platform.Key) is { } under)
             {
+                _root.MoveChild(childNode: under, toIndex: 0);
                 foreach (CampArtLayer layer in CampArtLayout.Layers(model: art.Model, part: platform))
                 {
-                    Sprite(parent: under, texture: _assets.Part(pack: layer.Pack, key: layer.Key),
+                    _ = Sprite(parent: under, texture: _assets.Part(pack: layer.Pack, key: layer.Key),
                             position: new Vector2(x: (float)layer.X, y: (float)layer.Y), facing: 1,
-                            scale: (float)layer.Scale).ZIndex = -1;
+                            scale: (float)layer.Scale);
                 }
             }
 
