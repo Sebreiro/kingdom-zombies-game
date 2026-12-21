@@ -25,8 +25,11 @@ internal static class CampWildlifeResources
     /// <summary>Half the width of a deer's arrow box: the drawn body is 2 u long (specification 17.3).</summary>
     internal const long DeerHalfWidthSubunits = 1000;
 
-    /// <summary>The height of a deer's arrow box above its ground contact: 1.6 u (specification 17.3).</summary>
-    internal const long DeerHeightSubunits = 1600;
+    /// <summary>
+    /// The height of a deer's arrow box above its ground contact: 1.5 u, its shoulder, below the 1.6 u character
+    /// release height so a level shot flies over it (specification 17.3).
+    /// </summary>
+    internal const long DeerHeightSubunits = 1500;
 
     /// <summary>Gets whether the camp holds the authored DT-09 map; only such a camp admits wildlife.</summary>
     internal static bool AuthoredMap(RunCamp camp)

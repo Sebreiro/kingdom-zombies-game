@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Camp.Resources;
@@ -342,13 +343,13 @@ public sealed class WorldProportionTests
 
     /// <summary>
     /// An animal's arrow box follows its drawn size (specification 17.3): a rabbit 0.4 u wide and 0.4 u tall, a deer
-    /// 2 u wide and 1.6 u tall; any other species fails closed with WILDLIFE_SPECIES.
+    /// 2 u wide and 1.5 u tall; any other species fails closed with WILDLIFE_SPECIES.
     /// </summary>
     [Fact]
     public void AnimalBox_SizeFollowsTheDrawnSpecies()
     {
         CampWildlifeResources.BoxSize(species: "rabbit").ShouldBe(expected: (200L, 400L));
-        CampWildlifeResources.BoxSize(species: "deer").ShouldBe(expected: (1000L, 1600L));
+        CampWildlifeResources.BoxSize(species: "deer").ShouldBe(expected: (1000L, 1500L));
         Should.Throw<InvalidOperationException>(actual: () => CampWildlifeResources.BoxSize(species: "wolf"))
                 .Message.ShouldBe(expected: "WILDLIFE_SPECIES wolf");
     }
@@ -365,7 +366,7 @@ public sealed class WorldProportionTests
         decimal ground = world.Origin.Y + world.GroundContactSubunits;
         (string Species, decimal X, decimal HalfWidth, decimal Height)[] cases =
         [
-            ("rabbit", -12_000m, 200m, 400m), ("deer", 9_500m, 1000m, 1600m),
+            ("rabbit", -12_000m, 200m, 400m), ("deer", 9_500m, 1000m, 1500m),
         ];
         foreach ((string species, decimal x, decimal halfWidth, decimal height) in cases)
         {
@@ -392,7 +393,32 @@ public sealed class WorldProportionTests
         }
     }
 
+    /// <summary>
+    /// A deer's 1.5 u box stays below the 1.6 u character release height (specification 17.3): a level shot across
+    /// a deer flies over it, while a shot that descends toward a point 1 u above the ground beyond the deer, as a
+    /// defending NPC's arrow does, strikes it.
+    /// </summary>
+    [Fact]
+    public void AnimalBox_LevelShotFliesOverADeer()
+    {
+        (long Height, bool Hits)[] shots = [(RunProjectiles.ReleaseHeightSubunits, false), (1000, true)];
+        foreach ((long height, bool hits) in shots)
+        {
+            FoundationSession session = Phase07WildlifeTests.Hunting();
+            Phase07WildlifeTests.Place(session: session, animalId: DeerId, x: -11_000);
+            WorldPoint feet = Phase07WildlifeTests.Ground(session: session);
+            var aim = new CombatAim(x: -14_000, y: feet.Y + height);
+            session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1, aim: aim).Status
+                    .ShouldBe(expected: CombatStatus.Accepted);
+            session.Step(elapsedMilliseconds: 600);
+            Phase07CampSeamTests.Root(session: session).Combat.Impacts.Any(predicate: impact =>
+                    impact.Kind == ProjectileKind.Wildlife).ShouldBe(expected: hits, customMessage: height.ToString(
+                            provider: CultureInfo.InvariantCulture));
+        }
+    }
+
     private const string TowerId = "left.tower.1";
+    private const string DeerId = "left.wildlife.1.d1.deer.1";
     private const string ClearingId = "left.clearing.1";
     private const int WoodDoorArtPixels = 36;
     private const int MetalDoorArtPixels = 38;

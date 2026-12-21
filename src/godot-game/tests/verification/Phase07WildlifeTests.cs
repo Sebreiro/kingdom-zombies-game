@@ -796,8 +796,8 @@ public sealed class Phase07WildlifeTests
 
     /// <summary>
     /// Aims at the middle of the contact box of the living animal nearest to the owner, as a hunter does. A shot
-    /// leaves from 1.6 u above the feet and an animal box is sized from the drawn species (specification 17.3), so a
-    /// level shot would fly over the animal.
+    /// leaves from 1.6 u above the feet and every animal box, sized from the drawn species, is lower (specification
+    /// 17.3), so a level shot would fly over the animal.
     /// </summary>
     private static CombatAim AnimalAim(FoundationSession session)
     {
