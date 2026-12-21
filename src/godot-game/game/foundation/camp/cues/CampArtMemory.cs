@@ -21,13 +21,14 @@ internal sealed class CampArtMemory
     }
 
     /// <summary>
-    /// Starts a release once per new Arrows ID first seen within 2 000 subunits (horizontal) of the post; known
-    /// IDs and farther arrows start none. The seen set is bounded by <see cref="FoundationCampCueState.HandledLimit"/>.
+    /// Starts a release once per new Arrows ID first seen within 2 000 subunits of the post's release point, both
+    /// across and in height above the ground, so a shot from below the post starts none; known IDs start none. The
+    /// seen set is bounded by <see cref="FoundationCampCueState.HandledLimit"/>.
     /// </summary>
-    internal bool Released(CampGuardPost post, IEnumerable<(long Id, decimal X)> arrows)
+    internal bool Released(CampGuardPost post, IEnumerable<(long Id, decimal X, decimal Height)> arrows)
     {
         bool released = false;
-        foreach ((long id, decimal x) in arrows)
+        foreach ((long id, decimal x, decimal height) in arrows)
         {
             if (!_arrows.Add(item: (post.Slot, id)))
             {
@@ -40,7 +41,8 @@ internal sealed class CampArtMemory
                 _ = _arrows.Remove(item: _arrowOrder.Dequeue());
             }
 
-            released |= Math.Abs(value: x - post.X) <= ReleaseSubunits;
+            released |= Math.Abs(value: x - post.X) <= ReleaseSubunits
+                    && Math.Abs(value: height - post.ReleaseSubunits) <= ReleaseSubunits;
         }
 
         return released;

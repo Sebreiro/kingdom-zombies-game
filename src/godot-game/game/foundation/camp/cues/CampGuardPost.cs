@@ -1,4 +1,5 @@
 using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Rig;
 
 namespace KingdomZombies.Foundation.Camp.Cues;
 
@@ -25,6 +26,9 @@ internal sealed record CampGuardPost
 
     /// <summary>Gets the height above the ground in world subunits: where the archer's feet stand.</summary>
     internal decimal HeightSubunits => Height * 1000m / FoundationSpectator.PixelsPerUnit;
+
+    /// <summary>Gets the height above the ground in world subunits where the archer's arrow starts.</summary>
+    internal decimal ReleaseSubunits => HeightSubunits + (decimal)RigNames.ReleaseHeightSubunits;
 
     /// <summary>Gets the watch platform drawn under a main-building archer, or null for a tower post.</summary>
     internal CampArtPart? Platform { get; init; }

@@ -131,8 +131,10 @@ internal sealed class FoundationCampWorld : IDisposable
             ProjectCarcass(row: row, art: art, scene: scene);
         }
 
-        ImmutableArray<(long Id, decimal X)> arrows = [.. Rows(world: world, name: "Arrows").Select(selector: row =>
-                (row.GetProperty(propertyName: "Id").GetInt64(), row.GetProperty(propertyName: "X").GetDecimal()))];
+        ImmutableArray<(long Id, decimal X, decimal Height)> arrows = [.. Rows(world: world, name: "Arrows")
+                .Select(selector: row => (row.GetProperty(propertyName: "Id").GetInt64(),
+                        row.GetProperty(propertyName: "X").GetDecimal(),
+                        row.GetProperty(propertyName: "Y").GetDecimal() - scene.GroundY))];
         var actors = new Dictionary<string, (double X, double Y)>(comparer: StringComparer.Ordinal);
         foreach (JsonElement row in Rows(world: world, name: "Actors"))
         {
@@ -355,7 +357,8 @@ internal sealed class FoundationCampWorld : IDisposable
     /// sprite, yet in front of the opaque sky that a negative z would put it behind.
     /// </summary>
     private void ProjectGuard(JsonElement row, Art art, Scene scene, ImmutableArray<Site> sites,
-            ImmutableArray<(long Id, decimal X)> arrows, Dictionary<string, (double X, double Y)> actors)
+            ImmutableArray<(long Id, decimal X, decimal Height)> arrows,
+            Dictionary<string, (double X, double Y)> actors)
     {
         _gateway.RequireThread();
         CampGuardPost post = art.Post(guard: row, sites: sites);

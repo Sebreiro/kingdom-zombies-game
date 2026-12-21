@@ -14,7 +14,7 @@ internal sealed class CampArcher
     /// <summary>
     /// Gets the archer at one moment. A release starts the firing interval as the subject's strike; the strike keeps
     /// the last aim until it ends, so an archer whose target just fell finishes the shot. Without a target and a strike
-    /// the archer stands idle and looks the way its post faces.
+    /// the archer stands idle and looks the way its post faces. A clock that went back forgets the release.
     /// </summary>
     internal EquipmentProjectionSubject Subject(CampGuardPost post, decimal ground, (double X, double Y)? target,
             bool released, long elapsed)
@@ -23,8 +23,12 @@ internal sealed class CampArcher
         {
             _releasedAt = elapsed;
         }
+        else if (elapsed < _releasedAt)
+        {
+            _releasedAt = null;
+        }
 
-        bool striking = _releasedAt is { } at && elapsed >= at && elapsed < at + post.IntervalMilliseconds;
+        bool striking = _releasedAt is { } at && elapsed < at + post.IntervalMilliseconds;
         _aim = target ?? (striking ? _aim : null);
         long? strike = striking && _aim.HasValue ? _releasedAt : null;
         return new EquipmentProjectionSubject(id: post.Slot, body: RigBodies.Survivor,

@@ -461,7 +461,7 @@ public sealed class Phase07WorldCueTests
 
     /// <summary>
     /// C-06: a tower slot posts at its art origin plus the DT-11 socket × 2, main attachments at main X ∓ 11 000;
-    /// a new arrow first seen within 2 000 subunits of a post starts one release.
+    /// a new arrow first seen within 2 000 subunits of a post's release point (6 850 high) starts one release.
     /// </summary>
     [Fact]
     public void WorldArt_Guards_PostsAndReleases()
@@ -475,10 +475,11 @@ public sealed class Phase07WorldCueTests
                 expected: (-21_000m, (48 - 6) * 2, 1, 1400L));
         art.Post(guard: Guard(id: "main.guard-left", structure: "main"), sites: sites).X.ShouldBe(expected: -11_000);
         art.Post(guard: Guard(id: "main.guard-right", structure: "main"), sites: sites).X.ShouldBe(expected: 11_000);
-        art.Released(post: post, arrows: [(1, -21_500m)]).ShouldBeTrue();
-        art.Released(post: post, arrows: [(1, -21_400m)]).ShouldBeFalse();
-        art.Released(post: post, arrows: [(2, -25_000m)]).ShouldBeFalse();
-        art.Released(post: post, arrows: [(3, -19_000m)]).ShouldBeTrue();
+        art.Released(post: post, arrows: [(1, -21_500m, 6_850m)]).ShouldBeTrue();
+        art.Released(post: post, arrows: [(1, -21_400m, 6_850m)]).ShouldBeFalse();
+        art.Released(post: post, arrows: [(2, -25_000m, 6_850m)]).ShouldBeFalse();
+        art.Released(post: post, arrows: [(3, -19_000m, 4_850m)]).ShouldBeTrue();
+        art.Released(post: post, arrows: [(4, -21_000m, 1_600m)]).ShouldBeFalse();
         Reject(build: () => art.Post(guard: Guard(id: "left.tower.9.guard-0", structure: "left.tower.9"),
                 sites: sites));
     }

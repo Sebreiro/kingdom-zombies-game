@@ -1,7 +1,7 @@
 {
   "id": "fields-items-combat",
   "schemaVersion": 1,
-  "sourceSha256": "7f321375528cb1e02cb8ff4c342766f93dd8eee8689bfcf89378097ad6849c17",
+  "sourceSha256": "53402ca82d190f39b159e8845a8d1cbc6ad1b9a29334be18d688a1291ecf0ccf",
   "sourceStatus": "Proposed balance, not playtested; confirmed defaults retain their source status",
   "files": [
     {
@@ -1381,7 +1381,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "none"
         },
@@ -1400,7 +1400,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "item"
         },
@@ -1422,7 +1422,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "none"
         },
@@ -1440,7 +1440,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "text"
         },
@@ -1458,7 +1458,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "text"
         },
@@ -1482,7 +1482,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "none"
         },
@@ -1504,7 +1504,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "none"
         },
@@ -1526,7 +1526,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "none"
         },
@@ -1548,7 +1548,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "none"
         },
@@ -1570,7 +1570,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "none"
         },
@@ -1592,7 +1592,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "none"
         },
@@ -1610,7 +1610,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "none"
         },
@@ -1628,7 +1628,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "none"
         },
@@ -1672,7 +1672,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "none"
         },
@@ -1690,7 +1690,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "resource"
         },
@@ -1709,7 +1709,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "item"
         },
@@ -1727,7 +1727,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "image"
         },
@@ -1745,7 +1745,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "none"
         },
@@ -1763,7 +1763,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "none"
         },
@@ -1781,7 +1781,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "sound-obligation"
         },
@@ -1799,7 +1799,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "5.3",
-            "evidence": "| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |"
+            "evidence": "| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |"
           },
           "referenceKind": "none"
         },

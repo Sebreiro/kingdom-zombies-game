@@ -1078,7 +1078,7 @@ Requested by the creator. The camp art was sized for the earlier smaller charact
 Requested by the creator.
 
 - **Item icons.** Every inventory icon is a vector drawing that shows the item as characters wear or hold it, in the same shapes and colors. This replaces "item icons ... keep their pixel art" in 17.1 for item icons. The icon has the shape of the item's inventory footprint.
-- **Starting stash.** The initial stash holds at least five of every item definition and 2,000 money. The table in section 2.1 has the current quantities. The stash is still identical for 1–4 players, and purchased recruits still do not replenish it.
+- **Starting stash.** The initial stash holds at least five of every item definition and 2,000 money. The table in section 2.1 has the current quantities. The stash is still identical for 1–4 players, and purchased recruits still do not replenish it. Camp survivors equip themselves from it under the unchanged rules, so they can take its armor, weapons and bags.
 - **Money stack.** Money stacks to 500 instead of 100. The table in section 5.3 has the current value. Other stack limits are unchanged.
 - **Camp archers.** Tower and main-building archers are drawn as survivors: the same body and motion, in a coat, a cap, trousers and boots, with a bow. This replaces the drawn size of camp archers in 17.3. They are still structural components without an inventory, and they leave no corpse or loot.
 - **Archer release point.** A camp archer's arrow starts 1.6 u above the archer's feet at the archer's position, like the arrow of every other character (17.2). This replaces "1.03 u above the archer's feet and 1.125 u ahead of the archer" in 17.3. Posts, watch platforms, aim, range, targets, damage and timing are unchanged.

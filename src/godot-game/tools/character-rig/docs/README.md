@@ -1,6 +1,6 @@
 # Character rig generator
 
-This tool writes the skeletal rigs of the eight humanoid bodies (CH-01 survivor, CH-02 to CH-08 zombies) the inventory icon of every item, and the content documents that deliver them. The figures are placeholders drawn by code. Hand-drawn art replaces them later; the rig contract below is what that art must keep.
+This tool writes the skeletal rigs of the eight humanoid bodies (CH-01 survivor, CH-02 to CH-08 zombies), the inventory icon of every item, and the content documents that deliver them. The figures are placeholders drawn by code. Hand-drawn art replaces them later; the rig contract below is what that art must keep.
 
 ## Commands
 

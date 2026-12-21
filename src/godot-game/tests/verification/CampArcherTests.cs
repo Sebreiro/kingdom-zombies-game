@@ -84,6 +84,16 @@ public sealed class CampArcherTests
         (subject.Aim, subject.StrikeAt, subject.StrikeUntil).ShouldBe(expected: (null, null, null));
     }
 
+    /// <summary>A clock that goes back forgets the release, so the shot is not shown a second time.</summary>
+    [Fact]
+    public void Archer_ClockGoesBack_ForgetsTheRelease()
+    {
+        var archer = new CampArcher();
+        _ = Subject(archer: archer, target: (-11_000, 1000), released: true, elapsed: 1000);
+        _ = Subject(archer: archer, target: (-11_000, 1000), released: false, elapsed: 500);
+        Subject(archer: archer, target: (-11_000, 1000), released: false, elapsed: 1100).StrikeAt.ShouldBeNull();
+    }
+
     private static EquipmentProjectionSubject Subject(CampArcher archer, (double X, double Y)? target, bool released,
             long elapsed)
     {
