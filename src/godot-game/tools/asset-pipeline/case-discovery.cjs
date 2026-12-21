@@ -50,10 +50,11 @@ function loadCaseModules(directory,registry,loadModule=(file)=>require(file)){
   const descriptors=names.sort(ordinal).map(name=>{
     need(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.cjs$/.test(name),'CASE_MODULE_NAME',name);
     need(!folded.has(name.toLowerCase()),'CASE_MODULE_CONFLICT',name);folded.add(name.toLowerCase());
-    const file=path.join(root,name),stat=fs.lstatSync(file);
-    need(!stat.isSymbolicLink()&&stat.isFile()&&stat.nlink===1&&stat.size>0&&stat.size<=1048576,'CASE_MODULE_FILE',file);
+    // NTFS file ids exceed 2^53, so two neighbouring ids compare equal as numbers. Read them as bigint.
+    const file=path.join(root,name),stat=fs.lstatSync(file,{bigint:true});
+    need(!stat.isSymbolicLink()&&stat.isFile()&&stat.nlink===1n&&stat.size>0n&&stat.size<=1048576n,'CASE_MODULE_FILE',file);
     const identity=stat.dev+':'+stat.ino;need(!identities.has(identity),'CASE_MODULE_CONFLICT',file);identities.add(identity);
-    const value=fs.readFileSync(file);need(value.length===stat.size,'CASE_MODULE_CHANGED',file);
+    const value=fs.readFileSync(file);need(BigInt(value.length)===stat.size,'CASE_MODULE_CHANGED',file);
     return {name,path:file,bytes:value.length,sha256:crypto.createHash('sha256').update(value).digest('hex'),caseIds:[]};
   });
   for(const descriptor of descriptors){
