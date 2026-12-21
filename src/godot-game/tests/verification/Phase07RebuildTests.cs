@@ -13,7 +13,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves priced rebuilds: one camp-rebuild command restores a destroyed wall or tower at its last completed tier

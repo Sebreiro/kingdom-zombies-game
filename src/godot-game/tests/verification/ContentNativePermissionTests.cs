@@ -11,7 +11,7 @@ using KingdomZombies.Core;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves actual completed content boundaries independently of historical partial-pack subjects.</summary>
 public sealed class ContentNativePermissionTests

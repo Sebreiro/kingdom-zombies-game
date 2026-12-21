@@ -8,7 +8,7 @@ The game requires replaceable multiplayer services and rules independent of Godo
 
 ## Decision
 
-Keep exactly the five projects that the `ProjectReference` items of their project files declare. Core holds pure state contracts; Multiplayer.Abstractions holds service ports; the existing Godot project composes them. The analyzer and Phase1.Tests projects provide tooling and proof. Enforce the declared references with the [module page check](../../../src/godot-game/tests/verification/DocumentationProjects.cs), which compares each module page with the references MSBuild evaluates, and compiled type surfaces with the [architecture policy](../../../src/godot-game/tests/verification/ArchitecturePolicy.cs) and [type scanner](../../../src/godot-game/tests/verification/TypeBoundaryScanner.cs). The test-only Core inspection edge does not grant product dependencies.
+Keep exactly the five projects that the `ProjectReference` items of their project files declare. Core holds pure state contracts; Multiplayer.Abstractions holds service ports; the existing Godot project composes them. The analyzer and Verification.Tests projects provide tooling and proof. Enforce the declared references with the [module page check](../../../src/godot-game/tests/verification/DocumentationProjects.cs), which compares each module page with the references MSBuild evaluates, and compiled type surfaces with the [architecture policy](../../../src/godot-game/tests/verification/ArchitecturePolicy.cs) and [type scanner](../../../src/godot-game/tests/verification/TypeBoundaryScanner.cs). The test-only Core inspection edge does not grant product dependencies.
 
 ## Consequences
 

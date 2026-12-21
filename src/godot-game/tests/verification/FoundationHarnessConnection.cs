@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Multiplayer.Abstractions;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Queues authenticated provider packets and retains actual production wire replies.</summary>
 internal sealed class FoundationHarnessConnection : IConnectionService

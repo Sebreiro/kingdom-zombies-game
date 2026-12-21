@@ -18,7 +18,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves unassigned worker dispatch for paid work (R14, NPC-07): DT-07 ranks, nearest then ordinal ID, at most three

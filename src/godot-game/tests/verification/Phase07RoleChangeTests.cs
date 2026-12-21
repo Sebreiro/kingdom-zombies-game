@@ -10,7 +10,7 @@ using KingdomZombies.Core.Session;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves the paid job change at the main building: presence, destination prices and live reasons.</summary>
 [Trait("Tier", "1")]

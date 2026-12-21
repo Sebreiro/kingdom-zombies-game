@@ -16,7 +16,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves the completed tier-3 main building's two attached tier-1 archers: their posts, their shared health, their

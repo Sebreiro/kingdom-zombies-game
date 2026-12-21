@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using KingdomZombies.Multiplayer.Abstractions;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Replaces transport alone while retaining production coordinator packet validation and ownership.</summary>
 internal sealed class FoundationConnectionReplacement : IConnectionService

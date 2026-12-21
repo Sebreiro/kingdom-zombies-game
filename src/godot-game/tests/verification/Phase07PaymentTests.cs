@@ -14,7 +14,7 @@ using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves carried-money payment: lease payer only, exact change in place and one charge per command.</summary>
 [Trait("Tier", "1")]

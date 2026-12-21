@@ -28,7 +28,7 @@ using Xunit;
 using ViewScope = (string scope, long generation, long token, System.Text.Json.JsonElement header,
         System.Collections.Immutable.ImmutableArray<System.Text.Json.JsonElement> rows);
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves the camp wire contract: commands, public camp world, private camp scope and protocol 3.</summary>
 [Trait("Tier", "1")]

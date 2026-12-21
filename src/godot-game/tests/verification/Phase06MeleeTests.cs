@@ -12,7 +12,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves the ordinary host's melee and per-hit armor authority.</summary>
 [Trait("Tier", "1")]

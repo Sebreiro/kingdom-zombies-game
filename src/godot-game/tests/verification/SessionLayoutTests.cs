@@ -6,7 +6,7 @@ using System.Text.Json;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Exercises the actual compiled session presenter behavior.</summary>
 public sealed class SessionLayoutTests

@@ -20,7 +20,7 @@ using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Verifies that normal composition and peer frames share the same run authority.</summary>
 [Trait("Tier", "1")]

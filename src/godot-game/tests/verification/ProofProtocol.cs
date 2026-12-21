@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Writes per-case evidence carrying the current invocation identities and runs bounded Node
 /// controls.</summary>
 public static class ProofProtocol

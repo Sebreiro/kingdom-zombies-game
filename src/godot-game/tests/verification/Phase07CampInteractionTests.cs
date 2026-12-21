@@ -17,7 +17,7 @@ using Command = KingdomZombies.Foundation.InputWorkspaceCommand;
 using InventoryModel = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves the engine-free camp window model (B-12): main-building routing through a real camp scope, the request

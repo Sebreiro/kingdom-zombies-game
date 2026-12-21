@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Requires the complete unique fresh set of actual native surface assertions after cleanup.</summary>
 internal static class EngineEvidencePolicy
 {

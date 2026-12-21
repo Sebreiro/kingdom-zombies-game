@@ -18,7 +18,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves paid tree clearing: one priced camp-clear command per clearing, worker-second accrual in the camp tick,

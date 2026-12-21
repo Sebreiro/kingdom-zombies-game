@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves exact LAN evidence, child failures and invocation ownership without opening windows.</summary>
 public sealed class FoundationLanRunnerTests

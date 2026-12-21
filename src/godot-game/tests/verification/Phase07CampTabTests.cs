@@ -15,7 +15,7 @@ using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Quote = KingdomZombies.Foundation.Camp.FoundationCampQuote;
 using Roster = KingdomZombies.Foundation.Camp.FoundationCampRoster;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves the engine-free People and Food sales models (B-12) and the camp window request tracker against real

@@ -14,7 +14,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves barrier collision, passable and clear routes, the exterior permit and NPC primitives.</summary>
 [Trait("Tier", "1")]

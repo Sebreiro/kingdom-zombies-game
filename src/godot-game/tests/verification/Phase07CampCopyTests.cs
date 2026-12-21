@@ -10,7 +10,7 @@ using KingdomZombies.Foundation.Camp;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves the packaged TXT-01 camp copy catalog and its engine-free reader (D-22, D-23).</summary>
 [Trait("Tier", "1")]

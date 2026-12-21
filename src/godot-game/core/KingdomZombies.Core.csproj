@@ -12,7 +12,7 @@
     <DefineConstants>$(DefineConstants);DEBUG</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="KingdomZombies.Phase1.Tests" />
+    <InternalsVisibleTo Include="KingdomZombies.Verification.Tests" />
     <EmbeddedResource Include="../game/content/config/run.json;../game/content/config/survivors.json;../game/content/config/items.json;../game/content/config/inventory.json;../game/content/config/combat.json;../game/content/config/food-wildlife.json;../game/content/config/time.json;../game/content/config/jobs.json;../game/content/config/map-sites.json;../game/content/config/structures.json;../game/content/config/towers.json"
                       LogicalName="content/config/%(Filename)%(Extension)" />
   </ItemGroup>

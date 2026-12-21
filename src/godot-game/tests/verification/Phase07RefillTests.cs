@@ -11,7 +11,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves the shared survivor combat supply operations beside RunCombat (B-19, AC-20): the empty arrow hand refill,

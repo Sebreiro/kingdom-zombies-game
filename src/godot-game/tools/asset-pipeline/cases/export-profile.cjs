@@ -18,7 +18,7 @@ const PRESET_OPTIONS={platform:'Windows Desktop',export_filter:'all_resources',
   'binary_format/architecture':'x86_64','binary_format/embed_pck':false,'dotnet/include_scripts_content':false,
   'dotnet/include_debug_symbols':true,'dotnet/embed_build_outputs':false};
 const PROJECT_FILES=['src/godot-game/core/KingdomZombies.Core.csproj','src/godot-game/multiplayer-abstractions/KingdomZombies.Multiplayer.Abstractions.csproj',
-  'src/godot-game/KingdomZombies.csproj','src/godot-game/tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj','src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj'];
+  'src/godot-game/KingdomZombies.csproj','src/godot-game/tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj','src/godot-game/tests/verification/KingdomZombies.Verification.Tests.csproj'];
 function need(value,code,detail){if(!value)throw new Error(code+' '+detail);}
 function read(root,file){const target=runner.inside(root,file);need(fs.existsSync(target),'PROFILE_RESOURCE_MISSING',file);
   const limit=file===THEME?THEME_LIMIT:RESOURCE_LIMIT,fd=fs.openSync(target,'r');

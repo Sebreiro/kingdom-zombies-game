@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using System.Xml.Linq;
 using Shouldly;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Mutates the actual store in an isolated compiled copy and reruns the unchanged target assertion.</summary>
 internal static class RestoreMutationProof
 {
@@ -72,7 +72,8 @@ internal static class RestoreMutationProof
             }
         }
 
-        string[] arguments = ["src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll",
+        string assembly = "src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll";
+        string[] arguments = [assembly,
             "--filter-method", "*RestoreAtomicityTests.Restore_InterruptedPreparation_PreservesExactRoot",
             "--report-xunit-junit", "--report-xunit-junit-filename", report, "--results-directory", root,
             "--no-ansi", "--parallel", "none"];

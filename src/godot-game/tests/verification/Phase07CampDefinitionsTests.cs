@@ -9,7 +9,7 @@ using KingdomZombies.Core.Session;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves the typed camp configuration, its single authorities and its startup rejections.</summary>
 [Trait("Tier", "1")]

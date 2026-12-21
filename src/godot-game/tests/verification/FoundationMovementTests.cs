@@ -5,7 +5,7 @@ using KingdomZombies.Foundation;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Exercises identified production movement through the pure authority.</summary>
 [Trait("Tier", "1")]

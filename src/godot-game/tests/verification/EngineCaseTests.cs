@@ -1,7 +1,7 @@
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Executes every required engine obligation independently with distinct native-process evidence.</summary>
 [Trait("Group", "engine")]
 public sealed class EngineCaseTests

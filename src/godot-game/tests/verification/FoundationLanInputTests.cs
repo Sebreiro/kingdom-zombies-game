@@ -12,7 +12,7 @@ using KingdomZombies.Foundation.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Exercises screen-owned physical holds and local projection selection.</summary>
 [Trait("Tier", "1")]

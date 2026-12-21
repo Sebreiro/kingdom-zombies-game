@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>
 /// Finds runtime source files by project and type or file name in any subfolder, so moving a runtime file into a
 /// feature folder changes no verification test. Results are checkout-relative with <c>/</c> separators and sorted

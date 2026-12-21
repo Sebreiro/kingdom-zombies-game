@@ -11,7 +11,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves exact placement and stack transactions in the production run.</summary>
 [Trait("Tier", "1")]

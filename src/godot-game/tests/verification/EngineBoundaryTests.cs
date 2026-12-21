@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Proves that core state and snapshots run without loading engine bindings.</summary>
 [Trait("Group", "engine")]
 public sealed class EngineBoundaryTests

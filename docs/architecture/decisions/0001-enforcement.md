@@ -67,7 +67,7 @@ An exemption is a `[SuppressMessage]` with a justification at the site, as in [G
 
 ### Adding an engine-touching foundation file
 
-The [test project](../../../src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj) compiles `game/foundation` and the service ports without referencing the engine, minus its `Compile Remove` patterns. A new engine-touching foundation file fails the strict build until one `Compile Remove` pattern in that project file names it.
+The [test project](../../../src/godot-game/tests/verification/KingdomZombies.Verification.Tests.csproj) compiles `game/foundation` and the service ports without referencing the engine, minus its `Compile Remove` patterns. A new engine-touching foundation file fails the strict build until one `Compile Remove` pattern in that project file names it.
 
 ### Lock files
 

@@ -15,7 +15,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves real hauling (spec R15, AC-25, AC-26): an idle eligible NPC reserves corpse or pile items by ID in DT-07

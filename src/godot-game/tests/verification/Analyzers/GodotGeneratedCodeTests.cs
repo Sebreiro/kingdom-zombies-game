@@ -5,7 +5,7 @@ using System.Linq;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests.Analyzers;
+namespace KingdomZombies.Verification.Tests.Analyzers;
 
 /// <summary>
 /// Builds a copy of the real game project to prove the two sides of the generated-code skip: the output of the Godot

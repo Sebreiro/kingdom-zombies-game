@@ -12,7 +12,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves weight from actual equipment and nested inventory during host movement.</summary>
 [Trait("Tier", "1")]

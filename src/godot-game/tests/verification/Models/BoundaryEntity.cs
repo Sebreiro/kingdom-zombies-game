@@ -1,6 +1,6 @@
 using System;
 
-namespace KingdomZombies.Phase1.Tests.Models;
+namespace KingdomZombies.Verification.Tests.Models;
 /// <summary>Supplies a concrete validated, privately mutable architecture proof entity.</summary>
 internal sealed class BoundaryEntity
 {

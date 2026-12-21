@@ -26,7 +26,7 @@ using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves persistent daily wildlife: animal-owned meat, dawn admission within the living cap, friendly-arrow hits,

@@ -16,7 +16,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves NPC food and arrow reserves (NPC-05, R12): DT-08 meals with the 6 s NPC cooldown on the shared

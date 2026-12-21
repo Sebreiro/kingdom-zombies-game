@@ -23,7 +23,7 @@ using CampAudio = KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Sites = KingdomZombies.Foundation.Camp.FoundationCampSites;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// 07-29 regression methods for hand-off ledger rows and review findings of the whole-phase review. Each method

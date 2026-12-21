@@ -16,7 +16,7 @@ using Shouldly;
 using Xunit;
 using InventoryModel = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves current native HUD, input ownership and spectator presentation decisions.</summary>
 [Trait("Tier", "1")]

@@ -7,9 +7,9 @@ using KingdomZombies.Core.Session;
 using Shouldly;
 using Xunit;
 
-using static KingdomZombies.Phase1.Tests.Phase06InventoryTests;
+using static KingdomZombies.Verification.Tests.Phase06InventoryTests;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves filled-container placement and exact carried references in the run.</summary>
 [Trait("Tier", "1")]

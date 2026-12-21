@@ -22,7 +22,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves the camp root seam: publication, step tick, receipt-fenced commands and snapshot.</summary>
 [Trait("Tier", "1")]

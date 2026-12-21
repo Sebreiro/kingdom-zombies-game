@@ -10,7 +10,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves priced upgrades: one camp-upgrade command buys the next tier, the old tier keeps working at its actual

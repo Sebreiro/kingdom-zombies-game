@@ -3,7 +3,7 @@ using System.Linq;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Requires assertions from real native-engine scene instances.</summary>
 [Trait("Group", "engine")]
 public sealed class EngineEvidenceTests

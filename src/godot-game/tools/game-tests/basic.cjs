@@ -9,7 +9,7 @@ const { verifyGodotPackages } = require('../verification/bootstrap.cjs');
 const workspace = require('../workspace-paths.cjs');
 
 const tools = 'src/godot-game/tools';
-const assemblyPath = 'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll';
+const assemblyPath = 'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll';
 const testOptions = ['--no-ansi', '--progress', 'off', '--parallel', 'none', '--timeout', '240s'];
 // The node tests that basic.repository runs in every pull request: the catalog and runner tests, the proofs of the
 // verification runner's discovery guards and the Godot locator tests, which need no Godot.

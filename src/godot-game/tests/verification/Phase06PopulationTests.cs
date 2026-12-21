@@ -13,7 +13,7 @@ using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves the actual fresh run's recruited population and exact inventory.</summary>
 [Trait("Tier", "1")]

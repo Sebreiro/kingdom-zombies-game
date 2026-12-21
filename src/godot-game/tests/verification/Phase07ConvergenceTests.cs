@@ -22,7 +22,7 @@ using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves projection convergence (07-32, B-18 guest half): a guest's world and camp scope match the host, two

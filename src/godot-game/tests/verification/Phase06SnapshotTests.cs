@@ -12,7 +12,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Verifies detached authoritative run snapshots and their continuation.</summary>
 [Trait("Tier", "1")]

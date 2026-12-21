@@ -13,7 +13,7 @@ using Shouldly;
 using Xunit;
 using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Verifies external target, stash paging and access-loss presentation decisions.</summary>
 [Trait("Tier", "1")]

@@ -18,7 +18,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves construction purchases and the paid order lifecycle: one priced camp-build command, frames at a quarter of

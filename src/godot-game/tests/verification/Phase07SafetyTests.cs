@@ -21,7 +21,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves the camp NPC safety policy: flight, self-defense, nightfall retreat, leases and edges.</summary>
 [Trait("Tier", "1")]

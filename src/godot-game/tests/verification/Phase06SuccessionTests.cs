@@ -11,7 +11,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves the host's explicit post-death request and control handover.</summary>
 [Trait("Tier", "1")]

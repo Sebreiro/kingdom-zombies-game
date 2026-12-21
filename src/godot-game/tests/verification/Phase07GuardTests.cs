@@ -22,7 +22,7 @@ using KingdomZombies.Foundation.Hud;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves the structural tower guards: slots by completed tier, authored socket conversion, structure-sourced

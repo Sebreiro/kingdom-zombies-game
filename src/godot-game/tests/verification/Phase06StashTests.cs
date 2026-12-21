@@ -10,7 +10,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves the production stash's placement, navigation and transfer outcomes.</summary>
 [Trait("Tier", "1")]

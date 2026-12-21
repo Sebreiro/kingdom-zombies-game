@@ -6,7 +6,7 @@ using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Exercises reservation capacity and idempotence through actual coordinator wire dispatch.</summary>
 [Trait("Tier", "1")]

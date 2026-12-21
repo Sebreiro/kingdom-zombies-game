@@ -9,8 +9,8 @@ const { spawn, spawnSync } = require('node:child_process');
 const { parseJson } = require('./bootstrap.cjs');
 const {launch}=require('../dotnet.cjs');
 const workspace = require('../workspace-paths.cjs');
-const PROJECT = 'src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj';
-const ASSEMBLY = 'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll';
+const PROJECT = 'src/godot-game/tests/verification/KingdomZombies.Verification.Tests.csproj';
+const ASSEMBLY = 'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll';
 // The repository inputs whose bytes must not change while a case runs.
 const INPUTS = Object.freeze(['src', 'docs', 'specs', 'AGENTS.md',
   '.planning/phases/01-code-rules-and-documentation/01-SPEC.md', '.planning/phases/01-code-rules-and-documentation/01-CONTEXT.md',

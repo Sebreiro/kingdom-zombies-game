@@ -13,7 +13,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Verifies the explicitly selected stationary combat fixture and its production transactions.</summary>
 [Trait("Tier", "1")]

@@ -7,7 +7,7 @@ using System.Text.Json.Nodes;
 using KingdomZombies.Core;
 using Shouldly;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Builds independent exact proof inputs and compares complete state fingerprints.</summary>
 internal static class SnapshotProofData
 {

@@ -17,7 +17,7 @@ using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves the host camp clock (R01, AC-01, AC-02): exact DT-02 phase boundaries, Nightfall and Dawn events, dawn

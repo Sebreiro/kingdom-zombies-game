@@ -18,7 +18,7 @@ using KingdomZombies.Foundation.Network;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Verifies the DEBUG camp fixture family and its structure-attack trigger: the authored production camp with two

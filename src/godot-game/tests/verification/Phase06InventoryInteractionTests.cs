@@ -11,7 +11,7 @@ using Shouldly;
 using Xunit;
 using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Verifies committed source identity, purely local previews and actual owned grid windows.</summary>
 [Trait("Tier", "1")]

@@ -8,7 +8,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves configured movement and stamina on the production authority.</summary>
 [Trait("Tier", "1")]

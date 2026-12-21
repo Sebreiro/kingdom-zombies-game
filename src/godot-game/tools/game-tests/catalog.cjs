@@ -69,7 +69,7 @@ const ruleInputs = {
   state: [tests + 'StateInputTests.cs', 'src/godot-game/game/proofs/']
 };
 const sharedRuleInputs = ['.editorconfig', 'src/godot-game/Directory.Build.props',
-  'src/godot-game/Directory.Build.targets', tests + 'KingdomZombies.Phase1.Tests.csproj',
+  'src/godot-game/Directory.Build.targets', tests + 'KingdomZombies.Verification.Tests.csproj',
   tests + 'packages.lock.json'];
 
 function requireValue(condition, message) {

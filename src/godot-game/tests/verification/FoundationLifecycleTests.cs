@@ -4,7 +4,7 @@ using KingdomZombies.Foundation;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Exercises closed authority and physical release barriers at lifetime changes.</summary>
 [Trait("Tier", "1")]

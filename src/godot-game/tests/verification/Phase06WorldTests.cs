@@ -6,7 +6,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves the production host's world time, safety and local access decisions.</summary>
 [Trait("Tier", "1")]

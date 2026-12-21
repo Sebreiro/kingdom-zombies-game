@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Owns one bounded native process and preserves its unchanged nonce-tagged output.</summary>
 internal sealed class EngineRun
 {

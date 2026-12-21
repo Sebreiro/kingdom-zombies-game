@@ -11,7 +11,7 @@ using KingdomZombies.Core;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Exercises the real portable pack loader independently of a native game window.</summary>
 public sealed class ContentInspectorTests

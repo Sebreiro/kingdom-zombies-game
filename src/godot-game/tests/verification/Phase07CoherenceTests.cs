@@ -25,7 +25,7 @@ using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves whole-camp codec coherence: capture, restore and lock-step continuation (07-32).</summary>
 [Trait("Tier", "1")]

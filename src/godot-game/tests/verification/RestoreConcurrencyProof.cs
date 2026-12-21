@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using KingdomZombies.Core;
 using Shouldly;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Coordinates actual writers and readers with barriers rather than timing guesses.</summary>
 internal static class RestoreConcurrencyProof
 {

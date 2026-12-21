@@ -15,7 +15,7 @@ using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
 using Sites = KingdomZombies.Foundation.Camp.FoundationCampSites;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves the engine-free Main building and site panel models (B-12): site reach from the camp scope and the frame

@@ -11,7 +11,7 @@ using KingdomZombies.Foundation.Session;
 using KingdomZombies.Multiplayer.Abstractions;
 using Shouldly;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Runs separate provider substitutions through actual production composition and wire admission.</summary>
 internal static class FoundationServiceSubstitutionProof

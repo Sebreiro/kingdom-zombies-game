@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Creates isolated runner inputs and explicit child controls without mutating approved repository
 /// inputs.</summary>
 [Trait("Group", "control")]
@@ -248,7 +248,7 @@ public sealed class RunnerProcessFixture : IDisposable
                 };
                 descendant.ArgumentList.Add(item: Assembly.GetExecutingAssembly().Location);
                 descendant.ArgumentList.Add(item: "--filter-method");
-                descendant.ArgumentList.Add(item: "KingdomZombies.Phase1.Tests.RunnerProcessFixture."
+                descendant.ArgumentList.Add(item: "KingdomZombies.Verification.Tests.RunnerProcessFixture."
                         + "Run_Descendant_WaitsForCleanup");
                 descendant.ArgumentList.Add(item: "--no-ansi");
                 descendant.ArgumentList.Add(item: "--progress");

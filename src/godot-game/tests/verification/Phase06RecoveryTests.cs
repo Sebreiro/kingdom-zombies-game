@@ -11,7 +11,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves continuous safe rest and real food use in the host publication.</summary>
 [Trait("Tier", "1")]

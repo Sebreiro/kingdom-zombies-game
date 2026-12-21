@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Requires actual clean and intended-negative builds under the repository policy.</summary>
 [Trait("Group", "rules")]
 public sealed class EnforcementTests
@@ -823,18 +823,18 @@ public sealed class EnforcementTests
             + "\n    public static System.Threading.Tasks.Task Read()\n  "
             + "  {\n        return System.Threading.Tasks.Task.CompletedT"
             + "ask;\n    }\n}\n";
-    private const string TestCallSource = "namespace KingdomZombies.Phase1.Tests;\n\n/// <summary>Rea"
+    private const string TestCallSource = "namespace KingdomZombies.Verification.Tests;\n\n/// <summary>Rea"
             + "l test-project rule control.</summary>\ninternal static cl"
             + "ass Subject\n{\n    internal static int Read()\n    {\n   "
             + "     return Echo(value: 1);\n    }\n\n    private static i"
             + "nt Echo(int value)\n    {\n        return value;\n    }\n}"
             + "\n";
-    private const string TestAssertionSource = "using Shouldly;\n\nnamespace KingdomZombies.Phase1.Tests;"
+    private const string TestAssertionSource = "using Shouldly;\n\nnamespace KingdomZombies.Verification.Tests;"
             + "\n\n/// <summary>Real test-project assertion control.</sum"
             + "mary>\ninternal static class Subject\n{\n    internal stat"
             + "ic void Read()\n    {\n        1.ShouldBe(expected: 1);\n "
             + "   }\n}\n";
-    private const string BannedTestAssertionSource = "namespace KingdomZombies.Phase1.Tests;\n\n/// <summary>Rea"
+    private const string BannedTestAssertionSource = "namespace KingdomZombies.Verification.Tests;\n\n/// <summary>Rea"
             + "l test-project assertion control.</summary>\ninternal stat"
             + "ic class Subject\n{\n    internal static void Read()\n    "
             + "{\n        Xunit.Assert.True(condition: true);\n    }\n}\n";

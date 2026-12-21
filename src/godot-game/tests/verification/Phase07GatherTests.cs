@@ -18,7 +18,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves finite camp plants and gathering (spec R05, AC-08): six plants at the opening dawn, one refill to the limit

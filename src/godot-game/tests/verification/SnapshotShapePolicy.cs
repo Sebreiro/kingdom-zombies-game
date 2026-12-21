@@ -4,7 +4,7 @@ using System.Linq;
 using System.Reflection;
 using KingdomZombies.Core;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Requires actual compiled state/DTO members to contain only explicit independent values.</summary>
 internal static class SnapshotShapePolicy
 {

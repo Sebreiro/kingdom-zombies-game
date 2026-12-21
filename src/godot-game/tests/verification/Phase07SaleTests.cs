@@ -13,7 +13,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves stash food sales at the main building: exact terms, stash-only effects and one commit.</summary>
 [Trait("Tier", "1")]

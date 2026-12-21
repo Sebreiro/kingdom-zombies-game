@@ -9,7 +9,7 @@ using KingdomZombies.Foundation.Network;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Exercises the native adapter's actual frame codec without an engine or authority mutation.</summary>
 internal static class FoundationWireFrameTests

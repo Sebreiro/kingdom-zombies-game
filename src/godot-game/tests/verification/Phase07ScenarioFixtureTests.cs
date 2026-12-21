@@ -12,7 +12,7 @@ using KingdomZombies.Foundation.Network;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Verifies the DEBUG fixture capabilities that the Phase 7 headless scenarios need: the camp-name fixture-attack

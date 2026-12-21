@@ -13,7 +13,7 @@ using Shouldly;
 using Xunit;
 using CampAudio = KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves the camp AU cue table against the packaged catalog, packs and PCM banks, the fail-closed resource checks,

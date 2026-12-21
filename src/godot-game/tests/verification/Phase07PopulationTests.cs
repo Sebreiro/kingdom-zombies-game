@@ -15,7 +15,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves the fireside and population limits, their count categories and the derived header counts.</summary>
 [Trait("Tier", "1")]

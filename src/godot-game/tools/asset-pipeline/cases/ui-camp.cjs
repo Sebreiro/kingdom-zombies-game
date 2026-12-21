@@ -17,7 +17,7 @@ function validateSource(pack,data){
  return {samples:31,surfaces:4,obligations:pack.obligations,source:'Current creator spec baseline; later camp config not yet delivered'};
 }
 async function compiled(context){
- const dll=inside(ROOT,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll'),dir=inside(context.directory,'compiled');fs.mkdirSync(dir);
+ const dll=inside(ROOT,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll'),dir=inside(context.directory,'compiled');fs.mkdirSync(dir);
  const discover=await runner.command(context,'camp-discovery','dotnet',[dll,'--list-tests','--filter-class','*CampLayoutTests','--no-ansi'],{env:isolated()});
  const names=[...discover.stdout.matchAll(/CampLayoutTests\.([A-Za-z0-9_]+)/g)].map(x=>x[1]).sort();
  need(equal(names,['Main_PendingUpgrade_KeepsCompletedCapacity','Map_UnknownPortal_IsHidden','Rally_NoTargetAndActive_HaveDistinctReasons','Reader_GenericArrays_Keeps256Limit','Sale_StashInventory_UsesStashFoodAndMoney','Spectator_UnavailableOwnership_ShowsReason','Warning_Muted_RetainsFullInformation']),'CAMP_DISCOVERY');

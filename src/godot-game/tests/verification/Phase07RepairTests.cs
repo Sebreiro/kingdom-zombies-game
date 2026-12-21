@@ -19,7 +19,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves flat-fee repairs to full health: one priced camp-repair command, worker repair at the configured health

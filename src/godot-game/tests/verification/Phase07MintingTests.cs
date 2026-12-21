@@ -7,7 +7,7 @@ using KingdomZombies.Core.Session;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves the helpers that mint real items into carried storage, equipment and the stash.</summary>
 [Trait("Tier", "1")]

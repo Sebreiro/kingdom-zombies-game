@@ -612,7 +612,7 @@ async function proveCompiledNativePermissions(context){
   ['build',inside(ROOT,'src/godot-game/KingdomZombies.slnx'),'--no-restore','--disable-build-servers','-p:UseSharedCompilation=false',
    '-nodeReuse:false','-p:NuGetAudit=false','-v:q'],{env});
  need(/0 Warning\(s\)[\s\S]*0 Error\(s\)/.test(build.stdout)&&build.stderr==='','NATIVE_PERMISSIONS_STRICT_BUILD');
- const bin='src/godot-game/tests/verification/bin/Debug/net10.0',assembly=inside(ROOT,`${bin}/KingdomZombies.Phase1.Tests.dll`);
+ const bin='src/godot-game/tests/verification/bin/Debug/net10.0',assembly=inside(ROOT,`${bin}/KingdomZombies.Verification.Tests.dll`);
  const xunit=inside(ROOT,`${bin}/xunit.v3.common.dll`);
  const pinnedBinaries=[...fs.readdirSync(inside(ROOT,bin),{withFileTypes:true}).filter(row=>row.isFile())
   .map(row=>inside(ROOT,`${bin}/${row.name}`)),inside(ROOT,'src/godot-game/core/bin/Debug/net10.0/KingdomZombies.Core.dll'),
@@ -621,7 +621,7 @@ async function proveCompiledNativePermissions(context){
  const ref=file=>({file,sha256:hash(fs.readFileSync(file))});
  const binaryInputs=pinnedBinaries.map(ref);
  write(context.directory,'native-permissions-inputs.json',{source,binaryInputs,sdk:pins.sdk});
- const typeName='ContentNativePermissionTests',namespace='KingdomZombies.Phase1.Tests';
+ const typeName='ContentNativePermissionTests',namespace='KingdomZombies.Verification.Tests';
  const className=`${namespace}.${typeName}`;
  const discoveryCommand=await runner.command(context,'native-permissions-discovery',powerShell(),
   ['-NoLogo','-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(PERMISSION_DISCOVERY,'utf16le').toString('base64')],

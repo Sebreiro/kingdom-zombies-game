@@ -13,7 +13,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves NPC equipment (NPC-04, R11): the DT-07 ranking, 20 s decisions on safe stash visits and in place,

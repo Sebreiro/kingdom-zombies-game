@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Resolves the ignored workspace root <c>.local/</c> for the verification tests.</summary>
 /// <remarks>
 /// Mirrors <c>src/godot-game/tools/workspace-paths.cjs</c>. <see cref="Shared"/> resolves <c>KZ_SHARED_LOCAL</c>

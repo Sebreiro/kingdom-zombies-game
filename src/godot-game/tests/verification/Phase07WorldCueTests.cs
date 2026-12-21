@@ -19,7 +19,7 @@ using Cue = KingdomZombies.Foundation.Camp.Cues.CampCue;
 using CueKind = KingdomZombies.Foundation.Camp.Cues.CampCueKind;
 using State = KingdomZombies.Foundation.Camp.Cues.FoundationCampCueState;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves the engine-free camp world cue and art model (B-12, UIC-11, D-15 to D-18, UA-7, UA-13) against real

@@ -7,7 +7,7 @@ using System.Threading;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Exercises real child-process failures and evidence reconciliation before accepting proof results.</summary>
 [Trait("Group", "runner")]
 public sealed class RunnerContractTests

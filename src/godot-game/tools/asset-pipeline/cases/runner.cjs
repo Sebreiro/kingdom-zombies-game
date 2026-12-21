@@ -254,7 +254,7 @@ function audioJudgmentFixture(root,report,picture,reject) {
 // that did not pass and another case's result each fail closed on synthetic run folders.
 function nativeProofControls(context, reject) {
   const e = require('../evidence.cjs');
-  const CLASS = 'KingdomZombies.Phase1.Tests.ContentNativePermissionTests';
+  const CLASS = 'KingdomZombies.Verification.Tests.ContentNativePermissionTests';
   const hex = value => value.toString(16).padStart(64,'0');
   function build(name, {count = 3, passed = count, className = CLASS, trait = 'AssetPipelineCase=content.native-permissions', caseId = 'content.native-permissions'} = {}) {
     const nonce = crypto.randomUUID(), prefix = content.runsPath(nonce)+'/';

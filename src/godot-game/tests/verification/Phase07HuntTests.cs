@@ -19,7 +19,7 @@ using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves real hunting (spec R06, AC-09): a hunter with a usable bow and real arrows stands 12 u ± 3 u from a living

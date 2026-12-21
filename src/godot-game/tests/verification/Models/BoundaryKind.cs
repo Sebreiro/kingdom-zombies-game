@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace KingdomZombies.Phase1.Tests.Models;
+namespace KingdomZombies.Verification.Tests.Models;
 /// <summary>Supplies a concrete pinned enum solely for architecture contract proofs.</summary>
 internal enum BoundaryKind
 {
