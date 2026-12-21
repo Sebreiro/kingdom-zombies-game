@@ -17,7 +17,10 @@ internal static class CampArtScale
     /// <summary>The chest, crates and campfire: a chest knee to hip high, about 0.65 m tall and 0.73 m wide.</summary>
     internal const double Prop = 0.35;
 
-    /// <summary>A camp archer: about 1.72 m, as tall as the survivor.</summary>
+    /// <summary>
+    /// A camp archer: about 1.72 m, as tall as the survivor. Core's GuardGeometry.DrawnArcherScale releases its arrows
+    /// from the bow at the same factor.
+    /// </summary>
     internal const double Archer = 0.75;
 
     /// <summary>A cut stump: about 0.9 m tall and as wide as the trunk.</summary>

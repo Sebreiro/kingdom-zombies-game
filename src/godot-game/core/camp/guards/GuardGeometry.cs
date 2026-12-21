@@ -27,6 +27,13 @@ internal static class GuardGeometry
     internal const long SubunitsPerAuthoredPixel = RunWorld.SubunitsPerUnit / AuthoredPixelsPerUnit;
 
     /// <summary>
+    /// The drawn size of a camp archer against its authored guard frames (specification 17.3). The DT-11 projectile
+    /// origin is the shoulder-and-bow offset of an archer at authored size, so a release uses it at this factor and
+    /// leaves from the bow of the archer as drawn (the presentation's CampArtScale.Archer).
+    /// </summary>
+    internal const decimal DrawnArcherScale = 0.75m;
+
+    /// <summary>
     /// Lists the guard mounts of every structure that fields archers, in ordinal slot ID order: each socket of a
     /// tower whose same-ID Defense row is Completed and Living and whose completed tier is 1 to 3, and each DT-11
     /// attachment of a Main structure whose completed tier reaches the configured main tier and whose Defense row is
@@ -129,16 +136,17 @@ internal static class GuardGeometry
 
     /// <summary>
     /// Converts one DT-11 socket measured from the frame anchor into world subunits; authored y grows downward and
-    /// Core y upward, so the release height is the anchor y minus the socket y and the projectile-origin y.
+    /// Core y upward, so the release height is the anchor y minus the socket y and the projectile-origin y. The
+    /// projectile origin, and so the release reach, is taken at <see cref="DrawnArcherScale"/>.
     /// </summary>
     private static GuardMount Place(string slotId, string structureId, decimal postX, (decimal x, decimal y) anchor,
             GuardSocket socket, GuardProfile profile)
     {
         return new GuardMount(slotId: slotId, structureId: structureId, postX: postX,
                 bodyX: (socket.PositionPixels.X - anchor.x) * SubunitsPerAuthoredPixel,
-                releaseY: (anchor.y - socket.PositionPixels.Y - socket.ProjectileOriginPixels.Y)
+                releaseY: (anchor.y - socket.PositionPixels.Y - (socket.ProjectileOriginPixels.Y * DrawnArcherScale))
                         * SubunitsPerAuthoredPixel,
-                releaseReach: (decimal)socket.ProjectileOriginPixels.X * SubunitsPerAuthoredPixel,
+                releaseReach: socket.ProjectileOriginPixels.X * DrawnArcherScale * SubunitsPerAuthoredPixel,
                 facing: socket.Facing, profile: profile);
     }
 }

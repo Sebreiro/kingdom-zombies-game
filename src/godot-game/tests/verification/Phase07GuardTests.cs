@@ -44,7 +44,7 @@ public sealed class Phase07GuardTests
                 expected: (Slot0, TowerId, "hostile-a", 2400m));
         ProjectileArrow arrow = Arrows(session: session).ShouldHaveSingleItem();
         (arrow.SourceKind, arrow.SourceId, arrow.Hostile, arrow.Damage, arrow.LaunchedAt, arrow.Position).ShouldBe(
-                expected: (DamageSourceKind.Structure, Slot0, false, 14m, 1000m, (-22_500m, 6625m)));
+                expected: (DamageSourceKind.Structure, Slot0, false, 14m, 1000m, (-22_125m, 6281.25m)));
         JsonElement world = session.ReadRunPublic().ShouldNotBeNull().world;
         world.GetProperty(propertyName: "Guards").EnumerateArray().Single().GetRawText().ShouldBe(
                 expected: "{\"Id\":\"left.tower.1.guard-0\",\"StructureId\":\"left.tower.1\","
@@ -85,7 +85,7 @@ public sealed class Phase07GuardTests
     {
         (int tier, decimal height, decimal[] bodies)[] cases =
         [
-            (1, 6625, [0]), (2, 6750, [-1750, 1750]), (3, 8250, [-3750, 0, 3750]),
+            (1, 6281.25m, [0]), (2, 6406.25m, [-1750, 1750]), (3, 7906.25m, [-3750, 0, 3750]),
         ];
         foreach ((int tier, decimal height, decimal[] bodies) in cases)
         {
@@ -102,9 +102,9 @@ public sealed class Phase07GuardTests
                 (mount.PostX, mount.BodyX, mount.StructureId).ShouldBe(expected: (TowerX, bodies[index], TowerId));
                 mount.Profile.ShouldBe(expected: root.Definitions.Camp.Guards.Profile(tier: tier));
                 GuardGeometry.Release(mount: mount, world: root.World, targetX: TowerX - 1).ShouldBe(
-                        expected: (TowerX + bodies[index] - 1500, height));
+                        expected: (TowerX + bodies[index] - 1125, height));
                 GuardGeometry.Release(mount: mount, world: root.World, targetX: TowerX + 1).ShouldBe(
-                        expected: (TowerX + bodies[index] + 1500, height));
+                        expected: (TowerX + bodies[index] + 1125, height));
             }
         }
     }
@@ -446,7 +446,7 @@ public sealed class Phase07GuardTests
     {
         (int tier, decimal height, decimal[] bodies)[] cases =
         [
-            (1, 6625, [0]), (2, 6750, [-1750, 1750]), (3, 8250, [-3750, 0, 3750]),
+            (1, 6281.25m, [0]), (2, 6406.25m, [-1750, 1750]), (3, 7906.25m, [-3750, 0, 3750]),
         ];
         foreach ((int tier, decimal height, decimal[] bodies) in cases)
         {
@@ -458,7 +458,7 @@ public sealed class Phase07GuardTests
                 session.Step(elapsedMilliseconds: 777);
                 Arrows(session: session).OrderBy(keySelector: arrow => arrow.Id).Select(selector: arrow =>
                         arrow.Position).ShouldBe(expected: [.. bodies.Select(selector: body =>
-                                (TowerX + body + side * 1500, height))]);
+                                (TowerX + body + side * 1125, height))]);
                 Slots(session: session).All(predicate: slot => slot.ReadyAt == 2177).ShouldBeTrue();
                 Arrows(session: session).All(predicate: arrow => arrow.LaunchedAt == 777).ShouldBeTrue();
             }

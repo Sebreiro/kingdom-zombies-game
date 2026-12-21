@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Immutable;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Camp.Guards;
 using KingdomZombies.Core.Camp.Resources;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Session;
@@ -21,8 +23,9 @@ namespace KingdomZombies.Phase1.Tests;
 /// unchanged 2 u survivor (about 1.75 m) the tier 2 and 3 main hall is drawn 8 u wide and 3.875 u tall on the ground
 /// line with a door of about 2 m, its chest, crates and fire are drawn on their own at the prop scale with the chest
 /// inside the 4 u stash reach, and every other structure part keeps its authored size. Camp archers are about 2 u
-/// tall and the tier 3 main-building archers stand on tower-1 platforms; stumps, berry bushes, rabbits, deer and their
-/// carcasses are drawn at real size with their base on the ground, and an animal's arrow box follows its drawn size.
+/// tall with their drawn bow at Core's release, and the tier 3 main-building archers stand on tower-1 platforms;
+/// stumps, berry bushes, rabbits, deer and their carcasses are drawn at real size with their base on the ground, and
+/// an animal's arrow box follows its drawn size.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed class WorldProportionTests
@@ -227,41 +230,53 @@ public sealed class WorldProportionTests
     }
 
     /// <summary>
-    /// The tier 3 main-building archers keep their ±11 u posts and stand on a tower-1 platform at its first socket
-    /// height (84 world px, Core's release basis); a tower slot has no platform; an archer is drawn about 2 u tall.
+    /// A camp archer is drawn about 2 u tall, and its drawn bow (the guards.json shoulder plus release offset at the
+    /// archer factor, above its post) is where Core's GuardGeometry releases its arrow, within one world px: the tier 3
+    /// main-building archers, which stand on tower-1 watch platforms at their ±11 u posts, and the socket archers of
+    /// every tower tier, which have no platform.
     /// </summary>
     [Fact]
-    public void Archers_StandOnPlatformsAtRealSize()
+    public void Archers_DrawnBowIsCoreRelease()
     {
         Art art = Phase07WorldCueTests.Packaged();
-        CampCueSite tower = MainRow(tier: 1, state: "Completed", health: 1000) with
+        CampGuardFrame frame = art.Guard(seconds: 0);
+        double archer = frame.Anchor.Y * CampArtScale.Pixels(factor: CampArtScale.Of(pack: Art.Guards,
+                key: frame.Body)) / FoundationSpectator.PixelsPerUnit;
+        archer.ShouldBe(expected: 2, tolerance: 0.05);
+        FoundationSession main = Phase07OrderTests.Plain();
+        Phase07AttachmentTests.Building(session: main, tier: 3);
+        CampCueSite hall = MainRow(tier: 3, state: "Completed", health: 1000) with
         {
-            Id = TowerId,
-            Kind = "Tower",
-            X = -21_000,
+            X = Phase07AttachmentTests.MainX,
         };
-        ImmutableArray<CampCueSite> sites = [MainRow(tier: 3, state: "Completed", health: 1000), tower];
-        (string Slot, decimal X, int Facing)[] mains =
-        [
-            ("main.guard-left", -11_000m, -1), ("main.guard-right", 11_000m, 1),
-        ];
-        foreach ((string slot, decimal x, int facing) in mains)
+        ImmutableArray<GuardMount> mounts = Phase07GuardTests.Mounts(session: main);
+        mounts.Length.ShouldBe(expected: 2);
+        foreach (GuardMount mount in mounts)
         {
-            CampGuardPost post = art.Post(guard: Guard(id: slot, structure: "main"), sites: sites);
-            (post.X, post.Height, post.Facing).ShouldBe(expected: (x, (48 - 6) * 2, facing));
+            CampGuardPost post = DrawnBowIsRelease(art: art, session: main, mount: mount, site: hall);
+            Math.Abs(value: post.X - Phase07AttachmentTests.MainX).ShouldBe(expected: 11_000m);
             CampArtPart platform = post.Platform.ShouldNotBeNull();
             (platform.Pack, platform.Key, platform.AnchorX, platform.AnchorY).ShouldBe(
                     expected: (Art.Defenses, "tower-1", 22, 48));
         }
 
-        CampGuardPost slotPost = art.Post(guard: Guard(id: TowerId + ".guard-0", structure: TowerId), sites: sites);
-        slotPost.Platform.ShouldBeNull();
-        slotPost.Height.ShouldBe(expected: (48 - 6) * 2);
-        CampGuardFrame frame = art.Guard(seconds: 0);
-        double archer = frame.Anchor.Y * CampArtScale.Pixels(factor: CampArtScale.Of(pack: Art.Guards,
-                key: frame.Body)) / FoundationSpectator.PixelsPerUnit;
-        Near(actual: archer, expected: 21 * 1.5 / 16);
-        archer.ShouldBe(expected: 2, tolerance: 0.05);
+        foreach (int tier in new[] { 1, 2, 3 })
+        {
+            FoundationSession session = Phase07OrderTests.Plain();
+            Phase07GuardTests.Tower(session: session, id: TowerId, x: Phase07GuardTests.TowerX, tier: tier);
+            CampCueSite tower = MainRow(tier: tier, state: "Completed", health: 1000) with
+            {
+                Id = TowerId,
+                Kind = "Tower",
+                X = Phase07GuardTests.TowerX,
+            };
+            ImmutableArray<GuardMount> sockets = Phase07GuardTests.Mounts(session: session);
+            sockets.Length.ShouldBe(expected: tier);
+            foreach (GuardMount mount in sockets)
+            {
+                DrawnBowIsRelease(art: art, session: session, mount: mount, site: tower).Platform.ShouldBeNull();
+            }
+        }
     }
 
     /// <summary>
@@ -436,6 +451,36 @@ public sealed class WorldProportionTests
         return new CampCueSite(id: "main", kind: "Main", x: 0, tier: tier, state: state, health: health,
                 maximum: 1000, order: null, orderTier: null, workDone: null, workTotal: null, workers: 0,
                 waiting: null);
+    }
+
+    /// <summary>
+    /// Asserts that the archer drawn at a mount's post holds its bow, the guards.json shoulder plus release offset at
+    /// the archer factor and facing the post's way, within one world px of Core's release toward that side; returns
+    /// the post.
+    /// </summary>
+    private static CampGuardPost DrawnBowIsRelease(Art art, FoundationSession session, GuardMount mount,
+            CampCueSite site)
+    {
+        RunWorld world = Phase07GuardTests.Root(session: session).World;
+        CampGuardPost post = art.Post(guard: Guard(id: mount.SlotId, structure: site.Id), sites: [site]);
+        (decimal x, decimal y) release = GuardGeometry.Release(mount: mount, world: world,
+                targetX: mount.PostX + mount.BodyX + (post.Facing * 100_000));
+        CampGuardFrame frame = art.Guard(seconds: 0);
+        using var guards = JsonDocument.Parse(utf8Json: File.ReadAllBytes(path: Path.Combine(
+                path1: ProofProtocol.Root, path2: "src/godot-game/game/content/packs/guards.json")));
+        JsonElement shoulder = guards.RootElement.GetProperty(propertyName: "frames")[0].GetProperty(
+                propertyName: "shoulder");
+        JsonElement offset = guards.RootElement.GetProperty(propertyName: "aim").GetProperty(
+                propertyName: "releaseOffset");
+        double scale = CampArtScale.Pixels(factor: CampArtScale.Of(pack: Art.Guards, key: frame.Body));
+        double ahead = (shoulder[0].GetInt32() - frame.Anchor.X + offset[0].GetInt32()) * scale;
+        double above = (frame.Anchor.Y - shoulder[1].GetInt32() - offset[1].GetInt32()) * scale;
+        double pixel = 1000.0 / FoundationSpectator.PixelsPerUnit;
+        ((double)release.x).ShouldBe(expected: (double)post.X + (post.Facing * ahead * pixel), tolerance: pixel,
+                customMessage: mount.SlotId);
+        ((double)(release.y - world.Origin.Y - world.GroundContactSubunits)).ShouldBe(
+                expected: (post.Height + above) * pixel, tolerance: pixel, customMessage: mount.SlotId);
+        return post;
     }
 
     private static JsonElement Guard(string id, string structure)
