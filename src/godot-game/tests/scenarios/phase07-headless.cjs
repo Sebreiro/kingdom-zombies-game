@@ -280,7 +280,7 @@ async function campAction(state, peer, kind, request, expected) {
   return result;
 }
 
-// Withdraws `count` 100-money stacks from the stash through Phase 6 select and quick, lowest Id first.
+// Withdraws `count` money stacks from the stash through Phase 6 select and quick, lowest Id first.
 async function withdraw(state, peer, count) {
   const start = await sample(state, peer, row => money(row) !== null, 'carried money before withdrawal');
   const opening = money(start);
@@ -616,8 +616,9 @@ async function sales(state) {
   await campTab(state, peer, 'Stash');
   const withdrawn = await withdraw(state, peer, 1);
   const afterWithdraw = await sample(state, peer, row => money(row) === withdrawn.carried, 'withdrawal settled');
-  assert.equal(withdrawn.carried - withdrawn.opening, 100);
-  assert.equal(header(afterWithdraw).StashMoney, header(empty).StashMoney - 100, 'stash money moved to carried');
+  const stack = config.run.initialStash.find(entry => entry.item === 'IT-01').stackQuantity;
+  assert.equal(withdrawn.carried - withdrawn.opening, stack);
+  assert.equal(header(afterWithdraw).StashMoney, header(empty).StashMoney - stack, 'stash money moved to carried');
   await campTab(state, peer, 'People');
   const price = eligibility(current(peer), 'camp-recruit')?.Price ?? recruitPrice(config);
   const beforeRecruit = await sample(state, peer, row => header(row)?.Fireside !== undefined, 'people header');

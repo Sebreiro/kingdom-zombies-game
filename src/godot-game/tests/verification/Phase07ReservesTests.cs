@@ -278,10 +278,10 @@ public sealed class Phase07ReservesTests
     }
 
     /// <summary>
-    /// The 07-27 gathering row's stimulus: a gatherer working its plant inside the camp keeps its safe rest through
-    /// the camp ranged stand-in's hits from beyond 12 u and heals 2 HP/s, so after two 22-point hits it is above
-    /// the 60 % threshold at the next step and gathers on; a third hit leaves it below, and it eats one harvested
-    /// cargo berry in place with the 6 s NPC cooldown (NPC-05).
+    /// The 07-27 gathering row's stimulus, without stash armor to put on: a gatherer working its plant inside
+    /// the camp keeps its safe rest through the camp ranged stand-in's hits from beyond 12 u and heals 2 HP/s, so
+    /// after two 22-point hits it is above the 60 % threshold at the next step and gathers on; a third hit leaves it
+    /// below, and it eats one harvested cargo berry in place with the 6 s NPC cooldown (NPC-05).
     /// </summary>
     [Fact]
     public void Upkeep_ArrowHurtGatherer_EatsOnlyBelowThreshold()
@@ -289,6 +289,7 @@ public sealed class Phase07ReservesTests
         var session = FoundationSession.CreateFromResources(sessionId: "camp", playerId: "host", actorId: "actor",
                 read: Phase06LoadTests.Resource, fixture: "camp");
         session.Step(elapsedMilliseconds: 1000);
+        Phase07RolesTests.NoUpgrades(session: session);
         Place(session: session, survivorId: Third, x: 0, role: "gatherer");
         for (int step = 0; step < 10 && !Working(activity: Activity(session: session, survivorId: Third)); step++)
         {

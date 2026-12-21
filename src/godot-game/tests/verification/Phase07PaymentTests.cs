@@ -55,7 +55,7 @@ public sealed class Phase07PaymentTests
         _ = Phase07SaleTests.Carry(session: session, definitionId: "IT-01", quantity: 40, owner: guestSurvivor);
         InventoryItem[] holdings = Holdings(session: session, guestSurvivor: guestSurvivor,
                 corpseMoney: corpseMoney.Id);
-        holdings.Sum(selector: item => item.Quantity).ShouldBe(expected: 320);
+        holdings.Sum(selector: item => item.Quantity).ShouldBe(expected: 2120);
         Pay(session: session, sequence: 1, price: 12).ShouldBe(expected: (CampActionStatus.InsufficientMoney, false));
         Holdings(session: session, guestSurvivor: guestSurvivor, corpseMoney: corpseMoney.Id)
                 .ShouldBe(expected: holdings);
@@ -282,7 +282,7 @@ public sealed class Phase07PaymentTests
         paid.ShouldNotBe(expected: deposited);
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
         (Carried(session: session) + Phase07SaleTests.StashMoney(session: session))
-                .ShouldBe(expected: paid ? 200 : 212);
+                .ShouldBe(expected: paid ? 2000 : 2012);
     }
 
     private static InventoryItem[] ThreeStacks(FoundationSession session)

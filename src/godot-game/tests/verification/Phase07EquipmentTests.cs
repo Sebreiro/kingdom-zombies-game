@@ -79,7 +79,9 @@ public sealed class Phase07EquipmentTests
         }
     }
 
-    /// <summary>A melee warrior without weapons walks from afar for stash clubs, stamping DecidedAt at once.</summary>
+    /// <summary>
+    /// A melee warrior without weapons walks from afar for the best stash weapons, stamping DecidedAt at once.
+    /// </summary>
     [Fact]
     public void Equipment_MeleeWarrior_GearTripFromAfar()
     {
@@ -88,7 +90,7 @@ public sealed class Phase07EquipmentTests
         Phase07ReservesTests.Place(session: session, survivorId: Worker, x: 20_000, role: Melee);
         Record(session: session, survivorId: Worker, kind: CampActivityKind.Idle,
                 decidedAt: Phase07ReservesTests.Now(session: session) - 5000);
-        long[] clubs = [.. Phase07SaleTests.DirectStash(session: session, definitionId: Club)
+        long[] bats = [.. Phase07SaleTests.DirectStash(session: session, definitionId: Bat)
                 .Select(selector: item => item.Id).Order().Take(count: 2)];
         session.Step(elapsedMilliseconds: 1000);
         CampActivity trip = Phase07ReservesTests.Activity(session: session, survivorId: Worker);
@@ -101,7 +103,7 @@ public sealed class Phase07EquipmentTests
             session.Step(elapsedMilliseconds: 1000);
         }
 
-        Phase07RefillTests.Hands(inventory: session.Inventory, id: Worker).ShouldBe(expected: [clubs[0], clubs[1]]);
+        Phase07RefillTests.Hands(inventory: session.Inventory, id: Worker).ShouldBe(expected: [bats[0], bats[1]]);
         FoundationSession empty = Phase07ReservesTests.Start();
         Phase07RolesTests.Withdraw(session: empty, definitions: ["IT-03", Club, "IT-05", Bat]);
         Phase07ReservesTests.Place(session: empty, survivorId: Worker, x: 20_000, role: Melee);

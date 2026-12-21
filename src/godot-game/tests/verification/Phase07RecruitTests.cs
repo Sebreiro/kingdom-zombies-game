@@ -86,7 +86,7 @@ public sealed class Phase07RecruitTests
         after.Population.Survivors.Where(predicate: survivor => survivor.Id is not "survivor-09")
                 .ShouldBe(expected: before.Population.Survivors);
         after.Population.Leases.ShouldBe(expected: before.Population.Leases);
-        Phase07SaleTests.StashMoney(session: session).ShouldBe(expected: 200);
+        Phase07SaleTests.StashMoney(session: session).ShouldBe(expected: 2000);
         Phase07PaymentTests.Carried(session: session, survivorId: "survivor-03").ShouldBe(expected: 50);
         CampPeopleRow row = RunCampPeople.Rows(root: after).Single(predicate: item =>
                 item.SurvivorId is "survivor-09");

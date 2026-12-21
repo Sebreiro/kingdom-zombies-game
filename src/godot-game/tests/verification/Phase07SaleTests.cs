@@ -29,7 +29,7 @@ public sealed class Phase07SaleTests
         Sell(session: session, sequence: 1, food: "IT-08", quantity: 4, unitPrice: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         Stock(session: session, food: "IT-08").ShouldBe(expected: 16);
-        StashMoney(session: session).ShouldBe(expected: 204);
+        StashMoney(session: session).ShouldBe(expected: 2004);
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
         CampEvent sale = Events(session: session).Single();
         sale.Kind.ShouldBe(expected: CampEventKind.SaleProceeds);
@@ -44,17 +44,17 @@ public sealed class Phase07SaleTests
         FoundationSession session = Start();
         Sell(session: session, sequence: 1, food: "IT-08", quantity: 1, unitPrice: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        StashMoney(session: session).ShouldBe(expected: 201);
+        StashMoney(session: session).ShouldBe(expected: 2001);
         Sell(session: session, sequence: 2, food: "IT-08", quantity: 19, unitPrice: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         Stock(session: session, food: "IT-08").ShouldBe(expected: 0);
-        StashMoney(session: session).ShouldBe(expected: 220);
+        StashMoney(session: session).ShouldBe(expected: 2020);
         Sell(session: session, sequence: 3, food: "IT-09", quantity: 1, unitPrice: 2)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        StashMoney(session: session).ShouldBe(expected: 222);
+        StashMoney(session: session).ShouldBe(expected: 2022);
         Sell(session: session, sequence: 4, food: "IT-10", quantity: 1, unitPrice: 4)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        StashMoney(session: session).ShouldBe(expected: 226);
+        StashMoney(session: session).ShouldBe(expected: 2026);
         RunPublication before = Phase07CampSeamTests.Root(session: session);
         Sell(session: session, sequence: 5, food: "IT-09", quantity: 0, unitPrice: 2)
                 .ShouldBe(expected: (CampActionStatus.InvalidQuantity, false));
@@ -116,15 +116,15 @@ public sealed class Phase07SaleTests
         InventoryItem rest = session.Inventory.Find(itemId: berries[1].Id).ShouldNotBeNull();
         (rest.Quantity, rest.Location).ShouldBe(expected: (8, berries[1].Location));
         FoundationSession topped = Start();
-        InventoryItem partial = Phase06InventoryTests.Seed(session: topped, definitionId: "IT-01", quantity: 95);
+        InventoryItem partial = Phase06InventoryTests.Seed(session: topped, definitionId: "IT-01", quantity: 495);
         StashCell free = FirstFreeCell(session: topped, definitionId: "IT-01");
         long next = topped.Inventory.NextItemId;
         Sell(session: topped, sequence: 1, food: "IT-08", quantity: 7, unitPrice: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        topped.Inventory.Find(itemId: partial.Id).ShouldNotBeNull().Quantity.ShouldBe(expected: 100);
+        topped.Inventory.Find(itemId: partial.Id).ShouldNotBeNull().Quantity.ShouldBe(expected: 500);
         InventoryItem change = topped.Inventory.Find(itemId: next).ShouldNotBeNull();
         (change.DefinitionId, change.Quantity, change.Location).ShouldBe(expected: ("IT-01", 2, free));
-        StashMoney(session: topped).ShouldBe(expected: 302);
+        StashMoney(session: topped).ShouldBe(expected: 2502);
     }
 
     /// <summary>A repeated sale replays its receipt, also after a snapshot round trip, and sells no more.</summary>
@@ -147,12 +147,12 @@ public sealed class Phase07SaleTests
         Near(session: session);
         Sell(session: session, sequence: 1, food: "IT-08", quantity: 3, unitPrice: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, true));
-        (Stock(session: session, food: "IT-08"), StashMoney(session: session)).ShouldBe(expected: (17, 203));
+        (Stock(session: session, food: "IT-08"), StashMoney(session: session)).ShouldBe(expected: (17, 2003));
         Events(session: session).Count(predicate: item => item.Kind == CampEventKind.SaleProceeds)
                 .ShouldBe(expected: 1);
         Sell(session: session, sequence: 2, food: "IT-08", quantity: 3, unitPrice: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        (Stock(session: session, food: "IT-08"), StashMoney(session: session)).ShouldBe(expected: (14, 206));
+        (Stock(session: session, food: "IT-08"), StashMoney(session: session)).ShouldBe(expected: (14, 2006));
         Events(session: session).Count(predicate: item => item.Kind == CampEventKind.SaleProceeds)
                 .ShouldBe(expected: 2);
     }
@@ -247,7 +247,7 @@ public sealed class Phase07SaleTests
         (CampActionStatus, bool)[] results = await Task.WhenAll(tasks: [host, other]);
         results.Select(selector: result => result.Item1).ShouldBe(
                 expected: [CampActionStatus.Accepted, CampActionStatus.StaleQuote], ignoreOrder: true);
-        (Stock(session: session, food: "IT-08"), StashMoney(session: session)).ShouldBe(expected: (0, 220));
+        (Stock(session: session, food: "IT-08"), StashMoney(session: session)).ShouldBe(expected: (0, 2020));
         await SaleRacesWithdrawal();
     }
 
@@ -449,7 +449,7 @@ public sealed class Phase07SaleTests
             while (true)
             {
                 RunInventory next = RunStash.AddStartingStack(inventory: current,
-                        definition: definitions.Items["IT-01"], quantity: 100);
+                        definition: definitions.Items["IT-01"], quantity: 500);
                 if (next.StashPageCount > pages)
                 {
                     return current;

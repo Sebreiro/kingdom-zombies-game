@@ -212,7 +212,7 @@ public sealed class Phase07CampWireTests
         FoundationSession near = Phase06MeleeTests.Start(world: NearStash());
         JsonElement header = View(session: near).header;
         header.GetProperty(propertyName: "AtMainBuilding").GetBoolean().ShouldBeTrue();
-        header.GetProperty(propertyName: "StashMoney").GetInt64().ShouldBe(expected: 200);
+        header.GetProperty(propertyName: "StashMoney").GetInt64().ShouldBe(expected: 2000);
         header.GetProperty(propertyName: "StashMoney").GetInt64().ShouldBe(expected: Direct(session: near,
                 definitionId: near.Definitions.Camp.Jobs.MoneyItemId));
         Counts(header: header).ShouldBe(expected: RunCampPeople.Capacity(

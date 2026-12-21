@@ -42,7 +42,7 @@ public sealed class Phase06PopulationTests
         }
 
         session.Inventory.Items.Select(selector: item => item.Id)
-                .ShouldBe(expected: Enumerable.Range(start: 1, count: 56).Select(selector: id => (long)id));
+                .ShouldBe(expected: Enumerable.Range(start: 1, count: 137).Select(selector: id => (long)id));
     }
 
     /// <summary>Each supported controller count has the same eight survivors and one exact kit.</summary>
@@ -203,8 +203,8 @@ public sealed class Phase06PopulationTests
         session.Definitions.Items["IT-02"].WeightKilograms.ShouldBe(expected: 0.03m);
         session.Definitions.Items["IT-21"].Storage.ShouldBe(expected: new GridSize(width: 4, height: 2));
         session.Definitions.Items["IT-23"].Storage.ShouldBe(expected: new GridSize(width: 4, height: 4));
-        session.Inventory.StashPageCount.ShouldBe(expected: 2);
-        session.Inventory.NextItemId.ShouldBe(expected: 57);
+        session.Inventory.StashPageCount.ShouldBe(expected: 5);
+        session.Inventory.NextItemId.ShouldBe(expected: 138);
         var occupied = new HashSet<(int page, int x, int y)>();
         foreach (InventoryItem item in session.Inventory.Items.Where(predicate: item =>
                 item.Location is StashCell))
@@ -213,7 +213,7 @@ public sealed class Phase06PopulationTests
             GridSize footprint = session.Definitions.Items[item.DefinitionId].Footprint;
             cell.Footprint.ShouldBe(expected: cell.Rotated
                     ? new GridSize(width: footprint.Height, height: footprint.Width) : footprint);
-            cell.Page.ShouldBeInRange(from: 0, to: 1);
+            cell.Page.ShouldBeInRange(from: 0, to: 4);
             for (int y = cell.Y; y < cell.Y + cell.Footprint.Height; y++)
             {
                 for (int x = cell.X; x < cell.X + cell.Footprint.Width; x++)
@@ -225,7 +225,7 @@ public sealed class Phase06PopulationTests
             }
         }
 
-        occupied.Count.ShouldBe(expected: 102);
+        occupied.Count.ShouldBe(expected: 433);
 
         var configured = FoundationSession.CreateFromResources(sessionId: "configured", playerId: "host",
                 actorId: "host-wire", read: ReadVariation);
@@ -339,9 +339,12 @@ public sealed class Phase06PopulationTests
                 item.Location is StashCell)];
         (string id, int quantity, int stacks, decimal? condition)[] expected =
         [
-            ("IT-01", 100, 2, null), ("IT-04", 1, 4, 150m), ("IT-07", 1, 4, 160m), ("IT-02", 30, 8, null),
-            ("IT-23", 1, 4, null), ("IT-21", 1, 4, null), ("IT-08", 10, 2, null), ("IT-09", 5, 2, null),
-            ("IT-10", 5, 2, null),
+            ("IT-01", 500, 4, null), ("IT-04", 1, 5, 150m), ("IT-07", 1, 5, 160m), ("IT-02", 30, 8, null),
+            ("IT-23", 1, 5, null), ("IT-21", 1, 5, null), ("IT-08", 10, 2, null), ("IT-09", 5, 2, null),
+            ("IT-10", 5, 2, null), ("IT-03", 1, 5, 120m), ("IT-05", 1, 5, 180m), ("IT-06", 1, 5, 220m),
+            ("IT-11", 1, 5, null), ("IT-12", 1, 5, null), ("IT-13", 1, 5, null), ("IT-14", 1, 5, null),
+            ("IT-15", 1, 5, null), ("IT-16", 1, 5, null), ("IT-17", 1, 5, null), ("IT-18", 1, 5, 100m),
+            ("IT-19", 1, 5, 100m), ("IT-20", 1, 5, 200m), ("IT-22", 1, 5, null), ("IT-24", 1, 5, null),
         ];
         stash.GroupBy(keySelector: item => (item.DefinitionId, item.Quantity, item.Condition))
                 .Select(selector: group => (group.Key.DefinitionId, group.Key.Quantity, group.Count(),
@@ -379,8 +382,10 @@ public sealed class Phase06PopulationTests
                     .Replace(oldValue: "      10", newValue: "      3", comparisonType: StringComparison.Ordinal)
                     .Replace(oldValue: "\"mainBuildingUnits\": 4", newValue: "\"mainBuildingUnits\": 8",
                             comparisonType: StringComparison.Ordinal),
-            "content/config/run.json" => source.Replace(oldValue: "\"quantity\": 200, \"stackQuantity\": 100",
-                    newValue: "\"quantity\": 180, \"stackQuantity\": 90", comparisonType: StringComparison.Ordinal),
+            "content/config/run.json" => source.Replace(
+                    oldValue: "\"quantity\": 2000, \"stackQuantity\": 500, \"stacks\": 4",
+                    newValue: "\"quantity\": 180, \"stackQuantity\": 90, \"stacks\": 2",
+                    comparisonType: StringComparison.Ordinal),
             "content/config/survivors.json" => source
                     .Replace(oldValue: "\"maximumHealth\": 100", newValue: "\"maximumHealth\": 99.75",
                             comparisonType: StringComparison.Ordinal)
