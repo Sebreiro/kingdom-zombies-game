@@ -41,7 +41,7 @@ public sealed partial class FoundationRoot : Control
         GetNode<Button>(path: "Browser/JoinAddress").Pressed += JoinAddress;
         string profileDirectory = Path.Combine(path1: OS.GetUserDataDir(), path2: "profiles");
 #if DEBUG
-        profileDirectory = System.Environment.GetEnvironmentVariable(variable: "PHASE3_PROFILE_ROOT")
+        profileDirectory = System.Environment.GetEnvironmentVariable(variable: "KZ_PROFILE_ROOT")
                 ?? profileDirectory;
 #endif
         _services = new FoundationServices(identity: new LocalProfileService(directory: profileDirectory),

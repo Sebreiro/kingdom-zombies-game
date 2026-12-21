@@ -54,7 +54,7 @@ async function open(context, rendered = false) {
   assert.match(nonce, /^[\da-f-]{36}$/);
   fs.writeFileSync(path.join(context.directory, 'observation.owner'), nonce, {flag: 'wx'});
   const state = {...context, nonce, rendered, runRoot: context.directory,
-    platform: process.platform + '-' + process.arch, env: {...environment(context.root), KZ_PHASE06_OWNED: nonce},
+    platform: process.platform + '-' + process.arch, env: {...environment(context.root), KZ_FIXTURE_OWNER: nonce},
     peers: [], port: await network.allocatePort()};
   state.project = await network.prepareProject(state);
   return state;

@@ -412,7 +412,7 @@ internal sealed class FoundationDrawObserver
         {
             nonce = _sample.GetProperty(propertyName: "nonce"),
             pid = System.Environment.ProcessId,
-            role = System.Environment.GetEnvironmentVariable(variable: "PHASE3_ROLE"),
+            role = System.Environment.GetEnvironmentVariable(variable: "KZ_LAN_ROLE"),
             profile = _sample.GetProperty(propertyName: "profile").ValueKind is JsonValueKind.Null ? (string?)null
                     : _sample.GetProperty(propertyName: "profile").GetProperty(propertyName: "PlayerId").GetString(),
             playerId = _sample.GetProperty(propertyName: "playerId"),

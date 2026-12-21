@@ -15,15 +15,15 @@ internal static class FoundationAutomation
 {
     internal static int Port(int fallback)
     {
-        string? value = System.Environment.GetEnvironmentVariable(variable: "PHASE3_PORT");
+        string? value = System.Environment.GetEnvironmentVariable(variable: "KZ_LAN_PORT");
         return value is null ? fallback : int.Parse(s: value, provider: CultureInfo.InvariantCulture);
     }
 
-    internal static bool OwnedPhase()
+    internal static bool FixtureOwned()
     {
 #if DEBUG
-        string? nonce = System.Environment.GetEnvironmentVariable(variable: "PHASE3_NONCE");
-        string? owner = System.Environment.GetEnvironmentVariable(variable: "KZ_PHASE06_OWNED");
+        string? nonce = System.Environment.GetEnvironmentVariable(variable: "KZ_LAN_NONCE");
+        string? owner = System.Environment.GetEnvironmentVariable(variable: "KZ_FIXTURE_OWNER");
         return nonce is not null && StringComparer.Ordinal.Equals(x: nonce, y: owner)
                 && FoundationObservationScope.Directory() is not null;
 #else
@@ -33,8 +33,8 @@ internal static class FoundationAutomation
 
     internal static string? TakeFixture(bool host)
     {
-        string? role = System.Environment.GetEnvironmentVariable(variable: "PHASE3_ROLE");
-        if (!OwnedPhase() || role is not ("solo" or "host") || (role is "host") != host
+        string? role = System.Environment.GetEnvironmentVariable(variable: "KZ_LAN_ROLE");
+        if (!FixtureOwned() || role is not ("solo" or "host") || (role is "host") != host
                 || FoundationObservationScope.Directory() is not { } directory)
         {
             return null;
@@ -67,7 +67,7 @@ internal static class FoundationAutomation
     internal static void Tick(Control root, MainThreadGateway gateway, FoundationCoordinator? coordinator)
     {
         gateway.RequireThread();
-        string? nonce = System.Environment.GetEnvironmentVariable(variable: "PHASE3_NONCE");
+        string? nonce = System.Environment.GetEnvironmentVariable(variable: "KZ_LAN_NONCE");
         string? directory = FoundationObservationScope.Directory();
         if (nonce is null || directory is null)
         {
@@ -175,7 +175,7 @@ internal static class FoundationAutomation
             return true;
         }
 
-        if (action is "fixture-attack" or "fixture-step" or "fixture-structure-attack" && OwnedPhase()
+        if (action is "fixture-attack" or "fixture-step" or "fixture-structure-attack" && FixtureOwned()
                 && coordinator?.FixtureAction(action: action, request: request) == true)
         {
             return true;
@@ -188,7 +188,7 @@ internal static class FoundationAutomation
     private static long? DeliverPhase06(Control root, string action, JsonElement request,
             FoundationCoordinator? coordinator)
     {
-        if (action is "phase06-focused" && OwnedPhase() && DisplayServer.GetName() is "headless")
+        if (action is "phase06-focused" && FixtureOwned() && DisplayServer.GetName() is "headless")
         {
             string target = request.GetProperty(propertyName: "control").GetString() ?? "";
             if (root.GetNodeOrNull<Control>(path: target)?.HasFocus() != true)
@@ -199,7 +199,7 @@ internal static class FoundationAutomation
             return 0;
         }
 
-        if (action is "phase06-action" or "phase06-workspace" && OwnedPhase()
+        if (action is "phase06-action" or "phase06-workspace" && FixtureOwned()
                 && DisplayServer.GetName() is "headless" && coordinator is not null)
         {
             return SubmitPhase06(coordinator: coordinator, action: action, request: request);

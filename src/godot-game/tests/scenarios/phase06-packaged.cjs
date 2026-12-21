@@ -51,7 +51,7 @@ func press(key: Key, down: bool) -> void:
     Input.parse_input_event(event)
 
 func fail(reason: String) -> void:
-    print("PHASE06_PROBE_FAILED " + reason)
+    print("PACKAGED_PROBE_FAILED " + reason)
     get_tree().quit(3)
 
 func crop(texture: AtlasTexture) -> Dictionary:
@@ -130,7 +130,7 @@ func observe_gameplay_assets(scene: Node) -> bool:
         if rig["crowned"]:
             crowned.append({"bones": rig["bones"], "layers": rig["layers"], "clips": rig["clips"],
                 "sheet": rig["sheet"], "regions": rig["regions"]})
-    print("PHASE06_GAMEPLAY_RESOURCES " + JSON.stringify({"actors": appearance.get_child_count(),
+    print("PACKAGED_GAMEPLAY_RESOURCES " + JSON.stringify({"actors": appearance.get_child_count(),
         "theme": workspace.theme.resource_path, "icons": icons, "rigs": rigs, "crowned": crowned}))
     return true
 
@@ -152,7 +152,7 @@ func run_probe() -> void:
     await tree.process_frame
     var menu := scene.get_node("Menu")
     menu.get_node("Start").pressed.emit()
-    if OS.get_environment("KZ_PHASE06_PACKAGE_VARIANT") in ["normal", "upper"]:
+    if OS.get_environment("KZ_PACKAGE_VARIANT") in ["normal", "upper"]:
         await tree.create_timer(0.25).timeout
         press(KEY_D, true)
         await tree.create_timer(0.40).timeout
@@ -173,8 +173,8 @@ func run_probe() -> void:
     elif not menu.get_node("Error").visible:
         fail("required resource rejection was not visible")
         return
-    var output := OS.get_environment("PHASE3_OUTPUT")
-    var nonce := OS.get_environment("PHASE3_NONCE")
+    var output := OS.get_environment("KZ_LAN_OUTPUT")
+    var nonce := OS.get_environment("KZ_LAN_NONCE")
     var next := Time.get_ticks_msec() + 10_000
     while Time.get_ticks_msec() < next:
         var file := FileAccess.open(output.path_join("quit.request"), FileAccess.READ)
@@ -322,15 +322,15 @@ function portableEnvironment(state, role) {
   const startsGame = role === 'normal' || role === 'upper';
   if (startsGame) fs.writeFileSync(path.join(out, fixtureName), 'field', {flag: 'wx'});
   const attest = randomUUID();
-  const marker = path.join(out, 'phase4-runtime');
+  const marker = path.join(out, 'assembly-observation');
   fs.mkdirSync(marker);
   fs.writeFileSync(path.join(marker, 'owner'), attest);
   const nativeRole = startsGame ? 'solo' : role;
   const env = delivery.runtimeEnvironment({...delivery.cleanEnvironment(out),
     COREHOST_TRACE: '1', COREHOST_TRACEFILE: path.join(state.directory, role + '-host.log'),
-    PHASE3_NONCE: state.nonce, PHASE3_OUTPUT: out, PHASE3_RUN_ROOT: state.directory, PHASE3_ROLE: nativeRole,
-    PHASE3_INPUT_DRIVER: role === 'release-boot' ? 'no-input' : 'owned-headless-package-probe',
-    KZ_PHASE4_ATTEST_ID: attest, KZ_PHASE06_OWNED: state.nonce, KZ_PHASE06_PACKAGE_VARIANT: role});
+    KZ_LAN_NONCE: state.nonce, KZ_LAN_OUTPUT: out, KZ_LAN_RUN_ROOT: state.directory, KZ_LAN_ROLE: nativeRole,
+    KZ_LAN_INPUT_DRIVER: role === 'release-boot' ? 'no-input' : 'owned-headless-package-probe',
+    KZ_ATTEST_ID: attest, KZ_FIXTURE_OWNER: state.nonce, KZ_PACKAGE_VARIANT: role});
   return {env, out, nativeRole, attest};
 }
 
@@ -351,7 +351,7 @@ const wait = (peer, check, label) => network.waitFor([peer], Date.now() + 8000,
   () => lines(path.join(peer.directory, 'frames.ndjson')).find(check), peer.role + ' ' + label);
 
 function validateLoaded(peer, directory) {
-  const loaded = lines(path.join(peer.directory, 'phase4-runtime', 'loaded-assemblies.ndjson'));
+  const loaded = lines(path.join(peer.directory, 'assembly-observation', 'loaded-assemblies.ndjson'));
   assert.equal(loaded.length, 3);
   const runtime = delivery.inventory(directory);
   for (const row of loaded) {
@@ -407,9 +407,9 @@ async function launchScenario(state, role, directory, diagnostic) {
       inventory = await wait(peer, row => row.inventoryOpen && row.inventorySlots === 11,
         'authored theme and actual starting outfit icons');
       await wait(peer, row => row.frame > inventory.frame && !row.ready, 'ordinary menu return');
-      const marker = peer.output.split(/\r?\n/).find(line => line.startsWith('PHASE06_GAMEPLAY_RESOURCES '));
+      const marker = peer.output.split(/\r?\n/).find(line => line.startsWith('PACKAGED_GAMEPLAY_RESOURCES '));
       assert(marker, 'missing native asset observation');
-      assets = JSON.parse(marker.slice('PHASE06_GAMEPLAY_RESOURCES '.length));
+      assets = JSON.parse(marker.slice('PACKAGED_GAMEPLAY_RESOURCES '.length));
       verifyArt(state, assets);
     }
     const loaded = validateLoaded(peer, directory);
@@ -497,9 +497,9 @@ async function packaged(state) {
   return [report, probe, 'pck-runtime-closure.json', 'project-inputs.json', 'templates.json',
     'managed-publish.command.json', 'native-export.command.json', 'proof-build/probe-binding.json',
     'proof-build/native-proof-export.command.json', 'release-boot.command.json', 'release-boot-host.log',
-    'release-boot/frames.ndjson', 'release-boot/phase4-runtime/loaded-assemblies.ndjson',
+    'release-boot/frames.ndjson', 'release-boot/assembly-observation/loaded-assemblies.ndjson',
     ...['normal', 'missing', 'invalid', 'upper', 'above-upper'].flatMap(role => [role + '/frames.ndjson', role + '/console.log',
-      role + '/terminal.json', role + '-host.log', role + '/phase4-runtime/loaded-assemblies.ndjson'])];
+      role + '/terminal.json', role + '-host.log', role + '/assembly-observation/loaded-assemblies.ndjson'])];
 }
 
 module.exports = {open, reset() {}, close() {}, cases: {[id]: packaged}};

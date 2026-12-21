@@ -294,7 +294,7 @@ function sourceLaunch(root,relative,build,role) {
   e.writeExclusive(root,relative+'/owner',Buffer.from(launch));
   const env = {...delivery.cleanEnvironment(path.resolve(root,relative,'profile')),
     DOTNET_ROOT:'C:\\Program Files\\dotnet', DOTNET_ROOT_X64:'C:\\Program Files\\dotnet',
-    KZ_PHASE4_ATTEST_ID:launch};
+    KZ_ATTEST_ID:launch};
   return {launch,stream,env,role};
 }
 
