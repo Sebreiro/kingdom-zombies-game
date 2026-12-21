@@ -1,7 +1,7 @@
 {
   "id": "fields-items-combat",
   "schemaVersion": 1,
-  "sourceSha256": "f63c8ed549979533c0fb286fc95e70904631ccca8888273265cb9255f1dc5d11",
+  "sourceSha256": "7f321375528cb1e02cb8ff4c342766f93dd8eee8689bfcf89378097ad6849c17",
   "sourceStatus": "Proposed balance, not playtested; confirmed defaults retain their source status",
   "files": [
     {
@@ -27,7 +27,7 @@
                   1,
                   1
                 ],
-                "maxStack": 100,
+                "maxStack": 500,
                 "weightKilograms": 0.001,
                 "rotatable": true,
                 "slot": null,
@@ -714,7 +714,7 @@
                 1,
                 1
               ],
-              "maxStack": 100,
+              "maxStack": 500,
               "weightKilograms": 0.001,
               "rotatable": true,
               "slot": null,
@@ -1356,7 +1356,7 @@
               1,
               1
             ],
-            "maxStack": 100,
+            "maxStack": 500,
             "weightKilograms": 0.001,
             "rotatable": true,
             "slot": null,
@@ -1536,7 +1536,7 @@
           "type": "number",
           "meaning": "Maximum individuals in a compatible same-state stack",
           "unit": "items/stack",
-          "default": 100,
+          "default": 500,
           "allowed": {
             "minimum": 0.000001,
             "maximum": 1000000,

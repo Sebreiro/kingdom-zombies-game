@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Rig;
 using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
 using Art = KingdomZombies.Foundation.Camp.Cues.CampArtCatalog;
@@ -27,6 +28,7 @@ internal sealed class FoundationCampWorld : IDisposable
     {
         _gateway.RequireThread();
         _groups.Clear();
+        _archers.Clear();
         _root.GetParent()?.RemoveChild(node: _root);
         _root.QueueFree();
     }
@@ -40,11 +42,12 @@ internal sealed class FoundationCampWorld : IDisposable
         _root = new Node2D { Name = "CampWorld", ZIndex = 0 };
         world.AddChild(node: _root);
         _groups = new CampWorldGroups(root: _root, gateway: gateway);
+        _archers = new CampArcherArt(root: _root, gateway: gateway, assets: assets);
     }
 
     /// <summary>
     /// Gets <c>{id}:{partKey}</c> for every drawn structure, plant layer count, clearing state, portal state, animal
-    /// clip or sprite, carcass sprite and guard frame (frames.ndjson evidence).
+    /// clip or sprite, carcass sprite and archer body (frames.ndjson evidence).
     /// </summary>
     internal IReadOnlyList<string> Drawn => _drawn.AsReadOnly();
 
@@ -58,6 +61,7 @@ internal sealed class FoundationCampWorld : IDisposable
         _gateway.RequireThread();
         _drawn.Clear();
         _groups.Begin();
+        _archers.Begin();
         try
         {
             Art art = _assets.CampArt();
@@ -86,6 +90,7 @@ internal sealed class FoundationCampWorld : IDisposable
         }
 
         _groups.Prune();
+        _archers.Prune();
     }
 
     private readonly Node2D _world;
@@ -93,8 +98,8 @@ internal sealed class FoundationCampWorld : IDisposable
     private readonly MainThreadGateway _gateway;
     private readonly FoundationAppearanceAssets _assets;
     private readonly CampWorldGroups _groups;
+    private readonly CampArcherArt _archers;
     private readonly Dictionary<string, long> _falls = new(comparer: StringComparer.Ordinal);
-    private readonly Dictionary<string, long> _releases = new(comparer: StringComparer.Ordinal);
     private readonly List<string> _drawn = [];
 
     private static string NodeName(string prefix, string id)
@@ -128,11 +133,12 @@ internal sealed class FoundationCampWorld : IDisposable
 
         ImmutableArray<(long Id, decimal X)> arrows = [.. Rows(world: world, name: "Arrows").Select(selector: row =>
                 (row.GetProperty(propertyName: "Id").GetInt64(), row.GetProperty(propertyName: "X").GetDecimal()))];
-        var actors = new Dictionary<string, decimal>(comparer: StringComparer.Ordinal);
+        var actors = new Dictionary<string, (double X, double Y)>(comparer: StringComparer.Ordinal);
         foreach (JsonElement row in Rows(world: world, name: "Actors"))
         {
             _ = actors.TryAdd(key: row.GetProperty(propertyName: "Id").GetString() ?? "",
-                    value: row.GetProperty(propertyName: "X").GetDecimal());
+                    value: (row.GetProperty(propertyName: "X").GetDouble(),
+                            row.GetProperty(propertyName: "Y").GetDouble()));
         }
 
         foreach (JsonElement row in Rows(world: world, name: "Guards"))
@@ -343,41 +349,16 @@ internal sealed class FoundationCampWorld : IDisposable
     }
 
     /// <summary>
-    /// Draws a guards.json archer at its post, facing its target actor when one resolves, playing the release frames
-    /// once when a new arrow first appears near the post and otherwise holding frame 0, at the archer factor. A
-    /// main-building archer stands on its watch platform, drawn at the post as the camp
-    /// root's first child: behind every other camp sprite, yet in front of the opaque sky that a negative z would put
-    /// it behind.
+    /// Draws an archer at its post as a survivor with a bow (<see cref="CampArcher"/>): it aims at its target
+    /// actor when one resolves, and a new arrow first seen near the post plays the release. A main-building archer
+    /// stands on its watch platform, drawn at the post as the camp root's first child: behind every other camp
+    /// sprite, yet in front of the opaque sky that a negative z would put it behind.
     /// </summary>
     private void ProjectGuard(JsonElement row, Art art, Scene scene, ImmutableArray<Site> sites,
-            ImmutableArray<(long Id, decimal X)> arrows, Dictionary<string, decimal> actors)
+            ImmutableArray<(long Id, decimal X)> arrows, Dictionary<string, (double X, double Y)> actors)
     {
         _gateway.RequireThread();
         CampGuardPost post = art.Post(guard: row, sites: sites);
-        if (art.Released(post: post, arrows: arrows))
-        {
-            _releases[post.Slot] = scene.Elapsed;
-        }
-
-        double age = _releases.TryGetValue(key: post.Slot, value: out long start) ? (scene.Elapsed - start) / 1000.0
-                : double.MaxValue;
-        CampGuardFrame frame = art.Guard(seconds: age < art.GuardSeconds ? age : 0);
-        string? target = row.GetProperty(propertyName: "TargetId").GetString();
-        int facing = target is not null && actors.TryGetValue(key: target, value: out decimal at)
-                ? (at < post.X ? -1 : 1) : post.Facing;
-        string name = NodeName(prefix: "Guard", id: post.Slot);
-        float scale = (float)CampArtScale.Pixels(factor: CampArtScale.Of(pack: Art.Guards, key: frame.Body));
-        if (_groups.Group(name: name, key: frame.Body + "|" + facing.ToString(
-                provider: CultureInfo.InvariantCulture)) is { } group)
-        {
-            foreach (string part in new[] { frame.Body, frame.Arms })
-            {
-                _ = Sprite(parent: group, texture: _assets.Part(pack: Art.Guards, key: part), position: new Vector2(
-                        x: -facing * frame.Anchor.X * scale, y: -frame.Anchor.Y * scale), facing: facing,
-                        scale: scale);
-            }
-        }
-
         if (post.Platform is { } platform)
         {
             string stand = NodeName(prefix: "Platform", id: post.Slot);
@@ -395,8 +376,15 @@ internal sealed class FoundationCampWorld : IDisposable
             _groups.Place(name: stand, position: new Vector2(x: scene.Local(x: post.X), y: Scene.Ground));
         }
 
-        _groups.Place(name: name, position: new Vector2(x: scene.Local(x: post.X), y: Scene.Ground - post.Height));
-        _drawn.Add(item: post.Slot + ":" + frame.Body);
+        string? target = row.GetProperty(propertyName: "TargetId").GetString();
+        (double X, double Y)? aim = target is not null && actors.TryGetValue(key: target,
+                value: out (double X, double Y) at) ? at : null;
+        if (_archers.Show(name: NodeName(prefix: "Guard", id: post.Slot), post: post, ground: scene.GroundY,
+                target: aim, released: art.Released(post: post, arrows: arrows), elapsed: scene.Elapsed,
+                at: new Vector2(x: scene.Local(x: post.X), y: Scene.Ground - post.Height)))
+        {
+            _drawn.Add(item: post.Slot + ":" + RigBodies.Survivor);
+        }
     }
 
     /// <summary>

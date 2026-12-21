@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Immutable;
 using System.Globalization;
-using System.IO;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Camp.Guards;
@@ -22,8 +21,9 @@ namespace KingdomZombies.Phase1.Tests;
 /// Proves the realistic world proportions of specification 17.3 against the packaged art, without Godot: next to the
 /// unchanged 2 u survivor (about 1.75 m) the tier 2 and 3 main hall is drawn 8 u wide and 3.875 u tall on the ground
 /// line with a door of about 2 m, its chest, crates and fire are drawn on their own at the prop scale with the chest
-/// inside the 4 u stash reach, and every other structure part keeps its authored size. Camp archers are about 2 u
-/// tall with their drawn bow at Core's release, and the tier 3 main-building archers stand on tower-1 platforms;
+/// inside the 4 u stash reach, and every other structure part keeps its authored size. Camp archers are
+/// survivors whose arrow leaves at the character release height, and the tier 3 main-building archers stand on tower-1
+/// platforms;
 /// stumps, berry bushes, rabbits, deer and their carcasses are drawn at real size with their base on the ground, and
 /// an animal's arrow box follows its drawn size.
 /// </summary>
@@ -212,7 +212,7 @@ public sealed class WorldProportionTests
 
     /// <summary>
     /// The scale table: the hall, its rubble and the main frames at 0.5; the chest, crates, fire and tier 1 rubble at
-    /// 0.35; berry layers at 0.625; guards at 0.75; the scaffold, walls, towers, trees, the fruit tree and the portal
+    /// 0.35; berry layers at 0.625; the scaffold, walls, towers, trees, the fruit tree and the portal
     /// keep 1; rabbits 0.25 and deer 0.625; every factor at least 0.2.
     /// </summary>
     [Fact]
@@ -225,7 +225,7 @@ public sealed class WorldProportionTests
             (Art.Environment, "stump", 0.5), (Art.MainBuildings, "chest-closed", 0.35),
             (Art.MainBuildings, "boxes-rubble", 0.35), (Art.MainBuildings, "fire", 0.35),
             (Art.MainBuildings, "tier-1-defeated", 0.35), (Art.Environment, "berry-base", 0.625),
-            (Art.Environment, "berry-stock-2", 0.625), (Art.Guards, "torso-0", 0.75),
+            (Art.Environment, "berry-stock-2", 0.625),
             (Art.MainBuildings, "scaffold", 1), (Art.Defenses, "wall-3", 1), (Art.Defenses, "tower-2", 1),
             (Art.Environment, "trunk-oak", 1), (Art.Environment, "fruit-base", 1),
             (Art.Environment, "portal-back", 1),
@@ -241,26 +241,21 @@ public sealed class WorldProportionTests
         CampArtScale.Species(species: "deer").ShouldBe(expected: 0.625, tolerance: Tolerance);
         double[] factors =
         [
-            CampArtScale.Hall, CampArtScale.Prop, CampArtScale.Archer, CampArtScale.Stump, CampArtScale.Bush,
+            CampArtScale.Hall, CampArtScale.Prop, CampArtScale.Stump, CampArtScale.Bush,
             CampArtScale.Rabbit, CampArtScale.Deer,
         ];
         factors.ShouldAllBe(elementPredicate: factor => factor >= 0.2);
     }
 
     /// <summary>
-    /// A camp archer is drawn about 2 u tall, and its drawn bow (the guards.json shoulder plus release offset at the
-    /// archer factor, above its post) is where Core's GuardGeometry releases its arrow, within one world px: the tier 3
-    /// main-building archers, which stand on tower-1 watch platforms at their ±11 u posts, and the socket archers of
-    /// every tower tier, which have no platform.
+    /// A camp archer is drawn as a survivor standing at its post, and Core releases its arrow at the character release
+    /// height above those feet: the tier 3 main-building archers, which stand on tower-1 watch platforms at their
+    /// ±11 u posts, and the socket archers of every tower tier, which have no platform.
     /// </summary>
     [Fact]
-    public void Archers_DrawnBowIsCoreRelease()
+    public void Archers_ReleaseAboveTheirDrawnFeet()
     {
         Art art = Phase07WorldCueTests.Packaged();
-        CampGuardFrame frame = art.Guard(seconds: 0);
-        double archer = frame.Anchor.Y * CampArtScale.Pixels(factor: CampArtScale.Of(pack: Art.Guards,
-                key: frame.Body)) / FoundationSpectator.PixelsPerUnit;
-        archer.ShouldBe(expected: 2, tolerance: 0.05);
         FoundationSession main = Phase07OrderTests.Plain();
         Phase07AttachmentTests.Building(session: main, tier: 3);
         CampCueSite hall = MainRow(tier: 3, state: "Completed", health: 1000) with
@@ -271,7 +266,7 @@ public sealed class WorldProportionTests
         mounts.Length.ShouldBe(expected: 2);
         foreach (GuardMount mount in mounts)
         {
-            CampGuardPost post = DrawnBowIsRelease(art: art, session: main, mount: mount, site: hall);
+            CampGuardPost post = ReleasesAboveFeet(art: art, session: main, mount: mount, site: hall);
             Math.Abs(value: post.X - Phase07AttachmentTests.MainX).ShouldBe(expected: 11_000m);
             CampArtPart platform = post.Platform.ShouldNotBeNull();
             (platform.Pack, platform.Key, platform.AnchorX, platform.AnchorY).ShouldBe(
@@ -292,7 +287,7 @@ public sealed class WorldProportionTests
             sockets.Length.ShouldBe(expected: tier);
             foreach (GuardMount mount in sockets)
             {
-                DrawnBowIsRelease(art: art, session: session, mount: mount, site: tower).Platform.ShouldBeNull();
+                ReleasesAboveFeet(art: art, session: session, mount: mount, site: tower).Platform.ShouldBeNull();
             }
         }
     }
@@ -475,32 +470,17 @@ public sealed class WorldProportionTests
     }
 
     /// <summary>
-    /// Asserts that the archer drawn at a mount's post holds its bow, the guards.json shoulder plus release offset at
-    /// the archer factor and facing the post's way, within one world px of Core's release toward that side; returns
-    /// the post.
+    /// Asserts that Core releases a mount's arrow at the character release height above the feet of the archer drawn at
+    /// its post; returns the post.
     /// </summary>
-    private static CampGuardPost DrawnBowIsRelease(Art art, FoundationSession session, GuardMount mount,
+    private static CampGuardPost ReleasesAboveFeet(Art art, FoundationSession session, GuardMount mount,
             CampCueSite site)
     {
         RunWorld world = Phase07GuardTests.Root(session: session).World;
         CampGuardPost post = art.Post(guard: Guard(id: mount.SlotId, structure: site.Id), sites: [site]);
-        (decimal x, decimal y) release = GuardGeometry.Release(mount: mount, world: world,
-                targetX: mount.PostX + mount.BodyX + (post.Facing * 100_000));
-        CampGuardFrame frame = art.Guard(seconds: 0);
-        using var guards = JsonDocument.Parse(utf8Json: File.ReadAllBytes(path: Path.Combine(
-                path1: ProofProtocol.Root, path2: "src/godot-game/game/content/packs/guards.json")));
-        JsonElement shoulder = guards.RootElement.GetProperty(propertyName: "frames")[0].GetProperty(
-                propertyName: "shoulder");
-        JsonElement offset = guards.RootElement.GetProperty(propertyName: "aim").GetProperty(
-                propertyName: "releaseOffset");
-        double scale = CampArtScale.Pixels(factor: CampArtScale.Of(pack: Art.Guards, key: frame.Body));
-        double ahead = (shoulder[0].GetInt32() - frame.Anchor.X + offset[0].GetInt32()) * scale;
-        double above = (frame.Anchor.Y - shoulder[1].GetInt32() - offset[1].GetInt32()) * scale;
-        double pixel = 1000.0 / FoundationSpectator.PixelsPerUnit;
-        ((double)release.x).ShouldBe(expected: (double)post.X + (post.Facing * ahead * pixel), tolerance: pixel,
-                customMessage: mount.SlotId);
-        ((double)(release.y - world.Origin.Y - world.GroundContactSubunits)).ShouldBe(
-                expected: (post.Height + above) * pixel, tolerance: pixel, customMessage: mount.SlotId);
+        (decimal x, decimal y) release = GuardGeometry.Release(mount: mount, world: world);
+        release.ShouldBe(expected: (post.X, world.Origin.Y + world.GroundContactSubunits + post.HeightSubunits
+                + RunProjectiles.ReleaseHeightSubunits), customMessage: mount.SlotId);
         return post;
     }
 

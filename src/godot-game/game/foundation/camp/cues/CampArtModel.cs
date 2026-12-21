@@ -36,13 +36,14 @@ internal sealed class CampArtModel
     internal Dictionary<string, ImmutableArray<CampArtLayer>> Compositions { get; } =
             new(comparer: StringComparer.Ordinal);
 
-    internal ImmutableArray<CampGuardFrame> GuardFrames { get; set; } = [];
+    /// <summary>Gets each tower tier's firing interval in milliseconds (towers.json profiles).</summary>
+    internal Dictionary<int, long> GuardIntervals { get; } = [];
+
     internal string? PortalRuin { get; set; }
     internal double IntactAbove { get; set; }
     internal double LightAbove { get; set; }
     internal double FrameDamagedBelow { get; set; }
     internal long MainReach { get; set; } = ReachSubunits;
-    internal double GuardSeconds { get; set; }
 
     /// <summary>Gets the tower tier whose platform each main-building archer stands on (attackProfileTier).</summary>
     internal int MainPlatformTier { get; set; }
@@ -96,12 +97,6 @@ internal sealed class CampArtModel
         Require(pack: Defenses, key: "site-tower");
         ValidateEnvironment();
         ValidateSprites();
-        foreach (CampGuardFrame frame in GuardFrames)
-        {
-            Require(pack: Guards, key: frame.Body);
-            Require(pack: Guards, key: frame.Arms);
-        }
-
         foreach (string action in WorkClips.Count > 0 ? WorkActions : [])
         {
             CampWorkClip clip = WorkClips.GetValueOrDefault(key: action) ?? throw Fail(code: ArtCode, detail: action);

@@ -17,12 +17,6 @@ internal static class CampArtScale
     /// <summary>The chest, crates and campfire: a chest knee to hip high, about 0.65 m tall and 0.73 m wide.</summary>
     internal const double Prop = 0.35;
 
-    /// <summary>
-    /// A camp archer: about 1.72 m, as tall as the survivor. Core's GuardGeometry.DrawnArcherScale releases its arrows
-    /// from the bow at the same factor.
-    /// </summary>
-    internal const double Archer = 0.75;
-
     /// <summary>A cut stump: about 0.9 m tall and as wide as the trunk.</summary>
     internal const double Stump = 0.5;
 
@@ -38,7 +32,7 @@ internal static class CampArtScale
     /// <summary>
     /// Gets the factor of a drawn part: the hall facades, their tier 2 and 3 compositions and the main construction
     /// frames take <see cref="Hall"/>; the tier 1 compositions, crates, fire and chest take <see cref="Prop"/>;
-    /// stumps, berry layers and guards take their own factor; walls, towers, markers, the scaffold, trees, the fruit
+    /// stumps and berry layers take their own factor; walls, towers, markers, the scaffold, trees, the fruit
     /// tree, the portal and common sprites keep 1.
     /// </summary>
     internal static double Of(string pack, string key)
@@ -49,7 +43,6 @@ internal static class CampArtScale
             CampArtCatalog.Defenses => Starts(key: key, prefix: "main-") ? Hall : 1,
             CampArtCatalog.Environment => key is "stump" or "stump-birch" ? Stump
                     : Starts(key: key, prefix: "berry-") ? Bush : 1,
-            CampArtCatalog.Guards => Archer,
             _ => 1,
         };
     }

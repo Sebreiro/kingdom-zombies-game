@@ -58,7 +58,7 @@
   "bindings": [
     {
       "path": "src/godot-game/content/config/items.json",
-      "sha256": "fa9bb09bfc3a999dd21349274f5010e5a653a868d4a0d0be73a46caaef226720"
+      "sha256": "883cdb30c50c9cccef46c698f03c51eaea0b7ccf7f7c1d6e8e861b1d3c87a745"
     },
     {
       "path": "src/godot-game/content/config/combat.json",

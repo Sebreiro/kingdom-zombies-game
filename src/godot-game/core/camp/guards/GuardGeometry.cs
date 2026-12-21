@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.World;
 using static KingdomZombies.Core.Camp.Guards.RunCampGuards;
@@ -25,13 +26,6 @@ internal static class GuardGeometry
 
     /// <summary>World subunits per authored art pixel (125), used to convert DT-10 frames and DT-11 sockets.</summary>
     internal const long SubunitsPerAuthoredPixel = RunWorld.SubunitsPerUnit / AuthoredPixelsPerUnit;
-
-    /// <summary>
-    /// The drawn size of a camp archer against its authored guard frames (specification 17.3). The DT-11 projectile
-    /// origin is the shoulder-and-bow offset of an archer at authored size, so a release uses it at this factor and
-    /// leaves from the bow of the archer as drawn (the presentation's CampArtScale.Archer).
-    /// </summary>
-    internal const decimal DrawnArcherScale = 0.75m;
 
     /// <summary>
     /// Lists the guard mounts of every structure that fields archers, in ordinal slot ID order: each socket of a
@@ -68,17 +62,15 @@ internal static class GuardGeometry
     }
 
     /// <summary>
-    /// Gets the release point of a mount's arrow toward a target x: the post plus the body offset, moved by the
-    /// release reach toward the target (or along the socket facing when the target is level with the post), at the
-    /// release height above the ground.
+    /// Gets the release point of a mount's arrow (specification 17.4): the archer's feet raised by the release height
+    /// of every character (<see cref="RunProjectiles.ReleaseHeightSubunits"/>), because an archer is drawn as one.
     /// </summary>
-    internal static (decimal x, decimal y) Release(GuardMount mount, RunWorld world, decimal targetX)
+    internal static (decimal x, decimal y) Release(GuardMount mount, RunWorld world)
     {
         ArgumentNullException.ThrowIfNull(argument: mount);
         ArgumentNullException.ThrowIfNull(argument: world);
-        int direction = targetX == mount.PostX ? mount.Facing : Math.Sign(value: targetX - mount.PostX);
-        return (mount.PostX + mount.BodyX + direction * mount.ReleaseReach,
-                world.Origin.Y + world.GroundContactSubunits + mount.ReleaseY);
+        return (mount.PostX + mount.BodyX, world.Origin.Y + world.GroundContactSubunits + mount.FeetY
+                + RunProjectiles.ReleaseHeightSubunits);
     }
 
     private static bool Standing(RunWorld world, string id)
@@ -135,18 +127,14 @@ internal static class GuardGeometry
     }
 
     /// <summary>
-    /// Converts one DT-11 socket measured from the frame anchor into world subunits; authored y grows downward and
-    /// Core y upward, so the release height is the anchor y minus the socket y and the projectile-origin y. The
-    /// projectile origin, and so the release reach, is taken at <see cref="DrawnArcherScale"/>.
+    /// Converts one DT-11 socket measured from the frame anchor into world subunits: the socket is where the archer's
+    /// feet stand. Authored y grows downward and Core y upward, so their height is the anchor y minus the socket y.
     /// </summary>
     private static GuardMount Place(string slotId, string structureId, decimal postX, (decimal x, decimal y) anchor,
             GuardSocket socket, GuardProfile profile)
     {
         return new GuardMount(slotId: slotId, structureId: structureId, postX: postX,
                 bodyX: (socket.PositionPixels.X - anchor.x) * SubunitsPerAuthoredPixel,
-                releaseY: (anchor.y - socket.PositionPixels.Y - (socket.ProjectileOriginPixels.Y * DrawnArcherScale))
-                        * SubunitsPerAuthoredPixel,
-                releaseReach: socket.ProjectileOriginPixels.X * DrawnArcherScale * SubunitsPerAuthoredPixel,
-                facing: socket.Facing, profile: profile);
+                feetY: (anchor.y - socket.PositionPixels.Y) * SubunitsPerAuthoredPixel, profile: profile);
     }
 }

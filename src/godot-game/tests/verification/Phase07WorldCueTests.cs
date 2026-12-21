@@ -471,7 +471,8 @@ public sealed class Phase07WorldCueTests
         object main = Site(id: "main", kind: "Main", side: "Center", x: 0, tier: 3, health: 3200, maximum: 3200);
         ImmutableArray<CampCueSite> sites = State.Sites(world: World(sites: [tower, main], actorX: null));
         CampGuardPost post = art.Post(guard: Guard(id: Tower + ".guard-0", structure: Tower), sites: sites);
-        (post.X, post.Height, post.Facing).ShouldBe(expected: (-21_000m, (48 - 6) * 2, 1));
+        (post.X, post.Height, post.Facing, post.IntervalMilliseconds).ShouldBe(
+                expected: (-21_000m, (48 - 6) * 2, 1, 1400L));
         art.Post(guard: Guard(id: "main.guard-left", structure: "main"), sites: sites).X.ShouldBe(expected: -11_000);
         art.Post(guard: Guard(id: "main.guard-right", structure: "main"), sites: sites).X.ShouldBe(expected: 11_000);
         art.Released(post: post, arrows: [(1, -21_500m)]).ShouldBeTrue();
@@ -533,14 +534,12 @@ public sealed class Phase07WorldCueTests
             }
         }
 
-        foreach (string pack in new[] { "defenses", "main-buildings", "world", "guards", "work-special", "common" })
+        foreach (string pack in new[] { "defenses", "main-buildings", "world", "work-special", "common" })
         {
             art.Atlas(pack: pack).ShouldNotBeNull().ShouldStartWith(expected: "res://assets/");
         }
 
         art.Region(pack: "main-buildings", key: "scaffold").ShouldNotBeNull();
-        art.Guard(seconds: 0.3).Body.ShouldBe(expected: "torso-2");
-        art.GuardSeconds.ShouldBe(expected: 0.625);
         foreach (string action in Art.WorkActions)
         {
             art.WorkPose(action: action, seconds: 0.3).ShouldNotBeNull();
@@ -759,8 +758,7 @@ public sealed class Phase07WorldCueTests
         return CampArtReader.Parse(defenses: Content(path: "packs/defenses.json"),
                 mainBuildings: Content(path: "packs/main-buildings.json"), world: Content(path: "packs/world.json"),
                 map: Content(path: "world/map.json"), corpses: Content(path: "packs/corpses-wildlife.json"),
-                common: Content(path: "packs/common.json"), guards: Content(path: "packs/guards.json"),
-                portals: Content(path: "packs/effects-portals.json"),
+                common: Content(path: "packs/common.json"), portals: Content(path: "packs/effects-portals.json"),
                 assemblies: Content(path: "world/portal-assemblies.json"),
                 work: Content(path: "animation/work-special.json"), structures: Content(path: "config/structures.json"),
                 towers: Content(path: "config/towers.json"), inventory: Content(path: "config/inventory.json"));

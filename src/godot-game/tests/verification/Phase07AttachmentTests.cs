@@ -40,10 +40,7 @@ public sealed class Phase07AttachmentTests
         {
             mount.Profile.ShouldBe(expected: root.Definitions.Camp.Guards.Profile(
                     tier: root.Definitions.Camp.Guards.MainAttachments.ProfileTier));
-            GuardGeometry.Release(mount: mount, world: root.World, targetX: mount.PostX - 1).ShouldBe(
-                    expected: (mount.PostX - 1125, 6281.25m));
-            GuardGeometry.Release(mount: mount, world: root.World, targetX: mount.PostX + 1).ShouldBe(
-                    expected: (mount.PostX + 1125, 6281.25m));
+            GuardGeometry.Release(mount: mount, world: root.World).ShouldBe(expected: (mount.PostX, 6850m));
         }
     }
 
@@ -219,11 +216,7 @@ public sealed class Phase07AttachmentTests
     [Fact]
     public void Phase07_E150_AttachmentPostsAndValuesStayExact()
     {
-        foreach ((decimal[] hostiles, decimal leftX, decimal rightX) in new (decimal[], decimal, decimal)[]
-                {
-                    ([MainX - 5000], MainX - 9875, MainX + 9875),
-                    ([MainX - 20_000, MainX + 20_000], MainX - 12_125, MainX + 12_125),
-                })
+        foreach (decimal[] hostiles in new decimal[][] { [MainX - 5000], [MainX - 20_000, MainX + 20_000] })
         {
             FoundationSession session = Phase07OrderTests.Plain(contactX: 200_000);
             Building(session: session, tier: 3);
@@ -236,7 +229,8 @@ public sealed class Phase07AttachmentTests
             session.Step(elapsedMilliseconds: 777);
             Phase07GuardTests.Arrows(session: session).OrderBy(keySelector: arrow => arrow.Id).Select(
                     selector: arrow => (arrow.SourceId, arrow.Position, arrow.LaunchedAt, arrow.Damage)).ShouldBe(
-                            expected: [(Left, (leftX, 6281.25m), 777m, 14m), (Right, (rightX, 6281.25m), 777m, 14m)]);
+                            expected: [(Left, (MainX - 11_000, 6850m), 777m, 14m),
+                                (Right, (MainX + 11_000, 6850m), 777m, 14m)]);
             Phase07GuardTests.Slots(session: session).All(predicate: slot => slot.ReadyAt == 2177).ShouldBeTrue();
             session.Step(elapsedMilliseconds: 1000);
             Phase07GuardTests.Impacts(session: session).Select(selector: impact => impact.Hit.ShouldNotBeNull()

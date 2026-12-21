@@ -11,7 +11,7 @@
         1,
         1
       ],
-      "maxStack": 100,
+      "maxStack": 500,
       "weightKilograms": 0.001,
       "rotatable": true,
       "slot": null,

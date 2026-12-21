@@ -102,7 +102,6 @@ internal sealed class FoundationAppearanceAssets : IDisposable
                 world: Required(path: "content/packs/world.json"), map: Required(path: "content/world/map.json"),
                 corpses: Required(path: "content/packs/corpses-wildlife.json"),
                 common: Required(path: "content/packs/common.json"),
-                guards: Required(path: "content/packs/guards.json"),
                 portals: Required(path: "content/packs/effects-portals.json"),
                 assemblies: Required(path: "content/world/portal-assemblies.json"),
                 work: Required(path: "content/animation/work-special.json"),
@@ -155,7 +154,7 @@ internal sealed class FoundationAppearanceAssets : IDisposable
     private static readonly HashSet<string> _expected = new(collection:
             ["content/packs/common.json", "content/packs/corpses-wildlife.json", "content/packs/defenses.json",
                 "content/packs/main-buildings.json", "content/packs/world.json",
-                "content/world/map.json", "content/packs/guards.json", "content/packs/effects-portals.json",
+                "content/world/map.json", "content/packs/effects-portals.json",
                 "content/world/portal-assemblies.json", "content/animation/work-special.json",
                 "content/config/structures.json", "content/config/towers.json", "content/config/inventory.json"],
             comparer: StringComparer.Ordinal);
