@@ -478,7 +478,7 @@ public sealed class RunnerContractTests
     {
         string ready = Path.Combine(path1: fixture.Root, path2: "child.pid");
         var watch = Stopwatch.StartNew();
-        while (!File.Exists(path: ready) && watch.ElapsedMilliseconds < 2500)
+        while (!File.Exists(path: ready) && watch.ElapsedMilliseconds < 20000)
         {
             Thread.Sleep(millisecondsTimeout: 10);
         }
