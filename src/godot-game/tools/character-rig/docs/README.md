@@ -99,7 +99,7 @@ Every body has every clip. The length is in seconds; "loop" means the last pose 
 | `pocket_open`, `pocket_search`, `pocket_close` | 0.55, 2 loop, 0.4 | The inventory of someone without one |
 | `hammer`, `chop` | 1, loop | One blow |
 | `carry`, `sit`, `gather` | 0.8, 4 and 2, loop | Carrying a load, sitting, picking on the ground |
-| `bow_<hold\|draw_1\|draw_2\|draw_3\|drawn>_<front\|back>` | 1 | Aiming from straight down to straight up. The tree blends the five stages of the draw |
+| `bow_<hold\|draw_1\|draw_2\|draw_3\|drawn>_<front\|back>` | 1 | Aiming from straight down to straight up. The tree blends the five stages of the draw. The arrow line runs through the host's release point, 1.6 u above the feet |
 | `flinch`, `tired`, `lean` | 0.1 | Additive poses |
 
 ### Metadata

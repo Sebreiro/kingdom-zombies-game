@@ -1,0 +1,156 @@
+using System;
+using System.Linq;
+using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.World;
+using Shouldly;
+using Xunit;
+
+namespace KingdomZombies.Verification.Tests;
+
+/// <summary>
+/// Proves the drawn time of a guest: smooth between the host's states, short behind them, never ahead.
+/// </summary>
+public sealed class AppearanceTimelineTests
+{
+    /// <summary>
+    /// A runner at 5 u/s. The host publishes every 16 to 17 ms, or a large world every 50 ms, and the network adds a
+    /// varying wait. Drawing the newest state moves the runner by nothing in one frame and by two states in the next.
+    /// </summary>
+    [Theory]
+    [InlineData(1, 60.1, 3.0, 45)]
+    [InlineData(1, 59.8, 6.0, 50)]
+    [InlineData(3, 60.0, 4.0, 90)]
+    [InlineData(1, 144.0, 3.0, 45)]
+    public void Next_MovesEvenlyBetweenTheStates(int every, double rate, double jitter, double longest)
+    {
+        const double Speed = 5;
+        double step = 1000 / rate;
+        (double Raw, double Drawn, double Delay) worst = (0, 0, 0);
+        var timeline = new AppearanceTimeline();
+        (double? raw, double? drawn) = (null, null);
+        for (int index = 200; index < 6000; index++)
+        {
+            double now = index * step;
+            EquipmentProjectionFrame newest = Newest(now: now, every: every, jitter: jitter, speed: Speed);
+            EquipmentProjectionFrame shown = timeline.Next(newest: newest, milliseconds: step, direct: false);
+            (double before, double after) = (newest.Actors[0].At.x, shown.Actors[0].At.x);
+            after.ShouldBeLessThanOrEqualTo(expected: before, customMessage: "never ahead of the host");
+            shown.Elapsed.ShouldBeLessThanOrEqualTo(expected: newest.Elapsed);
+            if (index > 2000 && raw is { } lastRaw && drawn is { } lastDrawn)
+            {
+                after.ShouldBeGreaterThanOrEqualTo(expected: lastDrawn, customMessage: "never back");
+                worst = (Math.Max(val1: worst.Raw, val2: Math.Abs(value: before - lastRaw - (Speed * step))),
+                        Math.Max(val1: worst.Drawn, val2: Math.Abs(value: after - lastDrawn - (Speed * step))),
+                        Math.Max(val1: worst.Delay, val2: now - (after / Speed)));
+            }
+
+            (raw, drawn) = (before, after);
+        }
+
+        worst.Raw.ShouldBeGreaterThan(expected: Speed * Math.Min(val1: step, val2: 16) * 0.9,
+                customMessage: "the newest state stutters by a whole frame");
+        worst.Drawn.ShouldBeLessThan(expected: Speed * step * 0.15, customMessage: "the drawn state does not");
+        worst.Delay.ShouldBeLessThan(expected: longest);
+    }
+
+    /// <summary>A host draws the state it has just made.</summary>
+    [Fact]
+    public void Next_HostDrawsItsOwnState()
+    {
+        var timeline = new AppearanceTimeline();
+        for (long elapsed = 0; elapsed < 200; elapsed += 16)
+        {
+            EquipmentProjectionFrame newest = Frame(elapsed: elapsed, x: elapsed);
+            timeline.Next(newest: newest, milliseconds: 16, direct: true).ShouldBeSameAs(expected: newest);
+        }
+    }
+
+    /// <summary>A pause of the host is held at its last state and forgotten afterwards.</summary>
+    [Fact]
+    public void Next_PausedHostHoldsAndGoesOn()
+    {
+        var timeline = new AppearanceTimeline();
+        double last = 0;
+        for (int index = 0; index < 400; index++)
+        {
+            long elapsed = index < 100 ? index * 16L : index < 200 ? 1600 : (index - 100) * 16L;
+            EquipmentProjectionFrame shown = timeline.Next(newest: Frame(elapsed: elapsed, x: elapsed),
+                    milliseconds: 16, direct: false);
+            shown.Elapsed.ShouldBeLessThanOrEqualTo(expected: elapsed);
+            shown.Actors[0].At.x.ShouldBeGreaterThanOrEqualTo(expected: last);
+            last = shown.Actors[0].At.x;
+        }
+
+        (299 * 16 - last).ShouldBeLessThan(expected: 40, customMessage: "caught up after the pause");
+    }
+
+    /// <summary>Only places move between two states; an arrow that ended flies to its end.</summary>
+    [Fact]
+    public void Next_KeepsTheStateBeforeAndPlacesOnlyMovement()
+    {
+        EquipmentProjectionArrow[] flying = [Arrow(id: 1, x: 100), Arrow(id: 2, x: 0), Arrow(id: 3, x: 50)];
+        EquipmentProjectionArrow[] left = [Arrow(id: 1, x: 2100)];
+        var end = new EquipmentProjectionImpact(id: 2, at: (1000, 0), velocity: (20, 0), kind: "Terrain",
+                target: "ground", time: 1050);
+        EquipmentProjectionFrame before = Frame(elapsed: 1000, x: 0, arrows: flying);
+        EquipmentProjectionFrame after = Frame(elapsed: 1100, x: 400, movement: "faster", far: 9000, arrows: left,
+                impacts: [end]);
+        EquipmentProjectionFrame shown = Settled(before: before, after: after, elapsed: 1075);
+
+        shown.Elapsed.ShouldBeInRange(from: 1070, to: 1080);
+        double share = (shown.Actors[0].At.x) / 400;
+        share.ShouldBeInRange(from: 0.70, to: 0.81);
+        shown.Actors[0].Movement.ShouldBe(expected: "walk", customMessage: "a pose starts with its own state");
+        shown.Actors[1].At.x.ShouldBe(expected: 0, customMessage: "a leap is not a movement");
+        shown.Arrows.Select(selector: arrow => arrow.At.x).ShouldBe(expected: [100 + (2000 * share), 1000, 50],
+                tolerance: 0.001);
+    }
+
+    /// <summary>Runs a paused pair of states until the drawn time is at the moment.</summary>
+    private static EquipmentProjectionFrame Settled(EquipmentProjectionFrame before, EquipmentProjectionFrame after,
+            long elapsed)
+    {
+        var timeline = new AppearanceTimeline();
+        _ = timeline.Next(newest: before, milliseconds: 0, direct: false);
+        EquipmentProjectionFrame shown = before;
+        for (int guard = 0; guard < 200 && shown.Elapsed < elapsed; guard++)
+        {
+            shown = timeline.Next(newest: after, milliseconds: 4, direct: false);
+        }
+
+        return shown;
+    }
+
+    /// <summary>Gets the newest state that has arrived at a guest whose clock is 40 ms ahead of the host's.</summary>
+    private static EquipmentProjectionFrame Newest(double now, int every, double jitter, double speed)
+    {
+        const double HostStep = 1000 / 60.0;
+        for (int index = (int)(now / HostStep / every) + 1; ; index--)
+        {
+            double sent = index * every * HostStep;
+            if (sent + 1 + (jitter * (((index * 7) % 5) / 4.0)) <= now)
+            {
+                return Frame(elapsed: (long)sent, x: (long)sent * speed);
+            }
+        }
+    }
+
+    private static EquipmentProjectionFrame Frame(long elapsed, double x, string movement = "walk", double far = 0,
+            EquipmentProjectionArrow[]? arrows = null, EquipmentProjectionImpact[]? impacts = null)
+    {
+        return new EquipmentProjectionFrame(revision: elapsed, elapsed: elapsed, origin: 0, ground: 0,
+                actors: [Subject(id: "a", x: x, movement: movement), Subject(id: "b", x: far, movement: movement)],
+                corpses: [], arrows: [.. arrows ?? []], impacts: [.. impacts ?? []]);
+    }
+
+    private static EquipmentProjectionSubject Subject(string id, double x, string movement)
+    {
+        return new EquipmentProjectionSubject(id: id, body: "CH-01", at: (x, 0), facing: 1, layers: [],
+                crowned: true, hostile: false, movement: movement);
+    }
+
+    private static EquipmentProjectionArrow Arrow(long id, double x)
+    {
+        return new EquipmentProjectionArrow(id: id, at: (x, 0), velocity: (20, 0));
+    }
+}

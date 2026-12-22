@@ -1,277 +1,239 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
-using KingdomZombies.Core.Combat;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
 using Shouldly;
 using Xunit;
+using static KingdomZombies.Verification.Tests.RigSamples;
 
 namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
-/// Verifies the rig motion: how an actor's published state on the game clock becomes animation tree parameters.
+/// Verifies the rig motion outside of movement and fighting: standing, exhaustion, small acts, the bag, eating,
+/// reaching, camp work and death.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed class RigMotionTests
 {
-    /// <summary>A standing actor shows the idle state with no action and no bow.</summary>
+    /// <summary>
+    /// A standing actor breathes at rest with no action and no bow; two actors do not breathe in step.
+    /// </summary>
     [Fact]
     public void Idle_ShowsIdleWithoutAction()
     {
-        RigFrame frame = Motion().Advance(subject: Subject(), elapsed: 1000, cursor: null, work: null);
+        RigFrame frame = Motion().Advance(subject: Actor(), elapsed: 1000, cursor: null, work: null);
         frame.Loco.ShouldBe(expected: RigNames.Idle);
-        frame.UpperMix.ShouldBe(expected: 0);
-        frame.FullMix.ShouldBe(expected: 0);
+        (frame.UpperMix, frame.FullMix, frame.IdleBlend, frame.Width, frame.Head).ShouldBe(expected: (0, 0, 0, 1, 1));
         frame.BowStage.ShouldBe(expected: RigNames.BowInactive);
-        frame.IdleSeek.ShouldBeInRange(from: 0, to: RigNames.IdleSeconds);
+        frame.LocoSeek.ShouldBe(expected: 1);
+        Motion(offset: 0.5).Advance(subject: Actor(), elapsed: 1000, cursor: null, work: null).LocoSeek
+                .ShouldBe(expected: 4);
     }
 
-    /// <summary>The walk cycle turns with the distance covered, so a planted foot does not slide.</summary>
+    /// <summary>
+    /// A calm actor does something small every 10 to 25 seconds, always from its first to its last pose, and it blinks
+    /// now and then. Two machines that watch the same actor see the same.
+    /// </summary>
     [Fact]
-    public void Walk_CycleFollowsDistance()
+    public void Calm_FidgetsAndBlinks()
     {
-        RigFrame coarse = Travel(speed: 1.0, stepMilliseconds: 50, steps: 20);
-        RigFrame fine = Travel(speed: 1.0, stepMilliseconds: 10, steps: 100);
-        coarse.Loco.ShouldBe(expected: RigNames.Move);
-        coarse.GaitBlend.ShouldBe(expected: 0);
-        coarse.GaitSeek.ShouldBe(expected: 1.0 / WalkStride, tolerance: 0.001);
-        fine.GaitSeek.ShouldBe(expected: coarse.GaitSeek, tolerance: 0.001);
+        List<RigFrame> frames = Play(motion: Motion(offset: 0.37), from: 0, until: 300_000, step: 20,
+                actor: _ => Actor());
+        List<RigFrame> late = Play(motion: Motion(offset: 0.37), from: 60_000, until: 300_000, step: 20,
+                actor: _ => Actor());
+        int[] starts = [.. Enumerable.Range(start: 1, count: frames.Count - 1).Where(predicate: index =>
+                frames[index].Loco is RigNames.Fidget && frames[index - 1].Loco is not RigNames.Fidget)];
+        starts.Length.ShouldBeInRange(from: 12, to: 20);
+        starts.ShouldAllBe(elementPredicate: index => frames[index].LocoSeek < 0.03);
+        starts.Zip(second: starts.Skip(count: 1)).ShouldAllBe(elementPredicate: pair =>
+                (pair.Second - pair.First) * 20 >= 9000 && (pair.Second - pair.First) * 20 <= 25000);
+        starts.Select(selector: index => frames[index].Fidget).Distinct(comparer: StringComparer.Ordinal).Count()
+                .ShouldBe(expected: 3);
+        frames[^1000..].Select(selector: frame => (frame.Loco, frame.LocoSeek, frame.Expression))
+                .ShouldBe(expected: late[^1000..].Select(selector: frame => (frame.Loco, frame.LocoSeek,
+                frame.Expression)));
+        double shut = frames.Count(predicate: frame => frame.Expression is RigNames.Blink) / (double)frames.Count;
+        shut.ShouldBeInRange(from: 0.02, to: 0.05);
     }
 
-    /// <summary>A fast actor blends from the walk through the jog into the run.</summary>
+    /// <summary>Any action ends a small act at once.</summary>
     [Fact]
-    public void Run_BlendsTowardTheRunGait()
+    public void Calm_EndsWithAnyAction()
     {
-        Travel(speed: 2.0, stepMilliseconds: 50, steps: 40).GaitBlend.ShouldBeInRange(from: 0.4, to: 0.6);
-        Travel(speed: 5.0, stepMilliseconds: 50, steps: 40).GaitBlend.ShouldBeGreaterThan(expected: 1.95);
+        RigMotion motion = Motion(offset: 0.37);
+        long start = 0;
+        while (motion.Advance(subject: Actor(), elapsed: start, cursor: null, work: null).Loco is not RigNames.Fidget)
+        {
+            start += 20;
+        }
+
+        motion.Advance(subject: Actor(strike: (start + 20, start + 720)), elapsed: start + 20, cursor: null, work: null)
+                .Loco.ShouldBe(expected: RigNames.Idle);
     }
 
-    /// <summary>A runner shows the run gait on its first step instead of easing in from the walk.</summary>
+    /// <summary>
+    /// An actor that runs out of stamina sinks into its steps, then leans on its thighs with an open mouth until it has
+    /// recovered well above the point where that began. It does not flicker between the two.
+    /// </summary>
     [Fact]
-    public void Run_StartsAtTheRunGait()
-    {
-        Travel(speed: 5.0, stepMilliseconds: 50, steps: 1).GaitBlend.ShouldBeGreaterThan(expected: 1.95);
-    }
-
-    /// <summary>A mover that stopped and starts again shows the gait of its new speed on the first step.</summary>
-    [Fact]
-    public void Run_AfterAStop_StartsAtTheRunGait()
+    public void Fatigue_LeansOnTheThighsUntilItRecovers()
     {
         RigMotion motion = Motion();
-        _ = motion.Advance(subject: Subject(movement: "walk"), elapsed: 0, cursor: null, work: null);
-        _ = motion.Advance(subject: Subject(movement: "walk", x: 100), elapsed: 50, cursor: null, work: null);
-        _ = motion.Advance(subject: Subject(movement: "idle", x: 100), elapsed: 100, cursor: null, work: null);
-        RigFrame run = motion.Advance(subject: Subject(movement: "walk", x: 350), elapsed: 150, cursor: null,
+        List<RigFrame> run = Play(motion: motion, from: 0, until: 8000, step: 20, actor: time => Actor(movement: "walk",
+                x: 3.0 * time, stamina: 100 - ((int)(time / 800) * 10)));
+        List<RigFrame> rest = Play(motion: motion, from: 8020, until: 14000, step: 20, actor: time => Actor(x: 24000,
+                stamina: Math.Min(val1: 100, val2: (int)((time - 8000) / 600) * 10)));
+        run[200].Tired.ShouldBeLessThan(expected: 0.05);
+        run[^1].Tired.ShouldBeGreaterThan(expected: 0.9);
+        rest[50].IdleBlend.ShouldBe(expected: -1);
+        rest[50].Expression.ShouldBe(expected: RigNames.Strain);
+        int up = rest.FindIndex(startIndex: 50, match: frame => frame.IdleBlend > -1);
+        up.ShouldBeInRange(from: 118, to: 124, customMessage: "it straightens up at 40 percent");
+        rest.Skip(count: up).ShouldAllBe(elementPredicate: frame => frame.Expression != RigNames.Strain);
+        rest[^1].IdleBlend.ShouldBe(expected: 0);
+    }
+
+    /// <summary>A zombie never pants.</summary>
+    [Fact]
+    public void Fatigue_NotForZombies()
+    {
+        RigFrame frame = Play(motion: Motion(), from: 0, until: 3000, actor: _ => Actor(hostile: true, stamina: 0))[^1];
+        (frame.IdleBlend, frame.Tired).ShouldBe(expected: (0, 0));
+        frame.Expression.ShouldBeNull();
+    }
+
+    /// <summary>
+    /// The inventory opens as a motion: the pack swings to the front, the hand searches it, and at the end it swings
+    /// back. The hands are empty meanwhile.
+    /// </summary>
+    [Fact]
+    public void Bag_SwingsToTheFrontAndBack()
+    {
+        ImmutableArray<EquipmentProjectionLayer> layers = [Layer(slot: "backpack", item: "IT-23"),
+            Layer(slot: "right", item: "IT-05")];
+        RigMotion motion = Motion();
+        List<RigFrame> open = Play(motion: motion, from: 1000, until: 5000, step: 10,
+                actor: _ => Actor(layers: layers, bag: (1000, true)));
+        List<RigFrame> close = Play(motion: motion, from: 5010, until: 6000, step: 10,
+                actor: _ => Actor(layers: layers, bag: (5010, false)));
+        (open[0].Act, open[54].Act, open[60].Act).ShouldBe(expected: ("bag_open", "bag_open", "bag_search"));
+        (open[19].PackFront, open[20].PackFront, open[^1].PackFront).ShouldBe(expected: (false, true, true));
+        open[300].ActSeek.ShouldBe(expected: (3.0 - 0.55) % 2, tolerance: 0.001);
+        open.ShouldAllBe(elementPredicate: frame => frame.HideRight && frame.HideLeft);
+        (close[0].Act, close[23].PackFront, close[24].PackFront).ShouldBe(expected: ("bag_close", true, false));
+        close[39].ActSeek.ShouldBe(expected: 0.39, tolerance: 0.001);
+        (close[^1].UpperMix, close[^1].HideRight).ShouldBe(expected: (0, false));
+    }
+
+    /// <summary>A bag that is closed again before it was open goes back from where it was.</summary>
+    [Fact]
+    public void Bag_ClosedEarly_GoesBackFromWhereItWas()
+    {
+        RigMotion motion = Motion();
+        ImmutableArray<EquipmentProjectionLayer> layers = [Layer(slot: "backpack", item: "IT-24")];
+        _ = Play(motion: motion, from: 1000, until: 1110, step: 10, actor: _ => Actor(layers: layers, bag: (1000,
+                true)));
+        RigFrame close = motion.Advance(subject: Actor(layers: layers, bag: (1120, false)), elapsed: 1120, cursor: null,
                 work: null);
-        run.GaitBlend.ShouldBeGreaterThan(expected: 1.95);
-    }
-
-    /// <summary>An actor that walks against an obstacle keeps stepping at a plain walking pace.</summary>
-    [Fact]
-    public void Walk_BlockedActorStillSteps()
-    {
-        RigMotion motion = Motion();
-        _ = motion.Advance(subject: Subject(movement: "walk"), elapsed: 0, cursor: null, work: null);
-        RigFrame frame = motion.Advance(subject: Subject(movement: "walk"), elapsed: 500, cursor: null, work: null);
-        frame.GaitSeek.ShouldBe(expected: 1.2 * 0.25 / WalkStride, tolerance: 0.001);
-    }
-
-    /// <summary>The jump clip starts when the actor leaves the ground and follows the game clock.</summary>
-    [Fact]
-    public void Jump_SeeksFromTakeoff()
-    {
-        RigMotion motion = Motion();
-        _ = motion.Advance(subject: Subject(), elapsed: 900, cursor: null, work: null);
-        RigFrame start = motion.Advance(subject: Subject(movement: "jump"), elapsed: 1000, cursor: null, work: null);
-        RigFrame later = motion.Advance(subject: Subject(movement: "jump"), elapsed: 1300, cursor: null, work: null);
-        start.Loco.ShouldBe(expected: RigNames.Air);
-        start.JumpSeek.ShouldBe(expected: 0);
-        later.JumpSeek.ShouldBe(expected: 0.3, tolerance: 0.0001);
-    }
-
-    /// <summary>A melee strike plays the clip of the held weapons across the attack interval.</summary>
-    [Fact]
-    public void Strike_FollowsTheAttackInterval()
-    {
-        RigMotion motion = Motion();
-        EquipmentProjectionSubject striking = Subject(strikeAt: 1000, strikeUntil: 1600,
-                layers: [Layer(slot: "right", item: "IT-04")]);
-        _ = motion.Advance(subject: Subject(), elapsed: 900, cursor: null, work: null);
-        _ = motion.Advance(subject: striking, elapsed: 1000, cursor: null, work: null);
-        RigFrame frame = motion.Advance(subject: striking, elapsed: 1300, cursor: null, work: null);
-        frame.Act.ShouldBe(expected: "strike_swing_none");
-        frame.ActSeek.ShouldBe(expected: 0.5, tolerance: 0.0001);
-        frame.UpperMix.ShouldBe(expected: 1);
-        frame.BowStage.ShouldBe(expected: RigNames.BowInactive);
-    }
-
-    /// <summary>Each hand strikes in the style of what it holds; a broken weapon does not strike.</summary>
-    [Theory]
-    [InlineData("Empty", false, "Empty", false, "strike_punch_none")]
-    [InlineData("IT-03", false, "IT-05", false, "strike_thrust_swing")]
-    [InlineData("Empty", false, "IT-03", false, "strike_none_thrust")]
-    [InlineData("IT-06", true, "Empty", false, "strike_punch_none")]
-    [InlineData("IT-08", false, "Empty", false, "strike_none_punch")]
-    [InlineData("IT-08", false, "IT-09", false, "strike_punch_none")]
-    public void Strike_PicksTheClipOfBothHands(string right, bool rightBroken, string left, bool leftBroken,
-            string expected)
-    {
-        RigStrike.Clip(left: new EquipmentProjectionLayer(slot: "left", item: left, broken: leftBroken),
-                right: new EquipmentProjectionLayer(slot: "right", item: right, broken: rightBroken))
-                .ShouldBe(expected: expected);
+        close.Act.ShouldBe(expected: "bag_close");
+        close.ActSeek.ShouldBe(expected: 0.32, tolerance: 0.001);
+        close.PackFront.ShouldBeFalse();
     }
 
     /// <summary>
-    /// A loaded bow prepares, then aims where the cursor points and faces it. The cursor heights are measured from
-    /// the release point, so a cursor at the release height is a level aim.
+    /// Without a pack the hands search the pockets, and an actor that walks off closes on its upper body.
     /// </summary>
     [Fact]
-    public void Bow_AimsAtTheCursor()
+    public void Bag_WithoutAPack_SearchesThePockets()
     {
         RigMotion motion = Motion();
-        EquipmentProjectionSubject archer = Subject(arrowReady: true, layers: [Layer(slot: "left", item: "IT-07")]);
-        RigFrame start = motion.Advance(subject: archer, elapsed: 1000, cursor: (5000, Release), work: null);
-        RigFrame half = motion.Advance(subject: archer, elapsed: 1100, cursor: (1000, Release + 1000), work: null);
-        RigFrame held = motion.Advance(subject: archer, elapsed: 1300, cursor: (-1000, Release), work: null);
-        start.Act.ShouldBe(expected: RigNames.BowBack);
-        start.ActSeek.ShouldBe(expected: 0.5, tolerance: 0.0001);
-        start.BowStage.ShouldBe(expected: RigNames.BowPrepare);
-        start.LeftArrow.ShouldBeTrue();
-        start.RightArrow.ShouldBeFalse();
-        half.ActSeek.ShouldBe(expected: 0.75, tolerance: 0.0001);
-        half.BowDraw.ShouldBe(expected: 0.5, tolerance: 0.0001);
-        held.Facing.ShouldBe(expected: -1);
-        held.BowStage.ShouldBe(expected: RigNames.BowAim);
-        held.BowDraw.ShouldBe(expected: 1);
-    }
-
-    /// <summary>The bow follows the aim all the way from straight down to straight up.</summary>
-    [Theory]
-    [InlineData(-5000, 0.0)]
-    [InlineData(5000, 1.0)]
-    public void Bow_FollowsTheAimToTheVertical(double height, double seek)
-    {
-        EquipmentProjectionSubject archer = Subject(arrowReady: true, layers: [Layer(slot: "left", item: "IT-07")]);
-        Motion().Advance(subject: archer, elapsed: 1000, cursor: (0, height), work: null).ActSeek
-                .ShouldBe(expected: seek, tolerance: 0.0001);
+        RigFrame open = Play(motion: motion, from: 1000, until: 2000, step: 10, actor: _ => Actor(bag: (1000,
+                true)))[^1];
+        List<RigFrame> walk = Play(motion: motion, from: 2010, until: 2200, step: 10,
+                actor: time => Actor(movement: "walk", x: 3 * (time - 2000), bag: (2010, false)));
+        (open.Act, open.PackFront).ShouldBe(expected: ("pocket_search", false));
+        walk[^1].Act.ShouldBe(expected: "pocket_close");
+        (walk[^1].UpperMix, walk[^1].FullMix, walk[^1].Loco).ShouldBe(expected: (1, 0, RigNames.Move));
     }
 
     /// <summary>
-    /// The bow elevation is measured from the release point, the feet raised by the release height, and not from
-    /// the feet: a cursor at the feet height points the bow down, and a jumping archer raises the release point.
+    /// Eating brings food to the mouth for one second, the food that was in the hand when there was some, and reaching
+    /// takes 0.6 s. The near hand puts its weapon away for both.
     /// </summary>
     [Fact]
-    public void Bow_ElevationIsMeasuredFromTheReleasePoint()
-    {
-        ImmutableArray<EquipmentProjectionLayer> layers = [Layer(slot: "left", item: "IT-07")];
-        EquipmentProjectionSubject standing = Subject(arrowReady: true, layers: layers);
-        var jumping = new EquipmentProjectionSubject(id: "survivor-01", body: "CH-01", at: (0, 500), facing: 1,
-                layers: layers, crowned: false, hostile: false, movement: "jump", arrowReady: true);
-        double down = Math.Atan2(y: -Release, x: 5000) * 180 / Math.PI;
-        Motion().Advance(subject: standing, elapsed: 1000, cursor: (5000, Release), work: null).ActSeek
-                .ShouldBe(expected: 0.5, tolerance: 0.0001);
-        Motion().Advance(subject: standing, elapsed: 1000, cursor: (5000, 0), work: null).ActSeek
-                .ShouldBe(expected: (down + RigNames.AimLimitDegrees) / (2 * RigNames.AimLimitDegrees),
-                        tolerance: 0.0001);
-        Motion().Advance(subject: jumping, elapsed: 1000, cursor: (5000, Release + 500), work: null).ActSeek
-                .ShouldBe(expected: 0.5, tolerance: 0.0001);
-        Motion().Advance(subject: standing, elapsed: 1000, cursor: (Release, 2 * Release), work: null).ActSeek
-                .ShouldBe(expected: 0.75, tolerance: 0.0001);
-    }
-
-    /// <summary>The game copy of the release height equals the core rule that launches the arrow.</summary>
-    [Fact]
-    public void Bow_ReleaseHeightMatchesTheCoreRule()
-    {
-        RigNames.ReleaseHeightSubunits.ShouldBe(expected: RunProjectiles.ReleaseHeightSubunits);
-    }
-
-    /// <summary>A bow without arrows keeps aiming but draws nothing.</summary>
-    [Fact]
-    public void Bow_UnloadedKeepsAimWithoutAnArrow()
-    {
-        RigFrame frame = Motion().Advance(subject: Subject(layers: [Layer(slot: "right", item: "IT-07")]),
-                elapsed: 1000, cursor: (5000, 2000), work: null);
-        frame.Act.ShouldBe(expected: RigNames.BowFront);
-        frame.BowStage.ShouldBe(expected: RigNames.BowAim);
-        frame.BowDraw.ShouldBe(expected: 0);
-        frame.LeftArrow.ShouldBeFalse();
-        frame.RightArrow.ShouldBeFalse();
-    }
-
-    /// <summary>A committed shot releases the string, then nocks and draws the next arrow.</summary>
-    [Fact]
-    public void Bow_ShotRecoversAndNocksTheNextArrow()
+    public void Hands_EatAndReach()
     {
         RigMotion motion = Motion();
-        EquipmentProjectionSubject shot = Subject(arrowReady: true, aim: (5000, Release), strikeAt: 1000,
-                strikeUntil: 2000, layers: [Layer(slot: "left", item: "IT-07")]);
-        RigFrame release = motion.Advance(subject: shot, elapsed: 1050, cursor: null, work: null);
-        RigFrame empty = motion.Advance(subject: shot, elapsed: 1300, cursor: null, work: null);
-        RigFrame nocking = motion.Advance(subject: shot, elapsed: 1750, cursor: null, work: null);
-        release.BowStage.ShouldBe(expected: RigNames.BowRecovery);
-        release.BowDraw.ShouldBe(expected: 0.5, tolerance: 0.0001);
-        release.LeftArrow.ShouldBeFalse();
-        empty.BowDraw.ShouldBe(expected: 0);
-        nocking.BowDraw.ShouldBe(expected: 0.5, tolerance: 0.0001);
-        nocking.LeftArrow.ShouldBeTrue();
-        nocking.Act.ShouldBe(expected: RigNames.BowBack);
-    }
-
-    /// <summary>A dead actor plays the collapse once and stays down.</summary>
-    [Fact]
-    public void Death_CollapsesOverTheCollapseTime()
-    {
-        RigMotion motion = Motion();
-        RigFrame falling = motion.Advance(subject: Subject(diedAt: 1000), elapsed: 1350, cursor: null, work: null);
-        RigFrame down = motion.Advance(subject: Subject(diedAt: 1000), elapsed: 9000, cursor: null, work: "Build");
-        falling.Full.ShouldBe(expected: RigNames.Death);
-        falling.FullSeek.ShouldBe(expected: 0.5, tolerance: 0.0001);
-        falling.FullMix.ShouldBe(expected: 1);
-        down.FullSeek.ShouldBe(expected: 1);
-        down.Tool.ShouldBeNull();
-    }
-
-    /// <summary>A hit shows as a short pulse that rises fast and fades.</summary>
-    [Fact]
-    public void Flinch_PulsesAfterAHit()
-    {
-        RigMotion motion = Motion();
-        EquipmentProjectionSubject hit = Subject(flinchAt: 1000);
-        motion.Advance(subject: hit, elapsed: 990, cursor: null, work: null).Flinch.ShouldBe(expected: 0);
-        motion.Advance(subject: hit, elapsed: 1062, cursor: null, work: null).Flinch
-                .ShouldBe(expected: 1, tolerance: 0.01);
-        motion.Advance(subject: hit, elapsed: 1250, cursor: null, work: null).Flinch.ShouldBe(expected: 0);
+        _ = motion.Advance(subject: Actor(layers: [Layer(slot: "right", item: "IT-08")]), elapsed: 990, cursor: null,
+                work: null);
+        RigFrame bite = motion.Advance(subject: Actor(eatAt: 1000), elapsed: 1400, cursor: null, work: null);
+        (bite.Act, bite.Food, bite.HideRight).ShouldBe(expected: (RigNames.Eat, "IT-08", true));
+        bite.ActSeek.ShouldBe(expected: 0.4, tolerance: 0.001);
+        RigFrame packed = Motion().Advance(subject: Actor(eatAt: 1000, layers: [Layer(slot: "right", item: "IT-05")]),
+                elapsed: 1400, cursor: null, work: null);
+        packed.Food.ShouldBe(expected: "IT-09");
+        RigFrame reach = Motion().Advance(subject: Actor(reachAt: 1000), elapsed: 1300, cursor: null, work: null);
+        (reach.Act, reach.HideRight, reach.Food).ShouldBe(expected: (RigNames.Reach, true, null));
+        reach.ActSeek.ShouldBe(expected: 0.5, tolerance: 0.001);
+        Motion().Advance(subject: Actor(reachAt: 1000), elapsed: 1600, cursor: null, work: null).Act.ShouldBeNull();
     }
 
     /// <summary>Camp work shows as an action: carrying while walking, tools only while standing.</summary>
     [Fact]
     public void Work_ShowsTheCampAction()
     {
-        RigFrame carry = Motion().Advance(subject: Subject(movement: "walk"), elapsed: 1000, cursor: null,
-                work: "Carry");
-        RigFrame build = Motion().Advance(subject: Subject(), elapsed: 1000, cursor: null, work: "Build");
-        RigFrame walking = Motion().Advance(subject: Subject(movement: "walk"), elapsed: 1000, cursor: null,
-                work: "Chop");
-        RigFrame chop = Motion().Advance(subject: Subject(), elapsed: 1000, cursor: null, work: "Chop");
-        RigFrame gather = Motion().Advance(subject: Subject(), elapsed: 1000, cursor: null, work: "Gather");
-        carry.Act.ShouldBe(expected: RigNames.Carry);
-        carry.Tool.ShouldBeNull();
-        (build.Act, build.Tool, build.UpperMix).ShouldBe(expected: (RigNames.Hammer, RigNames.Hammer, 1.0));
+        RigFrame carry = Work(work: "Carry", movement: "walk");
+        RigFrame build = Work(work: "Build", movement: "idle");
+        RigFrame walking = Work(work: "Chop", movement: "walk");
+        RigFrame chop = Work(work: "Chop", movement: "idle");
+        RigFrame gather = Work(work: "Gather", movement: "idle");
+        (carry.Act, carry.Tool, carry.UpperMix, carry.FullMix).ShouldBe(expected: (RigNames.Carry, null, 1, 0));
+        (build.Act, build.Tool, build.FullMix).ShouldBe(expected: (RigNames.Hammer, RigNames.Hammer, 1));
         (walking.Act, walking.Tool).ShouldBe(expected: (null, null));
-        (chop.Act, chop.Tool).ShouldBe(expected: (RigNames.Chop, RigNames.Axe));
-        (gather.Full, gather.FullMix).ShouldBe(expected: (RigNames.Gather, 1.0));
+        (chop.Act, chop.Tool, chop.HideRight).ShouldBe(expected: (RigNames.Chop, RigNames.Axe, true));
+        (gather.Act, gather.UpperMix, gather.FullMix).ShouldBe(expected: (RigNames.Gather, 0, 1));
+    }
+
+    /// <summary>
+    /// A dying actor goes down from whatever it did, over the collapse time; what it held falls to the ground, and it
+    /// makes no sound of its own.
+    /// </summary>
+    [Fact]
+    public void Death_FallsFromTheLastPose()
+    {
+        RigMotion motion = Motion();
+        _ = Play(motion: motion, from: 0, until: 990, step: 10, actor: time => Actor(movement: "walk", x: 3.0 * time));
+        List<RigFrame> fall = Play(motion: motion, from: 1000, until: 2000, step: 10,
+                actor: _ => Actor(x: 2970, diedAt: 995));
+        fall[0].FullMix.ShouldBeInRange(from: 0.05, to: 0.3);
+        fall[15].FullMix.ShouldBe(expected: 1);
+        fall[35].ActSeek.ShouldBe(expected: 355 / Collapse, tolerance: 0.001);
+        (fall[20].Drop, fall[^1].Drop, fall[^1].ActSeek).ShouldBe(expected: (0, 1, 1));
+        fall.ShouldAllBe(elementPredicate: frame => frame.Act == RigNames.Death && frame.Beats.IsEmpty);
+        fall[^1].Expression.ShouldBe(expected: RigNames.Blink);
+    }
+
+    /// <summary>A body that was dead before it was first seen lies there at once.</summary>
+    [Fact]
+    public void Death_SeenLate_LiesThere()
+    {
+        RigFrame frame = Motion().Advance(subject: Actor(diedAt: 1000), elapsed: 9000, cursor: null, work: "Build");
+        (frame.Act, frame.ActSeek, frame.FullMix, frame.Drop).ShouldBe(expected: (RigNames.Death, 1, 1, 1));
+        frame.Tool.ShouldBeNull();
     }
 
     /// <summary>The same snapshots always give the same poses.</summary>
     [Fact]
     public void Motion_IsDeterministic()
     {
-        RigFrame first = Travel(speed: 3.0, stepMilliseconds: 33, steps: 30);
-        RigFrame second = Travel(speed: 3.0, stepMilliseconds: 33, steps: 30);
-        (second.GaitSeek, second.GaitBlend, second.IdleSeek).ShouldBe(
-                expected: (first.GaitSeek, first.GaitBlend, first.IdleSeek));
+        List<RigFrame> first = Play(motion: Motion(), from: 0, until: 3000, step: 33,
+                actor: time => Actor(movement: "walk", x: 3.0 * time));
+        List<RigFrame> second = Play(motion: Motion(), from: 0, until: 3000, step: 33,
+                actor: time => Actor(movement: "walk", x: 3.0 * time));
+        second.Select(selector: frame => (frame.LocoSeek, frame.GaitBlend, frame.Lean)).ShouldBe(
+                expected: first.Select(selector: frame => (frame.LocoSeek, frame.GaitBlend, frame.Lean)));
     }
 
     /// <summary>Survivors wear the survivor rig; a hostile keeps one of the seven zombie rigs.</summary>
@@ -288,42 +250,8 @@ public sealed class RigMotionTests
         _ = Should.Throw<ArgumentException>(actual: () => RigBodies.ScenePath(body: "CH-09"));
     }
 
-    private const double WalkStride = 1.2;
-    private const double Release = RigNames.ReleaseHeightSubunits;
-
-    private static RigMotion Motion()
+    private static RigFrame Work(string work, string movement)
     {
-        return new RigMotion(walkStride: WalkStride, jogStride: 1.6, runStride: 2.4, offset: 0,
-                collapseMilliseconds: 700);
-    }
-
-    private static RigFrame Travel(double speed, int stepMilliseconds, int steps)
-    {
-        RigMotion motion = Motion();
-        RigFrame frame = motion.Advance(subject: Subject(movement: "walk"), elapsed: 0, cursor: null, work: null);
-        for (int step = 1; step <= steps; step++)
-        {
-            long elapsed = (long)step * stepMilliseconds;
-            frame = motion.Advance(subject: Subject(movement: "walk", x: speed * elapsed), elapsed: elapsed,
-                    cursor: null, work: null);
-        }
-
-        return frame;
-    }
-
-    private static EquipmentProjectionLayer Layer(string slot, string item)
-    {
-        return new EquipmentProjectionLayer(slot: slot, item: item, broken: false);
-    }
-
-    private static EquipmentProjectionSubject Subject(string movement = "idle", double x = 0,
-            ImmutableArray<EquipmentProjectionLayer> layers = default, double? strikeAt = null,
-            double? strikeUntil = null, (double x, double y)? aim = null, double? flinchAt = null,
-            bool arrowReady = false, double? diedAt = null)
-    {
-        return new EquipmentProjectionSubject(id: "survivor-01", body: "CH-01", at: (x, 0), facing: 1,
-                layers: layers.IsDefault ? [] : layers, crowned: false, hostile: false, movement: movement,
-                strikeAt: strikeAt, strikeUntil: strikeUntil, aim: aim, flinchAt: flinchAt, arrowReady: arrowReady,
-                diedAt: diedAt);
+        return Motion().Advance(subject: Actor(movement: movement), elapsed: 1000, cursor: null, work: work);
     }
 }

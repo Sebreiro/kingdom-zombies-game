@@ -29,7 +29,8 @@ function delivery() {
     return Number(found[1]);
   };
   return {...rig.delivery(), work: document(ROOT, WORK), runtime: {
-    prepareSeconds: constant('RigBow.cs', 'PrepareSeconds'), releaseFraction: constant('RigBow.cs', 'ReleaseFraction'),
+    prepareSeconds: constant('RigBow.cs', 'WatchMilliseconds') / 1000,
+    releaseSeconds: constant('RigBow.cs', 'SnapMilliseconds') / 1000,
     nockFraction: constant('RigBow.cs', 'NockFraction'), aimLimitDegrees: constant('RigNames.cs', 'AimLimitDegrees'),
   }};
 }
@@ -38,15 +39,15 @@ function layerNames(scene, slot, item) {
   return scene.layers.filter(layer => layer.slot === slot && layer.item === item).map(layer => layer.name);
 }
 
-/** The bow document: timing, aim range, both hands, the nocked arrow and the four clips of every body. */
+/** The bow document: timing, aim range, both hands, the nocked arrow and the five stages of the draw of every body. */
 function validateBow(d) {
   const doc = d.bow;
   need(doc.id === 'bow' && doc.kind === 'rig-bow' && doc.schemaVersion === 1 && doc.version === 1
     && equal(doc.obligations, ['AN-07', 'AN-08']), 'BOW_ID');
   need(equal(doc.acceptance, rig.PENDING), 'BOW_FALSE_ACCEPTANCE');
-  need(doc.prepareSeconds === 0.2 && doc.releaseFraction === 0.1 && doc.nockFraction === 0.5
+  need(doc.prepareSeconds === 0.75 && doc.releaseSeconds === 0.045 && doc.nockFraction === 0.42
     && doc.clock === 'explicit-elapsed-only', 'BOW_TIMING');
-  need(doc.prepareSeconds === d.runtime.prepareSeconds && doc.releaseFraction === d.runtime.releaseFraction
+  need(doc.prepareSeconds === d.runtime.prepareSeconds && doc.releaseSeconds === d.runtime.releaseSeconds
     && doc.nockFraction === d.runtime.nockFraction, 'BOW_RUNTIME_TIMING');
   const limit = Math.round(d.runtime.aimLimitDegrees * Math.PI / 180 * 1000) / 1000;
   need(equal(doc.aimRangeRadians, [-limit, limit]) && limit === 1.571, 'BOW_AIM_RANGE');
@@ -69,7 +70,8 @@ function validateBow(d) {
   }
   need(equal(doc.hands, {left: 'bow_back', right: 'bow_front'})
     && equal(doc.tree, {inputs: ['bow_front', 'bow_back'], draw: ['BowFront', 'BowBack'], seek: 'ActSeek',
-      mix: 'UpperMix'})
+      mix: 'UpperMix', wholeBody: {draw: ['FullBowFront', 'FullBowBack'], seek: 'FullSeek', mix: 'FullMix'},
+      stages: {hold: 0, draw_1: 0.25, draw_2: 0.5, draw_3: 0.75, drawn: 1}})
     && doc.tree.inputs.every(input => d.library.tree.upperBody.inputs.includes(input)), 'BOW_HANDS');
   rig.bindings(d, doc.bindings, [CONTENT + 'config/items.json', CONTENT + 'config/combat.json',
     ...Object.keys(rig.PACKS).map(pack => CONTENT + 'packs/bodies-' + pack + '.json')], 'BOW_BINDING');
@@ -78,7 +80,7 @@ function validateBow(d) {
 const BOW_CONTROLS = [
   ['other-document', d => { d.bow.kind = 'pixel-bow'; }, 'BOW_ID'],
   ['false-acceptance', d => { d.bow.acceptance.humanApproval = 'yes'; }, 'BOW_FALSE_ACCEPTANCE'],
-  ['slow-prepare', d => { d.bow.prepareSeconds = 0.4; }, 'BOW_TIMING'],
+  ['slow-prepare', d => { d.bow.prepareSeconds = 1.4; }, 'BOW_TIMING'],
   ['runtime-nocks-later', d => { d.runtime.nockFraction = 0.6; }, 'BOW_RUNTIME_TIMING'],
   ['narrow-aim', d => { d.bow.aimRangeRadians = [-1, 1]; }, 'BOW_AIM_RANGE'],
   ['runtime-aim-limit', d => { d.runtime.aimLimitDegrees = 60; }, 'BOW_AIM_RANGE'],
@@ -170,7 +172,7 @@ func run() -> void:
       for draw in draws:
         note["tree %s %.1f" % [side, draw[0]]] = tree_bones(rig, {"Loco": "move", "Act": "bow_" + side},
           {"Gait/blend_position": 0.0, "GaitSeek/seek_request": draw[1], "ActSeek/seek_request": 0.5,
-          "BowFront/blend_amount": draw[0], "BowBack/blend_amount": draw[0], "UpperMix/blend_amount": 1.0})
+          "BowFront/blend_position": draw[0], "BowBack/blend_position": draw[0], "UpperMix/blend_amount": 1.0})
     notes["tree " + body] = note
     reference.queue_free()
     rig.queue_free()
@@ -278,7 +280,7 @@ runner.registerCase('animation.bow', {
 const WORK_CLIPS = {
   hammer: {seconds: 1, loop: true}, chop: {seconds: 1, loop: true}, carry: {seconds: 0.8, loop: true},
   reach: {seconds: 1, loop: false}, eat: {seconds: 1, loop: false}, spit: {seconds: 1, loop: false},
-  sit: {seconds: 3, loop: true}, gather: {seconds: 1, loop: true}, death: {seconds: 1, loop: false},
+  sit: {seconds: 4, loop: true}, gather: {seconds: 2, loop: true}, death: {seconds: 1, loop: false},
 };
 const WORK_OBLIGATIONS = ['AN-10', 'AN-11', 'AN-12', 'AN-13', 'AN-14', 'AN-15', 'AN-16'];
 
@@ -290,7 +292,7 @@ function validateWork(d) {
     for (const body of BODIES) need(equal(d.scenes[body].clips[name], clip), 'WORK_CLIP_SCENE', body + ' ' + name);
   }
   need(['hammer', 'chop', 'carry', 'reach', 'eat', 'spit'].every(name => upper.includes(name))
-    && equal(full, ['sit', 'gather', 'death']) && !full.some(name => upper.includes(name)), 'WORK_TREE');
+    && ['sit', 'gather', 'death'].every(name => full.includes(name) && !upper.includes(name)), 'WORK_TREE');
   need(equal(d.fits.props.tool, ['hammer', 'axe']), 'WORK_TOOLS');
   for (const body of BODIES) {
     need(d.fits.props.tool.every(tool => equal(layerNames(d.scenes[body], 'tool', tool), ['Tool_' + tool])),

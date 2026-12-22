@@ -3,96 +3,114 @@ using System;
 namespace KingdomZombies.Foundation.Rig;
 
 /// <summary>
-/// The legs of one rigged actor: which locomotion state shows, how far the gait cycle has turned and which gait
-/// (walk, jog or run) fits the speed. The cycle turns with the distance covered, so a planted foot stays in place.
+/// The step cycle of one rigged actor: how far it has turned and which gait (walk, jog or run) fits the speed. The
+/// cycle turns with the distance covered, so a planted foot stays in place. Walking backward turns the same cycle, so
+/// the legs go on where they are when the actor changes between forward and backward.
 /// </summary>
 internal sealed class RigGait
 {
-    internal RigGait(double walkStride, double jogStride, double runStride, double offset)
+    internal RigGait(RigFacts facts)
     {
-        _walk = Math.Max(val1: 0.1, val2: walkStride);
-        _jog = Math.Max(val1: _walk, val2: jogStride);
-        _run = Math.Max(val1: _jog, val2: runStride);
-        _offset = offset;
-        _phase = offset - Math.Floor(d: offset);
+        _walk = facts.Walk;
+        _jog = facts.Jog;
+        _run = facts.Run;
+        _back = facts.Back;
+        _phase = facts.Offset - Math.Floor(d: facts.Offset);
     }
 
-    internal (string Loco, double IdleSeek, double Blend, double Phase, double JumpSeek) Advance(string movement,
-            double x, long elapsed, double delta)
+    internal double Phase => _phase;
+    internal double Blend => _blend;
+
+    /// <summary>Gets the speed as a share of a full run, 0 to 1.</summary>
+    internal double Share => Math.Clamp(value: _speed / (_run.Stride * RunCadence), min: 0, max: 1);
+
+    /// <summary>Gets whether the legs run rather than jog or walk.</summary>
+    internal bool Runs => _blend > RunBlend;
+
+    /// <summary>Gets whether a foot came down in the last advance.</summary>
+    internal bool Stepped { get; private set; }
+
+    /// <summary>
+    /// Stops the legs. After a short stand the next step starts with one foot just past the other, so the actor steps
+    /// off instead of falling into a stride.
+    /// </summary>
+    internal void Stand(double delta)
     {
-        double moved = _seen ? Math.Abs(value: x - _lastX) : 0;
-        _lastX = x;
-        _seen = true;
-        double jump = 0;
-        if (movement is "jump")
-        {
-            _jumpStart ??= elapsed;
-            jump = Math.Clamp(value: (elapsed - _jumpStart.Value) / 1000.0, min: 0, max: RigNames.JumpSeconds);
-        }
-        else
-        {
-            _jumpStart = null;
-        }
-
-        if (movement is "walk" or "back" or "faster")
-        {
-            Step(moved: moved, delta: delta);
-        }
-        else
-        {
-            _stepping = false;
-        }
-
-        double idle = (elapsed / 1000.0) + (_offset * RigNames.IdleSeconds);
-        string loco = movement is "jump" ? RigNames.Air : movement is "walk" or "back" or "faster" ? RigNames.Move
-                : RigNames.Idle;
-        return (loco, idle % RigNames.IdleSeconds, _blend, _phase, jump);
+        Stepped = false;
+        _speed = 0;
+        _stood += delta;
+        _stepping = false;
     }
 
-    private const double BlockedSpeed = 1.2;
-    private const double FastestSpeed = 14;
-    private const double WalkCadence = 1.3;
-    private const double JogCadence = 1.5;
-    private const double RunCadence = 1.7;
-
-    private readonly double _walk;
-    private readonly double _jog;
-    private readonly double _run;
-    private readonly double _offset;
-    private double _phase;
-    private double _blend;
-    private double _lastX;
-    private bool _seen;
-    private bool _stepping;
-    private long? _jumpStart;
-
-    private void Step(double moved, double delta)
+    /// <summary>Turns the cycle by the distance covered in units.</summary>
+    internal void Step(double moved, bool back, double delta)
     {
+        Stepped = false;
         if (delta <= 0)
         {
             return;
         }
 
+        if (_stood > SettleSeconds)
+        {
+            _phase = _phase is < StepOff or >= StepOff + 0.5 ? StepOff : StepOff + 0.5;
+        }
+
+        _stood = 0;
         double speed = moved / delta;
-        if (speed < 0.2 || speed > FastestSpeed)
+        if (speed is < 0.2 or > FastestSpeed)
         {
             speed = BlockedSpeed;
         }
 
-        double target = Blend(speed: speed);
+        double target = Fit(speed: speed);
         _blend = _stepping ? _blend + ((target - _blend) * Math.Min(val1: 1, val2: delta * 8)) : target;
+        _speed = _stepping ? _speed + ((speed - _speed) * Math.Min(val1: 1, val2: delta * 12)) : speed;
         _stepping = true;
-        double stride = _blend <= 1 ? _walk + ((_jog - _walk) * _blend) : _jog + ((_run - _jog) * (_blend - 1));
-        double phase = _phase + (speed * delta / stride);
-        _phase = phase - Math.Floor(d: phase);
+        double share = _blend <= 1 ? _blend : _blend - 1;
+        (RigCycle low, RigCycle high) = back ? (_back, _back) : _blend <= 1 ? (_walk, _jog) : (_jog, _run);
+        double next = _phase + (speed * delta / Mix(low: low.Stride, high: high.Stride, share: share));
+        Stepped = Crosses(from: _phase, to: next, at: Mix(low: low.Near, high: high.Near, share: share))
+                || Crosses(from: _phase, to: next, at: Mix(low: low.Far, high: high.Far, share: share));
+        _phase = next - Math.Floor(d: next);
     }
 
-    private double Blend(double speed)
+    private const double BlockedSpeed = 1.2;
+    private const double FastestSpeed = 14;
+    private const double WalkCadence = 1.1;
+    private const double JogCadence = 1.32;
+    private const double RunCadence = 1.48;
+    private const double RunBlend = 1.35;
+    private const double SettleSeconds = 0.12;
+    private const double StepOff = 0.28;
+
+    private readonly RigCycle _walk;
+    private readonly RigCycle _jog;
+    private readonly RigCycle _run;
+    private readonly RigCycle _back;
+    private double _phase;
+    private double _blend;
+    private double _speed;
+    private double _stood;
+    private bool _stepping;
+
+    private double Fit(double speed)
     {
-        double walk = _walk * WalkCadence;
-        double jog = Math.Max(val1: walk + 0.1, val2: _jog * JogCadence);
-        double run = Math.Max(val1: jog + 0.1, val2: _run * RunCadence);
+        double walk = _walk.Stride * WalkCadence;
+        double jog = Math.Max(val1: walk + 0.1, val2: _jog.Stride * JogCadence);
+        double run = Math.Max(val1: jog + 0.1, val2: _run.Stride * RunCadence);
         return speed <= walk ? 0 : speed <= jog ? (speed - walk) / (jog - walk)
                 : speed <= run ? 1 + ((speed - jog) / (run - jog)) : 2;
+    }
+
+    private static double Mix(double low, double high, double share)
+    {
+        return low + ((high - low) * share);
+    }
+
+    /// <summary>Gets whether a cycle that turned from one point to a later one passed a phase.</summary>
+    private static bool Crosses(double from, double to, double at)
+    {
+        return Math.Floor(d: to - at) > Math.Floor(d: from - at);
     }
 }

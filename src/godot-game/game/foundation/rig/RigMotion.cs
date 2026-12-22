@@ -1,140 +1,208 @@
 using System;
+using System.Collections.Generic;
 using KingdomZombies.Foundation.Inventory;
 
 namespace KingdomZombies.Foundation.Rig;
 
 /// <summary>
 /// The motion of one rigged actor as a function of the game clock. Each projected frame it turns the actor's
-/// published state (movement, strike, aim, flinch, work, death) into the animation tree parameters of a rig frame.
-/// Nothing here reads the engine or the wall clock, so the same snapshots always give the same poses.
+/// published state (movement, strike, draw, bag, flinch, stamina, work, death) into the animation tree parameters of a
+/// rig frame and the audible moments since the last one. Nothing here reads the engine or the wall clock, so the same
+/// snapshots always give the same poses.
 /// </summary>
 internal sealed class RigMotion
 {
-    internal RigMotion(double walkStride, double jogStride, double runStride, double offset,
-            double collapseMilliseconds)
+    internal RigMotion(RigFacts facts)
     {
-        _gait = new RigGait(walkStride: walkStride, jogStride: jogStride, runStride: runStride, offset: offset);
-        _collapse = Math.Max(val1: 1, val2: collapseMilliseconds);
+        _facts = facts;
+        _legs = new RigLegs(facts: facts);
+        _hands = new RigHands(facts: facts);
+        _calm = new RigCalm(offset: facts.Offset);
     }
 
+    /// <summary>
+    /// Moves on to a moment. The cursor is the live pointer of the local actor, the work its camp task, and the target
+    /// what an actor without a public draw is about to shoot at.
+    /// </summary>
     internal RigFrame Advance(EquipmentProjectionSubject subject, long elapsed, (double x, double y)? cursor,
+            string? work, (double x, double y)? target = null)
+    {
+        bool first = _last is null;
+        double gap = first ? 0 : (elapsed - _elapsed) / 1000.0;
+        double delta = Math.Clamp(value: gap, min: 0, max: LongestStep);
+        bool steady = !first && gap >= 0 && gap <= LongestStep;
+        _elapsed = elapsed;
+        _beats.Clear();
+        _last = subject.DiedAt is { } died ? Fall(subject: subject, died: died, elapsed: elapsed, delta: delta)
+                : Live(subject: subject, elapsed: elapsed, delta: delta, steady: steady,
+                        aim: _bow.Advance(subject: subject, elapsed: elapsed, delta: delta, cursor: cursor,
+                                target: target), work: work);
+        return _last;
+    }
+
+    private const double LongestStep = 0.25;
+    private const double FlinchDelay = 20;
+    private const double FlinchPeak = 70;
+    private const double FlinchMilliseconds = 300;
+    private const double GuardMilliseconds = 4000;
+    private const double SpentGuardMilliseconds = 1200;
+    private const double FallBlend = 0.09;
+
+    private readonly RigFacts _facts;
+    private readonly RigLegs _legs;
+    private readonly RigHands _hands;
+    private readonly RigCalm _calm;
+    private readonly RigBow _bow = new();
+    private readonly RigFatigue _fatigue = new();
+    private readonly RigMix _mix = new();
+    private readonly List<RigBeat> _beats = [];
+    private RigFrame? _last;
+    private long _elapsed;
+    private double _stance;
+    private double? _foughtAt;
+    private double _fallen;
+
+    private RigFrame Live(EquipmentProjectionSubject subject, long elapsed, double delta, bool steady, RigAim aim,
             string? work)
     {
-        bool first = _lastElapsed < 0;
-        double delta = first ? 0 : Math.Clamp(value: (elapsed - _lastElapsed) / 1000.0, min: 0, max: 0.25);
-        _lastElapsed = elapsed;
-        if (subject.DiedAt is { } died)
-        {
-            return new RigFrame
-            {
-                Facing = subject.Facing,
-                Full = RigNames.Death,
-                FullSeek = Math.Clamp(value: (elapsed - died) / _collapse, min: 0, max: 1),
-                FullMix = 1,
-                Delta = delta,
-            };
-        }
-
-        (bool aiming, int facing, double aimSeek, double draw, bool arrow, string stage) = _bow.Advance(
-                subject: subject, elapsed: elapsed, cursor: cursor);
-        (string loco, double idle, double blend, double phase, double jump) = _gait.Advance(
-                movement: subject.Movement, x: subject.At.x / 1000.0, elapsed: elapsed, delta: delta);
-        bool still = loco is RigNames.Idle;
-        (string? act, double actSeek, string? tool) = Upper(subject: subject, elapsed: elapsed, aiming: aiming,
-                aimSeek: aimSeek, work: work, still: still);
-        bool gathering = work is "Gather" && still && act is null;
-        _act = act ?? _act;
-        _actSeek = act is null ? _actSeek : actSeek;
-        _upper = Toward(current: _upper, target: act is null ? 0 : 1, rate: UpperRate, delta: delta, snap: first);
-        _full = Toward(current: _full, target: gathering ? 1 : 0, rate: FullRate, delta: delta, snap: first);
+        bool stands = subject.Movement is "idle";
+        _legs.Advance(subject: subject, facing: aim.Busy ? aim.Facing : subject.Facing, elapsed: elapsed, delta: delta,
+                steady: steady, hurry: subject.StrikeAt.HasValue || aim.Busy, beats: _beats);
+        _fatigue.Advance(stamina: subject.Stamina, hostile: subject.Hostile, delta: _last is null ? 60 : delta);
+        RigAct? act = _hands.Choose(subject: subject, elapsed: elapsed, aim: aim, work: work);
+        _mix.Advance(act: act, stands: stands, delta: delta, snap: _last is null);
+        double flinch = Flinch(subject: subject, elapsed: elapsed);
+        bool guard = Guards(subject: subject, elapsed: elapsed, bow: aim.Raised);
+        Stand(stands: stands, guard: guard, delta: delta);
+        (string? fidget, double seek) = _calm.Fidget(elapsed: elapsed, calm: _legs.Loco is RigNames.Idle
+                && act is null && _mix.Upper <= 0 && !guard && !_fatigue.Spent && flinch <= 0);
         bool bowRight = subject.Right.Item is "IT-07";
         return new RigFrame
         {
-            Facing = facing,
-            Loco = loco,
-            IdleSeek = idle,
-            GaitBlend = blend,
-            GaitSeek = phase,
-            JumpSeek = jump,
-            Act = _act,
-            ActSeek = _actSeek,
-            UpperMix = _upper,
-            BowDraw = draw,
-            Full = _full > 0 ? RigNames.Gather : null,
-            FullSeek = Loop(elapsed: elapsed, seconds: 1),
-            FullMix = _full,
-            Flinch = Flinch(subject: subject, elapsed: elapsed),
-            BowStage = stage,
-            Tool = tool,
-            LeftArrow = arrow && !bowRight,
-            RightArrow = arrow && bowRight,
+            Facing = _legs.Side.Drawn,
+            Width = _legs.Side.Width,
+            Head = _legs.Side.Head,
+            Loco = fidget is null ? _legs.Loco : RigNames.Fidget,
+            LocoSeek = fidget is null ? _legs.Seek(elapsed: elapsed) : seek,
+            Fidget = fidget,
+            IdleBlend = _stance,
+            GaitBlend = _legs.Gait.Blend,
+            Act = _mix.Clip,
+            ActSeek = _mix.Seek,
+            UpperMix = _mix.Upper,
+            FullMix = _mix.Full,
+            BowDraw = aim.Draw,
+            Lean = _legs.Lean,
+            Tired = stands ? 0 : _fatigue.Tired,
+            Flinch = flinch,
+            BowStage = aim.Stage,
+            Expression = Face(subject: subject, elapsed: elapsed, flinch: flinch, stands: stands),
+            Tool = act?.Tool,
+            Food = act?.Food,
+            LeftArrow = aim.Arrow && !bowRight,
+            RightArrow = aim.Arrow && bowRight,
+            HideLeft = act?.HideLeft ?? false,
+            HideRight = act?.HideRight ?? false,
+            PackFront = act?.PackFront ?? false,
             Delta = delta,
+            Beats = [.. _beats],
         };
     }
 
-    private const double UpperRate = 12;
-    private const double FullRate = 7;
-    private const double FlinchMilliseconds = 250;
-
-    private readonly RigGait _gait;
-    private readonly RigBow _bow = new();
-    private readonly double _collapse;
-    private long _lastElapsed = -1;
-    private string? _act;
-    private double _actSeek;
-    private double _upper;
-    private double _full;
-
-    private static (string? Act, double Seek, string? Tool) Upper(EquipmentProjectionSubject subject, long elapsed,
-            bool aiming, double aimSeek, string? work, bool still)
+    /// <summary>
+    /// The end: the body goes down from whatever it did, over the collapse time, and what it held falls beside it. A
+    /// body that was dead before it was first seen lies there at once.
+    /// </summary>
+    private RigFrame Fall(EquipmentProjectionSubject subject, double died, long elapsed, double delta)
     {
-        if (subject.StrikeAt is { } strike && !subject.Aim.HasValue)
+        double seek = Math.Clamp(value: (elapsed - died) / Math.Max(val1: 1, val2: _facts.CollapseMilliseconds),
+                min: 0, max: 1);
+        _fallen = _last is null || seek >= 1 ? 1 : Math.Min(val1: 1, val2: Math.Max(val1: _fallen, val2: _last.FullMix)
+                + (delta / FallBlend));
+        return (_last ?? new RigFrame { UpperMix = 1 }) with
         {
-            double span = Math.Max(val1: 1, val2: (subject.StrikeUntil ?? strike) - strike);
-            return (RigStrike.Clip(left: subject.Left, right: subject.Right),
-                    Math.Clamp(value: (elapsed - strike) / span, min: 0, max: 1), null);
-        }
-
-        if (aiming)
-        {
-            return (subject.Right.Item is "IT-07" ? RigNames.BowFront : RigNames.BowBack, aimSeek, null);
-        }
-
-        return work switch
-        {
-            "Carry" => (RigNames.Carry, Loop(elapsed: elapsed, seconds: RigNames.CarrySeconds), null),
-            "Build" or "Repair" when still => (RigNames.Hammer, Loop(elapsed: elapsed, seconds: 1),
-                    RigNames.Hammer),
-            "Chop" when still => (RigNames.Chop, Loop(elapsed: elapsed, seconds: 1), RigNames.Axe),
-            _ => (null, 0, null),
+            Facing = subject.Facing,
+            Width = 1,
+            Head = 1,
+            Act = RigNames.Death,
+            ActSeek = seek,
+            FullMix = _fallen,
+            BowDraw = 0,
+            Lean = 0,
+            Tired = 0,
+            Flinch = 0,
+            BowStage = RigNames.BowInactive,
+            Expression = seek < 0.7 ? RigNames.Pain : RigNames.Blink,
+            Tool = null,
+            Food = null,
+            LeftArrow = false,
+            RightArrow = false,
+            HideLeft = false,
+            HideRight = false,
+            PackFront = false,
+            Drop = Math.Clamp(value: (seek - 0.5) / 0.3, min: 0, max: 1),
+            Delta = delta,
+            Beats = [],
         };
     }
 
+    /// <summary>
+    /// Gets whether the actor still holds its guard after a blow it gave or took. An archer keeps its bow instead, and
+    /// an actor out of breath drops the guard sooner.
+    /// </summary>
+    private bool Guards(EquipmentProjectionSubject subject, long elapsed, bool bow)
+    {
+        if (subject.StrikeAt.HasValue && !bow)
+        {
+            _foughtAt = elapsed;
+        }
+        else if (subject.FlinchAt is { } hit && elapsed >= hit && !(_foughtAt >= hit))
+        {
+            _foughtAt = hit;
+        }
+
+        return _foughtAt is { } fought && elapsed >= fought && elapsed - fought
+                < (_fatigue.Spent ? SpentGuardMilliseconds : GuardMilliseconds)
+                && !FoundationEquipmentProjection.HasBow(subject: subject);
+    }
+
+    /// <summary>Eases the standing pose between out of breath, at rest and on guard.</summary>
+    private void Stand(bool stands, bool guard, double delta)
+    {
+        double goal = guard ? 1 : _fatigue.Spent && stands ? -1 : 0;
+        double rate = guard ? 7 : 1.8;
+        _stance = _last is null ? goal : _stance + Math.Clamp(value: goal - _stance, min: -delta * rate,
+                max: delta * rate);
+    }
+
+    private string? Face(EquipmentProjectionSubject subject, long elapsed, double flinch, bool stands)
+    {
+        if (flinch > 0)
+        {
+            return RigNames.Pain;
+        }
+
+        if (_fatigue.Spent && (stands || _fatigue.Tired > 0.8))
+        {
+            return RigNames.Strain;
+        }
+
+        return !subject.Hostile && _calm.Blinks(elapsed: elapsed) ? RigNames.Blink : null;
+    }
+
+    /// <summary>
+    /// A hit counts at the start of the attacker's interval, and the drawn blow lands a few frames later; the body
+    /// answers at its peak just after the blow has landed.
+    /// </summary>
     private static double Flinch(EquipmentProjectionSubject subject, long elapsed)
     {
-        if (subject.FlinchAt is not { } at || elapsed < at || elapsed - at >= FlinchMilliseconds)
+        double age = subject.FlinchAt is { } at ? elapsed - at : -1;
+        if (age is <= FlinchDelay or >= FlinchMilliseconds)
         {
             return 0;
         }
 
-        double age = (elapsed - at) / FlinchMilliseconds;
-        return age < 0.25 ? age / 0.25 : 1 - ((age - 0.25) / 0.75);
-    }
-
-    private static double Loop(long elapsed, double seconds)
-    {
-        return elapsed / 1000.0 % seconds;
-    }
-
-    private static double Toward(double current, double target, double rate, double delta, bool snap)
-    {
-        if (snap)
-        {
-            return target;
-        }
-
-        double step = rate * delta;
-        return target > current ? Math.Min(val1: target, val2: current + step)
-                : Math.Max(val1: target, val2: current - step);
+        return age < FlinchPeak ? (age - FlinchDelay) / (FlinchPeak - FlinchDelay)
+                : 1 - ((age - FlinchPeak) / (FlinchMilliseconds - FlinchPeak));
     }
 }

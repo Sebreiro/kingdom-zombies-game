@@ -68,6 +68,23 @@ internal sealed class EquipmentProjectionSubject
     internal EquipmentProjectionLayer Left => Hand(slot: "left");
     internal EquipmentProjectionLayer Right => Hand(slot: "right");
 
+    /// <summary>Gets the same subject at another place.</summary>
+    internal EquipmentProjectionSubject Moved((double x, double y) at)
+    {
+        return new EquipmentProjectionSubject(id: Id, body: Body, at: at, facing: Facing, layers: Layers,
+                crowned: Crowned, hostile: Hostile, movement: Movement, strikeAt: StrikeAt, strikeUntil: StrikeUntil,
+                aim: Aim, flinchAt: FlinchAt, arrowReady: ArrowReady, diedAt: DiedAt)
+        {
+            DrawAt = DrawAt,
+            DrawUntil = DrawUntil,
+            BagAt = BagAt,
+            BagOpen = BagOpen,
+            EatAt = EatAt,
+            ReachAt = ReachAt,
+            Stamina = Stamina,
+        };
+    }
+
     private EquipmentProjectionLayer Hand(string slot)
     {
         return Layers.FirstOrDefault(predicate: layer => StringComparer.Ordinal.Equals(x: layer.Slot, y: slot))
