@@ -280,6 +280,13 @@ internal static class CompletedIndexReader
         {
             CompletedVector(bytes: bytes);
         }
+        else if (path.EndsWith(value: ".res", comparisonType: StringComparison.Ordinal))
+        {
+            if (!bytes.AsSpan().StartsWith(value: "RSRC"u8))
+            {
+                throw new FormatException(message: "actual native binary resource required");
+            }
+        }
         else
         {
             throw new FormatException(message: "unsupported named runtime media contract");
@@ -358,6 +365,7 @@ internal static class CompletedIndexReader
             "content/animation/locomotion-melee.json" => "locomotion-melee",
             "content/animation/work-special.json" => "work-special",
             "content/audio/events.json" => "sound-events",
+            "content/audio/generated.json" => "generated-audio",
             "content/compatibility/appearance-layout.json" => "DT-24",
             "content/fixtures/audio-states.json" => "audio-states",
             "content/fixtures/crowds.json" => "crowds",

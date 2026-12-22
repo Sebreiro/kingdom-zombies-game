@@ -4865,7 +4865,7 @@ Each row identifies a structural field in the actual support resource. Array ind
 
 ### src/godot-game/content/animation/bow.json
 
-Source SHA256: `2b33f829b6b28eae2fe84aeb836802699b862b4fcef9f69cd90ce6f5e2e2a50e`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `57e5561d1e0c5a75791297ce58eb7a393cf322b4866161b31cf1581e7518f3e4`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -4887,17 +4887,35 @@ Source SHA256: `2b33f829b6b28eae2fe84aeb836802699b862b4fcef9f69cd90ce6f5e2e2a50e
 | `/clock` | string | "explicit-elapsed-only" |
 | `/aimRangeRadians` | array | complete children below |
 | `/aimRangeRadians/*` | number | -1.571 |
-| `/aim` | string | "each bow clip covers the aim range across its length; the draw blends the hold clip into the drawn clip" |
+| `/aim` | string | "each bow clip covers the aim range across its length; the draw blends through the stages of the draw" |
 | `/clips` | object | complete children below |
 | `/clips/bow_hold_front` | object | complete children below |
 | `/clips/bow_hold_front/seconds` | number | 1 |
 | `/clips/bow_hold_front/loop` | boolean | false |
+| `/clips/bow_draw_1_front` | object | complete children below |
+| `/clips/bow_draw_1_front/seconds` | number | 1 |
+| `/clips/bow_draw_1_front/loop` | boolean | false |
+| `/clips/bow_draw_2_front` | object | complete children below |
+| `/clips/bow_draw_2_front/seconds` | number | 1 |
+| `/clips/bow_draw_2_front/loop` | boolean | false |
+| `/clips/bow_draw_3_front` | object | complete children below |
+| `/clips/bow_draw_3_front/seconds` | number | 1 |
+| `/clips/bow_draw_3_front/loop` | boolean | false |
 | `/clips/bow_drawn_front` | object | complete children below |
 | `/clips/bow_drawn_front/seconds` | number | 1 |
 | `/clips/bow_drawn_front/loop` | boolean | false |
 | `/clips/bow_hold_back` | object | complete children below |
 | `/clips/bow_hold_back/seconds` | number | 1 |
 | `/clips/bow_hold_back/loop` | boolean | false |
+| `/clips/bow_draw_1_back` | object | complete children below |
+| `/clips/bow_draw_1_back/seconds` | number | 1 |
+| `/clips/bow_draw_1_back/loop` | boolean | false |
+| `/clips/bow_draw_2_back` | object | complete children below |
+| `/clips/bow_draw_2_back/seconds` | number | 1 |
+| `/clips/bow_draw_2_back/loop` | boolean | false |
+| `/clips/bow_draw_3_back` | object | complete children below |
+| `/clips/bow_draw_3_back/seconds` | number | 1 |
+| `/clips/bow_draw_3_back/loop` | boolean | false |
 | `/clips/bow_drawn_back` | object | complete children below |
 | `/clips/bow_drawn_back/seconds` | number | 1 |
 | `/clips/bow_drawn_back/loop` | boolean | false |
@@ -4908,6 +4926,17 @@ Source SHA256: `2b33f829b6b28eae2fe84aeb836802699b862b4fcef9f69cd90ce6f5e2e2a50e
 | `/tree/draw/*` | string | "BowFront" |
 | `/tree/seek` | string | "ActSeek" |
 | `/tree/mix` | string | "UpperMix" |
+| `/tree/wholeBody` | object | complete children below |
+| `/tree/wholeBody/draw` | array | complete children below |
+| `/tree/wholeBody/draw/*` | string | "FullBowFront" |
+| `/tree/wholeBody/seek` | string | "FullSeek" |
+| `/tree/wholeBody/mix` | string | "FullMix" |
+| `/tree/stages` | object | complete children below |
+| `/tree/stages/hold` | number | 0 |
+| `/tree/stages/draw_1` | number | 0.25 |
+| `/tree/stages/draw_2` | number | 0.5 |
+| `/tree/stages/draw_3` | number | 0.75 |
+| `/tree/stages/drawn` | number | 1 |
 | `/hands` | object | complete children below |
 | `/hands/left` | string | "bow_back" |
 | `/hands/right` | string | "bow_front" |
@@ -4922,7 +4951,7 @@ Source SHA256: `2b33f829b6b28eae2fe84aeb836802699b862b4fcef9f69cd90ce6f5e2e2a50e
 
 ### src/godot-game/content/animation/fits-a.json
 
-Source SHA256: `c0a3eed10dc35866776999d099be347a9954e25316e926318575b039fa6f3e7e`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `b3d07da73aafe2740a045fe294d8a6f2971c37b7bd027fca04ecd205825040a6`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -4949,6 +4978,9 @@ Source SHA256: `c0a3eed10dc35866776999d099be347a9954e25316e926318575b039fa6f3e7e
 | `/props/crown` | array | complete children below |
 | `/props/crown/*` | string | "crown" |
 | `/props/nockedArrow` | string | "IT-02" |
+| `/props/expression` | array | complete children below |
+| `/props/expression/*` | string | "blink" |
+| `/props/backpackFront` | string | "shown instead of the backpack layers while a bag clip holds the pack in front of the body" |
 | `/icons` | object | complete children below |
 | `/icons/rule` | string | "One icon per item in the shape of its inventory footprint; rect is [x, y, width, height] in the sheet." |
 | `/icons/pixelsPerCell` | number | 64 |
@@ -4964,7 +4996,7 @@ Source SHA256: `c0a3eed10dc35866776999d099be347a9954e25316e926318575b039fa6f3e7e
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/path` | string | "src/godot-game/content/packs/bodies-a.json" |
-| `/bindings/*/sha256` | string | "1370e6869e653f123405aaa529a3df053e102f9cd31bf5c178e5fe35223e6371" |
+| `/bindings/*/sha256` | string | "12ead2127c6ed4596ef052f4688672cb4dca92b8d6cc30e8d5ebec7b74369b74" |
 | `/acceptance` | object | complete children below |
 | `/acceptance/visual` | string | "pending" |
 | `/acceptance/humanApproval` | null | null |
@@ -4972,7 +5004,7 @@ Source SHA256: `c0a3eed10dc35866776999d099be347a9954e25316e926318575b039fa6f3e7e
 
 ### src/godot-game/content/animation/locomotion-melee.json
 
-Source SHA256: `1d5328a21fda24ecd68d8e2c9812eeb86ea071a594e433def68ba06017ebd397`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `941b3e2fb04ab1e79f6de60e1469114639149c1a0f4a2869d0a9e3164e9188e8`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -4992,13 +5024,38 @@ Source SHA256: `1d5328a21fda24ecd68d8e2c9812eeb86ea071a594e433def68ba06017ebd397
 | `/timing/gameplayEvents` | number | 0 |
 | `/timing/meleeDurations` | string | "fractions-of-configured-accepted-interval" |
 | `/timing/source` | string | "content/config/combat.json" |
-| `/timing/contactFraction` | number | 0.32 |
+| `/timing/contactFraction` | object | complete children below |
+| `/timing/contactFraction/punch` | number | 0.18 |
+| `/timing/contactFraction/thrust` | number | 0.18 |
+| `/timing/contactFraction/swing` | number | 0.21 |
+| `/timing/contactFraction/second` | number | 0.49 |
+| `/timing/workContactSeconds` | object | complete children below |
+| `/timing/workContactSeconds/hammer` | number | 0.5 |
+| `/timing/workContactSeconds/chop` | number | 0.45 |
+| `/timing/packFrontSeconds` | object | complete children below |
+| `/timing/packFrontSeconds/bag_open` | number | 0.2 |
+| `/timing/packFrontSeconds/bag_close` | number | 0.24 |
 | `/timing/flinchSeconds` | number | 0.25 |
-| `/timing/gait` | string | "the cycle turns with the distance covered; walk, jog and run blend by speed" |
+| `/timing/gait` | string | "the cycle turns with the distance covered; walk, jog and run blend by speed; phase 0: near foot down" |
 | `/clips` | object | complete children below |
 | `/clips/idle` | object | complete children below |
-| `/clips/idle/seconds` | number | 3 |
+| `/clips/idle/seconds` | number | 6 |
 | `/clips/idle/loop` | boolean | true |
+| `/clips/idle_tired` | object | complete children below |
+| `/clips/idle_tired/seconds` | number | 6 |
+| `/clips/idle_tired/loop` | boolean | true |
+| `/clips/idle_ready` | object | complete children below |
+| `/clips/idle_ready/seconds` | number | 6 |
+| `/clips/idle_ready/loop` | boolean | true |
+| `/clips/fidget_a` | object | complete children below |
+| `/clips/fidget_a/seconds` | number | 3.2 |
+| `/clips/fidget_a/loop` | boolean | false |
+| `/clips/fidget_b` | object | complete children below |
+| `/clips/fidget_b/seconds` | number | 3.2 |
+| `/clips/fidget_b/loop` | boolean | false |
+| `/clips/fidget_c` | object | complete children below |
+| `/clips/fidget_c/seconds` | number | 3.2 |
+| `/clips/fidget_c/loop` | boolean | false |
 | `/clips/walk` | object | complete children below |
 | `/clips/walk/seconds` | number | 1 |
 | `/clips/walk/loop` | boolean | true |
@@ -5008,54 +5065,90 @@ Source SHA256: `1d5328a21fda24ecd68d8e2c9812eeb86ea071a594e433def68ba06017ebd397
 | `/clips/run` | object | complete children below |
 | `/clips/run/seconds` | number | 1 |
 | `/clips/run/loop` | boolean | true |
+| `/clips/back` | object | complete children below |
+| `/clips/back/seconds` | number | 1 |
+| `/clips/back/loop` | boolean | true |
+| `/clips/turn` | object | complete children below |
+| `/clips/turn/seconds` | number | 1 |
+| `/clips/turn/loop` | boolean | false |
+| `/clips/skid` | object | complete children below |
+| `/clips/skid/seconds` | number | 0.3 |
+| `/clips/skid/loop` | boolean | false |
 | `/clips/jump` | object | complete children below |
 | `/clips/jump/seconds` | number | 0.8 |
 | `/clips/jump/loop` | boolean | false |
-| `/clips/strike_none_punch` | object | complete children below |
-| `/clips/strike_none_punch/seconds` | number | 1 |
-| `/clips/strike_none_punch/loop` | boolean | false |
-| `/clips/strike_none_thrust` | object | complete children below |
-| `/clips/strike_none_thrust/seconds` | number | 1 |
-| `/clips/strike_none_thrust/loop` | boolean | false |
-| `/clips/strike_none_swing` | object | complete children below |
-| `/clips/strike_none_swing/seconds` | number | 1 |
-| `/clips/strike_none_swing/loop` | boolean | false |
-| `/clips/strike_punch_none` | object | complete children below |
-| `/clips/strike_punch_none/seconds` | number | 1 |
-| `/clips/strike_punch_none/loop` | boolean | false |
-| `/clips/strike_punch_punch` | object | complete children below |
-| `/clips/strike_punch_punch/seconds` | number | 1 |
-| `/clips/strike_punch_punch/loop` | boolean | false |
-| `/clips/strike_punch_thrust` | object | complete children below |
-| `/clips/strike_punch_thrust/seconds` | number | 1 |
-| `/clips/strike_punch_thrust/loop` | boolean | false |
-| `/clips/strike_punch_swing` | object | complete children below |
-| `/clips/strike_punch_swing/seconds` | number | 1 |
-| `/clips/strike_punch_swing/loop` | boolean | false |
-| `/clips/strike_thrust_none` | object | complete children below |
-| `/clips/strike_thrust_none/seconds` | number | 1 |
-| `/clips/strike_thrust_none/loop` | boolean | false |
-| `/clips/strike_thrust_punch` | object | complete children below |
-| `/clips/strike_thrust_punch/seconds` | number | 1 |
-| `/clips/strike_thrust_punch/loop` | boolean | false |
-| `/clips/strike_thrust_thrust` | object | complete children below |
-| `/clips/strike_thrust_thrust/seconds` | number | 1 |
-| `/clips/strike_thrust_thrust/loop` | boolean | false |
-| `/clips/strike_thrust_swing` | object | complete children below |
-| `/clips/strike_thrust_swing/seconds` | number | 1 |
-| `/clips/strike_thrust_swing/loop` | boolean | false |
-| `/clips/strike_swing_none` | object | complete children below |
-| `/clips/strike_swing_none/seconds` | number | 1 |
-| `/clips/strike_swing_none/loop` | boolean | false |
-| `/clips/strike_swing_punch` | object | complete children below |
-| `/clips/strike_swing_punch/seconds` | number | 1 |
-| `/clips/strike_swing_punch/loop` | boolean | false |
-| `/clips/strike_swing_thrust` | object | complete children below |
-| `/clips/strike_swing_thrust/seconds` | number | 1 |
-| `/clips/strike_swing_thrust/loop` | boolean | false |
-| `/clips/strike_swing_swing` | object | complete children below |
-| `/clips/strike_swing_swing/seconds` | number | 1 |
-| `/clips/strike_swing_swing/loop` | boolean | false |
+| `/clips/land` | object | complete children below |
+| `/clips/land/seconds` | number | 0.3 |
+| `/clips/land/loop` | boolean | false |
+| `/clips/strike_right_punch_a` | object | complete children below |
+| `/clips/strike_right_punch_a/seconds` | number | 1 |
+| `/clips/strike_right_punch_a/loop` | boolean | false |
+| `/clips/strike_right_punch_b` | object | complete children below |
+| `/clips/strike_right_punch_b/seconds` | number | 1 |
+| `/clips/strike_right_punch_b/loop` | boolean | false |
+| `/clips/strike_right_swing_a` | object | complete children below |
+| `/clips/strike_right_swing_a/seconds` | number | 1 |
+| `/clips/strike_right_swing_a/loop` | boolean | false |
+| `/clips/strike_right_swing_b` | object | complete children below |
+| `/clips/strike_right_swing_b/seconds` | number | 1 |
+| `/clips/strike_right_swing_b/loop` | boolean | false |
+| `/clips/strike_right_thrust_a` | object | complete children below |
+| `/clips/strike_right_thrust_a/seconds` | number | 1 |
+| `/clips/strike_right_thrust_a/loop` | boolean | false |
+| `/clips/strike_right_thrust_b` | object | complete children below |
+| `/clips/strike_right_thrust_b/seconds` | number | 1 |
+| `/clips/strike_right_thrust_b/loop` | boolean | false |
+| `/clips/strike_left_punch_a` | object | complete children below |
+| `/clips/strike_left_punch_a/seconds` | number | 1 |
+| `/clips/strike_left_punch_a/loop` | boolean | false |
+| `/clips/strike_left_punch_b` | object | complete children below |
+| `/clips/strike_left_punch_b/seconds` | number | 1 |
+| `/clips/strike_left_punch_b/loop` | boolean | false |
+| `/clips/strike_left_swing_a` | object | complete children below |
+| `/clips/strike_left_swing_a/seconds` | number | 1 |
+| `/clips/strike_left_swing_a/loop` | boolean | false |
+| `/clips/strike_left_swing_b` | object | complete children below |
+| `/clips/strike_left_swing_b/seconds` | number | 1 |
+| `/clips/strike_left_swing_b/loop` | boolean | false |
+| `/clips/strike_left_thrust_a` | object | complete children below |
+| `/clips/strike_left_thrust_a/seconds` | number | 1 |
+| `/clips/strike_left_thrust_a/loop` | boolean | false |
+| `/clips/strike_left_thrust_b` | object | complete children below |
+| `/clips/strike_left_thrust_b/seconds` | number | 1 |
+| `/clips/strike_left_thrust_b/loop` | boolean | false |
+| `/clips/strike_both_thrust_thrust` | object | complete children below |
+| `/clips/strike_both_thrust_thrust/seconds` | number | 1 |
+| `/clips/strike_both_thrust_thrust/loop` | boolean | false |
+| `/clips/strike_both_thrust_swing` | object | complete children below |
+| `/clips/strike_both_thrust_swing/seconds` | number | 1 |
+| `/clips/strike_both_thrust_swing/loop` | boolean | false |
+| `/clips/strike_both_swing_thrust` | object | complete children below |
+| `/clips/strike_both_swing_thrust/seconds` | number | 1 |
+| `/clips/strike_both_swing_thrust/loop` | boolean | false |
+| `/clips/strike_both_swing_swing` | object | complete children below |
+| `/clips/strike_both_swing_swing/seconds` | number | 1 |
+| `/clips/strike_both_swing_swing/loop` | boolean | false |
+| `/clips/spit` | object | complete children below |
+| `/clips/spit/seconds` | number | 1 |
+| `/clips/spit/loop` | boolean | false |
+| `/clips/bag_open` | object | complete children below |
+| `/clips/bag_open/seconds` | number | 0.55 |
+| `/clips/bag_open/loop` | boolean | false |
+| `/clips/bag_search` | object | complete children below |
+| `/clips/bag_search/seconds` | number | 2 |
+| `/clips/bag_search/loop` | boolean | true |
+| `/clips/bag_close` | object | complete children below |
+| `/clips/bag_close/seconds` | number | 0.4 |
+| `/clips/bag_close/loop` | boolean | false |
+| `/clips/pocket_open` | object | complete children below |
+| `/clips/pocket_open/seconds` | number | 0.55 |
+| `/clips/pocket_open/loop` | boolean | false |
+| `/clips/pocket_search` | object | complete children below |
+| `/clips/pocket_search/seconds` | number | 2 |
+| `/clips/pocket_search/loop` | boolean | true |
+| `/clips/pocket_close` | object | complete children below |
+| `/clips/pocket_close/seconds` | number | 0.4 |
+| `/clips/pocket_close/loop` | boolean | false |
 | `/clips/hammer` | object | complete children below |
 | `/clips/hammer/seconds` | number | 1 |
 | `/clips/hammer/loop` | boolean | true |
@@ -5071,14 +5164,11 @@ Source SHA256: `1d5328a21fda24ecd68d8e2c9812eeb86ea071a594e433def68ba06017ebd397
 | `/clips/eat` | object | complete children below |
 | `/clips/eat/seconds` | number | 1 |
 | `/clips/eat/loop` | boolean | false |
-| `/clips/spit` | object | complete children below |
-| `/clips/spit/seconds` | number | 1 |
-| `/clips/spit/loop` | boolean | false |
 | `/clips/sit` | object | complete children below |
-| `/clips/sit/seconds` | number | 3 |
+| `/clips/sit/seconds` | number | 4 |
 | `/clips/sit/loop` | boolean | true |
 | `/clips/gather` | object | complete children below |
-| `/clips/gather/seconds` | number | 1 |
+| `/clips/gather/seconds` | number | 2 |
 | `/clips/gather/loop` | boolean | true |
 | `/clips/death` | object | complete children below |
 | `/clips/death/seconds` | number | 1 |
@@ -5086,18 +5176,40 @@ Source SHA256: `1d5328a21fda24ecd68d8e2c9812eeb86ea071a594e433def68ba06017ebd397
 | `/clips/flinch` | object | complete children below |
 | `/clips/flinch/seconds` | number | 0.1 |
 | `/clips/flinch/loop` | boolean | false |
+| `/clips/tired` | object | complete children below |
+| `/clips/tired/seconds` | number | 0.1 |
+| `/clips/tired/loop` | boolean | false |
+| `/clips/lean` | object | complete children below |
+| `/clips/lean/seconds` | number | 0.1 |
+| `/clips/lean/loop` | boolean | false |
 | `/tree` | object | complete children below |
 | `/tree/locomotion` | object | complete children below |
 | `/tree/locomotion/transition` | string | "Loco" |
 | `/tree/locomotion/inputs` | array | complete children below |
 | `/tree/locomotion/inputs/*` | string | "idle" |
-| `/tree/locomotion/gaitBlend` | string | "Gait" |
+| `/tree/locomotion/fadeSeconds` | number | 0.1 |
+| `/tree/locomotion/idleBlend` | object | complete children below |
+| `/tree/locomotion/idleBlend/node` | string | "Idle" |
+| `/tree/locomotion/idleBlend/points` | object | complete children below |
+| `/tree/locomotion/idleBlend/points/idle_tired` | number | -1 |
+| `/tree/locomotion/idleBlend/points/idle` | number | 0 |
+| `/tree/locomotion/idleBlend/points/idle_ready` | number | 1 |
+| `/tree/locomotion/gaitBlend` | object | complete children below |
+| `/tree/locomotion/gaitBlend/node` | string | "Gait" |
+| `/tree/locomotion/gaitBlend/points` | object | complete children below |
+| `/tree/locomotion/gaitBlend/points/walk` | number | 0 |
+| `/tree/locomotion/gaitBlend/points/jog` | number | 1 |
+| `/tree/locomotion/gaitBlend/points/run` | number | 2 |
+| `/tree/locomotion/fidgets` | object | complete children below |
+| `/tree/locomotion/fidgets/transition` | string | "Fidget" |
+| `/tree/locomotion/fidgets/inputs` | array | complete children below |
+| `/tree/locomotion/fidgets/inputs/*` | string | "fidget_a" |
 | `/tree/locomotion/seeks` | array | complete children below |
 | `/tree/locomotion/seeks/*` | string | "IdleSeek" |
 | `/tree/upperBody` | object | complete children below |
 | `/tree/upperBody/transition` | string | "Act" |
 | `/tree/upperBody/inputs` | array | complete children below |
-| `/tree/upperBody/inputs/*` | string | "strike_none_punch" |
+| `/tree/upperBody/inputs/*` | string | "strike_right_punch_a" |
 | `/tree/upperBody/seek` | string | "ActSeek" |
 | `/tree/upperBody/mix` | string | "UpperMix" |
 | `/tree/fullBody` | object | complete children below |
@@ -5107,6 +5219,8 @@ Source SHA256: `1d5328a21fda24ecd68d8e2c9812eeb86ea071a594e433def68ba06017ebd397
 | `/tree/fullBody/seek` | string | "FullSeek" |
 | `/tree/fullBody/mix` | string | "FullMix" |
 | `/tree/additive` | object | complete children below |
+| `/tree/additive/lean` | string | "Lean" |
+| `/tree/additive/tired` | string | "Tired" |
 | `/tree/additive/flinch` | string | "Flinch" |
 | `/strikeStyles` | object | complete children below |
 | `/strikeStyles/IT-03` | string | "thrust" |
@@ -5114,7 +5228,14 @@ Source SHA256: `1d5328a21fda24ecd68d8e2c9812eeb86ea071a594e433def68ba06017ebd397
 | `/strikeStyles/IT-05` | string | "swing" |
 | `/strikeStyles/IT-06` | string | "swing" |
 | `/strikeStyles/empty` | string | "punch" |
-| `/strikeStyles/clip` | string | "strike_<right hand style>_<left hand style>" |
+| `/strikeStyles/clip` | string | "strike_<right&#124;left>_<style>_<a&#124;b>" |
+| `/strikeStyles/both` | string | "strike_both_<right hand style>_<left hand style>" |
+| `/strikeStyles/alternate` | string | "a and b take turns; the empty hand never joins an armed one" |
+| `/inventory` | object | complete children below |
+| `/inventory/clips` | array | complete children below |
+| `/inventory/clips/*` | string | "bag_open" |
+| `/inventory/withBackpack` | string | "bag" |
+| `/inventory/withoutBackpack` | string | "pocket" |
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/path` | string | "src/godot-game/content/config/items.json" |
@@ -5316,6 +5437,58 @@ Source SHA256: `375b8199b0b8b0ff168f6cb5894cf5139bcbdb97fc081c4bee0329bcfe948d05
 | `/acceptance/finalNativeMix` | string | "pending-04-32" |
 | `/acceptance/noMusicOrDialogueBank` | boolean | true |
 | `/acceptance/existingContextSensitiveConsumerRoutes` | string | "pending-04-23-classification" |
+
+### src/godot-game/content/audio/generated.json
+
+Source SHA256: `1580cb9a6c9d88dd959e21a349d17b51a3432a927f537fd6a5ac6cac42e1eef0`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+
+| Field shape | Type | Default/example and allowed representation |
+| --- | --- | --- |
+| `` | object | complete children below |
+| `/schemaVersion` | number | 1 |
+| `/id` | string | "generated-audio" |
+| `/version` | number | 1 |
+| `/bank` | object | complete children below |
+| `/bank/path` | string | "assets/audio/character.res" |
+| `/bank/bytes` | number | 2780612 |
+| `/bank/sha256` | string | "6a4beed7c7582e45c7cccce522718b9f017093b4da15785479da4d869c02dc8b" |
+| `/bank/format` | string | "qoa" |
+| `/bank/rate` | number | 44100 |
+| `/bank/channels` | number | 1 |
+| `/cues` | array | complete children below |
+| `/cues/*` | object | complete children below |
+| `/cues/*/id` | string | "step.ground.walk" |
+| `/cues/*/use` | string | "Heel contact of a walking step on dirt, grass and leaves" |
+| `/cues/*/gain` | number | 0.62 |
+| `/cues/*/pitch` | number | 0.06 |
+| `/cues/*/spread` | number | 0.2 |
+| `/cues/*/samples` | array | complete children below |
+| `/cues/*/samples/*` | object | complete children below |
+| `/cues/*/samples/*/id` | string | "step.ground.walk.1" |
+| `/cues/*/samples/*/offset` | number | 23402 |
+| `/cues/*/samples/*/length` | number | 6000 |
+| `/cues/*/samples/*/frames` | number | 14798 |
+| `/cues/*/samples/*/sha256` | string | "a8f40d678ec69b951945aa0d9d45d19794973437b83fb58010dc90299483c10a" |
+| `/music` | array | complete children below |
+| `/music/*` | object | complete children below |
+| `/music/*/id` | string | "music.day" |
+| `/music/*/use` | string | "Day and dawn in the camp and outside, while nobody is in danger" |
+| `/music/*/path` | string | "assets/audio/music-day.res" |
+| `/music/*/bytes` | number | 3309273 |
+| `/music/*/sha256` | string | "eaa0944814f934645e5b3cd03c0cb449dbd94b50c8cc8da8e064c79d7bff68dc" |
+| `/music/*/format` | string | "qoa" |
+| `/music/*/rate` | number | 24000 |
+| `/music/*/channels` | number | 2 |
+| `/music/*/offset` | number | 277 |
+| `/music/*/length` | number | 3308912 |
+| `/music/*/frames` | number | 4096064 |
+| `/music/*/loopStart` | number | 0 |
+| `/music/*/loopEnd` | number | 4096000 |
+| `/music/*/gain` | number | 0.6 |
+| `/music/*/key` | string | "F major" |
+| `/music/*/beatsPerMinute` | number | 56.25 |
+| `/music/*/beatsPerBar` | number | 4 |
+| `/music/*/bars` | number | 40 |
 
 ### src/godot-game/content/expected-obligations.json
 
@@ -5822,7 +5995,7 @@ Source SHA256: `2e107c4ef6eb57262a8f571a1226b694f552a15b806117bcb67e6be7ddfda069
 
 ### src/godot-game/content/packs/bodies-a.json
 
-Source SHA256: `1370e6869e653f123405aaa529a3df053e102f9cd31bf5c178e5fe35223e6371`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `12ead2127c6ed4596ef052f4688672cb4dca92b8d6cc30e8d5ebec7b74369b74`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5840,15 +6013,25 @@ Source SHA256: `1370e6869e653f123405aaa529a3df053e102f9cd31bf5c178e5fe35223e6371
 | `/bodies/*/name` | string | "Survivor" |
 | `/bodies/*/scene` | object | complete children below |
 | `/bodies/*/scene/path` | string | "res://assets/characters/rig/ch01.tscn" |
-| `/bodies/*/scene/sha256` | string | "ef95986caf3761fd41d5415797de702f4d3ddb8080e7d2e5716f44d280565b4c" |
+| `/bodies/*/scene/sha256` | string | "11a8b0352c3eb819b29bca2991116c71ffa00c1576200d83aec047532be32819" |
 | `/bodies/*/sheet` | object | complete children below |
 | `/bodies/*/sheet/path` | string | "res://assets/characters/rig/ch01.svg" |
-| `/bodies/*/sheet/sha256` | string | "7dcc23c9d71fe2c70f3b45f770d928a123ccd6aa3c726f6df39f96df47cdbbcb" |
+| `/bodies/*/sheet/sha256` | string | "2f7e3662f61a928516dccbd13286b1c0aa1c79981174c1ed03a0ebcdc42e762d" |
 | `/bodies/*/heightUnits` | number | 2.008 |
 | `/bodies/*/strideUnits` | object | complete children below |
-| `/bodies/*/strideUnits/walk` | number | 1.172 |
-| `/bodies/*/strideUnits/jog` | number | 1.569 |
-| `/bodies/*/strideUnits/run` | number | 2.47 |
+| `/bodies/*/strideUnits/walk` | number | 1.617 |
+| `/bodies/*/strideUnits/jog` | number | 2.266 |
+| `/bodies/*/strideUnits/run` | number | 3.359 |
+| `/bodies/*/strideUnits/back` | number | 1.375 |
+| `/bodies/*/stepPhases` | object | complete children below |
+| `/bodies/*/stepPhases/walk` | array | complete children below |
+| `/bodies/*/stepPhases/walk/*` | number | 0 |
+| `/bodies/*/stepPhases/jog` | array | complete children below |
+| `/bodies/*/stepPhases/jog/*` | number | 0 |
+| `/bodies/*/stepPhases/run` | array | complete children below |
+| `/bodies/*/stepPhases/run/*` | number | 0 |
+| `/bodies/*/stepPhases/back` | array | complete children below |
+| `/bodies/*/stepPhases/back/*` | number | 0 |
 | `/bodies/*/bones` | array | complete children below |
 | `/bodies/*/bones/*` | string | "Hips" |
 | `/bodies/*/layers` | array | complete children below |
@@ -5863,7 +6046,7 @@ Source SHA256: `1370e6869e653f123405aaa529a3df053e102f9cd31bf5c178e5fe35223e6371
 
 ### src/godot-game/content/packs/bodies-b.json
 
-Source SHA256: `a70925cd8eb10ee572a8af5d09c0ae3bbf43667e65862f2c4c583309396e0b98`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `ee3840d5a961e529fc034e974ff628c9f1be5602586c924498187a3470a02724`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5881,15 +6064,25 @@ Source SHA256: `a70925cd8eb10ee572a8af5d09c0ae3bbf43667e65862f2c4c583309396e0b98
 | `/bodies/*/name` | string | "Brute" |
 | `/bodies/*/scene` | object | complete children below |
 | `/bodies/*/scene/path` | string | "res://assets/characters/rig/ch04.tscn" |
-| `/bodies/*/scene/sha256` | string | "75279715e9bff26bba8bb8008e9734bd66535ec20cb2ab3ea5513516f995bcc5" |
+| `/bodies/*/scene/sha256` | string | "ab63e930e25a9dd3810c96fdc24252656c62b47e51c366c07609ec7fb71eb9bb" |
 | `/bodies/*/sheet` | object | complete children below |
 | `/bodies/*/sheet/path` | string | "res://assets/characters/rig/ch04.svg" |
-| `/bodies/*/sheet/sha256` | string | "2981f7591d8b76e508d46066faac999dc3105141c3e9678f1c58e1c12f7d7a0f" |
+| `/bodies/*/sheet/sha256` | string | "dceec376a4afc7a6af65487f35b6ab5108f6f6f1d5decb8f7ca473b8d5f0bad3" |
 | `/bodies/*/heightUnits` | number | 2.163 |
 | `/bodies/*/strideUnits` | object | complete children below |
-| `/bodies/*/strideUnits/walk` | number | 0.942 |
-| `/bodies/*/strideUnits/jog` | number | 1.271 |
-| `/bodies/*/strideUnits/run` | number | 2.048 |
+| `/bodies/*/strideUnits/walk` | number | 1.49 |
+| `/bodies/*/strideUnits/jog` | number | 2.088 |
+| `/bodies/*/strideUnits/run` | number | 3.096 |
+| `/bodies/*/strideUnits/back` | number | 1.267 |
+| `/bodies/*/stepPhases` | object | complete children below |
+| `/bodies/*/stepPhases/walk` | array | complete children below |
+| `/bodies/*/stepPhases/walk/*` | number | 0 |
+| `/bodies/*/stepPhases/jog` | array | complete children below |
+| `/bodies/*/stepPhases/jog/*` | number | 0 |
+| `/bodies/*/stepPhases/run` | array | complete children below |
+| `/bodies/*/stepPhases/run/*` | number | 0 |
+| `/bodies/*/stepPhases/back` | array | complete children below |
+| `/bodies/*/stepPhases/back/*` | number | 0 |
 | `/bodies/*/bones` | array | complete children below |
 | `/bodies/*/bones/*` | string | "Hips" |
 | `/bodies/*/layers` | array | complete children below |
@@ -5904,7 +6097,7 @@ Source SHA256: `a70925cd8eb10ee572a8af5d09c0ae3bbf43667e65862f2c4c583309396e0b98
 
 ### src/godot-game/content/packs/bodies-c.json
 
-Source SHA256: `9edb97cbd86f196b40f6e87c685d74364222639406e4e7fb26c9f65d2dabca91`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `5695373e73ba38b169c45c4aabca90e9abf3e8f74d9bad7e813c476d790e3fc5`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5922,15 +6115,25 @@ Source SHA256: `9edb97cbd86f196b40f6e87c685d74364222639406e4e7fb26c9f65d2dabca91
 | `/bodies/*/name` | string | "Spitter" |
 | `/bodies/*/scene` | object | complete children below |
 | `/bodies/*/scene/path` | string | "res://assets/characters/rig/ch06.tscn" |
-| `/bodies/*/scene/sha256` | string | "28b388e5183dcec3763c8432e8a610b6d774e6bdfc7f9dd71a347ea6b8e0fed6" |
+| `/bodies/*/scene/sha256` | string | "2903ff1f1bc0ec14beb2d1ce11b37b931e560304d9d07cc5d539329d7d3515f3" |
 | `/bodies/*/sheet` | object | complete children below |
 | `/bodies/*/sheet/path` | string | "res://assets/characters/rig/ch06.svg" |
-| `/bodies/*/sheet/sha256` | string | "72b695ee004dcae42c25efae2203b3601e89552489b3a0f683236db580680027" |
+| `/bodies/*/sheet/sha256` | string | "3b92093953ae959b851d7114303b7ffaffcbeaeb640e0f68379202b28af86c51" |
 | `/bodies/*/heightUnits` | number | 2.055 |
 | `/bodies/*/strideUnits` | object | complete children below |
-| `/bodies/*/strideUnits/walk` | number | 0.861 |
-| `/bodies/*/strideUnits/jog` | number | 1.169 |
-| `/bodies/*/strideUnits/run` | number | 1.886 |
+| `/bodies/*/strideUnits/walk` | number | 1.294 |
+| `/bodies/*/strideUnits/jog` | number | 1.813 |
+| `/bodies/*/strideUnits/run` | number | 2.688 |
+| `/bodies/*/strideUnits/back` | number | 1.1 |
+| `/bodies/*/stepPhases` | object | complete children below |
+| `/bodies/*/stepPhases/walk` | array | complete children below |
+| `/bodies/*/stepPhases/walk/*` | number | 0 |
+| `/bodies/*/stepPhases/jog` | array | complete children below |
+| `/bodies/*/stepPhases/jog/*` | number | 0 |
+| `/bodies/*/stepPhases/run` | array | complete children below |
+| `/bodies/*/stepPhases/run/*` | number | 0 |
+| `/bodies/*/stepPhases/back` | array | complete children below |
+| `/bodies/*/stepPhases/back/*` | number | 0 |
 | `/bodies/*/bones` | array | complete children below |
 | `/bodies/*/bones/*` | string | "Hips" |
 | `/bodies/*/layers` | array | complete children below |
