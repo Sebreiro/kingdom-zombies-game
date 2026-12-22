@@ -4,13 +4,15 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
-/// The equipment and carried storage of the inventory workspace: the equipment slots with the silhouette, the four
+/// The equipment and carried storage of the inventory workspace: the equipment slots around the survivor, the four
 /// quick slots, the carried storage with its bag boards, and the slot and board builders that the nearby pane and the
 /// bag windows share.
 /// </summary>
@@ -38,9 +40,10 @@ internal sealed class InventoryPaneStorage
         _owner.PaneScreen.Heading(parent: _owner.Content, panel: frames.Equipment, name: "Equipment",
                 title: _owner.PaneScreen.PlayerName(), note: "Equipment");
         InventoryModelRect figure = frames.Figure;
-        _owner.Content.AddChild(node: _owner.Art.Silhouette(position: new Vector2(x: figure.X, y: figure.Y),
-                size: new Vector2(x: figure.Width, y: figure.Height)));
         ImmutableArray<InventoryModelItem> equipment = Items(view: _owner.Own);
+        _owner.Content.AddChild(node: _owner.Art.Figure.Build(position: new Vector2(x: figure.X, y: figure.Y),
+                size: new Vector2(x: figure.Width, y: figure.Height),
+                worn: FoundationEquipmentProjection.Worn(equipment: equipment)));
         Button? first = null;
         foreach (string slot in FoundationInventoryInteraction.Slots)
         {
@@ -101,47 +104,26 @@ internal sealed class InventoryPaneStorage
         };
         _layout.Put(control: button, frame: frame);
         parent.AddChild(node: button);
-        var title = new Label
-        {
-            Name = "Label",
-            Text = label,
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        title.AddThemeFontSizeOverride(name: "font_size", fontSize: InventoryPaneLayout.SlotFontSize);
-        button.AddChild(node: title);
-        title.Position = new Vector2(x: 4, y: 2);
-        title.Size = new Vector2(x: frame.Width - 8, y: frame.Height - InventoryPaneLayout.SlotIconRegion - 4);
+        SlotText(slot: button, name: "Label", text: label,
+                at: new InventoryModelRect(x: 6, y: 3, width: frame.Width - 12, height: 14),
+                color: StylePalette.TextQuiet, alignment: HorizontalAlignment.Left);
+        _owner.Grid?.FillSlot(button: button, item: item);
         if (item is null)
         {
-            var region = new Rect2(x: 4, y: frame.Height - InventoryPaneLayout.SlotIconRegion, width: frame.Width - 8,
-                    height: 24);
-            button.AddChild(node: new TextureRect
-            {
-                Name = "Icon",
-                Position = region.Position,
-                Size = region.Size,
-                MouseFilter = Control.MouseFilterEnum.Ignore
-            });
-            var marker = new Label
-            {
-                Name = "Empty",
-                Text = "Empty",
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-            };
-            button.AddChild(node: marker);
-            marker.Position = region.Position;
-            marker.Size = region.Size;
+            SlotText(slot: button, name: "Empty", text: "Empty", at: frame with { X = 0, Y = 0 },
+                    color: StylePalette.TextDisabled, alignment: HorizontalAlignment.Center);
         }
         else
         {
-            _owner.Grid?.Decorate(button: button, item: item, equipment: true);
-            button.TooltipText = button.TooltipText.Length > 0 ? label + "\n" + button.TooltipText : label;
+            button.TooltipText = label + "\n" + button.TooltipText;
             button.GuiInput += input => _pointer.ItemInput(button: button, item: item, external: token > 0,
                     token: token, input: input);
+            if (item.MaximumCondition > 0 && item.Condition <= 0)
+            {
+                SlotText(slot: button, name: "Broken", text: "× Broken",
+                        at: new InventoryModelRect(x: 4, y: frame.Height - 21, width: frame.Width - 8, height: 14),
+                        color: StylePalette.Bad, alignment: HorizontalAlignment.Center);
+            }
         }
 
         _pointer.Targets.Add(item: new InventoryPaneTargetRegion(control: button, clip: clip, grid: null, slot: slot,
@@ -184,6 +166,19 @@ internal sealed class InventoryPaneStorage
                 occupied: null, token: grid.Token, quick: null));
     }
 
+    /// <summary>
+    /// Shows a new count of the quick food at once. The workspace is not drawn again when only the status changes.
+    /// </summary>
+    internal void UpdateQuick()
+    {
+        _gateway.RequireThread();
+        FoundationRunView? status = _owner.View(scope: "status");
+        if (_owner.Content is not null && status is not null && !ReferenceEquals(objA: status, objB: _status))
+        {
+            FillQuick(status: status, changed: true);
+        }
+    }
+
     internal static ImmutableArray<InventoryModelItem> Items(FoundationRunView? view)
     {
         return view is null ? [] : [.. view.Rows.Select(selector: InventoryReadback.ReadItem)];
@@ -204,6 +199,9 @@ internal sealed class InventoryPaneStorage
     private readonly InventoryPaneLayout _layout;
     private readonly InventoryPanePointer _pointer;
     private readonly InventoryPaneBags _bags;
+    private readonly Button?[] _quick = new Button?[4];
+    private readonly HudStateItem?[] _quickFood = new HudStateItem?[4];
+    private FoundationRunView? _status;
 
     private void DrawQuick()
     {
@@ -228,15 +226,62 @@ internal sealed class InventoryPaneStorage
             var button = new Button
             {
                 Name = "Quick_" + title,
-                Text = title,
+                AccessibilityName = title,
                 TooltipText = reference.ValueKind == JsonValueKind.Object
                         ? "Slot " + title + " assigned" : "Slot " + title + " empty. Drag carried food here.",
             };
             _layout.Put(control: button, frame: _owner.PaneScreen.Frames.QuickSlot(number: slot));
             _owner.Content.AddChild(node: button);
+            _quick[slot - 1] = button;
             _pointer.Targets.Add(item: new InventoryPaneTargetRegion(control: button, clip: null, grid: null,
                     slot: null, owner: "", kind: "", occupied: null, token: 0, quick: slot));
         }
+
+        FillQuick(status: _owner.View(scope: "status"), changed: false);
+    }
+
+    /// <summary>
+    /// Fills the quick slots with the food of the live status, the same values the HUD shows, or only those whose food
+    /// or count <paramref name="changed"/> since they were filled.
+    /// </summary>
+    private void FillQuick(FoundationRunView? status, bool changed)
+    {
+        _gateway.RequireThread();
+        _status = status;
+        ImmutableArray<HudStateItem?> food = status is null ? [] : FoundationHudState.Read(view: status,
+                survivor: _owner.OwnerId, generation: _owner.Epoch)?.Food ?? [];
+        for (int index = 0; index < _quick.Length; index++)
+        {
+            HudStateItem? item = index < food.Length ? food[index] : null;
+            if (_quick[index] is { } button && (!changed || item != _quickFood[index]))
+            {
+                _quickFood[index] = item;
+                _owner.Grid?.FillQuick(button: button, number: index + 1, food: item);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Adds a small text to an equipment slot. It is a label, not a drawing, because the slot is read by its labels.
+    /// </summary>
+    private void SlotText(Button slot, string name, string text, InventoryModelRect at, Color color,
+            HorizontalAlignment alignment)
+    {
+        _gateway.RequireThread();
+        var label = new Label
+        {
+            Name = name,
+            Text = text,
+            HorizontalAlignment = alignment,
+            VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        label.AddThemeFontSizeOverride(name: "font_size", fontSize: InventoryPaneTiles.SmallText);
+        label.AddThemeColorOverride(name: "font_color", color: color);
+        label.AddThemeColorOverride(name: "font_outline_color", color: StylePalette.EmptySlot);
+        label.AddThemeConstantOverride(name: "outline_size", constant: 3);
+        slot.AddChild(node: label);
+        _layout.Put(control: label, frame: at);
     }
 
     private static string SlotName(string slot)

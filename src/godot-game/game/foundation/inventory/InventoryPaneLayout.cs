@@ -12,9 +12,6 @@ namespace KingdomZombies.Foundation.Inventory;
 /// </summary>
 internal sealed class InventoryPaneLayout
 {
-    internal const int SlotFontSize = 16;
-    /// <summary>The height at the bottom of a slot for its 24 px icon and its 4 px condition bar.</summary>
-    internal const int SlotIconRegion = 34;
     internal const int RowGap = FoundationCampLayout.RowGap;
 
     internal InventoryPaneLayout(FoundationInventoryWorkspace owner, MainThreadGateway gateway)

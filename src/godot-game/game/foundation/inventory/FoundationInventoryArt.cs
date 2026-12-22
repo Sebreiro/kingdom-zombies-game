@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
-using KingdomZombies.Foundation.Rig;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Inspection;
 using KingdomZombies.Proofs;
@@ -12,9 +11,8 @@ using KingdomZombies.Proofs;
 namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
-/// Builds the theme of the run screens from the packaged font and the rust and blood sheet, and loads the item
-/// definitions, the generated icon sheet and the survivor rig that stands as the dark figure between the equipment
-/// slots.
+/// Builds the theme of the run screens from the packaged font and the rust and blood sheet, loads the item definitions
+/// and the generated icon sheet, and owns the survivor figure between the equipment slots.
 /// </summary>
 internal sealed class FoundationInventoryArt : IDisposable
 {
@@ -27,7 +25,7 @@ internal sealed class FoundationInventoryArt : IDisposable
         }
 
         _icons.Clear();
-        _figure = null;
+        Figure.Dispose();
     }
 
     internal FoundationInventoryArt(MainThreadGateway gateway)
@@ -39,6 +37,7 @@ internal sealed class FoundationInventoryArt : IDisposable
         Texture2D sheet = ResourceLoader.Load<Texture2D>(path: InterfaceSheet)
                 ?? throw new InvalidDataException(message: "INVENTORY_INTERFACE_SHEET");
         Theme = StyleTheme.Build(gateway: gateway, font: packaged.DefaultFont, sheet: sheet);
+        Figure = new InventoryPaneFigure(gateway: gateway);
         JsonElement definitions = Read(path: "content/config/items.json").GetProperty(propertyName: "definitions");
         _names = definitions.EnumerateArray().ToDictionary(keySelector: item =>
                 item.GetProperty(propertyName: "id").GetString() ?? "", elementSelector: item =>
@@ -51,6 +50,9 @@ internal sealed class FoundationInventoryArt : IDisposable
     /// </summary>
     internal Theme Theme { get; }
 
+    /// <summary>Gets the builder of the survivor that wears the equipped items.</summary>
+    internal InventoryPaneFigure Figure { get; }
+
     internal string Name(InventoryModelItem item)
     {
         return Name(definition: item.Definition);
@@ -61,10 +63,14 @@ internal sealed class FoundationInventoryArt : IDisposable
         return _names.GetValueOrDefault(key: definition, defaultValue: definition);
     }
 
-    internal Texture2D Icon(InventoryModelItem item)
+    /// <summary>
+    /// Gets the icon of an inventory item, or null for an item the packaged definitions do not know: its tile then
+    /// shows the id alone.
+    /// </summary>
+    internal Texture2D? Icon(InventoryModelItem item)
     {
         _gateway.RequireThread();
-        return Icon(definition: item.Definition, icon: item.Icon);
+        return _names.ContainsKey(key: item.Definition) ? Icon(definition: item.Definition, icon: item.Icon) : null;
     }
 
     /// <summary>
@@ -95,56 +101,13 @@ internal sealed class FoundationInventoryArt : IDisposable
         return texture;
     }
 
-    /// <summary>
-    /// Builds the dark figure of the equipment pane: the survivor rig at rest, without its worn layers and its
-    /// animation nodes, scaled to stand centred inside a frame of the given place and size.
-    /// </summary>
-    internal Control Silhouette(Vector2 position, Vector2 size)
-    {
-        _gateway.RequireThread();
-        _figure ??= ResourceLoader.Load<PackedScene>(path: "res://" + RigBodies.ScenePath(body: RigBodies.Survivor))
-                ?? throw new InvalidDataException(message: "INVENTORY_SILHOUETTE");
-        Node2D rig = _figure.Instantiate<Node2D>();
-        rig.Name = "Rig";
-        foreach (Node node in rig.GetChildren().Where(predicate: child => child is AnimationMixer).Concat(
-                second: rig.GetNode(path: "Art").GetChildren().Where(predicate: layer =>
-                        layer is CanvasItem { Visible: false })))
-        {
-            node.GetParent().RemoveChild(node: node);
-            node.QueueFree();
-        }
-
-        float height = rig.GetMeta(name: "height").AsSingle();
-        float scale = Math.Min(val1: size.X / (height * FigureAspect), val2: size.Y / (height * FigureMargin));
-        rig.Scale = new Vector2(x: scale, y: scale);
-        rig.Position = new Vector2(x: size.X / 2, y: (size.Y + (height * scale)) / 2);
-        rig.Modulate = _figureTint;
-        var frame = new Control
-        {
-            Name = "Silhouette",
-            Position = position,
-            Size = size,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        frame.AddChild(node: rig);
-        return frame;
-    }
-
     private const string IconSheet = "res://assets/characters/rig/icons.svg";
     private const string InterfaceSheet = "res://assets/ui/camp/last-camp.svg";
-
-    /// <summary>Width a standing figure needs, as a share of its height.</summary>
-    private const float FigureAspect = 0.4f;
-    /// <summary>Height a standing figure needs with a little air above and below, as a share of its height.</summary>
-    private const float FigureMargin = 1.06f;
-
-    private static readonly Color _figureTint = new(r: 0.2f, g: 0.21f, b: 0.25f, a: 0.9f);
 
     private readonly MainThreadGateway _gateway;
     private readonly Dictionary<string, string> _names;
     private readonly Dictionary<string, AtlasTexture> _icons = new(comparer: StringComparer.Ordinal);
     private JsonElement? _iconTable;
-    private PackedScene? _figure;
 
     private AtlasTexture Region(string? sheet, JsonElement layout)
     {

@@ -2,17 +2,23 @@ using System;
 using System.Collections.Immutable;
 using System.Globalization;
 using Godot;
+using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Inventory;
 
-/// <summary>Renders the same cell and item controls in carried, stash and nested windows.</summary>
+/// <summary>
+/// Renders the same cell and item controls in carried, stash and nested windows, and gives equipment slots, item rows
+/// and quick slots their icon and their details. How they look is decided by <see cref="InventoryPaneTiles"/>.
+/// </summary>
 internal sealed class FoundationInventoryGrid
 {
     internal FoundationInventoryGrid(MainThreadGateway gateway, FoundationInventoryArt art)
     {
         _gateway = gateway;
         _art = art;
+        _tiles = new InventoryPaneTiles(gateway: gateway, theme: art.Theme);
     }
 
     internal bool FocusDetailsVisible => _focusedDetails is not null;
@@ -40,7 +46,9 @@ internal sealed class FoundationInventoryGrid
                 Size = new Vector2(x: at.Width * Pitch, y: at.Height * Pitch),
             };
             board.AddChild(node: button);
-            Decorate(button: button, item: item);
+            Decorate(button: button, item: item, icon: InventoryPaneTiles.CellIcon(size: button.Size),
+                    turned: item.Location.Rotated);
+            _tiles.PaintCell(button: button, item: item);
             button.GuiInput += value => itemInput(arg1: button, arg2: item, arg3: value);
         }
 
@@ -52,42 +60,54 @@ internal sealed class FoundationInventoryGrid
         return board;
     }
 
-    internal void Decorate(Button button, InventoryModelItem item, bool equipment = false)
+    /// <summary>
+    /// Fills an equipment slot. A long item in a hand lies on its side, because the slot is wide and low. An empty slot
+    /// keeps an icon without a picture.
+    /// </summary>
+    internal void FillSlot(Button button, InventoryModelItem? item)
     {
         _gateway.RequireThread();
-        string details = Details(item: item);
-        button.TooltipText = details;
-        button.FocusEntered += () => ShowFocusDetails(button: button, details: details);
-        button.FocusExited += () => ClearFocusDetails(button: button);
-        button.MouseEntered += () => ClearFocusDetails(button: button);
-        var region = new Rect2(x: 4, y: equipment ? button.Size.Y - 34 : 2,
-                width: Math.Max(val1: 20, val2: button.Size.X - 8),
-                height: Math.Max(val1: 22, val2: equipment ? 24 : button.Size.Y - 6));
-        Texture2D icon = _art.Icon(item: item);
-        bool turned = equipment ? Lying(slot: item.Location.Slot, icon: icon) : item.Location.Rotated;
-        Vector2 size = turned ? new Vector2(x: region.Size.Y, y: region.Size.X) : region.Size;
-        var image = new TextureRect
+        Rect2 icon = InventoryPaneTiles.SlotIcon(size: button.Size);
+        if (item is null)
         {
-            Name = "Icon",
-            Texture = icon,
-            TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Position = region.GetCenter() - (size / 2),
-            Size = size,
-            PivotOffset = size / 2,
-            RotationDegrees = turned ? 90 : 0,
-        };
-        button.AddChild(node: image);
-        if (item.MaxStack > 1)
-        {
-            AddCount(button: button, quantity: item.Quantity);
+            AddIcon(button: button, texture: null, region: icon);
         }
-        if (equipment && item.MaximumCondition is > 0 && item.Condition is { } condition)
+        else
         {
-            AddCondition(button: button, condition: condition, maximum: item.MaximumCondition.Value);
+            bool turned = item.Location.Slot is "left-hand" or "right-hand"
+                    && _art.Icon(item: item) is { } picture && picture.GetHeight() > picture.GetWidth();
+            Decorate(button: button, item: item, icon: icon, turned: turned);
         }
+
+        _tiles.PaintSlot(button: button, item: item);
+    }
+
+    /// <summary>Fills a row that shows one item on the ground.</summary>
+    internal void FillRow(Button button, InventoryModelItem item)
+    {
+        _gateway.RequireThread();
+        Decorate(button: button, item: item, icon: InventoryPaneTiles.RowIcon(size: button.Size), turned: false);
+        _tiles.PaintRow(button: button, item: item);
+    }
+
+    /// <summary>Fills a quick slot anew, with the food that is assigned to it or with its number alone.</summary>
+    internal void FillQuick(Button button, int number, HudStateItem? food)
+    {
+        _gateway.RequireThread();
+        foreach (Node child in button.GetChildren())
+        {
+            button.RemoveChild(node: child);
+            child.QueueFree();
+        }
+
+        if (food is not null)
+        {
+            AddIcon(button: button, texture: _art.Icon(definition: food.Definition, icon: food.Icon),
+                    region: InventoryPaneTiles.QuickIcon(size: button.Size));
+        }
+
+        _tiles.PaintQuick(button: button, number: number, definition: food?.Definition,
+                quantity: food?.Quantity ?? 0);
     }
 
     internal string Details(InventoryModelItem item)
@@ -127,10 +147,46 @@ internal sealed class FoundationInventoryGrid
 
     private const int Pitch = InventoryScreenFrames.Pitch;
 
+    private static readonly Color _brokenIcon = new(r: 0.5f, g: 0.5f, b: 0.5f);
+
     private readonly MainThreadGateway _gateway;
     private readonly FoundationInventoryArt _art;
+    private readonly InventoryPaneTiles _tiles;
     private Panel? _focusedDetails;
     private Button? _focusedItem;
+
+    private void Decorate(Button button, InventoryModelItem item, Rect2 icon, bool turned)
+    {
+        _gateway.RequireThread();
+        string details = Details(item: item);
+        button.TooltipText = details;
+        button.FocusEntered += () => ShowFocusDetails(button: button, details: details);
+        button.FocusExited += () => ClearFocusDetails(button: button);
+        button.MouseEntered += () => ClearFocusDetails(button: button);
+        AddIcon(button: button, texture: _art.Icon(item: item), region: icon, turned: turned,
+                broken: item.MaximumCondition > 0 && item.Condition <= 0);
+    }
+
+    /// <summary>Adds the picture of an item, centred in its region and turned on its side if asked.</summary>
+    private void AddIcon(Button button, Texture2D? texture, Rect2 region, bool turned = false, bool broken = false)
+    {
+        _gateway.RequireThread();
+        Vector2 size = turned ? new Vector2(x: region.Size.Y, y: region.Size.X) : region.Size;
+        button.AddChild(node: new TextureRect
+        {
+            Name = "Icon",
+            Texture = texture,
+            TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Position = region.GetCenter() - (size / 2),
+            Size = size,
+            PivotOffset = size / 2,
+            RotationDegrees = turned ? 90 : 0,
+            SelfModulate = broken ? _brokenIcon : Colors.White,
+        });
+    }
 
     private void ClearFocusDetails(Button button)
     {
@@ -201,82 +257,29 @@ internal sealed class FoundationInventoryGrid
         _gateway.RequireThread();
         foreach ((int x, int y) in cells)
         {
-            var frame = new Rect2(x: x * Pitch + 2, y: y * Pitch + 2, width: Pitch - 4, height: Pitch - 4);
-            overlay.DrawRect(rect: frame, color: new Color(r: 0.941f, g: 0.769f, b: 0.416f, a: 0.28f));
-            overlay.DrawRect(rect: frame, color: new Color(r: 0.941f, g: 0.769f, b: 0.416f), filled: false,
-                    width: 2);
-        }
-    }
-
-    private void DrawCells(Control board, int width, int height)
-    {
-        _gateway.RequireThread();
-        var fill = new Color(r: 0.208f, g: 0.263f, b: 0.247f);
-        var seam = new Color(r: 0.435f, g: 0.498f, b: 0.475f);
-        board.DrawRect(rect: new Rect2(x: 0, y: 0, width: width * Pitch, height: height * Pitch), color: fill);
-        for (int x = 0; x <= width; x++)
-        {
-            board.DrawLine(from: new Vector2(x: x * Pitch, y: 0),
-                    to: new Vector2(x: x * Pitch, y: height * Pitch), color: seam);
-        }
-
-        for (int y = 0; y <= height; y++)
-        {
-            board.DrawLine(from: new Vector2(x: 0, y: y * Pitch),
-                    to: new Vector2(x: width * Pitch, y: y * Pitch), color: seam);
+            overlay.DrawRect(rect: new Rect2(x: (x * Pitch) + 1, y: (y * Pitch) + 1, width: Pitch - 2,
+                    height: Pitch - 2), color: StylePalette.Accent, filled: false, width: 2);
         }
     }
 
     /// <summary>
-    /// Tells whether an equipment slot shows the icon on its side: a slot is wide and low, so a long thing held in a
-    /// hand lies along it.
+    /// Draws the empty cells. The last lines lie on the last pixels of the grid, so no scroll area cuts them.
     /// </summary>
-    private static bool Lying(string? slot, Texture2D icon)
-    {
-        return slot is "left-hand" or "right-hand" && icon.GetHeight() > icon.GetWidth();
-    }
-
-    private void AddCount(Button button, int quantity)
+    private void DrawCells(Control board, int width, int height)
     {
         _gateway.RequireThread();
-        var badge = new Label
+        var size = new Vector2(x: width * Pitch, y: height * Pitch);
+        board.DrawRect(rect: new Rect2(position: Vector2.Zero, size: size), color: StylePalette.Cell);
+        for (int x = 0; x <= width; x++)
         {
-            Text = quantity.ToString(provider: CultureInfo.InvariantCulture),
-            Position = new Vector2(x: 2, y: button.Size.Y - 23),
-            Size = new Vector2(x: button.Size.X - 4, y: 20),
-            HorizontalAlignment = HorizontalAlignment.Right,
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        badge.AddThemeColorOverride(name: "font_shadow_color", color: Colors.Black);
-        badge.AddThemeConstantOverride(name: "shadow_offset_x", constant: 2);
-        badge.AddThemeConstantOverride(name: "shadow_offset_y", constant: 2);
-        button.AddChild(node: badge);
-    }
+            board.DrawRect(rect: new Rect2(x: Math.Min(val1: x * Pitch, val2: size.X - 1), y: 0, width: 1,
+                    height: size.Y), color: StylePalette.CellLine);
+        }
 
-    private void AddCondition(Button button, decimal condition, decimal maximum)
-    {
-        _gateway.RequireThread();
-        var strip = new ColorRect
+        for (int y = 0; y <= height; y++)
         {
-            Position = new Vector2(x: 8, y: button.Size.Y - 8),
-            Size = new Vector2(x: (button.Size.X - 16) * (float)(condition / maximum), y: 4),
-            Color = new Color(r: 0.569f, g: 0.733f, b: 0.639f),
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-        };
-        button.AddChild(node: strip);
-        if (condition == 0)
-        {
-            var broken = new Label
-            {
-                Name = "Broken",
-                Text = "× Broken",
-                Position = new Vector2(x: 4, y: button.Size.Y - 34),
-                Size = new Vector2(x: button.Size.X - 8, y: 24),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-            };
-            button.AddChild(node: broken);
+            board.DrawRect(rect: new Rect2(x: 0, y: Math.Min(val1: y * Pitch, val2: size.Y - 1), width: size.X,
+                    height: 1), color: StylePalette.CellLine);
         }
     }
 

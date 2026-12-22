@@ -23,6 +23,9 @@ internal sealed class RigActor : IDisposable
         _rig.QueueFree();
     }
 
+    /// <summary>The colour that darkens a worn layer whose item is broken.</summary>
+    internal static readonly Color BrokenTint = new(r: 0.55f, g: 0.5f, b: 0.5f);
+
     internal RigActor(Node2D root, MainThreadGateway gateway, RigLibrary library, string body)
     {
         gateway.RequireThread();
@@ -77,7 +80,7 @@ internal sealed class RigActor : IDisposable
             foreach (Polygon2D layer in group)
             {
                 layer.Visible = visible;
-                layer.SelfModulate = broken ? _brokenTint : Colors.White;
+                layer.SelfModulate = broken ? BrokenTint : Colors.White;
             }
         }
     }
@@ -119,8 +122,6 @@ internal sealed class RigActor : IDisposable
         "parameters/FullSeek/seek_request", "parameters/Gait/blend_position", "parameters/BowFront/blend_amount",
         "parameters/BowBack/blend_amount", "parameters/UpperMix/blend_amount", "parameters/FullMix/blend_amount",
         "parameters/Flinch/add_amount"];
-
-    private static readonly Color _brokenTint = new(r: 0.55f, g: 0.5f, b: 0.5f);
 
     private readonly MainThreadGateway _gateway;
     private readonly Node2D _rig;

@@ -185,7 +185,7 @@ internal sealed class InventoryPaneStash
             Alignment = HorizontalAlignment.Left,
         };
         parent.AddChild(node: row);
-        _owner.Grid?.Decorate(button: row, item: item, equipment: true);
+        _owner.Grid?.FillRow(button: row, item: item);
         row.GuiInput += input => _pointer.ItemInput(button: row, item: item, external: true, token: token,
                 input: input);
     }

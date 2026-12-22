@@ -151,6 +151,8 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         {
             Project();
         }
+
+        PaneStorage.UpdateQuick();
     }
 
     internal void Release()
