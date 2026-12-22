@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Resolves explicit IDs and heading slugs; duplicate implicit slugs require unique explicit IDs.</summary>
 internal static class DocumentationAnchors
 {

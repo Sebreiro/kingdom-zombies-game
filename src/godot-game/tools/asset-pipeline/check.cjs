@@ -404,8 +404,8 @@ registerCase('source.tracer',{group:'source',title:'Exact recovered bow reaches 
   context=>runTracer(ROOT,context));
 async function main(args,writeCompletion=console.log){
   need(fs.realpathSync.native(ROOT).toLowerCase()===fs.realpathSync.native(path.resolve(__dirname,'../../../..')).toLowerCase(),'PROJECT_ROOT_PIN');
-  if(args.length===1&&args[0]==='--phase5-hub-smoke'){
-    const result=await require('./phase5-hub.cjs').run();
+  if(args.length===1&&args[0]==='--hub-smoke'){
+    const result=await require('./hub-smoke.cjs').run();
     writeCompletion(JSON.stringify(result,null,2));
     if(result.status!=='pass')process.exitCode=1;
     return result;
@@ -413,7 +413,7 @@ async function main(args,writeCompletion=console.log){
   caseModules??=loadCaseModules(path.join(__dirname,'cases'),registry);
   if(args.length===1&&args[0]==='--list'){console.log(JSON.stringify([...cases.values()].sort(caseOrder).map(({run,...item})=>item),null,2));return;}
   need(args.length===2&&['--case','--group'].includes(args[0]),'USAGE',
-    '--case ID[,ID...] | --group GROUP | --list | --phase5-hub-smoke');
+    '--case ID[,ID...] | --group GROUP | --list | --hub-smoke');
   const scenarios=require('./scenarios.cjs');
   const selected=scenarios.selectCases(cases,args[0],args[1]);
   let failed=false;

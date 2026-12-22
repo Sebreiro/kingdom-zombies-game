@@ -13,10 +13,10 @@ internal static class FoundationFixtureEntry
     {
 #if DEBUG
         string? seed = Environment.GetEnvironmentVariable(variable: "KZ_RUN_WORLD_PROOF");
-        string? nonce = Environment.GetEnvironmentVariable(variable: "PHASE3_NONCE");
+        string? nonce = Environment.GetEnvironmentVariable(variable: "KZ_LAN_NONCE");
         return seed is not null && StringComparer.Ordinal.Equals(x: seed, y: nonce)
-                && Environment.GetEnvironmentVariable(variable: "PHASE3_ROLE") is "solo"
-                && Environment.GetEnvironmentVariable(variable: "PHASE3_INPUT_DRIVER")
+                && Environment.GetEnvironmentVariable(variable: "KZ_LAN_ROLE") is "solo"
+                && Environment.GetEnvironmentVariable(variable: "KZ_LAN_INPUT_DRIVER")
                         is "synthetic-native-ParseInputEvent"
                 && FoundationObservationScope.Directory() is not null;
 #else

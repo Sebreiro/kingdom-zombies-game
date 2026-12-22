@@ -1,6 +1,6 @@
 using KingdomZombies.Core;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Provides an explicit test delta without observing a clock.</summary>
 internal sealed class ControlledElapsed : IElapsedInput
 {

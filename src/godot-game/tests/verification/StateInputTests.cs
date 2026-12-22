@@ -5,7 +5,7 @@ using KingdomZombies.Core;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Exercises the actual pure Core controlled-input operation.</summary>
 [Trait("Group", "state")]
 public sealed class StateInputTests

@@ -5,7 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Reads repository JSON objects with a size limit, strict UTF-8 and duplicate-key rejection.</summary>
 internal static class BoundedJson
 {

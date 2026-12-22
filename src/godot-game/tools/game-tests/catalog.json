@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "groups": ["basic.pr", "phase06.headless", "phase06.solo", "phase06.lan", "phase06.packaged", "phase11.certification", "release.environments", "phase07.headless", "phase07.solo", "phase07.lan"],
-  "runGroups": ["basic.pr", "phase06.headless", "phase06.solo", "phase06.lan", "phase06.lan.four-player", "phase06.packaged", "phase11.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "phase07.headless", "phase07.headless.lan", "phase07.solo", "phase07.lan", "phase07.lan.four-player"],
+  "groups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.packaged", "nightly.certification", "release.environments", "camp.headless", "camp.solo", "camp.lan"],
+  "runGroups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.lan.four-player", "survivors.packaged", "nightly.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "camp.headless", "camp.headless.lan", "camp.solo", "camp.lan", "camp.lan.four-player"],
   "cases": [
     {
-      "id": "phase06.solo.world",
+      "id": "survivors.solo.world",
       "adapter": "scenario",
-      "group": "phase06.solo",
-      "runGroup": "phase06.solo",
+      "group": "survivors.solo",
+      "runGroup": "survivors.solo",
       "order": 1,
       "owner": 6,
       "tier": 3,
@@ -22,11 +22,11 @@
       "importance": "High",
       "rationale": "The presentation must show the current camp and stable subjects while the controlled actor moves.",
       "tags": [
-        "phase06",
+        "survivors",
         "rendered"
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase06-solo.cjs",
+      "driver": "src/godot-game/tests/scenarios/survivors-solo.cjs",
       "setup": "Field seed, one Windows viewport.",
       "actions": [
         "Use normal Start and physical D, then release."
@@ -46,10 +46,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase06.solo.movement",
+      "id": "survivors.solo.movement",
       "adapter": "scenario",
-      "group": "phase06.solo",
-      "runGroup": "phase06.solo",
+      "group": "survivors.solo",
+      "runGroup": "survivors.solo",
       "order": 2,
       "owner": 6,
       "tier": 3,
@@ -65,11 +65,11 @@
       "importance": "High",
       "rationale": "The real input poll, stamina and air control must agree with the HUD.",
       "tags": [
-        "phase06",
+        "survivors",
         "rendered"
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase06-solo.cjs",
+      "driver": "src/godot-game/tests/scenarios/survivors-solo.cjs",
       "setup": "Field seed with actual carried load.",
       "actions": [
         "Walk, hold Shift+D, jump, reverse in air, land, open I and press Space."
@@ -89,10 +89,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase06.solo.inventory",
+      "id": "survivors.solo.inventory",
       "adapter": "scenario",
-      "group": "phase06.solo",
-      "runGroup": "phase06.solo",
+      "group": "survivors.solo",
+      "runGroup": "survivors.solo",
       "order": 3,
       "owner": 6,
       "tier": 3,
@@ -112,11 +112,11 @@
       "importance": "High",
       "rationale": "Only actual native controls can prove physical inventory and preview behavior.",
       "tags": [
-        "phase06",
+        "survivors",
         "rendered"
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase06-solo.cjs",
+      "driver": "src/godot-game/tests/scenarios/survivors-solo.cjs",
       "setup": "Field seed with a nested pouch, six berries and rotatable arrows.",
       "actions": [
         "Open equipment and bags, assign a berry stack, split it, rotate arrows into an empty cell and use slot 1."
@@ -136,10 +136,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase06.solo.stash",
+      "id": "survivors.solo.stash",
       "adapter": "scenario",
-      "group": "phase06.solo",
-      "runGroup": "phase06.solo",
+      "group": "survivors.solo",
+      "runGroup": "survivors.solo",
       "order": 4,
       "owner": 6,
       "tier": 3,
@@ -157,11 +157,11 @@
       "importance": "High",
       "rationale": "Native paging and scoped withdrawal must stay consistent with actual authority.",
       "tags": [
-        "phase06",
+        "survivors",
         "rendered"
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase06-solo.cjs",
+      "driver": "src/godot-game/tests/scenarios/survivors-solo.cjs",
       "setup": "Field seed with the stash within reach and two configured pages.",
       "actions": [
         "At the main building press E (the camp window opens on Stash with the stash selected), choose each overlapping NPC target through NearbyTarget and close with Close camp; press E again, move page forward/back, Ctrl-click money, close with Close camp and leave reach."
@@ -181,10 +181,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase06.solo.combat",
+      "id": "survivors.solo.combat",
       "adapter": "scenario",
-      "group": "phase06.solo",
-      "runGroup": "phase06.solo",
+      "group": "survivors.solo",
+      "runGroup": "survivors.solo",
       "order": 5,
       "owner": 6,
       "tier": 3,
@@ -203,11 +203,11 @@
       "importance": "High",
       "rationale": "Real ammunition and aim must drive the appearance and wear seen by the player.",
       "tags": [
-        "phase06",
+        "survivors",
         "rendered"
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase06-solo.cjs",
+      "driver": "src/godot-game/tests/scenarios/survivors-solo.cjs",
       "setup": "Bow seed, one opposite-hand arrow and stationary hostile bowman.",
       "actions": [
         "Move pointer to aim and click twice, then trigger the stationary hostile through its fixture route."
@@ -227,10 +227,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase06.solo.life",
+      "id": "survivors.solo.life",
       "adapter": "scenario",
-      "group": "phase06.solo",
-      "runGroup": "phase06.solo",
+      "group": "survivors.solo",
+      "runGroup": "survivors.solo",
       "order": 6,
       "owner": 6,
       "tier": 3,
@@ -249,11 +249,11 @@
       "importance": "High",
       "rationale": "A native death and explicit transfer must keep the actual old gear on the corpse.",
       "tags": [
-        "phase06",
+        "survivors",
         "rendered"
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase06-solo.cjs",
+      "driver": "src/godot-game/tests/scenarios/survivors-solo.cjs",
       "setup": "Life seed with actual armor and a one-health controlled survivor.",
       "actions": [
         "Trigger stationary melee, inspect spectator card, click Respawn and step the empty lifetime."
@@ -273,10 +273,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase06.lan.population",
+      "id": "survivors.lan.population",
       "adapter": "scenario",
-      "group": "phase06.lan",
-      "runGroup": "phase06.lan",
+      "group": "survivors.lan",
+      "runGroup": "survivors.lan",
       "order": 1,
       "owner": 6,
       "tier": 3,
@@ -293,11 +293,11 @@
       "importance": "High",
       "rationale": "Two real instruments are needed to verify shared presentation and separate private views.",
       "tags": [
-        "phase06",
+        "survivors",
         "rendered"
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase06-lan.cjs",
+      "driver": "src/godot-game/tests/scenarios/survivors-lan.cjs",
       "setup": "Ordinary Host and one isolated guest profile on an owned loopback port.",
       "actions": [
         "Physically join the guest then move it with D."
@@ -318,10 +318,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase06.lan.conflicts",
+      "id": "survivors.lan.conflicts",
       "adapter": "scenario",
-      "group": "phase06.lan",
-      "runGroup": "phase06.lan",
+      "group": "survivors.lan",
+      "runGroup": "survivors.lan",
       "order": 2,
       "owner": 6,
       "tier": 3,
@@ -339,11 +339,11 @@
       "importance": "High",
       "rationale": "Only the first withdrawal may take the shared item, and each physical panel must show its current rights.",
       "tags": [
-        "phase06",
+        "survivors",
         "rendered"
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase06-lan.cjs",
+      "driver": "src/godot-game/tests/scenarios/survivors-lan.cjs",
       "setup": "Field seed with host and one guest near the same stash.",
       "actions": [
         "At the main building press E on both roles (the camp window opens on Stash with the stash selected), try the original cell from the host then the guest, test movement capture, close with Close camp and leave reach."
@@ -364,10 +364,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase06.lan.succession",
+      "id": "survivors.lan.succession",
       "adapter": "scenario",
-      "group": "phase06.lan",
-      "runGroup": "phase06.lan",
+      "group": "survivors.lan",
+      "runGroup": "survivors.lan",
       "order": 3,
       "owner": 6,
       "tier": 3,
@@ -387,11 +387,11 @@
       "importance": "High",
       "rationale": "Same-lifetime control and camera require actual separate native roles.",
       "tags": [
-        "phase06",
+        "survivors",
         "rendered"
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase06-lan.cjs",
+      "driver": "src/godot-game/tests/scenarios/survivors-lan.cjs",
       "setup": "Life seed with host and one ordinary bound guest profile.",
       "actions": [
         "Trigger real melee, follow the only teammate by Next, leave and rejoin it, follow it by Previous, leave and rejoin it again, follow it from the list, then click Respawn."
@@ -412,14 +412,14 @@
       "phaseEnd": true
     },
     {
-      "id": "phase06.lan.population.four-player",
+      "id": "survivors.lan.population.four-player",
       "adapter": "scenario",
-      "group": "phase06.lan",
-      "runGroup": "phase06.lan.four-player",
+      "group": "survivors.lan",
+      "runGroup": "survivors.lan.four-player",
       "order": 1,
       "owner": 11,
       "status": "planned",
-      "variantOf": "phase06.lan.population",
+      "variantOf": "survivors.lan.population",
       "tier": 3,
       "needsGameWindow": true,
       "title": "Observe a normal four-role production roster",
@@ -434,11 +434,11 @@
       "importance": "High",
       "rationale": "The four-player rendered form of this case needs a host and three guests (06-CONTEXT D-49): observe a normal four-role production roster.",
       "tags": [
-        "phase06",
+        "survivors",
         "rendered"
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase06-lan.cjs",
+      "driver": "src/godot-game/tests/scenarios/survivors-lan.cjs",
       "setup": "Ordinary Host and three isolated guest profiles on an owned loopback port.",
       "actions": [
         "Physically join each role then move one guest with D."
@@ -460,14 +460,14 @@
       "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port."
     },
     {
-      "id": "phase06.lan.conflicts.four-player",
+      "id": "survivors.lan.conflicts.four-player",
       "adapter": "scenario",
-      "group": "phase06.lan",
-      "runGroup": "phase06.lan.four-player",
+      "group": "survivors.lan",
+      "runGroup": "survivors.lan.four-player",
       "order": 2,
       "owner": 11,
       "status": "planned",
-      "variantOf": "phase06.lan.conflicts",
+      "variantOf": "survivors.lan.conflicts",
       "tier": 3,
       "needsGameWindow": true,
       "title": "Observe contested stash and recipient correction",
@@ -483,11 +483,11 @@
       "importance": "High",
       "rationale": "The four-player rendered form of this case needs a host and three guests (06-CONTEXT D-49): observe contested stash and recipient correction.",
       "tags": [
-        "phase06",
+        "survivors",
         "rendered"
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase06-lan.cjs",
+      "driver": "src/godot-game/tests/scenarios/survivors-lan.cjs",
       "setup": "Field seed with host and three guests near the same stash.",
       "actions": [
         "At the main building press E on the contesting guests (the camp window opens on Stash with the stash selected), try the original cell from two guests, test movement capture, close with Close camp and leave reach."
@@ -509,14 +509,14 @@
       "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port."
     },
     {
-      "id": "phase06.lan.succession.four-player",
+      "id": "survivors.lan.succession.four-player",
       "adapter": "scenario",
-      "group": "phase06.lan",
-      "runGroup": "phase06.lan.four-player",
+      "group": "survivors.lan",
+      "runGroup": "survivors.lan.four-player",
       "order": 3,
       "owner": 11,
       "status": "planned",
-      "variantOf": "phase06.lan.succession",
+      "variantOf": "survivors.lan.succession",
       "tier": 3,
       "needsGameWindow": true,
       "title": "Follow, lose a teammate and explicitly Respawn",
@@ -534,11 +534,11 @@
       "importance": "High",
       "rationale": "The four-player rendered form of this case needs a host and three guests (06-CONTEXT D-49): follow, lose a teammate and explicitly Respawn.",
       "tags": [
-        "phase06",
+        "survivors",
         "rendered"
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase06-lan.cjs",
+      "driver": "src/godot-game/tests/scenarios/survivors-lan.cjs",
       "setup": "Life seed with host and three ordinary bound guest profiles.",
       "actions": [
         "Trigger real melee, follow Next/Previous/list, leave and rejoin the selected guest, then click Respawn."
@@ -560,10 +560,10 @@
       "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port."
     },
     {
-      "id": "phase06.headless.world",
+      "id": "survivors.headless.world",
       "adapter": "scenario",
-      "group": "phase06.headless",
-      "runGroup": "phase06.headless",
+      "group": "survivors.headless",
+      "runGroup": "survivors.headless",
       "order": 1,
       "owner": 6,
       "tier": 2,
@@ -574,11 +574,11 @@
       "importance": "High",
       "rationale": "Stationary range and air control must be observable in the production scene.",
       "tags": [
-        "phase06",
+        "survivors",
         "headless"
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase06-headless.cjs",
+      "driver": "src/godot-game/tests/scenarios/survivors-headless.cjs",
       "setup": "Start the field fixture with ordinary Start.",
       "actions": [
         "Hold and release D, then press Space."
@@ -595,10 +595,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase06.headless.start",
+      "id": "survivors.headless.start",
       "adapter": "scenario",
-      "group": "phase06.headless",
-      "runGroup": "phase06.headless",
+      "group": "survivors.headless",
+      "runGroup": "survivors.headless",
       "order": 2,
       "owner": 6,
       "tier": 2,
@@ -609,11 +609,11 @@
       "importance": "High",
       "rationale": "The fixture must leave normal roster and stash construction unchanged.",
       "tags": [
-        "phase06",
+        "survivors",
         "headless"
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase06-headless.cjs",
+      "driver": "src/godot-game/tests/scenarios/survivors-headless.cjs",
       "setup": "Start normally with a fresh run in the same process.",
       "actions": [
         "Move into stash reach and browse every actual page."
@@ -630,10 +630,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase06.headless.inventory",
+      "id": "survivors.headless.inventory",
       "adapter": "scenario",
-      "group": "phase06.headless",
-      "runGroup": "phase06.headless",
+      "group": "survivors.headless",
+      "runGroup": "survivors.headless",
       "order": 3,
       "owner": 6,
       "tier": 2,
@@ -644,11 +644,11 @@
       "importance": "High",
       "rationale": "Nested carried identity and stale stamps must survive the native authority boundary.",
       "tags": [
-        "phase06",
+        "survivors",
         "headless"
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase06-headless.cjs",
+      "driver": "src/godot-game/tests/scenarios/survivors-headless.cjs",
       "setup": "Start the field fixture with a worn bag and pouch.",
       "actions": [
         "Open I, request matching nested scopes, assign berries, close and press 1 twice, then submit the stale item reference."
@@ -665,10 +665,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase06.headless.combat",
+      "id": "survivors.headless.combat",
       "adapter": "scenario",
-      "group": "phase06.headless",
-      "runGroup": "phase06.headless",
+      "group": "survivors.headless",
+      "runGroup": "survivors.headless",
       "order": 4,
       "owner": 6,
       "tier": 2,
@@ -679,11 +679,11 @@
       "importance": "High",
       "rationale": "The native input must consume actual ammo and the fixture must use actual defense damage.",
       "tags": [
-        "phase06",
+        "survivors",
         "headless"
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase06-headless.cjs",
+      "driver": "src/godot-game/tests/scenarios/survivors-headless.cjs",
       "setup": "Start the bow fixture with one opposite-hand arrow.",
       "actions": [
         "Click to shoot twice, then trigger the stationary bowman and advance host time."
@@ -700,10 +700,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase06.headless.lifecycle",
+      "id": "survivors.headless.lifecycle",
       "adapter": "scenario",
-      "group": "phase06.headless",
-      "runGroup": "phase06.headless",
+      "group": "survivors.headless",
+      "runGroup": "survivors.headless",
       "order": 5,
       "owner": 6,
       "tier": 2,
@@ -714,11 +714,11 @@
       "importance": "High",
       "rationale": "Death must revoke private authority immediately and permit only a fresh eligible survivor.",
       "tags": [
-        "phase06",
+        "survivors",
         "headless"
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase06-headless.cjs",
+      "driver": "src/godot-game/tests/scenarios/survivors-headless.cjs",
       "setup": "Start the one-health life fixture.",
       "actions": [
         "Trigger stationary melee, wait the gate, activate Respawn and advance host time."
@@ -735,10 +735,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase06.headless.lan-privacy",
+      "id": "survivors.headless.lan-privacy",
       "adapter": "scenario",
-      "group": "phase06.headless",
-      "runGroup": "phase06.headless",
+      "group": "survivors.headless",
+      "runGroup": "survivors.headless",
       "order": 6,
       "owner": 6,
       "tier": 2,
@@ -749,11 +749,11 @@
       "importance": "High",
       "rationale": "Real ENet recipients must not receive another player’s private stamps or remote stash results.",
       "tags": [
-        "phase06",
+        "survivors",
         "headless"
       ],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase06-headless.cjs",
+      "driver": "src/godot-game/tests/scenarios/survivors-headless.cjs",
       "setup": "Host the field fixture and join three isolated profiles on one owned loopback port.",
       "actions": [
         "Observe all roles, race two current references to one stash item then leave its reach."
@@ -862,10 +862,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase06.packaged",
+      "id": "survivors.packaged",
       "adapter": "scenario",
-      "group": "phase06.packaged",
-      "runGroup": "phase06.packaged",
+      "group": "survivors.packaged",
+      "runGroup": "survivors.packaged",
       "order": 1,
       "owner": 6,
       "tier": 2,
@@ -873,9 +873,9 @@
       "requirements": ["CHAR-01", "INV-01", "RUN-01"],
       "importance": "High",
       "rationale": "Editor resources can resolve correctly while the released runtime has a missing or invalid dependency.",
-      "tags": ["phase06", "headless"],
+      "tags": ["survivors", "headless"],
       "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase06-packaged.cjs",
+      "driver": "src/godot-game/tests/scenarios/survivors-packaged.cjs",
       "setup": "Export the current source with the pinned Windows release template and a clean isolated profile.",
       "actions": ["Boot the unmodified release into the normal menu.",
         "Use the owned probe companion for Start, movement, inventory and the two invalid configuration paths."],
@@ -889,8 +889,8 @@
     {
       "id": "TEST-11",
       "adapter": "procedure",
-      "group": "phase11.certification",
-      "runGroup": "phase11.certification",
+      "group": "nightly.certification",
+      "runGroup": "nightly.certification",
       "order": 1,
       "owner": 11,
       "title": "Scheduled full regression testing",
@@ -910,8 +910,8 @@
     {
       "id": "TEST-12",
       "adapter": "procedure",
-      "group": "phase11.certification",
-      "runGroup": "phase11.certification",
+      "group": "nightly.certification",
+      "runGroup": "nightly.certification",
       "order": 2,
       "owner": 11,
       "title": "Complete runner and platform certification",
@@ -1004,10 +1004,10 @@
       "evidence": ["build and campaign configuration", "real elapsed-time and battle record", "save and resume observations", "nonempty corpse and loot-pile accounting", "inventory and progression checks"]
     },
     {
-      "id": "phase07.headless.clock",
+      "id": "camp.headless.clock",
       "adapter": "scenario",
-      "group": "phase07.headless",
-      "runGroup": "phase07.headless",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
       "order": 1,
       "owner": 7,
       "tier": 2,
@@ -1022,11 +1022,11 @@
       "importance": "High",
       "rationale": "Duplicated or lost daily events corrupt food and wildlife: a replayed dawn refills plants and adds animals twice, and a missed one leaves the camp without them.",
       "tags": [
-        "phase07",
+        "camp",
         "headless"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp fixture with ordinary Start in the solo process.",
       "actions": [
         "Advance host time to 905 000 ms with fixture-step, stepping at most 1 s within 5 s of each clock edge."
@@ -1044,10 +1044,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase07.headless.sales",
+      "id": "camp.headless.sales",
       "adapter": "scenario",
-      "group": "phase07.headless",
-      "runGroup": "phase07.headless",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
       "order": 2,
       "owner": 7,
       "tier": 2,
@@ -1066,11 +1066,11 @@
       "importance": "High",
       "rationale": "A sale or purchase that pays the wrong party, charges twice or admits a recruit past the fireside limit corrupts the camp's physical money and population.",
       "tags": [
-        "phase07",
+        "camp",
         "headless"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp fixture with ordinary Start and walk to the main building.",
       "actions": [
         "Open the camp window with E, sell every stash food through Food sales, withdraw one money stack on the Stash tab, then recruit, recruit again over the limit, assign a gatherer and recruit once more on the People tab."
@@ -1088,10 +1088,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase07.headless.roles",
+      "id": "camp.headless.roles",
       "adapter": "scenario",
-      "group": "phase07.headless",
-      "runGroup": "phase07.headless",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
       "order": 3,
       "owner": 7,
       "tier": 2,
@@ -1107,11 +1107,11 @@
       "importance": "High",
       "rationale": "Role equipment must move as real possessions: a created bow, a lost deposit or a charged refusal breaks the stash and the money ledger.",
       "tags": [
-        "phase07",
+        "camp",
         "headless"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp fixture, walk to the main building and withdraw one money stack.",
       "actions": [
         "Assign hunters to one more survivor than the stash has bows and a melee warrior, try an away and a same-role change, then unassign a returning hunter."
@@ -1129,10 +1129,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase07.headless.gathering",
+      "id": "camp.headless.gathering",
       "adapter": "scenario",
-      "group": "phase07.headless",
-      "runGroup": "phase07.headless",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
       "order": 4,
       "owner": 7,
       "tier": 2,
@@ -1148,11 +1148,11 @@
       "importance": "High",
       "rationale": "Gathering that outruns its 3 s work, loses or duplicates delivered food, or never eats when hurt starves the camp or creates food from nothing.",
       "tags": [
-        "phase07",
+        "camp",
         "headless"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp fixture, walk to the main building and withdraw one money stack.",
       "actions": [
         "Recruit and assign a gatherer on the People tab, step until it delivers and gathers again at a left plant, then fire the ranged stand-in at it twice."
@@ -1170,10 +1170,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase07.headless.hunting",
+      "id": "camp.headless.hunting",
       "adapter": "scenario",
-      "group": "phase07.headless",
-      "runGroup": "phase07.headless",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
       "order": 5,
       "owner": 7,
       "tier": 2,
@@ -1189,11 +1189,11 @@
       "importance": "High",
       "rationale": "A hunter that crosses its border or a portal, takes gear that is not in the stash, or meat that never reaches the stash breaks food supply and possession rules.",
       "tags": [
-        "phase07",
+        "camp",
         "headless"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp fixture, walk to the main building and withdraw one money stack.",
       "actions": [
         "Recruit and assign a hunter on the People tab, then step until its kill is emptied and it restocks arrows."
@@ -1211,10 +1211,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase07.headless.safety",
+      "id": "camp.headless.safety",
       "adapter": "scenario",
-      "group": "phase07.headless",
-      "runGroup": "phase07.headless",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
       "order": 6,
       "owner": 7,
       "tier": 2,
@@ -1230,11 +1230,11 @@
       "importance": "High",
       "rationale": "Civilians that stay in danger or teleport home, or warriors that do not engage, lose survivors and their possessions.",
       "tags": [
-        "phase07",
+        "camp",
         "headless"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp-breach fixture, walk to the main building and withdraw one money stack.",
       "actions": [
         "Recruit a melee warrior, recruit again inside the breach and make that recruit a hunter, then step through the fight and into the night."
@@ -1252,10 +1252,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase07.headless.hauling",
+      "id": "camp.headless.hauling",
       "adapter": "scenario",
-      "group": "phase07.headless",
-      "runGroup": "phase07.headless",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
       "order": 7,
       "owner": 7,
       "tier": 2,
@@ -1271,11 +1271,11 @@
       "importance": "High",
       "rationale": "Hauling that duplicates, loses or relocates a corpse item outside its carrier breaks the one-place rule for possessions and money.",
       "tags": [
-        "phase07",
+        "camp",
         "headless"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp fixture, walk to the main building, withdraw one money stack and open left.wall.1's site panel.",
       "actions": [
         "Let the ranged stand-in kill the player, respawn, kill a loaded hauler heading east, wait for the haulers, take one item from the carrier corpse and list every corpse, the stash and the own inventory."
@@ -1293,10 +1293,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase07.headless.walls",
+      "id": "camp.headless.walls",
       "adapter": "scenario",
-      "group": "phase07.headless",
-      "runGroup": "phase07.headless",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
       "order": 8,
       "owner": 7,
       "tier": 2,
@@ -1315,11 +1315,11 @@
       "importance": "High",
       "rationale": "A frame, border or guard post that is wrong after construction, destruction or rebuild charges money for a defense the camp does not have.",
       "tags": [
-        "phase07",
+        "camp",
         "headless"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp fixture, walk to the main building and withdraw one money stack.",
       "actions": [
         "Order left.wall.1 from its site panel, assign a melee warrior, destroy the wall with stand-in arrows, rebuild it, then use the site selector and leave with Escape."
@@ -1337,10 +1337,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase07.headless.repairs",
+      "id": "camp.headless.repairs",
       "adapter": "scenario",
-      "group": "phase07.headless",
-      "runGroup": "phase07.headless",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
       "order": 9,
       "owner": 7,
       "tier": 2,
@@ -1360,11 +1360,11 @@
       "importance": "High",
       "rationale": "A repair that charges twice, misses damage taken during the order or serves orders out of priority wastes money and leaves the camp exposed.",
       "tags": [
-        "phase07",
+        "camp",
         "headless"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp-works fixture, equip a stash backpack and withdraw three money stacks.",
       "actions": [
         "Damage the main building, build and damage right.wall.1, make every survivor a gatherer, buy the main and wall repairs, the right tower and right.clearing.1, then return one gatherer to unassigned work and shoot the wall during and after its repair."
@@ -1382,10 +1382,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase07.headless.main-tiers",
+      "id": "camp.headless.main-tiers",
       "adapter": "scenario",
-      "group": "phase07.headless",
-      "runGroup": "phase07.headless",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
       "order": 10,
       "owner": 7,
       "tier": 2,
@@ -1404,11 +1404,11 @@
       "importance": "High",
       "rationale": "An upgrade that changes tier, health or the fireside limit before it completes, or that ignores the main tier requirement, sells capacity the camp does not have.",
       "tags": [
-        "phase07",
+        "camp",
         "headless"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp-works fixture, equip a stash backpack and withdraw money before each purchase.",
       "actions": [
         "Build right.wall.1, try its upgrade at main tier 1, buy both main upgrades from the Main building tab and the wall upgrade after main tier 2."
@@ -1426,10 +1426,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase07.headless.guards",
+      "id": "camp.headless.guards",
       "adapter": "scenario",
-      "group": "phase07.headless",
-      "runGroup": "phase07.headless",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
       "order": 11,
       "owner": 7,
       "tier": 2,
@@ -1446,11 +1446,11 @@
       "importance": "High",
       "rationale": "A tower guard that picks the wrong target, shoots wildlife, refunds or keeps a destroyed frame, or adds survivors breaks paid defense and population.",
       "tags": [
-        "phase07",
+        "camp",
         "headless"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp fixture, walk to the main building and withdraw one money stack.",
       "actions": [
         "Order left.tower.1, destroy the frame with stand-in arrows, buy it again and let it complete, then let a stand-in shoot the tower."
@@ -1468,10 +1468,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase07.headless.clearing",
+      "id": "camp.headless.clearing",
       "adapter": "scenario",
-      "group": "phase07.headless",
-      "runGroup": "phase07.headless",
+      "group": "camp.headless",
+      "runGroup": "camp.headless",
       "order": 12,
       "owner": 7,
       "tier": 2,
@@ -1490,11 +1490,11 @@
       "importance": "High",
       "rationale": "A clearing that creates wood, removes plants, charges again after a night or lets the player cross an active portal corrupts territory and money.",
       "tags": [
-        "phase07",
+        "camp",
         "headless"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-headless.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp-portal fixture, walk to the main building and withdraw one money stack.",
       "actions": [
         "Clear left.clearing.1, buy left.clearing.2 shortly before nightfall, advance to the next dawn, buy left.wall.3 and walk and jump into left.portal.2."
@@ -1512,10 +1512,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase07.headless.lan.races",
+      "id": "camp.headless.lan.races",
       "adapter": "scenario",
-      "group": "phase07.headless",
-      "runGroup": "phase07.headless.lan",
+      "group": "camp.headless",
+      "runGroup": "camp.headless.lan",
       "order": 1,
       "owner": 7,
       "tier": 2,
@@ -1535,11 +1535,11 @@
       "importance": "High",
       "rationale": "A race with two winners, a charged loser or diverged peers duplicates money, survivors or orders across the LAN.",
       "tags": [
-        "phase07",
+        "camp",
         "headless"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-headless-lan.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-headless-lan.cjs",
       "setup": "Start the camp-works fixture on a host, join one guest and withdraw one money stack on each peer.",
       "actions": [
         "Race two recruits for the last fireside place, two role changes on one survivor, a stale meat sale after a live clamp, and two orders on one site, each between the host and the guest."
@@ -1560,10 +1560,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase07.headless.lan.orders",
+      "id": "camp.headless.lan.orders",
       "adapter": "scenario",
-      "group": "phase07.headless",
-      "runGroup": "phase07.headless.lan",
+      "group": "camp.headless",
+      "runGroup": "camp.headless.lan",
       "order": 2,
       "owner": 7,
       "tier": 2,
@@ -1581,11 +1581,11 @@
       "importance": "High",
       "rationale": "Peers that disagree on frame progress, repair health or charges show a different camp than the host pays for.",
       "tags": [
-        "phase07",
+        "camp",
         "headless"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-headless-lan.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-headless-lan.cjs",
       "setup": "Start the camp-works fixture on a host, join one guest and withdraw one money stack on each peer.",
       "actions": [
         "The guest builds right.wall.1, the wall is damaged, the host tries to buy its repair from the main building, then the host and the guest try to buy it together at the wall, and the wall is hit during the repair."
@@ -1606,10 +1606,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase07.headless.lan.spectator",
+      "id": "camp.headless.lan.spectator",
       "adapter": "scenario",
-      "group": "phase07.headless",
-      "runGroup": "phase07.headless.lan",
+      "group": "camp.headless",
+      "runGroup": "camp.headless.lan",
       "order": 3,
       "owner": 7,
       "tier": 2,
@@ -1625,11 +1625,11 @@
       "importance": "High",
       "rationale": "A dead guest that keeps its camp scope or window could spend or see private camp state it no longer has.",
       "tags": [
-        "phase07",
+        "camp",
         "headless"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-headless-lan.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-headless-lan.cjs",
       "setup": "Start the camp-breach fixture on a host, join one guest and withdraw one money stack on the host.",
       "actions": [
         "guest-1 opens the People tab at the main building and is shot dead, presses E while dead, the host recruits, guest-1 respawns and presses E at the main building."
@@ -1650,10 +1650,10 @@
       "phaseEnd": true
     },
     {
-      "id": "phase07.solo.window",
+      "id": "camp.solo.window",
       "adapter": "scenario",
-      "group": "phase07.solo",
-      "runGroup": "phase07.solo",
+      "group": "camp.solo",
+      "runGroup": "camp.solo",
       "order": 1,
       "owner": 7,
       "tier": 3,
@@ -1671,13 +1671,13 @@
       "importance": "High",
       "rationale": "A camp window that covers the HUD action row, leaks world input or loses bag state blocks play at the main building.",
       "tags": [
-        "phase07",
+        "camp",
         "rendered",
         "solo-rendered",
         "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-solo.cjs",
       "setup": "Start the camp fixture with ordinary Start in the owned 1280 by 720 solo window.",
       "actions": [
         "Read the main-building hint and press E; on Stash take berries, assign them to quick slot 1, open the equipped bag and right-click one of its items.",
@@ -1699,10 +1699,10 @@
       "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
     },
     {
-      "id": "phase07.solo.people",
+      "id": "camp.solo.people",
       "adapter": "scenario",
-      "group": "phase07.solo",
-      "runGroup": "phase07.solo",
+      "group": "camp.solo",
+      "runGroup": "camp.solo",
       "order": 2,
       "owner": 7,
       "tier": 3,
@@ -1723,13 +1723,13 @@
       "importance": "High",
       "rationale": "Wrong recruit or job charges, wrong fireside or group counts, or jobs offered to away or controlled survivors would spend money the player cannot see or staff the camp wrongly.",
       "tags": [
-        "phase07",
+        "camp",
         "rendered",
         "solo-rendered",
         "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-solo.cjs",
       "setup": "Start the camp-works fixture with ordinary Start in the owned 1280 by 720 solo window.",
       "actions": [
         "Press E, equip a stash backpack and withdraw two money stacks; on People select the controlled survivor and buy recruits until Buy recruit is disabled.",
@@ -1750,10 +1750,10 @@
       "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
     },
     {
-      "id": "phase07.solo.sales",
+      "id": "camp.solo.sales",
       "adapter": "scenario",
-      "group": "phase07.solo",
-      "runGroup": "phase07.solo",
+      "group": "camp.solo",
+      "runGroup": "camp.solo",
       "order": 3,
       "owner": 7,
       "tier": 3,
@@ -1769,13 +1769,13 @@
       "importance": "High",
       "rationale": "A quote that disagrees with the stash, a typed digit that leaks into the world, or proceeds paid to carried money would give wrong charges and break the shared economy.",
       "tags": [
-        "phase07",
+        "camp",
         "rendered",
         "solo-rendered",
         "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-solo.cjs",
       "setup": "Start the camp fixture with ordinary Start in the owned 1280 by 720 solo window.",
       "actions": [
         "Press E, open Food sales, select berries, increase twice and decrease once, type 3, then 0 and the stock plus one, and press Escape.",
@@ -1796,10 +1796,10 @@
       "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
     },
     {
-      "id": "phase07.solo.sites",
+      "id": "camp.solo.sites",
       "adapter": "scenario",
-      "group": "phase07.solo",
-      "runGroup": "phase07.solo",
+      "group": "camp.solo",
+      "runGroup": "camp.solo",
       "order": 4,
       "owner": 7,
       "tier": 3,
@@ -1820,13 +1820,13 @@
       "importance": "High",
       "rationale": "A site panel that covers the HUD, a lost or doubly charged order, or a work cue shown far from the site would leave construction stuck or unclear at the border.",
       "tags": [
-        "phase07",
+        "camp",
         "rendered",
         "solo-rendered",
         "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-solo.cjs",
       "setup": "Start the camp-works fixture with ordinary Start in the owned 1280 by 720 solo window.",
       "actions": [
         "Withdraw two stacks; at left.tower.1 read the hint and open the panel; where both left sites are in reach choose the other one in the selector and press Escape twice.",
@@ -1847,10 +1847,10 @@
       "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
     },
     {
-      "id": "phase07.solo.repairs",
+      "id": "camp.solo.repairs",
       "adapter": "scenario",
-      "group": "phase07.solo",
-      "runGroup": "phase07.solo",
+      "group": "camp.solo",
+      "runGroup": "camp.solo",
       "order": 5,
       "owner": 7,
       "tier": 3,
@@ -1872,13 +1872,13 @@
       "importance": "High",
       "rationale": "A repair that charges again for new damage, stops before full health, or a ruin that cannot be rebuilt would leave the border open and drain the stash.",
       "tags": [
-        "phase07",
+        "camp",
         "rendered",
         "solo-rendered",
         "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-solo.cjs",
       "setup": "Start the camp-works fixture with ordinary Start in the owned 1280 by 720 solo window.",
       "actions": [
         "Withdraw two stacks, build right.wall.1 and step until completed; fire three stand-in arrows at it; buy its repair, fire one arrow during the repair and step until closed.",
@@ -1899,10 +1899,10 @@
       "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
     },
     {
-      "id": "phase07.solo.main",
+      "id": "camp.solo.main",
       "adapter": "scenario",
-      "group": "phase07.solo",
-      "runGroup": "phase07.solo",
+      "group": "camp.solo",
+      "runGroup": "camp.solo",
       "order": 6,
       "owner": 7,
       "tier": 3,
@@ -1923,13 +1923,13 @@
       "importance": "High",
       "rationale": "An upgrade that changes the fireside limit early, adds survivors, or offers paid work at full health would give wrong counts and charges on the camp's main screen.",
       "tags": [
-        "phase07",
+        "camp",
         "rendered",
         "solo-rendered",
         "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-solo.cjs",
       "setup": "Start the camp-works fixture with ordinary Start in the owned 1280 by 720 solo window.",
       "actions": [
         "Equip a stash backpack and withdraw two stacks; on Main building buy the upgrade, check People during it and step until tier 2.",
@@ -1950,10 +1950,10 @@
       "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
     },
     {
-      "id": "phase07.solo.night",
+      "id": "camp.solo.night",
       "adapter": "scenario",
-      "group": "phase07.solo",
-      "runGroup": "phase07.solo",
+      "group": "camp.solo",
+      "runGroup": "camp.solo",
       "order": 7,
       "owner": 7,
       "tier": 3,
@@ -1971,13 +1971,13 @@
       "importance": "High",
       "rationale": "A silent or repeated nightfall interruption would leave a hunter exposed outside the walls without the player noticing.",
       "tags": [
-        "phase07",
+        "camp",
         "rendered",
         "solo-rendered",
         "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-solo.cjs",
       "setup": "Start the camp fixture with ordinary Start in the owned 1280 by 720 solo window.",
       "actions": [
         "Withdraw one stack, give the lowest unassigned survivor the hunter job, press I and walk 40 u east of the main building; step until a carcass is in view.",
@@ -1998,10 +1998,10 @@
       "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
     },
     {
-      "id": "phase07.solo.danger",
+      "id": "camp.solo.danger",
       "adapter": "scenario",
-      "group": "phase07.solo",
-      "runGroup": "phase07.solo",
+      "group": "camp.solo",
+      "runGroup": "camp.solo",
       "order": 8,
       "owner": 7,
       "tier": 3,
@@ -2019,13 +2019,13 @@
       "importance": "High",
       "rationale": "A silent danger interruption, or a camp window that survives death or reopens while dead, would hide danger or let a spectator spend.",
       "tags": [
-        "phase07",
+        "camp",
         "rendered",
         "solo-rendered",
         "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-solo.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-solo.cjs",
       "setup": "Start the camp-breach fixture with ordinary Start in the owned 1280 by 720 solo window.",
       "actions": [
         "Withdraw one stack and buy a recruit on People, letting real time run 3 s; walk until the player is nearest the pair at the main building, open People and take aimed arrows until death.",
@@ -2046,10 +2046,10 @@
       "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
     },
     {
-      "id": "phase07.lan.purchase",
+      "id": "camp.lan.purchase",
       "adapter": "scenario",
-      "group": "phase07.lan",
-      "runGroup": "phase07.lan",
+      "group": "camp.lan",
+      "runGroup": "camp.lan",
       "order": 1,
       "owner": 7,
       "tier": 3,
@@ -2067,14 +2067,14 @@
       "importance": "High",
       "rationale": "A guest purchase charged to the wrong player, counts that diverge between windows, or private camp state in the public world would break shared camp play.",
       "tags": [
-        "phase07",
+        "camp",
         "rendered",
         "lan",
         "solo-rendered",
         "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-lan.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-lan.cjs",
       "setup": "Host the camp fixture and join one guest by address.",
       "actions": [
         "The guest reads its main-building hint and presses E; each peer, focused in turn, withdraws one stack on its own Stash tab; the guest buys a recruit on People.",
@@ -2097,10 +2097,10 @@
       "freshProcessReason": "The whole group needs the same two native windows, isolated profiles and port."
     },
     {
-      "id": "phase07.lan.sales",
+      "id": "camp.lan.sales",
       "adapter": "scenario",
-      "group": "phase07.lan",
-      "runGroup": "phase07.lan",
+      "group": "camp.lan",
+      "runGroup": "camp.lan",
       "order": 2,
       "owner": 7,
       "tier": 3,
@@ -2117,14 +2117,14 @@
       "importance": "High",
       "rationale": "A quote that does not follow the shared stash, or a contested sale paid twice or to carried money, would corrupt the shared economy.",
       "tags": [
-        "phase07",
+        "camp",
         "rendered",
         "lan",
         "solo-rendered",
         "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-lan.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-lan.cjs",
       "setup": "Host the camp fixture and join one guest by address.",
       "actions": [
         "Both press E, open Food sales and select meat; the guest activates Max; the host types 3 and sells.",
@@ -2147,10 +2147,10 @@
       "freshProcessReason": "The whole group needs the same two native windows, isolated profiles and port."
     },
     {
-      "id": "phase07.lan.sites",
+      "id": "camp.lan.sites",
       "adapter": "scenario",
-      "group": "phase07.lan",
-      "runGroup": "phase07.lan",
+      "group": "camp.lan",
+      "runGroup": "camp.lan",
       "order": 3,
       "owner": 7,
       "tier": 3,
@@ -2169,14 +2169,14 @@
       "importance": "High",
       "rationale": "Two paid orders for one site, a charged loser, or work progress that differs between windows would drain money and confuse construction.",
       "tags": [
-        "phase07",
+        "camp",
         "rendered",
         "lan",
         "solo-rendered",
         "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-lan.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-lan.cjs",
       "setup": "Host the camp-works fixture and join one guest by address.",
       "actions": [
         "Each peer withdraws one stack; each, focused in turn, walks into left.wall.1 reach and the guest reads its hint; both press E.",
@@ -2199,14 +2199,14 @@
       "freshProcessReason": "The whole group needs the same two native windows, isolated profiles and port."
     },
     {
-      "id": "phase07.lan.purchase.four-player",
+      "id": "camp.lan.purchase.four-player",
       "adapter": "scenario",
-      "group": "phase07.lan",
-      "runGroup": "phase07.lan.four-player",
+      "group": "camp.lan",
+      "runGroup": "camp.lan.four-player",
       "order": 1,
       "owner": 11,
       "status": "planned",
-      "variantOf": "phase07.lan.purchase",
+      "variantOf": "camp.lan.purchase",
       "tier": 3,
       "needsGameWindow": true,
       "title": "Recruit from a guest and see the host fireside overflow after it leaves",
@@ -2222,14 +2222,14 @@
       "importance": "High",
       "rationale": "The four-player rendered form of this case needs a host and three guests (07-CONTEXT D-27 and D-45: four-player testing is Phase 11; 06-CONTEXT D-49): recruit from a guest and see the host fireside overflow after it leaves.",
       "tags": [
-        "phase07",
+        "camp",
         "rendered",
         "lan",
         "solo-rendered",
         "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-lan.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-lan.cjs",
       "setup": "Host the camp fixture and join three guests by address.",
       "actions": [
         "guest-1 reads its hint, withdraws and buys a recruit; the host buys recruits until Buy recruit is disabled; guest-3 returns to the menu for the overflow."
@@ -2253,14 +2253,14 @@
       "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port."
     },
     {
-      "id": "phase07.lan.sales.four-player",
+      "id": "camp.lan.sales.four-player",
       "adapter": "scenario",
-      "group": "phase07.lan",
-      "runGroup": "phase07.lan.four-player",
+      "group": "camp.lan",
+      "runGroup": "camp.lan.four-player",
       "order": 2,
       "owner": 11,
       "status": "planned",
-      "variantOf": "phase07.lan.sales",
+      "variantOf": "camp.lan.sales",
       "tier": 3,
       "needsGameWindow": true,
       "title": "Clamp a live food quote and contest one Sell on two windows",
@@ -2275,14 +2275,14 @@
       "importance": "High",
       "rationale": "The four-player rendered form of this case needs a host and three guests (07-CONTEXT D-27 and D-45: four-player testing is Phase 11; 06-CONTEXT D-49): clamp a live food quote and contest one Sell on two windows.",
       "tags": [
-        "phase07",
+        "camp",
         "rendered",
         "lan",
         "solo-rendered",
         "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-lan.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-lan.cjs",
       "setup": "Host the camp fixture and join three guests by address.",
       "actions": [
         "guest-1 and guest-2 open Food sales on meat; guest-2 activates Max while guest-1 sells 3; both activate Max and contest Sell from the same resting draws."
@@ -2306,14 +2306,14 @@
       "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port."
     },
     {
-      "id": "phase07.lan.sites.four-player",
+      "id": "camp.lan.sites.four-player",
       "adapter": "scenario",
-      "group": "phase07.lan",
-      "runGroup": "phase07.lan.four-player",
+      "group": "camp.lan",
+      "runGroup": "camp.lan.four-player",
       "order": 3,
       "owner": 11,
       "status": "planned",
-      "variantOf": "phase07.lan.sites",
+      "variantOf": "camp.lan.sites",
       "tier": 3,
       "needsGameWindow": true,
       "title": "Contest one wall order on two windows and share its work progress",
@@ -2330,14 +2330,14 @@
       "importance": "High",
       "rationale": "The four-player rendered form of this case needs a host and three guests (07-CONTEXT D-27 and D-45: four-player testing is Phase 11; 06-CONTEXT D-49): contest one wall order on two windows and share its work progress.",
       "tags": [
-        "phase07",
+        "camp",
         "rendered",
         "lan",
         "solo-rendered",
         "inspection"
       ],
       "procedure": ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/phase07-lan.cjs",
+      "driver": "src/godot-game/tests/scenarios/camp-lan.cjs",
       "setup": "Host the camp-works fixture and join three guests by address.",
       "actions": [
         "guest-1 and guest-2 walk into left.wall.1 reach in turn, press E and contest Order_camp-build from the same resting draws; the host steps until the wall completes."
@@ -2362,14 +2362,14 @@
     }
   ],
   "impact": {
-    "phase06": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/assets/characters/rig/", "src/godot-game/tools/character-rig/", "src/godot-game/game/content/config/", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", "src/godot-game/game/export_presets.cfg", "src/godot-game/tools/asset-pipeline/export.cjs", "src/godot-game/tools/asset-pipeline/layout.cjs", "src/godot-game/tools/asset-pipeline/handoff.json", ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md"],
-    "phase07": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/content/config/", "src/godot-game/game/content/text/", "src/godot-game/game/content/packs/text-data.json", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md"],
+    "survivors": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/assets/characters/rig/", "src/godot-game/tools/character-rig/", "src/godot-game/game/content/config/", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", "src/godot-game/game/export_presets.cfg", "src/godot-game/tools/asset-pipeline/export.cjs", "src/godot-game/tools/asset-pipeline/layout.cjs", "src/godot-game/tools/asset-pipeline/handoff.json", ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md"],
+    "camp": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/content/config/", "src/godot-game/game/content/text/", "src/godot-game/game/content/packs/text-data.json", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md"],
     "pure": ["src/godot-game/core/", "src/godot-game/tests/verification/", "src/godot-game/multiplayer-abstractions/"],
     "foundation": ["src/godot-game/game/foundation/", "src/godot-game/game/assets/characters/rig/", "src/godot-game/tools/character-rig/", "src/godot-game/game/project.godot", "src/godot-game/game/KingdomZombies.csproj", "src/godot-game/game/export_presets.cfg", "src/godot-game/game/.editorconfig", "src/godot-game/game/GeneratedReportAdapter.cs"],
     "solo-proof": ["src/godot-game/tools/gameplay-checks/", "src/godot-game/tools/godot-engine.cjs"],
     "solo-rendered": ["src/godot-game/tools/gameplay-checks/", ".planning/phases/02-playable-foundation/02-SCENARIOS.md"],
     "lan": ["src/godot-game/multiplayer-abstractions/", "src/godot-game/tools/lan-checks/", ".planning/phases/03-four-player-lan-foundation/03-SCENARIOS.md"],
-    "inspection": ["src/godot-game/game/inspection/", "src/godot-game/game/assets/", "src/godot-game/game/content/", "src/godot-game/tools/character-rig/", "src/godot-game/tools/asset-pipeline/scenarios.cjs", "src/godot-game/tools/asset-pipeline/phase5-hub.cjs", "src/godot-game/tools/asset-pipeline/rendered-contracts.cjs", ".planning/phases/04-asset-production/04-SCENARIOS.md"],
+    "inspection": ["src/godot-game/game/inspection/", "src/godot-game/game/assets/", "src/godot-game/game/content/", "src/godot-game/tools/character-rig/", "src/godot-game/tools/asset-pipeline/scenarios.cjs", "src/godot-game/tools/asset-pipeline/hub-smoke.cjs", "src/godot-game/tools/asset-pipeline/rendered-contracts.cjs", ".planning/phases/04-asset-production/04-SCENARIOS.md"],
     "asset-world": ["src/godot-game/game/inspection/WorldPreview.cs", "src/godot-game/game/inspection/world/", "src/godot-game/game/content/world/"],
     "asset-source": ["src/godot-game/tools/asset-pipeline/evidence.cjs", "src/godot-game/tools/asset-pipeline/case-support.cjs", "src/godot-game/tools/asset-pipeline/layout.cjs", "src/godot-game/tools/asset-pipeline/content.cjs", "src/godot-game/tools/asset-pipeline/python.cjs", "src/godot-game/tools/asset-pipeline/python.json", "src/godot-game/production/assets/", "src/godot-game/tools/godot-engine.cjs"],
     "asset-rendered": ["src/godot-game/tools/asset-pipeline/native-observer.cjs", "src/godot-game/tools/asset-pipeline/rendered-process.cjs", "src/godot-game/tools/asset-pipeline/handoff.json"],

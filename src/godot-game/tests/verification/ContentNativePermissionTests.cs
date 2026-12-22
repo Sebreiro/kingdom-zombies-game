@@ -11,7 +11,7 @@ using KingdomZombies.Core;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves actual completed content boundaries independently of historical partial-pack subjects.</summary>
 public sealed class ContentNativePermissionTests
@@ -82,7 +82,7 @@ public sealed class ContentNativePermissionTests
                 BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new InvalidOperationException();
         object? observed = method.Invoke(obj: owner, parameters: [assemblies.RootElement.GetProperty(
                 propertyName: "tierDefinitions")[(tower ? 3 : 0) + tier - 1], sample.RootElement]);
-        string directory = Environment.GetEnvironmentVariable(variable: "PHASE1_RESULT_DIRECTORY")
+        string directory = Environment.GetEnvironmentVariable(variable: "KZ_PROOF_RESULT_DIRECTORY")
                 ?? Path.GetTempPath();
         using (var output = new FileStream(path: Path.Combine(path1: directory,
                 path2: "repair-observation-" + Guid.NewGuid().ToString(format: "N") + ".json"),
@@ -123,7 +123,7 @@ public sealed class ContentNativePermissionTests
         var actual = ContentPack.Load(index: Encoding.UTF8.GetBytes(s: index.ToJsonString()), expectations:
                 CommonRead(path: ContentPack.ExpectedPath), read: name => StringComparer.Ordinal.Equals(x: name,
                         y: path) ? bytes : CommonRead(path: name));
-        string directory = Environment.GetEnvironmentVariable(variable: "PHASE1_RESULT_DIRECTORY")
+        string directory = Environment.GetEnvironmentVariable(variable: "KZ_PROOF_RESULT_DIRECTORY")
                 ?? Path.GetTempPath();
         using var output = new FileStream(path: Path.Combine(path1: directory,
                 path2: "common-load-observation-" + Guid.NewGuid().ToString(format: "N") + ".json"),
@@ -167,7 +167,7 @@ public sealed class ContentNativePermissionTests
         byte[] source = reader.Invoke(obj: null, parameters: [path]) as byte[]
                 ?? throw new InvalidOperationException();
         string observed = Convert.ToHexStringLower(inArray: SHA256.HashData(source: source));
-        string directory = Environment.GetEnvironmentVariable(variable: "PHASE1_RESULT_DIRECTORY")
+        string directory = Environment.GetEnvironmentVariable(variable: "KZ_PROOF_RESULT_DIRECTORY")
                 ?? Path.GetTempPath();
         using var output = new FileStream(path: Path.Combine(path1: directory,
                 path2: "common-fixture-observation-" + Guid.NewGuid().ToString(format: "N") + ".json"),

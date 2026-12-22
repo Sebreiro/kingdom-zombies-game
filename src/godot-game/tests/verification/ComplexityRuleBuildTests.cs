@@ -3,7 +3,7 @@ using System.Text;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>
 /// Proves the runtime section of the root <c>.editorconfig</c> in a real strict build of the copied core project:
 /// CA1502 reports a method of cyclomatic complexity 26 at the method identifier and stays silent at 25, the

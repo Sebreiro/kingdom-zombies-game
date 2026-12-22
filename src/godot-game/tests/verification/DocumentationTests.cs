@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Proves exact documentation navigation with actual compliant and mutated inputs.</summary>
 [Trait("Group", "docs")]
 public sealed class DocumentationTests

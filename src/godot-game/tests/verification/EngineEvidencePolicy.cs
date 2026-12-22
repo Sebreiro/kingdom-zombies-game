@@ -4,10 +4,13 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Requires the complete unique fresh set of actual native surface assertions after cleanup.</summary>
 internal static class EngineEvidencePolicy
 {
+    /// <summary>Prefixes every native surface record the proof scene writes to standard output.</summary>
+    internal const string SurfaceMarker = "ENGINE_PROOF_SURFACE ";
+
     /// <summary>Rejects zero-exit evidence with any missing, duplicate, stale or unknown surface.</summary>
     internal static void Validate(string output, string nonce)
     {
@@ -30,7 +33,7 @@ internal static class EngineEvidencePolicy
         var instances = new Dictionary<int, ulong>();
         var threads = new HashSet<int>();
         foreach (string line in output.Split(separator: '\n').Where(predicate: line => line.StartsWith(
-                value: "PHASE1_SURFACE ", comparisonType: StringComparison.Ordinal)))
+                value: SurfaceMarker, comparisonType: StringComparison.Ordinal)))
         {
             (string key, int cycle, ulong instance, int thread) = Read(line: line, nonce: nonce);
             threads.Add(item: thread);
@@ -58,7 +61,7 @@ internal static class EngineEvidencePolicy
 
     private static (string Key, int Cycle, ulong Instance, int Thread) Read(string line, string nonce)
     {
-        using var document = JsonDocument.Parse(json: line[15..]);
+        using var document = JsonDocument.Parse(json: line[SurfaceMarker.Length..]);
         JsonElement row = document.RootElement;
         int cycle = row.GetProperty(propertyName: "cycle").GetInt32();
         ulong instance = row.GetProperty(propertyName: "instance").GetUInt64();

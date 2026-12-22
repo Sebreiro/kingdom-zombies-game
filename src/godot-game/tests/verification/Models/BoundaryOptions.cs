@@ -1,6 +1,6 @@
 using System;
 
-namespace KingdomZombies.Phase1.Tests.Models;
+namespace KingdomZombies.Verification.Tests.Models;
 /// <summary>Supplies a concrete validated configuration DTO without introducing a binder.</summary>
 internal sealed class BoundaryOptions
 {

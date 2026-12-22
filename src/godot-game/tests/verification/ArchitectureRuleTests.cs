@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using KingdomZombies.Phase1.Tests.Models;
+using KingdomZombies.Verification.Tests.Models;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Proves concrete structural contracts without claiming qualitative design review.</summary>
 [Trait("Group", "rules")]
 public sealed class ArchitectureRuleTests
@@ -127,7 +127,7 @@ public sealed class ArchitectureRuleTests
     /// </summary>
     internal static string InCore(string source)
     {
-        return source.Replace(oldValue: "namespace KingdomZombies.Phase1.Tests.Models;",
+        return source.Replace(oldValue: "namespace KingdomZombies.Verification.Tests.Models;",
                 newValue: "namespace KingdomZombies.Core;", comparisonType: StringComparison.Ordinal);
     }
 
@@ -286,7 +286,7 @@ public sealed class ArchitectureRuleTests
 
     private static IReadOnlyList<string> CheckModel(string source, string model, string rule, string root)
     {
-        string selector = "KingdomZombies.Phase1.Tests.Models." + model;
+        string selector = "KingdomZombies.Verification.Tests.Models." + model;
         return rule switch
         {
             "R-65" => ArchitecturePolicy.Mapping(source: source, selector: "Snapshot"),

@@ -49,8 +49,8 @@ internal sealed class FoundationDiagnostics
         {
             action = "ordinary-Quit",
             pid = Environment.ProcessId,
-            nonce = Environment.GetEnvironmentVariable(variable: "PHASE3_NONCE"),
-            role = Environment.GetEnvironmentVariable(variable: "PHASE3_ROLE"),
+            nonce = Environment.GetEnvironmentVariable(variable: "KZ_LAN_NONCE"),
+            role = Environment.GetEnvironmentVariable(variable: "KZ_LAN_ROLE"),
             frame = _frame
         });
         File.WriteAllText(path: file + ".tmp", contents: record);
@@ -68,7 +68,7 @@ internal sealed class FoundationDiagnostics
             IReadOnlyList<string>? cueShown = null, IReadOnlyList<string>? campArt = null)
     {
         string? output = FoundationObservationScope.Directory();
-        string? nonce = Environment.GetEnvironmentVariable(variable: "PHASE3_NONCE");
+        string? nonce = Environment.GetEnvironmentVariable(variable: "KZ_LAN_NONCE");
         if (output is null || nonce is null)
         {
             return;
@@ -82,7 +82,7 @@ internal sealed class FoundationDiagnostics
             provenance = "read-only-state-observation",
             nowMilliseconds,
             runtimeVersion = Environment.Version.ToString(),
-            inputDriver = Environment.GetEnvironmentVariable(variable: "PHASE3_INPUT_DRIVER"),
+            inputDriver = Environment.GetEnvironmentVariable(variable: "KZ_LAN_INPUT_DRIVER"),
             frame = ++_frame,
             inputEvents,
             direction,
@@ -111,7 +111,7 @@ internal sealed class FoundationDiagnostics
             inventoryOpen,
             inventorySlots,
             inventoryDetails,
-            phase06 = ReadPhase06(coordinator: coordinator, itemPress: itemPress),
+            survivors = ReadSurvivors(coordinator: coordinator, itemPress: itemPress),
             nearby = NearbyView(nearby: nearby),
             hud = HudView(hud: hud),
             spectator = SpectatorView(spectator: spectator, local: local, coordinator: coordinator),
@@ -131,11 +131,11 @@ internal sealed class FoundationDiagnostics
     private object? _lastInput;
     private FoundationDrawObserver? _draw;
 
-    private static object? ReadPhase06(FoundationCoordinator? coordinator,
+    private static object? ReadSurvivors(FoundationCoordinator? coordinator,
             InventoryModelItemPress? itemPress)
     {
 #if DEBUG
-        if (!FoundationAutomation.OwnedPhase() || coordinator?.ReadRunRender() is not { } current)
+        if (!FoundationAutomation.FixtureOwned() || coordinator?.ReadRunRender() is not { } current)
         {
             return null;
         }
@@ -276,24 +276,24 @@ internal sealed class FoundationDiagnostics
 
     private static void RecordLoadedAssemblies()
     {
-        string? launch = Environment.GetEnvironmentVariable(variable: "KZ_PHASE4_ATTEST_ID");
-        string? nonce = Environment.GetEnvironmentVariable(variable: "PHASE2_NONCE")
-                ?? Environment.GetEnvironmentVariable(variable: "PHASE3_NONCE");
+        string? launch = Environment.GetEnvironmentVariable(variable: "KZ_ATTEST_ID");
+        string? nonce = Environment.GetEnvironmentVariable(variable: "KZ_SOLO_NONCE")
+                ?? Environment.GetEnvironmentVariable(variable: "KZ_LAN_NONCE");
         if (!Guid.TryParseExact(input: launch, format: "D", result: out _)
                 || !Guid.TryParseExact(input: nonce, format: "D", result: out _))
         {
             return;
         }
 
-        string? baseDirectory = Environment.GetEnvironmentVariable(variable: "PHASE2_OUTPUT")
+        string? baseDirectory = Environment.GetEnvironmentVariable(variable: "KZ_SOLO_OUTPUT")
                 ?? FoundationObservationScope.Directory();
         if (baseDirectory is null) { return; }
-        var destination = new DirectoryInfo(path: Path.Combine(path1: baseDirectory, path2: "phase4-runtime"));
+        var destination = new DirectoryInfo(path: Path.Combine(path1: baseDirectory, path2: "assembly-observation"));
         string marker = Path.Combine(path1: destination.FullName, path2: "owner");
         if (!destination.Exists || destination.Attributes.HasFlag(flag: FileAttributes.ReparsePoint)
                 || !StringComparer.Ordinal.Equals(x: File.ReadAllText(path: marker), y: launch))
         {
-            throw new InvalidDataException(message: "PHASE4_RUNTIME_OBSERVATION_OWNER");
+            throw new InvalidDataException(message: "RUNTIME_OBSERVATION_OWNER");
         }
 
         Assembly[] assemblies = [typeof(FoundationDiagnostics).Assembly, typeof(ContentPack).Assembly,

@@ -7,7 +7,7 @@ using System.Text.Json.Nodes;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves compiled audio ownership independently of eventual listening judgments.</summary>
 public sealed class AudioPresentationTests

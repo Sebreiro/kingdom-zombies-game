@@ -34,24 +34,24 @@
     {
       "id": "file.07a922775910e09a6967",
       "path": "docs/content/windows-inspection.md",
-      "bytes": 2524,
-      "sha256": "115f7643deefc8e7d1cc753b1779b92f61435b4c35e4814c911186a2fe5b4e4d",
+      "bytes": 2517,
+      "sha256": "df30343d699c61072b4f6dd684733e106643adc2864a90b4a02ce4a34debab48",
       "version": 1,
       "role": "source-support"
     },
     {
       "id": "file.267d91188d213c3b987d",
       "path": "production/phase4/export-profile.json",
-      "bytes": 4247,
-      "sha256": "2a79f0e2cce5c7ada5c277332a0ab8edf046331615d3396a9f454fcac710b95f",
+      "bytes": 4240,
+      "sha256": "6dc2f3d715183498c5157bb1bfc3031c7a1a25fe5ed9ca53ee4d14c4f1d2c068",
       "version": 1,
       "role": "authoring"
     },
     {
       "id": "file.c8ebe22f7f73aa206d27",
       "path": "production/phase4/export-toolchain.json",
-      "bytes": 1366,
-      "sha256": "8bf60b00b0d92dca0ec42b5c73051ab21a4608b24af20db03014f2097eefe114",
+      "bytes": 1359,
+      "sha256": "eedaac87691246dc2c205d4e222d90bf1065030c6e4416284a42ae1cd4a195de",
       "version": 1,
       "role": "authoring"
     },
@@ -674,8 +674,8 @@
     {
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
-      "bytes": 83907,
-      "sha256": "b15f19a5f2f980b7e67b642b9a47af17f11508754aa77710dad1bc17162088c2",
+      "bytes": 83893,
+      "sha256": "06d8415731ccdcf2b4a70191e2a4326c018f10220b7216ed5615c5b88dbaa179",
       "version": 1,
       "role": "runtime"
     },
@@ -962,8 +962,8 @@
     {
       "id": "file.57335174ea304c11b999",
       "path": "src/godot-game/docs/README.md",
-      "bytes": 2679,
-      "sha256": "21796f13ace20ced7f079a7f9802ee98757e13dafd9609143f9e1cfb775719ea",
+      "bytes": 2683,
+      "sha256": "9e47e010fa83c29b372ecd018324519befaa900ee7e7390ecbefebdf0488078a",
       "version": 1,
       "role": "source-support"
     },
@@ -1010,8 +1010,8 @@
     {
       "id": "file.8ad5f271f27a8b5b02f4",
       "path": "tools/phase4/required-cases.json",
-      "bytes": 582589,
-      "sha256": "068beb1081ccef6ec7acaa172f5e72f5b4f8e97bad65462c7a5d31404946b03a",
+      "bytes": 582588,
+      "sha256": "9898e7b1ded02b6008784b090c74a0ea98a53a258ca94481a82fb7ead5f50034",
       "version": 1,
       "role": "source-support"
     }

@@ -3,7 +3,7 @@ using System.Text;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>
 /// Proves the runtime section of the root <c>.editorconfig</c> in real strict builds: a namespace must follow its
 /// feature folder (IDE0130) and every namespace segment must be PascalCase (IDE1006).

@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
-using KingdomZombies.Phase1.Tests.Verification;
+using KingdomZombies.Verification.Tests.Verification;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests.Analyzers;
+namespace KingdomZombies.Verification.Tests.Analyzers;
 
 /// <summary>
 /// In-memory proofs of SCR0013: a file of 500 newlines passes and 501 fails; a type of 500 lines, 20 methods and 15

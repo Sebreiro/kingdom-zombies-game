@@ -563,8 +563,8 @@ async function buildGameplayProbe(context,built,script){
   const settings=inside(built.project,'project.godot');
   const original=fs.readFileSync(settings,'utf8');
   need(!/^\[autoload\]\s*$/m.test(original),'GAMEPLAY_PROBE_AUTOLOAD');
-  write(built.project,'phase06-portable-probe.gd',Buffer.from(script));
-  fs.writeFileSync(settings,original+'\n[autoload]\n\nPortableProof="*res://phase06-portable-probe.gd"\n');
+  write(built.project,'gameplay-portable-probe.gd',Buffer.from(script));
+  fs.writeFileSync(settings,original+'\n[autoload]\n\nPortableProof="*res://gameplay-portable-probe.gd"\n');
   try {
     const binary=inside(output,'KingdomZombies.exe');
     const emitted=await runner.command(proof,'native-proof-export',built.engine,['--headless','--path',built.project,
@@ -580,7 +580,7 @@ async function buildGameplayProbe(context,built,script){
     const allowed=new Set(['project.binary','.godot/global_script_class_cache.cfg','.godot/uid_cache.bin']);
     const added=[...next.keys()].filter(name=>!baseline.has(name));
     need(changed.includes('project.binary')&&changed.every(name=>allowed.has(name)&&next.has(name))&&
-      added.length>0&&added.every(name=>name.includes('phase06-portable-probe')),'GAMEPLAY_PROBE_PCK_DIFFERENCE');
+      added.length>0&&added.every(name=>name.includes('gameplay-portable-probe')),'GAMEPLAY_PROBE_PCK_DIFFERENCE');
     write(directory,'probe-binding.json',{changed,added,scriptSha256:hash(Buffer.from(script)),
       executableSha256:await digest(binary),runtime:closure.rows.filter(row=>row.path!==PCK)});
     return {output,closure};

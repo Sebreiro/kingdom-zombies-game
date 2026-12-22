@@ -3,7 +3,7 @@ using System.Text.Json;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Checks the real inspection scene's reusable packaged theme binding.</summary>
 public sealed class ThemeLayoutTests

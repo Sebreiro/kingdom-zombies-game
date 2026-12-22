@@ -129,7 +129,7 @@ async function g2(state,catalogItem){
     e.requireTrue(!latest(browser).snapshot&&latest(browser).input.nativeActors===0,'CANCEL_LEAK');
   }else if(item.id==='rendered.browser'){
     // The development PC discovers the one discovery host (D-49). The Phase 11 variant adds three equally named hosts
-    // for same-label session identity and scrolling overflow (phase11Variant.hosts 4).
+    // for same-label session identity and scrolling overflow (fourPlayerVariant.hosts 4).
     const hosts=item.hosts??1;
     await menu(input,state.host);await browse(input,browser);await click(input,browser,'Browser/Refresh');
     await r.until([browser],()=>latest(browser).input.discoveryRows.length===0,'empty real browser',6000);

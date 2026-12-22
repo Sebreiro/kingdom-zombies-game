@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using KingdomZombies.Multiplayer.Abstractions;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Replaces only discovery publications while the production browser owns selection and fencing.</summary>
 internal sealed class FoundationDiscoveryReplacement : IDiscoveryService

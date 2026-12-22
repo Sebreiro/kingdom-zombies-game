@@ -1,9 +1,9 @@
 using System.Threading.Tasks;
-using KingdomZombies.Phase1.Tests.Verification;
+using KingdomZombies.Verification.Tests.Verification;
 using Microsoft.CodeAnalysis;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests.Analyzers;
+namespace KingdomZombies.Verification.Tests.Analyzers;
 
 /// <summary>
 /// In-memory proofs of SCR0005: the null-forgiving operator fails on a variable, before a member access and on the

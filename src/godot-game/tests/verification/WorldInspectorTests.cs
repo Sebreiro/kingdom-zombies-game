@@ -6,7 +6,7 @@ using System.Text.Json;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Checks the compiled world inspector fence and independent actual native observations.</summary>
 public sealed class WorldInspectorTests

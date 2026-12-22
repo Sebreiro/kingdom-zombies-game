@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Builds the analyzer's own source as a consumer of the built analyzer rather than assuming
 /// self-analysis.</summary>
 [Trait("Group", "rules")]

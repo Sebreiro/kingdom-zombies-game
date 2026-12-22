@@ -263,9 +263,9 @@ test('GroupLimit_InvalidBudget_FailsClosed', () => {
 test('LoadDriver_SharedDriverPath_RequiresOneDriverInsideScenarios', () => {
   const {loadDriver} = require('./scenario-group.cjs');
   const root = path.resolve(__dirname, '../../../..');
-  const driver = 'src/godot-game/tests/scenarios/phase06-solo.cjs';
+  const driver = 'src/godot-game/tests/scenarios/survivors-solo.cjs';
   assert.equal(typeof loadDriver(root, [{driver}, {driver}]).open, 'function');
-  assert.throws(() => loadDriver(root, [{driver}, {driver: 'src/godot-game/tests/scenarios/phase06-lan.cjs'}]),
+  assert.throws(() => loadDriver(root, [{driver}, {driver: 'src/godot-game/tests/scenarios/survivors-lan.cjs'}]),
     /Invalid scenario driver path/);
   assert.throws(() => loadDriver(root, [{driver: 'src/godot-game/tools/game-tests/suites.cjs'}]),
     /Invalid scenario driver path/);

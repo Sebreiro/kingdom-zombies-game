@@ -253,7 +253,7 @@ async function fit(context) {
   write(context.directory, 'character-native.json', result);
   const observation = {...fitObservation(d, result), negativeControls: negative.length};
   observation.compiled = await rig.compiled(context, 'character-compiled',
-    ['--filter-class', '*Phase06AppearanceTests'], 5);
+    ['--filter-class', '*SurvivorsAppearanceTests'], 5);
   write(context.directory, 'fit-observation.json', observation);
   need(equal(before, rig.fingerprint(files())), 'CHARACTER_INPUT_CHANGED');
   return observation;

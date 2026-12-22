@@ -18,10 +18,10 @@ internal static class ProofSequence
     internal static void Reject(Node fixture, string diagnostic, int uses)
     {
         Gateway.RequireThread();
-        GD.Print(what: ["PHASE1_EXPORT_REJECT " + JsonSerializer.Serialize(value: new
+        GD.Print(what: ["ENGINE_PROOF_EXPORT_REJECT " + JsonSerializer.Serialize(value: new
         {
-            nonce = System.Environment.GetEnvironmentVariable(variable: "PHASE1_NONCE"),
-            mode = System.Environment.GetEnvironmentVariable(variable: "PHASE1_ENGINE_MODE"),
+            nonce = System.Environment.GetEnvironmentVariable(variable: "KZ_PROOF_NONCE"),
+            mode = System.Environment.GetEnvironmentVariable(variable: "KZ_PROOF_ENGINE_MODE"),
             scene = fixture.SceneFilePath,
             diagnostic,
             uses
@@ -40,7 +40,7 @@ internal static class ProofSequence
         }
         catch (Exception error)
         {
-            GD.Print(what: ["PHASE1_FAILURE " + error]);
+            GD.Print(what: ["ENGINE_PROOF_FAILURE " + error]);
             Cleanup(owner: owner);
             owner.GetTree().Quit(exitCode: 1);
         }
@@ -86,7 +86,7 @@ internal static class ProofSequence
     private static void Load(Node owner)
     {
         Gateway.RequireThread();
-        string mode = System.Environment.GetEnvironmentVariable(variable: "PHASE1_ENGINE_MODE") ?? "valid";
+        string mode = System.Environment.GetEnvironmentVariable(variable: "KZ_PROOF_ENGINE_MODE") ?? "valid";
         string path = StringComparer.Ordinal.Equals(x: mode, y: "missing-reference")
                 ? "res://proofs/InvalidFixture.tscn" : "res://proofs/ValidFixture.tscn";
         using PackedScene scene = GD.Load<PackedScene>(path: path);
@@ -209,7 +209,7 @@ internal static class ProofSequence
     private static void Publish(string nonce, string surface, int cycle)
     {
         Gateway.RequireThread();
-        GD.Print(what: ["PHASE1_SURFACE " + JsonSerializer.Serialize(value: new
+        GD.Print(what: ["ENGINE_PROOF_SURFACE " + JsonSerializer.Serialize(value: new
         {
             nonce,
             surface,

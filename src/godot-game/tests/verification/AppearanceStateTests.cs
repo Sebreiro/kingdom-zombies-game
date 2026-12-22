@@ -7,7 +7,7 @@ using KingdomZombies.Core.Population;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Exercises stable corpse state independently from transient event lifetime.</summary>
 public sealed class AppearanceStateTests

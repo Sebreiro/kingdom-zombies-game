@@ -99,7 +99,7 @@ internal sealed class FoundationDrawObserver
     private void ObserveAppearance()
     {
         _gateway.RequireThread();
-        if (_world is null || !_sample.TryGetProperty(propertyName: "phase06", value: out JsonElement phase)
+        if (_world is null || !_sample.TryGetProperty(propertyName: "survivors", value: out JsonElement phase)
                 || phase.ValueKind is not JsonValueKind.Object
                 || !phase.TryGetProperty(propertyName: "World", value: out JsonElement state)
                 || state.ValueKind is not JsonValueKind.Object
@@ -198,7 +198,7 @@ internal sealed class FoundationDrawObserver
             }
         }
 
-        if (!_sample.TryGetProperty(propertyName: "phase06", value: out JsonElement phase)
+        if (!_sample.TryGetProperty(propertyName: "survivors", value: out JsonElement phase)
                 || phase.ValueKind is not JsonValueKind.Object)
         {
             return;
@@ -412,7 +412,7 @@ internal sealed class FoundationDrawObserver
         {
             nonce = _sample.GetProperty(propertyName: "nonce"),
             pid = System.Environment.ProcessId,
-            role = System.Environment.GetEnvironmentVariable(variable: "PHASE3_ROLE"),
+            role = System.Environment.GetEnvironmentVariable(variable: "KZ_LAN_ROLE"),
             profile = _sample.GetProperty(propertyName: "profile").ValueKind is JsonValueKind.Null ? (string?)null
                     : _sample.GetProperty(propertyName: "profile").GetProperty(propertyName: "PlayerId").GetString(),
             playerId = _sample.GetProperty(propertyName: "playerId"),

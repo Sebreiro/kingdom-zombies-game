@@ -7,12 +7,12 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Xml.Linq;
-using KingdomZombies.Phase1.Tests.Verification;
+using KingdomZombies.Verification.Tests.Verification;
 using Microsoft.CodeAnalysis;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Proves actual evaluated compiler policy and permitted consumer composition.</summary>
 [Trait("Group", "pins")]
 public sealed class ConfigurationTests
@@ -364,7 +364,7 @@ public sealed class ConfigurationTests
     public void Check_GameCompileItems_NameExistingFiles()
     {
         string[] projects = ["src/godot-game/game/KingdomZombies.csproj",
-            "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj"];
+            "src/godot-game/tests/verification/KingdomZombies.Verification.Tests.csproj"];
         foreach (string project in projects)
         {
             string text = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: project));
@@ -389,7 +389,7 @@ public sealed class ConfigurationTests
         "src/godot-game/multiplayer-abstractions/KingdomZombies.Multiplayer.Abstractions.csproj",
         "src/godot-game/game/KingdomZombies.csproj",
         "src/godot-game/tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj",
-        "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj"];
+        "src/godot-game/tests/verification/KingdomZombies.Verification.Tests.csproj"];
     internal static (int Exit, string Output) Dotnet(params string[] arguments)
     {
         var start = new ProcessStartInfo(fileName: "dotnet")

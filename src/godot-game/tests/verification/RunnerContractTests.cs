@@ -7,7 +7,7 @@ using System.Threading;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Exercises real child-process failures and evidence reconciliation before accepting proof results.</summary>
 [Trait("Group", "runner")]
 public sealed class RunnerContractTests
@@ -370,20 +370,30 @@ public sealed class RunnerContractTests
     }
 
     /// <summary>Rejects unknown, incomplete, conflicting and empty CLI selections and malformed assembly listings,
-    /// and keeps control cases out of the full selection.</summary>
+    /// keeps control cases out of the full selection, and accepts the fixture-only options --timeout-ms and --inputs
+    /// only when the runner's own fixtures set KZ_PROOF_MUTATION.</summary>
     [Fact, Trait("Case", "runner.selection")]
     public void Reconcile_WrongAndEmptySelections_Rejected()
     {
-        string script = ("const c=require('./src/godot-game/tools/verification/check.cjs');"
+        string script = ("delete process.env.KZ_PROOF_MUTATION;"
+                + "const c=require('./src/godot-game/tools/verification/check.cjs');"
                 + "const rows=[{id:'a.one',group:'rules',test:'T.A'},{id:'b.two',group:'docs',test:'T.B'},"
                 + "{id:'ctl.one',group:'control',test:'T.C'}];"
                 + "const run=a=>c.select(rows,c.parse(a)).map(r=>r.id).join();"
                 + "const bad=[['--group','unknown'],['--case','unknown'],['--case'],['--unknown'],"
                 + "['--all','--case','a.one'],['--cases','a.one,a.one'],['--cases','a.one,unknown'],"
-                + "['--list','--list'],['--phase','1'],['--timeout-ms','0'],['--timeout-ms','x'],[]];"
+                + "['--list','--list'],['--phase','1'],['--timeout-ms','0'],['--timeout-ms','x'],"
+                + "['--inputs','x'],['--all','--inputs','src'],['--all','--timeout-ms','1800'],[]];"
                 + "for(const args of bad){let rejected=false;try{run(args)}catch{rejected=true}"
                 + "if(!rejected){console.log('ACCEPTED '+args);process.exitCode=1}}"
                 + "const same=(a,b)=>{if(a!==b){console.log('GOT '+a+' EXPECTED '+b);process.exitCode=1}};"
+                + "process.env.KZ_PROOF_MUTATION='';"
+                + "same(c.parse(['--all','--timeout-ms','1800']).timeoutMs,1800);"
+                + "same(String(c.parse(['--all','--inputs','a,b']).inputs),'a,b');"
+                + "for(const args of [['--timeout-ms','0'],['--all','--timeout-ms','x']]){let rejected=false;"
+                + "try{c.parse(args)}catch{rejected=true}"
+                + "if(!rejected){console.log('ACCEPTED '+args);process.exitCode=1}}"
+                + "delete process.env.KZ_PROOF_MUTATION;"
                 + "same(run(['--all']),'a.one,b.two');same(run(['--case','ctl.one']),'ctl.one');"
                 + "same(run(['--group','control']),'ctl.one');same(run(['--cases','b.two,a.one']),'b.two,a.one');"
                 + "same(run(['--list']),'a.one,b.two,ctl.one');"

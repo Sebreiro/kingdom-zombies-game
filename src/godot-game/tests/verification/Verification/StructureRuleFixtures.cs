@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace KingdomZombies.Phase1.Tests.Verification;
+namespace KingdomZombies.Verification.Tests.Verification;
 /// <summary>Shared inputs of the structure-rule analyzer tests: the gate options and a Godot type stub.</summary>
 internal static class StructureRuleFixtures
 {

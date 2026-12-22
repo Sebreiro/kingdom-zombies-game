@@ -31,7 +31,7 @@ function select(catalog,args,{planned:allowPlanned=false}={}){
 function repairIds(catalog,previous){
   const failed=previous.results.filter(row=>row.status!=='pass').map(row=>row.id);requireTrue(failed.length>0,'NO_FAILED_CASES');
   const {required,deferred}=require('./catalog.cjs').runnable(failed,catalog.cases);
-  requireTrue(required.length>0,'NO_FAILED_CASES_BEFORE_PHASE_11 '+deferred.join(','));return {ids:required,deferred};
+  requireTrue(required.length>0,'NO_FAILED_CASES_BEFORE_NIGHTLY '+deferred.join(','));return {ids:required,deferred};
 }
 const deferredNote=ids=>'Deferred to Phase 11 (06-CONTEXT D-49), not run: '+ids.join(', ');
 // Window scenarios run through the shared runner (node src/godot-game/tools/game-tests/check.cjs), never from here.
@@ -48,15 +48,15 @@ function createIdentity(root){
   return {platform:process.platform+'-'+process.arch,os:operatingSystem,osFingerprint:hash(JSON.stringify(operatingSystem)),
     input:baseline.snapshot(root,inputManifest()).sha256,revision:revision.stdout.trim(),buildRevision,
     tool:hash(JSON.stringify({node:process.version,dotnet:version.stdout.trim(),pins:hash(fs.readFileSync(path.join(root,'src/godot-game/tools/verification/toolchain.json'))),
-      testBinary:hash(fs.readFileSync(path.join(root,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll')))}))};
+      testBinary:hash(fs.readFileSync(path.join(root,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll')))}))};
 }
 async function csharp(context,item){
-  const env={...context.env,PHASE1_ROOT:context.root,PHASE1_RESULT_DIRECTORY:context.directory,
-    PHASE1_NONCE:context.nonce,PHASE1_INPUT:context.input,PHASE1_TOOL:context.tool,PHASE1_PLATFORM:context.platform};
+  const env={...context.env,KZ_PROOF_ROOT:context.root,KZ_PROOF_RESULT_DIRECTORY:context.directory,
+    KZ_PROOF_NONCE:context.nonce,KZ_PROOF_INPUT:context.input,KZ_PROOF_TOOL:context.tool,KZ_PROOF_PLATFORM:context.platform};
   const timeout=item.csharpTimeoutMs??180000;
   requireTrue(Number.isSafeInteger(timeout)&&timeout>0&&timeout<=600000,'CSHARP_CASE_TIMEOUT '+item.id);
   let run;
-  try{run=await command('dotnet',[path.join(context.root,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll'),
+  try{run=await command('dotnet',[path.join(context.root,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll'),
     '--filter-method',item.test,'--report-xunit-ctrf','--report-xunit-ctrf-filename',item.id+'.ctrf.json','--results-directory',context.directory],{cwd:dotnetLaunch(context.root,'dotnet',[]).cwd,env},timeout);}
   catch(error){fs.writeFileSync(path.join(context.directory,item.id+'.console.log'),JSON.stringify(error.record??{error:error.stack},null,2),{flag:'wx'});throw error;}
   fs.writeFileSync(path.join(context.directory,item.id+'.console.log'),run.stdout+run.stderr,{flag:'wx'});

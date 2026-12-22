@@ -5,7 +5,7 @@ using KingdomZombies.Core.Content;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Verifies the check a vector character sheet passes before the content index accepts it: the sheet draws only

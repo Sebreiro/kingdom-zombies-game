@@ -6,7 +6,7 @@ using KingdomZombies.Core;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Requires actual seeded replay and strict numeric input boundaries.</summary>
 [Trait("Group", "state")]
 public sealed class RandomContractTests

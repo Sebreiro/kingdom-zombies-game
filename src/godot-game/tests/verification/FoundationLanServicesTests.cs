@@ -10,7 +10,7 @@ using KingdomZombies.Multiplayer.Abstractions;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Exercises ordinary service behavior through the production adapters.</summary>
 public sealed class FoundationLanServicesTests

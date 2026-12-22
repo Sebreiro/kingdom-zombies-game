@@ -13,7 +13,7 @@ using KingdomZombies.Foundation.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Publishes only completely validated current detached snapshots.</summary>
 [Trait("Tier", "1")]

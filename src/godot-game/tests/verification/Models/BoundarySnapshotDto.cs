@@ -1,4 +1,4 @@
-namespace KingdomZombies.Phase1.Tests.Models;
+namespace KingdomZombies.Verification.Tests.Models;
 /// <summary>Supplies a concrete constructor-only snapshot for structural proofs.</summary>
 internal sealed class BoundarySnapshotDto
 {

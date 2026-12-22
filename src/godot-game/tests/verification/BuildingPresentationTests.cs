@@ -5,7 +5,7 @@ using System.Text.Json;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Checks actual compiled main-building sample projection without a native game window.</summary>
 public sealed class BuildingPresentationTests

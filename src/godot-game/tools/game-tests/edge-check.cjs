@@ -57,7 +57,7 @@ async function main(args) {
   ]);
   const record = await run('dotnet', subject.args, {
     cwd: subject.cwd,
-    env: { ...workspace.isolationEnv(root), PHASE1_ROOT: root },
+    env: { ...workspace.isolationEnv(root), KZ_PROOF_ROOT: root },
     stdio: ['ignore', 'pipe', 'pipe'],
   }, 30_000);
   console.log(JSON.stringify(verifyEdges(phase, spec, discoveredTests(record.stdout)), null, 2));

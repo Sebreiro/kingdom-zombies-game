@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'../../..'),workspace=path.join(root,'src/godo
 
 test('solution resolves exactly the five projects from its own directory',()=>{
   const expected=['core/KingdomZombies.Core.csproj','multiplayer-abstractions/KingdomZombies.Multiplayer.Abstractions.csproj',
-    'game/KingdomZombies.csproj','tests/verification/KingdomZombies.Phase1.Tests.csproj',
+    'game/KingdomZombies.csproj','tests/verification/KingdomZombies.Verification.Tests.csproj',
     'tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj'];
   const projects=[...fs.readFileSync(path.join(workspace,'KingdomZombies.slnx'),'utf8').matchAll(/<Project Path="([^"]+)"/g)].map(x=>x[1]);
   assert.deepEqual([...projects].sort(),[...expected].sort());

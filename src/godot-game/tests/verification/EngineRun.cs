@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Owns one bounded native process and preserves its unchanged nonce-tagged output.</summary>
 internal sealed class EngineRun
 {
@@ -40,13 +40,13 @@ internal sealed class EngineRun
             RedirectStandardError = true
         };
         foreach (string argument in new[] { "--headless", "--path", "src/godot-game/game", "--rendering-method",
-                "gl_compatibility", "--scene", "res://proofs/Phase1.tscn" })
+                "gl_compatibility", "--scene", "res://proofs/ProofScene.tscn" })
         {
             start.ArgumentList.Add(item: argument);
         }
 
-        start.Environment[key: "PHASE1_NONCE"] = nonce;
-        start.Environment[key: "PHASE1_ENGINE_MODE"] = mode;
+        start.Environment[key: "KZ_PROOF_NONCE"] = nonce;
+        start.Environment[key: "KZ_PROOF_ENGINE_MODE"] = mode;
         using Process process = Process.Start(startInfo: start)
                 ?? throw new InvalidOperationException(message: "ENGINE_START");
         Task<string> output = process.StandardOutput.ReadToEndAsync();
@@ -59,7 +59,7 @@ internal sealed class EngineRun
         }
 
         string text = output.GetAwaiter().GetResult() + error.GetAwaiter().GetResult();
-        string directory = Environment.GetEnvironmentVariable(variable: "PHASE1_RESULT_DIRECTORY")
+        string directory = Environment.GetEnvironmentVariable(variable: "KZ_PROOF_RESULT_DIRECTORY")
                 ?? WorkspacePaths.TempFolder;
         string log = Path.Combine(path1: directory, path2: "engine-" + mode + "-" + nonce + ".log");
         File.WriteAllText(path: log, contents: text);
@@ -70,7 +70,7 @@ internal sealed class EngineRun
     internal bool Has(string surface, int cycle)
     {
         string[] lines = [..Output.Split(separator: '\n').Where(predicate: line => line.StartsWith(
-                value: "PHASE1_SURFACE ", comparisonType: StringComparison.Ordinal))];
+                value: EngineEvidencePolicy.SurfaceMarker, comparisonType: StringComparison.Ordinal))];
         return lines.Count(predicate: line => Matches(line: line, surface: surface, cycle: cycle)) == 1;
     }
 
@@ -196,7 +196,7 @@ internal sealed class EngineRun
 
     private bool Matches(string line, string surface, int cycle)
     {
-        using var json = JsonDocument.Parse(json: line[15..]);
+        using var json = JsonDocument.Parse(json: line[EngineEvidencePolicy.SurfaceMarker.Length..]);
         JsonElement row = json.RootElement;
         return StringComparer.Ordinal.Equals(x: row.GetProperty(propertyName: "nonce").GetString(), y: Nonce)
                 && StringComparer.Ordinal.Equals(x: row.GetProperty(propertyName: "surface").GetString(), y: surface)

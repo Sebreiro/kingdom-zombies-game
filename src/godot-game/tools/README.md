@@ -42,7 +42,7 @@ Use [setup](../../../docs/workflow/setup.md) for dependencies, [verification](..
 
 ## Historical identities and output
 
-Purpose names replace the old `tools/phase1`, `tools/phase2` and `tools/phase3` command paths. No compatibility wrappers remain. Existing protocol and case names keep their identities so old evidence stays traceable. A name inside an original report does not describe a current tool directory.
+Purpose names replace the old `tools/phase1`, `tools/phase2` and `tools/phase3` command paths. No compatibility wrappers remain. The protocol, variable and case names that carried phase numbers were renamed by purpose; the [renamed identifiers map](../../../docs/architecture/repository-layout.md#renamed-identifiers) resolves an old name found in old evidence. A name inside an original report does not describe a current tool directory.
 
 Every tool writes its output under the ignored `.local/` root through [workspace-paths.cjs](workspace-paths.cjs): runs under `.local/runs/<tool>/` (`verification`, `gameplay-checks`, `lan-checks`, `asset-pipeline`), scratch under `.local/temp/<purpose>/`, both in the checkout that ran them. Toolchains, downloads and NuGet caches come from the repository's shared root. Original reports name the legacy `.phase1/`–`.phase4/` folders; the [historical path map](../../../docs/architecture/repository-layout.md#historical-paths) resolves them.
 
