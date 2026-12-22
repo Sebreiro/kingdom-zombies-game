@@ -1,7 +1,8 @@
 ---
 phase: "08"
 slug: "zombie-campaign-and-outcomes"
-status: draft
+status: approved
+reviewed_at: 2026-12-22
 shadcn_initialized: false
 preset: none
 created: "2026-12-22"
@@ -429,7 +430,7 @@ A new command or the end of the prompt removes the message earlier. Normal messa
 
 - A press sends exactly the command whose offer the line shows with "E:". It never does anything else, whatever arrives while it is on its way.
 - Send carries the rally, the portal and the price that were shown. Recall carries the rally and the ID of the order that was shown. The host refuses a command that no longer fits: it never turns Send into Recall, and a late Recall never hits a newer squad.
-- When the offer changes from Send to Recall or back, the new one can be used after 1 s. So a press meant for Send cannot recall a squad that another player has paid for in that moment, and a double press after Send cannot recall the own squad.
+- When the offer changes from Send to Recall, or from Recall or Returning back to Send, the new one can be used after 1 s. So a press meant for Send cannot recall a squad that another player has paid for in that moment, and a double press after Send cannot recall the own squad.
 - The pending text stays until the answer and a state that includes it have arrived.
 - A held key, a repeat, or a press in flight sends nothing.
 
@@ -564,11 +565,11 @@ These values are not in today's public world. The host sends them, and a guest n
 | Outcome: day and time of defeat | integer, milliseconds | `campaign.defeat.day`, `.host-left`, defeat sound |
 | Outcome: main building destroyed, no survivors left | yes or no, each | `campaign.defeat.main`, `.survivors` |
 | People: two new activities | names | `camp.activity.assaulting`, `.assault-returning` |
-| Spit in flight: ID, position, speed | as arrows today | Spit picture |
-| Impact: ID, kind, position, time | short list | Splash and hit sound |
-| Corpse: zombie type | name | Bloater burst and stain; the time of death is sent today |
+| Spit in flight, only on explored ground: ID, position, speed | as arrows today | Spit picture |
+| Impact, only on explored ground: ID, kind, position, time | short list | Splash and hit sound |
+| Corpse, only on explored ground: zombie type | name | Bloater burst and stain; the time of death is sent today |
 
-Already sent today: day, night, phase start and end, elapsed time, camp borders, building sites, players with name, slot and position, and the own carried money. Unknown portals, queues, waves, defenders and timers are never sent.
+Already sent today: day, night, phase start and end, elapsed time, camp borders, building sites, players with name, slot and position, and the own carried money. Unknown portals, zombies on unexplored ground, queues, waves, defender releases and timers are never sent.
 
 ### Sound and its visible counterpart (UA-18)
 
@@ -677,15 +678,15 @@ No point of this contract conflicts with 08-SPEC.md.
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
-- [ ] Dimension 7 Inventory Provenance: PASS
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: PASS
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
+- [x] Dimension 7 Inventory Provenance: PASS
 
-**Approval:** pending
+**Approval:** approved on 2026-12-22 by the UI checker in its second round, at `c2c08a40`. Its three remarks are applied here.
 
 ## Assumptions
 
