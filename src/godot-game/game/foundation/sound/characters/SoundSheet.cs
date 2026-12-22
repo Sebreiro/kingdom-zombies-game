@@ -8,8 +8,8 @@ namespace KingdomZombies.Foundation.Sound.Characters;
 /// <summary>
 /// Collects the sounds of one frame. A sound can wait for its moment, for example a hit for the drawn contact of the
 /// blow; it is dropped when its actor is gone by then or when nobody can hear it. The same variant never plays twice
-/// in a row, and several characters who do the same thing in the same instant sound like one, because equal sounds on
-/// top of each other only get louder.
+/// in a row, and several characters who do the same thing in the same instant sound like one, the loudest of them,
+/// because equal sounds on top of each other only get louder.
 /// </summary>
 internal sealed class SoundSheet
 {
@@ -129,12 +129,16 @@ internal sealed class SoundSheet
     private const double Inaudible = 0.012;
     private const double TogetherMilliseconds = 28;
 
+    /// <summary>How much louder a sound must be to join one that began a frame earlier.</summary>
+    private const double Louder = 1.25;
+
     private readonly SoundCatalog _catalog;
     private readonly List<SoundPlay> _plays = [];
     private readonly List<string> _stops = [];
     private readonly List<SoundNote> _notes = [];
     private readonly Dictionary<string, EquipmentProjectionSubject> _actors = new(comparer: StringComparer.Ordinal);
-    private readonly Dictionary<string, (int Variant, double At)> _heard = new(comparer: StringComparer.Ordinal);
+    private readonly Dictionary<string, (int Variant, double At, double Loudness)> _heard = new(
+            comparer: StringComparer.Ordinal);
     private SoundScene? _scene;
 
     private void Add(SoundNote note)
@@ -165,16 +169,17 @@ internal sealed class SoundSheet
         SoundCue cue = _catalog.Cues[note.Cue];
         double reach = SoundRank.Reach(cue: note.Cue);
         double distance = SoundSpace.Distance(from: at, to: Scene.Listener);
-        double loudness = SoundSpace.Loudness(distance: distance, reach: reach, own: note.Own);
-        (int variant, double heard) = _heard.GetValueOrDefault(key: note.Cue, defaultValue: (-1, double.MinValue));
-        if (loudness * cue.Gain * note.Gain < Inaudible
-                || !note.Own && Math.Abs(value: Scene.Now - heard) < TogetherMilliseconds)
+        double loudness = SoundSpace.Loudness(distance: distance, reach: reach, own: note.Own) * cue.Gain * note.Gain;
+        (int variant, double heard, double louder) = _heard.GetValueOrDefault(key: note.Cue,
+                defaultValue: (-1, double.MinValue, 0));
+        if (loudness < Inaudible || Math.Abs(value: Scene.Now - heard) < TogetherMilliseconds
+                && !Outdoes(note: note, loudness: loudness, heard: heard, louder: louder))
         {
             return;
         }
 
         variant = Random.Pick(count: cue.Samples.Length, previous: variant);
-        _heard[note.Cue] = (variant, Scene.Now);
+        _heard[note.Cue] = (variant, Scene.Now, loudness);
         _plays.Add(item: new SoundPlay
         {
             Cue = note.Cue,
@@ -190,5 +195,21 @@ internal sealed class SoundSheet
             Rank = SoundRank.Of(cue: note.Cue) + (note.Own ? SoundRank.Own : distance < SoundRank.Close ? 1 : 0),
             Tag = note.Tag,
         });
+    }
+
+    /// <summary>
+    /// Decides whether a sound is heard that another character made in the same instant. In one frame the louder one
+    /// takes the other's place, because the order of the characters means nothing. One that began a frame earlier goes
+    /// on, so only a clearly louder one joins it. The local survivor's own sounds always play.
+    /// </summary>
+    private bool Outdoes(SoundNote note, double loudness, double heard, double louder)
+    {
+        bool wins = note.Own || loudness > louder * (heard < Scene.Now ? Louder : 1);
+        if (wins)
+        {
+            _ = _plays.RemoveAll(match: play => !play.Own && StringComparer.Ordinal.Equals(x: play.Cue, y: note.Cue));
+        }
+
+        return wins;
     }
 }
