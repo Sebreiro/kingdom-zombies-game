@@ -27,6 +27,8 @@ const BAG = ['bag', 'pocket'].flatMap(place => ['open', 'search', 'close'].map(a
 const ARM_WORK = ['spit', 'hammer', 'chop', 'reach', 'eat', ...BAG];
 const BOW_INPUTS = ['bow_front', 'bow_back'];
 const CONTACT = {punch: 0.18, thrust: 0.18, swing: 0.21, second: 0.49};
+// When a hit shows after the host counted it. RigFightTests checks that the game shows it at these times.
+const FLINCH = {from: 0.02, peak: 0.07, until: 0.3};
 const PENDING = {visual: 'pending', humanApproval: null, completedObligations: []};
 const ICONS = RIG + 'icons.svg';
 const LEGS = ['HipsY', 'Hips', 'LegBackUpper', 'LegBackLower', 'FootBack', 'LegFrontUpper', 'LegFrontLower',
@@ -210,7 +212,7 @@ function validateLibrary(d) {
   const timing = doc.timing ?? {};
   need(timing.unit === 'seconds' && timing.clock === 'explicit-elapsed-only' && timing.gameplayEvents === 0
     && timing.source === 'content/config/combat.json' && equal(timing.contactFraction, CONTACT)
-    && timing.flinchSeconds === 0.25, 'ANIMATION_TIMING');
+    && equal(timing.flinchSeconds, FLINCH), 'ANIMATION_TIMING');
   for (const body of BODIES) {
     const scene = d.scenes[body].clips, declared = new Set([...Object.keys(clips), ...BOW_CLIPS, 'RESET']);
     for (const [name, clip] of Object.entries(clips)) {

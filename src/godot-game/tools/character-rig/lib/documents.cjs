@@ -125,6 +125,9 @@ function clipRows(body, wanted) {
   return rows;
 }
 
+/** When a hit shows, in seconds after the host counted it: the pain starts, is at its height, and is over. */
+const FLINCH = {from: 0.02, peak: 0.07, until: 0.3};
+
 function locomotion(game, built, bodyFiles) {
   return text({
     schemaVersion: 1,
@@ -143,7 +146,7 @@ function locomotion(game, built, bodyFiles) {
       contactFraction: {...CONTACT, second: SECOND_CONTACT},
       workContactSeconds: WORK_CONTACT,
       packFrontSeconds: {bag_open: PACK_SWITCH[0], bag_close: PACK_SWITCH[1]},
-      flinchSeconds: 0.25,
+      flinchSeconds: FLINCH,
       gait: 'the cycle turns with the distance covered; walk, jog and run blend by speed; phase 0: near foot down',
     },
     clips: clipRows(built[0].body, (name) => !BOW.includes(name)),
