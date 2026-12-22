@@ -27,6 +27,8 @@ Evidence labels describe what was actually checked, independently of the product
 
 Requirement IDs such as `CH-01`, `IT-01`, and `UI-01` identify output obligations. Donor IDs `K01`–`K30` point to section 3. Multiple instances, colors, directions, health states, or tiers do not automatically require independent full illustrations; shared layers and generated variations are preferred.
 
+**Amended 2026-12-22 (phase 8, specification amendment ["Zombie campaign rules"](initial-spec.md#177-zombie-campaign-rules-2026-12-22-phase-8)):** retaliation, coming defenders and portal destruction have no warning cue, banner or sound of their own, no limit counts living zombies or defenders, the rally point has one nearby prompt instead of a panel, and M opens the expanded map. The rows BL-15, BL-16, FX-05, FX-12, UI-12, UI-19, UI-20, UI-24, UI-26, AU-20, DT-01, DT-14 and DT-15 and the acceptance rows of section 12.2 have the current requirements. The names of the rows stay, because the asset register uses them. Warning art and sounds that were already produced stay as inspection samples; the game does not use them.
+
 ### 1.1 Fixed content counts
 
 | Content | 0.1 coverage |
@@ -315,8 +317,8 @@ All icons must remain identifiable at their grid footprint and in the compact HU
 | BL-12 | Destruction/rebuild kit | Reuse appropriate K08/K11 fragments; generate tower/main metal/wood rubble | Ruins retain previous completed tier for rebuild UI; no guard bodies/bows/crowns appear as loot |
 | BL-13 | Stash access marker and chest/boxes | Adapt K07 + generated storage symbol | All three main tiers; opened/closed/selected state; stash can remain open for multiple actors without a physically exclusive lid animation |
 | BL-14 | Fireside seating layout | Generate placement data around K06/main layouts | Tiered 8/12/16 capacity; no extra recruit assets for empty places; overflow survivors retain valid world positions |
-| BL-15 | Left/right rally point | Adapt K22 banner, generate left/right identity | Moves with the current border; idle/ready/launching/assault active/recalling/returning/no target or insufficient squad feedback |
-| BL-16 | Portal set, six placed instances | Reuse/adapt K11 + FX-05 | Intact closed/idle, provoked warning, spawning, taking damage, destroy transition, permanent passable ruins; source/side identifiable in warnings |
+| BL-15 | Left/right rally point | Adapt K22 banner, generate left/right identity | Moves with the current border; idle, ready to send, assault active, squad returning, and unavailable states for the nearby action |
+| BL-16 | Portal set, six placed instances | Reuse/adapt K11 + FX-05 | Intact closed/idle, spawning, taking damage, destroy transition, permanent passable ruins; no sign of a coming defender or retaliation wave |
 
 Damage and work states may be generated from modular overlays/fragments rather than separate full buildings. Record their thresholds/visibility in presentation data. Do not bake a tier's archers into the building image: each must animate and face its target independently. Attached main-building towers use the tier-1 guard/attack presentation and share the main health indicator.
 
@@ -346,14 +348,14 @@ Map edge art and portal barriers need separate authored collision/navigation dat
 | FX-02 | Melee swing and hit feedback | Generate arcs/small impact particles; reuse K23 textures if suitable | Fists, knife, club, machete, bat, dual weapons; flesh/armor/wood/metal/portal contacts; feedback follows successful hits without adding damage |
 | FX-03 | Construction, repair, tree cutting/fall, structure collapse | Adapt K10/K08/K23 | Wood chips, small sparks for metal work, dust, falling leaves, ruin settling; no produced wood/resource drops |
 | FX-04 | Fire, smoke, embers, local light | Reuse K06/K23; generate light/material settings | Main fire at all tiers and suitable lamps; cosmetic warmth/light, no new burning-status mechanic |
-| FX-05 | Portal interior, warning, spawn, hit, destruction | Adapt K11/K23 | Opening/closing/active effect, provocation cue, retaliation cue, spawn origin, hit flash/debris, destroyed inert state; no regrowth effect after destruction |
+| FX-05 | Portal interior, warning, spawn, hit, destruction | Adapt K11/K23 | Opening/closing/active effect, spawn origin, hit flash/debris, destroyed inert state; no regrowth effect after destruction |
 | FX-06 | Spit projectile and first-hit splash | Adapt K23 goo/splash ingredients; generate motion/material | Readable mouth-to-target projectile, first solid valid hit only, immediate impact; no puddle damage or persistent acid hazard |
 | FX-07 | Bloater death splash and stains | Adapt K23/generated shapes | Wall/ground marks, configured radius/lifetime, fading independent of the actual corpse; no collision, status icon, armor damage, or hazard warning |
 | FX-08 | Character hit, death, recovery/food feedback | Generate palette flash/small puffs and HUD changes | Survivor/zombies/prey as appropriate, short food/heal/stamina feedback; blood detail optional; do not obscure equipment or corpse selection |
 | FX-09 | Selection, valid/invalid placement, ownership feedback | Generate outlines, tint/mask materials, icons | Actor/loot selection; inventory drag footprint; valid/blocked/collision/legacy states; color accompanied by shape or text |
 | FX-10 | Crown/control transition and player identity | Adapt K21 + generated short highlight | New leader gains marker once; former NPC/leader loses it correctly; no dropped crown or resurrection effect |
 | FX-11 | Condition/damage/palette material profiles | Generate reusable settings/masks based on K29 and source recolor behavior | Day/night tint, actual clothing colors, metal/wood damage, broken-equipment indicator; no need for hand-painted variants for every health number |
-| FX-12 | Warning and outcome presentation | Generate overlays/short screen accents, reuse restrained K23 details if helpful | Nightfall, retaliation, portal loss, victory/defeat, connection loss; remains visible above inventory panels; never conceals urgent danger |
+| FX-12 | Warning and outcome presentation | Generate overlays/short screen accents, reuse restrained K23 details if helpful | Nightfall, victory/defeat, connection loss; remains visible above inventory panels; never conceals urgent danger |
 
 Store effect lifetimes, visibility thresholds, sound bindings, and crowd limits in presentation data. At the target scale, reuse a small set of textures and limit decorative emissions; do not meet performance targets by hiding required worn equipment or deleting nonempty corpse visuals/interactions.
 
@@ -381,21 +383,21 @@ These are distinct layouts/content definitions composed from the shared kit, not
 | UI-09 | Main menu | New solo/host run, LAN list, manual address entry, saved runs, settings, controls, exit; new game title; no mandatory cinematic/menu music |
 | UI-10 | Host/lobby and LAN browser | Session name, host/address, participant capacity, in-progress and compatibility state, refresh/join/start/resume; empty list, discovery in progress, full/incompatible/unreachable session |
 | UI-11 | Join/loading/reconnect flow | Address validation, progress/waiting, timeout, mismatch detail, host loss, guest return; existing world continues for other players |
-| UI-12 | In-run HUD | Health/stamina, carried cash, load band, both hands/held equipment, hand-arrow count, four quick slots, day/time/phase, warnings and teammate indicators |
+| UI-12 | In-run HUD | Health/stamina, carried cash, load band, both hands/held equipment, hand-arrow count, four quick slots, day, daylight or night, stage, warnings and teammate indicators; sun and moon in the background show the progress, without a countdown |
 | UI-13 | Own character inventory | Eleven slots and actual pocket/bag grids, item details/condition/weight, rotation/split/transfer, nested-container views, explicit world-drop target, quick-slot references |
 | UI-14 | Shared stash | Character and unlimited paged stash, page/filter controls, name/type filter, quick transfer, actual current contents, empty/result-empty states, losing shared-operation feedback |
 | UI-15 | NPC/corpse/ground-loot panel | Target identity and gear, permitted transfers/equipping, actual immediate contents, overlapping-body selector, emptied body/pile, out-of-range/dead target/access closed feedback |
 | UI-16 | People/recruitment/job menu | Buy recruit, tiered fireside/total cap, role counts, individual roles, cost, waiting-for-gear, actual activity, population limit/insufficient cash/controlled survivor errors |
 | UI-17 | Food sale | Stash food quantities only, selected quantity, per-unit/total price, stash-money result, nothing to sell, concurrent stock change; no equipment/crafting shop tabs |
 | UI-18 | Site/building/repair panel | Tier and health, locked reason, prerequisite, personal-cash price, upgrade/build/rebuild/repair action, purchased work/progress, workers absent/unsafe status, destroyed previous-tier state |
-| UI-19 | Rally panel | Side, stationed/ready count, desired squad mix, target portal, cost, active/recall/returning state, no target/insufficient squad/already active feedback |
-| UI-20 | Minimap and expanded map | Shared explored terrain and known objects, active/destroyed portals, defenses, player/teammates, reveal legend; scale/expand control; no unexplored enemy radar |
+| UI-19 | Rally panel | Nearby prompt at the rally point: side, stationed/ready count, planned squad mix, next known portal, carried-money price; Send, Recall squad, or Returning with the number still on the way; the reason when Send is unavailable |
+| UI-20 | Minimap and expanded map | Shared explored terrain and known objects, active/destroyed portals, defenses, player/teammates, reveal legend; fixed frame of the whole map, M toggles the expanded map and Escape closes it; no unexplored enemy radar |
 | UI-21 | Spectator and succession | Follow/cycle living teammates, waiting for eligible survivor, control-transfer name/marker, disabled actions with reason; no extra character creation |
 | UI-22 | Save/load/run list | Run name/day/result, date/time, manual/autosave marker, in-progress/success/failure, compatibility/missing-definition detail, retained older saves, selected run context |
 | UI-23 | Exit/save failure and session end | Host retry/return to play/leave without latest save, guest leave, host-ended/lost session explanation; labels must state the scope of the host's exit |
-| UI-24 | Victory/defeat | Victory Continue/Main menu plus remaining-danger text; defeat load/new/menu; recorded earlier victory versus later continuation defeat; no claim that live zombies vanished |
+| UI-24 | Victory/defeat | Victory card with Continue/Main menu plus remaining-danger text, in LAN with Continue for the host only; defeat with the day, every cause that applies and load/new/menu; recorded earlier victory versus later continuation defeat; no claim that live zombies vanished |
 | UI-25 | In-run menu/settings/controls | Display mode/resolution, UI scale, master/effects/ambience sliders, remapping/conflict handling/reset, controls reference; active world continues, no Pause label promising frozen play |
-| UI-26 | Notifications and transactional errors | Damage/nightfall/retaliation, portal destroyed, order accepted/rejected, missing equipment, insufficient carried cash, inventory full/invalid, target changed, save result, connection failure; readable over every panel |
+| UI-26 | Notifications and transactional errors | Damage/nightfall, order accepted/rejected, missing equipment, insufficient carried cash, inventory full/invalid, target changed, save result, connection failure; readable over every panel |
 | UI-27 | Configuration/content error report | File/field/value/reason, missing asset/item/translation ID, incompatible save/content distinction, recoverable old-layout notice; no silent hardcoded fallback message |
 
 ### 9.3 English text and translation catalog
@@ -431,7 +433,7 @@ Each row is a required event category; categories may share suitable recordings.
 | AU-17 | Recruit appears / job assigned / equipment acquired | `R:3195` `peasant_pickupbow`; `R:3863` `peasant_pickuphammer_v2`; `R:4973` `soldiercloth_paid`, C | Adapt appropriate confirmation/equipment layers and AU-16; no external camp or equipment-store sound sequence |
 | AU-18 | Inventory/stash/container open/close, move, split, rotate, equip | `S0:438` `menu_openv3`; `S0:485` `menu_closev2`; `S0:449` `ui_select`, M for select and C others; `R:3755` `chest_open`, C | Reuse short UI sounds; generate subtle material handling if needed. Avoid overwhelming sound on repeated grid movement |
 | AU-19 | Food consumed; food sold | AU-16 sale/payment; food-use detail has no verified suitable human donor | Generate short consumption/confirmation; no hunger/cooking loop; do not label animal-eating recordings as ready human sounds |
-| AU-20 | Day/night transition, retaliation warning, assault/recall | `S2:68` `ui_daycounter_new_v2`; `R:5586` `horn_blown_reverb`, C | Reuse/adapt short cues, give retaliation a distinguishable warning; pair with UI-26. Use trimmed suitable effects, not the original musical score |
+| AU-20 | Day/night transition, retaliation warning, assault/recall | `S2:68` `ui_daycounter_new_v2`; `R:5586` `horn_blown_reverb`, C | Reuse/adapt short cues; retaliation has no sound; pair with UI-26. Use trimmed suitable effects, not the original musical score |
 | AU-21 | Active portal ambience/open/spawn | `R:3558` `env_portalnormal`, M; `R:2860` `sfx_ruler_heimdall_special_portal_open`; `R:5582` matching close, C | Reuse ambience; audition/trim open/close as generic effect candidates, removing any teleport implication in behavior |
 | AU-22 | Portal destruction | `R:4364` `finalportal_collapsev3`; AU-07 portal impacts, C | Reuse/adapt collapse, sync to the new permanent-destruction presentation; no rebuild/revival sounds |
 | AU-23 | Victory and defeat | AU-10/AU-15/AU-22 ingredients; no final standalone outcome sound selected | Generate short non-musical success/failure effect if existing suitable cues cannot be reused; no soundtrack requirement |
@@ -457,7 +459,7 @@ These are production resources alongside sprites and sounds. Their file formats 
 
 | ID | Required separate domain / resource | Contents to author | Recovery use |
 | --- | --- | --- | --- |
-| DT-01 | Run setup | Eight starting survivors, outfit, initial stash, caps, default map/day/phase | Generate from spec §2; no original starting wallet or mount |
+| DT-01 | Run setup | Eight starting survivors, outfit, initial stash, survivor and wildlife caps, default map/day/phase | Generate from spec §2; no original starting wallet or mount |
 | DT-02 | Time | Day/night 600/300 seconds, first-night grace, transition parameters | Generate from spec §3; original time curves may inform visual transitions only |
 | DT-03 | Survivor definitions | Health/stamina, move/jump, costs/recovery, safe distances, load behavior, appearance refs | Generate from spec §4; K14 motion/recolor data are presentation inputs |
 | DT-04 | Item definitions | All IT IDs, stable definition IDs, footprints, weight, stack, rotation, slots, container grids, condition, icon/appearance IDs | Generate from spec §5; reference asset inventory is not this data |
@@ -470,8 +472,8 @@ These are production resources alongside sprites and sounds. Their file formats 
 | DT-11 | Tower/guard presentation and attack profiles | 1/2/3 standalone positions, two single-guard main attachments, range/damage/interval/targets | Generate from §8; K09/K15 and source guard slots inform graphics placement |
 | DT-12 | Zombie archetypes | Seven CH variants, stats, movement/attacks, equipment compatibility/fitting, appearance/effect refs | Generate from §9; Greed actors are reference only |
 | DT-13 | Zombie loot | Guarantees, pools, quality, condition, optional rolls, arrow-hand supplies, legal placement | Generate from §9; loot exists before death, not a death-only visual reward table |
-| DT-14 | **Zombie progression, independent file** | Three-day interval, stages, wave counts, variant weights, quality, caps/queue policies | Generate from §9; do not copy Kingdom boss-day or player-count scaling tables |
-| DT-15 | Portals/assaults | Portal health/defenders, warnings, cooldowns, wave release, rally price/size/mix, recall and return | Generate from §§7/9; K11 animation/effects reused under permanent-destruction rules |
+| DT-14 | **Zombie progression, independent file** | Three-day interval, stages, wave counts, variant weights, quality, queue policies | Generate from §9; do not copy Kingdom boss-day or player-count scaling tables |
+| DT-15 | Portals/assaults | Portal health/defenders, defender delay, cooldowns, wave release, rally price/size/mix, recall and return | Generate from §§7/9; K11 animation/effects reused under permanent-destruction rules |
 | DT-16 | Session/save defaults | Up-to-four participants, discovery/join/timeout values, identity/content metadata, retention, UI event refs | Generate from §§10–11; no inherited two-player cap or platform-only IDs |
 | DT-17 | Presentation | Camera/minimap, pixel density, UI scale defaults, light/palette curves, effect durations, sound event/bus/limit settings | Adapt K03/K23/K24/K27/K29; all numeric presentation settings documented |
 | DT-18 | English translation catalog | TXT-01/02, every required label/message/placeholder and font assignment | Generate new game text; reuse extracted fonts, not the original tutorial/dialogue/localization corpus |
@@ -540,7 +542,7 @@ Choose one stable naming convention and map it to the IDs in this document. Do n
 
 | Acceptance IDs | Resources and states that must be present to exercise them |
 | --- | --- |
-| A-01–A-03 | Initial outfits/stash icons, day/night/environment transitions, six portal presentations, grace/stage configuration, HUD/wave warning cues |
+| A-01–A-03 | Initial outfits/stash icons, day/night/environment transitions, six portal presentations, grace/stage configuration, HUD day, phase and stage |
 | A-04–A-06 | Equipped corpse, crown removal/new assignment, four identity markers, successor camera target, spectator waiting/transfer UI, recruit appearance |
 | A-07–A-09 | Main destruction, defeat/victory overlays and sounds, continued-map visuals, remaining zombie corpses/actors, recorded result/save UI |
 | A-10–A-13 | Tiered fireside seats, recruitment/job/limit/waiting labels, all four role action sets, visible equipment upgrades and preserved container views |
@@ -550,8 +552,8 @@ Choose one stable naming convention and map it to the IDs in this document. Do n
 | A-26–A-27 | Equipped bodies and carried cargo on corpse inventories, updated appearance after looting, nonempty persistence, empty-body/pile cleanup presentation |
 | A-28–A-30 | Shared-operation failure/update feedback, people/build/sale panels, physical money/food icons, harvest/depleted/refilled plants, prey/carcass states, dawn/save indicators |
 | A-31–A-32 | Friendly/enemy/tower arrows, impact materials, visible ammo/equipment, all seven zombies, spit impact, cosmetic-only bloater splash, ordinary persistent loot |
-| A-33–A-36 | Portal barrier/ruin, defender and retaliation warning/spawn, queue/cap data, dawn retreat/disappearance without loot, no portal regeneration |
-| A-37 | Left/right rally marker and panel, squad readiness, assault/recall/return status, target-portal icon/state |
+| A-33–A-36 | Portal barrier/ruin, defender and retaliation spawn, queue data, dawn retreat/disappearance without loot, no portal regeneration |
+| A-37 | Left/right rally marker and nearby prompt, squad readiness, assault/recall/return status, target-portal icon/state |
 | A-38–A-40 | LAN/manual-address/lobby/join/error resources, four-player identity, reconnect/returned-NPC state, host-end/connection-loss messaging and sound |
 | A-41–A-44 | Saved corpse/gear/work/map/warning visual states, content/definition IDs, legacy readable/extractable grids, save/config errors, earlier-save list |
 | A-45–A-46 | Independent player markers/camera targets, shared explored minimap, live remapped key labels, UI scaling, expanded strings, visible muted-audio warnings |

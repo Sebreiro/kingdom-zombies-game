@@ -193,10 +193,10 @@ Source: Spec §9; A-02, A-03, A-08, A-32–A-36.
 - [ ] **ZOMB-01**: Players encounter all seven specified zombie archetypes with their distinct behavior and actual equipped-item effects.
 - [ ] **ZOMB-02**: Zombies receive legal money, clothing, archetype guarantees, and optional loot before death; equipment and arrows remain real possessions.
 - [ ] **ZOMB-03**: Designers can edit zombie progression independently to change future counts, mix, and quality without player-count scaling or retroactively inflating living zombies.
-- [ ] **ZOMB-04**: Every surviving portal releases its scheduled eligible nightly wave; opening grace suppresses only scheduled waves.
-- [ ] **ZOMB-05**: Damaging a portal can trigger warned defenders under its configured cooldown, stage, and cap rules during day, night, or grace.
-- [ ] **ZOMB-06**: Each portal destruction schedules distinct additional retaliation at every surviving source without replacing regular waves.
-- [ ] **ZOMB-07**: Wave queues obey source priority, living caps, dawn expiration, and source-destruction cancellation without deleting living enemies or their possessions.
+- [ ] **ZOMB-04**: On each eligible night, the surviving portal nearest to the main building on each side releases one scheduled wave; opening grace suppresses only scheduled waves.
+- [ ] **ZOMB-05**: Damaging a portal can trigger its defenders after a silent delay, under its configured cooldown and stage rules, during day, night, or grace.
+- [ ] **ZOMB-06**: Each portal destruction makes distinct additional retaliation ready at once at the nearest surviving portal of each side, without a warning and without replacing regular waves.
+- [ ] **ZOMB-07**: Wave queues obey source priority, dawn expiration, and source-destruction cancellation; the number of living zombies never delays a ready wave, and living enemies and their possessions are never deleted.
 - [ ] **ZOMB-08**: Eligible zombies retreat at dawn with their belongings, leave no loot when exiting, and stop retreating permanently after the final portal is destroyed.
 
 ### Warrior defense and assaults
@@ -204,7 +204,7 @@ Source: Spec §9; A-02, A-03, A-08, A-32–A-36.
 Source: Spec §7.4; A-16, A-37.
 
 - [ ] **ARMY-01**: Warriors allocate to camp sides and fall back with defensive borders while retaining combat priorities.
-- [ ] **ARMY-02**: Players can pay a side's rally point to send a valid ready squad against its next surviving portal, with shortages/duplicate orders rejected without charge.
+- [ ] **ARMY-02**: Players can pay at a side's rally point to send a squad of warriors who can fight, ready armed warriors first, against its next surviving portal; shortages and orders while that side's squad is out or returning are rejected without charge.
 - [ ] **ARMY-03**: Players can recall squads for free; recall, success, and obsolete targets return survivors without teleporting, refunds, or automatically attacking another portal.
 
 ### Complete multiplayer sessions
@@ -538,3 +538,4 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 *Amended 2026-11-23: the creator-approved test-scope amendment adds TEST-12, owned by Phase 11.*
 *Updated 2026-11-30: Phase 6 verification passed; its 29 requirements (CHAR-01–CHAR-06, INV-01–INV-13, COMBAT-01/02/03/05/06/08, RUN-01–RUN-04) are complete. INV-14 filtering stays with Phase 12.*
 *Updated 2026-12-07: the Phase 7 close-out marks NPC-01, NPC-02 and NPC-06 Complete with the 07-VERIFICATION evidence (its open item 3).*
+*Amended 2026-12-22: ZOMB-04, ZOMB-05, ZOMB-06, ZOMB-07 and ARMY-02 follow the creator decisions D-01 to D-06 and D-08 (specification amendment "Zombie campaign rules"). Their owner and status are unchanged.*

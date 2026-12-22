@@ -1083,7 +1083,7 @@ Requested by the creator.
 - **Camp archers.** Tower and main-building archers are drawn as survivors: the same body and motion, in a coat, a cap, trousers and boots, with a bow. This replaces the drawn size of camp archers in 17.3. They are still structural components without an inventory, and they leave no corpse or loot.
 - **Archer release point.** A camp archer's arrow starts 1.6 u above the archer's feet at the archer's position, like the arrow of every other character (17.2). This replaces "1.03 u above the archer's feet and 1.125 u ahead of the archer" in 17.3. Posts, watch platforms, aim, range, targets, damage and timing are unchanged.
 
-### 17.5 Zombie campaign rules (2026-12-22, phase 8)
+### 17.7 Zombie campaign rules (2026-12-22, phase 8)
 
 Requested by the creator. The creator made these decisions while the campaign was specified (D-01 to D-07 on 2026-11-18, D-08 to D-12 on 2026-11-21); the [campaign specification](../../.planning/phases/08-zombie-campaign-and-outcomes/08-SPEC.md) has them in full. This amendment brings the older text above to them. The tables in sections 3.2, 7.4, 9.5, 12.2, 13.1, 13.2 and 14.3 have the current values.
 
