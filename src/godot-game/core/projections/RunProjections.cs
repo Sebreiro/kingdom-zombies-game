@@ -80,7 +80,8 @@ internal static class RunProjections
             Arrows = root.Combat.Arrows.Select(selector: arrow =>
             {
                 (decimal x, decimal y) = arrow.At(now: root.ElapsedMilliseconds);
-                return new { arrow.Id, X = x, Y = y, VelocityX = arrow.Velocity.x, VelocityY = arrow.Velocity.y };
+                (decimal x, decimal y) velocity = arrow.Path.VelocityAt(now: root.ElapsedMilliseconds);
+                return new { arrow.Id, X = x, Y = y, VelocityX = velocity.x, VelocityY = velocity.y };
             }),
             Sites = CampSites(root: root),
             Portals = CampPortals(root: root),

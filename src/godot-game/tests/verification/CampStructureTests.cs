@@ -114,7 +114,7 @@ public sealed class CampStructureTests
         session.Step(elapsedMilliseconds: 1200);
         ProjectileImpact impact = CampOrderTests.Root(session: session).Combat.Impacts.Single();
         (impact.Kind, impact.TargetId, impact.Damage, impact.At).ShouldBe(expected: (ProjectileKind.Defense,
-                "wall", 22m, 134m));
+                "wall", 22m, 134.347381m));
         WorldDefense wall = CampOrderTests.Defense(session: session, id: "wall").ShouldNotBeNull();
         (wall.Health, wall.Living, wall.Maximum).ShouldBe(expected: (8m, true, (decimal?)null));
         CampOrderTests.RoundTrip(session: session);

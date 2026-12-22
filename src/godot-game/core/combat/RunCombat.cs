@@ -11,21 +11,20 @@ namespace KingdomZombies.Core.Combat;
 /// <summary>Prepares one attack from current posture, held equipment and opposing targets.</summary>
 internal static class RunCombat
 {
+    /// <summary>
+    /// Prepares the attack of the held weapon. An aim turns the attacker to its side before the strike picks its
+    /// targets. An accepted attack ends a running draw and closes an open bag.
+    /// </summary>
     internal static (CombatStatus status, CombatCandidate? candidate) Prepare(RunPublication current,
             RunSurvivor attacker, CombatAim? aim)
     {
+        if (RunBowDraw.Held(inventory: current.Inventory, survivorId: attacker.Id) is { } hands)
+        {
+            return PrepareBow(current: current, attacker: attacker, bow: hands.bow, ammo: hands.other, aim: aim);
+        }
+
         InventoryItem? left = current.Inventory.Equipped(survivorId: attacker.Id, slot: "left-hand");
         InventoryItem? right = current.Inventory.Equipped(survivorId: attacker.Id, slot: "right-hand");
-        if (left is { DefinitionId: "IT-07" })
-        {
-            return PrepareBow(current: current, attacker: attacker, bow: left, ammo: right, aim: aim);
-        }
-
-        if (right is { DefinitionId: "IT-07" })
-        {
-            return PrepareBow(current: current, attacker: attacker, bow: right, ammo: left, aim: aim);
-        }
-
         if (aim is { Valid: false })
         {
             return (CombatStatus.InvalidAim, null);
@@ -52,8 +51,16 @@ internal static class RunCombat
             return (CombatStatus.InsufficientStamina, null);
         }
 
-        return (CombatStatus.Accepted, StrikeTargets(current: current, original: attacker, attacker: paid,
+        RunSurvivor turned = aim is null ? paid : TurnToAim(world: current.World, survivor: paid, aim: aim);
+        return (CombatStatus.Accepted, StrikeTargets(current: current, original: attacker, attacker: turned,
                 strikes: strikes));
+    }
+
+    /// <summary>Turns a survivor to the side of a valid aim; an aim straight above or below keeps its side.</summary>
+    internal static RunSurvivor TurnToAim(RunWorld world, RunSurvivor survivor, CombatAim aim)
+    {
+        return RunLocomotion.Turn(survivor: survivor, side: Math.Sign(value: (decimal)aim.X
+                - Contact(world: world, survivor: survivor).x));
     }
 
     internal static (decimal x, decimal y) Contact(RunWorld world, RunSurvivor survivor)
@@ -64,36 +71,23 @@ internal static class RunCombat
 
     internal static CombatBowView? ViewBow(RunInventory inventory, RunSurvivor survivor, CombatAim aim)
     {
-        if (!aim.Valid)
-        {
-            return null;
-        }
-
-        InventoryItem? left = inventory.Equipped(survivorId: survivor.Id, slot: "left-hand");
-        InventoryItem? right = inventory.Equipped(survivorId: survivor.Id, slot: "right-hand");
-        InventoryItem? bow = left is { DefinitionId: "IT-07" } ? left
-                : right is { DefinitionId: "IT-07" } ? right : null;
-        InventoryItem? ammo = ReferenceEquals(objA: left, objB: bow) ? right : left;
-        return bow is null ? null : new CombatBowView(aim: aim, bowId: bow.Id,
-                readyArrows: ammo is { DefinitionId: "IT-02" } ? ammo.Quantity : 0, usable: bow.Condition > 0);
+        return !aim.Valid || RunBowDraw.Held(inventory: inventory, survivorId: survivor.Id) is not { } hands ? null
+                : new CombatBowView(aim: aim, bowId: hands.bow.Id,
+                        readyArrows: hands.other is { DefinitionId: "IT-02" } ammo ? ammo.Quantity : 0,
+                        usable: hands.bow.Condition > 0);
     }
 
+    /// <summary>
+    /// Prepares one shot. A survivor under player control shoots straight at the aim with the speed its own draw
+    /// reached; every other survivor shoots at full draw along the arc that passes the aim.
+    /// </summary>
     private static (CombatStatus status, CombatCandidate? candidate) PrepareBow(RunPublication current,
             RunSurvivor attacker, InventoryItem bow, InventoryItem? ammo, CombatAim? aim)
     {
-        if (bow.Condition is not > 0)
+        CombatStatus ready = RunBowDraw.Readiness(bow: bow, other: ammo);
+        if (ready != CombatStatus.Accepted || ammo is null)
         {
-            return (CombatStatus.BrokenWeapon, null);
-        }
-
-        if (ammo is null)
-        {
-            return (CombatStatus.EmptyAmmo, null);
-        }
-
-        if (ammo.DefinitionId is not "IT-02")
-        {
-            return (CombatStatus.IncompatibleHands, null);
+            return (ready, null);
         }
 
         if (aim is not { Valid: true })
@@ -112,15 +106,18 @@ internal static class RunCombat
         }
 
         AttackDefinition rule = current.Definitions.Combat.Weapons[bow.DefinitionId];
+        decimal? drawn = current.Population.Leased(survivorId: attacker.Id)
+                ? RunBowDraw.SpeedShare(rule: current.Definitions.Combat.Draw, survivor: attacker,
+                        now: current.ElapsedMilliseconds) : null;
         ProjectileArrow? arrow = RunProjectiles.Launch(current: current, shooter: attacker, aim: aim,
-                damage: rule.Damage);
+                damage: rule.Damage, drawn: drawn);
         if (arrow is null)
         {
             return (CombatStatus.InvalidAim, null);
         }
 
         RunSurvivor? paid = Pay(current: current, attacker: attacker, cost: rule.Stamina,
-                interval: rule.Interval, aim: aim);
+                interval: rule.Interval, aim: drawn.HasValue ? aim : RunProjectiles.Sight(arrow: arrow));
         if (paid is null)
         {
             return (CombatStatus.InsufficientStamina, null);
@@ -129,7 +126,8 @@ internal static class RunCombat
         RunInventory? spent = RunItemTransfer.RemoveOne(inventory: current.Inventory,
                 expected: current.Inventory.PathTo(itemId: ammo.Id));
         return spent is null ? (CombatStatus.Rejected, null) : (CombatStatus.Accepted, new CombatCandidate(
-                population: current.Population.Replace(previous: attacker, current: paid),
+                population: current.Population.Replace(previous: attacker, current: TurnToAim(world: current.World,
+                        survivor: paid, aim: aim)),
                 inventory: RunDamage.Wear(inventory: spent, item: bow, amount: current.Definitions.Combat.BowWear),
                 state: current.Combat.WithArrow(arrow: arrow), hits: [], arrowId: arrow.Id));
     }
@@ -146,8 +144,10 @@ internal static class RunCombat
                 survivorId: attacker.Id);
         RunSurvivor? paid = RunVitals.Spend(survivor: attacker, amount: cost * load.ActionCost,
                 now: current.ElapsedMilliseconds);
-        return paid is null ? null : paid with
+        return paid is null ? null : RunPosture.WithBag(survivor: paid, open: false,
+                now: current.ElapsedMilliseconds) with
         {
+            Draw = null,
             AttackAvailableAt = current.ElapsedMilliseconds + interval,
             StrikeAt = current.ElapsedMilliseconds,
             StrikeAim = aim,

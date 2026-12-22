@@ -183,6 +183,7 @@ public sealed class FoundationSession
         ItemActions = new RunItemActions(session: this);
         Persistence = new SessionPersistence(owner: this);
         Commands = new SessionCommands(owner: this);
+        Postures = new SessionPostures(owner: this);
         Authority = new SessionAuthority(owner: this);
         Revisions = new SessionRevisions(owner: this);
         Roster = new SessionRoster(owner: this);
@@ -220,6 +221,7 @@ public sealed class FoundationSession
     internal bool Active { get => _active; set => _active = value; }
     internal SessionPersistence Persistence { get; }
     internal SessionCommands Commands { get; }
+    internal SessionPostures Postures { get; }
     internal SessionAuthority Authority { get; }
     internal SessionRevisions Revisions { get; }
     internal SessionRoster Roster { get; }

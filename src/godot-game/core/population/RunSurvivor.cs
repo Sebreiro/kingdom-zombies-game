@@ -36,6 +36,21 @@ internal sealed record RunSurvivor
     internal decimal? StrikeAt { get; init; }
     internal CombatAim? StrikeAim { get; init; }
     internal decimal? FlinchAt { get; init; }
+
+    /// <summary>Gets the running bow draw, or null while the string rests.</summary>
+    internal BowDraw? Draw { get; init; }
+
+    /// <summary>Gets when the bag was last opened or closed, or null when that never happened.</summary>
+    internal decimal? BagAt { get; init; }
+
+    internal bool BagOpen { get; init; }
+
+    /// <summary>Gets the time of the last meal.</summary>
+    internal decimal? EatAt { get; init; }
+
+    /// <summary>Gets when the survivor last reached for something outside its own gear.</summary>
+    internal decimal? ReachAt { get; init; }
+
     internal bool Hostile { get; init; }
     internal bool EligibleForControl => !Hostile && Health > 0;
 }

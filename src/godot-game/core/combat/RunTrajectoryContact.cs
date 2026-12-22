@@ -3,12 +3,12 @@ using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Combat;
 
-/// <summary>Clips an arrow against linear horizontal motion and exact parabolic jump height.</summary>
+/// <summary>Finds where an arrow first meets a walking or jumping body.</summary>
 internal static class RunTrajectoryContact
 {
     /// <summary>
     /// The height of the arrow hit box of a survivor or zombie above its feet contact: 2 u, the height of a drawn
-    /// body. A level shot from the release height of 1.6 u therefore meets a standing target.
+    /// body. A level shot from the release height of 1.6 u therefore meets a standing target near the shooter.
     /// </summary>
     internal const long HeightSubunits = 2000;
 
@@ -25,115 +25,33 @@ internal static class RunTrajectoryContact
         {
             decimal start = Math.Max(val1: slice.From, val2: Math.Max(val1: from, val2: arrow.LaunchedAt));
             decimal end = Math.Min(val1: slice.To, val2: Math.Min(val1: to, val2: arrow.ExpiresAt));
-            if (end < start)
+            Trajectory seen = arrow.Path.SeenFrom(body: Feet(world: world, slice: slice, tuning: tuning));
+            if (seen.Enters(bounds: (-HalfWidthSubunits, 0, HalfWidthSubunits, HeightSubunits), from: start,
+                    to: end) is { } contact)
             {
-                continue;
-            }
-
-            var path = new RelativePath(arrow: arrow, world: world, slice: slice, tuning: tuning);
-            decimal first = 0;
-            decimal last = end - start;
-            if (RunWorldGeometry.Clip(start: path.X(at: start), end: path.X(at: end), minimum: -HalfWidthSubunits,
-                    maximum: HalfWidthSubunits, duration: last, first: ref first, last: ref last)
-                    && Vertical(path: path, from: start + first, to: start + last) is { } contact)
-            {
-                return Math.Clamp(value: decimal.Round(d: contact, decimals: 6), min: start, max: end);
+                return contact;
             }
         }
 
         return null;
     }
 
-    private static decimal? Vertical(RelativePath path, decimal from, decimal to)
+    /// <summary>
+    /// Gets the motion of the feet contact during one slice. A jump of height H and duration D is the parabola
+    /// 4·H·p·(1 − p) with p the share of the duration that passed since its start.
+    /// </summary>
+    private static Trajectory Feet(RunWorld world, LocomotionMotion slice, LocomotionSettings tuning)
     {
-        decimal turn = path.TurningAt();
-        if (turn > from && turn < to)
+        decimal ground = world.Origin.Y + world.GroundContactSubunits;
+        if (slice.Jump is not { } started)
         {
-            return Monotone(path: path, from: from, to: turn) ?? Monotone(path: path, from: turn, to: to);
+            return new Trajectory(start: slice.From, position: (world.Origin.X + slice.X, ground),
+                    velocity: (slice.Velocity, 0), acceleration: 0);
         }
 
-        return Monotone(path: path, from: from, to: to);
-    }
-
-    private static decimal? Monotone(RelativePath path, decimal from, decimal to)
-    {
-        decimal start = path.Y(at: from);
-        if (start is >= 0 and <= HeightSubunits)
-        {
-            return from;
-        }
-
-        decimal end = path.Y(at: to);
-        if (start < 0 ? end < 0 : end > HeightSubunits)
-        {
-            return null;
-        }
-
-        for (int refinement = 0; refinement < 60 && to - from > 0.0000000001m; refinement++)
-        {
-            decimal middle = from + (to - from) / 2;
-            if (start < 0 ? path.Y(at: middle) < 0 : path.Y(at: middle) > HeightSubunits)
-            {
-                from = middle;
-            }
-            else
-            {
-                to = middle;
-            }
-        }
-
-        return to;
-    }
-
-    private sealed class RelativePath
-    {
-        internal RelativePath(ProjectileArrow arrow, RunWorld world, LocomotionMotion slice,
-                LocomotionSettings tuning)
-        {
-            _arrow = arrow;
-            _world = world;
-            _slice = slice;
-            _tuning = tuning;
-        }
-
-        internal decimal X(decimal at)
-        {
-            return _arrow.At(now: at).x - _world.Origin.X - Position(at: at);
-        }
-
-        internal decimal Y(decimal at)
-        {
-            return _arrow.At(now: at).y - _world.Origin.Y - _world.GroundContactSubunits - Height(at: at);
-        }
-
-        internal decimal TurningAt()
-        {
-            decimal duration = _tuning.JumpDuration;
-            return _slice.Jump is { } start && _tuning.JumpHeight > 0
-                    ? start + duration / 2 - _arrow.Velocity.y * duration * duration
-                            / (8 * _tuning.JumpHeight * RunWorld.SubunitsPerUnit)
-                    : _slice.From;
-        }
-
-        private readonly ProjectileArrow _arrow;
-        private readonly RunWorld _world;
-        private readonly LocomotionMotion _slice;
-        private readonly LocomotionSettings _tuning;
-
-        private decimal Position(decimal at)
-        {
-            return _slice.X + (at - _slice.From) * _slice.Velocity;
-        }
-
-        private decimal Height(decimal at)
-        {
-            if (_slice.Jump is not { } start)
-            {
-                return 0;
-            }
-
-            decimal progress = (at - start) / _tuning.JumpDuration;
-            return 4 * _tuning.JumpHeight * RunWorld.SubunitsPerUnit * progress * (1 - progress);
-        }
+        decimal rise = 4 * tuning.JumpHeight * RunWorld.SubunitsPerUnit / tuning.JumpDuration;
+        return new Trajectory(start: started,
+                position: (world.Origin.X + slice.X - (slice.From - started) * slice.Velocity, ground),
+                velocity: (slice.Velocity, rise), acceleration: -2 * rise / tuning.JumpDuration);
     }
 }

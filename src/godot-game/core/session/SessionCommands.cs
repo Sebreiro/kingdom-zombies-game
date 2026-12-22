@@ -30,9 +30,20 @@ internal sealed class SessionCommands
         {
             RunPublication current = Publication;
             ControlLease? lease = CurrentControl(current: current, controller: controller);
-            return lease is null ? new CombatOutcome(status: CombatStatus.AccessLost)
-                    : AcceptAttack(current: current, attacker: current.Population.ForLease(lease: lease),
-                            generation: lease.Generation, sequence: sequence, aim: aim);
+            if (lease is null)
+            {
+                return new CombatOutcome(status: CombatStatus.AccessLost);
+            }
+
+            CombatOutcome outcome = AcceptAttack(current: current,
+                    attacker: current.Population.ForLease(lease: lease), generation: lease.Generation,
+                    sequence: sequence, aim: aim);
+            if (outcome is { Status: CombatStatus.Accepted, Replayed: false } && aim is not null)
+            {
+                _owner.Postures.Look(lease: lease, side: Publication.Population.ForLease(lease: lease).Facing);
+            }
+
+            return outcome;
         }
     }
 
@@ -76,19 +87,24 @@ internal sealed class SessionCommands
                 return (false, LocomotionBlock.None);
             }
 
+            RunSurvivor survivor = current.Population.ForLease(lease: lease);
+            RunSurvivor moved = input.Direction == 0 && !input.Jump ? survivor
+                    : RunPosture.WithBag(survivor: survivor, open: false, now: current.ElapsedMilliseconds);
             LocomotionBlock reason = LocomotionBlock.None;
             if (input.Jump)
             {
-                RunSurvivor survivor = current.Population.ForLease(lease: lease);
                 LocomotionBurden load = RunLocomotion.Load(inventory: current.Inventory,
                         definitions: current.Definitions, survivorId: survivor.Id);
-                (RunSurvivor? jumped, reason) = RunLocomotion.Jump(survivor: survivor,
+                (RunSurvivor? jumped, reason) = RunLocomotion.Jump(survivor: moved,
                         definitions: current.Definitions, load: load, now: current.ElapsedMilliseconds);
-                if (jumped is not null && !_owner.Revisions.TryPublish(participants: current.Snapshot.Participants,
-                        population: current.Population.Replace(previous: survivor, current: jumped)))
-                {
-                    return (false, LocomotionBlock.None);
-                }
+                moved = jumped ?? moved;
+            }
+
+            if (!ReferenceEquals(objA: moved, objB: survivor)
+                    && !_owner.Revisions.TryPublish(participants: current.Snapshot.Participants,
+                            population: current.Population.Replace(previous: survivor, current: moved)))
+            {
+                return (false, LocomotionBlock.None);
             }
 
             Intents[lease.BindingId] = (lease.Generation, new FoundationHeldIntent(sequence: sequence,
@@ -205,6 +221,15 @@ internal sealed class SessionCommands
         }
     }
 
+    /// <summary>Gets the living control of an authenticated controller, or null when it is gone.</summary>
+    internal ControlLease? CurrentControl(RunPublication current, ItemActionController controller)
+    {
+        return Active && StringComparer.Ordinal.Equals(x: current.Snapshot.SessionId, y: controller.SessionId)
+                && current.Population.FindLivingControl(bindingId: controller.BindingId) is { } lease
+                && lease.Generation == controller.Generation
+                && RunExternalAccess.Controller(current: current, lease: lease) is not null ? lease : null;
+    }
+
     private readonly FoundationSession _owner;
     private Lock Gate => _owner.Gate;
     private Dictionary<string, (long generation, FoundationHeldIntent intent)> Intents => _owner.Intents;
@@ -216,13 +241,6 @@ internal sealed class SessionCommands
     private RunPublication Publication => _owner.Publication;
     private bool Active => _owner.Active;
 
-    private ControlLease? CurrentControl(RunPublication current, ItemActionController controller)
-    {
-        return Active && StringComparer.Ordinal.Equals(x: current.Snapshot.SessionId, y: controller.SessionId)
-                && current.Population.FindLivingControl(bindingId: controller.BindingId) is { } lease
-                && lease.Generation == controller.Generation
-                && RunExternalAccess.Controller(current: current, lease: lease) is not null ? lease : null;
-    }
 
     private CombatOutcome AcceptAttack(RunPublication current, RunSurvivor attacker, long generation,
             long sequence, CombatAim? aim)
@@ -246,6 +264,12 @@ internal sealed class SessionCommands
         if (candidate is not null && !PublishAttack(current: current, candidate: candidate))
         {
             status = CombatStatus.Rejected;
+        }
+
+        if (status != CombatStatus.Accepted && attacker.Draw is not null)
+        {
+            _ = _owner.Revisions.TryPublish(participants: current.Snapshot.Participants,
+                    population: current.Population.Replace(previous: attacker, current: attacker with { Draw = null }));
         }
 
         AttackRequests[key] = (sequence, status);

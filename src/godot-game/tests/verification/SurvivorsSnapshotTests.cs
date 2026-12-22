@@ -275,8 +275,8 @@ public sealed class SurvivorsSnapshotTests
         SurvivorsMeleeTests.Enemy(session: source, id: "arrow-target", x: 1000.123m, health: 1);
         InventoryItem bow = SurvivorsMeleeTests.Equip(session: source, id: "IT-07", slot: "left-hand");
         InventoryItem ammo = SurvivorsMeleeTests.Equip(session: source, id: "IT-02", slot: "right-hand");
-        var aim = new CombatAim(x: 2000, y: 0);
-        source.Attack(controller: controller, sequence: 8, aim: aim).Status
+        CombatAim aim = BowShots.Raised(session: source, x: 1000, y: 1000);
+        BowShots.Loose(session: source, controller: controller, sequence: 8, aim: aim).Status
                 .ShouldBe(expected: CombatStatus.Accepted);
         byte[] flight = source.CaptureRunSnapshot();
         FoundationSession restored = Load(data: flight);

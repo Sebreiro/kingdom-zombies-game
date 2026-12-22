@@ -314,8 +314,8 @@ public sealed class CampOrderTests
         SurvivorsMeleeTests.Enemy(session: friendly, id: "behind", x: Relative(session: friendly, x: 30_000));
         _ = SurvivorsMeleeTests.Equip(session: friendly, id: "IT-07", slot: "left-hand");
         _ = SurvivorsMeleeTests.Equip(session: friendly, id: "IT-02", slot: "right-hand");
-        friendly.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 1, aim: new CombatAim(x: 30_000, y: 0))
-                .Status.ShouldBe(expected: CombatStatus.Accepted);
+        BowShots.Loose(session: friendly, aim: BowShots.Raised(session: friendly, x: 30_000, y: 1000)).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
         friendly.Step(elapsedMilliseconds: 1000);
         Root(session: friendly).Combat.Impacts.Single().TargetId.ShouldBe(expected: "behind");
         SurvivorsMeleeTests.Survivor(session: friendly, id: "behind").Health.ShouldBe(expected: 78);
