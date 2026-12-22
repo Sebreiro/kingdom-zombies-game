@@ -233,3 +233,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** accept; optimize the camp tick further now
 - **Chosen:** Accept, by the rule that U-27 set before the measurement. Full load of all cores by other programs is not the normal case of a player. 08-23 measures with real zombies and has the last word; it must expect little room in the camp tick at full load.
 - **Follow-up:** 08-23
+
+## U-30: The threat ranges stay in the configuration
+- **Step:** execute (08-03)
+- **Kind:** design
+- **Question or problem:** The ranges of 16 u and 12 u at which survivors count as a threat (U-06) are only in `portals-assaults.json`. Section 17.7 of the specification could name them too.
+- **Options:** leave them in the configuration; add a line to section 17.7
+- **Chosen:** Leave them. U-06 is a choice of this run and no decision of the creator, and section 17.7 holds only the creator's decisions. The field documentation describes both values.
+- **Follow-up:** none. The number 17.7 leaves 17.5 and 17.6 to the pull requests #36 and #38
