@@ -562,7 +562,7 @@ function stashLayout(draw) {
   const target = found(draw, stashPanels + 'NearbyTarget');
   const caption = visible(draw).find(entry => entry.text === 'Carried storage');
   if (!header || visible(draw).some(entry => entry.text === 'Nearby inventories'
-    || entry.text === 'Choose a nearby inventory') || !target || !/^Stash\b/i.test(String(target.text)) || !caption) {
+    || entry.text === 'Choose a nearby inventory') || !target || !/^Camp stash$/i.test(String(target.text)) || !caption) {
     return null;
   }
   const [targetBox, captionBox] = [edges(target), edges(caption)];

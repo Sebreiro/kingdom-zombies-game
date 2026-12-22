@@ -690,7 +690,7 @@ test('BandsKept_FullScreenLayers_StayInTheirPanels', async t => {
     placedAt(stash('CarriedStorage/Rows/Storages/Storage_2/Title/Name'), 'Trousers', 570, 114, 633, 133),
     pressable(stash('CarriedStorage/Rows/Storages/Storage_139/ItemCells/Item_147'), '', 512, 262, 600, 438),
     placedAt(stash('@Label@593'), '', 424, 590, 764, 636),
-    pressable(stash('NearbyTarget'), 'STASH', 808, 80, 900, 104),
+    pressable(stash('NearbyTarget'), 'CAMP STASH', 808, 80, 940, 104),
     pressable(stash('NearbyStorage/Rows/ItemCells/Item_25'), '', 804, 114, 848, 158),
     pressable(stash('NextStashPage'), 'Next', 1195, 560, 1244, 592),
     placedAt(stash('StashPageCount'), 'of 5', 945, 560, 972, 592),
@@ -915,19 +915,18 @@ test('StashLayout_DefaultTab_NearbyTargetNotChoosePrompt', async t => {
   const stashDraw = (extra = []) => ({input: {campWindow: {Open: true, Tab: 'Stash'}}, controls: [
     ...headerOf(stashFamily), placedAt(stashFamily + 'CarriedStorage/Caption', 'Carried storage', 424, 80, 615, 104),
     ...extra]});
-  const target = (text = 'STASH · FOUNDATION.STASH', left = 808, top = 80) => pressable(stashFamily + 'NearbyTarget',
+  const target = (text = 'CAMP STASH', left = 808, top = 80) => pressable(stashFamily + 'NearbyTarget',
     text, left, top, left + 274, top + 24);
   await t.test('the default Stash draw is accepted', () => {
     const layout = stashLayout(stashDraw([target()]));
     assert.deepEqual([layout.target.left, layout.target.top, layout.caption.left], [808, 80, 424]);
-    assert.notEqual(stashLayout(stashDraw([target('STASH')])), null, 'one nearby inventory');
-    assert.notEqual(stashLayout(stashDraw([target('Stash')])), null, 'the letter case is part of the style');
+    assert.notEqual(stashLayout(stashDraw([target('Camp stash')])), null, 'the letter case is part of the style');
   });
   await t.test('a missing, moved or non-stash target fails', () => {
     assert.equal(stashLayout(stashDraw()), null);
     assert.equal(stashLayout(stashDraw([target(undefined, 808, 81)])), null, 'top 81');
     assert.equal(stashLayout(stashDraw([target(undefined, 807, 80)])), null, 'left 807');
-    for (const other of ['CORPSE', 'SURVIVOR 2', 'STASHED']) {
+    for (const other of ['CORPSE 1', 'SURVIVOR 2', 'LOOT PILE 1', 'STASH', 'CAMP STASH · FOUNDATION.STASH']) {
       assert.equal(stashLayout(stashDraw([target(other)])), null, other);
     }
     const clipped = target();
