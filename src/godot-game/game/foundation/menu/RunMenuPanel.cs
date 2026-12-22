@@ -12,7 +12,7 @@ namespace KingdomZombies.Foundation.Menu;
 /// Draws the in-run menu: a dimmed world, a wood-framed card and one group of controls per page. Containers size
 /// everything to its text, so longer translations grow the card and never overlap. It decides nothing; every use
 /// goes to <see cref="RunMenuModel"/> through the callbacks. The focus callback also says whether the mouse pointer
-/// caused it.
+/// caused it. The wood frames keep hard pixels; plain text is filtered, or it turns ragged in a larger window.
 /// </summary>
 internal sealed class RunMenuPanel : IDisposable
 {
@@ -190,6 +190,7 @@ internal sealed class RunMenuPanel : IDisposable
             HorizontalAlignment = HorizontalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             MouseFilter = Control.MouseFilterEnum.Ignore,
+            TextureFilter = CanvasItem.TextureFilterEnum.Linear,
         };
         parent.AddChild(node: label);
         return label;
@@ -312,6 +313,7 @@ internal sealed class RunMenuPanel : IDisposable
             HorizontalAlignment = alignment,
             VerticalAlignment = VerticalAlignment.Center,
             MouseFilter = Control.MouseFilterEnum.Ignore,
+            TextureFilter = CanvasItem.TextureFilterEnum.Linear,
         };
     }
 
