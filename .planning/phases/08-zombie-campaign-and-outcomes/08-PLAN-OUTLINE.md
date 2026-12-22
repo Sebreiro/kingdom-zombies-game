@@ -206,7 +206,7 @@ Other shared changes:
 - `CampCandidate(..., RunCampaign? campaign = null)`. `RunCampPayment.Charge` builds a new candidate and must pass the member on. 08-06 changes that line and tests that a paid action keeps the campaign.
 - `CampBundle` gets no new member.
 - `RunLocomotion.Advance` and `Trace` get `decimal? stopX = null`. Blocking stays in `RunLocomotion.Bound` only.
-- `CombatState.PortalHits`: `PortalHit(string portalId, string sourceId, DamageSourceKind sourceKind, decimal damage, decimal at)`. Arrows, players, squads, zombies and the fixture all add hits here. `Settle` consumes them. A published root and a snapshot never hold one.
+- `CombatState.PortalHits`: `PortalHit(string portalId, string sourceId, DamageSourceKind sourceKind, decimal damage, decimal at)`. Arrows, players, squads and the fixture add hits here; zombies never strike portals. `Settle` consumes them. A published root and a snapshot never hold one.
 - Walls, towers and the main building stay `WorldDefense` rows. Zombie strikes change them inside `ZombieStrikes.Act`.
 - Validation failures use the prefix `RUN_SNAPSHOT_CAMPAIGN_`. The campaign check runs after the camp check. A changed table is never a reason to refuse a snapshot.
 
