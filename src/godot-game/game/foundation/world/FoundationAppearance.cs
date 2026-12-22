@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -63,7 +64,9 @@ internal sealed class FoundationAppearance : IDisposable
         if (readback.World is { } world)
         {
             _ = _cursor.Install(revision: readback.Roster.Revision, world: world);
+            Judge(world: world, local: local);
             _works.Clear();
+            _prey = ArcherSight.Prey(world: world);
             if (world.TryGetProperty(propertyName: "Sites", value: out JsonElement sites)
                     && sites.ValueKind is JsonValueKind.Array)
             {
@@ -73,11 +76,14 @@ internal sealed class FoundationAppearance : IDisposable
             }
         }
 
-        if (_cursor.Current is not { } frame)
+        if (_cursor.Current is not { } newest)
         {
             return;
         }
 
+        EquipmentProjectionFrame frame = _timeline.Next(newest: newest,
+                milliseconds: _root.GetProcessDeltaTime() * 1000, direct: _direct);
+        HandOver(frame: frame);
         int remaining = 1;
         ProjectActors(art: _actors, expected: frame.Actors, frame: frame, local: local, aim: aim,
                 remaining: ref remaining);
@@ -100,7 +106,56 @@ internal sealed class FoundationAppearance : IDisposable
     private readonly Dictionary<string, string> _works = new(comparer: StringComparer.Ordinal);
     private readonly List<(EquipmentProjectionSubject Actor, RigBeat Beat)> _beats = [];
     private readonly FoundationCampWorld _camp;
+    private readonly AppearanceTimeline _timeline = new();
+    private ImmutableDictionary<string, (double x, double y)> _prey = [];
     private bool _campSeen;
+    private bool _direct = true;
+    private string? _judged;
+
+    /// <summary>
+    /// Finds out once for every survivor of the local player whether this process is the host: the host's own player
+    /// is bound as <c>local</c> in the public world, and a guest is not. Only a guest needs the timeline.
+    /// </summary>
+    private void Judge(JsonElement world, string? local)
+    {
+        if (local is null || StringComparer.Ordinal.Equals(x: local, y: _judged))
+        {
+            return;
+        }
+
+        foreach (JsonElement actor in world.GetProperty(propertyName: "Actors").EnumerateArray())
+        {
+            if (StringComparer.Ordinal.Equals(x: actor.GetProperty(propertyName: "Id").GetString(), y: local)
+                    && actor.GetProperty(propertyName: "BindingId").GetString() is { } binding)
+            {
+                _judged = local;
+                _direct = binding is "local";
+                return;
+            }
+        }
+    }
+
+    /// <summary>Lets a new body go on with the art of the character that just died there.</summary>
+    private void HandOver(EquipmentProjectionFrame frame)
+    {
+        _gateway.RequireThread();
+        foreach (EquipmentProjectionSubject corpse in frame.Corpses)
+        {
+            if (_corpses.ContainsKey(key: corpse.Id))
+            {
+                continue;
+            }
+
+            string? id = _actors.Where(predicate: pair => pair.Value.Becomes(corpse: corpse)
+                    && !frame.Actors.Any(predicate: actor => StringComparer.Ordinal.Equals(x: actor.Id, y: pair.Key)))
+                    .Select(selector: pair => pair.Key).FirstOrDefault();
+            if (id is not null && _actors.Remove(key: id, value: out FoundationActorArt? art))
+            {
+                art.Rename(name: FoundationActorNode.Name(actorId: corpse.Id));
+                _corpses.Add(key: corpse.Id, value: art);
+            }
+        }
+    }
 
     /// <summary>Chooses each actor's work-special action (AN-11 to AN-13); malformed rows pose none.</summary>
     private void Works(JsonElement world)
@@ -156,7 +211,12 @@ internal sealed class FoundationAppearance : IDisposable
 
             visual.Apply(subject: subject, elapsed: frame.Elapsed, at: Point(frame: frame, position: subject.At),
                     cursor: StringComparer.Ordinal.Equals(x: subject.Id, y: local) ? aim : null,
-                    work: _works.GetValueOrDefault(key: subject.Id));
+                    work: _works.GetValueOrDefault(key: subject.Id),
+                    target: ArcherSight.For(archer: subject, frame: frame, prey: _prey));
+            foreach (RigBeat beat in visual.Beats)
+            {
+                _beats.Add(item: (subject, beat));
+            }
         }
 
         foreach (string id in art.Keys.Where(predicate: id => !present.Contains(item: id)).ToArray())

@@ -30,7 +30,7 @@ public sealed class CampArcherTests
     [Fact]
     public void Archer_WithoutTarget_StandsIdle()
     {
-        RigFrame frame = Frame(motion: Motion(), subject: Subject(archer: new CampArcher(), target: null,
+        RigFrame frame = Frame(motion: RigSamples.Motion(), subject: Subject(archer: new CampArcher(), target: null,
                 released: false, elapsed: 0), elapsed: 0);
         (frame.BowStage, frame.Facing, frame.LeftArrow, frame.UpperMix).ShouldBe(
                 expected: (RigNames.BowInactive, -1, false, 0));
@@ -44,7 +44,7 @@ public sealed class CampArcherTests
     public void Archer_WithTarget_AimsReleasesAndNocks()
     {
         var archer = new CampArcher();
-        RigMotion motion = Motion();
+        RigMotion motion = RigSamples.Motion();
         RigFrame Show(long elapsed, bool released)
         {
             return Frame(motion: motion, subject: Subject(archer: archer, target: (-11_000, 1000), released: released,
@@ -52,7 +52,7 @@ public sealed class CampArcherTests
         }
 
         _ = Show(elapsed: 0, released: false);
-        RigFrame aimed = Show(elapsed: 400, released: false);
+        RigFrame aimed = Show(elapsed: 800, released: false);
         (aimed.BowStage, aimed.Facing, aimed.LeftArrow, aimed.BowDraw).ShouldBe(
                 expected: (RigNames.BowAim, 1, true, 1));
         aimed.ActSeek.ShouldBeLessThan(expected: 0.5, customMessage: "a target below the post is aimed at downwards");
@@ -103,11 +103,6 @@ public sealed class CampArcherTests
         var post = new CampGuardPost(slot: "left.tower.1.guard-0", x: -21_000, height: 84, facing: -1,
                 intervalMilliseconds: 1400);
         return archer.Subject(post: post, ground: 1000, target: target, released: released, elapsed: elapsed);
-    }
-
-    private static RigMotion Motion()
-    {
-        return new RigMotion(walkStride: 1.5, jogStride: 2, runStride: 3, offset: 0, collapseMilliseconds: 500);
     }
 
     private static RigFrame Frame(RigMotion motion, EquipmentProjectionSubject subject, long elapsed)

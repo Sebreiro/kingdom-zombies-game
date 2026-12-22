@@ -1,44 +1,120 @@
+using System;
 using KingdomZombies.Foundation.Inventory;
 
 namespace KingdomZombies.Foundation.Rig;
 
 /// <summary>
-/// Picks the melee clip for what the two hands hold: a knife thrusts, a club, machete or bat swings, and a free
-/// hand punches when neither hand holds a usable weapon.
+/// The melee blows of a rigged actor. A knife thrusts, a club, machete or bat swings, and a free hand punches when
+/// neither hand holds a usable weapon. Weapons in both hands strike one after the other. Fists take turns, right and
+/// left, and every hand has two different blows that alternate; both follow from the public start of the strike, so
+/// every machine shows the same blow.
+/// <para>
+/// The host counts the hit at the start of the attack interval. A blow with a full wind-up would land long after the
+/// damage, so the drawn blow starts with the arm already drawn back and lands <see cref="LeadMilliseconds"/> later,
+/// about three frames. The rest of the interval is the follow-through and the way back into the guard.
+/// </para>
 /// </summary>
 internal static class RigStrike
 {
-    internal static string Clip(EquipmentProjectionLayer left, EquipmentProjectionLayer right)
-    {
-        string front = Style(hand: right);
-        string back = Style(hand: left);
-        if (front is None && back is None)
-        {
-            bool rightBusy = right.Item is not "Empty" && !right.Broken;
-            bool leftFree = left.Item is "Empty" || left.Broken;
-            if (rightBusy && leftFree)
-            {
-                back = Punch;
-            }
-            else
-            {
-                front = Punch;
-            }
-        }
+    /// <summary>The time from the start of a strike until the drawn blow lands.</summary>
+    internal const double LeadMilliseconds = 50;
 
-        return "strike_" + front + "_" + back;
+    /// <summary>Gets the action of a running strike without an aim.</summary>
+    internal static RigAct Act(EquipmentProjectionSubject subject, double start, double until, long elapsed,
+            RigFacts facts)
+    {
+        double span = Math.Max(val1: 1, val2: until - start);
+        long turn = (long)Math.Floor(d: (start / span) + 0.000001);
+        (string clip, string style) = Choose(left: subject.Left, right: subject.Right, turn: turn);
+        double contact = style is Thrust ? facts.Thrust : style is Swing ? facts.Swing : facts.Punch;
+        double? second = clip.StartsWith(value: Both, comparisonType: StringComparison.Ordinal) ? facts.Second : null;
+        return new RigAct(clip: clip, seek: Seek(age: elapsed - start, span: span, contact: contact, second: second))
+        {
+            Into = 0.03,
+            Out = 0.18,
+        };
     }
 
-    private const string None = "none";
-    private const string Punch = "punch";
-
-    private static string Style(EquipmentProjectionLayer hand)
+    /// <summary>Gets the clip and the style of its first blow for the strike with this number.</summary>
+    internal static (string Clip, string Style) Choose(EquipmentProjectionLayer left, EquipmentProjectionLayer right,
+            long turn)
     {
-        return hand.Broken ? None : hand.Item switch
+        string? near = Style(hand: right);
+        string? far = Style(hand: left);
+        if (near is not null && far is not null)
         {
-            "IT-03" => "thrust",
-            "IT-04" or "IT-05" or "IT-06" => "swing",
-            _ => None,
+            return (Both + near + "_" + far, near);
+        }
+
+        bool odd = turn % 2 != 0;
+        if ((near ?? far) is { } style)
+        {
+            return (Clip(rightHand: near is not null, style: style, second: odd), style);
+        }
+
+        bool rightFree = right.Item is "Empty" || right.Broken && left.Item is not "Empty";
+        bool leftFree = left.Item is "Empty" || left.Broken && right.Item is not "Empty";
+        return rightFree && leftFree
+                ? (Clip(rightHand: !odd, style: Punch, second: turn / 2 % 2 != 0), Punch)
+                : (Clip(rightHand: !leftFree, style: Punch, second: odd), Punch);
+    }
+
+    /// <summary>
+    /// Gets the position in the clip: from the drawn-back arm the blow speeds up to its contact, stays there for a
+    /// moment, as a blow that meets something does, and runs out over the rest of the interval.
+    /// </summary>
+    internal static double Seek(double age, double span, double contact, double? second)
+    {
+        if (age < LeadMilliseconds)
+        {
+            double share = Math.Max(val1: 0, val2: age) / LeadMilliseconds;
+            return contact * (DrawnBack + ((1 - DrawnBack) * Math.Pow(x: share, y: 1.5)));
+        }
+
+        double from = LeadMilliseconds + BiteMilliseconds;
+        double at = contact;
+        if (second is { } late)
+        {
+            if (age < SecondMilliseconds)
+            {
+                return contact + ((late - contact) * Share(age: age, from: from, to: SecondMilliseconds));
+            }
+
+            from = SecondMilliseconds + BiteMilliseconds;
+            at = late;
+        }
+
+        return at + ((1 - at) * Share(age: age, from: from, to: Math.Max(val1: from + 1, val2: span)));
+    }
+
+    private const string Both = "strike_both_";
+    private const string Punch = "punch";
+    private const string Thrust = "thrust";
+    private const string Swing = "swing";
+
+    /// <summary>The part of the way to the contact at which the arm is drawn back farthest.</summary>
+    private const double DrawnBack = 0.42;
+
+    private const double BiteMilliseconds = 30;
+    private const double SecondMilliseconds = 190;
+
+    private static double Share(double age, double from, double to)
+    {
+        return Math.Clamp(value: (age - from) / (to - from), min: 0, max: 1);
+    }
+
+    private static string Clip(bool rightHand, string style, bool second)
+    {
+        return (rightHand ? "strike_right_" : "strike_left_") + style + (second ? "_b" : "_a");
+    }
+
+    private static string? Style(EquipmentProjectionLayer hand)
+    {
+        return hand.Broken ? null : hand.Item switch
+        {
+            "IT-03" => Thrust,
+            "IT-04" or "IT-05" or "IT-06" => Swing,
+            _ => null,
         };
     }
 }

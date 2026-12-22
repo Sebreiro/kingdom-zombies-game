@@ -18,7 +18,7 @@
     <Compile Remove="../../game/foundation/inventory/FoundationInventoryArt.cs;../../game/foundation/inventory/FoundationInventoryGrid.cs;../../game/foundation/inventory/FoundationInventoryWorkspace.cs;../../game/foundation/inventory/InventoryPane*.cs" />
     <Compile Remove="../../game/foundation/menu/FoundationMenu.cs;../../game/foundation/menu/FoundationRunMenu.cs;../../game/foundation/menu/Menu*Pane.cs;../../game/foundation/menu/RunMenuPanel.cs" />
     <Compile Remove="../../game/foundation/network/EnetConnectionService.cs;../../game/foundation/session/FoundationView.cs" />
-    <Compile Remove="../../game/foundation/rig/RigActor.cs;../../game/foundation/rig/RigLibrary.cs" />
+    <Compile Remove="../../game/foundation/rig/RigActor.cs;../../game/foundation/rig/RigDrops.cs;../../game/foundation/rig/RigLayers.cs;../../game/foundation/rig/RigLibrary.cs" />
     <Compile Remove="../../game/foundation/world/FoundationActorArt.cs;../../game/foundation/world/FoundationAppearance*.cs;../../game/foundation/world/FoundationCrosshair.cs;../../game/foundation/world/FoundationWorldInput.cs" />
     <Compile Remove="../../game/foundation/sound/SoundBuses.cs;../../game/foundation/sound/players/**" />
     <Compile Remove="../../multiplayer-abstractions/IProofService.cs" />

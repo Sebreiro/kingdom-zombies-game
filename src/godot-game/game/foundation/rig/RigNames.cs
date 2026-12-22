@@ -1,29 +1,47 @@
 namespace KingdomZombies.Foundation.Rig;
 
 /// <summary>
-/// The names the generated rig scenes and the game share: animation tree inputs, clip lengths and bow stages. The
-/// rig generator (tools/character-rig) writes the same names into every rig scene.
+/// The names the generated rig scenes and the game share: animation tree inputs, clips, clip lengths and bow stages.
+/// The rig generator (tools/character-rig) writes the same names into every rig scene.
 /// </summary>
 internal static class RigNames
 {
     internal const string Idle = "idle";
     internal const string Move = "move";
     internal const string Air = "air";
+    internal const string Back = "back";
+    internal const string Land = "land";
+    internal const string Skid = "skid";
+    internal const string Turn = "turn";
+    internal const string Fidget = "fidget";
     internal const string Death = "death";
     internal const string Gather = "gather";
     internal const string Carry = "carry";
     internal const string Hammer = "hammer";
     internal const string Chop = "chop";
     internal const string Axe = "axe";
+    internal const string Eat = "eat";
+    internal const string Reach = "reach";
+    internal const string Spit = "spit";
     internal const string BowFront = "bow_front";
     internal const string BowBack = "bow_back";
     internal const string BowInactive = "inactive";
     internal const string BowPrepare = "prepare";
     internal const string BowAim = "aim";
     internal const string BowRecovery = "recovery";
-    internal const double IdleSeconds = 3;
+    internal const string Blink = "blink";
+    internal const string Strain = "strain";
+    internal const string Pain = "pain";
+    internal const double IdleSeconds = 6;
+    internal const double FidgetSeconds = 3.2;
     internal const double JumpSeconds = 0.8;
+    internal const double LandSeconds = 0.3;
+    internal const double SkidSeconds = 0.3;
     internal const double CarrySeconds = 0.8;
+    internal const double GatherSeconds = 2;
+    internal const double OpenSeconds = 0.55;
+    internal const double SearchSeconds = 2;
+    internal const double CloseSeconds = 0.4;
     internal const double AimLimitDegrees = 90;
     internal const double RigPixelsPerUnit = 128;
 

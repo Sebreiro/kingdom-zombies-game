@@ -12,7 +12,10 @@ const WORN_SLOTS = SLOTS.filter(slot => slot !== 'left' && slot !== 'right');
 // Items that are never worn or held: money and the pouch that only lives inside other storage.
 const UNFITTED = ['IT-01', 'IT-22'];
 const CONFIG_SLOTS = {'either-logical-hand': 'hand', 'torso-clothing': 'torso', 'body-armor': 'armor'};
-const PROPS = {tool: ['hammer', 'axe'], crown: ['crown'], nockedArrow: 'IT-02'};
+const PROPS = {tool: ['hammer', 'axe'], crown: ['crown'], nockedArrow: 'IT-02', expression: ['blink', 'strain', 'pain'],
+  backpackFront: 'shown instead of the backpack layers while a bag clip holds the pack in front of the body'};
+// The slot of an open pack in front of the body, which the bag clips show instead of the pack on the back.
+const PACK_FRONT = 'backpack-front';
 const HAND_SLOTS = ['left', 'right', 'left-arrow', 'right-arrow'];
 
 function files() {
@@ -51,7 +54,8 @@ function validateFits(d) {
         item.id + ' ' + body);
       const slots = [...new Set(layers.map(layer => layer.slot))];
       need(item.slot === 'hand' ? slots.includes('left') && slots.includes('right')
-        && slots.every(slot => HAND_SLOTS.includes(slot)) : equal(slots, [item.slot]), 'FIT_LAYER_SLOT',
+        && slots.every(slot => HAND_SLOTS.includes(slot))
+        : equal(slots, item.slot === 'backpack' ? ['backpack', PACK_FRONT] : [item.slot]), 'FIT_LAYER_SLOT',
       item.id + ' ' + body);
     }
   }
@@ -61,10 +65,12 @@ function validateFits(d) {
     const scene = d.scenes[body];
     for (const layer of scene.layers.filter(row => row.slot !== undefined)) {
       const prop = layer.slot === 'tool' ? doc.props.tool.includes(layer.item) && layer.name === 'Tool_' + layer.item
-        : layer.slot === 'crown' && doc.props.crown.includes(layer.item) && layer.name === 'Crown';
+        : layer.slot === 'expression' ? doc.props.expression.includes(layer.item) && layer.name === 'Face_' + layer.item
+          : layer.slot === 'crown' && doc.props.crown.includes(layer.item) && layer.name === 'Crown';
       need(fitted.has(layer.name) || prop, 'FIT_UNDECLARED_LAYER', body + ' ' + layer.name);
     }
-    need(doc.props.tool.every(tool => position(scene, 'Tool_' + tool) >= 0) && position(scene, 'Crown') >= 0,
+    need(doc.props.tool.every(tool => position(scene, 'Tool_' + tool) >= 0) && position(scene, 'Crown') >= 0
+      && doc.props.expression.every(face => position(scene, 'Face_' + face) >= 0),
       'FIT_PROP_LAYER', body);
     // A logical hand never changes side: the left hand item is drawn behind the body, the right one in front.
     const torso = position(scene, 'Body_Torso');
@@ -125,6 +131,10 @@ const FIT_CONTROLS = [
   ['unskinned-layer', d => { sceneLayer(d, 'CH-08', 'IT20_Torso').skinned = false; }, 'FIT_LAYER_SKIN'],
   ['hand-item-on-one-hand', d => { sceneLayer(d, 'CH-03', 'HeldFront_IT05').slot = 'left'; }, 'FIT_LAYER_SLOT'],
   ['worn-item-in-two-slots', d => { sceneLayer(d, 'CH-06', 'IT16_ArmFront').slot = 'armor'; }, 'FIT_LAYER_SLOT'],
+  ['open-pack-on-the-back', d => {
+    for (const layer of d.scenes['CH-01'].layers) if (layer.slot === PACK_FRONT) layer.slot = 'backpack';
+  }, 'FIT_LAYER_SLOT'],
+  ['face-missing-on-one-body', d => { sceneLayer(d, 'CH-02', 'Face_pain').item = 'smile'; }, 'FIT_UNDECLARED_LAYER'],
   ['unfitted-scene-layer', d => { sceneLayer(d, 'CH-07', 'Tool_axe').item = 'saw'; }, 'FIT_UNDECLARED_LAYER'],
   ['hands-on-the-wrong-side', d => {
     sceneLayer(d, 'CH-04', 'HeldBack_IT08').slot = 'right';
@@ -225,14 +235,15 @@ function fitObservation(d, result) {
     rig.expectPage(d, first, table[body]);
     // The page offers one selector per fitted slot and prop, next to the three transport buttons.
     need(equal(Object.keys(first.selected).sort(), ['Body', 'Animation', 'Facing', ...SLOTS, 'left-arrow',
-      'right-arrow', 'tool', 'crown'].sort()) && first.slots === Object.keys(first.selected).length + 3,
+      'right-arrow', 'tool', 'crown', 'expression', PACK_FRONT].sort()) && first.slots === Object.keys(first.selected).length + 3,
     'FIT_PAGE_SLOTS', body);
     for (const [slot, item] of choices(d)) {
       const fitted = d.fits.items.find(entry => entry.id === item);
       const layers = rig.worn(d, {[slot]: item});
       // The hub must show exactly the layers the fits document names for this item on this side.
-      const declared = fitted.slot !== 'hand' ? fitted.layers : fitted.layers.filter(name =>
-        name.startsWith(slot === 'left' ? 'HeldBack_' : 'HeldFront_') && !name.endsWith('_Arrow'));
+      const declared = fitted.layers.filter(name => fitted.slot === 'hand'
+        ? name.startsWith(slot === 'left' ? 'HeldBack_' : 'HeldFront_') && !name.endsWith('_Arrow')
+        : sceneLayer(d, body, name).slot === slot);
       need(equal(layers, declared) && layers.length > 0, 'FIT_DECLARED_LAYERS', item + ' ' + slot);
       rig.expectPage(d, row('fit ' + body + ' ' + slot + ' ' + item), {...table[body], layers});
       fits++;
