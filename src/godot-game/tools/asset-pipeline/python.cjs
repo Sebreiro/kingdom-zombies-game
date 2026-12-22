@@ -11,10 +11,10 @@ const workspace = require('../workspace-paths.cjs');
 const PIN_FILE = path.resolve(__dirname, 'python.json');
 const PIN = JSON.parse(fs.readFileSync(PIN_FILE, 'utf8'));
 
-// KZ_PHASE4_PYTHON names another install of the same build; otherwise the executable is the shared root's
+// KZ_PYTHON names another install of the same build; otherwise the executable is the shared root's
 // .local/tools/ install named by the pin. Either way verifyPython checks the bytes before each use.
 function pythonPath(env = process.env) {
-  const executable = env.KZ_PHASE4_PYTHON || workspace.locations(undefined, env).tools(...PIN.executable.split('/'));
+  const executable = env.KZ_PYTHON || workspace.locations(undefined, env).tools(...PIN.executable.split('/'));
   return executable.replaceAll('\\', '/');
 }
 

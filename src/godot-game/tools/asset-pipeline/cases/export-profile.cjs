@@ -9,7 +9,7 @@ const THEME='src/godot-game/assets/ui/InspectionTheme.tres';
 const RESOURCE_LIMIT=1048576,THEME_LIMIT=2097152,CLOSURE_COUNT=128,CLOSURE_DEPTH=16,CLOSURE_BYTES=16777216;
 const SOURCE_ONLY='source/headless configuration/resource proof only; actual packaged Inspection startup pending 04-02 Task 1';
 const CONTRACT={ordinaryProjectSha256:'1f7d242e12521a4866512b6017f25f1868cd6160e3c9efe0074ad498008b2a9d',
-  presetBeforeFeatureSha256:'7fe9294d4a160582af981a9ec00167f8bf8bb407b6e86ce8b4bbde226bed3b00'};
+  presetBeforeFeatureSha256:'d1f8e700c04f393a07f2f8ae51cfa1216fad924abbdaa03b9be53c07d889b8d2'};
 const RESOURCES=['foundation/Foundation.tscn','inspection/Inspection.tscn','assets/common/bow.png','content/pack-index.json',
   'content/packs/tracer.json','assets/ui/kingdom-zombies-icon.png','docs/README.md'].map(file=>'src/godot-game/'+file);
 const PRESET_OPTIONS={platform:'Windows Desktop',export_filter:'all_resources',
@@ -18,7 +18,7 @@ const PRESET_OPTIONS={platform:'Windows Desktop',export_filter:'all_resources',
   'binary_format/architecture':'x86_64','binary_format/embed_pck':false,'dotnet/include_scripts_content':false,
   'dotnet/include_debug_symbols':true,'dotnet/embed_build_outputs':false};
 const PROJECT_FILES=['src/godot-game/core/KingdomZombies.Core.csproj','src/godot-game/multiplayer-abstractions/KingdomZombies.Multiplayer.Abstractions.csproj',
-  'src/godot-game/KingdomZombies.csproj','src/godot-game/tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj','src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj'];
+  'src/godot-game/KingdomZombies.csproj','src/godot-game/tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj','src/godot-game/tests/verification/KingdomZombies.Verification.Tests.csproj'];
 function need(value,code,detail){if(!value)throw new Error(code+' '+detail);}
 function read(root,file){const target=runner.inside(root,file);need(fs.existsSync(target),'PROFILE_RESOURCE_MISSING',file);
   const limit=file===THEME?THEME_LIMIT:RESOURCE_LIMIT,fd=fs.openSync(target,'r');
@@ -68,7 +68,7 @@ function ini(root,file){
 function validate(root){
   read(root,PROFILE);const profile=runner.document(root,PROFILE),project=ini(root,PROJECT),preset=ini(root,PRESET);
   need(profile.schemaVersion===1&&profile.feature===FEATURE&&profile.baseKey===BASE&&profile.overrideKey===QUALIFIED&&
-    profile.baseScene===FOUNDATION&&profile.inspectionScene===INSPECTION&&profile.preset==='Phase4 Windows inspection',
+    profile.baseScene===FOUNDATION&&profile.inspectionScene===INSPECTION&&profile.preset==='Windows inspection',
   'PROFILE_IDENTITY',PROFILE);
   need(profile.scope===SOURCE_ONLY&&profile.nativeEntryComplete===false,'PROFILE_SCOPE',PROFILE);
   need(profile.currentSourceIcon?.path==='src/godot-game/assets/ui/kingdom-zombies-icon.png'
@@ -111,7 +111,7 @@ function productionSources(){
   return Object.fromEntries([...new Set(files)].sort().map(file=>[file,runner.hash(read(ROOT,file))]));
 }
 function buildEnvironment(context){const isolation=workspace.isolationEnv(ROOT);return {...runner.environment(context.directory),
-  ...Object.fromEntries(workspace.ISOLATION_KEYS.map(key=>[key,isolation[key]])),PHASE1_ROOT:ROOT};}
+  ...Object.fromEntries(workspace.ISOLATION_KEYS.map(key=>[key,isolation[key]])),KZ_PROOF_ROOT:ROOT};}
 function copyRuntime(project){
   const relative='src/godot-game/game/.godot/mono/temp/bin/Debug',source=runner.inside(ROOT,relative),files=fs.readdirSync(source).sort();
   need(files.length>0&&files.length<=32,'PROFILE_ASSEMBLY_COUNT',relative);const closure=[];let total=0;
@@ -320,8 +320,8 @@ function sourceControls(context,before=snapshot(ROOT)){
     ['feature-case',PRESET,'PROFILE_FEATURE',text=>text.replace('custom_features="asset_inspection"','custom_features="ASSET_INSPECTION"')],
     ['duplicate-feature',PRESET,'PROFILE_FEATURE',text=>text.replace('custom_features="asset_inspection"','custom_features="asset_inspection,asset_inspection"')],
     ['conflicting-feature',PRESET,'PROFILE_FEATURE',text=>text.replace('custom_features="asset_inspection"','custom_features="asset_inspection,ASSET_INSPECTION"')],
-    ['wrong-preset-name',PRESET,'PROFILE_PRESET',text=>text.replace('Phase4 Windows inspection','Other inspection')],
-    ['duplicate-preset-name',PRESET,'PROFILE_PRESET_OPTIONS',text=>text+'\n[preset.1]\nname="Phase4 Windows inspection"\n'],
+    ['wrong-preset-name',PRESET,'PROFILE_PRESET',text=>text.replace('Windows inspection','Other inspection')],
+    ['duplicate-preset-name',PRESET,'PROFILE_PRESET_OPTIONS',text=>text+'\n[preset.1]\nname="Windows inspection"\n'],
     ['missing-preset',PRESET,'PROFILE_RESOURCE_MISSING',null],
     ['duplicate-preset-key',PRESET,'PROFILE_KEY_CONFLICT',text=>text+'custom_features="asset_inspection"\ncustom_features="other"\n'],
     ['preset-section-case',PRESET,'PROFILE_SECTION_CONFLICT',text=>text+'\n[PRESET.0]\nname="Other"\n'],

@@ -7,7 +7,7 @@
       720
     ]
   ],
-  "deferredToPhase5": [
+  "deferred": [
     "other-supported-os",
     "1920x1080",
     "dependency-aware-reuse-certification"

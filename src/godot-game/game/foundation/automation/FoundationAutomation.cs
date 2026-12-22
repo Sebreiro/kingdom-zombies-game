@@ -15,15 +15,15 @@ internal static class FoundationAutomation
 {
     internal static int Port(int fallback)
     {
-        string? value = System.Environment.GetEnvironmentVariable(variable: "PHASE3_PORT");
+        string? value = System.Environment.GetEnvironmentVariable(variable: "KZ_LAN_PORT");
         return value is null ? fallback : int.Parse(s: value, provider: CultureInfo.InvariantCulture);
     }
 
-    internal static bool OwnedPhase()
+    internal static bool FixtureOwned()
     {
 #if DEBUG
-        string? nonce = System.Environment.GetEnvironmentVariable(variable: "PHASE3_NONCE");
-        string? owner = System.Environment.GetEnvironmentVariable(variable: "KZ_PHASE06_OWNED");
+        string? nonce = System.Environment.GetEnvironmentVariable(variable: "KZ_LAN_NONCE");
+        string? owner = System.Environment.GetEnvironmentVariable(variable: "KZ_FIXTURE_OWNER");
         return nonce is not null && StringComparer.Ordinal.Equals(x: nonce, y: owner)
                 && FoundationObservationScope.Directory() is not null;
 #else
@@ -33,8 +33,8 @@ internal static class FoundationAutomation
 
     internal static string? TakeFixture(bool host)
     {
-        string? role = System.Environment.GetEnvironmentVariable(variable: "PHASE3_ROLE");
-        if (!OwnedPhase() || role is not ("solo" or "host") || (role is "host") != host
+        string? role = System.Environment.GetEnvironmentVariable(variable: "KZ_LAN_ROLE");
+        if (!FixtureOwned() || role is not ("solo" or "host") || (role is "host") != host
                 || FoundationObservationScope.Directory() is not { } directory)
         {
             return null;
@@ -59,15 +59,15 @@ internal static class FoundationAutomation
 
     /// <summary>
     /// Delivers one input.request, deletes it and writes one newline-terminated input.ack line: the request's sequence,
-    /// then, for a phase06-action request only (including the camp kinds), a space and the sequence that request
-    /// allocated. Every other request, including phase06-workspace, fixture-attack, fixture-structure-attack and
+    /// then, for a survivors-action request only (including the camp kinds), a space and the sequence that request
+    /// allocated. Every other request, including survivors-workspace, fixture-attack, fixture-structure-attack and
     /// spectator-proof-lethal requests, acks its own sequence alone.
     /// An error thrown before Deliver returns (for example DRIVER_ACTION) leaves the request in place, with no ack.
     /// </summary>
     internal static void Tick(Control root, MainThreadGateway gateway, FoundationCoordinator? coordinator)
     {
         gateway.RequireThread();
-        string? nonce = System.Environment.GetEnvironmentVariable(variable: "PHASE3_NONCE");
+        string? nonce = System.Environment.GetEnvironmentVariable(variable: "KZ_LAN_NONCE");
         string? directory = FoundationObservationScope.Directory();
         if (nonce is null || directory is null)
         {
@@ -114,7 +114,7 @@ internal static class FoundationAutomation
         }
     }
 
-    /// <summary>Delivers one request; returns the sequence a phase06-action request allocated, else 0.</summary>
+    /// <summary>Delivers one request; returns the sequence a survivors-action request allocated, else 0.</summary>
     private static long Deliver(Control root, JsonElement request, MainThreadGateway gateway,
             FoundationCoordinator? coordinator)
     {
@@ -154,7 +154,7 @@ internal static class FoundationAutomation
         {
             return 0;
         }
-        else if (DeliverPhase06(root: root, action: action, request: request, coordinator: coordinator)
+        else if (DeliverSurvivors(root: root, action: action, request: request, coordinator: coordinator)
                 is { } submitted)
         {
             return submitted;
@@ -175,7 +175,7 @@ internal static class FoundationAutomation
             return true;
         }
 
-        if (action is "fixture-attack" or "fixture-step" or "fixture-structure-attack" && OwnedPhase()
+        if (action is "fixture-attack" or "fixture-step" or "fixture-structure-attack" && FixtureOwned()
                 && coordinator?.FixtureAction(action: action, request: request) == true)
         {
             return true;
@@ -184,11 +184,11 @@ internal static class FoundationAutomation
         return false;
     }
 
-    /// <summary>Null when the request is not a phase06 one or is refused; else 0 or the allocated sequence.</summary>
-    private static long? DeliverPhase06(Control root, string action, JsonElement request,
+    /// <summary>Null when the request is not a survivors one or is refused; else 0 or the allocated sequence.</summary>
+    private static long? DeliverSurvivors(Control root, string action, JsonElement request,
             FoundationCoordinator? coordinator)
     {
-        if (action is "phase06-focused" && OwnedPhase() && DisplayServer.GetName() is "headless")
+        if (action is "survivors-focused" && FixtureOwned() && DisplayServer.GetName() is "headless")
         {
             string target = request.GetProperty(propertyName: "control").GetString() ?? "";
             if (root.GetNodeOrNull<Control>(path: target)?.HasFocus() != true)
@@ -199,19 +199,19 @@ internal static class FoundationAutomation
             return 0;
         }
 
-        if (action is "phase06-action" or "phase06-workspace" && OwnedPhase()
+        if (action is "survivors-action" or "survivors-workspace" && FixtureOwned()
                 && DisplayServer.GetName() is "headless" && coordinator is not null)
         {
-            return SubmitPhase06(coordinator: coordinator, action: action, request: request);
+            return SubmitSurvivors(coordinator: coordinator, action: action, request: request);
         }
 
         return null;
     }
 
     /// <summary>Null when refused; else the allocated run-action sequence, or 0 for any workspace request.</summary>
-    private static long? SubmitPhase06(FoundationCoordinator coordinator, string action, JsonElement request)
+    private static long? SubmitSurvivors(FoundationCoordinator coordinator, string action, JsonElement request)
     {
-        if (action is "phase06-workspace")
+        if (action is "survivors-workspace")
         {
             return coordinator.RequestRunWorkspace(own: request.GetProperty(propertyName: "own")
                     .Deserialize<ImmutableArray<long>>(), external: request.GetProperty(propertyName: "external")

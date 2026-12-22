@@ -5,12 +5,12 @@
   "overrideKey": "application/run/main_scene.asset_inspection",
   "baseScene": "res://foundation/Foundation.tscn",
   "inspectionScene": "res://inspection/Inspection.tscn",
-  "preset": "Phase4 Windows inspection",
+  "preset": "Windows inspection",
   "scope": "source/headless configuration/resource proof only; actual packaged Inspection startup pending 04-02 Task 1",
   "nativeEntryComplete": false,
   "sourceContract": {
     "ordinaryProjectSha256": "1f7d242e12521a4866512b6017f25f1868cd6160e3c9efe0074ad498008b2a9d",
-    "presetBeforeFeatureSha256": "7fe9294d4a160582af981a9ec00167f8bf8bb407b6e86ce8b4bbde226bed3b00"
+    "presetBeforeFeatureSha256": "d1f8e700c04f393a07f2f8ae51cfa1216fad924abbdaa03b9be53c07d889b8d2"
   },
   "resources": [
     "src/godot-game/foundation/Foundation.tscn",

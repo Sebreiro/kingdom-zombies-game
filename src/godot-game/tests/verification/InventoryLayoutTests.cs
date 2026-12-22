@@ -6,7 +6,7 @@ using System.Text.Json;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Exercises the real compiled inventory presenter contracts without native initialization.</summary>
 public sealed class InventoryLayoutTests

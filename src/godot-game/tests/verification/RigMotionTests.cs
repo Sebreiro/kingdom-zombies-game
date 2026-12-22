@@ -7,7 +7,7 @@ using KingdomZombies.Foundation.Rig;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Verifies the rig motion: how an actor's published state on the game clock becomes animation tree parameters.

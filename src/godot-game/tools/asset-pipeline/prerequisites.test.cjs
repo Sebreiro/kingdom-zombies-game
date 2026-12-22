@@ -26,7 +26,7 @@ test('PythonPin_Default_ResolvesSharedRootTool', t => {
 
 test('PythonPin_Override_WinsOverSharedRoot', t => {
   const root = shared(t), chosen = path.join(root, 'elsewhere', 'python.exe');
-  assert.equal(python.pythonPath({KZ_SHARED_LOCAL: root, KZ_PHASE4_PYTHON: chosen}), slash(chosen));
+  assert.equal(python.pythonPath({KZ_SHARED_LOCAL: root, KZ_PYTHON: chosen}), slash(chosen));
 });
 
 test('PythonPin_Record_NamesTheStandaloneBuild', () => {

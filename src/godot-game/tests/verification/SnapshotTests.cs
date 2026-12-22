@@ -10,7 +10,7 @@ using KingdomZombies.Core;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Executes the real strict snapshot boundary against detached Core states.</summary>
 [Trait("Group", "state")]
 public sealed class SnapshotTests

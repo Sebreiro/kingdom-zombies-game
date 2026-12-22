@@ -2,7 +2,7 @@
 
 The existing Godot launch target composes Core and service ports. Its small native proof scene exercises engine-owned construction, resources, exported values, generated partials, signals, main-thread access and repeated teardown. These are development proofs; menus, movement and LAN remain later-phase work.
 
-[Project](../KingdomZombies.csproj) · [Native fixture](../proofs/Phase1.cs) · [Code index](../../../../docs/code/README.md)
+[Project](../KingdomZombies.csproj) · [Native fixture](../proofs/ProofScene.cs) · [Code index](../../../../docs/code/README.md)
 
 ## Resource inspection
 

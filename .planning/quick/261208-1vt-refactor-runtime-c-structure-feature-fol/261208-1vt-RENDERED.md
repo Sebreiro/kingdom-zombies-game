@@ -7,3 +7,5 @@ First run: 154 pass, 22 fail, 16 blocked. Two non-code causes: `node` not on PAT
 Still failing, nine asset-pipeline cases, the same nine as at 13a969f0 in 261208-1vt-TRUE-BASELINE.md: export.layout, audio.feasibility, media.conversion, media.scale, bodies.b-wide, bodies.complete-fit, buildings.defense-state, export.profile, runner.prelaunch-source.
 
 P1-P4 hub judgments stay pending-review. The resource hub title shows "KingdomZombies ù Resource inspection" (possible glyph substitution; not checked against the baseline).
+
+Closed 2026-12-22 (quick task 261221-lnw, creator decision): the P1-P4 hub judgments are superseded. Their screenshots are gone, and the rendered runs of PRs 29-32 exercised the hub since. The title glyph is the console code page, not a game defect (quick task 261218-h68).

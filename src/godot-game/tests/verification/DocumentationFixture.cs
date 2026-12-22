@@ -5,7 +5,7 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Creates isolated authored-document subjects and preserves exact byte identity observations.</summary>
 internal static class DocumentationFixture
 {

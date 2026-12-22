@@ -248,7 +248,7 @@ async function bowRun(context) {
   write(context.directory, 'animation-native.json', result);
   const observation = {...bowObservation(d, result), negativeControls: negative.length};
   observation.compiled = await rig.compiled(context, 'bow-compiled', ['--filter-method', '*RigMotionTests.Bow_*',
-    '--filter-method', '*Phase06BowTests.*'], 10);
+    '--filter-method', '*SurvivorsBowTests.*'], 10);
   write(context.directory, 'animation-observation.json', observation);
   need(equal(before, fingerprint()), 'BOW_INPUT_CHANGED');
   return observation;

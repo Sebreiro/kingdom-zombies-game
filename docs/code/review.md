@@ -6,7 +6,7 @@ Status: Pending. This is the phase-end human checklist required by D-04 and plan
 
 | Exact rule | Human component | Inspect |
 | --- | --- | --- |
-| R-24 | Class-based DTO/engine initialization expresses required values and suitable semantics | [Snapshot DTO](../../src/godot-game/core/SnapshotDto.cs), [engine scene](../../src/godot-game/game/proofs/Phase1.cs) |
+| R-24 | Class-based DTO/engine initialization expresses required values and suitable semantics | [Snapshot DTO](../../src/godot-game/core/SnapshotDto.cs), [engine scene](../../src/godot-game/game/proofs/ProofScene.cs) |
 | R-34 | Every public API is necessary and minimal | [Type boundary scanner](../../src/godot-game/tests/verification/TypeBoundaryScanner.cs), public C# surfaces |
 | R-62 | Reusable tooling/package content is product-independent in intent | [Analyzer project](../../src/godot-game/tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj), [module page check](../../src/godot-game/tests/verification/DocumentationProjects.cs) |
 | R-63 | Invariants and state-changing methods preserve intended domain meaning | [Example state](../../src/godot-game/core/ExampleState.cs), [structural model policy](../../src/godot-game/tests/verification/ArchitecturePolicy.cs) |

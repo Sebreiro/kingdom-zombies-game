@@ -21,9 +21,9 @@ internal static class FoundationObservationScope
 
     internal static string? Directory()
     {
-        string? output = Environment.GetEnvironmentVariable(variable: "PHASE3_OUTPUT");
-        string? nonce = Environment.GetEnvironmentVariable(variable: "PHASE3_NONCE");
-        string? root = Environment.GetEnvironmentVariable(variable: "PHASE3_RUN_ROOT");
+        string? output = Environment.GetEnvironmentVariable(variable: "KZ_LAN_OUTPUT");
+        string? nonce = Environment.GetEnvironmentVariable(variable: "KZ_LAN_NONCE");
+        string? root = Environment.GetEnvironmentVariable(variable: "KZ_LAN_RUN_ROOT");
         if (output is null || nonce is null || root is null) { return null; }
         if (!Guid.TryParseExact(input: nonce, format: "D", result: out _))
         {

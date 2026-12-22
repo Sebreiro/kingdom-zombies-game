@@ -98,8 +98,8 @@ function launch(context,role,port,retainedRoot=null){
     attestation=context.beforeGame?.(role,directory,engine);
     child=spawn(engine,args,{cwd:context.root,windowsHide:!context.rendered,
       env:{...(attestation?.env??context.env),APPDATA:userData,LOCALAPPDATA:userData,
-        XDG_DATA_HOME:userData,XDG_CONFIG_HOME:userData,XDG_CACHE_HOME:userData,PHASE3_NONCE:context.nonce,PHASE3_OUTPUT:directory,PHASE3_RUN_ROOT:context.runRoot??context.directory,
-        PHASE3_ROLE:role,PHASE3_INPUT_DRIVER:context.rendered?"declared-per-event-external-driver":"synthetic-native-ParseInputEvent",PHASE3_PROFILE_ROOT:profileRoot,PHASE3_PORT:String(port)},stdio:['ignore','pipe','pipe']});
+        XDG_DATA_HOME:userData,XDG_CONFIG_HOME:userData,XDG_CACHE_HOME:userData,KZ_LAN_NONCE:context.nonce,KZ_LAN_OUTPUT:directory,KZ_LAN_RUN_ROOT:context.runRoot??context.directory,
+        KZ_LAN_ROLE:role,KZ_LAN_INPUT_DRIVER:context.rendered?"declared-per-event-external-driver":"synthetic-native-ParseInputEvent",KZ_PROFILE_ROOT:profileRoot,KZ_LAN_PORT:String(port)},stdio:['ignore','pipe','pipe']});
   }catch(error){window?.release();throw error;}
   if(window){child.once('exit',window.release);child.once('error',window.release);}
   context.watchChild?.(child,attestation);
@@ -119,8 +119,8 @@ async function waitFor(peers,deadline,predicate,message){
 async function input(peer,context,deadline,request){
   const sequence=++peer.sequence,file=path.join(peer.directory,'input.request');
   fs.writeFileSync(file+'.tmp',JSON.stringify({nonce:context.nonce,sequence,...request}));fs.renameSync(file+'.tmp',file);
-  // The ack line holds this request's sequence, then, for a phase06-action request only, the sequence that request
-  // allocated. Every other request, including phase06-workspace, fixture-attack and spectator-proof-lethal requests,
+  // The ack line holds this request's sequence, then, for a survivors-action request only, the sequence that request
+  // allocated. Every other request, including survivors-workspace, fixture-attack and spectator-proof-lethal requests,
   // acks its own sequence alone.
   const ack=await waitFor([peer],deadline,()=>{const file=path.join(peer.directory,'input.ack');if(!fs.existsSync(file))return null;
     const match=/^(\d+)(?: (\d+))?\n$/.exec(fs.readFileSync(file,'utf8'));return match?.[1]===String(sequence)?{submitted:match[2]===undefined?null:Number(match[2])}:null;},'input ack '+peer.role);

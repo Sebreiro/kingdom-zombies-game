@@ -42,7 +42,7 @@ function validateProcedure(row) {
 }
 
 function validateCatalog(root, catalog, registered = null) {
-  e.need(catalog?.schemaVersion === 1 && catalog.id === 'phase4-fixture-catalog' && catalog.actualAcceptedObligations === 0 &&
+  e.need(catalog?.schemaVersion === 1 && catalog.id === 'asset-fixture-catalog' && catalog.actualAcceptedObligations === 0 &&
     Array.isArray(catalog.cases) && catalog.cases.length > 0 && Array.isArray(catalog.renderedCases) &&
     Array.isArray(catalog.plannedCases), 'SCENARIO_CATALOG');
   const byId = new Map(catalog.cases.map(row => [row.id, row]));
@@ -294,13 +294,13 @@ function sourceLaunch(root,relative,build,role) {
   e.writeExclusive(root,relative+'/owner',Buffer.from(launch));
   const env = {...delivery.cleanEnvironment(path.resolve(root,relative,'profile')),
     DOTNET_ROOT:'C:\\Program Files\\dotnet', DOTNET_ROOT_X64:'C:\\Program Files\\dotnet',
-    KZ_PHASE4_ATTEST_ID:launch};
+    KZ_ATTEST_ID:launch};
   return {launch,stream,env,role};
 }
 
 function nativeSelection(selection) {
   return selection.groups.filter(group=>GROUPS.includes(group.id))
-    .flatMap(group=>group.cases.map(id=>({id,runGroup:group.id,family:id.startsWith('phase2/')?'phase2':id.startsWith('phase3/')?'phase3':null})));
+    .flatMap(group=>group.cases.map(id=>({id,runGroup:group.id})));
 }
 
 function repairAffected(before,after,changed) {
@@ -463,7 +463,7 @@ Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
-public static class Phase4Capture {
+public static class KzWindowCapture {
  [StructLayout(LayoutKind.Sequential)] public struct Point { public int X; public int Y; }
  [StructLayout(LayoutKind.Sequential)] public struct Rect { public int L; public int T; public int R; public int B; }
  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
@@ -474,36 +474,36 @@ public static class Phase4Capture {
  [DllImport("dwmapi.dll")] public static extern int DwmFlush();
 }
 '@
-[void][Phase4Capture]::SetThreadDpiAwarenessContext([IntPtr](-4))
-$window = [IntPtr]([long]$env:KZ_PHASE4_WINDOW)
+[void][KzWindowCapture]::SetThreadDpiAwarenessContext([IntPtr](-4))
+$window = [IntPtr]([long]$env:KZ_CAPTURE_WINDOW)
 $processId = [uint32]0
-[void][Phase4Capture]::GetWindowThreadProcessId($window, [ref]$processId)
-if ($processId -ne [uint32]$env:KZ_PHASE4_PID -or [Phase4Capture]::GetForegroundWindow() -ne $window) { throw 'CAPTURE_OWNER' }
-$rectangle = New-Object Phase4Capture+Rect
-$origin = New-Object Phase4Capture+Point
-if (-not [Phase4Capture]::GetClientRect($window,[ref]$rectangle) -or -not [Phase4Capture]::ClientToScreen($window,[ref]$origin) -or
-    $rectangle.R - $rectangle.L -ne 1280 -or $rectangle.B - $rectangle.T -ne 720 -or [Phase4Capture]::DwmFlush() -ne 0) { throw 'CAPTURE_CLIENT' }
+[void][KzWindowCapture]::GetWindowThreadProcessId($window, [ref]$processId)
+if ($processId -ne [uint32]$env:KZ_CAPTURE_PID -or [KzWindowCapture]::GetForegroundWindow() -ne $window) { throw 'CAPTURE_OWNER' }
+$rectangle = New-Object KzWindowCapture+Rect
+$origin = New-Object KzWindowCapture+Point
+if (-not [KzWindowCapture]::GetClientRect($window,[ref]$rectangle) -or -not [KzWindowCapture]::ClientToScreen($window,[ref]$origin) -or
+    $rectangle.R - $rectangle.L -ne 1280 -or $rectangle.B - $rectangle.T -ne 720 -or [KzWindowCapture]::DwmFlush() -ne 0) { throw 'CAPTURE_CLIENT' }
 $bitmap = New-Object Drawing.Bitmap(1280,720,[Drawing.Imaging.PixelFormat]::Format32bppArgb)
 $graphics = [Drawing.Graphics]::FromImage($bitmap)
 $stream = $null
 try {
  $graphics.CopyFromScreen($origin.X,$origin.Y,0,0,$bitmap.Size,[Drawing.CopyPixelOperation]::SourceCopy)
- if ([Phase4Capture]::GetForegroundWindow() -ne $window) { throw 'CAPTURE_LOST_FOCUS' }
- $stream = [IO.File]::Open($env:KZ_PHASE4_PNG,[IO.FileMode]::CreateNew)
+ if ([KzWindowCapture]::GetForegroundWindow() -ne $window) { throw 'CAPTURE_LOST_FOCUS' }
+ $stream = [IO.File]::Open($env:KZ_CAPTURE_PNG,[IO.FileMode]::CreateNew)
  $bitmap.Save($stream,[Drawing.Imaging.ImageFormat]::Png)
 } finally { if ($stream) { $stream.Dispose() }; $graphics.Dispose(); $bitmap.Dispose() }
-@{ pid = $processId; window = $window.ToInt64(); token = $env:KZ_PHASE4_DRAW_TOKEN;
+@{ pid = $processId; window = $window.ToInt64(); token = $env:KZ_CAPTURE_DRAW_TOKEN;
    at = [DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ");
-   imageSha256 = (Get-FileHash -LiteralPath $env:KZ_PHASE4_PNG -Algorithm SHA256).Hash.ToLowerInvariant() } |
+   imageSha256 = (Get-FileHash -LiteralPath $env:KZ_CAPTURE_PNG -Algorithm SHA256).Hash.ToLowerInvariant() } |
    ConvertTo-Json -Compress
 `;
 
 // D-40 (07-31 Run 6 F57): `wheel-down` and `wheel-up` turn the mouse wheel over a client point. The shared input script
 // first runs its `move` action (it brings the owned window to the foreground, checks it and puts the cursor on the
-// mapped point), then this wrapper sends `KZ_PHASE5_INPUT_KEY` wheel notches of 120 (WHEEL_DELTA) with the same
+// mapped point), then this wrapper sends `KZ_INPUT_KEY` wheel notches of 120 (WHEEL_DELTA) with the same
 // mouse_event call the script uses for clicks, and acknowledges them under the wheel action. Every other action is
 // passed to the script unchanged.
-const PHASE5_PHYSICAL_INPUT = String.raw`
+const PHYSICAL_INPUT = String.raw`
 $ErrorActionPreference = 'Stop'
 Add-Type -TypeDefinition @'
 using System;
@@ -516,19 +516,19 @@ public static class InspectionDesktopDpi {
 $previous = [InspectionDesktopDpi]::SetThreadDpiAwarenessContext([IntPtr](-4))
 if ($previous -eq [IntPtr]::Zero) { throw 'HUB_SMOKE_DPI_CONTEXT' }
 try {
-  $wheel = @{ 'wheel-down' = -120; 'wheel-up' = 120 }[$env:KZ_PHASE5_INPUT_ACTION]
+  $wheel = @{ 'wheel-down' = -120; 'wheel-up' = 120 }[$env:KZ_INPUT_ACTION]
   if ($null -eq $wheel) {
-    & $env:KZ_PHASE5_INPUT_SCRIPT -OwnedPid ([int]$env:KZ_PHASE5_INPUT_PID) -Action $env:KZ_PHASE5_INPUT_ACTION -X ([int]$env:KZ_PHASE5_INPUT_X) -Y ([int]$env:KZ_PHASE5_INPUT_Y) -Key ([byte]$env:KZ_PHASE5_INPUT_KEY)
+    & $env:KZ_INPUT_SCRIPT -OwnedPid ([int]$env:KZ_INPUT_PID) -Action $env:KZ_INPUT_ACTION -X ([int]$env:KZ_INPUT_X) -Y ([int]$env:KZ_INPUT_Y) -Key ([byte]$env:KZ_INPUT_KEY)
   } else {
-    $notches = [int]$env:KZ_PHASE5_INPUT_KEY
+    $notches = [int]$env:KZ_INPUT_KEY
     if ($notches -lt 1 -or $notches -gt 5) { throw 'HUB_WHEEL_NOTCHES' }
-    $moved = (& $env:KZ_PHASE5_INPUT_SCRIPT -OwnedPid ([int]$env:KZ_PHASE5_INPUT_PID) -Action move -X ([int]$env:KZ_PHASE5_INPUT_X) -Y ([int]$env:KZ_PHASE5_INPUT_Y) -Key 0) | ConvertFrom-Json
+    $moved = (& $env:KZ_INPUT_SCRIPT -OwnedPid ([int]$env:KZ_INPUT_PID) -Action move -X ([int]$env:KZ_INPUT_X) -Y ([int]$env:KZ_INPUT_Y) -Key 0) | ConvertFrom-Json
     if ($moved.action -ne 'move' -or $moved.focused -ne $true) { throw 'HUB_WHEEL_MOVE' }
     for ($notch = 0; $notch -lt $notches; $notch++) {
       [InspectionDesktopDpi]::mouse_event(0x0800, 0, 0, $wheel, [UIntPtr]::Zero)
       Start-Sleep -Milliseconds 40
     }
-    $moved.action = $env:KZ_PHASE5_INPUT_ACTION
+    $moved.action = $env:KZ_INPUT_ACTION
     $moved.key = $notches
     $moved | ConvertTo-Json -Compress
   }
@@ -548,7 +548,7 @@ async function verifiedCleanup(owner) {
 }
 
 async function inspectionSession(root, relative, group, build, adapter, budget, signal, subject = null) {
-  const phase2 = require('../gameplay-checks/rendered.cjs');
+  const soloRendered = require('../gameplay-checks/rendered.cjs');
   const owner = owned.observeChildren();
   const role = group === 'G1-hub' ? 'inspection-hub' : 'packaged-inspection';
   const target = role === 'inspection-hub' ? build.engine : subject.executable;
@@ -579,7 +579,7 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
   child.on('error',caught => {error ??= caught;});
   for (const stream of [child.stdout,child.stderr]) stream.on('data',data => {
     if (log.length < 8 * 1024 * 1024) log += data;
-    else {error ??= new Error('RENDERED_LOG_LIMIT');phase2.killTree(child);}
+    else {error ??= new Error('RENDERED_LOG_LIMIT');soloRendered.killTree(child);}
   });
   let acknowledgement;
   let closing = false;
@@ -593,9 +593,9 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
     const inputSignal = closing ? undefined : signal;
     const result = adapter.dpiAwareInput
       ? await owned.command(owner,powerShell,['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand',
-        Buffer.from(PHASE5_PHYSICAL_INPUT,'utf16le').toString('base64')],{cwd:root,env:{
-          ...env,KZ_PHASE5_INPUT_SCRIPT:inputScript,KZ_PHASE5_INPUT_PID:String(pid),KZ_PHASE5_INPUT_ACTION:action,
-          KZ_PHASE5_INPUT_X:String(x),KZ_PHASE5_INPUT_Y:String(y),KZ_PHASE5_INPUT_KEY:String(key)
+        Buffer.from(PHYSICAL_INPUT,'utf16le').toString('base64')],{cwd:root,env:{
+          ...env,KZ_INPUT_SCRIPT:inputScript,KZ_INPUT_PID:String(pid),KZ_INPUT_ACTION:action,
+          KZ_INPUT_X:String(x),KZ_INPUT_Y:String(y),KZ_INPUT_KEY:String(key)
         }},limit,inputSignal)
       : await owned.command(owner,powerShell,['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',
         inputScript,'-OwnedPid',String(pid),'-Action',action,'-X',String(x),'-Y',String(y),'-Key',String(key)],
@@ -718,8 +718,8 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
       const state = await native.snapshot(pid,[{node:observer.HUB,property:observer.RUNTIME_PROPERTY}]);
       const marker = observer.runtimeMarker(state.values[0].value,loaded?SOURCE_LOAD_CONTEXT:undefined);
       e.need(loaded || marker === build.portable.managedRuntime,'RENDERED_PORTABLE_LIVE_ASSEMBLY');
-      const imageResult = await desktopCommand(root,"$ErrorActionPreference='Stop'; (Get-Process -Id ([int]$env:KZ_PHASE4_PID)).Path",
-        {...env,KZ_PHASE4_PID:String(pid)},budget(6000),owner,signal);
+      const imageResult = await desktopCommand(root,"$ErrorActionPreference='Stop'; (Get-Process -Id ([int]$env:KZ_CAPTURE_PID)).Path",
+        {...env,KZ_CAPTURE_PID:String(pid)},budget(6000),owner,signal);
       observedImage = imageResult.stdout.trim();
       e.need(path.resolve(observedImage)===path.resolve(executable),'RENDERED_LIVE_IMAGE');
       runtime = e.writeExclusive(root,relative+'/runtime.json',{pid,marker,observedImage,
@@ -793,8 +793,8 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
     const observedRef=snapshotRef(prefix+'-observed',observed);
     e.need(!equal(observed.values,before.values),'RENDERED_NATIVE_TRANSITION',item.id+' '+step.id);
     const imagePath = prefix + '.png';
-    const capture=await desktopCommand(root,CAPTURE_CLIENT,{...env,KZ_PHASE4_PID:String(pid),KZ_PHASE4_WINDOW:String(physical.window),
-      KZ_PHASE4_DRAW_TOKEN:token,KZ_PHASE4_PNG:path.join(root,imagePath)},budget(12000),owner,signal);
+    const capture=await desktopCommand(root,CAPTURE_CLIENT,{...env,KZ_CAPTURE_PID:String(pid),KZ_CAPTURE_WINDOW:String(physical.window),
+      KZ_CAPTURE_DRAW_TOKEN:token,KZ_CAPTURE_PNG:path.join(root,imagePath)},budget(12000),owner,signal);
     const visible=JSON.parse(capture.stdout.trim());
     const after=await native.snapshot(pid,step.checks);
     const afterRef=snapshotRef(prefix+'-after',after);
@@ -825,12 +825,12 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
     closing = true;
     try {
       await input.release();inputReleased = true;
-      if (!terminal && pid) await desktopCommand(root,"$ErrorActionPreference='Stop'; $p=Get-Process -Id ([int]$env:KZ_PHASE4_PID); if(-not $p.CloseMainWindow()){throw 'OWNED_QUIT'}",
-        {...env,KZ_PHASE4_PID:String(pid)},signal.aborted?3000:budget(4000),owner);
+      if (!terminal && pid) await desktopCommand(root,"$ErrorActionPreference='Stop'; $p=Get-Process -Id ([int]$env:KZ_CAPTURE_PID); if(-not $p.CloseMainWindow()){throw 'OWNED_QUIT'}",
+        {...env,KZ_CAPTURE_PID:String(pid)},signal.aborted?3000:budget(4000),owner);
       if (!terminal) await Promise.race([closed,delay(signal.aborted?2000:budget(10000))]);
     } catch (caught) {error ??= caught;}
     finally {
-      if (!terminal) {timedOut = true;phase2.killTree(child);await Promise.race([closed,delay(3000)]);}
+      if (!terminal) {timedOut = true;soloRendered.killTree(child);await Promise.race([closed,delay(3000)]);}
       await native.close();
     }
     const remainingPids = await verifiedCleanup(owner);

@@ -8,7 +8,7 @@ using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Rejects unauthorized work before mutation, including sequence high-water changes.</summary>
 [Trait("Tier", "1")]

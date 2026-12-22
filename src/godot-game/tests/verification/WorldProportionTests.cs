@@ -16,7 +16,7 @@ using Xunit;
 using Art = KingdomZombies.Foundation.Camp.Cues.CampArtCatalog;
 using Layer = KingdomZombies.Foundation.Camp.Cues.CampArtLayer;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves the realistic world proportions of specification 17.3 against the packaged art, without Godot: next to the
@@ -38,7 +38,7 @@ public sealed class WorldProportionTests
     [Fact]
     public void MainBuilding_Completed_ComposesItsParts()
     {
-        Art art = Phase07WorldCueTests.Packaged();
+        Art art = CampWorldCueTests.Packaged();
         (int Tier, double Health, string Key, string[] Layers)[] cases =
         [
             (2, 1000, "tier-2-intact", ["wood", "boxes", "fire", "chest-closed"]),
@@ -66,7 +66,7 @@ public sealed class WorldProportionTests
     [Fact]
     public void MainBuilding_Facade_StandsOnTheGroundAtHallScale()
     {
-        Art art = Phase07WorldCueTests.Packaged();
+        Art art = CampWorldCueTests.Packaged();
         foreach (int tier in new[] { 2, 3 })
         {
             Layer facade = Layers(art: art, tier: tier)[0];
@@ -88,7 +88,7 @@ public sealed class WorldProportionTests
     [Fact]
     public void MainBuilding_Props_StandOnTheGroundAtPropScale()
     {
-        Art art = Phase07WorldCueTests.Packaged();
+        Art art = CampWorldCueTests.Packaged();
         ImmutableArray<Layer> hall = Layers(art: art, tier: 2);
         Layer boxes = Find(layers: hall, key: "boxes");
         Layer fire = Find(layers: hall, key: "fire");
@@ -118,7 +118,7 @@ public sealed class WorldProportionTests
     [Fact]
     public void MainBuilding_Chest_IsInsideTheStashReach()
     {
-        Art art = Phase07WorldCueTests.Packaged();
+        Art art = CampWorldCueTests.Packaged();
         foreach (int tier in new[] { 1, 2, 3 })
         {
             Layer chest = Find(layers: Layers(art: art, tier: tier), key: "chest-closed");
@@ -137,7 +137,7 @@ public sealed class WorldProportionTests
     [Fact]
     public void MainBuilding_Door_IsAboutTwoMetres()
     {
-        Art art = Phase07WorldCueTests.Packaged();
+        Art art = CampWorldCueTests.Packaged();
         (int Tier, int Door, double Units)[] doors = [(2, WoodDoorArtPixels, 2.25), (3, MetalDoorArtPixels, 2.375)];
         foreach ((int tier, int door, double units) in doors)
         {
@@ -156,7 +156,7 @@ public sealed class WorldProportionTests
     [Fact]
     public void TopPixels_MeasuresTheTallestDrawnLayer()
     {
-        Art art = Phase07WorldCueTests.Packaged();
+        Art art = CampWorldCueTests.Packaged();
         art.TopPixels(site: MainRow(tier: 2, state: "Completed", health: 1000)).ShouldBe(expected: 62);
         art.TopPixels(site: MainRow(tier: 3, state: "Completed", health: 1000)).ShouldBe(expected: 62);
         art.TopPixels(site: MainRow(tier: 1, state: "Completed", health: 1000)).ShouldBe(expected: 14);
@@ -199,7 +199,7 @@ public sealed class WorldProportionTests
     [Fact]
     public void MainBuilding_TierOneRubble_LiesWhereItsCratesStood()
     {
-        Art art = Phase07WorldCueTests.Packaged();
+        Art art = CampWorldCueTests.Packaged();
         CampArtPart ruin = art.Structure(site: MainRow(tier: 1, state: "Destroyed", health: 0)).ShouldNotBeNull();
         (ruin.Pack, ruin.Key).ShouldBe(expected: (Art.MainBuildings, "tier-1-defeated"));
         Layer rubble = CampArtLayout.Layers(model: art.Model, part: ruin).ShouldHaveSingleItem();
@@ -256,23 +256,23 @@ public sealed class WorldProportionTests
     [Fact]
     public void Archers_DrawnBowIsCoreRelease()
     {
-        Art art = Phase07WorldCueTests.Packaged();
+        Art art = CampWorldCueTests.Packaged();
         CampGuardFrame frame = art.Guard(seconds: 0);
         double archer = frame.Anchor.Y * CampArtScale.Pixels(factor: CampArtScale.Of(pack: Art.Guards,
                 key: frame.Body)) / FoundationSpectator.PixelsPerUnit;
         archer.ShouldBe(expected: 2, tolerance: 0.05);
-        FoundationSession main = Phase07OrderTests.Plain();
-        Phase07AttachmentTests.Building(session: main, tier: 3);
+        FoundationSession main = CampOrderTests.Plain();
+        CampAttachmentTests.Building(session: main, tier: 3);
         CampCueSite hall = MainRow(tier: 3, state: "Completed", health: 1000) with
         {
-            X = Phase07AttachmentTests.MainX,
+            X = CampAttachmentTests.MainX,
         };
-        ImmutableArray<GuardMount> mounts = Phase07GuardTests.Mounts(session: main);
+        ImmutableArray<GuardMount> mounts = CampGuardTests.Mounts(session: main);
         mounts.Length.ShouldBe(expected: 2);
         foreach (GuardMount mount in mounts)
         {
             CampGuardPost post = DrawnBowIsRelease(art: art, session: main, mount: mount, site: hall);
-            Math.Abs(value: post.X - Phase07AttachmentTests.MainX).ShouldBe(expected: 11_000m);
+            Math.Abs(value: post.X - CampAttachmentTests.MainX).ShouldBe(expected: 11_000m);
             CampArtPart platform = post.Platform.ShouldNotBeNull();
             (platform.Pack, platform.Key, platform.AnchorX, platform.AnchorY).ShouldBe(
                     expected: (Art.Defenses, "tower-1", 22, 48));
@@ -280,15 +280,15 @@ public sealed class WorldProportionTests
 
         foreach (int tier in new[] { 1, 2, 3 })
         {
-            FoundationSession session = Phase07OrderTests.Plain();
-            Phase07GuardTests.Tower(session: session, id: TowerId, x: Phase07GuardTests.TowerX, tier: tier);
+            FoundationSession session = CampOrderTests.Plain();
+            CampGuardTests.Tower(session: session, id: TowerId, x: CampGuardTests.TowerX, tier: tier);
             CampCueSite tower = MainRow(tier: tier, state: "Completed", health: 1000) with
             {
                 Id = TowerId,
                 Kind = "Tower",
-                X = Phase07GuardTests.TowerX,
+                X = CampGuardTests.TowerX,
             };
-            ImmutableArray<GuardMount> sockets = Phase07GuardTests.Mounts(session: session);
+            ImmutableArray<GuardMount> sockets = CampGuardTests.Mounts(session: session);
             sockets.Length.ShouldBe(expected: tier);
             foreach (GuardMount mount in sockets)
             {
@@ -304,7 +304,7 @@ public sealed class WorldProportionTests
     [Fact]
     public void Plants_ScaleAboutTheirBase()
     {
-        Art art = Phase07WorldCueTests.Packaged();
+        Art art = CampWorldCueTests.Packaged();
         ImmutableArray<string> bush = art.Plant(row: JsonSerializer.SerializeToElement(value: new
         {
             Id = "left.berry.1",
@@ -336,7 +336,7 @@ public sealed class WorldProportionTests
     [Fact]
     public void Wildlife_CarriesItsSpeciesFactor()
     {
-        Art art = Phase07WorldCueTests.Packaged();
+        Art art = CampWorldCueTests.Packaged();
         foreach ((string id, string species, double factor) in new[] { ("w1", "rabbit", 0.25), ("w2", "deer", 0.625) })
         {
             CampArtSprite standing = art.Animal(row: Animal(id: id, species: species, x: -40_000), elapsed: 0);
@@ -363,7 +363,7 @@ public sealed class WorldProportionTests
     [Fact]
     public void Clearing_StumpTopFollowsItsFactor()
     {
-        Art art = Phase07WorldCueTests.Packaged();
+        Art art = CampWorldCueTests.Packaged();
         CampCueSite cleared = MainRow(tier: 0, state: "Completed", health: 1000) with
         {
             Id = ClearingId,
@@ -393,9 +393,9 @@ public sealed class WorldProportionTests
     [Fact]
     public void AnimalBox_StandsOnTheGroundCentredOnTheAnimal()
     {
-        FoundationSession session = Phase07WildlifeTests.Authored();
+        FoundationSession session = CampWildlifeTests.Authored();
         session.Step(elapsedMilliseconds: 0);
-        RunWorld world = Phase07CampSeamTests.Root(session: session).World;
+        RunWorld world = CampSeamTests.Root(session: session).World;
         decimal ground = world.Origin.Y + world.GroundContactSubunits;
         (string Species, decimal X, decimal HalfWidth, decimal Height)[] cases =
         [
@@ -412,19 +412,19 @@ public sealed class WorldProportionTests
 
     /// <summary>
     /// A player shot aimed at the middle of the smaller rabbit box and of the larger deer box, as a hunter aims, hits
-    /// the animal. HuntDuty itself is covered by Phase07HuntTests and the phase07.headless.hunting case.
+    /// the animal. HuntDuty itself is covered by CampHuntTests and the camp.headless.hunting case.
     /// </summary>
     [Fact]
     public void AnimalBox_ShotAtBoxCentre_Hits()
     {
         foreach (string animalId in new[] { "left.wildlife.1.d1.rabbit.1", "left.wildlife.1.d1.deer.1" })
         {
-            FoundationSession session = Phase07WildlifeTests.Hunting();
-            Phase07WildlifeTests.Place(session: session, animalId: animalId, x: -11_000);
-            Phase07WildlifeTests.Shoot(session: session, sequence: 1).Status
+            FoundationSession session = CampWildlifeTests.Hunting();
+            CampWildlifeTests.Place(session: session, animalId: animalId, x: -11_000);
+            CampWildlifeTests.Shoot(session: session, sequence: 1).Status
                     .ShouldBe(expected: CombatStatus.Accepted);
             session.Step(elapsedMilliseconds: 400);
-            ProjectileImpact impact = Phase07CampSeamTests.Root(session: session).Combat.Impacts.ShouldHaveSingleItem();
+            ProjectileImpact impact = CampSeamTests.Root(session: session).Combat.Impacts.ShouldHaveSingleItem();
             (impact.Kind, impact.TargetId).ShouldBe(expected: (ProjectileKind.Wildlife, animalId));
         }
     }
@@ -440,14 +440,14 @@ public sealed class WorldProportionTests
         (long Height, bool Hits)[] shots = [(RunProjectiles.ReleaseHeightSubunits, false), (1000, true)];
         foreach ((long height, bool hits) in shots)
         {
-            FoundationSession session = Phase07WildlifeTests.Hunting();
-            Phase07WildlifeTests.Place(session: session, animalId: DeerId, x: -11_000);
-            WorldPoint feet = Phase07WildlifeTests.Ground(session: session);
+            FoundationSession session = CampWildlifeTests.Hunting();
+            CampWildlifeTests.Place(session: session, animalId: DeerId, x: -11_000);
+            WorldPoint feet = CampWildlifeTests.Ground(session: session);
             var aim = new CombatAim(x: -14_000, y: feet.Y + height);
-            session.Attack(controller: Phase06MeleeTests.Control(), sequence: 1, aim: aim).Status
+            session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 1, aim: aim).Status
                     .ShouldBe(expected: CombatStatus.Accepted);
             session.Step(elapsedMilliseconds: 600);
-            Phase07CampSeamTests.Root(session: session).Combat.Impacts.Any(predicate: impact =>
+            CampSeamTests.Root(session: session).Combat.Impacts.Any(predicate: impact =>
                     impact.Kind == ProjectileKind.Wildlife).ShouldBe(expected: hits, customMessage: height.ToString(
                             provider: CultureInfo.InvariantCulture));
         }
@@ -482,7 +482,7 @@ public sealed class WorldProportionTests
     private static CampGuardPost DrawnBowIsRelease(Art art, FoundationSession session, GuardMount mount,
             CampCueSite site)
     {
-        RunWorld world = Phase07GuardTests.Root(session: session).World;
+        RunWorld world = CampGuardTests.Root(session: session).World;
         CampGuardPost post = art.Post(guard: Guard(id: mount.SlotId, structure: site.Id), sites: [site]);
         (decimal x, decimal y) release = GuardGeometry.Release(mount: mount, world: world,
                 targetX: mount.PostX + mount.BodyX + (post.Facing * 100_000));

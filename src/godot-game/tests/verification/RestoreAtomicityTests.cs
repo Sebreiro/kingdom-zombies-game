@@ -8,7 +8,7 @@ using KingdomZombies.Core;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Requires whole-candidate restore with immutable root publication.</summary>
 [Trait("Group", "state")]
 public sealed class RestoreAtomicityTests

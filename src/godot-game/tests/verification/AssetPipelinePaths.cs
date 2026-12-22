@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Resolves recorded repository paths to the physical files of the current layout.</summary>
 /// <remarks>
 /// <see cref="Physical"/> mirrors <c>src/godot-game/tools/asset-pipeline/layout.cjs</c>: Phase 4 content and pack

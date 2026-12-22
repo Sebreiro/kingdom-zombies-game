@@ -1095,7 +1095,7 @@ async function lifecycle(context,heldout=false){
   '--no-restore','--disable-build-servers','-p:UseSharedCompilation=false','-nodeReuse:false','-p:NuGetAudit=false','-v:q'],{env});
  need(/0 Warning\(s\)[\s\S]*0 Error\(s\)/.test(build.stdout),'AUDIO_STRICT_BUILD');
  const compiled=inside(context.directory,'audio-compiled');fs.mkdirSync(compiled);
- await runner.command(context,'audio-compiled','dotnet',[inside(ROOT,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll'),
+ await runner.command(context,'audio-compiled','dotnet',[inside(ROOT,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll'),
   '--filter-class','*AudioPresentationTests','--report-xunit-junit','--report-xunit-junit-filename','tests.xml',
   '--results-directory',compiled,'--no-ansi','--progress','off','--parallel','none','--timeout','45s'],{env});
  const paths=files.filter(file=>require('../layout.cjs').physical(file).startsWith('src/godot-game/game/')&&!file.endsWith('.cs')

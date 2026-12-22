@@ -11,7 +11,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Emit;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests.Verification;
+namespace KingdomZombies.Verification.Tests.Verification;
 /// <summary>
 /// Adapts the captured LangProj verifier's exact-diagnostic contract to the already pinned Roslyn API.
 /// Uses actual evaluated net10.0 reference assemblies, with no additional testing-framework package.

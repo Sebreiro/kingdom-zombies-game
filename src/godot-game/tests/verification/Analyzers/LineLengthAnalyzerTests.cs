@@ -1,8 +1,8 @@
 using System.Threading.Tasks;
-using KingdomZombies.Phase1.Tests.Verification;
+using KingdomZombies.Verification.Tests.Verification;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests.Analyzers;
+namespace KingdomZombies.Verification.Tests.Analyzers;
 /// <summary>
 /// In-memory proofs of SCR0007: a line of 120 UTF-16 characters passes and one of 121 fails, the line terminator is
 /// not counted, and a Cyrillic letter counts as one character. Long lines are generated in code: a type name alone

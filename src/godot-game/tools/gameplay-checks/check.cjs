@@ -43,10 +43,10 @@ function caseDeadlineMs(item) {
   return item.implementation==='csharp'?CaseCommandMs:0;
 }
 async function csharp(context,item) {
-  const env={...context.env,PHASE1_ROOT:context.root,PHASE1_RESULT_DIRECTORY:context.directory,PHASE1_NONCE:context.nonce,PHASE1_INPUT:context.input,PHASE1_TOOL:context.tool,PHASE1_PLATFORM:context.platform};
+  const env={...context.env,KZ_PROOF_ROOT:context.root,KZ_PROOF_RESULT_DIRECTORY:context.directory,KZ_PROOF_NONCE:context.nonce,KZ_PROOF_INPUT:context.input,KZ_PROOF_TOOL:context.tool,KZ_PROOF_PLATFORM:context.platform};
   let run;
   try {
-    run=await command('dotnet',[path.join(context.root,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll'),'--filter-method',item.test,'--report-xunit-ctrf','--report-xunit-ctrf-filename',item.id+'.ctrf.json','--results-directory',context.directory],{cwd:dotnetLaunch(context.root,'dotnet',[]).cwd,env},CaseCommandMs);
+    run=await command('dotnet',[path.join(context.root,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll'),'--filter-method',item.test,'--report-xunit-ctrf','--report-xunit-ctrf-filename',item.id+'.ctrf.json','--results-directory',context.directory],{cwd:dotnetLaunch(context.root,'dotnet',[]).cwd,env},CaseCommandMs);
   } catch(error) {fs.writeFileSync(path.join(context.directory,item.id+'.console.log'),error.stack);throw error;}
   fs.writeFileSync(path.join(context.directory,item.id+'.console.log'),run.stdout+run.stderr);
   const report=read(path.join(context.directory,item.id+'.ctrf.json'));
@@ -119,7 +119,7 @@ async function main(root,args) {
   for(const item of selection.selected)if(!results.some(row=>row.id===item.id))results.push({id:item.id,status:'blocked',nonce,input:context.input,tool:context.tool,platform,message:failures.at(-1)?.message??'NOT_EXECUTED'});
   const status=failures.length || results.some(row=>row.status!=='pass')?'fail':'pass';
   const summary={schemaVersion:2,nonce,platform,input:context.input,tool:context.tool,status,selected:selection.selected.map(row=>row.id),executed:results.filter(row=>row.status!=='blocked').length,results,failures,repairOf,
-    policy:'creator-authorized-temporary-pre-phase5',resolution:[1280,720],dependencyAwareReuseCertified:false,startedAt:started,finishedAt:Date.now(),durationMilliseconds:Date.now()-started,revision:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',windowsHide:true}).stdout.trim()};
+    policy:'development-os-local-testing',resolution:[1280,720],dependencyAwareReuseCertified:false,startedAt:started,finishedAt:Date.now(),durationMilliseconds:Date.now()-started,revision:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',windowsHide:true}).stdout.trim()};
   for(const result of results)fs.writeFileSync(path.join(directory,result.id+'.result.json'),JSON.stringify(result,null,2),{flag:'wx'});
   fs.writeFileSync(path.join(directory,'summary.json'),JSON.stringify(summary,null,2),{flag:'wx'});
   console.log(`${status.toUpperCase()} ${results.filter(row=>row.status==='pass').length}/${selection.selected.length} selected obligations; ${path.relative(root,path.join(directory,'summary.json'))}`);
@@ -146,7 +146,7 @@ function toolIdentity(root,env=environment(root)){
   requireTrue(version.status===0,'DOTNET_MISSING');
   return hash(JSON.stringify({node:process.version,dotnet:version.stdout.trim(),
     pins:hash(fs.readFileSync(path.join(root,'src/godot-game/tools/verification/toolchain.json'))),
-    testBinary:hash(fs.readFileSync(path.join(root,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll')))}));
+    testBinary:hash(fs.readFileSync(path.join(root,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll')))}));
 }
 module.exports={main,select,reconcile,acquireLock,inputManifest,environment,toolIdentity,nativeContext,caseDeadlineMs,CaseCommandMs};
 if(require.main===module)main(path.resolve(__dirname,'../../../..'),process.argv.slice(2)).catch(error=>{console.error(error.stack);process.exitCode=1;});

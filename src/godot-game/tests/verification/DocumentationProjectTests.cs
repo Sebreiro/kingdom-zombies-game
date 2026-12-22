@@ -4,7 +4,7 @@ using System.Text;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Follows actual module links and rejects independent declaration and reachability mutations.</summary>
 [Trait("Group", "docs")]
 public sealed class DocumentationProjectTests

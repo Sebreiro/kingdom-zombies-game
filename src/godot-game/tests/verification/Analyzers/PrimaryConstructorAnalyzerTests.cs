@@ -1,8 +1,8 @@
 using System.Threading.Tasks;
-using KingdomZombies.Phase1.Tests.Verification;
+using KingdomZombies.Verification.Tests.Verification;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests.Analyzers;
+namespace KingdomZombies.Verification.Tests.Analyzers;
 /// <summary>
 /// In-memory proofs of SCR0003: a primary constructor on a class or struct and a positional record class or record
 /// struct fail, while a non-positional record and a class with an ordinary constructor pass.

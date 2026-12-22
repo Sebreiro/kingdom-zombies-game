@@ -28,7 +28,7 @@ function nativeEngine(){
 }
 
 /** The isolated child environment for dotnet and Godot children of a case. */
-function isolated(){return {...workspace.isolationEnv(ROOT),PHASE1_ROOT:ROOT};}
+function isolated(){return {...workspace.isolationEnv(ROOT),KZ_PROOF_ROOT:ROOT};}
 
 // The defense and building inputs that world cases fingerprint before and after a run.
 const DEFENSE_INPUTS=['src/godot-game/assets/buildings/defenses.png','src/godot-game/content/packs/defenses.json',

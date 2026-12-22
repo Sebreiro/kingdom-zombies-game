@@ -112,9 +112,9 @@ public sealed partial class BuildingHarness : Node
  }
 }
 `;
-function isolated(){return {...workspace.isolationEnv(ROOT),PHASE1_ROOT:ROOT};}
+function isolated(){return {...workspace.isolationEnv(ROOT),KZ_PROOF_ROOT:ROOT};}
 async function compiled(context){
- const assembly=inside(ROOT,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll');
+ const assembly=inside(ROOT,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll');
  const discovery=await runner.command(context,'buildings-discovery','dotnet',[assembly,'--list-tests','--filter-class','*BuildingPresentationTests','--no-ansi'],{env:isolated()});
  const names=[...discovery.stdout.matchAll(/BuildingPresentationTests\.([A-Za-z0-9_]+)/g)].map(x=>x[1]);
  const expected={Pending_Upgrade_RetainsCompletedTier:1,Work_UpgradeProgress_ProjectsCapacityAndGuardsTogether:8,Work_InvalidState_IsRejected:7,Definition_ValidAndAmbiguousInputs_DetachesAndRejects:1};

@@ -116,9 +116,9 @@ function createSession(context, start = spawn) {
   const launch = context.beforeGame?.('solo',directory,engine);
   const game = start(engine, ['--path', context.project ?? path.join(root, 'src/godot-game/game'), '--rendering-method', 'gl_compatibility', '--resolution', `${width}x${height}`], {
     cwd: root, env: { ...(launch?.env ?? env), APPDATA:userData, LOCALAPPDATA:userData,
-      XDG_DATA_HOME:userData, XDG_CONFIG_HOME:userData, XDG_CACHE_HOME:userData, PHASE2_NONCE: nonce, PHASE2_OUTPUT: directory,
-      PHASE3_PROFILE_ROOT:path.join(directory,'profiles'),
-      ...(context.includeMenu?{PHASE2_FAIL_ENTRY_ONCE:nonce}:{}) }, shell: false, windowsHide: false, detached:process.platform !== 'win32',
+      XDG_DATA_HOME:userData, XDG_CONFIG_HOME:userData, XDG_CACHE_HOME:userData, KZ_SOLO_NONCE: nonce, KZ_SOLO_OUTPUT: directory,
+      KZ_PROFILE_ROOT:path.join(directory,'profiles'),
+      ...(context.includeMenu?{KZ_SOLO_FAIL_ENTRY_ONCE:nonce}:{}) }, shell: false, windowsHide: false, detached:process.platform !== 'win32',
   });
   context.watchChild?.(game,launch);
   let log = '', exited = false, exitCode;

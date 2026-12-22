@@ -1,6 +1,6 @@
 using KingdomZombies.Core;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Provides one controlled value and observes draw consumption.</summary>
 internal sealed class ControlledRandom : IRandomInput
 {

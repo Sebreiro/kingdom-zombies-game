@@ -1,10 +1,10 @@
 using System;
 using System.Threading.Tasks;
-using KingdomZombies.Phase1.Tests.Verification;
+using KingdomZombies.Verification.Tests.Verification;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests.Analyzers;
+namespace KingdomZombies.Verification.Tests.Analyzers;
 /// <summary>
 /// In-memory proofs of SCR0009 for every continuation kind agreed in plan 01-06: the continuation line passes at
 /// 8 spaces past the line it continues and fails at 4 or 12. The block layouts SCR0009 owns (block-lambda braces,

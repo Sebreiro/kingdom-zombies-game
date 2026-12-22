@@ -526,7 +526,7 @@ async function strictBuild(context, name) {
 async function compiled(context, name, filter, minimum) {
   const directory = inside(context.directory, 'compiled');
   fs.mkdirSync(directory, {recursive: true});
-  const assembly = inside(ROOT, 'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll');
+  const assembly = inside(ROOT, 'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll');
   await runner.command(context, name, 'dotnet', [assembly, ...filter, '--report-xunit-junit',
     '--report-xunit-junit-filename', 'tests.xml', '--results-directory', directory, '--no-ansi', '--progress', 'off',
     '--parallel', 'none', '--timeout', '45s'], {env: isolated()});

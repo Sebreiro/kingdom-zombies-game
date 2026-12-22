@@ -2,7 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Selects workspace SDK policy while retaining checkout-relative fixture arguments.</summary>
 internal static class DotnetLaunch
 {
