@@ -87,7 +87,7 @@ internal sealed class GameSound : IDisposable
         if (_sample && now - _sampledAt >= SampleMilliseconds)
         {
             _sampledAt = now;
-            _voices.Start(play: Sample(), listener: listener, view: view, now: now, limit: SoundVoices.Maximum,
+            _voices.Start(play: Sample(), listener: listener, view: view, now: now, limit: limit,
                     parent: parent);
         }
 
