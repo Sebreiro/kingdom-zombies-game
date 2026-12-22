@@ -65,58 +65,186 @@ No command uses a watch mode.
 
 ## Per-Task Verification Map
 
-The plans are not written yet. This table has one row per plan. When the plans exist, each row is split into one row per task (`08-NN-MM`) with the same commands.
+The 42 plans are written. The table has one row per task, with the ID `08-NN-MM` (plan and task). The commands come from the `<automated>` parts of the plans; when a plan and this table differ, the plan counts. 140 tasks have a command, 3 tasks are gates of the orchestrator.
 
-"Class" in the command column means the class command above. All test files of this phase are new, except where the row says "exists".
+"Class" in the command column means the class command above, "Case" and "Group" mean `check.cjs --case` and `check.cjs --group`, "Self-tests" means `node --test`. "the 13 content cases" are those of the command table. ✅ in "File Exists" means that all named tests exist today; ❌ W0 means that this phase writes at least one of them.
 
-| Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
-| --- | ---: | --- | --- | --- | --- | --- | --- | --- |
-| 08-01 | 1 | ZOMB-07 | — | N/A | unit, measurement | Class `CampaignCostTests` | ❌ W0 | ⬜ pending |
-| 08-02 | 1 | R23 | — | N/A | self-test | Catalog tests, driver self-tests | ❌ W0 | ⬜ pending |
-| 08-03 | 2 | ZOMB-03 | T9 | Retired values are gone from every source | content | Content cases, bindings | ✅ | ⬜ pending |
-| 08-04 | 3 | ZOMB-03 | T9 | A bad table is refused before play with file, field, value and reason | unit | Classes `CampaignDefinitionsTests`, `CampDefinitionsTests` (exists), `CampGuardTests` (exists) | ❌ W0 | ⬜ pending |
-| 08-05 | 3 | R21 | — | N/A | unit, content | Classes `CampaignHudTests`, `CampCopyTests` (exists); content cases, bindings | ❌ W0 | ⬜ pending |
-| 08-06 | 4 | WORLD-03 | T8 | A changed snapshot is refused and changes nothing | unit | Classes `CampaignClockTests`, `CampaignRootTests`, `CampCoherenceTests` (exists), `CampSeamTests` (exists) | ❌ W0 | ⬜ pending |
-| 08-07 | 4 | ZOMB-02 | T9 | Mandatory gear that cannot fit is refused at load | unit | Class `ZombieLoadoutTests` | ❌ W0 | ⬜ pending |
-| 08-08 | 4 | ZOMB-07 | T6, T7 | Malformed chunks are refused; the last world stays; size stays inside the limits | unit, measurement | Classes `HostileRowsTests`, `CampWireTests` (exists), `FoundationLanProtocolTests` (exists), `FoundationWireFrameTests` (exists), `SurvivorsPublicationTests` (exists) | ❌ W0 | ⬜ pending |
-| 08-09 | 4 | R21 | — | N/A | unit, self-test | Class `CampaignHudTests`; older camp driver self-tests | ❌ W0 | ⬜ pending |
-| 08-10 | 5 | ZOMB-01 | — | N/A | unit | Class `ZombieArchetypeTests` | ❌ W0 | ⬜ pending |
-| 08-11 | 5 | ARMY-01 | — | N/A | unit | Classes `WarriorAllocationTests`, `CampRolesTests` (exists) | ❌ W0 | ⬜ pending |
-| 08-12 | 5 | WORLD-01, R20 | — | N/A | unit | Classes `CampaignMapTests`, `ExplorationTests` | ❌ W0 | ⬜ pending |
-| 08-13 | 5 | ZOMB-01 | — | N/A | unit, measurement | Classes `CrowdBudgetTests`, `RigMotionTests` (exists) | ❌ W0 | ⬜ pending |
-| 08-14 | 6 | WORLD-02 | — | N/A | unit | Class `PortalBarrierTests` | ❌ W0 | ⬜ pending |
-| 08-15 | 6 | ZOMB-04, ZOMB-07 | — | N/A | unit | Classes `RegularWaveTests`, `ReleaseQueueTests`, `ZombieLoadoutTests`, `CampaignDefinitionsTests` | ❌ W0 | ⬜ pending |
-| 08-16 | 6 | ZOMB-01 | — | N/A | unit | Class `ZombieTargetTests` | ❌ W0 | ⬜ pending |
-| 08-17 | 7 | ZOMB-05, ZOMB-06 | — | N/A | unit | Classes `PortalDefenseTests`, `RetaliationTests` | ❌ W0 | ⬜ pending |
-| 08-18 | 7 | ZOMB-01 | — | N/A | unit | Class `ZombieTargetTests` | ❌ W0 | ⬜ pending |
-| 08-19 | 7 | ARMY-02 | T1, T2 | Reach, side, price, target and money are checked at commit; one order per side | unit | Classes `RallyOrderTests`, `CampWireTests` (exists), `CampTabTests` (exists), `CampPaymentTests` (exists) | ❌ W0 | ⬜ pending |
-| 08-20 | 7 | RUN-05, RUN-06, RUN-07 | T3 | Only the host can close the shared card | unit | Classes `CampDefeatTests`, `CampVictoryTests`, `OutcomePrecedenceTests` | ❌ W0 | ⬜ pending |
-| 08-21 | 8 | COMBAT-04, COMBAT-07 | — | N/A | unit | Classes `ZombieAmmunitionTests`, `SpitAndAcidTests` | ❌ W0 | ⬜ pending |
-| 08-22 | 8 | ARMY-03 | T1 | A late recall never calls back a newer squad | unit | Classes `AssaultReturnTests`, `RallyOrderTests` | ❌ W0 | ⬜ pending |
-| 08-23 | 9 | ZOMB-08 | — | N/A | unit, measurement | Classes `ZombieRetreatTests`, `CampaignCostTests` | ❌ W0 | ⬜ pending |
-| 08-24 | 9 | ZOMB-03, R20 | T3, T4, T5 | Hidden portals, zombies, waves and the seed are never in a guest's bytes; guest progression data is refused | unit | Classes `CampaignWireTests`, `CampaignDefinitionsTests`, `CampWireTests` (exists), `CampFixtureTests` (exists), `CampSeamTests` (exists) | ❌ W0 | ⬜ pending |
-| 08-25 | 10 | COMBAT-07 | — | N/A | unit | Class `EffectLedgerTests` | ❌ W0 | ⬜ pending |
-| 08-26 | 10 | WORLD-02 | — | N/A | unit | Class `PortalStageTests` | ❌ W0 | ⬜ pending |
-| 08-27 | 10 | WORLD-03, R21 | — | N/A | unit, content, scenario | Classes `CampaignHudTests`, `CampClockTests` (exists), `CampCopyTests` (exists); content cases; `--case camp.headless.clock` | ❌ W0 | ⬜ pending |
-| 08-28 | 10 | R20 | T10 | Player names are shown, never used as keys | unit | Class `MapViewTests` | ❌ W0 | ⬜ pending |
-| 08-29 | 10 | ARMY-02, ARMY-03 | — | N/A | unit | Classes `RallyPromptTests`, `CampInteractionTests` (exists) | ❌ W0 | ⬜ pending |
-| 08-30 | 10 | RUN-05, RUN-06, RUN-07 | T3 | A guest has no Continue and no New run | unit | Class `OutcomeCardTests` | ❌ W0 | ⬜ pending |
-| 08-31 | 10 | R23 | T11 | Fixtures and audit exist in DEBUG builds only | unit | Class `CampaignFixtureTests` | ❌ W0 | ⬜ pending |
-| 08-32 | 11 | ZOMB-05, ZOMB-06 | T11 | A guest never writes an audit file | unit | Classes `CampaignSoundTests`, `CampAudioTests` (exists) | ❌ W0 | ⬜ pending |
-| 08-33 | 11 | R22, R23 | T8, T10 | Every malformed section is refused | unit | Classes `CampaignCoherenceTests`, `CampaignConvergenceTests`; edge census | ❌ W0 | ⬜ pending |
-| 08-34 | 12 | R23 | — | N/A | scenario | `--case` with the four rows; catalog tests; self-tests | ❌ W0 | ⬜ pending |
-| 08-35 | 13 | R23 | — | N/A | scenario | `--case` with the four rows; catalog tests; self-tests | ❌ W0 | ⬜ pending |
-| 08-36 | 14 | R23 | — | N/A | scenario | `--case` with the five rows; catalog tests; self-tests | ❌ W0 | ⬜ pending |
-| 08-37 | 15 | R23 | T5 | The judges find a hidden fact in guest data | scenario, prohibition | `--case` with the five LAN rows; self-tests and prohibitions | ❌ W0 | ⬜ pending |
-| 08-38 | 16 | R23 | — | N/A | self-test | Catalog tests; self-tests | ❌ W0 | ⬜ pending |
-| 08-39 | 17 | R23 | — | N/A | self-test | Catalog tests; self-tests | ❌ W0 | ⬜ pending |
-| 08-40 | 18 | all | all | Review of every mitigation | review, all no-window suites | See "Before the review" | — | ⬜ pending |
-| 08-41 | 19 | all | — | N/A | content | Bindings, content cases, strict build | ✅ | ⬜ pending |
-| 08-42 | 20 | all | — | N/A | phase end | Full suite command | — | ⬜ pending |
+Each plan also has the threat `T-08-SC`: it installs no package.
+
+| Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
+| --- | --- | ---: | --- | --- | --- | --- | --- | --- | --- |
+| 08-01-01 | 08-01 | 1 | ZOMB-07 | T-08-01 to 05 | N/A | unit | Class `CampaignCostTests` | ✅ | ⬜ pending |
+| 08-01-02 | 08-01 | 1 | ZOMB-07 | T-08-01 to 05 | N/A | unit | Classes `CampaignCostTests`, `CampSafetyTests`, `CampEquipmentTests`, `CampHuntTests`, `SurvivorsDeathTests`, `SurvivorsInventoryTests` | ✅ | ⬜ pending |
+| 08-01-03 | 08-01 | 1 | ZOMB-07 | T-08-01 to 05 | N/A | unit | Classes `CampaignCostTests`, `CampHaulTests`, `CampRolesTests`, `CampWorkerTests`, `CampGatherTests`, `CampMovementTests`, `CampCoherenceTests`, `CampSeamTests` | ✅ | ⬜ pending |
+| 08-02-01 | 08-02 | 1 | WORLD-01, ZOMB-01 | T-08-06 to 10 | N/A | self-test | Self-tests `catalog.test.cjs`, `campaign-drivers.test.cjs` | ❌ W0 | ⬜ pending |
+| 08-02-02 | 08-02 | 1 | WORLD-01, ZOMB-01 | T-08-06 to 10 | N/A | self-test | Self-tests `campaign-drivers.test.cjs` | ❌ W0 | ⬜ pending |
+| 08-02-03 | 08-02 | 1 | WORLD-01, ZOMB-01 | T-08-06 to 10 | N/A | self-test | Self-tests `catalog.test.cjs`, `campaign-drivers.test.cjs`, `camp-drivers.test.cjs` | ❌ W0 | ⬜ pending |
+| 08-03-01 | 08-03 | 2 | ZOMB-03, ZOMB-04, ZOMB-06, WORLD-03, ARMY-02 | T-08-11 to 15 | Retired values are gone from every source | content | Case `asset-pipeline.data.foundation`; bindings | ✅ | ⬜ pending |
+| 08-03-02 | 08-03 | 2 | ZOMB-03, ZOMB-04, ZOMB-06, WORLD-03, ARMY-02 | T-08-11 to 15 | as 08-03-01 | content | Cases `asset-pipeline.data.zombies`, `asset-pipeline.data.economy`, `asset-pipeline.data.world`, `asset-pipeline.text.catalog`; bindings | ✅ | ⬜ pending |
+| 08-03-03 | 08-03 | 2 | ZOMB-03, ZOMB-04, ZOMB-06, WORLD-03, ARMY-02 | T-08-11 to 15 | as 08-03-01 | content | the 13 content cases; bindings | ✅ | ⬜ pending |
+| 08-04-01 | 08-04 | 3 | ZOMB-03 | T-08-16 to 20 | A bad table is refused before play with file, field, value and reason | unit | Classes `CampaignDefinitionsTests`, `CampDefinitionsTests` | ❌ W0 | ⬜ pending |
+| 08-04-02 | 08-04 | 3 | ZOMB-03 | T-08-16 to 20 | as 08-04-01 | unit | Classes `CampaignDefinitionsTests`, `CampDefinitionsTests`, `CampGuardTests`, `CampWorldTests`, `CampTerritoryTests` | ❌ W0 | ⬜ pending |
+| 08-04-03 | 08-04 | 3 | ZOMB-03 | T-08-16 to 20 | as 08-04-01 | unit | Classes `CampaignDefinitionsTests`, `CampDefinitionsTests`, `CampGuardTests`, `SurvivorsLoadTests`, `CampSeamTests` | ❌ W0 | ⬜ pending |
+| 08-05-01 | 08-05 | 3 | ARMY-02, RUN-05, RUN-06, WORLD-03 | T-08-21 to 25 | N/A | unit | Class `CampaignHudTests` | ❌ W0 | ⬜ pending |
+| 08-05-02 | 08-05 | 3 | ARMY-02, RUN-05, RUN-06, WORLD-03 | T-08-21 to 25 | N/A | unit | Classes `CampaignHudTests`, `CampCopyTests` | ❌ W0 | ⬜ pending |
+| 08-05-03 | 08-05 | 3 | ARMY-02, RUN-05, RUN-06, WORLD-03 | T-08-21 to 25 | N/A | content | the 13 content cases; bindings | ✅ | ⬜ pending |
+| 08-06-01 | 08-06 | 4 | WORLD-03 | T-08-26 to 30 | A changed snapshot is refused and changes nothing | unit | Classes `CampaignRootTests`, `CampSeamTests`, `CampTerritoryTests`, `CampClearingTests`, `SurvivorsSnapshotTests` | ❌ W0 | ⬜ pending |
+| 08-06-02 | 08-06 | 4 | WORLD-03 | T-08-26 to 30 | as 08-06-01 | unit | Classes `CampaignRootTests`, `CampCoherenceTests`, `CampSeamTests`, `CampPaymentTests`, `CampMovementTests`, `SurvivorsMovementTests`, `CampaignCostTests` | ❌ W0 | ⬜ pending |
+| 08-06-03 | 08-06 | 4 | WORLD-03 | T-08-26 to 30 | as 08-06-01 | unit | Classes `CampaignClockTests`, `CampClockTests` | ❌ W0 | ⬜ pending |
+| 08-06-04 | 08-06 | 4 | WORLD-03 | T-08-26 to 30 | as 08-06-01 | unit | Classes `CampaignRootTests`, `CampaignClockTests`, `CampCoherenceTests`, `CampSeamTests`, `CampTerritoryTests`, `CampClearingTests`, `SurvivorsSnapshotTests` | ❌ W0 | ⬜ pending |
+| 08-07-01 | 08-07 | 4 | ZOMB-02 | T-08-31 to 35 | Mandatory gear that cannot fit is refused at load | unit | Class `ZombieLoadoutTests` | ❌ W0 | ⬜ pending |
+| 08-07-02 | 08-07 | 4 | ZOMB-02 | T-08-31 to 35 | as 08-07-01 | unit | Class `ZombieLoadoutTests` | ❌ W0 | ⬜ pending |
+| 08-07-03 | 08-07 | 4 | ZOMB-02 | T-08-31 to 35 | as 08-07-01 | unit | Classes `ZombieLoadoutTests`, `CampaignDefinitionsTests` | ❌ W0 | ⬜ pending |
+| 08-08-01 | 08-08 | 4 | ZOMB-01, ZOMB-07 | T-08-36 to 40 | Malformed chunks are refused; the last world stays; size stays inside the limits | unit | Classes `HostileRowsTests`, `SurvivorsPublicationTests`, `CampWireTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-08-02 | 08-08 | 4 | ZOMB-01, ZOMB-07 | T-08-36 to 40 | as 08-08-01 | unit | Classes `HostileRowsTests`, `CampWireTests`, `CampCoherenceTests`, `CampConvergenceTests`, `SurvivorsPublicationTests`, `FoundationLanProtocolTests`, `FoundationLanAuthorityTests`, `FoundationLanLifecycleTests`, `FoundationLanAdmissionTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-08-03 | 08-08 | 4 | ZOMB-01, ZOMB-07 | T-08-36 to 40 | as 08-08-01 | unit | Classes `HostileRowsTests`, `FoundationWireFrameTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-09-01 | 08-09 | 4 | WORLD-01, RUN-06 | T-08-41 to 45 | N/A | headless start | Cases `basic.strict-build`, `basic.headless` | ✅ | ⬜ pending |
+| 08-09-02 | 08-09 | 4 | WORLD-01, RUN-06 | T-08-41 to 45 | N/A | unit | Class `CampaignHudTests`; Cases `basic.strict-build`, `basic.headless` | ❌ W0 | ⬜ pending |
+| 08-09-03 | 08-09 | 4 | WORLD-01, RUN-06 | T-08-41 to 45 | N/A | unit | Class `CampaignHudTests`; Cases `basic.strict-build`, `basic.headless` | ❌ W0 | ⬜ pending |
+| 08-09-04 | 08-09 | 4 | WORLD-01, RUN-06 | T-08-41 to 45 | N/A | self-test | Self-tests `camp-drivers.test.cjs`; Cases `basic.strict-build`, `basic.headless`, `basic.repository` | ✅ | ⬜ pending |
+| 08-10-01 | 08-10 | 5 | ZOMB-01 | T-08-46 to 50 | N/A | unit | Class `ZombieArchetypeTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-10-02 | 08-10 | 5 | ZOMB-01 | T-08-46 to 50 | N/A | unit | Classes `ZombieArchetypeTests`, `SurvivorsMovementTests`, `SurvivorsMeleeTests`, `SurvivorsBowTests`, `CampMovementTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-10-03 | 08-10 | 5 | ZOMB-01 | T-08-46 to 50 | N/A | unit | Classes `ZombieArchetypeTests`, `SurvivorsSnapshotTests`, `SurvivorsRecoveryTests`, `CampSafetyTests`, `CampGuardTests`, `CampaignRootTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-11-01 | 08-11 | 5 | ARMY-01 | T-08-51 to 55 | N/A | unit | Classes `WarriorAllocationTests`, `CampaignRootTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-11-02 | 08-11 | 5 | ARMY-01 | T-08-51 to 55 | N/A | unit | Classes `WarriorAllocationTests`, `CampaignRootTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-11-03 | 08-11 | 5 | ARMY-01 | T-08-51 to 55 | N/A | unit | Classes `WarriorAllocationTests`, `CampaignRootTests`, `CampRolesTests`, `CampHaulTests`, `CampEquipmentTests`, `CampSafetyTests`, `CampReservesTests`, `CampRefillTests`, `CampCoherenceTests`, `CampConvergenceTests`, `CampClearingTests`, `CampWorkerTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-12-01 | 08-12 | 5 | WORLD-01 | T-08-56 to 60 | N/A | unit | Classes `ExplorationTests`, `CampaignRootTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-12-02 | 08-12 | 5 | WORLD-01 | T-08-56 to 60 | N/A | unit | Classes `ExplorationTests`, `CampaignRootTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-12-03 | 08-12 | 5 | WORLD-01 | T-08-56 to 60 | N/A | unit | Classes `CampaignMapTests`, `ExplorationTests`, `CampaignRootTests`, `CampTerritoryTests`, `CampDefinitionsTests`, `CampClearingTests`, `CampCoherenceTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-13-01 | 08-13 | 5 | ZOMB-01 | T-08-61 to 65 | N/A | unit | Classes `RigMotionTests`, `CrowdBudgetTests`, `HostileRowsTests`; Cases `basic.strict-build`, `basic.headless` | ❌ W0 | ⬜ pending |
+| 08-13-02 | 08-13 | 5 | ZOMB-01 | T-08-61 to 65 | N/A | unit | Classes `CrowdBudgetTests`, `RigMotionTests`; Cases `basic.strict-build`, `basic.headless` | ❌ W0 | ⬜ pending |
+| 08-13-03 | 08-13 | 5 | ZOMB-01 | T-08-61 to 65 | N/A | unit | Class `CrowdBudgetTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-14-01 | 08-14 | 6 | WORLD-02 | T-08-66 to 70 | N/A | unit | Class `PortalBarrierTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-14-02 | 08-14 | 6 | WORLD-02 | T-08-66 to 70 | N/A | unit | Classes `PortalBarrierTests`, `SurvivorsMeleeTests`, `SurvivorsBowTests`, `CampGuardTests`, `CampWildlifeTests`, `CampHuntTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-14-03 | 08-14 | 6 | WORLD-02 | T-08-66 to 70 | N/A | unit | Classes `PortalBarrierTests`, `CampTerritoryTests`, `CampClearingTests`, `CampMovementTests`, `CampaignRootTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-15-01 | 08-15 | 6 | ZOMB-03, ZOMB-04, ZOMB-07 | T-08-71 to 75 | N/A | unit | Class `RegularWaveTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-15-02 | 08-15 | 6 | ZOMB-03, ZOMB-04, ZOMB-07 | T-08-71 to 75 | N/A | unit | Classes `RegularWaveTests`, `ReleaseQueueTests`, `CampaignClockTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-15-03 | 08-15 | 6 | ZOMB-03, ZOMB-04, ZOMB-07 | T-08-71 to 75 | N/A | unit | Classes `RegularWaveTests`, `ReleaseQueueTests`, `CampaignDefinitionsTests`, `ZombieLoadoutTests`, `CampWildlifeTests`, `CampClockTests`, `CampCoherenceTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-16-01 | 08-16 | 6 | ZOMB-01 | T-08-76 to 80 | N/A | unit | Class `ZombieTargetTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-16-02 | 08-16 | 6 | ZOMB-01 | T-08-76 to 80 | N/A | unit | Classes `ZombieTargetTests`, `CampMovementTests`, `SurvivorsMovementTests`, `SurvivorsBowTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-16-03 | 08-16 | 6 | ZOMB-01 | T-08-76 to 80 | N/A | unit | Classes `ZombieTargetTests`, `ZombieArchetypeTests`, `CampSafetyTests`, `CampCoherenceTests`, `CampaignRootTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-17-01 | 08-17 | 7 | ZOMB-05, ZOMB-06 | T-08-81 to 85 | N/A | unit | Class `PortalDefenseTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-17-02 | 08-17 | 7 | ZOMB-05, ZOMB-06 | T-08-81 to 85 | N/A | unit | Classes `PortalDefenseTests`, `PortalBarrierTests` | ❌ W0 | ⬜ pending |
+| 08-17-03 | 08-17 | 7 | ZOMB-05, ZOMB-06 | T-08-81 to 85 | N/A | unit | Classes `RetaliationTests`, `PortalDefenseTests`, `RegularWaveTests`, `ReleaseQueueTests`, `CampaignRootTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-18-01 | 08-18 | 7 | ZOMB-01 | T-08-86 to 90 | N/A | unit | Classes `ZombieTargetTests`, `SurvivorsMeleeTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-18-02 | 08-18 | 7 | ZOMB-01 | T-08-86 to 90 | N/A | unit | Classes `ZombieTargetTests`, `SurvivorsDeathTests`, `CampStructureTests`, `CampRepairTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-18-03 | 08-18 | 7 | ZOMB-01 | T-08-86 to 90 | N/A | unit | Classes `ZombieTargetTests`, `CampGuardTests`, `CampSafetyTests`, `CampCoherenceTests`, `CampaignRootTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-19-01 | 08-19 | 7 | ARMY-02 | T-08-91 to 95 | Reach, side, price, target and money are checked at commit; one order per side | unit | Classes `RallyOrderTests`, `CampaignRootTests`, `CampWireTests`, `CampTabTests`, `CampSeamTests`, `CampAttachmentTests`, `CampConvergenceTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-19-02 | 08-19 | 7 | ARMY-02 | T-08-91 to 95 | as 08-19-01 | unit | Classes `RallyOrderTests`, `CampPaymentTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-19-03 | 08-19 | 7 | ARMY-02 | T-08-91 to 95 | as 08-19-01 | unit | Classes `RallyOrderTests`, `CampaignRootTests`, `CampRolesTests`, `CampReservesTests`, `CampRefillTests`, `SurvivorsSuccessionTests`, `PortalBarrierTests`, `WarriorAllocationTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-19-04 | 08-19 | 7 | ARMY-02 | T-08-91 to 95 | as 08-19-01 | unit | Classes `RallyOrderTests`, `CampWireTests`, `CampTabTests`, `CampPaymentTests`, `CampSeamTests`, `CampAttachmentTests`, `CampConvergenceTests`, `CampCoherenceTests`, `CampClearingTests`, `CampOrderTests`, `CampRecruitTests`, `CampSitePanelTests`, `CampHaulTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-20-01 | 08-20 | 7 | RUN-05, RUN-06, RUN-07 | T-08-96 to 100 | Only the host can close the shared card | unit | Classes `CampDefeatTests`, `SurvivorsSuccessionTests`, `CampWildlifeTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-20-02 | 08-20 | 7 | RUN-05, RUN-06, RUN-07 | T-08-96 to 100 | as 08-20-01 | unit | Classes `CampVictoryTests`, `CampDefeatTests`, `PortalBarrierTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-20-03 | 08-20 | 7 | RUN-05, RUN-06, RUN-07 | T-08-96 to 100 | as 08-20-01 | unit | Classes `OutcomePrecedenceTests`, `CampVictoryTests`, `CampDefeatTests`, `CampRebuildTests`, `CampRepairTests`, `CampStructureTests`, `CampAttachmentTests`, `CampConvergenceTests`, `CampCoherenceTests`, `CampScenarioFixtureTests`, `CampFixtureTests`, `SurvivorsPublicationTests`, `SurvivorsAccessTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-21-01 | 08-21 | 8 | COMBAT-04, COMBAT-07 | T-08-101 to 105 | N/A | unit | Classes `SpitAndAcidTests`, `SurvivorsBowTests`, `SurvivorsSnapshotTests`, `CampHuntTests`, `CampWildlifeTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-21-02 | 08-21 | 8 | COMBAT-04, COMBAT-07 | T-08-101 to 105 | N/A | unit | Classes `SpitAndAcidTests`, `ZombieTargetTests`, `PortalBarrierTests` | ❌ W0 | ⬜ pending |
+| 08-21-03 | 08-21 | 8 | COMBAT-04, COMBAT-07 | T-08-101 to 105 | N/A | unit | Classes `ZombieAmmunitionTests`, `SpitAndAcidTests`, `ZombieTargetTests`, `CampRefillTests`, `CampGuardTests`, `CampAttachmentTests`, `SurvivorsBowTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-22-01 | 08-22 | 8 | ARMY-03 | T-08-106 to 110 | A late recall never calls back a newer squad | unit | Classes `AssaultReturnTests`, `RallyOrderTests`, `CampSeamTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-22-02 | 08-22 | 8 | ARMY-03 | T-08-106 to 110 | as 08-22-01 | unit | Class `AssaultReturnTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-22-03 | 08-22 | 8 | ARMY-03 | T-08-106 to 110 | as 08-22-01 | unit | Classes `AssaultReturnTests`, `RallyOrderTests`, `CampaignRootTests`, `WarriorAllocationTests`, `CampRolesTests`, `CampWireTests`, `CampSeamTests`, `CampConvergenceTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-23-01 | 08-23 | 9 | ZOMB-08 | T-08-111 to 115 | N/A | unit | Classes `ZombieRetreatTests`, `CampGuardTests`, `SurvivorsSnapshotTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-23-02 | 08-23 | 9 | ZOMB-08 | T-08-111 to 115 | N/A | unit | Classes `ZombieRetreatTests`, `CampVictoryTests`, `RegularWaveTests`, `CampaignClockTests`, `CampaignRootTests` | ❌ W0 | ⬜ pending |
+| 08-23-03 | 08-23 | 9 | ZOMB-08 | T-08-111 to 115 | N/A | unit | Classes `ZombieRetreatTests`, `ZombieTargetTests`, `SpitAndAcidTests`, `ZombieAmmunitionTests`, `SurvivorsDeathTests`, `SurvivorsSuccessionTests`, `SurvivorsSnapshotTests`, `CampCoherenceTests`, `CampGuardTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-23-04 | 08-23 | 9 | ZOMB-08 | T-08-111 to 115 | N/A | unit | Classes `CampaignCostTests`, `ZombieRetreatTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-24-01 | 08-24 | 9 | ZOMB-03, WORLD-01, ARMY-02, ARMY-03, RUN-07 | T-08-116 to 120 | Hidden portals, zombies, waves and the seed are never in a guest's bytes; guest progression data is refused | unit | Classes `CampaignWireTests`, `CampWireTests`, `CampFixtureTests`, `CampSeamTests`, `HostileRowsTests`, `WorldProportionTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-24-02 | 08-24 | 9 | ZOMB-03, WORLD-01, ARMY-02, ARMY-03, RUN-07 | T-08-116 to 120 | as 08-24-01 | unit | Classes `CampaignWireTests`, `CampWireTests`, `CampWorldCueTests`, `FoundationLanProtocolTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-24-03 | 08-24 | 9 | ZOMB-03, WORLD-01, ARMY-02, ARMY-03, RUN-07 | T-08-116 to 120 | as 08-24-01 | unit | Classes `CampaignWireTests`, `CampaignDefinitionsTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-24-04 | 08-24 | 9 | ZOMB-03, WORLD-01, ARMY-02, ARMY-03, RUN-07 | T-08-116 to 120 | as 08-24-01 | self-test, scenario | Self-tests `camp-drivers.test.cjs`, `survivors-drivers.test.cjs`; Cases `camp.headless.clearing`, `camp.headless.lan.orders`, `basic.strict-build`, `basic.repository` | ✅ | ⬜ pending |
+| 08-25-01 | 08-25 | 10 | COMBAT-07 | T-08-121 to 125 | N/A | unit | Class `EffectLedgerTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-25-02 | 08-25 | 10 | COMBAT-07 | T-08-121 to 125 | N/A | unit | Class `EffectLedgerTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-25-03 | 08-25 | 10 | COMBAT-07 | T-08-121 to 125 | N/A | unit | Class `EffectLedgerTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-26-01 | 08-26 | 10 | WORLD-02 | T-08-126 to 130 | N/A | unit | Class `PortalStageTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-26-02 | 08-26 | 10 | WORLD-02 | T-08-126 to 130 | N/A | unit | Classes `PortalStageTests`, `CampWorldCueTests`, `WorldProportionTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-26-03 | 08-26 | 10 | WORLD-02 | T-08-126 to 130 | N/A | unit | Class `PortalStageTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-27-01 | 08-27 | 10 | WORLD-03 | T-08-131 to 135 | N/A | unit, self-test, content | Classes `CampClockTests`, `CampCopyTests`, `CampaignHudTests`; Self-tests `camp-drivers.test.cjs`; Case `basic.strict-build`; bindings | ❌ W0 | ⬜ pending |
+| 08-27-02 | 08-27 | 10 | WORLD-03 | T-08-131 to 135 | N/A | unit | Classes `CampaignHudTests`, `SurvivorsUiStateTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-27-03 | 08-27 | 10 | WORLD-03 | T-08-131 to 135 | N/A | unit | Class `CampaignHudTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-27-04 | 08-27 | 10 | WORLD-03 | T-08-131 to 135 | N/A | unit, scenario | Class `CampaignHudTests`; Cases `basic.strict-build`, `basic.repository`, `camp.headless.clock` | ❌ W0 | ⬜ pending |
+| 08-28-01 | 08-28 | 10 | WORLD-01 | T-08-136 to 140 | Player names are shown, never used as keys | unit | Class `MapViewTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-28-02 | 08-28 | 10 | WORLD-01 | T-08-136 to 140 | as 08-28-01 | unit | Class `MapViewTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-28-03 | 08-28 | 10 | WORLD-01 | T-08-136 to 140 | as 08-28-01 | unit | Classes `MapViewTests`, `CampaignHudTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-28-04 | 08-28 | 10 | WORLD-01 | T-08-136 to 140 | as 08-28-01 | unit | Class `MapViewTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-29-01 | 08-29 | 10 | ARMY-02, ARMY-03 | T-08-141 to 145 | N/A | unit | Classes `RallyPromptTests`, `CampInteractionTests`, `CampSitePanelTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-29-02 | 08-29 | 10 | ARMY-02, ARMY-03 | T-08-141 to 145 | N/A | unit | Class `RallyPromptTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-29-03 | 08-29 | 10 | ARMY-02, ARMY-03 | T-08-141 to 145 | N/A | unit | Class `RallyPromptTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-29-04 | 08-29 | 10 | ARMY-02, ARMY-03 | T-08-141 to 145 | N/A | unit | Classes `RallyPromptTests`, `CampaignHudTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-30-01 | 08-30 | 10 | RUN-05, RUN-06, RUN-07 | T-08-146 to 150 | A guest has no Continue and no New run | unit | Class `OutcomeCardTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-30-02 | 08-30 | 10 | RUN-05, RUN-06, RUN-07 | T-08-146 to 150 | as 08-30-01 | unit | Classes `OutcomeCardTests`, `SurvivorsInventoryTests`, `CampaignHudTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-30-03 | 08-30 | 10 | RUN-05, RUN-06, RUN-07 | T-08-146 to 150 | as 08-30-01 | unit | Class `OutcomeCardTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-30-04 | 08-30 | 10 | RUN-05, RUN-06, RUN-07 | T-08-146 to 150 | as 08-30-01 | unit | Class `OutcomeCardTests`; Cases `basic.strict-build`, `basic.headless`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-31-01 | 08-31 | 10 | ZOMB-05, ZOMB-06, RUN-06 | T-08-151 to 155 | Fixtures and audit exist in DEBUG builds only | unit | Classes `CampaignFixtureTests`, `CampFixtureTests`, `CampScenarioFixtureTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-31-02 | 08-31 | 10 | ZOMB-05, ZOMB-06, RUN-06 | T-08-151 to 155 | as 08-31-01 | unit | Class `CampaignFixtureTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-31-03 | 08-31 | 10 | ZOMB-05, ZOMB-06, RUN-06 | T-08-151 to 155 | as 08-31-01 | unit | Classes `CampaignFixtureTests`, `CampFixtureTests`, `CampScenarioFixtureTests`, `SurvivorsFixtureTests`, `CampDefeatTests`, `CampVictoryTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-32-01 | 08-32 | 11 | ZOMB-05, ZOMB-06, COMBAT-07, RUN-05, RUN-06 | T-08-156 to 160 | A guest never writes an audit file | unit | Classes `CampaignSoundTests`, `CampAudioTests`; Cases `basic.strict-build`, `basic.headless` | ❌ W0 | ⬜ pending |
+| 08-32-02 | 08-32 | 11 | ZOMB-05, ZOMB-06, COMBAT-07, RUN-05, RUN-06 | T-08-156 to 160 | as 08-32-01 | unit | Classes `CampaignSoundTests`, `CampAudioTests`, `HostileRowsTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-32-03 | 08-32 | 11 | ZOMB-05, ZOMB-06, COMBAT-07, RUN-05, RUN-06 | T-08-156 to 160 | as 08-32-01 | unit | Classes `CampaignSoundTests`, `CampaignFixtureTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-32-04 | 08-32 | 11 | ZOMB-05, ZOMB-06, COMBAT-07, RUN-05, RUN-06 | T-08-156 to 160 | as 08-32-01 | unit, scenario | Classes `CampaignSoundTests`, `CampaignHudTests`; Cases `basic.strict-build`, `basic.repository`, `basic.headless`, `camp.headless.clock` | ❌ W0 | ⬜ pending |
+| 08-33-01 | 08-33 | 11 | all 19 | T-08-161 to 165 | Every malformed section is refused | unit | Class `CampaignCoherenceTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-33-02 | 08-33 | 11 | all 19 | T-08-161 to 165 | as 08-33-01 | unit | Classes `CampaignCoherenceTests`, `CampCoherenceTests`, `SurvivorsSnapshotTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-33-03 | 08-33 | 11 | all 19 | T-08-161 to 165 | as 08-33-01 | unit | Classes `CampaignConvergenceTests`, `CampaignCoherenceTests`, `CampConvergenceTests`, `CampaignWireTests`; Cases `basic.strict-build`, `basic.repository`; edge census | ❌ W0 | ⬜ pending |
+| 08-34-01 | 08-34 | 12 | WORLD-03, ZOMB-03, ZOMB-04, ZOMB-05, ZOMB-06, ZOMB-07 | T-08-166 to 170 | N/A | self-test, scenario | Self-tests `campaign-drivers.test.cjs`, `catalog.test.cjs`; Cases `basic.strict-build`, `campaign.headless.defenders` | ❌ W0 | ⬜ pending |
+| 08-34-02 | 08-34 | 12 | WORLD-03, ZOMB-03, ZOMB-04, ZOMB-05, ZOMB-06, ZOMB-07 | T-08-166 to 170 | N/A | self-test, scenario | Self-tests `campaign-drivers.test.cjs`; Cases `campaign.headless.defenders`, `campaign.headless.retaliation` | ❌ W0 | ⬜ pending |
+| 08-34-03 | 08-34 | 12 | WORLD-03, ZOMB-03, ZOMB-04, ZOMB-05, ZOMB-06, ZOMB-07 | T-08-166 to 170 | N/A | self-test, scenario | Self-tests `campaign-drivers.test.cjs`; Cases `campaign.headless.nights`, `campaign.headless.sources` | ❌ W0 | ⬜ pending |
+| 08-34-04 | 08-34 | 12 | WORLD-03, ZOMB-03, ZOMB-04, ZOMB-05, ZOMB-06, ZOMB-07 | T-08-166 to 170 | N/A | self-test, scenario | Self-tests `campaign-drivers.test.cjs`, `catalog.test.cjs`; Case `basic.repository`; Group `campaign.headless` | ❌ W0 | ⬜ pending |
+| 08-35-01 | 08-35 | 13 | WORLD-01, WORLD-02, ZOMB-01, ZOMB-02, ZOMB-08, COMBAT-04, COMBAT-07 | T-08-171 to 175 | N/A | self-test, scenario | Self-tests `campaign-drivers.test.cjs`, `catalog.test.cjs`; Cases `basic.strict-build`, `campaign.headless.belongings` | ❌ W0 | ⬜ pending |
+| 08-35-02 | 08-35 | 13 | WORLD-01, WORLD-02, ZOMB-01, ZOMB-02, ZOMB-08, COMBAT-04, COMBAT-07 | T-08-171 to 175 | N/A | self-test, scenario | Self-tests `campaign-drivers.test.cjs`; Case `campaign.headless.archetypes` | ❌ W0 | ⬜ pending |
+| 08-35-03 | 08-35 | 13 | WORLD-01, WORLD-02, ZOMB-01, ZOMB-02, ZOMB-08, COMBAT-04, COMBAT-07 | T-08-171 to 175 | N/A | self-test, scenario | Self-tests `campaign-drivers.test.cjs`; Cases `campaign.headless.retreat`, `campaign.headless.barriers` | ❌ W0 | ⬜ pending |
+| 08-35-04 | 08-35 | 13 | WORLD-01, WORLD-02, ZOMB-01, ZOMB-02, ZOMB-08, COMBAT-04, COMBAT-07 | T-08-171 to 175 | N/A | scenario | Cases `campaign.headless.archetypes`, `campaign.headless.belongings`, `campaign.headless.retreat`, `campaign.headless.barriers`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-36-01 | 08-36 | 14 | ARMY-01, ARMY-02, ARMY-03, RUN-05, RUN-06, RUN-07 | T-08-176 to 180 | N/A | self-test, scenario | Self-tests `campaign-drivers.test.cjs`, `catalog.test.cjs`; Cases `basic.strict-build`, `campaign.headless.assault` | ❌ W0 | ⬜ pending |
+| 08-36-02 | 08-36 | 14 | ARMY-01, ARMY-02, ARMY-03, RUN-05, RUN-06, RUN-07 | T-08-176 to 180 | N/A | self-test, scenario | Self-tests `campaign-drivers.test.cjs`; Cases `campaign.headless.returns`, `campaign.headless.exploration` | ❌ W0 | ⬜ pending |
+| 08-36-03 | 08-36 | 14 | ARMY-01, ARMY-02, ARMY-03, RUN-05, RUN-06, RUN-07 | T-08-176 to 180 | N/A | self-test, scenario | Self-tests `campaign-drivers.test.cjs`, `catalog.test.cjs`; Cases `campaign.headless.defeat`, `campaign.headless.victory` | ❌ W0 | ⬜ pending |
+| 08-36-04 | 08-36 | 14 | ARMY-01, ARMY-02, ARMY-03, RUN-05, RUN-06, RUN-07 | T-08-176 to 180 | N/A | scenario | Cases `campaign.headless.assault`, `campaign.headless.returns`, `campaign.headless.defeat`, `campaign.headless.victory`, `campaign.headless.exploration`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-37-01 | 08-37 | 15 | WORLD-01, ZOMB-02, ZOMB-03, ZOMB-05, ZOMB-06, ZOMB-07, ARMY-02, RUN-07, COMBAT-07 | T-08-181 to 185 | The judges find a hidden fact in guest data | self-test, scenario | Self-tests `campaign-drivers.test.cjs`, `catalog.test.cjs`; Cases `basic.strict-build`, `campaign.headless.lan.waves` | ❌ W0 | ⬜ pending |
+| 08-37-02 | 08-37 | 15 | WORLD-01, ZOMB-02, ZOMB-03, ZOMB-05, ZOMB-06, ZOMB-07, ARMY-02, RUN-07, COMBAT-07 | T-08-181 to 185 | as 08-37-01 | self-test, prohibition | Self-tests `campaign-prohibitions.test.cjs`, `campaign-drivers.test.cjs`; Case `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-37-03 | 08-37 | 15 | WORLD-01, ZOMB-02, ZOMB-03, ZOMB-05, ZOMB-06, ZOMB-07, ARMY-02, RUN-07, COMBAT-07 | T-08-181 to 185 | as 08-37-01 | self-test, scenario | Self-tests `campaign-drivers.test.cjs`, `catalog.test.cjs`; Cases `campaign.headless.lan.start`, `campaign.headless.lan.orders`, `campaign.headless.lan.outcomes`, `campaign.headless.lan.exploration` | ❌ W0 | ⬜ pending |
+| 08-37-04 | 08-37 | 15 | WORLD-01, ZOMB-02, ZOMB-03, ZOMB-05, ZOMB-06, ZOMB-07, ARMY-02, RUN-07, COMBAT-07 | T-08-181 to 185 | as 08-37-01 | scenario | Cases `campaign.headless.lan.start`, `campaign.headless.lan.waves`, `campaign.headless.lan.orders`, `campaign.headless.lan.outcomes`, `campaign.headless.lan.exploration`, `campaign.headless.nights`, `campaign.headless.defenders`, `campaign.headless.retaliation`, `campaign.headless.archetypes`, `campaign.headless.belongings`, `campaign.headless.assault`, `campaign.headless.exploration`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-38-01 | 08-38 | 16 | WORLD-03, ARMY-02, RUN-05, RUN-06 | T-08-186 to 190 | N/A | self-test | Self-tests `campaign-drivers.test.cjs`, `catalog.test.cjs`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-38-02 | 08-38 | 16 | WORLD-03, ARMY-02, RUN-05, RUN-06 | T-08-186 to 190 | N/A | self-test | Self-tests `campaign-drivers.test.cjs`, `catalog.test.cjs` | ❌ W0 | ⬜ pending |
+| 08-38-03 | 08-38 | 16 | WORLD-03, ARMY-02, RUN-05, RUN-06 | T-08-186 to 190 | N/A | self-test | Self-tests `campaign-drivers.test.cjs`, `catalog.test.cjs` | ❌ W0 | ⬜ pending |
+| 08-38-04 | 08-38 | 16 | WORLD-03, ARMY-02, RUN-05, RUN-06 | T-08-186 to 190 | N/A | self-test | Self-tests `campaign-drivers.test.cjs`, `camp-drivers.test.cjs`, `survivors-drivers.test.cjs`, `catalog.test.cjs`; Case `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-39-01 | 08-39 | 17 | ZOMB-04, ARMY-03, RUN-07 | T-08-191 to 195 | N/A | self-test | Self-tests `campaign-drivers.test.cjs`, `catalog.test.cjs` | ❌ W0 | ⬜ pending |
+| 08-39-02 | 08-39 | 17 | ZOMB-04, ARMY-03, RUN-07 | T-08-191 to 195 | N/A | self-test | Self-tests `campaign-drivers.test.cjs`, `catalog.test.cjs` | ❌ W0 | ⬜ pending |
+| 08-39-03 | 08-39 | 17 | ZOMB-04, ARMY-03, RUN-07 | T-08-191 to 195 | N/A | self-test, prohibition | Self-tests `campaign-drivers.test.cjs`, `campaign-prohibitions.test.cjs`, `camp-drivers.test.cjs`, `catalog.test.cjs`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-40-01 | 08-40 | 18 | all 19 | T-08-196 to 200 | Review of every mitigation | scenario | Case `basic.pure`; Group `campaign.headless`; edge census | ❌ W0 | ⬜ pending |
+| 08-40-02 | 08-40 | 18 | all 19 | T-08-196 to 200 | as 08-40-01 | build | Cases `basic.repository`, `basic.strict-build` | ✅ | ⬜ pending |
+| 08-40-03 | 08-40 | 18 | all 19 | T-08-196 to 200 | as 08-40-01 | gate | No command: the orchestrator answers the gate in the plan | — | ⬜ pending |
+| 08-40-04 | 08-40 | 18 | all 19 | T-08-196 to 200 | as 08-40-01 | build | edge census; checks of a pull request (`--pr`) | ✅ | ⬜ pending |
+| 08-41-01 | 08-41 | 19 | all 19 | T-08-201 to 205 | N/A | self-test, prohibition | Self-tests `campaign-drivers.test.cjs`, `campaign-prohibitions.test.cjs`, `camp-drivers.test.cjs`; checks of a pull request (`--pr`) | ❌ W0 | ⬜ pending |
+| 08-41-02 | 08-41 | 19 | all 19 | T-08-201 to 205 | N/A | content | the 13 content cases; Case `basic.strict-build`; bindings | ✅ | ⬜ pending |
+| 08-41-03 | 08-41 | 19 | all 19 | T-08-201 to 205 | N/A | gate | No command: the orchestrator answers the gate in the plan | — | ⬜ pending |
+| 08-42-01 | 08-42 | 20 | all 19 | T-08-206 to 210 | N/A | scenario | Case `campaign.solo.map` | ❌ W0 | ⬜ pending |
+| 08-42-02 | 08-42 | 20 | all 19 | T-08-206 to 210 | N/A | scenario | Cases `campaign.solo.map`, `campaign.solo.night`, `campaign.solo.portal`, `campaign.solo.rally`, `campaign.solo.victory`, `campaign.solo.defeat`, `campaign.solo.expanded`, `campaign.lan.night`, `campaign.lan.rally`, `campaign.lan.outcomes`; Group `campaign.headless` | ❌ W0 | ⬜ pending |
+| 08-42-03 | 08-42 | 20 | all 19 | T-08-206 to 210 | N/A | phase end | full suite command | ✅ | ⬜ pending |
+| 08-42-04 | 08-42 | 20 | all 19 | T-08-206 to 210 | N/A | gate | No command: the orchestrator answers the gate in the plan | — | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
 T1 to T11 are the threats of the research. The plans give them their own IDs; the rule is in [08-PLAN-OUTLINE.md](08-PLAN-OUTLINE.md), section 2.10.
+
+---
+
+## Scenario Rows and Run Groups
+
+One run group is one set of processes. A row runs with its run group or alone with `--case`.
+
+| Run group | Rows | Peers | Window | Plan | First real run |
+| --- | --- | --- | --- | --- | --- |
+| `campaign.headless` | `.nights`, `.sources`, `.defenders`, `.retaliation` | solo | no | 08-34 | 08-34 |
+| `campaign.headless` | `.archetypes`, `.belongings`, `.retreat`, `.barriers` | solo | no | 08-35 | 08-35 |
+| `campaign.headless` | `.assault`, `.returns`, `.defeat`, `.victory`, `.exploration` | solo | no | 08-36 | 08-36 |
+| `campaign.headless.lan` | `.lan.start`, `.lan.waves`, `.lan.orders`, `.lan.outcomes`, `.lan.exploration` | host and three guests | no | 08-37 | 08-37 |
+| `campaign.solo` | `.map`, `.night`, `.portal`, `.rally`, `.victory`, `.defeat` | solo | yes | 08-38 | 08-42 |
+| `campaign.solo.expanded` | `campaign.solo.expanded`, in its own process, because the game reads its texts once at start | solo | yes | 08-38 | 08-42 |
+| `campaign.lan` | `.night`, `.rally`, `.outcomes` | host and one guest | yes | 08-39 | 08-42 |
+| `campaign.lan.four-player` | the three LAN rows with four windows | planned, owner 11 | yes | 08-39 | Phase 11 |
+| `campaign.inspection` | the 11 `asset-pipeline.UIH.*` rows | inspection hub | yes | 08-02 | 08-42 |
+
+That makes 18 headless rows, 7 solo and 3 LAN window rows, and 11 inspection rows. The group `campaign.headless` holds the first two run groups, the group `campaign.solo` the two solo window ones.
+
+**Rules for every row** (written in 08-34, valid for all drivers):
+- A judge fails on an empty log and on a missing record or field. One self-test makes these samples for every judge.
+- The page `08-SCENARIOS.md`, which 08-34 creates, states the calculated times on which a row depends. A row outside its times fails; it does not pass by chance.
+- A row that needs a rare zombie sends more waves within a limit, so a fixed seed without it in the first wave does not make the row fail for ever. The plan names the small chance that is left.
 
 ---
 
@@ -127,7 +255,7 @@ Edge tests are named `Phase08_E###_...`. Scenario names are short: `.nights` mea
 | Requirement | Acceptance | Tier 1 class | Edges | Scenario rows |
 | --- | --- | --- | --- | --- |
 | WORLD-01 (R01) | AC-01 to AC-03 | `CampaignMapTests` | E001-E008 | `.barriers`, `.lan.start` |
-| WORLD-02 (R02) | AC-04, AC-05 | `PortalBarrierTests` | E009-E015 | `.barriers`, solo `.portal` |
+| WORLD-02 (R02) | AC-04 (own side of a portal), AC-05 | `PortalBarrierTests`, also the far side of AC-04 | E009-E015 | `.barriers`, solo `.portal` |
 | WORLD-03 (R03) | AC-06 to AC-08 | `CampaignClockTests` | E016-E022 | `.nights`, solo `.map` |
 | ZOMB-01 (R04) | AC-09, AC-10 | `ZombieArchetypeTests`, `ZombieTargetTests` | E023-E029 | `.archetypes`, solo `.night` |
 | ZOMB-02 (R05) | AC-11, AC-12 | `ZombieLoadoutTests` | E030-E036 | `.belongings` |
@@ -137,10 +265,10 @@ Edge tests are named `Phase08_E###_...`. Scenario names are short: `.nights` mea
 | ZOMB-04 (R09) | AC-20 to AC-22 | `RegularWaveTests` | E058-E064 | `.nights`, `.sources` |
 | ZOMB-05 (R10) | AC-23, AC-24 | `PortalDefenseTests` | E065-E071 | `.defenders`, solo `.portal` |
 | ZOMB-06 (R11) | AC-25, AC-26 | `RetaliationTests` | E072-E079 | `.retaliation`, `.lan.waves` |
-| ZOMB-07 (R12) | AC-27 to AC-29 | `ReleaseQueueTests` | E080-E086 | `.defenders`, `.sources`, `.retaliation` |
-| ZOMB-08 (R13) | AC-30 to AC-34 | `ZombieRetreatTests` | E087-E093 | `.retreat`, `.lan.waves` |
+| ZOMB-07 (R12) | AC-27 to AC-29 | `ReleaseQueueTests` | E080-E086 | `.sources`, `.retaliation` (both with a defense that overtakes an earlier retaliation) |
+| ZOMB-08 (R13) | AC-30 to AC-34 | `ZombieRetreatTests` | E087-E093 | `.retreat` (AC-30 to AC-32) |
 | ARMY-01 (R14) | AC-35, AC-36 | `WarriorAllocationTests` | E094-E100 | `.assault` |
-| ARMY-02 (R15) | AC-37 to AC-41 | `RallyOrderTests` | E101-E107 | `.assault`, `.lan.orders`, solo and LAN `.rally` |
+| ARMY-02 (R15) | AC-37 to AC-41 | `RallyOrderTests` | E101-E107 | `.assault` (AC-37 to AC-40), `.lan.orders` (AC-38, AC-41), solo and LAN `.rally` |
 | ARMY-03 (R16) | AC-42, AC-43 | `AssaultReturnTests` | E108-E114 | `.returns`, `.lan.orders` |
 | RUN-05 (R17) | AC-44, AC-45 | `CampDefeatTests` | E115-E121 | `.defeat`, solo `.defeat` |
 | RUN-06 (R18) | AC-46, AC-47 | `CampVictoryTests` | E122-E128 | `.victory`, solo `.victory` |
@@ -152,7 +280,12 @@ Edge tests are named `Phase08_E###_...`. Scenario names are short: `.nights` mea
 
 E026, E057, E099 and E161 are held-out tests. Their authors write them from the specification text and not from the code.
 
-**What only Tier 1 proves.** The bounds and seeds of AC-12, AC-17, AC-33, AC-34, AC-54 and AC-55, the exact ties of AC-48, the counts above 300 of AC-28, and stages 1 to 4. Stage 1 starts after 2,700 s of run time, which is too long for a scenario.
+**What only Tier 1 proves.**
+- The bounds and seeds of AC-12, AC-17, AC-33, AC-34, AC-54 and AC-55, the exact ties of AC-48 and the counts above 300 of AC-28.
+- Exhausted reserves and broken weapons (AC-13), the exact ties of a spit (AC-15), and 23.999 u against 24.001 u (AC-51), because a driver cannot place these states exactly.
+- The approach of a survivor from the far side of a living portal (AC-04). The only way to the far side leads through that portal, its blocker covers every jump height, a destroyed portal never comes back, recruits appear at the main fire, and no campaign fixture places a survivor. Zombies cross a living portal from the far side in every row with a wave.
+- A squad member that a player draws after a death (AC-41). The live row shows the take-over by a joining player, which gets the free survivor with the lowest ID.
+- The start of the stages 2 to 4. `.nights` crosses the start of stage 1 at 2,700 s; stage 2 begins at 5,400 s, which is too long for a scenario. Zombies of stage 1 and 2 come from hits on the farther portals.
 
 **Speed targets**, measured in a Release build on the development PC:
 
@@ -190,7 +323,7 @@ The same judges run on the live rows of the headless scenarios, so the proof cov
 Nothing has to be installed. The phase has no separate Wave 0: each plan writes its own tests in its first task and sees them fail before the rule exists. Missing today:
 
 - [ ] 164 edge tests in new classes, each by the plan that owns the edge
-- [ ] Groups `campaign.headless`, `campaign.solo`, `campaign.lan`, their impact entries and the procedures page — 08-34 to 08-39
+- [ ] Groups `campaign.headless`, `campaign.solo`, `campaign.lan`, the run groups of the table above, their impact entries and the procedures page — 08-34 to 08-39
 - [ ] Driver self-tests `campaign-drivers.test.cjs` — created by 08-02, extended by 08-34 to 08-39
 - [ ] Prohibition judges, subjects and target — 08-37
 - [ ] Fixtures, audit read and audit file — 08-31, 08-32

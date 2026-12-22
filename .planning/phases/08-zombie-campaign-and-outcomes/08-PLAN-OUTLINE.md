@@ -51,7 +51,7 @@ A plan writes full paths in its front matter.
 | 08-12 | **World proof and exploration.** Map proof with one and four players; explored spans from every living camp survivor; a spectator reveals nothing | 5 | 08-06 | Owns WORLD-01 | AC-01, AC-02, AC-03, AC-50, AC-51 | E001-E008, E136-E143 |
 | 08-13 | **Many actors on screen.** Body by archetype, spit pose; settled bodies, near rigs only, hand-over at death; crowd turns; first frame-cost number | 5 | 08-08, 08-09 | Helps ZOMB-01 | AC-09 | — |
 | 08-14 | **Portals as targets.** Arrow and melee hits; health and destruction; barrier and site gates in play; restore | 6 | 08-10 | Owns WORLD-02 | AC-03, AC-04, AC-05 | E009-E015 |
-| 08-15 | **Queue and regular waves.** Release loop, priority, dawn expiry, source loss; nightfall sources; spawner with belongings; inputs by value | 6 | 08-06, 08-07, 08-10 | Owns ZOMB-04, ZOMB-07 | AC-19, AC-20, AC-21, AC-22, AC-27, AC-28, AC-29 | E036, E054, E058-E064, E080-E086 |
+| 08-15 | **Queue and regular waves.** Release loop, priority, dawn expiry, source loss; nightfall sources; spawner with belongings; inputs by value | 6 | 08-06, 08-07, 08-10 | Owns ZOMB-04, ZOMB-07 | AC-17 (living state), AC-19, AC-20, AC-21, AC-22, AC-27, AC-28, AC-29 | E036, E054, E058-E064, E080-E086 |
 | 08-16 | **Zombie movement.** Goal, wall blocking and stop position; target search with stable ties | 6 | 08-10 | Helps ZOMB-01 | AC-10 | E025 |
 | 08-17 | **Defenders and retaliation.** Real damage only, two silent seconds, 30 s cooldown, stage at the hit; one distinct retaliation per destruction after all destruction | 7 | 08-14, 08-15 | Owns ZOMB-05, ZOMB-06 | AC-19, AC-23, AC-24, AC-25, AC-26 | E065-E079 |
 | 08-18 | **Zombie melee.** Structure hits and wear; contact limits six and three; tower memory; defender priority | 7 | 08-14, 08-16 | Owns ZOMB-01 | AC-10 | E023, E024, E026, E028, E029 |
@@ -59,7 +59,7 @@ A plan writes full paths in its front matter.
 | 08-20 | **Outcomes.** Both defeat causes, victory, defeat before victory; end of play; host-only dismissal | 7 | 08-14 | Owns RUN-05, RUN-06, RUN-07 | AC-08, AC-44, AC-45, AC-46, AC-47, AC-48, AC-49 | E115-E135 |
 | 08-21 | **Bows, refill and spit.** Zombie bows through the shared attack; refill and fallback; spit as a projectile type with ground contact and an end row (U-13) | 8 | 08-18 | Owns COMBAT-04, COMBAT-07 | AC-09, AC-13, AC-14, AC-15, AC-16 | E037-E050 |
 | 08-22 | **Rally: recall and return.** Recall, success and obsolete target; one return; slot reuse; loss of members | 8 | 08-19 | Owns ARMY-03 | AC-42, AC-43 | E108-E114 |
-| 08-23 | **Dawn retreat and exit.** Orders, exit with belongings, dusk; removal of leavers and of finished corpses (U-08); cost test with real zombies | 9 | 08-15, 08-18, 08-21 | Owns ZOMB-08 | AC-07, AC-30, AC-31, AC-32, AC-33, AC-34 | E087-E093 |
+| 08-23 | **Dawn retreat and exit.** Orders, exit with belongings, dusk; removal of leavers and of finished corpses (U-08); cost test with real zombies | 9 | 08-15, 08-18, 08-20, 08-21 | Owns ZOMB-08 | AC-07, AC-30, AC-31, AC-32, AC-33, AC-34 | E087-E093 |
 | 08-24 | **Campaign facts on the wire.** The whole list "Values the host sends"; portals and zombies filtered by explored ground; host-only Continue call; tests that read six public portals (U-15) | 9 | 08-08, 08-09, 08-12, 08-13, 08-17, 08-20, 08-21, 08-22 | Helps ZOMB-03, WORLD-01, ARMY-02, ARMY-03, RUN-07 | AC-18, AC-26, AC-49, AC-51 | E057 |
 | 08-25 | **Spit and acid effects.** Flight, splash once, burst and 20 s stain, limits | 10 | 08-09, 08-13, 08-24 | Helps COMBAT-07 | AC-15, AC-16 | — |
 | 08-26 | **Portal view.** Damage steps, hit flash, destruction clip and ruin by time; proof that no warning state is drawn | 10 | 08-09, 08-24 | Helps WORLD-02 | AC-05, AC-26 | — |
@@ -67,9 +67,9 @@ A plan writes full paths in its front matter.
 | 08-28 | **Maps.** Shared marker model, minimap strip, expanded map | 10 | 08-05, 08-09, 08-24 | Helps WORLD-01 | AC-26, AC-50, AC-51, AC-52 | — |
 | 08-29 | **Rally prompt.** Offer state and E order, panel and banner, send, recall and reasons | 10 | 08-05, 08-09, 08-24 | Helps ARMY-02, ARMY-03 | AC-37, AC-38, AC-43, AC-52 | E145, E146 |
 | 08-30 | **Outcome surfaces.** Victory card, defeat screen, new run, message for a guest whose host left; clicks and drags on the card never reach the world or a panel | 10 | 08-05, 08-09, 08-24 | Helps RUN-05, RUN-06, RUN-07 | AC-44, AC-46, AC-48, AC-49, AC-53 | E148, E149, E151 |
-| 08-31 | **Fixtures and audit read.** Portal damage action, two start modes, host-only read of hidden facts; test zombies stay passive | 10 | 08-17, 08-20, 08-21, 08-22, 08-23 | Helps ZOMB-05, ZOMB-06, RUN-06 | AC-56 | — |
+| 08-31 | **Fixtures and audit read.** Portal damage action, two start modes, host-only read of hidden facts; test zombies stay passive | 10 | 08-17, 08-20, 08-21, 08-22, 08-23, 08-24 | Helps ZOMB-05, ZOMB-06, RUN-06 | AC-56 | — |
 | 08-32 | **Sounds and observations.** Spit, burst, destruction, victory and defeat cues; forbidden sounds are tested to be absent; campaign block, smaller frame log, audit file, Continue request | 11 | 08-25, 08-26, 08-27, 08-28, 08-29, 08-30, 08-31 | Helps ZOMB-05, ZOMB-06, COMBAT-07, RUN-05, RUN-06 | AC-23, AC-25, AC-53 | — |
-| 08-33 | **Coherence and convergence.** All capture points, malformed sections, identities, four peers, edge census | 11 | 08-23, 08-24, 08-31 | Helps all | AC-54, AC-55, AC-56 | E152-E164 |
+| 08-33 | **Coherence and convergence.** All capture points, malformed sections, identities, four peers, edge census | 11 | 08-23, 08-24, 08-29, 08-30, 08-31 | Helps all | AC-54, AC-55, AC-56 | E152-E164 |
 | 08-34 | **Headless scenarios 1.** Group, procedures page, impact entries, reset helper; `.nights`, `.sources`, `.defenders`, `.retaliation` | 12 | 08-02, 08-32, 08-33 | Helps WORLD-03, ZOMB-03, ZOMB-04, ZOMB-05, ZOMB-06, ZOMB-07 | AC-06, AC-07, AC-19, AC-20, AC-21, AC-22, AC-23, AC-24, AC-25, AC-26, AC-27, AC-28, AC-29, AC-56 | — |
 | 08-35 | **Headless scenarios 2.** `.archetypes`, `.belongings`, `.retreat`, `.barriers` | 13 | 08-34 | Helps WORLD-01, WORLD-02, ZOMB-01, ZOMB-02, ZOMB-08, COMBAT-04, COMBAT-07 | AC-02, AC-03, AC-04, AC-05, AC-09, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-30, AC-31, AC-32, AC-56 | — |
 | 08-36 | **Headless scenarios 3.** `.assault`, `.returns`, `.defeat`, `.victory`, `.exploration` | 14 | 08-35 | Helps ARMY-01, ARMY-02, ARMY-03, RUN-05, RUN-06, RUN-07 | AC-08, AC-35, AC-36, AC-37, AC-38, AC-39, AC-40, AC-41, AC-42, AC-43, AC-44, AC-45, AC-46, AC-47, AC-48, AC-50, AC-51, AC-56 | — |
@@ -187,7 +187,7 @@ A real zombie is a hostile `RunSurvivor` whose `Role` is an archetype ID, plus a
 
 - An interval is (previous, now]. A command passes an empty interval. A step of 0 ms and settling twice change nothing.
 - After a defeat step 7 does nothing.
-- Every rule is a static method with a `CampaignFrame` parameter and result. Its file exists from 08-06 on, so later plans never edit `RunCampaign.cs` or `SessionRevisions.cs`.
+- Every rule is a static method with a `CampaignFrame` parameter and result; the frame keeps its moment as `Moment`. The four boundary rules of `RegularWaves` and `DawnRetreat` also take `int day, long at`, and `ReleaseQueue.Release` takes `long until, bool inclusive`. Its file exists from 08-06 on, so later plans never edit `RunCampaign.cs` or `SessionRevisions.cs`.
 
 Call places that 08-06 adds to the session, because it is the last writer of `SessionRevisions`:
 
@@ -198,6 +198,8 @@ Call places that 08-06 adds to the session, because it is the last writer of `Se
 | `ActCamp`, after `CampActionPhase.Act`, **before** the death check | `Zombies.ZombieStrikes.Act(RunPublication root, CampInterval interval)`, returns `CampBundle` (18, 21) |
 | `MovementControl`, `AdvancePopulation` | `Zombies.ZombieMovement.Control(RunPublication current, RunSurvivor survivor)`, returns intent, generation and stop position (16) |
 | After movement, before the camp tick | `Zombies.HostileContacts.Follow`: contacts in `World.Hostiles` follow the actor (10) |
+| `FinishStep` and `TryPublish`, directly after `RunSuccession.Settle`, before `RunCamp.Reconcile` | `Army.AssaultProgress.ReleaseControlled(RunCampaign campaign, RunPopulation population)`, returns `RunCampaign`: a squad member who got a player leaves the order in the same publication (19) |
+| `AdvanceCamp` | The interval of the camp tick carries `Campaign` of the current root (`SessionRevisions.TickInterval`), for the camp duties (11, 19) |
 | `Step`, first line | Keeps the last root when `RunCampaign.Ended` is true |
 
 Other shared changes:
@@ -205,7 +207,7 @@ Other shared changes:
 - `RunPublication.Campaign` is a required constructor argument, so the compiler finds all six places. `RunCampPolicy.Frame` carries it.
 - `CampCandidate(..., RunCampaign? campaign = null)`. `RunCampPayment.Charge` builds a new candidate and must pass the member on. 08-06 changes that line and tests that a paid action keeps the campaign.
 - `CampBundle` gets no new member.
-- `RunLocomotion.Advance` and `Trace` get `decimal? stopX = null`. Blocking stays in `RunLocomotion.Bound` only.
+- `RunLocomotion.Advance` and `Trace` get `decimal? stopX = null`. Blocking stays in `RunLocomotion.Bound` only. `RunProjectiles` gets the stop from its control function and hands it to `Trace`.
 - `CombatState.PortalHits`: `PortalHit(string portalId, string sourceId, DamageSourceKind sourceKind, decimal damage, decimal at)`. Arrows, players, squads and the fixture add hits here; zombies never strike portals. `Settle` consumes them. A published root and a snapshot never hold one.
 - Walls, towers and the main building stay `WorldDefense` rows. Zombie strikes change them inside `ZombieStrikes.Act`.
 - Validation failures use the prefix `RUN_SNAPSHOT_CAMPAIGN_`. The campaign check runs after the camp check. A changed table is never a reason to refuse a snapshot.
@@ -215,11 +217,11 @@ Other shared changes:
 | Name | Shape | Owner | Used by | Status |
 | --- | --- | --- | --- | --- |
 | `RunDefinitions.Campaign` | `RunCampaignDefinitions` with `Progression`, `Zombies`, `Loot`, `Portals`, `Assault`. Times in milliseconds, distances in subunits, archetypes keyed by ID | 04 | 06, 07, 10 to 24 | contract |
-| `CampaignStage.Of(definitions, day)` | Stage index 0 to 4 | 06 | 15, 17, 24 | contract |
+| `CampaignStage.Of(definitions, day)` | Stage index, 0 to the last row of the stage table (4 in the packed table) | 06 | 15, 17, 24 | contract |
 | `ActorProfile.Of(definitions, survivor)` | `MaximumHealth`, `WalkSpeed`, `SprintSpeed`, `MaximumStamina`, `Fists`, `WeaponFactor`. An unknown role gets today's values | 10 | 14, 16, 18, 21 | contract |
 | `SpawnRandom.For(seed, contract, waveId, index)` | A new `ReplayRandom` for one zombie | 07 | 15, 33 | contract |
 | `ZombieBelongings.Generate(definitions, archetypeId, quality, random, zombieId)` | Items with locations; first the archetype and quality, then the items | 07 | 15 | contract |
-| `InventoryBatch.Insert(inventory, items)` | One check for the whole batch | 07 | 15 | suggestion |
+| `InventoryBatch.Insert(inventory, lots, definitions, population)` | One list of items per zombie; one check over the new items only | 07 | 15 | suggestion |
 | `ZombieSpawner.Spawn` | One zombie: row, record, contact, belongings | 15 | 17, 31 | suggestion |
 | `NearestPortals.Of(campaign, territory)` | Zero, one or two living portals, one per side, nearest first, ties by ID | 15 | 17, 23 | suggestion |
 | `KnownPortals.Next(campaign, territory, side)` | Next living portal of a side and whether it is explored | 12 | 19, 24 | suggestion |
@@ -347,14 +349,15 @@ Mode names have at most 16 characters. Everything here is inside `#if DEBUG`.
 
 | Group and run group | Case IDs | Roles | Plan |
 | --- | --- | --- | --- |
-| `campaign.headless` | `campaign.headless.nights`, `.sources`, `.defenders`, `.retaliation` | solo | 34 |
-| `campaign.headless` | `campaign.headless.archetypes`, `.belongings`, `.retreat`, `.barriers` | solo | 35 |
-| `campaign.headless` | `campaign.headless.assault`, `.returns`, `.defeat`, `.victory`, `.exploration` | solo | 36 |
+| `campaign.headless`, run group `campaign.headless` | `campaign.headless.nights`, `.sources`, `.defenders`, `.retaliation` | solo | 34 |
+| `campaign.headless`, run group `campaign.headless` | `campaign.headless.archetypes`, `.belongings`, `.retreat`, `.barriers` | solo | 35 |
+| `campaign.headless`, run group `campaign.headless` | `campaign.headless.assault`, `.returns`, `.defeat`, `.victory`, `.exploration` | solo | 36 |
 | `campaign.headless`, run group `campaign.headless.lan` | `campaign.headless.lan.start`, `.waves`, `.orders`, `.outcomes`, `.exploration` | host, guest-1, guest-2, guest-3 | 37 |
-| `campaign.solo` | `campaign.solo.map`, `.night`, `.portal`, `.rally`, `.victory`, `.defeat` | solo | 38 |
-| `campaign.lan` | `campaign.lan.night`, `.rally`, `.outcomes` | host, guest-1 | 39 |
-| run group `campaign.lan.four-player` | `campaign.lan.night.four-player` and two more | planned, owner 11 | 39 |
-| `campaign.inspection` | The 11 `asset-pipeline.UIH.*` rows of key 8, through `handoffActivations` | inspection hub | 02 |
+| `campaign.solo`, run group `campaign.solo` | `campaign.solo.map`, `.night`, `.portal`, `.rally`, `.victory`, `.defeat` | solo | 38 |
+| `campaign.solo`, run group `campaign.solo.expanded` | `campaign.solo.expanded`, in its own process, because the game reads its texts once at start | solo | 38 |
+| `campaign.lan`, run group `campaign.lan` | `campaign.lan.night`, `.rally`, `.outcomes` | host, guest-1 | 39 |
+| `campaign.lan`, run group `campaign.lan.four-player` | `campaign.lan.night.four-player`, `.rally.four-player`, `.outcomes.four-player` | planned, owner 11 | 39 |
+| `campaign.inspection`, run group `campaign.inspection` | The 11 `asset-pipeline.UIH.*` rows of key 8, through `handoffActivations` | inspection hub | 02 |
 
 - Rows have `owner: 8`, importance High and the tag `campaign`. Never the tag `camp`: the `CampCatalog_*` tests take every `camp` row and expect owner 7.
 - `impact.campaign` selects the campaign rows for changes in the game code and `D/world/`. A second entry selects the `asset-data` cases for config, schema and the specification (U-11). 08-34 writes both.
@@ -375,16 +378,18 @@ Plan number `p` uses `T-08-(5p−4)` to `T-08-5p`: 08-01 has T-08-01 to T-08-05,
 
 ## 3. Files
 
+The front matter of a written plan is newer than this table. Where they differ, the plan wins.
+
 "Changes" lists files that exist today or come from an earlier plan. "Creates" lists new files. A plan may add small private types beside its own files. Any other extra file must not belong to another plan of the same wave; if it does, the plan runs after that plan and says so in its summary.
 
 | Plan | Changes | Creates |
 | --- | --- | --- |
-| 08-01 | `core/inventory/RunInventory.cs`, `core/inventory/RunInventoryRules.cs`, `core/combat/RunDeathAndLoot.cs`, `core/population/RunVitals.cs`, `core/camp/RunCampLoot.cs`, `core/camp/duty/HaulDuty.cs`, `core/camp/RunCampEquipment.cs`, `core/session/SessionRevisions.cs` | `core/inventory/ItemIndex.cs`, `V/CampaignCostTests.cs` |
+| 08-01 | `core/inventory/RunInventory.cs`, `core/inventory/RunInventoryRules.cs`, `core/combat/RunDeathAndLoot.cs`, `core/population/RunVitals.cs`, `core/camp/RunCampLoot.cs`, `core/camp/duty/HaulDuty.cs`, `core/camp/RunCampEquipment.cs`, `core/camp/RunCampPolicy.cs`, `core/camp/CampPolicyContext.cs`, `core/session/SessionRevisions.cs` | `core/inventory/ItemIndex.cs`, `core/camp/duty/HaulBoard.cs`, `V/CampaignCostTests.cs` |
 | 08-02 | `T/game-tests/catalog.cjs`, `T/game-tests/catalog.test.cjs` | `S/campaign-inspection.cjs`, `S/campaign-drivers.test.cjs` |
-| 08-03 | `specs/0.1/initial-spec.md`, `specs/0.1/assets-and-resources.md`, `.planning/REQUIREMENTS.md`, `.planning/ROADMAP.md`, `D/config/run.json`, `D/config/time.json`, `D/config/zombie-progression.json`, `D/config/portals-assaults.json`, `D/config/presentation.json`, `D/config/survivors.json`, `D/config/local-preferences.json`, `D/config/jobs.json`, `D/schema/fields-foundation.json`, `D/schema/fields-zombies.json`, `D/schema/fields-items-combat.json`, `T/asset-pipeline/cases/data-campaign.cjs`, `T/asset-pipeline/cases/data-foundation.cjs`, `T/asset-pipeline/cases/data-camp.cjs`, `T/asset-pipeline/cases/text-data.cjs`, `D/text/en.json`, `D/text/expanded.json`, `D/packs/text-data.json`, `D/packs/delivery.json`, `D/packs/compatibility.json`, `D/pack-index.json`, `docs/content/fields.md` | — |
-| 08-04 | `core/content/RunDefinitions.cs`, `core/content/CombatDefinitionsReader.cs`, `core/content/JsonFields.cs`, `core/camp/definitions/CampWorldReader.cs`, `core/camp/definitions/RunCampDefinitions.cs`, `core/KingdomZombies.Core.csproj`, `V/CampDefinitionsTests.cs`, `V/CampGuardTests.cs`, `S/survivors-packaged.cjs` | `core/campaign/definitions/RunCampaignDefinitions.cs`, `core/campaign/definitions/ProgressionReader.cs`, `core/campaign/definitions/ZombieReader.cs`, `core/campaign/definitions/ZombieLootReader.cs`, `core/campaign/definitions/PortalReader.cs`, `V/CampaignDefinitionsTests.cs` |
+| 08-03 | `specs/0.1/initial-spec.md`, `specs/0.1/assets-and-resources.md`, `.planning/REQUIREMENTS.md`, `.planning/ROADMAP.md`, `D/config/run.json`, `D/config/time.json`, `D/config/zombie-progression.json`, `D/config/portals-assaults.json`, `D/config/presentation.json`, `D/config/survivors.json`, `D/config/local-preferences.json`, `D/config/jobs.json`, `D/schema/fields-foundation.json`, `D/schema/fields-zombies.json`, `D/schema/fields-items-combat.json`, `D/schema/fields-economy.json`, `D/schema/fields-world.json`, `T/asset-pipeline/cases/data-campaign.cjs`, `T/asset-pipeline/cases/data-foundation.cjs`, `T/asset-pipeline/cases/data-camp.cjs`, `T/asset-pipeline/cases/text-data.cjs`, `D/text/en.json`, `D/text/expanded.json`, `D/packs/text-data.json`, `D/packs/delivery.json`, `D/packs/compatibility.json`, `D/pack-index.json`, `docs/content/fields.md` | — |
+| 08-04 | `core/content/RunDefinitions.cs`, `core/content/CombatDefinitionsReader.cs`, `core/content/JsonFields.cs`, `core/camp/definitions/CampWorldReader.cs`, `core/camp/definitions/RunCampDefinitions.cs`, `core/camp/definitions/MapPortal.cs`, `core/camp/definitions/SiteMap.cs`, `core/KingdomZombies.Core.csproj`, `V/CampDefinitionsTests.cs`, `V/CampGuardTests.cs`, `S/survivors-packaged.cjs` | `core/campaign/definitions/RunCampaignDefinitions.cs`, `core/campaign/definitions/ProgressionReader.cs`, `core/campaign/definitions/ZombieReader.cs`, `core/campaign/definitions/ZombieLootReader.cs`, `core/campaign/definitions/PortalReader.cs`, in the same folder `CampaignFields.cs`, `WeightTable.cs`, `ProgressionSettings.cs`, `StageSettings.cs`, `ZombieSettings.cs`, `ArchetypeSettings.cs`, `SpitSettings.cs`, `ZombieLootSettings.cs`, `QualitySettings.cs`, `LootRoll.cs`, `PortalSettings.cs`, `PortalProfile.cs`, `AssaultSettings.cs`; `V/CampaignDefinitionsTests.cs` |
 | 08-05 | `T/asset-pipeline/cases/text-data.cjs`, `D/text/en.json`, `D/text/expanded.json`, `D/packs/text-data.json`, `D/packs/delivery.json`, `D/packs/compatibility.json`, `D/pack-index.json`, `docs/content/fields.md`, `F/camp/FoundationCampCopy.cs`, `V/CampCopyTests.cs` | `V/CampaignHudTests.cs` |
-| 08-06 | `core/session/RunPublication.cs`, `core/session/SessionRevisions.cs`, `core/session/SessionOpening.cs`, `core/session/SessionPersistence.cs`, `core/session/SessionCommands.cs`, `core/camp/CampCandidate.cs`, `core/camp/RunCampPayment.cs`, `core/camp/RunCampPolicy.cs`, `core/combat/CombatState.cs`, `core/world/RunLocomotion.cs`, `core/snapshot/RunSnapshotDocument.cs`, `core/snapshot/RunSnapshotCodec.cs` | `core/combat/PortalHit.cs`, `core/campaign/RunCampaign.cs`, `core/campaign/CampaignData.cs`, `core/campaign/CampaignChecks.cs`, `core/campaign/CampaignMoment.cs`, `core/campaign/CampaignFrame.cs`, `core/campaign/CampaignClock.cs`, `core/campaign/CampaignStage.cs`, `core/campaign/portals/CampaignPortal.cs`, `core/campaign/portals/PortalDamage.cs`, `core/campaign/waves/CampaignWave.cs`, `core/campaign/waves/WaveInputs.cs`, `core/campaign/waves/WaveKind.cs`, `core/campaign/waves/RegularWaves.cs`, `core/campaign/waves/PortalDefenders.cs`, `core/campaign/waves/PortalRetaliation.cs`, `core/campaign/waves/ReleaseQueue.cs`, `core/campaign/zombies/ZombieRecord.cs`, `core/campaign/zombies/ZombieMode.cs`, `core/campaign/zombies/ZombieExit.cs`, `core/campaign/zombies/DawnRetreat.cs`, `core/campaign/zombies/ZombieTargets.cs`, `core/campaign/zombies/ZombieMovement.cs`, `core/campaign/zombies/ZombieStrikes.cs`, `core/campaign/zombies/HostileContacts.cs`, `core/campaign/army/WarriorSide.cs`, `core/campaign/army/SideAllocation.cs`, `core/campaign/army/AssaultOrder.cs`, `core/campaign/army/AssaultPhase.cs`, `core/campaign/army/AssaultProgress.cs`, `core/campaign/discovery/ExploredSpan.cs`, `core/campaign/discovery/ExploredGround.cs`, `core/campaign/outcome/CampaignOutcome.cs`, `core/campaign/outcome/OutcomeRules.cs`, `V/CampaignClockTests.cs`, `V/CampaignRootTests.cs` |
+| 08-06 | `core/session/RunPublication.cs`, `core/session/SessionRevisions.cs`, `core/session/SessionOpening.cs`, `core/session/SessionPersistence.cs`, `core/session/SessionCommands.cs`, `core/camp/CampCandidate.cs`, `core/camp/CampInterval.cs`, `core/camp/RunCampPayment.cs`, `core/camp/RunCampPolicy.cs`, `core/combat/CombatState.cs`, `core/combat/RunProjectiles.cs`, `core/world/RunLocomotion.cs`, `core/snapshot/RunSnapshotDocument.cs`, `core/snapshot/RunSnapshotCodec.cs` | `core/combat/PortalHit.cs`, `core/campaign/RunCampaign.cs`, `core/campaign/CampaignData.cs`, `core/campaign/CampaignChecks.cs`, `core/campaign/CampaignMoment.cs`, `core/campaign/CampaignFrame.cs`, `core/campaign/CampaignClock.cs`, `core/campaign/CampaignStage.cs`, `core/campaign/portals/CampaignPortal.cs`, `core/campaign/portals/PortalDamage.cs`, `core/campaign/waves/CampaignWave.cs`, `core/campaign/waves/WaveInputs.cs`, `core/campaign/waves/WaveKind.cs`, `core/campaign/waves/RegularWaves.cs`, `core/campaign/waves/PortalDefenders.cs`, `core/campaign/waves/PortalRetaliation.cs`, `core/campaign/waves/ReleaseQueue.cs`, `core/campaign/zombies/ZombieRecord.cs`, `core/campaign/zombies/ZombieMode.cs`, `core/campaign/zombies/ZombieExit.cs`, `core/campaign/zombies/DawnRetreat.cs`, `core/campaign/zombies/ZombieTargets.cs`, `core/campaign/zombies/ZombieMovement.cs`, `core/campaign/zombies/ZombieStrikes.cs`, `core/campaign/zombies/HostileContacts.cs`, `core/campaign/army/WarriorSide.cs`, `core/campaign/army/SideAllocation.cs`, `core/campaign/army/AssaultOrder.cs`, `core/campaign/army/AssaultPhase.cs`, `core/campaign/army/AssaultProgress.cs`, `core/campaign/discovery/ExploredSpan.cs`, `core/campaign/discovery/ExploredGround.cs`, `core/campaign/outcome/CampaignOutcome.cs`, `core/campaign/outcome/OutcomeRules.cs`, `V/CampaignClockTests.cs`, `V/CampaignRootTests.cs` |
 | 08-07 | — | `core/campaign/loadout/ZombieBelongings.cs`, `core/campaign/loadout/SpawnRandom.cs`, `core/inventory/InventoryBatch.cs`, `V/ZombieLoadoutTests.cs` |
 | 08-08 | `core/projections/RunProjections.cs`, `core/projections/ViewProjections.cs`, `core/session/SessionAuthority.cs`, `F/network/FoundationProtocol.cs`, `F/network/ProtocolFrame.cs`, `F/network/LanDiscoveryService.cs`, `F/session/FoundationPublicWorld.cs`, `F/session/FoundationRunPublisher.cs`, `F/session/FoundationGuestReplica.cs`, `F/session/FoundationCoordinator.cs`, `F/inventory/FoundationEquipmentProjection.cs`, `V/CampWireTests.cs`, `V/CampCoherenceTests.cs`, `V/CampConvergenceTests.cs`, `V/FoundationLanProtocolTests.cs`, `V/FoundationWireFrameTests.cs`, `V/SurvivorsPublicationTests.cs`, `S/survivors-headless.cjs` | `core/projections/HostileProjections.cs`, `F/network/HostileRows.cs`, `V/HostileRowsTests.cs` |
 | 08-09 | `F/RootScene.cs`, `F/FoundationRoot.cs`, `F/Foundation.tscn`, `F/InputWorkspaceCommand.cs`, `F/world/FoundationWorldInput.cs`, `F/hud/FoundationHud.cs`, `F/hud/FoundationSpectatorPanel.cs`, `F/automation/FoundationDrawObserver.cs`, `F/automation/FoundationDiagnostics.cs`, `V/KingdomZombies.Verification.Tests.csproj`, `V/CampaignHudTests.cs`, `T/game-tests/headless.cjs`, `S/camp-drivers.test.cjs` | `F/RootCampaign.cs`, `F/campaign/CampaignWorkspace.cs`, `F/campaign/CampaignWorld.cs`, `F/campaign/CampaignViewFrame.cs`, `F/campaign/CampaignObservation.cs`, `F/campaign/MapReport.cs`, `F/campaign/RallyReport.cs`, `F/campaign/OutcomeReport.cs`, `F/campaign/SkyReport.cs`, `F/campaign/PortalReport.cs`, `F/campaign/EffectReport.cs`, `F/campaign/CrowdReport.cs`, `F/campaign/WireReport.cs`, `F/campaign/surfaces/CampaignArt.cs`, `F/campaign/surfaces/BackdropView.cs`, `F/campaign/surfaces/MapStrip.cs`, `F/campaign/surfaces/MapWindow.cs`, `F/campaign/surfaces/PortalView.cs`, `F/campaign/surfaces/SplashView.cs`, `F/campaign/surfaces/RallyBanner.cs`, `F/campaign/surfaces/RallyPanel.cs`, `F/campaign/surfaces/OutcomeCard.cs`, `F/campaign/surfaces/DefeatScreen.cs` |
@@ -436,12 +441,12 @@ A file is written in this order. Every file with two or more writers is here, ex
 | `core/inventory/RunInventory.cs` | 01 → 23 |
 | `core/population/RunVitals.cs` | 01 → 10 |
 | `core/world/RunLocomotion.cs` | 06 → 10 → 16 |
-| `core/camp/RunCampPolicy.cs` | 06 → 11 → 19 → 22 |
+| `core/camp/RunCampPolicy.cs` | 01 → 06 → 11 → 19 → 22 |
 | `core/camp/duty/UpkeepDuty.cs` | 19 → 22 |
 | `core/camp/guards/RunCampGuards.cs` | 18 → 23 |
 | `core/combat/CombatState.cs` | 06 → 21 |
 | `core/combat/RunCombat.cs` | 10 → 14 → 18 → 21 |
-| `core/combat/RunProjectiles.cs` | 14 → 21 |
+| `core/combat/RunProjectiles.cs` | 06 → 14 → 21 |
 | `core/snapshot/SnapshotHistoryValidation.cs` | 10 → 14 → 21 → 23 |
 | `core/snapshot/SnapshotPopulationValidation.cs` | 10 → 23 |
 | `core/projections/RunProjections.cs` | 08 → 24 |
@@ -466,7 +471,7 @@ A file is written in this order. Every file with two or more writers is here, ex
 | `T/game-tests/catalog.json`, `P8/08-SCENARIOS.md` | 34 → 35 → 36 → 37 → 38 → 39 |
 | `S/campaign-headless.cjs` | 34 → 35 → 36 → 37 |
 
-One writer only: `RootScene`, `RootCampaign`, `FoundationHud`, `FoundationSpectatorPanel` and the test project file (09); the HUD clock files (27); `FoundationInventoryWorkspace` and `FoundationMenu` (30); `FoundationCampInteraction` (29); `RunCampPayment` and `CampCandidate` (06).
+One writer only: `RootScene`, `RootCampaign`, `FoundationHud`, `FoundationSpectatorPanel` and the test project file (09); the HUD clock files (27); `FoundationInventoryWorkspace` and `FoundationMenu` (30); `FoundationCampInteraction` (29); `RunCampPayment`, `CampCandidate` and `CampInterval` (06).
 
 Differences from the order table of the research:
 

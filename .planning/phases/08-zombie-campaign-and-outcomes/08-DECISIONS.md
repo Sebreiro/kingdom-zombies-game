@@ -193,3 +193,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** list them here; explain each one only in its commit
 - **Chosen:** These change on purpose and stay exact checks. Protocol number: the pins in `SurvivorsPublicationTests` (gameplay version) and `FoundationLanProtocolTests.InvalidDocuments`, together with the one of U-19. A removed `Encode` argument: the calls in `CampCoherenceTests` and `CampWireTests`; what they check stays. Stage in the clock and explored portals only: the exact clock text, the exact portal text, `SeededCamp` and `CampCollections` in `CampWireTests`; the hand-made portal row in `WorldProportionTests`; the clearing case of `camp-headless.cjs`; `publicWorld` in `survivors-headless.cjs`, which must also leave out portal health.
 - **Follow-up:** none
+
+## U-25: Behaviour that only unit tests can prove
+- **Step:** plan (plan check)
+- **Kind:** verification
+- **Question or problem:** AC-56 asks for scenarios of all phase behaviour. Two parts cannot be reached in a running game: standing on the far side of a living portal (AC-04), and the random choice of the survivor a player gets after a death (AC-41).
+- **Options:** add a fixture that places a survivor there; prove these parts with unit tests of the real rules
+- **Chosen:** Unit tests. The only way to the far side leads through a living portal, which blocks at every jump height, and destroyed portals never return; a fixture would only test itself. The near side and the passage of zombies are proved live. For AC-41 a live row shows a squad member taken over by a late guest; only the random draw after a death stays a unit test.
+- **Follow-up:** none
