@@ -18,25 +18,27 @@ public sealed class RigFightTests
 {
     /// <summary>
     /// Each hand strikes in the style of what it holds, weapons in both hands strike together, a free hand punches when
-    /// no hand holds a usable weapon, and a hand that carries something else does not punch.
+    /// no hand holds a usable weapon, and a hand that carries something else does not punch. The expected clips are
+    /// separate arguments, because xUnit shortens a long one with a sign that a Windows console cannot list.
     /// </summary>
     [Theory]
     [InlineData("Empty", false, "Empty", false,
-            "strike_right_punch_a strike_left_punch_a strike_right_punch_b strike_left_punch_b")]
-    [InlineData("IT-03", false, "IT-05", false, "strike_both_thrust_swing strike_both_thrust_swing")]
-    [InlineData("Empty", false, "IT-03", false, "strike_left_thrust_a strike_left_thrust_b strike_left_thrust_a")]
-    [InlineData("IT-04", false, "Empty", false, "strike_right_swing_a strike_right_swing_b")]
-    [InlineData("IT-06", false, "IT-08", false, "strike_right_swing_a strike_right_swing_b")]
-    [InlineData("IT-06", true, "Empty", false, "strike_left_punch_a strike_left_punch_b")]
-    [InlineData("IT-08", false, "Empty", false, "strike_left_punch_a strike_left_punch_b")]
-    [InlineData("Empty", false, "IT-08", false, "strike_right_punch_a strike_right_punch_b")]
-    [InlineData("IT-08", false, "IT-09", false, "strike_right_punch_a strike_right_punch_b")]
-    public void Strike_ChoosesTheHand(string right, bool rightBroken, string left, bool leftBroken, string expected)
+            "strike_right_punch_a", "strike_left_punch_a", "strike_right_punch_b", "strike_left_punch_b")]
+    [InlineData("IT-03", false, "IT-05", false, "strike_both_thrust_swing", "strike_both_thrust_swing")]
+    [InlineData("Empty", false, "IT-03", false, "strike_left_thrust_a", "strike_left_thrust_b", "strike_left_thrust_a")]
+    [InlineData("IT-04", false, "Empty", false, "strike_right_swing_a", "strike_right_swing_b")]
+    [InlineData("IT-06", false, "IT-08", false, "strike_right_swing_a", "strike_right_swing_b")]
+    [InlineData("IT-06", true, "Empty", false, "strike_left_punch_a", "strike_left_punch_b")]
+    [InlineData("IT-08", false, "Empty", false, "strike_left_punch_a", "strike_left_punch_b")]
+    [InlineData("Empty", false, "IT-08", false, "strike_right_punch_a", "strike_right_punch_b")]
+    [InlineData("IT-08", false, "IT-09", false, "strike_right_punch_a", "strike_right_punch_b")]
+    public void Strike_ChoosesTheHand(string right, bool rightBroken, string left, bool leftBroken,
+            params string[] expected)
     {
-        string[] clips = [.. expected.Split(separator: ' ').Select(selector: (_, turn) => RigStrike.Choose(
+        string[] clips = [.. expected.Select(selector: (_, turn) => RigStrike.Choose(
                 left: Layer(slot: "left", item: left, broken: leftBroken),
                 right: Layer(slot: "right", item: right, broken: rightBroken), turn: turn).Clip)];
-        clips.ShouldBe(expected: expected.Split(separator: ' '));
+        clips.ShouldBe(expected: expected);
     }
 
     /// <summary>
