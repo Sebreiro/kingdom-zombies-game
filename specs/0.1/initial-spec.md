@@ -164,7 +164,7 @@ A portal is an uncrossable boundary for survivors while alive, regardless of jum
 | Night | 300 seconds |
 | Opening scheduled-wave-free days | 1 |
 | Escalation interval | 3 days |
-| Regular waves | One per surviving portal per eligible night |
+| Regular waves | One per selected portal per eligible night: on each side, the surviving portal nearest to the main building |
 
 **Proposed boundary convention:** days 1–3 are stage 0; day 4 begins stage 1; day 7 begins stage 2; day 10 begins stage 3. Stage changes occur at dawn. The first scheduled attack is night 2. Opening grace never suppresses provoked defenders or retaliation.
 
@@ -493,9 +493,9 @@ Warriors automatically divide between the two sides. They station near that side
 | Side selection | Prefer the side with fewer stationed warriors; break ties by shorter travel |
 | Rally location | 5 u inside the current outer wall, or beside the refuge if no wall |
 | Assault price | 25 money from the acting player's inventory |
-| Squad size | 8 combat-ready warriors |
-| Preferred mix | 4 melee and 4 archers; fill shortages with other ready warriors |
-| Simultaneous assaults | One per side |
+| Squad size | 8 warriors who can fight |
+| Preferred mix | 4 melee and 4 archers from the ready armed warriors; fill shortages with other warriors who can fight, including injured ones and ones with only their fists |
+| Simultaneous assaults | One per side; a squad on its way back still counts |
 | Recall price | Free |
 | Warrior threat-engagement distance | 15 u |
 | Archer preferred firing distance | 16 u |
@@ -660,11 +660,11 @@ At dawn, surviving zombies retreat toward a surviving portal. On reaching it, th
 
 ### 9.5 Portal health, defense, and retaliation — proposed baseline
 
-| Portal position on either side | Health | Defensive wave size | Minimum defensive stage | Maximum active defenders from this portal |
-| --- | ---: | ---: | ---: | ---: |
-| Nearest | 2,500 | 6 | 0 | 40 |
-| Middle | 5,000 | 10 | 1 | 60 |
-| Farthest | 8,000 | 14 | 2 | 80 |
+| Portal position on either side | Health | Defensive wave size | Minimum defensive stage |
+| --- | ---: | ---: | ---: |
+| Nearest | 2,500 | 6 | 0 |
+| Middle | 5,000 | 10 | 1 |
+| Farthest | 8,000 | 14 | 2 |
 
 Portal defense uses the higher of the current day stage and that portal's minimum defensive stage. This gives distant portals tougher defenders even if attacked early.
 
@@ -790,8 +790,8 @@ The fixed 0.1 feature contract—such as cooperative play, the supported four-pl
 | Towers | Per-tier archer count/range/damage/interval, target preferences, main-building attachment profiles |
 | Zombie archetypes | All seven variants, attributes, attacks, equipment compatibility, visuals, cosmetic splash |
 | Zombie loot | Guarantees, optional rolls, quality equipment pools, condition, quantities, containers |
-| Zombie progression | **Its own separate file:** interval, stages, regular/retaliation counts, variant weights, quality progression, caps |
-| Portals and assaults | Health, defender profiles, warnings, cooldowns, spawn durations, squad size/mix, prices, recall parameters |
+| Zombie progression | **Its own separate file:** interval, stages, regular/retaliation counts, variant weights, quality progression |
+| Portals and assaults | Health, defender profiles, defender delay, cooldowns, spawn durations, squad size/mix, prices, recall parameters |
 | Sessions and saves | Participant limit within supported scope, timeouts, save retention and feedback |
 | Presentation | Camera/minimap parameters, effect lifetimes, sound assignments, UI sizing, feedback thresholds |
 | Translation catalog | English names, descriptions, menus, prompts, warnings, errors, and outcomes; future locale entries |
@@ -825,18 +825,18 @@ Local display, audio, and key-binding preferences are player settings. They do n
 | --- | --- |
 | Main menu | New solo/hosted run, LAN list, manual joining, load saved run, settings, controls, exit |
 | Host/lobby | Session name/address information, participants, capacity, start/resume, join/compatibility status |
-| HUD | Health, stamina, carried money, weight state, selected/held equipment, arrow count, quick slots, day/time, warnings |
+| HUD | Health, stamina, carried money, weight state, selected/held equipment, arrow count, quick slots, day, daylight or night, stage, warnings |
 | Main-building people menu | Buy survivor, fireside/total population limits, role counts, individual role assignment, equipment-waiting and activity status |
 | Food-sale menu | Stash food quantities, selected sale amount, unit/total price, resulting stash money |
 | Inventory | Character silhouette/slots, both hands, grids, rotation/splitting, weight, durability, containers, quick-slot assignment |
 | Shared stash | Character and stash views, page controls, filter, quick transfer, exact current shared contents |
 | Nearby NPC / corpse / loot pile | Clear owner/target, immediate contents, permitted transfers, equipped gear, distance/access feedback |
 | Construction site / structure | Tier, health, requirements, price, repair quote, paid work progress, waiting/danger reason |
-| Rally point | Stationed/ready warriors, squad size/mix, next target, price, active order, recall |
-| Minimap | Explored terrain, known portals, defenses, teammates, current position |
+| Rally point | One nearby action for its side: stationed and ready counts, planned mix, next known portal, carried-money price; Send, Recall squad, or Returning with the number still on the way; the reason when Send is unavailable |
+| Minimap | Fixed frame of the whole map: explored terrain, known portals, defenses, teammates, current position; expanded map with the same discoveries |
 | Spectator | Respawn button enabled after the post-death delay, queued-request status, Previous/Next and teammate selector, automatic completion of a pending request when eligible |
 | Save/load | Run name, day, result/status, save time, manual/autosave identity, compatibility/error feedback |
-| Victory / defeat | Outcome, remaining danger where applicable, continue/load/new-run/menu choices appropriate to that outcome |
+| Victory / defeat | Victory card over the live world and any open panel: outcome, remaining danger, Continue and Main menu. Defeat screen: day, every cause that applies, an earlier victory, load/new-run/menu choices |
 
 **Proposed supporting rules:** interface panels capture their mouse clicks so moving an item cannot fire a weapon or buy something behind the panel. Escape closes the current panel before opening the in-run menu. External inventory access closes when the target is no longer in range or valid. Closing a panel never drops a pending drag. Damage, approaching night, retaliation, and disconnection have visible feedback even when a panel is open.
 
@@ -859,7 +859,7 @@ All gameplay bindings must be remappable and saved locally. Rebinding cannot mak
 | Quick transfer between open inventories | Ctrl + click |
 | Split a stack | Shift + drag, then choose quantity |
 | Use quick-slot food | 1–4 |
-| Expand/minimize map view | Tab |
+| Expand/minimize map view | M |
 | Close panel / in-run menu | Escape |
 
 When several targets overlap, show a short target selector rather than silently interacting with an unrelated NPC or structure. Dropping an item requires an explicit drop action/confirmed world-drop target; releasing a drag outside a grid is not destructive.
@@ -938,13 +938,13 @@ The reference-PC performance target is separate from verifying that the game fun
 | ID | Setup / action | Required result |
 | --- | --- | --- |
 | A-01 | Start fresh solo and four-player runs | Eight total survivors in either case; one per starting player; correct basic outfits, shared stash, day 1, and six portals; no multiplied starting kit |
-| A-02 | Play through first night, then night 2 | First scheduled waves are absent; night 2 receives one wave per surviving portal; provoked spawns remain possible during grace |
+| A-02 | Play through first night, then night 2 | First scheduled waves are absent; night 2 receives one wave at the nearest surviving portal of each side; provoked spawns remain possible during grace |
 | A-03 | Advance through days 3→4, 6→7, and 9→10 | One stage change at each configured boundary; counts, equipment, and variant mix follow the separate progression file |
 | A-04 | Kill a controlled survivor while replacements exist, then request Respawn after enablement | Corpse keeps actual belongings; only after the request does exactly one random eligible survivor receive control/crown; its health, gear, and location are preserved |
 | A-05 | Have two leaders die together with only one successor, then request Respawn after enablement | Only one request receives that survivor; the other queues and can follow teammates; no transfer before confirmation, shared control, duplicate body, or duplicated inventory |
 | A-06 | Queue a valid Respawn request and spectate while a teammate buys a recruit | Eligible requested player gains control under request order; purchase and character creation occur only once |
 | A-07 | Destroy main building; separately kill every eligible camp survivor | Each independently defeats the camp; remaining money or purchase capacity cannot prevent defeat |
-| A-08 | Destroy the final portal while zombies remain | Immediate victory; continued play preserves enemies and loot; survivors do not retreat at later dawns |
+| A-08 | Destroy the final portal while zombies remain | Immediate victory card that warns of the remaining zombies; continued play preserves enemies and loot; survivors do not retreat at later dawns |
 | A-09 | Trigger victory and defeat together; separately lose camp after victory | Apply the documented simultaneous-result rule; a previously recorded victory is not erased by a later continuation loss |
 | A-10 | Fill fireside capacity, assign a job, buy, and upgrade main building | Full capacity blocks buying without charge; assignment frees a place; completed upgrade raises capacity; pending upgrade does not |
 | A-11 | Buy a recruit and inspect its belongings | It appears at the fire with only the basic clothing/pockets; no money, food, armor, ammunition, or weapon is created |
@@ -970,19 +970,19 @@ The reference-PC performance target is separate from verifying that the game fun
 | A-31 | Fire character/tower arrows through allies, walls, and enemies | Friendly arrows pass allies/defenses; enemy arrows damage blocking defenses; character arrows are consumed and none are recoverable |
 | A-32 | Use all seven zombie types with equipped gear | Distinct behavior/stats and actual weapon/armor effects; spit hits one target; bloater splash causes no gameplay effect; all required loot persists |
 | A-33 | Try to pass an active portal, then destroy it | Survivors cannot bypass it by jumping; zombies can pass; destruction permanently opens the route |
-| A-34 | Damage a portal by day and destroy it during grace | Defenders can spawn; every surviving portal schedules extra retaliation after warning; regular waves are not replaced |
-| A-35 | Destroy portals during pending waves, fill active-enemy cap, and reach dawn | Correct cancellations/queues and retreat; no spawning from destroyed portals, no duplicate event, and no deletion of living enemies to free capacity |
+| A-34 | Damage a portal by day and destroy it during grace | Defenders can spawn from the damaged portal after a silent delay; the nearest surviving portal of each side gets an extra retaliation wave at once, without a warning; regular waves are not replaced |
+| A-35 | Destroy portals during pending waves, release waves with more than 300 living zombies, and reach dawn | Correct cancellations/queues and retreat; no spawning from destroyed portals, no duplicate event, no wave that waits because of the number of living zombies, and no deletion of living enemies |
 | A-36 | Follow a dawn retreater into a living portal | It leaves with remaining belongings and creates no loot; later waves create new zombies; nearby old corpses remain |
-| A-37 | Launch/recall an assault; destroy its target before arrival in another test | Correct payment, side, ready squad, and target; recall/success/obsolete target return survivors without teleporting or automatically targeting another portal |
+| A-37 | Launch/recall an assault; destroy its target before arrival in another test | Correct payment, side, squad, and target; recall/success/obsolete target return survivors without teleporting or automatically targeting another portal; the side takes no new order until the squad is back |
 | A-38 | Join via discovery and manual address on mixed Windows/Linux machines | Both routes work; four participants are supported; incompatible content is explained before control; late state matches the host |
 | A-39 | Disconnect/reconnect a guest, including after its former survivor dies/is controlled | Survivor becomes an NPC with gear; reconnect restores it only if available, otherwise normal succession/spectating; no stolen control |
 | A-40 | Close host normally; separately lose its connection unexpectedly | Everyone exits the session; normal exit saves; unexpected loss uses the last successful save; there is no host transfer |
-| A-41 | Save/resume mid-battle with worn gear, nested bags, work, corpses, warnings, and queues | All relevant state continues without healing, rerolls, double payments, repeated waves, or lost belongings |
+| A-41 | Save/resume mid-battle with worn gear, nested bags, work, corpses, wave ready times, and queues | All relevant state continues without healing, rerolls, double payments, repeated waves, or lost belongings |
 | A-42 | Change host values, then load with guests using different local settings | Host values govern the new session; saved commitments remain consistent; guests agree; no live reload occurs mid-session |
 | A-43 | Shrink grids/stacks/nesting limits, load an old inventory, and extract items | Old layout remains visible/removable; new placements use current rules; no forced stash transfer, deletion, or rejection solely for layout incompatibility |
 | A-44 | Load with an unknown required item or interrupt a save | Actionable error and preserved prior save; no silent item substitution or corrupted replacement of the last good save |
 | A-45 | Explore separately, succeed to another character, save, and late join | Independent cameras work; shared explored map and known portal/defense state remain consistent |
-| A-46 | Rebind controls, mute sound, scale UI, and substitute longer catalog text | Essential actions remain usable; critical warnings remain visible; translations do not require gameplay changes or obscure controls |
+| A-46 | Rebind controls, mute sound, scale UI, and substitute longer catalog text | Essential actions remain usable; critical warnings, which do not include retaliation, remain visible; translations do not require gameplay changes or obscure controls |
 | A-47 | Run complete solo/four-player campaigns and the reference performance/endurance tests | Pass the release gates, record observed pacing and hardware/results, and retain full required systems throughout |
 
 ## 15. Supplied references and inspected material
@@ -1082,3 +1082,21 @@ Requested by the creator.
 - **Money stack.** Money stacks to 500 instead of 100. The table in section 5.3 has the current value. Other stack limits are unchanged.
 - **Camp archers.** Tower and main-building archers are drawn as survivors: the same body and motion, in a coat, a cap, trousers and boots, with a bow. This replaces the drawn size of camp archers in 17.3. They are still structural components without an inventory, and they leave no corpse or loot.
 - **Archer release point.** A camp archer's arrow starts 1.6 u above the archer's feet at the archer's position, like the arrow of every other character (17.2). This replaces "1.03 u above the archer's feet and 1.125 u ahead of the archer" in 17.3. Posts, watch platforms, aim, range, targets, damage and timing are unchanged.
+
+### 17.5 Zombie campaign rules (2026-12-22, phase 8)
+
+Requested by the creator. The creator made these decisions while the campaign was specified (D-01 to D-07 on 2026-11-18, D-08 to D-12 on 2026-11-21); the [campaign specification](../../.planning/phases/08-zombie-campaign-and-outcomes/08-SPEC.md) has them in full. This amendment brings the older text above to them. The tables in sections 3.2, 7.4, 9.5, 12.2, 13.1, 13.2 and 14.3 have the current values.
+
+- **Wave sources (D-01).** A regular or retaliation wave comes from the surviving portal nearest to the main building on each side, so one event has zero, one or two sources. A regular wave uses the portals alive at that nightfall. Retaliation uses the portals alive after all destruction of that moment. This replaces "One per surviving portal per eligible night" in section 3.2, "Each surviving portal receives one regular wave on an eligible night" in section 9.4, "one additional retaliation wave from every surviving portal" in section 9.5, "one wave per surviving portal" in A-02 and "every surviving portal schedules extra retaliation" in A-34.
+- **No limit on living zombies (D-02).** A ready wave is released at its normal pace, however many zombies are alive. This replaces "The proposed active-zombie cap is 300 across regular attackers, defenders, and retaliation together", "This is an active living-enemy limit, not a corpse cleanup limit", "if the cap is full, wait to release further queued enemies" and the word "limits" in "These limits and priorities are configurable" in section 9.6, the column "Maximum active defenders from this portal" (40 / 60 / 80) in section 9.5, "caps" in the zombie progression row of section 12.2 and in the escalation line of section 16, and "fill active-enemy cap" in A-35. "Population limits" in section 12.3 now means the limits of recruited survivors and wildlife. Living zombies and their possessions are still never deleted to make room.
+- **Silent defenders (D-03).** Real damage to a living portal brings defenders from that portal, even when another portal is nearer to the camp. They come after a delay of two seconds without a cue, a sound or a message. The normal feedback of the hit stays. This replaces "a two-second warning" in section 9.5, "defense/retaliation warning" in section 13.3, "warnings" in the portals row of section 12.2 and "warning" in "warning/release durations" in section 16.
+- **Releases and ready times (D-04, D-08).** Each portal destruction makes its own retaliation ready at once when that moment is resolved, without a warning, a countdown, a sound or a delay. A portal finishes its current release before it starts another. It then takes a ready wave by priority: defense, retaliation, regular. A wave that is not ready yet does not hold up a ready one. A wave keeps the stage and the generation inputs of the moment that triggered it, also when it is released after a later dawn. Dawn cancels the regular zombies that have not spawned. A destroyed portal cancels its own waiting zombies; they do not move to another portal. This replaces "Destroying a portal triggers a warning to all players" and "ten-second warning, then" in section 9.5, "after warning" in A-34, "retaliation" in the list of visible feedback in section 13.1 and in the list of required sounds in section 13.4, and "the start of retaliation" in the last paragraph of section 13.4. In sections 9.6 and 11.1 and in A-41, the saved "warnings" are now the ready times of the waves.
+- **Squad (D-05).** A squad takes ready armed warriors first, in the mix of 4 melee and 4 archers. Other available warriors who can fight fill the free places, including injured warriors and warriors with only their fists. The members are fixed at launch: a member who dies or comes under player control leaves the squad and is not replaced. This replaces "8 combat-ready warriors" and "fill shortages with other ready warriors" in section 7.4.
+- **One squad per side until it is back (D-06).** Recall, success or a lost target starts a normal walk back to the squad's own side. The side takes no new order until the remaining members are back and can rejoin the allocation; until then they count as being in an assault. An order without members ends at once. In section 7.4, "One per side" and "an existing assault on that side" now include the returning squad.
+- **Dawn and dusk (D-07).** A retreating zombie that has not left at nightfall attacks again from where it stands, and it can retreat at the next dawn. A zombie that reaches a living portal in the same moment as nightfall leaves first. When an exit and the destruction of the final portal fall together, the destruction wins and the zombie stays with its belongings. This adds to section 9.4 and replaces no sentence there.
+- **Portal destruction without a message (D-09).** The world shows the destruction effect and the permanent ruins, and the map marker of a known portal changes. There is no separate message, neither to nearby players nor to the camp, and an unknown site stays hidden.
+- **Map, key and clock (D-10).** The minimap shows the whole map in a fixed frame. M opens and closes the expanded map with the same discoveries, and Escape also closes it. The expanded map takes the gameplay input while the world goes on. The HUD shows the day, daylight or night, and the stage. In the background the sun moves from left to right from dawn to dusk and the moon from dusk to dawn. This motion shows the progress, so the clock has no countdown and no progress bar. This replaces "Tab" in section 13.2 and "day/time" in section 13.1, and it removes the countdown that the HUD clock got on 2026-11-30.
+- **Rally prompt (D-11).** Each rally point shows one nearby action for its side, with the stationed and ready counts, the planned mix, the next known portal and the price in carried money. One press sends the squad. While the order is active, one press recalls it for free. While members walk back, a disabled "Returning" shows how many are still on the way. When Send is not possible, the prompt shows the reason: too few ready warriors, an assault on this side, a squad on its way back, no surviving portal, too little carried money, or out of reach. This replaces "A shortage of ready warriors, an existing assault on that side, or no remaining portal makes the action unavailable without charging" in section 7.4; an unavailable action still charges nothing.
+- **Victory card and defeat screen (D-12).** The victory card lies over the live world and over any open panel, and that panel keeps its input. The card takes only its own clicks. In a solo run Continue closes the card. In a LAN run only the host's Continue closes it, for everyone. The defeat screen shows the day, every cause that applies and an earlier victory. This replaces "A victory overlay offers Continue and Main menu while the world continues running" in section 2.3 and adds to "Defeat ends active play and offers loading an earlier save, starting a new run, or returning to the menu" there. Loading an earlier save arrives with the save system.
+- **Configuration.** The configuration files hold these rules. Their checks refuse the removed limits, the removed warning values and the old "every surviving portal" values, so that an old rule cannot come back unnoticed. The warning samples of the inspection hub stay as historical assets; the game does not use them.
+- **Unchanged.** The stage table of section 9.3; portal health 2,500 / 5,000 / 8,000, defensive wave sizes 6 / 10 / 14 and minimum defensive stages 0 / 1 / 2; the release times of 90, 10 and 60 seconds and the 30-second cooldown; the assault price, the squad size and the free recall; the 300 active zombies of the scale and stress target in sections 1 and 14.2; the dawn rules of section 9.4; the 24 u of exploration and the rule that unexplored ground hides portals and enemies.
