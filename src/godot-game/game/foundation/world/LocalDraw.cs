@@ -4,8 +4,7 @@ using KingdomZombies.Foundation.Inventory;
 namespace KingdomZombies.Foundation.World;
 
 /// <summary>
-/// The running bow draw of the local survivor, for the preview of the arrow's path:
-/// <see cref="ArrowPath.Sample"/> takes the release point, the aim and the fraction.
+/// The running bow draw of the local survivor: what <see cref="ArrowTrail"/> needs for the preview of the arrow's path.
 /// </summary>
 internal sealed record LocalDraw
 {

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
@@ -39,7 +38,7 @@ public sealed class ArrowPathTests
     [InlineData(700, -9000, 300)]
     [InlineData(800, 12000, 20000)]
     [InlineData(1500, 20000, 1700)]
-    public void Sample_DrawnBow_MatchesTheHostsArrow(int hold, int aimX, int aimY)
+    public void End_DrawnBow_MatchesTheHostsArrow(int hold, int aimX, int aimY)
     {
         FoundationSession session = SurvivorsMeleeTests.Start();
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand");
@@ -52,17 +51,19 @@ public sealed class ArrowPathTests
                 .ShouldNotBeNull();
         (draw.StartedAt, draw.Fraction, draw.Release, draw.Aim).ShouldBe(
                 expected: (0, Math.Min(val1: 1, val2: hold / 800.0), (-8000, 1600), (aimX, aimY)));
-        ImmutableArray<(double x, double y)> path = ArrowPath.Sample(release: draw.Release, aim: draw.Aim,
-                fraction: draw.Fraction, ground: 0, step: 50);
+        (double x, double y) velocity = ArrowPath.Launch(release: draw.Release, aim: draw.Aim, fraction: draw.Fraction)
+                .ShouldNotBeNull();
+        double flight = ArrowPath.End(release: draw.Release, velocity: velocity, ground: 0);
         session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 2, aim: aim).Status
                 .ShouldBe(expected: CombatStatus.Accepted);
-        (double x, double y) end = path[^1];
+        (double x, double y) end = ArrowPath.At(release: draw.Release, velocity: velocity, age: flight);
         end.y.ShouldBe(expected: 0, tolerance: 0.0001);
-        for (int index = 0; index < path.Length - 1; index++)
+        for (double age = 0; age < flight; age += 50)
         {
+            (double x, double y) = ArrowPath.At(release: draw.Release, velocity: velocity, age: age);
             EquipmentProjectionArrow arrow = Frame(session: session).Arrows.Single();
-            arrow.At.x.ShouldBe(expected: path[index].x, tolerance: 0.01);
-            arrow.At.y.ShouldBe(expected: path[index].y, tolerance: 0.01);
+            arrow.At.x.ShouldBe(expected: x, tolerance: 0.01);
+            arrow.At.y.ShouldBe(expected: y, tolerance: 0.01);
             session.Step(elapsedMilliseconds: 50);
         }
 
@@ -71,19 +72,19 @@ public sealed class ArrowPathTests
         impact.At.y.ShouldBe(expected: 0, tolerance: 0.01);
     }
 
-    /// <summary>A shot straight up ends with the arrow's life, and an aim at the release point has no path.</summary>
+    /// <summary>
+    /// A shot straight up ends with the arrow's life, a shot from the ground ends at once, and an aim at the release
+    /// point has no launch.
+    /// </summary>
     [Fact]
-    public void Sample_Limits_EndThePath()
+    public void End_Limits_EndTheFlight()
     {
-        ImmutableArray<(double x, double y)> up = ArrowPath.Sample(release: (0, 1600), aim: (0, 9000), fraction: 1,
-                ground: 0, step: 1000);
-        up.Length.ShouldBe(expected: 5);
-        up[^1].ShouldBe(expected: (0, 1600 + 25 * 4000 - 0.0112 * 4000 * 4000 / 2));
-        ArrowPath.Sample(release: (0, 1600), aim: (0, 1600), fraction: 1, ground: 0, step: 50).ShouldBeEmpty();
-        ArrowPath.Sample(release: (0, 0), aim: (10, 0), fraction: 1, ground: 0, step: 50).ShouldBe(
-                expected: [(0, 0)]);
-        Should.Throw<ArgumentOutOfRangeException>(actual: () => ArrowPath.Sample(release: (0, 1600), aim: (1, 1),
-                fraction: 1, ground: 0, step: 0));
+        (double x, double y) up = ArrowPath.Launch(release: (0, 1600), aim: (0, 9000), fraction: 1).ShouldNotBeNull();
+        ArrowPath.End(release: (0, 1600), velocity: up, ground: 0).ShouldBe(expected: 4000);
+        ArrowPath.At(release: (0, 1600), velocity: up, age: 4000).ShouldBe(
+                expected: (0, 1600 + 25 * 4000 - 0.0112 * 4000 * 4000 / 2));
+        ArrowPath.End(release: (0, 0), velocity: (25, 0), ground: 0).ShouldBe(expected: 0);
+        ArrowPath.Launch(release: (0, 1600), aim: (0, 1600), fraction: 1).ShouldBeNull();
     }
 
     /// <summary>A camp archer is drawn looking along the launch direction of the arrow the host looses.</summary>

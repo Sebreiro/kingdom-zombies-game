@@ -136,6 +136,15 @@ func observe_gameplay_assets(scene: Node) -> bool:
         "theme": workspace.theme.resource_path, "icons": icons, "rigs": rigs, "crowned": crowned}))
     return true
 
+# The inventory window follows the opening of the pack, so its key press shows it after about half a second.
+func wait_for_inventory(scene: Node) -> void:
+    var limit := Time.get_ticks_msec() + 3_000
+    while Time.get_ticks_msec() < limit:
+        var workspace := scene.get_node_or_null("InventoryWorkspace") as Control
+        if workspace and workspace.is_visible_in_tree():
+            return
+        await get_tree().process_frame
+
 func run_probe() -> void:
     var expected := "res://foundation/Foundation.tscn"
     if DisplayServer.get_name() != "headless" or ProjectSettings.get_setting("application/run/main_scene") != expected:
@@ -162,6 +171,7 @@ func run_probe() -> void:
         press(KEY_I, true)
         await tree.process_frame
         press(KEY_I, false)
+        await wait_for_inventory(scene)
         await tree.create_timer(0.15).timeout
         if not observe_gameplay_assets(scene):
             fail("live native gameplay art")

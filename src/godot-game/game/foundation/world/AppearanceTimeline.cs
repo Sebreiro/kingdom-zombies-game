@@ -16,6 +16,9 @@ namespace KingdomZombies.Foundation.World;
 /// </summary>
 internal sealed class AppearanceTimeline
 {
+    /// <summary>Gets the state that the last call chose.</summary>
+    internal EquipmentProjectionFrame? Drawn { get; private set; }
+
     /// <summary>
     /// Gets the state to draw after some more real time. A direct state, which is the host's own, passes unchanged.
     /// </summary>
@@ -24,29 +27,10 @@ internal sealed class AppearanceTimeline
         if (direct)
         {
             _frames.Clear();
-            return newest;
         }
 
-        _clock += Math.Max(val1: 0, val2: milliseconds);
-        if (_frames.Count == 0)
-        {
-            _frames.Add(item: newest);
-            _shown = newest.Elapsed - FirstDelayMilliseconds;
-            _offset = _shown - _clock;
-            (_least, _lastLeast, _turnAt) = (_offset, _offset, _clock + WindowMilliseconds);
-            return newest;
-        }
-
-        Take(newest: newest);
-        Follow(slack: newest.Elapsed - _clock, milliseconds: milliseconds);
-        _shown = Math.Max(val1: _shown, val2: Math.Min(val1: _clock + _offset, val2: newest.Elapsed));
-        while (_frames.Count > 1 && _frames[1].Elapsed <= _shown)
-        {
-            _frames.RemoveAt(index: 0);
-        }
-
-        return _frames.Count > 1 && _shown > _frames[0].Elapsed
-                ? Between(before: _frames[0], after: _frames[1], time: _shown) : _frames[0];
+        Drawn = direct ? newest : Choose(newest: newest, milliseconds: milliseconds);
+        return Drawn;
     }
 
     /// <summary>What the first state waits, until the arrivals tell the delay that is really needed.</summary>
@@ -80,6 +64,30 @@ internal sealed class AppearanceTimeline
     private double _lastLeast;
     private double _turnAt;
     private double _late;
+
+    private EquipmentProjectionFrame Choose(EquipmentProjectionFrame newest, double milliseconds)
+    {
+        _clock += Math.Max(val1: 0, val2: milliseconds);
+        if (_frames.Count == 0)
+        {
+            _frames.Add(item: newest);
+            _shown = newest.Elapsed - FirstDelayMilliseconds;
+            _offset = _shown - _clock;
+            (_least, _lastLeast, _turnAt) = (_offset, _offset, _clock + WindowMilliseconds);
+            return newest;
+        }
+
+        Take(newest: newest);
+        Follow(slack: newest.Elapsed - _clock, milliseconds: milliseconds);
+        _shown = Math.Max(val1: _shown, val2: Math.Min(val1: _clock + _offset, val2: newest.Elapsed));
+        while (_frames.Count > 1 && _frames[1].Elapsed <= _shown)
+        {
+            _frames.RemoveAt(index: 0);
+        }
+
+        return _frames.Count > 1 && _shown > _frames[0].Elapsed
+                ? Between(before: _frames[0], after: _frames[1], time: _shown) : _frames[0];
+    }
 
     private void Take(EquipmentProjectionFrame newest)
     {
