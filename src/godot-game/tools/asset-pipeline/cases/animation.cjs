@@ -14,15 +14,26 @@ const LIBRARY = CONTENT + 'animation/locomotion-melee.json', BOW = CONTENT + 'an
 const FITS = CONTENT + 'animation/fits-a.json';
 const BODIES = Array.from({length: 8}, (_, index) => 'CH-0' + (index + 1));
 const PACKS = {a: ['CH-01', 'CH-02', 'CH-03'], b: ['CH-04', 'CH-05', 'CH-08'], c: ['CH-06', 'CH-07']};
-const BOW_CLIPS = ['bow_hold_front', 'bow_drawn_front', 'bow_hold_back', 'bow_drawn_back'];
-const STYLES = ['none', 'punch', 'thrust', 'swing'];
+const BOW_CLIPS = ['front', 'back'].flatMap(hand => ['hold', 'draw_1', 'draw_2', 'draw_3', 'drawn']
+  .map(stage => 'bow_' + stage + '_' + hand));
+// Every hand has two blows of each style that take turns; weapons in both hands strike one after the other.
+const STRIKES = [
+  ...['right', 'left'].flatMap(hand => ['punch', 'thrust', 'swing'].flatMap(style => ['a', 'b'].map(turn =>
+    'strike_' + hand + '_' + style + '_' + turn))),
+  ...['thrust', 'swing'].flatMap(right => ['thrust', 'swing'].map(left => 'strike_both_' + right + '_' + left)),
+];
+const GAITS = ['walk', 'jog', 'run', 'back'];
+const BAG = ['bag', 'pocket'].flatMap(place => ['open', 'search', 'close'].map(act => place + '_' + act));
+const ARM_WORK = ['spit', 'hammer', 'chop', 'reach', 'eat', ...BAG];
+const BOW_INPUTS = ['bow_front', 'bow_back'];
+const CONTACT = {punch: 0.18, thrust: 0.18, swing: 0.21, second: 0.49};
 const PENDING = {visual: 'pending', humanApproval: null, completedObligations: []};
 const ICONS = RIG + 'icons.svg';
 const LEGS = ['HipsY', 'Hips', 'LegBackUpper', 'LegBackLower', 'FootBack', 'LegFrontUpper', 'LegFrontLower',
   'FootFront'];
 const BACK_ARM = ['ArmBackUpper', 'ArmBackLower', 'HandBack'];
 const FRONT_ARM = ['ArmFrontUpper', 'ArmFrontLower', 'HandFront'];
-const UPPER = ['Spine', 'Chest', 'Neck', 'Head', ...BACK_ARM, ...FRONT_ARM];
+const UPPER = ['Spine', 'Chest', 'Neck', 'Head', 'Pack', 'PackFlap', ...BACK_ARM, ...FRONT_ARM];
 
 const INPUTS = ['src/godot-game/inspection/InspectionRoot.cs', 'src/godot-game/inspection/Inspection.tscn',
   'src/godot-game/inspection/RigPreview.cs', 'tools/phase4/cases/animation.cjs',
@@ -70,7 +81,7 @@ function sceneFacts(text) {
   need(root !== undefined, 'RIG_SCENE_ROOT');
   return {
     body: meta(root.block, 'body'),
-    strides: Object.fromEntries(['walk', 'jog', 'run'].map(gait => [gait, Number(meta(root.block, 'stride_' + gait))])),
+    strides: Object.fromEntries(GAITS.map(gait => [gait, Number(meta(root.block, 'stride_' + gait))])),
     height: Number(meta(root.block, 'height')),
     clips,
     bones: nodes.filter(node => node.type === 'Bone2D').map(node => node.name),
@@ -131,10 +142,10 @@ function validateBodies(d) {
       need(body.sheet.sha256 === d.hashes[file + '.svg'], 'RIG_PACK_SHEET_HASH', body.id);
       need(scene.body === body.id && equal(scene.nodes, ['Skeleton:Skeleton2D', 'Art:Node2D', 'Clips:AnimationPlayer',
         'Tree:AnimationTree']), 'RIG_PACK_SCENE_BODY', body.id);
-      need(equal(body.bones, scene.bones) && scene.bones.length === 19, 'RIG_PACK_BONES', body.id);
+      need(equal(body.bones, scene.bones) && scene.bones.length === 23, 'RIG_PACK_BONES', body.id);
       need(equal(body.layers, scene.layers.map(layer => layer.slot === undefined ? {name: layer.name}
         : {name: layer.name, slot: layer.slot, item: layer.item})), 'RIG_PACK_LAYERS', body.id);
-      need(['walk', 'jog', 'run'].every(gait => close(body.strideUnits?.[gait], units(scene.strides[gait])))
+      need(GAITS.every(gait => close(body.strideUnits?.[gait], units(scene.strides[gait])))
         && close(body.heightUnits, units(scene.height)), 'RIG_PACK_MEASURES', body.id);
     }
   }
@@ -166,15 +177,16 @@ const BODY_CONTROLS = [
   ['item-shown-by-default', d => { d.scenes['CH-08'].layers[0].hidden = false; }, 'RIG_LAYER_SKIN'],
 ];
 
-/** The melee clip the runtime picks for what the two hands hold; mirrors RigStrike for unbroken items. */
-function strikeClip(d, right, left) {
-  const style = item => d.library.strikeStyles[item] ?? 'none';
-  let front = style(right), back = style(left);
-  if (front === 'none' && back === 'none') {
-    if (right !== 'Empty' && left === 'Empty') back = d.library.strikeStyles.empty;
-    else front = d.library.strikeStyles.empty;
-  }
-  return 'strike_' + front + '_' + back;
+/** The melee clips that take turns for what the two hands hold; mirrors RigStrike for unbroken items. */
+function strikeClips(d, right, left) {
+  const styles = d.library.strikeStyles, front = styles[right], back = styles[left];
+  const turns = (hand, style) => ['a', 'b'].map(turn => 'strike_' + hand + '_' + style + '_' + turn);
+  if (front !== undefined && back !== undefined) return ['strike_both_' + front + '_' + back];
+  if (front !== undefined) return turns('right', front);
+  if (back !== undefined) return turns('left', back);
+  // Without a weapon the free hands punch; a hand that holds something else keeps it.
+  return [...(right === 'Empty' || left !== 'Empty' ? turns('right', styles.empty) : []),
+    ...(left === 'Empty' ? turns('left', styles.empty) : [])];
 }
 
 /** The melee weapons of the combat configuration: every attack that needs an item and fires no projectile. */
@@ -197,7 +209,7 @@ function validateLibrary(d) {
   need(equal(doc.acceptance, PENDING), 'ANIMATION_FALSE_ACCEPTANCE');
   const timing = doc.timing ?? {};
   need(timing.unit === 'seconds' && timing.clock === 'explicit-elapsed-only' && timing.gameplayEvents === 0
-    && timing.source === 'content/config/combat.json' && timing.contactFraction === 0.32
+    && timing.source === 'content/config/combat.json' && equal(timing.contactFraction, CONTACT)
     && timing.flinchSeconds === 0.25, 'ANIMATION_TIMING');
   for (const body of BODIES) {
     const scene = d.scenes[body].clips, declared = new Set([...Object.keys(clips), ...BOW_CLIPS, 'RESET']);
@@ -206,33 +218,49 @@ function validateLibrary(d) {
     }
     for (const name of Object.keys(scene)) need(declared.has(name), 'ANIMATION_CLIP_UNDECLARED', body + ' ' + name);
   }
-  need(equal(clips.idle, {seconds: 3, loop: true})
-    && ['walk', 'jog', 'run'].every(name => equal(clips[name], {seconds: 1, loop: true}))
-    && equal(clips.jump, {seconds: 0.8, loop: false}) && equal(clips.flinch, {seconds: 0.1, loop: false})
-    && equal(clips.death, {seconds: 1, loop: false}), 'ANIMATION_LOCOMOTION');
+  const once = (seconds, ...names) => names.every(name => equal(clips[name], {seconds, loop: false}));
+  const loops = (seconds, ...names) => names.every(name => equal(clips[name], {seconds, loop: true}));
+  need(loops(6, 'idle', 'idle_tired', 'idle_ready') && loops(1, ...GAITS)
+    && once(3.2, 'fidget_a', 'fidget_b', 'fidget_c') && once(1, 'turn', 'death') && once(0.3, 'skid', 'land')
+    && once(0.8, 'jump') && once(0.1, 'flinch', 'tired', 'lean'), 'ANIMATION_LOCOMOTION');
+  need(equal(doc.inventory, {clips: BAG, withBackpack: 'bag', withoutBackpack: 'pocket'})
+    && once(0.55, 'bag_open', 'pocket_open') && loops(2, 'bag_search', 'pocket_search')
+    && once(0.4, 'bag_close', 'pocket_close'), 'ANIMATION_INVENTORY');
   const weapons = meleeWeapons(d), styles = doc.strikeStyles ?? {};
-  need(equal(Object.keys(styles).sort(), [...weapons, 'clip', 'empty'].sort()) && styles.empty === 'punch'
-    && styles.clip === 'strike_<right hand style>_<left hand style>'
+  need(equal(Object.keys(styles).sort(), [...weapons, 'alternate', 'both', 'clip', 'empty'].sort())
+    && styles.empty === 'punch' && styles.clip === 'strike_<right|left>_<style>_<a|b>'
+    && styles.both === 'strike_both_<right hand style>_<left hand style>'
     && weapons.every(item => ['thrust', 'swing'].includes(styles[item])), 'ANIMATION_STRIKE_STYLES');
   for (const right of handItems(d)) {
     for (const left of handItems(d)) {
-      need(equal(clips[strikeClip(d, right, left)], {seconds: 1, loop: false}), 'ANIMATION_HAND_COMBINATION',
-        right + ' ' + left);
+      need(once(1, ...strikeClips(d, right, left)), 'ANIMATION_HAND_COMBINATION', right + ' ' + left);
     }
   }
-  const strikes = STYLES.flatMap(front => STYLES.map(back => 'strike_' + front + '_' + back))
-    .filter(name => name !== 'strike_none_none');
-  need(equal(Object.keys(clips).filter(name => name.startsWith('strike_')).sort(), [...strikes].sort())
-    && strikes.every(name => equal(clips[name], {seconds: 1, loop: false})), 'ANIMATION_STRIKE_TABLE');
-  const tree = doc.tree ?? {};
-  need(equal(tree.locomotion, {transition: 'Loco', inputs: ['idle', 'move', 'air'], gaitBlend: 'Gait',
-    seeks: ['IdleSeek', 'GaitSeek', 'JumpSeek']})
-    && equal(tree.upperBody, {transition: 'Act', inputs: [...strikes, 'hammer', 'chop', 'carry', 'reach', 'eat', 'spit',
-      'bow_front', 'bow_back'], seek: 'ActSeek', mix: 'UpperMix'})
-    && equal(tree.fullBody, {transition: 'Full', inputs: ['sit', 'gather', 'death'], seek: 'FullSeek', mix: 'FullMix'})
-    && equal(tree.additive, {flinch: 'Flinch'}), 'ANIMATION_TREE');
+  need(equal(Object.keys(clips).filter(name => name.startsWith('strike_')).sort(), [...STRIKES].sort())
+    && once(1, ...STRIKES), 'ANIMATION_STRIKE_TABLE');
+  validateTree(doc.tree ?? {});
   bindings(d, doc.bindings, [CONTENT + 'config/items.json', CONTENT + 'config/combat.json',
     ...Object.keys(PACKS).map(pack => CONTENT + 'packs/bodies-' + pack + '.json')], 'ANIMATION_BINDING');
+}
+
+/** The animation tree inputs: the states of the legs, the actions of the arms and of the whole body, the layers. */
+function validateTree(tree) {
+  const legs = {
+    transition: 'Loco', inputs: ['idle', 'move', 'air', 'back', 'land', 'skid', 'turn', 'fidget'], fadeSeconds: 0.1,
+    idleBlend: {node: 'Idle', points: {idle_tired: -1, idle: 0, idle_ready: 1}},
+    gaitBlend: {node: 'Gait', points: {walk: 0, jog: 1, run: 2}},
+    fidgets: {transition: 'Fidget', inputs: ['fidget_a', 'fidget_b', 'fidget_c']},
+    seeks: ['Idle', 'Gait', 'Jump', 'Back', 'Land', 'Skid', 'Turn', 'Fidget'].map(state => state + 'Seek'),
+  };
+  // A body that stands strikes and works with all of it, so both transitions know those clips. Carrying is only for
+  // the arms; sitting, gathering and dying are only for the whole body.
+  const same = (inputs, expected) => Array.isArray(inputs) && equal([...inputs].sort(), [...expected].sort());
+  const {inputs: arms, ...upper} = tree.upperBody ?? {}, {inputs: whole, ...full} = tree.fullBody ?? {};
+  need(equal(tree.locomotion, legs) && equal(upper, {transition: 'Act', seek: 'ActSeek', mix: 'UpperMix'})
+    && equal(full, {transition: 'Full', seek: 'FullSeek', mix: 'FullMix'})
+    && same(arms, [...STRIKES, ...ARM_WORK, 'carry', ...BOW_INPUTS])
+    && same(whole, [...STRIKES, ...ARM_WORK, 'sit', 'gather', 'death', ...BOW_INPUTS])
+    && equal(tree.additive, {lean: 'Lean', tired: 'Tired', flinch: 'Flinch'}), 'ANIMATION_TREE');
 }
 
 function withoutClip(d, name) {
@@ -245,7 +273,7 @@ const LIBRARY_CONTROLS = [
   ['missing-body', d => { d.library.bodies.pop(); }, 'ANIMATION_LIBRARY_ID'],
   ['false-acceptance', d => { d.library.acceptance.completedObligations.push('AN-04'); }, 'ANIMATION_FALSE_ACCEPTANCE'],
   ['gameplay-event', d => { d.library.timing.gameplayEvents = 1; }, 'ANIMATION_TIMING'],
-  ['late-contact', d => { d.library.timing.contactFraction = 0.5; }, 'ANIMATION_TIMING'],
+  ['late-contact', d => { d.library.timing.contactFraction.punch = 0.5; }, 'ANIMATION_TIMING'],
   ['clip-missing-in-one-body', d => { delete d.scenes['CH-03'].clips.walk; }, 'ANIMATION_CLIP_SCENE'],
   ['clip-length-differs', d => { d.library.clips.jog.seconds = 2; }, 'ANIMATION_CLIP_SCENE'],
   ['undeclared-scene-clip', d => { d.scenes['CH-06'].clips.dance = {seconds: 1, loop: true}; },
@@ -256,10 +284,15 @@ const LIBRARY_CONTROLS = [
   }, 'ANIMATION_LOCOMOTION'],
   ['weapon-without-style', d => { delete d.library.strikeStyles['IT-05']; }, 'ANIMATION_STRIKE_STYLES'],
   ['unknown-style', d => { d.library.strikeStyles['IT-06'] = 'slam'; }, 'ANIMATION_STRIKE_STYLES'],
-  ['club-and-knife-without-clip', d => withoutClip(d, 'strike_swing_thrust'), 'ANIMATION_HAND_COMBINATION'],
-  ['fists-without-clip', d => withoutClip(d, 'strike_punch_none'), 'ANIMATION_HAND_COMBINATION'],
-  ['incomplete-strike-table', d => withoutClip(d, 'strike_punch_punch'), 'ANIMATION_STRIKE_TABLE'],
+  ['no-backward-walk', d => withoutClip(d, 'back'), 'ANIMATION_LOCOMOTION'],
+  ['pack-cannot-close', d => withoutClip(d, 'bag_close'), 'ANIMATION_INVENTORY'],
+  ['club-and-knife-without-clip', d => withoutClip(d, 'strike_both_swing_thrust'), 'ANIMATION_HAND_COMBINATION'],
+  ['fists-without-clip', d => withoutClip(d, 'strike_left_punch_b'), 'ANIMATION_HAND_COMBINATION'],
+  ['undescribed-strike', d => { d.library.clips.strike_kick = {seconds: 1, loop: false};
+    for (const body of BODIES) d.scenes[body].clips.strike_kick = {seconds: 1, loop: false}; },
+  'ANIMATION_STRIKE_TABLE'],
   ['tree-without-strike', d => { d.library.tree.upperBody.inputs.shift(); }, 'ANIMATION_TREE'],
+  ['tree-without-turn', d => { d.library.tree.locomotion.inputs.splice(6, 1); }, 'ANIMATION_TREE'],
   ['stale-binding', d => { d.library.bindings[1].sha256 = '0'.repeat(64); }, 'ANIMATION_BINDING'],
   ['missing-binding', d => { d.library.bindings.pop(); }, 'ANIMATION_BINDING'],
 ];
@@ -544,8 +577,9 @@ function defaults(d) {
   const bow = {left: 'IT-07', right: 'IT-02', 'left-arrow': 'IT-02'};
   const table = {
     'AN-01': ['CH-01', 'idle', 0], 'AN-02': ['CH-01', 'walk', 0], 'AN-03': ['CH-01', 'jump', 0.4],
-    'AN-04': ['CH-01', 'strike_punch_none', 0.32], 'AN-05': ['CH-01', 'strike_none_thrust', 0.32, {left: 'IT-03'}],
-    'AN-06': ['CH-01', 'strike_swing_thrust', 0.32, {left: 'IT-03', right: 'IT-04'}],
+    'AN-04': ['CH-01', 'strike_right_punch_a', CONTACT.punch],
+    'AN-05': ['CH-01', 'strike_left_thrust_a', CONTACT.thrust, {left: 'IT-03'}],
+    'AN-06': ['CH-01', 'strike_both_swing_thrust', CONTACT.swing, {left: 'IT-03', right: 'IT-04'}],
     'AN-07': ['CH-01', 'bow_hold_back', 0.5, bow], 'AN-08': ['CH-01', 'bow_drawn_back', 0.5, bow],
     'AN-10': ['CH-01', 'sit', 0], 'AN-11': ['CH-01', 'gather', 0], 'AN-12': ['CH-01', 'hammer', 0, {tool: 'hammer'}],
     'AN-13': ['CH-01', 'reach', 0.5], 'AN-14': ['CH-01', 'eat', 0.5], 'AN-15': ['CH-06', 'spit', 0.5],
@@ -641,13 +675,19 @@ function meleeFaults(d) {
     ['library-without-clips', 'AN-01', LIBRARY, changed(d.library, doc => { delete doc.clips; }),
       library + ' — RIG_CLIPS_DECLARED locomotion-melee'],
     ['library-undelivered-clip', 'AN-06', LIBRARY,
-      changed(d.library, doc => { doc.clips.strike_none_none = {seconds: 1, loop: false}; }),
-      'assets/characters/rig/ch01.tscn — RIG_CLIP_UNDECLARED strike_none_none'],
+      changed(d.library, doc => { doc.clips.strike_kick = {seconds: 1, loop: false}; }),
+      'assets/characters/rig/ch01.tscn — RIG_CLIP_UNDECLARED strike_kick'],
   ];
 }
 
+/** Every pair of hand items with each of its blows: [right, left, clip]. */
+function combinations(d) {
+  return handItems(d).flatMap(right => handItems(d).flatMap(left => strikeClips(d, right, left)
+    .map(clip => [right, left, clip])));
+}
+
 function meleeScript(d) {
-  const combos = handItems(d).flatMap(right => handItems(d).map(left => [right, left, strikeClip(d, right, left)]));
+  const combos = combinations(d);
   return String.raw`
 const BODIES := ${JSON.stringify(BODIES)}
 const COMBOS := ${JSON.stringify(combos)}
@@ -677,7 +717,7 @@ func run() -> void:
     var rest := bones(page().get_node("Rig"))
     for i in 6:
       press("Step")
-    snap("hands " + combo[0] + " " + combo[1], {"rest": rest, "windup": bones(page().get_node("Rig"))})
+    snap(" ".join(["hands"] + combo), {"rest": rest, "windup": bones(page().get_node("Rig"))})
   pick("Facing", "Left")
   snap("facing left")
   press("Reset")
@@ -687,13 +727,13 @@ func run() -> void:
   for body in BODIES:
     var reference := mount(body)
     var rig := mount(body)
-    var note := {"strike": clip_bones(reference, "strike_swing_thrust", 0.32), "walk": [], "mixed": [], "plain": []}
+    var note := {"strike": clip_bones(reference, "strike_both_swing_thrust", 0.21), "walk": [], "mixed": [], "plain": []}
     for phase in [0.1, 0.6]:
       note["walk"].append(clip_bones(reference, "walk", phase))
       note["plain"].append(tree_bones(rig, {"Loco": "move"}, {"Gait/blend_position": 0.0,
         "GaitSeek/seek_request": phase, "UpperMix/blend_amount": 0.0}))
-      note["mixed"].append(tree_bones(rig, {"Loco": "move", "Act": "strike_swing_thrust"},
-        {"Gait/blend_position": 0.0, "GaitSeek/seek_request": phase, "ActSeek/seek_request": 0.32,
+      note["mixed"].append(tree_bones(rig, {"Loco": "move", "Act": "strike_both_swing_thrust"},
+        {"Gait/blend_position": 0.0, "GaitSeek/seek_request": phase, "ActSeek/seek_request": 0.21,
         "UpperMix/blend_amount": 1.0}))
     notes["tree " + body] = note
     reference.queue_free()
@@ -717,16 +757,14 @@ function meleeObservation(d, result) {
   }
   const moved = (row, names) => names.some(name => Math.abs(row.windup[name] - row.rest[name]) > 0.05);
   let last;
-  for (const right of handItems(d)) {
-    for (const left of handItems(d)) {
-      const row = rowOf(result, 'hands ' + right + ' ' + left), clip = strikeClip(d, right, left);
-      const selections = {...(left === 'Empty' ? {} : {left}), ...(right === 'Empty' ? {} : {right})};
-      last = {...table['AN-06'], clip, time: clip === table['AN-06'].clip ? 0.62 : 0.3, layers: worn(d, selections)};
-      expectPage(d, row, last);
-      const [, front, back] = clip.split('_');
-      need(front === 'none' || moved(row, FRONT_ARM), 'RIG_STRIKE_FRONT_ARM', row.label);
-      need(back === 'none' || moved(row, BACK_ARM), 'RIG_STRIKE_BACK_ARM', row.label);
-    }
+  const base = table['AN-06'];
+  for (const [right, left, clip] of combinations(d)) {
+    const row = rowOf(result, ['hands', right, left, clip].join(' ')), [, hand] = clip.split('_');
+    const selections = {...(left === 'Empty' ? {} : {left}), ...(right === 'Empty' ? {} : {right})};
+    last = {...base, clip, time: (clip === base.clip ? base.time : 0) + 0.3, layers: worn(d, selections)};
+    expectPage(d, row, last);
+    need(hand === 'left' || moved(row, FRONT_ARM), 'RIG_STRIKE_FRONT_ARM', row.label);
+    need(hand === 'right' || moved(row, BACK_ARM), 'RIG_STRIKE_BACK_ARM', row.label);
   }
   expectPage(d, rowOf(result, 'facing left'), {...last, facing: -1});
   expectPage(d, rowOf(result, 'reset'), table['AN-06']);
@@ -742,7 +780,7 @@ function meleeObservation(d, result) {
     need(!near(note.strike, note.walk[0], UPPER), 'RIG_TREE_STRIKE_POSE', body);
   }
   return {pages: d.library.obligations.length, bodies: BODIES.length, clipsPerBody: Object.keys(declared).length,
-    handCombinations: handItems(d).length ** 2, treeBodies: BODIES.length, faults, rows: result.rows.length};
+    handCombinations: handItems(d).length ** 2, blows: combinations(d).length, treeBodies: BODIES.length, faults, rows: result.rows.length};
 }
 
 async function melee(context) {
@@ -755,7 +793,8 @@ async function melee(context) {
   const result = await probe(context, 'animation', meleeScript(d), faultFiles(meleeFaults(d)));
   write(context.directory, 'animation-native.json', result);
   const observation = {...meleeObservation(d, result), negativeControls: negative.length};
-  observation.compiled = await compiled(context, 'animation-compiled', ['--filter-class', '*RigMotionTests'], 15);
+  observation.compiled = await compiled(context, 'animation-compiled', ['--filter-class', '*RigMotionTests',
+    '--filter-class', '*RigLegsTests', '--filter-class', '*RigFightTests'], 40);
   write(context.directory, 'animation-observation.json', observation);
   need(equal(before, fingerprint()), 'ANIMATION_INPUT_CHANGED');
   return observation;
@@ -800,10 +839,10 @@ func run() -> void:
   pick("left", "Empty")
   snap("bow removed", {"arrowLocked": page().get_node("Controls/Slots/left-arrow/Select").disabled})
   pick("right", "IT-03")
-  pick("Animation", "strike_thrust_none")
+  pick("Animation", "strike_right_thrust_a")
   snap("fallback melee")
   pick("right", "Empty")
-  pick("Animation", "strike_punch_none")
+  pick("Animation", "strike_right_punch_a")
   snap("fallback fists")
   press("Reset")
   snap("reset")
@@ -867,8 +906,8 @@ function replacementObservation(d, result) {
     && row('bow removed').selected['left-arrow'] === 'IT-02', 'RIG_PAGE_NOCK',
     JSON.stringify(row('bow removed').selected));
   expectPage(d, row('fallback melee'),
-    {...base, clip: 'strike_thrust_none', time: 0, layers: worn(d, {right: 'IT-03'})});
-  expectPage(d, row('fallback fists'), {...base, clip: 'strike_punch_none', time: 0, layers: []});
+    {...base, clip: 'strike_right_thrust_a', time: 0, layers: worn(d, {right: 'IT-03'})});
+  expectPage(d, row('fallback fists'), {...base, clip: 'strike_right_punch_a', time: 0, layers: []});
   expectPage(d, row('reset'), base);
   const replaced = {...base, body: 'CH-07'}, turned = {...replaced, facing: -1};
   expectPage(d, row('body replaced'), replaced);
@@ -958,5 +997,5 @@ module.exports = {
   INPUTS, files, fingerprint, BODIES, PACKS, BOW_CLIPS, PENDING, LEGS, UPPER, BACK_ARM, FRONT_ARM, CONTENT, ICONS, LIBRARY,
   BOW, FITS, HUB_DRIVER, sceneFacts, delivery, worn, bindings, validateBodies, BODY_CONTROLS, validateLibrary,
   LIBRARY_CONTROLS, controls, probe, strictBuild, compiled, defaults, expectPage, expectFault, expectFaults,
-  faultFiles, faultScript, changed, near, rowOf, strikeClip, meleeWeapons, handItems, isolated,
+  faultFiles, faultScript, changed, near, rowOf, strikeClips, meleeWeapons, handItems, isolated,
 };
