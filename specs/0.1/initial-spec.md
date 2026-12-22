@@ -198,6 +198,7 @@ Each player has an independent camera following their survivor. The minimap reve
 | --- | --- |
 | Survivor maximum health / stamina | 100 / 100 |
 | Walk / sprint speed | 3 / 5 u per second |
+| Backward walk speed | 2 u per second, facing away from the direction of travel; no sprint |
 | Jump | 1.5 u maximum height; 0.8-second airborne duration on level ground |
 | Air movement | 75% of ground walk control |
 | Sprint stamina cost | 10 per second |
@@ -241,7 +242,7 @@ Weight includes equipped items and every nested item exactly once. Weight never 
 | Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 |
 | Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 |
 | Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 |
-| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |
+| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |
 | Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |
 
 Melee weapons lose one durability per successful weapon strike; bows lose one per shot. A dual attack wears each weapon that successfully hits. No critical hits, headshots, penetration, or bleeding are required in 0.1.
