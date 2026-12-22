@@ -18,8 +18,8 @@
     {
       "id": "file.913d8941c01c0b9691a7",
       "path": "docs/content/fields.md",
-      "bytes": 2657215,
-      "sha256": "a1e8bf564cf4a1a1d1e23f510c37eb5391f50f5ae145fbe2358c2a75336b87ac",
+      "bytes": 2657841,
+      "sha256": "9023d1154ecf814e77917cd775306ebd5987058a969eff7b5418d9593ca85fd7",
       "version": 1,
       "role": "source-support"
     },
@@ -466,8 +466,8 @@
     {
       "id": "file.789bf7e7ff4d1080e2b2",
       "path": "src/godot-game/content/config/local-preferences.json",
-      "bytes": 122056,
-      "sha256": "55104b1edad5612a6a8780fd362cde891f45a93d9507e80b5bde007a60652745",
+      "bytes": 123236,
+      "sha256": "02f3e38a576ed1a1cf774b42a232f4ee09cba31d3e1924f1ec8a75f8439014df",
       "version": 1,
       "role": "runtime"
     },
