@@ -354,7 +354,7 @@ Focus: **Close map** gets focus on opening and is the only stop, so Tab stays on
 
 - The plate, the "!" place and the 24 px text offset stay as delivered. The longest text, "Day 1000 · Night is close · Stage 10", is 257 px and the text field is 262 px.
 - Daylight and night use cream text without "!". In the last 30 s of daylight the plate shows "!" and `campaign.clock.night-close` in `#FFB39E`. No number, bar or blinking.
-- The stage is the number of the campaign data, 0 to 4.
+- The stage is the number of the campaign data: 0 to 4 today, higher when the data has more stages.
 - A longer text wraps. The plate grows by 24 px per line, and the hint moves down by the same amount.
 - Spectators see the clock. The defeat screen shows its own day.
 - The hint keeps its four lines. The new controls line plus the longest delivered second line measures four lines in every role, before and after #36.
@@ -699,7 +699,7 @@ Made on 2026-12-22 in an unattended run. The creator has not answered them.
 | UA-3 | Expanded map in the camp window frame, with the strip's scale | Things keep the same place on both maps; the gain is height for names and lanes |
 | UA-4 | M does nothing while another panel is open; spectators may open the map, which hides their card | One panel at a time is the delivered rule, and a spectator still helps the team |
 | UA-5 | Maps show no squads, camp survivors, or unfinished or destroyed defenses | The specification names camp, portals, defenses and teammates; more would crowd the strip |
-| UA-6 | The clock shows the stage number of the data, 0 to 4, and "Night is close" with "!" for 30 s | Same number as in the balance tables, and the delivered warning without its countdown |
+| UA-6 | The clock shows the stage number of the data (0 to 4 today) and "Night is close" with "!" for 30 s | Same number as in the balance tables, and the delivered warning without its countdown |
 | UA-7 | A shorter controls line with "M: Map", still in code | The longer line would need five lines for a host; #36 changes the same line and Phase 9 owns the full catalog |
 | UA-8 | Arc path of sun and moon, a sun drawn in code, labels not darkened | Left to right as decided, clear of the HUD at the top, and no sun picture exists |
 | UA-9 | Prompt at (320, 544, 640, 96), 24 px higher with a message, without buttons | Close to the player, on empty ground, never under the mouse in a fight |
