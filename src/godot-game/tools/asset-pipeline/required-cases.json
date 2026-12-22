@@ -7582,8 +7582,8 @@
         },
         {
           "path": "src/godot-game/content/animation/work-special.json",
-          "bytes": 22656,
-          "sha256": "f15271a06ab2116ed2f23e70bf451a1dd24247fc737b25652ed8238f576e09fb"
+          "bytes": 22695,
+          "sha256": "58e1e60fe22339d3edca5c1dfb1c4465af31193cc9dc75a47459c463e1d338d0"
         }
       ],
       "sourceCases": [

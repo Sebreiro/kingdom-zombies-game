@@ -5247,7 +5247,7 @@ Source SHA256: `1389095165f2c674749a268df1eaff8ed115b3b1c91691b3fe61ef227fd9126f
 
 ### src/godot-game/content/animation/work-special.json
 
-Source SHA256: `f15271a06ab2116ed2f23e70bf451a1dd24247fc737b25652ed8238f576e09fb`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `58e1e60fe22339d3edca5c1dfb1c4465af31193cc9dc75a47459c463e1d338d0`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5304,6 +5304,7 @@ Source SHA256: `f15271a06ab2116ed2f23e70bf451a1dd24247fc737b25652ed8238f576e09fb
 | `/spit` | object | complete children below |
 | `/spit/projectileId` | string | "spit" |
 | `/spit/speedUnitsPerSecond` | number | 8 |
+| `/spit/gravityUnitsPerSecondSquared` | number | 0 |
 | `/spit/lifetimeSeconds` | number | 3 |
 | `/spit/targetRangeUnits` | number | 16 |
 | `/spit/stopAtTerrain` | boolean | true |
