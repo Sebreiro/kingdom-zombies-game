@@ -176,7 +176,6 @@ internal sealed class RootScene : IDisposable
             }
             else
             {
-                _appearance.RetiredLocal = _spectator.State.RetiredSurvivor;
                 _appearance.Project(readback: readback, local: coordinator.LocalRunControl?.survivorId, aim: aim);
             }
         }

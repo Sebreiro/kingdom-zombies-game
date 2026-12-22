@@ -42,7 +42,11 @@
       "bag_open": 0.2,
       "bag_close": 0.24
     },
-    "flinchSeconds": 0.25,
+    "flinchSeconds": {
+      "from": 0.02,
+      "peak": 0.07,
+      "until": 0.3
+    },
     "gait": "the cycle turns with the distance covered; walk, jog and run blend by speed; phase 0: near foot down"
   },
   "clips": {

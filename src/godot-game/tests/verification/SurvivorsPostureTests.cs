@@ -110,6 +110,40 @@ public sealed class SurvivorsPostureTests
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
     }
 
+    /// <summary>
+    /// Every accepted melee strike counts one up, so that every computer shows the same hand. A refused strike and a
+    /// shot do not count. A saved run keeps the count, one saved before it existed starts at none, and the highest
+    /// count goes on far below zero.
+    /// </summary>
+    [Fact]
+    public void Strikes_Accepted_CountUp()
+    {
+        FoundationSession session = SurvivorsMeleeTests.Start();
+        var aim = new { AimX = 9000, AimY = 1600 };
+        Owner(session: session).Strike.ShouldBe(expected: 0);
+        Submit(session: session, sequence: 1, kind: "attack", request: aim).ShouldBe(expected: "Accepted");
+        Submit(session: session, sequence: 2, kind: "attack", request: aim).ShouldBe(expected: "Cooldown");
+        Owner(session: session).Strike.ShouldBe(expected: 1);
+        session.Step(elapsedMilliseconds: 2000);
+        Owner(session: session).Strike.ShouldBe(expected: 1);
+        Submit(session: session, sequence: 3, kind: "attack", request: aim).ShouldBe(expected: "Accepted");
+        byte[] saved = session.CaptureRunSnapshot();
+        Owner(session: Load(data: saved)).Strike.ShouldBe(expected: 2);
+        JsonObject edited = JsonNode.Parse(utf8Json: saved).ShouldNotBeNull().AsObject();
+        JsonObject survivor = edited["Population"].ShouldNotBeNull()["Survivors"].ShouldNotBeNull()[0]
+                .ShouldNotBeNull().AsObject();
+        survivor["Strikes"] = int.MaxValue;
+        FoundationSession last = Load(data: Encoding.UTF8.GetBytes(s: edited.ToJsonString()));
+        last.Step(elapsedMilliseconds: 2000);
+        Submit(session: last, sequence: 4, kind: "attack", request: aim).ShouldBe(expected: "Accepted");
+        Owner(session: Load(data: last.CaptureRunSnapshot())).Strike.ShouldBe(expected: int.MinValue);
+        survivor.Remove(propertyName: "Strikes").ShouldBeTrue();
+        Owner(session: Load(data: Encoding.UTF8.GetBytes(s: edited.ToJsonString()))).Strike.ShouldBe(expected: 0);
+        FoundationSession archer = Archer();
+        BowShots.Loose(session: archer, aim: Aim(x: 0)).Status.ShouldBe(expected: CombatStatus.Accepted);
+        Owner(session: archer).Strike.ShouldBe(expected: 0);
+    }
+
     /// <summary>Stamina shows in steps of 10 percent, and 0 only for an exhausted survivor.</summary>
     [Theory]
     [InlineData(99.5, 100)]
@@ -256,6 +290,8 @@ public sealed class SurvivorsPostureTests
             root => Actor(root: root)["DrawUntil"] = 0,
             root => Actor(root: root)["Stamina"] = 101,
             root => Actor(root: root)["BagOpen"] = null,
+            root => Actor(root: root)["Strike"] = "one",
+            root => Actor(root: root).Remove(propertyName: "Strike").ShouldBeTrue(),
             root => Actor(root: root)["EatAt"] = "now",
             root => Actor(root: root).Remove(propertyName: "ReachAt").ShouldBeTrue(),
             root => Impact(root: root)["Kind"] = "Cloud",

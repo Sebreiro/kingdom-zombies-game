@@ -76,6 +76,8 @@ async function prepare(context, folder) {
   ], 240_000);
 }
 
+// The names must be ASCII: xunit shortens a theory argument of more than 50 characters with three middle dots, which a
+// Windows console garbles, so the listed name would differ from the reported one.
 function discoveredTests(output) {
   const { schemaVersion, tests } = JSON.parse(output);
   assert.equal(schemaVersion, 1, 'TEST_DISCOVERY_SCHEMA');
@@ -85,6 +87,7 @@ function discoveredTests(output) {
   for (const test of tests) {
     assert.match(test.uid, /^[0-9a-f]{64}$/, 'TEST_DISCOVERY_UID');
     assert.equal(typeof test.displayName, 'string', 'TEST_DISCOVERY_NAME');
+    assert.match(test.displayName, /^[\x20-\x7e]*$/, 'TEST_DISCOVERY_ASCII ' + test.displayName);
     assert.ok(test.displayName.trim() && !uids.has(test.uid) && !names.has(test.displayName), 'TEST_DISCOVERY_DUPLICATE');
     uids.add(test.uid);
     names.add(test.displayName);

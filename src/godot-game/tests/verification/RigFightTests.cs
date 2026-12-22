@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.Json;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
+using KingdomZombies.Foundation.Sound.Characters;
 using Shouldly;
 using Xunit;
 using static KingdomZombies.Verification.Tests.RigSamples;
@@ -18,49 +21,85 @@ public sealed class RigFightTests
 {
     /// <summary>
     /// Each hand strikes in the style of what it holds, weapons in both hands strike together, a free hand punches when
-    /// no hand holds a usable weapon, and a hand that carries something else does not punch.
+    /// no hand holds a usable weapon, and a hand that carries something else does not punch. The expected clips are
+    /// separate arguments, because xUnit shortens a long one with a sign that a Windows console cannot list.
     /// </summary>
     [Theory]
     [InlineData("Empty", false, "Empty", false,
-            "strike_right_punch_a strike_left_punch_a strike_right_punch_b strike_left_punch_b")]
-    [InlineData("IT-03", false, "IT-05", false, "strike_both_thrust_swing strike_both_thrust_swing")]
-    [InlineData("Empty", false, "IT-03", false, "strike_left_thrust_a strike_left_thrust_b strike_left_thrust_a")]
-    [InlineData("IT-04", false, "Empty", false, "strike_right_swing_a strike_right_swing_b")]
-    [InlineData("IT-06", false, "IT-08", false, "strike_right_swing_a strike_right_swing_b")]
-    [InlineData("IT-06", true, "Empty", false, "strike_left_punch_a strike_left_punch_b")]
-    [InlineData("IT-08", false, "Empty", false, "strike_left_punch_a strike_left_punch_b")]
-    [InlineData("Empty", false, "IT-08", false, "strike_right_punch_a strike_right_punch_b")]
-    [InlineData("IT-08", false, "IT-09", false, "strike_right_punch_a strike_right_punch_b")]
-    public void Strike_ChoosesTheHand(string right, bool rightBroken, string left, bool leftBroken, string expected)
+            "strike_right_punch_a", "strike_left_punch_a", "strike_right_punch_b", "strike_left_punch_b")]
+    [InlineData("IT-03", false, "IT-05", false, "strike_both_thrust_swing", "strike_both_thrust_swing")]
+    [InlineData("Empty", false, "IT-03", false, "strike_left_thrust_a", "strike_left_thrust_b", "strike_left_thrust_a")]
+    [InlineData("IT-04", false, "Empty", false, "strike_right_swing_a", "strike_right_swing_b")]
+    [InlineData("IT-06", false, "IT-08", false, "strike_right_swing_a", "strike_right_swing_b")]
+    [InlineData("IT-06", true, "Empty", false, "strike_left_punch_a", "strike_left_punch_b")]
+    [InlineData("IT-08", false, "Empty", false, "strike_left_punch_a", "strike_left_punch_b")]
+    [InlineData("Empty", false, "IT-08", false, "strike_right_punch_a", "strike_right_punch_b")]
+    [InlineData("IT-08", false, "IT-09", false, "strike_right_punch_a", "strike_right_punch_b")]
+    public void Strike_ChoosesTheHand(string right, bool rightBroken, string left, bool leftBroken,
+            params string[] expected)
     {
-        string[] clips = [.. expected.Split(separator: ' ').Select(selector: (_, turn) => RigStrike.Choose(
+        string[] clips = [.. expected.Select(selector: (_, turn) => RigStrike.Choose(
                 left: Layer(slot: "left", item: left, broken: leftBroken),
-                right: Layer(slot: "right", item: right, broken: rightBroken), turn: turn).Clip)];
-        clips.ShouldBe(expected: expected.Split(separator: ' '));
+                right: Layer(slot: "right", item: right, broken: rightBroken), strike: turn + 1).Clip)];
+        clips.ShouldBe(expected: expected);
     }
 
     /// <summary>
-    /// Fists take turns from one strike to the next. The hand follows from the public start of the strike alone, so an
-    /// actor first seen in the middle of the fight shows the same hand.
+    /// Fists take turns from one strike to the next, whatever time lies between two strikes. The hand follows from the
+    /// public count of the strikes alone, so an actor first seen in the middle of the fight shows the same hand, and so
+    /// does its sound.
     /// </summary>
     [Fact]
     public void Strike_AlternatesAndAgreesAfterALateJoin()
     {
         RigMotion early = Motion();
         var hands = new List<string?>();
-        for (int strike = 0; strike < 6; strike++)
+        double at = 7000;
+        foreach (int pause in new[] { 700, 1400, 705, 2100, 733, 1400, 700, 9000 })
         {
-            double at = 7000 + (strike * 705);
-            List<RigFrame> frames = Play(motion: early, from: (long)at, until: (long)at + 690,
-                    actor: _ => Actor(strike: (at, at + 700)));
-            string? late = Motion().Advance(subject: Actor(strike: (at, at + 700)), elapsed: (long)at + 300,
-                    cursor: null, work: null).Act;
+            EquipmentProjectionSubject actor = Actor(strike: (at, at + 700), strikes: hands.Count + 1);
+            List<RigFrame> frames = Play(motion: early, from: (long)at, until: (long)at + 690, actor: _ => actor);
+            string? late = Motion().Advance(subject: actor, elapsed: (long)at + 300, cursor: null, work: null).Act;
             frames[^1].Act.ShouldBe(expected: late);
+            SoundHands.Blows(actor: actor).Single().Right.ShouldBe(expected: late is "strike_right_punch_a"
+                    or "strike_right_punch_b");
             hands.Add(item: late);
+            at += pause;
         }
 
-        hands.Zip(second: hands.Skip(count: 1)).ShouldAllBe(elementPredicate: pair => pair.First != pair.Second);
-        hands.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 4);
+        string[] round = ["strike_right_punch_a", "strike_left_punch_a", "strike_right_punch_b",
+            "strike_left_punch_b"];
+        hands.ShouldBe(expected: [.. round, .. round]);
+    }
+
+    /// <summary>The count starts again far below zero one day; the hands take turns right through that.</summary>
+    [Fact]
+    public void Strike_AlternatesThroughTheEndOfTheCount()
+    {
+        int[] counts = [int.MaxValue - 2, int.MaxValue - 1, int.MaxValue, int.MinValue, int.MinValue + 1];
+        string?[] hands = [.. counts.Select(selector: count => Motion().Advance(subject: Actor(strike: (1000, 1700),
+                strikes: count), elapsed: 1100, cursor: null, work: null).Act)];
+        hands.ShouldBe(expected: ["strike_right_punch_a", "strike_left_punch_a", "strike_right_punch_b",
+            "strike_left_punch_b", "strike_right_punch_a"]);
+    }
+
+    /// <summary>
+    /// Hands that change in the middle of a strike do not change the blow: a club that made way for a bow still swings
+    /// to its end.
+    /// </summary>
+    [Fact]
+    public void Strike_KeepsItsBlowWhenTheHandsChange()
+    {
+        RigMotion motion = Motion();
+        _ = Play(motion: motion, from: 1000, until: 1200, step: 10, actor: _ => Actor(strike: (1000, 1900), strikes: 1,
+                layers: [Layer(slot: "right", item: "IT-04")]));
+        List<RigFrame> swapped = Play(motion: motion, from: 1210, until: 1890, step: 10, actor: _ => Actor(
+                strike: (1000, 1900), strikes: 1, layers: [Bow, Arrows], arrowReady: true));
+        swapped.ShouldAllBe(elementPredicate: frame => frame.Act == "strike_right_swing_a");
+        swapped[^1].ActSeek.ShouldBeGreaterThan(expected: 0.95);
+        List<RigFrame> next = Play(motion: motion, from: 1900, until: 2200, step: 10, actor: _ => Actor(strike: (1900,
+                2600), strikes: 2));
+        next.ShouldAllBe(elementPredicate: frame => frame.Act == "strike_left_punch_a");
     }
 
     /// <summary>
@@ -153,5 +192,39 @@ public sealed class RigFightTests
         frames.ShouldAllBe(elementPredicate: frame => frame.Act == RigNames.Spit);
         frames[5].ActSeek.ShouldBe(expected: 0.6, tolerance: 0.001);
         frames[^1].ActSeek.ShouldBe(expected: 1);
+    }
+
+    /// <summary>
+    /// Only zombies spit: a survivor that puts its bow away right after a shot just lets the arms sink.
+    /// </summary>
+    [Theory]
+    [InlineData("Empty")]
+    [InlineData("IT-04")]
+    public void Spit_NotForAnArcherThatPutsTheBowAway(string item)
+    {
+        RigMotion motion = Motion();
+        _ = Play(motion: motion, from: 1000, until: 1300, step: 10, actor: _ => Actor(strike: (1000, 2200),
+                aim: (20_000, 1600), layers: [Bow, Arrows], arrowReady: true));
+        List<RigFrame> away = Play(motion: motion, from: 1310, until: 2190, step: 10, actor: _ => Actor(
+                strike: (1000, 2200), aim: (20_000, 1600), layers: [Layer(slot: "right", item: item)]));
+        away.ShouldAllBe(elementPredicate: frame => frame.Act == RigNames.BowBack);
+        (away[^1].UpperMix, away[^1].FullMix, away[^1].IdleBlend).ShouldBe(expected: (0, 0, 0));
+    }
+
+    /// <summary>The clip library names the times of the pain that the game shows.</summary>
+    [Fact]
+    public void Flinch_KeepsTheTimesOfTheClipLibrary()
+    {
+        using var library = JsonDocument.Parse(json: File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/content/animation/locomotion-melee.json")));
+        JsonElement times = library.RootElement.GetProperty(propertyName: "timing").GetProperty(
+                propertyName: "flinchSeconds");
+        string[] names = ["from", "peak", "until"];
+        int[] moments = [.. names.Select(selector: name =>
+                (int)Math.Round(a: 1000 * times.GetProperty(propertyName: name).GetDouble()))];
+        List<RigFrame> frames = Play(motion: Motion(), from: 0, until: 500, step: 1, actor: _ => Actor(flinchAt: 0));
+        frames.FindIndex(match: frame => frame.Flinch > 0).ShouldBe(expected: moments[0] + 1);
+        frames[moments[1]].Flinch.ShouldBe(expected: 1);
+        frames.FindLastIndex(match: frame => frame.Flinch > 0).ShouldBe(expected: moments[2] - 1);
     }
 }

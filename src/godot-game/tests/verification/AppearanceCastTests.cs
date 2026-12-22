@@ -1,0 +1,128 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.World;
+using Shouldly;
+using Xunit;
+
+namespace KingdomZombies.Verification.Tests;
+
+/// <summary>Proves which figure shows which character or body, and that a death keeps the figure.</summary>
+[Trait("Tier", "1")]
+public sealed class AppearanceCastTests
+{
+    /// <summary>
+    /// A guest draws a little behind the newest state, which already has the body of its own dead character. Its living
+    /// figure stays until the drawn state has the body and then goes on as that body, in every single frame.
+    /// </summary>
+    [Fact]
+    public void Follow_DeathOnAGuest_KeepsTheFigure()
+    {
+        AppearanceCast<Figure> cast = Cast();
+        var timeline = new AppearanceTimeline();
+        var figures = new List<(Figure Figure, bool Body)>();
+        for (int index = 0; index < 200; index++)
+        {
+            long elapsed = index * 1000 / 60;
+            EquipmentProjectionFrame newest = elapsed < 2000 ? Frame(elapsed: elapsed, living: ["a", "b"])
+                    : Frame(elapsed: elapsed, living: ["b"], bodies: ["a"]);
+            EquipmentProjectionFrame shown = timeline.Next(newest: newest, now: index * 16.67, direct: false);
+            cast.Follow(frame: shown);
+            if (index > 1)
+            {
+                bool body = shown.Corpses.Length > 0;
+                Figure figure = cast.Find(subject: body ? shown.Corpses[0] : shown.Actors[0]).ShouldNotBeNull(
+                        customMessage: "frame " + index);
+                figure.Disposed.ShouldBeFalse();
+                figures.Add(item: (figure, body));
+            }
+        }
+
+        figures.Select(selector: item => item.Figure).Distinct().Count().ShouldBe(expected: 1);
+        figures.Count(predicate: item => item.Body).ShouldBeGreaterThan(expected: 50);
+        figures[^1].Figure.Name.ShouldBe(expected: "corpse-a");
+    }
+
+    /// <summary>
+    /// A body belongs to the character that died, not to another one of the same kind beside it, and a body that nobody
+    /// saw alive gets a figure of its own.
+    /// </summary>
+    [Fact]
+    public void Follow_DeathInACrowd_TakesTheRightFigure()
+    {
+        AppearanceCast<Figure> cast = Cast();
+        for (int index = 0; index < 4; index++)
+        {
+            cast.Follow(frame: Frame(elapsed: index, living: ["a", "b", "c"]));
+        }
+
+        string[] names = ["a", "b", "c"];
+        Figure[] living = [.. names.Select(selector: id => cast.Find(subject: Living(id: id)).ShouldNotBeNull())];
+        EquipmentProjectionFrame after = Frame(elapsed: 5, living: ["a"], bodies: ["c", "b", "stranger"]);
+        cast.Follow(frame: after);
+        cast.Find(subject: after.Corpses[0]).ShouldBeSameAs(expected: living[2]);
+        cast.Find(subject: after.Corpses[1]).ShouldBeSameAs(expected: living[1]);
+        cast.Find(subject: after.Corpses[2]).ShouldNotBeNull().Name.ShouldBe(expected: "corpse-stranger");
+        cast.Complete(frame: after).ShouldBeTrue();
+        living.ShouldAllBe(elementPredicate: figure => !figure.Disposed);
+    }
+
+    /// <summary>One figure is made in a frame, and one that nobody shows any more goes away.</summary>
+    [Fact]
+    public void Follow_MakesOneFigureAFrameAndDropsTheGone()
+    {
+        AppearanceCast<Figure> cast = Cast();
+        EquipmentProjectionFrame frame = Frame(elapsed: 0, living: ["a", "b"], bodies: ["c"]);
+        for (int made = 1; made <= 3; made++)
+        {
+            cast.Complete(frame: frame).ShouldBeFalse();
+            cast.Follow(frame: frame);
+            frame.Actors.Concat(second: frame.Corpses).Count(predicate: subject => cast.Find(subject: subject)
+                    is not null).ShouldBe(expected: made);
+        }
+
+        cast.Complete(frame: frame).ShouldBeTrue();
+        Figure gone = cast.Find(subject: frame.Actors[1]).ShouldNotBeNull();
+        cast.Follow(frame: Frame(elapsed: 1, living: ["a"], bodies: ["c"]));
+        gone.Disposed.ShouldBeTrue();
+        cast.Find(subject: frame.Actors[1]).ShouldBeNull();
+        Figure body = cast.Find(subject: frame.Corpses[0]).ShouldNotBeNull();
+        cast.Clear();
+        body.Disposed.ShouldBeTrue();
+    }
+
+    private static AppearanceCast<Figure> Cast()
+    {
+        return new AppearanceCast<Figure>(create: subject => new Figure { Name = subject.Id },
+                fall: (figure, corpse) => figure.Name = corpse.Id);
+    }
+
+    private static EquipmentProjectionFrame Frame(long elapsed, string[] living, string[]? bodies = null)
+    {
+        return new EquipmentProjectionFrame(revision: elapsed, elapsed: elapsed, origin: 0, ground: 0,
+                actors: [.. living.Select(selector: Living)], corpses: [.. (bodies ?? []).Select(selector: id =>
+                        new EquipmentProjectionSubject(id: "corpse-" + id, body: "CH-01", at: (0, 0), facing: 1,
+                                layers: [], crowned: false, hostile: false, movement: "idle", diedAt: elapsed)
+                        {
+                            Survivor = id,
+                        })], arrows: []);
+    }
+
+    private static EquipmentProjectionSubject Living(string id)
+    {
+        return new EquipmentProjectionSubject(id: id, body: "CH-01", at: (0, 0), facing: 1, layers: [],
+                crowned: true, hostile: false, movement: "walk");
+    }
+
+    private sealed class Figure : IDisposable
+    {
+        public void Dispose()
+        {
+            Disposed = true;
+        }
+
+        internal required string Name { get; set; }
+        internal bool Disposed { get; private set; }
+    }
+}

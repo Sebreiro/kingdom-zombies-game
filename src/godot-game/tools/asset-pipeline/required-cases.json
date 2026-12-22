@@ -7572,8 +7572,8 @@
       "resources": [
         {
           "path": "src/godot-game/content/animation/locomotion-melee.json",
-          "bytes": 8657,
-          "sha256": "1389095165f2c674749a268df1eaff8ed115b3b1c91691b3fe61ef227fd9126f"
+          "bytes": 8719,
+          "sha256": "9472177fa6a7b30f4c823ddc72543d2c55cc6929cb5038f2ba34d746a3343efa"
         },
         {
           "path": "src/godot-game/content/animation/bow.json",

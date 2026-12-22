@@ -5,7 +5,8 @@ namespace KingdomZombies.Foundation.Rig;
 
 /// <summary>
 /// Chooses what the arms of a rigged actor do now. A blow comes before the bow in use, and both come before the bag,
-/// eating, reaching, a bow that is still up, and camp work.
+/// eating, reaching, a bow that is still up, and camp work. A blow keeps the weapon it began with: hands that change in
+/// the middle of it do not turn it into another one.
 /// </summary>
 internal sealed class RigHands
 {
@@ -20,11 +21,10 @@ internal sealed class RigHands
         RigAct? bag = _bag.Advance(subject: subject, elapsed: elapsed);
         _food = Food(item: subject.Right.Item) ?? Food(item: subject.Left.Item)
                 ?? (subject.EatAt.HasValue ? _food : null);
-        if (subject.StrikeAt is { } strike && !aim.Raised)
+        if (subject.StrikeAt is { } strike && !aim.Raised && Strike(subject: subject, start: strike, elapsed: elapsed)
+                is { } blow)
         {
-            double until = subject.StrikeUntil ?? strike;
-            return subject.Aim.HasValue ? Spit(age: elapsed - strike)
-                    : RigStrike.Act(subject: subject, start: strike, until: until, elapsed: elapsed, facts: _facts);
+            return blow;
         }
 
         if (aim.Busy)
@@ -74,6 +74,70 @@ internal sealed class RigHands
     /// <summary>The food a hand held last: a bite that uses it up still shows it.</summary>
     private string? _food;
 
+    /// <summary>The start of the running blow and what it is.</summary>
+    private (double At, string Clip, string Style)? _blow;
+
+    /// <summary>
+    /// Gets the blow or the spit of a running strike. A strike with an aim but without a bow is the spit of a zombie; a
+    /// survivor has only put away the bow it shot with, which shows no blow.
+    /// </summary>
+    private RigAct? Strike(EquipmentProjectionSubject subject, double start, long elapsed)
+    {
+        if (subject.Aim.HasValue)
+        {
+            return subject.Hostile ? Spit(age: elapsed - start) : null;
+        }
+
+        if (_blow?.At != start)
+        {
+            (string clip, string style) = RigStrike.Choose(left: subject.Left, right: subject.Right,
+                    strike: subject.Strike);
+            _blow = (start, clip, style);
+        }
+
+        return RigStrike.Act(clip: _blow.Value.Clip, style: _blow.Value.Style, age: elapsed - start,
+                span: (subject.StrikeUntil ?? start) - start, facts: _facts);
+    }
+
+    private RigAct? Work(string? work, bool still, long elapsed)
+    {
+        return work switch
+        {
+            "Carry" => Repeat(clip: RigNames.Carry, seconds: RigNames.CarrySeconds, elapsed: elapsed) with
+            {
+                HideLeft = true,
+                HideRight = true,
+            },
+            "Build" or "Repair" when still => Repeat(clip: RigNames.Hammer, seconds: 1, elapsed: elapsed) with
+            {
+                Tool = RigNames.Hammer,
+                HideRight = true,
+            },
+            "Chop" when still => Repeat(clip: RigNames.Chop, seconds: 1, elapsed: elapsed) with
+            {
+                Tool = RigNames.Axe,
+                HideLeft = true,
+                HideRight = true,
+            },
+            "Gather" when still => Repeat(clip: RigNames.Gather, seconds: RigNames.GatherSeconds, elapsed: elapsed) with
+            {
+                Into = 0.3,
+                Out = 0.3,
+                HideLeft = true,
+                HideRight = true,
+            },
+            _ => null,
+        };
+    }
+
+    /// <summary>
+    /// Gets a work clip that repeats, at the actor's own point in it, so that workers do not move in step.
+    /// </summary>
+    private RigAct Repeat(string clip, double seconds, long elapsed)
+    {
+        return new RigAct(clip: clip, seek: ((elapsed / 1000.0) + (_facts.Offset * seconds)) % seconds);
+    }
+
     private static bool Showing(double at, long elapsed, double span)
     {
         return elapsed >= at && elapsed - at < span;
@@ -103,37 +167,5 @@ internal sealed class RigHands
                 ? SpitContact - (0.1 * (1 - (Math.Max(val1: 0, val2: age) / RigStrike.LeadMilliseconds)))
                 : SpitContact + ((1 - SpitContact) * (age - RigStrike.LeadMilliseconds) / SpitMilliseconds);
         return new RigAct(clip: RigNames.Spit, seek: Math.Min(val1: 1, val2: seek)) { Into = 0.04 };
-    }
-
-    private static RigAct? Work(string? work, bool still, long elapsed)
-    {
-        double seconds = elapsed / 1000.0;
-        return work switch
-        {
-            "Carry" => new RigAct(clip: RigNames.Carry, seek: seconds % RigNames.CarrySeconds)
-            {
-                HideLeft = true,
-                HideRight = true,
-            },
-            "Build" or "Repair" when still => new RigAct(clip: RigNames.Hammer, seek: seconds % 1)
-            {
-                Tool = RigNames.Hammer,
-                HideRight = true,
-            },
-            "Chop" when still => new RigAct(clip: RigNames.Chop, seek: seconds % 1)
-            {
-                Tool = RigNames.Axe,
-                HideLeft = true,
-                HideRight = true,
-            },
-            "Gather" when still => new RigAct(clip: RigNames.Gather, seek: seconds % RigNames.GatherSeconds)
-            {
-                Into = 0.3,
-                Out = 0.3,
-                HideLeft = true,
-                HideRight = true,
-            },
-            _ => null,
-        };
     }
 }

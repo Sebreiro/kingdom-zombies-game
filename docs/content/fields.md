@@ -5004,7 +5004,7 @@ Source SHA256: `f349279f3b4d4bce1996586c13ae872549d8a37fe10ea365fd8f2168775f819f
 
 ### src/godot-game/content/animation/locomotion-melee.json
 
-Source SHA256: `1389095165f2c674749a268df1eaff8ed115b3b1c91691b3fe61ef227fd9126f`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `9472177fa6a7b30f4c823ddc72543d2c55cc6929cb5038f2ba34d746a3343efa`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5035,7 +5035,10 @@ Source SHA256: `1389095165f2c674749a268df1eaff8ed115b3b1c91691b3fe61ef227fd9126f
 | `/timing/packFrontSeconds` | object | complete children below |
 | `/timing/packFrontSeconds/bag_open` | number | 0.2 |
 | `/timing/packFrontSeconds/bag_close` | number | 0.24 |
-| `/timing/flinchSeconds` | number | 0.25 |
+| `/timing/flinchSeconds` | object | complete children below |
+| `/timing/flinchSeconds/from` | number | 0.02 |
+| `/timing/flinchSeconds/peak` | number | 0.07 |
+| `/timing/flinchSeconds/until` | number | 0.3 |
 | `/timing/gait` | string | "the cycle turns with the distance covered; walk, jog and run blend by speed; phase 0: near foot down" |
 | `/clips` | object | complete children below |
 | `/clips/idle` | object | complete children below |

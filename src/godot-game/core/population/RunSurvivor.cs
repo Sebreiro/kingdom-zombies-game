@@ -34,6 +34,10 @@ internal sealed record RunSurvivor
     internal string MovementPose { get; init; } = "idle";
     internal decimal? MovementAt { get; init; }
     internal decimal? StrikeAt { get; init; }
+
+    /// <summary>Gets how many melee strikes were accepted; after the highest number it goes on below zero.</summary>
+    internal int Strikes { get; init; }
+
     internal CombatAim? StrikeAim { get; init; }
     internal decimal? FlinchAt { get; init; }
 

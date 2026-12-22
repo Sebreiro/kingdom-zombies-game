@@ -81,6 +81,13 @@ internal sealed class RigActor : IDisposable
             return;
         }
 
+        if (frame.Rests && _rested > RestSeconds)
+        {
+            _layers.Show(frame: frame);
+            return;
+        }
+
+        _rested = frame.Rests ? _rested + frame.Delta : 0;
         Request(node: _locoRequest, input: frame.Loco, current: ref _loco);
         Request(node: _fidgetRequest, input: frame.Fidget, current: ref _fidget);
         _tree.Set(property: _seeks[frame.Loco], value: (float)frame.LocoSeek);
@@ -111,6 +118,11 @@ internal sealed class RigActor : IDisposable
     private const float WorldScale = 0.125f;
     private const float ViewMargin = 240;
 
+    /// <summary>
+    /// How long a fallen body in view is still animated: longer than any fade of the tree. Then it keeps its pose.
+    /// </summary>
+    private const double RestSeconds = 0.3;
+
     private static readonly StringName _locoRequest = "parameters/Loco/transition_request";
     private static readonly StringName _fidgetRequest = "parameters/Fidget/transition_request";
     private static readonly StringName _actRequest = "parameters/Act/transition_request";
@@ -119,7 +131,8 @@ internal sealed class RigActor : IDisposable
     private static readonly StringName _fullSeek = "parameters/FullSeek/seek_request";
 
     /// <summary>
-    /// The seek input of every locomotion state. Only the state that shows is positioned; one that fades out runs on.
+    /// The seek input of every locomotion state. Only the state that shows is positioned; one that fades out plays on
+    /// for the time of the fade.
     /// </summary>
     private static readonly Dictionary<string, StringName> _seeks = new(comparer: StringComparer.Ordinal)
     {
@@ -149,6 +162,7 @@ internal sealed class RigActor : IDisposable
     /// <summary>The shown horizontal scale. Setting it again would reach every layer below for nothing.</summary>
     private float _side = WorldScale;
     private float _headSide = 1;
+    private double _rested;
     private string? _loco;
     private string? _fidget;
     private string? _act;

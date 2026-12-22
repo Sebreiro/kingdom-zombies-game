@@ -151,6 +151,7 @@ internal static class RunCombat
             AttackAvailableAt = current.ElapsedMilliseconds + interval,
             StrikeAt = current.ElapsedMilliseconds,
             StrikeAim = aim,
+            Strikes = aim is null ? unchecked(attacker.Strikes + 1) : attacker.Strikes,
         };
     }
 
