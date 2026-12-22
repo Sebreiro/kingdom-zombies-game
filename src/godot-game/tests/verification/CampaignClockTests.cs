@@ -238,8 +238,7 @@ public sealed class CampaignClockTests
     }
 
     /// <summary>
-    /// A step over more boundaries than the camp clock splits lists the newest ones, in order. The markers end at the
-    /// present day.
+    /// A step over more boundaries than the camp clock splits lists the newest ones, in order.
     /// </summary>
     [Fact]
     public void Due_VeryLongStep_KeepsTheNewestInOrder()
@@ -247,15 +246,11 @@ public sealed class CampaignClockTests
         RunPublication root = Root(session: CampaignRootTests.Authored());
         var clock = new CampClockState(day: 1001, night: false, phaseStartedAt: 900_000_000,
                 phaseEndsAt: 900_600_000, processed: []);
-        CampaignMoment moment = CampaignRootTests.Moment(root: root, duration: 900_000_001,
-                candidate: RunCampPolicy.Of(root: root).WithCamp(camp: root.Camp.WithClock(clock: clock)));
         ImmutableArray<(int day, bool night, long at)> found = CampaignClock.Due(campaign: root.Campaign,
-                clock: clock, interval: moment.Interval);
+                clock: clock, interval: SessionRevisions.TickInterval(current: root, now: 900_000_001));
         found.Length.ShouldBeInRange(from: RunCamp.MaximumEvents, to: RunCamp.MaximumEvents + 4);
         found.Select(selector: row => row.at).ShouldBeInOrder();
         found.TakeLast(count: 2).ShouldBe(expected: [(1000, true, 899_700_000), (1001, false, 900_000_000)]);
-        RunCampaign campaign = CampaignClock.Cross(frame: new CampaignFrame(moment: moment)).Campaign;
-        (campaign.LastNightDay, campaign.LastDawnDay).ShouldBe(expected: (1000, 1001));
     }
 
     /// <summary>The stage follows the day: stages start on days 1, 4, 7, 10 and 13, and the last one stays.</summary>

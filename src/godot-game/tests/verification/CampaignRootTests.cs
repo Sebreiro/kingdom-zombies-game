@@ -1,13 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core;
 using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Campaign;
+using KingdomZombies.Core.Campaign.Army;
 using KingdomZombies.Core.Campaign.Outcome;
 using KingdomZombies.Core.Campaign.Portals;
+using KingdomZombies.Core.Campaign.Waves;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
@@ -378,6 +382,298 @@ public sealed class CampaignRootTests
         CampSeamTests.Root(session: session).Campaign.Portals[0].DestroyedAt.ShouldBe(expected: 0);
     }
 
+    /// <summary>
+    /// A state with every kind of row restores with the same bytes: a wave of each kind, a zombie with its record, two
+    /// warrior sides, an order for each side and two spans. So does a won run whose card is closed. A second zombie has
+    /// no record, and the wave of the first one may be gone.
+    /// </summary>
+    [Fact]
+    public void CampaignChecks_FullState_RestoresByteIdentical()
+    {
+        FoundationSession full = Full();
+        RunCampaign campaign = CampSeamTests.Root(session: full).Campaign;
+        campaign.Waves.Select(selector: wave => wave.Kind).ShouldBe(expected: [WaveKind.Defense, WaveKind.Regular,
+            WaveKind.Retaliation]);
+        campaign.Waves[1].Inputs.Weights.ShouldBe(expected: [50, 20, 10, 10, 5, 5, 0]);
+        campaign.Zombies.ShouldHaveSingleItem().StopX.ShouldBe(expected: 12.5m);
+        campaign.Orders.Select(selector: order => (order.Id, order.Side, order.Phase, order.Members[0])).ShouldBe(
+                expected:
+                [
+                    ("assault.left.2", SiteSide.Left, AssaultPhase.Returning, "survivor-02"),
+                    ("assault.right.3", SiteSide.Right, AssaultPhase.Outbound, "survivor-03"),
+                ]);
+        Lists(campaign: campaign).ShouldBe(expected: 10);
+        Repeats(session: full);
+        CampOrderTests.Seed(session: full, edit: root => Rows(root: root, name: "Waves").RemoveAt(index: 1));
+        Repeats(session: full);
+        FoundationSession won = Won();
+        CampSeamTests.Root(session: won).Campaign.Outcome.VictoryDay.ShouldBe(expected: 1);
+        Repeats(session: won);
+        CampOrderTests.Seed(session: won, edit: Outcome(("DefeatAt", 1000), ("DefeatDay", 1), ("NoSurvivors", true)));
+        Repeats(session: won);
+    }
+
+    /// <summary>
+    /// A wave is stored by value: a count, a window, a stage, a quality and weights that no table row has are no reason
+    /// to refuse it. Every limit itself is still accepted.
+    /// </summary>
+    [Fact]
+    public void CampaignChecks_ChangedTable_IsNoReason()
+    {
+        FoundationSession session = Full();
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            Input(index: 0, member: "Count", value: 1000)(obj: root);
+            Input(index: 0, member: "WindowMs", value: 600_000)(obj: root);
+            Input(index: 0, member: "Stage", value: 100)(obj: root);
+            Input(index: 0, member: "Quality", value: "retired")(obj: root);
+            Input(index: 0, member: "Weights", value: new JsonArray(0, 0, 0, 0, 0, 0, 100))(obj: root);
+            Put(list: "Waves", index: 0, member: "ReadyAt", value: 601_000)(obj: root);
+            Put(list: "Waves", index: 1, member: "Released", value: 10)(obj: root);
+            Put(list: "Portals", index: 1, member: "Health", value: 1_000_000)(obj: root);
+            Put(list: "Zombies", index: 0, member: "StopX", value: -320_000)(obj: root);
+            Put(list: "Explored", index: 0, member: "From", value: -320_000)(obj: root);
+            Put(list: "Explored", index: 1, member: "To", value: 320_000)(obj: root);
+            Section(root: root)["LastMark"] = 1000;
+        });
+        WaveInputs inputs = CampSeamTests.Root(session: session).Campaign.Waves[0].Inputs;
+        (inputs.Count, inputs.WindowMs, inputs.Stage, inputs.Quality).ShouldBe(expected: (1000, 600_000L, 100,
+                "retired"));
+        inputs.Weights.ShouldBe(expected: [0, 0, 0, 0, 0, 0, 100]);
+        CampOrderTests.Seed(session: session, edit: root => Many(root: root, waves: 256, spans: 64));
+        Repeats(session: session);
+    }
+
+    /// <summary>
+    /// Another random contract, a number below its first value, a day marker after the present day and a mark after the
+    /// present time are refused. A campaign without portals has no entry and no number.
+    /// </summary>
+    [Fact]
+    public void CampaignChecks_WrongCounters_AreRefused()
+    {
+        string[] lists = ["Waves", "Zombies", "Warriors", "Orders", "Explored"];
+        JsonObject full = JsonNode.Parse(utf8Json: Full().CaptureRunSnapshot()).ShouldNotBeNull().AsObject();
+        Refused(session: Full(), problem: "COUNTERS", edits:
+        [
+            Number(member: "RuntimeContract", value: "other"), Number(member: "NextTrigger", value: 0),
+            Number(member: "NextTrigger", value: -1), Number(member: "LastZombie", value: -1),
+            Number(member: "LastOrder", value: -1), Number(member: "LastNightDay", value: -1),
+            Number(member: "LastNightDay", value: 2), Number(member: "LastDawnDay", value: -1),
+            Number(member: "LastDawnDay", value: 2), Number(member: "LastMark", value: -1),
+            Number(member: "LastMark", value: 1001), root => Rows(root: root, name: "Portals").Clear(),
+        ]);
+        Refused(session: SurvivorsMeleeTests.Start(), problem: "COUNTERS", edits:
+        [
+            Number(member: "Seed", value: 1), Number(member: "NextTrigger", value: 1),
+            Number(member: "LastZombie", value: 1), Number(member: "LastOrder", value: 1),
+            Number(member: "LastDawnDay", value: 1), Number(member: "LastNightDay", value: 1),
+            root =>
+            {
+                root["Elapsed"] = 1;
+                CampSeamTests.Section(root: root, name: "Clock")["PhaseEndsAt"] = 600_000;
+                Section(root: root)["LastMark"] = 1;
+            },
+            .. lists.Select(selector: name =>
+                    (Action<JsonObject>)(root => Rows(root: root, name: name).Add(item: Row(root: full, name: name,
+                            index: 0).DeepClone()))),
+            Outcome(("DefeatAt", 0), ("DefeatDay", 1), ("NoSurvivors", true)),
+        ]);
+    }
+
+    /// <summary>A portal with a time outside the run or a negative number of defenses is refused.</summary>
+    [Fact]
+    public void CampaignChecks_WrongPortalHistory_IsRefused()
+    {
+        Refused(session: Full(), problem: "PORTALS", edits:
+        [
+            Put(list: "Portals", index: 0, member: "DestroyedAt", value: 1001),
+            Put(list: "Portals", index: 0, member: "DestroyedAt", value: -1),
+            Put(list: "Portals", index: 1, member: "LastDefenseAt", value: 1001),
+            Put(list: "Portals", index: 1, member: "LastDefenseAt", value: -1),
+            Put(list: "Portals", index: 1, member: "Defenses", value: -1),
+        ]);
+    }
+
+    /// <summary>The reader refuses a missing list inside a row, so no check sees an array that is not there.</summary>
+    [Fact]
+    public void CampaignChecks_NoWeightsOrMembers_AreRefused()
+    {
+        FoundationSession session = Full();
+        byte[] baseline = session.CaptureRunSnapshot();
+        CampSeamTests.RejectEdit(session: session, baseline: baseline, edit: Input(index: 1, member: "Weights",
+                value: null));
+        CampSeamTests.RejectEdit(session: session, baseline: baseline, edit: Put(list: "Orders", index: 0,
+                member: "Members", value: null));
+    }
+
+    /// <summary>
+    /// A wave with a wrong order, ID, kind, source, number, time or input is refused, and so are more waves than the
+    /// limit.
+    /// </summary>
+    [Fact]
+    public void CampaignChecks_ImpossibleWaves_AreRefused()
+    {
+        Refused(session: Full(), problem: "WAVES", edits:
+        [
+            root => Rows(root: root, name: "Waves").Add(item: Taken(rows: Rows(root: root, name: "Waves"), index: 0)),
+            root =>
+            {
+                JsonNode twin = Row(root: root, name: "Waves", index: 0).DeepClone();
+                twin["Trigger"] = 5;
+                Rows(root: root, name: "Waves").Insert(index: 0, item: twin);
+            },
+            Put(list: "Waves", index: 0, member: "Kind", value: 3), Put(list: "Waves", index: 0, member: "Kind",
+                    value: 2),
+            Put(list: "Waves", index: 0, member: "Id", value: "wave.defense.left.portal.3.1"),
+            Put(list: "Waves", index: 0, member: "Id", value: "wave.defense.left.portal.2.0"),
+            Put(list: "Waves", index: 0, member: "Id", value: "wave.defense.left.portal.2.01"),
+            Put(list: "Waves", index: 0, member: "Id", value: "wave.defense.left.portal.2."),
+            Put(list: "Waves", index: 0, member: "Id", value: "wave.defense.left.portal.2.+1"),
+            Put(list: "Waves", index: 0, member: "Id", value: "wave.defense.left.portal.2.2147483648"),
+            Put(list: "Waves", index: 1, member: "Id", value: "wave.regular.x.right.portal.1"),
+            Put(list: "Waves", index: 1, member: "Id", value: "wave.regular.1.right.portal.2"),
+            Put(list: "Waves", index: 1, member: "Id", value: "wave.regular.right.portal.1"),
+            Put(list: "Waves", index: 2, member: "Id", value: "wave.retaliation.left.portal.9.right.portal.1"),
+            Put(list: "Waves", index: 2, member: "Id", value: "wave.retaliation.right.portal.1.right.portal.1"),
+            Source(index: 0, source: "left.portal.9", id: "wave.defense.left.portal.9.1"),
+            Source(index: 0, source: "left.portal.1", id: "wave.defense.left.portal.1.1"),
+            Put(list: "Waves", index: 0, member: "Trigger", value: 1),
+            Put(list: "Waves", index: 0, member: "Trigger", value: 6),
+            Put(list: "Waves", index: 0, member: "Trigger", value: 0),
+            Put(list: "Waves", index: 0, member: "TriggeredAt", value: 1001),
+            Put(list: "Waves", index: 0, member: "TriggeredAt", value: -1),
+            Put(list: "Waves", index: 0, member: "ReadyAt", value: 899),
+            Put(list: "Waves", index: 0, member: "ReadyAt", value: 601_001),
+            Put(list: "Waves", index: 0, member: "ReadyAt", value: long.MaxValue),
+            Put(list: "Waves", index: 1, member: "StartedAt", value: 99),
+            Put(list: "Waves", index: 1, member: "StartedAt", value: 1001),
+            Put(list: "Waves", index: 1, member: "StartedAt", value: null),
+            Put(list: "Waves", index: 1, member: "Released", value: 11),
+            Put(list: "Waves", index: 1, member: "Released", value: -1),
+            Input(index: 1, member: "Count", value: 0), Input(index: 1, member: "Count", value: 1001),
+            Input(index: 1, member: "WindowMs", value: 0), Input(index: 1, member: "WindowMs", value: 600_001),
+            Input(index: 1, member: "Stage", value: -1), Input(index: 1, member: "Stage", value: 101),
+            Input(index: 1, member: "Quality", value: ""),
+            Input(index: 1, member: "Weights", value: new JsonArray(50, 20, 10, 10, 5, 5)),
+            Input(index: 1, member: "Weights", value: new JsonArray(50, 20, 10, 10, 5, 5, 0, 0)),
+            Input(index: 1, member: "Weights", value: new JsonArray(50, 20, 10, 10, 5, 10, -5)),
+            Input(index: 1, member: "Weights", value: new JsonArray(50, 20, 10, 10, 5, 5, 1)),
+            Input(index: 1, member: "Weights", value: new JsonArray(int.MaxValue, int.MaxValue, 0, 0, 0, 0, 0)),
+            root => Many(root: root, waves: 257, spans: 0),
+        ]);
+    }
+
+    /// <summary>
+    /// A zombie record with a wrong order, number, body, mode, portal, direction or stop is refused.
+    /// </summary>
+    [Fact]
+    public void CampaignChecks_ImpossibleZombies_AreRefused()
+    {
+        string[] wrong = ["zombie-1", "zombie-0000001", "zombie-000000", "zombie-000009", "zombie-000003",
+            "zombie-000004", "survivor-02"];
+        Refused(session: Full(), problem: "ZOMBIES", edits:
+        [
+            root => Twin(root: root, list: "Zombies", id: "zombie-000002", index: 0),
+            root => Twin(root: root, list: "Zombies", id: "zombie-000001", index: 0),
+            .. wrong.Select(selector: id => Put(list: "Zombies", index: 0, member: "Id", value: id)),
+            Put(list: "Zombies", index: 0, member: "WaveId", value: ""),
+            Put(list: "Zombies", index: 0, member: "SourceId", value: "left.portal.9"),
+            Put(list: "Zombies", index: 0, member: "DestinationId", value: "left.portal.9"),
+            Put(list: "Zombies", index: 0, member: "TargetId", value: ""),
+            Put(list: "Zombies", index: 0, member: "Mode", value: 2),
+            Put(list: "Zombies", index: 0, member: "Direction", value: 2),
+            Put(list: "Zombies", index: 0, member: "Direction", value: -2),
+            Put(list: "Zombies", index: 0, member: "StopX", value: 320_000.001m),
+            Put(list: "Zombies", index: 0, member: "StopX", value: -320_000.001m),
+        ]);
+    }
+
+    /// <summary>A side for nobody, for a zombie or in the middle is refused, and so is a wrong order.</summary>
+    [Fact]
+    public void CampaignChecks_ImpossibleWarriors_AreRefused()
+    {
+        Refused(session: Full(), problem: "WARRIORS", edits:
+        [
+            root => Rows(root: root, name: "Warriors").Add(item: Taken(rows: Rows(root: root, name: "Warriors"),
+                    index: 0)),
+            Put(list: "Warriors", index: 1, member: "SurvivorId", value: "survivor-02"),
+            Put(list: "Warriors", index: 1, member: "SurvivorId", value: "survivor-99"),
+            Put(list: "Warriors", index: 1, member: "SurvivorId", value: "zombie-000001"),
+            Put(list: "Warriors", index: 0, member: "Side", value: 2),
+            Put(list: "Warriors", index: 0, member: "Side", value: 3),
+        ]);
+    }
+
+    /// <summary>
+    /// A second order on a side, a wrong ID, portal, phase, member or time is refused.
+    /// </summary>
+    [Fact]
+    public void CampaignChecks_ImpossibleOrders_AreRefused()
+    {
+        Refused(session: Full(), problem: "ORDERS", edits:
+        [
+            root =>
+            {
+                Twin(root: root, list: "Orders", id: "assault.left.1", index: 0);
+                Row(root: root, name: "Orders", index: 0)["Members"] = new JsonArray("survivor-04");
+            },
+            root => Rows(root: root, name: "Orders").Add(item: Taken(rows: Rows(root: root, name: "Orders"),
+                    index: 0)),
+            Put(list: "Orders", index: 0, member: "Id", value: "assault.right.2"),
+            Put(list: "Orders", index: 0, member: "Id", value: "assault.left.4"),
+            Put(list: "Orders", index: 0, member: "Id", value: "assault.left.02"),
+            Put(list: "Orders", index: 0, member: "Id", value: "assault.left.0"),
+            Put(list: "Orders", index: 1, member: "Side", value: 2),
+            Put(list: "Orders", index: 0, member: "PortalId", value: "left.portal.9"),
+            Put(list: "Orders", index: 0, member: "PortalId", value: "right.portal.1"),
+            Put(list: "Orders", index: 0, member: "Phase", value: 2),
+            Put(list: "Orders", index: 0, member: "Members", value: new JsonArray()),
+            Put(list: "Orders", index: 0, member: "Members", value: new JsonArray("survivor-02", "survivor-02")),
+            Put(list: "Orders", index: 1, member: "Members", value: new JsonArray("survivor-02")),
+            Put(list: "Orders", index: 0, member: "Members", value: new JsonArray("survivor-99")),
+            Put(list: "Orders", index: 0, member: "Members", value: new JsonArray("zombie-000001")),
+            Put(list: "Orders", index: 0, member: "Payer", value: ""),
+            Put(list: "Orders", index: 0, member: "StartedAt", value: 1001),
+            Put(list: "Orders", index: 0, member: "StartedAt", value: -1),
+        ]);
+    }
+
+    /// <summary>Spans that are turned around, off the map, out of order, overlapping or too many are refused.</summary>
+    [Fact]
+    public void CampaignChecks_ImpossibleSpans_AreRefused()
+    {
+        Refused(session: Full(), problem: "EXPLORED", edits:
+        [
+            Put(list: "Explored", index: 0, member: "To", value: -1001),
+            Put(list: "Explored", index: 0, member: "From", value: -320_001),
+            Put(list: "Explored", index: 1, member: "To", value: 320_001),
+            root => Rows(root: root, name: "Explored").Add(item: Taken(rows: Rows(root: root, name: "Explored"),
+                    index: 0)),
+            Put(list: "Explored", index: 1, member: "From", value: 5),
+            root => Many(root: root, waves: 0, spans: 65),
+        ]);
+    }
+
+    /// <summary>
+    /// An end without its day, after the present time or without its reason is refused: a victory needs six destroyed
+    /// portals, a closed card a victory, and a defeat a cause.
+    /// </summary>
+    [Fact]
+    public void CampaignChecks_ImpossibleOutcomes_AreRefused()
+    {
+        Refused(session: Full(), problem: "OUTCOME", edits: [Outcome(("VictoryAt", 500), ("VictoryDay", 1))]);
+        Refused(session: Won(), problem: "OUTCOME", edits:
+        [
+            Outcome(("VictoryDay", null)), Outcome(("VictoryAt", null)), Outcome(("VictoryAt", 1001)),
+            Outcome(("VictoryAt", -1)), Outcome(("VictoryDay", 0)), Outcome(("VictoryDay", 2)),
+            Outcome(("VictoryAt", null), ("VictoryDay", null)), Outcome(("DefeatAt", 1000), ("DefeatDay", 1)),
+            Outcome(("DefeatAt", 1000), ("NoSurvivors", true)), Outcome(("DefeatDay", 1), ("NoSurvivors", true)),
+            Outcome(("DefeatAt", 1001), ("DefeatDay", 1), ("NoSurvivors", true)),
+            Outcome(("DefeatAt", 1000), ("DefeatDay", 2), ("NoSurvivors", true)),
+            Outcome(("NoSurvivors", true)), Outcome(("MainDestroyed", true)),
+        ]);
+    }
+
     /// <summary>Gets the campaign section of a captured snapshot.</summary>
     internal static JsonObject Section(JsonObject root)
     {
@@ -417,6 +713,155 @@ public sealed class CampaignRootTests
         return new CampaignMoment(previous: root, interval: SessionRevisions.TickInterval(current: root,
                 now: root.ElapsedMilliseconds + duration), campaign: campaign ?? root.Campaign,
                 candidate: candidate ?? RunCampPolicy.Of(root: root), loot: root.Loot);
+    }
+
+    /// <summary>
+    /// Gives an authored run at 1,000 ms with a row in every list of the campaign. The first left portal is destroyed.
+    /// Some zombie bodies have no record: they serve the edits that change an ID.
+    /// </summary>
+    private static FoundationSession Full()
+    {
+        FoundationSession session = Authored(destroyed: ["left.portal.1"]);
+        session.Step(elapsedMilliseconds: 1000);
+        string[] bodies = ["zombie-000000", "zombie-000001", "zombie-000002", "zombie-000009", "zombie-0000001",
+            "zombie-1"];
+        foreach (string id in bodies.Append(element: "zombie-000003"))
+        {
+            CampSafetyTests.Threat(session: session, id: id, x: 200_000, health: 1);
+        }
+
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            foreach (string id in bodies)
+            {
+                CampSafetyTests.Survivor(root: root, id: id)["Role"] = "shambler";
+            }
+
+            JsonObject campaign = Section(root: root);
+            campaign["NextTrigger"] = 6;
+            campaign["LastZombie"] = 5;
+            campaign["LastOrder"] = 3;
+            foreach ((string name, JsonNode? rows) in JsonNode.Parse(json: """
+                    {"Waves":[{"Id":"wave.defense.left.portal.2.1","Kind":0,"SourceId":"left.portal.2","Trigger":3,
+                    "TriggeredAt":900,"ReadyAt":2900,"Inputs":{"Stage":0,"Count":4,"WindowMs":10000,
+                    "Weights":[100,0,0,0,0,0,0],"Quality":"poor"},"StartedAt":null,"Released":0},
+                    {"Id":"wave.regular.1.right.portal.1","Kind":2,"SourceId":"right.portal.1","Trigger":1,
+                    "TriggeredAt":100,"ReadyAt":100,"Inputs":{"Stage":1,"Count":10,"WindowMs":180000,
+                    "Weights":[50,20,10,10,5,5,0],"Quality":"poor"},"StartedAt":100,"Released":1},
+                    {"Id":"wave.retaliation.left.portal.1.right.portal.1","Kind":1,"SourceId":"right.portal.1",
+                    "Trigger":2,"TriggeredAt":100,"ReadyAt":100,"Inputs":{"Stage":1,"Count":10,"WindowMs":180000,
+                    "Weights":[50,20,10,10,5,5,0],"Quality":"poor"},"StartedAt":null,"Released":0}],
+                    "Zombies":[{"Id":"zombie-000001","WaveId":"wave.regular.1.right.portal.1",
+                    "SourceId":"right.portal.1","Mode":1,"DestinationId":"left.portal.1","TargetId":"main",
+                    "Direction":-1,"StopX":12.5}],
+                    "Warriors":[{"SurvivorId":"survivor-02","Side":0},{"SurvivorId":"survivor-03","Side":1}],
+                    "Orders":[{"Id":"assault.left.2","Side":0,"PortalId":"left.portal.1","Phase":1,
+                    "Members":["survivor-02"],"Payer":"survivor-01","StartedAt":500},
+                    {"Id":"assault.right.3","Side":1,"PortalId":"right.portal.1","Phase":0,
+                    "Members":["survivor-03"],"Payer":"survivor-01","StartedAt":600}],
+                    "Explored":[{"From":-1000,"To":5},{"From":7,"To":900}]}
+                    """).ShouldNotBeNull().AsObject())
+            {
+                campaign[name] = rows.ShouldNotBeNull().DeepClone();
+            }
+        });
+        return session;
+    }
+
+    /// <summary>Gives an authored run at 1,000 ms that is won, with a closed card.</summary>
+    private static FoundationSession Won()
+    {
+        FoundationSession session = Authored(destroyed: ["left.portal.1", "left.portal.2", "left.portal.3",
+            "right.portal.1", "right.portal.2", "right.portal.3"]);
+        session.Step(elapsedMilliseconds: 1000);
+        CampOrderTests.Seed(session: session, edit: Outcome(("VictoryAt", 500), ("VictoryDay", 1),
+                ("Dismissed", true)));
+        return session;
+    }
+
+    /// <summary>
+    /// Tries each edit on the captured state of the session. Each one must be refused with this problem, and the
+    /// session must keep its root and its bytes.
+    /// </summary>
+    private static void Refused(FoundationSession session, string problem, Action<JsonObject>[] edits)
+    {
+        byte[] baseline = session.CaptureRunSnapshot();
+        foreach (Action<JsonObject> edit in edits)
+        {
+            CampSeamTests.RejectEdit(session: session, baseline: baseline, edit: edit,
+                    problem: "RUN_SNAPSHOT_CAMPAIGN_" + problem);
+        }
+    }
+
+    /// <summary>Restores the captured state into a new session and compares the bytes.</summary>
+    private static void Repeats(FoundationSession session)
+    {
+        byte[] captured = session.CaptureRunSnapshot();
+        Restored(data: captured).CaptureRunSnapshot().ShouldBe(expected: captured);
+    }
+
+    private static Action<JsonObject> Number(string member, JsonNode value)
+    {
+        return root => Section(root: root)[member] = value;
+    }
+
+    private static Action<JsonObject> Put(string list, int index, string member, JsonNode? value)
+    {
+        return root => Row(root: root, name: list, index: index)[member] = value;
+    }
+
+    private static Action<JsonObject> Input(int index, string member, JsonNode? value)
+    {
+        return root => Row(root: root, name: "Waves", index: index)["Inputs"].ShouldNotBeNull()[member] = value;
+    }
+
+    /// <summary>Moves a wave to another source together with its ID, so only the source is wrong.</summary>
+    private static Action<JsonObject> Source(int index, string source, string id)
+    {
+        return root =>
+        {
+            Put(list: "Waves", index: index, member: "SourceId", value: source)(obj: root);
+            Put(list: "Waves", index: index, member: "Id", value: id)(obj: root);
+        };
+    }
+
+    private static Action<JsonObject> Outcome(params (string member, JsonNode? value)[] members)
+    {
+        return root =>
+        {
+            JsonNode outcome = Section(root: root)["Outcome"].ShouldNotBeNull();
+            foreach ((string member, JsonNode? value) in members)
+            {
+                outcome[member] = value;
+            }
+        };
+    }
+
+    /// <summary>Puts a copy of the first row with another ID into its list.</summary>
+    private static void Twin(JsonObject root, string list, string id, int index)
+    {
+        JsonNode twin = Row(root: root, name: list, index: 0).DeepClone();
+        twin["Id"] = id;
+        Rows(root: root, name: list).Insert(index: index, item: twin);
+    }
+
+    /// <summary>Replaces the waves and the spans by the given numbers of valid ones.</summary>
+    private static void Many(JsonObject root, int waves, int spans)
+    {
+        JsonNode wave = Row(root: root, name: "Waves", index: 0).DeepClone();
+        Section(root: root)["NextTrigger"] = waves + 1;
+        Section(root: root)["Waves"] = new JsonArray(items: [.. Enumerable.Range(start: 1, count: waves)
+                .Select(selector: number => (number, id: "wave.defense.left.portal.2." + number.ToString(
+                        provider: CultureInfo.InvariantCulture)))
+                .OrderBy(keySelector: row => row.id, comparer: StringComparer.Ordinal).Select(selector: row =>
+                {
+                    JsonNode next = wave.DeepClone();
+                    next["Id"] = row.id;
+                    next["Trigger"] = row.number;
+                    return next;
+                })]);
+        Section(root: root)["Explored"] = new JsonArray(items: [.. Enumerable.Range(start: 0, count: spans)
+                .Select(selector: number => new JsonObject { ["From"] = number * 10, ["To"] = (number * 10) + 5 })]);
     }
 
     /// <summary>

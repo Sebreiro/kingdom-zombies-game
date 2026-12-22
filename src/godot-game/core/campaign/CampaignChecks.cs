@@ -1,37 +1,85 @@
 using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Camp.Territory;
+using KingdomZombies.Core.Campaign.Army;
+using KingdomZombies.Core.Campaign.Definitions;
+using KingdomZombies.Core.Campaign.Discovery;
+using KingdomZombies.Core.Campaign.Outcome;
 using KingdomZombies.Core.Campaign.Portals;
+using KingdomZombies.Core.Campaign.Waves;
+using KingdomZombies.Core.Campaign.Zombies;
+using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Campaign;
 
 /// <summary>
 /// Refuses a restored run whose campaign cannot have come from play. The limits are fixed and do not follow the
-/// tables, so a changed table never refuses a snapshot.
+/// tables, so a changed table never refuses a snapshot. Two states are accepted on purpose: a zombie row without a
+/// record, which never moves, and a record whose wave is already gone. A warrior or a squad member may also be dead,
+/// because the rules remove it in the next moment.
 /// </summary>
 internal static class CampaignChecks
 {
     internal const int PortalCount = 6;
     internal const decimal MaximumPortalHealth = 1_000_000;
+    internal const int MaximumWaves = 256;
+    internal const int MaximumWaveCount = 1000;
+    internal const long MaximumWaveMilliseconds = 600_000;
+    internal const int MaximumSpans = 64;
 
     internal static void Validate(RunPublication root)
     {
-        ValidatePortals(campaign: root.Campaign, territory: root.Camp.Territory);
-    }
-
-    /// <summary>
-    /// Accepts no portal, or the six of the territory in ordinal order. A destroyed portal needs a territory row that
-    /// is not active. The reverse is no rule: a territory row can be inactive while the campaign portal lives.
-    /// </summary>
-    private static void ValidatePortals(RunCampaign campaign, CampTerritoryState territory)
-    {
-        if (campaign.IsEmpty)
+        ValidateCounters(root: root);
+        if (root.Campaign.IsEmpty)
         {
             return;
         }
 
+        ValidatePortals(root: root);
+        ValidateWaves(root: root);
+        ValidateZombies(root: root);
+        ValidateWarriors(root: root);
+        ValidateOrders(root: root);
+        ValidateExplored(spans: root.Campaign.Explored);
+        ValidateOutcome(root: root);
+    }
+
+    /// <summary>
+    /// Refuses another random contract, a counter below its first value, a day marker after the present day and a mark
+    /// after the present time. An empty campaign has no entry and only zeros.
+    /// </summary>
+    private static void ValidateCounters(RunPublication root)
+    {
+        RunCampaign campaign = root.Campaign;
+        int day = root.Camp.Clock.Day;
+        Require(valid: StringComparer.Ordinal.Equals(x: campaign.RuntimeContract, y: ReplayRandom.PinnedRuntimeContract)
+                && campaign.NextTrigger >= (campaign.IsEmpty ? 0 : 1) && campaign.LastZombie >= 0
+                && campaign.LastOrder >= 0 && campaign.LastNightDay >= 0 && campaign.LastNightDay <= day
+                && campaign.LastDawnDay >= 0 && campaign.LastDawnDay <= day
+                && Past(time: campaign.LastMark, now: root.ElapsedMilliseconds), problem: "COUNTERS");
+        Require(valid: !campaign.IsEmpty || (campaign.Seed == 0 && campaign.NextTrigger == 0
+                && campaign.LastZombie == 0 && campaign.LastOrder == 0 && campaign.LastNightDay == 0
+                && campaign.LastDawnDay == 0 && campaign.LastMark == 0 && campaign.Waves.IsEmpty
+                && campaign.Zombies.IsEmpty && campaign.Warriors.IsEmpty && campaign.Orders.IsEmpty
+                && campaign.Explored.IsEmpty && campaign.Outcome == CampaignOutcome.Open), problem: "COUNTERS");
+    }
+
+    /// <summary>
+    /// Accepts the six portals of the territory in ordinal order. A destroyed portal needs a territory row that is not
+    /// active. The reverse is no rule: a territory row can be inactive while the campaign portal lives.
+    /// </summary>
+    private static void ValidatePortals(RunPublication root)
+    {
+        RunCampaign campaign = root.Campaign;
+        CampTerritoryState territory = root.Camp.Territory;
         Require(valid: campaign.Portals.Length == PortalCount && campaign.Portals.Select(selector: portal => portal.Id)
                 .SequenceEqual(second: territory.Portals.Select(selector: portal => portal.Id)
                         .Order(comparer: StringComparer.Ordinal), comparer: StringComparer.Ordinal),
@@ -41,8 +89,194 @@ internal static class CampaignChecks
             bool destroyed = portal.DestroyedAt is not null;
             Require(valid: portal.Health is >= 0 and <= MaximumPortalHealth && (portal.Health == 0) == destroyed
                     && !(destroyed && territory.Portals.Any(predicate: row => row.Active
-                            && StringComparer.Ordinal.Equals(x: row.Id, y: portal.Id))), problem: "PORTALS");
+                            && StringComparer.Ordinal.Equals(x: row.Id, y: portal.Id)))
+                    && Past(time: portal.DestroyedAt, now: root.ElapsedMilliseconds)
+                    && Past(time: portal.LastDefenseAt, now: root.ElapsedMilliseconds) && portal.Defenses >= 0,
+                    problem: "PORTALS");
         }
+    }
+
+    private static void ValidateWaves(RunPublication root)
+    {
+        RunCampaign campaign = root.Campaign;
+        Require(valid: campaign.Waves.Length <= MaximumWaves
+                && Ascending(ids: campaign.Waves.Select(selector: wave => wave.Id))
+                && campaign.Waves.DistinctBy(keySelector: wave => wave.Trigger).Count() == campaign.Waves.Length,
+                problem: "WAVES");
+        foreach (CampaignWave wave in campaign.Waves)
+        {
+            Require(valid: ValidSource(campaign: campaign, wave: wave) && wave.Trigger >= 1
+                    && wave.Trigger < campaign.NextTrigger && ValidTimes(wave: wave, now: root.ElapsedMilliseconds)
+                    && ValidInputs(inputs: wave.Inputs) && wave.Released >= 0 && wave.Released <= wave.Inputs.Count
+                    && (wave.Released == 0 || wave.StartedAt is not null), problem: "WAVES");
+        }
+    }
+
+    /// <summary>Checks that the source lives and that the ID is the one for this kind and source.</summary>
+    private static bool ValidSource(RunCampaign campaign, CampaignWave wave)
+    {
+        string source = wave.SourceId;
+        return campaign.Portals.Any(predicate: portal => portal.DestroyedAt is null
+                && StringComparer.Ordinal.Equals(x: portal.Id, y: source)) && wave.Kind switch
+                {
+                    WaveKind.Regular => Numbered(id: wave.Id, prefix: "wave.regular.", suffix: "." + source,
+                            maximum: int.MaxValue),
+                    WaveKind.Defense => Numbered(id: wave.Id, prefix: "wave.defense." + source + ".",
+                            maximum: int.MaxValue),
+                    WaveKind.Retaliation => campaign.Portals.Any(predicate: portal =>
+                            !StringComparer.Ordinal.Equals(x: portal.Id, y: source) && StringComparer.Ordinal.Equals(
+                                    x: wave.Id, y: "wave.retaliation." + portal.Id + "." + source)),
+                    _ => false,
+                };
+    }
+
+    /// <summary>A wave is triggered, then ready, then started. Only the ready time may lie after now.</summary>
+    private static bool ValidTimes(CampaignWave wave, long now)
+    {
+        return Past(time: wave.TriggeredAt, now: now) && wave.ReadyAt >= wave.TriggeredAt
+                && wave.ReadyAt - MaximumWaveMilliseconds <= now && Past(time: wave.StartedAt, now: now)
+                && !(wave.StartedAt < wave.ReadyAt);
+    }
+
+    /// <summary>The weights are integers in archetype order that add up to 100.</summary>
+    private static bool ValidInputs(WaveInputs inputs)
+    {
+        return inputs.Stage is >= 0 and <= ProgressionReader.MaximumStages
+                && inputs.Count is >= 1 and <= MaximumWaveCount
+                && inputs.WindowMs is >= 1 and <= MaximumWaveMilliseconds && RunCamp.ValidId(id: inputs.Quality)
+                && inputs.Weights.Length == ProgressionReader.ArchetypeIds.Length
+                && inputs.Weights.All(predicate: weight => weight is >= 0 and <= 100) && inputs.Weights.Sum() == 100;
+    }
+
+    private static void ValidateZombies(RunPublication root)
+    {
+        RunCampaign campaign = root.Campaign;
+        Require(valid: Ascending(ids: campaign.Zombies.Select(selector: record => record.Id)), problem: "ZOMBIES");
+        HashSet<string> bodies = Ids(rows: root.Population.Survivors.Where(predicate: row => row.Hostile
+                && ProgressionReader.ArchetypeIds.Contains(value: row.Role, comparer: StringComparer.Ordinal)));
+        foreach (ZombieRecord record in campaign.Zombies)
+        {
+            Require(valid: Numbered(id: record.Id, prefix: "zombie-", maximum: campaign.LastZombie, format: "D6")
+                    && bodies.Contains(item: record.Id) && RunCamp.ValidId(id: record.WaveId)
+                    && Known(campaign: campaign, portalId: record.SourceId) && Enum.IsDefined(value: record.Mode)
+                    && (record.DestinationId is null || Known(campaign: campaign, portalId: record.DestinationId))
+                    && (record.TargetId is null || RunCamp.ValidId(id: record.TargetId))
+                    && record.Direction is >= -1 and <= 1
+                    && record.StopX is null or >= -RunWorld.TravelLimitSubunits and <= RunWorld.TravelLimitSubunits,
+                    problem: "ZOMBIES");
+        }
+    }
+
+    private static void ValidateWarriors(RunPublication root)
+    {
+        HashSet<string> people = Ids(rows: root.Population.Survivors.Where(predicate: row => !row.Hostile));
+        ImmutableArray<WarriorSide> warriors = root.Campaign.Warriors;
+        Require(valid: Ascending(ids: warriors.Select(selector: row => row.SurvivorId))
+                && warriors.All(predicate: row => people.Contains(item: row.SurvivorId)
+                        && row.Side is SiteSide.Left or SiteSide.Right), problem: "WARRIORS");
+    }
+
+    /// <summary>Accepts at most one order for each side, with the left one first.</summary>
+    private static void ValidateOrders(RunPublication root)
+    {
+        RunCampaign campaign = root.Campaign;
+        HashSet<string> people = Ids(rows: root.Population.Survivors.Where(predicate: row => !row.Hostile));
+        Require(valid: Ascending(ids: campaign.Orders.Select(selector: order => order.Id))
+                && campaign.Orders.DistinctBy(keySelector: order => order.Side).Count() == campaign.Orders.Length,
+                problem: "ORDERS");
+        var members = new HashSet<string>(comparer: StringComparer.Ordinal);
+        foreach (AssaultOrder order in campaign.Orders)
+        {
+            string side = order.Side is SiteSide.Left ? "left" : "right";
+            Require(valid: order.Side is SiteSide.Left or SiteSide.Right
+                    && Numbered(id: order.Id, prefix: "assault." + side + ".", maximum: campaign.LastOrder)
+                    && root.Camp.Territory.Portals.Any(predicate: portal => portal.Side == order.Side
+                            && StringComparer.Ordinal.Equals(x: portal.Id, y: order.PortalId))
+                    && Enum.IsDefined(value: order.Phase) && !order.Members.IsEmpty
+                    && order.Members.All(predicate: id => people.Contains(item: id) && members.Add(item: id))
+                    && RunCamp.ValidId(id: order.Payer)
+                    && Past(time: order.StartedAt, now: root.ElapsedMilliseconds), problem: "ORDERS");
+        }
+    }
+
+    /// <summary>Accepts spans on the map from left to right without a shared place.</summary>
+    private static void ValidateExplored(ImmutableArray<ExploredSpan> spans)
+    {
+        Require(valid: spans.Length <= MaximumSpans, problem: "EXPLORED");
+        long before = -RunWorld.TravelLimitSubunits - 1;
+        foreach (ExploredSpan span in spans)
+        {
+            Require(valid: span.From > before && span.To >= span.From && span.To <= RunWorld.TravelLimitSubunits,
+                    problem: "EXPLORED");
+            before = span.To;
+        }
+    }
+
+    /// <summary>
+    /// A victory needs six destroyed portals, and only a victory can be dismissed. A defeat has at least one cause, and
+    /// a cause has a defeat.
+    /// </summary>
+    private static void ValidateOutcome(RunPublication root)
+    {
+        CampaignOutcome outcome = root.Campaign.Outcome;
+        bool won = outcome.VictoryAt is not null;
+        Require(valid: ValidEnd(root: root, at: outcome.VictoryAt, day: outcome.VictoryDay)
+                && ValidEnd(root: root, at: outcome.DefeatAt, day: outcome.DefeatDay)
+                && (won || !outcome.Dismissed)
+                && !(won && root.Campaign.Portals.Any(predicate: portal => portal.DestroyedAt is null))
+                && (outcome.DefeatAt is not null) == (outcome.MainDestroyed || outcome.NoSurvivors),
+                problem: "OUTCOME");
+    }
+
+    private static bool ValidEnd(RunPublication root, long? at, int? day)
+    {
+        return (at is null) == (day is null) && Past(time: at, now: root.ElapsedMilliseconds)
+                && (day is null || (day >= 1 && day <= root.Camp.Clock.Day));
+    }
+
+    private static bool Known(RunCampaign campaign, string portalId)
+    {
+        return campaign.Portals.Any(predicate: portal => StringComparer.Ordinal.Equals(x: portal.Id, y: portalId));
+    }
+
+    private static HashSet<string> Ids(IEnumerable<RunSurvivor> rows)
+    {
+        return rows.Select(selector: row => row.Id).ToHashSet(comparer: StringComparer.Ordinal);
+    }
+
+    private static bool Past(long? time, long now)
+    {
+        return time is null || (time >= 0 && time <= now);
+    }
+
+    /// <summary>Accepts only ordinal order without a duplicate.</summary>
+    private static bool Ascending(IEnumerable<string> ids)
+    {
+        string? previous = null;
+        foreach (string id in ids)
+        {
+            if (previous is not null && StringComparer.Ordinal.Compare(x: previous, y: id) >= 0)
+            {
+                return false;
+            }
+
+            previous = id;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Checks an ID with a number from 1 to the maximum. The number is written again and compared, so every number has
+    /// one form only.
+    /// </summary>
+    private static bool Numbered(string id, string prefix, long maximum, string suffix = "", string format = "D")
+    {
+        int length = id.Length - prefix.Length - suffix.Length;
+        return length > 0 && long.TryParse(s: id.AsSpan(start: prefix.Length, length: length),
+                style: NumberStyles.None, provider: CultureInfo.InvariantCulture, result: out long number)
+                && number >= 1 && number <= maximum && StringComparer.Ordinal.Equals(x: id, y: prefix
+                        + number.ToString(format: format, provider: CultureInfo.InvariantCulture) + suffix);
     }
 
     private static void Require(bool valid, string problem)
