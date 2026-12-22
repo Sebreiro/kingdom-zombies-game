@@ -5,8 +5,10 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Text.Json;
 using KingdomZombies.Core;
 using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
@@ -168,12 +170,138 @@ public sealed class CampaignCostTests
     }
 
     /// <summary>
+    /// People who share one haul board decide like people who each look at all sources alone. In the first pass six
+    /// idle people choose among 8 corpses and 2 piles. In the second pass every other person stands at its source and
+    /// picks up, which changes the inventory between the choices of the others, who are idle again. No two people ever
+    /// reserve one item.
+    /// </summary>
+    [Fact]
+    public void CampaignCost_HaulBoard_ChoosesLikeEachHaulerAlone()
+    {
+        RunPublication root = Root(session: Build(scene: Digested(name: "morning-small") with
+        { Survivors = 8, Zombies = 0, Corpses = 8 }));
+        var interval = new CampInterval(previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds + 16,
+                definitions: root.Definitions);
+        CampBundle idle = Littered(root: root);
+        CampBundle started = SamePass(bundle: idle, interval: interval);
+        CampActivity[] trips = [.. _haulers.Select(selector: id =>
+                started.Camp.People.ActivityOf(survivorId: id).ShouldNotBeNull())];
+        trips.ShouldAllBe(elementPredicate: row => row.Kind == CampActivityKind.Hauling);
+        trips.Select(selector: row => row.TargetId).Distinct(comparer: StringComparer.Ordinal).Count()
+                .ShouldBeGreaterThan(expected: 1);
+
+        CampPeopleState people = started.Camp.People;
+        RunPopulation population = started.Population;
+        foreach ((CampActivity trip, int index) in trips.Select(selector: (row, index) => (row, index)))
+        {
+            RunSurvivor row = population.Survivors.Single(predicate: known => Same(left: known.Id,
+                    right: trip.SurvivorId));
+            long source = started.World.Anchors.Single(predicate: anchor => Same(left: anchor.Id,
+                    right: trip.TargetId)).Contact.X;
+            population = population.Replace(previous: row, current: index % 2 == 0
+                    ? row with { PositionSubunitsExact = source } : row);
+            people = index % 2 == 0 ? people : people.Release(survivorId: row.Id).WithActivity(activity:
+                    Idle(survivorId: row.Id));
+        }
+
+        var arrived = new CampBundle(camp: started.Camp.WithPeople(people: people), population: population,
+                inventory: started.Inventory, world: started.World, combat: started.Combat);
+        CampBundle picked = SamePass(bundle: arrived, interval: interval);
+        picked.Inventory.ShouldNotBeSameAs(expected: arrived.Inventory);
+        picked.Camp.People.ActivityOf(survivorId: _haulers[0]).ShouldNotBeNull().Cargo.ShouldNotBeEmpty();
+        picked.Camp.People.ReservedBy(survivorId: _haulers[1]).ShouldNotBeEmpty();
+    }
+
+    /// <summary>
+    /// One haul board answers like a new board after each change of the bundle: an item that is gone, a new
+    /// reservation, its release and a source that is gone. Each change alters the offered items.
+    /// </summary>
+    [Fact]
+    public void CampaignCost_HaulBoard_FollowsEachChangeOfTheBundle()
+    {
+        RunPublication root = Root(session: Build(scene: Digested(name: "morning-small") with
+        { Survivors = 8, Zombies = 0, Corpses = 8 }));
+        RunDefinitions definitions = root.Definitions;
+        CampBundle full = Littered(root: root);
+        InventoryItem[] pile = [.. RunCampLoot.At(inventory: full.Inventory, sourceId: "run.pile.901")];
+        RunInventory left = full.Inventory.WithItems(items: full.Inventory.Items.Remove(item: pile[0]));
+        CampPeopleState reserved = full.Camp.People.Reserve(itemId: pile[1].Id, survivorId: _haulers[0], quantity: 1);
+        RunWorld cleared = full.World.WithAnchors(anchors: [.. full.World.Anchors
+                .Where(predicate: anchor => !Same(left: anchor.Id, right: "run.pile.901"))]);
+        var board = new HaulBoard();
+        string before = string.Empty;
+        foreach ((RunInventory inventory, CampPeopleState people, RunWorld world) in new[]
+        {
+            (full.Inventory, full.Camp.People, full.World), (left, full.Camp.People, full.World),
+            (left, reserved, full.World), (left, full.Camp.People, full.World),
+            (left, full.Camp.People, cleared),
+        })
+        {
+            var bundle = new CampBundle(camp: full.Camp.WithPeople(people: people), population: full.Population,
+                    inventory: inventory, world: world, combat: full.Combat);
+            string offered = Offered(board: board, definitions: definitions, bundle: bundle);
+            offered.ShouldBe(expected: Offered(board: new HaulBoard(), definitions: definitions, bundle: bundle));
+            Same(left: offered, right: before).ShouldBeFalse();
+            before = offered;
+        }
+    }
+
+    /// <summary>
+    /// A hauler whose storage has no room for the best item of a source still goes there for the other item: a bow
+    /// does not fit into a shirt, the berries beside it do.
+    /// </summary>
+    [Fact]
+    public void CampaignCost_HaulerWithLittleStorage_TakesWhatFits()
+    {
+        RunPublication root = Root(session: Build(scene: Digested(name: "morning-small") with
+        { Survivors = 8, Zombies = 0, Corpses = 8 }));
+        CampBundle full = Littered(root: root);
+        var pile = new Ground(pileId: "run.pile.901");
+        RunInventory inventory = full.Inventory.WithItems(items:
+        [
+            Item(definitions: root.Definitions, id: 1, definitionId: "IT-11", quantity: 1,
+                    location: new Equipment(survivorId: _haulers[0], slot: "torso-clothing")),
+            Item(definitions: root.Definitions, id: 2, definitionId: "IT-07", quantity: 1, location: pile),
+            Item(definitions: root.Definitions, id: 3, definitionId: "IT-08", quantity: 3, location: pile),
+        ]);
+        var bundle = new CampBundle(camp: full.Camp, population: full.Population, inventory: inventory,
+                world: full.World, combat: full.Combat);
+        var interval = new CampInterval(previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds + 16,
+                definitions: root.Definitions);
+        CampBundle started = Pass(bundle: bundle, interval: interval, board: new HaulBoard());
+        started.Camp.People.ActivityOf(survivorId: _haulers[0]).ShouldNotBeNull().TargetId
+                .ShouldBe(expected: "run.pile.901");
+        started.Camp.People.Reservations.Select(selector: row => row.ItemId).ShouldBe(expected: [3L]);
+    }
+
+    /// <summary>
+    /// A night step with 100 survivors, 300 walking zombies and 500 corpses stays under ten times the cost target of
+    /// 16 ms, so a scan for each corpse cannot come back unseen. The real target is measured in a Release build.
+    /// </summary>
+    [Fact]
+    public void CampaignCost_NightWithCorpses_StaysFarBelowTheOldCost()
+    {
+        Cheap(name: "night-corpses");
+    }
+
+    /// <summary>
+    /// A morning step with 100 survivors, 300 standing zombies, 500 corpses and idle haulers stays under ten times the
+    /// cost target of 16 ms.
+    /// </summary>
+    [Fact]
+    public void CampaignCost_MorningWithCorpses_StaysFarBelowTheOldCost()
+    {
+        Cheap(name: "morning");
+    }
+
+    /// <summary>
     /// The measurement times 60 steps of 16 ms after 8 warm-up steps and writes the median, the worst step and the
-    /// allocated memory of one step. Without <c>KZ_CAMPAIGN_COST</c> it does nothing.
+    /// allocated memory of one step, and the cost of its parts. Without <c>KZ_CAMPAIGN_COST</c> it does nothing.
     /// </summary>
     [Theory]
     [InlineData("night")]
     [InlineData("night-corpses")]
+    [InlineData("morning")]
     public void CampaignCost_Steps_AreMeasured(string name)
     {
         if (CostFile is null)
@@ -186,10 +314,14 @@ public sealed class CampaignCostTests
         (double median, double worst, double megabytes) = Time(session: session, scene: scene, warm: 8, count: 60);
         Report(line: FormattableString.Invariant(formattable:
                 $"COST step scene={name} median_ms={median:F2} worst_ms={worst:F2} allocated_mb={megabytes:F2}"));
+        Split(scene: scene, root: Root(session: session));
     }
 
     private const long Night = 600_000;
     private const long Morning = 1000;
+
+    private static readonly string[] _haulers =
+            ["survivor-03", "survivor-04", "survivor-05", "survivor-06", "survivor-07", "survivor-08"];
 
     private static string? CostFile => Environment.GetEnvironmentVariable(variable: "KZ_CAMPAIGN_COST");
 
@@ -220,7 +352,74 @@ public sealed class CampaignCostTests
     /// <summary>Gets a scene of the cost target: the largest world with steps of 16 ms.</summary>
     private static Scene Timed(string name)
     {
-        return Digested(name: name) with { Milliseconds = 16 };
+        Scene scene = Digested(name: name is "morning" ? "night-corpses" : name) with { Milliseconds = 16 };
+        return name is "morning" ? scene with { Name = name, From = Morning, Walking = false } : scene;
+    }
+
+    private static void Cheap(string name)
+    {
+        Scene scene = Timed(name: name);
+        (double median, double worst, _) = Time(session: Build(scene: scene), scene: scene, warm: 8, count: 15);
+        TestContext.Current.TestOutputHelper?.WriteLine(message: FormattableString.Invariant(formattable:
+                $"scene={name} median_ms={median:F2} worst_ms={worst:F2}"));
+        median.ShouldBeLessThanOrEqualTo(expected: 160d);
+    }
+
+    /// <summary>
+    /// Writes the median cost of each part of the next step, by a call of the same method on the same root. The
+    /// inventory of a step without a pickup keeps its lookup tables; the part "index" is what a new inventory adds.
+    /// </summary>
+    private static void Split(Scene scene, RunPublication root)
+    {
+        long now = root.ElapsedMilliseconds + scene.Milliseconds;
+        var interval = new CampInterval(previous: root.ElapsedMilliseconds, now: now, definitions: root.Definitions);
+        RunInventory changed = root.Inventory.WithItems(items: root.Inventory.Items);
+        (string part, Action call)[] parts =
+        [
+            ("movement", () => Move(root: root, now: now)),
+            ("camp-tick", () => RunCamp.Advance(candidate: RunCampPolicy.Of(root: root), interval: interval)),
+            ("action-phase", () => CampActionPhase.Act(root: root, interval: interval)),
+            ("loot-reconcile", () => RunDeathAndLoot.Reconcile(world: root.World, inventory: root.Inventory,
+                    loot: root.Loot, now: now, delay: root.Definitions.LootEmptyDelay)),
+            ("inventory-check", () => SessionRevisions.ValidInventory(current: root, candidate: changed,
+                    population: root.Population)),
+            ("population-settle", () =>
+            {
+                _ = RunSuccession.Settle(population: root.Population, participants: root.Snapshot.Participants,
+                        loot: root.Loot, state: root.Succession);
+                _ = RunCamp.Reconcile(camp: root.Camp, population: root.Population, inventory: root.Inventory,
+                        world: root.World);
+            }),
+            ("index", () =>
+            {
+                RunInventory fresh = root.Inventory.WithItems(items: root.Inventory.Items);
+                _ = fresh.CarriedBy(survivorId: "survivor-01");
+                _ = fresh.HasLoot(id: "run.corpse.1");
+            }),
+        ];
+        Report(line: $"COST split scene={scene.Name} " + string.Join(separator: " ", values: parts.Select(selector:
+                part => FormattableString.Invariant(formattable: $"{part.part}={Median(call: part.call):F2}"))));
+    }
+
+    private static double Median(Action call)
+    {
+        double[] costs = [.. Enumerable.Range(start: 0, count: 41).Select(selector: _ =>
+        {
+            long started = Stopwatch.GetTimestamp();
+            call();
+            return Stopwatch.GetElapsedTime(startingTimestamp: started).TotalMilliseconds;
+        }).Skip(count: 10).Order()];
+        return costs[costs.Length / 2];
+    }
+
+    private static void Move(RunPublication root, long now)
+    {
+        foreach (RunSurvivor row in root.Population.Survivors.Where(predicate: row => row.Health > 0))
+        {
+            _ = RunLocomotion.Advance(survivor: row, definitions: root.Definitions, inventory: root.Inventory,
+                    world: root.World, intent: root.Camp.IntentFor(survivorId: row.Id), generation: 0,
+                    previous: root.ElapsedMilliseconds, current: now);
+        }
     }
 
     private static (double median, double worst, double megabytes) Time(FoundationSession session, Scene scene,
@@ -516,6 +715,89 @@ public sealed class CampaignCostTests
         }
     }
 
+    /// <summary>
+    /// Puts the idle haulers at six places in the camp and adds two piles, one of them nearer than any
+    /// corpse. The corpses lie at 20 u and farther.
+    /// </summary>
+    private static CampBundle Littered(RunPublication root)
+    {
+        RunDefinitions definitions = root.Definitions;
+        long next = root.Inventory.NextItemId;
+        InventoryItem[] litter =
+        [
+            Item(definitions: definitions, id: next, definitionId: "IT-01", quantity: 40,
+                    location: new Ground(pileId: "run.pile.901")),
+            Item(definitions: definitions, id: next + 1, definitionId: "IT-02", quantity: 5,
+                    location: new Ground(pileId: "run.pile.901")),
+            Item(definitions: definitions, id: next + 2, definitionId: "IT-08", quantity: 3,
+                    location: new Ground(pileId: "run.pile.902")),
+        ];
+        WorldAnchor[] piles =
+        [
+            new WorldAnchor(id: "run.pile.901", contact: new WorldPoint(x: -14_000, y: 0), kind: WorldAccess.Pile),
+            new WorldAnchor(id: "run.pile.902", contact: new WorldPoint(x: 90_000, y: 0), kind: WorldAccess.Pile),
+        ];
+        RunWorld world = root.World.WithAnchors(anchors: [.. root.World.Anchors, .. piles]);
+        RunPopulation population = root.Population;
+        CampPeopleState people = root.Camp.People;
+        foreach ((string id, int index) in _haulers.Select(selector: (id, index) => (id, index)))
+        {
+            RunSurvivor row = population.Survivors.Single(predicate: known => Same(left: known.Id, right: id));
+            long x = -7500 + (3000 * index);
+            population = population.Replace(previous: row, current: row with { PositionSubunitsExact = x });
+            people = people.WithActivity(activity: Idle(survivorId: id));
+        }
+
+        RunInventory inventory = root.Inventory.WithItems(items: [.. root.Inventory.Items, .. litter],
+                nextItemId: next + 3);
+        return new CampBundle(camp: root.Camp.WithPeople(people: people), population: population, inventory: inventory,
+                world: world, combat: root.Combat);
+    }
+
+    /// <summary>
+    /// Runs one haul pass with a shared board and one in which each person gets a new board, and compares the people
+    /// and the items. No item has two reservations.
+    /// </summary>
+    private static CampBundle SamePass(CampBundle bundle, CampInterval interval)
+    {
+        CampBundle shared = Pass(bundle: bundle, interval: interval, board: new HaulBoard());
+        CampBundle alone = Pass(bundle: bundle, interval: interval, board: null);
+        JsonSerializer.Serialize(value: RunCampPeople.Capture(state: shared.Camp.People)).ShouldBe(expected:
+                JsonSerializer.Serialize(value: RunCampPeople.Capture(state: alone.Camp.People)));
+        shared.Inventory.Items.ShouldBe(expected: alone.Inventory.Items);
+        shared.Camp.People.Reservations.Select(selector: row => row.ItemId).ShouldBeUnique();
+        return shared;
+    }
+
+    private static string Offered(HaulBoard board, RunDefinitions definitions, CampBundle bundle)
+    {
+        return string.Join(separator: ' ', values: board.Choices(bundle: bundle, definitions: definitions, x: 0,
+                permits: _ => true).Select(selector: row =>
+                        $"{row.anchor.Id}:{row.rank}:{string.Join(separator: ',', values: row.available)}"));
+    }
+
+    private static CampBundle Pass(CampBundle bundle, CampInterval interval, HaulBoard? board)
+    {
+        foreach (string id in _haulers)
+        {
+            RunSurvivor survivor = bundle.Population.Survivors.Single(predicate: row => Same(left: row.Id, right: id));
+            var context = new CampPolicyContext(candidate: bundle, interval: interval, night: false, nightfallAt: null,
+                    board: board);
+            CampPolicyOutcome? outcome = HaulDuty.Decide(context: context, survivor: survivor, activity:
+                    bundle.Camp.People.ActivityOf(survivorId: id) ?? Idle(survivorId: id));
+            bundle = outcome is null ? bundle : RunCampPolicy.Apply(context: context, survivor: survivor,
+                    outcome: outcome);
+        }
+
+        return bundle;
+    }
+
+    private static CampActivity Idle(string survivorId)
+    {
+        return new CampActivity(survivorId: survivorId, kind: CampActivityKind.Idle, targetId: null, stage: 0,
+                reason: null, cargo: [], decidedAt: null);
+    }
+
     private static RunSurvivor Walked(RunPublication root, RunWorld world, RunSurvivor row, long duration)
     {
         return RunLocomotion.Advance(survivor: row, definitions: root.Definitions, inventory: root.Inventory,
@@ -608,7 +890,7 @@ public sealed class CampaignCostTests
             Walking = walking;
         }
 
-        internal string Name { get; }
+        internal string Name { get; init; }
         internal long From { get; init; }
         internal int Survivors { get; init; }
         internal int Zombies { get; init; }

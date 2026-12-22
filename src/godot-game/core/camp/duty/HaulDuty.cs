@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -85,7 +87,8 @@ internal static class HaulDuty
                 return null;
             }
 
-            foreach ((WorldAnchor anchor, ImmutableArray<InventoryItem> available) in Choices())
+            foreach ((WorldAnchor anchor, ImmutableArray<InventoryItem> available) in Choices()
+                    .Where(predicate: choice => choice.available.Any(predicate: Fits)))
             {
                 ImmutableArray<InventoryItem> kept = RunCampLoot.Plan(bundle: _bundle,
                         definitions: _definitions, survivorId: _survivor.Id, candidates: available,
@@ -177,25 +180,37 @@ internal static class HaulDuty
         private readonly RunSurvivor _survivor;
         private readonly RunDefinitions _definitions;
         private readonly decimal _x;
+        private readonly Dictionary<string, bool> _fits = new(comparer: StringComparer.Ordinal);
         private CampBundle _bundle;
 
         /// <summary>
-        /// Lists the permitted sources with unclaimed items, by best category rank, then distance, then ordinal ID,
-        /// each with its available items in (rank, ID) order.
+        /// Lists the permitted sources with unclaimed items from the shared board, by best category rank, then
+        /// distance, then ordinal ID, each with its available items in (rank, ID) order.
         /// </summary>
-        private (WorldAnchor anchor, ImmutableArray<InventoryItem> available)[] Choices()
+        private IEnumerable<(WorldAnchor anchor, ImmutableArray<InventoryItem> available)> Choices()
         {
-            RunInventory inventory = _bundle.Inventory;
-            CampPeopleState people = _bundle.Camp.People;
-            return [.. RunCampLoot.Sources(world: _bundle.World)
-                    .Where(predicate: anchor => Allowed(targetX: anchor.Contact.X))
-                    .Select(selector: anchor => (anchor, available: RunCampLoot.Available(inventory: inventory,
-                            definitions: _definitions, people: people, sourceId: anchor.Id)))
-                    .Where(predicate: choice => !choice.available.IsEmpty)
-                    .OrderBy(keySelector: choice => RunCampLoot.Rank(definitions: _definitions,
-                            item: choice.available[0]))
+            return _context.Board.Choices(bundle: _bundle, definitions: _definitions, x: _x, permits: Allowed)
+                    .OrderBy(keySelector: choice => choice.rank)
                     .ThenBy(keySelector: choice => Math.Abs(value: choice.anchor.Contact.X - _x))
-                    .ThenBy(keySelector: choice => choice.anchor.Id, comparer: StringComparer.Ordinal)];
+                    .ThenBy(keySelector: choice => choice.anchor.Id, comparer: StringComparer.Ordinal)
+                    .Select(selector: choice => (choice.anchor, choice.available));
+        }
+
+        /// <summary>
+        /// Is true when the survivor has a free cell for an item of this kind before a new trip. A trip starts without
+        /// cargo, so nothing merges, and a source in which no item fits gives an empty plan. All items of one kind
+        /// need the same cells, so one search per kind is enough.
+        /// </summary>
+        private bool Fits(InventoryItem item)
+        {
+            if (!_fits.TryGetValue(key: item.DefinitionId, value: out bool fits))
+            {
+                fits = RunCombatRefill.FreeCarriedCell(inventory: _bundle.Inventory, definitions: _definitions,
+                        survivorId: _survivor.Id, itemId: item.Id) is not null;
+                _fits.Add(key: item.DefinitionId, value: fits);
+            }
+
+            return fits;
         }
 
         /// <summary>

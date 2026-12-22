@@ -27,11 +27,18 @@ internal static class RunCampLoot
     /// <summary>Is true when the item lies at any depth of the pile or corpse with that ID (ordinal).</summary>
     internal static bool InSource(RunInventory inventory, long itemId, string sourceId)
     {
+        return SourceOf(inventory: inventory, itemId: itemId) is { } id
+                && StringComparer.Ordinal.Equals(x: id, y: sourceId);
+    }
+
+    /// <summary>Gets the ID of the pile or corpse that holds the item at any depth, or null.</summary>
+    internal static string? SourceOf(RunInventory inventory, long itemId)
+    {
         return Root(inventory: inventory, itemId: itemId) switch
         {
-            Ground ground => StringComparer.Ordinal.Equals(x: ground.PileId, y: sourceId),
-            CorpseEquipment corpse => StringComparer.Ordinal.Equals(x: corpse.CorpseId, y: sourceId),
-            _ => false,
+            Ground ground => ground.PileId,
+            CorpseEquipment corpse => corpse.CorpseId,
+            _ => null,
         };
     }
 
@@ -101,10 +108,16 @@ internal static class RunCampLoot
     internal static ImmutableArray<InventoryItem> Available(RunInventory inventory, RunDefinitions definitions,
             CampPeopleState people, string sourceId)
     {
-        (HashSet<long> reserved, HashSet<long> holding) = Claims(inventory: inventory, people: people);
+        return Available(inventory: inventory, definitions: definitions, claims: Claims(inventory: inventory,
+                people: people), sourceId: sourceId);
+    }
+
+    /// <summary>Gets the source's unclaimed items like the other overload, for resolved reservations.</summary>
+    internal static ImmutableArray<InventoryItem> Available(RunInventory inventory, RunDefinitions definitions,
+            (HashSet<long> reserved, HashSet<long> holding) claims, string sourceId)
+    {
         return [.. At(inventory: inventory, sourceId: sourceId)
-                .Where(predicate: item => !Claimed(inventory: inventory, reserved: reserved, holding: holding,
-                        itemId: item.Id))
+                .Where(predicate: item => !Claimed(inventory: inventory, claims: claims, itemId: item.Id))
                 .OrderBy(keySelector: item => Rank(definitions: definitions, item: item))
                 .ThenBy(keySelector: item => item.Id)];
     }
@@ -121,8 +134,7 @@ internal static class RunCampLoot
     /// </summary>
     internal static bool Claimed(RunInventory inventory, CampPeopleState people, long itemId)
     {
-        (HashSet<long> reserved, HashSet<long> holding) = Claims(inventory: inventory, people: people);
-        return Claimed(inventory: inventory, reserved: reserved, holding: holding, itemId: itemId);
+        return Claimed(inventory: inventory, claims: Claims(inventory: inventory, people: people), itemId: itemId);
     }
 
     /// <summary>
@@ -142,10 +154,12 @@ internal static class RunCampLoot
     }
 
     /// <summary>Answers <see cref="Claimed(RunInventory, CampPeopleState, long)"/> for resolved reservations.</summary>
-    internal static bool Claimed(RunInventory inventory, HashSet<long> reserved, HashSet<long> holding, long itemId)
+    internal static bool Claimed(RunInventory inventory, (HashSet<long> reserved, HashSet<long> holding) claims,
+            long itemId)
     {
-        return reserved.Count > 0 && (holding.Contains(item: itemId) || inventory.PathTo(itemId: itemId) is { } path
-                && path.Items.Any(predicate: step => reserved.Contains(item: step.Id)));
+        return claims.reserved.Count > 0 && (claims.holding.Contains(item: itemId)
+                || inventory.PathTo(itemId: itemId) is { } path
+                        && path.Items.Any(predicate: step => claims.reserved.Contains(item: step.Id)));
     }
 
     /// <summary>

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
 using KingdomZombies.Core.Content;
@@ -32,6 +33,7 @@ internal static class RunInventoryRules
         var equipment = new Dictionary<Equipment, string>();
         var corpses = new Dictionary<Equipment, string>();
         var occupied = new HashSet<(GridKind kind, long id, int x, int y)>();
+        var sources = new Dictionary<string, bool>(comparer: StringComparer.Ordinal);
         foreach (InventoryItem item in inventory.Items)
         {
             if (!definitions.Items.TryGetValue(key: item.DefinitionId, value: out ItemDefinition? current))
@@ -50,12 +52,12 @@ internal static class RunInventoryRules
                 Equipment slot => AcceptsDefinition(slot: slot.Slot, definition: rule)
                         && living.Contains(item: slot.SurvivorId)
                         && equipment.TryAdd(key: slot, value: rule.Id),
-                CorpseEquipment corpse => CorpseSlotAccepts(location: corpse, definition: rule)
+                CorpseEquipment corpse => CorpseSlotAccepts(location: corpse, definition: rule, known: sources)
                         && corpses.TryAdd(key: new Equipment(survivorId: corpse.CorpseId,
                                 slot: corpse.Slot), value: rule.Id),
                 GridCell cell => AddGridPlacement(cell: cell, definition: rule,
                         bounds: GridBounds(inventory: inventory, cell: cell, items: items), occupied: occupied),
-                Ground ground => IsPileId(pileId: ground.PileId),
+                Ground ground => IsPileId(pileId: ground.PileId, known: sources),
                 AnimalBody body => IsPileId(pileId: body.AnimalId)
                         && StringComparer.Ordinal.Equals(x: rule.Id, y: definitions.Camp.Wildlife.MeatItemId),
                 _ => false,
@@ -91,10 +93,9 @@ internal static class RunInventoryRules
             return false;
         }
 
-        var known = current.Items.ToDictionary(keySelector: item => item.Id);
         foreach (InventoryItem item in candidate.Items)
         {
-            if (item.Id < current.NextItemId && (!known.TryGetValue(key: item.Id, value: out InventoryItem? old)
+            if (item.Id < current.NextItemId && (current.Find(itemId: item.Id) is not { } old
                     || !StringComparer.Ordinal.Equals(x: old.DefinitionId, y: item.DefinitionId)
                     || old.StorageGrid != item.StorageGrid))
             {
@@ -118,9 +119,19 @@ internal static class RunInventoryRules
         return IsPileId(pileId: location.CorpseId) && AcceptsDefinition(slot: location.Slot, definition: definition);
     }
 
+    private static readonly FrozenSet<string> _slots =
+            RunDefinitions.EquipmentSlots.ToFrozenSet(comparer: StringComparer.Ordinal);
+
+    private static bool CorpseSlotAccepts(CorpseEquipment location, ItemDefinition definition,
+            Dictionary<string, bool> known)
+    {
+        return IsPileId(pileId: location.CorpseId, known: known)
+                && AcceptsDefinition(slot: location.Slot, definition: definition);
+    }
+
     private static bool AcceptsDefinition(string slot, ItemDefinition definition)
     {
-        return RunDefinitions.EquipmentSlots.Contains(value: slot, comparer: StringComparer.Ordinal)
+        return _slots.Contains(item: slot)
                 && (StringComparer.Ordinal.Equals(x: definition.Slot, y: slot)
                         || definition.Slot is "either-logical-hand" && slot is "left-hand" or "right-hand");
     }
@@ -168,6 +179,23 @@ internal static class RunInventoryRules
         }
 
         return true;
+    }
+
+    /// <summary>Checks each ID once; the items of one corpse or pile share it.</summary>
+    private static bool IsPileId(string pileId, Dictionary<string, bool> known)
+    {
+        if (string.IsNullOrEmpty(value: pileId))
+        {
+            return false;
+        }
+
+        if (!known.TryGetValue(key: pileId, value: out bool valid))
+        {
+            valid = IsPileId(pileId: pileId);
+            known.Add(key: pileId, value: valid);
+        }
+
+        return valid;
     }
 
     private static bool IsPileId(string pileId)

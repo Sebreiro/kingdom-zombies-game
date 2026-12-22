@@ -44,6 +44,7 @@ internal static class RunCampPolicy
         long? nightfall = RunCampClock.Segments(state: candidate.Camp.Clock, interval: interval)
                 .FirstOrDefault(predicate: segment => segment.Night && segment.From > interval.Previous)?.From;
         CampBundle bundle = candidate;
+        var board = new HaulBoard();
         foreach (RunSurvivor survivor in candidate.Population.Ordinary())
         {
             if (candidate.Population.Leased(survivorId: survivor.Id))
@@ -52,7 +53,7 @@ internal static class RunCampPolicy
             }
 
             var context = new CampPolicyContext(candidate: bundle, interval: interval, night: night,
-                    nightfallAt: nightfall);
+                    nightfallAt: nightfall, board: board);
             bundle = DecideOne(context: context, survivor: survivor);
         }
 
