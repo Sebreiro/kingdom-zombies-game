@@ -24,13 +24,13 @@ public sealed class InventoryTargetLabelsTests
         labels.Label(target: _stash, readback: Readback()).ShouldBe(expected: "Camp stash");
     }
 
-    /// <summary>A survivor has the number of the People tab, before and after the world has its row.</summary>
+    /// <summary>A survivor has the number of the People tab, or the one in its id while the world has no row.</summary>
     [Fact]
     public void Survivor_WorldRow_HasThePeopleTabNumber()
     {
         var labels = new InventoryTargetLabels();
         labels.Label(target: ("Npc", "survivor-07"), readback: Readback(people: [("survivor-02", 2),
-            ("survivor-07", 7)])).ShouldBe(expected: "Survivor 7");
+            ("survivor-07", 70)])).ShouldBe(expected: "Survivor 70");
         labels.Label(target: ("Npc", "survivor-12"), readback: Readback()).ShouldBe(expected: "Survivor 12");
         labels.Label(target: ("Npc", "survivor-12"), readback: Readback(people: [("survivor-12", 12)]))
                 .ShouldBe(expected: "Survivor 12");
