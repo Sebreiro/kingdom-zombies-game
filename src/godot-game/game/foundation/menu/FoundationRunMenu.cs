@@ -9,7 +9,8 @@ namespace KingdomZombies.Foundation.Menu;
 /// <summary>
 /// Runs the in-run menu over the world and its panels. Escape opens it when no panel is open; the world keeps
 /// running (section 3.2) but takes no input, because the menu wraps the panels as one input workspace. It uses every
-/// key itself before the engine's controls see one, so the arrows, Tab, Enter and Escape always act on the model.
+/// key itself before the engine's controls see one, so the arrows, Tab, Enter and Escape always act on the model. The
+/// start menu opens its sound page alone.
 /// </summary>
 internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
 {
@@ -56,15 +57,18 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
             return false;
         }
 
-        if (!_model.Open)
-        {
-            _returnTo = null;
-            _pointing = false;
-            _model.Show();
-            Present();
-        }
-
+        Begin(show: _model.Show);
         return true;
+    }
+
+    /// <summary>Opens the sound page over the start menu, whose music it changes at once.</summary>
+    internal void OpenSound()
+    {
+        _gateway.RequireThread();
+        if (_coordinator() is null)
+        {
+            Begin(show: _model.ShowSound);
+        }
     }
 
     /// <summary>Uses a key while the menu is open. Mouse events go on to the menu's own controls.</summary>
@@ -116,7 +120,8 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     {
         _gateway.RequireThread();
         return new RunMenuObservation(model: _model, sound: _sound, buses: SoundBuses.Read(gateway: _gateway),
-                area: _model.Open ? _panel?.Area(entry: _model.Focused) : null, role: Role());
+                area: _model.Open ? _panel?.Area(entry: _model.Focused) : null,
+                role: _coordinator() is null ? null : Role());
     }
 
     /// <summary>Closes the menu when the run ends; the next screen chooses its own focus.</summary>
@@ -175,6 +180,18 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
         }
     }
 
+    private void Begin(Action show)
+    {
+        _gateway.RequireThread();
+        if (!_model.Open)
+        {
+            _returnTo = null;
+            _pointing = false;
+            show();
+            Present();
+        }
+    }
+
     private void Use(RunMenuEntry entry)
     {
         _gateway.RequireThread();
@@ -230,7 +247,8 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     {
         _gateway.RequireThread();
         FoundationCoordinator? coordinator = _coordinator();
-        return coordinator?.IsHost != true ? RunMenuRole.Guest
+        return coordinator?.IsHost != true
+                ? coordinator?.WaitingForHost == true ? RunMenuRole.WaitingGuest : RunMenuRole.Guest
                 : coordinator.Link.Connection is null ? RunMenuRole.Solo : RunMenuRole.Host;
     }
 }

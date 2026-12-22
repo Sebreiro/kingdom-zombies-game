@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Text.Json;
 
@@ -8,7 +8,8 @@ namespace KingdomZombies.Foundation.Sound;
 /// <summary>
 /// Keeps the volumes of this computer in <c>preferences.json</c> beside the local profiles. The file is never sent to
 /// a host and is not part of a save. Reading never fails: a missing, oversized, corrupt or newer file gives the
-/// shipped defaults, and a single missing or invalid value gives its own default.
+/// shipped defaults, and a single missing or invalid value gives its own default. The file of a newer game stays as it
+/// is until the player changes a volume, and then a copy of it stays beside the new file.
 /// </summary>
 internal sealed class SoundPreferenceFile
 {
@@ -26,30 +27,26 @@ internal sealed class SoundPreferenceFile
     {
         try
         {
-            var file = new FileInfo(fileName: _path);
-            if (!file.Exists || file.Length > MaximumBytes)
-            {
-                return defaults;
-            }
-
-            using var document = JsonDocument.Parse(utf8Json: File.ReadAllBytes(path: _path),
-                    options: new JsonDocumentOptions { MaxDepth = 8 });
-            JsonElement root = document.RootElement;
-            return root.GetProperty(propertyName: "schema").GetInt32() == Schema
-                    ? Volumes(sound: root.GetProperty(propertyName: "sound"), defaults: defaults) : defaults;
+            using JsonDocument? document = Load();
+            return document is not null && SchemaOf(document: document) == Schema
+                    && document.RootElement.TryGetProperty(propertyName: "sound", value: out JsonElement sound)
+                    ? Volumes(sound: sound, defaults: defaults) : defaults;
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException
-                or KeyNotFoundException or InvalidOperationException or FormatException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             return defaults;
         }
     }
 
-    /// <summary>Replaces the whole file at once. Returns false when the computer refuses it.</summary>
+    /// <summary>
+    /// Replaces the whole file at once and keeps a copy of a newer game's one. Returns false when the computer refuses
+    /// either; the file then stays as it was.
+    /// </summary>
     internal bool Write(SoundVolumes volumes)
     {
         try
         {
+            KeepNewer();
             LocalFile.Replace(path: _path, bytes: JsonSerializer.SerializeToUtf8Bytes(value: new
             {
                 schema = Schema,
@@ -72,6 +69,50 @@ internal sealed class SoundPreferenceFile
 
     private readonly string _path;
     private readonly Action<string, string>? _publish;
+
+    /// <summary>Gets the version of the file, or null when it has none.</summary>
+    private static int? SchemaOf(JsonDocument document)
+    {
+        return document.RootElement.ValueKind is JsonValueKind.Object
+                && document.RootElement.TryGetProperty(propertyName: "schema", value: out JsonElement schema)
+                && schema.ValueKind is JsonValueKind.Number && schema.TryGetInt32(value: out int version)
+                ? version : null;
+    }
+
+    /// <summary>Reads the file, or null when it is missing, oversized or no JSON.</summary>
+    private JsonDocument? Load()
+    {
+        var file = new FileInfo(fileName: _path);
+        if (!file.Exists || file.Length > MaximumBytes)
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonDocument.Parse(utf8Json: File.ReadAllBytes(path: _path),
+                    options: new JsonDocumentOptions { MaxDepth = 8 });
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Copies the file of a newer game to <c>preferences.schema-{version}.json</c>. A copy from before is older than
+    /// the file and is replaced.
+    /// </summary>
+    private void KeepNewer()
+    {
+        using JsonDocument? document = Load();
+        if (document is not null && SchemaOf(document: document) is { } version && version > Schema)
+        {
+            string kept = string.Create(provider: CultureInfo.InvariantCulture, handler: $"schema-{version}.json");
+            File.Copy(sourceFileName: _path, destFileName: Path.ChangeExtension(path: _path, extension: kept),
+                    overwrite: true);
+        }
+    }
 
     private static SoundVolumes Volumes(JsonElement sound, SoundVolumes defaults)
     {

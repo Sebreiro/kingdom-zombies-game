@@ -99,6 +99,42 @@ function verifyBuses(row, label) {
   }
 }
 
+// The start menu's Sound button opens the sound page alone: its volumes act at once, and Escape saves them and goes back
+// to the button.
+async function verifyStartSound(peer, subject, deadline, awaitRow) {
+  const tap = async name => {
+    await key(peer, subject, deadline, GODOT_KEYS[name], true);
+    await key(peer, subject, deadline, GODOT_KEYS[name], false);
+  };
+  const file = path.join(peer.profileRoot, 'preferences.json');
+  const before = fs.readFileSync(file, 'utf8');
+  await activate(peer, subject, deadline, 'Menu/Sound');
+  const opened = await awaitRow(row => !row.ready && row.runMenu.Page === 'Sound' && row.runMenu.Focused === 'Master',
+    'the start menu opens the sound page');
+  assert.equal(opened.runMenu.Role, null, 'START_SOUND_HAS_NO_RUN');
+  assert.equal(fs.readFileSync(file, 'utf8'), before, 'START_SOUND_KEEPS_THE_FILE');
+  await tap('left');
+  const quieter = await awaitRow(row => row.runMenu.Page === 'Sound' && row.runMenu.Master === 85,
+    'Left lowers the volume in the start menu');
+  verifyBuses(quieter, 'START_SOUND_VOLUME');
+  await tap('escape');
+  const closed = await awaitRow(row => !row.ready && !row.runMenu.Open && row.frame > quieter.frame,
+    'Escape returns to the start menu');
+  assert.equal(closed.snapshot, null, 'START_SOUND_STARTS_NO_RUN');
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).sound.masterPercent, 85, 'START_SOUND_SAVED');
+  // Enter with no control named reaches the focused one: the page gave the focus back to the button that opened it.
+  await tap('enter');
+  await awaitRow(row => row.runMenu.Page === 'Sound' && row.frame > closed.frame, 'the Sound button has the focus again');
+  await tap('right');
+  await awaitRow(row => row.runMenu.Master === 90, 'Right raises the volume again');
+  await tap('up');
+  const last = await awaitRow(row => row.runMenu.Focused === 'Back', 'Up reaches Back');
+  await tap('enter');
+  const back = await awaitRow(row => !row.ready && !row.runMenu.Open && row.frame > last.frame,
+    'Back returns to the start menu');
+  return { opened, quieter, closed, back };
+}
+
 // Escape opens the in-run menu over a running world; its sound page changes the buses and saves; Escape closes it.
 async function verifyRunMenu(peer, subject, deadline, awaitRow) {
   const tap = async name => {
@@ -348,6 +384,7 @@ async function smoke(context, folder) {
   let stopped;
   let worldTransitions;
   let steady;
+  let startSound;
   let runMenu;
   let fresh;
   let actions;
@@ -360,6 +397,7 @@ async function smoke(context, folder) {
     menu = await awaitRow(row => !row.ready && !row.snapshot && row.nativeActors === 0 && row.direction === 0,
       'ordinary main menu');
     assert.equal(menu.runtimeVersion, expectedRuntime, 'NATIVE_GAME_RUNTIME');
+    startSound = await verifyStartSound(peer, subject, deadline, awaitRow);
     await activate(peer, subject, deadline, 'Menu/Start');
     before = await awaitRow(row => readySolo(row, peer) && hasTransition(row, unsafe),
       'one owned solo actor with blocked stash and unsafe rest');
@@ -403,7 +441,7 @@ async function smoke(context, folder) {
   assert.ok(!/(?:SCRIPT ERROR:|ERROR:|Unhandled exception|FATAL)/.test(peer.output), 'NATIVE_ERROR_LOG');
   fs.writeFileSync(path.join(directory, 'movement.json'), JSON.stringify({
     nonce, revision: context.revision, pid: peer.pid, runtimeVersion: menu.runtimeVersion, before, moved, stopped, steady,
-    fixtureInputs, worldBefore: worldTransitions[0], worldAfter: worldTransitions[1], runMenu, fresh, actions, inventory, nearby,
+    fixtureInputs, worldBefore: worldTransitions[0], worldAfter: worldTransitions[1], startSound, runMenu, fresh, actions, inventory, nearby,
     succession, terminal,
     inputDriver: 'synthetic-native-ParseInputEvent',
   }, null, 2) + '\n', { flag: 'wx' });
