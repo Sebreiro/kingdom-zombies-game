@@ -241,3 +241,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** leave them in the configuration; add a line to section 17.7
 - **Chosen:** Leave them. U-06 is a choice of this run and no decision of the creator, and section 17.7 holds only the creator's decisions. The field documentation describes both values.
 - **Follow-up:** none. The number 17.7 leaves 17.5 and 17.6 to the pull requests #36 and #38
+
+## U-31: What the loader of the campaign tables leaves open
+- **Step:** execute (08-04)
+- **Kind:** scope
+- **Question or problem:** (1) A wrong `id` or `version`, a repeated property or broken JSON gives a short message such as `header`, without the value and the reason. All tables share this check. (2) The radius and the lifetime of the bloater stain are in `zombies.json`, but the plan of the effects would keep them as constants in the code, so a change in the file would do nothing.
+- **Options:** (1) change the shared check now, or leave it; (2) keep constants with an equality test, or load the values
+- **Chosen:** (1) Leave it. AC-18 asks for file, field, value and reason for wrong rows, times, limits and references, and these messages exist. The messages for a whole file belong to DATA-03 in Phase 9. (2) Load both values; 08-25 does it, because the specification forbids balance values that only the code knows.
+- **Follow-up:** Phase 9, DATA-03
