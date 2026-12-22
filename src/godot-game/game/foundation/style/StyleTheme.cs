@@ -41,6 +41,7 @@ internal sealed class StyleTheme
     private const int TextSize = 16;
     private const int ButtonAcross = 14;
     private const int ButtonDown = 6;
+    private const int TapeAcross = 10;
 
     private readonly MainThreadGateway _gateway;
     private readonly Theme _theme;
@@ -120,11 +121,10 @@ internal sealed class StyleTheme
     {
         _gateway.RequireThread();
         const string Type = "TapeButton";
-        const int Across = 10;
         const int Down = 2;
-        StyleBoxFlat tape = Box(fill: StylePalette.Tape, line: StylePalette.Tape, across: Across, down: Down);
+        StyleBoxFlat tape = Box(fill: StylePalette.Tape, line: StylePalette.Tape, across: TapeAcross, down: Down);
         Color light = StylePalette.Tape.Lightened(amount: 0.2f);
-        StyleBoxFlat hover = Box(fill: light, line: light, across: Across, down: Down);
+        StyleBoxFlat hover = Box(fill: light, line: light, across: TapeAcross, down: Down);
         _theme.SetTypeVariation(themeType: Type, baseType: "Button");
         foreach (string state in (string[])["normal", "pressed", "disabled"])
         {
@@ -134,7 +134,7 @@ internal sealed class StyleTheme
         _theme.SetStylebox(name: "hover", themeType: Type, texture: hover);
         _theme.SetStylebox(name: "hover_pressed", themeType: Type, texture: hover);
         _theme.SetStylebox(name: "focus", themeType: Type,
-                texture: Ring(line: StylePalette.Accent, across: Across, down: Down));
+                texture: Ring(line: StylePalette.Accent, across: TapeAcross, down: Down));
         _theme.SetFont(name: "font", themeType: Type, font: Bold(spacing: 1));
         SetButtonText(type: Type, normal: StylePalette.OnTape, hover: StylePalette.OnTape,
                 pressed: StylePalette.OnTape, disabled: StylePalette.OnTape);
@@ -149,6 +149,8 @@ internal sealed class StyleTheme
         AddLabel(type: "ControlLabel", font: _font, size: 20, spacing: 7, color: StylePalette.Text);
         AddLabel(type: "Heading", font: Bold(spacing: 0), size: 24, spacing: 1, color: StylePalette.Text);
         AddLabel(type: "TapeLabel", font: Bold(spacing: 1), size: TextSize, spacing: 1, color: StylePalette.OnTape);
+        _theme.SetStylebox(name: "normal", themeType: "TapeLabel",
+                texture: new StyleBoxEmpty { ContentMarginLeft = TapeAcross, ContentMarginRight = TapeAcross });
     }
 
     /// <summary>

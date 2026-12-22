@@ -29,3 +29,5 @@ The output is deterministic: every region has a fixed seed, so the same tool giv
 | `blood-a` | 656, 0, 176, 176 | The splash in the lower right corner of a large panel |
 | `blood-b` | 848, 0, 176, 144 | A second, smaller splash |
 | `smear` | 656, 192, 352, 96 | A dry wipe |
+
+[StylePainter](../../../game/foundation/style/StylePainter.cs) reads the regions by the same numbers. Change both together.
