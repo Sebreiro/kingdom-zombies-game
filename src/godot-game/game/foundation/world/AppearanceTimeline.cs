@@ -64,11 +64,21 @@ internal sealed class AppearanceTimeline
     /// <summary>The time in which a needless wait goes away, within the limits of the catching up.</summary>
     private const double CatchUpMilliseconds = 700;
 
+    /// <summary>A needless wait this long goes away in one jump: catching up would take many seconds.</summary>
+    private const double FarMilliseconds = 500;
+
     /// <summary>
     /// When every state has come this late for so long, the host's clock was held, and the timeline starts anew.
     /// </summary>
     private const double LateMilliseconds = 100;
     private const double HeldMilliseconds = 1000;
+
+    /// <summary>
+    /// A longer frame, or a longer time without a state, is a stall. After it the time to find a held clock is shorter,
+    /// because the states cannot be interpolated until then.
+    /// </summary>
+    private const double StallMilliseconds = 250;
+    private const double HeldAfterStallMilliseconds = 500;
 
     /// <summary>A place that moves further between two states is a new place, not a movement.</summary>
     private const double LeapSubunits = 3000;
@@ -83,6 +93,8 @@ internal sealed class AppearanceTimeline
     private double _offset;
     private double _late;
     private double _settledAt;
+    private double _silence;
+    private (double Since, double Lead)? _stall;
 
     private EquipmentProjectionFrame Choose(EquipmentProjectionFrame newest, double now)
     {
@@ -93,12 +105,17 @@ internal sealed class AppearanceTimeline
             _frames.Add(item: newest);
             _shown = newest.Elapsed - FirstDelayMilliseconds;
             _offset = _shown - now;
-            (_count, _settledAt) = (0, now + SettleMilliseconds);
+            (_count, _settledAt, _silence, _stall) = (0, now + SettleMilliseconds, 0, null);
             return newest;
         }
 
-        Take(newest: newest);
-        Follow(lead: newest.Elapsed - now, passed: passed);
+        _silence = Take(newest: newest) ? 0 : _silence + passed;
+        double lead = newest.Elapsed - now;
+        if (!Stalls(lead: lead, gap: Math.Max(val1: passed, val2: _silence)))
+        {
+            Follow(lead: lead, passed: passed);
+        }
+
         _shown = Math.Max(val1: _shown, val2: Math.Min(val1: now + _offset, val2: newest.Elapsed));
         while (_frames.Count > 1 && _frames[1].Elapsed <= _shown)
         {
@@ -109,17 +126,63 @@ internal sealed class AppearanceTimeline
                 ? Between(before: _frames[0], after: _frames[1], time: _shown) : _frames[0];
     }
 
-    private void Take(EquipmentProjectionFrame newest)
+    /// <summary>Keeps the newest state and gets whether its time is new.</summary>
+    private bool Take(EquipmentProjectionFrame newest)
     {
         EquipmentProjectionFrame last = _frames[^1];
+        if (newest.Elapsed > last.Elapsed)
+        {
+            _frames.Add(item: newest);
+            return true;
+        }
+
         if (newest.Elapsed == last.Elapsed)
         {
             _frames[^1] = newest;
         }
-        else if (newest.Elapsed > last.Elapsed)
+
+        return false;
+    }
+
+    /// <summary>
+    /// Gets whether a stall of this computer or of the network goes on. The states of that time wait somewhere and then
+    /// come many at once. Until they are read the newest one shows, and their lateness says nothing about the usual
+    /// wait. States that come but do not catch up tell that the host's clock was held instead.
+    /// </summary>
+    private bool Stalls(double lead, double gap)
+    {
+        if (gap > StallMilliseconds)
         {
-            _frames.Add(item: newest);
+            _stall = (_now, lead);
         }
+
+        if (_stall is not { } stall)
+        {
+            return false;
+        }
+
+        if (lead >= _offset - LateMilliseconds)
+        {
+            _stall = null;
+            return false;
+        }
+
+        if (lead > stall.Lead + LateMilliseconds)
+        {
+            _stall = (_now, lead);
+        }
+        else if (_now - stall.Since > HeldAfterStallMilliseconds)
+        {
+            Restart(lead: lead);
+        }
+
+        return true;
+    }
+
+    /// <summary>Measures the wait anew from a state of the present moment.</summary>
+    private void Restart(double lead)
+    {
+        (_offset, _count, _late, _settledAt, _stall) = (lead, 0, 0, _now + SettleMilliseconds, null);
     }
 
     /// <summary>
@@ -131,7 +194,7 @@ internal sealed class AppearanceTimeline
         _late = lead < _offset - LateMilliseconds ? _late + passed : 0;
         if (_late > HeldMilliseconds)
         {
-            (_offset, _count, _late, _settledAt) = (lead, 0, 0, _now + SettleMilliseconds);
+            Restart(lead: lead);
         }
         else if (_now >= _settledAt)
         {
@@ -149,6 +212,12 @@ internal sealed class AppearanceTimeline
         }
 
         double wrong = _needed - _offset;
+        if (wrong > FarMilliseconds)
+        {
+            _offset = _needed;
+            return;
+        }
+
         double faster = Math.Clamp(value: wrong / CatchUpMilliseconds, min: LeastFasterShare, max: MostFasterShare);
         _offset += Math.Clamp(value: wrong, min: -passed * SlowerShare, max: passed * faster);
     }

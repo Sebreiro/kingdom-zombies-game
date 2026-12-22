@@ -10,6 +10,7 @@ namespace KingdomZombies.Verification.Tests;
 /// <summary>
 /// Proves the drawn time of a guest: smooth between the host's states, short behind them, never ahead.
 /// </summary>
+[Trait("Tier", "1")]
 public sealed class AppearanceTimelineTests
 {
     /// <summary>
@@ -80,6 +81,40 @@ public sealed class AppearanceTimelineTests
         worst.ShouldBeLessThan(expected: 60);
     }
 
+    /// <summary>
+    /// A guest that stops for seconds, or that hears nothing for seconds, gets the states of that time afterwards, 16
+    /// of them in a frame. When they are read the guest is back close behind the host, and it stays there.
+    /// </summary>
+    [Theory]
+    [InlineData(1500, true, 20_000)]
+    [InlineData(3000, true, 20_000)]
+    [InlineData(5000, true, 20_000)]
+    [InlineData(20_000, true, 20_000)]
+    [InlineData(3000, true, 500)]
+    [InlineData(400, true, 20_000)]
+    [InlineData(400, false, 20_000)]
+    [InlineData(1500, false, 20_000)]
+    [InlineData(5000, false, 20_000)]
+    public void Next_CatchesUpWithTheStatesOfAStall(double stall, bool own, double start)
+    {
+        (double after, double worst) = Recovery(stall: stall, own: own, start: start, trickle: 0);
+        after.ShouldBeLessThan(expected: (stall / 1000 * 60 / 15 * 16.6) + 150,
+                customMessage: "back when the waiting states are read");
+        worst.ShouldBeLessThan(expected: 60);
+    }
+
+    /// <summary>
+    /// States that wait in the network can come as slowly as new ones for a while before the rest follows. The guest
+    /// takes that for a held clock of the host at first, and jumps ahead when it was not.
+    /// </summary>
+    [Fact]
+    public void Next_JumpsWhenALateBacklogArrives()
+    {
+        (double after, double worst) = Recovery(stall: 3000, own: false, start: 20_000, trickle: 900);
+        after.ShouldBeLessThan(expected: 3500);
+        worst.ShouldBeLessThan(expected: 60);
+    }
+
     /// <summary>A host draws the state it has just made.</summary>
     [Fact]
     public void Next_HostDrawsItsOwnState()
@@ -146,6 +181,35 @@ public sealed class AppearanceTimelineTests
         }
 
         return shown;
+    }
+
+    /// <summary>
+    /// Plays 25 seconds after a stall of the guest itself or of the network, in which the drawn time never goes back.
+    /// Gets how long after the end of the stall the guest was last far behind, and the longest delay of the last ten
+    /// seconds. In the trickle after the stall only one state comes in a frame.
+    /// </summary>
+    private static (double After, double Worst) Recovery(double stall, bool own, double start, double trickle)
+    {
+        const double Step = 16.6;
+        var timeline = new AppearanceTimeline();
+        (double now, double end, double last) = (0, start + stall, 0);
+        (double after, double worst) = (0, 0);
+        long read = 0;
+        while (now < end + 25_000)
+        {
+            now += own && now < start && now + Step >= start ? stall + Step : Step;
+            int most = !own && now >= start && now < end ? 0 : now >= end && now < end + trickle ? 1 : 16;
+            read = Math.Min(val1: (long)((now - 5) * 60 / 1000), val2: read + most);
+            long elapsed = read * 1000 / 60;
+            EquipmentProjectionFrame shown = timeline.Next(newest: Frame(elapsed: elapsed, x: elapsed), now: now,
+                    direct: false);
+            shown.Actors[0].At.x.ShouldBeGreaterThanOrEqualTo(expected: last);
+            last = shown.Actors[0].At.x;
+            after = now >= end && now - last > 100 ? now - end : after;
+            worst = now > end + 15_000 ? Math.Max(val1: worst, val2: now - last) : worst;
+        }
+
+        return (after, worst);
     }
 
     /// <summary>Gets the newest state that has arrived at a guest whose clock is 40 ms ahead of the host's.</summary>
