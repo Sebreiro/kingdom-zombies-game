@@ -420,7 +420,7 @@ Last session: 2026-12-22T12:00:00.000Z
 Stopped at: Phase 8 started; research and planning next
 Resume file: None
 
-Phase 8 works on branch `feature/08-zombie-campaign-and-outcomes` in the worktree `D:/GitWorktrees/KingdomZombies/kz-08-zombie-campaign`, created from `origin/dev` at `4ddfe37e`. The run is unattended; its choices are in the [decisions record](phases/08-zombie-campaign-and-outcomes/08-DECISIONS.md).
+Phase 8 works on branch `feature/08-zombie-campaign-and-outcomes` in the worktree `D:/GitWorktrees/KingdomZombies/kz-08-zombie-campaign`, created from `origin/dev` at `4ddfe37e`. Its draft pull request to `dev` is [PR #37](https://github.com/Sebreiro/kingdom-zombies-game/pull/37). The run is unattended; its choices are in the [decisions record](phases/08-zombie-campaign-and-outcomes/08-DECISIONS.md).
 
 Phase 7 works on branch `feature/07-camp-economy-and-development` in the worktree `D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development`. The 32 plans are committed there; the independent plan check is in progress, and 07-01 records the baseline `check.cjs --pr` and opens the draft PR to `dev` when execution starts.
 
