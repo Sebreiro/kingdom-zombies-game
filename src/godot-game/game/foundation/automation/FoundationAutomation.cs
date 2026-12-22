@@ -145,9 +145,9 @@ internal static class FoundationAutomation
             };
             Input.ParseInputEvent(@event: key);
         }
-        else if (action is "click-world")
+        else if (action is "click-world" or "point-world")
         {
-            ClickWorld(root: root, request: request, gateway: gateway);
+            PointWorld(root: root, request: request, gateway: gateway, click: action is "click-world");
         }
 #if DEBUG
         else if (DeliverFixture(action: action, request: request, coordinator: coordinator))
@@ -227,22 +227,31 @@ internal static class FoundationAutomation
     }
 #endif
 
-    private static void ClickWorld(Control root, JsonElement request, MainThreadGateway gateway)
+    /// <summary>
+    /// Moves the pointer to a point of the view and, for a click, presses or releases its left button there. The
+    /// events enter where the events of a real mouse enter, so a game without a window also keeps the pointer at that
+    /// point between requests.
+    /// </summary>
+    private static void PointWorld(Control root, JsonElement request, MainThreadGateway gateway, bool click)
     {
         gateway.RequireThread();
-        var point = new Vector2(x: request.GetProperty(propertyName: "x").GetSingle(),
+        Vector2 point = root.GetViewport().GetFinalTransform() * new Vector2(
+                x: request.GetProperty(propertyName: "x").GetSingle(),
                 y: request.GetProperty(propertyName: "y").GetSingle());
-        bool pressed = request.GetProperty(propertyName: "pressed").GetBoolean();
         using var movement = new InputEventMouseMotion { Position = point, GlobalPosition = point };
-        Viewport viewport = root.GetViewport();
-        viewport.PushInput(@event: movement, inLocalCoords: true);
-        using var click = new InputEventMouseButton
+        Input.ParseInputEvent(@event: movement);
+        if (!click)
+        {
+            return;
+        }
+
+        using var button = new InputEventMouseButton
         {
             Position = point,
             GlobalPosition = point,
             ButtonIndex = MouseButton.Left,
-            Pressed = pressed
+            Pressed = request.GetProperty(propertyName: "pressed").GetBoolean()
         };
-        viewport.PushInput(@event: click, inLocalCoords: true);
+        Input.ParseInputEvent(@event: button);
     }
 }

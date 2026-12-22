@@ -27,6 +27,11 @@ function motionInterval(first, last, movement) {
   const spent = first.hud.Stamina - last.hud.Stamina;
   return {elapsed, distance, speed: distance / elapsed, spent};
 }
+// The survivor config sets 3 u/s for walking and 2 u/s for walking backward, and the load slows both alike.
+function checkBackward(walking, back) {
+  const ratio = back.speed / walking.speed;
+  assert(Math.abs(ratio - 2 / 3) < 0.02, 'walking backward has two thirds of the walking speed: ' + ratio);
+}
 const wait = (state, test, label, ms = 15_000) => network.waitFor(state.peers.filter(peer => !peer.quitRequested),
   Date.now() + ms, test, label);
 const activate = (state, peer, control) => network.activate(peer, state, Date.now() + 5000, control);
@@ -270,7 +275,12 @@ async function action(state, peer, kind, request, expected) {
   return result;
 }
 
+// A pointer at the left or right border of the view, where the survivor looks when it walks with A or D.
+const sides = {[key.left]: {x: 0, y: 360}, [key.right]: {x: 1279, y: 360}};
+const look = (state, peer, code) => inject(state, peer, {action: 'point-world', ...sides[code]});
+
 async function move(state, peer, code, predicate, label) {
+  await look(state, peer, code);
   await hold(state, peer, code, true);
   try { return await observe(state, peer, predicate, label); }
   finally { await hold(state, peer, code, false); }
@@ -295,6 +305,7 @@ async function world(state) {
     const walkStart = await observe(state, peer, row => actor(row)?.Movement === 'walk', 'walk starts');
     walked = await observe(state, peer, row => !!(walking = motionInterval(walkStart, row, 'walk')),
       'committed walking interval');
+    assert.equal(actor(walked).Facing, 1, 'without a pointer the survivor faces its travel');
     await hold(state, peer, key.shift, true);
     const sprintStart = await observe(state, peer, row => actor(row)?.Movement === 'faster', 'sprint starts');
     sprinted = await observe(state, peer, row => {
@@ -305,12 +316,35 @@ async function world(state) {
     await hold(state, peer, key.right, false);
     await hold(state, peer, key.shift, false);
   }
+  const retreat = await backward(state, peer, walking);
   await tap(state, peer, key.jump);
   const jumped = await observe(state, peer, row => actor(row)?.Y > initial.Ground, 'native air pose');
   assert.equal(actor(jumped).Movement, 'jump');
   assert.deepEqual(jumped.survivors.World.Actors.filter(entry => entry.Hostile).map(({Id, X}) => [Id, X]),
     hostile.map(({Id, X}) => [Id, X]));
-  return evidence(state, 'survivors.headless.world', [peer], {first, walked, walking, sprinted, sprint, jumped});
+  return evidence(state, 'survivors.headless.world', [peer], {first, walked, walking, sprinted, sprint, retreat,
+    jumped});
+}
+
+// The pointer rests on the left, so D walks backward and keeps the look. Shift then turns the body into the run.
+async function backward(state, peer, walking) {
+  await look(state, peer, key.left);
+  await hold(state, peer, key.right, true);
+  try {
+    const started = await observe(state, peer, row => actor(row)?.Movement === 'back', 'backward walk starts');
+    let back;
+    const walked = await observe(state, peer, row => (back = motionInterval(started, row, 'back'))?.elapsed >= 200,
+      'committed backward interval');
+    checkBackward(walking, back);
+    assert.deepEqual([started, walked].map(row => actor(row).Facing), [-1, -1], 'the look stays at the pointer');
+    await hold(state, peer, key.shift, true);
+    const turned = await observe(state, peer, row => actor(row)?.Movement === 'faster', 'sprint away from the pointer');
+    assert.equal(actor(turned).Facing, 1, 'the run turns the body into its direction');
+    return {started, walked, back, turned};
+  } finally {
+    await hold(state, peer, key.right, false);
+    await hold(state, peer, key.shift, false);
+  }
 }
 
 async function start(state) {
@@ -415,6 +449,91 @@ async function combat(state) {
   return evidence(state, 'survivors.headless.combat', [peer], {first, fired, empty, wall});
 }
 
+// The pointer rests far to the left at the release height of 1.6 u, so each arrow leaves level over free ground.
+const level = {x: 0, y: 476};
+const button = (state, peer, pressed) => inject(state, peer, {action: 'click-world', ...level, pressed});
+const drawing = row => Number.isFinite(actor(row)?.DrawAt);
+
+async function bowDraw(state) {
+  const {peer, first} = await enter(state, 'solo', 'bow');
+  const rules = JSON.parse(fs.readFileSync(path.join(state.root, 'src/godot-game/game/content/config/combat.json')));
+  const lowered = await letDown(state, peer);
+  const quick = await launchArrow(state, peer, rules, false);
+  await observe(state, peer, row => actor(row)?.StrikeAt === null, 'bow cooldown ended');
+  const refilled = await refill(state, peer);
+  const held = await launchArrow(state, peer, rules, true);
+  assert.equal(held.share, 1, 'the held draw has the full speed');
+  assert(quick.speed < held.speed * 0.95 && quick.distance < held.distance * 0.95,
+    'a held draw shoots faster and farther: ' + JSON.stringify([quick, held].map(shot => [shot.speed, shot.distance])));
+  return evidence(state, 'survivors.headless.bow-draw', [peer], {first, lowered, quick, refilled, held});
+}
+
+// A window that opens over a drawn bow takes the input: the string goes down and the arrow stays in the hand.
+async function letDown(state, peer) {
+  await button(state, peer, true);
+  const drawn = await observe(state, peer, drawing, 'the held button draws the bow');
+  assert.equal(actor(drawn).Facing, -1, 'the draw turns the survivor to the aim');
+  await tap(state, peer, key.escape);
+  const opened = await observe(state, peer, row => row.runMenu?.Open && !drawing(row), 'the menu lets the string down');
+  await button(state, peer, false);
+  await tap(state, peer, key.escape);
+  const closed = await observe(state, peer, row => row.runMenu?.Open === false
+    && row.survivors.World.Elapsed > opened.survivors.World.Elapsed + 100, 'the released button shoots nothing');
+  for (const row of [opened, closed]) {
+    assert(!drawing(row) && actor(row).StrikeAt === null && actor(row).ArrowReady, 'no shot without a release');
+    assert.equal(item(row, 'own', 'IT-02')?.Quantity, 1, 'the arrow stays in the hand');
+    assert.deepEqual(row.survivors.World.Arrows, []);
+  }
+  return {drawn, opened, closed};
+}
+
+// Shoots once, after a full draw or a quick click, and follows the arrow into the ground.
+async function launchArrow(state, peer, rules, full) {
+  const {duration, minimum, speed, gravity} = bowRules(rules);
+  const before = current(peer);
+  const elapsed = row => row.survivors.World.Elapsed;
+  await button(state, peer, true);
+  const drawn = full && await observe(state, peer, row => drawing(row) && elapsed(row) >= actor(row).DrawUntil,
+    'the full draw');
+  const frames = framesAfter(peer, before);
+  await button(state, peer, false);
+  const landed = await observe(state, peer, row => frames().length > 0 && row.survivors.World.Impacts
+    .some(entry => entry.Kind === 'Terrain' && entry.At > elapsed(before)), 'the arrow stops in the ground');
+  const mark = landed.survivors.World.Impacts.at(-1);
+  const flight = frames().filter(row => row.survivors?.World?.Arrows.some(entry => entry.Id === mark.Id));
+  assert(flight.length > 1, 'the flight has committed frames');
+  const arrows = flight.map(row => ({at: elapsed(row),
+    ...row.survivors.World.Arrows.find(entry => entry.Id === mark.Id)}));
+  const [start, end] = [arrows[0], arrows.at(-1)];
+  const fall = (end.VelocityY - start.VelocityY) / (end.at - start.at) * 1000;
+  assert(Math.abs(fall + gravity) < 0.1, 'the arrow falls at ' + fall + ' u/s2');
+  assert(arrows.every(entry => entry.VelocityX === start.VelocityX), 'the arrow keeps its speed along the ground');
+  const struck = actor(flight[0]).StrikeAt;
+  // A quick click can be over before a frame shows its draw, so its draw is only known to start after the press.
+  const longest = Math.min(1, minimum + (1 - minimum) * (struck - (drawn ? actor(drawn).DrawAt : elapsed(before)))
+    / duration);
+  const share = Math.round(-start.VelocityX / speed * 1000) / 1000;
+  assert(share >= minimum && share <= longest + 0.001, 'launch speed ' + share + ' of at most ' + longest);
+  return {drawn, landed, struck, share, longest, fall, speed: -start.VelocityX, distance: start.X - mark.X, arrows};
+}
+
+function bowRules(rules) {
+  const arrow = rules.projectiles.find(entry => entry.projectileId === 'arrow');
+  return {duration: rules.bowDraw.fullDrawSeconds * 1000, minimum: rules.bowDraw.minimumSpeedFraction,
+    speed: arrow.speedUnitsPerSecond, gravity: arrow.gravityUnitsPerSecondSquared};
+}
+
+// Puts the arrows of the worn backpack into the empty hand.
+async function refill(state, peer) {
+  const bag = item(current(peer), 'own', 'IT-23');
+  await inject(state, peer, {action: 'survivors-workspace', own: [bag.Id], external: []});
+  const open = await observe(state, peer, row => item(row, 'own.1', 'IT-02'), 'arrows in the backpack');
+  await action(state, peer, 'place', {Item: reference(item(open, 'own.1', 'IT-02')), Token: null, Container: null,
+    Amount: null, Destination: {Kind: 'equipment', TargetId: open.survivors.control, Slot: 'right-hand', GridId: null,
+      X: null, Y: null, Rotated: null}}, 'Applied');
+  return observe(state, peer, row => actor(row)?.ArrowReady, 'arrows in the hand');
+}
+
 async function lifecycle(state) {
   const {peer, first} = await enter(state, 'solo', 'life');
   await inject(state, peer, {action: 'fixture-attack', Target: 'fixture.melee-a'});
@@ -439,13 +558,17 @@ async function lifecycle(state) {
   return evidence(state, 'survivors.headless.lifecycle', [peer], {first, dead, ready, successor, cleanup});
 }
 
-// The public World a role receives, with each Phase 7 camp site's structure Health left out: every peer sees a site's
-// health in the site panel (07-UI-SPEC), so that one member is public. Every other site member and every other World
-// collection is still scanned for the private field names.
+// The public World a role receives, without its two public members that share a private name. Every peer sees the
+// Health of a Phase 7 camp site in the site panel (07-UI-SPEC). An actor's Stamina is public only as a step of ten
+// percent, which its motion and breath show; an exact value stays and fails the scan. Every other member and every
+// other World collection is still scanned for the private field names.
+const coarse = stamina => Number.isInteger(stamina) && stamina >= 0 && stamina <= 100 && stamina % 10 === 0;
 function publicWorld(row) {
-  const world = row.survivors.World;
-  if (!Array.isArray(world.Sites)) return world;
-  return {...world, Sites: world.Sites.map(({Health, ...site}) => site)};
+  const world = {...row.survivors.World};
+  if (Array.isArray(world.Actors)) world.Actors = world.Actors.map(({Stamina, ...entry}) =>
+    Stamina === undefined || coarse(Stamina) ? entry : {...entry, Stamina});
+  if (Array.isArray(world.Sites)) world.Sites = world.Sites.map(({Health, ...site}) => site);
+  return world;
 }
 
 // Every role's own view: four headless roles, or a rendered host and guest on the development PC (06-CONTEXT D-49).
@@ -678,8 +801,9 @@ module.exports = {open, reset, close: state => close(state), cases: tracked({
   'survivors.headless.inventory': inventory,
   'survivors.headless.combat': combat,
   'survivors.headless.lifecycle': lifecycle,
+  'survivors.headless.bow-draw': bowDraw,
   'survivors.headless.lan-privacy': lanPrivacy,
 }), helpers: {open, close, ended, key, current, actor, own, nearby, external, item, wait, observe, launch, seed,
-  evidence, privacy, publicWorld, inject, endRun, motionInterval, profileNames, receipt, receiptsAfter, contiguous, framesAfter,
+  evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, profileNames, receipt, receiptsAfter, contiguous, framesAfter,
   begin, tracked}};
 

@@ -72,9 +72,9 @@
       "driver": "src/godot-game/tests/scenarios/survivors-solo.cjs",
       "setup": "Field seed with actual carried load.",
       "actions": [
-        "Walk, hold Shift+D, jump, reverse in air, land, open I and press Space."
+        "Walk, hold Shift+D, jump, reverse in air, land, hold D and then Shift+D with the pointer on the left, open I and press Space."
       ],
-      "expected": "Distinct walk, sprint and airborne state, real stamina cost and no world jump while the panel owns input.",
+      "expected": "Distinct walk, sprint, backward and airborne state, a sprint that turns the body, real stamina cost and no world jump while the panel owns input.",
       "reset": "Leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
@@ -210,9 +210,9 @@
       "driver": "src/godot-game/tests/scenarios/survivors-solo.cjs",
       "setup": "Bow seed, one opposite-hand arrow and stationary hostile bowman.",
       "actions": [
-        "Move pointer to aim and click twice, then trigger the stationary hostile through its fixture route."
+        "Move pointer to aim, hold the button for the full draw and release, click again, then trigger the stationary hostile through its fixture route."
       ],
-      "expected": "Current crosshair and one-arrow HUD, one wear change, quiet empty aim and a destroyed defense.",
+      "expected": "Current crosshair and one-arrow HUD, a drawn bow that shoots only on release, one wear change, quiet empty aim and a destroyed defense.",
       "reset": "Leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
@@ -581,9 +581,9 @@
       "driver": "src/godot-game/tests/scenarios/survivors-headless.cjs",
       "setup": "Start the field fixture with ordinary Start.",
       "actions": [
-        "Hold and release D, then press Space."
+        "Hold D, add Shift and release. Hold D with the pointer on the left, add Shift and release. Press Space."
       ],
-      "expected": "Distinct adjacent hostiles stay put, defenses retain their authored states and the controlled actor walks and jumps.",
+      "expected": "Distinct adjacent hostiles stay put, defenses retain their authored states and the controlled actor walks, walks backward at two thirds of the speed, turns into its run and jumps.",
       "reset": "Return to the menu in the same solo process and start a distinct authority session.",
       "roles": [
         "solo"
@@ -735,11 +735,47 @@
       "phaseEnd": true
     },
     {
-      "id": "survivors.headless.lan-privacy",
+      "id": "survivors.headless.bow-draw",
       "adapter": "scenario",
       "group": "survivors.headless",
       "runGroup": "survivors.headless",
       "order": 6,
+      "owner": 6,
+      "tier": 2,
+      "title": "Draw the bow, let it down and shoot falling arrows",
+      "requirements": [
+        "COMBAT-03"
+      ],
+      "importance": "High",
+      "rationale": "The hold of the native button must decide the arrow speed, and a window must take a drawn bow without a shot.",
+      "tags": [
+        "survivors",
+        "headless"
+      ],
+      "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/survivors-headless.cjs",
+      "setup": "Start the bow fixture with one opposite-hand arrow and nine arrows in the backpack.",
+      "actions": [
+        "Hold the button, open the in-run menu and release.",
+        "Click once, put the stored arrows into the hand, then hold the button for the full draw and release."
+      ],
+      "expected": "The menu lets the string down and keeps the arrow. Each arrow falls into the ground at the configured rate, and the held draw has the full speed and lands farther than the click.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "survivors.headless.lan-privacy",
+      "adapter": "scenario",
+      "group": "survivors.headless",
+      "runGroup": "survivors.headless",
+      "order": 7,
       "owner": 6,
       "tier": 2,
       "title": "Verify four independent scopes and contested stash",
@@ -2364,19 +2400,19 @@
     }
   ],
   "impact": {
-    "survivors": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/assets/characters/rig/", "src/godot-game/tools/character-rig/", "src/godot-game/game/content/config/", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", "src/godot-game/game/export_presets.cfg", "src/godot-game/tools/asset-pipeline/export.cjs", "src/godot-game/tools/asset-pipeline/layout.cjs", "src/godot-game/tools/asset-pipeline/handoff.json", ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md"],
+    "survivors": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/assets/characters/rig/", "src/godot-game/tools/character-rig/", "src/godot-game/game/assets/audio/", "src/godot-game/game/content/audio/", "src/godot-game/tools/character-audio/", "src/godot-game/game/content/config/", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", "src/godot-game/game/export_presets.cfg", "src/godot-game/tools/asset-pipeline/export.cjs", "src/godot-game/tools/asset-pipeline/layout.cjs", "src/godot-game/tools/asset-pipeline/handoff.json", ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md"],
     "camp": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/content/config/", "src/godot-game/game/content/text/", "src/godot-game/game/content/packs/text-data.json", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md"],
     "pure": ["src/godot-game/core/", "src/godot-game/tests/verification/", "src/godot-game/multiplayer-abstractions/"],
-    "foundation": ["src/godot-game/game/foundation/", "src/godot-game/game/assets/characters/rig/", "src/godot-game/tools/character-rig/", "src/godot-game/game/project.godot", "src/godot-game/game/KingdomZombies.csproj", "src/godot-game/game/export_presets.cfg", "src/godot-game/game/.editorconfig", "src/godot-game/game/GeneratedReportAdapter.cs"],
+    "foundation": ["src/godot-game/game/foundation/", "src/godot-game/game/assets/characters/rig/", "src/godot-game/tools/character-rig/", "src/godot-game/game/assets/audio/", "src/godot-game/game/content/audio/", "src/godot-game/tools/character-audio/", "src/godot-game/game/project.godot", "src/godot-game/game/KingdomZombies.csproj", "src/godot-game/game/export_presets.cfg", "src/godot-game/game/.editorconfig", "src/godot-game/game/GeneratedReportAdapter.cs"],
     "solo-proof": ["src/godot-game/tools/gameplay-checks/", "src/godot-game/tools/godot-engine.cjs"],
     "solo-rendered": ["src/godot-game/tools/gameplay-checks/", ".planning/phases/02-playable-foundation/02-SCENARIOS.md"],
     "lan": ["src/godot-game/multiplayer-abstractions/", "src/godot-game/tools/lan-checks/", ".planning/phases/03-four-player-lan-foundation/03-SCENARIOS.md"],
-    "inspection": ["src/godot-game/game/inspection/", "src/godot-game/game/assets/", "src/godot-game/game/content/", "src/godot-game/tools/character-rig/", "src/godot-game/tools/asset-pipeline/scenarios.cjs", "src/godot-game/tools/asset-pipeline/hub-smoke.cjs", "src/godot-game/tools/asset-pipeline/rendered-contracts.cjs", ".planning/phases/04-asset-production/04-SCENARIOS.md"],
+    "inspection": ["src/godot-game/game/inspection/", "src/godot-game/game/assets/", "src/godot-game/game/content/", "src/godot-game/tools/character-rig/", "src/godot-game/tools/character-audio/", "src/godot-game/tools/asset-pipeline/scenarios.cjs", "src/godot-game/tools/asset-pipeline/hub-smoke.cjs", "src/godot-game/tools/asset-pipeline/rendered-contracts.cjs", ".planning/phases/04-asset-production/04-SCENARIOS.md"],
     "asset-world": ["src/godot-game/game/inspection/WorldPreview.cs", "src/godot-game/game/inspection/world/", "src/godot-game/game/content/world/"],
     "asset-source": ["src/godot-game/tools/asset-pipeline/evidence.cjs", "src/godot-game/tools/asset-pipeline/case-support.cjs", "src/godot-game/tools/asset-pipeline/layout.cjs", "src/godot-game/tools/asset-pipeline/content.cjs", "src/godot-game/tools/asset-pipeline/python.cjs", "src/godot-game/tools/asset-pipeline/python.json", "src/godot-game/production/assets/", "src/godot-game/tools/godot-engine.cjs"],
     "asset-rendered": ["src/godot-game/tools/asset-pipeline/native-observer.cjs", "src/godot-game/tools/asset-pipeline/rendered-process.cjs", "src/godot-game/tools/asset-pipeline/handoff.json"],
     "build": ["src/godot-game/tools/dotnet.cjs", "src/godot-game/build/", "src/godot-game/tools/workspace-paths.cjs", "src/godot-game/tools/godot-engine.cjs", "src/godot-game/Directory.Build.props", "src/godot-game/Directory.Build.targets"],
-    "repository": ["src/godot-game/tools/game-tests/", "src/godot-game/tools/repository-layout.test.cjs", ".github/"]
+    "repository": ["src/godot-game/tools/game-tests/", "src/godot-game/tools/repository-layout.test.cjs", "src/godot-game/tools/character-audio/", "src/godot-game/tools/character-rig/", ".github/"]
   },
   "impactsByTag": {
     "pure": ["foundation"],
