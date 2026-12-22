@@ -60,7 +60,8 @@ function snapshot(root, config) {
   if (!rows.length || new Set(rows.map(row => row.path)).size !== rows.length) reject('INPUT_DUPLICATE', 'Empty or overlapping input scope');
   return { sha256: digest(JSON.stringify(rows)), files: rows };
 }
-/** Turns the command line into the selection options; throws USAGE for anything but one selector or --list. */
+/** Turns the command line into the selection options; throws USAGE for anything but one selector or --list.
+ * --timeout-ms and --inputs are for the runner's own fixtures, which set KZ_PROOF_MUTATION; otherwise they throw USAGE. */
 function parse(args) {
   const options = { mode: null, value: null, list: false, timeoutMs: null, inputs: null };
   const seen = new Set();
@@ -72,6 +73,9 @@ function parse(args) {
       continue;
     }
     if (!['--all', '--group', '--case', '--cases', '--timeout-ms', '--inputs'].includes(arg)) reject('USAGE', `Unknown option ${arg}`);
+    if ((arg === '--timeout-ms' || arg === '--inputs') && process.env.KZ_PROOF_MUTATION === undefined) {
+      reject('USAGE', `Option ${arg} is reserved for the runner's own test fixtures`);
+    }
     if (seen.has(arg)) reject('USAGE', `Option ${arg} given twice`);
     seen.add(arg);
     let value = null;
