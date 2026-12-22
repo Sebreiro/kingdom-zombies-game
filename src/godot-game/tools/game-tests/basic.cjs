@@ -12,11 +12,14 @@ const tools = 'src/godot-game/tools';
 const assemblyPath = 'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll';
 const testOptions = ['--no-ansi', '--progress', 'off', '--parallel', 'none', '--timeout', '240s'];
 // The node tests that basic.repository runs in every pull request: the catalog and runner tests, the proofs of the
-// verification runner's discovery guards and the Godot locator tests, which need no Godot.
+// verification runner's discovery guards, the Godot locator tests, which need no Godot, and the tests of the two
+// generators, which compare the committed character rigs and sounds with a new generation.
 const repositoryControls = [
   ...['basic.test.cjs', 'catalog.test.cjs', 'runner.test.cjs'].map(file => tools + '/game-tests/' + file),
   tools + '/verification/check.test.cjs',
   tools + '/godot-engine.test.cjs',
+  tools + '/character-rig/generate.test.cjs',
+  tools + '/character-audio/generate.test.cjs',
 ];
 const operations = ['basic.strict-build', 'basic.repository', 'basic.pure', 'basic.headless'];
 
@@ -181,7 +184,7 @@ async function executeBasic(context, ids) {
     } else {
       try {
         if (id === 'basic.repository') {
-          await command(context, folder, 'runner-controls', process.execPath, ['--test', ...repositoryControls], 90_000);
+          await command(context, folder, 'runner-controls', process.execPath, ['--test', ...repositoryControls], 180_000);
           await xunit(context, folder, ['--filter-trait', 'Check=repository'], { trait: ['Check', 'repository'], minimum: 2 });
         } else if (id === 'basic.pure') {
           await xunit(context, folder, ['--filter-trait', 'Tier=1']);
