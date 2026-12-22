@@ -300,7 +300,8 @@ internal sealed class CampAudioPlayer : IDisposable
         {
             Name = "Cue" + _serial.ToString(provider: CultureInfo.InvariantCulture),
             Stream = _streams[play.SampleId],
-            VolumeDb = (float)CampAudio.VolumeDb(route: route, mix: _catalog.Mix),
+            VolumeDb = (float)CampAudio.VolumeDb(route: route),
+            Bus = route.Bus,
             MaxPolyphony = 1,
         };
         _container.AddChild(node: player);

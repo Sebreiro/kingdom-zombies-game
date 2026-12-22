@@ -6,6 +6,7 @@ const path = require('node:path');
 const {createHash} = require('node:crypto');
 const render = require('../../tools/lan-checks/rendered.cjs');
 const terminal = require('../../tools/lan-checks/terminal.cjs');
+const runMenu = require('../../tools/gameplay-checks/run-menu.cjs');
 const {helpers: native} = require('./survivors-headless.cjs');
 
 const method = 'physical-SendInput';
@@ -328,6 +329,7 @@ async function join(state, peer, session) {
 }
 
 const shown = (draw, pattern) => draw.controls.filter(entry => entry.visible && pattern.test(entry.path)).length;
+const runMenuPage = draw => (draw.input.runMenu?.Open ? draw.input.runMenu.Page : null);
 const menuShown = draw => draw.controls.some(entry => entry.path === 'Menu/Start' && entry.visible);
 const dragging = /\/(?:PlacementPreview|QuantityToMove)$/;
 const browsing = draw => draw.input.inventoryOpen === true;
@@ -336,11 +338,14 @@ const editing = draw => draw.controls.some(entry => entry.visible && entry.focus
 const campOpen = draw => draw.input.campWindow?.Open === true;
 
 // D-14: Escape cancels an active drag and leaves browsing open, then closes the active inventory window, and only
-// then reaches the in-run Escape action that returns to the menu. The workspace closes its item menu, nearby target
+// then reaches the in-run menu, which alone leaves the run. An in-run menu that is already open lies over everything
+// else, so Escape steps it back first. The workspace closes its item menu, nearby target
 // list and bag windows, in that order, before the workspace itself. E168 (07-13, 07-18, 07-24) then leaves a focused
 // Food sales quantity field, closes the site list, the site panel and the camp window (with its Stash tab workspace)
 // before the own inventory window opened with I.
 const escapeOrder = [
+  {step: 'step back in the in-run menu', active: draw => runMenuPage(draw) !== null,
+    done: (draw, before) => runMenuPage(draw) !== runMenuPage(before)},
   {step: 'cancel drag or split preview', active: draw => browsing(draw) && shown(draw, dragging) > 0,
     done: draw => browsing(draw) && shown(draw, dragging) === 0},
   {step: 'close item menu', active: draw => browsing(draw) && shown(draw, /\/ItemMenu\//) > 0,
@@ -357,10 +362,10 @@ const escapeOrder = [
     done: draw => shown(draw, /^SitePanel\//) === 0},
   {step: 'close camp window', active: campOpen, done: draw => !campOpen(draw) && !browsing(draw)},
   {step: 'close inventory window', active: browsing, done: draw => !browsing(draw)},
-  {step: 'return to ordinary menu', active: () => true, done: menuShown},
+  {step: 'leave through the in-run menu', active: () => true, done: menuShown, leave: true},
 ];
 
-// Each Escape must be acknowledged as a native key and then show the effect its D-14 step names. A missing effect
+// Each key must be acknowledged as a native key and then show the effect its D-14 step or in-run menu step names. A missing effect
 // fails with that step; there is no silent retry. Returns the steps taken.
 async function menu(state, peer) {
   await focus(state, peer);
@@ -368,8 +373,9 @@ async function menu(state, peer) {
   for (let count = 0; count < 16; count++) {
     const before = last(peer);
     if (menuShown(before)) return steps;
-    const {step, done} = escapeOrder.find(entry => entry.active(before));
-    await tap(state, peer, key.escape);
+    const {step, done, leave} = escapeOrder.find(entry => entry.active(before));
+    if (leave) await leaveRun(state, peer);
+    else await tap(state, peer, key.escape);
     try { await after(peer, draw => done(draw, before), 'Escape effect ' + step, before.drawFrame); }
     catch (error) {
       throw new Error(peer.role + ' Escape acknowledged without its D-14 effect "' + step + '": ' + error.message);
@@ -377,6 +383,12 @@ async function menu(state, peer) {
     steps.push(step);
   }
   throw new Error(peer.role + ' did not reach the ordinary menu through the D-14 Escape order');
+}
+
+function leaveRun(state, peer) {
+  return runMenu.leaveRun({keys: runMenu.WINDOWS_KEYS, tap: code => tap(state, peer, code),
+    seen: (reached, description) => render.until([peer], () => reached(last(peer)?.input.runMenu),
+      peer.role + ' ' + description)});
 }
 
 async function reset(state) {

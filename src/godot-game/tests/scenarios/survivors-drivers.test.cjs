@@ -8,6 +8,7 @@ const path = require('node:path');
 const Module = require('node:module');
 const network = require('../../tools/lan-checks/network.cjs');
 const terminal = require('../../tools/lan-checks/terminal.cjs');
+const runMenu = require('../../tools/gameplay-checks/run-menu.cjs');
 const run = require('./survivors-rendered.cjs');
 const {helpers: native} = require('./survivors-headless.cjs');
 
@@ -591,8 +592,10 @@ test('CampHeader_RightAligned_UsesFlowWidth', () => {
 });
 
 const escapeKey = 4194305;
+const nativeKeys = new Map(Object.keys(runMenu.WINDOWS_KEYS).map(name =>
+  [runMenu.WINDOWS_KEYS[name], runMenu.GODOT_KEYS[name]]));
 
-// The scripted game applies one D-14 effect per acknowledged Escape press and acknowledges every delivered key.
+// The scripted game applies one effect per acknowledged key press and acknowledges every delivered key.
 function scriptedEscapes(t, scenes, {acknowledge = () => true, apply = () => true} = {}) {
   const directory = scratch(t);
   const peer = fakePeer(directory, 'solo', 4201);
@@ -604,7 +607,7 @@ function scriptedEscapes(t, scenes, {acknowledge = () => true, apply = () => tru
     if (request.action !== 'key' || !acknowledge(request)) return;
     if (request.pressed && apply(scene)) scene = Math.min(scene + 1, scenes.length - 1);
     events += 1;
-    show({key: request.key === 27 ? escapeKey : request.key, pressed: request.pressed, echo: false});
+    show({key: nativeKeys.get(request.key) ?? request.key, pressed: request.pressed, echo: false});
   });
   return {state: {directory, nonce, peers: [peer], input}, peer, sent: input.records};
 }
@@ -612,6 +615,13 @@ function scriptedEscapes(t, scenes, {acknowledge = () => true, apply = () => tru
 const workspace = name => 'InventoryWorkspace/' + name;
 const inRun = (controls, open = true) => ({input: {inventoryOpen: open, survivors: {Views: {}}},
   controls: [control('Menu/Start', 'Start', {visible: false}), ...controls]});
+// The states of the in-run menu on its way to the main menu, one per key of the shared path.
+const leaveScenes = () => [
+  ...[['Main', 'Resume'], ['Main', 'Quit'], ['Main', 'Leave'], ['Leave', 'Stay'], ['Leave', 'Confirm']]
+    .map(([Page, Focused]) => ({input: {inventoryOpen: false, survivors: {Views: {}}, runMenu: {Open: true, Page, Focused}},
+      controls: [control('Menu/Start', 'Start', {visible: false})]})),
+  {input: {inventoryOpen: false, runMenu: {Open: false}}, controls: menuControls()},
+];
 const d14Scenes = () => [
   inRun([control(workspace('ItemMenu/Options/QuantityToMove'), '3'), control(workspace('InventoryPanels/Bag_58/CloseBag_58')),
     control(workspace('InventoryPanels/Bag_63/CloseBag_63'))]),
@@ -619,18 +629,31 @@ const d14Scenes = () => [
   inRun([control(workspace('InventoryPanels/Bag_58/CloseBag_58'))]),
   inRun([]),
   inRun([], false),
-  {input: {inventoryOpen: false}, controls: menuControls()},
+  ...leaveScenes(),
 ];
 
 test('Menu_EscapeEffects_FollowD14Order', async t => {
-  await t.test('each acknowledged Escape shows the next D-14 effect until the menu', async t => {
+  await t.test('each acknowledged Escape shows the next D-14 effect until the in-run menu leaves the run', async t => {
     const {state, peer, sent} = scriptedEscapes(t, d14Scenes());
     const steps = await run.menu(state, peer);
     assert.deepEqual(steps, ['cancel drag or split preview', 'close bag window', 'close bag window',
-      'close inventory window', 'return to ordinary menu']);
-    const escapes = sent.filter(row => row.action === 'key');
-    assert.equal(escapes.length, 10);
-    assert(escapes.every((row, index) => row.key === 27 && row.pressed === (index % 2 === 0)));
+      'close inventory window', 'leave through the in-run menu']);
+    const keys = sent.filter(row => row.action === 'key');
+    assert.deepEqual(keys.filter(row => row.pressed).map(row => row.key), [27, 27, 27, 27, 27, 38, 38, 13, 38, 13]);
+    assert(keys.every((row, index) => row.key === keys[index - index % 2].key && row.pressed === (index % 2 === 0)));
+  });
+
+  await t.test('an open in-run menu steps back before anything under it', async t => {
+    const [opened, , , confirming] = leaveScenes();
+    const {state, peer} = scriptedEscapes(t, [confirming, opened, inRun([], false), ...leaveScenes()]);
+    assert.deepEqual(await run.menu(state, peer), ['step back in the in-run menu', 'step back in the in-run menu',
+      'leave through the in-run menu']);
+  });
+
+  await t.test('a menu key without its state fails with that state and presses nothing more', async t => {
+    const {state, peer, sent} = scriptedEscapes(t, d14Scenes(), {apply: scene => scene !== 7});
+    await assert.rejects(run.menu(state, peer), /RENDERED_DEADLINE solo in-run menu Leave\/Stay/);
+    assert.deepEqual(sent.filter(row => row.action === 'key' && row.pressed).slice(4).map(row => row.key), [27, 38, 38, 13]);
   });
 
   await t.test('an acknowledged Escape without its effect fails with the step name', async t => {
@@ -653,7 +676,7 @@ test('Menu_EscapeEffects_FollowD14Order', async t => {
   });
 
   await t.test('the menu already shown needs no Escape', async t => {
-    const {state, peer, sent} = scriptedEscapes(t, d14Scenes().slice(-1));
+    const {state, peer, sent} = scriptedEscapes(t, leaveScenes().slice(-1));
     assert.deepEqual(await run.menu(state, peer), []);
     assert.equal(sent.filter(row => row.action === 'key').length, 0);
   });
@@ -711,20 +734,19 @@ const e168Scenes = () => [
   campScene([control(sitePanel('CloseSite'), 'Close site')], campClosed()),
   campScene([control('CampWindow/CampPanels/CloseCamp', 'Close camp')], campOpen('People')),
   inRun([], false),
-  {input: {inventoryOpen: false}, controls: menuControls()},
+  ...leaveScenes(),
 ];
 
 test('Menu_CampEscapeEffects_FollowE168Order', async t => {
   await t.test('field, site list, site panel and camp window close before the menu', async t => {
     const {state, peer} = scriptedEscapes(t, e168Scenes());
     assert.deepEqual(await run.menu(state, peer), ['leave editing field', 'close site list', 'close site panel',
-      'close camp window', 'return to ordinary menu']);
+      'close camp window', 'leave through the in-run menu']);
   });
   await t.test('the camp Stash tab closes as the camp window with its inventory', async t => {
     const {state, peer} = scriptedEscapes(t, [campScene([control('InventoryWorkspace/InventoryPanels/CloseCamp',
-      'Close camp')], campOpen('Stash'), true), inRun([], false), {input: {inventoryOpen: false},
-      controls: menuControls()}]);
-    assert.deepEqual(await run.menu(state, peer), ['close camp window', 'return to ordinary menu']);
+      'Close camp')], campOpen('Stash'), true), inRun([], false), ...leaveScenes()]);
+    assert.deepEqual(await run.menu(state, peer), ['close camp window', 'leave through the in-run menu']);
   });
   for (const [scene, step] of [[0, 'leave editing field'], [1, 'close site list'], [2, 'close site panel'],
     [3, 'close camp window']]) {
@@ -736,7 +758,7 @@ test('Menu_CampEscapeEffects_FollowE168Order', async t => {
   await t.test('the delivered D-14 scenes keep exactly the delivered steps', async t => {
     const {state, peer} = scriptedEscapes(t, d14Scenes());
     assert.deepEqual(await run.menu(state, peer), ['cancel drag or split preview', 'close bag window',
-      'close bag window', 'close inventory window', 'return to ordinary menu']);
+      'close bag window', 'close inventory window', 'leave through the in-run menu']);
   });
 });
 

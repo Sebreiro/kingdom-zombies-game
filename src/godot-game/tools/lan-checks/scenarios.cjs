@@ -1,6 +1,7 @@
 'use strict';
 // Ordinary menu/native-input scenarios. Importing this module never launches a process or sends input.
 const fs=require('node:fs'),path=require('node:path'),e=require('./evidence.cjs'),net=require('./network.cjs'),r=require('./rendered.cjs');
+const {WINDOWS_KEYS,leaveRun}=require('../gameplay-checks/run-menu.cjs');
 const {acquireLock}=require('../gameplay-checks/check.cjs');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const latest=peer=>r.draws(peer).at(-1);
@@ -39,7 +40,8 @@ async function text(input,peer,control,value){
   });
 }
 async function menu(input,peer){
-  if(latest(peer)?.snapshot){await focus(input,peer);await tap(input,peer,27);}
+  if(latest(peer)?.snapshot){await focus(input,peer);await leaveRun({keys:WINDOWS_KEYS,tap:code=>tap(input,peer,code),
+    seen:(reached,description)=>r.until([peer],()=>reached(latest(peer)?.input.runMenu),description+' '+peer.role)});}
   else if(latest(peer)?.controls.find(row=>row.path==='Browser/Footer/Cancel')?.visible)await click(input,peer,'Browser/Footer/Cancel');
   else if(latest(peer)?.controls.find(row=>row.path==='Browser/Footer/Back')?.visible)await click(input,peer,'Browser/Footer/Back');
   await r.until([peer],()=>!latest(peer)?.snapshot&&latest(peer)?.controls.find(row=>row.path==='Menu/Host')?.visible,'ordinary menu');

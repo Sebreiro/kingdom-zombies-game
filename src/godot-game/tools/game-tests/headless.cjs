@@ -5,8 +5,9 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { runtime: expectedRuntime } = require('../verification/toolchain.json');
-const { launch, waitFor, frames, activate, actor, key, input, stop, cleanup,
+const { launch, waitFor, frames, activate, actor, key, input, leave, stop, cleanup,
   prepareProject } = require('../lan-checks/network.cjs');
+const { GODOT_KEYS } = require('../gameplay-checks/run-menu.cjs');
 
 function verifyOwner(row, peer, nonce) {
   assert.equal(row.nonce, nonce, 'OBSERVATION_NONCE');
@@ -25,8 +26,10 @@ const unsafe = 'outside:danger-near:stash-blocked';
 const safe = 'inside:danger-clear:stash-reachable';
 const ordinary = 'inside:danger-clear:stash-blocked';
 const rightKey = 68;
-const escapeKey = 4194305;
-const instructions = 'Move: A / D or Left / Right arrows. Esc: Main menu.';
+const escapeKey = GODOT_KEYS.escape;
+// The saved volumes the game starts with: one invalid value, which must fall back to its shipped default alone.
+const savedSound = { masterPercent: 90, effectsPercent: 40, ambiencePercent: 60, musicPercent: 'loud', muted: false };
+const instructions = 'Move: A / D or Left / Right arrows. Esc: Menu.';
 const fixtureInputs = {
   coordinateScale: '1000 subunits per world unit',
   origin: [0, 0], groundContact: 0, mainBuilding: [0, 0], refugeRange: 12000, dangerRange: 12000, stashRange: 4000,
@@ -75,14 +78,108 @@ function verifyTransitions(peer, nonce, stopped) {
   return transitions;
 }
 
+function volumes(row) {
+  const { Master, Effects, Ambience, Music, Muted } = row.runMenu;
+  return { Master, Effects, Ambience, Music, Muted };
+}
+
+// The decibels each bus must have: amplitude is the percentage from 50 % up and twice its square below, 0 % is muted.
+function decibels(percent) {
+  const share = percent / 100;
+  return percent === 0 ? null : 20 * Math.log10(share >= 0.5 ? share : 2 * share * share);
+}
+
+function verifyBuses(row, label) {
+  const sound = volumes(row);
+  for (const bus of ['Master', 'Effects', 'Ambience', 'Music']) {
+    const expected = bus === 'Master' && sound.Muted ? null : decibels(sound[bus]);
+    const actual = row.runMenu.Buses[bus];
+    assert.ok(expected === null ? actual === null : Math.abs(actual - expected) < 0.01,
+      label + ' ' + bus + ' bus ' + actual + ' dB, expected ' + expected);
+  }
+}
+
+// Escape opens the in-run menu over a running world; its sound page changes the buses and saves; Escape closes it.
+async function verifyRunMenu(peer, subject, deadline, awaitRow) {
+  const tap = async name => {
+    await key(peer, subject, deadline, GODOT_KEYS[name], true);
+    await key(peer, subject, deadline, GODOT_KEYS[name], false);
+  };
+  const click = async (x, y) => {
+    await input(peer, subject, deadline, { action: 'click-world', x, y, pressed: true });
+    await input(peer, subject, deadline, { action: 'click-world', x, y, pressed: false });
+  };
+  const shown = (page, focused, label, more = () => true) => awaitRow(row => row.ready && row.runMenu.Page === page
+    && row.runMenu.Focused === focused && more(row), label);
+  const position = row => actor(row, peer.profile).PositionSubunits;
+  const elapsed = row => actor(row, peer.profile).ElapsedMilliseconds;
+  const saved = () => JSON.parse(fs.readFileSync(path.join(peer.profileRoot, 'preferences.json'), 'utf8'));
+
+  await key(peer, subject, deadline, rightKey, true);
+  const walking = await awaitRow(row => row.direction === 1 && row.polledRight, 'right held before the menu opens');
+  assert.equal(walking.runMenu.Open, false, 'RUN_MENU_STARTS_CLOSED');
+  await tap('escape');
+  const opened = await shown('Main', 'Resume', 'Escape opens the in-run menu and stops the walk',
+    row => row.direction === 0 && row.polledRight && row.lastAcceptedIntent?.Direction === 0);
+  assert.equal(opened.runMenu.Role, 'Solo', 'RUN_MENU_ROLE');
+  await click(200, 400);
+  const running = await shown('Main', 'Resume', 'the world runs on under the menu',
+    row => elapsed(row) > elapsed(opened) + 200);
+  assert.equal(running.snapshot.SessionId, walking.snapshot.SessionId, 'RUN_MENU_KEEPS_THE_RUN');
+  assert.equal(position(running), position(opened), 'RUN_MENU_STOPS_THE_SURVIVOR');
+  assert.deepEqual([running.runAction, running.runPose?.StrikeAt ?? null], [opened.runAction, null],
+    'RUN_MENU_CLICK_DOES_NOT_ATTACK');
+
+  await tap('down');
+  await tap('enter');
+  const sound = await shown('Sound', 'Master', 'Enter on Sound shows the volumes');
+  assert.deepEqual(volumes(sound), { Master: 90, Effects: 40, Ambience: 60, Music: 50, Muted: false }, 'SAVED_VOLUMES');
+  verifyBuses(sound, 'SAVED_VOLUMES');
+  await tap('up');
+  await tap('up');
+  await tap('enter');
+  const reset = await shown('Sound', 'Reset', 'Reset restores the shipped volumes', row => row.runMenu.Master === 80);
+  assert.deepEqual(volumes(reset), { Master: 80, Effects: 80, Ambience: 60, Music: 50, Muted: false },
+    'SHIPPED_VOLUMES');
+  verifyBuses(reset, 'SHIPPED_VOLUMES');
+  await tap('up');
+  await tap('up');
+  const music = await shown('Sound', 'Music', 'Up reaches the music slider', row => row.runMenu.Area?.[2] > 100);
+  await tap('up');
+  await tap('up');
+  await tap('left');
+  const quieter = await shown('Sound', 'Effects', 'Left lowers only the focused volume', row => row.runMenu.Effects === 75);
+  verifyBuses(quieter, 'KEYBOARD_VOLUME');
+  await waitFor([peer], deadline, () => saved().sound.effectsPercent === 75, 'the settled volume is saved');
+  const [x, y, , height] = music.runMenu.Area;
+  await click(x + 1, y + height / 2);
+  const silent = await shown('Sound', 'Music', 'a click on the slider sets its volume', row => row.runMenu.Music === 0);
+  verifyBuses(silent, 'MOUSE_VOLUME');
+  await tap('down');
+  await tap('enter');
+  const muted = await shown('Sound', 'Mute', 'Mute all silences the master bus', row => row.runMenu.Muted);
+  verifyBuses(muted, 'MUTED');
+  await tap('escape');
+  await shown('Main', 'Sound', 'Escape returns to the first page');
+  assert.deepEqual(saved(), { schema: 1, sound: { masterPercent: 80, effectsPercent: 75, ambiencePercent: 60,
+    musicPercent: 0, muted: true } }, 'PREFERENCES_FILE');
+  await tap('escape');
+  const resumed = await awaitRow(row => row.ready && !row.runMenu.Open && row.frame > muted.frame,
+    'Escape closes the menu and the run goes on');
+  assert.equal(resumed.snapshot.SessionId, walking.snapshot.SessionId, 'RESUME_KEEPS_THE_RUN');
+  const idle = await awaitRow(row => row.frame >= resumed.frame + 2, 'the old hold stays blocked after the menu');
+  assert.ok(idle.polledRight && idle.direction === 0, 'RESUME_NEEDS_A_NEW_PRESS');
+  await key(peer, subject, deadline, rightKey, false);
+  return { walking, opened, running, sound, reset, quieter, silent, muted, resumed };
+}
+
 async function verifyFreshStart(peer, subject, deadline, awaitRow, seeded) {
   await key(peer, subject, deadline, rightKey, true);
   await awaitRow(row => row.direction === 1 && row.polledRight, 'right pressed before leaving the world');
-  await key(peer, subject, deadline, escapeKey, true);
+  await leave(peer, subject, deadline);
   const menu = await awaitRow(row => !row.ready && !row.snapshot && row.nativeActors === 0
-    && row.direction === 0 && row.polledRight && row.lastInput?.key === escapeKey
-    && row.lastInput.pressed === true, 'menu after Escape while right remained physically pressed');
-  await key(peer, subject, deadline, escapeKey, false);
+    && row.direction === 0 && row.polledRight && row.lastInput?.key === GODOT_KEYS.enter,
+  'main menu after leaving through the in-run menu while right remained physically pressed');
   await activate(peer, subject, deadline, 'Menu/Start');
   const started = await awaitRow(row => readySolo(row, peer) && hasTransition(row, ordinary),
     'fresh ordinary run without the owned geometry');
@@ -240,7 +337,10 @@ async function smoke(context, folder) {
   const subject = { ...context, env, directory, nonce, rendered: false, platform: process.platform + '-' + process.arch };
   subject.project = await prepareProject(subject);
   const deadline = Date.now() + 45_000;
-  const peer = launch(subject, 'solo', 0);
+  const profiles = path.join(directory, 'profiles');
+  fs.mkdirSync(profiles);
+  fs.writeFileSync(path.join(profiles, 'preferences.json'), JSON.stringify({ schema: 1, sound: savedSound }));
+  const peer = launch(subject, 'solo', 0, profiles);
   let failure;
   let menu;
   let before;
@@ -248,6 +348,7 @@ async function smoke(context, folder) {
   let stopped;
   let worldTransitions;
   let steady;
+  let runMenu;
   let fresh;
   let actions;
   let inventory;
@@ -277,6 +378,7 @@ async function smoke(context, folder) {
       'RELEASE_STOPPED_MOVEMENT');
     worldTransitions = verifyTransitions(peer, nonce, stopped);
     nearby = await verifyNearby(peer, subject, deadline, awaitRow);
+    runMenu = await verifyRunMenu(peer, subject, deadline, awaitRow);
     fresh = await verifyFreshStart(peer, subject, deadline, awaitRow, before);
     actions = await verifyActionInput(peer, subject, deadline, awaitRow);
     inventory = await verifyInventory(peer, subject, deadline, awaitRow);
@@ -301,7 +403,7 @@ async function smoke(context, folder) {
   assert.ok(!/(?:SCRIPT ERROR:|ERROR:|Unhandled exception|FATAL)/.test(peer.output), 'NATIVE_ERROR_LOG');
   fs.writeFileSync(path.join(directory, 'movement.json'), JSON.stringify({
     nonce, revision: context.revision, pid: peer.pid, runtimeVersion: menu.runtimeVersion, before, moved, stopped, steady,
-    fixtureInputs, worldBefore: worldTransitions[0], worldAfter: worldTransitions[1], fresh, actions, inventory, nearby,
+    fixtureInputs, worldBefore: worldTransitions[0], worldAfter: worldTransitions[1], runMenu, fresh, actions, inventory, nearby,
     succession, terminal,
     inputDriver: 'synthetic-native-ParseInputEvent',
   }, null, 2) + '\n', { flag: 'wx' });

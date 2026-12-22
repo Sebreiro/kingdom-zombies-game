@@ -32,7 +32,7 @@
         "Use normal Start and physical D, then release."
       ],
       "expected": "A current native draw shows a moved local actor, stationary bodies and distinct living/broken defense states.",
-      "reset": "Use ordinary Escape to return to the menu in the same owned viewport. Quit normally after the group.",
+      "reset": "Leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
       ],
@@ -75,7 +75,7 @@
         "Walk, hold Shift+D, jump, reverse in air, land, open I and press Space."
       ],
       "expected": "Distinct walk, sprint and airborne state, real stamina cost and no world jump while the panel owns input.",
-      "reset": "Use ordinary Escape to return to the menu in the same owned viewport. Quit normally after the group.",
+      "reset": "Leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
       ],
@@ -122,7 +122,7 @@
         "Open equipment and bags, assign a berry stack, split it, rotate arrows into an empty cell and use slot 1."
       ],
       "expected": "Eleven slots, current nested identities, exact quantities, committed rotation and a visible cooldown.",
-      "reset": "Use ordinary Escape to return to the menu in the same owned viewport. Quit normally after the group.",
+      "reset": "Leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
       ],
@@ -167,7 +167,7 @@
         "At the main building press E (the camp window opens on Stash with the stash selected), choose each overlapping NPC target through NearbyTarget and close with Close camp; press E again, move page forward/back, Ctrl-click money, close with Close camp and leave reach."
       ],
       "expected": "E at the main building opens the camp window on Stash with the stash selected. Native page index follows committed pages. The real amount moves, Close camp closes the window and remote scope disappears.",
-      "reset": "Use ordinary Escape to return to the menu in the same owned viewport. Quit normally after the group.",
+      "reset": "Leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
       ],
@@ -213,7 +213,7 @@
         "Move pointer to aim and click twice, then trigger the stationary hostile through its fixture route."
       ],
       "expected": "Current crosshair and one-arrow HUD, one wear change, quiet empty aim and a destroyed defense.",
-      "reset": "Use ordinary Escape to return to the menu in the same owned viewport. Quit normally after the group.",
+      "reset": "Leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
       ],
@@ -259,7 +259,7 @@
         "Trigger stationary melee, inspect spectator card, click Respawn and step the empty lifetime."
       ],
       "expected": "The committed corpse has actual gear and no crown. The same binding controls a fresh survivor and empty-only cleanup is visible.",
-      "reset": "Use ordinary Escape to return to the menu in the same owned viewport. Quit normally after the group.",
+      "reset": "Leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
       ],
@@ -853,8 +853,10 @@
       "tier": 2,
       "procedure": "src/godot-game/tools/game-tests/check.cjs",
       "setup": "Use the pinned Godot .NET engine, imported production project, and an isolated profile.",
-      "actions": ["Launch without a window.", "Enter the game using its production input route.", "Move the character.", "Quit normally."],
-      "expected": "The run records the menu, entered scene, movement and a clean process exit.",
+      "actions": ["Launch without a window.", "Enter the game using its production input route.", "Move the character.",
+        "Open the in-run menu with Escape, change, reset and mute the volumes with keys and a click, and close it.",
+        "Leave through the in-run menu and start again.", "Quit normally."],
+      "expected": "The run records the menu, entered scene and movement; the run goes on under the in-run menu while the survivor stops and clicks do not attack; the volumes reach the buses and preferences.json; Escape resumes, Leave returns to the main menu, and the process exits cleanly.",
       "reset": "Remove the isolated profile and temporary project after its report and logs are retained.",
       "roles": ["headless game"],
       "evidence": ["game process log", "state observations", "normal exit"],
@@ -1322,9 +1324,9 @@
       "driver": "src/godot-game/tests/scenarios/camp-headless.cjs",
       "setup": "Start the camp fixture, walk to the main building and withdraw one money stack.",
       "actions": [
-        "Order left.wall.1 from its site panel, assign a melee warrior, destroy the wall with stand-in arrows, rebuild it, then use the site selector and leave with Escape."
+        "Order left.wall.1 from its site panel, assign a melee warrior, destroy the wall with stand-in arrows, rebuild it, then use the site selector, press Escape and leave through the in-run menu."
       ],
-      "expected": "The frame starts at 25 % health, completes at full health and moves the border; the warrior guards the wall without engaging; each arrow costs the bow damage; destruction returns the border and the guard; the paid rebuild restores both; Escape closes the list, the panel, then the run.",
+      "expected": "The frame starts at 25 % health, completes at full health and moves the border; the warrior guards the wall without engaging; each arrow costs the bow damage; destruction returns the border and the guard; the paid rebuild restores both; Escape closes the list and the panel, then opens and closes the in-run menu, whose Leave ends the run.",
       "reset": "Return to the menu in the same solo process and start a distinct authority session.",
       "roles": [
         "solo"
@@ -1685,7 +1687,7 @@
         "Press E, activate People, Food sales, Main building and Stash, reopen the bag, step to 25 s before nightfall on People, press I and tap 1."
       ],
       "expected": "The hint fits its 97 px budget; E opens on Stash with focus on the active tab; the header, Stash layout, clamps and capture follow UA-2, D-03 and D-04; Escape closes the item menu, the bag and the window without the menu; the night warning and clock stay visible; Open inventory shows the close-camp-first reason until I.",
-      "reset": "Use the ordinary Escape order to return to the menu in the same owned viewport. Quit normally after the group.",
+      "reset": "Use the ordinary Escape order and leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
       ],
@@ -1736,7 +1738,7 @@
         "Give five unassigned survivors the hunter job in ordinal order and a sixth the gatherer job, select an away hunter until it returns, and Tab through the roster."
       ],
       "expected": "The header equals the camp scope; each recruit charges 12 once and appears as Survivor {ordinal} in Unassigned with its 2 s highlight; a full fireside disables Buy recruit with its reason; six groups count their rows; controlled and away jobs are disabled with their reasons; one hunter waits for a bow; every payment, recruit and job has one cue entry; the focused roster row stays visible.",
-      "reset": "Use the ordinary Escape order to return to the menu in the same owned viewport. Quit normally after the group.",
+      "reset": "Use the ordinary Escape order and leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
       ],
@@ -1782,7 +1784,7 @@
         "Activate Max and Sell, then Max and Sell for fruit, meat and the remaining berries."
       ],
       "expected": "Every quote agrees with the camp scope; typed digits stay in the field; invalid entries show the range with Sell disabled and Escape restores 3; each sale adds its proceeds to the stash once with carried money unchanged and one cue entry; all stocks at 0 show the empty heading and body with the controls disabled.",
-      "reset": "Use the ordinary Escape order to return to the menu in the same owned viewport. Quit normally after the group.",
+      "reset": "Use the ordinary Escape order and leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
       ],
@@ -1833,7 +1835,7 @@
         "At left.wall.2 read the trees block; buy the left.clearing.1 clearing and step until cleared; see left.wall.2 priced; buy left.wall.1, walk more than 20 u away and back, and step until completed."
       ],
       "expected": "The hint fits 97 px; panels stay inside the right dock with the action row uncovered and the close-site-first reason; the selector lists the two sites; the clearing charges 15 once, moves its art to stumps and keeps the berry plant; the wall charges 20 once, shows the frame line and its waiting and work cues within 20 u only, completes at 250 with one completion and moves the left border.",
-      "reset": "Use the ordinary Escape order to return to the menu in the same owned viewport. Quit normally after the group.",
+      "reset": "Use the ordinary Escape order and leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
       ],
@@ -1885,7 +1887,7 @@
         "Fire until the wall is destroyed, buy the rebuild and step until completed; build right.tower.1 and step until its guard has a target."
       ],
       "expected": "The repair quote shows one fixed fee with its explanation and no other priced control; one payment; health falls under the extra arrow and rises to 250 with one completion and no second payment; the ruin art shows and the border falls back; the rebuild charges once from a 62.5 frame to 250; the tower archer targets only stand-ins.",
-      "reset": "Use the ordinary Escape order to return to the menu in the same owned viewport. Quit normally after the group.",
+      "reset": "Use the ordinary Escape order and leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
       ],
@@ -1936,7 +1938,7 @@
         "Withdraw five stacks, buy the next upgrade and step until tier 3; check People and Main building; fire one stand-in arrow at main and check Main building."
       ],
       "expected": "Each upgrade charges its price once, keeps the old tier, health and fireside limit until completion, then shows limits 12 and 16 with complete-wood then complete-metal; tier 3 adds two main archers and no survivor; full health shows the nothing-to-buy line; damage shows one fixed repair fee.",
-      "reset": "Use the ordinary Escape order to return to the menu in the same owned viewport. Quit normally after the group.",
+      "reset": "Use the ordinary Escape order and leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
       ],
@@ -1984,7 +1986,7 @@
         "Step far, then by at most 1 s until 1 s before nightfall, let real time run 3 s past it, then walk east to right.portal.1."
       ],
       "expected": "No AU-20 entry before the first nightfall; plant, animal, carcass and portal art drawn; one Nightfall with one night cue entry and one interruption for the exterior hunter; its cue shows only within 2 s of the event inside the cue box and clear of the action row while it retreats.",
-      "reset": "Use the ordinary Escape order to return to the menu in the same owned viewport. Quit normally after the group.",
+      "reset": "Use the ordinary Escape order and leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
       ],
@@ -2032,7 +2034,7 @@
         "Tap E and I while dead; after the 1 s gate activate Respawn and press E at the main building."
       ],
       "expected": "One payment and recruit; the recruit flees with one danger interruption and a 2 s cue inside the cue box; the first hit keeps the window open under the damage tint; from death no camp window or workspace shows and E and I open nothing for 1 s; after respawn E opens on Stash.",
-      "reset": "Use the ordinary Escape order to return to the menu in the same owned viewport. Quit normally after the group.",
+      "reset": "Use the ordinary Escape order and leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
       ],
@@ -2078,10 +2080,10 @@
       "setup": "Host the camp fixture and join one guest by address.",
       "actions": [
         "The guest reads its main-building hint and presses E; each peer, focused in turn, withdraws one stack on its own Stash tab; the guest buys a recruit on People.",
-        "The host presses E, opens People and buys recruits until Buy recruit is disabled; the guest returns to the menu through the Escape order."
+        "The host presses E, opens People and buys recruits until Buy recruit is disabled; the guest returns to the menu through the Escape order and the in-run menu."
       ],
       "expected": "The guest hint fits 97 px; the guest pays 12 once and the host nothing; both rosters and headers agree and converge with no private member in public frames; both show the fireside reason when full; after the guest leaves the host shows the fireside overflow with its survivor unassigned and Population unchanged; one recruit cue entry per recruit on each live peer.",
-      "reset": "Return the guests then the host to their menus through the ordinary Escape order, reusing the owned processes, profiles and port; quit all roles after the group.",
+      "reset": "Return the guests then the host to their menus through the ordinary Escape order and the in-run menu, reusing the owned processes, profiles and port; quit all roles after the group.",
       "roles": [
         "host",
         "guest-1"
@@ -2131,7 +2133,7 @@
         "Both activate Max; the host and guest Sell clicks are sent back to back from the same resting draws."
       ],
       "expected": "The guest quantity falls from 10 to 7 with the clamped notice and no guest input; exactly one contested sale applies with one proceeds cue per peer; a sent loser gets the stale notice and one AU-25 entry, an unsent one shows stock 0 with Sell disabled; carried totals stay and stash money rises by ten times the meat price; peers converge.",
-      "reset": "Return the guests then the host to their menus through the ordinary Escape order, reusing the owned processes, profiles and port; quit all roles after the group.",
+      "reset": "Return the guests then the host to their menus through the ordinary Escape order and the in-run menu, reusing the owned processes, profiles and port; quit all roles after the group.",
       "roles": [
         "host",
         "guest-1"
@@ -2183,7 +2185,7 @@
         "Order_camp-build is clicked on the host and the guest back to back from the same resting draws; both press Escape; the host steps until the wall completes."
       ],
       "expected": "The guest site hint fits 97 px and both panels stay in the right dock with the action row uncovered; one OrderAccepted and one payment of 20 on the winner only; a sent loser gets an order-blocked or in-progress denial and one AU-25 entry, an unsent one sees the order in progress; both peers converge on health, work and workers and show the work bar within 20 u; both reach tier 1 at 250 with one completion and one complete-wood entry each.",
-      "reset": "Return the guests then the host to their menus through the ordinary Escape order, reusing the owned processes, profiles and port; quit all roles after the group.",
+      "reset": "Return the guests then the host to their menus through the ordinary Escape order and the in-run menu, reusing the owned processes, profiles and port; quit all roles after the group.",
       "roles": [
         "host",
         "guest-1"
@@ -2235,7 +2237,7 @@
         "guest-1 reads its hint, withdraws and buys a recruit; the host buys recruits until Buy recruit is disabled; guest-3 returns to the menu for the overflow."
       ],
       "expected": "The guest hint fits 97 px; the guest pays 12 once and the host nothing; both rosters and headers agree and converge with no private member in public frames; both show the fireside reason when full; after the guest leaves the host shows the fireside overflow with its survivor unassigned and Population unchanged; one recruit cue entry per recruit on each live peer.",
-      "reset": "Return the guests then the host to their menus through the ordinary Escape order, reusing the owned processes, profiles and port; quit all roles after the group.",
+      "reset": "Return the guests then the host to their menus through the ordinary Escape order and the in-run menu, reusing the owned processes, profiles and port; quit all roles after the group.",
       "roles": [
         "host",
         "guest-1",
@@ -2288,7 +2290,7 @@
         "guest-1 and guest-2 open Food sales on meat; guest-2 activates Max while guest-1 sells 3; both activate Max and contest Sell from the same resting draws."
       ],
       "expected": "The guest quantity falls from 10 to 7 with the clamped notice and no guest input; exactly one contested sale applies with one proceeds cue per peer; a sent loser gets the stale notice and one AU-25 entry, an unsent one shows stock 0 with Sell disabled; carried totals stay and stash money rises by ten times the meat price; peers converge.",
-      "reset": "Return the guests then the host to their menus through the ordinary Escape order, reusing the owned processes, profiles and port; quit all roles after the group.",
+      "reset": "Return the guests then the host to their menus through the ordinary Escape order and the in-run menu, reusing the owned processes, profiles and port; quit all roles after the group.",
       "roles": [
         "host",
         "guest-1",
@@ -2343,7 +2345,7 @@
         "guest-1 and guest-2 walk into left.wall.1 reach in turn, press E and contest Order_camp-build from the same resting draws; the host steps until the wall completes."
       ],
       "expected": "The guest site hint fits 97 px and both panels stay in the right dock with the action row uncovered; one OrderAccepted and one payment of 20 on the winner only; a sent loser gets an order-blocked or in-progress denial and one AU-25 entry, an unsent one sees the order in progress; both peers converge on health, work and workers and show the work bar within 20 u; both reach tier 1 at 250 with one completion and one complete-wood entry each.",
-      "reset": "Return the guests then the host to their menus through the ordinary Escape order, reusing the owned processes, profiles and port; quit all roles after the group.",
+      "reset": "Return the guests then the host to their menus through the ordinary Escape order and the in-run menu, reusing the owned processes, profiles and port; quit all roles after the group.",
       "roles": [
         "host",
         "guest-1",

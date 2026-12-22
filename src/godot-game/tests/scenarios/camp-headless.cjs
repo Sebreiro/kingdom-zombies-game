@@ -12,7 +12,7 @@ const {lines} = require('../../tools/lan-checks/rendered.cjs');
 const native = require('./survivors-headless.cjs');
 
 const {key, current, actor, own, nearby, external, item, wait, observe, launch, seed, evidence, inject, receipt,
-  framesAfter, begin} = native.helpers;
+  framesAfter, begin, endRun} = native.helpers;
 
 const NearStepMs = 1000;
 const MeleeStepMs = 300;
@@ -1506,16 +1506,19 @@ async function walls(state) {
   rebuild: {status: rebuild.status, charged: rebuild.charged, payments}, reframed: site(reframed, wallId),
   rebuilt: site(rebuilt, wallId), selector: {reach: both.campWindow.Reach, listed: listed.campWindow,
     chosen: chosen.campWindow}, health: series};
-  // Escape: the list closes, then the panel, then the run returns to the menu.
+  // Escape: the list closes, then the panel, then the in-run menu opens and closes; only its Leave ends the run.
   await tap(state, peer, key.escape);
   const unlisted = await sample(state, peer, row => row.campWindow?.Site === other && !row.campWindow.SiteList,
     'Escape closes the site list');
   await tap(state, peer, key.escape);
   const unpanelled = await sample(state, peer, row => row.ready && !row.campWindow?.Site, 'Escape closes the panel');
   await tap(state, peer, key.escape);
-  await wait(state, () => !current(peer)?.ready && !current(peer)?.survivors, 'Escape returns to the menu', 5000);
+  const menu = await sample(state, peer, row => row.ready && row.runMenu.Page === 'Main', 'Escape opens the in-run menu');
+  await tap(state, peer, key.escape);
+  const resumed = await sample(state, peer, row => row.ready && !row.runMenu.Open, 'Escape closes the in-run menu');
+  await endRun(state, peer);
   return evidence(state, 'camp.headless.walls', [peer], {...evidenceRecord, escape: {list: unlisted.frame,
-    panel: unpanelled.frame}, steps: state.steps});
+    panel: unpanelled.frame, menu: menu.frame, resumed: resumed.frame}, steps: state.steps});
 }
 
 const mainId = 'main';
@@ -1966,19 +1969,7 @@ async function reset(state) {
   state.interleaved = [];
   for (const pull of state.streams ?? []) pull.stop();
   const peer = state.peers.find(entry => entry.role === 'solo');
-  if (!peer) return;
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const row = current(peer);
-    if (!row?.ready && !row?.survivors) return;
-    await tap(state, peer, key.escape);
-    try {
-      await wait(state, () => !current(peer)?.ready && !current(peer)?.survivors, 'ordinary solo reset', 2000);
-      return;
-    } catch (error) {
-      if (!/SUBJECT_TIMEOUT/.test(error.message)) throw error;
-    }
-  }
-  throw new Error('CAMP_RESET solo did not return to the ordinary menu');
+  if (peer) await endRun(state, peer);
 }
 
 function budgetMs(ids) {

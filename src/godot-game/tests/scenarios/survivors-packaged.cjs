@@ -10,8 +10,10 @@ const content = require('../../tools/asset-pipeline/content.cjs');
 const network = require('../../tools/lan-checks/network.cjs');
 const terminal = require('../../tools/lan-checks/terminal.cjs');
 const {lines} = require('../../tools/lan-checks/rendered.cjs');
+const {LEAVE_STEPS} = require('../../tools/gameplay-checks/run-menu.cjs');
 
 const id = 'survivors.packaged';
+const leaveKeys = LEAVE_STEPS.map(step => 'KEY_' + step.key.toUpperCase()).join(', ');
 const packName = 'KingdomZombies.pck';
 const runPath = 'content/config/run.json';
 const combatPath = 'content/config/combat.json';
@@ -167,9 +169,12 @@ func run_probe() -> void:
         press(KEY_I, true)
         await tree.process_frame
         press(KEY_I, false)
-        press(KEY_ESCAPE, true)
         await tree.process_frame
-        press(KEY_ESCAPE, false)
+        for key: Key in [${leaveKeys}]:
+            press(key, true)
+            await tree.process_frame
+            press(key, false)
+            await tree.process_frame
     elif not menu.get_node("Error").visible:
         fail("required resource rejection was not visible")
         return

@@ -9,6 +9,7 @@ using System.Text.Json;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Camp.Audio;
+using KingdomZombies.Foundation.Sound;
 using Shouldly;
 using Xunit;
 using CampAudio = KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio;
@@ -169,7 +170,7 @@ public sealed class CampAudioTests
                 sessionId: "run").Select(selector: item => item.EventId).ShouldBe(expected: [2L, 4L]);
     }
 
-    /// <summary>The overlap and global limit steal the oldest lowest-priority play; volume follows the mix.</summary>
+    /// <summary>The overlap and global limit steal the oldest lowest-priority play.</summary>
     [Fact]
     public void CampAudioMix_Limits_StealOldestLowestPriority()
     {
@@ -187,10 +188,33 @@ public sealed class CampAudioTests
         CampAudio.Victim(active: crowded, incoming: payment, limit: 24).ShouldBeNull();
         crowded.Add(item: (500, "route.late", 60));
         CampAudio.Victim(active: crowded, incoming: payment, limit: 24).ShouldBe(expected: 105);
-        CampAudio.VolumeDb(route: payment, mix: catalog.Mix).ShouldBe(expected: 20 * Math.Log10(d: 0.8 * 0.8 * 0.85),
-                tolerance: 1e-9);
-        CampAudio.VolumeDb(route: payment, mix: new CampAudioMix(masterPercent: 0, effectsPercent: 80,
-                ambiencePercent: 60, concurrentLimit: 24)).ShouldBe(expected: -80);
+    }
+
+    /// <summary>
+    /// A cue keeps only its own gain; its bus and the master bus add the player's volumes. At the shipped volumes the
+    /// three together give the loudness of the catalog mix, so no volume is applied twice or lost.
+    /// </summary>
+    [Fact]
+    public void CampAudioMix_ShippedVolumes_KeepTheCatalogLoudness()
+    {
+        CampAudioCatalog catalog = Catalog();
+        var shipped = SoundVolumes.ReadDefaults(preferences: Packaged(path: SoundVolumes.DefaultsPath));
+        CampAudioRoute payment = catalog.Routes["money.payment.accepted-payment"];
+        CampAudio.VolumeDb(route: payment).ShouldBe(expected: 20 * Math.Log10(d: 0.85), tolerance: 1e-9);
+        SoundGain.Decibels(amplitude: 0).ShouldBe(expected: SoundGain.Silent);
+        foreach (CampAudioRoute route in catalog.Routes.Values)
+        {
+            SoundBus bus = Enum.Parse<SoundBus>(value: route.Bus, ignoreCase: false);
+            double heard = CampAudio.VolumeDb(route: route) + BusDb(volumes: shipped, bus: bus)
+                    + BusDb(volumes: shipped, bus: SoundBus.Master);
+            double mix = 0.8 * (bus is SoundBus.Ambience ? 0.6 : 0.8) * route.Gain;
+            heard.ShouldBe(expected: 20 * Math.Log10(d: mix), tolerance: 1e-9);
+        }
+    }
+
+    private static double BusDb(SoundVolumes volumes, SoundBus bus)
+    {
+        return SoundGain.Decibels(amplitude: SoundGain.Amplitude(percent: volumes.Percent(bus: bus)));
     }
 
     private static List<(long Serial, string RouteId, int Priority)> Crowd(int count)
