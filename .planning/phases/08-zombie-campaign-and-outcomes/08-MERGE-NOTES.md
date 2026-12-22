@@ -345,3 +345,14 @@ night-corpses 10 b2c94d3c1150d67b48b4f8f3105bcae4122984d563a34124e3cca63758b2af0
 night-corpses 15 338d93fac4930ea7f9cc6ad6b3a1a80e07daad76aa8d651000df74a5e4cc7e8e
 night-corpses 20 61569776c8d94a37ee841dbd0d201968520991d90267893746cf296a90214c52
 ```
+
+## 9. Checks of the merge
+
+| Check | Result |
+| --- | --- |
+| `check.cjs --pr` on `b0621628` | 4 of 4 passed: strict build, repository, pure, headless |
+| `asset-bindings.cjs --check` | Passed, 180 bindings |
+| 57 changed test classes of both sides, Debug | 794 passed, none failed |
+| Five rules of the zombie rows and corpses, each broken once | A test failed each time. The code is restored |
+| 13 content cases on `62758ee9` | Open. All 13 programs passed, but the runner refused the run, because this page was written while it ran. It has to run again |
+| `survivors.headless`, `camp.headless`, `camp.headless.lan` | Open. Another session used the computer for window tests |
