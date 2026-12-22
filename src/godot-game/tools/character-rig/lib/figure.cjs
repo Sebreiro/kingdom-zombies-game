@@ -108,13 +108,58 @@ function footPoints(spec, J, shift) {
     [ax - 9.2 * k, -3.6 * s], [ax - 8 * k, ay]];
 }
 
-function handPoints(spec, J, shift) {
+// The outline of a loosely closed fist, seen from the back of the hand with the thumb in front. It hangs relaxed, grips
+// a haft and lands a punch without a change of the art.
+const FIST = [[-3.4, -1], [4.6, -1], [6.6, 3.6], [8, 9], [7.6, 14], [5.6, 18.2], [1, 19.6], [-3.4, 17.6], [-5.2, 12],
+  [-4.6, 4.6]];
+const THUMB = [[3, 2.4], [7.2, 4], [9.6, 8.4], [9.4, 13], [6.6, 15.2], [4.8, 12.4], [5, 8.6]];
+
+function handPlace(spec, J, shift) {
   const k = spec.scale * Math.sqrt(spec.limb);
-  const wx = J.wrist[0] + shift[0];
-  const wy = J.wrist[1] + shift[1];
-  return [[wx - 2.8 * k, wy - 1 * k], [wx + 4.8 * k, wy - 1 * k], [wx + 7.4 * k, wy + 7 * k],
-    [wx + 8 * k, wy + 15 * k], [wx + 6.4 * k, wy + 21.5 * k], [wx + 2.6 * k, wy + 24 * k],
-    [wx - 0.6 * k, wy + 21.5 * k], [wx - 2.4 * k, wy + 14 * k], [wx - 3.2 * k, wy + 7 * k]];
+  return ([x, y, sharp]) => [J.wrist[0] + shift[0] + x * k, J.wrist[1] + shift[1] + y * k, sharp];
+}
+
+// A dead hand: the palm open, the fingers stiff, spread and hooked, with broken nails.
+const PALM = [[-3.6, -1], [4.4, -1], [6.2, 4], [6.6, 9], [4, 12.4], [-2, 13], [-5.2, 9.4], [-4.8, 3]];
+const CLAWS = [
+  [[-3.2, 10.4], [-4.4, 16.4], [-7.4, 20.8]], [[-0.6, 11.4], [-0.4, 18.8], [-3, 23.6]], [[2.4, 11], [4.2, 18.4],
+    [2.4, 23.8]],
+  [[4.8, 9], [8.6, 15], [8, 20.6]], [[4.6, 3], [10, 6.4], [12.2, 12]],
+];
+
+function handPoints(spec, J, shift) {
+  const human = spec.face === 'human';
+  return (human ? FIST : [...PALM, ...CLAWS.map((claw) => claw[2])]).map(handPlace(spec, J, shift));
+}
+
+// The hand of a body in any material; `ease` makes it wider for a glove.
+function drawHand(painter, spec, J, shift, tones, ease = 0) {
+  const at = handPlace(spec, J, shift);
+  const k = spec.scale * Math.sqrt(spec.limb);
+  const wider = (points) => points.map(([x, y]) => [x + Math.sign(x - 1) * ease, y + (y > 9 ? ease : 0)]).map(at);
+  if (spec.face === 'human') {
+    return painter.shape(wider(FIST), tones, {tension: 0.45}) + drawFingers(painter, spec, J, shift, tones);
+  }
+  const finger = (claw) => painter.line(claw.map(at), tones.line, {width: (4.9 + ease) * k})
+    + painter.line(claw.map(at), tones.base, {width: (3.3 + ease) * k})
+    + painter.line([[claw[1][0] * 0.3 + claw[2][0] * 0.7, claw[1][1] * 0.3 + claw[2][1] * 0.7], claw[2]].map(at),
+      '#3a3226',
+      {width: 1.9 * k});
+  return CLAWS.slice(0, 4).map(finger).join('') + painter.shape(wider(PALM), tones, {tension: 0.45}) + finger(CLAWS[4])
+    + painter.line([[-2.4, 11.4], [-1.6, 7.4]].map(at), tones.dark, {width: 0.8, opacity: 0.7})
+    + painter.line([[1.6, 11.6], [1.4, 7.2]].map(at), tones.dark, {width: 0.8, opacity: 0.7});
+}
+
+// The fingers folded into the palm and the thumb across them, over a hand of any material.
+function drawFingers(painter, spec, J, shift, tones) {
+  const at = handPlace(spec, J, shift);
+  let svg = painter.line([[-4.6, 11.6], [-1.4, 10.2], [2.4, 10.4], [5.4, 11.6]].map(at), tones.line,
+    {width: 0.8, opacity: 0.75});
+  for (const [x, tip] of [[-2.2, 17.8], [0.6, 18.6], [3.4, 18]]) {
+    svg += painter.line([[x, 11.6], [x + 0.3, tip]].map(at), tones.line, {width: 0.75, opacity: 0.7});
+  }
+  svg += painter.line([[-3, 5.4], [-0.6, 4.2]].map(at), tones.dark, {width: 0.8, opacity: 0.5});
+  return svg + painter.shape(THUMB.map(at), tones, {tension: 0.45, width: 0.8});
 }
 
 // Head outline in head-local survivor pixels (origin at the head pivot, the top of the neck).
@@ -184,19 +229,46 @@ function drawHead(painter, spec, J, tones) {
   return svg;
 }
 
+// The faces a character makes, drawn over the resting one: a closed eye, the open mouth of effort and exhaustion, and
+// the
+// shut eyes and clenched teeth of pain.
+function drawExpressions(painter, spec, J, tones) {
+  const at = headPlace(spec, J);
+  const {skin} = tones;
+  const k = spec.scale * spec.head;
+  const human = spec.face === 'human';
+  const lids = (points, crease) => painter.patch([[5.4, -17], [7.4, -19], [10.8, -18.8], [12, -16.6], [10.2, -14],
+    [6.2, -14]].map(at),
+    human ? skin.base : shade(spec.skin, -0.3)) + painter.line(points.map(at), skin.line, {width: crease * k});
+  const brow = (points) => (human ? painter.patch([[4.6, -20], [8, -22.6], [12.2, -21.4], [12, -18.2],
+    [5, -18]].map(at), skin.base)
+    + painter.line(points.map(at), tones.hair.base, {width: 1.7 * k}) : '');
+  // The jaw drops: skin over the old mouth, then the chin and the dark of the mouth.
+  const jaw = (drop) => painter.shape([[4, -1], [7.6, -6.4], [12.6, -6.6], [13.4, -5, 1], [12.2, -1],
+    [11.8, 1.6 + drop], [8, 3.6 + drop],
+    [3.6, 1.6 + drop * 0.4]].map(at), {...skin, line: skin.base}, {flat: true, width: 0.5})
+    + painter.line([[11.9, 0.6 + drop], [11, 2.6 + drop], [7.6, 3.6 + drop], [3, 2 + drop * 0.5]].map(at), skin.line,
+      {width: 0.9 * k});
+  const strain = jaw(2.2) + painter.patch([[7.8, -4.8], [12.6, -5.6], [12.4, 0.6], [9.6, 1.8], [7.6, -0.8]].map(at),
+    '#471f1b')
+    + painter.line([[8.8, -4.5], [12.3, -4.9]].map(at), '#ece4d2', {width: 1.2 * k})
+    + painter.patch([[8.6, 0], [11.6, -0.6], [11.4, 0.9], [9.6, 1.5]].map(at), '#a3524b')
+    + brow([[5.4, -21], [8.4, -20.8], [11.8, -18.6]]);
+  const pain = lids([[6, -16.6], [8.6, -15.4], [11.4, -16.4]], 1.2)
+    + brow([[5.2, -18.8], [8.2, -19.2], [12, -18]]) + jaw(0.8)
+    + painter.patch([[7.4, -4.8], [12.8, -5.4], [12.4, -1.4], [7.8, -1.2]].map(at), '#4d2420')
+    + painter.patch([[8, -4.2], [12.3, -4.7], [12.1, -2], [8.2, -1.8]].map(at), '#ece4d2')
+    + painter.line([[8, -3.1], [12.2, -3.3]].map(at), '#6b4a40', {width: 0.6 * k});
+  return {blink: lids([[6.2, -15.4], [8.6, -14.7], [11.2, -15.6]], 1), strain, pain};
+}
+
 function drawArm(painter, spec, J, tones, far) {
   const shift = far ? J.back : [0, 0];
   const skin = far ? dim(tones.skin) : tones.skin;
   const rows = profile(spec, J).arm(shift);
   const k = spec.scale * Math.sqrt(spec.limb);
-  const wx = J.wrist[0] + shift[0];
-  const wy = J.wrist[1] + shift[1];
   let svg = painter.shape(outline(rows, 3 * spec.scale, 0), skin);
-  svg += painter.shape(handPoints(spec, J, shift), skin, {tension: 0.45});
-  svg += painter.line([[wx + 5.4 * k, wy + 5 * k], [wx + 9.4 * k, wy + 8.6 * k], [wx + 9.2 * k, wy + 13.4 * k],
-    [wx + 7.6 * k, wy + 15.6 * k]], skin.line, {width: 0.9});
-  svg += painter.line([[wx + 1.2 * k, wy + 15 * k], [wx + 4.6 * k, wy + 16 * k], [wx + 6.6 * k, wy + 19.4 * k]],
-    skin.line, {width: 0.7, opacity: 0.7});
+  svg += drawHand(painter, spec, J, shift, skin);
   const elbow = [J.elbow[0] + shift[0], J.elbow[1] + shift[1]];
   svg += painter.line([[elbow[0] - 5.4 * k, elbow[1] - 3 * k], [elbow[0] - 3.6 * k, elbow[1] + 1.4 * k]], skin.dark,
     {width: 1, opacity: 0.7});
@@ -271,5 +343,7 @@ function partBoxes(spec, J) {
 }
 
 module.exports = {
-  boxOf, drawArm, drawHead, drawLeg, drawTorso, footPoints, handPoints, headPlace, inflate, partBoxes, profile, slice,
+  boxOf, drawArm, drawExpressions, drawHand, drawHead, drawLeg, drawTorso, handPoints, headPlace, inflate, partBoxes,
+    profile,
+  slice,
 };

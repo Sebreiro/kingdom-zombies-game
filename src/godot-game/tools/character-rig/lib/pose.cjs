@@ -1,13 +1,20 @@
 'use strict';
 
-// Pose math of the clip generator: the anatomical pose vocabulary, its translation to bone rotations, forward
-// kinematics, two-bone inverse kinematics and ground planting.
+// Pose math of the clip generator: the anatomical pose vocabulary, its translation to bone tracks, forward
+// kinematics and two-bone inverse kinematics.
 //
-// A pose is written in degrees the way a person describes a body (the figure faces right):
-//   hipsX, hipsY   pelvis offset from rest in rig pixels of a scale-1 body (y positive is down)
+// A pose is written the way a person describes a body (the figure faces right). Angles are degrees, lengths are rig
+// pixels of a scale-1 body:
+//   hipsX, hipsY   pelvis offset from rest (y positive is down)
 //   hips, spine, chest, neck, head   forward lean is positive
 //   shF, elF, wrF / shB, elB, wrB    near and far arm: shoulder forward, elbow flexed, wrist toward the palm
 //   hipF, knF, anF / hipB, knB, anB  near and far leg: thigh forward, knee flexed, toes up
+//   twist          the shoulder girdle turns: the near shoulder comes forward and the far one goes back
+//   shrug          both shoulders rise
+//   turn           the pelvis turns: the near hip comes forward and the far one goes back
+//   foF, foB       foreshortening of an upper arm that points toward or away from the viewer (0 none, 0.6 strong)
+//   packX, packY, pack, flap         the backpack bone: offset, rotation (clockwise), and its flap
+//   nockF, nockB   how far the bow string is pulled behind the grip
 // Godot rotations are clockwise-positive with y down, which gives the signs below.
 
 const RAD = Math.PI / 180;
@@ -18,37 +25,56 @@ const SIGNS = {
   ArmBackUpper: ['shB', -1], ArmBackLower: ['elB', -1], HandBack: ['wrB', -1],
   LegFrontUpper: ['hipF', -1], LegFrontLower: ['knF', 1], FootFront: ['anF', -1],
   LegBackUpper: ['hipB', -1], LegBackLower: ['knB', 1], FootBack: ['anB', -1],
+  Pack: ['pack', 1], PackFlap: ['flap', 1],
 };
 
-const KEYS = ['hipsX', 'hipsY', ...Object.values(SIGNS).map(([key]) => key)];
+const SIDES = {F: 'Front', B: 'Back'};
+
+const KEYS = ['hipsX', 'hipsY', 'twist', 'shrug', 'turn', 'foF', 'foB', 'packX', 'packY',
+  ...Object.values(SIGNS).map(([key]) => key)];
 
 const blank = () => Object.fromEntries(KEYS.map((key) => [key, 0]));
 
-// Bone rotations in radians for a pose.
-function rotations(pose) {
-  const result = {};
-  for (const [bone, [key, sign]] of Object.entries(SIGNS)) result[bone] = sign * (pose[key] ?? 0) * RAD;
+// The moved bones of a pose: bone name -> [x, y] offset from its rest position in rig pixels. Bones that no clip
+// moves are not listed.
+function offsets(pose, bones, scale) {
+  const at = (key) => (pose[key] ?? 0) * scale;
+  const result = {
+    Hips: [at('hipsX'), at('hipsY')],
+    ArmFrontUpper: [at('twist'), -at('shrug')],
+    ArmBackUpper: [-at('twist'), -at('shrug')],
+    LegFrontUpper: [at('turn'), 0],
+    LegBackUpper: [-at('turn'), 0],
+    Pack: [at('packX'), at('packY')],
+    NockFront: [0, -at('nockF')],
+    NockBack: [0, -at('nockB')],
+  };
+  for (const [side, name] of Object.entries(SIDES)) {
+    const lower = bones.get('Arm' + name + 'Lower').position;
+    const short = pose['fo' + side] ?? 0;
+    result['Elbow' + name] = [-lower[0] * short, -lower[1] * short];
+    result['Arm' + name + 'Lower'] = result['Elbow' + name];
+  }
   return result;
 }
 
 const rotate = (v, a) => [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a)];
 
-// World origin and accumulated angle of every bone for a pose. `scale` converts hipsX/hipsY to rig pixels.
+// World origin and accumulated angle of every bone for a pose, as a map with a `point(bone, local)` helper.
 function forward(bones, pose, scale) {
-  const turn = rotations(pose);
+  const byName = bones instanceof Map ? bones : new Map(bones.map((bone) => [bone.name, bone]));
+  const moved = offsets(pose, byName, scale);
   const world = new Map();
-  for (const bone of bones) {
-    const angle = turn[bone.name] ?? 0;
-    if (!bone.parent) {
-      world.set(bone.name, {
-        x: bone.position[0] + (pose.hipsX ?? 0) * scale, y: bone.position[1] + (pose.hipsY ?? 0) * scale, a: angle,
-      });
-      continue;
-    }
-    const parent = world.get(bone.parent);
-    const offset = rotate(bone.position, parent.a);
+  for (const bone of byName.values()) {
+    const sign = SIGNS[bone.name];
+    const angle = sign ? sign[1] * (pose[sign[0]] ?? 0) * RAD : 0;
+    const shift = moved[bone.name] ?? [0, 0];
+    const local = [bone.position[0] + shift[0], bone.position[1] + shift[1]];
+    const parent = bone.parent ? world.get(bone.parent) : {x: 0, y: 0, a: 0};
+    const offset = rotate(local, parent.a);
     world.set(bone.name, {x: parent.x + offset[0], y: parent.y + offset[1], a: parent.a + angle});
   }
+  world.point = (bone, local) => point(world, bone, local);
   return world;
 }
 
@@ -64,14 +90,13 @@ function sole(J, scale) {
   return [[-7 * scale, height], [J.toe[0] - J.ankle[0], height]];
 }
 
-// Moves the pelvis vertically so the lowest sole point touches the ground (y = 0), then lifts it by `air`.
-function plant(bones, J, pose, scale, air = 0) {
-  const world = forward(bones, pose, scale);
-  let lowest = -Infinity;
-  for (const foot of ['FootFront', 'FootBack']) {
-    for (const local of sole(J, scale)) lowest = Math.max(lowest, point(world, foot, local)[1]);
-  }
-  return {...pose, hipsY: (pose.hipsY ?? 0) - lowest / scale - air};
+// Where the ankle is when a foot stands on the ground: `x` is the ankle of the flat foot, a raised toe (tilt > 0)
+// rolls the foot on its heel and a raised heel (tilt < 0) rolls it on its toe, and `lift` raises the whole foot.
+function ankleOf(J, scale, x, lift, tilt) {
+  const [heel, toe] = sole(J, scale);
+  const pivot = tilt >= 0 ? heel : toe;
+  const arm = rotate(pivot, -tilt * RAD);
+  return [x + pivot[0] - arm[0], -lift - arm[1]];
 }
 
 // The ankle angle that gives a foot the wanted world tilt (toes up positive) for the leg angles of the pose.
@@ -85,7 +110,7 @@ function footTilt(pose, side, tilt = 0) {
 function reach(v1, v2, target, parentAngle, bend) {
   const l1 = Math.hypot(v1[0], v1[1]);
   const l2 = Math.hypot(v2[0], v2[1]);
-  const distance = Math.min(l1 + l2 - 0.5, Math.max(Math.abs(l1 - l2) + 0.5, Math.hypot(target[0], target[1])));
+  const distance = Math.min((l1 + l2) * 0.9995, Math.max(Math.abs(l1 - l2) + 0.5, Math.hypot(target[0], target[1])));
   const rest = Math.atan2(v2[1], v2[0]) - Math.atan2(v1[1], v1[0]);
   const between = Math.acos(Math.min(1, Math.max(-1, (distance * distance - l1 * l1 - l2 * l2) / (2 * l1 * l2))));
   const lower = bend * between - rest;
@@ -101,37 +126,5 @@ function normalize(angle) {
   return value;
 }
 
-// A smooth curve through control points [x, value]. Periodic curves repeat every 1.
-function curve(points, periodic = false) {
-  const sorted = [...points].sort((a, b) => a[0] - b[0]);
-  const count = sorted.length;
-  const get = (index) => {
-    if (!periodic) return sorted[Math.min(count - 1, Math.max(0, index))];
-    const wrapped = ((index % count) + count) % count;
-    return [sorted[wrapped][0] + Math.floor(index / count), sorted[wrapped][1]];
-  };
-  return (x) => {
-    const t = periodic ? x - Math.floor(x) : Math.min(sorted[count - 1][0], Math.max(sorted[0][0], x));
-    let index = 0;
-    if (periodic) {
-      index = -1;
-      for (let i = 0; i < count; i++) if (sorted[i][0] <= t) index = i;
-    } else {
-      while (index < count - 2 && sorted[index + 1][0] <= t) index++;
-    }
-    const p0 = get(index - 1);
-    const p1 = get(index);
-    const p2 = get(index + 1);
-    const p3 = get(index + 2);
-    const span = p2[0] - p1[0];
-    if (span <= 0) return p1[1];
-    const u = (t - p1[0]) / span;
-    const m1 = (p2[1] - p0[1]) / (p2[0] - p0[0]) * span;
-    const m2 = (p3[1] - p1[1]) / (p3[0] - p1[0]) * span;
-    const u2 = u * u;
-    const u3 = u2 * u;
-    return (2 * u3 - 3 * u2 + 1) * p1[1] + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * p2[1] + (u3 - u2) * m2;
-  };
-}
-
-module.exports = {KEYS, RAD, SIGNS, blank, curve, footTilt, forward, plant, point, reach, rotate, rotations, sole};
+module.exports = {KEYS, RAD, SIDES, SIGNS, ankleOf, blank, footTilt, forward, normalize, offsets, point, reach, rotate,
+  sole};
