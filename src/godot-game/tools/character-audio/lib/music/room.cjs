@@ -60,7 +60,9 @@ function hall(send, {seconds = 4.5, dark = 2600, delay = 0.028, size = 1}) {
   const shifts = new Float64Array(8);
   const wait = Math.round(delay * MUSIC_RATE);
   // Diffusers smear the attack before it enters the lines.
-  const smear = [[142, 0.62], [107, 0.62], [379, 0.5], [277, 0.5]].map(([samples, amount]) => ({amount, left: new Float64Array(samples), right: new Float64Array(samples + 13), a: 0, b: 0}));
+  const smear = [[142, 0.62], [107, 0.62], [379, 0.5], [277, 0.5]].map(([samples, amount]) => ({
+    amount, left: new Float64Array(samples), right: new Float64Array(samples + 13), a: 0, b: 0,
+  }));
   const from = Math.max(0, count - Math.round(seconds * 1.6 * MUSIC_RATE));
   for (let pass = 0; pass < 2; pass++) {
     for (let index = pass === 0 ? from : 0; index < count; index++) {

@@ -20,7 +20,10 @@ const whole = (signal) => Int16Array.from(signal, (value) => Math.max(-32768, Ma
 // Effects: `sounds` is [{cue, variants: [{id, signal}]}] in bank order.
 function bank(sounds) {
   const streams = sounds.flatMap(({variants}) => variants.map(({id, signal}) => {
-    return {id, name: id.replaceAll('.', '_'), frames: signal.length, data: qoa.encode([whole(signal)], RATE), rate: RATE, channels: 1, loop: null};
+    return {
+      id, name: id.replaceAll('.', '_'), frames: signal.length, data: qoa.encode([whole(signal)], RATE), rate: RATE,
+      channels: 1, loop: null,
+    };
   }));
   const {bytes, offsets} = resource.write(streams, true);
   const entries = new Map(streams.map(({id, name, frames, data}) => {
@@ -63,7 +66,8 @@ function text(document) {
   });
   return [
     '{', '  "schemaVersion": 1,', '  "id": "generated-audio",', '  "version": 1,', '  "bank": ' + line(document.bank) + ',',
-    '  "cues": [', cues.join(',\n'), '  ],', '  "music": [', document.music.map((entry) => '    ' + line(entry)).join(',\n'), '  ]', '}', '',
+    '  "cues": [', cues.join(',\n'), '  ],',
+    '  "music": [', document.music.map((entry) => '    ' + line(entry)).join(',\n'), '  ]', '}', '',
   ].join('\n');
 }
 

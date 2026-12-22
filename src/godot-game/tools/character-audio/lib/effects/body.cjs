@@ -47,7 +47,10 @@ function turnCloth(rng) {
 
 function gear(rng) {
   const seconds = rng.range(0.2, 0.28);
-  const leather = level(ring(jerks(rng, seconds, () => rng.range(55, 80), {jitter: 0.4}), [[430, 0.006, 1], [760, 0.005, 0.7], [1320, 0.004, 0.4]], seconds), 1);
+  const leather = level(
+    ring(jerks(rng, seconds, () => rng.range(55, 80), {jitter: 0.4}), [[430, 0.006, 1], [760, 0.005, 0.7], [1320, 0.004, 0.4]], seconds),
+    1,
+  );
   const bounce = level(thump(150, 105, 0.018, 0.004), 1);
   return outdoors(rng, blend(seconds + 0.12, [
     [cloth(rng, seconds, arc(seconds, 0.35), {bright: 0.8, heavy: 0.2}), 0, 0.55], [jingle(rng, seconds * 0.7, 4), 0.01, 0.2],
@@ -90,7 +93,9 @@ const panting = (inward) => (rng) => {
   const sigh = air(rng, seconds, envelope, SHAPES.huh, SHAPES.huh, {size: 1.05, open: 0.22, flutter: 0.4, dark: 2400});
   const drop = rng.range(96, 112);
   const voice = growl(rng, seconds, {
-    pitch: (time) => drop - 22 * time / seconds, envelope: (time) => envelope(time) * curve([[0, 1], [seconds * 0.4, 0.5], [seconds * 0.7, 0]], time),
+    pitch: (time) => drop - 22 * time / seconds, envelope: (time) => envelope(time) * curve(
+      [[0, 1], [seconds * 0.4, 0.5], [seconds * 0.7, 0]], time,
+    ),
     from: SHAPES.huh, to: SHAPES.huh, size: 1.05, breathy: 0.8, rough: {jitter: 0.05, shimmer: 0.3},
   });
   return blend(seconds, [[sigh], [voice, 0, 0.16]]);
@@ -100,18 +105,32 @@ const panting = (inward) => (rng) => {
 function puffed(rng, {seconds, pitch, voice, hard, dark}) {
   const envelope = (time) => smooth(time / 0.012) * (time < seconds * 0.25 ? 1 : smooth((seconds - time) / (seconds * 0.75)));
   const burst = air(rng, seconds, envelope, SHAPES.huh, SHAPES.heh, {size: 1.03, open: 0.3, flutter: 0.3, dark});
-  const lips = shape(sweep(white(rng, seconds), () => 3900, () => 0.6, RATE), (time) => envelope(time) * smooth((time - seconds * 0.35) / 0.06));
+  const lips = shape(
+    sweep(white(rng, seconds), () => 3900, () => 0.6, RATE),
+    (time) => envelope(time) * smooth((time - seconds * 0.35) / 0.06),
+  );
   const throat = growl(rng, seconds, {
     pitch: (time) => pitch * (1 - 0.28 * smooth(time / seconds)), from: SHAPES.huh, to: SHAPES.heh, size: 1.04, breathy: 0.5,
     envelope: (time) => envelope(time) * smooth((seconds * 0.8 - time) / (seconds * 0.5)), rough: {jitter: 0.04, shimmer: 0.25, sub: 0.2},
   });
   const release = level(thump(210, 130, 0.012, 0.002), 1);
-  return outdoors(rng, blend(seconds + 0.02, [[burst, 0, 1], [level(lips, 1), 0, dark / 15000], [throat, 0, voice], [release, 0, hard]]), 0.04);
+  return outdoors(
+    rng,
+    blend(seconds + 0.02, [[burst, 0, 1], [level(lips, 1), 0, dark / 15000], [throat, 0, voice], [release, 0, hard]]),
+    0.04,
+  );
 }
 
-const effort = (rng) => puffed(rng, {seconds: rng.range(0.17, 0.25), pitch: rng.range(112, 138), voice: rng.range(0.2, 0.4), hard: 0.2, dark: 2000});
-const leap = (rng) => puffed(rng, {seconds: rng.range(0.15, 0.21), pitch: rng.range(125, 150), voice: rng.range(0.12, 0.25), hard: 0.14, dark: 2300});
-const hurt = (rng) => puffed(rng, {seconds: rng.range(0.24, 0.38), pitch: rng.range(128, 165), voice: rng.range(0.9, 1.25), hard: 0.3, dark: 1300});
+const effort = (rng) => puffed(
+  rng, {seconds: rng.range(0.17, 0.25), pitch: rng.range(112, 138), voice: rng.range(0.2, 0.4), hard: 0.2, dark: 2000},
+);
+const leap = (rng) => puffed(
+  rng,
+  {seconds: rng.range(0.15, 0.21), pitch: rng.range(125, 150), voice: rng.range(0.12, 0.25), hard: 0.14, dark: 2300},
+);
+const hurt = (rng) => puffed(
+  rng, {seconds: rng.range(0.24, 0.38), pitch: rng.range(128, 165), voice: rng.range(0.9, 1.25), hard: 0.3, dark: 1300},
+);
 
 // The last breath: a broken push of air that fades into a rattle.
 function lastBreath(rng) {
@@ -143,19 +162,46 @@ function fall(rng) {
 }
 
 const cues = [
-  {id: 'cloth.move', count: 6, loudness: -27, gain: 0.22, pitch: 0.1, spread: 0.3, use: 'Clothes while walking or moving an arm', make: rustle},
+  {
+    id: 'cloth.move', count: 6, loudness: -27, gain: 0.22, pitch: 0.1, spread: 0.3,
+    use: 'Clothes while walking or moving an arm', make: rustle,
+  },
   {id: 'cloth.turn', count: 5, loudness: -25, gain: 0.32, pitch: 0.08, spread: 0.25, use: 'Clothes when the body turns', make: turnCloth},
-  {id: 'gear.move', count: 5, loudness: -24, gain: 0.3, pitch: 0.08, spread: 0.3, use: 'Belt, straps and pack while running or landing', make: gear},
-  {id: 'breath.calm.in', count: 4, loudness: -30, gain: 0.14, pitch: 0.04, spread: 0.2, use: 'Quiet breath through the nose, in', make: calm(true)},
-  {id: 'breath.calm.out', count: 4, loudness: -31, gain: 0.13, pitch: 0.04, spread: 0.2, use: 'Quiet breath through the nose, out', make: calm(false)},
+  {
+    id: 'gear.move', count: 5, loudness: -24, gain: 0.3, pitch: 0.08, spread: 0.3,
+    use: 'Belt, straps and pack while running or landing', make: gear,
+  },
+  {
+    id: 'breath.calm.in', count: 4, loudness: -30, gain: 0.14, pitch: 0.04, spread: 0.2,
+    use: 'Quiet breath through the nose, in', make: calm(true),
+  },
+  {
+    id: 'breath.calm.out', count: 4, loudness: -31, gain: 0.13, pitch: 0.04, spread: 0.2,
+    use: 'Quiet breath through the nose, out', make: calm(false),
+  },
   {id: 'breath.run.in', count: 5, loudness: -25, gain: 0.26, pitch: 0.04, spread: 0.2, use: 'Breath of a runner, in', make: running(true)},
-  {id: 'breath.run.out', count: 5, loudness: -24, gain: 0.28, pitch: 0.04, spread: 0.2, use: 'Breath of a runner, out', make: running(false)},
-  {id: 'breath.tired.in', count: 5, loudness: -23, gain: 0.38, pitch: 0.04, spread: 0.15, use: 'Exhausted panting, in', make: panting(true)},
-  {id: 'breath.tired.out', count: 5, loudness: -22, gain: 0.42, pitch: 0.04, spread: 0.15, use: 'Exhausted panting, out', make: panting(false)},
-  {id: 'effort.strike', count: 6, loudness: -20, gain: 0.4, pitch: 0.05, spread: 0.2, use: 'Forced breath with a strike or a heavy lift', make: effort},
+  {
+    id: 'breath.run.out', count: 5, loudness: -24, gain: 0.28, pitch: 0.04, spread: 0.2, use: 'Breath of a runner, out',
+    make: running(false),
+  },
+  {
+    id: 'breath.tired.in', count: 5, loudness: -23, gain: 0.38, pitch: 0.04, spread: 0.15, use: 'Exhausted panting, in',
+    make: panting(true),
+  },
+  {
+    id: 'breath.tired.out', count: 5, loudness: -22, gain: 0.42, pitch: 0.04, spread: 0.15,
+    use: 'Exhausted panting, out', make: panting(false),
+  },
+  {
+    id: 'effort.strike', count: 6, loudness: -20, gain: 0.4, pitch: 0.05, spread: 0.2,
+    use: 'Forced breath with a strike or a heavy lift', make: effort,
+  },
   {id: 'effort.jump', count: 4, loudness: -21, gain: 0.36, pitch: 0.05, spread: 0.2, use: 'Forced breath at a jump', make: leap},
   {id: 'hurt', count: 6, loudness: -16, gain: 0.6, pitch: 0.05, spread: 0.12, use: 'A survivor is hit', make: hurt},
-  {id: 'death.breath', count: 3, loudness: -17, gain: 0.6, pitch: 0.04, spread: 0.1, use: 'The last breath of a survivor', make: lastBreath},
+  {
+    id: 'death.breath', count: 3, loudness: -17, gain: 0.6, pitch: 0.04, spread: 0.1,
+    use: 'The last breath of a survivor', make: lastBreath,
+  },
   {id: 'death.fall', count: 4, loudness: -16, gain: 0.65, pitch: 0.06, spread: 0.12, use: 'A body falls to the ground', make: fall},
 ];
 

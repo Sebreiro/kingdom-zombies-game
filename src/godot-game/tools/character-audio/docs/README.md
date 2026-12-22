@@ -1,0 +1,96 @@
+# Character audio generator
+
+This tool makes every sound of a character and the music of the game. **Everything in its files is computed from code and seeds.** No recording, sample, loop or other third-party material is in them. A few sounds of the donor game were measured as a reference (see [Reference measurements](#reference-measurements)); nothing was copied from them.
+
+## Commands
+
+Run from the checkout root. The tool needs only Node.
+
+```sh
+node src/godot-game/tools/character-audio/generate.cjs --write
+node src/godot-game/tools/character-audio/generate.cjs --check
+node src/godot-game/tools/character-audio/generate.cjs --out <folder>
+node --test src/godot-game/tools/character-audio/generate.test.cjs
+```
+
+- `--write` writes the generated files into the game. It takes about half a minute; each piece of music has its own thread.
+- `--check` renders everything again and fails when a file in the game differs.
+- `--out` writes one WAV file to listen to and one picture to look at for each cue and each piece, and changes nothing in the game.
+- The self-test renders the effects again and compares them. It does not render the music again; it checks the hashes and measures the stored files.
+
+The output is deterministic: the same tool gives the same bytes on every machine. That is why the code has its own sine, exponential and random functions in [lib/math.cjs](../lib/math.cjs), and why the self-test refuses `Math.sin` and similar calls. After `--write` changes a file, rebind the content index with the [asset binding tool](../../verification/asset-bindings.cjs).
+
+## What it writes
+
+| File | Content |
+| --- | --- |
+| `game/assets/audio/character.res` | All effects, mono, 44.1 kHz |
+| `game/assets/audio/music-day.res`, `music-night.res`, `music-tension.res` | One piece of music each, stereo, 24 kHz, endless loop |
+| `game/content/audio/generated.json` | The list of all sounds |
+
+The `.res` files are Godot binary resources that hold `AudioStreamWAV` streams in the QOA format. Double-click one in the editor to listen to it. In `character.res` the sounds are metadata entries; the name is the sample id with `_` instead of `.`. An export takes `.res` files as they are, without an import step and without a change to the export presets.
+
+## The document
+
+`generated.json` has three parts.
+
+- `bank` gives the path, size and SHA-256 of the effects file, and the format, sample rate and channel count of all its samples.
+- `cues` lists the effects. A cue is one action, such as `step.wood.run`. Its `samples` are variants of the same sound. Play a random one, but not the same one twice in a row.
+- `music` lists the pieces.
+
+| Field | Meaning |
+| --- | --- |
+| `use` | When the sound plays |
+| `gain` | Suggested linear volume, 0 to 1, before the volume settings of the player |
+| `pitch` | Suggested random pitch range: 0.06 means a pitch scale between 0.94 and 1.06 |
+| `spread` | Suggested random volume range: 0.2 means the gain times 0.8 to 1 |
+| `offset`, `length` | Where the QOA stream lies in the file, in bytes. The range starts with the `qoaf` header, so it is the complete `Data` of an `AudioStreamWav` |
+| `sha256` | In a sample: the hash of that byte range. In `bank` and `music`: the hash of the whole file |
+| `frames` | Length in samples per channel |
+| `loopStart`, `loopEnd` | Loop points of the music in samples. The samples behind `loopEnd` repeat the start, for players that read ahead |
+| `beatsPerMinute`, `beatsPerBar`, `bars` | The bar grid, for a change on a bar line |
+
+## Sound design
+
+An effect is a small physical model, not a filtered noise burst. A footstep is a heel, a sole and the ground: soil and leaves crunch in hundreds of tiny ticks, boards and plates ring in their own modes. Breath and voices pass through a throat with moving resonances. Zombies have vocal folds that close unevenly and fluid in the airway.
+
+- **Left and right.** A swing of the right hand is a forehand: fast, with a high end. A swing of the left hand is a backhand: longer, lower and with more cloth.
+- **Bow.** `bow.draw` reaches full draw after 0.8 s and may be stopped at any moment with a fade of about 30 ms.
+- **Timing.** Most sounds begin with the contact. These do not: the contact of `zombie.step` comes after about 0.23 s, and `arrow.pass` is loudest in the middle.
+- **Loudness.** All variants of a cue have the same loudness, measured over their loudest tenth of a second. The level between cues comes from `gain`.
+
+The three pieces share the notes of D minor and F major, so a cross-fade between them never clashes. `music.day` and `music.night` are sparse felt piano, plucked strings and slow string chords. `music.tension` holds a low D under half-step tensions, with a soft heartbeat drum.
+
+## Tool layout
+
+| Module | Purpose |
+| --- | --- |
+| [generate.cjs](../generate.cjs) | Command line, previews |
+| [lib/math.cjs](../lib/math.cjs), [lib/filters.cjs](../lib/filters.cjs) | Repeatable math, named random series, filters |
+| [lib/synth.cjs](../lib/synth.cjs) | Building blocks of the effects: ringing bodies, grit, creaks, bubbles, rushing air, thumps, the final level |
+| [lib/throat.cjs](../lib/throat.cjs) | Breath and voice |
+| [lib/effects](../lib/effects/index.cjs) | The cues: `steps`, `body`, `melee`, `bow`, `hands`, `undead` |
+| [lib/music/score.cjs](../lib/music/score.cjs) | The pieces, note by note |
+| [lib/music/instruments.cjs](../lib/music/instruments.cjs), [room.cjs](../lib/music/room.cjs), [render.cjs](../lib/music/render.cjs) | Instruments, the hall, and the performance with its balance |
+| [lib/qoa.cjs](../lib/qoa.cjs), [lib/resource.cjs](../lib/resource.cjs), [lib/wav.cjs](../lib/wav.cjs) | File formats |
+| [lib/measure.cjs](../lib/measure.cjs), [lib/picture.cjs](../lib/picture.cjs) | Loudness, spectrum, pictures |
+| [lib/documents.cjs](../lib/documents.cjs) | The game files and the document |
+
+To change a sound, edit its function, run `--out`, listen, then run `--write`. The random series of a variant has the name of that variant, so a change to one cue leaves the others as they are.
+
+## Reference measurements
+
+These donor sounds gave the first targets for length, attack and brightness. Loudness is that of the loudest tenth of a second; the center is the balance point of the spectrum.
+
+| Donor sound | Length | Peak | RMS | Loudness | Center | Attack |
+| --- | --- | --- | --- | --- | --- | --- |
+| Running step 3294 | 0.25 s | -9.7 dB | -31.8 dB | -28.2 LUFS | 1762 Hz | 1.9 ms |
+| Running step 4949 | 0.25 s | -9.1 dB | -31.4 dB | -28.0 LUFS | 1442 Hz | 1.8 ms |
+| Swing 3369 | 0.44 s | -3.5 dB | -25.4 dB | -17.9 LUFS | 2454 Hz | 18.5 ms |
+| Swing 4872 | 0.40 s | -3.6 dB | -24.3 dB | -16.9 LUFS | 3297 Hz | 28.7 ms |
+| Body hit 2880 | 0.34 s | -2.5 dB | -19.2 dB | -14.5 LUFS | 1262 Hz | not measured |
+| Body hit 3700 | 0.27 s | -2.5 dB | -19.9 dB | -15.4 LUFS | 1815 Hz | not measured |
+| Bow shot 3288 | 0.07 s | -3.1 dB | -23.3 dB | -24.9 LUFS | 929 Hz | 2.0 ms |
+| Arrow in ground 3640 | 0.10 s | -3.1 dB | -18.9 dB | -20.6 LUFS | 136 Hz | 6.1 ms |
+| Arrow in wall 4434 | 0.14 s | -3.1 dB | -24.8 dB | -20.4 LUFS | 3825 Hz | 0.9 ms |
+| Zombie 3150 | 0.50 s | -4.0 dB | -24.7 dB | -18.5 LUFS | 2996 Hz | not measured |

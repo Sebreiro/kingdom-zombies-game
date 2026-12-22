@@ -47,11 +47,17 @@ function release(rng, power) {
   const target = silence(0.62);
   const tone = rng.range(98, 112) * (0.86 + 0.2 * power);
   const string = ring(bump(0.0009), [
-    [tone, 0.045, 0.7], [tone * 2.02, 0.04, 1], [tone * 3.05, 0.03, 0.8], [tone * 4.11, 0.024, 0.55], [tone * 6.2, 0.016, 0.4], [tone * 9.4, 0.01, 0.25],
+    [tone, 0.045, 0.7], [tone * 2.02, 0.04, 1], [tone * 3.05, 0.03, 0.8], [
+      tone * 4.11, 0.024, 0.55,
+    ], [tone * 6.2, 0.016, 0.4], [tone * 9.4, 0.01, 0.25],
   ], 0.32);
   // The string buzzes against the limb while it settles.
   shape(string, (time) => 1 + 0.35 * cos(TAU * 46 * time) * exp(-time / 0.05));
-  const limbs = ring(bump(0.0007), varied(rng, [[205, 0.018, 0.8], [392, 0.018, 1], [668, 0.013, 0.8], [1080, 0.009, 0.6], [1760, 0.006, 0.4]], 0.05), 0.16);
+  const limbs = ring(
+    bump(0.0007),
+    varied(rng, [[205, 0.018, 0.8], [392, 0.018, 1], [668, 0.013, 0.8], [1080, 0.009, 0.6], [1760, 0.006, 0.4]], 0.05),
+    0.16,
+  );
   place(target, level(string, 1), 0.004, 0.55);
   place(target, level(limbs, 1), 0.004, 0.7);
   place(target, slap(rng, 2300, 0.0045), 0.004, 0.32 + 0.12 * power);
@@ -81,9 +87,16 @@ function flyBy(rng) {
 // The shaft keeps shaking after the head has stopped.
 function quiver(rng, frequency, decay, amount) {
   const seconds = decay * 5;
-  const shaft = ring(bump(0.0012), varied(rng, [[frequency, decay, 1], [frequency * 2.7, decay * 0.6, 0.7], [frequency * 5.3, decay * 0.35, 0.45]], 0.04), seconds);
+  const shaft = ring(
+    bump(0.0012),
+    varied(rng, [[frequency, decay, 1], [frequency * 2.7, decay * 0.6, 0.7], [frequency * 5.3, decay * 0.35, 0.45]], 0.04),
+    seconds,
+  );
   return [level(shape(shaft, (time) => 0.65 + 0.35 * cos(TAU * 31 * time)), 1), 0.003, amount];
 }
+
+// The short knock of an arrowhead in a plank.
+const PLANK = [[310, 0.011, 0.5], [590, 0.012, 0.9], [940, 0.01, 1], [1480, 0.007, 0.8], [2350, 0.005, 0.55], [3600, 0.003, 0.35]];
 
 const land = {
   ground: (rng) => outdoors(rng, blend(0.42, [
@@ -91,12 +104,19 @@ const land = {
     quiver(rng, rng.range(112, 134), 0.032, 0.12),
   ]), 0.05),
   wood: (rng) => outdoors(rng, blend(0.5, [
-    [CONTACT.wood(rng, 1.1, 0), 0, 0.85], [slap(rng, 2900, 0.003), 0, 0.34], [meat(rng, 1100, 0.012), 0, 0.3],
-    [level(grit(rng, 0.06, (time) => 2200 * strike(0.001, 0.014)(time), {low: 1500, high: 6500, short: 0.0003, long: 0.0016}), 1), 0.001, 0.2],
-    quiver(rng, rng.range(130, 156), 0.045, 0.2),
+    [level(ring(bump(0.0006), varied(rng, PLANK, 0.12), 0.12), 1), 0, 0.8], [CONTACT.wood(rng, 1.1, 0), 0, 0.4],
+    [slap(rng, 2900, 0.0035), 0, 0.45], [meat(rng, 1250, 0.01), 0, 0.3],
+    [
+      level(grit(rng, 0.06, (time) => 2200 * strike(0.001, 0.014)(time), {low: 1500, high: 6500, short: 0.0003, long: 0.0016}), 1),
+      0.001, 0.2,
+    ],
+    quiver(rng, rng.range(150, 185), 0.036, 0.15),
   ]), 0.06),
   metal: (rng) => {
-    const plate = [[930, 0.02, 0.5], [1710, 0.036, 0.7], [2140, 0.026, 0.5], [2660, 0.044, 0.9], [3310, 0.03, 0.6], [3980, 0.04, 1], [5640, 0.03, 0.8], [7900, 0.018, 0.5]];
+    const plate = [
+      [930, 0.02, 0.5], [1710, 0.036, 0.7], [2140, 0.026, 0.5], [2660, 0.044, 0.9], [3310, 0.03, 0.6], [3980, 0.04, 1],
+      [5640, 0.03, 0.8], [7900, 0.018, 0.5],
+    ];
     const target = silence(0.62);
     place(target, level(ring(bump(0.00022), varied(rng, plate, 0.08), 0.4), 1), 0.002, 0.75);
     place(target, slap(rng, 4300, 0.0025), 0.002, 0.3);
@@ -115,14 +135,35 @@ const land = {
 };
 
 const cues = [
-  {id: 'bow.draw', count: 4, loudness: -25, gain: 0.4, pitch: 0.05, spread: 0.12, use: 'The bow is drawn; 0.8 s to full draw, may be cut at any moment', make: draw},
-  {id: 'bow.letdown', count: 3, loudness: -26, gain: 0.35, pitch: 0.05, spread: 0.12, use: 'The string is let down without a shot', make: letDown},
-  {id: 'bow.release.weak', count: 4, loudness: -20, gain: 0.5, pitch: 0.05, spread: 0.12, use: 'A shot below half draw', make: (rng) => release(rng, 0.25)},
-  {id: 'bow.release.full', count: 5, loudness: -17, gain: 0.62, pitch: 0.05, spread: 0.12, use: 'A shot at half draw or more', make: (rng) => release(rng, 1)},
-  {id: 'arrow.pass', count: 4, loudness: -21, gain: 0.45, pitch: 0.08, spread: 0.2, use: 'An arrow flies past; it is nearest in the middle', make: flyBy},
-  {id: 'arrow.hit.ground', count: 5, loudness: -20, gain: 0.5, pitch: 0.07, spread: 0.15, use: 'An arrow sticks in the ground', make: land.ground},
+  {
+    id: 'bow.draw', count: 4, loudness: -25, gain: 0.4, pitch: 0.05, spread: 0.12,
+    use: 'The bow is drawn; 0.8 s to full draw, may be cut at any moment', make: draw,
+  },
+  {
+    id: 'bow.letdown', count: 3, loudness: -26, gain: 0.35, pitch: 0.05, spread: 0.12,
+    use: 'The string is let down without a shot', make: letDown,
+  },
+  {
+    id: 'bow.release.weak', count: 4, loudness: -20, gain: 0.5, pitch: 0.05, spread: 0.12,
+    use: 'A shot below half draw', make: (rng) => release(rng, 0.25),
+  },
+  {
+    id: 'bow.release.full', count: 5, loudness: -17, gain: 0.62, pitch: 0.05, spread: 0.12,
+    use: 'A shot at half draw or more', make: (rng) => release(rng, 1),
+  },
+  {
+    id: 'arrow.pass', count: 4, loudness: -21, gain: 0.45, pitch: 0.08, spread: 0.2,
+    use: 'An arrow flies past; it is nearest in the middle', make: flyBy,
+  },
+  {
+    id: 'arrow.hit.ground', count: 5, loudness: -20, gain: 0.5, pitch: 0.07, spread: 0.15,
+    use: 'An arrow sticks in the ground', make: land.ground,
+  },
   {id: 'arrow.hit.wood', count: 5, loudness: -18, gain: 0.55, pitch: 0.06, spread: 0.15, use: 'An arrow sticks in wood', make: land.wood},
-  {id: 'arrow.hit.metal', count: 5, loudness: -19, gain: 0.5, pitch: 0.06, spread: 0.15, use: 'An arrow strikes metal or stone and drops', make: land.metal},
+  {
+    id: 'arrow.hit.metal', count: 5, loudness: -19, gain: 0.5, pitch: 0.06, spread: 0.15,
+    use: 'An arrow strikes metal or stone and drops', make: land.metal,
+  },
   {id: 'arrow.hit.flesh', count: 5, loudness: -17, gain: 0.58, pitch: 0.07, spread: 0.12, use: 'An arrow hits a body', make: land.flesh},
 ];
 

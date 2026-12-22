@@ -179,5 +179,5 @@ function report(channels, rate) {
 }
 
 module.exports = {
-  attack, average, balance, integrated, peak, report, rms, shortLoudness, spectrum, truePeak, windows,
+  balance, integrated, peak, report, shortLoudness, spectrum, truePeak,
 };

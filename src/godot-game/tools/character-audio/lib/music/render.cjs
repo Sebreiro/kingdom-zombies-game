@@ -33,7 +33,10 @@ function perform(piece) {
     chord.voices.forEach((note, voice) => {
       const swell = piece.swell[index] * rng.range(0.8, 1) * [0.85, 0.85, 0.9, 0.8][voice];
       const early = rng.range(0.6, 1.4);
-      play('pad', ensemble(rng, note, swell, seconds + 3.4, {rise: rng.range(2.4, 3.4), fall: 3.6, corner: piece.padCorner, tremble: piece.tremble}),
+      play('pad', ensemble(
+        rng, note, swell, seconds + 3.4,
+        {rise: rng.range(2.4, 3.4), fall: 3.6, corner: piece.padCorner, tremble: piece.tremble},
+      ),
         start - early / tempo * 0.8);
     });
     play('bass', ensemble(rng, chord.bass, 0.9, seconds + 2.2, {rise: 1.8, fall: 2.6, corner: 420, slope: 1.5}), start - 0.6 / tempo);
@@ -43,7 +46,10 @@ function perform(piece) {
     if (piece.plucks.includes(index)) strum(rng, chord, start, human);
     if (piece.glassy.includes(index)) {
       const note = rng.pick(chord.voices.slice(1)) + (rng.next() < 0.5 ? 12 : 24);
-      play('glass', glass(rng, note, rng.range(0.6, 0.9), seconds * rng.range(0.6, 0.85), rng.range(-0.7, 0.7)), start + rng.range(0.5, span * 0.4));
+      play(
+        'glass', glass(rng, note, rng.range(0.6, 0.9), seconds * rng.range(0.6, 0.85), rng.range(-0.7, 0.7)),
+        start + rng.range(0.5, span * 0.4),
+      );
     }
     if (piece.beats) walk(rng, chord, start, index, human);
   });
@@ -70,7 +76,10 @@ function perform(piece) {
       piece.steps.forEach((at, step) => {
         if (step > 0 && rng.next() < 0.25) return;
         const note = chord.bass + (step === 3 && bar % 2 === 1 ? 13 : 12);
-        play('pluck', pluck(rng, note, 0.6 * weight * rng.vary(0.15), {ring: 0.9, soft: 700, position: -0.12}), start + bar * BEATS + at + human(0.008));
+        play(
+          'pluck', pluck(rng, note, 0.6 * weight * rng.vary(0.15), {ring: 0.9, soft: 700, position: -0.12}),
+          start + bar * BEATS + at + human(0.008),
+        );
       });
     }
     play('metal', metal(rng, chord.voices[3] - 12, rng.range(0.7, 1), 9, rng.range(-0.6, 0.6)), start + span * 0.45);
@@ -108,4 +117,4 @@ function render(piece) {
   return {bars, samples, channels: dry, rate: MUSIC_RATE, stems};
 }
 
-module.exports = {BEATS, perform, render};
+module.exports = {BEATS, render};

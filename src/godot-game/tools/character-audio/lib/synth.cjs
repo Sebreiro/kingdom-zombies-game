@@ -131,7 +131,8 @@ function thump(from, to, decay, attack = 0.004, seconds = decay * 7) {
 }
 
 // Many tiny random ticks: sand, dry leaves, fibres, splinters. `density` gives ticks per second over time; each tick is a
-// damped tone between `low` and `high` hertz. Few ticks are strong and most are weak, as in a real crunch. Below `sparse` ticks per second there are none.
+// damped tone between `low` and `high` hertz. Few ticks are strong and most are weak, as in a real crunch. Below `sparse`
+// ticks per second there are none.
 function grit(rng, seconds, density, {low, high, short, long, contrast = 3, sparse = 60}) {
   const signal = silence(seconds);
   let time = 0;
@@ -257,6 +258,9 @@ function finish(signal, {loudness, rumble = 32, fadeIn = 0.002, fadeOut = 0.012,
   const tail = Math.min(samples(fadeOut), Math.floor(result.length / 3));
   for (let index = 0; index < ramp; index++) result[index] *= smooth(index / ramp);
   for (let index = 0; index < tail; index++) result[result.length - 1 - index] *= smooth(index / tail);
+  // What is left of an offset goes under a slow arch, so both ends stay at zero.
+  const offset = result.reduce((sum, value) => sum + value, 0) / result.length;
+  for (let index = 0; index < result.length; index++) result[index] -= offset * (1 - cos(TAU * index / (result.length - 1)));
   // Bend the highest peaks when the loudness needs it, by at most a few decibels.
   const highest = gain(limit);
   for (let pass = 0; pass < 4; pass++) {

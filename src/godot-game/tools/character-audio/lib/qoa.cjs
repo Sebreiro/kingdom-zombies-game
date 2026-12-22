@@ -142,13 +142,15 @@ function decode(bytes) {
     for (let offset = 0; offset < length; offset += SLICE) {
       for (let channel = 0; channel < count; channel++) {
         const {history, weights} = states[channel];
-        let value = bytes.readBigUInt64BE(at);
+        const high = bytes.readUInt32BE(at);
+        const low = bytes.readUInt32BE(at + 4);
         at += 8;
-        const table = DEQUANTIZE[Number(value >> 60n)];
+        const table = DEQUANTIZE[high >>> 28];
         for (let index = 0; index < SLICE; index++) {
-          const code = Number((value >> 57n) & 7n);
-          value = (value << 3n) & 0xffffffffffffffffn;
-          if (offset + index >= length) continue;
+          if (offset + index >= length) break;
+          // Codes of three bits from the top; the tenth lies across the two halves.
+          const code = index < 9 ? (high >>> (25 - 3 * index)) & 7
+            : index === 9 ? ((high & 1) << 2) | (low >>> 30) : (low >>> (57 - 3 * index)) & 7;
           const predicted = (history[0] * weights[0] + history[1] * weights[1] + history[2] * weights[2]
             + history[3] * weights[3]) >> 13;
           const restored = table[code];
@@ -156,8 +158,10 @@ function decode(bytes) {
           channels[channel][start + offset + index] = decoded;
           const delta = restored >> 4;
           for (let tap = 0; tap < 4; tap++) weights[tap] += history[tap] < 0 ? -delta : delta;
-          history.shift();
-          history.push(decoded);
+          history[0] = history[1];
+          history[1] = history[2];
+          history[2] = history[3];
+          history[3] = decoded;
         }
       }
     }

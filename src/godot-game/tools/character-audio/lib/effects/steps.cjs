@@ -26,17 +26,26 @@ const CONTACT = {
   ground(rng, weight, soft) {
     const seconds = 0.2;
     const body = level(thump(rng.range(98, 118), rng.range(56, 66), 0.02 + 0.012 * weight, 0.003 + soft * 0.004, seconds), 1);
-    const soil = level(shape(lowPass(pink(rng, seconds), rng.range(850, 1250), 44100), strike(0.0015 + soft * 0.006, 0.014 + soft * 0.01)), 1);
+    const soil = level(
+      shape(lowPass(pink(rng, seconds), rng.range(850, 1250), 44100), strike(0.0015 + soft * 0.006, 0.014 + soft * 0.01)),
+      1,
+    );
     const litter = level(grit(rng, seconds, (t) => 2600 * strike(0.003 + soft * 0.012, 0.022 + soft * 0.02)(t),
       {low: 750, high: 6200, short: 0.0004, long: 0.0028}), 1);
-    const press = level(shape(sweep(white(rng, seconds), () => rng.range(1500, 1900), () => 0.6, 44100), strike(0.001 + soft * 0.006, 0.007 + soft * 0.02)), 1);
+    const press = level(
+      shape(sweep(white(rng, seconds), () => rng.range(1500, 1900), () => 0.6, 44100), strike(0.001 + soft * 0.006, 0.007 + soft * 0.02)),
+      1,
+    );
     return blend(seconds, [[body, 0, 0.2 * weight * weight], [soil, 0, 0.42 * weight], [litter, 0.001, 0.4], [press, 0, 0.34]]);
   },
   wood(rng, weight, soft) {
     const seconds = 0.26;
     const force = bump(0.0006 + soft * 0.0016);
     const plank = level(ring(force, varied(rng, WOOD, 0.06), seconds), 1);
-    const sole = level(shape(sweep(white(rng, seconds), () => 2300, () => 0.8, 44100), strike(0.0006 + soft * 0.004, 0.004 + soft * 0.01)), 1);
+    const sole = level(
+      shape(sweep(white(rng, seconds), () => 2300, () => 0.8, 44100), strike(0.0006 + soft * 0.004, 0.004 + soft * 0.01)),
+      1,
+    );
     const hollow = level(thump(118, 84, 0.028, 0.003, seconds), 1);
     return blend(seconds, [[plank, 0, 0.8 * weight], [sole, 0, 0.36 - 0.1 * soft], [hollow, 0.001, 0.14 * weight]]);
   },
@@ -44,7 +53,10 @@ const CONTACT = {
     const seconds = 0.14;
     const force = bump(0.0006 + soft * 0.0022);
     const block = level(ring(force, varied(rng, STONE, 0.07), seconds), 1);
-    const sole = level(shape(sweep(white(rng, seconds), () => rng.range(2100, 2700), () => 0.7, 44100), strike(0.0005 + soft * 0.004, 0.005 + soft * 0.012)), 1);
+    const sole = level(
+      shape(sweep(white(rng, seconds), () => rng.range(2100, 2700), () => 0.7, 44100), strike(0.0005 + soft * 0.004, 0.005 + soft * 0.012)),
+      1,
+    );
     const grains = level(grit(rng, seconds, (t) => 1700 * strike(0.002, 0.02 + soft * 0.02)(t),
       {low: 2100, high: 8200, short: 0.0002, long: 0.0012}), 1);
     const body = level(thump(104, 68, 0.016, 0.002, seconds), 1);
@@ -54,7 +66,10 @@ const CONTACT = {
     const seconds = 0.42;
     const force = bump(0.0008 + soft * 0.003);
     const sheet = level(ring(force, varied(rng, METAL, 0.035), seconds), 1);
-    const sole = level(shape(sweep(white(rng, seconds), () => 2600, () => 0.7, 44100), strike(0.0005 + soft * 0.004, 0.004 + soft * 0.01)), 1);
+    const sole = level(
+      shape(sweep(white(rng, seconds), () => 2600, () => 0.7, 44100), strike(0.0005 + soft * 0.004, 0.004 + soft * 0.01)),
+      1,
+    );
     const loose = level(ring(bump(0.0007), varied(rng, METAL.slice(3), 0.05), seconds), 1);
     return blend(seconds, [[sheet, 0, 0.75 * weight], [sole, 0, 0.18], [loose, rng.range(0.018, 0.034), 0.13 * weight]]);
   },
@@ -135,7 +150,10 @@ function landing(rng, heavy) {
     const weight = level(shape(lowPass(pink(rng, 0.4), 260, 44100), strike(0.006, 0.07)), 1);
     place(target, weight, 0.004, 0.4);
     // Clods and twigs that fall back down.
-    const debris = grit(rng, 0.6, (t) => 130 * curve([[0, 0], [0.12, 1], [0.6, 0]], t), {low: 500, high: 3600, short: 0.0008, long: 0.005, sparse: 8});
+    const debris = grit(
+      rng, 0.6, (t) => 130 * curve([[0, 0], [0.12, 1], [0.6, 0]], t),
+      {low: 500, high: 3600, short: 0.0008, long: 0.005, sparse: 8},
+    );
     place(target, level(debris, 1), 0.16, 0.13);
   }
   return outdoors(rng, target, 0.07);
@@ -183,8 +201,14 @@ const cues = Object.keys(SURFACES).flatMap((surface) => [
   },
 ]).concat([
   {id: 'jump.takeoff', count: 4, loudness: -22, gain: 0.5, pitch: 0.05, spread: 0.15, use: 'The feet push off the ground', make: takeOff},
-  {id: 'land.light', count: 4, loudness: -19, gain: 0.55, pitch: 0.05, spread: 0.15, use: 'Landing after an ordinary jump', make: (rng) => landing(rng, false)},
-  {id: 'land.heavy', count: 4, loudness: -15.5, gain: 0.7, pitch: 0.05, spread: 0.1, use: 'Landing after a high fall or with a heavy load', make: (rng) => landing(rng, true)},
+  {
+    id: 'land.light', count: 4, loudness: -19, gain: 0.55, pitch: 0.05, spread: 0.15,
+    use: 'Landing after an ordinary jump', make: (rng) => landing(rng, false),
+  },
+  {
+    id: 'land.heavy', count: 4, loudness: -15.5, gain: 0.7, pitch: 0.05, spread: 0.1,
+    use: 'Landing after a high fall or with a heavy load', make: (rng) => landing(rng, true),
+  },
   {id: 'turn.scuff', count: 5, loudness: -25, gain: 0.4, pitch: 0.08, spread: 0.25, use: 'The foot turns on the spot', make: scuff},
   {id: 'turn.skid', count: 4, loudness: -21, gain: 0.5, pitch: 0.06, spread: 0.15, use: 'Braking and reversing at a run', make: skid},
 ]);

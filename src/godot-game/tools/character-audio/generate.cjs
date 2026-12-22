@@ -47,7 +47,10 @@ function preview(folder, sounds, tracks) {
     const {channels: [left, right], rate} = rendered;
     fs.writeFileSync(path.join(folder, piece.id + '.wav'), wav([left, right], rate));
     const signal = left.map((value, index) => (value + right[index]) / 2);
-    fs.writeFileSync(path.join(folder, piece.id + '.png'), sheet([{signal, rate}], {columns: 1, width: 1500, wave: 110, height: 420, top: 0}));
+    fs.writeFileSync(
+      path.join(folder, piece.id + '.png'),
+      sheet([{signal, rate}], {columns: 1, width: 1500, wave: 110, height: 420, top: 0}),
+    );
   }
   return 2 * (sounds.length + tracks.length);
 }

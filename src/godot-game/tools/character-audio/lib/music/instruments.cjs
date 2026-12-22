@@ -173,7 +173,9 @@ function ensemble(rng, note, velocity, seconds, {rise = 2.6, fall = 3.2, corner 
     const start = rng.next();
     const pulse = rng.range(6.2, 8.4);
     const voice = new Float64Array(left.length);
-    const drift = (time) => detune * (1 + 0.0011 * sin(TAU * (speed * time + start)) + 0.0007 * sin(TAU * (speed * 2.7 * time + start * 3)));
+    const drift = (time) => {
+      return detune * (1 + 0.0011 * sin(TAU * (speed * time + start)) + 0.0007 * sin(TAU * (speed * 2.7 * time + start * 3)));
+    };
     const breathe = (time) => 0.8 + 0.2 * sin(TAU * (speed * 0.7 * time + start * 5));
     const shake = tremble === 0 ? () => 1 : (time) => 1 - tremble * (0.5 + 0.5 * sin(TAU * (pulse * time + start)));
     const phase = rng.next();
@@ -196,7 +198,10 @@ function bowed(rng, note, velocity, seconds, {rise = 1.3, fall = 1.8, position =
   const shape = swell(seconds, rise, fall);
   const vibrato = rng.range(4.6, 5.3);
   const phase = rng.next();
-  const drift = (time) => 1 + 0.0042 * smooth((time - 0.9) / 1.6) * sin(TAU * (vibrato * time + phase)) + 0.0012 * sin(TAU * (0.4 * time + phase));
+  const drift = (time) => {
+    const depth = 0.0042 * smooth((time - 0.9) / 1.6);
+    return 1 + depth * sin(TAU * (vibrato * time + phase)) + 0.0012 * sin(TAU * (0.4 * time + phase));
+  };
   oscillate(signal, wave, base, 0, drift, (time) => shape(time) * (0.86 + 0.14 * sin(TAU * (0.6 * time + phase))));
   const rosin = new Float64Array(signal.length);
   for (let index = 0; index < rosin.length; index++) rosin[index] = rng.signed() * shape(index / MUSIC_RATE);
@@ -216,7 +221,10 @@ function glass(rng, note, velocity, seconds, position) {
   const wave = table([1, 0.12, 0.05]);
   const shape = swell(seconds, seconds * 0.4, seconds * 0.55);
   const phase = rng.next();
-  oscillate(signal, wave, base, phase, (time) => 1 + 0.0008 * sin(TAU * (0.31 * time + phase)), (time) => shape(time) * (0.8 + 0.2 * sin(TAU * (0.9 * time + phase))));
+  oscillate(
+    signal, wave, base, phase, (time) => 1 + 0.0008 * sin(TAU * (0.31 * time + phase)),
+    (time) => shape(time) * (0.8 + 0.2 * sin(TAU * (0.9 * time + phase))),
+  );
   oscillate(signal, wave, base * 1.0016, phase * 0.7, () => 1, (time) => shape(time) * 0.6);
   return pan(signal.map((value) => value * velocity * 0.12), position);
 }
@@ -230,7 +238,10 @@ function metal(rng, note, velocity, seconds, position) {
   [[1, 1], [2.004, 0.5], [2.98, 0.42], [4.47, 0.22], [5.96, 0.12]].forEach(([ratio, amount]) => {
     const speed = rng.range(0.2, 0.7);
     const phase = rng.next();
-    oscillate(signal, wave, base * ratio, phase, () => 1, (time) => shape(time) * amount * (0.55 + 0.45 * sin(TAU * (speed * time + phase))));
+    oscillate(
+      signal, wave, base * ratio, phase, () => 1,
+      (time) => shape(time) * amount * (0.55 + 0.45 * sin(TAU * (speed * time + phase))),
+    );
   });
   return pan(signal.map((value) => value * velocity * 0.12), position);
 }

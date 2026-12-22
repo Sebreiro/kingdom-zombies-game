@@ -62,7 +62,10 @@ function rummage(rng) {
   const target = cloth(rng, seconds, (time) => 0.45 + 0.55 * arc(seconds, rng.range(0.3, 0.6))(time), {bright: 0.72, heavy: 0.22});
   shape(target, (time) => 0.6 * smooth(time / 0.05) * smooth((seconds - time) / 0.1));
   const things = [
-    () => level(ring(bump(0.0012), varied(rng, [[330, 0.009, 0.8], [610, 0.009, 1], [1040, 0.007, 0.8], [1750, 0.005, 0.5]], 0.15), 0.08), 1),
+    () => level(
+      ring(bump(0.0012), varied(rng, [[330, 0.009, 0.8], [610, 0.009, 1], [1040, 0.007, 0.8], [1750, 0.005, 0.5]], 0.15), 0.08),
+      1,
+    ),
     () => level(ring(bump(0.0007), varied(rng, BUCKLE, 0.2), 0.08), 1),
     () => level(shape(lowPass(pink(rng, 0.1), 650, RATE), strike(0.004, 0.014)), 1),
   ];
@@ -75,14 +78,20 @@ function rummage(rng) {
 function pocketOpen(rng) {
   const seconds = rng.range(0.2, 0.26);
   return blend(seconds + 0.05, [
-    [cloth(rng, seconds, arc(seconds, 0.4), {heavy: 0.1}), 0, 0.7], [level(shape(lowPass(pink(rng, 0.1), 700, RATE), strike(0.004, 0.016)), 1), 0.02, 0.3],
+    [cloth(rng, seconds, arc(seconds, 0.4), {heavy: 0.1}), 0, 0.7], [
+      level(shape(lowPass(pink(rng, 0.1), 700, RATE), strike(0.004, 0.016)), 1), 0.02, 0.3,
+    ],
     [level(ring(bump(0.0005), varied(rng, CATCH, 0.1), 0.04), 1), rng.range(0.05, 0.08), 0.12],
   ]);
 }
 
 function pocketSearch(rng) {
   const seconds = rng.range(0.26, 0.36);
-  const target = cloth(rng, seconds, (time) => Math.max(arc(seconds * 0.55, 0.4)(time), 0.8 * arc(seconds * 0.5, 0.5)(time - seconds * 0.48)), {heavy: 0.14});
+  const target = cloth(
+    rng, seconds,
+    (time) => Math.max(arc(seconds * 0.55, 0.4)(time), 0.8 * arc(seconds * 0.5, 0.5)(time - seconds * 0.48)),
+    {heavy: 0.14},
+  );
   place(target, jingle(rng, seconds * 0.4, 2), seconds * 0.3, 0.07);
   return target;
 }
@@ -90,7 +99,10 @@ function pocketSearch(rng) {
 // The hand pats the pocket flat.
 function pat(rng) {
   const target = silence(0.32);
-  const tap = () => blend(0.14, [[meat(rng, 620, 0.012), 0, 0.7], [slap(rng, 1500, 0.004), 0, 0.22], [cloth(rng, 0.1, arc(0.1, 0.25)), 0, 0.3]]);
+  const tap = () => blend(
+    0.14,
+    [[meat(rng, 620, 0.012), 0, 0.7], [slap(rng, 1500, 0.004), 0, 0.22], [cloth(rng, 0.1, arc(0.1, 0.25)), 0, 0.3]],
+  );
   place(target, tap(), 0, 0.8);
   place(target, tap(), rng.range(0.12, 0.15), 0.6);
   return target;
@@ -129,7 +141,11 @@ function wield(rng) {
   place(target, cloth(rng, 0.2, arc(0.2, 0.4)), 0, 0.3);
   place(target, meat(rng, 850, 0.013), 0.17, 0.6);
   place(target, slap(rng, 1700, 0.004), 0.17, 0.3);
-  place(target, level(ring(bump(0.001), varied(rng, [[480, 0.01, 0.8], [870, 0.009, 1], [1510, 0.007, 0.7], [2600, 0.012, 0.35]], 0.1), 0.1), 1), 0.172, 0.22);
+  place(
+    target,
+    level(ring(bump(0.001), varied(rng, [[480, 0.01, 0.8], [870, 0.009, 1], [1510, 0.007, 0.7], [2600, 0.012, 0.35]], 0.1), 0.1), 1),
+    0.172, 0.22,
+  );
   return target;
 }
 
@@ -138,7 +154,10 @@ function bite(rng) {
   const target = silence(0.36);
   const parts = [[0.004, 1], [rng.range(0.05, 0.075), rng.range(0.45, 0.8)], [rng.range(0.11, 0.15), rng.range(0.25, 0.5)]];
   for (const [at, weight] of parts) {
-    const crisp = grit(rng, 0.13, (time) => 2300 * strike(0.003, 0.02)(time), {low: 900, high: 6200, short: 0.0004, long: 0.0026, contrast: 2.5});
+    const crisp = grit(
+      rng, 0.13, (time) => 2300 * strike(0.003, 0.02)(time),
+      {low: 900, high: 6200, short: 0.0004, long: 0.0026, contrast: 2.5},
+    );
     place(target, level(crisp, 1), at, 0.55 * weight);
     const jaw = level(bandPass(Float64Array.from(crisp), 780, 1.3, RATE), 1);
     place(target, jaw, at, 0.42 * weight);
@@ -162,7 +181,11 @@ function swallow(rng) {
   const target = silence(0.42);
   const gulp = level(ring(bump(0.004), varied(rng, [[190, 0.014, 0.8], [330, 0.016, 1], [540, 0.01, 0.5]], 0.08), 0.14), 1);
   place(target, gulp, 0.05, 0.6);
-  place(target, level(ring(bump(0.003), varied(rng, [[260, 0.012, 0.8], [470, 0.013, 1], [760, 0.008, 0.5]], 0.08), 0.12), 1), 0.05 + rng.range(0.08, 0.11), 0.45);
+  place(
+    target,
+    level(ring(bump(0.003), varied(rng, [[260, 0.012, 0.8], [470, 0.013, 1], [760, 0.008, 0.5]], 0.08), 0.12), 1),
+    0.05 + rng.range(0.08, 0.11), 0.45,
+  );
   const throat = shape(sweep(pink(rng, 0.3), (time) => 520 + 900 * time, () => 1.2, RATE), arc(0.3, 0.45));
   place(target, level(throat, 1), 0, 0.3);
   place(target, level(bubbles(rng, 0.2, (time) => 260 * arc(0.2, 0.4)(time), {low: 420, high: 1200}), 1), 0.05, 0.16);
@@ -170,16 +193,37 @@ function swallow(rng) {
 }
 
 const cues = [
-  {id: 'bag.open', count: 3, loudness: -22, gain: 0.5, pitch: 0.04, spread: 0.1, use: 'The pack: buckles, zip, flap (about 0.95 s)', make: bagOpen},
-  {id: 'bag.search', count: 6, loudness: -25, gain: 0.35, pitch: 0.08, spread: 0.25, use: 'One movement of the hand inside the pack; repeat every 0.7 to 1.6 s', make: rummage},
-  {id: 'bag.close', count: 3, loudness: -22, gain: 0.5, pitch: 0.04, spread: 0.1, use: 'The pack: flap, zip, buckle (about 0.8 s)', make: bagClose},
+  {
+    id: 'bag.open', count: 3, loudness: -22, gain: 0.5, pitch: 0.04, spread: 0.1,
+    use: 'The pack: buckles, zip, flap (about 0.95 s)', make: bagOpen,
+  },
+  {
+    id: 'bag.search', count: 6, loudness: -25, gain: 0.35, pitch: 0.08, spread: 0.25,
+    use: 'One movement of the hand inside the pack; repeat every 0.7 to 1.6 s', make: rummage,
+  },
+  {
+    id: 'bag.close', count: 3, loudness: -22, gain: 0.5, pitch: 0.04, spread: 0.1,
+    use: 'The pack: flap, zip, buckle (about 0.8 s)', make: bagClose,
+  },
   {id: 'pocket.open', count: 3, loudness: -26, gain: 0.35, pitch: 0.06, spread: 0.2, use: 'A pocket or pouch is opened', make: pocketOpen},
-  {id: 'pocket.search', count: 4, loudness: -27, gain: 0.3, pitch: 0.08, spread: 0.25, use: 'The hand moves inside a pocket; repeat every 0.8 to 1.8 s', make: pocketSearch},
+  {
+    id: 'pocket.search', count: 4, loudness: -27, gain: 0.3, pitch: 0.08, spread: 0.25,
+    use: 'The hand moves inside a pocket; repeat every 0.8 to 1.8 s', make: pocketSearch,
+  },
   {id: 'pocket.close', count: 3, loudness: -25, gain: 0.35, pitch: 0.06, spread: 0.2, use: 'The pocket is patted flat', make: pat},
   {id: 'hand.grab', count: 5, loudness: -24, gain: 0.4, pitch: 0.08, spread: 0.2, use: 'Reaching for and picking up a thing', make: grab},
-  {id: 'equip.cloth', count: 3, loudness: -24, gain: 0.42, pitch: 0.06, spread: 0.15, use: 'Clothes, gloves, boots or a cap are put on or taken off', make: wearCloth},
-  {id: 'equip.armor', count: 3, loudness: -22, gain: 0.46, pitch: 0.05, spread: 0.12, use: 'Armor, helmet, belt or pack is put on or taken off', make: wearArmor},
-  {id: 'equip.weapon', count: 4, loudness: -23, gain: 0.42, pitch: 0.06, spread: 0.15, use: 'A weapon or bow is taken in hand', make: wield},
+  {
+    id: 'equip.cloth', count: 3, loudness: -24, gain: 0.42, pitch: 0.06, spread: 0.15,
+    use: 'Clothes, gloves, boots or a cap are put on or taken off', make: wearCloth,
+  },
+  {
+    id: 'equip.armor', count: 3, loudness: -22, gain: 0.46, pitch: 0.05, spread: 0.12,
+    use: 'Armor, helmet, belt or pack is put on or taken off', make: wearArmor,
+  },
+  {
+    id: 'equip.weapon', count: 4, loudness: -23, gain: 0.42, pitch: 0.06, spread: 0.15,
+    use: 'A weapon or bow is taken in hand', make: wield,
+  },
   {id: 'eat.bite', count: 5, loudness: -22, gain: 0.42, pitch: 0.08, spread: 0.2, use: 'The first bite', make: bite},
   {id: 'eat.chew', count: 5, loudness: -27, gain: 0.32, pitch: 0.08, spread: 0.25, use: 'One chew; repeat every 0.28 to 0.4 s', make: chew},
   {id: 'eat.swallow', count: 3, loudness: -28, gain: 0.3, pitch: 0.06, spread: 0.15, use: 'Swallowing at the end', make: swallow},

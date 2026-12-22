@@ -3,8 +3,8 @@
 // The zombies: dragging feet, a damaged throat, and the spitter. The voice is built from vocal folds that close
 // unevenly, breath that leaks through them, a long throat and fluid in it.
 
-const {RATE, blend, bubbles, bump, grit, level, lowPass, outdoors, pink, place, ring, saturate, shape, silence, strike, sweep, thump, varied,
-  wander, white} = require('../synth.cjs');
+const {RATE, blend, bubbles, bump, grit, level, lowPass, outdoors, pink, place, ring, saturate, shape, silence, strike,
+  sweep, thump, varied, wander, white} = require('../synth.cjs');
 const {TAU, curve, sin, smooth} = require('../math.cjs');
 const {SHAPES, air, growl} = require('../throat.cjs');
 const {arc, cloth} = require('./body.cjs');
@@ -30,7 +30,10 @@ function rattle(rng, seconds, amount) {
 }
 
 // One utterance. `pitch` and `loud` are [time share, value] points over its length.
-function groan(rng, seconds, {pitch, loud, from, to, size = 1.14, breathy = 0.55, wet = 0.2, sub = 0.45, jitter = 0.05, drive = 1.6, hiss = 0.34, dark = 2200}) {
+function groan(
+  rng, seconds,
+  {pitch, loud, from, to, size = 1.14, breathy = 0.55, wet = 0.2, sub = 0.45, jitter = 0.05, drive = 1.6, hiss = 0.34, dark = 2200},
+) {
   const drift = wander(rng, seconds, 5, 0.09);
   const throb = wander(rng, seconds, 8, 0.35);
   const envelope = (time) => curve(loud, time / seconds) * throb(time);
@@ -49,7 +52,8 @@ function groan(rng, seconds, {pitch, loud, from, to, size = 1.14, breathy = 0.55
 function moan(rng) {
   const low = rng.range(68, 88);
   return groan(rng, rng.range(1.25, 2), {
-    pitch: [[0, low * 0.86], [0.35, low * rng.range(1.12, 1.32)], [1, low * 0.74]], loud: [[0, 0], [0.18, 0.7], [0.45, 1], [0.75, 0.6], [1, 0]],
+    pitch: [[0, low * 0.86], [0.35, low * rng.range(1.12, 1.32)], [1, low * 0.74]],
+    loud: [[0, 0], [0.18, 0.7], [0.45, 1], [0.75, 0.6], [1, 0]],
     from: SHAPES.ooh, to: rng.pick([SHAPES.aah, SHAPES.huh]), breathy: rng.range(0.5, 0.7), wet: rng.range(0.12, 0.26),
   });
 }
@@ -74,7 +78,8 @@ function dying(rng) {
   const high = rng.range(108, 128);
   const seconds = rng.range(1.5, 1.95);
   return groan(rng, seconds, {
-    pitch: [[0, high], [0.12, high * 1.15], [0.5, high * 0.6], [1, high * 0.34]], loud: [[0, 0], [0.03, 1], [0.3, 0.75], [0.7, 0.4], [1, 0]],
+    pitch: [[0, high], [0.12, high * 1.15], [0.5, high * 0.6], [1, high * 0.34]],
+    loud: [[0, 0], [0.03, 1], [0.3, 0.75], [0.7, 0.4], [1, 0]],
     from: SHAPES.aah, to: SHAPES.ooh, breathy: 0.6, wet: 0.42, sub: 0.5, jitter: 0.07, drive: 1.9,
   });
 }
@@ -93,13 +98,20 @@ function spit(rng) {
   const jet = shape(sweep(white(rng, seconds), (time) => 3600 - 4200 * time, () => 0.9, RATE), strike(0.004, 0.045));
   const drops = bubbles(rng, seconds, (time) => 1500 * strike(0.004, 0.05)(time), {low: 700, high: 3200});
   const lips = level(thump(260, 120, 0.014, 0.0015), 1);
-  return outdoors(rng, blend(seconds, [[level(jet, 1), 0, 0.7], [level(drops, 1), 0.004, 0.35], [lips, 0, 0.42], [meat(rng, 1300, 0.012), 0, 0.4]]), 0.05);
+  return outdoors(
+    rng,
+    blend(seconds, [[level(jet, 1), 0, 0.7], [level(drops, 1), 0.004, 0.35], [lips, 0, 0.42], [meat(rng, 1300, 0.012), 0, 0.4]]),
+    0.05,
+  );
 }
 
 // A handful of slime lands and runs off.
 function splat(rng) {
   const wet = bubbles(rng, 0.4, (time) => 1700 * strike(0.004, 0.055)(time), {low: 420, high: 2400});
-  const drops = grit(rng, 0.45, (time) => 150 * smooth(time / 0.08) * smooth((0.45 - time) / 0.3), {low: 700, high: 2600, short: 0.001, long: 0.004, sparse: 20});
+  const drops = grit(
+    rng, 0.45, (time) => 150 * smooth(time / 0.08) * smooth((0.45 - time) / 0.3),
+    {low: 700, high: 2600, short: 0.001, long: 0.004, sparse: 20},
+  );
   return outdoors(rng, blend(0.5, [
     [meat(rng, 950, 0.026), 0, 0.75], [slap(rng, 1500, 0.012), 0, 0.55], [level(wet, 1), 0.003, 0.42], [level(drops, 1), 0.05, 0.14],
     [level(thump(160, 90, 0.02, 0.002), 1), 0, 0.26],
@@ -120,8 +132,14 @@ function maul(rng) {
 }
 
 const cues = [
-  {id: 'zombie.step', count: 6, loudness: -25, gain: 0.4, pitch: 0.1, spread: 0.25, use: 'A dragged step; the contact is about 0.23 s after the start', make: shuffle},
-  {id: 'zombie.moan', count: 7, loudness: -20, gain: 0.38, pitch: 0.12, spread: 0.3, use: 'An idle or walking zombie, every 4 to 14 s', make: moan},
+  {
+    id: 'zombie.step', count: 6, loudness: -25, gain: 0.4, pitch: 0.1, spread: 0.25,
+    use: 'A dragged step; the contact is about 0.23 s after the start', make: shuffle,
+  },
+  {
+    id: 'zombie.moan', count: 7, loudness: -20, gain: 0.38, pitch: 0.12, spread: 0.3,
+    use: 'An idle or walking zombie, every 4 to 14 s', make: moan,
+  },
   {id: 'zombie.attack', count: 6, loudness: -16, gain: 0.55, pitch: 0.1, spread: 0.15, use: 'A zombie lunges', make: snarl},
   {id: 'zombie.claw', count: 5, loudness: -15, gain: 0.55, pitch: 0.08, spread: 0.12, use: 'The lunge lands on a survivor', make: maul},
   {id: 'zombie.hurt', count: 6, loudness: -17, gain: 0.5, pitch: 0.12, spread: 0.15, use: 'A zombie is hit', make: grunt},

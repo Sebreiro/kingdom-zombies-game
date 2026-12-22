@@ -34,7 +34,9 @@ function whoosh(rng, weapon, hand) {
   return outdoors(rng, blend(seconds + 0.02, layers), 0.03);
 }
 
-const slap = (rng, center, decay) => level(shape(sweep(white(rng, 0.12), () => center * rng.vary(0.02), () => 0.75, RATE), strike(0.0006, decay)), 1);
+const slap = (rng, center, decay) => level(
+  shape(sweep(white(rng, 0.12), () => center * rng.vary(0.02), () => 0.75, RATE), strike(0.0006, decay)), 1,
+);
 const meat = (rng, cutoff, decay) => level(shape(lowPass(pink(rng, decay * 8), cutoff, RATE), strike(0.002, decay)), 1);
 
 const flesh = {
@@ -44,7 +46,10 @@ const flesh = {
   ]),
   blade: (rng) => {
     const length = rng.range(0.08, 0.11);
-    const cut = shape(sweep(white(rng, length + 0.05), (time) => 5200 - 3300 * smooth(time / length), () => 1.1, RATE), strike(0.004, length * 0.38));
+    const cut = shape(
+      sweep(white(rng, length + 0.05), (time) => 5200 - 3300 * smooth(time / length), () => 1.1, RATE),
+      strike(0.004, length * 0.38),
+    );
     const wet = bubbles(rng, 0.2, (time) => 1400 * strike(0.012, 0.04)(time), {low: 500, high: 2600});
     return blend(0.34, [
       [level(cut, 1), 0, 0.6], [level(wet, 1), 0.012, 0.26], [meat(rng, 900, 0.022), 0.006, 0.6],
@@ -58,7 +63,10 @@ const flesh = {
     ]);
     // Bone gives way in two or three ticks.
     for (const at of [0.003, rng.range(0.008, 0.014), rng.range(0.018, 0.03)]) {
-      const crack = ring(bump(0.0004), varied(rng, [[980, 0.004, 1], [1720, 0.0035, 0.9], [2750, 0.0028, 0.7], [4300, 0.002, 0.4]], 0.15), 0.05);
+      const crack = ring(
+        bump(0.0004),
+        varied(rng, [[980, 0.004, 1], [1720, 0.0035, 0.9], [2750, 0.0028, 0.7], [4300, 0.002, 0.4]], 0.15), 0.05,
+      );
       place(target, level(crack, 1), at, rng.range(0.25, 0.5));
     }
     return target;
@@ -71,7 +79,10 @@ const padded = (rng) => blend(0.32, [
 ]);
 
 // Leather, tape and boards worn as armor.
-const HIDE = [[172, 0.014, 0.7], [268, 0.015, 0.9], [402, 0.012, 1], [633, 0.009, 0.8], [905, 0.007, 0.65], [1420, 0.005, 0.5], [2150, 0.003, 0.35]];
+const HIDE = [
+  [172, 0.014, 0.7], [268, 0.015, 0.9], [402, 0.012, 1], [633, 0.009, 0.8], [905, 0.007, 0.65], [1420, 0.005, 0.5],
+  [2150, 0.003, 0.35],
+];
 const light = (rng) => blend(0.36, [
   [level(ring(bump(0.0011), varied(rng, HIDE, 0.08), 0.2), 1), 0, 0.85], [meat(rng, 520, 0.026), 0, 0.5],
   [slap(rng, 1900, 0.005), 0, 0.35], [jingle(rng, 0.12, 3), 0.012, 0.16], [cloth(rng, 0.16, arc(0.16, 0.2), {bright: 0.75}), 0.004, 0.16],
@@ -79,7 +90,9 @@ const light = (rng) => blend(0.36, [
 
 // A sheet of steel strapped to a body: many tones that do not form a chord, cut short by what is under it.
 const PLATE = [
-  [284, 0.022, 0.4], [447, 0.03, 0.55], [691, 0.036, 0.65], [1013, 0.038, 0.75], [1466, 0.038, 0.85], [1790, 0.034, 0.7], [2087, 0.036, 0.95],
+  [284, 0.022, 0.4], [447, 0.03, 0.55], [691, 0.036, 0.65], [
+    1013, 0.038, 0.75,
+  ], [1466, 0.038, 0.85], [1790, 0.034, 0.7], [2087, 0.036, 0.95],
   [2741, 0.032, 1], [3190, 0.028, 0.8], [3633, 0.028, 0.95], [4790, 0.022, 0.9], [6310, 0.016, 0.7], [8120, 0.011, 0.5],
 ];
 function plate(rng) {
@@ -125,7 +138,10 @@ function tear(rng) {
   const seconds = rng.range(0.28, 0.36);
   const threads = jerks(rng, seconds, (time) => 160 + 900 * smooth(time / seconds), {jitter: 0.5, uneven: 0.8, width: 0.0004});
   const rip = sweep(threads, (time) => 1700 + 1500 * time / seconds, () => 0.8, RATE);
-  const hiss = shape(sweep(pink(rng, seconds), () => 3100, () => 0.6, RATE), (time) => curve([[0, 0], [0.03, 0.6], [seconds * 0.8, 1], [seconds, 0]], time));
+  const hiss = shape(
+    sweep(pink(rng, seconds), () => 3100, () => 0.6, RATE),
+    (time) => curve([[0, 0], [0.03, 0.6], [seconds * 0.8, 1], [seconds, 0]], time),
+  );
   return blend(seconds + 0.05, [
     [level(shape(rip, (time) => smooth(time / 0.02) * smooth((seconds - time) / 0.03)), 1), 0, 0.7], [level(hiss, 1), 0, 0.4],
     [cloth(rng, 0.2, arc(0.2, 0.3), {heavy: 0.2}), 0, 0.2],
@@ -139,15 +155,33 @@ const cues = Object.keys(WEAPONS).flatMap((weapon) => ['right', 'left'].map((han
   id: 'swing.' + weapon + '.' + hand, count: 3, loudness: LOUDNESS[weapon], gain: GAINS[weapon], pitch: 0.07, spread: 0.15,
   use: 'Air of a ' + weapon + ' strike with the ' + hand + ' hand', make: (rng) => whoosh(rng, weapon, hand),
 }))).concat([
-  {id: 'hit.flesh.fist', count: 5, loudness: -15, gain: 0.6, pitch: 0.08, spread: 0.12, use: 'A fist lands on a body', make: near(flesh.fist)},
-  {id: 'hit.flesh.blade', count: 5, loudness: -15, gain: 0.62, pitch: 0.07, spread: 0.12, use: 'A knife or machete cuts a body', make: near(flesh.blade)},
-  {id: 'hit.flesh.blunt', count: 5, loudness: -13.5, gain: 0.7, pitch: 0.07, spread: 0.12, use: 'A club or bat lands on a body', make: near(flesh.blunt)},
+  {
+    id: 'hit.flesh.fist', count: 5, loudness: -15, gain: 0.6, pitch: 0.08, spread: 0.12, use: 'A fist lands on a body',
+    make: near(flesh.fist),
+  },
+  {
+    id: 'hit.flesh.blade', count: 5, loudness: -15, gain: 0.62, pitch: 0.07, spread: 0.12,
+    use: 'A knife or machete cuts a body', make: near(flesh.blade),
+  },
+  {
+    id: 'hit.flesh.blunt', count: 5, loudness: -13.5, gain: 0.7, pitch: 0.07, spread: 0.12,
+    use: 'A club or bat lands on a body', make: near(flesh.blunt),
+  },
   {id: 'hit.cloth', count: 4, loudness: -16, gain: 0.55, pitch: 0.08, spread: 0.12, use: 'A blow on thick clothes', make: near(padded)},
-  {id: 'hit.armor.light', count: 5, loudness: -15, gain: 0.62, pitch: 0.06, spread: 0.12, use: 'A blow on improvised armor or a helmet', make: near(light)},
+  {
+    id: 'hit.armor.light', count: 5, loudness: -15, gain: 0.62, pitch: 0.06, spread: 0.12,
+    use: 'A blow on improvised armor or a helmet', make: near(light),
+  },
   {id: 'hit.armor.plate', count: 5, loudness: -15, gain: 0.62, pitch: 0.05, spread: 0.12, use: 'A blow on plated armor', make: near(plate)},
   {id: 'break.wood', count: 3, loudness: -15, gain: 0.7, pitch: 0.05, spread: 0.08, use: 'A club or bow breaks', make: near(snapWood)},
-  {id: 'break.metal', count: 3, loudness: -15, gain: 0.65, pitch: 0.05, spread: 0.08, use: 'A knife, machete, bat or plate breaks', make: near(snapMetal)},
-  {id: 'break.cloth', count: 3, loudness: -18, gain: 0.55, pitch: 0.06, spread: 0.1, use: 'Clothes, gloves or light armor tear', make: tear},
+  {
+    id: 'break.metal', count: 3, loudness: -15, gain: 0.65, pitch: 0.05, spread: 0.08,
+    use: 'A knife, machete, bat or plate breaks', make: near(snapMetal),
+  },
+  {
+    id: 'break.cloth', count: 3, loudness: -18, gain: 0.55, pitch: 0.06, spread: 0.1,
+    use: 'Clothes, gloves or light armor tear', make: tear,
+  },
 ]);
 
 module.exports = {cues, meat, slap};

@@ -132,5 +132,5 @@ function random(name) {
 }
 
 module.exports = {
-  TAU, PI, exp, log, log10, pow, sin, cos, tan, tanh, decibels, gain, midi, clamp, mix, smooth, curve, random,
+  TAU, exp, log, log10, pow, sin, cos, tan, tanh, decibels, gain, midi, clamp, mix, smooth, curve, random,
 };
