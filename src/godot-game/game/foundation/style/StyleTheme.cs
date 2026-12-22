@@ -22,7 +22,7 @@ internal sealed class StyleTheme
         var style = new StyleTheme(gateway: gateway, theme: theme, font: font);
         style.AddButtons();
         style.AddTabButton();
-        style.AddSelectedButton();
+        style.AddSelectedButtons();
         style.AddTapeButton();
         style.AddLabels();
         style.AddFields();
@@ -103,17 +103,25 @@ internal sealed class StyleTheme
                 pressed: StylePalette.OnAccent, disabled: StylePalette.TextDisabled);
     }
 
-    /// <summary>A chosen row. It stays dark, because the rows hold light labels of their own.</summary>
-    private void AddSelectedButton()
+    /// <summary>
+    /// A chosen row. It stays dark, because the rows hold light labels of their own. SelectedButton is a toggle that
+    /// shows it while pressed; CurrentButton is a plain button that shows it always.
+    /// </summary>
+    private void AddSelectedButtons()
     {
         _gateway.RequireThread();
-        const string Type = "SelectedButton";
         StyleBoxFlat chosen = ButtonBox(fill: StylePalette.Cell, line: StylePalette.Accent);
         chosen.SetBorderWidthAll(width: 2);
         chosen.BorderWidthLeft = 5;
-        _theme.SetTypeVariation(themeType: Type, baseType: "Button");
-        _theme.SetStylebox(name: "pressed", themeType: Type, texture: chosen);
-        _theme.SetStylebox(name: "hover_pressed", themeType: Type, texture: chosen);
+        foreach (string type in (string[])["SelectedButton", "CurrentButton"])
+        {
+            _theme.SetTypeVariation(themeType: type, baseType: "Button");
+            _theme.SetStylebox(name: "pressed", themeType: type, texture: chosen);
+            _theme.SetStylebox(name: "hover_pressed", themeType: type, texture: chosen);
+        }
+
+        _theme.SetStylebox(name: "normal", themeType: "CurrentButton", texture: chosen);
+        _theme.SetStylebox(name: "hover", themeType: "CurrentButton", texture: chosen);
     }
 
     /// <summary>A button that looks like a tape label, in every state.</summary>

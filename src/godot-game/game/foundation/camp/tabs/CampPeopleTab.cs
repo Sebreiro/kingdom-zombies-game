@@ -5,6 +5,7 @@ using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
@@ -203,6 +204,11 @@ internal sealed class CampPeopleTab
             EmptyBody = _layout.TextAt(content: body, name: "DetailEmptyBody", at: new Rect(x: 0, y: 40,
                     width: DetailWidth, height: RowHeight), heading: false),
         };
+        foreach (Label quiet in new[] { detail.Status, detail.Activity, detail.EmptyBody })
+        {
+            quiet.ThemeTypeVariation = "QuietLabel";
+        }
+
         foreach (CampRosterRole role in Roster.Roles)
         {
             jobs.Add(item: JobRowControls(body: body, role: role.Id));
@@ -235,7 +241,7 @@ internal sealed class CampPeopleTab
         people.Recruit.Disabled = !header.RecruitEnabled;
         people.Recruit.Size = new Vector2(x: 0, y: RowHeight);
         people.Fireside.Text = header.Fireside;
-        people.Fireside.Modulate = header.FiresideOver ? new Color(r: 1, g: 0.70f, b: 0.62f) : Colors.White;
+        people.Fireside.Modulate = header.FiresideOver ? StylePalette.WarningTint : Colors.White;
         people.Population.Text = header.Population;
         people.Money.Text = header.Money;
         foreach (Label caption in new[] { people.Fireside, people.Population, people.Money })
@@ -319,12 +325,8 @@ internal sealed class CampPeopleTab
         _layout.Hovered(button: button);
         Label name = RowLabel(button: button, top: 4, height: 30, size: 20);
         Label activity = RowLabel(button: button, top: 34, height: 26, size: 16);
-        var border = new StyleBoxFlat
-        {
-            DrawCenter = false,
-            BorderColor = new Color(r: 0.941f, g: 0.769f,
-                    b: 0.416f)
-        };
+        activity.ThemeTypeVariation = "QuietLabel";
+        var border = new StyleBoxFlat { DrawCenter = false, BorderColor = StylePalette.Accent };
         border.SetBorderWidthAll(width: 4);
         var highlight = new Panel { Name = "Highlight", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         highlight.AddThemeStyleboxOverride(name: "panel", stylebox: border);
@@ -411,6 +413,7 @@ internal sealed class CampPeopleTab
         job.Button.TooltipText = line.Text;
         job.Button.Disabled = !line.Enabled;
         job.Requirement.Text = line.Note is null ? line.Requirement : line.Requirement + "\n" + line.Note;
+        job.Requirement.ThemeTypeVariation = line.Note is null ? "QuietLabel" : "";
         job.Button.Size = new Vector2(x: 320, y: RowHeight);
         job.Requirement.Size = new Vector2(x: 368, y: RowHeight);
         float height = Math.Max(val1: RowHeight, val2: Math.Max(val1: job.Button.GetCombinedMinimumSize().Y,

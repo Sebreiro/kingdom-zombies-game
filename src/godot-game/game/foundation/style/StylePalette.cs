@@ -30,6 +30,9 @@ internal static class StylePalette
     internal static readonly Color TextQuiet = new(code: "#a0927e");
     internal static readonly Color TextDisabled = new(code: "#7d7060");
 
+    /// <summary>A text that warns: a limit is passed or a meter needs attention.</summary>
+    internal static readonly Color WarningTint = new(code: "#ffb39e");
+
     /// <summary>A torn tape label and the text on it.</summary>
     internal static readonly Color Tape = new(code: "#c9b896");
     internal static readonly Color OnTape = new(code: "#1c150e");
