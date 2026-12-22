@@ -58,11 +58,11 @@ internal sealed class FoundationCampLayout
     }
 
     /// <summary>
-    /// Places controls left to right from <paramref name="left"/> with an 8 px gap. Godot never draws a control below
-    /// its themed minimum size, so each takes the larger of its current and its minimum size and the next one starts
-    /// after it.
+    /// Places controls left to right from <paramref name="left"/> with one gap, 8 px if not given. Godot never
+    /// draws a control below its themed minimum size, so each takes the larger of its current and its minimum size and
+    /// the next one starts after it.
     /// </summary>
-    internal void Flow(float left, float top, float height, Control[] controls)
+    internal void Flow(float left, float top, float height, Control[] controls, float gap = RowGap)
     {
         _gateway.RequireThread();
         float x = left;
@@ -72,7 +72,7 @@ internal sealed class FoundationCampLayout
             control.Position = new Vector2(x: x, y: top);
             control.Size = new Vector2(x: Math.Max(val1: control.Size.X, val2: minimum.X),
                     y: Math.Max(val1: height, val2: minimum.Y));
-            x += control.Size.X + RowGap;
+            x += control.Size.X + gap;
         }
     }
 

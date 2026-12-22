@@ -690,7 +690,7 @@ test('BandsKept_FullScreenLayers_StayInTheirPanels', async t => {
     placedAt(stash('CarriedStorage/Rows/Storages/Storage_2/Title/Name'), 'Trousers', 570, 114, 633, 133),
     pressable(stash('CarriedStorage/Rows/Storages/Storage_139/ItemCells/Item_147'), '', 512, 262, 600, 438),
     placedAt(stash('@Label@593'), '', 424, 590, 764, 636),
-    pressable(stash('NearbyTarget'), 'STASH', 808, 80, 900, 104),
+    pressable(stash('NearbyTarget'), 'CAMP STASH', 808, 80, 940, 104),
     pressable(stash('NearbyStorage/Rows/ItemCells/Item_25'), '', 804, 114, 848, 158),
     pressable(stash('NextStashPage'), 'Next', 1195, 560, 1244, 592),
     placedAt(stash('StashPageCount'), 'of 5', 945, 560, 972, 592),
@@ -781,6 +781,60 @@ test('BandsKept_FullScreenLayers_StayInTheirPanels', async t => {
   });
 });
 
+// Quick 261222-i0x, run d075c547 (camp.solo.window): from draw 404 the pointer rested on the People tab and the engine
+// showed its hover tooltip, a popup window that FoundationDrawObserver records in that window's own coordinates. Draw
+// 202 had the item tooltip of InventoryPaneDetails. A tooltip is no part of the layout; the same label elsewhere is.
+test('HoverTooltip_PopupWindowCoordinates_NotJudgedAsLayout', async t => {
+  const {actionRowUncovered, clamped, emptyPoint, panelRules, Surface} = solo.helpers;
+  const tab = campFamily + 'CampTab_People';
+  const tabTip = (parent = '/@PopupPanel@671/') => placedAt(tab + parent + '@Label@670', 'People', 12, 8, 62, 27);
+  const tile = stashFamily + 'Bag_47/BagStorage/Rows/ItemCells/Item_57';
+  const itemTip = (parent = '/@PopupPanel@386/Details/') => placedAt(tile + parent + '@Label@391', '10 / 10', 88, 52,
+    228, 75);
+  const night = extra => {
+    const draw = campDraw([placedAt('RunHud/ClockBackplate/Clock', 'Day 1 · Night in 0:25', 990, 662, 1252, 686),
+      ...extra]);
+    return [rendered.bandsKept(draw), clamped(draw), actionRowUncovered(draw), rendered.settledView(draw)];
+  };
+  await t.test('the recorded tab and item tooltips are accepted', () => {
+    assert.deepEqual(night([tabTip()]), [true, true, true, true]);
+    assert.deepEqual(night([itemTip()]), [true, true, true, true]);
+    assert.equal(rendered.inTooltip(tabTip()) && rendered.inTooltip(itemTip()), true);
+  });
+  await t.test('the same labels outside a tooltip still fail', () => {
+    for (const parent of ['/', '/Panel/', '/PopupPanel/', '/@Panel@671/', '/@PopupMenu@671/', '/@PopupPanel@671/Rows/']) {
+      assert.deepEqual(night([tabTip(parent)]).slice(0, 3), [false, false, false], parent);
+    }
+    assert.deepEqual(night([itemTip('/Details/')]).slice(0, 3), [false, false, false]);
+  });
+  await t.test('bag windows, the item menu, focused details and buttons in a popup are no tooltips', () => {
+    for (const name of [stashFamily + 'Bag_47/MoveBag', 'InventoryWorkspace/ItemMenu/Options/@Label@670',
+      'InventoryWorkspace/FocusedItemDetails/Details/@Label@670']) {
+      assert.equal(rendered.inTooltip(placedAt(name, 'x', 12, 8, 62, 27)), false, name);
+      assert.equal(night([placedAt(name, 'x', 12, 8, 62, 27)])[0], false, name);
+    }
+    const button = pressable(tab + '/@PopupPanel@671/@Label@670', 'People', 12, 8, 62, 27);
+    assert.equal(night([button])[0], false, 'an interactive control');
+  });
+  await t.test('tooltips of the action row, the site panel and the free surface follow the same rule', () => {
+    const tip = (owner, parent) => placedAt(owner + parent + '@Label@9', 'Open inventory (I)', 12, 8, 150, 27);
+    const open = 'RunHud/Actions/OpenInventory', close = 'SitePanel/SitePanels/CloseSite';
+    assert.equal(actionRowUncovered(siteDraw([tip(open, '/@PopupPanel@8/')])), true);
+    assert.equal(actionRowUncovered(siteDraw([tip(open, '/')])), false);
+    const site = parent => {
+      const draw = siteDraw([tip(close, parent)]);
+      Object.assign(draw.controls.find(entry => entry.path === open), {disabled: true,
+        tooltip: rendered.copy('camp.hud.close-site-first')});
+      return panelRules(draw);
+    };
+    assert.equal(site('/@PopupPanel@8/'), true);
+    assert.equal(site('/'), false);
+    const cover = parent => ({controls: [placedAt(tile + parent + '@Label@391', 'x', 24, 68, 100, 100)]});
+    assert.deepEqual(emptyPoint(cover('/@PopupPanel@386/'), Surface), {x: 32, y: 76});
+    assert.notDeepEqual(emptyPoint(cover('/'), Surface), {x: 32, y: 76});
+  });
+});
+
 // 07-31 Run 1 F20: a header click plays the hover of the pointer entering it, its own route once, and the hover of
 // the tab laid out under the resting pointer; anything more or different still fails.
 test('UiPlays_HeaderClick_TrueSequenceOnly', () => {
@@ -861,19 +915,18 @@ test('StashLayout_DefaultTab_NearbyTargetNotChoosePrompt', async t => {
   const stashDraw = (extra = []) => ({input: {campWindow: {Open: true, Tab: 'Stash'}}, controls: [
     ...headerOf(stashFamily), placedAt(stashFamily + 'CarriedStorage/Caption', 'Carried storage', 424, 80, 615, 104),
     ...extra]});
-  const target = (text = 'STASH · FOUNDATION.STASH', left = 808, top = 80) => pressable(stashFamily + 'NearbyTarget',
+  const target = (text = 'CAMP STASH', left = 808, top = 80) => pressable(stashFamily + 'NearbyTarget',
     text, left, top, left + 274, top + 24);
   await t.test('the default Stash draw is accepted', () => {
     const layout = stashLayout(stashDraw([target()]));
     assert.deepEqual([layout.target.left, layout.target.top, layout.caption.left], [808, 80, 424]);
-    assert.notEqual(stashLayout(stashDraw([target('STASH')])), null, 'one nearby inventory');
-    assert.notEqual(stashLayout(stashDraw([target('Stash')])), null, 'the letter case is part of the style');
+    assert.notEqual(stashLayout(stashDraw([target('Camp stash')])), null, 'the letter case is part of the style');
   });
   await t.test('a missing, moved or non-stash target fails', () => {
     assert.equal(stashLayout(stashDraw()), null);
     assert.equal(stashLayout(stashDraw([target(undefined, 808, 81)])), null, 'top 81');
     assert.equal(stashLayout(stashDraw([target(undefined, 807, 80)])), null, 'left 807');
-    for (const other of ['CORPSE', 'SURVIVOR 2', 'STASHED']) {
+    for (const other of ['CORPSE 1', 'SURVIVOR 2', 'LOOT PILE 1', 'STASH', 'CAMP STASH · FOUNDATION.STASH']) {
       assert.equal(stashLayout(stashDraw([target(other)])), null, other);
     }
     const clipped = target();

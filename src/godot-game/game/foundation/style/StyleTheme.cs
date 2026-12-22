@@ -144,23 +144,28 @@ internal sealed class StyleTheme
                 pressed: StylePalette.OnAccent, disabled: StylePalette.TextDisabled);
     }
 
-    /// <summary>A button that looks like a tape label, in every state.</summary>
+    /// <summary>
+    /// A button with the text of a tape label. Its boxes are empty, because <see cref="StyleDecor.TapeButton"/> paints
+    /// the torn strip behind it.
+    /// </summary>
     private void AddTapeButton()
     {
         _gateway.RequireThread();
         const string Type = "TapeButton";
         const int Down = 2;
-        StyleBoxFlat tape = Box(fill: StylePalette.Tape, line: StylePalette.Tape, across: TapeAcross, down: Down);
-        Color light = StylePalette.Tape.Lightened(amount: 0.2f);
-        StyleBoxFlat hover = Box(fill: light, line: light, across: TapeAcross, down: Down);
-        _theme.SetTypeVariation(themeType: Type, baseType: "Button");
-        foreach (string state in (string[])["normal", "pressed", "disabled"])
+        var empty = new StyleBoxEmpty
         {
-            _theme.SetStylebox(name: state, themeType: Type, texture: tape);
+            ContentMarginLeft = TapeAcross,
+            ContentMarginRight = TapeAcross,
+            ContentMarginTop = Down,
+            ContentMarginBottom = Down,
+        };
+        _theme.SetTypeVariation(themeType: Type, baseType: "Button");
+        foreach (string state in (string[])["normal", "hover", "pressed", "hover_pressed", "disabled"])
+        {
+            _theme.SetStylebox(name: state, themeType: Type, texture: empty);
         }
 
-        _theme.SetStylebox(name: "hover", themeType: Type, texture: hover);
-        _theme.SetStylebox(name: "hover_pressed", themeType: Type, texture: hover);
         _theme.SetStylebox(name: "focus", themeType: Type,
                 texture: Ring(line: StylePalette.Accent, across: TapeAcross, down: Down));
         _theme.SetFont(name: "font", themeType: Type, font: Bold(spacing: 1));
@@ -231,6 +236,10 @@ internal sealed class StyleTheme
                 texture: Box(fill: StylePalette.Panel, line: StylePalette.PanelFrame, across: 0, down: 0));
     }
 
+    /// <summary>
+    /// The menus and the details of an item. The details are opaque: they can lie over the light tape of a bag window,
+    /// and its text must not show through.
+    /// </summary>
     private void AddPopups()
     {
         _gateway.RequireThread();
@@ -244,7 +253,7 @@ internal sealed class StyleTheme
         _theme.SetColor(name: "font_hover_color", themeType: Menu, color: StylePalette.Text);
         _theme.SetColor(name: "font_disabled_color", themeType: Menu, color: StylePalette.TextDisabled);
         _theme.SetStylebox(name: "panel", themeType: "TooltipPanel", texture: Box(
-                fill: new Color(code: "#0f0d0b", alpha: 0.97f), line: StylePalette.Accent, across: 12, down: 8));
+                fill: new Color(code: "#0f0d0b"), line: StylePalette.Accent, across: 12, down: 8));
         _theme.SetFontSize(name: "font_size", themeType: "TooltipLabel", fontSize: TextSize);
         _theme.SetColor(name: "font_color", themeType: "TooltipLabel", color: StylePalette.Text);
     }

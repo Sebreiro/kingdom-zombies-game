@@ -64,8 +64,8 @@ internal sealed class StylePainter
         }
     }
 
-    /// <summary>Draws a strip of tape with torn left and right ends.</summary>
-    internal void Tape(CanvasItem target, Rect2 rect)
+    /// <summary>Draws a strip of tape with torn left and right ends, brighter under the pointer.</summary>
+    internal void Tape(CanvasItem target, Rect2 rect, bool hovered)
     {
         _gateway.RequireThread();
         float step = rect.Size.Y / (_leftTear.Length - 1);
@@ -73,7 +73,8 @@ internal sealed class StylePainter
                 new Vector2(x: rect.Position.X + deep, y: rect.Position.Y + (step * index)));
         IEnumerable<Vector2> right = _rightTear.Select(selector: (deep, index) =>
                 new Vector2(x: rect.End.X - deep, y: rect.Position.Y + (step * index)));
-        target.DrawColoredPolygon(points: [.. left, .. right.Reverse()], color: StylePalette.Tape);
+        target.DrawColoredPolygon(points: [.. left, .. right.Reverse()],
+                color: hovered ? StylePalette.Tape.Lightened(amount: 0.2f) : StylePalette.Tape);
         float edge = rect.End.Y - 1;
         target.DrawLine(from: new Vector2(x: rect.Position.X + _leftTear[^1], y: edge),
                 to: new Vector2(x: rect.End.X - _rightTear[^1], y: edge),

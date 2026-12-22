@@ -98,12 +98,21 @@ internal sealed class StyleDecor
 
         label.Position = new Vector2(x: left, y: top);
         label.Size = new Vector2(x: width, y: TapeHeight);
-        Control tape = Plain(name: "Tape");
-        tape.ShowBehindParent = true;
-        tape.Draw += () => _painter.Tape(target: tape, rect: new Rect2(position: Vector2.Zero, size: tape.Size));
-        label.AddChild(node: tape);
-        tape.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
+        _ = Strip(parent: label, hovered: static () => false);
         return label;
+    }
+
+    /// <summary>
+    /// Makes a button look like a heading on tape. The strip has the size of the button, so its press area does not
+    /// change. It is brighter while the pointer is on the button; the theme draws the focus ring over it.
+    /// </summary>
+    internal void TapeButton(Button button)
+    {
+        _gateway.RequireThread();
+        button.ThemeTypeVariation = "TapeButton";
+        Control tape = Strip(parent: button, hovered: () => button.GetDrawMode() is BaseButton.DrawMode.Hover
+                or BaseButton.DrawMode.HoverPressed);
+        button.Draw += tape.QueueRedraw;
     }
 
     /// <summary>
@@ -150,6 +159,19 @@ internal sealed class StyleDecor
 
     private readonly StylePainter _painter;
     private readonly MainThreadGateway _gateway;
+
+    /// <summary>Adds the strip of tape behind the text of its parent. It follows the parent's size.</summary>
+    private Control Strip(Control parent, Func<bool> hovered)
+    {
+        _gateway.RequireThread();
+        Control tape = Plain(name: "Tape");
+        tape.ShowBehindParent = true;
+        tape.Draw += () => _painter.Tape(target: tape, rect: new Rect2(position: Vector2.Zero, size: tape.Size),
+                hovered: hovered());
+        parent.AddChild(node: tape);
+        tape.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
+        return tape;
+    }
 
     private Control Plain(string name)
     {

@@ -170,6 +170,14 @@ function bandOf(name, third) {
   return panelArea;
 }
 
+// The hover tooltip of the engine: the text under the pointer in a popup window of its own, an unnamed PopupPanel below
+// the hovered control, with one plain label or the rows of InventoryPaneDetails. FoundationDrawObserver reports its
+// labels in the coordinates of that window, so near (0, 0) and not where they are on the screen. No rule may compare
+// them with the controls of the screen. The game itself makes no unnamed PopupPanel; bag windows, the item menu and the
+// details of a focused item are ordinary controls and stay judged.
+const tooltipLabel = /\/@PopupPanel@\d+\/(?:Details\/)?@Label@\d+$/;
+const inTooltip = entry => entry.interactive !== true && tooltipLabel.test(entry.path);
+
 // What a control really draws (FoundationDrawObserver's `drawn`: a label's text lines, cut by every clipping ancestor),
 // null when nothing of it draws; the full rect for a draw without the field.
 const drawnExtent = entry => Object.hasOwn(entry, 'drawn') ? entry.drawn : edges(entry);
@@ -187,9 +195,9 @@ function apart(row) {
 // Spec 17.6: every control of the inventory and the camp window draws inside its own band, the controls of the top row
 // and the vitals of the HUD stay apart, the quick slots, key hints and the clock stay apart, and Close inventory ends at
 // the right margin. The screens have no panel node that FoundationDrawObserver can report as `bounds`, so this rule
-// keeps their controls in their panels.
+// keeps their controls in their panels. A hover tooltip is no part of the layout (inTooltip).
 function bandsKept(draw) {
-  const shown = (draw?.controls ?? []).filter(entry => entry.visible && drawnExtent(entry));
+  const shown = (draw?.controls ?? []).filter(entry => entry.visible && !inTooltip(entry) && drawnExtent(entry));
   const layers = shown.filter(entry => /^(?:InventoryWorkspace|CampWindow)\//.test(entry.path));
   const third = layers.some(entry => inThirdPanel(entry.path));
   if (!layers.every(entry => insideBand(drawnExtent(entry), bandOf(entry.path, third)))) return false;
@@ -303,10 +311,12 @@ function committed(peer, predicate, label, before = 0, milliseconds = undefined)
   return after(peer, frame => frame.input.survivors?.World && predicate(frame.input, frame), label, before, milliseconds);
 }
 
+// The one enabled control a selector names. The tooltip of a hovered button repeats its text (`title`), so tooltip labels
+// are no candidates: their place is not a place on the screen (inTooltip).
 function control(peer, selector) {
-  return after(peer, frame => frame.controls.some(entry => selector(entry) && entry.visible && !entry.disabled),
-    'visible native control').then(frame => {
-    const matches = frame.controls.filter(entry => selector(entry) && entry.visible && !entry.disabled);
+  const usable = entry => selector(entry) && entry.visible && !entry.disabled && !inTooltip(entry);
+  return after(peer, frame => frame.controls.some(usable), 'visible native control').then(frame => {
+    const matches = frame.controls.filter(usable);
     assert.equal(matches.length, 1, matches.map(entry => entry.path).join(','));
 
     const [point] = matches;
@@ -566,7 +576,7 @@ async function drag(state, peer, from, to, held = async () => null) {
 
 module.exports = {open, close, reset, enter, join, menu, key, last, after, committed, focus, send, press, tap,
   pointer, look, click, choose, control, named, title, within, actor, own, nearby, item, external, moveUntil, picture,
-  finish, stash, bagWindow, drag, settledView, bandsKept, vitalsKept, copy, itemPress, pressMark, pressSince, explainPress,
-  fixture: native.inject, privacy: native.privacy, motionInterval: native.motionInterval,
+  finish, stash, bagWindow, drag, settledView, bandsKept, vitalsKept, inTooltip, copy, itemPress, pressMark, pressSince,
+  explainPress, fixture: native.inject, privacy: native.privacy, motionInterval: native.motionInterval,
   checkBackward: native.checkBackward, profileNames: native.profileNames};
 

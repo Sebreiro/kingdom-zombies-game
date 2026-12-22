@@ -113,6 +113,13 @@ internal sealed class InventoryPaneScreen
         }
     }
 
+    /// <summary>Gives a button the look of a heading on tape.</summary>
+    internal void TapeButton(Button button)
+    {
+        _gateway.RequireThread();
+        _decor?.TapeButton(button: button);
+    }
+
     /// <summary>
     /// Gets the name the local player goes by, as the roster shows it. A name can come from another computer, so line
     /// breaks in it become spaces.

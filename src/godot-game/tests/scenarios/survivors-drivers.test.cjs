@@ -855,6 +855,19 @@ test('CampStash_MainBuildingReach_OpensCampOnStash', async t => {
   assert.equal(opened.input.nearby.kind, 'Stash');
 });
 
+// The tooltip of a hovered menu option repeats its text, in the coordinates of its own popup window. Only the option
+// itself is pressed.
+test('Control_HoveredOptionTooltip_IsNoCandidate', async t => {
+  const peer = fakePeer(scratch(t), 'solo', 4302);
+  const option = control(workspace('ItemMenu/Options/Open'), 'Open', {interactive: true, x: 590, y: 352});
+  const label = parent => control(workspace('ItemMenu/Options/Open' + parent + '@Label@670'), 'Open', {x: 37, y: 17});
+  writeDraw(peer, {inputEvents: 0, survivors: {Views: {}}}, [label('/@PopupPanel@671/'), option]);
+  const point = await run.control(peer, run.title('Open'));
+  assert.deepEqual([point.x, point.y], [590, 352]);
+  writeDraw(peer, {inputEvents: 0, survivors: {Views: {}}}, [label('/'), option]);
+  await assert.rejects(run.control(peer, run.title('Open')), /ItemMenu\/Options\/Open/, 'a second real control');
+});
+
 const campInput = (campWindow, open = false) => ({inventoryOpen: open, survivors: {Views: {}}, campWindow});
 const campScene = (controls, campWindow, open = false) => ({input: campInput(campWindow, open),
   controls: [control('Menu/Start', 'Start', {visible: false}), ...controls]});

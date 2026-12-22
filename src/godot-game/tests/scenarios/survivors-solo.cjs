@@ -237,7 +237,7 @@ async function stash(state) {
   const first = await shot(state, peer, 'stash-first', (row, draw) => external(row)?.Header.Page === 1
     && external(row).Header.PageCount > 1 && row.nearby.kind === 'Stash' && row.campWindow?.Open === true
     && row.campWindow.Tab === 'Stash' && !draw.controls.some(entry => entry.visible && entry.text === 'Nearby inventories')
-    && draw.controls.some(entry => entry.visible && entry.path.endsWith('/NearbyTarget') && /^Stash\b/i.test(entry.text)
+    && draw.controls.some(entry => entry.visible && entry.path.endsWith('/NearbyTarget') && /^Camp stash$/i.test(entry.text)
       && Math.abs(entry.y - entry.height / 2 - 80) <= 0.5));
   await run.choose(state, peer, named('NextStashPage'));
   const second = await shot(state, peer, 'stash-next', row => external(row)?.Header.Page === 2

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Immutable;
-using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
@@ -108,7 +107,7 @@ internal sealed class InventoryPaneNearby
                 : _owner.PaneScreen.Note(parent: parent, row: heading, name: "NearbyNote", text: note);
         if (_external.Selected is { } target && _owner.External is not null)
         {
-            string label = InventoryPaneTarget.TargetLabel(target: target, distinguish: _external.NearbyCount > 1);
+            string label = _owner.PaneTarget.TargetLabel(target: target);
             Button current = DrawTarget(parent: parent, label: label, heading: heading,
                     limit: Math.Min(val1: limit - heading.X, val2: TargetLimit));
             current.Disabled = _external.NearbyCount <= 1 || _external.ExternalPending;
@@ -134,7 +133,7 @@ internal sealed class InventoryPaneNearby
         Button target = _layout.ButtonAt(parent: parent, name: "NearbyTarget", text: label.ToUpperInvariant(),
                 at: heading with { Width = 0 }, action: ToggleTargetList);
         target.AccessibilityName = label;
-        target.ThemeTypeVariation = "TapeButton";
+        _owner.PaneScreen.TapeButton(button: target);
         float width = target.GetCombinedMinimumSize().X;
         if (width > limit)
         {
@@ -165,10 +164,7 @@ internal sealed class InventoryPaneNearby
         for (int index = 0; index < targets.Length; index++)
         {
             (string kind, string id) target = targets[index];
-            bool duplicate = targets.Count(predicate: other =>
-                    StringComparer.Ordinal.Equals(x: other.kind, y: target.kind)) > 1;
-            Button choice = _popup.Option(parent: rows,
-                    text: InventoryPaneTarget.TargetLabel(target: target, distinguish: duplicate),
+            Button choice = _popup.Option(parent: rows, text: _owner.PaneTarget.TargetLabel(target: target),
                     action: () => _external.SelectNearby(target: target));
             choice.Name = InventoryPaneTarget.TargetControl(target: target);
             choice.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
