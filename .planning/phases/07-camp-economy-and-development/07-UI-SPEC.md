@@ -224,7 +224,7 @@ Content-local regions (content frame origin at screen (24, 160)):
 
 | Region | Frame | Contents |
 | --- | --- | --- |
-| Fixed header row | (16, 0, 1200, 48) | **Buy recruit · {price} money**, then `Flow`ed 20 px captions **Fireside {count} / {limit}**, **Population {total} / {cap}**, **Your money {money}** |
+| Fixed header row | (16, 0, 1200, 48) | **Buy recruit · {price} money**, then `Flow`ed 20 px captions, 24 px apart since quick 261222-i0x, **Fireside {count} / {limit}**, **Population {total} / {cap}**, **Your money {money}** |
 | Header reason line | (16, 56, 480, 48) | Two 24 px Body lines above the roster: the blocking reason, the recruit eligible note, or recruit feedback |
 | Roster | (16, 112, 480, 352) | `ScrollContainer` with `follow_focus`; grouped list |
 | Selected survivor | (512, 56, 704, 408) | `ScrollContainer` with the detail block |

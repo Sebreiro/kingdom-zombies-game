@@ -105,6 +105,8 @@ internal sealed class CampPeopleTab
     }
 
     private const int PeopleLeft = 16;
+    /// <summary>The gap between the counts of the header row, wide enough to read them as separate values.</summary>
+    private const int HeaderGap = 24;
     private const int RosterTop = 112;
     private const int ReasonTop = 56;
     private const int ContentBottom = 464;
@@ -250,7 +252,7 @@ internal sealed class CampPeopleTab
         }
 
         _layout.Flow(left: PeopleLeft, top: 0, height: RowHeight,
-                controls: [people.Recruit, people.Fireside, people.Population, people.Money]);
+                controls: [people.Recruit, people.Fireside, people.Population, people.Money], gap: HeaderGap);
         people.Reason.Text = header.Reason;
         float height = Math.Max(val1: RowHeight, val2: people.Reason.GetCombinedMinimumSize().Y);
         people.Reason.Size = new Vector2(x: ColumnWidth, y: height);
