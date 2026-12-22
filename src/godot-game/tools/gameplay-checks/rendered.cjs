@@ -358,7 +358,7 @@ function validateResources(context) {
     .map(name=>'foundation/'+name);
   const inspection=current?['inspection/Inspection.tscn','inspection/InspectionRoot.cs','assets/common/bow.png',
     'assets/ui/InspectionTheme.tres','assets/common/donor-kit.png','assets/ui/Fallback.ttf',
-    'assets/ui/LiberationSans.ttf','assets/ui/PerfectDOSVGA437.ttf']:[];
+    'assets/ui/LiberationSans.ttf','assets/ui/PerfectDOSVGA437.ttf','assets/characters/rig/icons.svg']:[];
   const inputs=[project,...new Set([...Object.values(roles),...foundation,...inspection].map(file=>game+file)),
     'src/godot-game/tools/gameplay-checks/windows-input.ps1',
     'src/godot-game/tools/gameplay-checks/linux-input.sh'];
@@ -382,8 +382,8 @@ function validateResources(context) {
     }
   }
   // Foundation may name only its own files and, in the current project, the declared inspection resources copied
-  // above, such as the shared inventory theme. Without the inspection roles those resources are neither declared nor
-  // copied, so a Foundation reference to them is rejected.
+  // above, such as the shared inventory theme and icon sheet. Without the inspection roles those resources are
+  // neither declared nor copied, so a Foundation reference to them is rejected.
   validateReferences(foundation,current?[...foundation,...inspection]:foundation);
   // The inspection scene and theme declare their static dependencies. InspectionRoot owns its dynamic pack separately.
   if(current)validateReferences(['inspection/Inspection.tscn','assets/ui/InspectionTheme.tres'],inspection);

@@ -69,7 +69,8 @@ async function run(mode) {
     fs.writeFileSync(project,historical);
     rejects(()=>validateResources({root:current.isolatedInputRoot,directory:path.join(directory,'theme-without-inspection')}),
       error=>error.message==='UNDECLARED_RESOURCE assets/ui/InspectionTheme.tres');
-    fs.writeFileSync(art,themed.replaceAll('res://assets/ui/InspectionTheme.tres','res://foundation/Foundation.tscn'));
+    fs.writeFileSync(art,themed.replaceAll('res://assets/ui/InspectionTheme.tres','res://foundation/Foundation.tscn')
+      .replaceAll('res://assets/characters/rig/icons.svg','res://foundation/Foundation.tscn'));
     const foundation=validateResources({root:current.isolatedInputRoot,directory:path.join(directory,'foundation')});
     assert.deepEqual(foundation.projectResourceRoles,{'run/main_scene':'foundation/Foundation.tscn','config/icon':'icon.svg'});
     console.log('PASS current three resource roles, historical Foundation roles and four undeclared resource controls');
