@@ -344,6 +344,57 @@ test('HandoffActivation_PhaseEnd_SelectsOwner7RowsAndLaterPhasesOnlyWhenAffected
     ['asset-pipeline.UIH.UI-FORMS-CONTROLS.error']);
 });
 
+const campaignIds = handoffRegister['8'].map(id => 'asset-pipeline.' + id);
+
+test('HandoffActivation_Owner8_RunsElevenExactHubRowsInCampaignInspection', () => {
+  const catalog = loadCatalog(root);
+  const rows = catalog.cases.filter(row => /\.UIH\.(?:WORLD-ITEM|UI-FIXTURE)-PREVIEW\./.test(row.id));
+  const populated = rows.filter(row => row.id.endsWith('.populated'));
+  const active = rows.filter(row => !populated.includes(row));
+  assert.equal(campaignIds.length, 11);
+  assert.deepEqual(ids(active), campaignIds);
+  assert.deepEqual(active.map(row => row.order), [1047, 1048, 1049, 1051, 1052, 1091, 1092, 1093, 1095, 1096, 1097]);
+  const order = new Map(require('../asset-pipeline/required-cases.json').renderedCases
+    .map(item => [item.id, item.order]));
+  for (const [index, row] of active.entries()) {
+    assert.equal(row.legacyId, handoffRegister['8'][index]);
+    assert.equal(row.order, order.get(row.legacyId));
+    assert.deepEqual([row.owner, row.status, row.adapter], [8, 'required', 'scenario'], row.id);
+    assert.deepEqual([row.group, row.runGroup, row.driver], ['campaign.inspection', 'campaign.inspection',
+      'src/godot-game/tests/scenarios/campaign-inspection.cjs'], row.id);
+    assert.deepEqual([row.tier, row.needsGameWindow, row.importance], [3, true, 'High'], row.id);
+    assert.equal(row.scenario, '.planning/phases/04-asset-production/04-SCENARIOS.md');
+    assert.equal(row.procedure, 'src/godot-game/tools/asset-pipeline/check.cjs');
+    assert.deepEqual(row.requirements, ['ASSET-04']);
+    assert.deepEqual(row.roles, ['inspection-hub']);
+    assert.deepEqual(row.tags, ['asset-handoff', 'inspection', 'asset-rendered']);
+    assert.deepEqual(row.inputs, ['src/godot-game/tests/scenarios/survivors-inspection.cjs',
+      'src/godot-game/tools/asset-pipeline/evidence.cjs', 'src/godot-game/tools/asset-pipeline/content.cjs',
+      'src/godot-game/tools/gameplay-checks/rendered.cjs', 'src/godot-game/game/project.godot',
+      'src/godot-game/game/KingdomZombies.csproj']);
+    assert.equal(row.phaseEnd, undefined, row.id);
+    assert.equal(row.sourceIds, undefined, row.id);
+    assert(typeof row.freshProcessReason === 'string' && row.freshProcessReason.length > 0, row.id);
+  }
+  assert.deepEqual(ids(select(catalog, {mode: 'group', value: 'campaign.inspection'}).selected), campaignIds);
+  assert.deepEqual(populated.map(row => [row.id, row.owner, row.status, row.adapter]),
+    ['WORLD-ITEM', 'UI-FIXTURE'].map(name =>
+      ['asset-pipeline.UIH.' + name + '-PREVIEW.populated', 11, 'planned', 'asset-pipeline']));
+});
+
+test('HandoffActivation_PhaseEnd_SelectsOwner8Rows', () => {
+  const catalog = loadCatalog(root);
+  const chosen = (value, changes) => select(catalog, {mode: 'phase-end', value, changes}).selected
+    .filter(row => campaignIds.includes(row.id));
+  const due = chosen(8, []);
+  assert.deepEqual(ids(due), campaignIds);
+  assert(due.every(row => row.reason === 'due in this phase'), due.map(row => row.reason).join());
+  assert.deepEqual(chosen(9, []), []);
+  const changed = chosen(9, ['src/godot-game/tests/scenarios/campaign-inspection.cjs']);
+  assert.deepEqual(ids(changed), campaignIds);
+  assert(changed.every(row => row.reason === 'declared input changed'), changed.map(row => row.reason).join());
+});
+
 test('HandoffActivation_OtherOwners_KeepTheirRowsAndGroups', () => {
   const catalog = loadCatalog(root);
   const byId = new Map(catalog.cases.map(row => [row.id, row]));
@@ -360,7 +411,7 @@ test('HandoffActivation_OtherOwners_KeepTheirRowsAndGroups', () => {
   const original = new Map(require('../asset-pipeline/required-cases.json').renderedCases
     .map(item => [item.id, 'asset-pipeline.' + (item.runGroup ?? item.group)]));
   const hubRows = [];
-  for (const owner of ['5', '8', '9']) {
+  for (const owner of ['5', '9']) {
     for (const id of handoffRegister[owner].filter(legacyId => legacyId !== 'rendered.hub-navigation')) {
       const rows = catalog.cases.filter(row => row.id === 'asset-pipeline.' + id);
       assert.equal(rows.length, 1, id);
@@ -371,8 +422,7 @@ test('HandoffActivation_OtherOwners_KeepTheirRowsAndGroups', () => {
   }
   assert.deepEqual(handoffRegister['5'].filter(id => !hubRows.includes(id)),
     ['heldout.H29', 'heldout.H30', 'heldout.H32']);
-  assert.equal(hubRows.length, handoffRegister['5'].length - 3 + handoffRegister['8'].length
-    + handoffRegister['9'].length);
+  assert.equal(hubRows.length, handoffRegister['5'].length - 3 + handoffRegister['9'].length);
   const forms = catalog.cases.filter(row => row.id.includes('UI-FORMS-CONTROLS'));
   assert.equal(forms.length, 6);
   assert.equal(new Set(ids(forms)).size, 6);

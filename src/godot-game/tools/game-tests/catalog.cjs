@@ -302,6 +302,11 @@ const handoffActivations = Object.freeze(new Map([
     // engine project and compile from its project file.
     inputs: ['src/godot-game/tests/scenarios/survivors-inspection.cjs', 'src/godot-game/tools/asset-pipeline/evidence.cjs',
       'src/godot-game/tools/asset-pipeline/content.cjs', 'src/godot-game/tools/gameplay-checks/rendered.cjs',
+      'src/godot-game/game/project.godot', 'src/godot-game/game/KingdomZombies.csproj']})],
+  [8, Object.freeze({group: 'campaign.inspection', driver: 'src/godot-game/tests/scenarios/campaign-inspection.cjs',
+    tags: ['asset-handoff', 'inspection', 'asset-rendered'],
+    inputs: ['src/godot-game/tests/scenarios/survivors-inspection.cjs', 'src/godot-game/tools/asset-pipeline/evidence.cjs',
+      'src/godot-game/tools/asset-pipeline/content.cjs', 'src/godot-game/tools/gameplay-checks/rendered.cjs',
       'src/godot-game/game/project.godot', 'src/godot-game/game/KingdomZombies.csproj']})]
 ]));
 
