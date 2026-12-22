@@ -25,7 +25,8 @@ namespace KingdomZombies.Verification.Tests;
 /// Builds the large campaign world (up to 100 survivors, 300 zombies and 500 corpses) and proves that the host step
 /// stays cheap without a change of behavior. The ordinary run uses small worlds. With <c>KZ_CAMPAIGN_COST</c> set to
 /// an absolute file path, the class runs the full worlds and appends digests and step costs to that file. The class
-/// runs in <see cref="CampSerialGroup"/>, so its times do not measure the load of other classes.
+/// runs in <see cref="CampSerialGroup"/>, so its times do not measure the load of other classes. The ordinary time
+/// checks compare the processor time of this process, because other programs also change the time on the clock.
 /// </summary>
 [Trait("Tier", "1")]
 [Collection(name: nameof(CampSerialGroup))]
@@ -424,8 +425,9 @@ public sealed class CampaignCostTests
     }
 
     /// <summary>
-    /// A night step with 100 survivors, 300 walking zombies and 500 corpses stays under ten times the cost target of
-    /// 16 ms, so a scan for each corpse cannot come back unseen. The real target is measured in a Release build.
+    /// A night step with 100 survivors, 300 walking zombies and 500 corpses takes at most ten times the cost target of
+    /// 16 ms as processor time, so the old cost of about 490 ms cannot come back unseen, and other programs do not fail
+    /// the check. The real target is measured on the clock in a Release build.
     /// </summary>
     [Fact]
     public void CampaignCost_NightWithCorpses_StaysFarBelowTheOldCost()
@@ -434,8 +436,9 @@ public sealed class CampaignCostTests
     }
 
     /// <summary>
-    /// A morning step with 100 survivors, 300 standing zombies, 500 corpses and idle haulers stays under ten times the
-    /// cost target of 16 ms.
+    /// A morning step with 100 survivors, 300 standing zombies, 500 corpses and idle haulers takes at most ten
+    /// times the cost target of 16 ms as processor time, so a scan of all items that each idle person repeats for each
+    /// corpse cannot come back unseen.
     /// </summary>
     [Fact]
     public void CampaignCost_MorningWithCorpses_StaysFarBelowTheOldCost()
@@ -444,8 +447,9 @@ public sealed class CampaignCostTests
     }
 
     /// <summary>
-    /// The measurement times 60 steps of 16 ms after 8 warm-up steps and writes the median, the worst step and the
-    /// allocated memory of one step, and the cost of its parts. Without <c>KZ_CAMPAIGN_COST</c> it does nothing.
+    /// The measurement times 60 steps of 16 ms after 8 warm-up steps and writes the median and the worst step on
+    /// the clock, the processor time and the allocated memory of one step, and the cost of its parts. Without
+    /// <c>KZ_CAMPAIGN_COST</c> it does nothing.
     /// </summary>
     [Theory]
     [InlineData("night")]
@@ -460,9 +464,11 @@ public sealed class CampaignCostTests
 
         Scene scene = Timed(name: name);
         FoundationSession session = Build(scene: scene);
-        (double median, double worst, double megabytes) = Time(session: session, scene: scene, warm: 8, count: 60);
+        (double median, double worst, double processor, double megabytes) = Time(session: session, scene: scene,
+                warm: 8, count: 60);
         Report(line: FormattableString.Invariant(formattable:
-                $"COST step scene={name} median_ms={median:F2} worst_ms={worst:F2} allocated_mb={megabytes:F2}"));
+                $"COST step scene={name} median_ms={median:F2} worst_ms={worst:F2} cpu_ms={processor:F2} ")
+                + FormattableString.Invariant(formattable: $"allocated_mb={megabytes:F2}"));
         Split(scene: scene, root: Root(session: session));
     }
 
@@ -506,13 +512,15 @@ public sealed class CampaignCostTests
         return name is "morning" ? scene with { Name = name, From = Morning, Walking = false } : scene;
     }
 
+    /// <summary>Compares the processor time of one step with the limit and writes the times on the clock too.</summary>
     private static void Cheap(string name)
     {
         Scene scene = Timed(name: name);
-        (double median, double worst, _) = Time(session: Build(scene: scene), scene: scene, warm: 8, count: 15);
+        (double median, double worst, double processor, _) = Time(session: Build(scene: scene), scene: scene,
+                warm: 8, count: 15);
         TestContext.Current.TestOutputHelper?.WriteLine(message: FormattableString.Invariant(formattable:
-                $"scene={name} median_ms={median:F2} worst_ms={worst:F2}"));
-        median.ShouldBeLessThanOrEqualTo(expected: 160d);
+                $"scene={name} cpu_ms={processor:F2} median_ms={median:F2} worst_ms={worst:F2}"));
+        processor.ShouldBeLessThanOrEqualTo(expected: 160d);
     }
 
     /// <summary>
@@ -572,27 +580,35 @@ public sealed class CampaignCostTests
         }
     }
 
-    private static (double median, double worst, double megabytes) Time(FoundationSession session, Scene scene,
-            int warm, int count)
+    /// <summary>
+    /// Times the steps after the warm-up. The processor time is that of all threads of this process during the timed
+    /// steps, divided by their number. The preparation of a step does not count.
+    /// </summary>
+    private static (double median, double worst, double processor, double megabytes) Time(FoundationSession session,
+            Scene scene, int warm, int count)
     {
         var costs = new List<double>();
+        TimeSpan processor = TimeSpan.Zero;
         long allocated = 0;
         for (int step = 0; step < warm + count; step++)
         {
             Walk(session: session, walking: scene.Walking);
             long before = GC.GetAllocatedBytesForCurrentThread();
+            TimeSpan used = Environment.CpuUsage.TotalTime;
             long started = Stopwatch.GetTimestamp();
             session.Step(elapsedMilliseconds: scene.Milliseconds);
             double cost = Stopwatch.GetElapsedTime(startingTimestamp: started).TotalMilliseconds;
             if (step >= warm)
             {
+                processor += Environment.CpuUsage.TotalTime - used;
                 costs.Add(item: cost);
                 allocated += GC.GetAllocatedBytesForCurrentThread() - before;
             }
         }
 
         costs.Sort();
-        return (costs[costs.Count / 2], costs[^1], allocated / (1024d * 1024d * count));
+        return (costs[costs.Count / 2], costs[^1], processor.TotalMilliseconds / count,
+                allocated / (1024d * 1024d * count));
     }
 
     private static FoundationSession Opened()
