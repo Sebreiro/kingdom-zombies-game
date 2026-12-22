@@ -71,7 +71,6 @@ internal sealed class RigActor : IDisposable
         float side = frame.Facing * (float)frame.Width * WorldScale;
         if (!_side.Equals(obj: side))
         {
-            // A new scale reaches every layer below, so an unchanged one is not set again.
             _side = side;
             _rig.Scale = new Vector2(x: side, y: WorldScale);
         }
@@ -146,6 +145,8 @@ internal sealed class RigActor : IDisposable
     private readonly Node2D _head;
     private readonly RigLayers _layers;
     private readonly float[] _shown = [.. Enumerable.Repeat(element: float.NaN, count: _blends.Length)];
+
+    /// <summary>The shown horizontal scale. Setting it again would reach every layer below for nothing.</summary>
     private float _side = WorldScale;
     private float _headSide = 1;
     private string? _loco;
