@@ -29,7 +29,7 @@ public sealed class VectorSheetCheckTests
         string folder = Path.Combine(path1: ProofProtocol.Root,
                 path2: "src/godot-game/game/assets/characters/rig");
         string[] sheets = Directory.GetFiles(path: folder, searchPattern: "*.svg");
-        sheets.Length.ShouldBe(expected: 10);
+        sheets.Length.ShouldBe(expected: 11);
         foreach (string sheet in sheets)
         {
             Should.NotThrow(action: () => CompletedIndexReader.CompletedVector(bytes: File.ReadAllBytes(path: sheet)));
