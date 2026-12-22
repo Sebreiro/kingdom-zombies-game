@@ -13,5 +13,6 @@ internal sealed class SnapshotArrowData
     public required decimal ExpiresAt { get; init; }
     public required SnapshotVectorData Position { get; init; }
     public required SnapshotVectorData Velocity { get; init; }
+    public decimal Gravity { get; init; }
     public required SnapshotAimData Aim { get; init; }
 }

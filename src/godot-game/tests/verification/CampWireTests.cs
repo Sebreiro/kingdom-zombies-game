@@ -53,6 +53,21 @@ public sealed class CampWireTests
         after.Inventory.ShouldBeSameAs(expected: before.Inventory);
     }
 
+    /// <summary>The last eight receipts stay readable in their order, so results of one frame hide none.</summary>
+    [Fact]
+    public void RecentReceipts_ManyCommands_KeepTheLastEight()
+    {
+        var solo = new FoundationCoordinator(playerId: "p1", label: "Host");
+        solo.Start(host: false);
+        long[] sent = [.. Enumerable.Range(start: 0, count: 10).Select(selector: _ =>
+                solo.SubmitRunAction(kind: "camp-clear", request: Empty()).ShouldNotBeNull().sequence)];
+        solo.Requests.RecentReceipts.Select(selector: receipt => receipt.sequence)
+                .ShouldBe(expected: sent.TakeLast(count: 8));
+        solo.Requests.RecentReceipts[^1].ShouldBe(expected: solo.RunActionFeedback.ShouldNotBeNull());
+        solo.Requests.RunActionFeedback = null;
+        solo.Requests.RecentReceipts.ShouldBeEmpty();
+    }
+
     /// <summary>A host-local camp command records one receipt that a repeated key replays.</summary>
     [Fact]
     public void CampCommand_HostLocalClear_ReplaysItsReceipt()
@@ -106,9 +121,9 @@ public sealed class CampWireTests
                 .ShouldBe(expected: "InvalidAction");
         string hello = Encoding.UTF8.GetString(bytes: FoundationProtocol.Encode(envelope: new FoundationEnvelope(
                 kind: "hello", playerId: "peer", label: "Guest")));
-        hello.ShouldContain(expected: "\"ProtocolVersion\":3");
-        byte[] old = Encoding.UTF8.GetBytes(s: hello.Replace(oldValue: "\"ProtocolVersion\":3",
-                newValue: "\"ProtocolVersion\":2", comparisonType: StringComparison.Ordinal));
+        hello.ShouldContain(expected: "\"ProtocolVersion\":4");
+        byte[] old = Encoding.UTF8.GetBytes(s: hello.Replace(oldValue: "\"ProtocolVersion\":4",
+                newValue: "\"ProtocolVersion\":3", comparisonType: StringComparison.Ordinal));
         Should.Throw<InvalidDataException>(actual: () => FoundationProtocol.Decode(bytes: old)).Message
                 .ShouldBe(expected: "WIRE_INCOMPATIBLE");
     }

@@ -12,7 +12,7 @@ const {lines} = require('../../tools/lan-checks/rendered.cjs');
 const native = require('./survivors-headless.cjs');
 
 const {key, current, actor, own, nearby, external, item, wait, observe, launch, seed, evidence, inject, receipt,
-  framesAfter, begin} = native.helpers;
+  framesAfter, begin, endRun} = native.helpers;
 
 const NearStepMs = 1000;
 const MeleeStepMs = 300;
@@ -244,10 +244,17 @@ async function tap(state, peer, code) {
   await hold(state, peer, code, false);
 }
 
+// The stop after a released key is a request of its own, and the game shows only the newest receipt. A request given in
+// the same frame would lose its receipt to the stop, so a walk ends only when the game has sent it.
+const stopped = (state, peer, label) => sample(state, peer, row => row.direction === 0, label + ' stopped');
+
 async function move(state, peer, code, predicate, label) {
   await hold(state, peer, code, true);
-  try { return await sample(state, peer, predicate, label, 60_000); }
+  let reached;
+  try { reached = await sample(state, peer, predicate, label, 60_000); }
   finally { await hold(state, peer, code, false); }
+  await stopped(state, peer, label);
+  return reached;
 }
 
 async function enter(state, role, mode = null) {
@@ -389,8 +396,8 @@ async function until(state, peer, predicate, label, ms = 15_000) {
 
 // A compact per-frame record for long spans.
 const compact = row => ({frame: row.frame, Elapsed: world(row).Elapsed, Clock: world(row).Clock,
-  People: world(row).People, Actors: world(row).Actors.map(({Id, X, Y, Hostile, Movement, Equipment, StrikeAt}) =>
-    ({Id, X, Y, Hostile, Movement, Equipment, StrikeAt})),
+  People: world(row).People, Actors: world(row).Actors.map(({Id, X, Y, Hostile, Movement, Equipment, StrikeAt, EatAt}) =>
+    ({Id, X, Y, Hostile, Movement, Equipment, StrikeAt, EatAt})),
   CampEvents: world(row).CampEvents, Sites: world(row).Sites, Plants: world(row).Plants,
   Wildlife: world(row).Wildlife, Loot: world(row).Loot.map(({Id, X}) => ({Id, X})),
   Corpses: world(row).Corpses.map(({Id, SurvivorId, X, Equipment}) => ({Id, SurvivorId, X, Equipment})),
@@ -846,7 +853,9 @@ async function gathering(state) {
   // armor it took from the stash weakens each 22-point arrow to about 12. It is shot at the bow interval, which
   // outpaces the healing, until a decision finds it below the 60 % threshold and it eats, at the plant or on the way
   // to the stash. Tier-1 Upkeep_ArrowHurtGatherer_EatsOnlyBelowThreshold proves the exact unarmored count.
-  const eating = row => person(row, gatherer)?.Activity === 'Eating';
+  // The bite shows for 1 s, also when it feeds the gatherer above the threshold and the work goes on at once.
+  const bite = row => world(row).Actors.find(entry => entry.Id === gatherer)?.EatAt;
+  const eating = row => person(row, gatherer)?.Activity === 'Eating' || Number.isFinite(bite(row));
   const exposed = row => atPlant(row) && westmost(row, gatherer);
   const interval = Math.ceil(config.combat.attacks.find(entry => entry.itemRef === 'IT-07').intervalSeconds * 1000);
   const shots = [];
@@ -855,13 +864,14 @@ async function gathering(state) {
     if (exposed(row)) {
       assert(shots.length < 16, 'the gatherer eats within sixteen shots');
       shots.push(await shoot(state, peer, gatherer));
-      row = await step(state, peer, interval, 'bow interval');
+      // In two halves, so that no bite passes between two rows.
+      row = await step(state, peer, Math.ceil(interval / 2), 'bow interval');
+      if (!eating(row)) row = await step(state, peer, Math.ceil(interval / 2), 'bow interval');
     } else {
       row = await waitCamp(state, peer, next => exposed(next) || eating(next), 'at a plant again or eating',
         {limitMs: 60_000});
     }
   }
-  assert(shots.length >= 3, 'the gatherer works on through the first hits: ' + shots.length);
   const firstHit = world(shots[0]).Elapsed;
   const delivered = await waitCamp(state, peer, row => person(row, gatherer)?.Activity === 'Delivering',
     'first delivery', {limitMs: 300_000});
@@ -921,15 +931,19 @@ async function gathering(state) {
     assert(gain <= count, food + ' stash gain at most what was harvested: ' + gain + '/' + count);
     lost += count - gain;
   }
-  const hitAt = world(shots.at(-1)).Elapsed;
-  const eatingStarts = rows.filter((row, index) => index > 0 && activity(row)?.Activity === 'Eating'
-    && activity(rows[index - 1])?.Activity !== 'Eating').map(row => row.Elapsed);
+  // A meal is a bite, not a row with Eating: an arrow that was still in the air can wound the fed gatherer again, and it
+  // then waits as Eating for its cooldown.
+  const eatingStarts = [...new Set(rows.map(row => row.Actors.find(entry => entry.Id === gatherer)?.EatAt)
+    .filter(Number.isFinite))];
   const spanMs = world(delivered).Elapsed - firstHit;
   const mealsMax = 1 + Math.floor(spanMs / 6000);
   const reserve = config.food.consumption.npcReserveItems;
   assert(eatingStarts.length >= 1, 'the gatherer below the threshold eats before its first delivery');
-  assert(eatingStarts[0] >= hitAt && eatingStarts[0] <= world(delivered).Elapsed,
-    'the meal follows the last shot: ' + eatingStarts[0] + ' after ' + hitAt);
+  // The last shot can leave the bow while the bite of the hit before it is not in a row yet.
+  const earlier = shots.filter(shot => world(shot).Elapsed < eatingStarts[0]).length;
+  assert(earlier >= 3, 'the gatherer works on through the first hits: ' + earlier);
+  assert(earlier >= shots.length - 1, 'the meal follows the last hit: ' + earlier + ' of ' + shots.length + ' shots');
+  assert(eatingStarts[0] <= world(delivered).Elapsed, 'the first meal comes before the delivery: ' + eatingStarts[0]);
   assert(eatingStarts.length <= mealsMax, 'meals at least 6 s apart: ' + eatingStarts.length + ' in ' + spanMs);
   assert(lost >= eatingStarts.length && lost <= mealsMax + reserve,
     'harvested food is delivered, eaten or offset by the reserve top-up: ' + lost);
@@ -938,7 +952,7 @@ async function gathering(state) {
   }
   return evidence(state, 'camp.headless.gathering', [peer], {first, withdrawn, gatherer, harvest, deliveries,
     lost, delivered: delivered.frame, regathered: {frame: regathered.frame,
-      target: person(regathered, gatherer).TargetId}, shots: shots.map(shot => shot.runAction), hitAt,
+      target: person(regathered, gatherer).TargetId}, shots: shots.map(shot => shot.runAction),
     eatingStarts, steps: state.steps});
 }
 
@@ -1069,8 +1083,9 @@ async function safety(state) {
   // The warrior defends with ≤ 300 ms steps and real equipment until both stand-ins are corpses.
   const defending = rows.filter(row => at(row, warrior)?.Activity === 'Defending');
   assert(defending.length > 0, 'the warrior defended');
-  const defendSteps = state.steps.filter(entry => defending.some(row => Math.abs(row.Elapsed - entry.before) <= 50));
-  assert(defendSteps.every(entry => entry.size <= MeleeStepMs), 'melee steps at most 300 ms');
+  const defendSteps = state.steps.filter(entry => entry.before < elapsedOf(dead)
+    && defending.some(row => Math.abs(row.Elapsed - entry.before) <= 50));
+  assert(defendSteps.length > 0 && defendSteps.every(entry => entry.size <= MeleeStepMs), 'melee steps at most 300 ms');
   const weapons = defending.map(row => row.Actors.find(entry => entry.Id === warrior)?.Equipment
     ?.filter(item => item.Slot.endsWith('hand')).map(item => item.DefinitionId) ?? []);
   // At nightfall the exterior hunter retreats with reason Nightfall, once, and walks home without a jump.
@@ -1245,8 +1260,9 @@ const orderControl = kind => siteBody + 'SiteBody/SiteColumn/Order_' + kind;
 const nodeName = id => id.replace(/[.:@/"%]/g, '_');
 const living = row => world(row).Actors.filter(entry => !entry.Hostile && !world(row).Corpses
   .some(corpse => corpse.SurvivorId === entry.Id));
-// Every living non-hostile survivor (the player included) stands on the far side of `x` from the stand-ins, so a
-// stand-in arrow reaches the structure contact at `x` first.
+// Every living non-hostile survivor (the player included) stands on the far side of `x` from the stand-ins. The arrow
+// boxes of a survivor and of a structure are equally wide (0.25 u each side of the contact), so an arrow meets the
+// structure at `x` first even while a builder works at it.
 const allWest = x => row => living(row).every(entry => entry.X < x);
 const allEast = x => row => living(row).every(entry => entry.X > x);
 const eventsOf = (rows, kind, subject) => [...ledger(rows).values()].filter(entry => entry.Kind === kind
@@ -1439,7 +1455,7 @@ async function walls(state) {
     && person(row, warrior).TargetId === wallId, 'the warrior guards ' + wallId, {limitMs: 120_000});
   // The player waits east of the wall contact and within its reach for the shots and the rebuild.
   await standAt(state, peer, wall + 1500, wall + 2500, 'stand east of ' + wallId);
-  const shots = await volley(state, peer, wallId, 20, allEast(wall + 250), 'wall shots',
+  const shots = await volley(state, peer, wallId, 20, allEast(wall), 'wall shots',
     row => site(row, wallId)?.State === 'Destroyed');
   const destroyed = await waitCamp(state, peer, row => site(row, wallId)?.State === 'Destroyed', 'wall destroyed',
     {limitMs: 10_000});
@@ -1506,16 +1522,19 @@ async function walls(state) {
   rebuild: {status: rebuild.status, charged: rebuild.charged, payments}, reframed: site(reframed, wallId),
   rebuilt: site(rebuilt, wallId), selector: {reach: both.campWindow.Reach, listed: listed.campWindow,
     chosen: chosen.campWindow}, health: series};
-  // Escape: the list closes, then the panel, then the run returns to the menu.
+  // Escape: the list closes, then the panel, then the in-run menu opens and closes; only its Leave ends the run.
   await tap(state, peer, key.escape);
   const unlisted = await sample(state, peer, row => row.campWindow?.Site === other && !row.campWindow.SiteList,
     'Escape closes the site list');
   await tap(state, peer, key.escape);
   const unpanelled = await sample(state, peer, row => row.ready && !row.campWindow?.Site, 'Escape closes the panel');
   await tap(state, peer, key.escape);
-  await wait(state, () => !current(peer)?.ready && !current(peer)?.survivors, 'Escape returns to the menu', 5000);
+  const menu = await sample(state, peer, row => row.ready && row.runMenu.Page === 'Main', 'Escape opens the in-run menu');
+  await tap(state, peer, key.escape);
+  const resumed = await sample(state, peer, row => row.ready && !row.runMenu.Open, 'Escape closes the in-run menu');
+  await endRun(state, peer);
   return evidence(state, 'camp.headless.walls', [peer], {...evidenceRecord, escape: {list: unlisted.frame,
-    panel: unpanelled.frame}, steps: state.steps});
+    panel: unpanelled.frame, menu: menu.frame, resumed: resumed.frame}, steps: state.steps});
 }
 
 const mainId = 'main';
@@ -1590,14 +1609,14 @@ async function repairs(state) {
   const repairing = await waitCamp(state, peer, row => person(row, worker)?.Activity === 'Repairing'
     && person(row, worker).TargetId === wallId && site(row, wallId)?.Workers > 0, 'the worker repairs ' + wallId,
   {limitMs: 180_000});
-  const midShot = await volley(state, peer, wallId, 1, allWest(wall - 250), 'mid-repair shot');
+  const midShot = await volley(state, peer, wallId, 1, allWest(wall), 'mid-repair shot');
   const beforeSecond = money(current(peer));
   const second = await campAction(state, peer, 'camp-repair', {Site: wallId, Price: wallTier.repairFee},
     'OrderInProgress');
   const afterSecond = await sample(state, peer, row => row.frame > second.frame, 'after the second repair');
   const closed = await waitCamp(state, peer, row => site(row, wallId)?.Order === null
     && site(row, wallId).Health === wallTier.maximumHealth, wallId + ' repaired', {limitMs: 120_000});
-  const lateShot = await volley(state, peer, wallId, 1, allWest(wall - 250), 'late shot');
+  const lateShot = await volley(state, peer, wallId, 1, allWest(wall), 'late shot');
   const late = await waitCamp(state, peer, row => site(row, wallId)?.Health === wallTier.maximumHealth - damage
     && eligibility(row, 'camp-repair', wallId), 'late damage needs a new fee', {limitMs: 10_000});
   const towered = await waitCamp(state, peer, row => site(row, towerId)?.State === 'Completed',
@@ -1750,7 +1769,7 @@ async function guards(state) {
     {limitMs: 10_000});
   assert.deepEqual([site(framed, towerId).Health, site(framed, towerId).Maximum], [frameHealth, tier.maximumHealth]);
   // The frame dies to stand-in arrows while every survivor stays east of its contact.
-  const frameShots = await volley(state, peer, towerId, 8, allEast(tower + 250), 'frame shots',
+  const frameShots = await volley(state, peer, towerId, 8, allEast(tower), 'frame shots',
     row => site(row, towerId)?.State === 'Unbuilt');
   const ended = await waitCamp(state, peer, row => site(row, towerId)?.State === 'Unbuilt'
     && eligibility(row, 'camp-build', towerId)?.Status === 'Accepted', 'frame destroyed and buildable again',
@@ -1764,7 +1783,7 @@ async function guards(state) {
   const targeted = await waitCamp(state, peer, row => guardOf(row, towerId)?.TargetId, 'the tower guard targets',
     {limitMs: 10_000});
   assert.equal(guardOf(targeted, towerId).TargetId, standIns[0], 'the equal-distance tie goes to the stable ID');
-  const attack = await volley(state, peer, towerId, 1, allEast(tower + 250), 'tower shot');
+  const attack = await volley(state, peer, towerId, 1, allEast(tower), 'tower shot');
   const retarget = await waitCamp(state, peer, row => guardOf(row, towerId)?.TargetId === standIns[1],
     'the guard turns on the attacker', {limitMs: 10_000});
   const dead = await waitCamp(state, peer, row => standIns.every(id => world(row).Corpses
@@ -1966,19 +1985,7 @@ async function reset(state) {
   state.interleaved = [];
   for (const pull of state.streams ?? []) pull.stop();
   const peer = state.peers.find(entry => entry.role === 'solo');
-  if (!peer) return;
-  for (let attempt = 0; attempt < 4; attempt++) {
-    const row = current(peer);
-    if (!row?.ready && !row?.survivors) return;
-    await tap(state, peer, key.escape);
-    try {
-      await wait(state, () => !current(peer)?.ready && !current(peer)?.survivors, 'ordinary solo reset', 2000);
-      return;
-    } catch (error) {
-      if (!/SUBJECT_TIMEOUT/.test(error.message)) throw error;
-    }
-  }
-  throw new Error('CAMP_RESET solo did not return to the ordinary menu');
+  if (peer) await endRun(state, peer);
 }
 
 function budgetMs(ids) {

@@ -6,11 +6,11 @@
 const {Painter} = require('./draw.cjs');
 const {joints} = require('./bodies.cjs');
 const {layersOf} = require('./layers.cjs');
-const {heldArt} = require('./wardrobe.cjs');
+const {heldArt, stuckArt} = require('./wardrobe.cjs');
 const {skeleton} = require('./rig.cjs');
 const {pack} = require('./sheet.cjs');
-const {FULL, GRIP, UPPER, library} = require('./clips.cjs');
-const {RAD, SIGNS} = require('./pose.cjs');
+const {GRIP, facts, library} = require('./clips.cjs');
+const {RAD, SIGNS, offsets} = require('./pose.cjs');
 const {animation, reduce, tree} = require('./tree.cjs');
 const {Scene, floats, ints, nodePath, raw, transform, vector, vectors} = require('./tscn.cjs');
 
@@ -36,45 +36,36 @@ function trackPath(bone, property) {
   return 'Skeleton/' + bone.path + ':' + property;
 }
 
-// Sampled poses -> reduced key tracks.
+// Sampled poses -> reduced key tracks. A bone the clip never moves gets no track: the animation tree then leaves it at
+// rest, as the RESET clip has it.
 function tracksOf(clip, bones, spec) {
+  const byName = new Map(bones.map((bone) => [bone.name, bone]));
+  const moved = clip.samples.map(({t, pose}) => [t, offsets(pose, byName, spec.scale)]);
   const tracks = [];
-  const hips = bones.find((bone) => bone.name === 'Hips');
-  tracks.push({
-    path: trackPath(hips, 'position'),
-    keys: reduce(clip.samples.map(({t, pose}) => [t, [
-      (clip.additive ? 0 : hips.position[0]) + (pose.hipsX ?? 0) * spec.scale,
-      (clip.additive ? 0 : hips.position[1]) + (pose.hipsY ?? 0) * spec.scale,
-    ]]), POSITION_TOLERANCE),
-  });
   for (const bone of bones) {
-    const sign = SIGNS[bone.name];
-    if (!sign) continue;
-    tracks.push({
-      path: trackPath(bone, 'rotation'),
-      keys: reduce(clip.samples.map(({t, pose}) => [t, sign[1] * (pose[sign[0]] ?? 0) * RAD]), ROTATION_TOLERANCE),
-    });
-  }
-  if (clip.nock) {
-    for (const [side, key] of [['Front', 'nockF'], ['Back', 'nockB']]) {
-      const nock = bones.find((bone) => bone.name === 'Nock' + side);
+    const shifts = moved.map(([t, shift]) => [t, shift[bone.name] ?? [0, 0]]);
+    if (shifts.some(([, [x, y]]) => Math.hypot(x, y) > POSITION_TOLERANCE)) {
       tracks.push({
-        path: trackPath(nock, 'position'),
-        keys: reduce(clip.samples.map(({t, pose}) => [t, [
-          nock.position[0], nock.position[1] - (pose[key] ?? 0) * spec.scale,
-        ]]), POSITION_TOLERANCE),
+        path: trackPath(bone, 'position'),
+        keys: reduce(shifts.map(([t, [x, y]]) => [t, [bone.position[0] + x, bone.position[1] + y]]),
+          POSITION_TOLERANCE),
       });
     }
+    const sign = SIGNS[bone.name];
+    if (!sign) continue;
+    const turns = clip.samples.map(({t, pose}) => [t, sign[1] * (pose[sign[0]] ?? 0) * RAD]);
+    if (turns.some(([, turn]) => Math.abs(turn) > ROTATION_TOLERANCE)) {
+      tracks.push({path: trackPath(bone, 'rotation'), keys: reduce(turns, ROTATION_TOLERANCE)});
+    }
   }
-  return clip.additive ? tracks.slice(1) : tracks;
+  return tracks;
 }
 
 function resetClip(bones) {
+  const moved = offsets({}, new Map(bones.map((bone) => [bone.name, bone])), 1);
   const tracks = [];
   for (const bone of bones) {
-    if (bone.name === 'Hips' || bone.name.startsWith('Nock')) {
-      tracks.push({path: trackPath(bone, 'position'), keys: [[0, bone.position]]});
-    }
+    if (moved[bone.name]) tracks.push({path: trackPath(bone, 'position'), keys: [[0, bone.position]]});
     if (SIGNS[bone.name]) tracks.push({path: trackPath(bone, 'rotation'), keys: [[0, 0]]});
   }
   return {name: 'RESET', length: 0.001, loop: false, tracks};
@@ -82,8 +73,7 @@ function resetClip(bones) {
 
 // Bones the arm actions own: everything above the pelvis.
 function upperFilter(bones) {
-  const upper = bones.filter((bone) => !/^(Hips|Leg|Foot)/.test(bone.name));
-  return upper.map((bone) => trackPath(bone, bone.name.startsWith('Nock') ? 'position' : 'rotation'));
+  return resetClip(bones).tracks.map((track) => track.path).filter((path) => path.startsWith('Skeleton/Hips/Spine'));
 }
 
 function build(spec, options) {
@@ -95,20 +85,19 @@ function build(spec, options) {
   const scene = new Scene();
   const texture = scene.ext('Texture2D', options.resourceDir + '/' + spec.file + '.svg');
 
-  const {clips, strides} = library(spec, J, bones);
+  const {clips, gaits} = library(spec, J, bones);
   const built = [resetClip(bones), ...clips.map((clip) => ({...clip, tracks: tracksOf(clip, bones, spec)}))];
   const entries = {};
   for (const clip of built) entries['&"' + clip.name + '"'] = animation(scene, clip);
   const libraryResource = scene.sub('AnimationLibrary', 'clips', {_data: entries});
-  const root = tree(scene, {upper: UPPER, full: FULL}, upperFilter(bones));
+  const root = tree(scene, upperFilter(bones));
 
   scene.node('Rig', 'Node2D', null, {
     texture_filter: 4,
     'metadata/body': spec.id,
-    'metadata/stride_walk': strides.walk,
-    'metadata/stride_jog': strides.jog,
-    'metadata/stride_run': strides.run,
     'metadata/height': -J.top,
+    ...Object.fromEntries(Object.entries(facts({gaits, clips})).map(([key, value]) => ['metadata/' + key,
+      Array.isArray(value) ? floats(value) : value])),
   });
   scene.node('Skeleton', 'Skeleton2D', '.', {});
   for (const bone of bones) {
@@ -151,13 +140,13 @@ function build(spec, options) {
     anim_player: nodePath('../Clips'),
     callback_mode_process: 2,
   });
-  return {scene: scene.toString(), svg: sheet.svg, strides, sheet, layers, bones, joints: J, clips};
+  return {scene: scene.toString(), svg: sheet.svg, gaits, sheet, layers, bones, joints: J, clips};
 }
 
-// The flying arrow as its own small sheet: the same art the bow hand holds.
-function arrow() {
+// The flying arrow, or the arrow that stuck in something, as its own small sheet: the same art the bow hand holds.
+function arrow(stuck = false) {
   const painter = new Painter('g');
-  const art = heldArt(painter).arrow;
+  const art = stuck ? stuckArt(painter) : heldArt(painter).arrow;
   const [x1, y1, x2, y2] = art.box;
   return pack([{name: 'arrow', box: {x1, y1, x2, y2}, svg: art.svg}], painter.defs, x2 - x1 + 8).svg;
 }

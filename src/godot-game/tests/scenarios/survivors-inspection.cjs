@@ -128,7 +128,10 @@ const click = (id, control, checks, scroll) => ({id, control, checks, drive: dri
 // The rig page: its metas, the art layers of the rig and the equipment layers it shows in draw order.
 const art = character + '/Rig/Art';
 const rig = (key, value) => check(character, 'metadata/' + key, value);
-const posed = (clip, seconds) => [rig('clip', clip), rig('time', seconds)];
+function posed(clip, seconds) {
+  assert(contracts.CLIPS.includes(clip), 'the content names no clip ' + clip);
+  return [rig('clip', clip), rig('time', seconds)];
+}
 const layers = (...names) => [rig('layers', names.join(',')),
   ...names.map(name => check(art + '/' + name, 'visible', true))];
 const hidden = name => check(art + '/' + name, 'visible', false);
@@ -350,7 +353,7 @@ recipes.set('heldout.H14', async state => {
       hidden('HeldBack_String')]),
     select('empty-right', 'right', 'Empty', [rig('layers', ''), hidden('HeldFront_IT02')]),
     // The rig page has no item condition: a broken bow leaves the hands, and the fallback strike is the fist clip.
-    select('broken-equipped-preview', 'Animation', 'strike_punch_none', [...posed('strike_punch_none', 0),
+    select('broken-equipped-preview', 'Animation', 'strike_right_punch_a', [...posed('strike_right_punch_a', 0),
       rig('layers', '')]),
     // The structural guard is its own page: a fixed body with its bow arms, no rig and nothing to loot.
     resourceStep('intrinsic-guard', 'Characters', 'AN-18', [view('controller', 'GuardPreview'), absent(character),
@@ -370,8 +373,8 @@ recipes.set('heldout.H16', async state => ({
 recipes.set('heldout.H17', simple('Current transport reset and silent persistent corpse restore', [
   characterStep('character-preview', 'CH-04'),
   select('walking', 'Animation', 'walk', posed('walk', 0)),
-  select('active-melee', 'Animation', 'strike_punch_none', posed('strike_punch_none', 0)),
-  transport('advance-transport', 'Step', posed('strike_punch_none', stepTimes(0, 1, 1))),
+  select('active-melee', 'Animation', 'strike_right_punch_a', posed('strike_right_punch_a', 0)),
+  transport('advance-transport', 'Step', posed('strike_right_punch_a', stepTimes(0, 1, 1))),
   transport('reset-transport', 'Reset', [rig('body', 'CH-04'), ...posed('idle', 0), rig('layers', ''),
     rig('playing', false)]),
   resourceStep('persistent-corpse', 'Characters', 'CH-13', [appearance('eventCount', 0),
@@ -394,23 +397,23 @@ recipes.set('heldout.H18', simple('Replace a body and its actual gear while a wa
     check(art + '/HeldFront_IT06', 'metadata/item', 'IT-06')]),
   select('start-locomotion', 'Animation', 'walk', [...posed('walk', 0), ...layers('HeldBack_IT05', 'HeldFront_IT06')]),
   // Two swung weapons strike with the clip of both hands.
-  select('start-melee', 'Animation', 'strike_swing_swing', [...posed('strike_swing_swing', 0),
+  select('start-melee', 'Animation', 'strike_both_swing_swing', [...posed('strike_both_swing_swing', 0),
     ...layers('HeldBack_IT05', 'HeldFront_IT06')]),
   ...[1, 2, 3].map(index => transport('step-active-melee-' + index, 'Step',
-    [...posed('strike_swing_swing', stepTimes(0, index, 1)), exists(art + '/Body_Torso')])),
+    [...posed('strike_both_swing_swing', stepTimes(0, index, 1)), exists(art + '/Body_Torso')])),
   // A replaced body keeps the clip, the time and the held gear of the page.
   select('replace-body', 'Body', 'CH-07', [rig('body', 'CH-07'), check(character + '/Rig', 'metadata/body', 'CH-07'),
-    ...posed('strike_swing_swing', stepTimes(0, 3, 1)), ...layers('HeldBack_IT05', 'HeldFront_IT06')]),
+    ...posed('strike_both_swing_swing', stepTimes(0, 3, 1)), ...layers('HeldBack_IT05', 'HeldFront_IT06')]),
   select('replace-left-gear', 'left', 'IT-03', [...layers('HeldBack_IT03', 'HeldFront_IT06'),
     hidden('HeldBack_IT05'), check(art + '/HeldBack_IT03', 'metadata/item', 'IT-03')]),
   select('replace-right-gear', 'right', 'IT-04', [...layers('HeldBack_IT03', 'HeldFront_IT04'),
     hidden('HeldFront_IT06'), check(art + '/HeldFront_IT04', 'metadata/item', 'IT-04')]),
   select('clear-old-action', 'Animation', 'idle', [...posed('idle', 0), ...layers('HeldBack_IT03', 'HeldFront_IT04')]),
   // A knife in the left hand and a club in the right hand strike with a swing over a thrust.
-  select('restart-new-action', 'Animation', 'strike_swing_thrust', [rig('body', 'CH-07'),
-    ...posed('strike_swing_thrust', 0), ...layers('HeldBack_IT03', 'HeldFront_IT04')]),
+  select('restart-new-action', 'Animation', 'strike_both_swing_thrust', [rig('body', 'CH-07'),
+    ...posed('strike_both_swing_thrust', 0), ...layers('HeldBack_IT03', 'HeldFront_IT04')]),
   transport('advance-concurrent-restart', 'Step', [rig('body', 'CH-07'),
-    ...posed('strike_swing_thrust', stepTimes(0, 1, 1)), exists(art + '/Body_Torso')]),
+    ...posed('strike_both_swing_thrust', stepTimes(0, 1, 1)), exists(art + '/Body_Torso')]),
 ]));
 
 recipes.set('UIH.CHARACTER-PREVIEW.empty', simple('Absent character identity through the native resource search', [

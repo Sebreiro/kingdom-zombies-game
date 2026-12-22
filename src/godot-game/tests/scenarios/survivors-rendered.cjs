@@ -6,6 +6,7 @@ const path = require('node:path');
 const {createHash} = require('node:crypto');
 const render = require('../../tools/lan-checks/rendered.cjs');
 const terminal = require('../../tools/lan-checks/terminal.cjs');
+const runMenu = require('../../tools/gameplay-checks/run-menu.cjs');
 const {helpers: native} = require('./survivors-headless.cjs');
 
 const method = 'physical-SendInput';
@@ -136,7 +137,7 @@ function builtAppearance(draw) {
     && (world.Corpses ?? []).every(entry => drawn('Corpses', entry.Id));
 }
 
-// The bands of the two full-screen layers, the inventory and the camp window, at 1280x720 (spec 17.5,
+// The bands of the two full-screen layers, the inventory and the camp window, at 1280x720 (spec 17.6,
 // InventoryScreenFrames), as rect edges in screen pixels: the top row, the panels with their bag windows and item menu,
 // the bottom row, and the three panels. The carried panel is wide while no third panel is shown.
 const band = (left, top, width, height) => Object.freeze({left, top, right: left + width, bottom: top + height});
@@ -183,7 +184,7 @@ function apart(row) {
     && !other.path.startsWith(one.path + '/') && crossing(drawnExtent(one), drawnExtent(other))));
 }
 
-// Spec 17.5: every control of the inventory and the camp window draws inside its own band, the controls of the top row
+// Spec 17.6: every control of the inventory and the camp window draws inside its own band, the controls of the top row
 // and the vitals of the HUD stay apart, the quick slots, key hints and the clock stay apart, and Close inventory ends at
 // the right margin. The screens have no panel node that FoundationDrawObserver can report as `bounds`, so this rule
 // keeps their controls in their panels.
@@ -201,7 +202,7 @@ function bandsKept(draw) {
       ...shown.filter(entry => entry.path === 'RunHud/ClockBackplate/Clock')]);
 }
 
-// Spec 17.5: while a full-screen layer is open, the HUD keeps health and stamina readable in the top row.
+// Spec 17.6: while a full-screen layer is open, the HUD keeps health and stamina readable in the top row.
 const vitalsKept = draw => ['RunHud/Health/Value', 'RunHud/Stamina/Value'].every(name => {
   const value = (draw?.controls ?? []).find(entry => entry.visible && entry.path === name);
   return !!value && value.clipped === false && insideBand(edges(value), topRow);
@@ -211,7 +212,7 @@ const vitalsKept = draw => ['RunHud/Health/Value', 'RunHud/Stamina/Value'].every
 // reporting whether it is interactive (and an interactive one its bounds), no two overlapping interactive controls of
 // one parent, no interactive control outside its panel or the screen, a fully built authored appearance, and, while
 // the inventory is open, an installed grid for every carried storage item with each of its items wholly drawn. The
-// carried area scrolls when the worn storage is higher than it (spec 17.5); an item it cuts or hides is still visible to
+// carried area scrolls when the worn storage is higher than it (spec 17.6); an item it cuts or hides is still visible to
 // Godot, so its drawn extent is judged, and a case must scroll it into view before it takes the picture.
 function settledView(draw) {
   const shown = (draw?.controls ?? []).filter(entry => entry.visible);
@@ -364,7 +365,13 @@ async function choose(state, peer, selector, button) {
   return click(state, peer, await control(peer, selector), button);
 }
 
+// Puts the pointer on the side a movement key leads to: a survivor walks against its look only at the backward speed.
+function look(state, peer, code) {
+  return render.look(state.input, peer, code);
+}
+
 async function moveUntil(state, peer, code, predicate, label, milliseconds = undefined) {
+  await look(state, peer, code);
   const before = last(peer).drawFrame;
   await press(state, peer, code, true);
   try { return await committed(peer, predicate, label, before, milliseconds); }
@@ -402,6 +409,7 @@ async function join(state, peer, session) {
 }
 
 const shown = (draw, pattern) => draw.controls.filter(entry => entry.visible && pattern.test(entry.path)).length;
+const runMenuPage = draw => (draw.input.runMenu?.Open ? draw.input.runMenu.Page : null);
 const menuShown = draw => draw.controls.some(entry => entry.path === 'Menu/Start' && entry.visible);
 const dragging = /\/(?:PlacementPreview|QuantityToMove)$/;
 const browsing = draw => draw.input.inventoryOpen === true;
@@ -410,11 +418,14 @@ const editing = draw => draw.controls.some(entry => entry.visible && entry.focus
 const campOpen = draw => draw.input.campWindow?.Open === true;
 
 // D-14: Escape cancels an active drag and leaves browsing open, then closes the active inventory window, and only
-// then reaches the in-run Escape action that returns to the menu. The workspace closes its item menu, nearby target
+// then reaches the in-run menu, which alone leaves the run. An in-run menu that is already open lies over everything
+// else, so Escape steps it back first. The workspace closes its item menu, nearby target
 // list and bag windows, in that order, before the workspace itself. E168 (07-13, 07-18, 07-24) then leaves a focused
 // Food sales quantity field, closes the site list, the site panel and the camp window (with its Stash tab workspace)
 // before the own inventory window opened with I.
 const escapeOrder = [
+  {step: 'step back in the in-run menu', active: draw => runMenuPage(draw) !== null,
+    done: (draw, before) => runMenuPage(draw) !== runMenuPage(before)},
   {step: 'cancel drag or split preview', active: draw => browsing(draw) && shown(draw, dragging) > 0,
     done: draw => browsing(draw) && shown(draw, dragging) === 0},
   {step: 'close item menu', active: draw => browsing(draw) && shown(draw, /\/ItemMenu\//) > 0,
@@ -431,10 +442,10 @@ const escapeOrder = [
     done: draw => shown(draw, /^SitePanel\//) === 0},
   {step: 'close camp window', active: campOpen, done: draw => !campOpen(draw) && !browsing(draw)},
   {step: 'close inventory window', active: browsing, done: draw => !browsing(draw)},
-  {step: 'return to ordinary menu', active: () => true, done: menuShown},
+  {step: 'leave through the in-run menu', active: () => true, done: menuShown, leave: true},
 ];
 
-// Each Escape must be acknowledged as a native key and then show the effect its D-14 step names. A missing effect
+// Each key must be acknowledged as a native key and then show the effect its D-14 step or in-run menu step names. A missing effect
 // fails with that step; there is no silent retry. Returns the steps taken.
 async function menu(state, peer) {
   await focus(state, peer);
@@ -442,8 +453,9 @@ async function menu(state, peer) {
   for (let count = 0; count < 16; count++) {
     const before = last(peer);
     if (menuShown(before)) return steps;
-    const {step, done} = escapeOrder.find(entry => entry.active(before));
-    await tap(state, peer, key.escape);
+    const {step, done, leave} = escapeOrder.find(entry => entry.active(before));
+    if (leave) await leaveRun(state, peer);
+    else await tap(state, peer, key.escape);
     try { await after(peer, draw => done(draw, before), 'Escape effect ' + step, before.drawFrame); }
     catch (error) {
       throw new Error(peer.role + ' Escape acknowledged without its D-14 effect "' + step + '": ' + error.message);
@@ -451,6 +463,12 @@ async function menu(state, peer) {
     steps.push(step);
   }
   throw new Error(peer.role + ' did not reach the ordinary menu through the D-14 Escape order');
+}
+
+function leaveRun(state, peer) {
+  return runMenu.leaveRun({keys: runMenu.WINDOWS_KEYS, tap: code => tap(state, peer, code),
+    seen: (reached, description) => render.until([peer], () => reached(last(peer)?.input.runMenu),
+      peer.role + ' ' + description)});
 }
 
 async function reset(state) {
@@ -547,7 +565,8 @@ async function drag(state, peer, from, to, held = async () => null) {
 }
 
 module.exports = {open, close, reset, enter, join, menu, key, last, after, committed, focus, send, press, tap,
-  pointer, click, choose, control, named, title, within, actor, own, nearby, item, external, moveUntil, picture, finish,
-  stash, bagWindow, drag, settledView, bandsKept, vitalsKept, copy, itemPress, pressMark, pressSince, explainPress, fixture: native.inject,
-  privacy: native.privacy, motionInterval: native.motionInterval, profileNames: native.profileNames};
+  pointer, look, click, choose, control, named, title, within, actor, own, nearby, item, external, moveUntil, picture,
+  finish, stash, bagWindow, drag, settledView, bandsKept, vitalsKept, copy, itemPress, pressMark, pressSince, explainPress,
+  fixture: native.inject, privacy: native.privacy, motionInterval: native.motionInterval,
+  checkBackward: native.checkBackward, profileNames: native.profileNames};
 

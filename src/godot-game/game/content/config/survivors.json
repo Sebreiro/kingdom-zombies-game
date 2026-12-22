@@ -5,6 +5,7 @@
   "maximumStamina": 100,
   "walkSpeedUnitsPerSecond": 3,
   "sprintSpeedUnitsPerSecond": 5,
+  "backwardSpeedUnitsPerSecond": 2,
   "jumpHeightUnits": 1.5,
   "jumpAirborneSeconds": 0.8,
   "airWalkControlMultiplier": 0.75,

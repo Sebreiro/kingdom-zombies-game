@@ -52,9 +52,7 @@ internal sealed class FoundationHud : IDisposable
                 .OrderBy(keySelector: p => p.Slot)];
         root.GetNode<Control>(path: "Roster").Visible = hosting || ready.Length > 1;
         root.GetNode<Label>(path: "Roster/Waiting").Visible = waitingForHost;
-        root.GetNode<Label>(path: "Hint").Text = hosting
-                ? "Move: A / D or Left / Right arrows. Esc: End session and return to main menu."
-                : "Move: A / D or Left / Right arrows. Esc: Main menu.";
+        root.GetNode<Label>(path: "Hint").Text = "Move: A / D or Left / Right arrows. Esc: Menu.";
         root.GetNode<Label>(path: "Roster/Header").Text = (hosting ? "Hosting" : "Connected") + " · "
                 + ready.Length.ToString(provider: CultureInfo.InvariantCulture) + "/4 "
                 + (ready.Length == 1 ? "player" : "players");

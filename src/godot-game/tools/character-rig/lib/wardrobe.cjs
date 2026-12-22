@@ -4,7 +4,7 @@
 // Worn pieces follow the limb or torso they cover; held things, tools and the crown are rigid on one bone.
 
 const {bounds, lerp, outline, palette, shade} = require('./draw.cjs');
-const {footPoints, handPoints, headPlace, inflate, profile, slice} = require('./figure.cjs');
+const {drawHand, headPlace, inflate, profile, slice} = require('./figure.cjs');
 const {BRACE, GRIP} = require('./clips.cjs');
 
 const CLOTH = {
@@ -28,23 +28,37 @@ const CLOTH = {
   gold: palette('#d9b13b'),
 };
 
-// Points pushed away from their centre by `ease` pixels.
-function swell(points, ease) {
-  const box = bounds(points);
-  const cx = (box.x1 + box.x2) / 2;
-  const cy = (box.y1 + box.y2) / 2;
-  return points.map((point) => {
-    const length = Math.hypot(point[0] - cx, point[1] - cy) || 1;
-    return [point[0] + (point[0] - cx) / length * ease, point[1] + (point[1] - cy) / length * ease, point[2]];
-  });
-}
-
 const mid = (row) => (row[1] + row[2]) / 2;
 
 function trunkPiece(shape, s, ease, from, to) {
   const span = shape.bottom - shape.top;
   return slice(inflate(shape.trunk, ease * s), shape.top + span * from, shape.top + span * to);
 }
+
+// The hang of a cloth: a soft shadow along the rear edge, wedge-shaped folds and worn, lighter spots. A place on the
+// cloth
+// is [t, u]: t runs down the piece and u from its rear edge to its front one.
+function drape(painter, rows, tones, {folds: wedges = [], worn = [], shadow = 0.2}) {
+  const [top, bottom] = [rows[0][0], rows.at(-1)[0]];
+  const at = ([t, u]) => {
+    const row = slice(rows, lerp(top, bottom, t), bottom)[0];
+    return [lerp(row[1], row[2], u), row[0]];
+  };
+  const steps = [0.02, 0.2, 0.4, 0.6, 0.8, 0.98];
+  let svg = painter.patch([...steps.map((t) => at([t, 0.03])), ...[...steps].reverse().map((t, index) =>
+    at([t, index % 2 ? 0.2 : 0.15]))],
+    tones.dark, {opacity: shadow, tension: 0.4});
+  for (const wedge of wedges) svg += painter.patch(wedge.map(at), tones.dark, {opacity: 0.42, tension: 0.3});
+  for (const spot of worn) svg += painter.patch(spot.map(at), tones.light, {opacity: 0.32});
+  return svg;
+}
+
+const TRUNK_FOLDS = [
+  [[0.2, 0.42], [0.31, 0.66], [0.29, 0.4]], [[0.97, 0.2], [0.8, 0.36], [0.97, 0.33]], [[0.97, 0.56], [0.76, 0.7],
+    [0.86, 0.72], [0.97, 0.68]],
+  [[0.62, 0.95], [0.72, 0.6], [0.7, 0.96]],
+];
+const SLEEVE_FOLDS = [[[0.52, 0.04], [0.66, 0.6], [0.66, 0.06]], [[0.8, 0.97], [0.86, 0.45], [0.93, 0.96]]];
 
 // Torso pieces. Each returns SVG drawn inside the torso part.
 function torsoArt(painter, spec, J) {
@@ -60,7 +74,11 @@ function torsoArt(painter, spec, J) {
   art.shirt += painter.shape([[pocketRow[2] - 13 * s, pocketRow[0]], [pocketRow[2] - 4 * s, pocketRow[0] + 0.6 * s],
     [pocketRow[2] - 4.6 * s, pocketRow[0] + 9 * s], [pocketRow[2] - 12.4 * s, pocketRow[0] + 8.4 * s]],
   CLOTH.shirt, {sharp: true, flat: true, width: 0.7});
-  art.shirt += folds(painter, shirt, s, CLOTH.shirt.dark);
+  art.shirt += drape(painter, shirt, CLOTH.shirt, {folds: TRUNK_FOLDS, worn: [[[0.12, 0.72], [0.2, 0.92], [0.32, 0.9],
+    [0.24, 0.7]]]});
+  art.shirt += painter.line(shirt.slice(-1).flatMap((row) => [[row[1] + 1 * s, row[0] - 2.4 * s],
+    [row[2] - 1 * s, row[0] - 2.4 * s]]),
+    CLOTH.shirt.line, {width: 0.7, opacity: 0.6});
 
   const coat = trunkPiece(shape, s, 3.2, 0.0, 0.97);
   art.coat = painter.shape(outline(coat, 0, 2 * s), CLOTH.coat, {tension: 0.4});
@@ -78,7 +96,7 @@ function torsoArt(painter, spec, J) {
   art.coat += painter.shape([[mid(hem) - 9 * s, hem[0]], [mid(hem) + 2 * s, hem[0] + 0.6 * s],
     [mid(hem) + 1.4 * s, hem[0] + 9 * s], [mid(hem) - 9.6 * s, hem[0] + 8.4 * s]], CLOTH.coat,
   {sharp: true, flat: true, width: 0.7});
-  art.coat += folds(painter, coat, s, CLOTH.coat.dark);
+  art.coat += drape(painter, coat, CLOTH.coat, {folds: TRUNK_FOLDS, shadow: 0.35});
 
   const pelvis = trunkPiece(shape, s, 1.8, 0.67, 1);
   art.trousers = painter.shape(outline(pelvis, 0, 3.4 * s), CLOTH.trousers, {tension: 0.4});
@@ -86,6 +104,13 @@ function torsoArt(painter, spec, J) {
     [pelvis[0][2], pelvis[0][0] + 2.2 * s]], CLOTH.trousers.line, {width: 1.2});
   art.trousers += painter.line([[mid(pelvis[1]) + 6 * s, pelvis[0][0] + 4 * s],
     [mid(pelvis[1]) + 8 * s, pelvis.at(-1)[0] - 4 * s]], CLOTH.trousers.dark, {width: 0.9, opacity: 0.7});
+
+  // A back pocket and the belt loops.
+  const seat = pelvis[Math.floor(pelvis.length * 0.4)];
+  art.trousers += painter.shape([[seat[1] + 4 * s, seat[0]], [seat[1] + 13 * s, seat[0] + 0.8 * s],
+    [seat[1] + 12.4 * s, seat[0] + 10 * s],
+    [seat[1] + 8 * s, seat[0] + 12 * s], [seat[1] + 4 * s, seat[0] + 9.4 * s]], CLOTH.trousers,
+      {sharp: true, flat: true, width: 0.7});
 
   const vest = trunkPiece(shape, s, 3.6, 0.05, 0.7);
   art.improvised = painter.shape(outline(vest, 0, 0), CLOTH.leather, {tension: 0.3});
@@ -134,16 +159,6 @@ function torsoArt(painter, spec, J) {
   return art;
 }
 
-function folds(painter, rows, s, colour) {
-  const a = rows[Math.floor(rows.length * 0.5)];
-  const b = rows[Math.floor(rows.length * 0.72)];
-  const c = rows.at(-1);
-  return painter.line([[mid(a) + 6 * s, a[0]], [mid(b) + 9 * s, b[0]], [mid(c) + 5 * s, c[0] - 3 * s]], colour,
-    {width: 1, opacity: 0.55})
-    + painter.line([[mid(a) - 8 * s, a[0] + 4 * s], [mid(b) - 9 * s, b[0] + 2 * s], [mid(c) - 6 * s, c[0] - 3 * s]],
-      colour, {width: 1, opacity: 0.45});
-}
-
 function strap(painter, rows, s, tones) {
   const first = rows[0];
   const third = rows[Math.min(rows.length - 1, 3)];
@@ -189,6 +204,83 @@ function packArt(painter, spec, J, large) {
     y2: Math.ceil(box.y2 + 4)}};
 }
 
+// The pack hanging in front of the body, seen a little from the front: the bag with its opening, and the flap that
+// turns
+// on the edge nearest the body. Both are drawn where the pack bone rests, so the bone carries them.
+function packFront(painter, spec, J, large) {
+  const s = spec.scale;
+  const [w, h] = large ? [46, 68] : [38, 52];
+  const edge = 41 - w;
+  const at = ([x, y, sharp]) => [J.pack[0] + (x + edge) * s, J.pack[1] + y * s, sharp];
+  const tones = large ? CLOTH.field : CLOTH.canvas;
+  const lip = [[4, 4.4], [w * 0.32, 8.6], [w * 0.66, 9.4], [w - 2, 6]];
+  // The mouth lies behind the hand: the turned rear edge, the dark inside and a cloth that looks out.
+  let mouth = painter.shape([[3.4, 6, 1], [5, 0.6], [w * 0.4, -3], [w - 6, -1.4], [w - 1.4, 7, 1], [w * 0.6, 13],
+    [w * 0.3, 12.6]]
+    .map(at), tones, {tension: 0.4});
+  mouth += painter.patch([[5.6, 6], [8, 1.6], [w * 0.42, -0.8], [w - 7, 0.8], [w - 3.4, 7], [w * 0.6, 12],
+    [w * 0.3, 11.6]].map(at),
+    '#241c15');
+  mouth += painter.patch([[w * 0.2, 9], [w * 0.24, 2.4], [w * 0.4, 1], [w * 0.52, 3.6], [w * 0.5, 10]].map(at),
+    '#7f8b7a');
+  // The front wall with its turned upper edge, a pocket with a flap and a button, seams and folds.
+  let bag = painter.shape([...lip.map(([x, y], index) => [x, y, index === 0 || index === 3 ? 1 : 0]),
+    [w + 0.4, h * 0.36],
+    [w, h * 0.68], [w - 3, h - 5], [w * 0.8, h], [w * 0.3, h + 0.6], [5, h - 4], [2, h * 0.7],
+      [1.4, h * 0.36]].map(at), tones,
+  {tension: 0.45});
+  bag += painter.line(lip.map(([x, y]) => at([x + (x < w / 2 ? 1 : -1), y + 2.6])), tones.light,
+    {width: 1.2, opacity: 0.65});
+  bag += painter.line(lip.map(([x, y]) => at([x + (x < w / 2 ? 1 : -1), y + 5])), tones.line,
+    {width: 0.7, opacity: 0.5});
+  const [top, low] = [h * 0.5, h * 0.88];
+  bag += painter.shape([[w * 0.2, top + 3], [w * 0.8, top + 2.4], [w * 0.83, low - 3], [w * 0.75, low],
+    [w * 0.26, low + 0.4],
+    [w * 0.18, low - 3]].map(at), palette(shade(tones.base, -0.08)), {tension: 0.25, width: 0.8});
+  bag += painter.shape([[w * 0.17, top], [w * 0.83, top - 0.8], [w * 0.84, top + 7], [w * 0.52, top + 11],
+    [w * 0.18, top + 8]]
+    .map(at), tones, {tension: 0.22, width: 0.8});
+  bag += painter.circle(...at([w * 0.52, top + 7.4]), 1.3 * s, CLOTH.steel.base, {stroke: tones.line, width: 0.5});
+  for (const fold of [[[5, h * 0.24], [8, h * 0.38], [7, h * 0.5]], [[w - 4, h * 0.22], [w - 7, h * 0.34],
+    [w - 6, h * 0.44]],
+    [[w * 0.42, h * 0.27], [w * 0.5, h * 0.36], [w * 0.62, h * 0.3]]]) {
+    bag += painter.line(fold.map(at), tones.dark, {width: 1.1, opacity: 0.6});
+  }
+  if (large) {
+    bag += painter.shape([[4, h - 5], [w - 2, h - 6], [w + 1.6, h + 1], [w - 2, h + 7], [4, h + 8],
+      [0, h + 1.4]].map(at),
+      palette('#7d6a55'), {tension: 0.45});
+    for (const x of [w * 0.26, w * 0.76]) {
+      bag += painter.line([[x, h - 6], [x + 0.6, h + 7.4]].map(at), '#3d3026', {width: 1.8});
+    }
+  }
+  // The flap lies over the mouth and turns on the edge away from the body.
+  const flap = painter.shape([[1, 4], [4, -2], [w * 0.4, -4.6], [w - 5, -3], [w + 1, 3.4], [w + 0.6, 12], [w - 3, 19],
+    [w * 0.5, 22.6],
+    [4, 19.6], [0.6, 12]].map(at), tones, {tension: 0.45})
+    + painter.line([[3.4, 15.4], [w * 0.5, 19], [w - 2.6, 15]].map(at), tones.dark, {width: 0.9, opacity: 0.7})
+    + painter.line([[5, 3], [w * 0.4, 0], [w - 7, 1.4]].map(at), tones.light, {width: 1.6, opacity: 0.5})
+    + painter.line([[w * 0.5, 9], [w * 0.5, 27]].map(at), CLOTH.belt.base, {width: 3})
+    + painter.shape([[w * 0.5 - 2.6, 18.4], [w * 0.5 + 2.6, 18.4], [w * 0.5 + 2.6, 23], [w * 0.5 - 2.6, 23]].map(at),
+      CLOTH.steel,
+      {sharp: true, width: 0.6});
+  const box = (x1, y1, x2, y2) => {
+    const [a, b] = [at([x1, y1]), at([x2, y2])];
+    return {x1: Math.floor(a[0]), y1: Math.floor(a[1]), x2: Math.ceil(b[0]), y2: Math.ceil(b[1])};
+  };
+  return {
+    mouth: {svg: mouth, box: box(-2, -7, w + 4, 18)}, bag: {svg: bag, box: box(-3, 0, w + 5, h + 12)},
+    flap: {svg: flap, box: box(-3, -8, w + 5, 31)}, strap: at([4, 6]),
+  };
+}
+
+function slingArt(painter) {
+  return '<rect x="0" y="0" width="8" height="40" fill="' + CLOTH.belt.line
+    + '"/><rect x="1.4" y="0" width="5.2" height="40"'
+    + ' fill="' + CLOTH.belt.base + '"/>' + painter.line([[2.6, 0], [2.6, 40]], CLOTH.belt.light,
+      {width: 0.7, opacity: 0.8});
+}
+
 // Arm pieces for the near arm; the far arm reuses the same art.
 function armArt(painter, spec, J) {
   const s = spec.scale;
@@ -198,12 +290,19 @@ function armArt(painter, spec, J) {
   art.shirt = painter.shape(outline(short, 3.4 * s, 0), CLOTH.shirt, {tension: 0.4});
   art.shirt += painter.line([[short.at(-1)[1], short.at(-1)[0] - 2 * s], [short.at(-1)[2], short.at(-1)[0] - 2 * s]],
     CLOTH.shirt.line, {width: 0.8, opacity: 0.7});
+  art.shirt += drape(painter, short, CLOTH.shirt, {folds: SLEEVE_FOLDS, worn: [[[0.08, 0.45], [0.1, 0.8], [0.4, 0.86],
+    [0.36, 0.5]]]});
   const long = slice(inflate(rows, 2.8 * s), rows[0][0], J.wrist[1] - 1 * s);
   art.coat = painter.shape(outline(long, 3.8 * s, 0), CLOTH.coat, {tension: 0.4});
   art.coat += painter.line([[long.at(-1)[1], long.at(-1)[0] - 4 * s], [long.at(-1)[2], long.at(-1)[0] - 4 * s]],
     CLOTH.coat.line, {width: 0.9});
   art.coat += painter.line([[J.elbow[0] - 6 * s, J.elbow[1] - 3 * s], [J.elbow[0] - 1 * s, J.elbow[1] + 1 * s],
     [J.elbow[0] + 3 * s, J.elbow[1] - 2 * s]], CLOTH.coat.dark, {width: 1, opacity: 0.6});
+  art.coat += drape(painter, long, CLOTH.coat, {
+    folds: [[[0.3, 0.05], [0.38, 0.6], [0.38, 0.06]], [[0.47, 0.96], [0.52, 0.4], [0.56, 0.95]],
+      [[0.6, 0.04], [0.68, 0.6], [0.68, 0.06]],
+      [[0.84, 0.97], [0.88, 0.4], [0.92, 0.96]]], shadow: 0.35,
+  });
   const pad = slice(inflate(rows, 4.2 * s), rows[0][0], lerp(J.shoulder[1], J.elbow[1], 0.42));
   art.plated = painter.shape(outline(pad, 4.6 * s, 0), CLOTH.plate, {tension: 0.4});
   art.plated += painter.line([[pad[1][1], lerp(pad[0][0], pad.at(-1)[0], 0.55)],
@@ -216,7 +315,7 @@ function armArt(painter, spec, J) {
     art.improvised += painter.line([[guard[0][1], y], [guard[0][2], y]], '#c9b98e', {width: 1, opacity: 0.8});
   }
   const cuff = slice(inflate(rows, 2.4 * s), J.wrist[1] - 9 * s, J.wrist[1] + 1 * s);
-  art.gloves = painter.shape(swell(handPoints(spec, J, [0, 0]), 1.5 * s), CLOTH.gloves, {tension: 0.45});
+  art.gloves = drawHand(painter, spec, J, [0, 0], CLOTH.gloves, 1.4);
   art.gloves += painter.shape(outline(cuff, 0, 0), CLOTH.gloves, {tension: 0.3});
   art.gloves += painter.line([[cuff[0][1], cuff[0][0] + 2 * s], [cuff[0][2], cuff[0][0] + 2 * s]], CLOTH.gloves.light,
     {width: 0.9, opacity: 0.7});
@@ -235,18 +334,40 @@ function legArt(painter, spec, J) {
     CLOTH.trousers.dark, {width: 1, opacity: 0.5});
   art.trousers += painter.line(full.slice(1, -1).map((row) => [mid(row) + 1.5 * s, row[0]]), CLOTH.trousers.dark,
     {width: 0.8, opacity: 0.35});
+  art.trousers += drape(painter, full, CLOTH.trousers, {
+    folds: [[[0.06, 0.98], [0.11, 0.5], [0.13, 0.97]], [[0.13, 0.96], [0.2, 0.62], [0.19, 0.97]],
+      [[0.46, 0.04], [0.5, 0.5], [0.52, 0.05]],
+      [[0.53, 0.05], [0.59, 0.42], [0.58, 0.05]], [[0.66, 0.97], [0.7, 0.42], [0.73, 0.96]], [[0.7, 0.04], [0.76, 0.6],
+        [0.75, 0.06]]],
+    worn: [[[0.42, 0.66], [0.45, 0.93], [0.54, 0.93], [0.56, 0.68]], [[0.14, 0.5], [0.16, 0.78], [0.34, 0.78],
+      [0.32, 0.52]]],
+  });
   const shaft = slice(inflate(rows, 2.6 * s), lerp(J.knee[1], J.ankle[1], 0.5), J.ankle[1]);
-  const foot = swell(footPoints(spec, J, [0, 0]), 1.8 * s).map((point) => [point[0], Math.min(0, point[1]),
-    point[2]]);
-  art.boots = painter.shape(foot, CLOTH.boots, {tension: 0.42});
+  const k = s * Math.sqrt(spec.limb);
+  const foot = (points) => points.map(([x, y, sharp]) => [J.ankle[0] + x * k, y * s, sharp]);
+  art.boots = painter.shape(foot([[-8.4, -15], [6, -15], [9.6, -11.6], [15, -9], [21, -8], [26.4, -6.6], [29.2, -3.8],
+    [28.6, -1.4], [27.6, 0, 1], [-8.6, 0, 1], [-10, -3.4], [-9.6, -9]]), CLOTH.boots, {tension: 0.45});
+  // The toe cap, the tongue under the laces and the sole with its heel.
+  art.boots += painter.patch(foot([[20.4, -7.4], [25.8, -6], [28.2, -3.6], [27.6, -2.4], [19, -2.4], [18.6, -5]]),
+    CLOTH.boots.light, {opacity: 0.35});
+  art.boots += painter.line(foot([[20.2, -7.6], [18.4, -5], [18.8, -2.4]]), CLOTH.boots.line, {width: 0.9});
+  art.boots += painter.line(foot([[-8.6, -7], [-4, -8.6], [0, -6.4], [1, -2.6]]), CLOTH.boots.line,
+    {width: 0.8, opacity: 0.7});
+  art.boots += painter.patch(foot([[-9.4, -2.6, 1], [28.8, -2.6, 1], [27.8, 0, 1], [4, 0, 1], [2.6, -0.9, 1],
+    [-1, -0.9, 1], [-2, 0, 1],
+    [-8.8, 0, 1]]), '#1d1712', {sharp: true});
   art.boots += painter.shape(outline(shaft, 0, 0), CLOTH.boots, {tension: 0.3});
-  const box = bounds(foot);
-  art.boots += painter.line([[box.x1 + 2 * s, -1.2 * s], [box.x2 - 1 * s, -1.2 * s]], '#1d1712', {width: 2.4 * s});
+  art.boots += drape(painter, shaft, CLOTH.boots, {folds: [[[0.6, 0.04], [0.72, 0.55], [0.74, 0.05]]],
+    worn: [[[0.1, 0.5], [0.12, 0.8], [0.8, 0.8], [0.7, 0.55]]]});
+  for (const [x, y] of [[8, -11], [12, -9]]) {
+    art.boots += painter.line(foot([[x - 1.6, y + 3], [x + 1.4, y + 0.8]]), '#8b7a66', {width: 0.8});
+  }
   art.boots += painter.line([[shaft[0][1], shaft[0][0] + 2 * s], [shaft[0][2], shaft[0][0] + 2 * s]],
     CLOTH.boots.light, {width: 0.9, opacity: 0.7});
   for (const t of [0.35, 0.6, 0.85]) {
     const y = lerp(shaft[0][0], shaft.at(-1)[0], t);
-    art.boots += painter.line([[shaft[0][2] - 5 * s, y], [shaft[0][2] - 1 * s, y + 1 * s]], '#8b7a66',
+    const edge = slice(shaft, y, y + 0.1)[0][2];
+    art.boots += painter.line([[edge - 6.4 * s, y - 0.6 * s], [edge - 2 * s, y + 0.6 * s]], '#8b7a66',
       {width: 0.8});
   }
   return art;
@@ -351,16 +472,39 @@ function heldArt(painter) {
   bow += painter.shape([...outer, ...inner], CLOTH.wood, {tension: 0.4, vertical: true, width: 0.8});
   bow += painter.shape([[-3, -9], [3, -9], [3, 9], [-3, 9]], CLOTH.darkWood, {tension: 0.3, vertical: true});
   items['IT-07'] = {svg: bow, box: [-BRACE - 4, -88, 6, 88], angle: 0, bow: true};
-  items.arrow = {svg: arrowShape(painter, -BRACE, 0, 80), box: [-BRACE - 2, -7, -BRACE + 84, 7], angle: 0};
+  items.arrow = {svg: arrowShape(painter, -BRACE, 0, ARROW), box: [-BRACE - 2, -7, -BRACE + ARROW + 4, 7], angle: 0};
   items.string = {svg: '<rect x="0" y="0" width="8" height="8" fill="#d8ceb4"/>', box: [0, 0, 8, 8], angle: 0};
   return items;
 }
+
+// The length of an arrow in rig pixels: a little longer than the draw, so its head stays in front of the bow.
+const ARROW = 112;
 
 function arrowShape(painter, x, y, length) {
   return painter.line([[x, y], [x + length - 6, y]], '#3a2c1c', {width: 4, sharp: true})
     + painter.line([[x, y], [x + length - 6, y]], '#e2cd9c', {width: 2.6, sharp: true})
     + painter.patch([[x + length - 10, y - 4], [x + length, y], [x + length - 10, y + 4]], '#8e959c',
       {sharp: true})
+    + painter.patch([[x + 1, y], [x + 4, y - 5], [x + 15, y - 5], [x + 12, y]], '#b9473e', {sharp: true})
+    + painter.patch([[x + 1, y], [x + 4, y + 5], [x + 15, y + 5], [x + 12, y]], '#d9d2c2', {sharp: true});
+}
+
+// The stuck arrow in the box of the flying one, so the game shows either at the same place.
+function stuckArt(painter) {
+  return {svg: stuckShape(painter, -BRACE, 0, ARROW), box: [-BRACE - 2, -7, -BRACE + ARROW + 4, 7]};
+}
+
+// An arrow that has struck: the head is gone in the wood, the shaft ends in a dark hole with a few splinters.
+function stuckShape(painter, x, y, length) {
+  const end = x + length - 15;
+  return painter.patch([[end - 3, y - 4.4], [end + 2.6, y - 5.6], [end + 5, y - 0.4], [end + 2, y + 5.4],
+    [end - 3.4, y + 4]], '#2a2018',
+    {opacity: 0.75})
+    + painter.line([[x, y], [end, y]], '#3a2c1c', {width: 4, sharp: true})
+    + painter.line([[x, y], [end, y]], '#e2cd9c', {width: 2.6, sharp: true})
+    + painter.line([[end - 1, y - 2.6], [end + 5.4, y - 6.2]], '#c7a875', {width: 1.3})
+    + painter.line([[end - 1, y + 2.6], [end + 4.6, y + 6]], '#c7a875', {width: 1.3})
+    + painter.line([[end + 1, y - 1], [end + 1.6, y + 2]], '#1d1610', {width: 1.6})
     + painter.patch([[x + 1, y], [x + 4, y - 5], [x + 15, y - 5], [x + 12, y]], '#b9473e', {sharp: true})
     + painter.patch([[x + 1, y], [x + 4, y + 5], [x + 15, y + 5], [x + 12, y]], '#d9d2c2', {sharp: true});
 }
@@ -381,4 +525,4 @@ function place(item, spec, J, shift) {
   };
 }
 
-module.exports = {CLOTH, armArt, headArt, heldArt, legArt, packArt, place, torsoArt};
+module.exports = {CLOTH, armArt, headArt, heldArt, legArt, packArt, packFront, place, slingArt, stuckArt, torsoArt};

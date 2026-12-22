@@ -83,7 +83,7 @@ internal sealed class InventoryPaneFigure : IDisposable
                     .AsString()), value: out bool tinted))
             {
                 layer.Visible = true;
-                layer.SelfModulate = tinted ? RigActor.BrokenTint : Colors.White;
+                layer.SelfModulate = tinted ? RigLayers.BrokenTint : Colors.White;
             }
             else
             {

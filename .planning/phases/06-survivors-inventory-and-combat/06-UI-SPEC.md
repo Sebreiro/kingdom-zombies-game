@@ -10,7 +10,7 @@ created: "2026-11-24"
 
 # Phase 06 — UI Design Contract
 
-**Amended 2026-12-22 (quick 261222-i0x):** [specification 17.5](../../../specs/0.1/initial-spec.md#175-in-game-screens-in-the-last-camp-style-2026-12-22-quick-261222-i0x) replaces these parts of this contract for the screens inside a run: the panel frames and column widths, the 32px cells (now 44px), the wooden frames and the color table, and the 16px minimum text size for item tiles, equipment slot labels and quick slot numbers. The behavior, the wording and the keyboard focus order below stay in force.
+**Amended 2026-12-22 (quick 261222-i0x):** [specification 17.6](../../../specs/0.1/initial-spec.md#176-in-game-screens-in-the-last-camp-style-2026-12-22-quick-261222-i0x) replaces these parts of this contract for the screens inside a run: the panel frames and column widths, the 32px cells (now 44px), the wooden frames and the color table, and the 16px minimum text size for item tiles, equipment slot labels and quick slot numbers. The behavior, the wording and the keyboard focus order below stay in force.
 
 ## Authority and delivery boundary
 

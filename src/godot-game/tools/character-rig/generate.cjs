@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 
-// Generates the character rigs: one SVG sheet and one rig scene per humanoid body, the flying arrow, the inventory
-// icons of the items, and the content documents that deliver them (body packs, item fits, clip library, bow).
+// Generates the character rigs: one SVG sheet and one rig scene per humanoid body, the flying and the stuck arrow, the
+// inventory icons of the items, and the content documents that deliver them (body packs, item fits, clip library, bow).
 //
 //   node generate.cjs --write            write the generated files into the game
 //   node generate.cjs --check            fail if a generated file differs from the tool's output
@@ -58,8 +58,10 @@ function outputs(resourceDir, game = GAME) {
     files.set(spec.file + '.svg.import', importText('res://' + resourceDir + '/' + spec.file + '.svg'));
     files.set(spec.file + '.tscn', body.scene);
   }
-  files.set('arrow.svg', arrow());
-  files.set('arrow.svg.import', importText('res://' + resourceDir + '/arrow.svg'));
+  for (const [name, stuck] of [['arrow.svg', false], ['arrow-stuck.svg', true]]) {
+    files.set(name, arrow(stuck));
+    files.set(name + '.import', importText('res://' + resourceDir + '/' + name));
+  }
   const items = JSON.parse(fs.readFileSync(path.join(game, 'content/config/items.json'), 'utf8')).definitions;
   const sheet = iconSheet(items);
   files.set('icons.svg', sheet.svg);

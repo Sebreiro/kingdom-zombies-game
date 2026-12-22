@@ -16,7 +16,7 @@ const {draws} = require('../../tools/lan-checks/rendered.cjs');
 const {named, within, title, key, actor, own, external} = run;
 
 // ---------------------------------------------------------------------------------------------------------------
-// Screen geometry at 1280x720 (07-UI-SPEC "Screen bands", 07-13, 07-24, 07-25; spec 17.5 for the inventory and the camp
+// Screen geometry at 1280x720 (07-UI-SPEC "Screen bands", 07-13, 07-24, 07-25; spec 17.6 for the inventory and the camp
 // window), as rect edges in screen pixels. Surface is the panel area; bag windows and item menus stay in it too.
 
 const rect = (left, top, width, height) => Object.freeze({left, top, right: left + width, bottom: top + height});
@@ -62,7 +62,7 @@ function inside(entry, region) {
 const drawnBox = entry => Object.hasOwn(entry, 'drawn') ? entry.drawn : edges(entry);
 
 // D-21 (UA-1 rejected), UIC-10, UIC-12: a living survivor's HUD action row stays visible, unclipped and inside its band,
-// and no site panel or cue control draws over it (D-32: its drawn extent, not its rect). Spec 17.5: the inventory and the
+// and no site panel or cue control draws over it (D-32: its drawn extent, not its rect). Spec 17.6: the inventory and the
 // camp window are full screens that hide the row; under them no part of it may show, health and stamina stay in the top
 // row, and every control stays in its band. A draw without a HUD is not judged.
 function actionRowUncovered(draw) {
@@ -76,7 +76,7 @@ function actionRowUncovered(draw) {
   return !shown.some(entry => panelLayers.test(entry.path) && drawnBox(entry) && crosses(drawnBox(entry), ActionRow));
 }
 
-// UA-2, spec 17.5: the four tabs and Close camp of either header family (the camp Stash tab inside the workspace, the
+// UA-2, spec 17.6: the four tabs and Close camp of either header family (the camp Stash tab inside the workspace, the
 // other tabs in the camp window), at their measured positions. Null when any rule fails.
 function campHeader(draw) {
   const shown = visible(draw);
@@ -159,7 +159,7 @@ function openLayers(draw) {
     + shownCount(draw, /\/CloseBag_[^/]+$/);
 }
 
-// Closes every open panel layer with Escape, one acknowledged layer per press, without reaching the run menu.
+// Closes every open panel layer with Escape, one acknowledged layer per press, without opening the in-run menu.
 async function closePanels(state, peer) {
   for (let count = 0; count < 12; count++) {
     const before = run.last(peer);
@@ -553,7 +553,7 @@ async function windowCase(state) {
 
 // The Stash-tab layout changes of the default (not nearby-list) mode (07-13, 07-UI-SPEC "Stash tab"): no Nearby
 // inventories heading, the NearbyTarget button naming the preselected stash on the tape of the third panel at (808, 80),
-// and the Carried storage caption on the tape of its own panel at (424, 80), both unclipped (spec 17.5). The tape shows
+// and the Carried storage caption on the tape of its own panel at (424, 80), both unclipped (spec 17.6). The tape shows
 // upper case, so the letter case of the target is not judged. The Choose a nearby
 // inventory label is drawn only in nearby-list mode (07-31 Run 2 F33).
 function stashLayout(draw) {
@@ -578,7 +578,7 @@ function drawnInside(entry, region) {
     && box.right <= region.right + slack && box.bottom <= region.bottom + slack;
 }
 
-// UIC-10, D-04, spec 17.5: every camp window and workspace control draws inside its band (bandsKept); bag windows and
+// UIC-10, D-04, spec 17.6: every camp window and workspace control draws inside its band (bandsKept); bag windows and
 // item menus inside the camp Stash clamp. Judged on the drawn extent, not the full rect (D-32, 07-31 Run 2 F33: the
 // equipment labels' rects reached y 673 while their text ended by y 457).
 function clamped(draw) {
@@ -623,9 +623,9 @@ async function captured(state, peer) {
     runAction: clicked.input.runAction?.sequence ?? null, slot};
 }
 
-// E168: three Escapes close the item menu, then the bag window, then the camp window; the run menu never shows.
+// E168: three Escapes close the item menu, then the bag window, then the camp window; the in-run menu never opens.
 async function escapeCamp(state, peer) {
-  const menu = draw => visible(draw).some(entry => entry.path === 'Menu/Start');
+  const menu = draw => draw.input.runMenu?.Open === true || visible(draw).some(entry => entry.path === 'Menu/Start');
   const steps = [];
   for (const [step, done] of [
     ['close item menu', draw => draw.input.campWindow?.Open === true && !shownCount(draw, /\/ItemMenu\//)
@@ -638,7 +638,7 @@ async function escapeCamp(state, peer) {
     steps.push({step, drawFrame: after.drawFrame});
   }
   const rest = await settle(peer, run.last(peer), 30, 'drawn after the third Escape');
-  assert(!menu(rest) && !!rest.input.survivors?.World, 'the run menu never shows');
+  assert(!menu(rest) && !!rest.input.survivors?.World, 'the in-run menu never opens');
   return steps;
 }
 
@@ -656,7 +656,7 @@ async function peopleOpening(state, peer) {
 }
 
 // AC-41: on People with the window open, the clock steps to PhaseEndsAt - 25 000; the night warning shows and the
-// clock stays visible, unclipped and uncovered; Open inventory is hidden with the rest of the action row (spec 17.5).
+// clock stays visible, unclipped and uncovered; Open inventory is hidden with the rest of the action row (spec 17.6).
 async function warnedOpen(state, peer) {
   const people = await selectTab(state, peer, 'People');
   const ends = people.input.survivors.World.Clock.PhaseEndsAt;
@@ -1362,7 +1362,7 @@ const rosterOrder = draw => visible(draw).filter(entry => rosterRow.test(entry.p
 
 // UIC-17: when a roster row is not wholly drawn, Tab walks the roster from its first row to its last. Each press moves
 // the focus to the next row in tree order, the roster scrolls until that row is wholly drawn within the tab content at
-// y 112-592 (spec 17.5), and the header keeps its layout (headerKept) and the detail its left; a
+// y 112-592 (spec 17.6), and the header keeps its layout (headerKept) and the detail its left; a
 // roster whose rows are all wholly drawn fits.
 // Repair-17 review repair17R-WR-01: the walk starts on the first row in tree order (rosterOrder), brought into view
 // and clicked at its drawn centre through selectRow (F46: never the centre of a rect that does not draw), and presses
@@ -1676,7 +1676,7 @@ async function sitesCase(state) {
     chosen: chosen.drawFrame, steps: state.steps}, [panelShot, framed, completedShot]);
 }
 
-// E168, UIC-19: each Escape closes the named layer (site list, then site panel) and never shows the menu.
+// E168, UIC-19: each Escape closes the named layer (site list, then site panel) and never opens the in-run menu.
 async function escapeSite(state, peer, steps) {
   const taken = [];
   for (const step of steps) {
@@ -1685,7 +1685,7 @@ async function escapeSite(state, peer, steps) {
     const done = step === 'close site list'
       ? draw => !shownCount(draw, /\/SiteChoices\//) && shownCount(draw, /^SitePanel\//) > 0
       : draw => !shownCount(draw, /^SitePanel\//) && !draw.input.campWindow?.Site;
-    const after = await run.after(peer, draw => done(draw) && !found(draw, 'Menu/Start'), 'Escape ' + step,
+    const after = await run.after(peer, draw => done(draw) && !draw.input.runMenu?.Open && !found(draw, 'Menu/Start'), 'Escape ' + step,
       before.drawFrame);
     taken.push({step, drawFrame: after.drawFrame});
   }

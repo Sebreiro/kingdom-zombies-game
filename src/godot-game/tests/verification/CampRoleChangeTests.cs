@@ -34,7 +34,7 @@ public sealed class CampRoleChangeTests
         after.Inventory.Items.ToArray().ShouldBe(expected: [.. before.Inventory.Items.Where(predicate: item =>
                 item.Id != money.Id)]);
         after.Inventory.NextItemId.ShouldBe(expected: before.Inventory.NextItemId);
-        after.Population.Survivors.ToArray().ShouldBe(expected: [.. before.Population.Survivors.Select(
+        after.Population.Survivors.ToArray().ShouldBe(expected: [.. CampRecruitTests.Reaching(before: before).Select(
                 selector: survivor => survivor.Id is "survivor-03" ? survivor with { Role = "gatherer" } : survivor)]);
         after.Population.Leases.ShouldBe(expected: before.Population.Leases);
         after.Camp.People.Activities.ShouldBe(expected: before.Camp.People.Activities);

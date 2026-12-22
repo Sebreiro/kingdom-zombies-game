@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Camp;
@@ -16,7 +17,26 @@ internal sealed class FoundationRunRequests
         _owner = owner;
     }
 
-    internal (long sequence, string kind, string status, bool replayed)? RunActionFeedback { get; set; }
+    /// <summary>Gets or sets the newest result; each one also joins <see cref="RecentReceipts"/>.</summary>
+    internal (long sequence, string kind, string status, bool replayed)? RunActionFeedback
+    {
+        get;
+        set
+        {
+            field = value;
+            RecentReceipts = value is { } receipt ? [.. RecentReceipts.TakeLast(count: 7), receipt] : [];
+        }
+    }
+
+    /// <summary>
+    /// Gets the last eight results, oldest first, for the diagnostics: several requests can finish between two frames,
+    /// and the newest result alone would hide the others.
+    /// </summary>
+    internal ImmutableArray<(long sequence, string kind, string status, bool replayed)> RecentReceipts
+    {
+        get;
+        private set;
+    } = [];
 
     /// <summary>
     /// Gets the newest result of a priced camp command (FoundationCampProtocol.ActionKinds): the camp window resolves
@@ -35,19 +55,42 @@ internal sealed class FoundationRunRequests
         return SubmitRunMotion(direction: direction, sprint: false, jump: false);
     }
 
-    internal bool SubmitRunMotion(int direction, bool sprint, bool jump)
+    /// <summary>
+    /// Holds a movement. The look is the side the survivor faces, -1 or 1; 0 faces the direction of travel.
+    /// </summary>
+    internal bool SubmitRunMotion(int direction, bool sprint, bool jump, int look = 0)
     {
-        return direction is >= -1 and <= 1 && SubmitRunAction(kind: "move",
+        return direction is >= -1 and <= 1 && look is >= -1 and <= 1 && SubmitRunAction(kind: "move",
                 request: JsonSerializer.SerializeToElement(value: new
                 {
                     Direction = direction,
                     Sprint = sprint,
-                    Jump = jump
+                    Jump = jump,
+                    Look = look,
                 })) is
         {
             status: "Pending" or "Accepted" or "Overloaded" or "InsufficientStamina"
                     or "Airborne"
         };
+    }
+
+    /// <summary>
+    /// Draws the bow toward the aim or moves the aim of the running draw; without an aim it lets the string down.
+    /// </summary>
+    internal (long sequence, string status)? SubmitDraw((decimal x, decimal y)? aim)
+    {
+        return SubmitRunAction(kind: "draw", request: JsonSerializer.SerializeToElement(value: new
+        {
+            Drawn = aim.HasValue,
+            AimX = aim?.x,
+            AimY = aim?.y,
+        }));
+    }
+
+    /// <summary>Shows everybody that the survivor opens or closes its bag; it changes no item.</summary>
+    internal (long sequence, string status)? SubmitBag(bool open)
+    {
+        return SubmitRunAction(kind: "bag", request: JsonSerializer.SerializeToElement(value: new { Open = open }));
     }
 
     internal (long sequence, string status)? SubmitRunAction(string kind, JsonElement request)
@@ -252,7 +295,7 @@ internal sealed class FoundationRunRequests
             return;
         }
 
-        string purpose = kind is "move" ? "jump" : kind;
+        string purpose = kind switch { "move" => "jump", "draw" => "attack", _ => kind };
         if (FoundationHudState.BlockedNotice(kind: purpose, status: status) is { } text)
         {
             if (purpose is "jump")
@@ -264,7 +307,7 @@ internal sealed class FoundationRunRequests
                 ActionHudFeedback = (epoch, Link.Now(), purpose, text);
             }
         }
-        else if (kind is "attack" && status is "EmptyAmmo" && ActionHudFeedback is { kind: "attack" })
+        else if (purpose is "attack" && status is "EmptyAmmo" && ActionHudFeedback is { kind: "attack" })
         {
             ActionHudFeedback = null;
         }

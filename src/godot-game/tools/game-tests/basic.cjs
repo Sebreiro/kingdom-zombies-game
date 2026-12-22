@@ -12,13 +12,19 @@ const tools = 'src/godot-game/tools';
 const assemblyPath = 'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll';
 const testOptions = ['--no-ansi', '--progress', 'off', '--parallel', 'none', '--timeout', '240s'];
 // The node tests that basic.repository runs in every pull request: the catalog and runner tests, the proofs of the
-// verification runner's discovery guards, the Godot locator tests, which need no Godot, and the tests of the generated
-// interface sheet.
+// verification runner's discovery guards, the Godot locator tests, which need no Godot, the tests of the three
+// generators, which compare the committed character rigs, sounds and interface sheet with a new generation, and the
+// tests of what the network and survivors drivers decide without a game.
 const repositoryControls = [
   ...['basic.test.cjs', 'catalog.test.cjs', 'runner.test.cjs'].map(file => tools + '/game-tests/' + file),
   tools + '/verification/check.test.cjs',
   tools + '/godot-engine.test.cjs',
+  tools + '/character-rig/generate.test.cjs',
+  tools + '/character-audio/generate.test.cjs',
   tools + '/interface-art/generate.test.cjs',
+  tools + '/lan-checks/navigation.test.cjs',
+  tools + '/lan-checks/timing.test.cjs',
+  'src/godot-game/tests/scenarios/survivors-drivers.test.cjs',
 ];
 const operations = ['basic.strict-build', 'basic.repository', 'basic.pure', 'basic.headless'];
 
@@ -78,6 +84,8 @@ async function prepare(context, folder) {
   ], 240_000);
 }
 
+// The names must be ASCII: xunit shortens a theory argument of more than 50 characters with three middle dots, which a
+// Windows console garbles, so the listed name would differ from the reported one.
 function discoveredTests(output) {
   const { schemaVersion, tests } = JSON.parse(output);
   assert.equal(schemaVersion, 1, 'TEST_DISCOVERY_SCHEMA');
@@ -87,6 +95,7 @@ function discoveredTests(output) {
   for (const test of tests) {
     assert.match(test.uid, /^[0-9a-f]{64}$/, 'TEST_DISCOVERY_UID');
     assert.equal(typeof test.displayName, 'string', 'TEST_DISCOVERY_NAME');
+    assert.match(test.displayName, /^[\x20-\x7e]*$/, 'TEST_DISCOVERY_ASCII ' + test.displayName);
     assert.ok(test.displayName.trim() && !uids.has(test.uid) && !names.has(test.displayName), 'TEST_DISCOVERY_DUPLICATE');
     uids.add(test.uid);
     names.add(test.displayName);
@@ -183,7 +192,7 @@ async function executeBasic(context, ids) {
     } else {
       try {
         if (id === 'basic.repository') {
-          await command(context, folder, 'runner-controls', process.execPath, ['--test', ...repositoryControls], 90_000);
+          await command(context, folder, 'runner-controls', process.execPath, ['--test', ...repositoryControls], 180_000);
           await xunit(context, folder, ['--filter-trait', 'Check=repository'], { trait: ['Check', 'repository'], minimum: 2 });
         } else if (id === 'basic.pure') {
           await xunit(context, folder, ['--filter-trait', 'Tier=1']);

@@ -1,0 +1,144 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using Godot;
+using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Proofs;
+
+namespace KingdomZombies.Foundation.Rig;
+
+/// <summary>
+/// The layers of one rig that depend on the actor: what it wears and holds, the work tool, the nocked arrow, the pack
+/// that hangs in front, the expression, and the things that fall out of dying hands. A slot shows one item at a time.
+/// </summary>
+internal sealed class RigLayers
+{
+    /// <summary>The colour that darkens a worn layer whose item is broken.</summary>
+    internal static readonly Color BrokenTint = new(r: 0.55f, g: 0.5f, b: 0.5f);
+
+    internal RigLayers(Node2D rig, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        _gateway = gateway;
+        foreach (Node child in rig.GetNode<Node2D>(path: "Art").GetChildren())
+        {
+            if (child is Polygon2D layer && layer.HasMeta(name: "slot"))
+            {
+                string slot = layer.GetMeta(name: "slot").AsString();
+                string item = layer.GetMeta(name: "item").AsString();
+                if (!_slots.TryGetValue(key: slot, value: out Dictionary<string, List<Polygon2D>>? items))
+                {
+                    items = new Dictionary<string, List<Polygon2D>>(comparer: StringComparer.Ordinal);
+                    _slots.Add(key: slot, value: items);
+                }
+
+                if (!items.TryGetValue(key: item, value: out List<Polygon2D>? group))
+                {
+                    group = [];
+                    items.Add(key: item, value: group);
+                }
+
+                group.Add(item: layer);
+            }
+        }
+
+        _drops = new RigDrops(rig: rig, gateway: gateway);
+    }
+
+    /// <summary>Puts on what the actor wears; a broken piece is darker. What the hands hold can be put away.</summary>
+    internal void Wear(ImmutableArray<EquipmentProjectionLayer> layers, bool crowned)
+    {
+        _gateway.RequireThread();
+        _worn.Clear();
+        foreach (EquipmentProjectionLayer layer in layers)
+        {
+            _worn[layer.Slot] = layer.Item;
+            if (_slots.TryGetValue(key: layer.Slot, value: out Dictionary<string, List<Polygon2D>>? items)
+                    && items.TryGetValue(key: layer.Item, value: out List<Polygon2D>? group))
+            {
+                foreach (Polygon2D piece in group)
+                {
+                    piece.SelfModulate = layer.Broken ? BrokenTint : Colors.White;
+                }
+            }
+        }
+
+        foreach (string slot in _slots.Keys)
+        {
+            if (slot is not ("tool" or "left-arrow" or "right-arrow" or Expression or PackFront or "crown"))
+            {
+                Put(slot: slot, item: _worn.GetValueOrDefault(key: slot));
+            }
+        }
+
+        Put(slot: "crown", item: crowned ? "crown" : null);
+    }
+
+    /// <summary>Shows what the hands and the face do in this frame.</summary>
+    internal void Show(RigFrame frame)
+    {
+        _gateway.RequireThread();
+        string? pack = _worn.GetValueOrDefault(key: "backpack");
+        Put(slot: "backpack", item: frame.PackFront ? null : pack);
+        Put(slot: PackFront, item: frame.PackFront ? pack : null);
+        Put(slot: "left", item: frame.HideLeft ? null : _worn.GetValueOrDefault(key: "left"));
+        Put(slot: "right", item: frame.HideRight ? frame.Food : _worn.GetValueOrDefault(key: "right"));
+        Put(slot: "tool", item: frame.Tool);
+        Put(slot: "left-arrow", item: frame.LeftArrow ? Arrow : null);
+        Put(slot: "right-arrow", item: frame.RightArrow ? Arrow : null);
+        Put(slot: Expression, item: frame.Expression);
+        if (frame.Drop > 0)
+        {
+            _drops.Fall(held: Held(slot: "left"), left: true, progress: frame.Drop);
+            _drops.Fall(held: Held(slot: "right"), left: false, progress: frame.Drop);
+        }
+    }
+
+    private const string Arrow = "IT-02";
+    private const string Expression = "expression";
+    private const string PackFront = "backpack-front";
+
+    private readonly MainThreadGateway _gateway;
+    private readonly RigDrops _drops;
+    private readonly Dictionary<string, Dictionary<string, List<Polygon2D>>> _slots =
+            new(comparer: StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _worn = new(comparer: StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _shown = new(comparer: StringComparer.Ordinal);
+
+    private List<Polygon2D>? Held(string slot)
+    {
+        return _worn.TryGetValue(key: slot, value: out string? item)
+                && _slots.TryGetValue(key: slot, value: out Dictionary<string, List<Polygon2D>>? items)
+                ? items.GetValueOrDefault(key: item) : null;
+    }
+
+    /// <summary>Shows one item of a slot, or none; a slot that already shows it costs nothing.</summary>
+    private void Put(string slot, string? item)
+    {
+        string? shown = _shown.GetValueOrDefault(key: slot);
+        if (StringComparer.Ordinal.Equals(x: shown, y: item)
+                || !_slots.TryGetValue(key: slot, value: out Dictionary<string, List<Polygon2D>>? items))
+        {
+            return;
+        }
+
+        Reveal(group: shown is null ? null : items.GetValueOrDefault(key: shown), visible: false);
+        Reveal(group: item is null ? null : items.GetValueOrDefault(key: item), visible: true);
+        if (item is null)
+        {
+            _ = _shown.Remove(key: slot);
+        }
+        else
+        {
+            _shown[slot] = item;
+        }
+    }
+
+    private static void Reveal(List<Polygon2D>? group, bool visible)
+    {
+        foreach (Polygon2D layer in group ?? [])
+        {
+            layer.Visible = visible;
+        }
+    }
+}

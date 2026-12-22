@@ -28,14 +28,51 @@
     "gameplayEvents": 0,
     "meleeDurations": "fractions-of-configured-accepted-interval",
     "source": "content/config/combat.json",
-    "contactFraction": 0.32,
-    "flinchSeconds": 0.25,
-    "gait": "the cycle turns with the distance covered; walk, jog and run blend by speed"
+    "contactFraction": {
+      "punch": 0.18,
+      "thrust": 0.18,
+      "swing": 0.21,
+      "second": 0.49
+    },
+    "workContactSeconds": {
+      "hammer": 0.5,
+      "chop": 0.45
+    },
+    "packFrontSeconds": {
+      "bag_open": 0.2,
+      "bag_close": 0.24
+    },
+    "flinchSeconds": {
+      "from": 0.02,
+      "peak": 0.07,
+      "until": 0.3
+    },
+    "gait": "the cycle turns with the distance covered; walk, jog and run blend by speed; phase 0: near foot down"
   },
   "clips": {
     "idle": {
-      "seconds": 3,
+      "seconds": 6,
       "loop": true
+    },
+    "idle_tired": {
+      "seconds": 6,
+      "loop": true
+    },
+    "idle_ready": {
+      "seconds": 6,
+      "loop": true
+    },
+    "fidget_a": {
+      "seconds": 3.2,
+      "loop": false
+    },
+    "fidget_b": {
+      "seconds": 3.2,
+      "loop": false
+    },
+    "fidget_c": {
+      "seconds": 3.2,
+      "loop": false
     },
     "walk": {
       "seconds": 1,
@@ -49,68 +86,116 @@
       "seconds": 1,
       "loop": true
     },
+    "back": {
+      "seconds": 1,
+      "loop": true
+    },
+    "turn": {
+      "seconds": 1,
+      "loop": false
+    },
+    "skid": {
+      "seconds": 0.3,
+      "loop": false
+    },
     "jump": {
       "seconds": 0.8,
       "loop": false
     },
-    "strike_none_punch": {
+    "land": {
+      "seconds": 0.3,
+      "loop": false
+    },
+    "strike_right_punch_a": {
       "seconds": 1,
       "loop": false
     },
-    "strike_none_thrust": {
+    "strike_right_punch_b": {
       "seconds": 1,
       "loop": false
     },
-    "strike_none_swing": {
+    "strike_right_swing_a": {
       "seconds": 1,
       "loop": false
     },
-    "strike_punch_none": {
+    "strike_right_swing_b": {
       "seconds": 1,
       "loop": false
     },
-    "strike_punch_punch": {
+    "strike_right_thrust_a": {
       "seconds": 1,
       "loop": false
     },
-    "strike_punch_thrust": {
+    "strike_right_thrust_b": {
       "seconds": 1,
       "loop": false
     },
-    "strike_punch_swing": {
+    "strike_left_punch_a": {
       "seconds": 1,
       "loop": false
     },
-    "strike_thrust_none": {
+    "strike_left_punch_b": {
       "seconds": 1,
       "loop": false
     },
-    "strike_thrust_punch": {
+    "strike_left_swing_a": {
       "seconds": 1,
       "loop": false
     },
-    "strike_thrust_thrust": {
+    "strike_left_swing_b": {
       "seconds": 1,
       "loop": false
     },
-    "strike_thrust_swing": {
+    "strike_left_thrust_a": {
       "seconds": 1,
       "loop": false
     },
-    "strike_swing_none": {
+    "strike_left_thrust_b": {
       "seconds": 1,
       "loop": false
     },
-    "strike_swing_punch": {
+    "strike_both_thrust_thrust": {
       "seconds": 1,
       "loop": false
     },
-    "strike_swing_thrust": {
+    "strike_both_thrust_swing": {
       "seconds": 1,
       "loop": false
     },
-    "strike_swing_swing": {
+    "strike_both_swing_thrust": {
       "seconds": 1,
+      "loop": false
+    },
+    "strike_both_swing_swing": {
+      "seconds": 1,
+      "loop": false
+    },
+    "spit": {
+      "seconds": 1,
+      "loop": false
+    },
+    "bag_open": {
+      "seconds": 0.55,
+      "loop": false
+    },
+    "bag_search": {
+      "seconds": 2,
+      "loop": true
+    },
+    "bag_close": {
+      "seconds": 0.4,
+      "loop": false
+    },
+    "pocket_open": {
+      "seconds": 0.55,
+      "loop": false
+    },
+    "pocket_search": {
+      "seconds": 2,
+      "loop": true
+    },
+    "pocket_close": {
+      "seconds": 0.4,
       "loop": false
     },
     "hammer": {
@@ -133,16 +218,12 @@
       "seconds": 1,
       "loop": false
     },
-    "spit": {
-      "seconds": 1,
-      "loop": false
-    },
     "sit": {
-      "seconds": 3,
+      "seconds": 4,
       "loop": true
     },
     "gather": {
-      "seconds": 1,
+      "seconds": 2,
       "loop": true
     },
     "death": {
@@ -150,6 +231,14 @@
       "loop": false
     },
     "flinch": {
+      "seconds": 0.1,
+      "loop": false
+    },
+    "tired": {
+      "seconds": 0.1,
+      "loop": false
+    },
+    "lean": {
       "seconds": 0.1,
       "loop": false
     }
@@ -160,39 +249,80 @@
       "inputs": [
         "idle",
         "move",
-        "air"
+        "air",
+        "back",
+        "land",
+        "skid",
+        "turn",
+        "fidget"
       ],
-      "gaitBlend": "Gait",
+      "fadeSeconds": 0.1,
+      "idleBlend": {
+        "node": "Idle",
+        "points": {
+          "idle_tired": -1,
+          "idle": 0,
+          "idle_ready": 1
+        }
+      },
+      "gaitBlend": {
+        "node": "Gait",
+        "points": {
+          "walk": 0,
+          "jog": 1,
+          "run": 2
+        }
+      },
+      "fidgets": {
+        "transition": "Fidget",
+        "inputs": [
+          "fidget_a",
+          "fidget_b",
+          "fidget_c"
+        ]
+      },
       "seeks": [
         "IdleSeek",
         "GaitSeek",
-        "JumpSeek"
+        "JumpSeek",
+        "BackSeek",
+        "LandSeek",
+        "SkidSeek",
+        "TurnSeek",
+        "FidgetSeek"
       ]
     },
     "upperBody": {
       "transition": "Act",
       "inputs": [
-        "strike_none_punch",
-        "strike_none_thrust",
-        "strike_none_swing",
-        "strike_punch_none",
-        "strike_punch_punch",
-        "strike_punch_thrust",
-        "strike_punch_swing",
-        "strike_thrust_none",
-        "strike_thrust_punch",
-        "strike_thrust_thrust",
-        "strike_thrust_swing",
-        "strike_swing_none",
-        "strike_swing_punch",
-        "strike_swing_thrust",
-        "strike_swing_swing",
+        "strike_right_punch_a",
+        "strike_right_punch_b",
+        "strike_right_thrust_a",
+        "strike_right_thrust_b",
+        "strike_right_swing_a",
+        "strike_right_swing_b",
+        "strike_left_punch_a",
+        "strike_left_punch_b",
+        "strike_left_thrust_a",
+        "strike_left_thrust_b",
+        "strike_left_swing_a",
+        "strike_left_swing_b",
+        "strike_both_thrust_thrust",
+        "strike_both_thrust_swing",
+        "strike_both_swing_thrust",
+        "strike_both_swing_swing",
+        "spit",
         "hammer",
         "chop",
         "carry",
         "reach",
         "eat",
-        "spit",
+        "bag_open",
+        "bag_search",
+        "bag_close",
+        "pocket_open",
+        "pocket_search",
+        "pocket_close",
         "bow_front",
         "bow_back"
       ],
@@ -204,12 +334,43 @@
       "inputs": [
         "sit",
         "gather",
-        "death"
+        "death",
+        "strike_right_punch_a",
+        "strike_right_punch_b",
+        "strike_right_thrust_a",
+        "strike_right_thrust_b",
+        "strike_right_swing_a",
+        "strike_right_swing_b",
+        "strike_left_punch_a",
+        "strike_left_punch_b",
+        "strike_left_thrust_a",
+        "strike_left_thrust_b",
+        "strike_left_swing_a",
+        "strike_left_swing_b",
+        "strike_both_thrust_thrust",
+        "strike_both_thrust_swing",
+        "strike_both_swing_thrust",
+        "strike_both_swing_swing",
+        "spit",
+        "hammer",
+        "chop",
+        "reach",
+        "eat",
+        "bag_open",
+        "bag_search",
+        "bag_close",
+        "pocket_open",
+        "pocket_search",
+        "pocket_close",
+        "bow_front",
+        "bow_back"
       ],
       "seek": "FullSeek",
       "mix": "FullMix"
     },
     "additive": {
+      "lean": "Lean",
+      "tired": "Tired",
       "flinch": "Flinch"
     }
   },
@@ -219,7 +380,21 @@
     "IT-05": "swing",
     "IT-06": "swing",
     "empty": "punch",
-    "clip": "strike_<right hand style>_<left hand style>"
+    "clip": "strike_<right|left>_<style>_<a|b>",
+    "both": "strike_both_<right hand style>_<left hand style>",
+    "alternate": "a and b take turns; the empty hand never joins an armed one"
+  },
+  "inventory": {
+    "clips": [
+      "bag_open",
+      "bag_search",
+      "bag_close",
+      "pocket_open",
+      "pocket_search",
+      "pocket_close"
+    ],
+    "withBackpack": "bag",
+    "withoutBackpack": "pocket"
   },
   "bindings": [
     {
@@ -228,19 +403,19 @@
     },
     {
       "path": "src/godot-game/content/config/combat.json",
-      "sha256": "c6610cc69731cd196490c26e381d92b7508f6487b96714bef8c4e96c2a478145"
+      "sha256": "ae34c60bd0917d853a4ea308484cccc167a9ebd5edec2c9f2f34a09bc03fed5a"
     },
     {
       "path": "src/godot-game/content/packs/bodies-a.json",
-      "sha256": "1370e6869e653f123405aaa529a3df053e102f9cd31bf5c178e5fe35223e6371"
+      "sha256": "551d84ac374fd46d12bfc40f548ec1efd7aa74b29250cf156b98a9cab804ca47"
     },
     {
       "path": "src/godot-game/content/packs/bodies-b.json",
-      "sha256": "a70925cd8eb10ee572a8af5d09c0ae3bbf43667e65862f2c4c583309396e0b98"
+      "sha256": "08aa2fd1c1e966a7533c357506677e5a9e1da1bbcfe4a73cafb7812ac7608dbb"
     },
     {
       "path": "src/godot-game/content/packs/bodies-c.json",
-      "sha256": "9edb97cbd86f196b40f6e87c685d74364222639406e4e7fb26c9f65d2dabca91"
+      "sha256": "d63f2ddf483dc4ed4340972e36b3b7f902d13ccc375c8afea48b40f7f0110317"
     }
   ],
   "acceptance": {

@@ -25,12 +25,12 @@ The output is deterministic: the same tool gives the same bytes. After `--write`
 | --- | --- |
 | `game/assets/characters/rig/ch01.svg` to `ch08.svg` | One vector sheet per body: body parts, every wearable fitted to that body, held items, work tools, the crown |
 | `game/assets/characters/rig/ch01.tscn` to `ch08.tscn` | One rig scene per body |
-| `game/assets/characters/rig/arrow.svg` | The flying arrow |
+| `game/assets/characters/rig/arrow.svg`, `arrow-stuck.svg` | The flying arrow, and the same arrow with its head buried in what it hit. Both have the same size, so the game swaps the texture and keeps the place |
 | `game/assets/characters/rig/icons.svg` | The inventory icon of every item, 64 pixels per grid cell |
 | `*.svg.import` beside each sheet | Import settings: lossless, with mipmaps |
-| `game/content/packs/bodies-a.json`, `bodies-b.json`, `bodies-c.json` | The bodies: scene and sheet with hashes, height, strides, bones, layers |
+| `game/content/packs/bodies-a.json`, `bodies-b.json`, `bodies-c.json` | The bodies: scene and sheet with hashes, height, strides, step phases, bones, layers |
 | `game/content/animation/fits-a.json` | Which rig layers show each item; the icon sheet and each item's place on it |
-| `game/content/animation/locomotion-melee.json`, `bow.json` | Clip list, tree inputs, strike styles, bow timing |
+| `game/content/animation/locomotion-melee.json`, `bow.json` | Clip list, tree inputs, strike styles, contact times, bow timing |
 
 ## Tool layout
 
@@ -44,7 +44,12 @@ The output is deterministic: the same tool gives the same bytes. After `--write`
 | [lib/icons.cjs](../lib/icons.cjs) | The inventory icons: held things from the wardrobe drawing, worn pieces seen from the front in the wardrobe's colors |
 | [lib/sheet.cjs](../lib/sheet.cjs), [lib/layers.cjs](../lib/layers.cjs) | Packing the parts into the sheet; the layer list and its draw order |
 | [lib/rig.cjs](../lib/rig.cjs) | Bones, meshes and bone weights |
-| [lib/pose.cjs](../lib/pose.cjs), [lib/clips.cjs](../lib/clips.cjs) | Joint angles of each pose and the keyframes of each clip |
+| [lib/pose.cjs](../lib/pose.cjs), [lib/keys.cjs](../lib/keys.cjs) | The joint channels of a pose; key curves and easing |
+| [lib/solve.cjs](../lib/solve.cjs) | Turns an authored pose into joint angles of one body: feet on the ground, hands on a spot, head on the target |
+| [lib/gaits.cjs](../lib/gaits.cjs), [lib/stances.cjs](../lib/stances.cjs) | Walk, jog, run and walking backward; idles, fidgets, turn, skid, jump, landing |
+| [lib/strikes.cjs](../lib/strikes.cjs), [lib/actions.cjs](../lib/actions.cjs) | Strikes of each hand; the pack, pockets, eating, work, sitting |
+| [lib/bow.cjs](../lib/bow.cjs), [lib/falls.cjs](../lib/falls.cjs) | The draw of the bow at every elevation; dying and the additive layers |
+| [lib/clips.cjs](../lib/clips.cjs) | The clip list of a body, its metadata and which tree input uses which clip |
 | [lib/tree.cjs](../lib/tree.cjs) | The animation tree |
 | [lib/tscn.cjs](../lib/tscn.cjs), [lib/build.cjs](../lib/build.cjs) | Scene text and the assembly of one body |
 | [lib/documents.cjs](../lib/documents.cjs) | The content documents |
@@ -60,27 +65,71 @@ The game ([RigActor](../../../game/foundation/rig/RigActor.cs), [RigMotion](../.
 ```text
 Rig (Node2D)             origin at the feet, facing right; the game mirrors it for the other facing
 ├─ Skeleton (Skeleton2D) Hips, Spine, Chest, Neck, Head; arms and legs as Front and Back chains;
+│                        Pack under the chest carries the backpack and PackFlap its open flap;
 │                        NockFront and NockBack under the hands carry the bow string and the nocked arrow
 ├─ Art (Node2D)          Polygon2D layers skinned to the bones, drawn back to front in tree order
 ├─ Clips (AnimationPlayer)
 └─ Tree (AnimationTree)  process callback manual: the game advances it on the game clock
 ```
 
-- **Size.** 128 rig pixels per world unit; the game scales the rig down. The root has metadata `body`, `height`, `stride_walk`, `stride_jog` and `stride_run` (the height and the distance one cycle covers, in rig pixels).
+- **Size.** 128 rig pixels per world unit; the game scales the rig down. The root carries the numbers of the [metadata table](#metadata).
 - **Hands.** The logical right hand is the near arm (`Front`), the left hand the far arm (`Back`), on either facing.
-- **Equipment layers.** A layer with metadata `slot` and `item` starts hidden. The game shows the layers of what the actor wears or holds. Slots: `headwear`, `face`, `torso`, `legs`, `armor`, `gloves`, `boots`, `backpack`, `belt`, `left`, `right`, `left-arrow`, `right-arrow` (the nocked arrow), `tool` (`hammer`, `axe`) and `crown`. The crown layer is named `Crown`.
-- **Clips.** `idle`, `walk`, `jog`, `run`, `jump`, `strike_<near>_<far>` with each hand `none`, `punch`, `thrust` or `swing`, `bow_hold_front`, `bow_drawn_front`, `bow_hold_back`, `bow_drawn_back`, `hammer`, `chop`, `carry`, `reach`, `eat`, `spit`, `sit`, `gather`, `death`, `flinch`. A bow clip runs from aiming straight down to straight up across its length.
-- **Tree inputs.** The game positions every clip by a seek value and never plays one by time.
+- **Equipment layers.** A layer with metadata `slot` and `item` starts hidden. The game shows the layers of what the actor wears or holds. Slots: `headwear`, `face`, `torso`, `legs`, `armor`, `gloves`, `boots`, `backpack`, `backpack-front`, `belt`, `left`, `right`, `left-arrow`, `right-arrow` (the nocked arrow), `tool` (`hammer`, `axe`), `crown` and `expression` (`blink`, `strain`, `pain`). The crown layer is named `Crown`.
+- **Pack in front.** `backpack-front` draws the pack in front of the body, with its mouth behind the near arm and its flap before it. The game shows it instead of `backpack` from `bag_front[0]` seconds of `bag_open`, through `bag_search`, until `bag_front[1]` seconds of `bag_close`. At both moments the pack passes the near side of the body.
+- **Expressions.** An `expression` layer covers the drawn face: `strain` (open mouth) for exhaustion, `pain` for a hit, `blink` for a tenth of a second now and then. Show at most one.
+- **Seeks.** The game positions every clip that shows by a seek value from the game clock. One case plays by time: the locomotion state that fades out plays on for the 0.1 seconds of its cross-fade. A body that has fallen and lies still is not animated any more.
+
+### Clips
+
+Every body has every clip. The length is in seconds; "loop" means the last pose is the first.
+
+| Clips | Length | Use |
+| --- | --- | --- |
+| `idle`, `idle_tired`, `idle_ready` | 6, loop | Standing: at rest, out of breath with the hands on the thighs, on guard after a fight |
+| `fidget_a`, `fidget_b`, `fidget_c` | 3.2 | Looks around, shifts the weight, rolls the shoulders. A zombie jerks and sniffs instead |
+| `walk`, `jog`, `run`, `back` | 1, loop | One cycle of two steps. Phase 0 is the touch-down of the near foot, 0.5 of the far foot, in every gait |
+| `turn` | 1 | Progress of a turn on the spot. The game mirrors the rig at 0.5 |
+| `skid` | 0.3 | Braking from a run, then the push the other way |
+| `jump` | 0.8 | The time in the air: push, stretch, tuck, legs reaching for the ground |
+| `land` | 0.3 | Knees and trunk take the landing |
+| `strike_<right\|left>_<punch\|thrust\|swing>_<a\|b>` | 1 | One attack interval; `a` and `b` are two different blows to alternate; the public count of the strikes chooses the hand and the blow |
+| `strike_both_<thrust\|swing>_<thrust\|swing>` | 1 | Weapons in both hands, right then left: the right blow lands at its style's contact time, the left at `contact_second` |
+| `spit`, `eat`, `reach`, `death` | 1 | Progress of the act |
+| `bag_open`, `bag_search`, `bag_close` | 0.55, 2 loop, 0.4 | The inventory of someone with a backpack |
+| `pocket_open`, `pocket_search`, `pocket_close` | 0.55, 2 loop, 0.4 | The inventory of someone without one |
+| `hammer`, `chop` | 1, loop | One blow |
+| `carry`, `sit`, `gather` | 0.8, 4 and 2, loop | Carrying a load, sitting, picking on the ground |
+| `bow_<hold\|draw_1\|draw_2\|draw_3\|drawn>_<front\|back>` | 1 | Aiming from straight down to straight up. The tree blends the five stages of the draw. The arrow line runs through the host's release point, 1.6 u above the feet |
+| `flinch`, `tired`, `lean` | 0.1 | Additive poses |
+
+### Metadata
+
+| Key on the rig root | Value |
+| --- | --- |
+| `body`, `height` | Body ID; height in rig pixels |
+| `stride_walk`, `stride_jog`, `stride_run`, `stride_back` | Rig pixels one cycle covers |
+| `steps_<gait>` | Phases of [near foot down, near foot up, far foot down, far foot up]; the footstep sounds use the first and the third |
+| `contact_punch`, `contact_thrust`, `contact_swing`, `contact_second` | The moment a blow lands, as a fraction of the strike clip |
+| `contact_hammer`, `contact_chop` | The moment a work blow lands, in seconds |
+| `bag_front` | [seconds of `bag_open`, seconds of `bag_close`] when the pack changes between back and front |
+| `length_<clip>` | Length of the clip in seconds |
+
+### Tree parameters
 
 | Parameter under `parameters/` | Meaning |
 | --- | --- |
-| `Loco/transition_request` | `idle`, `move` or `air` |
-| `IdleSeek`, `GaitSeek`, `JumpSeek`, `ActSeek`, `FullSeek` `/seek_request` | Position in the current clip, in seconds |
+| `Loco/transition_request` | `idle`, `move`, `air`, `back`, `land`, `skid`, `turn`, `fidget`; they cross-fade in 0.1 seconds |
+| `IdleSeek`, `GaitSeek`, `JumpSeek`, `BackSeek`, `LandSeek`, `SkidSeek`, `TurnSeek`, `FidgetSeek` `/seek_request` | Position in the clip of that state, in seconds |
+| `Idle/blend_position` | -1 tired, 0 at rest, 1 on guard |
 | `Gait/blend_position` | 0 walk, 1 jog, 2 run |
-| `Act/transition_request` with `UpperMix/blend_amount` | Upper-body action over the legs: a strike clip, `hammer`, `chop`, `carry`, `reach`, `eat`, `spit`, `bow_front`, `bow_back` |
-| `BowFront/blend_amount`, `BowBack/blend_amount` | How far the bow is drawn |
-| `Full/transition_request` with `FullMix/blend_amount` | Whole-body state: `sit`, `gather`, `death` |
-| `Flinch/add_amount` | Hit reaction |
+| `Fidget/transition_request` | `fidget_a`, `fidget_b`, `fidget_c` |
+| `Act/transition_request`, `ActSeek/seek_request`, `UpperMix/blend_amount` | Upper-body action over the legs: any strike, bag, pocket or work clip, `carry`, `reach`, `eat`, `spit`, `bow_front`, `bow_back` |
+| `Full/transition_request`, `FullSeek/seek_request`, `FullMix/blend_amount` | Whole-body action: the same clips except `carry`, and `sit`, `gather`, `death` |
+| `BowFront`, `BowBack`, `FullBowFront`, `FullBowBack` `/blend_position` | How far the bow is drawn, 0 to 1 |
+| `Lean/add_amount` | -1 braking to 1 speeding up |
+| `Tired/add_amount`, `Flinch/add_amount` | 0 to 1 |
+
+A strike of a standing actor uses the `Full` input, so the legs step into the blow; a moving actor uses the `Act` input.
 
 ## Looking at a rig
 

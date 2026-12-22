@@ -292,8 +292,8 @@ internal sealed class FoundationRunRouter
                     Status = status,
                     Replayed = replayed
                 }));
-        bool inventoryCorrection = !replayed && envelope.Game?.Action is not ("move" or "attack" or "food"
-                or "respawn" or "nearby-page" or "external-items-page" or "camp-view");
+        bool inventoryCorrection = !replayed && envelope.Game?.Action is not ("move" or "attack" or "draw" or "bag"
+                or "food" or "respawn" or "nearby-page" or "external-items-page" or "camp-view");
         bool externalPage = !replayed && status is "Ready" && envelope.Game?.Action is "external-items-page";
         Publisher.PublishPeerRunViews(sender: sender, peer: peer, force: inventoryCorrection,
                 correlation: envelope.Sequence, includeExternal: externalPage);

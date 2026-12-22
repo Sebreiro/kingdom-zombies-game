@@ -418,19 +418,19 @@ public sealed class WorldProportionTests
             CampWildlifeTests.Place(session: session, animalId: animalId, x: -11_000);
             CampWildlifeTests.Shoot(session: session, sequence: 1).Status
                     .ShouldBe(expected: CombatStatus.Accepted);
-            session.Step(elapsedMilliseconds: 400);
+            session.Step(elapsedMilliseconds: 500);
             ProjectileImpact impact = CampSeamTests.Root(session: session).Combat.Impacts.ShouldHaveSingleItem();
             (impact.Kind, impact.TargetId).ShouldBe(expected: (ProjectileKind.Wildlife, animalId));
         }
     }
 
     /// <summary>
-    /// A deer's 1.5 u box stays below the 1.6 u character release height (specification 17.3): a level shot across
-    /// a deer flies over it, while a shot that descends toward a point 1 u above the ground beyond the deer, as a
-    /// defending NPC's arrow does, strikes it.
+    /// A deer's 1.5 u box stays below the 1.6 u character release height (specification 17.3): the arrow of a hunter
+    /// to a point beyond the deer at the release height flies over it, while an arrow that descends toward a point
+    /// 1 u above the ground beyond the deer, as a defending NPC's arrow does, strikes it.
     /// </summary>
     [Fact]
-    public void AnimalBox_LevelShotFliesOverADeer()
+    public void AnimalBox_ArcToReleaseHeight_FliesOverADeer()
     {
         (long Height, bool Hits)[] shots = [(RunProjectiles.ReleaseHeightSubunits, false), (1000, true)];
         foreach ((long height, bool hits) in shots)
@@ -438,9 +438,12 @@ public sealed class WorldProportionTests
             FoundationSession session = CampWildlifeTests.Hunting();
             CampWildlifeTests.Place(session: session, animalId: DeerId, x: -11_000);
             WorldPoint feet = CampWildlifeTests.Ground(session: session);
-            var aim = new CombatAim(x: -14_000, y: feet.Y + height);
-            session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 1, aim: aim).Status
-                    .ShouldBe(expected: CombatStatus.Accepted);
+            RunPublication root = CampSeamTests.Root(session: session);
+            ProjectileArrow arrow = RunProjectiles.Launch(current: root, shooter: SurvivorsMeleeTests.Survivor(
+                    session: session), aim: new CombatAim(x: -14_000, y: feet.Y + height), damage: 22)
+                    .ShouldNotBeNull();
+            session.Revisions.TryPublish(participants: root.Snapshot.Participants, combat: root.Combat.WithFlight(
+                    arrows: [arrow], impacts: [])).ShouldBeTrue();
             session.Step(elapsedMilliseconds: 600);
             CampSeamTests.Root(session: session).Combat.Impacts.Any(predicate: impact =>
                     impact.Kind == ProjectileKind.Wildlife).ShouldBe(expected: hits, customMessage: height.ToString(

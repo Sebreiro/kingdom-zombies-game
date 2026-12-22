@@ -219,7 +219,6 @@ public sealed class SurvivorsUiStateTests
         state.Visible.ShouldBeFalse();
         state.Pending.ShouldBeFalse();
         state.TransferNotice.ShouldContain(expected: assigned.View.ShouldNotBeNull().SurvivorId.ShouldNotBeNull());
-        state.RetiredSurvivor.ShouldBe(expected: SurvivorsMeleeTests.Owner);
         state.Observe(readback: Readback(session: session), binding: "local", now: 3003, center: -128, span: 1280);
         state.TransferNotice.ShouldBeEmpty();
     }

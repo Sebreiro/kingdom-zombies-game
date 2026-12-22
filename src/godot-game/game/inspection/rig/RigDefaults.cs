@@ -37,9 +37,9 @@ internal static class RigDefaults
         {
             "AN-02" => ("walk", 0),
             "AN-03" => ("jump", 0.4),
-            "AN-04" => ("strike_punch_none", Contact),
-            "AN-05" => ("strike_none_thrust", Contact),
-            "AN-06" => ("strike_swing_thrust", Contact),
+            "AN-04" => ("strike_right_punch_a", Contact),
+            "AN-05" => ("strike_left_thrust_a", Contact),
+            "AN-06" => ("strike_both_swing_thrust", SwingContact),
             "AN-07" => ("bow_hold_back", Level),
             "AN-08" => ("bow_drawn_back", Level),
             "AN-10" => ("sit", 0),
@@ -65,6 +65,8 @@ internal static class RigDefaults
         };
     }
 
-    private const double Contact = 0.32;
+    /// <summary>The moments a straight blow and a swing land, as the rigs give them.</summary>
+    private const double Contact = 0.18;
+    private const double SwingContact = 0.21;
     private const double Level = 0.5;
 }

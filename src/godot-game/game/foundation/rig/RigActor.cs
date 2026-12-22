@@ -23,9 +23,6 @@ internal sealed class RigActor : IDisposable
         _rig.QueueFree();
     }
 
-    /// <summary>The colour that darkens a worn layer whose item is broken.</summary>
-    internal static readonly Color BrokenTint = new(r: 0.55f, g: 0.5f, b: 0.5f);
-
     internal RigActor(Node2D root, MainThreadGateway gateway, RigLibrary library, string body)
     {
         gateway.RequireThread();
@@ -34,102 +31,178 @@ internal sealed class RigActor : IDisposable
         _rig.Scale = new Vector2(x: WorldScale, y: WorldScale);
         root.AddChild(node: _rig);
         _tree = _rig.GetNode<AnimationTree>(path: "Tree");
-        foreach (Node child in _rig.GetNode<Node2D>(path: "Art").GetChildren())
-        {
-            if (child is Polygon2D layer && layer.HasMeta(name: "slot"))
-            {
-                (string, string) key = (layer.GetMeta(name: "slot").AsString(), layer.GetMeta(name: "item").AsString());
-                if (!_layers.TryGetValue(key: key, value: out List<Polygon2D>? group))
-                {
-                    group = [];
-                    _layers.Add(key: key, value: group);
-                }
-
-                group.Add(item: layer);
-            }
-        }
-
+        _head = _rig.GetNode<Node2D>(path: "Skeleton/Hips/Spine/Chest/Neck/Head");
+        _layers = new RigLayers(rig: _rig, gateway: gateway);
         _tree.Active = true;
         _tree.Advance(delta: 0);
     }
 
-    internal double Stride(string gait)
+    /// <summary>Reads the numbers the motion needs from the rig; the offset is the actor's own.</summary>
+    internal RigFacts Facts(double offset, double collapseMilliseconds)
     {
         _gateway.RequireThread();
-        return _rig.GetMeta(name: "stride_" + gait).AsDouble() / RigNames.RigPixelsPerUnit;
+        float[] pack = _rig.GetMeta(name: "bag_front").AsFloat32Array();
+        return new RigFacts
+        {
+            Walk = Cycle(gait: "walk"),
+            Jog = Cycle(gait: "jog"),
+            Run = Cycle(gait: "run"),
+            Back = Cycle(gait: "back"),
+            Punch = Number(key: "contact_punch"),
+            Thrust = Number(key: "contact_thrust"),
+            Swing = Number(key: "contact_swing"),
+            Second = Number(key: "contact_second"),
+            PackFront = pack[0],
+            PackBack = pack[1],
+            Offset = offset,
+            CollapseMilliseconds = collapseMilliseconds,
+        };
     }
 
     internal void Wear(ImmutableArray<EquipmentProjectionLayer> layers, bool crowned)
     {
         _gateway.RequireThread();
-        var worn = layers.ToDictionary(keySelector: layer => (layer.Slot, layer.Item),
-                elementSelector: layer => layer.Broken);
-        if (crowned)
-        {
-            worn.Add(key: ("crown", "crown"), value: false);
-        }
-
-        foreach (((string slot, string item) key, List<Polygon2D> group) in _layers)
-        {
-            if (key.slot is "tool" or "left-arrow" or "right-arrow")
-            {
-                continue;
-            }
-
-            bool visible = worn.TryGetValue(key: key, value: out bool broken);
-            foreach (Polygon2D layer in group)
-            {
-                layer.Visible = visible;
-                layer.SelfModulate = broken ? BrokenTint : Colors.White;
-            }
-        }
+        _layers.Wear(layers: layers, crowned: crowned);
     }
 
     internal void Show(RigFrame frame)
     {
         _gateway.RequireThread();
-        _rig.Scale = new Vector2(x: frame.Facing * WorldScale, y: WorldScale);
+        float side = frame.Facing * (float)frame.Width * WorldScale;
+        if (!_side.Equals(obj: side))
+        {
+            _side = side;
+            _rig.Scale = new Vector2(x: side, y: WorldScale);
+        }
+
         float screen = _rig.GetGlobalTransformWithCanvas().Origin.X;
         if (screen < -ViewMargin || screen > _rig.GetViewportRect().Size.X + ViewMargin)
         {
             return;
         }
 
-        Request(node: _locoRequest, input: frame.Loco, current: ref _loco);
-        Request(node: _actRequest, input: frame.Act, current: ref _act);
-        Request(node: _fullRequest, input: frame.Full, current: ref _full);
-        double[] values = [frame.IdleSeek, frame.GaitSeek, frame.JumpSeek, frame.ActSeek, frame.FullSeek,
-            frame.GaitBlend, frame.BowDraw, frame.BowDraw, frame.UpperMix, frame.FullMix, frame.Flinch];
-        for (int index = 0; index < values.Length; index++)
+        if (frame.Rests && _rested > RestSeconds)
         {
-            _tree.Set(property: _parameters[index], value: (float)values[index]);
+            _layers.Show(frame: frame);
+            return;
+        }
+
+        _rested = frame.Rests ? _rested + frame.Delta : 0;
+        Request(node: _locoRequest, input: frame.Loco, current: ref _loco);
+        Request(node: _fidgetRequest, input: frame.Fidget, current: ref _fidget);
+        _tree.Set(property: _seeks[frame.Loco], value: (float)frame.LocoSeek);
+        Act(frame: frame);
+        ReadOnlySpan<double> blends = [frame.IdleBlend, frame.GaitBlend, frame.UpperMix, frame.FullMix, frame.BowDraw,
+            frame.BowDraw, frame.BowDraw, frame.BowDraw, frame.Lean, frame.Tired, frame.Flinch];
+        for (int index = 0; index < blends.Length; index++)
+        {
+            float value = (float)blends[index];
+            if (!_shown[index].Equals(obj: value))
+            {
+                _shown[index] = value;
+                _tree.Set(property: _blends[index], value: value);
+            }
         }
 
         _tree.Advance(delta: frame.Delta);
-        Props(slot: "tool", item: frame.Tool);
-        Props(slot: "left-arrow", item: frame.LeftArrow ? "IT-02" : null);
-        Props(slot: "right-arrow", item: frame.RightArrow ? "IT-02" : null);
+        float head = (float)frame.Head;
+        if (!_headSide.Equals(obj: head))
+        {
+            _headSide = head;
+            _head.Scale = new Vector2(x: head, y: 1);
+        }
+
+        _layers.Show(frame: frame);
     }
 
     private const float WorldScale = 0.125f;
     private const float ViewMargin = 240;
 
+    /// <summary>
+    /// How long a fallen body in view is still animated: longer than any fade of the tree. Then it keeps its pose.
+    /// </summary>
+    private const double RestSeconds = 0.3;
+
     private static readonly StringName _locoRequest = "parameters/Loco/transition_request";
+    private static readonly StringName _fidgetRequest = "parameters/Fidget/transition_request";
     private static readonly StringName _actRequest = "parameters/Act/transition_request";
     private static readonly StringName _fullRequest = "parameters/Full/transition_request";
-    private static readonly StringName[] _parameters = ["parameters/IdleSeek/seek_request",
-        "parameters/GaitSeek/seek_request", "parameters/JumpSeek/seek_request", "parameters/ActSeek/seek_request",
-        "parameters/FullSeek/seek_request", "parameters/Gait/blend_position", "parameters/BowFront/blend_amount",
-        "parameters/BowBack/blend_amount", "parameters/UpperMix/blend_amount", "parameters/FullMix/blend_amount",
-        "parameters/Flinch/add_amount"];
+    private static readonly StringName _actSeek = "parameters/ActSeek/seek_request";
+    private static readonly StringName _fullSeek = "parameters/FullSeek/seek_request";
+
+    /// <summary>
+    /// The seek input of every locomotion state. Only the state that shows is positioned; one that fades out plays on
+    /// for the time of the fade.
+    /// </summary>
+    private static readonly Dictionary<string, StringName> _seeks = new(comparer: StringComparer.Ordinal)
+    {
+        [RigNames.Idle] = "parameters/IdleSeek/seek_request",
+        [RigNames.Move] = "parameters/GaitSeek/seek_request",
+        [RigNames.Air] = "parameters/JumpSeek/seek_request",
+        [RigNames.Back] = "parameters/BackSeek/seek_request",
+        [RigNames.Land] = "parameters/LandSeek/seek_request",
+        [RigNames.Skid] = "parameters/SkidSeek/seek_request",
+        [RigNames.Turn] = "parameters/TurnSeek/seek_request",
+        [RigNames.Fidget] = "parameters/FidgetSeek/seek_request",
+    };
+
+    private static readonly StringName[] _blends = ["parameters/Idle/blend_position",
+        "parameters/Gait/blend_position", "parameters/UpperMix/blend_amount", "parameters/FullMix/blend_amount",
+        "parameters/BowFront/blend_position", "parameters/BowBack/blend_position",
+        "parameters/FullBowFront/blend_position", "parameters/FullBowBack/blend_position",
+        "parameters/Lean/add_amount", "parameters/Tired/add_amount", "parameters/Flinch/add_amount"];
 
     private readonly MainThreadGateway _gateway;
     private readonly Node2D _rig;
     private readonly AnimationTree _tree;
-    private readonly Dictionary<(string Slot, string Item), List<Polygon2D>> _layers = [];
+    private readonly Node2D _head;
+    private readonly RigLayers _layers;
+    private readonly float[] _shown = [.. Enumerable.Repeat(element: float.NaN, count: _blends.Length)];
+
+    /// <summary>The shown horizontal scale. Setting it again would reach every layer below for nothing.</summary>
+    private float _side = WorldScale;
+    private float _headSide = 1;
+    private double _rested;
     private string? _loco;
+    private string? _fidget;
     private string? _act;
     private string? _full;
+
+    /// <summary>
+    /// Positions the action on the upper body and on the whole body. The two inputs share most clips: carrying exists
+    /// only for the upper body, gathering and dying only for the whole one.
+    /// </summary>
+    private void Act(RigFrame frame)
+    {
+        if (frame.Act is not { } act)
+        {
+            return;
+        }
+
+        if (frame.UpperMix > 0 && act is not (RigNames.Gather or RigNames.Death))
+        {
+            Request(node: _actRequest, input: act, current: ref _act);
+            _tree.Set(property: _actSeek, value: (float)frame.ActSeek);
+        }
+
+        if (frame.FullMix > 0 && act is not RigNames.Carry)
+        {
+            Request(node: _fullRequest, input: act, current: ref _full);
+            _tree.Set(property: _fullSeek, value: (float)frame.ActSeek);
+        }
+    }
+
+    private RigCycle Cycle(string gait)
+    {
+        float[] steps = _rig.GetMeta(name: "steps_" + gait).AsFloat32Array();
+        return new RigCycle(stride: Number(key: "stride_" + gait) / RigNames.RigPixelsPerUnit, near: steps[0],
+                far: steps[2]);
+    }
+
+    private double Number(string key)
+    {
+        return _rig.GetMeta(name: key).AsDouble();
+    }
 
     private void Request(StringName node, string? input, ref string? current)
     {
@@ -140,18 +213,5 @@ internal sealed class RigActor : IDisposable
 
         _tree.Set(property: node, value: input);
         current = input;
-    }
-
-    private void Props(string slot, string? item)
-    {
-        foreach (((string slot, string item) key, List<Polygon2D> group) in _layers.Where(predicate: entry =>
-                StringComparer.Ordinal.Equals(x: entry.Key.Slot, y: slot)))
-        {
-            bool visible = StringComparer.Ordinal.Equals(x: key.item, y: item);
-            foreach (Polygon2D layer in group)
-            {
-                layer.Visible = visible;
-            }
-        }
     }
 }

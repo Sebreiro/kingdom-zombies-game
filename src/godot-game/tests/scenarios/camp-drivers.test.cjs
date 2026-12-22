@@ -530,7 +530,7 @@ const pressable = (pathName, text, left, top, right, bottom, bounds = fullScreen
   top, right, bottom, {interactive: true, bounds});
 const actionTiles = () => [placedAt('RunHud/Actions/Slot1/Value', 'Empty', 40, 656, 120, 688),
   pressable('RunHud/Actions/OpenInventory', 'Inventory', 1100, 652, 1250, 692, fullScreen)];
-// The header of one family (spec 17.5): the tabs from x 24 with 8 px between them, Close camp ending at 1 256, all in
+// The header of one family (spec 17.6): the tabs from x 24 with 8 px between them, Close camp ending at 1 256, all in
 // the top row at y 16-50. The rects are those of the real screen.
 const headerOf = family => [pressable(family + 'CampTab_Stash', 'STASH', 24, 16, 97, 50),
   pressable(family + 'CampTab_People', 'PEOPLE', 105, 16, 190, 50),
@@ -635,7 +635,7 @@ test('ActionRow_DrawnExtent_JudgedNotRect', async t => {
   });
 });
 
-// Spec 17.5: the inventory and the camp window hide the action row and keep health and stamina in the top row.
+// Spec 17.6: the inventory and the camp window hide the action row and keep health and stamina in the top row.
 test('ActionRow_UnderFullScreenLayer_HiddenAndVitalsKept', async t => {
   const {actionRowUncovered} = solo.helpers;
   const inventoryDraw = (extra = []) => ({input: {inventoryOpen: true, hud: {Health: 100}}, controls: [...vitals(),
@@ -675,7 +675,7 @@ test('ActionRow_UnderFullScreenLayer_HiddenAndVitalsKept', async t => {
   });
 });
 
-// Spec 17.5 at 1280x720 (InventoryScreenFrames): the bands every control of the two full-screen layers stays in. The
+// Spec 17.6 at 1280x720 (InventoryScreenFrames): the bands every control of the two full-screen layers stays in. The
 // sample has the rects of the real Stash tab with the stash open.
 test('BandsKept_FullScreenLayers_StayInTheirPanels', async t => {
   const {bandsKept} = rendered;
@@ -853,7 +853,7 @@ test('CampHeader_Geometry_MatchesSpec175', async t => {
   });
 });
 
-// 07-31 Run 2 F33: the default Stash tab names the preselected stash on the NearbyTarget button, since spec 17.5 on the
+// 07-31 Run 2 F33: the default Stash tab names the preselected stash on the NearbyTarget button, since spec 17.6 on the
 // tape of the third panel at (808, 80) and in upper case;
 // the Choose a nearby inventory label belongs to nearby-list mode only (07-UI-SPEC "Stash tab", change 4).
 test('StashLayout_DefaultTab_NearbyTargetNotChoosePrompt', async t => {
@@ -1476,7 +1476,7 @@ test('GuestSiteHint_NearestSiteInReach_Named', async t => {
   const reach = ['left.tower.1', 'left.wall.1'];
   const hintDraw = text => ({input: {campWindow: {Open: false, Reach: reach}}, controls: [placedAt('Hint', text, 636,
     36, 926, 72)]});
-  const run2 = hintDraw('Move: A / D or Left / Right arrows. Esc: Main menu.\nTower 1 (left) in reach (E).');
+  const run2 = hintDraw('Move: A / D or Left / Right arrows. Esc: Menu.\nTower 1 (left) in reach (E).');
   const seen = {reach, site: 'left.tower.1', title: 'Tower 1 (left)'};
   await t.test('the Run 2 guest hint names the tower E opened first and fits', () => {
     const expected = guestSiteHint(run2, seen);
@@ -1966,7 +1966,7 @@ test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
     {focused, interactive: true});
   const recruit = focused => placedAt('CampWindow/CampPanels/CampContent/RecruitButton', 'Recruit', 40, 168, 300,
     200, {focused, interactive: true});
-  // Run 3 was recorded before spec 17.5 moved the frame. This test judges only drawn extents and focus, not the frame,
+  // Run 3 was recorded before spec 17.6 moved the frame. This test judges only drawn extents and focus, not the frame,
   // so the recorded rects stay. The Run 3 shape: survivor-02 wholly drawn at 316, survivor-06 cut at 624, survivor-01 at 1 012-1 076, not drawn.
   const run3 = {drawFrame: 40, controls: [tab(true), recruit(false), row('survivor-02', 316, whole(316)),
     row('survivor-06', 588, {left: 40, top: 588, right: 488, bottom: 624}), row('survivor-01', 1012, null)]};
@@ -2163,7 +2163,7 @@ const headerMoney = {text: 'Your money 200', right: 721};
 // draws 361-376: Group_unassigned at 228-268 drew nothing and survivor-02's rect 564-628 drew to 624. The row
 // positions below are content positions at scroll 0 (Group_unassigned at 272-312, survivor-08 at 316-380). The
 // default scroll is Run 5's 44 at draw 375, which puts survivor-08 at 272-336 and survivor-01 at 1 036-1 100. Since
-// spec 17.5 the tab content ends at y 592, so the clip ends there instead of at Run 5's 624, and the roster ends at
+// spec 17.6 the tab content ends at y 592, so the clip ends there instead of at Run 5's 624, and the roster ends at
 // scroll 552 (survivor-01 at 528-592; 520 and 560-624 in draw 193). The other recorded rects do not depend on the frame. A row's `drawn` box is null when nothing of it
 // draws. Tab moves the focus through the 20 camp stops in tree order and wraps inside the window (D-38). By default
 // the roster follows the focus in the same draw that shows the new focus, as Run 5 draws 180->181, 188->189,

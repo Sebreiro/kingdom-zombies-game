@@ -31,6 +31,7 @@
     "masterPercent": 80,
     "effectsPercent": 80,
     "ambiencePercent": 60,
+    "musicPercent": 50,
     "minimumPercent": 0,
     "maximumPercent": 100,
     "independent": true
@@ -216,6 +217,7 @@
                 "masterPercent": 80,
                 "effectsPercent": 80,
                 "ambiencePercent": 60,
+                "musicPercent": 50,
                 "minimumPercent": 0,
                 "maximumPercent": 100,
                 "independent": true
@@ -902,6 +904,7 @@
               "masterPercent": 80,
               "effectsPercent": 80,
               "ambiencePercent": 60,
+              "musicPercent": 50,
               "minimumPercent": 0,
               "maximumPercent": 100,
               "independent": true
@@ -971,6 +974,29 @@
             "meaning": "local-preferences /audio/ambiencePercent baseline",
             "unit": "percent",
             "default": 60,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 100,
+              "integer": true
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#13.4",
+              "src/godot-game/content/config/local-preferences.json/audio"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "13.4",
+              "evidence": "Required coverage includes footsteps, melee swings/impacts, bow shots/impacts, spit, zombie attack/death cues, player damage/death, construction/repair, tree clearing, recruitment/payment, inventory actions, food use/sale, nightfall, retaliation, portal destruction, victory/defeat, and environmental ambience."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "local-preferences:/audio/musicPercent",
+            "path": "/audio/musicPercent",
+            "type": "number",
+            "meaning": "local-preferences /audio/musicPercent baseline",
+            "unit": "percent",
+            "default": 50,
             "allowed": {
               "minimum": 0,
               "maximum": 100,
