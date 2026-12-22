@@ -87,12 +87,19 @@ func choose(id: String) -> bool:
             list.item_selected.emit(i)
             return true
     return false
+# The hub reads one declared file per frame and publishes the result in the next; a few frames are spare.
+func frame_limit() -> int:
+    var index = JSON.parse_string(FileAccess.get_file_as_string("res://content/pack-index.json"))
+    if index.has("files"):
+        return index["files"].filter(func(row): return row["role"] == "runtime").size() + 8
+    return index["shards"].size() + index["outputs"].size() + 8
 func settle() -> void:
-    for i in range(120):
+    var limit = frame_limit()
+    for i in range(limit):
         await process_frame
         if hub.get_node("Shell/Toolbar/Cancel").disabled:
             return
-    check_case("bounded-load", false, "120 frames exhausted")
+    check_case("bounded-load", false, "%d frames exhausted" % limit)
 func restore(file: String, data: PackedByteArray) -> void:
     var handle = FileAccess.open(file, FileAccess.WRITE)
     handle.store_buffer(data)
