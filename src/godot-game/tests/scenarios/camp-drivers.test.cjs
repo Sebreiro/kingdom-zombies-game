@@ -2649,7 +2649,7 @@ test('Contested_Run4GuestDraws_OldPassIsNowAFailure', async t => {
   const focusPeer = t => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-camp-focus-'));
     t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
-    const peer = {role: 'guest-1', pid: 14040, nonce: 'nonce-1', profile: 'profile-1', directory, budget: () => 400};
+    const peer = {role: 'guest-1', pid: 14040, nonce: 'nonce-1', profile: 'profile-1', directory, budget: () => 2000};
     const write = ([drawFrame, focused]) => fs.appendFileSync(path.join(directory, 'draws.ndjson'), JSON.stringify({
       pid: peer.pid, nonce: peer.nonce, role: peer.role, profile: peer.profile, drawn: true, drawFrame, focused,
       controls: [], input: {}}) + '\n');
