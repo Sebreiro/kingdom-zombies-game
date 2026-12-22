@@ -10,6 +10,8 @@ created: "2026-11-24"
 
 # Phase 06 — UI Design Contract
 
+**Amended 2026-12-22 (quick 261222-i0x):** [specification 17.5](../../../specs/0.1/initial-spec.md#175-in-game-screens-in-the-last-camp-style-2026-12-22-quick-261222-i0x) replaces these parts of this contract for the screens inside a run: the panel frames and column widths, the 32px cells (now 44px), the wooden frames and the color table, and the 16px minimum text size for item tiles, equipment slot labels and quick slot numbers. The behavior, the wording and the keyboard focus order below stay in force.
+
 ## Authority and delivery boundary
 
 Use [06-SPEC.md](06-SPEC.md) R01–R22 and AC-01–AC-41, [06-CONTEXT.md](06-CONTEXT.md) D-01–D-48, [game specification sections 2, 4, 5 and 13](../../../specs/0.1/initial-spec.md) and the [Phase 4 visual contract](../04-asset-production/04-UI-SPEC.md). The controls and surfaces below are part of the production solo and four-player LAN game. Phase 12 owns filtering. Phase 9 owns interactive legacy-layout extraction, full session recovery and the complete preferences experience.
