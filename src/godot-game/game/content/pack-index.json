@@ -312,6 +312,14 @@
       "role": "runtime"
     },
     {
+      "id": "file.5182dd7f86e3ec4e56a3",
+      "path": "src/godot-game/assets/ui/camp/last-camp.svg",
+      "bytes": 41531,
+      "sha256": "995b95192c355c2a78a2ef972295d82d4ed545cf95a0e8a5ca79d60b458cd52a",
+      "version": 1,
+      "role": "runtime"
+    },
+    {
       "id": "file.affba9a407afa729331b",
       "path": "src/godot-game/assets/ui/Fallback.ttf",
       "bytes": 350200,
@@ -7128,6 +7136,7 @@
         "file.375e4bbe4669bd4809b5",
         "file.42ab36d47e673b10c7ca",
         "file.4c1e846a1034e0f86c19",
+        "file.5182dd7f86e3ec4e56a3",
         "file.5d51408cedb210f00609",
         "file.5e8f35d970c62de68ba4",
         "file.7121a345da52c058d872",
