@@ -53,7 +53,7 @@ public sealed class BowSoundTests
     /// <summary>Every arrow ends with one sound for what it met.</summary>
     [Theory]
     [InlineData("Terrain", "ground", "arrow.hit.ground")]
-    [InlineData("Terrain", "portal-left", "arrow.hit.metal")]
+    [InlineData("Terrain", "left.portal.1", "arrow.hit.metal")]
     [InlineData("Terrain", "rock", "arrow.hit.wood")]
     [InlineData("Defense", "wall-1", "arrow.hit.wood")]
     [InlineData("Survivor", "z", "arrow.hit.flesh")]

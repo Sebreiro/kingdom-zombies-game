@@ -21,9 +21,10 @@ internal static class SoundWear
         };
     }
 
-    internal static bool Free(EquipmentProjectionLayer hand)
+    /// <summary>Gets whether a hand holds a usable bow.</summary>
+    internal static bool Bow(EquipmentProjectionSubject actor)
     {
-        return hand.Broken || hand.Item is "Empty";
+        return actor.Left is { Broken: false, Item: "IT-07" } || actor.Right is { Broken: false, Item: "IT-07" };
     }
 
     /// <summary>Gets whether the character wears a backpack; else the belongings are in the pockets.</summary>

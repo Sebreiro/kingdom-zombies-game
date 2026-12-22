@@ -17,7 +17,8 @@ internal sealed class SoundBows
 
     internal void Hear(SoundSheet sheet, EquipmentProjectionSubject actor, EquipmentProjectionSubject before)
     {
-        double? shot = actor.Aim.HasValue ? sheet.Changed(at: actor.StrikeAt, before: before.StrikeAt) : null;
+        double? shot = actor.Aim.HasValue && !SoundStrikes.Spits(actor: actor)
+                ? sheet.Changed(at: actor.StrikeAt, before: before.StrikeAt) : null;
         if (shot.HasValue)
         {
             _shooters.Add(item: actor);
@@ -124,7 +125,7 @@ internal sealed class SoundBows
     private static string Terrain(string target)
     {
         return target is "ground" ? "ground"
-                : target.StartsWith(value: "portal", comparisonType: StringComparison.Ordinal) ? "metal" : "wood";
+                : target.Contains(value: "portal", comparisonType: StringComparison.Ordinal) ? "metal" : "wood";
     }
 
     /// <summary>

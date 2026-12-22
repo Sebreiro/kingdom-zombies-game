@@ -75,13 +75,13 @@ public sealed class CharacterSoundTests
 
     /// <summary>A blow is heard when it is drawn to land: the swing first, then the hit, then the cry.</summary>
     [Theory]
-    [InlineData("Empty", "swing.fist.", "hit.flesh.fist", 700, 126)]
-    [InlineData("IT-03", "swing.knife.right", "hit.flesh.blade", 500, 90)]
-    [InlineData("IT-04", "swing.club.right", "hit.flesh.blunt", 900, 189)]
-    [InlineData("IT-05", "swing.machete.right", "hit.flesh.blade", 750, 157)]
-    [InlineData("IT-06", "swing.bat.right", "hit.flesh.blunt", 1_100, 231)]
+    [InlineData("Empty", "swing.fist.", "hit.flesh.fist", 700)]
+    [InlineData("IT-03", "swing.knife.right", "hit.flesh.blade", 500)]
+    [InlineData("IT-04", "swing.club.right", "hit.flesh.blunt", 900)]
+    [InlineData("IT-05", "swing.machete.right", "hit.flesh.blade", 750)]
+    [InlineData("IT-06", "swing.bat.right", "hit.flesh.blunt", 1_100)]
     public void Strike_WithAWeapon_SwingsThenHitsAtTheDrawnContact(string item, string swing, string hit,
-            double interval, double contact)
+            double interval)
     {
         var stage = new SoundStage(seed: 5);
         stage.Actors["z"] = SoundStage.Person(id: "z", x: 900, hostile: true, body: "CH-02");
@@ -95,8 +95,10 @@ public sealed class CharacterSoundTests
         string full = stage.Heard.Select(selector: heard => heard.Play.Cue).First(predicate: cue =>
                 cue.StartsWith(value: "swing.", comparisonType: StringComparison.Ordinal));
         full.ShouldStartWith(expected: swing);
-        stage.After(cue: hit, moment: start).ShouldBeInRange(from: contact - 1, to: contact + 34);
-        stage.After(cue: full, moment: start).ShouldBeLessThan(expected: stage.After(cue: hit, moment: start));
+        stage.After(cue: hit, moment: start).ShouldBeInRange(from: 48, to: 66);
+        stage.After(cue: full, moment: start).ShouldBeLessThan(expected: 17);
+        stage.Heard.First(predicate: heard => string.Equals(a: heard.Play.Cue, b: full,
+                comparisonType: StringComparison.Ordinal)).Play.Skip.ShouldBeInRange(from: 0.02, to: 0.13);
         stage.Heard.Count(predicate: heard => string.Equals(a: heard.Play.Cue, b: hit,
                 comparisonType: StringComparison.Ordinal)).ShouldBe(expected: 1);
     }
@@ -105,13 +107,13 @@ public sealed class CharacterSoundTests
     [Fact]
     public void Hands_OfAStrike_FollowTheDrawnMotion()
     {
-        Hands(right: "IT-05", left: "IT-03").ShouldBe(expected: ["right machete 0.21", "left knife 0.49"]);
-        Hands(right: "IT-07", left: "IT-04").ShouldBe(expected: ["left club 0.21"]);
-        Hands(right: "IT-04!", left: "IT-06").ShouldBe(expected: ["left bat 0.21"]);
-        Hands(right: "IT-08", left: "Empty").ShouldBe(expected: ["left fist 0.18"]);
-        Hands(right: "Empty", left: "IT-07").ShouldBe(expected: ["right fist 0.18"]);
-        Hands(right: "Empty", left: "Empty", at: 1_400).ShouldBe(expected: ["right fist 0.18"]);
-        Hands(right: "Empty", left: "Empty", at: 2_100).ShouldBe(expected: ["left fist 0.18"]);
+        Hands(right: "IT-05", left: "IT-03").ShouldBe(expected: ["right machete 50", "left knife 190"]);
+        Hands(right: "IT-07", left: "IT-04").ShouldBe(expected: ["left club 50"]);
+        Hands(right: "IT-04!", left: "IT-06").ShouldBe(expected: ["left bat 50"]);
+        Hands(right: "IT-08", left: "Empty").ShouldBe(expected: ["left fist 50"]);
+        Hands(right: "Empty", left: "IT-07").ShouldBe(expected: ["right fist 50"]);
+        Hands(right: "Empty", left: "Empty", at: 1_400).ShouldBe(expected: ["right fist 50"]);
+        Hands(right: "Empty", left: "Empty", at: 2_100).ShouldBe(expected: ["left fist 50"]);
     }
 
     /// <summary>Armour answers a blow with its own sound, unless it is broken.</summary>
@@ -136,27 +138,42 @@ public sealed class CharacterSoundTests
         cues.ShouldContain(expected: "hurt", comparer: StringComparer.Ordinal);
     }
 
-    /// <summary>The acid bloater gathers, spits and hits, and its body bursts when it dies.</summary>
+    /// <summary>The acid bloater gurgles and hits wetly, and its body bursts when it dies.</summary>
     [Fact]
-    public void Bloater_AttackAndDeath_SpitsAndBursts()
+    public void Bloater_AttackAndDeath_SoundWetAndBurst()
     {
         var stage = new SoundStage();
         stage.Actors["b"] = SoundStage.Person(id: "b", x: 900, hostile: true, body: "CH-08");
         _ = stage.Play();
         double start = stage.Elapsed + 1;
         stage.Actors["b"] = SoundStage.Person(id: "b", x: 900, hostile: true, body: "CH-08", strikeAt: start,
-                interval: 1_600);
+                interval: 1_500);
         stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, flinchAt: start);
-        _ = stage.Play(milliseconds: 1_600);
-        stage.After(cue: "spit.gather", moment: start).ShouldBeLessThan(expected: 40);
-        stage.After(cue: "spit.release", moment: start).ShouldBeInRange(from: 300, to: 350);
-        stage.After(cue: "spit.hit", moment: start).ShouldBeInRange(from: 400, to: 440);
-        stage.Take().ShouldNotContain(expected: "zombie.attack", comparer: StringComparer.Ordinal);
+        string[] blow = stage.Play(milliseconds: 1_500).Take();
+        blow.Where(predicate: cue => !cue.StartsWith(value: "swing.", comparisonType: StringComparison.Ordinal))
+                .ShouldBe(expected: ["spit.gather", "zombie.claw", "spit.hit", "hurt"], ignoreOrder: true);
         _ = stage.Actors.Remove(key: "b");
         stage.Corpses.Add(item: SoundStage.Person(id: "corpse-b", x: 900, hostile: true, body: "CH-08",
                 diedAt: stage.Elapsed + 1));
         string[] cues = stage.Play(milliseconds: 1_000).Take();
         cues.ShouldBe(expected: ["zombie.death", "zombie.burst", "death.fall"], ignoreOrder: true);
+    }
+
+    /// <summary>A zombie that aims without a bow spits: the rig draws the same strikes as spits.</summary>
+    [Fact]
+    public void Spit_AtASurvivor_LeavesTheMouthAndSplashes()
+    {
+        var stage = new SoundStage();
+        stage.Actors["s"] = SoundStage.Person(id: "s", x: 6_000, hostile: true, body: "CH-06");
+        _ = stage.Play();
+        double start = stage.Elapsed + 1;
+        stage.Actors["s"] = SoundStage.Person(id: "s", x: 6_000, hostile: true, body: "CH-06", strikeAt: start,
+                interval: 3_000, aim: (-1, 0));
+        stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, flinchAt: start);
+        _ = stage.Play(milliseconds: 1_000);
+        stage.After(cue: "spit.release", moment: start).ShouldBeInRange(from: 48, to: 66);
+        stage.After(cue: "spit.hit", moment: start).ShouldBeInRange(from: 138, to: 156);
+        stage.Take().ShouldBe(expected: ["spit.release", "spit.hit", "hurt"]);
     }
 
     /// <summary>A death is heard once, when it happens, with the blow that caused it.</summary>

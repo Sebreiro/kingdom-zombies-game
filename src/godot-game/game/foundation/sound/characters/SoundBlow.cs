@@ -8,6 +8,6 @@ internal sealed record SoundBlow
     /// <summary>Gets what strikes: fist, knife, club, machete or bat.</summary>
     internal required string Weapon { get; init; }
 
-    /// <summary>Gets the moment of the contact as a share of the attack interval.</summary>
+    /// <summary>Gets the milliseconds from the start of the strike to the drawn contact.</summary>
     internal required double Contact { get; init; }
 }

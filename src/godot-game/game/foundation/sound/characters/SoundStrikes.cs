@@ -7,27 +7,37 @@ using KingdomZombies.Foundation.Inventory;
 namespace KingdomZombies.Foundation.Sound.Characters;
 
 /// <summary>
-/// Melee: the swing, the hit, the voices of both sides and the deaths. The rules count the damage at the start of a
-/// strike while the drawn blow lands a moment later, so everything here waits for the drawn contact.
+/// Blows and spits: the swing, the hit, the voices of both sides and the deaths. The rules count the damage at the
+/// start of a strike and the drawn blow lands a moment later, so everything here waits for the drawn contact.
 /// </summary>
 internal static class SoundStrikes
 {
     internal const string Bloater = "CH-08";
 
-    /// <summary>Hears a strike that begins.</summary>
+    /// <summary>
+    /// Gets whether a strike is a spit: a zombie that aims without a bow. The rig draws the same strikes as spits.
+    /// </summary>
+    internal static bool Spits(EquipmentProjectionSubject actor)
+    {
+        return actor is { Hostile: true, Aim: not null } && !SoundWear.Bow(actor: actor);
+    }
+
+    /// <summary>Hears a strike that begins; a shot belongs to the bow.</summary>
     internal static void Strike(SoundSheet sheet, EquipmentProjectionSubject actor, EquipmentProjectionSubject before)
     {
-        if (actor.Aim.HasValue || sheet.Changed(at: actor.StrikeAt, before: before.StrikeAt) is not { } age)
+        if (sheet.Changed(at: actor.StrikeAt, before: before.StrikeAt) is not { } age)
         {
             return;
         }
 
-        double interval = SoundHands.Interval(actor: actor);
         if (Spits(actor: actor))
         {
-            sheet.Say(actor: actor, cue: "spit.gather");
-            sheet.Say(actor: actor, cue: "spit.release", delay: Late(contact: SpitContact(interval: interval),
-                    age: age));
+            sheet.Say(actor: actor, cue: "spit.release", delay: Late(contact: SoundHands.LeadMilliseconds, age: age));
+            return;
+        }
+
+        if (actor.Aim.HasValue)
+        {
             return;
         }
 
@@ -35,18 +45,20 @@ internal static class SoundStrikes
         foreach (SoundBlow blow in SoundHands.Blows(actor: actor))
         {
             claws = actor.Hostile && blow.Weapon is "fist";
+            double lead = blow.Contact - Math.Max(val1: 0, val2: age) - Peak(weapon: blow.Weapon);
             sheet.Say(actor: actor, cue: "swing." + blow.Weapon + (blow.Right ? ".right" : ".left"),
-                    delay: Late(contact: blow.Contact * interval - Peak(weapon: blow.Weapon), age: age),
-                    gain: claws ? ClawSwing : 1);
+                    delay: Math.Max(val1: 0, val2: lead), gain: claws ? ClawSwing : 1,
+                    skip: Math.Max(val1: 0, val2: -lead) / 1_000);
         }
 
         if (actor.Hostile)
         {
-            sheet.Say(actor: actor, cue: "zombie.attack", gain: claws ? 1 : 0.8);
+            sheet.Say(actor: actor, cue: Bloated(actor: actor) ? "spit.gather" : "zombie.attack",
+                    gain: claws ? 1 : 0.8);
         }
         else if (sheet.Random.Chance(share: EffortShare))
         {
-            sheet.Say(actor: actor, cue: "effort.strike", delay: 20);
+            sheet.Say(actor: actor, cue: "effort.strike");
         }
     }
 
@@ -73,7 +85,7 @@ internal static class SoundStrikes
                 delay: contact + 30);
         sheet.Put(source: corpse.Id, at: corpse.At, cue: "death.fall", delay: Late(contact: FallMilliseconds,
                 age: age));
-        if (corpse.Hostile && StringComparer.Ordinal.Equals(x: corpse.Body, y: Bloater))
+        if (Bloated(actor: corpse))
         {
             sheet.Put(source: corpse.Id, at: corpse.At, cue: "zombie.burst", delay: contact + 60);
         }
@@ -87,17 +99,13 @@ internal static class SoundStrikes
     /// <summary>The drawn body meets the ground 540 ms after the death; the sound needs 200 ms to its thump.</summary>
     private const double FallMilliseconds = 340;
 
-    private static bool Spits(EquipmentProjectionSubject actor)
-    {
-        return actor.Hostile && StringComparer.Ordinal.Equals(x: actor.Body, y: Bloater)
-                && SoundWear.Weapon(hand: actor.Left) is null && SoundWear.Weapon(hand: actor.Right) is null;
-    }
+    /// <summary>A spit leaves the mouth like a blow lands and splashes right after.</summary>
+    private const double SpitMilliseconds = SoundHands.LeadMilliseconds + 90;
 
-    /// <summary>Gets when the spit leaves the mouth: not later than a third of a second, because the damage counts
-    /// at the start of the attack.</summary>
-    private static double SpitContact(double interval)
+    /// <summary>Gets whether this is the acid bloater: it gurgles, its blows are wet and its body bursts.</summary>
+    private static bool Bloated(EquipmentProjectionSubject actor)
     {
-        return Math.Min(val1: 320, val2: interval * 0.55);
+        return actor.Hostile && StringComparer.Ordinal.Equals(x: actor.Body, y: Bloater);
     }
 
     /// <summary>Gets the milliseconds from the start of a swing sound to its loudest moment.</summary>
@@ -127,10 +135,9 @@ internal static class SoundStrikes
             return 0;
         }
 
-        double interval = SoundHands.Interval(actor: attacker);
         if (Spits(actor: attacker))
         {
-            double spit = Late(contact: SpitContact(interval: interval) + 90, age: age);
+            double spit = Late(contact: SpitMilliseconds, age: age);
             sheet.Put(source: victim.Id, at: victim.At, cue: "spit.hit", delay: spit);
             return spit;
         }
@@ -138,16 +145,20 @@ internal static class SoundStrikes
         ImmutableArray<SoundBlow> blows = SoundHands.Blows(actor: attacker);
         foreach (SoundBlow blow in blows)
         {
-            double delay = Late(contact: blow.Contact * interval, age: age);
+            double delay = Late(contact: blow.Contact, age: age);
             sheet.Put(source: victim.Id, at: victim.At, cue: Impact(sheet: sheet, attacker: attacker, victim: victim,
                     weapon: blow.Weapon), delay: delay);
-            if (sheet.Random.Chance(share: ClothShare))
+            if (Bloated(actor: attacker))
+            {
+                sheet.Put(source: victim.Id, at: victim.At, cue: "spit.hit", delay: delay, gain: 0.5);
+            }
+            else if (sheet.Random.Chance(share: ClothShare))
             {
                 sheet.Put(source: victim.Id, at: victim.At, cue: "hit.cloth", delay: delay, gain: 0.7);
             }
         }
 
-        return Late(contact: blows[0].Contact * interval, age: age);
+        return Late(contact: blows[0].Contact, age: age);
     }
 
     private static string Impact(SoundSheet sheet, EquipmentProjectionSubject attacker,
@@ -169,8 +180,8 @@ internal static class SoundStrikes
     private static EquipmentProjectionSubject? Attacker(IEnumerable<EquipmentProjectionSubject> actors,
             EquipmentProjectionSubject victim, double? at)
     {
-        return actors.Where(predicate: actor => actor.StrikeAt is { } strike && strike == at && !actor.Aim.HasValue
-                && actor.Hostile != victim.Hostile).MinBy(keySelector: actor => SoundSpace.Distance(from: actor.At,
-                        to: victim.At));
+        return actors.Where(predicate: actor => actor.StrikeAt is { } strike && strike == at
+                && (!actor.Aim.HasValue || Spits(actor: actor)) && actor.Hostile != victim.Hostile)
+                .MinBy(keySelector: actor => SoundSpace.Distance(from: actor.At, to: victim.At));
     }
 }
