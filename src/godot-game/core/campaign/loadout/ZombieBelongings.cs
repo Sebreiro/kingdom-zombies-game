@@ -32,14 +32,22 @@ internal static class ZombieBelongings
     internal static ImmutableArray<InventoryItem> Build(RunDefinitions definitions, string archetypeId,
             QualitySettings quality, LoadoutRolls rolls, string zombieId)
     {
-        var outfit = new Outfit(zombieId: zombieId);
-        AddMandatory(outfit: outfit, definitions: definitions, archetypeId: archetypeId, quality: quality,
-                rolls: rolls);
+        var outfit = new Outfit(zombieId: zombieId, levels: definitions.MaximumContainerLevels);
+        AttackDefinition? weapon = AddMandatory(outfit: outfit, definitions: definitions, archetypeId: archetypeId,
+                quality: quality, rolls: rolls);
+        AddWorn(outfit: outfit, definitions: definitions, quality: quality, rolls: rolls);
+        AddCarried(outfit: outfit, definitions: definitions, quality: quality, rolls: rolls,
+                oneHanded: weapon?.Reach is not null);
         return outfit.Items;
     }
 
     private const string WeaponHand = "right-hand";
     private const string OtherHand = "left-hand";
+    private static readonly ImmutableArray<(RollKind kind, string id)> _clothes =
+    [
+        (RollKind.Boots, "boots"), (RollKind.Cap, "cap"), (RollKind.Gloves, "gloves"), (RollKind.Face, "face"),
+        (RollKind.Belt, "belt"),
+    ];
 
     /// <summary>
     /// A restored wave can name a quality that the present table no longer has. Then the closest earlier quality in
@@ -60,9 +68,9 @@ internal static class ZombieBelongings
 
     /// <summary>
     /// Adds trousers, money, the guarantee of the archetype, the weapon and its arrows. The table loads only when all
-    /// of them fit, so a missing place is a fault of the program.
+    /// of them fit, so a missing place is a fault of the program. Gets the attack of the weapon, or null for fists.
     /// </summary>
-    private static void AddMandatory(Outfit outfit, RunDefinitions definitions, string archetypeId,
+    private static AttackDefinition? AddMandatory(Outfit outfit, RunDefinitions definitions, string archetypeId,
             QualitySettings quality, LoadoutRolls rolls)
     {
         ZombieLootSettings loot = definitions.Campaign.Loot;
@@ -82,7 +90,7 @@ internal static class ZombieBelongings
                 : loot.WeaponPool[quality.WeaponWeights.Pick(roll: rolls[RollKind.Weapon])];
         if (!definitions.Combat.Weapons.TryGetValue(key: weapon, value: out AttackDefinition? attack))
         {
-            return;
+            return null;
         }
 
         Demand(placed: outfit.Hold(hand: WeaponHand, item: items[weapon], percent: rolls[RollKind.WeaponCondition]),
@@ -95,6 +103,98 @@ internal static class ZombieBelongings
             Demand(placed: outfit.Hold(hand: OtherHand, item: arrow, quantity: held)
                     && outfit.StoreStacks(item: arrow, quantity: arrows - held), archetypeId: archetypeId,
                     id: arrow.Id);
+        }
+
+        return attack;
+    }
+
+    /// <summary>
+    /// Adds what the zombie can wear besides. A taken slot keeps its item: the guaranteed armor keeps the rolled one
+    /// away, and a helmet keeps the cap away.
+    /// </summary>
+    private static void AddWorn(Outfit outfit, RunDefinitions definitions, QualitySettings quality, LoadoutRolls rolls)
+    {
+        ZombieLootSettings loot = definitions.Campaign.Loot;
+        ImmutableDictionary<string, ItemDefinition> items = definitions.Items;
+        if (rolls[RollKind.BodyArmor] < quality.BodyArmorPercent)
+        {
+            _ = outfit.Wear(item: items[ArmorOf(loot: loot, plated: rolls[RollKind.BodyArmorPlated]
+                    < quality.PlatedSharePercent)], percent: rolls[RollKind.BodyArmorCondition]);
+        }
+
+        if (rolls[RollKind.Helmet] < quality.HelmetPercent)
+        {
+            _ = outfit.Wear(item: items[loot.HelmetItem], percent: rolls[RollKind.HelmetCondition]);
+        }
+
+        LootRoll torso = loot.Optional["shirt-or-coat"];
+        if (rolls[RollKind.Torso] < torso.Percent)
+        {
+            _ = outfit.Wear(item: items[torso.Items[rolls[RollKind.TorsoCoat] < quality.CoatSharePercent ? 1 : 0]]);
+        }
+
+        foreach ((RollKind kind, string id) in _clothes)
+        {
+            LootRoll clothing = loot.Optional[id];
+            if (rolls[kind] < clothing.Percent)
+            {
+                _ = outfit.Wear(item: items[clothing.Items[0]]);
+            }
+        }
+
+        if (rolls[RollKind.Backpack] < quality.BackpackPercent)
+        {
+            _ = outfit.Wear(item: items[loot.Backpacks[
+                    rolls[RollKind.BackpackField] < quality.FieldBackpackSharePercent ? 1 : 0]]);
+        }
+    }
+
+    /// <summary>
+    /// Adds a second weapon to a one-handed one and what the zombie can carry in its containers. An item without a
+    /// free cell is left out and changes nothing else. The pouch comes first, so the later items can use it when the
+    /// worn containers are full.
+    /// </summary>
+    private static void AddCarried(Outfit outfit, RunDefinitions definitions, QualitySettings quality,
+            LoadoutRolls rolls, bool oneHanded)
+    {
+        ZombieLootSettings loot = definitions.Campaign.Loot;
+        ImmutableDictionary<string, ItemDefinition> items = definitions.Items;
+        LootRoll pouch = loot.Optional["pouch"];
+        if (rolls[RollKind.Pouch] < pouch.Percent)
+        {
+            _ = outfit.Store(item: items[pouch.Items[0]]);
+        }
+
+        if (oneHanded && rolls[RollKind.SecondWeapon] < quality.SecondMeleePercent
+                && WeightedPool.Melee(definitions: definitions, quality: quality).Pick(
+                        roll: rolls[RollKind.SecondWeaponPick]) is { } second)
+        {
+            _ = outfit.Hold(hand: OtherHand, item: items[second], percent: rolls[RollKind.SecondWeaponCondition]);
+        }
+
+        if (rolls[RollKind.ExtraArrows] < loot.Optional["arrows"].Percent)
+        {
+            _ = outfit.Store(item: items[loot.ArrowsItem], quantity: rolls[RollKind.ExtraArrowsAmount]);
+        }
+
+        LootRoll food = loot.Optional["food"];
+        if (rolls[RollKind.Food] < food.Percent
+                && WeightedPool.Of(roll: food).Pick(roll: rolls[RollKind.FoodPick]) is { } meal)
+        {
+            _ = outfit.Store(item: items[meal], quantity: rolls[RollKind.FoodAmount]);
+        }
+
+        if (rolls[RollKind.SpareWeapon] < loot.Optional["spare-weapon"].Percent
+                && WeightedPool.AnyWeapon(definitions: definitions, quality: quality).Pick(
+                        roll: rolls[RollKind.SpareWeaponPick]) is { } weapon)
+        {
+            _ = outfit.Store(item: items[weapon], percent: rolls[RollKind.SpareWeaponCondition]);
+        }
+
+        if (rolls[RollKind.SpareArmor] < loot.Optional["spare-armor"].Percent)
+        {
+            _ = outfit.Store(item: items[ArmorOf(loot: loot, plated: rolls[RollKind.SpareArmorPlated]
+                    < quality.PlatedSharePercent)], percent: rolls[RollKind.SpareArmorCondition]);
         }
     }
 
@@ -114,9 +214,10 @@ internal static class ZombieBelongings
     /// <summary>Collects the items of one zombie and knows its taken slots and cells.</summary>
     private sealed class Outfit
     {
-        internal Outfit(string zombieId)
+        internal Outfit(string zombieId, int levels)
         {
             _zombieId = zombieId;
+            _levels = levels;
         }
 
         internal ImmutableArray<InventoryItem> Items => _items.ToImmutable();
@@ -139,21 +240,25 @@ internal static class ZombieBelongings
             return true;
         }
 
-        /// <summary>Puts the item into the first free cell of the containers; false when none is free.</summary>
+        /// <summary>
+        /// Puts the item into the first free cell of the containers; false when none is free. A container also needs a
+        /// level that the nesting limit allows.
+        /// </summary>
         internal bool Store(ItemDefinition item, int quantity = 1, int percent = WeightTable.Total)
         {
-            GridCell? cell = _containers.Select(selector: container => InventoryCellSearch.FindCell(
-                    bounds: container.grid, occupied: _cells, definition: item, cellAt: (x, y, rotated) =>
-                            RunItemTransfer.Container(definition: item, containerId: container.id, x: x, y: y,
-                                    rotated: rotated))).FirstOrDefault(predicate: found => found is not null);
-            if (cell is null)
+            foreach ((long id, GridSize grid, int level) in _containers)
             {
-                return false;
+                if ((item.Storage is null || level < _levels) && InventoryCellSearch.FindCell(bounds: grid,
+                        occupied: _cells, definition: item, cellAt: (x, y, rotated) => RunItemTransfer.Container(
+                                definition: item, containerId: id, x: x, y: y, rotated: rotated)) is { } cell)
+                {
+                    _cells.Add(item: cell);
+                    Add(item: item, quantity: quantity, percent: percent, location: cell, level: level + 1);
+                    return true;
+                }
             }
 
-            _cells.Add(item: cell);
-            Add(item: item, quantity: quantity, percent: percent, location: cell);
-            return true;
+            return false;
         }
 
         /// <summary>Stores any amount as full stacks and a rest.</summary>
@@ -171,12 +276,14 @@ internal static class ZombieBelongings
         }
 
         private readonly string _zombieId;
+        private readonly int _levels;
         private readonly ImmutableArray<InventoryItem>.Builder _items = ImmutableArray.CreateBuilder<InventoryItem>();
         private readonly HashSet<string> _slots = new(comparer: StringComparer.Ordinal);
         private readonly List<GridCell> _cells = [];
-        private readonly List<(long id, GridSize grid)> _containers = [];
+        private readonly List<(long id, GridSize grid, int level)> _containers = [];
 
-        private void Add(ItemDefinition item, int quantity, int percent, InventoryLocation location)
+        private void Add(ItemDefinition item, int quantity, int percent, InventoryLocation location,
+                int level = 1)
         {
             long id = _items.Count + 1;
             _items.Add(item: new InventoryItem(id: id, definitionId: item.Id, quantity: quantity,
@@ -184,7 +291,7 @@ internal static class ZombieBelongings
                     storageGrid: item.Storage));
             if (item.Storage is { } grid)
             {
-                _containers.Add(item: (id, grid));
+                _containers.Add(item: (id, grid, level));
             }
         }
     }

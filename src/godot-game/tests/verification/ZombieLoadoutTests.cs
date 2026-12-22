@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using KingdomZombies.Core;
+using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Campaign.Loadout;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -171,9 +172,305 @@ public sealed class ZombieLoadoutTests
         totals.ShouldAllBe(elementPredicate: total => total / Waves > 3.4 && total / Waves < 4.6);
     }
 
+    /// <summary>
+    /// E030: each roll reaches the lowest and the highest number of its range, and a chance of p percent holds for the
+    /// roll p - 1 and not for p.
+    /// </summary>
+    [Fact]
+    public void Phase08_E030_LowestAndHighestRoll_GiveTheEdgesOfEveryRange()
+    {
+        for (int index = 0; index < 5; index++)
+        {
+            string quality = _money[index].quality;
+            LoadoutRolls[] drawn = [.. Enumerable.Range(start: 0, count: 2000).Select(selector: number =>
+                    Drawn(quality: quality, index: number))];
+            foreach (RollKind kind in Enum.GetValues<RollKind>())
+            {
+                (drawn.Min(selector: rolls => rolls[kind]), drawn.Max(selector: rolls => rolls[kind])).ShouldBe(
+                        expected: Range(kind: kind, index: index), customMessage: quality + " " + kind);
+            }
+
+            foreach ((RollKind kind, int[] percents, string item, (RollKind, int)[] others) in Chances())
+            {
+                int percent = percents[index];
+                string message = quality + " " + kind;
+                Count(lot: Make(quality: quality, changes: [.. others, (kind, percent)]), item: item).ShouldBe(
+                        expected: 0, customMessage: message);
+                if (percent > 0)
+                {
+                    Count(lot: Make(quality: quality, changes: [.. others, (kind, percent - 1)]), item: item).ShouldBe(
+                            expected: 1, customMessage: message);
+                }
+            }
+
+            (int lowest, int highest) = (_money[index].lowest, _money[index].highest);
+            Count(lot: Make(quality: quality, changes: (RollKind.Money, lowest)), item: "IT-01").ShouldBe(
+                    expected: lowest);
+            Count(lot: Make(quality: quality, changes: (RollKind.Money, highest)), item: "IT-01").ShouldBe(
+                    expected: highest);
+        }
+
+        foreach ((RollKind kind, int amount, int held, int stored) in new[]
+        {
+            (RollKind.ArcherArrows, 24, 24, 0), (RollKind.ArcherArrows, 48, 30, 18),
+            (RollKind.BowArrows, 15, 15, 0), (RollKind.BowArrows, 30, 30, 0),
+        })
+        {
+            ImmutableArray<InventoryItem> lot = Make(archetype: kind is RollKind.ArcherArrows ? "archer" : "runner",
+                    quality: "Q0", changes: [(RollKind.Weapon, 99), (kind, amount)]);
+            Worn(lot: lot, slot: "right-hand").ShouldNotBeNull().DefinitionId.ShouldBe(expected: "IT-07");
+            Worn(lot: lot, slot: "left-hand").ShouldNotBeNull().Quantity.ShouldBe(expected: held);
+            Count(lot: lot, item: "IT-02").ShouldBe(expected: held + stored);
+        }
+
+        foreach ((RollKind kind, RollKind amount, int[] edges, string item) in new[]
+        {
+            (RollKind.ExtraArrows, RollKind.ExtraArrowsAmount, new[] { 8, 20 }, "IT-02"),
+            (RollKind.Food, RollKind.FoodAmount, new[] { 1, 2 }, "IT-08"),
+        })
+        {
+            foreach (int edge in edges)
+            {
+                Count(lot: Make(quality: "Q0", changes: [(kind, 0), (amount, edge)]), item: item).ShouldBe(
+                        expected: edge);
+            }
+        }
+    }
+
+    /// <summary>
+    /// E031: an optional item never takes a slot from another one. A helmet keeps the cap away, arrows keep a second
+    /// weapon away, fists take no second weapon, and the armored type wears one armor, whatever the general roll says.
+    /// </summary>
+    [Fact]
+    public void Phase08_E031_TakenSlot_SkipsTheOptionalItem()
+    {
+        ImmutableArray<InventoryItem> covered = Make(quality: "Q4", changes: [(RollKind.Helmet, 0),
+            (RollKind.Cap, 0)]);
+        Worn(lot: covered, slot: "headwear").ShouldNotBeNull().DefinitionId.ShouldBe(expected: "IT-18");
+        Count(lot: covered, item: "IT-14").ShouldBe(expected: 0);
+        foreach (string archetype in (string[])["archer", "runner"])
+        {
+            ImmutableArray<InventoryItem> bow = Make(archetype: archetype, quality: "Q4",
+                    changes: [(RollKind.Weapon, 99), (RollKind.SecondWeapon, 0)]);
+            Describe(lot: bow).ShouldBe(expected: Describe(lot: Make(archetype: archetype, quality: "Q4",
+                    changes: (RollKind.Weapon, 99))));
+        }
+
+        Describe(lot: Make(quality: "Q4", changes: (RollKind.SecondWeapon, 0))).ShouldBe(expected: Describe(
+                lot: Make(quality: "Q4")));
+        ImmutableArray<InventoryItem> pair = Make(quality: "Q4", changes: [(RollKind.Weapon, 15),
+            (RollKind.SecondWeapon, 0), (RollKind.SecondWeaponPick, 10)]);
+        Worn(lot: pair, slot: "right-hand").ShouldNotBeNull().DefinitionId.ShouldBe(expected: "IT-04");
+        Worn(lot: pair, slot: "left-hand").ShouldNotBeNull().DefinitionId.ShouldBe(expected: "IT-03");
+        foreach ((int general, int plated, string armor) in new[] { (0, 79, "IT-20"), (99, 80, "IT-19") })
+        {
+            ImmutableArray<InventoryItem> lot = Make(archetype: "armored", quality: "Q4",
+                    changes: [(RollKind.BodyArmor, general), (RollKind.BodyArmorPlated, plated)]);
+            Worn(lot: lot, slot: "body-armor").ShouldNotBeNull().DefinitionId.ShouldBe(expected: armor);
+            (Count(lot: lot, item: "IT-19") + Count(lot: lot, item: "IT-20")).ShouldBe(expected: 1);
+        }
+
+        foreach (string archetype in Packaged.Campaign.Zombies.Order)
+        {
+            (RollKind, int)[] mandatory = [(RollKind.Money, 12), (RollKind.Weapon, 15), (RollKind.ArcherArrows, 48)];
+            string[] few = Describe(lot: Make(archetype: archetype, quality: "Q4", changes: mandatory));
+            Describe(lot: Make(archetype: archetype, quality: "Q4", changes: [.. mandatory, .. EveryHit()]))
+                    .Take(count: few.Length).ShouldBe(expected: few, customMessage: archetype);
+        }
+    }
+
+    /// <summary>
+    /// E032: an item without a free cell is left out and nothing else changes. Without a place for a guarantee, the
+    /// table is refused, and the generator stops instead of leaving the item out.
+    /// </summary>
+    [Fact]
+    public void Phase08_E032_NoFreeCell_SkipsOnlyThatItem()
+    {
+        string[] few = Describe(lot: Make(archetype: "archer", quality: "Q0", changes: (RollKind.ArcherArrows, 48)));
+        (RollKind, int)[] hits = [(RollKind.ArcherArrows, 48), (RollKind.Pouch, 0), (RollKind.ExtraArrows, 0),
+            (RollKind.Food, 0), (RollKind.SpareWeapon, 0), (RollKind.SpareArmor, 0)];
+        Describe(lot: Make(archetype: "archer", quality: "Q0", changes: [.. hits, (RollKind.FoodPick, 2)])).ShouldBe(
+                expected: few);
+        Describe(lot: Make(archetype: "archer", quality: "Q0", changes: [.. hits, (RollKind.FoodPick, 0)])).ShouldBe(
+                expected: [.. few, "IT-08|1||1:0,1,False"]);
+        Should.Throw<InvalidDataException>(actual: () => CampWildlifeTests.Configured(edits: (LootPath, "        48",
+                "        200"))).Message.ShouldBe(expected: "RUN_DEFINITION_INVALID " + LootPath
+                        + ": guarantees.archer.arrows, value 200, does not fit an empty body: archer with quality Q0");
+        Should.Throw<InvalidDataException>(actual: () => Make(archetype: "archer", quality: "Q0",
+                changes: (RollKind.ArcherArrows, 200))).Message.ShouldBe(
+                        expected: "RUN_LOADOUT_GUARANTEE archer IT-02");
+    }
+
+    /// <summary>
+    /// Stored items fill the trousers, the shirt, the belt and the backpack before the pouch. The pouch itself needs a
+    /// level that the nesting limit allows.
+    /// </summary>
+    [Fact]
+    public void ZombieBelongings_StoredItems_FillTheContainersInOrder()
+    {
+        (RollKind, int)[] hits = [(RollKind.ArcherArrows, 48), (RollKind.Torso, 0), (RollKind.Pouch, 0),
+            (RollKind.ExtraArrows, 0), (RollKind.Food, 0)];
+        Places(lot: Make(archetype: "archer", quality: "Q0", changes: hits)).ShouldBe(expected:
+                ["IT-01 in IT-12", "IT-02 in IT-12", "IT-22 in IT-11", "IT-02 in IT-22", "IT-08 in IT-12"]);
+        Places(lot: Make(archetype: "archer", quality: "Q0", changes: [.. hits, (RollKind.Belt, 0),
+            (RollKind.Backpack, 0), (RollKind.SpareWeapon, 0), (RollKind.SpareArmor, 0)])).ShouldBe(expected:
+                ["IT-01 in IT-12", "IT-02 in IT-12", "IT-22 in IT-11", "IT-02 in IT-21", "IT-08 in IT-12",
+                    "IT-04 in IT-21", "IT-19 in IT-23"]);
+        RunDefinitions flat = CampWildlifeTests.Configured(edits: ("content/config/inventory.json",
+                "\"maximumLevels\": 3", "\"maximumLevels\": 1"));
+        Places(lot: Make(archetype: "archer", quality: "Q0", definitions: flat, changes: hits)).ShouldBe(expected:
+                ["IT-01 in IT-12", "IT-02 in IT-12", "IT-02 in IT-11", "IT-08 in IT-12"]);
+    }
+
+    /// <summary>
+    /// E034: a condition is the exact share of the maximum, from the minimum of the quality to all of it. An item
+    /// without a condition gets none.
+    /// </summary>
+    [Fact]
+    public void Phase08_E034_Condition_IsAnExactShareOfTheMaximum()
+    {
+        Worn(lot: Make(quality: "Q4", changes: [(RollKind.Weapon, 25), (RollKind.WeaponCondition, 73)]),
+                slot: "right-hand").ShouldNotBeNull().Condition.ShouldBe(expected: 87.6m);
+        int[] minimum = [60, 65, 70, 80, 90];
+        for (int index = 0; index < 5; index++)
+        {
+            string quality = _money[index].quality;
+            for (int percent = minimum[index]; percent <= 100; percent++)
+            {
+                int club = Packaged.Campaign.Loot.Qualities[quality].WeaponWeights.Weights[0];
+                ImmutableArray<InventoryItem> lot = Make(archetype: "armored", quality: quality, changes:
+                [
+                    (RollKind.Weapon, club), (RollKind.WeaponCondition, percent),
+                    (RollKind.BodyArmorCondition, percent), (RollKind.Backpack, 0), (RollKind.SpareArmor, 0),
+                    (RollKind.SpareArmorCondition, percent), (RollKind.Belt, 0), (RollKind.SpareWeapon, 0),
+                    (RollKind.SpareWeaponCondition, percent),
+                ]);
+                lot.Where(predicate: item => item.Condition is not null).Select(selector: item => (item.DefinitionId,
+                        item.Condition)).ShouldBe(expected: [("IT-19", percent), ("IT-04", percent * 1.5m),
+                            ("IT-04", percent * 1.5m), ("IT-19", percent)]);
+            }
+        }
+
+        ImmutableArray<InventoryItem> rich = Make(quality: "Q4", changes: [(RollKind.Weapon, 25),
+            (RollKind.SecondWeapon, 0), (RollKind.SecondWeaponPick, 64), (RollKind.SecondWeaponCondition, 91),
+            (RollKind.Helmet, 0), (RollKind.HelmetCondition, 97)]);
+        Worn(lot: rich, slot: "left-hand").ShouldNotBeNull().Condition.ShouldBe(expected: 200.2m);
+        Worn(lot: rich, slot: "headwear").ShouldNotBeNull().Condition.ShouldBe(expected: 97);
+    }
+
+    /// <summary>Every archetype of every quality carries a legal set, and all items of the game appear.</summary>
+    [Fact]
+    public void ZombieBelongings_SevenArchetypesFiveQualities_AreAlwaysValid()
+    {
+        var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
+        Packaged.Campaign.Zombies.Order.Length.ShouldBe(expected: 7);
+        foreach (string archetype in Packaged.Campaign.Zombies.Order)
+        {
+            foreach ((string quality, int lowest, int highest) in _money)
+            {
+                ImmutableArray<InventoryItem>[] lots = [.. Enumerable.Range(start: 0, count: 100).Select(
+                        selector: index => Generate(archetype: archetype, quality: quality, index: index,
+                                zombieId: Zombie(number: index)))];
+                RunInventoryRules.IsValid(inventory: Insert(lots: lots), definitions: Packaged,
+                        population: People(count: lots.Length)).ShouldBeTrue();
+                foreach (ImmutableArray<InventoryItem> lot in lots)
+                {
+                    Worn(lot: lot, slot: "legs").ShouldNotBeNull();
+                    Count(lot: lot, item: "IT-01").ShouldBeInRange(from: lowest, to: highest);
+                    if (archetype is "armored")
+                    {
+                        Worn(lot: lot, slot: "body-armor").ShouldNotBeNull().Condition.ShouldNotBeNull()
+                                .ShouldBeGreaterThan(expected: 0);
+                    }
+
+                    if (Worn(lot: lot, slot: "right-hand")?.DefinitionId is "IT-07")
+                    {
+                        InventoryItem held = Worn(lot: lot, slot: "left-hand").ShouldNotBeNull();
+                        held.DefinitionId.ShouldBe(expected: "IT-02");
+                        held.Quantity.ShouldBeInRange(from: archetype is "archer" ? 24 : 15, to: 30);
+                    }
+
+                    seen.UnionWith(other: lot.Select(selector: item => item.DefinitionId));
+                }
+            }
+        }
+
+        seen.Order(comparer: StringComparer.Ordinal).ShouldBe(expected: Packaged.Items.Keys.Order(
+                comparer: StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    /// Over all numbers of a weapon roll, each weapon comes up exactly as often as its weight says. The second weapon
+    /// uses the same weights of the melee weapons, and the spare weapon those of all weapons without fists.
+    /// </summary>
+    [Fact]
+    public void ZombieBelongings_Shares_FollowTheTable()
+    {
+        (string quality, int[] weights)[] table =
+        [
+            ("Q0", [55, 25, 15, 0, 0, 5]), ("Q1", [40, 25, 20, 8, 2, 5]), ("Q2", [25, 20, 20, 15, 10, 10]),
+            ("Q3", [20, 15, 15, 20, 15, 15]), ("Q4", [15, 10, 10, 25, 20, 20]),
+        ];
+        string[] pool = ["fists", "IT-04", "IT-03", "IT-05", "IT-06", "IT-07"];
+        foreach ((string quality, int[] weights) in table)
+        {
+            Shares(rolls: 100, pick: roll => Worn(lot: Make(quality: quality, changes: (RollKind.Weapon, roll)),
+                    slot: "right-hand")).ShouldBe(expected: Rows(ids: pool, weights: weights));
+            Shares(rolls: weights[1..].Sum(), pick: roll => Make(quality: quality, changes: [(RollKind.Backpack, 0),
+                (RollKind.SpareWeapon, 0), (RollKind.SpareWeaponPick, roll)])[^1]).ShouldBe(
+                        expected: Rows(ids: pool[1..], weights: weights[1..]));
+            if (quality is "Q2" or "Q3" or "Q4")
+            {
+                Shares(rolls: weights[1..5].Sum(), pick: roll => Worn(lot: Make(quality: quality,
+                        changes: [(RollKind.Weapon, weights[0]), (RollKind.SecondWeapon, 0),
+                            (RollKind.SecondWeaponPick, roll)]), slot: "left-hand")).ShouldBe(
+                                    expected: Rows(ids: pool[1..5], weights: weights[1..5]));
+            }
+        }
+
+        Shares(rolls: 3, pick: roll => Make(quality: "Q0", changes: [(RollKind.Food, 0),
+            (RollKind.FoodPick, roll)])[^1]).ShouldBe(expected: Rows(ids: ["IT-08", "IT-09", "IT-10"],
+                    weights: [1, 1, 1]));
+    }
+
+    /// <summary>A quality that knows only fists draws as many numbers as any other and gives no weapon.</summary>
+    [Fact]
+    public void ZombieBelongings_PoolWithoutWeights_UsesItsDrawAndGivesNothing()
+    {
+        var unarmed = new QualitySettings(id: "Q0", money: (1, 1), weaponWeights: new WeightTable(
+                weights: [100, 0, 0, 0, 0, 0]), bodyArmorPercent: 0, platedSharePercent: 0, helmetPercent: 0,
+                backpackPercent: 100, minimumConditionPercent: 60, coatSharePercent: 0, fieldBackpackSharePercent: 100,
+                secondMeleePercent: 100);
+        ReplayRandom random = Stream(index: 0);
+        var rolls = LoadoutRolls.Draw(definitions: Packaged, quality: unarmed, random: random);
+        random.DrawPosition.ShouldBe(expected: 34);
+        (rolls[RollKind.SecondWeaponPick], rolls[RollKind.SpareWeaponPick]).ShouldBe(expected: (0, 0));
+        ZombieBelongings.Build(definitions: Packaged, archetypeId: "archer", quality: unarmed, rolls: Rolls(
+                quality: unarmed, changes: [(RollKind.SpareWeapon, 0), (RollKind.SecondWeapon, 0)]),
+                zombieId: Zombie(number: 0)).Select(selector: item => item.DefinitionId).ShouldBe(
+                        expected: ["IT-12", "IT-01", "IT-07", "IT-02", "IT-24"]);
+    }
+
+    /// <summary>
+    /// A restored wave can name a quality that the table no longer has. The closest earlier quality takes its place.
+    /// </summary>
+    [Theory]
+    [InlineData("Q9", "Q4")]
+    [InlineData("Q2+", "Q2")]
+    [InlineData("A", "Q0")]
+    public void ZombieBelongings_UnknownQuality_UsesTheClosestEarlierOne(string unknown, string used)
+    {
+        for (int index = 0; index < 20; index++)
+        {
+            Generate(archetype: "runner", quality: unknown, index: index).ShouldBe(expected: Generate(
+                    archetype: "runner", quality: used, index: index));
+        }
+    }
+
     /// <summary>The wave and seed of every zombie that a test makes.</summary>
     private const string Wave = "wave.regular.4.left.portal.1";
     private const int Seed = 8071;
+    private const string LootPath = "content/config/zombie-loot.json";
 
     private static readonly ImmutableArray<(string quality, int lowest, int highest)> _money =
             [("Q0", 1, 3), ("Q1", 2, 5), ("Q2", 3, 7), ("Q3", 4, 9), ("Q4", 5, 12)];
@@ -253,6 +550,130 @@ public sealed class ZombieLoadoutTests
     {
         return lot.SingleOrDefault(predicate: item => item.Location is Equipment place
                 && StringComparer.Ordinal.Equals(x: place.Slot, y: slot));
+    }
+
+    private static (int lowest, int highest) Range(RollKind kind, int index)
+    {
+        return kind switch
+        {
+            RollKind.Money => (_money[index].lowest, _money[index].highest),
+            RollKind.ArcherArrows => (24, 48),
+            RollKind.BowArrows => (15, 30),
+            RollKind.ExtraArrowsAmount => (8, 20),
+            RollKind.FoodAmount => (1, 2),
+            RollKind.FoodPick => (0, 2),
+            RollKind.SecondWeaponPick => (0, ((int[])[40, 55, 65, 65, 65])[index] - 1),
+            RollKind.SpareWeaponPick => (0, ((int[])[45, 60, 75, 80, 85])[index] - 1),
+            RollKind.WeaponCondition or RollKind.BodyArmorCondition or RollKind.HelmetCondition
+                    or RollKind.SecondWeaponCondition or RollKind.SpareWeaponCondition
+                    or RollKind.SpareArmorCondition => (((int[])[60, 65, 70, 80, 90])[index], 100),
+            _ => (0, 99),
+        };
+    }
+
+    /// <summary>
+    /// Every chance and share: its percent for Q0 to Q4, the item it gives, and the other rolls that it needs.
+    /// </summary>
+    private static (RollKind kind, int[] percents, string item, (RollKind, int)[] others)[] Chances()
+    {
+        int[] plated = [0, 10, 30, 60, 80];
+        return
+        [
+            (RollKind.BodyArmor, [5, 15, 30, 45, 55], "IT-19", []),
+            (RollKind.BodyArmorPlated, plated, "IT-20", [(RollKind.BodyArmor, 0)]),
+            (RollKind.Helmet, [0, 5, 10, 20, 25], "IT-18", []),
+            (RollKind.Torso, [70, 70, 70, 70, 70], "IT-11", []),
+            (RollKind.TorsoCoat, [0, 10, 25, 40, 50], "IT-13", [(RollKind.Torso, 0)]),
+            (RollKind.Boots, [30, 30, 30, 30, 30], "IT-17", []),
+            (RollKind.Cap, [10, 10, 10, 10, 10], "IT-14", []),
+            (RollKind.Gloves, [10, 10, 10, 10, 10], "IT-16", []),
+            (RollKind.Face, [10, 10, 10, 10, 10], "IT-15", []),
+            (RollKind.Belt, [15, 15, 15, 15, 15], "IT-21", []),
+            (RollKind.Backpack, [10, 15, 20, 25, 30], "IT-23", []),
+            (RollKind.BackpackField, [0, 0, 25, 50, 75], "IT-24", [(RollKind.Backpack, 0)]),
+            (RollKind.Pouch, [10, 10, 10, 10, 10], "IT-22", []),
+            (RollKind.SecondWeapon, [0, 0, 5, 10, 15], "IT-06", [(RollKind.Weapon, 55), (RollKind.SecondWeaponPick,
+                    60)]),
+            (RollKind.ExtraArrows, [35, 35, 35, 35, 35], "IT-02", [(RollKind.ExtraArrowsAmount, 1)]),
+            (RollKind.Food, [25, 25, 25, 25, 25], "IT-08", []),
+            (RollKind.SpareWeapon, [10, 10, 10, 10, 10], "IT-04", [(RollKind.Backpack, 0)]),
+            (RollKind.SpareArmor, [5, 5, 5, 5, 5], "IT-19", [(RollKind.Backpack, 0)]),
+            (RollKind.SpareArmorPlated, plated, "IT-20", [(RollKind.Backpack, 0), (RollKind.SpareArmor, 0)]),
+        ];
+    }
+
+    /// <summary>Every optional item at once.</summary>
+    private static (RollKind, int)[] EveryHit()
+    {
+        return [.. Chances().Select(selector: chance => (chance.kind, 0)).Where(predicate: roll => roll.kind
+                is not (RollKind.BodyArmorPlated or RollKind.TorsoCoat or RollKind.BackpackField
+                        or RollKind.SpareArmorPlated))];
+    }
+
+    /// <summary>The rolls of a zombie with fists, whole items, the lowest amounts and no hit, with changes.</summary>
+    private static LoadoutRolls Rolls(QualitySettings quality, params (RollKind kind, int value)[] changes)
+    {
+        int[] values = new int[Enum.GetValues<RollKind>().Length];
+        foreach ((RollKind kind, _, _, _) in Chances())
+        {
+            values[(int)kind] = 99;
+        }
+
+        (RollKind kind, int value)[] standard =
+        [
+            (RollKind.Money, quality.Money.lowest), (RollKind.ArcherArrows, 24), (RollKind.BowArrows, 15),
+            (RollKind.ExtraArrowsAmount, 8), (RollKind.FoodAmount, 1), (RollKind.WeaponCondition, 100),
+            (RollKind.BodyArmorCondition, 100), (RollKind.HelmetCondition, 100), (RollKind.SecondWeaponCondition, 100),
+            (RollKind.SpareWeaponCondition, 100), (RollKind.SpareArmorCondition, 100),
+        ];
+        foreach ((RollKind kind, int value) in standard.Concat(second: changes))
+        {
+            values[(int)kind] = value;
+        }
+
+        return new LoadoutRolls(values: [.. values]);
+    }
+
+    private static ImmutableArray<InventoryItem> Make(string quality, string archetype = "shambler",
+            RunDefinitions? definitions = null, params (RollKind kind, int value)[] changes)
+    {
+        QualitySettings row = Packaged.Campaign.Loot.Qualities[quality];
+        return ZombieBelongings.Build(definitions: definitions ?? Packaged, archetypeId: archetype, quality: row,
+                rolls: Rolls(quality: row, changes: changes), zombieId: Zombie(number: 0));
+    }
+
+    private static int Count(ImmutableArray<InventoryItem> lot, string item)
+    {
+        return lot.Where(predicate: row => StringComparer.Ordinal.Equals(x: row.DefinitionId, y: item)).Sum(
+                selector: row => row.Quantity);
+    }
+
+    private static string[] Places(ImmutableArray<InventoryItem> lot)
+    {
+        return [.. lot.Where(predicate: item => item.Location is ContainerCell).Select(selector: item =>
+                item.DefinitionId + " in " + lot[(int)((ContainerCell)item.Location).ContainerId - 1].DefinitionId)];
+    }
+
+    /// <summary>Counts what each number from 0 to rolls - 1 gives.</summary>
+    private static string[] Shares(int rolls, Func<int, InventoryItem?> pick)
+    {
+        return [.. Enumerable.Range(start: 0, count: rolls).Select(selector: roll => pick(arg: roll)?.DefinitionId
+                ?? "fists").CountBy(keySelector: id => id, keyComparer: StringComparer.Ordinal).Select(
+                        selector: row => row.Key + " " + row.Value).Order(comparer: StringComparer.Ordinal)];
+    }
+
+    private static string[] Rows(string[] ids, int[] weights)
+    {
+        return [.. ids.Zip(second: weights).Where(predicate: row => row.Second > 0).Select(selector: row => row.First
+                + " " + row.Second).Order(comparer: StringComparer.Ordinal)];
+    }
+
+    /// <summary>Describes a lot with the local ID of each container.</summary>
+    private static string[] Describe(ImmutableArray<InventoryItem> lot)
+    {
+        return [.. lot.Select(selector: item => item.Location is ContainerCell cell ? FormattableString.Invariant(
+                formattable: $"{item.DefinitionId}|{item.Quantity}|{item.Condition}|{cell.ContainerId}:{cell.X},")
+                + FormattableString.Invariant(formattable: $"{cell.Y},{cell.Rotated}") : Describe(item: item))];
     }
 
     /// <summary>Describes an item without its own number and the number of its container.</summary>
