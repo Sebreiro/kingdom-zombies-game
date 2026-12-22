@@ -49,7 +49,6 @@ internal sealed class FoundationSpectator
     internal long DeathEpoch => _deathEpoch;
     internal double? Camera { get; private set; }
     internal bool Smoothing => _handover.HasValue;
-    internal string? RetiredSurvivor { get; private set; }
     internal ImmutableArray<SpectatorTeammate> Teammates { get; private set; } = [];
     internal SpectatorTeammate? Followed { get; private set; }
     internal string FollowNotice { get; private set; } = "";
@@ -103,7 +102,6 @@ internal sealed class FoundationSpectator
         _revision = -1;
         _origin = 0;
         _generation = 0;
-        _survivor = "";
         _deathEpoch = 0;
         _deathStatus = "";
         _held = 0;
@@ -112,7 +110,6 @@ internal sealed class FoundationSpectator
         _transferUntil = 0;
         CanDrive = false;
         Visible = false;
-        RetiredSurvivor = null;
         Camera = null;
         Teammates = [];
         Followed = null;
@@ -184,7 +181,6 @@ internal sealed class FoundationSpectator
     private long _revision = -1;
     private long _origin;
     private long _generation;
-    private string _survivor = "";
     private long _deathEpoch;
     private string _deathStatus = "";
     private double _held;
@@ -215,7 +211,6 @@ internal sealed class FoundationSpectator
         }
 
         _generation = view.Epoch;
-        _survivor = survivor;
         _deathEpoch = 0;
         _pending = null;
         CanDrive = true;
@@ -262,7 +257,6 @@ internal sealed class FoundationSpectator
         TransferNotice = "";
         Followed = null;
         FollowNotice = "";
-        RetiredSurvivor = _survivor.Length == 0 ? RetiredSurvivor : _survivor;
         _held = Number(data: data, field: "DeathX") is { } death ? Clamp(value: Pixels(contact: death))
                 : Clamp(value: center);
     }
