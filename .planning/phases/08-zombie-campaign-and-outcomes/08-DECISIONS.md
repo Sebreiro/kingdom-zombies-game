@@ -249,3 +249,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** (1) change the shared check now, or leave it; (2) keep constants with an equality test, or load the values
 - **Chosen:** (1) Leave it. AC-18 asks for file, field, value and reason for wrong rows, times, limits and references, and these messages exist. The messages for a whole file belong to DATA-03 in Phase 9. (2) Load both values; 08-25 does it, because the specification forbids balance values that only the code knows.
 - **Follow-up:** Phase 9, DATA-03
+
+## U-32: Odd campaign states that a snapshot may still hold
+- **Step:** execute (08-06)
+- **Kind:** design
+- **Question or problem:** The checks of a restored campaign refuse every state that the plan lists. A few odd states are not on the list and are accepted, for example two explored spans that touch, or a wave with a defense number above the counter of its portal.
+- **Options:** refuse them now; decide when the rules that write these states exist
+- **Chosen:** Decide later. The rules do not exist yet, so a check now could refuse a state that a later rule makes on purpose. 08-33 tests the finished campaign and adds a check where a state cannot come from the rules.
+- **Follow-up:** 08-33
