@@ -69,8 +69,12 @@ async function run(mode) {
     fs.writeFileSync(project,historical);
     rejects(()=>validateResources({root:current.isolatedInputRoot,directory:path.join(directory,'theme-without-inspection')}),
       error=>error.message==='UNDECLARED_RESOURCE assets/ui/InspectionTheme.tres');
-    fs.writeFileSync(art,themed.replaceAll('res://assets/ui/InspectionTheme.tres','res://foundation/Foundation.tscn')
-      .replaceAll('res://assets/characters/rig/icons.svg','res://foundation/Foundation.tscn'));
+    // The historical project had no inspection resources, so no Foundation file of it names one.
+    const sources=path.join(current.isolatedInputRoot,'src/godot-game/game/foundation');
+    for(const name of fs.readdirSync(sources,{recursive:true}).map(String).filter(file=>file.endsWith('.cs'))) {
+      const file=path.join(sources,name);
+      fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace(/res:\/\/assets\/[^"\s]+/g,'res://foundation/Foundation.tscn'));
+    }
     const foundation=validateResources({root:current.isolatedInputRoot,directory:path.join(directory,'foundation')});
     assert.deepEqual(foundation.projectResourceRoles,{'run/main_scene':'foundation/Foundation.tscn','config/icon':'icon.svg'});
     console.log('PASS current three resource roles, historical Foundation roles and four undeclared resource controls');

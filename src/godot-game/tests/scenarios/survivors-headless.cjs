@@ -282,8 +282,12 @@ const look = (state, peer, code) => inject(state, peer, {action: 'point-world', 
 async function move(state, peer, code, predicate, label) {
   await look(state, peer, code);
   await hold(state, peer, code, true);
-  try { return await observe(state, peer, predicate, label); }
+  let reached;
+  try { reached = await observe(state, peer, predicate, label); }
   finally { await hold(state, peer, code, false); }
+  // The stop is a request of its own, and a request given in the same frame would lose its receipt to it.
+  await observe(state, peer, row => row.direction === 0, label + ' stopped');
+  return reached;
 }
 
 async function shot(state, peer) {
@@ -760,7 +764,8 @@ async function checkLooseItems(state, watcher, peers) {
   await tap(state, watcher, key.interact);
   const reopened = await observe(state, watcher, row => row.campWindow?.Open && row.campWindow.Tab === 'Stash'
     && row.inventoryOpen && external(row)?.Header.TargetId === stash.TargetId && !windowFor(row, bag.Id)
-    && !windowFor(row, opened.pouch.Id), 'E reopens the camp on Stash without the transferred bag context');
+    && !windowFor(row, opened.pouch.Id) && settledNearbyWorkspace(row),
+  'E reopens the camp on Stash without the transferred bag context');
   return {first, opened: opened.contents, second, again, refreshed, moved, escaped, reopened};
 }
 

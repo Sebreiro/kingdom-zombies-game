@@ -244,10 +244,17 @@ async function tap(state, peer, code) {
   await hold(state, peer, code, false);
 }
 
+// The stop after a released key is a request of its own, and the game shows only the newest receipt. A request given in
+// the same frame would lose its receipt to the stop, so a walk ends only when the game has sent it.
+const stopped = (state, peer, label) => sample(state, peer, row => row.direction === 0, label + ' stopped');
+
 async function move(state, peer, code, predicate, label) {
   await hold(state, peer, code, true);
-  try { return await sample(state, peer, predicate, label, 60_000); }
+  let reached;
+  try { reached = await sample(state, peer, predicate, label, 60_000); }
   finally { await hold(state, peer, code, false); }
+  await stopped(state, peer, label);
+  return reached;
 }
 
 async function enter(state, role, mode = null) {
