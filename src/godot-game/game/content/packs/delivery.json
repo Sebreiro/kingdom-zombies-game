@@ -164,8 +164,8 @@
     },
     {
       "path": "src/godot-game/content/animation/locomotion-melee.json",
-      "bytes": 8657,
-      "sha256": "1389095165f2c674749a268df1eaff8ed115b3b1c91691b3fe61ef227fd9126f"
+      "bytes": 8719,
+      "sha256": "9472177fa6a7b30f4c823ddc72543d2c55cc6929cb5038f2ba34d746a3343efa"
     },
     {
       "path": "src/godot-game/content/animation/bow.json",
@@ -316,7 +316,7 @@
   },
   "textPackBinding": {
     "path": "content/packs/text-data.json",
-    "sha256": "9c100772b20531a21115c95d4b223c3b8fa16c4cab6cd5d5827f30c698e22e95"
+    "sha256": "ac67681ddd07a5e4a7ca4b92ce2432907f723272ca455c0e283388d1e74e812a"
   },
   "runtimeInclusion": "The exporter verifies exact indexed runtime bytes alongside Godot's imported resources, the independent register and the packaged inspection guide.",
   "futureExecutableGates": {
