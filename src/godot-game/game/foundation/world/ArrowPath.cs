@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Immutable;
 using KingdomZombies.Foundation.Rig;
 
 namespace KingdomZombies.Foundation.World;
@@ -47,30 +46,14 @@ internal static class ArrowPath
     }
 
     /// <summary>
-    /// Samples the path of a player's shot in equal time steps, from the release point to the ground or to the end of
-    /// the arrow's life; the last point is exactly there. Targets in the way do not shorten it. Empty when the aim is
-    /// the release point.
+    /// Gets how long an arrow flies: until it meets the ground or until the end of its life. Targets in the way do not
+    /// shorten it.
     /// </summary>
-    internal static ImmutableArray<(double x, double y)> Sample((double x, double y) release,
-            (double x, double y) aim, double fraction, double ground, double step)
+    internal static double End((double x, double y) release, (double x, double y) velocity, double ground)
     {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(value: step);
-        if (Launch(release: release, aim: aim, fraction: fraction) is not { } velocity)
-        {
-            return [];
-        }
-
         double drop = Math.Max(val1: 0, val2: release.y - ground);
-        double end = Math.Min(val1: LifetimeMilliseconds,
+        return Math.Min(val1: LifetimeMilliseconds,
                 val2: (velocity.y + Math.Sqrt(d: velocity.y * velocity.y + 2 * Gravity * drop)) / Gravity);
-        ImmutableArray<(double x, double y)>.Builder points = ImmutableArray.CreateBuilder<(double x, double y)>();
-        for (double age = 0; age < end; age += step)
-        {
-            points.Add(item: At(release: release, velocity: velocity, age: age));
-        }
-
-        points.Add(item: At(release: release, velocity: velocity, age: end));
-        return points.ToImmutable();
     }
 
     /// <summary>
