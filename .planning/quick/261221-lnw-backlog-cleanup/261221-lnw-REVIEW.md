@@ -316,6 +316,8 @@ The one real defect is a test-coverage gap that this task found and then left un
 
 ### WR-01: Eight behavior tests deleted with `Phase07WorldTests` stay missing, and the gap is untracked; two rejection paths now have no test at all
 
+**Status:** fixed in commit `1fd6c6d5` (fix option 1). The eight tests are restored as `CampTerritoryTests.cs`, with every assertion and expected value unchanged. `CampWorldTests` now shares its `Session`, `World`, `Point`, `Root` and `Live` helpers so that both classes stay within the 20-method limit (SCR0013). All 15 tests of both classes pass. The decision record notes the restore at `0001-enforcement.md:44`, so line 30 is true again, and `deferred-items.md` now gives the correct count and marks the gap resolved.
+
 **File:** `src/godot-game/tests/verification/CampWorldTests.cs:1-285`; `docs/architecture/decisions/0001-enforcement.md:30`; `.planning/quick/261221-lnw-backlog-cleanup/deferred-items.md`; `261221-lnw-06-SUMMARY.md` ("Findings")
 
 **Issue:** Plan 06 restored only the seven `Phase07_E###` edge tests. The original file at `7639e7d7^` also held these behavior tests (method lines in the original file):
@@ -349,6 +351,8 @@ Plan 06 recorded this only in its SUMMARY "Findings" and in `deferred-items.md`,
 ## Info
 
 ### IN-01: Error code `NO_FAILED_CASES_BEFORE_PHASE_11` still carries a phase number, and the residue gate cannot see it
+
+**Status:** fixed in commit `6940d54b`. The code is renamed to `NO_FAILED_CASES_BEFORE_NIGHTLY` in `lan-checks/check.cjs:34` and `selection.test.cjs:34`, its only writer and reader. Planning history is unchanged. The optional widening of the residue pattern was not applied.
 
 **File:** `src/godot-game/tools/lan-checks/check.cjs:34`; `src/godot-game/tools/lan-checks/selection.test.cjs:34`; `261221-lnw-VERIFY-COMMANDS.md:42`
 
