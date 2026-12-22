@@ -12,7 +12,7 @@ namespace KingdomZombies.Foundation.Menu;
 internal sealed record RunMenuObservation
 {
     internal RunMenuObservation(RunMenuModel model, SoundSettings sound, IReadOnlyDictionary<string, double?> buses,
-            int[]? area, RunMenuRole role)
+            int[]? area, RunMenuRole? role)
     {
         Open = model.Open;
         Page = model.Page?.ToString();
@@ -25,7 +25,7 @@ internal sealed record RunMenuObservation
         SaveFailed = sound.SaveFailed;
         Buses = buses;
         Area = area;
-        Role = model.Open ? role.ToString() : null;
+        Role = model.Open ? role?.ToString() : null;
     }
 
     [JsonInclude]

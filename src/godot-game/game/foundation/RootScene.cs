@@ -92,9 +92,13 @@ internal sealed class RootScene : IDisposable
         return _worldInput.HandleKey(key: key);
     }
 
-    /// <summary>Moves the music and every character sound on; it runs in every frame, in the menu too.</summary>
-    internal void Listen(Control root, double delta)
+    /// <summary>
+    /// Keeps the sound page current and moves the music and every character sound on; it runs in every frame, in the
+    /// start menu too.
+    /// </summary>
+    internal void Listen(Control root, double delta, long now)
     {
+        _runMenu.Observe(now: now);
         _sound.Advance(parent: root, delta: delta, taken: _campAudio.Playing);
     }
 
@@ -114,6 +118,11 @@ internal sealed class RootScene : IDisposable
         return _runMenu.TryOpen();
     }
 
+    internal void OpenSound()
+    {
+        _runMenu.OpenSound();
+    }
+
     internal void ProjectCues(Control root, Node2D world, FoundationCoordinator coordinator,
             FoundationSnapshot snapshot, FoundationRunReadback? readback,
             (string survivorId, long generation, long deathGeneration)? control, bool hosting, float viewportWidth,
@@ -130,7 +139,6 @@ internal sealed class RootScene : IDisposable
                 browsing: _bag.Opening || _workspace()?.CapturesWorld == true, now: now,
                 visible: _spectator.State.CanDrive, capture: _camp.CaptureReason);
         _campAudio.Observe(readback: readback, parent: root);
-        _runMenu.Observe(now: now);
         if (_appearance?.Drawn is { } frame)
         {
             _sound.Hear(frame: frame, beats: _appearance.Beats.Take(), world: readback?.World, local: local,

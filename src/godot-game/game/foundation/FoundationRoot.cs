@@ -39,6 +39,7 @@ public sealed partial class FoundationRoot : Control
         GetNode<Button>(path: "Menu/Quit").Pressed += Quit;
         GetNode<Button>(path: "Menu/Host").Pressed += Host;
         GetNode<Button>(path: "Menu/Join").Pressed += Browse;
+        GetNode<Button>(path: "Menu/Sound").Pressed += _scene.OpenSound;
         GetNode<Button>(path: "Browser/JoinAddress").Pressed += JoinAddress;
         string profileDirectory = Path.Combine(path1: OS.GetUserDataDir(), path2: "profiles");
 #if DEBUG
@@ -165,7 +166,7 @@ public sealed partial class FoundationRoot : Control
             ShowWorld();
         }
 
-        _scene.Listen(root: this, delta: delta);
+        _scene.Listen(root: this, delta: delta, now: _runtime.NowMilliseconds);
         _menu?.Tick(nowMilliseconds: _runtime.NowMilliseconds);
 
         _lastDirection = _input.Direction;
@@ -195,6 +196,7 @@ public sealed partial class FoundationRoot : Control
         GetNode<Button>(path: "Menu/Quit").Pressed -= Quit;
         GetNode<Button>(path: "Menu/Host").Pressed -= Host;
         GetNode<Button>(path: "Menu/Join").Pressed -= Browse;
+        GetNode<Button>(path: "Menu/Sound").Pressed -= _scene.OpenSound;
         GetNode<Button>(path: "Browser/JoinAddress").Pressed -= JoinAddress;
         _menu?.Detach();
         GetWindow().FocusExited -= LoseFocus;
