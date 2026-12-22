@@ -177,3 +177,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** run four game windows; prove the four markers without a window
 - **Chosen:** The window run shows two markers. Unit tests of the map view prove the places of four markers. The run with four windows stays planned for Phase 11.
 - **Follow-up:** four-player window run in Phase 11
+
+## U-23: More existing tests that change because a rule changes
+- **Step:** plan (plans)
+- **Kind:** verification
+- **Question or problem:** Writing the plans against the code showed more pins of replaced rules than U-15 lists.
+- **Options:** list them here; explain each one only in its commit
+- **Chosen:** These change on purpose, to an equally strict check of the new rule. Guard post at the camp border (R14): the setup of `CampHaulTests.HaulWarrior_AtPost_HaulsAndReturns` and of `CampEquipmentTests` E068, E069, E071, E072 and E073, where the post moves from 0 to -9 u. Two new camp actions (R15): the count of 8 in `CampAttachmentTests` and `CampSeamTests` becomes 10, with two more request rows. Hand-off rows of this phase (U-11): the owner list of `HandoffActivation_OtherOwners_KeepTheirRowsAndGroups` loses owner 8.
+- **Follow-up:** none
