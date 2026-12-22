@@ -6,9 +6,12 @@ using System.Linq;
 using KingdomZombies.Core;
 using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Campaign.Loadout;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
@@ -467,6 +470,132 @@ public sealed class ZombieLoadoutTests
         }
     }
 
+    /// <summary>
+    /// E033: the 34 rolls have one order, and every zombie uses all of them. A death moves the same items to the
+    /// corpse: worn items into its slots, stored items stay in their cells.
+    /// </summary>
+    [Fact]
+    public void Phase08_E033_FixedRollOrder_AndDeathMovesTheSameItems()
+    {
+        string[] order =
+        [
+            "Money", "Weapon", "WeaponCondition", "ArcherArrows", "BowArrows", "BodyArmor", "BodyArmorPlated",
+            "BodyArmorCondition", "Helmet", "HelmetCondition", "Torso", "TorsoCoat", "Boots", "Cap", "Gloves", "Face",
+            "Belt", "Backpack", "BackpackField", "Pouch", "SecondWeapon", "SecondWeaponPick", "SecondWeaponCondition",
+            "ExtraArrows", "ExtraArrowsAmount", "Food", "FoodPick", "FoodAmount", "SpareWeapon", "SpareWeaponPick",
+            "SpareWeaponCondition", "SpareArmor", "SpareArmorPlated", "SpareArmorCondition",
+        ];
+        Enum.GetNames<RollKind>().ShouldBe(expected: order);
+        LoadoutRolls rolls = Drawn(quality: "Q3", index: 5);
+        ReplayRandom plain = Stream(index: 5);
+        foreach (RollKind kind in Enum.GetValues<RollKind>())
+        {
+            (int lowest, int highest) = Range(kind: kind, index: 3);
+            rolls[kind].ShouldBe(expected: lowest + (int)(plain.Draw() % (highest - lowest + 1)));
+        }
+
+        foreach (string archetype in Packaged.Campaign.Zombies.Order)
+        {
+            foreach ((string quality, _, _) in _money)
+            {
+                ReplayRandom random = Stream(index: 3);
+                _ = ZombieBelongings.Generate(definitions: Packaged, archetypeId: archetype, quality: quality,
+                        random: random, zombieId: Zombie(number: 0));
+                random.DrawPosition.ShouldBe(expected: 34);
+            }
+        }
+
+        foreach (ImmutableArray<InventoryItem> lot in Lots())
+        {
+            FoundationSession session = Spawned(lot: lot);
+            InventoryItem[] before = [.. session.Inventory.Items.OrderBy(keySelector: item => item.Id)];
+            long next = session.Inventory.NextItemId;
+            _ = Kill(session: session);
+            string corpse = CampSeamTests.Root(session: session).Loot.Deaths[Zombie(number: 0)].CorpseId;
+            Sorted(session: session).ShouldBe(expected: before.Select(selector: item => OnCorpse(item: item,
+                    corpse: corpse)));
+            session.Inventory.NextItemId.ShouldBe(expected: next);
+            session.Inventory.LootOf(id: corpse).Select(selector: Describe).ShouldBe(
+                    expected: lot.Select(selector: Describe));
+        }
+    }
+
+    /// <summary>
+    /// E035: the same fatal hit again, a restore before the death and a restore after it create no item, use no number
+    /// and change no row.
+    /// </summary>
+    [Fact]
+    public void Phase08_E035_RepeatedDeathOrRestore_CreatesNothing()
+    {
+        foreach (ImmutableArray<InventoryItem> lot in Lots())
+        {
+            FoundationSession session = Spawned(lot: lot);
+            FoundationSession restored = CampSeamTests.Load(data: session.CaptureRunSnapshot());
+            Same(first: restored, second: session);
+            DamageHit hit = Kill(session: session);
+            InventoryItem[] dead = Sorted(session: session);
+            session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 1).Replayed.ShouldBeTrue();
+            RunPublication root = CampSeamTests.Root(session: session);
+            LootFrame again = RunDeathAndLoot.ApplyDeaths(world: root.World, population: root.Population,
+                    inventory: root.Inventory, state: root.Loot, hits: [hit]);
+            again.Inventory.ShouldBeSameAs(expected: root.Inventory);
+            again.Loot.ShouldBeSameAs(expected: root.Loot);
+            Sorted(session: session).ShouldBe(expected: dead);
+            _ = Kill(session: restored);
+            Same(first: restored, second: session);
+            Same(first: CampSeamTests.Load(data: session.CaptureRunSnapshot()), second: session);
+        }
+    }
+
+    /// <summary>One key always gives the same belongings; another seed, wave or index gives another stream.</summary>
+    [Fact]
+    public void SpawnRandom_SameKey_GivesTheSameStream()
+    {
+        for (int index = 0; index < 20; index++)
+        {
+            Generate(archetype: "brute", quality: "Q4", index: index).ShouldBe(expected: Generate(archetype: "brute",
+                    quality: "Q4", index: index));
+        }
+
+        (int seed, string wave, int index)[] keys =
+        [
+            (1, "wave.regular.1.x", 12), (1, "wave.regular.1.x1", 2), (1, "wave.regular.1.x", 2),
+            (1, "wave.regular.1.y", 12), (2, "wave.regular.1.x", 12), (-1, "wave.regular.1.x", 12),
+            (int.MinValue, "wave.regular.1.x", 12),
+        ];
+        long[] First((int seed, string wave, int index) key)
+        {
+            ReplayRandom random = SpawnRandom.For(seed: key.seed, contract: ReplayRandom.PinnedRuntimeContract,
+                    waveId: key.wave, index: key.index);
+            random.DrawPosition.ShouldBe(expected: 0);
+            return [random.Draw(), random.Draw(), random.Draw()];
+        }
+
+        keys.Select(selector: key => string.Join(separator: ",", values: First(key: key))).Distinct(
+                comparer: StringComparer.Ordinal).Count().ShouldBe(expected: keys.Length);
+        foreach ((int seed, string wave, int index) key in keys)
+        {
+            First(key: key).ShouldBe(expected: First(key: key));
+        }
+
+        Should.Throw<ArgumentException>(actual: () => SpawnRandom.For(seed: 1, contract: "dotnet-9/other",
+                waveId: Wave, index: 0));
+    }
+
+    /// <summary>A bounded draw gives every number below the limit and no other.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(7)]
+    [InlineData(100)]
+    public void SpawnRandom_Below_CoversEveryValue(int limit)
+    {
+        ReplayRandom random = Stream(index: limit);
+        Enumerable.Range(start: 0, count: limit * 20).Select(selector: _ => SpawnRandom.Below(random: random,
+                limit: limit)).Distinct().Order().ShouldBe(expected: Enumerable.Range(start: 0, count: limit));
+        Should.Throw<ArgumentOutOfRangeException>(actual: () => SpawnRandom.Below(random: random, limit: 0));
+    }
+
     /// <summary>The wave and seed of every zombie that a test makes.</summary>
     private const string Wave = "wave.regular.4.left.portal.1";
     private const int Seed = 8071;
@@ -603,7 +732,7 @@ public sealed class ZombieLoadoutTests
     }
 
     /// <summary>Every optional item at once.</summary>
-    private static (RollKind, int)[] EveryHit()
+    private static (RollKind kind, int value)[] EveryHit()
     {
         return [.. Chances().Select(selector: chance => (chance.kind, 0)).Where(predicate: roll => roll.kind
                 is not (RollKind.BodyArmorPlated or RollKind.TorsoCoat or RollKind.BackpackField
@@ -674,6 +803,75 @@ public sealed class ZombieLoadoutTests
         return [.. lot.Select(selector: item => item.Location is ContainerCell cell ? FormattableString.Invariant(
                 formattable: $"{item.DefinitionId}|{item.Quantity}|{item.Condition}|{cell.ContainerId}:{cell.X},")
                 + FormattableString.Invariant(formattable: $"{cell.Y},{cell.Rotated}") : Describe(item: item))];
+    }
+
+    /// <summary>
+    /// Zombies whose death changes no item: a rich archer, and the first runner and bow user of the best quality that
+    /// wear no armor, because a hit wears armor down.
+    /// </summary>
+    private static ImmutableArray<InventoryItem>[] Lots()
+    {
+        ImmutableArray<InventoryItem>[] rolled = [.. Enumerable.Range(start: 0, count: 100).Select(selector: index =>
+                Generate(archetype: "runner", quality: "Q4", index: index)).Where(predicate: lot =>
+                        lot.All(predicate: item => item is not { Location: Equipment { Slot: "body-armor" } }
+                                and not { Location: Equipment { Slot: "headwear" }, Condition: not null }))];
+        ImmutableArray<InventoryItem> rich = Make(archetype: "archer", quality: "Q4", changes:
+        [
+            .. EveryHit().Where(predicate: roll => roll.kind is not (RollKind.BodyArmor or RollKind.Helmet)),
+            (RollKind.ArcherArrows, 48), (RollKind.WeaponCondition, 91), (RollKind.SpareWeaponCondition, 93),
+            (RollKind.SpareArmorCondition, 97),
+        ]);
+        rich.Count(predicate: item => item.Location is ContainerCell).ShouldBe(expected: 7);
+        return [rich, rolled[0], rolled.First(predicate: lot => Worn(lot: lot, slot: "right-hand")?.DefinitionId
+                is "IT-07")];
+    }
+
+    /// <summary>A run with one zombie beside the player: its row, its contact and its belongings.</summary>
+    private static FoundationSession Spawned(ImmutableArray<InventoryItem> lot)
+    {
+        FoundationSession session = SurvivorsMeleeTests.Start();
+        RunPublication root = CampSeamTests.Root(session: session);
+        var zombie = new RunSurvivor(id: Zombie(number: 0), positionSubunits: 0, facing: -1, health: 1,
+                stamina: root.Definitions.MaximumStamina, role: "hostile")
+        {
+            Hostile = true,
+            PositionSubunitsExact = -7500,
+        };
+        RunPopulation population = root.Population.Add(survivor: zombie);
+        session.Revisions.TryPublish(participants: root.Snapshot.Participants, world: root.World.WithHostiles(
+                hostiles: root.World.Hostiles.Add(item: new WorldHostile(id: zombie.Id,
+                        contact: root.World.ActorContact(survivor: zombie)))), population: population,
+                inventory: InventoryBatch.Insert(inventory: root.Inventory, lots: [lot], definitions: root.Definitions,
+                        population: population)).ShouldBeTrue();
+        return session;
+    }
+
+    private static InventoryItem OnCorpse(InventoryItem item, string corpse)
+    {
+        bool worn = item.Location is Equipment place && StringComparer.Ordinal.Equals(x: place.SurvivorId,
+                y: Zombie(number: 0));
+        return worn ? item with
+        {
+            Location = new CorpseEquipment(corpseId: corpse, slot: ((Equipment)item.Location).Slot),
+        } : item;
+    }
+
+    private static DamageHit Kill(FoundationSession session)
+    {
+        DamageHit hit = session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 1).Hits.Single();
+        (hit.TargetId, hit.Lethal).ShouldBe(expected: (Zombie(number: 0), true));
+        return hit;
+    }
+
+    private static InventoryItem[] Sorted(FoundationSession session)
+    {
+        return [.. session.Inventory.Items.OrderBy(keySelector: item => item.Id)];
+    }
+
+    private static void Same(FoundationSession first, FoundationSession second)
+    {
+        Sorted(session: first).ShouldBe(expected: Sorted(session: second));
+        first.Inventory.NextItemId.ShouldBe(expected: second.Inventory.NextItemId);
     }
 
     /// <summary>Describes an item without its own number and the number of its container.</summary>
