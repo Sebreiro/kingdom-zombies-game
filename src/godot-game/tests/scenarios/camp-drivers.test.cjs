@@ -781,6 +781,60 @@ test('BandsKept_FullScreenLayers_StayInTheirPanels', async t => {
   });
 });
 
+// Quick 261222-i0x, run d075c547 (camp.solo.window): from draw 404 the pointer rested on the People tab and the engine
+// showed its hover tooltip, a popup window that FoundationDrawObserver records in that window's own coordinates. Draw
+// 202 had the item tooltip of InventoryPaneDetails. A tooltip is no part of the layout; the same label elsewhere is.
+test('HoverTooltip_PopupWindowCoordinates_NotJudgedAsLayout', async t => {
+  const {actionRowUncovered, clamped, emptyPoint, panelRules, Surface} = solo.helpers;
+  const tab = campFamily + 'CampTab_People';
+  const tabTip = (parent = '/@PopupPanel@671/') => placedAt(tab + parent + '@Label@670', 'People', 12, 8, 62, 27);
+  const tile = stashFamily + 'Bag_47/BagStorage/Rows/ItemCells/Item_57';
+  const itemTip = (parent = '/@PopupPanel@386/Details/') => placedAt(tile + parent + '@Label@391', '10 / 10', 88, 52,
+    228, 75);
+  const night = extra => {
+    const draw = campDraw([placedAt('RunHud/ClockBackplate/Clock', 'Day 1 · Night in 0:25', 990, 662, 1252, 686),
+      ...extra]);
+    return [rendered.bandsKept(draw), clamped(draw), actionRowUncovered(draw), rendered.settledView(draw)];
+  };
+  await t.test('the recorded tab and item tooltips are accepted', () => {
+    assert.deepEqual(night([tabTip()]), [true, true, true, true]);
+    assert.deepEqual(night([itemTip()]), [true, true, true, true]);
+    assert.equal(rendered.inTooltip(tabTip()) && rendered.inTooltip(itemTip()), true);
+  });
+  await t.test('the same labels outside a tooltip still fail', () => {
+    for (const parent of ['/', '/Panel/', '/PopupPanel/', '/@Panel@671/', '/@PopupMenu@671/', '/@PopupPanel@671/Rows/']) {
+      assert.deepEqual(night([tabTip(parent)]).slice(0, 3), [false, false, false], parent);
+    }
+    assert.deepEqual(night([itemTip('/Details/')]).slice(0, 3), [false, false, false]);
+  });
+  await t.test('bag windows, the item menu, focused details and buttons in a popup are no tooltips', () => {
+    for (const name of [stashFamily + 'Bag_47/MoveBag', 'InventoryWorkspace/ItemMenu/Options/@Label@670',
+      'InventoryWorkspace/FocusedItemDetails/Details/@Label@670']) {
+      assert.equal(rendered.inTooltip(placedAt(name, 'x', 12, 8, 62, 27)), false, name);
+      assert.equal(night([placedAt(name, 'x', 12, 8, 62, 27)])[0], false, name);
+    }
+    const button = pressable(tab + '/@PopupPanel@671/@Label@670', 'People', 12, 8, 62, 27);
+    assert.equal(night([button])[0], false, 'an interactive control');
+  });
+  await t.test('tooltips of the action row, the site panel and the free surface follow the same rule', () => {
+    const tip = (owner, parent) => placedAt(owner + parent + '@Label@9', 'Open inventory (I)', 12, 8, 150, 27);
+    const open = 'RunHud/Actions/OpenInventory', close = 'SitePanel/SitePanels/CloseSite';
+    assert.equal(actionRowUncovered(siteDraw([tip(open, '/@PopupPanel@8/')])), true);
+    assert.equal(actionRowUncovered(siteDraw([tip(open, '/')])), false);
+    const site = parent => {
+      const draw = siteDraw([tip(close, parent)]);
+      Object.assign(draw.controls.find(entry => entry.path === open), {disabled: true,
+        tooltip: rendered.copy('camp.hud.close-site-first')});
+      return panelRules(draw);
+    };
+    assert.equal(site('/@PopupPanel@8/'), true);
+    assert.equal(site('/'), false);
+    const cover = parent => ({controls: [placedAt(tile + parent + '@Label@391', 'x', 24, 68, 100, 100)]});
+    assert.deepEqual(emptyPoint(cover('/@PopupPanel@386/'), Surface), {x: 32, y: 76});
+    assert.notDeepEqual(emptyPoint(cover('/'), Surface), {x: 32, y: 76});
+  });
+});
+
 // 07-31 Run 1 F20: a header click plays the hover of the pointer entering it, its own route once, and the hover of
 // the tab laid out under the resting pointer; anything more or different still fails.
 test('UiPlays_HeaderClick_TrueSequenceOnly', () => {

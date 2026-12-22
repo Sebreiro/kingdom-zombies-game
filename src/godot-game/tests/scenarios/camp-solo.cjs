@@ -45,7 +45,8 @@ const edges = entry => ({left: entry.x - entry.width / 2, right: entry.x + entry
 const near = (a, b) => Math.abs(a - b) <= slack;
 const crosses = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > slack
   && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > slack;
-const visible = draw => (draw?.controls ?? []).filter(entry => entry.visible);
+// The visible controls of the screen. A hover tooltip is a popup window with coordinates of its own (run.inTooltip).
+const visible = draw => (draw?.controls ?? []).filter(entry => entry.visible && !run.inTooltip(entry));
 const shownCount = (draw, pattern) => visible(draw).filter(entry => pattern.test(entry.path)).length;
 const found = (draw, path) => visible(draw).find(entry => entry.path === path);
 
