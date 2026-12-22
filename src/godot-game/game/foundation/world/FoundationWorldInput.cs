@@ -30,6 +30,9 @@ internal sealed class FoundationWorldInput : IDisposable
 
     internal (decimal x, decimal y)? LastAttackAim { get; private set; }
 
+    /// <summary>Gets the running bow draw of the local survivor as of the last frame, for its path preview.</summary>
+    internal LocalDraw? Draw { get; private set; }
+
     internal void AttachWorld(Node2D world)
     {
         _gateway.RequireThread();
@@ -43,17 +46,14 @@ internal sealed class FoundationWorldInput : IDisposable
         _root.MoveChild(childNode: _surface, toIndex: 2);
         _surface.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
         _surface.GuiInput += Click;
-        _crosshair = new Node2D { Name = "Aim", Visible = false, ZIndex = 48 };
-        _surface.AddChild(node: _crosshair);
-        _crosshair.AddChild(node: Stroke(from: new Vector2(x: -3, y: 0), to: new Vector2(x: 4, y: 0)));
-        _crosshair.AddChild(node: Stroke(from: new Vector2(x: 0, y: -3), to: new Vector2(x: 0, y: 4)));
+        _crosshair = new FoundationCrosshair(surface: _surface, gateway: _gateway);
         _input.Clear();
     }
 
     internal void DetachWorld()
     {
         _gateway.RequireThread();
-        SetAimVisible(visible: false);
+        _crosshair?.Dispose();
         if (_surface is not null)
         {
             _surface.GuiInput -= Click;
@@ -67,8 +67,7 @@ internal sealed class FoundationWorldInput : IDisposable
         _readback = null;
         _frame = null;
         _identity = null;
-        _lastMotion = null;
-        LastAttackAim = null;
+        Forget();
         _input.SetContext(gameplay: false);
     }
 
@@ -88,7 +87,7 @@ internal sealed class FoundationWorldInput : IDisposable
         _focused = false;
         _input.Clear();
         _input.SetContext(gameplay: false);
-        SetAimVisible(visible: false);
+        _crosshair?.Show(visible: false);
         Move();
     }
 
@@ -102,8 +101,7 @@ internal sealed class FoundationWorldInput : IDisposable
         if (_identity != identity)
         {
             _identity = identity;
-            _lastMotion = null;
-            LastAttackAim = null;
+            Forget();
             _input.Clear();
         }
 
@@ -117,10 +115,14 @@ internal sealed class FoundationWorldInput : IDisposable
         }
         if (!gameplay)
         {
-            SetAimVisible(visible: false);
+            _crosshair?.Show(visible: false);
         }
     }
 
+    /// <summary>
+    /// Sends what the held keys, the attack button and the pointer ask for now, each only when it changed. Without
+    /// the world input the survivor stops and lets its bow down.
+    /// </summary>
     internal void Move()
     {
         _gateway.RequireThread();
@@ -129,12 +131,17 @@ internal sealed class FoundationWorldInput : IDisposable
             return;
         }
 
-        (int direction, bool sprint) motion = (_input.Direction, _input.Held(key: (int)Key.Shift));
+        EquipmentProjectionSubject? actor = Actor();
+        (decimal x, decimal y)? aim = _input.Gameplay ? Aim() : null;
+        Send(request: _input.Gameplay ? _attack.Hold(held: _input.MouseHeld, aim: aim, actor: actor,
+                elapsed: _frame?.Elapsed ?? 0, now: (long)Time.GetTicksMsec()) : _attack.Cancel());
         bool jump = _input.TakeJump();
-        if (jump || _lastMotion != motion)
+        bool fighting = _attack.Drawing || actor is { StrikeAt: not null } or { DrawAt: not null };
+        if (_motion.Next(held: (_input.Direction, _input.Held(key: (int)Key.Shift), jump),
+                offset: (double?)aim?.x - actor?.At.x, fighting: fighting) is { } motion)
         {
-            _ = _coordinator()?.SubmitRunMotion(direction: motion.direction, sprint: motion.sprint, jump: jump);
-            _lastMotion = motion;
+            _ = _coordinator()?.SubmitRunMotion(direction: motion.direction, sprint: motion.sprint, jump: jump,
+                    look: motion.look);
         }
     }
 
@@ -178,18 +185,12 @@ internal sealed class FoundationWorldInput : IDisposable
         _gateway.RequireThread();
         _readback = readback;
         _frame = frame;
-        EquipmentProjectionSubject? actor = frame?.Actors.FirstOrDefault(predicate: subject =>
-                StringComparer.Ordinal.Equals(x: subject.Id, y: _identity?.id));
-        (decimal x, decimal y)? aim = _input.Gameplay && actor is not null
-                && FoundationEquipmentProjection.HasBow(subject: actor) ? Aim() : null;
-        SetAimVisible(visible: aim.HasValue);
-        if (aim.HasValue && _crosshair is not null && _surface is not null)
-        {
-            Vector2 point = _surface.GetLocalMousePosition();
-            _crosshair.Position = new Vector2(x: MathF.Round(x: point.X), y: MathF.Round(x: point.Y));
-        }
-
-        return aim is { } current ? ((double)current.x, (double)current.y) : null;
+        EquipmentProjectionSubject? actor = Actor();
+        bool armed = _input.Gameplay && actor is not null && FoundationEquipmentProjection.HasBow(subject: actor);
+        (double x, double y)? aim = armed && Aim() is { } point ? ((double)point.x, (double)point.y) : null;
+        _crosshair?.Show(visible: aim.HasValue);
+        Draw = LocalDraw.Read(actor: actor, elapsed: frame?.Elapsed ?? 0, pointer: aim);
+        return aim;
     }
 
     private readonly Control _root;
@@ -198,15 +199,44 @@ internal sealed class FoundationWorldInput : IDisposable
     private readonly Func<FoundationCoordinator?> _coordinator;
     private readonly Func<IInputWorkspace?> _workspace;
     private readonly Func<bool> _controlVisible;
+    private readonly FoundationMotionInput _motion = new();
+    private readonly FoundationAttackInput _attack = new();
     private Control? _surface;
     private Node2D? _world;
-    private Node2D? _crosshair;
+    private FoundationCrosshair? _crosshair;
     private FoundationRunReadback? _readback;
     private EquipmentProjectionFrame? _frame;
     private (string id, long epoch)? _identity;
-    private (int direction, bool sprint)? _lastMotion;
-    private Input.MouseModeEnum? _previousMouseMode;
     private bool _focused = true;
+
+    /// <summary>Drops what the last survivor held; the host has already ended it with the control.</summary>
+    private void Forget()
+    {
+        _motion.Reset();
+        _ = _attack.Cancel();
+        LastAttackAim = null;
+        Draw = null;
+    }
+
+    private EquipmentProjectionSubject? Actor()
+    {
+        return _frame?.Actors.FirstOrDefault(predicate: subject =>
+                StringComparer.Ordinal.Equals(x: subject.Id, y: _identity?.id));
+    }
+
+    private void Send((string kind, (decimal x, decimal y)? aim)? request)
+    {
+        if (request is ("draw", var drawn))
+        {
+            _ = _coordinator()?.SubmitDraw(aim: drawn);
+        }
+        else if (request is (_, { } point))
+        {
+            _ = _coordinator()?.SubmitRunAction(kind: "attack", request:
+                    JsonSerializer.SerializeToElement(value: new { AimX = point.x, AimY = point.y }));
+            LastAttackAim = point;
+        }
+    }
 
     private bool HandleWorkspace(InputEventKey key)
     {
@@ -247,9 +277,7 @@ internal sealed class FoundationWorldInput : IDisposable
                 && _input.TakeClick(world: _workspace()?.CapturesWorld != true)
                 && Aim(viewport: mouse.GlobalPosition) is { } point)
         {
-            _ = _coordinator()?.SubmitRunAction(kind: "attack", request:
-                    JsonSerializer.SerializeToElement(value: new { AimX = point.x, AimY = point.y }));
-            LastAttackAim = point;
+            Send(request: _attack.Press(aim: point, actor: Actor(), now: (long)Time.GetTicksMsec()));
         }
     }
 
@@ -313,32 +341,5 @@ internal sealed class FoundationWorldInput : IDisposable
         }
 
         _coordinator()?.MissingQuickFood();
-    }
-
-    private void SetAimVisible(bool visible)
-    {
-        _gateway.RequireThread();
-        if (_crosshair is null || _crosshair.Visible == visible)
-        {
-            return;
-        }
-
-        _crosshair.Visible = visible;
-        if (visible)
-        {
-            _previousMouseMode = Input.MouseMode;
-            Input.MouseMode = Input.MouseModeEnum.Hidden;
-        }
-        else if (_previousMouseMode is { } previous)
-        {
-            Input.MouseMode = previous;
-            _previousMouseMode = null;
-        }
-    }
-
-    private Line2D Stroke(Vector2 from, Vector2 to)
-    {
-        _gateway.RequireThread();
-        return new Line2D { Points = [from, to], Width = 1, DefaultColor = new Color(r: 0.95f, g: 0.93f, b: 0.85f) };
     }
 }

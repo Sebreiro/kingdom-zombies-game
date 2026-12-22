@@ -2,6 +2,7 @@ using System.Linq;
 using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
+using KingdomZombies.Foundation.World;
 using Shouldly;
 using Xunit;
 
@@ -68,9 +69,11 @@ public sealed class CampArcherTests
     public void Archer_TargetFallsDuringTheShot_FinishesIt()
     {
         var archer = new CampArcher();
-        _ = Subject(archer: archer, target: (-11_000, 1000), released: true, elapsed: 1000);
+        (double x, double y) sight = ArrowPath.Sight(release: (-21_000, 7850), target: (-11_000, 1000));
+        Subject(archer: archer, target: (-11_000, 1000), released: true, elapsed: 1000).Aim
+                .ShouldBe(expected: sight);
         EquipmentProjectionSubject during = Subject(archer: archer, target: null, released: false, elapsed: 1200);
-        (during.Aim, during.StrikeAt, during.StrikeUntil).ShouldBe(expected: ((-11_000, 1000), 1000, 2400));
+        (during.Aim, during.StrikeAt, during.StrikeUntil).ShouldBe(expected: (sight, 1000, 2400));
         EquipmentProjectionSubject after = Subject(archer: archer, target: null, released: false, elapsed: 2400);
         (after.Aim, after.StrikeAt).ShouldBe(expected: (null, null));
     }

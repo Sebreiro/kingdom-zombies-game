@@ -13,6 +13,9 @@ internal sealed class FoundationInput
     internal bool FreshPress { get; private set; }
     internal bool Gameplay => _gameplay;
 
+    /// <summary>Gets whether the attack button is held since a fresh press in the world.</summary>
+    internal bool MouseHeld => Held(key: MouseKey);
+
     internal static bool WorldAllowed(bool alive, bool focused, bool popup, bool panel, bool guiFocused)
     {
         return alive && focused && !popup && !panel && !guiFocused;

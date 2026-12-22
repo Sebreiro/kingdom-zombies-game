@@ -59,6 +59,13 @@ internal static class FoundationEquipmentProjection
         return subject.Left.Item is "IT-07" || subject.Right.Item is "IT-07";
     }
 
+    /// <summary>Gets whether the hands can draw: a bow that is not broken with arrows in the other hand.</summary>
+    internal static bool CanDraw(EquipmentProjectionSubject subject)
+    {
+        return subject.ArrowReady && !(subject.Left is { Item: "IT-07", Broken: true }
+                || subject.Right is { Item: "IT-07", Broken: true });
+    }
+
     internal static JsonElement Fits(EquipmentProjectionSubject subject)
     {
         var map = subject.Layers.ToDictionary(keySelector: layer => layer.Slot,
