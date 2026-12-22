@@ -897,6 +897,20 @@ test('Receipt_ExactKind_IgnoresInterleaved', async t => {
     assert.deepEqual(state.interleaved.map(entry => [entry.sequence, entry.kind, entry.awaiting, entry.relation]),
       [[4, 'workspace', 'place', 'before']]);
   });
+  await t.test('a receipt that a newer one hid in the same frame is found among the last receipts', async t => {
+    const {state, peer, before} = receiptFrames(t, [[1, 6, 'move', 'Accepted'], [2, 6, 'move', 'Accepted'],
+      [3, 8, 'move', 'Accepted']]);
+    const file = path.join(peer.directory, 'frames.ndjson');
+    const entry = (sequence, kind, status) => ({sequence, kind, status, replayed: false});
+    const list = [entry(6, 'move', 'Accepted'), entry(7, 'attack', 'EmptyAmmo'), entry(8, 'move', 'Accepted')];
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line))
+      .map(row => JSON.stringify({...row, runActions: row.frame < 3 ? list.slice(0, 1) : list}) + '\n').join(''));
+    const row = await native.receipt(state, peer, 'attack', before, 'attack receipt');
+    assert.deepEqual([row.frame, row.runAction], [3, list[1]]);
+    assert.deepEqual(state.interleaved.map(noted => [noted.sequence, noted.relation]), [[8, 'after']]);
+    await assert.rejects(native.receipt(state, peer, 'attack', row, 'next receipt', {ms: 300}), /SUBJECT_TIMEOUT/,
+      'the found row does not offer its own receipts again');
+  });
   await t.test('a replayed result or an earlier sequence is never the submitted request\'s receipt', async t => {
     const {state, peer, before} = receiptFrames(t, [[1, 4, 'select', 'Ready'], [2, 5, 'place', 'Applied', true],
       [3, 3, 'place', 'Applied']]);

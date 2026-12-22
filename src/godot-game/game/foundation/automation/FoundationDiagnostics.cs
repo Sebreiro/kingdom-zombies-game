@@ -109,7 +109,8 @@ internal sealed class FoundationDiagnostics
             discoveryRows = services?.Browser.Rows,
             discoveryError = services?.Discovery.FailureReason,
             runPose = RunPose(local: local, appearance: appearance),
-            runAction = RunAction(coordinator: coordinator),
+            runAction = RunAction(receipt: coordinator?.RunActionFeedback),
+            runActions = coordinator?.Requests.RecentReceipts.Select(selector: receipt => RunAction(receipt: receipt)),
             aim = AimView(attackAim: attackAim),
             inventoryOpen,
             inventorySlots,
@@ -215,15 +216,14 @@ internal sealed class FoundationDiagnostics
         };
     }
 
-    private static object? RunAction(FoundationCoordinator? coordinator)
+    private static object? RunAction((long sequence, string kind, string status, bool replayed)? receipt)
     {
-        (long sequence, string kind, string status, bool replayed)? authority = coordinator?.RunActionFeedback;
-        return authority.HasValue ? new
+        return receipt.HasValue ? new
         {
-            authority.Value.sequence,
-            authority.Value.kind,
-            authority.Value.status,
-            authority.Value.replayed
+            receipt.Value.sequence,
+            receipt.Value.kind,
+            receipt.Value.status,
+            receipt.Value.replayed
         } : null;
     }
 

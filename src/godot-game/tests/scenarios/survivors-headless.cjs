@@ -240,7 +240,7 @@ function receipt(state, peer, kind, before, label, options = {}) {
         relation: index < 0 || position < index ? 'before' : 'after', frame: row.frame, ...entry});
     }
     if (index < 0) return null;
-    const {row} = seen[index];
+    const row = {...seen[index].row, runAction: seen[index].entry};
     assert.equal(row.pid, peer.pid, label);
     assert.equal(row.nonce, state.nonce, label);
     assert.equal(row.provenance, 'read-only-state-observation');
@@ -255,12 +255,15 @@ const sameReceipt = (a, b) => a.sequence === b.sequence && a.kind === b.kind && 
 
 // Each distinct receipt committed after `before` (a frame record), in order, with the first frame that showed it.
 function receiptsAfter(rows, before) {
-  const after = {frame: before?.frame ?? 0, sequence: before?.runAction?.sequence ?? 0};
+  const after = {frame: before?.frame ?? 0,
+    sequence: Math.max(0, ...[before?.runAction, ...before?.runActions ?? []].map(entry => entry?.sequence ?? 0))};
   const seen = [];
   for (const row of rows) {
-    const entry = row.runAction;
-    if (row.frame <= after.frame || !row.survivors?.World || !(entry?.sequence > after.sequence)) continue;
-    if (!seen.some(noted => sameReceipt(noted.entry, entry))) seen.push({row, entry});
+    if (row.frame <= after.frame || !row.survivors?.World) continue;
+    // Several requests can finish between two frames; `runAction` is only the newest of the last `runActions`.
+    for (const entry of row.runActions ?? [row.runAction]) {
+      if (entry?.sequence > after.sequence && !seen.some(noted => sameReceipt(noted.entry, entry))) seen.push({row, entry});
+    }
   }
   return seen;
 }
