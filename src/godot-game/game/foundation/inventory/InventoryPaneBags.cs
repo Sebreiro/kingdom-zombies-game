@@ -191,13 +191,8 @@ internal sealed class InventoryPaneBags
         panel.ZIndex = 2;
         _bagPanels[window.Item.Id] = panel;
         string title = _owner.Art?.Name(item: window.Item) ?? window.Item.Definition;
-        var grip = new Button
-        {
-            Name = "MoveBag",
-            Text = title,
-            TooltipText = "Move " + title,
-            ThemeTypeVariation = "TapeButton",
-        };
+        var grip = new Button { Name = "MoveBag", Text = title, TooltipText = "Move " + title };
+        _owner.PaneScreen.TapeButton(button: grip);
         panel.AddChild(node: grip);
         grip.GuiInput += input => Grip(window: window, input: input);
         Button close = _layout.ButtonAt(parent: panel, name: "CloseBag_" + window.Item.Id.ToString(
