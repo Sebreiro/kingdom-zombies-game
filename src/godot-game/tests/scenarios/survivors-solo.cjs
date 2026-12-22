@@ -9,9 +9,32 @@ const {named, within, title, key, actor, own, nearby, external, item} = run;
 const saved = (state, name, peer, start, observations, pictures) =>
   run.finish(state, 'survivors.solo.' + name, [peer], start, observations, pictures);
 const at = state => state.peers[0];
+const drawn = (draw, path) => draw.controls.find(entry => entry.visible && entry.path === path);
+// Spec 17.5: with the inventory open (the camp Stash tab is that same screen), the top row keeps health and stamina
+// with the current numbers of the HUD state, to its two decimals, and every control stays in its band.
+const told = (draw, path, value, maximum) => {
+  const [current, most, ...rest] = String(drawn(draw, path)?.text).split(' / ');
+  return !rest.length && !!current && !!most && Math.abs(Number(current) - value) <= 0.0051
+    && Math.abs(Number(most) - maximum) <= 0.0051;
+};
+function screenKept(row, draw) {
+  if (!row.inventoryOpen) return true;
+  const {MaximumHealth, MaximumStamina} = row.survivors.Views.status.Header;
+  return run.vitalsKept(draw) && run.bandsKept(draw) && told(draw, 'RunHud/Health/Value', row.hud.Health, MaximumHealth)
+    && told(draw, 'RunHud/Stamina/Value', row.hud.Stamina, MaximumStamina);
+}
+// The HUD of the world: Open inventory is shown, and health and stamina are named meters at their place in the corner.
+function hudBack(draw) {
+  const button = drawn(draw, 'RunHud/Actions/OpenInventory');
+  return button?.clipped === false && [['Health', 26], ['Stamina', 58]].every(([name, top]) => {
+    const value = drawn(draw, 'RunHud/' + name + '/Value');
+    return value?.clipped === false && String(value.text).startsWith(name + ' ')
+      && Math.abs(value.x - value.width / 2 - 26) <= 0.5 && Math.abs(value.y - value.height / 2 - top) <= 0.5;
+  });
+}
 // Every solo image shows a settled, unclipped view in addition to the case's own state.
 const shot = (state, peer, label, predicate, minimumFrame) => run.picture(state, peer, label,
-  (row, draw) => run.settledView(draw) && predicate(row, draw), minimumFrame);
+  (row, draw) => run.settledView(draw) && screenKept(row, draw) && predicate(row, draw), minimumFrame);
 const field = draw => draw.controls.find(entry => named('QuantityToMove')(entry) && entry.visible);
 const contents = (row, id) => Object.entries(row.survivors.Views).find(([scope, view]) =>
   scope.startsWith('own.') && view.Header.ContainerId === id)?.[1].Rows ?? [];
@@ -86,7 +109,10 @@ async function movement(state) {
   await run.tap(state, peer, key.jump);
   const blocked = await run.committed(peer, row => row.inventoryOpen && actor(row)?.Y === row.survivors.World.Ground,
     'panel keeps jump at ground', panel.drawFrame);
-  return saved(state, 'movement', peer, start, {first, walked, walking, sprint, airControl, settled, blocked},
+  await run.tap(state, peer, key.inventory);
+  const closed = await run.committed(peer, row => !row.inventoryOpen, 'I closes the inventory', blocked.drawFrame);
+  assert(hudBack(closed), 'the closed inventory gives back Open inventory and the health and stamina meters');
+  return saved(state, 'movement', peer, start, {first, walked, walking, sprint, airControl, settled, blocked, closed},
     [sprinted, airborne]);
 }
 
@@ -145,7 +171,8 @@ async function inventory(state) {
   const ammo = contents(divided.input, bag.Id).find(entry => entry.DefinitionId === 'IT-02');
   const from = await run.control(peer, inBag('Item_' + ammo.Id));
   const bagBoard = await run.control(peer, inBag('ItemCells'));
-  const destination = {x: bagBoard.x - bagBoard.width / 2 + 16, y: bagBoard.y - bagBoard.height / 2 + 80};
+  // The third row of 44 px cells (Y 2) spans 88-132 px below the board's top.
+  const destination = {x: bagBoard.x - bagBoard.width / 2 + 16, y: bagBoard.y - bagBoard.height / 2 + 110};
   const preview = draw => draw.controls.find(entry => named('PlacementPreview')(entry) && entry.visible);
   // A draw without a preview keeps the wait going; it never reads the size of a missing preview.
   const shaped = wide => draw => {
@@ -179,12 +206,13 @@ async function stash(state) {
   const selection = await overlappingSelection(state, peer, joined);
   await run.stash(state, peer);
   // The camp Stash tab (07-13): no Nearby inventories heading, and the preselected stash shown as the NearbyTarget
-  // button at y 158 on screen (D-01: E opens the camp window with the stash selected, so no choose-prompt is drawn).
+  // button on the tape row at y 80, in the upper case of the tape (D-01: E opens the camp window with the stash
+  // selected, so no choose-prompt is drawn; spec 17.5).
   const first = await shot(state, peer, 'stash-first', (row, draw) => external(row)?.Header.Page === 1
     && external(row).Header.PageCount > 1 && row.nearby.kind === 'Stash' && row.campWindow?.Open === true
     && row.campWindow.Tab === 'Stash' && !draw.controls.some(entry => entry.visible && entry.text === 'Nearby inventories')
-    && draw.controls.some(entry => entry.visible && entry.path.endsWith('/NearbyTarget') && entry.text.startsWith('Stash')
-      && Math.abs(entry.y - entry.height / 2 - 158) <= 0.5));
+    && draw.controls.some(entry => entry.visible && entry.path.endsWith('/NearbyTarget') && /^Stash\b/i.test(entry.text)
+      && Math.abs(entry.y - entry.height / 2 - 80) <= 0.5));
   await run.choose(state, peer, named('NextStashPage'));
   const second = await shot(state, peer, 'stash-next', row => external(row)?.Header.Page === 2
     && row.nearby.page === 2, first.draw.drawFrame);
@@ -326,7 +354,8 @@ async function farHandover(state, peer) {
   return {dead, live, cut};
 }
 
-module.exports = {open: context => run.open(context, ['solo']), reset: run.reset, close: run.close, cases: {
+module.exports = {open: context => run.open(context, ['solo']), reset: run.reset, close: run.close,
+  helpers: {screenKept, hudBack}, cases: {
   'survivors.solo.world': world,
   'survivors.solo.movement': movement,
   'survivors.solo.inventory': inventory,

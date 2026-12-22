@@ -136,10 +136,83 @@ function builtAppearance(draw) {
     && (world.Corpses ?? []).every(entry => drawn('Corpses', entry.Id));
 }
 
+// The bands of the two full-screen layers, the inventory and the camp window, at 1280x720 (spec 17.5,
+// InventoryScreenFrames), as rect edges in screen pixels: the top row, the panels with their bag windows and item menu,
+// the bottom row, and the three panels. The carried panel is wide while no third panel is shown.
+const band = (left, top, width, height) => Object.freeze({left, top, right: left + width, bottom: top + height});
+const topRow = band(24, 16, 1232, 34);
+const panelArea = band(24, 68, 1232, 576);
+const bottomRow = band(24, 652, 1232, 50);
+const equipmentPanel = band(24, 68, 372, 576);
+const carriedPanel = band(408, 68, 372, 576);
+const carriedWide = band(408, 68, 848, 576);
+const thirdPanel = band(792, 68, 464, 576);
+const screenMargin = band(24, 24, 1232, 672);
+const workspacePanels = 'InventoryWorkspace/InventoryPanels/';
+const layerName = name => name.replace(/^(?:InventoryWorkspace\/InventoryPanels|CampWindow\/CampPanels)\//, '');
+const inTopRow = name => /^(?:CampTab_[^/]+|CloseCamp|CloseInventory|ScreenTitle)$/.test(layerName(name));
+const inBottomRow = name => /^(?:QuickLabel|Quick_[1-4]|KeyHints)(?:\/|$)/.test(layerName(name));
+const inThirdPanel = name => name.startsWith(workspacePanels)
+  && /^(?:Nearby\w*|nearby_[^/]+|(?:Previous|Next|GoTo)\w*Page|StashPage\w*)(?:\/|$)/.test(layerName(name));
+
+// The band a control of a full-screen layer belongs to. A name that no rule knows must stay in the panel area.
+function bandOf(name, third) {
+  if (/^InventoryWorkspace\/FocusedItemDetails(?:\/|$)/.test(name)) return screenMargin;
+  if (inTopRow(name)) return topRow;
+  if (inBottomRow(name)) return bottomRow;
+  if (!name.startsWith(workspacePanels)) return panelArea;
+  if (inThirdPanel(name)) return thirdPanel;
+  if (/^(?:Equipment(?:Title|Note)$|equipment_)/.test(layerName(name))) return equipmentPanel;
+  if (/^(?:Carried(?:Title|Note|Storage)(?:\/|$)|@Label@\d+$)/.test(layerName(name))) {
+    return third ? carriedPanel : carriedWide;
+  }
+  return panelArea;
+}
+
+// What a control really draws (FoundationDrawObserver's `drawn`: a label's text lines, cut by every clipping ancestor),
+// null when nothing of it draws; the full rect for a draw without the field.
+const drawnExtent = entry => Object.hasOwn(entry, 'drawn') ? entry.drawn : edges(entry);
+const insideBand = (rect, region) => rect.left >= region.left - 0.5 && rect.top >= region.top - 0.5
+  && rect.right <= region.right + 0.5 && rect.bottom <= region.bottom + 0.5;
+const crossing = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5
+  && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+
+// No two controls of one row draw over each other. A control and its own children count as one.
+function apart(row) {
+  return !row.some((one, index) => row.slice(index + 1).some(other => !one.path.startsWith(other.path + '/')
+    && !other.path.startsWith(one.path + '/') && crossing(drawnExtent(one), drawnExtent(other))));
+}
+
+// Spec 17.5: every control of the inventory and the camp window draws inside its own band, the controls of the top row
+// and the vitals of the HUD stay apart, the quick slots, key hints and the clock stay apart, and Close inventory ends at
+// the right margin. The screens have no panel node that FoundationDrawObserver can report as `bounds`, so this rule
+// keeps their controls in their panels.
+function bandsKept(draw) {
+  const shown = (draw?.controls ?? []).filter(entry => entry.visible && drawnExtent(entry));
+  const layers = shown.filter(entry => /^(?:InventoryWorkspace|CampWindow)\//.test(entry.path));
+  const third = layers.some(entry => inThirdPanel(entry.path));
+  if (!layers.every(entry => insideBand(drawnExtent(entry), bandOf(entry.path, third)))) return false;
+  const close = layers.find(entry => entry.path === workspacePanels + 'CloseInventory');
+  if (close && Math.abs(edges(close).right - topRow.right) > 0.5) return false;
+  const quick = entry => /\/Quick_[1-4]\//.test(entry.path);
+  return apart([...layers.filter(entry => inTopRow(entry.path)),
+    ...shown.filter(entry => /^RunHud\/(?:Health|Stamina|Load)\//.test(entry.path))])
+    && apart([...layers.filter(entry => inBottomRow(entry.path) && !quick(entry)),
+      ...shown.filter(entry => entry.path === 'RunHud/ClockBackplate/Clock')]);
+}
+
+// Spec 17.5: while a full-screen layer is open, the HUD keeps health and stamina readable in the top row.
+const vitalsKept = draw => ['RunHud/Health/Value', 'RunHud/Stamina/Value'].every(name => {
+  const value = (draw?.controls ?? []).find(entry => entry.visible && entry.path === name);
+  return !!value && value.clipped === false && insideBand(edges(value), topRow);
+});
+
 // A picture may show only a settled view: no pending view copy, every observed run text (textLayers) unclipped and
 // reporting whether it is interactive (and an interactive one its bounds), no two overlapping interactive controls of
 // one parent, no interactive control outside its panel or the screen, a fully built authored appearance, and, while
-// the inventory is open, an installed grid for every carried storage item with each of its items drawn.
+// the inventory is open, an installed grid for every carried storage item with each of its items wholly drawn. The
+// carried area scrolls when the worn storage is higher than it (spec 17.5); an item it cuts or hides is still visible to
+// Godot, so its drawn extent is judged, and a case must scroll it into view before it takes the picture.
 function settledView(draw) {
   const shown = (draw?.controls ?? []).filter(entry => entry.visible);
   if (shown.some(entry => pendingCopy.has(entry.text))) return false;
@@ -155,7 +228,8 @@ function settledView(draw) {
   return views.own.Rows.filter(entry => entry.StorageWidth > 0).every(storage => {
     const grid = grids.find(view => view.Header?.ContainerId === storage.Id);
     return !!grid && grid.Rows.every(content => shown.some(entry => entry.path.includes('/CarriedStorage/')
-      && entry.path.endsWith('/Item_' + content.Id)));
+      && entry.path.endsWith('/Item_' + content.Id) && !!drawnExtent(entry)
+      && insideBand(edges(entry), drawnExtent(entry))));
   });
 }
 
@@ -474,6 +548,6 @@ async function drag(state, peer, from, to, held = async () => null) {
 
 module.exports = {open, close, reset, enter, join, menu, key, last, after, committed, focus, send, press, tap,
   pointer, click, choose, control, named, title, within, actor, own, nearby, item, external, moveUntil, picture, finish,
-  stash, bagWindow, drag, settledView, copy, itemPress, pressMark, pressSince, explainPress, fixture: native.inject,
+  stash, bagWindow, drag, settledView, bandsKept, vitalsKept, copy, itemPress, pressMark, pressSince, explainPress, fixture: native.inject,
   privacy: native.privacy, motionInterval: native.motionInterval, profileNames: native.profileNames};
 

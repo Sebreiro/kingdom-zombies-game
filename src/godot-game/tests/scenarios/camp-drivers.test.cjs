@@ -521,27 +521,38 @@ const soloFile = path.join(__dirname, 'camp-solo.cjs');
 const {groupLimit, limitMarginMs} = require('../../tools/game-tests/scenario-group.cjs');
 
 const fullScreen = {left: 0, top: 0, right: 1280, bottom: 720};
-const surfaceBounds = {left: 24, top: 112, right: 1256, bottom: 640};
 const siteBounds = {left: 808, top: 112, right: 1256, bottom: 640};
 // A control placed by its rect edges, as FoundationDrawObserver reports it (center and size).
 const placedAt = (pathName, text, left, top, right, bottom, extra = {}) => ({path: pathName, text,
   x: (left + right) / 2, y: (top + bottom) / 2, width: right - left, height: bottom - top, visible: true,
   disabled: false, focused: false, clipped: false, interactive: false, bounds: null, tooltip: '', ...extra});
-const pressable = (pathName, text, left, top, right, bottom, bounds = surfaceBounds) => placedAt(pathName, text, left,
+const pressable = (pathName, text, left, top, right, bottom, bounds = fullScreen) => placedAt(pathName, text, left,
   top, right, bottom, {interactive: true, bounds});
 const actionTiles = () => [placedAt('RunHud/Actions/Slot1/Value', 'Empty', 40, 656, 120, 688),
   pressable('RunHud/Actions/OpenInventory', 'Inventory', 1100, 652, 1250, 692, fullScreen)];
-// The UA-2 header of one family: Close camp ends at 1 248 and the last tab 8 px before it, tops 116, bottoms 156.
-const headerOf = family => [pressable(family + 'CampTab_Stash', 'Stash', 700, 116, 780, 156),
-  pressable(family + 'CampTab_People', 'People', 788, 116, 868, 156),
-  pressable(family + 'CampTab_Food', 'Food sales', 876, 116, 986, 156),
-  pressable(family + 'CampTab_Main', 'Main building', 994, 116, 1124, 156),
-  pressable(family + 'CloseCamp', 'Close camp', 1132, 116, 1248, 156)];
+// The header of one family (spec 17.5): the tabs from x 24 with 8 px between them, Close camp ending at 1 256, all in
+// the top row at y 16-50. The rects are those of the real screen.
+const headerOf = family => [pressable(family + 'CampTab_Stash', 'STASH', 24, 16, 97, 50),
+  pressable(family + 'CampTab_People', 'PEOPLE', 105, 16, 190, 50),
+  pressable(family + 'CampTab_Food', 'FOOD SALES', 198, 16, 322, 50),
+  pressable(family + 'CampTab_Main', 'MAIN BUILDING', 330, 16, 472, 50),
+  pressable(family + 'CloseCamp', 'Close camp', 1143, 16, 1256, 50)];
+// What the HUD keeps in the top row while the inventory or the camp window is open.
+const vitals = () => [placedAt('RunHud/Health/Title', 'Health', 516, 16, 563, 38),
+  placedAt('RunHud/Health/Value', '100 / 100', 593, 16, 660, 38),
+  placedAt('RunHud/Stamina/Title', 'Stamina', 678, 16, 737, 38),
+  placedAt('RunHud/Stamina/Value', '100 / 100', 769, 16, 836, 38),
+  placedAt('RunHud/Load/Title', 'Load · Normal', 854, 16, 956, 38),
+  placedAt('RunHud/Load/Value', '8.02 / 20 kg', 1018, 16, 1102, 38)];
 const campFamily = 'CampWindow/CampPanels/';
 const stashFamily = 'InventoryWorkspace/InventoryPanels/';
 const campDraw = (extra = []) => ({input: {inventoryOpen: false, hud: {Health: 100}, campWindow: {Open: true,
-  Tab: 'People', Pending: false}}, controls: [...actionTiles(), ...headerOf(campFamily),
+  Tab: 'People', Pending: false}}, controls: [...vitals(), ...headerOf(campFamily),
   placedAt(campFamily + 'CampContent/Header', 'Buy recruit · 12 money', 40, 170, 400, 200), ...extra]});
+// The world with no full-screen layer: the HUD action row is shown, here beside an open site panel.
+const siteDraw = (extra = []) => ({input: {inventoryOpen: false, hud: {Health: 100}, campWindow: null},
+  controls: [...actionTiles(), pressable('SitePanel/SitePanels/CloseSite', 'Close site', 1120, 116, 1248, 156,
+    siteBounds), ...extra]});
 
 test('RenderedSettledView_CampLayers_Judged', async t => {
   await t.test('a settled camp window, site panel and cue draw is accepted', () => {
@@ -554,7 +565,7 @@ test('RenderedSettledView_CampLayers_Judged', async t => {
     ['a SitePanel button outside its reported bounds', draw => draw.controls.push(
       pressable('SitePanel/SitePanels/CloseSite', 'Close site', 760, 116, 900, 156, siteBounds))],
     ['two overlapping CampWindow/CampPanels buttons', draw => draw.controls.push(
-      pressable(campFamily + 'Extra', 'Extra', 1100, 116, 1200, 156))],
+      pressable(campFamily + 'Extra', 'Extra', 1100, 16, 1200, 50))],
     ['a clipped CampCues label', draw => draw.controls.push(placedAt('CampCues/Cue_Danger_survivor_09/Label',
       'Danger', 300, 400, 460, 420, {clipped: true}))],
     ['the camp.pending.opening text', draw => draw.controls.push(placedAt(campFamily + 'CampContent/CampPending',
@@ -573,12 +584,12 @@ test('RenderedSettledView_CampLayers_Judged', async t => {
 test('ActionRow_CoveredOrClipped_Rejected', async t => {
   const {actionRowUncovered} = solo.helpers;
   await t.test('visible unclipped tiles inside the band with nothing over them are accepted', () => {
-    assert.equal(actionRowUncovered(campDraw()), true);
+    assert.equal(actionRowUncovered(siteDraw()), true);
   });
   await t.test('a clipped tile or a tile outside the band is rejected', () => {
-    const clipped = campDraw();
+    const clipped = siteDraw();
     clipped.controls.find(entry => entry.path === 'RunHud/Actions/Slot1/Value').clipped = true;
-    const outside = campDraw();
+    const outside = siteDraw();
     Object.assign(outside.controls.find(entry => entry.path === 'RunHud/Actions/Slot1/Value'), {y: 620});
     assert.equal(actionRowUncovered(clipped), false);
     assert.equal(actionRowUncovered(outside), false);
@@ -586,14 +597,14 @@ test('ActionRow_CoveredOrClipped_Rejected', async t => {
   await t.test('a camp window, site panel, workspace or cue control over y 648-696 is rejected', () => {
     for (const layer of [campFamily + 'CampContent/Low', 'SitePanel/SitePanels/Low', stashFamily + 'Low',
       'CampCues/Cue_Work_main/Label']) {
-      const covered = campDraw([placedAt(layer, 'Low', 300, 630, 500, 650)]);
+      const covered = siteDraw([placedAt(layer, 'Low', 300, 630, 500, 650)]);
       assert.equal(actionRowUncovered(covered), false, layer);
-      const touching = campDraw([placedAt(layer, 'Low', 300, 610, 500, 648.5)]);
+      const touching = siteDraw([placedAt(layer, 'Low', 300, 610, 500, 648.5)]);
       assert.equal(actionRowUncovered(touching), true, layer + ' within half a pixel');
     }
   });
   await t.test('a draw without a HUD is not judged', () => {
-    const dead = campDraw([placedAt(campFamily + 'CampContent/Low', 'Low', 300, 630, 500, 700)]);
+    const dead = siteDraw([placedAt(campFamily + 'CampContent/Low', 'Low', 300, 630, 500, 700)]);
     delete dead.input.hud;
     assert.equal(actionRowUncovered(dead), true);
   });
@@ -604,23 +615,169 @@ test('ActionRow_DrawnExtent_JudgedNotRect', async t => {
   const slotLabel = extra => placedAt(stashFamily + 'equipment_right-hand/Label', 'Right hand', 236, 414, 324, 649,
     extra);
   await t.test('a label rect over the band whose drawn text ends above it is accepted (D-32)', () => {
-    assert.equal(actionRowUncovered(campDraw([slotLabel({drawn: {left: 236, top: 414, right: 324, bottom: 438}})])),
+    assert.equal(actionRowUncovered(siteDraw([slotLabel({drawn: {left: 236, top: 414, right: 324, bottom: 438}})])),
       true);
   });
   await t.test('a roster row clipped away by its scroll container draws nothing and is accepted', () => {
     const row = placedAt(campFamily + 'CampContent/Roster/RosterRows/Survivor_survivor-07', 'Survivor 7', 300, 656,
       700, 720, {drawn: null});
-    assert.equal(actionRowUncovered(campDraw([row])), true);
+    assert.equal(actionRowUncovered(siteDraw([row])), true);
   });
   await t.test('a drawn extent that still crosses y 648-696 is rejected', () => {
-    assert.equal(actionRowUncovered(campDraw([slotLabel({drawn: {left: 236, top: 630, right: 324, bottom: 660}})])),
+    assert.equal(actionRowUncovered(siteDraw([slotLabel({drawn: {left: 236, top: 630, right: 324, bottom: 660}})])),
       false);
     const clipped = placedAt(campFamily + 'CampContent/Roster/RosterRows/Survivor_survivor-07', 'Survivor 7', 300,
       600, 700, 720, {drawn: {left: 300, top: 600, right: 700, bottom: 650}});
-    assert.equal(actionRowUncovered(campDraw([clipped])), false);
+    assert.equal(actionRowUncovered(siteDraw([clipped])), false);
   });
   await t.test('a control without a drawn field is judged by its full rect', () => {
-    assert.equal(actionRowUncovered(campDraw([slotLabel()])), false);
+    assert.equal(actionRowUncovered(siteDraw([slotLabel()])), false);
+  });
+});
+
+// Spec 17.5: the inventory and the camp window hide the action row and keep health and stamina in the top row.
+test('ActionRow_UnderFullScreenLayer_HiddenAndVitalsKept', async t => {
+  const {actionRowUncovered} = solo.helpers;
+  const inventoryDraw = (extra = []) => ({input: {inventoryOpen: true, hud: {Health: 100}}, controls: [...vitals(),
+    pressable(stashFamily + 'CloseInventory', 'Close inventory', 1117, 16, 1256, 50), ...extra]});
+  const change = (draw, name, values) => {
+    Object.assign(draw.controls.find(entry => entry.path === name), values);
+    return draw;
+  };
+  for (const [layer, covered] of [['the camp window', campDraw], ['the inventory', inventoryDraw]]) {
+    await t.test(layer + ' without the action row and with both vitals is accepted', () => {
+      assert.equal(actionRowUncovered(covered()), true);
+    });
+    await t.test(layer + ' with a visible action row is rejected', () => {
+      assert.equal(actionRowUncovered(covered(actionTiles())), false);
+      assert.equal(actionRowUncovered(covered([actionTiles()[1]])), false, 'Open inventory alone');
+    });
+    await t.test(layer + ' with a missing, clipped or moved vital is rejected', () => {
+      for (const name of ['RunHud/Health/Value', 'RunHud/Stamina/Value']) {
+        const missing = covered();
+        missing.controls = missing.controls.filter(entry => entry.path !== name);
+        assert.equal(actionRowUncovered(missing), false, name + ' missing');
+        assert.equal(actionRowUncovered(change(covered(), name, {visible: false})), false, name + ' hidden');
+        assert.equal(actionRowUncovered(change(covered(), name, {clipped: true})), false, name + ' clipped');
+        assert.equal(actionRowUncovered(change(covered(), name, {y: 40})), false, name + ' past y 50');
+      }
+    });
+    await t.test(layer + ' with content outside its band is rejected', () => {
+      assert.equal(actionRowUncovered(covered([placedAt(stashFamily + 'Bag_7/MoveBag', 'Bag', 400, 620, 600, 650)])),
+        false);
+    });
+  }
+  await t.test('the site panel keeps the old rule: vitals in the top row do not replace the action row', () => {
+    const draw = siteDraw(vitals());
+    assert.equal(actionRowUncovered(draw), true);
+    draw.controls = draw.controls.filter(entry => !entry.path.startsWith('RunHud/Actions/'));
+    assert.equal(actionRowUncovered(draw), false);
+  });
+});
+
+// Spec 17.5 at 1280x720 (InventoryScreenFrames): the bands every control of the two full-screen layers stays in. The
+// sample has the rects of the real Stash tab with the stash open.
+test('BandsKept_FullScreenLayers_StayInTheirPanels', async t => {
+  const {bandsKept} = rendered;
+  const stash = name => stashFamily + name;
+  const screen = (extra = []) => ({input: {inventoryOpen: true, hud: {Health: 100}, campWindow: {Open: true,
+    Tab: 'Stash'}}, controls: [...vitals(), ...headerOf(stashFamily),
+    placedAt('RunHud/ClockBackplate/Clock', 'Day 1 · Night in 9:53', 990, 662, 1252, 686),
+    placedAt(stash('EquipmentTitle'), 'Survivor', 40, 80, 152, 104),
+    pressable(stash('equipment_belt'), '', 288, 318, 384, 382),
+    placedAt(stash('equipment_belt/Label'), 'Belt', 294, 321, 378, 335),
+    placedAt(stash('CarriedTitle'), 'Carried storage', 424, 80, 615, 104),
+    placedAt(stash('CarriedStorage/Rows/Storages/Storage_2/Title/Name'), 'Trousers', 570, 114, 633, 133),
+    pressable(stash('CarriedStorage/Rows/Storages/Storage_139/ItemCells/Item_147'), '', 512, 262, 600, 438),
+    placedAt(stash('@Label@593'), '', 424, 590, 764, 636),
+    pressable(stash('NearbyTarget'), 'STASH', 808, 80, 900, 104),
+    pressable(stash('NearbyStorage/Rows/ItemCells/Item_25'), '', 804, 114, 848, 158),
+    pressable(stash('NextStashPage'), 'Next', 1195, 560, 1244, 592),
+    placedAt(stash('StashPageCount'), 'of 5', 945, 560, 972, 592),
+    placedAt(stash('NearbyFeedback'), '', 804, 596, 1244, 638),
+    placedAt(stash('QuickLabel'), 'Quick', 24, 652, 68, 702),
+    ...[76, 132, 188, 244].map((left, index) => pressable(stash('Quick_' + (index + 1)), '', left, 652, left + 50,
+      702)),
+    placedAt(stash('KeyHints/@Label@612'), 'R', 318, 664, 342, 686),
+    placedAt(stash('KeyHints/@Label@613'), 'Rotate', 348, 664, 396, 686), ...extra]});
+  const moved = (name, values) => {
+    const draw = screen();
+    Object.assign(draw.controls.find(entry => entry.path === name), values);
+    return draw;
+  };
+  const people = (extra = []) => ({...campDraw(extra)});
+  await t.test('the correct Stash and People screens are accepted', () => {
+    assert.equal(bandsKept(screen()), true);
+    assert.equal(bandsKept(people()), true);
+  });
+  await t.test('panel content drawn down to y 650 is rejected', () => {
+    assert.equal(bandsKept(screen([placedAt(stash('equipment_boots/Label'), 'Boots', 40, 600, 130, 650)])), false);
+    assert.equal(bandsKept(screen([placedAt(stash('NearbyStorage/Low'), 'Low', 804, 600, 900, 650)])), false);
+    assert.equal(bandsKept(screen([placedAt(stash('NearbyStorage/Low'), 'Low', 804, 600, 900, 650,
+      {drawn: {left: 804, top: 600, right: 900, bottom: 644}})])), true, 'cut by its scroll area at y 644');
+    assert.equal(bandsKept(screen([placedAt(stash('NearbyStorage/Low'), 'Low', 804, 660, 900, 700,
+      {drawn: null})])), true, 'scrolled away');
+  });
+  await t.test('an equipment label drawn past x 396 is rejected', () => {
+    const label = right => screen([placedAt(stash('equipment_gloves/Label'), 'Gloves', 294, 379, right, 393)]);
+    assert.equal(bandsKept(label(396.5)), true, 'half a pixel');
+    assert.equal(bandsKept(label(397)), false);
+  });
+  await t.test('a carried tile past x 780 is rejected only while a third panel is shown', () => {
+    const tile = pressable(stash('CarriedStorage/Rows/Storages/Storage_9/ItemCells/Item_9'), '', 760, 114, 804, 158);
+    assert.equal(bandsKept(screen([tile])), false);
+    const alone = screen([tile]);
+    alone.controls = alone.controls.filter(entry => !/\/(?:Nearby|Next|StashPage)[^/]*(?:\/|$)/.test(entry.path));
+    assert.equal(bandsKept(alone), true, 'the carried panel is wide without a third panel');
+  });
+  await t.test('a stash tile, target, page control or note left of x 792 is rejected', () => {
+    for (const name of ['NearbyStorage/Rows/ItemCells/Item_1', 'NearbyTarget', 'NearbyTitle', 'NearbyNote',
+      'NearbyChoices/Rows/NearbyChoice_Pile_1', 'NearbyFeedback', 'NearbyEmpty', 'nearby_equipment_belt',
+      'PreviousStashPage', 'GoToStashPage', 'StashPage', 'StashPageCount', 'NearbyPageCount', 'PreviousNearbyPage',
+      'NextNearbyItemsPage', 'NearbyItemsPageCount']) {
+      const at = left => screen([placedAt(stash(name), 'x', left, 500, left + 20, 520)]);
+      assert.equal(bandsKept(at(790)), false, name);
+      assert.equal(bandsKept(at(792)), true, name + ' at the panel edge');
+    }
+  });
+  await t.test('a bag window or item menu may cover panels but not the rows above and below them', () => {
+    for (const name of [stash('Bag_7/MoveBag'), 'InventoryWorkspace/ItemMenu/Options/Close',
+      'InventoryWorkspace/PlacementPreview']) {
+      assert.equal(bandsKept(screen([placedAt(name, 'x', 380, 68, 800, 644)])), true, name);
+      assert.equal(bandsKept(screen([placedAt(name, 'x', 380, 60, 800, 100)])), false, name + ' over the top row gap');
+      assert.equal(bandsKept(screen([placedAt(name, 'x', 380, 600, 800, 646)])), false, name + ' below the panels');
+    }
+  });
+  await t.test('the item details stay inside the screen margin', () => {
+    const details = bottom => screen([placedAt('InventoryWorkspace/FocusedItemDetails/Details/@Label@7', 'Food', 300,
+      bottom - 40, 500, bottom)]);
+    assert.equal(bandsKept(details(696)), true);
+    assert.equal(bandsKept(details(698)), false);
+  });
+  await t.test('tab content over a quick slot, a key hint or the clock is rejected', () => {
+    for (const [name, left, right] of [['a quick slot', 80, 120], ['a key hint', 350, 390], ['the clock', 1000, 1100]]) {
+      assert.equal(bandsKept(people([placedAt(campFamily + 'CampContent/Row', 'Row', left, 640, right, 670)])), false,
+        name);
+    }
+  });
+  await t.test('a key hint or quick slot that crosses its neighbour or the clock is rejected', () => {
+    assert.equal(bandsKept(moved(stash('KeyHints/@Label@613'), {x: 1000})), false, 'over the clock');
+    assert.equal(bandsKept(moved(stash('KeyHints/@Label@613'), {x: 340})), false, 'over the hint before it');
+    assert.equal(bandsKept(moved(stash('Quick_2'), {x: 110})), false, 'over quick slot 1');
+    assert.equal(bandsKept(moved(stash('QuickLabel'), {y: 640})), false, 'above the bottom row');
+  });
+  await t.test('a tab or title that crosses the vitals, or a vital that crosses its title, is rejected', () => {
+    assert.equal(bandsKept(moved(stash('CampTab_Main'), {x: 460})), false, 'a tab over the health meter');
+    assert.equal(bandsKept(screen([placedAt(stash('ScreenTitle'), 'Inventory', 480, 21, 540, 45)])), false);
+    assert.equal(bandsKept(moved(stash('CampTab_Stash'), {y: 40})), false, 'a tab below the top row');
+    assert.equal(bandsKept(moved('RunHud/Load/Value', {x: 990})), false, 'the load numbers over their title');
+  });
+  await t.test('Close inventory ends at x 1 256', () => {
+    const close = right => ({input: {inventoryOpen: true}, controls: [pressable(stash('CloseInventory'),
+      'Close inventory', right - 139, 16, right, 50)]});
+    assert.equal(bandsKept(close(1256)), true);
+    assert.equal(bandsKept(close(1254)), false);
+    assert.equal(bandsKept(close(1258)), false);
   });
 });
 
@@ -656,26 +813,32 @@ test('WalkDeadline_DistanceAtWalkSpeed', () => {
   assert.equal(authored.walkSpeedUnitsPerSecond, 3, 'DT-03');
 });
 
-test('CampHeader_Geometry_MatchesUa2', async t => {
+test('CampHeader_Geometry_MatchesSpec175', async t => {
   const {campHeader, sameHeader} = solo.helpers;
   const draw = family => ({input: {}, controls: headerOf(family)});
-  await t.test('both tab path families give the UA-2 rects', () => {
+  await t.test('both tab path families give the same left-aligned rects', () => {
     const camp = campHeader(draw(campFamily));
     const stash = campHeader(draw(stashFamily));
     assert.deepEqual([camp.family, stash.family], [campFamily, stashFamily]);
     assert.deepEqual(Object.keys(camp.tabs), ['Stash', 'People', 'Food', 'Main']);
-    assert.deepEqual([camp.close.right, camp.tabs.Main.right, camp.close.top], [1248, 1124, 116]);
+    assert.deepEqual([camp.tabs.Stash.left, camp.tabs.Main.right, camp.close.right, camp.close.top],
+      [24, 472, 1256, 16]);
     assert.equal(sameHeader(camp, stash), true);
   });
-  await t.test('a moved Close camp, overlapping tabs or a low tab fail', () => {
+  await t.test('a moved Close camp, overlapping or loose tabs, or a low tab fail', () => {
     const spoil = change => {
       const shown = draw(campFamily);
       change(shown.controls);
       return campHeader(shown);
     };
-    assert.equal(spoil(controls => Object.assign(controls[4], {x: 1192})), null, 'Close camp ending at 1 250');
-    assert.equal(spoil(controls => Object.assign(controls[1], {x: 760})), null, 'two overlapping tabs');
-    assert.equal(spoil(controls => Object.assign(controls[2], {y: 140})), null, 'a tab top at 120');
+    assert.equal(spoil(controls => Object.assign(controls[4], {x: 1197.5})), null, 'Close camp ending at 1 254');
+    assert.equal(spoil(controls => Object.assign(controls[1], {x: 130})), null, 'two overlapping tabs');
+    assert.equal(spoil(controls => Object.assign(controls[1], {x: 150})), null, 'a gap of 10.5 px');
+    assert.equal(spoil(controls => controls.forEach((entry, index) => { if (index < 4) entry.x += 4; })), null,
+      'the first tab at 28');
+    assert.equal(spoil(controls => Object.assign(controls[2], {y: 37})), null, 'a tab top at 20');
+    assert.equal(spoil(controls => Object.assign(controls[3], {width: 810, x: 735})), null,
+      'the last tab ending 3 px before Close camp');
   });
   await t.test('sameHeader holds within half a pixel', () => {
     const base = campHeader(draw(campFamily));
@@ -690,71 +853,81 @@ test('CampHeader_Geometry_MatchesUa2', async t => {
   });
 });
 
-// 07-31 Run 2 F33: the default Stash tab names the preselected stash on the accent NearbyTarget button at (824, 158);
+// 07-31 Run 2 F33: the default Stash tab names the preselected stash on the NearbyTarget button, since spec 17.5 on the
+// tape of the third panel at (808, 80) and in upper case;
 // the Choose a nearby inventory label belongs to nearby-list mode only (07-UI-SPEC "Stash tab", change 4).
 test('StashLayout_DefaultTab_NearbyTargetNotChoosePrompt', async t => {
   const {stashLayout} = solo.helpers;
   const stashDraw = (extra = []) => ({input: {campWindow: {Open: true, Tab: 'Stash'}}, controls: [
-    ...headerOf(stashFamily), placedAt(stashFamily + 'CarriedStorage/Caption', 'Carried storage', 360, 116, 520, 152),
+    ...headerOf(stashFamily), placedAt(stashFamily + 'CarriedStorage/Caption', 'Carried storage', 424, 80, 615, 104),
     ...extra]});
-  const target = (text = 'Stash · foundation.stash', left = 824, top = 158) => pressable(stashFamily + 'NearbyTarget',
-    text, left, top, left + 414, top + 40);
-  await t.test('the Run 2 default Stash draw is accepted', () => {
+  const target = (text = 'STASH · FOUNDATION.STASH', left = 808, top = 80) => pressable(stashFamily + 'NearbyTarget',
+    text, left, top, left + 274, top + 24);
+  await t.test('the default Stash draw is accepted', () => {
     const layout = stashLayout(stashDraw([target()]));
-    assert.deepEqual([layout.target.left, layout.target.top, layout.caption.left], [824, 158, 360]);
-    assert.notEqual(stashLayout(stashDraw([target('Stash')])), null, 'one nearby inventory');
+    assert.deepEqual([layout.target.left, layout.target.top, layout.caption.left], [808, 80, 424]);
+    assert.notEqual(stashLayout(stashDraw([target('STASH')])), null, 'one nearby inventory');
+    assert.notEqual(stashLayout(stashDraw([target('Stash')])), null, 'the letter case is part of the style');
   });
   await t.test('a missing, moved or non-stash target fails', () => {
     assert.equal(stashLayout(stashDraw()), null);
-    assert.equal(stashLayout(stashDraw([target(undefined, 824, 159)])), null, 'top 159');
-    assert.equal(stashLayout(stashDraw([target(undefined, 823, 158)])), null, 'left 823');
-    assert.equal(stashLayout(stashDraw([target('Survivor 2')])), null, 'another inventory');
+    assert.equal(stashLayout(stashDraw([target(undefined, 808, 81)])), null, 'top 81');
+    assert.equal(stashLayout(stashDraw([target(undefined, 807, 80)])), null, 'left 807');
+    for (const other of ['CORPSE', 'SURVIVOR 2', 'STASHED']) {
+      assert.equal(stashLayout(stashDraw([target(other)])), null, other);
+    }
+    const clipped = target();
+    clipped.clipped = true;
+    assert.equal(stashLayout(stashDraw([clipped])), null, 'a clipped target');
   });
   await t.test('the nearby-list prompt or the Nearby inventories heading fails the default layout', () => {
     for (const text of ['Choose a nearby inventory', 'Nearby inventories']) {
-      assert.equal(stashLayout(stashDraw([target(), placedAt(stashFamily + 'Prompt', text, 824, 158, 1238, 196)])),
+      assert.equal(stashLayout(stashDraw([target(), placedAt(stashFamily + 'Prompt', text, 804, 114, 1244, 152)])),
         null, text);
     }
   });
-  await t.test('a clipped caption or one reaching the tab strip fails', () => {
+  await t.test('a clipped or moved caption, or one reaching the third panel, fails', () => {
     const caption = draw => draw.controls.find(entry => entry.text === 'Carried storage');
     const clipped = stashDraw([target()]);
     caption(clipped).clipped = true;
     const wide = stashDraw([target()]);
-    Object.assign(caption(wide), {x: (360 + 684.6) / 2, width: 684.6 - 360});
+    Object.assign(caption(wide), {x: (424 + 784) / 2, width: 784 - 424});
+    const low = stashDraw([target()]);
+    caption(low).y += 4;
     assert.equal(stashLayout(clipped), null);
-    assert.equal(stashLayout(wide), null, 'ends 15.4 px before the Stash tab');
+    assert.equal(stashLayout(wide), null, 'ends at x 784, past the carried panel at 780');
+    assert.equal(stashLayout(low), null, 'off the tape row');
   });
 });
 
-// 07-31 Run 2 F33 (D-32): the Surface and Stash clamps judge each control's drawn extent, not its full rect.
+// 07-31 Run 2 F33 (D-32): the bands and the Stash clamp judge each control's drawn extent, not its full rect.
 test('Clamped_DrawnExtent_JudgedNotRect', async t => {
   const {clamped} = solo.helpers;
   const slotLabel = drawn => placedAt(stashFamily + 'equipment_body-armor/Label', 'Body armor', 44, 438, 132, 673,
     drawn === undefined ? {} : {drawn});
   const draw = extra => ({input: {campWindow: {Open: true, Tab: 'Stash'}}, controls: [...headerOf(stashFamily),
     ...extra]});
-  await t.test('a slot label whose rect leaves the Surface but whose text ends by y 457 is accepted', () => {
+  await t.test('a slot label whose rect leaves its panel but whose text ends by y 457 is accepted', () => {
     assert.equal(clamped(draw([slotLabel({left: 44, top: 438, right: 132, bottom: 457})])), true);
     assert.equal(clamped(draw([slotLabel(null)])), true, 'a control that draws nothing');
   });
-  await t.test('a drawn extent outside the Surface still fails', () => {
-    assert.equal(clamped(draw([slotLabel({left: 44, top: 600, right: 132, bottom: 641})])), false, 'bottom 641');
-    assert.equal(clamped(draw([slotLabel({left: 44, top: 600, right: 132, bottom: 640.5})])), true, 'half a pixel');
+  await t.test('a drawn extent outside the panel still fails', () => {
+    assert.equal(clamped(draw([slotLabel({left: 44, top: 600, right: 132, bottom: 645})])), false, 'bottom 645');
+    assert.equal(clamped(draw([slotLabel({left: 44, top: 600, right: 132, bottom: 644.5})])), true, 'half a pixel');
     assert.equal(clamped(draw([slotLabel({left: 23, top: 438, right: 132, bottom: 457})])), false, 'left 23');
   });
   await t.test('a control without a drawn field is judged by its full rect', () => {
     assert.equal(clamped(draw([slotLabel()])), false);
   });
-  await t.test('bag windows and item menus are judged against the Stash clamp from y 160', () => {
+  await t.test('bag windows and item menus are judged against the Stash clamp from y 68 to 644', () => {
     const bag = (top, drawn) => placedAt(stashFamily + 'Bag_7/MoveBag', 'Backpack', 400, top, 600, top + 30,
       drawn ? {drawn} : {});
-    assert.equal(clamped(draw([bag(160)])), true);
-    assert.equal(clamped(draw([bag(150)])), false, 'over the tab strip');
-    assert.equal(clamped(draw([bag(150, {left: 400, top: 160, right: 600, bottom: 180})])), true, 'drawn from 160');
+    assert.equal(clamped(draw([bag(68)])), true);
+    assert.equal(clamped(draw([bag(60)])), false, 'over the hazard line');
+    assert.equal(clamped(draw([bag(60, {left: 400, top: 68, right: 600, bottom: 88})])), true, 'drawn from 68');
     const menu = placedAt(stashFamily + 'ItemMenu/Use', 'Use', 400, 620, 600, 650, {drawn: {left: 400, top: 620,
       right: 600, bottom: 650}});
-    assert.equal(clamped(draw([menu])), false, 'an item menu drawn past y 640');
+    assert.equal(clamped(draw([menu])), false, 'an item menu drawn past y 644');
   });
 });
 
@@ -1228,8 +1401,8 @@ test('CueSpan_WorldTime_ShownOnce', async t => {
 test('EmptyPoint_InsideSurface_AvoidsControls', async t => {
   const {emptyPoint, Surface} = solo.helpers;
   await t.test('the point lies inside the Surface and outside every visible control', () => {
-    const controls = [placedAt('CampWindow/CampPanels/CampTab_Stash', 'Stash', 24, 112, 640, 400),
-      placedAt('CampWindow/CampPanels/CampContent/Header', 'Header', 640, 112, 1256, 300)];
+    const controls = [placedAt('CampWindow/CampPanels/CampTab_Stash', 'Stash', 24, 68, 640, 400),
+      placedAt('CampWindow/CampPanels/CampContent/Header', 'Header', 640, 68, 1256, 300)];
     const point = emptyPoint({controls}, Surface);
     assert(point.x >= Surface.left && point.x <= Surface.right && point.y >= Surface.top && point.y <= Surface.bottom);
     for (const entry of controls) {
@@ -1238,11 +1411,11 @@ test('EmptyPoint_InsideSurface_AvoidsControls', async t => {
       assert.equal(inside, false, entry.path);
     }
     // The 16 px grid starts 8 px inside the Surface: x 32, 48, ... 640 (still covered), 656.
-    assert.deepEqual(point, {x: 656, y: 312});
+    assert.deepEqual(point, {x: 656, y: 316});
   });
   await t.test('a hidden control does not cover a point', () => {
     const hidden = placedAt('CampWindow/CampPanels/Cover', 'Cover', 0, 0, 1280, 720, {visible: false});
-    assert.deepEqual(emptyPoint({controls: [hidden]}, Surface), {x: 32, y: 120});
+    assert.deepEqual(emptyPoint({controls: [hidden]}, Surface), {x: 32, y: 76});
   });
   await t.test('a Surface covered at every grid point throws', () => {
     const cover = placedAt('CampWindow/CampPanels/Cover', 'Cover', 0, 0, 1280, 720);
@@ -1793,7 +1966,8 @@ test('SelectRow_RowBelowTheRoster_ScrolledIntoViewFirst', async t => {
     {focused, interactive: true});
   const recruit = focused => placedAt('CampWindow/CampPanels/CampContent/RecruitButton', 'Recruit', 40, 168, 300,
     200, {focused, interactive: true});
-  // The Run 3 shape: survivor-02 wholly drawn at 316, survivor-06 cut at 624, survivor-01 at 1 012-1 076, not drawn.
+  // Run 3 was recorded before spec 17.5 moved the frame. This test judges only drawn extents and focus, not the frame,
+  // so the recorded rects stay. The Run 3 shape: survivor-02 wholly drawn at 316, survivor-06 cut at 624, survivor-01 at 1 012-1 076, not drawn.
   const run3 = {drawFrame: 40, controls: [tab(true), recruit(false), row('survivor-02', 316, whole(316)),
     row('survivor-06', 588, {left: 40, top: 588, right: 488, bottom: 624}), row('survivor-01', 1012, null)]};
   await t.test('only a row whose drawn extent is its whole rect counts as in view', () => {
@@ -1988,8 +2162,9 @@ const headerMoney = {text: 'Your money 200', right: 721};
 // roster 8 px below a one-line reason: 216 + 48 + 8). Run 5 draws 185-188: survivor-02's rect 220-284 drew 272-284;
 // draws 361-376: Group_unassigned at 228-268 drew nothing and survivor-02's rect 564-628 drew to 624. The row
 // positions below are content positions at scroll 0 (Group_unassigned at 272-312, survivor-08 at 316-380). The
-// default scroll is Run 5's 44 at draw 375, which puts survivor-08 at 272-336 and survivor-01 at 1 036-1 100. The
-// roster ends at scroll 520 (survivor-01 at 560-624, as in draw 193). A row's `drawn` box is null when nothing of it
+// default scroll is Run 5's 44 at draw 375, which puts survivor-08 at 272-336 and survivor-01 at 1 036-1 100. Since
+// spec 17.5 the tab content ends at y 592, so the clip ends there instead of at Run 5's 624, and the roster ends at
+// scroll 552 (survivor-01 at 528-592; 520 and 560-624 in draw 193). The other recorded rects do not depend on the frame. A row's `drawn` box is null when nothing of it
 // draws. Tab moves the focus through the 20 camp stops in tree order and wraps inside the window (D-38). By default
 // the roster follows the focus in the same draw that shows the new focus, as Run 5 draws 180->181, 188->189,
 // 192->193 and 324->325 do. With `lag: 1` the new focus is drawn at the old scroll first and the roster follows one
@@ -2002,7 +2177,7 @@ function run5People({focus = 'Detail/DetailBody/Job_warrior-archer', selected = 
   const roles = ['unassigned', 'gatherer', 'hunter', 'melee-warrior', 'warrior-archer'];
   const rows = [['survivor-08', 348], ['survivor-09', 416], ['survivor-07', 528], ['survivor-02', 640],
     ['survivor-03', 708], ['survivor-04', 776], ['survivor-05', 844], ['survivor-06', 912], ['survivor-01', 1112]];
-  const clip = {top: 272, bottom: 624}, maxScroll = 1112 + 32 - clip.bottom;
+  const clip = {top: 272, bottom: 592}, maxScroll = 1112 + 32 - clip.bottom;
   const tabs = [['Stash', 661, 84], ['People', 758.5, 95], ['Food', 879, 130], ['Main', 1027, 150]];
   const rowPath = id => content + 'Roster/RosterRows/Survivor_' + id;
   const jobPath = role => content + 'Detail/DetailBody/Job_' + role;
@@ -2103,7 +2278,7 @@ test('RosterScroll_Run5DrawOrder_WalksTheRosterInTreeOrder', async t => {
     assert.equal(shown('survivor-01').drawn, null);
     assert.deepEqual([shown('survivor-01').y, shown('survivor-02').y, shown('survivor-08').y], [1068, 596, 304],
       'Run 5 draw 375 rects: survivor-01 1 036-1 100, survivor-02 564-628, survivor-08 272-336');
-    assert.deepEqual(shown('survivor-02').drawn, {left: 40, top: 564, right: 488, bottom: 624});
+    assert.deepEqual(shown('survivor-02').drawn, {left: 40, top: 564, right: 488, bottom: 592});
     assert.deepEqual(shown('survivor-08').drawn, {left: 40, top: 272, right: 488, bottom: 336});
     assert.equal(solo.helpers.rosterTabLimit(scene.last()), 20, 'Run 5 draw 375: 20 camp focus stops');
   });
@@ -2119,7 +2294,7 @@ test('RosterScroll_Run5DrawOrder_WalksTheRosterInTreeOrder', async t => {
     assert.deepEqual(result.checked, scene.rows);
     assert.equal(scene.game.taps.length, scene.rows.length - 1, 'one Tab per remaining row');
     assert.equal(scene.game.focus, scene.rowPath('survivor-01'), 'the walk ends on the last row');
-    assert.equal(scene.game.scroll, 520, 'the roster followed the focus to its end');
+    assert.equal(scene.game.scroll, 552, 'the roster followed the focus to its end');
     // The hand-off: tabCycle starts on the last row and goes once round the 20 camp stops each way.
     const tabs = await scene.cycle();
     assert.equal(tabs.start, scene.rowPath('survivor-01'));
@@ -2130,7 +2305,7 @@ test('RosterScroll_Run5DrawOrder_WalksTheRosterInTreeOrder', async t => {
   await t.test('a roster at its end: the first row is tabbed into view, clicked, and the walk stops at the last row',
     async () => {
       const scene = run5People({focus: 'Roster/RosterRows/Survivor_survivor-01', selected: 'survivor-01',
-        scroll: 520});
+        scroll: 552});
       const result = await scene.scroll();
       assert.deepEqual(result.checked, scene.rows);
       assert.equal(scene.game.taps.length, 12 + scene.rows.length - 1, '12 Tabs round to survivor-08, then 8');
@@ -2143,8 +2318,8 @@ test('RosterScroll_Run5DrawOrder_WalksTheRosterInTreeOrder', async t => {
     assert.deepEqual(scene.game.clicks, ['264,304']);
     assert.deepEqual(result.checked, scene.rows);
     assert.equal(scene.game.taps.length, scene.rows.length - 1);
-    assert.equal(scene.game.scroll, 520);
-    const late = run5People({focus: 'Roster/RosterRows/Survivor_survivor-01', selected: 'survivor-01', scroll: 520,
+    assert.equal(scene.game.scroll, 552);
+    const late = run5People({focus: 'Roster/RosterRows/Survivor_survivor-01', selected: 'survivor-01', scroll: 552,
       lag: 1});
     assert.deepEqual((await late.scroll()).checked, late.rows);
     assert.deepEqual(late.game.clicks, ['264,304']);

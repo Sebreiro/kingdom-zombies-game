@@ -72,9 +72,9 @@
       "driver": "src/godot-game/tests/scenarios/survivors-solo.cjs",
       "setup": "Field seed with actual carried load.",
       "actions": [
-        "Walk, hold Shift+D, jump, reverse in air, land, open I and press Space."
+        "Walk, hold Shift+D, jump, reverse in air, land, open I, press Space and close with I."
       ],
-      "expected": "Distinct walk, sprint and airborne state, real stamina cost and no world jump while the panel owns input.",
+      "expected": "Distinct walk, sprint and airborne state, real stamina cost and no world jump while the panel owns input. I closes the panel and gives back Open inventory and the health and stamina meters.",
       "reset": "Use ordinary Escape to return to the menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
@@ -110,7 +110,7 @@
         "A-43"
       ],
       "importance": "High",
-      "rationale": "Only actual native controls can prove physical inventory and preview behavior.",
+      "rationale": "Only actual native controls can prove physical inventory and preview behavior, and a full-screen inventory must not hide health and stamina.",
       "tags": [
         "survivors",
         "rendered"
@@ -121,7 +121,7 @@
       "actions": [
         "Open equipment and bags, assign a berry stack, split it, rotate arrows into an empty cell and use slot 1."
       ],
-      "expected": "Eleven slots, current nested identities, exact quantities, committed rotation and a visible cooldown.",
+      "expected": "Eleven slots, current nested identities, exact quantities, committed rotation and a visible cooldown. Every picture with the inventory open shows the current health and stamina in the top row and keeps every control in its panel or row.",
       "reset": "Use ordinary Escape to return to the menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
@@ -1658,7 +1658,7 @@
       "owner": 7,
       "tier": 3,
       "needsGameWindow": true,
-      "title": "Open the camp window at the main building and keep the HUD action row clear",
+      "title": "Open the camp window at the main building and keep the vitals and the clock in view",
       "requirements": [
         "ECON-01",
         "ECON-02",
@@ -1669,7 +1669,7 @@
         "A-29"
       ],
       "importance": "High",
-      "rationale": "A camp window that covers the HUD action row, leaks world input or loses bag state blocks play at the main building.",
+      "rationale": "A camp window that hides the vitals or the clock, draws outside its panels, leaks world input or loses bag state blocks play at the main building.",
       "tags": [
         "camp",
         "rendered",
@@ -1684,7 +1684,7 @@
         "Hold D for 500 ms, click an empty Surface point, tap 1 and E, then press Escape three times.",
         "Press E, activate People, Food sales, Main building and Stash, reopen the bag, step to 25 s before nightfall on People, press I and tap 1."
       ],
-      "expected": "The hint fits its 97 px budget; E opens on Stash with focus on the active tab; the header, Stash layout, clamps and capture follow UA-2, D-03 and D-04; Escape closes the item menu, the bag and the window without the menu; the night warning and clock stay visible; Open inventory shows the close-camp-first reason until I.",
+      "expected": "The hint fits its 97 px budget; E opens on Stash with focus on the active tab; the header, Stash layout, bands, bag limits and capture follow specification 17.5, D-03 and D-04; the window hides the HUD action row and keeps health and stamina in the top row; Escape closes the item menu, the bag and the window without the menu; the night warning and clock stay visible; Open inventory stays hidden until I closes the window.",
       "reset": "Use the ordinary Escape order to return to the menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
