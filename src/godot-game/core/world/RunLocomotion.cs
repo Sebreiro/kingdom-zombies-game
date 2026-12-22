@@ -44,12 +44,12 @@ internal static class RunLocomotion
 
     internal static RunSurvivor Advance(RunSurvivor survivor, RunDefinitions definitions,
             RunInventory inventory, RunWorld world, FoundationHeldIntent? intent, long generation, decimal previous,
-            decimal current)
+            decimal current, decimal? stopX = null)
     {
         int direction = intent?.Direction ?? 0;
         LocomotionBurden load = direction == 0 ? LocomotionBurden.Unloaded
                 : Load(inventory: inventory, definitions: definitions, survivorId: survivor.Id);
-        decimal bound = Bound(survivor: survivor, world: world, direction: direction);
+        decimal bound = Bound(survivor: survivor, world: world, direction: direction, stopX: stopX);
         decimal groundedFrom = previous;
         if (survivor.JumpStartedAt is { } started)
         {
@@ -95,12 +95,12 @@ internal static class RunLocomotion
     /// </summary>
     internal static IEnumerable<LocomotionMotion> Trace(RunSurvivor survivor, RunDefinitions definitions,
             RunInventory inventory, FoundationHeldIntent? intent, long generation, long previous, decimal until,
-            RunWorld? world = null)
+            RunWorld? world = null, decimal? stopX = null)
     {
         int direction = intent?.Direction ?? 0;
         LocomotionBurden load = direction == 0 ? LocomotionBurden.Unloaded
                 : Load(inventory: inventory, definitions: definitions, survivorId: survivor.Id);
-        decimal bound = Bound(survivor: survivor, world: world, direction: direction);
+        decimal bound = Bound(survivor: survivor, world: world, direction: direction, stopX: stopX);
         LocomotionSettings tuning = definitions.Locomotion;
         decimal from = previous;
         decimal walking = direction * tuning.WalkSpeed * load.Speed;
@@ -146,9 +146,20 @@ internal static class RunLocomotion
         }
     }
 
-    private static decimal Bound(RunSurvivor survivor, RunWorld? world, int direction)
+    /// <summary>
+    /// Gets the place where a walk ends at the latest: the travel limit, a survivor barrier or the given stop,
+    /// whichever is nearer. A stop behind the body holds it where it is.
+    /// </summary>
+    private static decimal Bound(RunSurvivor survivor, RunWorld? world, int direction, decimal? stopX)
     {
         decimal limit = direction < 0 ? -RunWorld.TravelLimitSubunits : RunWorld.TravelLimitSubunits;
+        if (stopX is { } end)
+        {
+            decimal ahead = direction < 0 ? Math.Min(val1: end, val2: survivor.PositionSubunitsExact)
+                    : Math.Max(val1: end, val2: survivor.PositionSubunitsExact);
+            limit = direction < 0 ? Math.Max(val1: limit, val2: ahead) : Math.Min(val1: limit, val2: ahead);
+        }
+
         if (world is null || direction == 0 || survivor.Hostile || survivor.Health <= 0
                 || BarrierFace(barriers: world.SurvivorBarriers,
                         contactX: world.Origin.X + survivor.PositionSubunitsExact,

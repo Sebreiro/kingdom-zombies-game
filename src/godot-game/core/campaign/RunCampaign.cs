@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
+using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Territory;
 using KingdomZombies.Core.Campaign.Army;
 using KingdomZombies.Core.Campaign.Discovery;
@@ -8,6 +9,7 @@ using KingdomZombies.Core.Campaign.Outcome;
 using KingdomZombies.Core.Campaign.Portals;
 using KingdomZombies.Core.Campaign.Waves;
 using KingdomZombies.Core.Campaign.Zombies;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 
 namespace KingdomZombies.Core.Campaign;
@@ -70,6 +72,37 @@ internal sealed class RunCampaign
                             };
                         })],
                 waves: [], zombies: [], warriors: [], orders: [], explored: [], outcome: CampaignOutcome.Open);
+    }
+
+    /// <summary>
+    /// Runs every rule once, in the fixed order, over the state of one moment. The step rules of the camp ran before;
+    /// loot, players and people rows follow after it. An empty campaign runs no rule, and after a defeat nobody gets a
+    /// new goal. At the end the portal hits are gone. Every instance stays the same when nothing changes.
+    /// </summary>
+    internal static CampaignFrame Settle(CampaignMoment moment)
+    {
+        var frame = new CampaignFrame(moment: moment);
+        if (moment.Campaign.IsEmpty)
+        {
+            return DropHits(frame: frame);
+        }
+
+        frame = PortalDamage.Apply(frame: frame);
+        frame = ZombieExit.Apply(frame: frame);
+        frame = CampaignClock.Cross(frame: frame);
+        frame = PortalDefenders.Provoke(frame: frame);
+        frame = PortalRetaliation.Commit(frame: frame);
+        frame = ReleaseQueue.Release(frame: frame, until: moment.Interval.Now, inclusive: true);
+        frame = OutcomeRules.Judge(frame: frame);
+        if (!frame.Campaign.Ended)
+        {
+            frame = SideAllocation.Settle(frame: frame);
+            frame = AssaultProgress.Settle(frame: frame);
+            frame = ExploredGround.Reveal(frame: frame);
+            frame = ZombieTargets.Choose(frame: frame);
+        }
+
+        return DropHits(frame: frame);
     }
 
     internal static CampaignData Capture(RunCampaign campaign)
@@ -196,6 +229,16 @@ internal sealed class RunCampaign
         }
 
         return unchecked((int)hash);
+    }
+
+    private static CampaignFrame DropHits(CampaignFrame frame)
+    {
+        CampBundle candidate = frame.Candidate;
+        CombatState combat = candidate.Combat.WithoutPortalHits();
+        return ReferenceEquals(objA: combat, objB: candidate.Combat) ? frame
+                : frame.WithCandidate(candidate: new CampBundle(camp: candidate.Camp,
+                        population: candidate.Population, inventory: candidate.Inventory, world: candidate.World,
+                        combat: combat));
     }
 
     private RunCampaign Copy(Numbers? numbers = null, ImmutableArray<CampaignPortal>? portals = null,

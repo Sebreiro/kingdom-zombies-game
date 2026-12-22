@@ -4,6 +4,9 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Campaign;
+using KingdomZombies.Core.Campaign.Army;
+using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -30,6 +33,11 @@ internal sealed class SessionRevisions
             _owner.Roster.RequireActive();
             ArgumentOutOfRangeException.ThrowIfNegative(value: elapsedMilliseconds);
             RunPublication current = Publication;
+            if (current.Campaign.Ended)
+            {
+                return;
+            }
+
             long elapsed = checked(current.ElapsedMilliseconds + elapsedMilliseconds);
             ProjectileFrame flight = RunProjectiles.Advance(current: current, now: elapsed,
                     advance: (frame, from, to) => AdvancePopulation(current: current, frame: frame,
@@ -69,36 +77,45 @@ internal sealed class SessionRevisions
 
     internal bool TryPublish(IEnumerable<FoundationParticipantState> participants, RunWorld? world = null,
             RunPopulation? population = null, RunInventory? inventory = null, CombatState? combat = null,
-            LootState? loot = null, SuccessionState? succession = null, RunCamp? camp = null)
+            LootState? loot = null, SuccessionState? succession = null, RunCamp? camp = null,
+            RunCampaign? campaign = null)
     {
         try
         {
             world?.Validate();
             RunPublication current = Publication;
-            RunInventory items = inventory ?? current.Inventory;
+            CampaignFrame frame = RunCampaign.Settle(moment: new CampaignMoment(previous: current,
+                    interval: TickInterval(current: current, now: current.ElapsedMilliseconds),
+                    campaign: campaign ?? current.Campaign, candidate: new CampBundle(camp: camp ?? current.Camp,
+                            population: population ?? current.Population, inventory: inventory ?? current.Inventory,
+                            world: world ?? current.World, combat: combat ?? current.Combat),
+                    loot: loot ?? current.Loot));
+            RunInventory items = frame.Candidate.Inventory;
             (RunWorld settledWorld, LootState settledLoot) = RunDeathAndLoot.Reconcile(
-                    world: world ?? current.World, inventory: items, loot: loot ?? current.Loot,
+                    world: frame.Candidate.World, inventory: items, loot: frame.Loot,
                     now: current.ElapsedMilliseconds, delay: current.Definitions.LootEmptyDelay);
             if (!ReferenceEquals(objA: settledWorld, objB: world ?? current.World))
             {
                 settledWorld.Validate();
             }
 
-            RunPopulation updated = population ?? current.Population;
+            RunPopulation updated = frame.Candidate.Population;
             updated = ReferenceEquals(objA: settledWorld, objB: current.World) ? updated
                     : RefreshRest(population: updated, world: settledWorld);
             SuccessionFrame assigned = RunSuccession.Settle(population: updated, participants: [.. participants],
                     loot: settledLoot, state: succession ?? current.Succession);
-            var settledCamp = RunCamp.Reconcile(camp: camp ?? current.Camp, population: assigned.Population,
+            RunCampaign released = AssaultProgress.ReleaseControlled(campaign: frame.Campaign,
+                    population: assigned.Population);
+            var settledCamp = RunCamp.Reconcile(camp: frame.Candidate.Camp, population: assigned.Population,
                     inventory: items, world: settledWorld);
 
             var snapshot = new FoundationSnapshot(sessionId: current.Snapshot.SessionId,
                     revision: checked(current.Snapshot.Revision + 1), participants: assigned.Participants);
             Publication = new RunPublication(snapshot: snapshot, world: settledWorld,
                     elapsedMilliseconds: current.ElapsedMilliseconds, definitions: current.Definitions,
-                    population: assigned.Population, inventory: items, combat: combat ?? current.Combat,
+                    population: assigned.Population, inventory: items, combat: frame.Candidate.Combat,
                     loot: settledLoot, succession: assigned.State, camp: settledCamp,
-                    campaign: current.Campaign);
+                    campaign: released);
             return true;
         }
         catch (Exception error) when (error is InvalidDataException or OverflowException)
@@ -114,6 +131,16 @@ internal sealed class SessionRevisions
                         population: population)
                 && (current.Inventory.SavedLayout?.AllowsContinuation(before: current.Inventory, after: candidate,
                         definitions: current.Definitions) ?? true);
+    }
+
+    /// <summary>
+    /// Gets the interval of a step with the campaign of the current root. A command uses the current time, so its
+    /// interval is empty.
+    /// </summary>
+    internal static CampInterval TickInterval(RunPublication current, long now)
+    {
+        return new CampInterval(previous: current.ElapsedMilliseconds, now: now, definitions: current.Definitions,
+                campaign: current.Campaign);
     }
 
     private readonly FoundationSession _owner;
@@ -135,14 +162,25 @@ internal sealed class SessionRevisions
             inventory = RunQuickReferences.Invalidate(inventory: inventory, definitions: current.Definitions);
         }
 
-        (CampBundle tick, LootState acted) = AdvanceCamp(current: current, snapshot: snapshot,
-                flight: flight, inventory: inventory, elapsed: elapsed);
+        CampInterval interval = TickInterval(current: current, now: elapsed);
+        (CampBundle ticked, LootState acted) = AdvanceCamp(current: current, snapshot: snapshot,
+                flight: flight, inventory: inventory, interval: interval);
+        CampaignFrame frame = RunCampaign.Settle(moment: new CampaignMoment(previous: current, interval: interval,
+                campaign: current.Campaign, candidate: ticked, loot: acted));
+        CampBundle tick = frame.Candidate;
+        if (!ReferenceEquals(objA: tick.World, objB: ticked.World))
+        {
+            tick.World.Validate();
+        }
+
         (RunWorld world, LootState loot) = RunDeathAndLoot.Reconcile(world: tick.World,
-                inventory: tick.Inventory, loot: acted, now: elapsed, delay: current.Definitions.LootEmptyDelay);
+                inventory: tick.Inventory, loot: frame.Loot, now: elapsed, delay: current.Definitions.LootEmptyDelay);
         RunPopulation population = ReferenceEquals(objA: world, objB: current.World) ? tick.Population
                 : RefreshRest(population: tick.Population, world: world);
         SuccessionFrame assigned = RunSuccession.Settle(population: population, participants: snapshot.Participants,
                 loot: loot, state: current.Succession);
+        RunCampaign released = AssaultProgress.ReleaseControlled(campaign: frame.Campaign,
+                population: assigned.Population);
         if (assigned.Participants != snapshot.Participants)
         {
             snapshot = new FoundationSnapshot(sessionId: snapshot.SessionId, revision: snapshot.Revision,
@@ -153,16 +191,14 @@ internal sealed class SessionRevisions
                 world: world);
         return new RunPublication(snapshot: snapshot, world: world, elapsedMilliseconds: elapsed,
                 definitions: current.Definitions, population: assigned.Population, inventory: tick.Inventory,
-                combat: tick.Combat, loot: loot, succession: assigned.State, camp: camp, campaign: current.Campaign);
+                combat: tick.Combat, loot: loot, succession: assigned.State, camp: camp, campaign: released);
     }
 
     private static (CampBundle tick, LootState loot) AdvanceCamp(RunPublication current,
-            FoundationSnapshot snapshot, ProjectileFrame flight, RunInventory inventory, long elapsed)
+            FoundationSnapshot snapshot, ProjectileFrame flight, RunInventory inventory, CampInterval interval)
     {
-        var candidate = new CampBundle(camp: current.Camp, population: flight.Population, inventory: inventory,
-                world: flight.World, combat: flight.Combat);
-        var interval = new CampInterval(previous: current.ElapsedMilliseconds, now: elapsed,
-                definitions: current.Definitions);
+        CampBundle candidate = HostileContacts.Follow(candidate: new CampBundle(camp: current.Camp,
+                population: flight.Population, inventory: inventory, world: flight.World, combat: flight.Combat));
         (CampBundle tick, LootState loot) = ActCamp(current: current, snapshot: snapshot,
                 loot: flight.Loot, tick: RunCamp.Advance(candidate: candidate, interval: interval), interval: interval);
         if (!ReferenceEquals(objA: tick.Inventory, objB: candidate.Inventory))
@@ -196,6 +232,7 @@ internal sealed class SessionRevisions
                 combat: tick.Combat, loot: loot, succession: current.Succession, camp: tick.Camp,
                 campaign: current.Campaign);
         CampBundle acted = CampActionPhase.Act(root: root, interval: interval);
+        acted = ZombieStrikes.Act(root: RunCampPolicy.Frame(root: root, bundle: acted), interval: interval);
         int known = tick.Combat.FatalHits.Length;
         if (acted.Combat.FatalHits.Length <= known)
         {
@@ -235,10 +272,11 @@ internal sealed class SessionRevisions
                 continue;
             }
 
-            (FoundationHeldIntent? intent, long generation) = MovementControl(current: current, survivor: survivor);
+            (FoundationHeldIntent? intent, long generation, decimal? stopX) = MovementControl(current: current,
+                    survivor: survivor);
             RunSurvivor next = RunLocomotion.Advance(survivor: survivor, definitions: current.Definitions,
                     inventory: frame.Inventory, world: frame.World, intent: intent,
-                    generation: generation, previous: previous, current: elapsed);
+                    generation: generation, previous: previous, current: elapsed, stopX: stopX);
             if (next != survivor)
             {
                 rows[index] = next;
@@ -251,21 +289,21 @@ internal sealed class SessionRevisions
                 : population;
     }
 
-    private (FoundationHeldIntent? intent, long generation) MovementControl(RunPublication current,
-            RunSurvivor survivor)
+    private (FoundationHeldIntent? intent, long generation, decimal? stopX) MovementControl(
+            RunPublication current, RunSurvivor survivor)
     {
         ControlLease? lease = current.Population.Leases.FirstOrDefault(predicate: live =>
                 StringComparer.Ordinal.Equals(x: live.SurvivorId, y: survivor.Id));
         if (lease is null)
         {
-            return (current.Camp.IntentFor(survivorId: survivor.Id), 0);
+            return ZombieMovement.Control(current: current, survivor: survivor);
         }
 
         FoundationHeldIntent? intent = RunExternalAccess.Controller(current: current, lease: lease) is not null
                 && Intents.TryGetValue(key: lease.BindingId,
                         value: out (long generation, FoundationHeldIntent intent) held)
                 && held.generation == lease.Generation ? held.intent : null;
-        return (intent, lease.Generation);
+        return (intent, lease.Generation, null);
     }
 
     private static FoundationParticipantState AdvanceParticipant(FoundationParticipantState participant,

@@ -70,7 +70,7 @@ internal static class RunProjectiles
 
     internal static ProjectileFrame Advance(RunPublication current, long now,
             Func<ProjectileFrame, decimal, decimal, RunPopulation> advance,
-            Func<RunSurvivor, (FoundationHeldIntent? intent, long generation)> control)
+            Func<RunSurvivor, (FoundationHeldIntent? intent, long generation, decimal? stopX)> control)
     {
         var frame = new ProjectileFrame(world: current.World, population: current.Population,
                 inventory: current.Inventory, combat: current.Combat, loot: current.Loot);
@@ -175,7 +175,7 @@ internal static class RunProjectiles
     }
 
     private static IEnumerable<ProjectileContact> Contacts(RunPublication current, long now,
-            Func<RunSurvivor, (FoundationHeldIntent? intent, long generation)> control)
+            Func<RunSurvivor, (FoundationHeldIntent? intent, long generation, decimal? stopX)> control)
     {
         CombatState state = current.Combat;
         if (state.Arrows.IsEmpty)
@@ -192,10 +192,11 @@ internal static class RunProjectiles
                 {
                     if (!motion.TryGetValue(key: target.Id, value: out LocomotionMotion[]? slices))
                     {
-                        (FoundationHeldIntent? intent, long generation) = control(arg: target);
+                        (FoundationHeldIntent? intent, long generation, decimal? stopX) = control(arg: target);
                         slices = [.. RunLocomotion.Trace(survivor: target, definitions: current.Definitions,
                                 inventory: current.Inventory, intent: intent, generation: generation,
-                                previous: current.ElapsedMilliseconds, until: until, world: current.World)];
+                                previous: current.ElapsedMilliseconds, until: until, world: current.World,
+                                stopX: stopX)];
                         motion.Add(key: target.Id, value: slices);
                     }
 

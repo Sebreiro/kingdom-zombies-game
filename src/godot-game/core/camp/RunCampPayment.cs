@@ -74,7 +74,8 @@ internal static class RunCampPayment
         RunCamp camp = candidate.Camp.WithEvent(kind: CampEventKind.Payment, at: current.ElapsedMilliseconds,
                 subject: payer.Id);
         return new PreparedCampAction(status: CampActionStatus.Accepted, candidate: new CampCandidate(camp: camp,
-                population: candidate.Population, inventory: paid, world: candidate.World));
+                population: candidate.Population, inventory: paid, world: candidate.World,
+                campaign: candidate.Campaign));
     }
 
     private static IEnumerable<InventoryItem> Money(RunInventory inventory, RunDefinitions definitions,

@@ -336,6 +336,7 @@ internal sealed class SessionCommands
         }
 
         return _owner.Revisions.TryPublish(participants: current.Snapshot.Participants, world: candidate.World,
-                population: candidate.Population, inventory: inventory, camp: candidate.Camp);
+                population: candidate.Population, inventory: inventory, camp: candidate.Camp,
+                campaign: candidate.Campaign);
     }
 }
