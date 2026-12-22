@@ -24,22 +24,22 @@ public sealed class RigFightTests
     /// no hand holds a usable weapon, and a hand that carries something else does not punch.
     /// </summary>
     [Theory]
-    [InlineData("Empty", false, "Empty", false,
-            "strike_right_punch_a strike_left_punch_a strike_right_punch_b strike_left_punch_b")]
-    [InlineData("IT-03", false, "IT-05", false, "strike_both_thrust_swing strike_both_thrust_swing")]
-    [InlineData("Empty", false, "IT-03", false, "strike_left_thrust_a strike_left_thrust_b strike_left_thrust_a")]
-    [InlineData("IT-04", false, "Empty", false, "strike_right_swing_a strike_right_swing_b")]
-    [InlineData("IT-06", false, "IT-08", false, "strike_right_swing_a strike_right_swing_b")]
-    [InlineData("IT-06", true, "Empty", false, "strike_left_punch_a strike_left_punch_b")]
-    [InlineData("IT-08", false, "Empty", false, "strike_left_punch_a strike_left_punch_b")]
-    [InlineData("Empty", false, "IT-08", false, "strike_right_punch_a strike_right_punch_b")]
-    [InlineData("IT-08", false, "IT-09", false, "strike_right_punch_a strike_right_punch_b")]
+    [InlineData("Empty", false, "Empty", false, "right_punch_a left_punch_a right_punch_b")]
+    [InlineData("IT-03", false, "IT-05", false, "both_thrust_swing both_thrust_swing")]
+    [InlineData("Empty", false, "IT-03", false, "left_thrust_a left_thrust_b left_thrust_a")]
+    [InlineData("IT-04", false, "Empty", false, "right_swing_a right_swing_b")]
+    [InlineData("IT-06", false, "IT-08", false, "right_swing_a right_swing_b")]
+    [InlineData("IT-06", true, "Empty", false, "left_punch_a left_punch_b")]
+    [InlineData("IT-08", false, "Empty", false, "left_punch_a left_punch_b")]
+    [InlineData("Empty", false, "IT-08", false, "right_punch_a right_punch_b")]
+    [InlineData("IT-08", false, "IT-09", false, "right_punch_a right_punch_b")]
     public void Strike_ChoosesTheHand(string right, bool rightBroken, string left, bool leftBroken, string expected)
     {
-        string[] clips = [.. expected.Split(separator: ' ').Select(selector: (_, turn) => RigStrike.Choose(
+        string[] blows = expected.Split(separator: ' ');
+        blows.Select(selector: (_, turn) => RigStrike.Choose(
                 left: Layer(slot: "left", item: left, broken: leftBroken),
-                right: Layer(slot: "right", item: right, broken: rightBroken), strike: turn + 1).Clip)];
-        clips.ShouldBe(expected: expected.Split(separator: ' '));
+                right: Layer(slot: "right", item: right, broken: rightBroken), strike: turn + 1).Clip)
+                .ShouldBe(expected: blows.Select(selector: blow => "strike_" + blow));
     }
 
     /// <summary>

@@ -48,6 +48,15 @@ test('test execution is reconciled against the named discovery records', () => {
   assert.throws(() => discoveredTests('{"schemaVersion":1,"tests":[]}'), /TEST_DISCOVERY_EMPTY/);
 });
 
+test('a test name that a console can garble is refused at discovery', () => {
+  const listing = displayName => JSON.stringify({ schemaVersion: 1, tests: [{ uid: 'b'.repeat(64), displayName }] });
+  assert.doesNotThrow(() => discoveredTests(listing('A.Theory(expected: "right_punch_a", seconds: 0.8)')));
+  // xunit shortens an argument of more than 50 characters with three middle dots; a Windows console replaces them.
+  for (const name of ['A.Theory(expected: "strike_right_\u00b7\u00b7\u00b7")', 'A.Theory(expected: "\ufffd")']) {
+    assert.throws(() => discoveredTests(listing(name)), /TEST_DISCOVERY_ASCII A\.Theory/);
+  }
+});
+
 test('the tests of a trait are the listed tests that carry exactly that key and value', () => {
   const traits = (...pairs) => pairs.map(([key, value]) => ({ key, value }));
   const tests = [
