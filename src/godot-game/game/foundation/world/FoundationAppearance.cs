@@ -30,6 +30,7 @@ internal sealed class FoundationAppearance : IDisposable
         _arrows.Clear();
         _root.GetParent().RemoveChild(node: _root);
         _root.QueueFree();
+        _stuck.Dispose();
         _camp.Dispose();
         _assets.Dispose();
     }
@@ -39,6 +40,7 @@ internal sealed class FoundationAppearance : IDisposable
         gateway.RequireThread();
         _gateway = gateway;
         _assets = new FoundationAppearanceAssets(gateway: gateway);
+        _stuck = new FoundationStuckArrows(world: world, gateway: gateway);
         _root = new Node2D { Name = "RunAppearance", ZIndex = 1, Visible = false };
         world.AddChild(node: _root);
         _camp = new FoundationCampWorld(world: world, gateway: gateway, assets: _assets);
@@ -90,6 +92,7 @@ internal sealed class FoundationAppearance : IDisposable
         ProjectActors(art: _corpses, expected: frame.Corpses, frame: frame, local: null, aim: null,
                 remaining: ref remaining);
         ProjectArrows(frame: frame);
+        _stuck.Project(frame: frame, world: readback.World);
         if (!_root.Visible && _actors.Count == frame.Actors.Length && _corpses.Count == frame.Corpses.Length)
         {
             _root.Visible = true;
@@ -108,6 +111,7 @@ internal sealed class FoundationAppearance : IDisposable
     private readonly FoundationCampWorld _camp;
     private readonly AppearanceTimeline _timeline = new();
     private ImmutableDictionary<string, (double x, double y)> _prey = [];
+    private readonly FoundationStuckArrows _stuck;
     private bool _campSeen;
     private bool _direct = true;
     private string? _judged;
