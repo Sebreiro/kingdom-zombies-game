@@ -5,6 +5,7 @@ status: draft
 shadcn_initialized: false
 preset: none
 created: "2026-12-22"
+revised: "2026-12-22"
 ---
 
 # Phase 08 — UI Design Contract
@@ -15,7 +16,7 @@ Sources, strongest first:
 
 1. [08-SPEC.md](08-SPEC.md): R14–R21 with AC-35 to AC-53. It is locked and wins over everything else.
 2. [08-CONTEXT.md](08-CONTEXT.md): creator decisions D-08 to D-12.
-3. [08-DECISIONS.md](08-DECISIONS.md): U-02, U-03, U-04, U-07, U-10 and U-12.
+3. [08-DECISIONS.md](08-DECISIONS.md): U-02, U-03, U-04, U-07, U-10, U-12, U-15, U-17 and U-18.
 4. [Game specification §§3.4 and 13](../../../specs/0.1/initial-spec.md) and the [asset plan](../../../specs/0.1/assets-and-resources.md).
 
 This contract extends the delivered Phase 6 and Phase 7 interface ([07-UI-SPEC.md](../07-camp-economy-and-development/07-UI-SPEC.md)). Where an older contract and the delivered code differ, the code governs.
@@ -101,7 +102,7 @@ The palette is unchanged. The 60/30/10 split applies to interface surfaces, not 
 Accent reserved for:
 
 1. The 4 px keyboard focus outline of the theme.
-2. The 4 px left edge of the rally action line, only while E does something.
+2. The 4 px left edge of the rally action line, only while E sends a command.
 
 Player 1 has the same yellow as its identity colour. That is an identity, not an accent.
 
@@ -120,9 +121,11 @@ Player colours do not reach enough contrast on explored ground (yellow 3.29, oth
 
 ## Copywriting Contract
 
-Style: short, plain sentences. Money reads `{n} money`. Sides use the delivered words `camp.side.left` and `camp.side.right`, in the delivered pattern "Tower 1 (left)". Portal 1 is nearest to the camp.
+Style: short, plain sentences. Money reads `{n} money`. Sides use the delivered words `camp.side.left` and `camp.side.right`, in the delivered pattern "Tower 1 (left)". Portal numbers count outward from the camp, on each side.
 
 Every string below is a row in [en.json](../../../src/godot-game/game/content/text/en.json), except the two marked "in code". New keys start with `campaign.`. Add every ID to `FoundationCampCopy.RequiredIds`. New placeholders for `TYPES` in the text tool: `stage`, `stationed`, `needed`, `melee`, `unarmed` as integers and `portal` as text.
+
+**Plural forms need a change in the text tool.** `catalogRows` in `text-data.cjs` writes forms only for IDs that start with `count.` or `camp.`, and `camp.` rows get the same text three times. It must also write the forms for `campaign.` rows with `{count}`, from the zero and one texts below. `CampCopyReader` refuses a form that leaves out a placeholder of its row, so every form keeps all of them. A text without the number is a row of its own.
 
 ### Actions and main states
 
@@ -132,9 +135,9 @@ Every string below is a row in [en.json](../../../src/godot-game/game/content/te
 | Primary action, victory | **Continue** |
 | Primary action, defeat | **New run** (solo, host), **Main menu** (guest) |
 | Primary action, map | **M** opens, **Close map** closes |
-| Empty state | Map with nothing explored: a dark strip with the legend and "Only explored places are shown. Zombies never appear on the map." Rally with no target: "No known portal on this side." |
+| Empty state | Map with nothing explored: a dark strip with the legend and "Only explored places are shown. Zombies never appear on the map." Rally with no target: "Send squad · {price} money" with "No known portal on this side." beside it |
 | Loading state | **Loading the map…** |
-| Error state | **Map unavailable. Close it and press M to try again.** Rally rejection: **Send squad not completed: {reason}. No money was spent.** |
+| Error state | **Map unavailable. Close it and press M to try again.** Rally rejection: **Squad not sent: {reason}. No money was spent.** |
 | Destructive confirmation | This phase adds none. Send is a priced direct action, like every purchase of Phase 7. Recall is free. Main menu on the victory card uses the existing leave path (UA-13) |
 
 ### Clock, hint and HUD
@@ -166,7 +169,7 @@ Every string below is a row in [en.json](../../../src/godot-game/game/content/te
 
 ### Rally
 
-| Key | Text | Forms zero / one, where they differ |
+| Key | Text | Forms and notes |
 | --- | --- | --- |
 | `campaign.rally.name` | Rally point ({side}) | |
 | `campaign.rally.next` | Next: {portal} | |
@@ -175,24 +178,29 @@ Every string below is a row in [en.json](../../../src/godot-game/game/content/te
 | `campaign.rally.counts` | Stationed {stationed} · Ready {count} | same text in all forms |
 | `campaign.rally.squad` | Squad: {melee} melee · {archers} archers | |
 | `campaign.rally.squad-unarmed` | Squad: {melee} melee · {archers} archers · {unarmed} unarmed | |
-| `campaign.rally.out` | Squad out: {count} warriors | "Squad out: no warriors" / "Squad out: {count} warrior" |
-| `campaign.rally.send` | E: Send squad · {price} money | |
-| `campaign.rally.recall` | E: Recall squad · free | |
-| `campaign.rally.returning` | Returning · {count} warriors on the way | "Returning · no warriors on the way" / "Returning · {count} warrior on the way" |
+| `campaign.rally.out` | Squad out: {count} warriors | one: "Squad out: {count} warrior" |
+| `campaign.rally.send` | E: Send squad · {price} money | Send can be used |
+| `campaign.rally.send-blocked` | Send squad · {price} money | Send cannot be used; the reason stands beside it |
+| `campaign.rally.recall` | E: Recall squad · free | Recall can be used |
+| `campaign.rally.recall-wait` | Recall squad · free | First second after the offer changed |
+| `campaign.rally.returning` | Returning · {count} warriors on the way | one: "Returning · {count} warrior on the way" |
 | `campaign.rally.sending` / `.recalling` | Sending squad… / Recalling squad… | |
 | `campaign.rally.sent` | Squad sent to {portal}. | |
-| `campaign.rally.recalled` | Squad recalled. {count} warriors are returning. | "Squad recalled. No warriors are returning." / "Squad recalled. {count} warrior is returning." |
-| `campaign.rally.blocked.ready` | Only {count} of {needed} warriors are ready. | "No warriors are ready. A squad needs {needed}." / "Only {count} of {needed} warriors is ready." |
+| `campaign.rally.recalled` | Squad recalled. {count} warriors are returning. | one: "Squad recalled. {count} warrior is returning." |
+| `campaign.rally.blocked.ready` | Only {count} of {needed} warriors are ready. | one: "Only {count} of {needed} warriors is ready." |
+| `campaign.rally.blocked.none` | No warriors are ready. A squad needs {needed}. | Used at zero; no plural forms |
 | `campaign.rally.blocked.target` | No known portal on this side. | |
 | `campaign.rally.blocked.out` | A squad is already out on this side. | |
 | `campaign.rally.blocked.returning` | The last squad is still returning. | |
-| `campaign.rally.blocked.changed` | The offer changed. Check it and press E again. | |
+| `campaign.rally.blocked.changed` | The offer changed. | The action line below shows the new one |
 | `campaign.rally.blocked.reach` | You are out of reach. | |
 | `campaign.rally.blocked.unavailable` | The rally point is unavailable. | Any other status |
-| `campaign.rally.action.send` | Send squad | Fills {action} of the delivered `camp.error.not-completed` |
+| `campaign.rally.send-failed` | Squad not sent: {reason}. No money was spent. | Shorter than `camp.error.not-completed`, so it stays on one line |
 | `campaign.rally.recall-failed` | Squad not recalled: {reason}. | Never mentions money |
-| `campaign.rally.recall-late` | The squad is already returning. | |
+| `campaign.rally.recall-late` | The squad is already returning. | Also when that squad no longer exists |
 | `camp.money.need` (exists) | Need {price} carried money; you carry {money}. | |
+
+Forms that are not listed equal the text. As in Phase 7, the full stop of a reason is dropped when it fills `{reason}`.
 
 ### Outcomes and activities
 
@@ -240,8 +248,8 @@ Warriors at a wall or at the main refuge keep the delivered "Guarding {post}".
 | Control-transfer notice | (424, 112, 432, 42) | z 53 | delivered |
 | Panels: inventory, camp | (24, 112, 1232, 528) | z 50 | delivered |
 | **Expanded map** | (24, 112, 1232, 528) | z 50 | new |
-| **Victory card** | (424, 160, 432, 192), LAN 216 high | z 56 | new |
-| **Rally prompt** | (320, 544, 640, 96) | z 15 | new |
+| **Victory card** | (424, 160, 432, 192), LAN 216 high; spectator (512, 160, 416, same height) | z 56 | new |
+| **Rally prompt** | (320, 544, 640, 96); with a message (320, 520, 640, 120) | z 15 | new |
 | Action row | (24, 648, 1232, 48) | HUD | delivered |
 | **Minimap strip** | (24, 700, 1232, 16) | HUD | new |
 | In-run menu | full screen | z 57 | #36 |
@@ -254,11 +262,17 @@ Calculated separation:
 | --- | --- | --- |
 | Minimap y 700–716 | Action row ends y 696, spectator card ends y 696, panels end y 640 | 4 px clear. The damage tint covers y 706–720 for 250 ms |
 | Prompt y 544–640, x 320–960 | Ground line y 540, action row starts y 648 | 4 px below the characters' feet, 8 px above the row. Hidden while a panel is open |
-| Victory card y 160–376, x 424–856 | Hint ends y 133, transfer notice ends y 154, panel header ends y 160, roster starts x 936, name labels start y 388 | Clear of all. It leaves the tabs and every Close button free |
-| Victory card for a spectator, y 112–328 | Spectator card starts about y 342 | About 14 px clear |
+| Prompt with a message, y 520–640 | Characters stand at y 460–540, victory card ends y 376 | Covers the feet by 20 px for 2 s or 6 s. Clear of the card and the row |
+| Victory card y 160–376, x 424–856 | Hint ends y 133, transfer notice ends y 154, panel header ends y 160, roster starts x 936, name labels start y 388 | Clear of these, and of the tabs, **Close camp**, **Close site** and **Close inventory**. Exceptions: raised name labels and bag windows, below |
+| Victory card for a spectator, x 512–928, y 160–376 | Spectator card ends about x 489 and starts about y 342; roster starts x 936 | About 23 px and 8 px clear at the sides, for any height |
 | Map | Same frame as the camp window; only one of them is open | No overlap with HUD, roster below y 112 excepted |
 
 The roster is the one delivered risk. Its labels take the 24 px theme font. With four players its last row may reach about y 170 and lie under a panel's header row. This exists today; the map inherits it.
+
+Two things can lie under the victory card:
+
+- **Name labels.** Players less than 6 u apart get their labels raised by 28 px each. The first raised label (y 360) can reach 16 px into the LAN card, higher ones more. The players themselves stay free, and the maps show them.
+- **Bag windows** of the inventory. The player can place them there, and then their title row or close button may be covered. Escape still closes the last opened window, and closing the card frees the place. A guest cannot close the card, so a guest uses Escape.
 
 Godot sends the mouse to the control that comes last in the tree, whatever its z is. The victory card and the defeat screen must therefore be later children than every panel. The #36 menu moves itself to the front when it opens, so it stays above the card.
 
@@ -295,7 +309,7 @@ An explored place stays explored when players leave or switch survivors. Watchin
 ### Minimap strip (UA-1, UA-2)
 
 - Rectangle (24, 700, 1232, 16). No title, no legend, no tooltip. It ignores the mouse and never takes focus.
-- Markers have their original size. Wall 4×12, tower 6 wide and 8 high.
+- Markers have their original size. Wall 4×12, tower 6 wide and 8 high. A tower stands 4 u behind its wall, which is 7.6 px, so 2.6 px stay free between them. The outer wall stands on the border line and is drawn over it.
 - A player token is 24×16: a 12 px shape, then a 16 px bold digit, on a dark plate. The own token has a 1 px cream outline and is drawn last.
 - Tokens closer than 24 px move apart in slot order, centred on their mean position and kept inside the strip. A 2 px cream tick stays at each true position. Four tokens together are 96 px wide and may cover the camp; the expanded map shows them apart.
 - The strip shows in play, for spectators and under every panel. The defeat screen hides it. Before the first state it shows only unexplored ground.
@@ -308,9 +322,9 @@ Frame: a `Surface` at (24, 112, 1232, 528). Positions below are inside this fram
 | --- | --- | --- |
 | Header | 4–46 | "Camp map" at x 16; **Close map** ends 8 px from the right edge, about 128 px wide |
 | Portal names | 56–80 | Name of each known portal, centred on it, in a 152 px column |
-| Terrain band | 88–216 | Same layers, markers at ×2: portal 30×24, camp 26×22, wall 8×24, tower 12 wide |
+| Terrain band | 88–216 | Same layers, markers higher but not much wider: portal 30×24, camp 26×22, wall 4×24, tower 8×16. The horizontal scale is the same as on the strip, so wall and tower are still 7.6 px apart and keep 1.6 px free |
 | Player lanes | 224–352 | One 32 px lane per player with a living survivor, in slot order: token at the true x, then "P2 · Name", and a 2 px line up to the band. No spreading is needed |
-| Legend | 16 px below the lanes, at most 368–432 | 9 entries in 5 columns of 227 px and 2 rows of 32 px, each with its picture |
+| Legend | 16 px below the lanes, at most 368–432 | 9 entries in 5 columns of 224 px, 16 px apart, and 2 rows of 32 px, each with its picture |
 | Note | 8 px below the legend, at most 440–464 | `campaign.map.note`, or the loading or error text |
 
 - A name in a lane is at most 240 px wide, then an ellipsis. It stands right of the token, or left of it when it would leave the frame.
@@ -370,43 +384,64 @@ All of it is drawn as children of the `Sky` control, behind the world, in this o
 2. The nearest of rally and building site. At equal distance the smaller ID wins.
 3. The single nearby target.
 
-Only the winner shows a prompt or hint. A tower stands 1 u from the rally, so one step changes the winner. The prompt and the order always carry the same rally ID, portal and price.
+Only the winner shows a prompt or hint. A tower stands 1 u from the rally, so one step changes the winner. The prompt and the command always carry the same rally ID, portal and price.
 
-**Panel.** A `Surface` at (320, 544, 640, 96). It ignores the mouse, has no buttons and takes no focus.
+**Panel.** A `Surface` at (320, 544, 640, 96), or 120 px high from y 520 while it shows a message. It ignores the mouse, has no buttons and takes no focus.
 
 | Row | Left column (16, 296 wide) | Right column (328, 296 wide) |
 | --- | --- | --- |
 | y 8, 24 high | `campaign.rally.name`, 20 px | Next portal; during an assault the target |
 | y 32, 24 high | Stationed and ready | Planned squad; during an assault the warriors out |
-| y 56, 32 high | Action line across both columns, 608 wide, text inset 8 | |
+| Message, 24 high | Only when there is one: result of the last command, across both columns, 592 wide | |
+| Last row, 32 high | Action line across both columns, 608 wide, text inset 8 | |
 
 - "Stationed" counts the warriors allocated to this side. "Ready" counts those who could join now, including unarmed ones.
-- The planned squad shows the warriors who would go now, at most eight. With nobody ready it reads "0 melee · 0 archers". The unarmed part appears only when it is above zero.
+- The planned squad shows the warriors who would go now, at most the squad size. With nobody ready it reads "0 melee · 0 archers". The unarmed part appears only when it is above zero.
 - Longer text wraps. The panel then grows upward; its lower edge stays at y 640.
 - The prompt is shown while the rally is the E target and gameplay owns input. It stays with only the victory card open. It is hidden under every panel, the map, the in-run menu and the defeat screen, and for spectators.
 
-**Action line.**
+**Action line.** It shows the current offer, the price, and the reason when the offer cannot be used.
 
 | State | Text | Look | E |
 | --- | --- | --- | --- |
-| Ready | `campaign.rally.send` | Secondary fill, accent edge | Sends once |
-| No known target, all destroyed, or next one unexplored | `campaign.rally.blocked.target` | Disabled fill, reason in warning colour | Nothing is sent |
-| Too few ready | `campaign.rally.blocked.ready` | Same | Nothing is sent |
-| Too little carried money | `camp.money.need` | Same | Nothing is sent |
+| Send ready | `campaign.rally.send` | Secondary fill, accent edge | Sends once |
+| No known target: all destroyed, or the next one unexplored | `campaign.rally.send-blocked`, then `campaign.rally.blocked.target` | Disabled fill, offer in cream, reason in warning colour | Nothing is sent |
+| Too few ready | `campaign.rally.send-blocked`, then `.blocked.ready` or `.blocked.none` | Same | Nothing is sent |
+| Too little carried money | `campaign.rally.send-blocked`, then `camp.money.need` | Same | Nothing is sent |
 | Squad out | `campaign.rally.recall` | Secondary fill, accent edge | Recalls once, free |
 | Squad returning | `campaign.rally.returning` | Disabled fill, cream text | Nothing is sent |
-| Request in flight | `campaign.rally.sending` / `.recalling` | Disabled fill, cream text | Ignored |
-| Accepted | `campaign.rally.sent` / `.recalled` for 2 s | Secondary fill, no accent edge | Ignored for these 2 s |
-| Rejected | Reason sentence, until E is pressed again or the prompt goes away | Warning colour | The next press clears it and uses the current offer |
+| Request in flight | `campaign.rally.sending` / `.recalling` | Disabled fill, cream text | Nothing is sent |
+| First second after the offer changed between Send and Recall | `campaign.rally.send-blocked` or `.recall-wait`, without a reason | Disabled fill, cream text | Nothing is sent |
 
-- One reason shows at a time, in this order: returning, squad out, target, ready count, money.
+- The offer stands at the left. The reason follows after 16 px on the same line. The longest usual pair, "Send squad · 25 money" and "No warriors are ready. A squad needs 8.", needs 473 of 592 px.
+- A longer reason wraps in the space beside the offer. If less than 200 px is left there, it goes below the offer.
+
+**Message row.** It stands above the action line and never replaces the offer.
+
+| Message | Text | Time |
+| --- | --- | --- |
+| Accepted | `campaign.rally.sent` / `.recalled`, cream | 2 s |
+| Rejected | `campaign.rally.send-failed` / `.recall-failed`, warning colour | 6 s |
+
+A new command or the end of the prompt removes the message earlier. Normal messages fit one line of 592 px (the longest is 578 px). Text 40 % longer may take two lines, the expanded catalog three. Each more line makes the panel 24 px higher.
+
+**One press, one command.**
+
+- A press sends exactly the command whose offer the line shows with "E:". It never does anything else, whatever arrives while it is on its way.
+- Send carries the rally, the portal and the price that were shown. Recall carries the rally and the ID of the order that was shown. The host refuses a command that no longer fits: it never turns Send into Recall, and a late Recall never hits a newer squad.
+- When the offer changes from Send to Recall or back, the new one can be used after 1 s. So a press meant for Send cannot recall a squad that another player has paid for in that moment, and a double press after Send cannot recall the own squad.
+- The pending text stays until the answer and a state that includes it have arrived.
+- A held key, a repeat, or a press in flight sends nothing.
+
+Other rules:
+
+- One reason shows at a time, in this order: target, ready count, money. A squad that is out or returning shows its own state instead.
 - The reason for a missing target never tells whether an unknown portal exists.
 - The stash is not mentioned. Only the money the player carries counts.
-- One fresh press is one command. A held key, a repeat or a second press in flight sends nothing.
 - "Returning" stays until every living member can be allocated again, even when other warriors are ready. If nobody is left, the line goes straight to the normal state.
-- **Access lost.** Walking away removes the prompt without a message. If a request was in flight and is rejected, the reason appears in the notice slot (24, 76, 580, 36) for 2 s. An accepted one needs no notice; the prompt shows it on return.
+- **Access lost.** Walking away removes the prompt without a message. If a request was in flight and is rejected, the message appears in the notice slot (24, 76, 580, 36) for 2 s. The slot may grow to two lines, y 76–136, and to three with the expanded catalog. An accepted request needs no notice; the prompt shows it on return.
 - If the border moves, the prompt follows the new position and closes when it is out of reach.
-- If two players press at once, one order is accepted. The other player reads "A squad is already out on this side."
+- If two players press at once, one order is accepted. The other player reads "Squad not sent: A squad is already out on this side. No money was spent." above the Recall offer.
 
 The People tab shows squad members as "Out with the squad" or "Returning from the assault". No other place announces a squad.
 
@@ -427,7 +462,7 @@ The People tab shows squad members as "Out with the squad" or "Returning from th
 
 ### Victory card (UA-12, UA-13)
 
-A `Surface` at (424, 160, 432, 192), with 16 px padding and 400 px of text width. In LAN it is 24 px higher for the note. For a spectator it starts at y 112, clear of the spectator card.
+A `Surface` at (424, 160, 432, 192), with 16 px padding and 400 px of text width. In LAN it is 24 px higher for the note. For a spectator it is (512, 160, 416, same height), right of the spectator card; the text is then 384 px wide and two buttons are 184 px wide.
 
 | Part | Height |
 | --- | --- |
@@ -447,11 +482,12 @@ A `Surface` at (424, 160, 432, 192), with 16 px padding and 400 px of text width
 - The card appears with the state that contains the victory and stays until the host's dismissal is in the state. A restore shows the same.
 - It never owns the keyboard. Movement, attack, E, M, I and 1–4 work as if it were not there. The buttons have no focus mode and Tab does not reach them. Play needs the mouse anyway.
 - **Click-through.** The card takes every click on its surface. A button acts only when press and release are both on it. A press that starts on the card never attacks or draws a bow. A press that starts outside belongs to the world until its release.
+- **Dragging from a panel.** A release over the card cancels the drag, and the item stays where it was. While the pointer is over the card, no cell or slot is marked as a target. A bag window that is being moved stays at its last place. This needs an explicit check, because the inventory reads the release before the card does and would drop into the covered cell.
 - While the pointer is over the card, the aim cross is hidden and the normal pointer shows, also with a bow.
-- **Above a panel.** The open panel stays open and keeps its input and focus. The card covers part of its content but not its tabs or its Close button. On the map it covers the centre, so a guest may see the camp only on the strip until the host continues.
+- **Above a panel.** The open panel stays open and keeps its input and focus. The card covers part of its content but not its tabs or the panel's own Close button. A bag window can lie under it (see the bands above). On the map it covers the centre, so a guest may see the camp only on the strip until the host continues.
 - **Escape.** With a panel or the map open, Escape belongs to that panel. With only the card open, Escape does nothing before #36 and opens the in-run menu after it. It never closes the card and never leaves the run.
 - **Main menu.** Solo ends the run. Host ends the session. Guest leaves alone. Before #36 it acts at once, like Escape today. After #36 it opens that menu's leave question.
-- With longer text the card grows downward and may widen to 560 px, centred on x 640. Buttons that no longer fit side by side stack.
+- With longer text the card grows downward and may widen to 560 px, centred on x 640. For a spectator it keeps its left edge at x 512, widens to the right, and starts 8 px below the roster when it gets under it. Buttons that no longer fit side by side stack.
 - If the hint is taller than normal, the card starts 8 px below it.
 
 ### Defeat screen (UA-14, UA-15)
@@ -472,10 +508,10 @@ Order from the top: title (40), gap 8, day (24), one line per cause (24 each), g
 - It takes all input. Escape, E, I, M and 1–4 do nothing. The last state stays behind it and no later message brings play back.
 - Buttons accept input 500 ms after the screen appears, and only from a new press. Attack clicks or a held Enter cannot press them. They are drawn disabled until then.
 - Focus starts on the first button after the 500 ms. Tab, arrow keys and Shift+Tab move between the buttons and wrap. Enter and Space press.
-- Two buttons are 272×48 each with 16 px between them. One button is 560 px wide.
+- The inner width is 592 − 2 × 24 = 544 px. Two buttons are 264×48 each with 16 px between them. One button is 544 px wide.
 - **New run** leaves the finished run and starts a new one in the same mode. A new host session needs the guests to join again.
 - If the host leaves first, the guest's menu shows `campaign.defeat.host-left` in its message line.
-- Longer text wraps, buttons stack, and the card stays centred. The expanded catalog needs about 536 px.
+- Longer text wraps, buttons stack, and the card stays centred. The expanded catalog needs about 540 px of height.
 
 ### Order of input owners
 
@@ -495,9 +531,44 @@ Order from the top: title (40), gap 8, day (24), one line per cause (24 each), g
 | Clock, minimap, sky | Shown and live |
 | Expanded map | M opens it; same content as for everyone |
 | Rally prompt, E actions | None. No spectator request is ever sent |
-| Victory card | Shown; host may continue; Main menu follows the role |
+| Victory card | Shown right of the spectator card; host may continue; Main menu follows the role |
 | Defeat | Same screen as for the role |
 | Camera | Delivered follow rules. It reveals nothing |
+
+### Values the host sends
+
+These values are not in today's public world. The host sends them, and a guest never takes them from its own configuration. Names are proposals; the wire plan fixes them.
+
+| Value | Type | Used by |
+| --- | --- | --- |
+| Clock: stage | integer | `{stage}` in `camp.clock.day`, `camp.clock.night`, `campaign.clock.night-close` |
+| Explored ground | list of from–to positions | Terrain and the filter of both maps |
+| Portal, only on explored ground: health, maximum | numbers | Portal looks |
+| Portal, only on explored ground: time of destruction or none | milliseconds | Destruction clip, ruin, map picture. Replaces today's `Active` |
+| Portal: side and number | side, integer; may come from the ID | `campaign.portal.name` |
+| Rally, one per side: ID, side, position | ID, side, position | Banner, reach, `campaign.rally.name` |
+| Rally: stationed, ready | integers | `campaign.rally.counts`; ready also as `{count}` in `campaign.rally.blocked.ready` |
+| Rally: squad size | integer | `{needed}` in `campaign.rally.blocked.ready` and `.none` |
+| Rally: planned melee, archers, unarmed | integers | `campaign.rally.squad`, `.squad-unarmed` |
+| Rally: next known portal or none | portal ID | `campaign.rally.next`, `.next-none`; terms of Send |
+| Rally: order state (none, out, returning) | name | Choice of the action line |
+| Rally: order ID | ID | Terms of Recall |
+| Rally: target of the order | portal ID | `campaign.rally.target` |
+| Rally: living members while the squad is out | integer | `campaign.rally.out` |
+| Rally: living members still returning | integer | `campaign.rally.returning`, `.recalled` |
+| Private offer of the rally in reach: Send price, also when Send is blocked | integer | `campaign.rally.send`, `.send-blocked`, `camp.money.need` |
+| Private offer: status, with new values for too few ready, no known target, squad out and returning | name | All `campaign.rally.blocked.*` |
+| Result of a command: the same status values | name | `campaign.rally.send-failed`, `.recall-failed` |
+| Outcome: day and time of victory | integer, milliseconds | `campaign.victory.day`, `campaign.defeat.earlier-victory`, victory sound |
+| Outcome: card dismissed | yes or no | Victory card |
+| Outcome: day and time of defeat | integer, milliseconds | `campaign.defeat.day`, `.host-left`, defeat sound |
+| Outcome: main building destroyed, no survivors left | yes or no, each | `campaign.defeat.main`, `.survivors` |
+| People: two new activities | names | `camp.activity.assaulting`, `.assault-returning` |
+| Spit in flight: ID, position, speed | as arrows today | Spit picture |
+| Impact: ID, kind, position, time | short list | Splash and hit sound |
+| Corpse: zombie type | name | Bloater burst and stain; the time of death is sent today |
+
+Already sent today: day, night, phase start and end, elapsed time, camp borders, building sites, players with name, slot and position, and the own carried money. Unknown portals, queues, waves, defenders and timers are never sent.
 
 ### Sound and its visible counterpart (UA-18)
 
@@ -516,23 +587,24 @@ Never played: retaliation, assault, recall, portal open, portal spawn and portal
 
 ## UI Considerations
 
-Applicable state considerations resolved: 25 covered, 3 backstop, 0 unresolved. The copy for each state is in the Copywriting Contract.
+Applicable state considerations resolved: 26 covered, 3 backstop, 0 unresolved. The copy for each state is in the Copywriting Contract.
 
 | Category | Element(s) | Status | Resolution / Reason |
 | --- | --- | --- | --- |
 | empty | Both maps, only the start area explored | ✅ covered | Dark terrain with the camp, the borders and the players. No sign of unknown portals |
-| empty | Rally with no known target | ✅ covered | The prompt reads "Next: no known portal" and "No known portal on this side." The same text shows for an unexplored next portal and for a side without portals |
-| empty | Rally with no warriors | ✅ covered | Counts show 0, the squad shows 0 and 0, and the zero form of the ready reason shows |
+| empty | Rally with no known target | ✅ covered | The prompt reads "Next: no known portal", and the action line shows the price with "No known portal on this side." beside it. The same text shows for an unexplored next portal and for a side without portals |
+| empty | Rally with no warriors | ✅ covered | Counts show 0, the squad shows 0 and 0, and the price shows with "No warriors are ready. A squad needs 8." |
 | loading | Expanded map and strip before the first state | ✅ covered | The map shows "Loading the map…" and the strip shows unexplored ground. No old run is shown |
 | loading | Rally request in flight | ✅ covered | The action line shows the pending text and further presses do nothing |
 | loading | Clock and sky without clock data | ✅ covered | The day look shows and the clock plate stays empty |
 | error | Map data unavailable | ✅ covered | The map shows its error text and Close map works |
-| error | Send rejected | ✅ covered | The line gives the current reason and "No money was spent." The offer refreshes |
-| error | Recall rejected | ✅ covered | The line gives the reason and does not mention money |
+| error | Send rejected | ✅ covered | The message row gives the reason and "No money was spent." The action line below shows the current offer |
+| error | Recall rejected | ✅ covered | The message row gives the reason and does not mention money |
+| error | Offer changes just before a press | ✅ covered | The new offer cannot be used for 1 s, and the host refuses a command whose terms no longer fit. Send never becomes Recall |
 | error | Access lost during a request | ✅ covered | The prompt goes away and the rejection shows in the notice slot for 2 s |
 | error | Host leaves after a defeat | ✅ covered | The guest's menu names the day of the defeat and that the host ended the session |
 | populated | HUD, strip, prompt and card at 1280×720 | 🧪 backstop | Rendered run: no new element covers a delivered HUD element, a Close button or a tab |
-| populated | Six known portals and all defenses on both maps | ✅ covered | Each has its own place. Portal names use 152 px columns and portals stand 171 px or more apart |
+| populated | Six known portals and all defenses on both maps | ✅ covered | No two fixed markers overlap: wall and tower keep 2.6 px on the strip and 1.6 px on the expanded map, and all others stand further apart. Portal names use 152 px columns and portals stand 171 px or more apart |
 | partial | Explored spans with gaps | ✅ covered | Each span is drawn on its own; the ground between stays unexplored |
 | partial | Assault while other warriors are ready | ✅ covered | The side shows Recall or Returning and does not offer a second squad |
 | partial | Victory with living zombies | ✅ covered | The card warns about them and play goes on around it |
@@ -540,8 +612,8 @@ Applicable state considerations resolved: 25 covered, 3 backstop, 0 unresolved. 
 | partial | Portal at 75 %, 40 % and zero health | ✅ covered | Each step has its own look; zero gives the clip by age, then the ruin |
 | overflow | Four players at one place on the strip | 🧪 backstop | Rendered run: tokens spread in 24 px steps with ticks at the true positions and stay readable |
 | overflow | Expanded map with four players and long text | ✅ covered | The terrain band shrinks to 64 px, then the part below the header scrolls |
-| overflow | Victory card over an open panel | ✅ covered | The card covers content only. Tabs, Close and the panel's input stay |
-| zero-one-many | Ready, out and returning warriors | ✅ covered | Texts have zero, one and other forms |
+| overflow | Victory card over an open panel | ✅ covered | Tabs, the panel's Close button and its input stay. A covered bag window closes with Escape. An item released over the card stays where it was |
+| zero-one-many | Ready, out and returning warriors | ✅ covered | Texts have a form for one warrior. Zero ready warriors have their own text |
 | zero-one-many | Players: one, two, four | ✅ covered | One lane and one token for each player with a living survivor |
 | zero-one-many | Price and readiness at the limit | ✅ covered | Exactly the price and exactly eight ready enable Send; one less gives the reason |
 | long-text | Player names | ✅ covered | Cut at 240 px with an ellipsis in the map lanes; numbers stay |
@@ -556,12 +628,13 @@ Pure tests can prove:
 - positions of both maps, token spreading, the filter of unknown places;
 - sun and moon place and colour for any time, and one body at a time;
 - clock text for daylight, last 30 s and night;
-- prompt state, reason order and text forms;
+- prompt state, reason order, text forms, the 1 s wait after a changed offer, and refused outdated commands;
+- a drag released over the card, which moves nothing;
 - E target choice with ties;
 - portal look by health and age;
 - card and screen content for each role, and the input owner table.
 
-Existing tests that pin a changed text change in the same plan as the text. U-15 lists the countdown and the activities. The controls line (`headless.cjs`, `camp-drivers.test.cjs`) and the number of required texts (`CampCopyTests`) are not in that list; they need their own decision entry before their tests change.
+Existing tests that pin a changed text change in the same plan as the text, to equally exact checks. U-15 lists the countdown and the activities. U-18 lists the controls line and the number of required texts.
 
 ### Rendered checks
 
@@ -569,15 +642,17 @@ No calculation can confirm these. Look at them in the window runs, solo and with
 
 1. The 16 px strip: markers and digits readable, also during the damage tint.
 2. The real height of the roster with its 24 px font.
-3. The prompt on the ground below the characters, with loot and work cues near a rally.
+3. The prompt on the ground below the characters, with loot and work cues near a rally, and its 120 px form over the feet.
 4. Night: zombies, arrows, spit and labels readable under the tint.
 5. The sun and moon near the edges, where hills and forest hide them, and the look of the sun rim.
 6. Parallax layers without a gap at both map ends.
 7. Real widths of bold and Display text. Widths here were summed from the regular font without kerning.
-8. The victory card above the inventory, camp window, site panel and map, and its distance to the spectator card.
-9. The change between aim cross and pointer over the card, and no attack from a click on it.
+8. The victory card above the inventory, camp window, site panel and map, with a bag window under it, with raised name labels, and beside the spectator card.
+9. The change between aim cross and pointer over the card, no attack from a click on it, and no move from a drag released on it.
 10. Damage looks of a portal, and the full destruction clip.
-11. The expanded catalog on every new surface.
+11. The longest normal texts: a blocked Send with each reason, each rejection in the prompt and in the notice slot, and the clock in the last 30 s of daylight.
+12. Wall and tower side by side on both maps.
+13. The expanded catalog on every new surface.
 
 The four-player window variants stay with Phase 11. Follow the [local testing strategy](../../../docs/workflow/local-testing.md): review of the whole phase first, then one selected run.
 
@@ -626,10 +701,10 @@ Made on 2026-12-22 in an unattended run. The creator has not answered them.
 | UA-6 | The clock shows the stage number of the data, 0 to 4, and "Night is close" with "!" for 30 s | Same number as in the balance tables, and the delivered warning without its countdown |
 | UA-7 | A shorter controls line with "M: Map", still in code | The longer line would need five lines for a host; #36 changes the same line and Phase 9 owns the full catalog |
 | UA-8 | Arc path of sun and moon, a sun drawn in code, labels not darkened | Left to right as decided, clear of the HUD at the top, and no sun picture exists |
-| UA-9 | Prompt at (320, 544, 640, 96), without buttons | Close to the player, on empty ground, never under the mouse in a fight |
-| UA-10 | "Ready" includes unarmed warriors; one reason at a time in a fixed order; "Portal 1 (left)" | Matches the fill-in rule and the delivered name pattern, and the player gets one next step |
-| UA-11 | E: main building, then the nearest of rally and site, then the nearby target | Extends the delivered order; the prompt always names what E does |
-| UA-12 | Victory card at (424, 160, 432, 192), mouse only; 48 px higher for spectators | Leaves tabs, Close buttons, notices and name labels free; focus would block movement |
+| UA-9 | Prompt at (320, 544, 640, 96), 24 px higher with a message, without buttons | Close to the player, on empty ground, never under the mouse in a fight |
+| UA-10 | "Ready" includes unarmed warriors; one reason at a time in a fixed order, beside the price; "Portal 1 (left)" with numbers counting outward from the camp | Matches the fill-in rule; the player gets one next step; the numbers follow the order in which players meet the portals |
+| UA-11 | E: main building, then the nearest of rally and site, then the nearby target. A press sends only the shown command, and a changed offer waits 1 s | Extends the delivered order; the prompt always names what E does, and nobody recalls a paid squad by accident |
+| UA-12 | Victory card at (424, 160, 432, 192), mouse only; at x 512 for spectators; a drag released on it is cancelled | Leaves tabs, panel Close buttons, notices and the spectator card free; focus would block movement; no item drops into a hidden cell |
 | UA-13 | Main menu on the victory card asks nothing before #36 and uses its question afterwards | D-12 keeps the existing leave behavior |
 | UA-14 | Full defeat screen with a 500 ms input guard and its own texts; `outcome.defeat` stays for Phase 9 | A fight ends with clicks in progress; the old text offers loading |
 | UA-15 | A guest whose host leaves after a defeat reads the result in the menu | Otherwise the guest never learns why the run ended |
