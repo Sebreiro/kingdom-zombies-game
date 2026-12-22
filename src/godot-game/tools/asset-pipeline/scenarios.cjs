@@ -42,7 +42,7 @@ function validateProcedure(row) {
 }
 
 function validateCatalog(root, catalog, registered = null) {
-  e.need(catalog?.schemaVersion === 1 && catalog.id === 'phase4-fixture-catalog' && catalog.actualAcceptedObligations === 0 &&
+  e.need(catalog?.schemaVersion === 1 && catalog.id === 'asset-fixture-catalog' && catalog.actualAcceptedObligations === 0 &&
     Array.isArray(catalog.cases) && catalog.cases.length > 0 && Array.isArray(catalog.renderedCases) &&
     Array.isArray(catalog.plannedCases), 'SCENARIO_CATALOG');
   const byId = new Map(catalog.cases.map(row => [row.id, row]));

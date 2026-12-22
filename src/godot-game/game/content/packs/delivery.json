@@ -331,7 +331,7 @@
     "owner": "04-31",
     "status": "pending",
     "nativeEntryComplete": false,
-    "preset": "Phase4 Windows inspection",
+    "preset": "Windows inspection",
     "feature": "asset_inspection",
     "portableFiles": [
       "KingdomZombies.exe",

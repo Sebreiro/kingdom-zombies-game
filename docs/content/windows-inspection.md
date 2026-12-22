@@ -23,6 +23,6 @@ node src/godot-game/tools/asset-pipeline/check.cjs --group export
 node src/godot-game/tools/asset-pipeline/check.cjs --case export.portability
 ```
 
-The export uses the permanent **Phase4 Windows inspection** preset and the authenticated official Godot 4.7.2 .NET Windows template. Runtime content includes the English catalog, the supporting documentation, fonts, audio, layouts and exact indexed data from the game project. The Windows executable uses the official template metadata. The game application title and icon are part of the project and packaged resources.
+The export uses the permanent **Windows inspection** preset and the authenticated official Godot 4.7.2 .NET Windows template. Runtime content includes the English catalog, the supporting documentation, fonts, audio, layouts and exact indexed data from the game project. The Windows executable uses the official template metadata. The game application title and icon are part of the project and packaged resources.
 
 For source inspection, open the pinned Godot .NET project and run `inspection/Inspection.tscn` as the current scene. The ordinary project launch opens Foundation. The portability receipt records headless Windows results. Actual Windows input, appearance, readability, listening and judgments follow independent review. Linux execution has a separate platform owner. [Resource inspection index](README.md)
