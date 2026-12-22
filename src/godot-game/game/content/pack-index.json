@@ -730,8 +730,8 @@
     {
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
-      "bytes": 83893,
-      "sha256": "35599de4d20521caae06fa381a8bbd5361ac820b4cc5d5d40889fdf8b26c290b",
+      "bytes": 83897,
+      "sha256": "5950c1fb1276624f862519e46b54b282b3d35c8a3d42fee6db079984e4a35e57",
       "version": 1,
       "role": "runtime"
     },
