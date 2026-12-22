@@ -235,8 +235,9 @@ async function observe(context,name,executable,env,contract,packageSha256){
   try{
     await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
     const address=server.address();write(context.directory,name+'-endpoint.json',{host:'127.0.0.1',port:address.port,scope:'owned loopback read-only debugger'});
+    // A hang guard, not a speed check: a launch takes about 7 s, and took 15 s on a busy PC with every observation correct.
     command=await runner.command(context,name,executable,['--headless','--remote-debug','tcp://127.0.0.1:'+address.port,'--quit-after','360'],
-      {timeout:15000,cwd:path.dirname(executable),env});
+      {timeout:45000,cwd:path.dirname(executable),env});
   }catch(caught){error=caught;}
   finally{clearInterval(timer);socket?.destroy();await new Promise(resolve=>server.close(resolve));
     write(context.directory,name+'-debugger.json',{...record,sent,packets,failure,error:error?.message});}
