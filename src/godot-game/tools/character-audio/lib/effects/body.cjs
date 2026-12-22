@@ -163,46 +163,46 @@ function fall(rng) {
 
 const cues = [
   {
-    id: 'cloth.move', count: 6, loudness: -27, gain: 0.22, pitch: 0.1, spread: 0.3,
+    id: 'cloth.move', count: 6, loudness: -27, gain: 0.35, pitch: 0.1, spread: 0.3,
     use: 'Clothes while walking or moving an arm', make: rustle,
   },
-  {id: 'cloth.turn', count: 5, loudness: -25, gain: 0.32, pitch: 0.08, spread: 0.25, use: 'Clothes when the body turns', make: turnCloth},
+  {id: 'cloth.turn', count: 5, loudness: -25, gain: 0.5, pitch: 0.08, spread: 0.25, use: 'Clothes when the body turns', make: turnCloth},
   {
-    id: 'gear.move', count: 5, loudness: -24, gain: 0.3, pitch: 0.08, spread: 0.3,
+    id: 'gear.move', count: 5, loudness: -24, gain: 0.5, pitch: 0.08, spread: 0.3,
     use: 'Belt, straps and pack while running or landing', make: gear,
   },
   {
-    id: 'breath.calm.in', count: 4, loudness: -30, gain: 0.14, pitch: 0.04, spread: 0.2,
+    id: 'breath.calm.in', count: 4, loudness: -30, gain: 0.3, pitch: 0.04, spread: 0.2,
     use: 'Quiet breath through the nose, in', make: calm(true),
   },
   {
-    id: 'breath.calm.out', count: 4, loudness: -31, gain: 0.13, pitch: 0.04, spread: 0.2,
+    id: 'breath.calm.out', count: 4, loudness: -31, gain: 0.3, pitch: 0.04, spread: 0.2,
     use: 'Quiet breath through the nose, out', make: calm(false),
   },
-  {id: 'breath.run.in', count: 5, loudness: -25, gain: 0.26, pitch: 0.04, spread: 0.2, use: 'Breath of a runner, in', make: running(true)},
+  {id: 'breath.run.in', count: 5, loudness: -25, gain: 0.42, pitch: 0.04, spread: 0.2, use: 'Breath of a runner, in', make: running(true)},
   {
-    id: 'breath.run.out', count: 5, loudness: -24, gain: 0.28, pitch: 0.04, spread: 0.2, use: 'Breath of a runner, out',
+    id: 'breath.run.out', count: 5, loudness: -24, gain: 0.46, pitch: 0.04, spread: 0.2, use: 'Breath of a runner, out',
     make: running(false),
   },
   {
-    id: 'breath.tired.in', count: 5, loudness: -23, gain: 0.38, pitch: 0.04, spread: 0.15, use: 'Exhausted panting, in',
+    id: 'breath.tired.in', count: 5, loudness: -23, gain: 0.6, pitch: 0.04, spread: 0.15, use: 'Exhausted panting, in',
     make: panting(true),
   },
   {
-    id: 'breath.tired.out', count: 5, loudness: -22, gain: 0.42, pitch: 0.04, spread: 0.15,
+    id: 'breath.tired.out', count: 5, loudness: -22, gain: 0.65, pitch: 0.04, spread: 0.15,
     use: 'Exhausted panting, out', make: panting(false),
   },
   {
-    id: 'effort.strike', count: 6, loudness: -20, gain: 0.4, pitch: 0.05, spread: 0.2,
+    id: 'effort.strike', count: 6, loudness: -20, gain: 0.55, pitch: 0.05, spread: 0.2,
     use: 'Forced breath with a strike or a heavy lift', make: effort,
   },
-  {id: 'effort.jump', count: 4, loudness: -21, gain: 0.36, pitch: 0.05, spread: 0.2, use: 'Forced breath at a jump', make: leap},
-  {id: 'hurt', count: 6, loudness: -16, gain: 0.6, pitch: 0.05, spread: 0.12, use: 'A survivor is hit', make: hurt},
+  {id: 'effort.jump', count: 4, loudness: -21, gain: 0.5, pitch: 0.05, spread: 0.2, use: 'Forced breath at a jump', make: leap},
+  {id: 'hurt', count: 6, loudness: -16, gain: 0.8, pitch: 0.05, spread: 0.12, use: 'A survivor is hit', make: hurt},
   {
-    id: 'death.breath', count: 3, loudness: -17, gain: 0.6, pitch: 0.04, spread: 0.1,
+    id: 'death.breath', count: 3, loudness: -17, gain: 0.8, pitch: 0.04, spread: 0.1,
     use: 'The last breath of a survivor', make: lastBreath,
   },
-  {id: 'death.fall', count: 4, loudness: -16, gain: 0.65, pitch: 0.06, spread: 0.12, use: 'A body falls to the ground', make: fall},
+  {id: 'death.fall', count: 4, loudness: -16, gain: 0.85, pitch: 0.06, spread: 0.12, use: 'A body falls to the ground', make: fall},
 ];
 
 module.exports = {BUCKLE, arc, cloth, cues, jingle};

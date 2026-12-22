@@ -54,7 +54,7 @@ The `.res` files are Godot binary resources that hold `AudioStreamWAV` streams i
 
 An effect is a small physical model, not a filtered noise burst. A footstep is a heel, a sole and the ground: soil and leaves crunch in hundreds of tiny ticks, boards and plates ring in their own modes. Breath and voices pass through a throat with moving resonances. Zombies have vocal folds that close unevenly and fluid in the airway.
 
-- **Left and right.** A swing of the right hand is a forehand: fast, with a high end. A swing of the left hand is a backhand: longer, lower and with more cloth.
+- **Left and right.** A swing of the right hand is short and bright, with its peak late. A swing of the left hand is longer and lower, peaks early and carries more cloth.
 - **Bow.** `bow.draw` reaches full draw after 0.8 s and may be stopped at any moment with a fade of about 30 ms.
 - **Timing.** Most sounds begin with the contact. These do not: the contact of `zombie.step` comes after about 0.23 s, and `arrow.pass` is loudest in the middle.
 - **Loudness.** All variants of a cue have the same loudness, measured over their loudest tenth of a second. The level between cues comes from `gain`.

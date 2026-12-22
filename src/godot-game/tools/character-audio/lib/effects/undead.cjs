@@ -133,20 +133,20 @@ function maul(rng) {
 
 const cues = [
   {
-    id: 'zombie.step', count: 6, loudness: -25, gain: 0.4, pitch: 0.1, spread: 0.25,
+    id: 'zombie.step', count: 6, loudness: -25, gain: 0.6, pitch: 0.1, spread: 0.25,
     use: 'A dragged step; the contact is about 0.23 s after the start', make: shuffle,
   },
   {
-    id: 'zombie.moan', count: 7, loudness: -20, gain: 0.38, pitch: 0.12, spread: 0.3,
+    id: 'zombie.moan', count: 7, loudness: -20, gain: 0.55, pitch: 0.12, spread: 0.3,
     use: 'An idle or walking zombie, every 4 to 14 s', make: moan,
   },
-  {id: 'zombie.attack', count: 6, loudness: -16, gain: 0.55, pitch: 0.1, spread: 0.15, use: 'A zombie lunges', make: snarl},
-  {id: 'zombie.claw', count: 5, loudness: -15, gain: 0.55, pitch: 0.08, spread: 0.12, use: 'The lunge lands on a survivor', make: maul},
-  {id: 'zombie.hurt', count: 6, loudness: -17, gain: 0.5, pitch: 0.12, spread: 0.15, use: 'A zombie is hit', make: grunt},
-  {id: 'zombie.death', count: 5, loudness: -16.5, gain: 0.55, pitch: 0.1, spread: 0.12, use: 'A zombie dies', make: dying},
-  {id: 'spit.gather', count: 3, loudness: -21, gain: 0.5, pitch: 0.06, spread: 0.12, use: 'The spitter draws up its spit', make: gather},
-  {id: 'spit.release', count: 4, loudness: -18, gain: 0.55, pitch: 0.06, spread: 0.12, use: 'The spit leaves the mouth', make: spit},
-  {id: 'spit.hit', count: 4, loudness: -17, gain: 0.55, pitch: 0.08, spread: 0.15, use: 'The spit lands', make: splat},
+  {id: 'zombie.attack', count: 6, loudness: -16, gain: 0.75, pitch: 0.1, spread: 0.15, use: 'A zombie lunges', make: snarl},
+  {id: 'zombie.claw', count: 5, loudness: -15, gain: 0.75, pitch: 0.08, spread: 0.12, use: 'The lunge lands on a survivor', make: maul},
+  {id: 'zombie.hurt', count: 6, loudness: -17, gain: 0.7, pitch: 0.12, spread: 0.15, use: 'A zombie is hit', make: grunt},
+  {id: 'zombie.death', count: 5, loudness: -16.5, gain: 0.75, pitch: 0.1, spread: 0.12, use: 'A zombie dies', make: dying},
+  {id: 'spit.gather', count: 3, loudness: -21, gain: 0.7, pitch: 0.06, spread: 0.12, use: 'The spitter draws up its spit', make: gather},
+  {id: 'spit.release', count: 4, loudness: -18, gain: 0.75, pitch: 0.06, spread: 0.12, use: 'The spit leaves the mouth', make: spit},
+  {id: 'spit.hit', count: 4, loudness: -17, gain: 0.75, pitch: 0.08, spread: 0.15, use: 'The spit lands', make: splat},
 ];
 
 module.exports = {cues};

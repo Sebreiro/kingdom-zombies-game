@@ -8,7 +8,7 @@ const chord = (name, bass, voices, piano = [], bow = []) => ({name, bass, voices
 
 // F major, slow and open. The third group borrows B flat minor for one breath of doubt.
 const day = {
-  id: 'music.day', file: 'music-day', name: 'Morning over the camp', key: 'F major', barSamples: 102400, chordBars: 2, gain: 0.7,
+  id: 'music.day', file: 'music-day', name: 'Morning over the camp', key: 'F major', barSamples: 102400, chordBars: 2, gain: 0.6,
   use: 'Day and dawn in the camp and outside, while nobody is in danger',
   loudness: -21.5,
   mix: {piano: 1, pluck: 0.95, pad: 0.24, bass: 0.27, bow: 0.22, glass: 0.45},
@@ -46,7 +46,7 @@ const day = {
 
 // D minor, darker and emptier. The piano speaks a few words and waits.
 const night = {
-  id: 'music.night', file: 'music-night', name: 'Watch by the fire', key: 'D minor', barSamples: 115200, chordBars: 2, gain: 0.7,
+  id: 'music.night', file: 'music-night', name: 'Watch by the fire', key: 'D minor', barSamples: 115200, chordBars: 2, gain: 0.6,
   use: 'Dusk and night, while nobody is in danger',
   loudness: -22.5,
   mix: {piano: 1, pluck: 0.7, pad: 0.22, bass: 0.3, bow: 0.2, glass: 0.5},
@@ -76,7 +76,7 @@ const night = {
 
 // D minor over a held D. Half steps rub against it, a soft heartbeat walks below, metal breathes far away.
 const danger = {
-  id: 'music.tension', file: 'music-tension', name: 'Something in the trees', key: 'D minor', barSamples: 96000, chordBars: 4, gain: 0.75,
+  id: 'music.tension', file: 'music-tension', name: 'Something in the trees', key: 'D minor', barSamples: 96000, chordBars: 4, gain: 0.7,
   use: 'Zombies are close or an assault runs; day and night fade to it and back',
   loudness: -20.5,
   mix: {piano: 1, pluck: 0.95, pad: 0.36, bass: 0.36, bow: 0.22, glass: 0.45, drum: 0.95, metal: 0.95, drone: 0.26},

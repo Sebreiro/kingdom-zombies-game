@@ -188,29 +188,29 @@ const LOUDNESS = {ground: -24, wood: -23, stone: -24, metal: -23};
 
 const cues = Object.keys(SURFACES).flatMap((surface) => [
   {
-    id: 'step.' + surface + '.walk', count: 6, loudness: LOUDNESS[surface], gain: 0.42, pitch: 0.06, spread: 0.2,
+    id: 'step.' + surface + '.walk', count: 6, loudness: LOUDNESS[surface], gain: 0.62, pitch: 0.06, spread: 0.2,
     use: 'Heel contact of a walking step on ' + SURFACES[surface], make: (rng) => walk(rng, surface),
   },
   {
-    id: 'step.' + surface + '.run', count: 6, loudness: LOUDNESS[surface] + 3, gain: 0.5, pitch: 0.06, spread: 0.2,
+    id: 'step.' + surface + '.run', count: 6, loudness: LOUDNESS[surface] + 3, gain: 0.75, pitch: 0.06, spread: 0.2,
     use: 'Foot contact of a jogging or running step on ' + SURFACES[surface], make: (rng) => run(rng, surface),
   },
   {
-    id: 'step.' + surface + '.back', count: 5, loudness: LOUDNESS[surface] - 1, gain: 0.42, pitch: 0.06, spread: 0.2,
+    id: 'step.' + surface + '.back', count: 5, loudness: LOUDNESS[surface] - 1, gain: 0.6, pitch: 0.06, spread: 0.2,
     use: 'A backward step on ' + SURFACES[surface] + '; the drag starts about 0.12 s before the contact', make: (rng) => back(rng, surface),
   },
 ]).concat([
-  {id: 'jump.takeoff', count: 4, loudness: -22, gain: 0.5, pitch: 0.05, spread: 0.15, use: 'The feet push off the ground', make: takeOff},
+  {id: 'jump.takeoff', count: 4, loudness: -22, gain: 0.7, pitch: 0.05, spread: 0.15, use: 'The feet push off the ground', make: takeOff},
   {
-    id: 'land.light', count: 4, loudness: -19, gain: 0.55, pitch: 0.05, spread: 0.15,
+    id: 'land.light', count: 4, loudness: -19, gain: 0.75, pitch: 0.05, spread: 0.15,
     use: 'Landing after an ordinary jump', make: (rng) => landing(rng, false),
   },
   {
-    id: 'land.heavy', count: 4, loudness: -15.5, gain: 0.7, pitch: 0.05, spread: 0.1,
+    id: 'land.heavy', count: 4, loudness: -15.5, gain: 0.9, pitch: 0.05, spread: 0.1,
     use: 'Landing after a high fall or with a heavy load', make: (rng) => landing(rng, true),
   },
-  {id: 'turn.scuff', count: 5, loudness: -25, gain: 0.4, pitch: 0.08, spread: 0.25, use: 'The foot turns on the spot', make: scuff},
-  {id: 'turn.skid', count: 4, loudness: -21, gain: 0.5, pitch: 0.06, spread: 0.15, use: 'Braking and reversing at a run', make: skid},
+  {id: 'turn.scuff', count: 5, loudness: -25, gain: 0.6, pitch: 0.08, spread: 0.25, use: 'The foot turns on the spot', make: scuff},
+  {id: 'turn.skid', count: 4, loudness: -21, gain: 0.7, pitch: 0.06, spread: 0.15, use: 'Braking and reversing at a run', make: skid},
 ]);
 
 module.exports = {CONTACT, cues, slide};

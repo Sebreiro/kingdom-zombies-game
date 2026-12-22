@@ -136,35 +136,35 @@ const land = {
 
 const cues = [
   {
-    id: 'bow.draw', count: 4, loudness: -25, gain: 0.4, pitch: 0.05, spread: 0.12,
+    id: 'bow.draw', count: 4, loudness: -25, gain: 0.7, pitch: 0.05, spread: 0.12,
     use: 'The bow is drawn; 0.8 s to full draw, may be cut at any moment', make: draw,
   },
   {
-    id: 'bow.letdown', count: 3, loudness: -26, gain: 0.35, pitch: 0.05, spread: 0.12,
+    id: 'bow.letdown', count: 3, loudness: -26, gain: 0.6, pitch: 0.05, spread: 0.12,
     use: 'The string is let down without a shot', make: letDown,
   },
   {
-    id: 'bow.release.weak', count: 4, loudness: -20, gain: 0.5, pitch: 0.05, spread: 0.12,
+    id: 'bow.release.weak', count: 4, loudness: -20, gain: 0.7, pitch: 0.05, spread: 0.12,
     use: 'A shot below half draw', make: (rng) => release(rng, 0.25),
   },
   {
-    id: 'bow.release.full', count: 5, loudness: -17, gain: 0.62, pitch: 0.05, spread: 0.12,
+    id: 'bow.release.full', count: 5, loudness: -17, gain: 0.8, pitch: 0.05, spread: 0.12,
     use: 'A shot at half draw or more', make: (rng) => release(rng, 1),
   },
   {
-    id: 'arrow.pass', count: 4, loudness: -21, gain: 0.45, pitch: 0.08, spread: 0.2,
+    id: 'arrow.pass', count: 4, loudness: -21, gain: 0.65, pitch: 0.08, spread: 0.2,
     use: 'An arrow flies past; it is nearest in the middle', make: flyBy,
   },
   {
-    id: 'arrow.hit.ground', count: 5, loudness: -20, gain: 0.5, pitch: 0.07, spread: 0.15,
+    id: 'arrow.hit.ground', count: 5, loudness: -20, gain: 0.7, pitch: 0.07, spread: 0.15,
     use: 'An arrow sticks in the ground', make: land.ground,
   },
-  {id: 'arrow.hit.wood', count: 5, loudness: -18, gain: 0.55, pitch: 0.06, spread: 0.15, use: 'An arrow sticks in wood', make: land.wood},
+  {id: 'arrow.hit.wood', count: 5, loudness: -18, gain: 0.75, pitch: 0.06, spread: 0.15, use: 'An arrow sticks in wood', make: land.wood},
   {
-    id: 'arrow.hit.metal', count: 5, loudness: -19, gain: 0.5, pitch: 0.06, spread: 0.15,
+    id: 'arrow.hit.metal', count: 5, loudness: -19, gain: 0.7, pitch: 0.06, spread: 0.15,
     use: 'An arrow strikes metal or stone and drops', make: land.metal,
   },
-  {id: 'arrow.hit.flesh', count: 5, loudness: -17, gain: 0.58, pitch: 0.07, spread: 0.12, use: 'An arrow hits a body', make: land.flesh},
+  {id: 'arrow.hit.flesh', count: 5, loudness: -17, gain: 0.75, pitch: 0.07, spread: 0.12, use: 'An arrow hits a body', make: land.flesh},
 ];
 
 module.exports = {cues};

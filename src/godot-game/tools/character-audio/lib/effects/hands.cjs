@@ -194,39 +194,39 @@ function swallow(rng) {
 
 const cues = [
   {
-    id: 'bag.open', count: 3, loudness: -22, gain: 0.5, pitch: 0.04, spread: 0.1,
+    id: 'bag.open', count: 3, loudness: -22, gain: 0.75, pitch: 0.04, spread: 0.1,
     use: 'The pack: buckles, zip, flap (about 0.95 s)', make: bagOpen,
   },
   {
-    id: 'bag.search', count: 6, loudness: -25, gain: 0.35, pitch: 0.08, spread: 0.25,
+    id: 'bag.search', count: 6, loudness: -25, gain: 0.6, pitch: 0.08, spread: 0.25,
     use: 'One movement of the hand inside the pack; repeat every 0.7 to 1.6 s', make: rummage,
   },
   {
-    id: 'bag.close', count: 3, loudness: -22, gain: 0.5, pitch: 0.04, spread: 0.1,
+    id: 'bag.close', count: 3, loudness: -22, gain: 0.75, pitch: 0.04, spread: 0.1,
     use: 'The pack: flap, zip, buckle (about 0.8 s)', make: bagClose,
   },
-  {id: 'pocket.open', count: 3, loudness: -26, gain: 0.35, pitch: 0.06, spread: 0.2, use: 'A pocket or pouch is opened', make: pocketOpen},
+  {id: 'pocket.open', count: 3, loudness: -26, gain: 0.6, pitch: 0.06, spread: 0.2, use: 'A pocket or pouch is opened', make: pocketOpen},
   {
-    id: 'pocket.search', count: 4, loudness: -27, gain: 0.3, pitch: 0.08, spread: 0.25,
+    id: 'pocket.search', count: 4, loudness: -27, gain: 0.55, pitch: 0.08, spread: 0.25,
     use: 'The hand moves inside a pocket; repeat every 0.8 to 1.8 s', make: pocketSearch,
   },
-  {id: 'pocket.close', count: 3, loudness: -25, gain: 0.35, pitch: 0.06, spread: 0.2, use: 'The pocket is patted flat', make: pat},
-  {id: 'hand.grab', count: 5, loudness: -24, gain: 0.4, pitch: 0.08, spread: 0.2, use: 'Reaching for and picking up a thing', make: grab},
+  {id: 'pocket.close', count: 3, loudness: -25, gain: 0.6, pitch: 0.06, spread: 0.2, use: 'The pocket is patted flat', make: pat},
+  {id: 'hand.grab', count: 5, loudness: -24, gain: 0.6, pitch: 0.08, spread: 0.2, use: 'Reaching for and picking up a thing', make: grab},
   {
-    id: 'equip.cloth', count: 3, loudness: -24, gain: 0.42, pitch: 0.06, spread: 0.15,
+    id: 'equip.cloth', count: 3, loudness: -24, gain: 0.65, pitch: 0.06, spread: 0.15,
     use: 'Clothes, gloves, boots or a cap are put on or taken off', make: wearCloth,
   },
   {
-    id: 'equip.armor', count: 3, loudness: -22, gain: 0.46, pitch: 0.05, spread: 0.12,
+    id: 'equip.armor', count: 3, loudness: -22, gain: 0.7, pitch: 0.05, spread: 0.12,
     use: 'Armor, helmet, belt or pack is put on or taken off', make: wearArmor,
   },
   {
-    id: 'equip.weapon', count: 4, loudness: -23, gain: 0.42, pitch: 0.06, spread: 0.15,
+    id: 'equip.weapon', count: 4, loudness: -23, gain: 0.65, pitch: 0.06, spread: 0.15,
     use: 'A weapon or bow is taken in hand', make: wield,
   },
-  {id: 'eat.bite', count: 5, loudness: -22, gain: 0.42, pitch: 0.08, spread: 0.2, use: 'The first bite', make: bite},
-  {id: 'eat.chew', count: 5, loudness: -27, gain: 0.32, pitch: 0.08, spread: 0.25, use: 'One chew; repeat every 0.28 to 0.4 s', make: chew},
-  {id: 'eat.swallow', count: 3, loudness: -28, gain: 0.3, pitch: 0.06, spread: 0.15, use: 'Swallowing at the end', make: swallow},
+  {id: 'eat.bite', count: 5, loudness: -22, gain: 0.65, pitch: 0.08, spread: 0.2, use: 'The first bite', make: bite},
+  {id: 'eat.chew', count: 5, loudness: -27, gain: 0.55, pitch: 0.08, spread: 0.25, use: 'One chew; repeat every 0.28 to 0.4 s', make: chew},
+  {id: 'eat.swallow', count: 3, loudness: -28, gain: 0.5, pitch: 0.06, spread: 0.15, use: 'Swallowing at the end', make: swallow},
 ];
 
 module.exports = {cues};

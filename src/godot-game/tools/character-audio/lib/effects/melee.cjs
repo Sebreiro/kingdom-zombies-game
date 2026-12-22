@@ -148,7 +148,7 @@ function tear(rng) {
   ]);
 }
 
-const GAINS = {fist: 0.3, knife: 0.32, machete: 0.4, club: 0.45, bat: 0.48};
+const GAINS = {fist: 0.6, knife: 0.62, machete: 0.7, club: 0.75, bat: 0.78};
 const LOUDNESS = {fist: -24, knife: -24, machete: -22, club: -20, bat: -20};
 
 const cues = Object.keys(WEAPONS).flatMap((weapon) => ['right', 'left'].map((hand) => ({
@@ -156,30 +156,30 @@ const cues = Object.keys(WEAPONS).flatMap((weapon) => ['right', 'left'].map((han
   use: 'Air of a ' + weapon + ' strike with the ' + hand + ' hand', make: (rng) => whoosh(rng, weapon, hand),
 }))).concat([
   {
-    id: 'hit.flesh.fist', count: 5, loudness: -15, gain: 0.6, pitch: 0.08, spread: 0.12, use: 'A fist lands on a body',
+    id: 'hit.flesh.fist', count: 5, loudness: -15, gain: 0.75, pitch: 0.08, spread: 0.12, use: 'A fist lands on a body',
     make: near(flesh.fist),
   },
   {
-    id: 'hit.flesh.blade', count: 5, loudness: -15, gain: 0.62, pitch: 0.07, spread: 0.12,
+    id: 'hit.flesh.blade', count: 5, loudness: -15, gain: 0.78, pitch: 0.07, spread: 0.12,
     use: 'A knife or machete cuts a body', make: near(flesh.blade),
   },
   {
-    id: 'hit.flesh.blunt', count: 5, loudness: -13.5, gain: 0.7, pitch: 0.07, spread: 0.12,
+    id: 'hit.flesh.blunt', count: 5, loudness: -13.5, gain: 0.85, pitch: 0.07, spread: 0.12,
     use: 'A club or bat lands on a body', make: near(flesh.blunt),
   },
-  {id: 'hit.cloth', count: 4, loudness: -16, gain: 0.55, pitch: 0.08, spread: 0.12, use: 'A blow on thick clothes', make: near(padded)},
+  {id: 'hit.cloth', count: 4, loudness: -16, gain: 0.7, pitch: 0.08, spread: 0.12, use: 'A blow on thick clothes', make: near(padded)},
   {
-    id: 'hit.armor.light', count: 5, loudness: -15, gain: 0.62, pitch: 0.06, spread: 0.12,
+    id: 'hit.armor.light', count: 5, loudness: -15, gain: 0.78, pitch: 0.06, spread: 0.12,
     use: 'A blow on improvised armor or a helmet', make: near(light),
   },
-  {id: 'hit.armor.plate', count: 5, loudness: -15, gain: 0.62, pitch: 0.05, spread: 0.12, use: 'A blow on plated armor', make: near(plate)},
-  {id: 'break.wood', count: 3, loudness: -15, gain: 0.7, pitch: 0.05, spread: 0.08, use: 'A club or bow breaks', make: near(snapWood)},
+  {id: 'hit.armor.plate', count: 5, loudness: -15, gain: 0.78, pitch: 0.05, spread: 0.12, use: 'A blow on plated armor', make: near(plate)},
+  {id: 'break.wood', count: 3, loudness: -15, gain: 0.85, pitch: 0.05, spread: 0.08, use: 'A club or bow breaks', make: near(snapWood)},
   {
-    id: 'break.metal', count: 3, loudness: -15, gain: 0.65, pitch: 0.05, spread: 0.08,
+    id: 'break.metal', count: 3, loudness: -15, gain: 0.8, pitch: 0.05, spread: 0.08,
     use: 'A knife, machete, bat or plate breaks', make: near(snapMetal),
   },
   {
-    id: 'break.cloth', count: 3, loudness: -18, gain: 0.55, pitch: 0.06, spread: 0.1,
+    id: 'break.cloth', count: 3, loudness: -18, gain: 0.7, pitch: 0.06, spread: 0.1,
     use: 'Clothes, gloves or light armor tear', make: tear,
   },
 ]);
