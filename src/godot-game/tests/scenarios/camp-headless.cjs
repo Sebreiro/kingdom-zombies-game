@@ -1245,8 +1245,9 @@ const orderControl = kind => siteBody + 'SiteBody/SiteColumn/Order_' + kind;
 const nodeName = id => id.replace(/[.:@/"%]/g, '_');
 const living = row => world(row).Actors.filter(entry => !entry.Hostile && !world(row).Corpses
   .some(corpse => corpse.SurvivorId === entry.Id));
-// Every living non-hostile survivor (the player included) stands on the far side of `x` from the stand-ins, so a
-// stand-in arrow reaches the structure contact at `x` first.
+// Every living non-hostile survivor (the player included) stands on the far side of `x` from the stand-ins. The arrow
+// boxes of a survivor and of a structure are equally wide (0.25 u each side of the contact), so an arrow meets the
+// structure at `x` first even while a builder works at it.
 const allWest = x => row => living(row).every(entry => entry.X < x);
 const allEast = x => row => living(row).every(entry => entry.X > x);
 const eventsOf = (rows, kind, subject) => [...ledger(rows).values()].filter(entry => entry.Kind === kind
@@ -1439,7 +1440,7 @@ async function walls(state) {
     && person(row, warrior).TargetId === wallId, 'the warrior guards ' + wallId, {limitMs: 120_000});
   // The player waits east of the wall contact and within its reach for the shots and the rebuild.
   await standAt(state, peer, wall + 1500, wall + 2500, 'stand east of ' + wallId);
-  const shots = await volley(state, peer, wallId, 20, allEast(wall + 250), 'wall shots',
+  const shots = await volley(state, peer, wallId, 20, allEast(wall), 'wall shots',
     row => site(row, wallId)?.State === 'Destroyed');
   const destroyed = await waitCamp(state, peer, row => site(row, wallId)?.State === 'Destroyed', 'wall destroyed',
     {limitMs: 10_000});
@@ -1593,14 +1594,14 @@ async function repairs(state) {
   const repairing = await waitCamp(state, peer, row => person(row, worker)?.Activity === 'Repairing'
     && person(row, worker).TargetId === wallId && site(row, wallId)?.Workers > 0, 'the worker repairs ' + wallId,
   {limitMs: 180_000});
-  const midShot = await volley(state, peer, wallId, 1, allWest(wall - 250), 'mid-repair shot');
+  const midShot = await volley(state, peer, wallId, 1, allWest(wall), 'mid-repair shot');
   const beforeSecond = money(current(peer));
   const second = await campAction(state, peer, 'camp-repair', {Site: wallId, Price: wallTier.repairFee},
     'OrderInProgress');
   const afterSecond = await sample(state, peer, row => row.frame > second.frame, 'after the second repair');
   const closed = await waitCamp(state, peer, row => site(row, wallId)?.Order === null
     && site(row, wallId).Health === wallTier.maximumHealth, wallId + ' repaired', {limitMs: 120_000});
-  const lateShot = await volley(state, peer, wallId, 1, allWest(wall - 250), 'late shot');
+  const lateShot = await volley(state, peer, wallId, 1, allWest(wall), 'late shot');
   const late = await waitCamp(state, peer, row => site(row, wallId)?.Health === wallTier.maximumHealth - damage
     && eligibility(row, 'camp-repair', wallId), 'late damage needs a new fee', {limitMs: 10_000});
   const towered = await waitCamp(state, peer, row => site(row, towerId)?.State === 'Completed',
@@ -1753,7 +1754,7 @@ async function guards(state) {
     {limitMs: 10_000});
   assert.deepEqual([site(framed, towerId).Health, site(framed, towerId).Maximum], [frameHealth, tier.maximumHealth]);
   // The frame dies to stand-in arrows while every survivor stays east of its contact.
-  const frameShots = await volley(state, peer, towerId, 8, allEast(tower + 250), 'frame shots',
+  const frameShots = await volley(state, peer, towerId, 8, allEast(tower), 'frame shots',
     row => site(row, towerId)?.State === 'Unbuilt');
   const ended = await waitCamp(state, peer, row => site(row, towerId)?.State === 'Unbuilt'
     && eligibility(row, 'camp-build', towerId)?.Status === 'Accepted', 'frame destroyed and buildable again',
@@ -1767,7 +1768,7 @@ async function guards(state) {
   const targeted = await waitCamp(state, peer, row => guardOf(row, towerId)?.TargetId, 'the tower guard targets',
     {limitMs: 10_000});
   assert.equal(guardOf(targeted, towerId).TargetId, standIns[0], 'the equal-distance tie goes to the stable ID');
-  const attack = await volley(state, peer, towerId, 1, allEast(tower + 250), 'tower shot');
+  const attack = await volley(state, peer, towerId, 1, allEast(tower), 'tower shot');
   const retarget = await waitCamp(state, peer, row => guardOf(row, towerId)?.TargetId === standIns[1],
     'the guard turns on the attacker', {limitMs: 10_000});
   const dead = await waitCamp(state, peer, row => standIns.every(id => world(row).Corpses
