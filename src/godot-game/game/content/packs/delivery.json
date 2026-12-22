@@ -145,32 +145,32 @@
     {
       "path": "src/godot-game/content/packs/bodies-a.json",
       "bytes": 26017,
-      "sha256": "12ead2127c6ed4596ef052f4688672cb4dca92b8d6cc30e8d5ebec7b74369b74"
+      "sha256": "551d84ac374fd46d12bfc40f548ec1efd7aa74b29250cf156b98a9cab804ca47"
     },
     {
       "path": "src/godot-game/content/packs/bodies-b.json",
       "bytes": 26025,
-      "sha256": "ee3840d5a961e529fc034e974ff628c9f1be5602586c924498187a3470a02724"
+      "sha256": "08aa2fd1c1e966a7533c357506677e5a9e1da1bbcfe4a73cafb7812ac7608dbb"
     },
     {
       "path": "src/godot-game/content/packs/bodies-c.json",
       "bytes": 17499,
-      "sha256": "5695373e73ba38b169c45c4aabca90e9abf3e8f74d9bad7e813c476d790e3fc5"
+      "sha256": "d63f2ddf483dc4ed4340972e36b3b7f902d13ccc375c8afea48b40f7f0110317"
     },
     {
       "path": "src/godot-game/content/animation/fits-a.json",
       "bytes": 8821,
-      "sha256": "b3d07da73aafe2740a045fe294d8a6f2971c37b7bd027fca04ecd205825040a6"
+      "sha256": "f349279f3b4d4bce1996586c13ae872549d8a37fe10ea365fd8f2168775f819f"
     },
     {
       "path": "src/godot-game/content/animation/locomotion-melee.json",
       "bytes": 8657,
-      "sha256": "941b3e2fb04ab1e79f6de60e1469114639149c1a0f4a2869d0a9e3164e9188e8"
+      "sha256": "1389095165f2c674749a268df1eaff8ed115b3b1c91691b3fe61ef227fd9126f"
     },
     {
       "path": "src/godot-game/content/animation/bow.json",
-      "bytes": 2733,
-      "sha256": "57e5561d1e0c5a75791297ce58eb7a393cf322b4866161b31cf1581e7518f3e4"
+      "bytes": 2736,
+      "sha256": "f9a8127a74d242d5802c35f28c4a4248a3878894f283f5a891cadff0f642335d"
     },
     {
       "path": "src/godot-game/content/animation/work-special.json",
@@ -316,7 +316,7 @@
   },
   "textPackBinding": {
     "path": "content/packs/text-data.json",
-    "sha256": "f8d03c938abf180371572de12742b7b0abbe464fc7f1ec3825d5c51dc289361a"
+    "sha256": "9753cd7f63b8719f176c9f635f141064a631058c2703b395630c0479fe1ca0d5"
   },
   "runtimeInclusion": "The exporter verifies exact indexed runtime bytes alongside Godot's imported resources, the independent register and the packaged inspection guide.",
   "futureExecutableGates": {
