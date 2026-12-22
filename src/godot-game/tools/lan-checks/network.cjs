@@ -344,6 +344,15 @@ async function fourPeer(context,item){
 }
 // The role whose loss the last shown confirmation named.
 function menuRole(peer){return frames(peer).findLast(row=>row.runMenu?.Page==='Leave')?.runMenu.Role;}
+// A guest that has just joined composes the world for up to 0.6 s in two long frames, and a host that ends its session
+// closes the connection after 250 ms without an answer. The graceful end is judged on a guest that keeps drawing: its
+// frames reach back over the last half second and none took 200 ms.
+const DRAWING={span:500,frame:200};
+function drawing(rows){
+  const last=rows.at(-1),first=rows.findLastIndex(row=>last.nowMilliseconds-row.nowMilliseconds>=DRAWING.span);
+  return first>=0&&rows.slice(first).every((row,index,all)=>row.ready&&(index===0
+    ||row.nowMilliseconds-all[index-1].nowMilliseconds<DRAWING.frame));
+}
 async function joinAgain(peer,context,deadline,port){
   await activate(peer,context,deadline,'Menu/Join');
   await input(peer,context,deadline,{action:'address',address:'127.0.0.1:'+port});
@@ -390,6 +399,7 @@ async function lifecycleSubject(context,peers,deadline,port){
   await activate(replacement,context,deadline,'Browser/JoinAddress');
   await readyCount(peers,deadline,host,3);
   const active=[host,guests[1],replacement];
+  await waitFor(active,deadline,()=>active.every(peer=>drawing(frames(peer))),'every peer draws before the host ends');
   await leave(host,context,deadline);
   requireTrue(menuRole(host)==='Host','HOST_CONFIRMS_ENDING_THE_SESSION');
   await waitFor(active,deadline,()=>active.slice(1).every(peer=>frames(peer).at(-1)?.error?.startsWith('The host ended')),
@@ -461,5 +471,5 @@ async function observed(context,item){
     launch:ref(path.join(directory,peer.role,'launch.json')),log:ref(path.join(directory,peer.role,'console.log')),
     frames:ref(path.join(directory,peer.role,'frames.ndjson'))}))};
 }
-module.exports={WINDOW_SLOTS,WINDOW_DESKTOP,windowSlot,windowPosition,slotBounds,requireSlotsFit,claimWindowSlot,tracer,observed,frames,coherent,holdStart,idleWindow,allocatePort,launch,waitFor,input,key,activate,actor,cleanup,leave,stop,
+module.exports={WINDOW_SLOTS,WINDOW_DESKTOP,windowSlot,windowPosition,slotBounds,requireSlotsFit,claimWindowSlot,tracer,observed,frames,drawing,coherent,holdStart,idleWindow,allocatePort,launch,waitFor,input,key,activate,actor,cleanup,leave,stop,
   matchingRoster,prepareProject};
