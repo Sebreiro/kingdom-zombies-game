@@ -77,7 +77,7 @@ Rig (Node2D)             origin at the feet, facing right; the game mirrors it f
 - **Equipment layers.** A layer with metadata `slot` and `item` starts hidden. The game shows the layers of what the actor wears or holds. Slots: `headwear`, `face`, `torso`, `legs`, `armor`, `gloves`, `boots`, `backpack`, `backpack-front`, `belt`, `left`, `right`, `left-arrow`, `right-arrow` (the nocked arrow), `tool` (`hammer`, `axe`), `crown` and `expression` (`blink`, `strain`, `pain`). The crown layer is named `Crown`.
 - **Pack in front.** `backpack-front` draws the pack in front of the body, with its mouth behind the near arm and its flap before it. The game shows it instead of `backpack` from `bag_front[0]` seconds of `bag_open`, through `bag_search`, until `bag_front[1]` seconds of `bag_close`. At both moments the pack passes the near side of the body.
 - **Expressions.** An `expression` layer covers the drawn face: `strain` (open mouth) for exhaustion, `pain` for a hit, `blink` for a tenth of a second now and then. Show at most one.
-- **Seeks.** The game positions every clip by a seek value and never plays one by time.
+- **Seeks.** The game positions every clip that shows by a seek value from the game clock. One case plays by time: the locomotion state that fades out plays on for the 0.1 seconds of its cross-fade. A body that has fallen and lies still is not animated any more.
 
 ### Clips
 
@@ -92,7 +92,7 @@ Every body has every clip. The length is in seconds; "loop" means the last pose 
 | `skid` | 0.3 | Braking from a run, then the push the other way |
 | `jump` | 0.8 | The time in the air: push, stretch, tuck, legs reaching for the ground |
 | `land` | 0.3 | Knees and trunk take the landing |
-| `strike_<right\|left>_<punch\|thrust\|swing>_<a\|b>` | 1 | One attack interval; `a` and `b` are two different blows to alternate |
+| `strike_<right\|left>_<punch\|thrust\|swing>_<a\|b>` | 1 | One attack interval; `a` and `b` are two different blows to alternate; the public count of the strikes chooses the hand and the blow |
 | `strike_both_<thrust\|swing>_<thrust\|swing>` | 1 | Weapons in both hands, right then left: the right blow lands at its style's contact time, the left at `contact_second` |
 | `spit`, `eat`, `reach`, `death` | 1 | Progress of the act |
 | `bag_open`, `bag_search`, `bag_close` | 0.55, 2 loop, 0.4 | The inventory of someone with a backpack |
