@@ -25,6 +25,7 @@ internal sealed class SnapshotSurvivorData
     public string MovementPose { get; init; } = "idle";
     public decimal? MovementAt { get; init; }
     public decimal? StrikeAt { get; init; }
+    public int Strikes { get; init; }
     public SnapshotAimData? StrikeAim { get; init; }
     public decimal? FlinchAt { get; init; }
     public decimal? EatAt { get; init; }

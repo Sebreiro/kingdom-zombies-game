@@ -68,7 +68,7 @@ internal static class RigSamples
             (double at, double until)? strike = null, (double x, double y)? aim = null, double? flinchAt = null,
             bool arrowReady = false, double? diedAt = null, bool hostile = false, bool crowned = true,
             (double at, double until)? draw = null, (double at, bool open)? bag = null, double? eatAt = null,
-            double? reachAt = null, int? stamina = 100)
+            double? reachAt = null, int? stamina = 100, int strikes = 1)
     {
         return new EquipmentProjectionSubject(id: "survivor-01", body: "CH-01", at: (x, y), facing: facing,
                 layers: layers.IsDefault ? [] : layers, crowned: crowned, hostile: hostile, movement: movement,
@@ -81,6 +81,7 @@ internal static class RigSamples
             BagOpen = bag?.open ?? false,
             EatAt = eatAt,
             ReachAt = reachAt,
+            Strike = strikes,
             Stamina = diedAt.HasValue ? null : stamina,
         };
     }

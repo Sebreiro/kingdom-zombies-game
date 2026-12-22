@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Immutable;
 using KingdomZombies.Foundation.Inventory;
 
@@ -7,7 +6,7 @@ namespace KingdomZombies.Foundation.Sound.Characters;
 /// <summary>
 /// Which hand strikes, with what, and when the drawn blow lands: the one place that must agree with the rig
 /// (RigStrike). One weapon strikes with its own hand and two weapons strike one after the other, right then left.
-/// Fists take turns, right and left, from the public start of the strike, so every computer hears the same hand.
+/// Fists take turns, right and left, by the public count of the strikes, so every computer hears the same hand.
 /// </summary>
 internal static class SoundHands
 {
@@ -49,8 +48,6 @@ internal static class SoundHands
             return !leftFree;
         }
 
-        double start = actor.StrikeAt ?? 0;
-        double span = Math.Max(val1: 1, val2: (actor.StrikeUntil ?? start) - start);
-        return (long)Math.Floor(d: start / span + 0.000001) % 2 == 0;
+        return (actor.Strike & 1) != 0;
     }
 }

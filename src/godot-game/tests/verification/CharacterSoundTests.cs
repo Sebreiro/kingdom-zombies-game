@@ -112,8 +112,10 @@ public sealed class CharacterSoundTests
         Hands(right: "IT-04!", left: "IT-06").ShouldBe(expected: ["left bat 50"]);
         Hands(right: "IT-08", left: "Empty").ShouldBe(expected: ["left fist 50"]);
         Hands(right: "Empty", left: "IT-07").ShouldBe(expected: ["right fist 50"]);
-        Hands(right: "Empty", left: "Empty", at: 1_400).ShouldBe(expected: ["right fist 50"]);
-        Hands(right: "Empty", left: "Empty", at: 2_100).ShouldBe(expected: ["left fist 50"]);
+        Hands(right: "Empty", left: "Empty", strikes: 1).ShouldBe(expected: ["right fist 50"]);
+        Hands(right: "Empty", left: "Empty", strikes: 2).ShouldBe(expected: ["left fist 50"]);
+        Hands(right: "Empty", left: "Empty", strikes: 3).ShouldBe(expected: ["right fist 50"]);
+        Hands(right: "Empty", left: "Empty", strikes: 4).ShouldBe(expected: ["left fist 50"]);
     }
 
     /// <summary>Armour answers a blow with its own sound, unless it is broken.</summary>
@@ -323,11 +325,17 @@ public sealed class CharacterSoundTests
                 selector: item => item.Play.Sample.Id)];
     }
 
-    private static string[] Hands(string right, string left, double at = 0)
+    private static string[] Hands(string right, string left, int strikes = 1)
     {
-        return [.. SoundHands.Blows(actor: SoundStage.Person(id: SoundStage.Me, right: right, left: left,
-                strikeAt: at)).Select(selector: blow => FormattableString.Invariant(
-                        formattable: $"{(blow.Right ? "right" : "left")} {blow.Weapon} {blow.Contact}"))];
+        EquipmentProjectionSubject person = SoundStage.Person(id: SoundStage.Me, right: right, left: left);
+        var actor = new EquipmentProjectionSubject(id: person.Id, body: person.Body, at: person.At, facing: 1,
+                layers: person.Layers, crowned: true, hostile: false, movement: "idle", strikeAt: 2_100,
+                strikeUntil: 2_800)
+        {
+            Strike = strikes,
+        };
+        return [.. SoundHands.Blows(actor: actor).Select(selector: blow => FormattableString.Invariant(
+                formattable: $"{(blow.Right ? "right" : "left")} {blow.Weapon} {blow.Contact}"))];
     }
 
     private static EquipmentProjectionSubject Bagged(string worn, double at, bool open)

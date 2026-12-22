@@ -6,8 +6,8 @@ namespace KingdomZombies.Foundation.Rig;
 /// <summary>
 /// The melee blows of a rigged actor. A knife thrusts, a club, machete or bat swings, and a free hand punches when
 /// neither hand holds a usable weapon. Weapons in both hands strike one after the other. Fists take turns, right and
-/// left, and every hand has two different blows that alternate; both follow from the public start of the strike, so
-/// every machine shows the same blow.
+/// left, and every hand has two different blows that alternate; both follow from the public count of the strikes, so
+/// every machine shows the same blow, also one that joins in the middle of the fight.
 /// <para>
 /// The host counts the hit at the start of the attack interval. A blow with a full wind-up would land long after the
 /// damage, so the drawn blow starts with the arm already drawn back and lands <see cref="LeadMilliseconds"/> later,
@@ -19,26 +19,27 @@ internal static class RigStrike
     /// <summary>The time from the start of a strike until the drawn blow lands.</summary>
     internal const double LeadMilliseconds = 50;
 
-    /// <summary>Gets the action of a running strike without an aim.</summary>
-    internal static RigAct Act(EquipmentProjectionSubject subject, double start, double until, long elapsed,
-            RigFacts facts)
+    /// <summary>Gets the action of a blow at its age; the span is the attack interval.</summary>
+    internal static RigAct Act(string clip, string style, double age, double span, RigFacts facts)
     {
-        double span = Math.Max(val1: 1, val2: until - start);
-        long turn = (long)Math.Floor(d: (start / span) + 0.000001);
-        (string clip, string style) = Choose(left: subject.Left, right: subject.Right, turn: turn);
         double contact = style is Thrust ? facts.Thrust : style is Swing ? facts.Swing : facts.Punch;
         double? second = clip.StartsWith(value: Both, comparisonType: StringComparison.Ordinal) ? facts.Second : null;
-        return new RigAct(clip: clip, seek: Seek(age: elapsed - start, span: span, contact: contact, second: second))
+        return new RigAct(clip: clip, seek: Seek(age: age, span: Math.Max(val1: 1, val2: span), contact: contact,
+                second: second))
         {
             Into = 0.03,
             Out = 0.18,
         };
     }
 
-    /// <summary>Gets the clip and the style of its first blow for the strike with this number.</summary>
+    /// <summary>
+    /// Gets the clip and the style of its first blow for the strike with this number, which counts from one. The turns
+    /// follow from the lowest bits of the number, so they also go on when the count wraps to below zero.
+    /// </summary>
     internal static (string Clip, string Style) Choose(EquipmentProjectionLayer left, EquipmentProjectionLayer right,
-            long turn)
+            int strike)
     {
+        long turn = strike - 1L;
         string? near = Style(hand: right);
         string? far = Style(hand: left);
         if (near is not null && far is not null)
@@ -46,7 +47,7 @@ internal static class RigStrike
             return (Both + near + "_" + far, near);
         }
 
-        bool odd = turn % 2 != 0;
+        bool odd = (turn & 1) != 0;
         if ((near ?? far) is { } style)
         {
             return (Clip(rightHand: near is not null, style: style, second: odd), style);
@@ -55,7 +56,7 @@ internal static class RigStrike
         bool rightFree = right.Item is "Empty" || right.Broken && left.Item is not "Empty";
         bool leftFree = left.Item is "Empty" || left.Broken && right.Item is not "Empty";
         return rightFree && leftFree
-                ? (Clip(rightHand: !odd, style: Punch, second: turn / 2 % 2 != 0), Punch)
+                ? (Clip(rightHand: !odd, style: Punch, second: (turn & 2) != 0), Punch)
                 : (Clip(rightHand: !leftFree, style: Punch, second: odd), Punch);
     }
 

@@ -203,8 +203,8 @@ internal static class FoundationProtocol
         string[] fields = collection switch
         {
             "Actors" => ["Id", "X", "Y", "Facing", "Hostile", "BindingId", "Equipment", "Movement",
-                "StrikeAt", "StrikeUntil", "AimX", "AimY", "DrawAt", "DrawUntil", "BagAt", "BagOpen", "EatAt",
-                "ReachAt", "Stamina", "FlinchAt", "ArrowReady"],
+                "StrikeAt", "StrikeUntil", "Strike", "AimX", "AimY", "DrawAt", "DrawUntil", "BagAt", "BagOpen",
+                "EatAt", "ReachAt", "Stamina", "FlinchAt", "ArrowReady"],
             "Corpses" => ["Id", "SurvivorId", "X", "Y", "Facing", "Hostile", "At", "Equipment"],
             "Defenses" => ["Id", "X", "Y", "Living", "Completed", "IsWall"],
             "Loot" => ["Id", "X", "Y", "Kind"],

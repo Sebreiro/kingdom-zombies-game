@@ -62,6 +62,15 @@ internal sealed class EquipmentProjectionSubject
     /// <summary>Gets the start of the reaching gesture while it shows, 0.6 s.</summary>
     internal double? ReachAt { get; init; }
 
+    /// <summary>
+    /// Gets how many melee strikes were accepted so far. It chooses the hand and the blow, so every computer shows the
+    /// same; it starts again far below zero after the highest number.
+    /// </summary>
+    internal int Strike { get; init; }
+
+    /// <summary>Gets who a body was; none for a living character.</summary>
+    internal string? Survivor { get; init; }
+
     /// <summary>Gets the stamina in percent in steps of 10, 0 only when it is empty; none for a corpse.</summary>
     internal int? Stamina { get; init; }
 
@@ -81,6 +90,8 @@ internal sealed class EquipmentProjectionSubject
             BagOpen = BagOpen,
             EatAt = EatAt,
             ReachAt = ReachAt,
+            Strike = Strike,
+            Survivor = Survivor,
             Stamina = Stamina,
         };
     }

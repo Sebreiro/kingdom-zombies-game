@@ -121,6 +121,7 @@ internal static class FoundationEquipmentProjection
             BagOpen = data.GetProperty(propertyName: "BagOpen").GetBoolean(),
             EatAt = Number(data: data, field: "EatAt"),
             ReachAt = Number(data: data, field: "ReachAt"),
+            Strike = data.GetProperty(propertyName: "Strike").GetInt32(),
             Stamina = stamina,
         };
     }
@@ -128,11 +129,15 @@ internal static class FoundationEquipmentProjection
     private static EquipmentProjectionSubject Dead(JsonElement data)
     {
         bool hostile = data.GetProperty(propertyName: "Hostile").GetBoolean();
+        string survivor = Text(data: data, field: "SurvivorId");
         return new EquipmentProjectionSubject(id: Text(data: data, field: "Id"),
-                body: RigBodies.For(id: Text(data: data, field: "SurvivorId"), hostile: hostile),
+                body: RigBodies.For(id: survivor, hostile: hostile),
                 at: Contact(data: data),
                 facing: Facing(data: data), layers: Layers(data: data), crowned: false, hostile: hostile,
-                movement: "idle", diedAt: Finite(data: data, field: "At"));
+                movement: "idle", diedAt: Finite(data: data, field: "At"))
+        {
+            Survivor = survivor,
+        };
     }
 
     private static EquipmentProjectionArrow ArrowFrom(JsonElement data)

@@ -140,6 +140,7 @@ internal static class ViewProjections
                     : actor.MovementAt == root.ElapsedMilliseconds ? actor.MovementPose : "idle",
             StrikeAt = striking ? actor.StrikeAt : null,
             StrikeUntil = striking ? actor.AttackAvailableAt : null,
+            Strike = actor.Strikes,
             AimX = aim?.X,
             AimY = aim?.Y,
             DrawAt = actor.Draw?.StartedAt,
