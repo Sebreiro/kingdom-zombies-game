@@ -84,7 +84,7 @@ internal sealed class FoundationAppearance : IDisposable
         }
 
         EquipmentProjectionFrame frame = _timeline.Next(newest: newest,
-                milliseconds: _root.GetProcessDeltaTime() * 1000, direct: _direct);
+                milliseconds: _root.GetProcessDeltaTime() * 1000, direct: _judged.direct);
         HandOver(frame: frame);
         int remaining = 1;
         ProjectActors(art: _actors, expected: frame.Actors, frame: frame, local: local, aim: aim,
@@ -113,8 +113,7 @@ internal sealed class FoundationAppearance : IDisposable
     private ImmutableDictionary<string, (double x, double y)> _prey = [];
     private readonly FoundationStuckArrows _stuck;
     private bool _campSeen;
-    private bool _direct = true;
-    private string? _judged;
+    private (string? local, bool direct) _judged = (null, true);
 
     /// <summary>
     /// Finds out once for every survivor of the local player whether this process is the host: the host's own player
@@ -122,7 +121,7 @@ internal sealed class FoundationAppearance : IDisposable
     /// </summary>
     private void Judge(JsonElement world, string? local)
     {
-        if (local is null || StringComparer.Ordinal.Equals(x: local, y: _judged))
+        if (local is null || StringComparer.Ordinal.Equals(x: local, y: _judged.local))
         {
             return;
         }
@@ -132,8 +131,7 @@ internal sealed class FoundationAppearance : IDisposable
             if (StringComparer.Ordinal.Equals(x: actor.GetProperty(propertyName: "Id").GetString(), y: local)
                     && actor.GetProperty(propertyName: "BindingId").GetString() is { } binding)
             {
-                _judged = local;
-                _direct = binding is "local";
+                _judged = (local, binding is "local");
                 return;
             }
         }
