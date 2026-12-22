@@ -93,7 +93,7 @@ internal sealed class RigActor : IDisposable
         }
 
         Request(node: _locoRequest, input: frame.Loco, current: ref _loco);
-        Request(node: _actRequest, input: frame.Act, current: ref _act);
+        Request(node: _actRequest, input: Renamed(clip: frame.Act), current: ref _act);
         Request(node: _fullRequest, input: frame.Full, current: ref _full);
         double[] values = [frame.IdleSeek, frame.GaitSeek, frame.JumpSeek, frame.ActSeek, frame.FullSeek,
             frame.GaitBlend, frame.BowDraw, frame.BowDraw, frame.UpperMix, frame.FullMix, frame.Flinch];
@@ -129,6 +129,18 @@ internal sealed class RigActor : IDisposable
     private string? _loco;
     private string? _act;
     private string? _full;
+
+    // Temporary: the strike clips have new names and RigStrike does not know them yet.
+    private static string? Renamed(string? clip)
+    {
+        return clip?.Split(separator: '_') switch
+        {
+            ["strike", string front, "none"] => "strike_right_" + front + "_a",
+            ["strike", "none", string back] => "strike_left_" + back + "_a",
+            ["strike", string front, string back] => "strike_both_" + front + "_" + back,
+            _ => clip,
+        };
+    }
 
     private void Request(StringName node, string? input, ref string? current)
     {
