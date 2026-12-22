@@ -23,6 +23,7 @@ internal sealed class StyleTheme
         style.AddButtons();
         style.AddTabButton();
         style.AddSelectedButtons();
+        style.AddAccentButton();
         style.AddTapeButton();
         style.AddLabels();
         style.AddFields();
@@ -122,6 +123,25 @@ internal sealed class StyleTheme
 
         _theme.SetStylebox(name: "normal", themeType: "CurrentButton", texture: chosen);
         _theme.SetStylebox(name: "hover", themeType: "CurrentButton", texture: chosen);
+    }
+
+    /// <summary>The one button a screen waits for. While it is disabled it looks like every disabled button.</summary>
+    private void AddAccentButton()
+    {
+        _gateway.RequireThread();
+        const string Type = "AccentButton";
+        Color light = StylePalette.Accent.Lightened(amount: 0.2f);
+        _theme.SetTypeVariation(themeType: Type, baseType: "Button");
+        foreach ((string state, Color fill) in new[] { ("normal", StylePalette.Accent), ("hover", light),
+            ("pressed", light), ("hover_pressed", light) })
+        {
+            _theme.SetStylebox(name: state, themeType: Type, texture: ButtonBox(fill: fill, line: fill));
+        }
+
+        _theme.SetStylebox(name: "focus", themeType: Type,
+                texture: Ring(line: StylePalette.Text, across: ButtonAcross, down: ButtonDown));
+        SetButtonText(type: Type, normal: StylePalette.OnAccent, hover: StylePalette.OnAccent,
+                pressed: StylePalette.OnAccent, disabled: StylePalette.TextDisabled);
     }
 
     /// <summary>A button that looks like a tape label, in every state.</summary>

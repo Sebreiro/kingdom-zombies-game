@@ -4,7 +4,9 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Hud;
@@ -18,6 +20,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         Reset();
         _card?.QueueFree();
         _transfer?.QueueFree();
+        _art?.Dispose();
     }
 
     internal FoundationSpectatorPanel(Control root, MainThreadGateway gateway, Func<FoundationCoordinator?> authority)
@@ -64,6 +67,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
     private readonly Func<FoundationCoordinator?> _authority;
+    private FoundationInventoryArt? _art;
     private Panel? _card;
     private Button? _respawn;
     private Button? _previous;
@@ -83,20 +87,25 @@ internal sealed class FoundationSpectatorPanel : IDisposable
             return;
         }
 
+        _art = new FoundationInventoryArt(gateway: _gateway);
+        var decor = new StyleDecor(painter: new StylePainter(gateway: _gateway, theme: _art.Theme), gateway: _gateway);
         _card = new Panel
         {
             Name = "SpectatorCard",
+            Theme = _art.Theme,
             ZIndex = 24,
             FocusMode = Control.FocusModeEnum.All,
             MouseFilter = Control.MouseFilterEnum.Stop,
             Visible = false
         };
-        _card.AddThemeStyleboxOverride(name: "panel", stylebox: Backplate());
+        _card.AddThemeStyleboxOverride(name: "panel", stylebox: new StyleBoxEmpty());
         Place(control: _card, at: new Rect2(x: 24, y: _root.GetViewportRect().Size.Y - 328,
                 width: 400, height: 304));
         _root.AddChild(node: _card);
+        Back(decor: decor, control: _card);
         Label heading = Text(parent: _card, name: "Heading", at: new Rect2(x: 14, y: 8, width: 370, height: 40));
         heading.Text = "Spectating";
+        heading.ThemeTypeVariation = "Heading";
         heading.AddThemeFontSizeOverride(name: "font_size", fontSize: 32);
         _respawn = AddButton(parent: _card, name: "Respawn", text: "Respawn", action: Request,
                 at: new Rect2(x: 14, y: 54, width: 176, height: 46));
@@ -117,9 +126,11 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _card.AddChild(node: _choices);
         _transfer = Text(parent: _root, name: "ControlTransferred",
                 at: new Rect2(x: 424, y: 112, width: 432, height: 42));
+        _transfer.Theme = _art.Theme;
         _transfer.ZIndex = 53;
         _transfer.HorizontalAlignment = HorizontalAlignment.Center;
-        _transfer.AddThemeStyleboxOverride(name: "normal", stylebox: Backplate());
+        _transfer.AddThemeStyleboxOverride(name: "normal", stylebox: new StyleBoxEmpty());
+        Back(decor: decor, control: _transfer);
         Arrange(card: _card, heading: heading, status: _status, previous: _previous, next: _next,
                 following: _following, choices: _choices);
     }
@@ -177,7 +188,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
 
         _card.Visible = State.Visible;
         _respawn.Disabled = !State.CanRespawn;
-        _respawn.Modulate = State.CanRespawn ? new Color(r: 0.941f, g: 0.769f, b: 0.416f) : Colors.White;
+        _respawn.ThemeTypeVariation = State.CanRespawn ? "AccentButton" : "";
         _status.Text = State.Status;
         _previous.Disabled = State.Teammates.IsEmpty;
         _next.Disabled = State.Teammates.IsEmpty;
@@ -241,8 +252,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         {
             if (_choices.GetChild(idx: index) is Button row)
             {
-                row.Modulate = State.Followed?.Same(other: _displayed[index]) == true
-                        ? new Color(r: 0.941f, g: 0.769f, b: 0.416f) : Colors.White;
+                row.ThemeTypeVariation = State.Followed?.Same(other: _displayed[index]) == true ? "CurrentButton" : "";
             }
         }
     }
@@ -295,18 +305,14 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         return label;
     }
 
-    private StyleBoxFlat Backplate()
+    /// <summary>Lays steel behind a control and its texts. It follows the size of the control.</summary>
+    private void Back(StyleDecor decor, Control control)
     {
         _gateway.RequireThread();
-        return new StyleBoxFlat
-        {
-            BgColor = new Color(r: 0.094f, g: 0.145f, b: 0.169f),
-            BorderColor = new Color(r: 0.49f, g: 0.37f, b: 0.25f),
-            BorderWidthLeft = 4,
-            BorderWidthTop = 4,
-            BorderWidthRight = 4,
-            BorderWidthBottom = 4,
-        };
+        Control steel = decor.AddSteel(parent: control, name: "Steel", rect: new Rect2(position: Vector2.Zero,
+                size: control.Size), blood: false);
+        steel.ShowBehindParent = true;
+        steel.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
     }
 
     private void Place(Control control, Rect2 at)

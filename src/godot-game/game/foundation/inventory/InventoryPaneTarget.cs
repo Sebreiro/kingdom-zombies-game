@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Inventory;
@@ -209,7 +210,7 @@ internal sealed class InventoryPaneTarget
             Name = "NearbySelection",
             Polygon = [new Vector2(x: -9, y: -17), new Vector2(x: 0, y: -12),
                 new Vector2(x: 9, y: -17), new Vector2(x: 0, y: -7)],
-            Color = new Color(r: 0.941f, g: 0.769f, b: 0.416f),
+            Color = StylePalette.Accent,
             ZIndex = MarkerLayer,
         };
     }
