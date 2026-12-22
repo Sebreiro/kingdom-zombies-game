@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
@@ -80,10 +81,7 @@ internal sealed class InventoryPaneStorage
                     text: "No storage equipped.\nEquip clothing, a belt or a backpack with storage.");
         }
 
-        foreach (InventoryModelItem item in storage)
-        {
-            AddStorage(parent: content, item: item, external: false, token: 0);
-        }
+        AddStorages(parent: content, storages: storage, external: false, token: 0);
     }
 
     /// <summary>
@@ -131,39 +129,49 @@ internal sealed class InventoryPaneStorage
         return button;
     }
 
-    internal void AddStorage(VBoxContainer parent, InventoryModelItem item, bool external, long token)
+    /// <summary>
+    /// Adds the storages of equipped items side by side to a scroll area. A storage that does not fit into the row
+    /// starts a new one.
+    /// </summary>
+    internal void AddStorages(VBoxContainer parent, IReadOnlyCollection<InventoryModelItem> storages, bool external,
+            long token)
     {
         _gateway.RequireThread();
-        FoundationRunView? view = _bags.WindowView(id: item.Id, external: external);
-        _layout.TextLine(parent: parent, text: _owner.Art?.Name(item: item) ?? item.Definition);
-        if (view is null)
+        if (storages.Count == 0)
         {
-            bool requested = _bags.DesiredWindows(root: external ? _owner.External : _owner.Own, external: external)
-                    .Contains(item: item.Id);
-            _layout.TextLine(parent: parent,
-                    text: requested ? "Opening inventory…" : "Close a bag to see this inventory.");
             return;
         }
 
-        AddBoard(parent: parent, grid: Board(view: view, container: item, token: token, ancestors: [item.Id]),
-                external: external);
+        var flow = new HFlowContainer { Name = "Storages" };
+        flow.AddThemeConstantOverride(name: "h_separation", constant: 32);
+        flow.AddThemeConstantOverride(name: "v_separation", constant: 12);
+        parent.AddChild(node: flow);
+        foreach (InventoryModelItem item in storages)
+        {
+            AddStorage(parent: flow, item: item, external: external, token: token,
+                    clip: parent.GetParent() as ScrollContainer);
+        }
     }
 
-    internal void AddBoard(VBoxContainer parent, InventoryModelGrid grid, bool external,
+    /// <summary>
+    /// Adds a storage grid. A drop hits it only inside <paramref name="clip"/>, the scroll area around it, so a part
+    /// that is scrolled away takes no item.
+    /// </summary>
+    internal Control? AddBoard(Control parent, InventoryModelGrid grid, bool external, ScrollContainer? clip,
             ImmutableArray<(int x, int y)> highlights = default)
     {
         _gateway.RequireThread();
         if (_owner.Grid is null)
         {
-            return;
+            return null;
         }
 
         Control board = _owner.Grid.Add(parent: parent, grid: grid, highlights: highlights,
                 itemInput: (button, item, input) => _pointer.ItemInput(button: button, item: item,
                         external: external, token: grid.Token, input: input));
-        _pointer.Targets.Add(item: new InventoryPaneTargetRegion(control: board,
-                clip: parent.GetParent() as ScrollContainer, grid: grid, slot: null, owner: "", kind: "",
-                occupied: null, token: grid.Token, quick: null));
+        _pointer.Targets.Add(item: new InventoryPaneTargetRegion(control: board, clip: clip, grid: grid, slot: null,
+                owner: "", kind: "", occupied: null, token: grid.Token, quick: null));
+        return board;
     }
 
     /// <summary>
@@ -194,6 +202,9 @@ internal sealed class InventoryPaneStorage
                 token: token, items: Items(view: view), ancestors: ancestors);
     }
 
+    /// <summary>The least width of a storage block whose cells are not shown yet, for the line that says why.</summary>
+    private const int MessageWidth = 160;
+
     private readonly FoundationInventoryWorkspace _owner;
     private readonly MainThreadGateway _gateway;
     private readonly InventoryPaneLayout _layout;
@@ -202,6 +213,54 @@ internal sealed class InventoryPaneStorage
     private readonly Button?[] _quick = new Button?[4];
     private readonly HudStateItem?[] _quickFood = new HudStateItem?[4];
     private FoundationRunView? _status;
+
+    /// <summary>
+    /// Adds one storage: its name and used cells, and below them its grid or the reason why it is closed.
+    /// </summary>
+    private void AddStorage(Container parent, InventoryModelItem item, bool external, long token, ScrollContainer? clip)
+    {
+        _gateway.RequireThread();
+        FoundationRunView? view = _bags.WindowView(id: item.Id, external: external);
+        InventoryModelGrid? grid = view is null ? null
+                : Board(view: view, container: item, token: token, ancestors: [item.Id]);
+        var block = new VBoxContainer
+        {
+            Name = "Storage_" + item.Id.ToString(provider: CultureInfo.InvariantCulture),
+        };
+        block.AddThemeConstantOverride(name: "separation", constant: 4);
+        parent.AddChild(node: block);
+        AddStorageTitle(block: block, name: _owner.Art?.Name(item: item) ?? item.Definition,
+                used: grid is null ? "" : InventoryItemLabels.Used(grid: grid));
+        if (grid is not null)
+        {
+            _ = AddBoard(parent: block, grid: grid, external: external, clip: clip);
+            return;
+        }
+
+        bool requested = _bags.DesiredWindows(root: external ? _owner.External : _owner.Own, external: external)
+                .Contains(item: item.Id);
+        Label reason = _layout.TextLine(parent: block, text: "");
+        reason.CustomMinimumSize = new Vector2(x: MessageWidth, y: 0);
+        reason.Text = requested ? "Opening inventory…" : "Close a bag to see this inventory.";
+    }
+
+    /// <summary>Adds the title row of a storage: its name at the left, the used and all cells at the right.</summary>
+    private void AddStorageTitle(VBoxContainer block, string name, string used)
+    {
+        _gateway.RequireThread();
+        const int Height = 20;
+        var row = new HBoxContainer { Name = "Title", CustomMinimumSize = new Vector2(x: 0, y: Height) };
+        block.AddChild(node: row);
+        Label title = _layout.Caption(parent: row, text: name, height: Height);
+        title.Name = "Name";
+        title.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        if (used.Length > 0)
+        {
+            Label cells = _layout.Caption(parent: row, text: used, height: Height);
+            cells.Name = "Used";
+            cells.ThemeTypeVariation = "QuietLabel";
+        }
+    }
 
     private void DrawQuick()
     {

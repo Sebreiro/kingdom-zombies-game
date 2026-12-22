@@ -69,6 +69,13 @@ internal sealed class InventoryPaneStash
         }
     }
 
+    /// <summary>The slots of a nearby survivor or corpse: three in a row, also beside a scroll bar.</summary>
+    private const int SlotWidth = 138;
+    private const int SlotHeight = 64;
+    private const int SlotGap = 6;
+    private const int RowWidth = 424;
+    private const int RowHeight = 52;
+
     private readonly FoundationInventoryWorkspace _owner;
     private readonly MainThreadGateway _gateway;
     private readonly Func<FoundationCoordinator?> _coordinator;
@@ -139,19 +146,44 @@ internal sealed class InventoryPaneStash
 
     private void DrawStash(VBoxContainer rows, FoundationRunView view)
     {
-        _owner.PaneStorage.AddBoard(parent: rows, grid: InventoryPaneStorage.Board(view: view, container: null,
-                token: view.Token, ancestors: []), external: true, highlights: _external.Highlight?.cells ?? []);
-        if (view.Rows.IsEmpty)
+        _gateway.RequireThread();
+        Control? board = _owner.PaneStorage.AddBoard(parent: rows, grid: InventoryPaneStorage.Board(view: view,
+                container: null, token: view.Token, ancestors: []), external: true,
+                clip: rows.GetParent() as ScrollContainer, highlights: _external.Highlight?.cells ?? []);
+        if (board is not null && view.Rows.IsEmpty)
         {
-            _layout.TextLine(parent: rows, text: "Empty stash page");
+            AddEmptyPage(board: board);
         }
+    }
+
+    /// <summary>
+    /// Says in the middle of an empty stash grid that the page is empty. The text takes no mouse input, so an item can
+    /// still be dropped on the cells below it.
+    /// </summary>
+    private void AddEmptyPage(Control board)
+    {
+        _gateway.RequireThread();
+        Label empty = _layout.Caption(parent: board, text: "Empty stash page", height: 0);
+        empty.Name = "EmptyStashPage";
+        empty.ThemeTypeVariation = "QuietLabel";
+        empty.HorizontalAlignment = HorizontalAlignment.Center;
+        empty.FocusMode = Control.FocusModeEnum.None;
+        empty.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
     }
 
     private void DrawNearbyGear(VBoxContainer parent, FoundationRunView view, ImmutableArray<InventoryModelItem> items)
     {
         _gateway.RequireThread();
         (string kind, string id) target = InventoryReadback.ExternalTarget(header: view.Header);
-        var gear = new Control { Name = "NearbyEquipment", CustomMinimumSize = new Vector2(x: 392, y: 252) };
+        const int Columns = 3;
+        const int Across = SlotWidth + SlotGap;
+        const int Down = SlotHeight + SlotGap;
+        int lines = (FoundationInventoryInteraction.Slots.Length + Columns - 1) / Columns;
+        var gear = new Control
+        {
+            Name = "NearbyEquipment",
+            CustomMinimumSize = new Vector2(x: (Columns * Across) - SlotGap, y: (lines * Down) - SlotGap),
+        };
         parent.AddChild(node: gear);
         string kind = target.kind is "Corpse" ? "corpse" : "equipment";
         for (int index = 0; index < FoundationInventoryInteraction.Slots.Length; index++)
@@ -161,15 +193,14 @@ internal sealed class InventoryPaneStash
                     StringComparer.Ordinal.Equals(x: row.Location.Slot, y: slot));
             _owner.PaneStorage.DrawSlot(parent: gear, slot: slot, item: item, owner: target.id, kind: kind,
                     token: view.Token,
-                    frame: new InventoryModelRect(x: index % 3 * 132, y: index / 3 * 64, width: 124, height: 60),
+                    frame: new InventoryModelRect(x: index % Columns * Across, y: index / Columns * Down,
+                            width: SlotWidth, height: SlotHeight),
                     clip: parent.GetParent() as ScrollContainer);
         }
 
-        foreach (InventoryModelItem item in items.Where(predicate: row => row.StorageWidth.HasValue
-                && row.Location.Kind is "equipment" or "corpse"))
-        {
-            _owner.PaneStorage.AddStorage(parent: parent, item: item, external: true, token: view.Token);
-        }
+        _owner.PaneStorage.AddStorages(parent: parent, storages: [.. items.Where(predicate: row =>
+                row.StorageWidth.HasValue && row.Location.Kind is "equipment" or "corpse")], external: true,
+                token: view.Token);
     }
 
     private void DrawGroundItem(VBoxContainer parent, InventoryModelItem item, long token)
@@ -179,8 +210,9 @@ internal sealed class InventoryPaneStash
         {
             Name = "NearbyItem_" + item.Id.ToString(provider: CultureInfo.InvariantCulture),
             Text = _owner.Art?.Name(item: item) ?? item.Definition,
-            Size = new Vector2(x: 390, y: 53),
-            CustomMinimumSize = new Vector2(x: 160, y: 53),
+            Size = new Vector2(x: RowWidth, y: RowHeight),
+            CustomMinimumSize = new Vector2(x: RowWidth, y: RowHeight),
+            SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
             Alignment = HorizontalAlignment.Left,
         };

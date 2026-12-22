@@ -33,6 +33,7 @@ internal sealed class FoundationInventoryGrid
             Name = "ItemCells",
             CustomMinimumSize = new Vector2(x: grid.Width * Pitch, y: grid.Height * Pitch),
             MouseFilter = Control.MouseFilterEnum.Pass,
+            SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
         };
         parent.AddChild(node: board);
         board.Draw += () => DrawCells(board: board, width: grid.Width, height: grid.Height);

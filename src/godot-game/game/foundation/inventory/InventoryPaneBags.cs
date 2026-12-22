@@ -205,7 +205,8 @@ internal sealed class InventoryPaneBags
         if (WindowView(id: window.Item.Id, external: window.External) is { } view)
         {
             _owner.PaneStorage.AddBoard(parent: content, grid: InventoryPaneStorage.Board(view: view,
-                    container: window.Item, token: view.Token, ancestors: ancestors), external: window.External);
+                    container: window.Item, token: view.Token, ancestors: ancestors), external: window.External,
+                    clip: content.GetParent() as ScrollContainer);
             if (view.Rows.IsEmpty)
             {
                 _layout.TextLine(parent: content, text: "Empty container");

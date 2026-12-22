@@ -82,6 +82,8 @@ internal sealed class InventoryPaneNearby
 
     /// <summary>The widest tape of the target button. A longer target name is cut.</summary>
     private const float TargetLimit = 300;
+    /// <summary>The height of a row in the target list.</summary>
+    private const int ChoiceHeight = 44;
 
     private readonly FoundationInventoryWorkspace _owner;
     private readonly MainThreadGateway _gateway;
@@ -170,13 +172,16 @@ internal sealed class InventoryPaneNearby
                     action: () => _external.SelectNearby(target: target));
             choice.Name = InventoryPaneTarget.TargetControl(target: target);
             choice.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            choice.CustomMinimumSize = new Vector2(x: 0, y: ChoiceHeight);
             if (index == 0 || target == _external.Selected)
             {
                 _external.NearbyFocus = choice;
             }
             if (target == _external.Selected)
             {
-                choice.Modulate = new Color(r: 0.941f, g: 0.769f, b: 0.416f);
+                choice.ThemeTypeVariation = "SelectedButton";
+                choice.ToggleMode = true;
+                choice.SetPressedNoSignal(pressed: true);
             }
         }
     }
