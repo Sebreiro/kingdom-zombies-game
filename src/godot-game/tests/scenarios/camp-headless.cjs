@@ -396,8 +396,8 @@ async function until(state, peer, predicate, label, ms = 15_000) {
 
 // A compact per-frame record for long spans.
 const compact = row => ({frame: row.frame, Elapsed: world(row).Elapsed, Clock: world(row).Clock,
-  People: world(row).People, Actors: world(row).Actors.map(({Id, X, Y, Hostile, Movement, Equipment, StrikeAt}) =>
-    ({Id, X, Y, Hostile, Movement, Equipment, StrikeAt})),
+  People: world(row).People, Actors: world(row).Actors.map(({Id, X, Y, Hostile, Movement, Equipment, StrikeAt, EatAt}) =>
+    ({Id, X, Y, Hostile, Movement, Equipment, StrikeAt, EatAt})),
   CampEvents: world(row).CampEvents, Sites: world(row).Sites, Plants: world(row).Plants,
   Wildlife: world(row).Wildlife, Loot: world(row).Loot.map(({Id, X}) => ({Id, X})),
   Corpses: world(row).Corpses.map(({Id, SurvivorId, X, Equipment}) => ({Id, SurvivorId, X, Equipment})),
@@ -853,7 +853,9 @@ async function gathering(state) {
   // armor it took from the stash weakens each 22-point arrow to about 12. It is shot at the bow interval, which
   // outpaces the healing, until a decision finds it below the 60 % threshold and it eats, at the plant or on the way
   // to the stash. Tier-1 Upkeep_ArrowHurtGatherer_EatsOnlyBelowThreshold proves the exact unarmored count.
-  const eating = row => person(row, gatherer)?.Activity === 'Eating';
+  // The bite shows for 1 s, also when it feeds the gatherer above the threshold and the work goes on at once.
+  const bite = row => world(row).Actors.find(entry => entry.Id === gatherer)?.EatAt;
+  const eating = row => person(row, gatherer)?.Activity === 'Eating' || Number.isFinite(bite(row));
   const exposed = row => atPlant(row) && westmost(row, gatherer);
   const interval = Math.ceil(config.combat.attacks.find(entry => entry.itemRef === 'IT-07').intervalSeconds * 1000);
   const shots = [];
@@ -862,13 +864,14 @@ async function gathering(state) {
     if (exposed(row)) {
       assert(shots.length < 16, 'the gatherer eats within sixteen shots');
       shots.push(await shoot(state, peer, gatherer));
-      row = await step(state, peer, interval, 'bow interval');
+      // In two halves, so that no bite passes between two rows.
+      row = await step(state, peer, Math.ceil(interval / 2), 'bow interval');
+      if (!eating(row)) row = await step(state, peer, Math.ceil(interval / 2), 'bow interval');
     } else {
       row = await waitCamp(state, peer, next => exposed(next) || eating(next), 'at a plant again or eating',
         {limitMs: 60_000});
     }
   }
-  assert(shots.length >= 3, 'the gatherer works on through the first hits: ' + shots.length);
   const firstHit = world(shots[0]).Elapsed;
   const delivered = await waitCamp(state, peer, row => person(row, gatherer)?.Activity === 'Delivering',
     'first delivery', {limitMs: 300_000});
@@ -928,15 +931,19 @@ async function gathering(state) {
     assert(gain <= count, food + ' stash gain at most what was harvested: ' + gain + '/' + count);
     lost += count - gain;
   }
-  const hitAt = world(shots.at(-1)).Elapsed;
-  const eatingStarts = rows.filter((row, index) => index > 0 && activity(row)?.Activity === 'Eating'
-    && activity(rows[index - 1])?.Activity !== 'Eating').map(row => row.Elapsed);
+  // A meal is a bite, not a row with Eating: an arrow that was still in the air can wound the fed gatherer again, and it
+  // then waits as Eating for its cooldown.
+  const eatingStarts = [...new Set(rows.map(row => row.Actors.find(entry => entry.Id === gatherer)?.EatAt)
+    .filter(Number.isFinite))];
   const spanMs = world(delivered).Elapsed - firstHit;
   const mealsMax = 1 + Math.floor(spanMs / 6000);
   const reserve = config.food.consumption.npcReserveItems;
   assert(eatingStarts.length >= 1, 'the gatherer below the threshold eats before its first delivery');
-  assert(eatingStarts[0] >= hitAt && eatingStarts[0] <= world(delivered).Elapsed,
-    'the meal follows the last shot: ' + eatingStarts[0] + ' after ' + hitAt);
+  // The last shot can leave the bow while the bite of the hit before it is not in a row yet.
+  const earlier = shots.filter(shot => world(shot).Elapsed < eatingStarts[0]).length;
+  assert(earlier >= 3, 'the gatherer works on through the first hits: ' + earlier);
+  assert(earlier >= shots.length - 1, 'the meal follows the last hit: ' + earlier + ' of ' + shots.length + ' shots');
+  assert(eatingStarts[0] <= world(delivered).Elapsed, 'the first meal comes before the delivery: ' + eatingStarts[0]);
   assert(eatingStarts.length <= mealsMax, 'meals at least 6 s apart: ' + eatingStarts.length + ' in ' + spanMs);
   assert(lost >= eatingStarts.length && lost <= mealsMax + reserve,
     'harvested food is delivered, eaten or offset by the reserve top-up: ' + lost);
@@ -945,7 +952,7 @@ async function gathering(state) {
   }
   return evidence(state, 'camp.headless.gathering', [peer], {first, withdrawn, gatherer, harvest, deliveries,
     lost, delivered: delivered.frame, regathered: {frame: regathered.frame,
-      target: person(regathered, gatherer).TargetId}, shots: shots.map(shot => shot.runAction), hitAt,
+      target: person(regathered, gatherer).TargetId}, shots: shots.map(shot => shot.runAction),
     eatingStarts, steps: state.steps});
 }
 
