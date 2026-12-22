@@ -19,6 +19,7 @@ internal sealed class FoundationInventoryGrid
         _gateway = gateway;
         _art = art;
         _tiles = new InventoryPaneTiles(gateway: gateway, theme: art.Theme);
+        _details = new InventoryPaneDetails(gateway: gateway, theme: art.Theme);
     }
 
     internal bool FocusDetailsVisible => _focusedDetails is not null;
@@ -40,7 +41,7 @@ internal sealed class FoundationInventoryGrid
         foreach (InventoryModelItem item in grid.Items)
         {
             InventoryModelRect at = item.Location.Area;
-            var button = new Button
+            var button = new InventoryPaneItemButton
             {
                 Name = "Item_" + item.Id.ToString(provider: CultureInfo.InvariantCulture),
                 Position = new Vector2(x: at.X * Pitch, y: at.Y * Pitch),
@@ -111,6 +112,10 @@ internal sealed class FoundationInventoryGrid
                 quantity: food?.Quantity ?? 0);
     }
 
+    /// <summary>
+    /// Gets the details of an item as text, the full name first and then one fact per line. The tooltip and the focus
+    /// details show these lines as rows.
+    /// </summary>
     internal string Details(InventoryModelItem item)
     {
         string result = _art.Name(item: item) + "\nWeight " + Exact(value: item.Weight * item.Quantity) + " kg";
@@ -153,15 +158,20 @@ internal sealed class FoundationInventoryGrid
     private readonly MainThreadGateway _gateway;
     private readonly FoundationInventoryArt _art;
     private readonly InventoryPaneTiles _tiles;
+    private readonly InventoryPaneDetails _details;
     private Panel? _focusedDetails;
     private Button? _focusedItem;
 
     private void Decorate(Button button, InventoryModelItem item, Rect2 icon, bool turned)
     {
         _gateway.RequireThread();
-        string details = Details(item: item);
-        button.TooltipText = details;
-        button.FocusEntered += () => ShowFocusDetails(button: button, details: details);
+        button.TooltipText = Details(item: item);
+        if (button is InventoryPaneItemButton tile)
+        {
+            tile.Details = _details;
+        }
+
+        button.FocusEntered += () => ShowFocusDetails(button: button);
         button.FocusExited += () => ClearFocusDetails(button: button);
         button.MouseEntered += () => ClearFocusDetails(button: button);
         AddIcon(button: button, texture: _art.Icon(item: item), region: icon, turned: turned,
@@ -197,7 +207,11 @@ internal sealed class FoundationInventoryGrid
         }
     }
 
-    private void ShowFocusDetails(Button button, string details)
+    /// <summary>
+    /// Shows the details of a focused item beside it, on the left side when there is no room on the right, and inside
+    /// the area of the panels. The mouse shows the same details as a tooltip.
+    /// </summary>
+    private void ShowFocusDetails(Button button)
     {
         _gateway.RequireThread();
         HideFocusDetails();
@@ -208,39 +222,31 @@ internal sealed class FoundationInventoryGrid
             return;
         }
 
+        const float Gap = 10;
         Vector2 viewport = layer.GetViewportRect().Size;
-        const int Width = 300;
-        int height = Math.Clamp(value: 22 + details.Length / 30 * 17
-                + (details.Split(separator: '\n').Length - 1) * 17, min: 80, max: 300);
-        float left = item.End.X + Width + 26 <= viewport.X ? item.End.X + 10 : item.Position.X - Width - 10;
+        InventoryModelRect limit = new InventoryScreenFrames(width: (int)viewport.X, height: (int)viewport.Y,
+                external: false).WindowLimit;
+        StyleBox box = _art.Theme.GetStylebox(name: "panel", themeType: "TooltipPanel");
+        Control content = _details.Build(text: button.TooltipText,
+                slot: (button as InventoryPaneItemButton)?.Slot ?? "");
+        Vector2 size = content.Size + box.GetMinimumSize();
+        float left = item.End.X + Gap + size.X <= limit.X + limit.Width ? item.End.X + Gap
+                : item.Position.X - Gap - size.X;
         var panel = new Panel
         {
             Name = "FocusedItemDetails",
-            Position = new Vector2(x: Math.Clamp(value: left, min: 24, max: viewport.X - Width - 24),
-                    y: Math.Clamp(value: item.Position.Y, min: 24, max: viewport.Y - height - 24)),
-            Size = new Vector2(x: Width, y: height),
+            Position = new Vector2(x: Math.Clamp(value: left, min: limit.X,
+                    max: Math.Max(val1: limit.X, val2: limit.X + limit.Width - size.X)),
+                    y: Math.Clamp(value: item.Position.Y, min: limit.Y,
+                            max: Math.Max(val1: limit.Y, val2: limit.Y + limit.Height - size.Y))),
+            Size = size,
             MouseFilter = Control.MouseFilterEnum.Ignore,
             ZIndex = 24,
         };
-        panel.AddThemeStyleboxOverride(name: "panel", stylebox: new StyleBoxFlat
-        {
-            BgColor = new Color(r: 0.094f, g: 0.145f, b: 0.169f),
-            BorderColor = new Color(r: 0.957f, g: 0.949f, b: 0.91f),
-            BorderWidthTop = 1,
-            BorderWidthBottom = 1,
-            BorderWidthLeft = 1,
-            BorderWidthRight = 1,
-        });
-        var label = new Label
-        {
-            Text = details,
-            Position = new Vector2(x: 12, y: 8),
-            Size = new Vector2(x: Width - 24, y: height - 16),
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            AutowrapMode = TextServer.AutowrapMode.WordSmart,
-        };
+        panel.AddThemeStyleboxOverride(name: "panel", stylebox: box);
+        content.Position = box.GetOffset();
         layer.AddChild(node: panel);
-        panel.AddChild(node: label);
+        panel.AddChild(node: content);
         _focusedItem = button;
         _focusedDetails = panel;
     }

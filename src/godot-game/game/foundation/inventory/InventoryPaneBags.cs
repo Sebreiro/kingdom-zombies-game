@@ -146,6 +146,10 @@ internal sealed class InventoryPaneBags
         _requestedExternal = [];
     }
 
+    /// <summary>The row of a bag window with the grip and Close bag.</summary>
+    private const int HeaderTop = 4;
+    private const int HeaderHeight = 38;
+
     private readonly FoundationInventoryWorkspace _owner;
     private readonly MainThreadGateway _gateway;
     private readonly FoundationInventoryInteraction _model;
@@ -180,26 +184,33 @@ internal sealed class InventoryPaneBags
 
         InventoryModelRect frame = window.Frame;
         Control panel = _layout.Surface(parent: _owner.Content, name: "Bag_" + window.Item.Id.ToString(
-                provider: CultureInfo.InvariantCulture), frame: frame, opacity: 0.88f);
+                provider: CultureInfo.InvariantCulture), frame: frame, opacity: 1);
         panel.ZIndex = 2;
         _bagPanels[window.Item.Id] = panel;
         string title = _owner.Art?.Name(item: window.Item) ?? window.Item.Definition;
-        var grip = new Button { Name = "MoveBag", Text = title, TooltipText = "Move " + title };
-        _layout.Put(control: grip, frame: new InventoryModelRect(x: 8, y: 4, width: frame.Width - 98, height: 38));
+        var grip = new Button
+        {
+            Name = "MoveBag",
+            Text = title,
+            TooltipText = "Move " + title,
+            ThemeTypeVariation = "TapeButton",
+        };
         panel.AddChild(node: grip);
         grip.GuiInput += input => Grip(window: window, input: input);
         Button close = _layout.ButtonAt(parent: panel, name: "CloseBag_" + window.Item.Id.ToString(
                 provider: CultureInfo.InvariantCulture), text: "Close bag",
-                at: new InventoryModelRect(x: frame.Width - 88, y: 4, width: 82, height: 38),
+                at: new InventoryModelRect(x: 0, y: HeaderTop, width: 0, height: HeaderHeight),
                 action: () => CloseBag(id: window.Item.Id));
         float closeLeft = frame.Width - 8 - Math.Max(val1: close.Size.X, val2: close.GetCombinedMinimumSize().X);
-        grip.Size = new Vector2(x: closeLeft - InventoryPaneLayout.RowGap - 8, y: grip.Size.Y);
-        _layout.Flow(left: 8, top: 4, height: 40, controls: [grip]);
-        _layout.Flow(left: closeLeft, top: 4, height: 40, controls: [close]);
+        grip.Size = new Vector2(x: closeLeft - InventoryPaneLayout.RowGap - 8, y: HeaderHeight);
+        _layout.Flow(left: 8, top: HeaderTop, height: HeaderHeight, controls: [grip]);
+        _layout.Flow(left: closeLeft, top: HeaderTop, height: HeaderHeight, controls: [close]);
         ImmutableArray<long> ancestors = Ancestors(window: window);
-        _layout.LabelAt(parent: panel, text: (window.External ? "Nearby" : "Carried") + " / " + title + " · Depth "
+        string place = (window.External ? "Nearby" : "Carried") + " / " + title;
+        Label path = _layout.Message(parent: panel, text: place + " · Depth "
                 + ancestors.Length.ToString(provider: CultureInfo.InvariantCulture),
                 at: new InventoryModelRect(x: 12, y: 46, width: frame.Width - 24, height: 28));
+        path.ThemeTypeVariation = "QuietLabel";
         VBoxContainer content = _layout.ScrollFlow(parent: panel, name: "BagStorage",
                 at: new InventoryModelRect(x: 12, y: 76, width: frame.Width - 24, height: frame.Height - 88));
         if (WindowView(id: window.Item.Id, external: window.External) is { } view)

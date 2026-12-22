@@ -190,6 +190,7 @@ internal sealed class InventoryPaneMenu
         {
             Name = "QuantityToMove",
             PlaceholderText = "Quantity to move",
+            CustomMinimumSize = new Vector2(x: 0, y: 36),
             Text = (quantity / 2).ToString(provider: CultureInfo.InvariantCulture),
         };
     }

@@ -206,7 +206,7 @@ internal sealed class InventoryPaneStash
     private void DrawGroundItem(VBoxContainer parent, InventoryModelItem item, long token)
     {
         _gateway.RequireThread();
-        var row = new Button
+        var row = new InventoryPaneItemButton
         {
             Name = "NearbyItem_" + item.Id.ToString(provider: CultureInfo.InvariantCulture),
             Text = _owner.Art?.Name(item: item) ?? item.Definition,

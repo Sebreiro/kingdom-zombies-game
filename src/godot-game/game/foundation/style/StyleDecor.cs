@@ -106,7 +106,47 @@ internal sealed class StyleDecor
         return label;
     }
 
+    /// <summary>
+    /// Gives a label the box of a short notice: a dark fill with a thin line and an accent bar at its left end. The box
+    /// is as wide as the text. The width the label has now is the limit; a longer text wraps and the box grows down.
+    /// </summary>
+    internal static void Notice(MainThreadGateway gateway, Label label, Theme? theme)
+    {
+        gateway.RequireThread();
+        float limit = label.Size.X;
+        var box = new StyleBoxFlat
+        {
+            BgColor = StylePalette.Panel with { A = 0.95f },
+            BorderColor = StylePalette.PanelLine,
+            AntiAliasing = false,
+            ContentMarginLeft = NoticeBar + NoticeMargin,
+            ContentMarginRight = NoticeMargin,
+            ContentMarginTop = 4,
+            ContentMarginBottom = 4,
+        };
+        box.SetBorderWidthAll(width: 1);
+        label.Theme = theme;
+        label.AddThemeStyleboxOverride(name: "normal", stylebox: box);
+        label.AddThemeFontSizeOverride(name: "font_size", fontSize: 16);
+        label.AddThemeColorOverride(name: "font_color", color: StylePalette.Text);
+        label.VerticalAlignment = VerticalAlignment.Center;
+        label.AutowrapMode = TextServer.AutowrapMode.Off;
+        float width = label.GetCombinedMinimumSize().X;
+        if (width > limit)
+        {
+            width = limit;
+            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        }
+
+        label.Size = new Vector2(x: width, y: NoticeHeight);
+        label.Draw += () => label.DrawRect(rect: new Rect2(x: 0, y: 0, width: NoticeBar, height: label.Size.Y),
+                color: StylePalette.Accent);
+    }
+
     private const float TapeHeight = 24;
+    private const float NoticeHeight = 36;
+    private const float NoticeBar = 4;
+    private const float NoticeMargin = 14;
 
     private readonly StylePainter _painter;
     private readonly MainThreadGateway _gateway;

@@ -93,13 +93,11 @@ internal sealed class InventoryPaneStorage
     {
         _gateway.RequireThread();
         string label = SlotName(slot: slot);
-        var button = new Button
-        {
-            Name = (token > 0 ? "nearby_" : "") + kind + "_" + slot,
-            TooltipText = item is null ? label + " empty" : "",
-            AccessibilityName = item is null ? label + " empty"
-                    : label + " · " + (_owner.Art?.Name(item: item) ?? item.Definition),
-        };
+        Button button = item is null ? new Button() : new InventoryPaneItemButton { Slot = label };
+        button.Name = (token > 0 ? "nearby_" : "") + kind + "_" + slot;
+        button.TooltipText = item is null ? label + " empty" : "";
+        button.AccessibilityName = item is null ? label + " empty"
+                : label + " · " + (_owner.Art?.Name(item: item) ?? item.Definition);
         _layout.Put(control: button, frame: frame);
         parent.AddChild(node: button);
         SlotText(slot: button, name: "Label", text: label,
