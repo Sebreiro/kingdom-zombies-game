@@ -158,6 +158,29 @@ public sealed class RigLegsTests
                 .ShouldBe(expected: RigNames.Idle);
     }
 
+    /// <summary>
+    /// Only a runner in motion brakes. One that has stood, however shortly after the sprint, steps off to the other
+    /// side without a skid and without its sound.
+    /// </summary>
+    [Theory]
+    [InlineData("faster", -1, 5000)]
+    [InlineData("faster", -1, 300)]
+    [InlineData("walk", -1, 5000)]
+    [InlineData("back", 1, 5000)]
+    public void Skid_NotAfterAStand(string movement, int facing, long stand)
+    {
+        RigMotion motion = Motion();
+        _ = Play(motion: motion, from: 0, until: 500, step: 10, actor: time => Actor(movement: "faster",
+                x: 5.1 * time));
+        _ = Play(motion: motion, from: 510, until: 500 + stand, step: 10, actor: _ => Actor(x: 2550));
+        long start = 500 + stand;
+        List<RigFrame> off = Play(motion: motion, from: start + 10, until: start + 600, step: 10,
+                actor: time => Actor(movement: movement, x: 2550 - (4 * (time - start)), facing: facing));
+        off.ShouldAllBe(elementPredicate: frame => frame.Loco != RigNames.Skid);
+        off.SelectMany(selector: frame => frame.Beats).ShouldAllBe(elementPredicate: beat =>
+                beat.Kind != RigBeatKind.Skid);
+    }
+
     /// <summary>A runner that turns back brakes first, on the old side, and then runs the other way.</summary>
     [Fact]
     public void Skid_ReversesARunner()
@@ -250,6 +273,21 @@ public sealed class RigLegsTests
         land.Beats.Single().Strength.ShouldBe(expected: 0.5, tolerance: 0.001, customMessage: "a plain jump");
         motion.Advance(subject: Actor(movement: "walk", x: 300), elapsed: 2510, cursor: null, work: null).Loco
                 .ShouldBe(expected: RigNames.Move);
+    }
+
+    /// <summary>A step ends the landing for good: an actor that stops again right after it just stands.</summary>
+    [Fact]
+    public void Land_DoesNotComeBack()
+    {
+        RigMotion motion = Motion();
+        _ = Play(motion: motion, from: 0, until: 90, step: 10, actor: _ => Actor(movement: "jump", y: 500));
+        motion.Advance(subject: Actor(movement: "walk"), elapsed: 100, cursor: null, work: null).Loco
+                .ShouldBe(expected: RigNames.Land);
+        List<RigFrame> walk = Play(motion: motion, from: 110, until: 200, step: 10,
+                actor: time => Actor(movement: "walk", x: 3 * (time - 100)));
+        walk[^1].Loco.ShouldBe(expected: RigNames.Move);
+        Play(motion: motion, from: 210, until: 500, step: 10, actor: _ => Actor(x: 300))
+                .ShouldAllBe(elementPredicate: frame => frame.Loco == RigNames.Idle);
     }
 
     /// <summary>The body leans into a start, stands upright at a steady speed and leans back at a stop.</summary>

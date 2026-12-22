@@ -161,9 +161,14 @@ internal sealed class RigLegs
             return RigNames.Air;
         }
 
-        if (_landAt is { } land && elapsed - land < (moving ? RunOutMilliseconds : LandMilliseconds))
+        if (_landAt is { } land)
         {
-            return RigNames.Land;
+            if (elapsed - land < (moving ? RunOutMilliseconds : LandMilliseconds))
+            {
+                return RigNames.Land;
+            }
+
+            _landAt = null;
         }
 
         if (skids)

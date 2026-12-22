@@ -24,8 +24,8 @@ internal sealed class RigGait
     /// <summary>Gets the speed as a share of a full run, 0 to 1.</summary>
     internal double Share => Math.Clamp(value: _speed / (_run.Stride * RunCadence), min: 0, max: 1);
 
-    /// <summary>Gets whether the legs run rather than jog or walk.</summary>
-    internal bool Runs => _blend > RunBlend;
+    /// <summary>Gets whether the legs run rather than jog, walk or stand.</summary>
+    internal bool Runs => _stepping && _blend > RunBlend;
 
     /// <summary>Gets whether a foot came down in the last advance.</summary>
     internal bool Stepped { get; private set; }
