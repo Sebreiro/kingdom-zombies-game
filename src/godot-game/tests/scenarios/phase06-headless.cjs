@@ -316,7 +316,7 @@ async function start(state) {
   const firstPage = await observe(state, peer, row => external(row)?.Header.Page === 1, 'normal stash page one');
   const pages = [external(firstPage)];
   for (let page = 2; page <= pages[0].Header.PageCount; page++) {
-    await action(state, peer, 'browse', {Token: pages[0].Token, Page: page});
+    await action(state, peer, 'browse', {Token: pages.at(-1).Token, Page: page});
     pages.push(external(await observe(state, peer, row => external(row)?.Header.Page === page, 'normal stash page ' + page)));
   }
   const stored = pages.flatMap(page => page.Rows);

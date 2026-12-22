@@ -843,17 +843,22 @@ async function gathering(state) {
   const regathered = await waitCamp(state, peer, row => atPlant(row) && westmost(row, gatherer),
     'gathering at a left plant as the westmost survivor', {limitMs: 120_000});
   // The gatherer rests safely inside the camp while it works and heals 2 HP/s through hits from beyond 12 u, and the
-  // armor it took from the stash weakens each 22-point arrow, so it is shot until a decision finds it below the 60 %
-  // threshold and it eats (Tier-1 Upkeep_ArrowHurtGatherer_EatsOnlyBelowThreshold proves the exact unarmored count).
-  const eats = () => person(current(peer), gatherer)?.Activity === 'Eating';
+  // armor it took from the stash weakens each 22-point arrow to about 12. It is shot at the bow interval, which
+  // outpaces the healing, until a decision finds it below the 60 % threshold and it eats, at the plant or on the way
+  // to the stash. Tier-1 Upkeep_ArrowHurtGatherer_EatsOnlyBelowThreshold proves the exact unarmored count.
+  const eating = row => person(row, gatherer)?.Activity === 'Eating';
+  const exposed = row => atPlant(row) && westmost(row, gatherer);
+  const interval = Math.ceil(config.combat.attacks.find(entry => entry.itemRef === 'IT-07').intervalSeconds * 1000);
   const shots = [];
-  while (!eats()) {
-    assert(shots.length < 16, 'the gatherer eats within sixteen shots');
-    await waitCamp(state, peer, row => atPlant(row) && westmost(row, gatherer), 'westmost at a plant before shot '
-      + (shots.length + 1), {limitMs: 60_000});
-    shots.push(await shoot(state, peer, gatherer));
-    for (let index = 0; index < 2 && !eats(); index++) {
-      await step(state, peer, NearStepMs, 'bow interval and regeneration');
+  let row = current(peer);
+  while (!eating(row)) {
+    if (exposed(row)) {
+      assert(shots.length < 16, 'the gatherer eats within sixteen shots');
+      shots.push(await shoot(state, peer, gatherer));
+      row = await step(state, peer, interval, 'bow interval');
+    } else {
+      row = await waitCamp(state, peer, next => exposed(next) || eating(next), 'at a plant again or eating',
+        {limitMs: 60_000});
     }
   }
   assert(shots.length >= 3, 'the gatherer works on through the first hits: ' + shots.length);
