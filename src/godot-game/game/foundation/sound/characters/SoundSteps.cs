@@ -58,7 +58,7 @@ internal static class SoundSteps
     private static void Step(SoundSheet sheet, EquipmentProjectionSubject actor, string gait, double force,
             double rustle)
     {
-        double gain = 0.8 + 0.2 * force;
+        double gain = 0.95 + 0.15 * force;
         if (actor.Hostile)
         {
             sheet.Say(actor: actor, cue: "zombie.step", gain: gain, skip: ZombieLead);

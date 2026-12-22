@@ -42,7 +42,8 @@ internal sealed class CharacterSounds
         SoundSteps.Hear(sheet: _sheet);
         foreach (EquipmentProjectionSubject actor in frame.Actors)
         {
-            if (_before.TryGetValue(key: actor.Id, value: out EquipmentProjectionSubject? before))
+            if (_before.TryGetValue(key: actor.Id, value: out EquipmentProjectionSubject? before)
+                    && !ReferenceEquals(objA: actor, objB: before) || before?.BagOpen == true)
             {
                 SoundStrikes.Strike(sheet: _sheet, actor: actor, before: before);
                 SoundStrikes.Hurt(sheet: _sheet, actor: actor, before: before);
