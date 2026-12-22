@@ -34,4 +34,6 @@ The runner stops a scenario group's subprocess at its time limit and reports eve
 
 Escape never leaves a run: it closes what is open and then opens the in-run menu. A driver that leaves a run uses the one keyboard path in [run-menu.cjs](../../src/godot-game/tools/gameplay-checks/run-menu.cjs), normally through `leave` in the headless and LAN runners or `menu` in the rendered scenario drivers.
 
+A survivor looks at the pointer once the game has seen one, and walks against its look only at the backward speed. A driver that walks puts the pointer on the side of the travel first, normally through `moveUntil` in the rendered scenario drivers, `move` in the headless ones or `look`. A held left button draws the bow and only its release shoots, so a driver that needs a strong shot holds the button until the public `DrawUntil`.
+
 The existing runners still expose their original entry points for individual suite diagnosis.
