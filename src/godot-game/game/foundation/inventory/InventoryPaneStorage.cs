@@ -73,8 +73,8 @@ internal sealed class InventoryPaneStorage
         _owner.PaneScreen.Heading(parent: _owner.Content, panel: frames.Carried, name: "Carried",
                 title: "Carried storage", note: InventoryPaneTarget.Count(value: storage.Length)
                         + (storage.Length == 1 ? " storage" : " storages"));
-        VBoxContainer content = _layout.ScrollFlow(parent: _owner.Content, name: "CarriedStorage",
-                at: frames.CarriedArea);
+        VBoxContainer content = _owner.PaneScroll.Add(parent: _owner.Content, name: "CarriedStorage",
+                at: frames.CarriedArea, view: "own");
         if (storage.Length == 0)
         {
             _layout.TextLine(parent: content,

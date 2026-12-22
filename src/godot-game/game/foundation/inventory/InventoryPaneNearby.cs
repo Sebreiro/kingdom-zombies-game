@@ -155,8 +155,8 @@ internal sealed class InventoryPaneNearby
                 left: heading.X, top: heading.Y, limit: heading.X + heading.Width);
         int pages = _external.NearbyPages;
         int page = _external.NearbyPage;
-        VBoxContainer rows = _layout.ScrollFlow(parent: parent, name: "NearbyChoices",
-                at: frames.NearbyArea(stash: false));
+        VBoxContainer rows = _owner.PaneScroll.Add(parent: parent, name: "NearbyChoices",
+                at: frames.NearbyArea(stash: false), view: InventoryPaneTarget.Count(value: page));
         if (pages > 1)
         {
             DrawListPages(parent: parent, page: page, pages: pages, items: false, change: RequestNearbyPage);

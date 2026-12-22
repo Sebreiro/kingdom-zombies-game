@@ -36,8 +36,8 @@ internal sealed class InventoryPaneStash
         int itemsCount = itemCount.ValueKind == JsonValueKind.Number ? itemCount.GetInt32() : 0;
         const int Size = FoundationSession.ExternalItemsPageSize;
         int pages = itemsCount == 0 ? 1 : 1 + (itemsCount - 1) / Size;
-        VBoxContainer rows = _layout.ScrollFlow(parent: parent, name: "NearbyStorage",
-                at: _owner.PaneScreen.Frames.NearbyArea(stash: kind is "Stash"));
+        VBoxContainer rows = _owner.PaneScroll.Add(parent: parent, name: "NearbyStorage",
+                at: _owner.PaneScreen.Frames.NearbyArea(stash: kind is "Stash"), view: ShownPage(view: view));
         if (kind is "Stash")
         {
             DrawPager(parent: parent, view: view);
@@ -83,6 +83,16 @@ internal sealed class InventoryPaneStash
     private readonly InventoryPaneSend _send;
     private readonly InventoryPanePointer _pointer;
     private readonly InventoryPaneExternal _external;
+
+    /// <summary>
+    /// Names the shown page of an external inventory. The token changes with every opening and every target.
+    /// </summary>
+    private static string ShownPage(FoundationRunView view)
+    {
+        return string.Join(separator: '/', view.Token.ToString(provider: CultureInfo.InvariantCulture),
+                view.Header.GetProperty(propertyName: "Page").GetRawText(),
+                view.Header.GetProperty(propertyName: "ItemPage").GetRawText());
+    }
 
     private void RequestExternalItemsPage(long token, int page)
     {

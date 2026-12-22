@@ -64,6 +64,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         PaneLayout = new InventoryPaneLayout(owner: this, gateway: gateway);
         PaneScreen = new InventoryPaneScreen(owner: this, gateway: gateway, root: root, coordinator: coordinator,
                 layout: PaneLayout);
+        PaneScroll = new InventoryPaneScroll(owner: this, gateway: gateway, layout: PaneLayout);
         PanePopup = new InventoryPanePopup(owner: this, gateway: gateway, root: root, layout: PaneLayout);
         PaneSend = new InventoryPaneSend(owner: this, gateway: gateway, coordinator: coordinator);
         PaneBags = new InventoryPaneBags(owner: this, gateway: gateway, model: _model, layout: PaneLayout,
@@ -94,6 +95,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     internal Control? Content => _content;
     internal InventoryPaneLayout PaneLayout { get; }
     internal InventoryPaneScreen PaneScreen { get; }
+    internal InventoryPaneScroll PaneScroll { get; }
     internal InventoryPanePopup PanePopup { get; }
     internal InventoryPaneSend PaneSend { get; }
     internal InventoryPaneBags PaneBags { get; }
@@ -225,6 +227,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
             return false;
         }
 
+        PaneScroll.Prepare(input: input);
         if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
         {
             return Escape();
@@ -323,6 +326,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         using NodePath? focused = _content is not null && control is not null && _content.IsAncestorOf(node: control)
                 ? _content.GetPathTo(node: control) : null;
         _grid?.HideFocusDetails();
+        PaneScroll.Remember();
         PaneLayout.Retire(node: _content);
         PanePointer.Targets.Clear();
         PaneBags.Panels.Clear();
@@ -430,6 +434,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         PanePointer.CancelPreview();
         PaneMenu.RemovePopup();
         PaneLayout.Retire(node: _layer);
+        PaneScroll.Forget();
         _layer = null;
         _content = null;
         PaneSend.MessageLabel = null;

@@ -138,6 +138,32 @@ internal sealed class FoundationInventoryGrid
         return result;
     }
 
+    /// <summary>
+    /// Places the details beside the focused item, on the left side when there is no room on the right, and inside the
+    /// area of the panels. A scroll area calls this when it has moved its items.
+    /// </summary>
+    internal void PlaceFocusDetails()
+    {
+        _gateway.RequireThread();
+        if (_focusedDetails is not { } panel || _focusedItem is not { } button)
+        {
+            return;
+        }
+
+        const float Gap = 10;
+        Rect2 item = button.GetGlobalRect();
+        Vector2 size = panel.Size;
+        Vector2 viewport = panel.GetViewportRect().Size;
+        InventoryModelRect limit = new InventoryScreenFrames(width: (int)viewport.X, height: (int)viewport.Y,
+                external: false).WindowLimit;
+        float left = item.End.X + Gap + size.X <= limit.X + limit.Width ? item.End.X + Gap
+                : item.Position.X - Gap - size.X;
+        panel.Position = new Vector2(x: Math.Clamp(value: left, min: limit.X,
+                max: Math.Max(val1: limit.X, val2: limit.X + limit.Width - size.X)),
+                y: Math.Clamp(value: item.Position.Y, min: limit.Y,
+                        max: Math.Max(val1: limit.Y, val2: limit.Y + limit.Height - size.Y)));
+    }
+
     internal void HideFocusDetails()
     {
         _gateway.RequireThread();
@@ -208,38 +234,25 @@ internal sealed class FoundationInventoryGrid
     }
 
     /// <summary>
-    /// Shows the details of a focused item beside it, on the left side when there is no room on the right, and inside
-    /// the area of the panels. The mouse shows the same details as a tooltip.
+    /// Shows the details of a focused item beside it. The mouse shows the same details as a tooltip.
     /// </summary>
     private void ShowFocusDetails(Button button)
     {
         _gateway.RequireThread();
         HideFocusDetails();
-        Rect2 item = button.GetGlobalRect();
-        if (item.HasPoint(point: button.GetGlobalMousePosition())
+        if (button.GetGlobalRect().HasPoint(point: button.GetGlobalMousePosition())
                 || button.FindParent(pattern: "InventoryWorkspace") is not Control layer)
         {
             return;
         }
 
-        const float Gap = 10;
-        Vector2 viewport = layer.GetViewportRect().Size;
-        InventoryModelRect limit = new InventoryScreenFrames(width: (int)viewport.X, height: (int)viewport.Y,
-                external: false).WindowLimit;
         StyleBox box = _art.Theme.GetStylebox(name: "panel", themeType: "TooltipPanel");
         Control content = _details.Build(text: button.TooltipText,
                 slot: (button as InventoryPaneItemButton)?.Slot ?? "");
-        Vector2 size = content.Size + box.GetMinimumSize();
-        float left = item.End.X + Gap + size.X <= limit.X + limit.Width ? item.End.X + Gap
-                : item.Position.X - Gap - size.X;
         var panel = new Panel
         {
             Name = "FocusedItemDetails",
-            Position = new Vector2(x: Math.Clamp(value: left, min: limit.X,
-                    max: Math.Max(val1: limit.X, val2: limit.X + limit.Width - size.X)),
-                    y: Math.Clamp(value: item.Position.Y, min: limit.Y,
-                            max: Math.Max(val1: limit.Y, val2: limit.Y + limit.Height - size.Y))),
-            Size = size,
+            Size = content.Size + box.GetMinimumSize(),
             MouseFilter = Control.MouseFilterEnum.Ignore,
             ZIndex = 24,
         };
@@ -249,6 +262,7 @@ internal sealed class FoundationInventoryGrid
         panel.AddChild(node: content);
         _focusedItem = button;
         _focusedDetails = panel;
+        PlaceFocusDetails();
     }
 
     private void AddHighlights(Control board, ImmutableArray<(int x, int y)> cells)
