@@ -80,11 +80,17 @@
       "impactSound": "AU-04"
     }
   ],
+  "bowDraw": {
+    "fullDrawSeconds": 0.8,
+    "minimumSpeedFraction": 0.3,
+    "startAfterIntervalFraction": 0.5
+  },
   "projectiles": [
     {
       "projectileId": "arrow",
       "speedUnitsPerSecond": 25,
-      "lifetimeSeconds": 2,
+      "gravityUnitsPerSecondSquared": 11.2,
+      "lifetimeSeconds": 4,
       "targetRangeUnits": null,
       "stopAtTerrain": true,
       "stopAtFirstEligibleHit": true,
@@ -96,6 +102,7 @@
     {
       "projectileId": "spit",
       "speedUnitsPerSecond": 8,
+      "gravityUnitsPerSecondSquared": 0,
       "lifetimeSeconds": 3,
       "targetRangeUnits": 16,
       "stopAtTerrain": true,

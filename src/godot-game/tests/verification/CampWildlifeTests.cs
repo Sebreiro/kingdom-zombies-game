@@ -440,7 +440,7 @@ public sealed class CampWildlifeTests
         Place(session: session, animalId: FirstRabbit, x: -11_000);
         InventoryItem meat = Meat(session: session, animalId: FirstRabbit).ShouldHaveSingleItem();
         Shoot(session: session, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
-        session.Step(elapsedMilliseconds: 200);
+        session.Step(elapsedMilliseconds: 500);
         RunPublication root = CampSeamTests.Root(session: session);
         ProjectileImpact impact = root.Combat.Impacts.ShouldHaveSingleItem();
         (impact.Kind, impact.TargetId, impact.Damage).ShouldBe(expected: (ProjectileKind.Wildlife, FirstRabbit,
@@ -474,7 +474,7 @@ public sealed class CampWildlifeTests
         CampHuntTests.Park(session: session);
         Place(session: session, animalId: FirstRabbit, x: -11_000);
         Shoot(session: session, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
-        session.Step(elapsedMilliseconds: 200);
+        session.Step(elapsedMilliseconds: 500);
         RunPublication hit = CampSeamTests.Root(session: session);
         session.Step(elapsedMilliseconds: 0);
         RunPublication after = CampSeamTests.Root(session: session);
@@ -490,7 +490,7 @@ public sealed class CampWildlifeTests
         FoundationSession deer = Hunting();
         Place(session: deer, animalId: FirstDeer, x: -11_000);
         Shoot(session: deer, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
-        deer.Step(elapsedMilliseconds: 200);
+        deer.Step(elapsedMilliseconds: 500);
         RunPublication root = CampSeamTests.Root(session: deer);
         root.Combat.Impacts.ShouldHaveSingleItem().Damage.ShouldBe(expected: 22);
         Animals(session: deer).Single(predicate: animal => StringComparer.Ordinal.Equals(x: animal.Id, y: FirstDeer))
@@ -557,14 +557,15 @@ public sealed class CampWildlifeTests
         FoundationSession rabbit = Hunting();
         Place(session: rabbit, animalId: FirstRabbit, x: -11_000);
         Shoot(session: rabbit, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
-        rabbit.Step(elapsedMilliseconds: 200);
+        rabbit.Step(elapsedMilliseconds: 500);
         CampSeamTests.Root(session: rabbit).Combat.Impacts.ShouldHaveSingleItem().Damage.ShouldBe(expected: 15);
         FoundationSession deer = Hunting();
         Place(session: deer, animalId: FirstDeer, x: -11_000);
         decimal[] damage = [.. Enumerable.Range(start: 1, count: 2).Select(selector: sequence =>
         {
-            Shoot(session: deer, sequence: sequence).Status.ShouldBe(expected: CombatStatus.Accepted);
-            deer.Step(elapsedMilliseconds: 400);
+            Shoot(session: deer, sequence: sequence, drawn: sequence > 1).Status
+                    .ShouldBe(expected: CombatStatus.Accepted);
+            deer.Step(elapsedMilliseconds: 500);
             decimal recorded = CampSeamTests.Root(session: deer).Combat.Impacts.ShouldHaveSingleItem().Damage;
             deer.Step(elapsedMilliseconds: 2_000);
             return recorded;
@@ -701,10 +702,15 @@ public sealed class CampWildlifeTests
                 .ShouldBeTrue(customMessage: error);
     }
 
-    internal static CombatOutcome Shoot(FoundationSession session, long sequence)
+    /// <summary>
+    /// Releases the bow without a draw, so the animals have no time to flee before the arrow leaves; at 3 u it needs
+    /// about 0.4 s of flight. A drawn shot reaches the animals that already fled.
+    /// </summary>
+    internal static CombatOutcome Shoot(FoundationSession session, long sequence, bool drawn = false)
     {
-        return session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: sequence,
-                aim: AnimalAim(session: session));
+        return drawn ? BowShots.Loose(session: session, sequence: sequence, aim: AnimalAim(session: session, share: 1))
+                : session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: sequence,
+                        aim: AnimalAim(session: session));
     }
 
     private const string Rabbit = "right.wildlife.1.d1.rabbit.1";
@@ -728,9 +734,9 @@ public sealed class CampWildlifeTests
         Shoot(session: session, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
         var second = new ItemActionController(sessionId: "combat", bindingId: "binding-2",
                 generation: lease.Generation);
-        session.Attack(controller: second, sequence: 1, aim: AnimalAim(session: session)).Status
-                .ShouldBe(expected: CombatStatus.Accepted);
-        session.Step(elapsedMilliseconds: 200);
+        session.Attack(controller: second, sequence: 1, aim: AnimalAim(session: session, owner: lease.SurvivorId))
+                .Status.ShouldBe(expected: CombatStatus.Accepted);
+        session.Step(elapsedMilliseconds: 400);
         CombatState combat = CampSeamTests.Root(session: session).Combat;
         ProjectileImpact impact = combat.Impacts.ShouldHaveSingleItem();
         (impact.Kind, impact.TargetId, impact.Damage).ShouldBe(expected: (ProjectileKind.Wildlife, FirstRabbit,
@@ -745,7 +751,7 @@ public sealed class CampWildlifeTests
     private static void CheckHostileArrow()
     {
         FoundationSession session = Hunting();
-        Place(session: session, animalId: FirstRabbit, x: -10_000);
+        Place(session: session, animalId: FirstRabbit, x: -9_500);
         SurvivorsMeleeTests.Enemy(session: session, id: "archer", x: -20_000);
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "right-hand", owner: "archer");
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-02", slot: "left-hand", owner: "archer");
@@ -753,14 +759,14 @@ public sealed class CampWildlifeTests
         session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: feet.X, y: feet.Y))
                 .Status.ShouldBe(expected: CombatStatus.Accepted);
         ProjectileArrow arrow = CampSeamTests.Root(session: session).Combat.Arrows.ShouldHaveSingleItem();
-        (decimal x, decimal y) over = arrow.At(now: arrow.LaunchedAt + (-10_000m - arrow.Position.x)
+        (decimal x, decimal y) over = arrow.At(now: arrow.LaunchedAt + (-9_500m - arrow.Position.x)
                 / arrow.Velocity.x);
         (over.y - feet.Y).ShouldBeInRange(from: 0, to: CampWildlifeResources.BoxSize(species: "rabbit").Height);
         session.Step(elapsedMilliseconds: 600);
         ProjectileImpact impact = CampSeamTests.Root(session: session).Combat.Impacts
                 .ShouldHaveSingleItem();
         impact.Kind.ShouldBe(expected: ProjectileKind.Survivor);
-        impact.At.ShouldBeGreaterThan(expected: (20_000m - 10_200m) / 25m);
+        impact.At.ShouldBeGreaterThan(expected: (20_000m - 9_700m) / 25m);
         Animals(session: session).Single(predicate: animal => StringComparer.Ordinal.Equals(x: animal.Id,
                 y: FirstRabbit)).Health.ShouldBe(expected: 15);
     }
@@ -772,7 +778,7 @@ public sealed class CampWildlifeTests
         session.Step(elapsedMilliseconds: 899_900);
         Place(session: session, animalId: FirstRabbit, x: -11_000);
         Shoot(session: session, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
-        session.Step(elapsedMilliseconds: 200);
+        session.Step(elapsedMilliseconds: 500);
         Dawned(session: session, day: 2);
         CampSeamTests.Root(session: session).Combat.Impacts.ShouldHaveSingleItem().TargetId
                 .ShouldBe(expected: FirstRabbit);
@@ -799,14 +805,17 @@ public sealed class CampWildlifeTests
     /// leaves from 1.6 u above the feet and every animal box, sized from the drawn species, is lower (specification
     /// 17.3), so a level shot would fly over the animal.
     /// </summary>
-    private static CombatAim AnimalAim(FoundationSession session)
+    private static CombatAim AnimalAim(FoundationSession session, string owner = SurvivorsMeleeTests.Owner,
+            decimal? share = null)
     {
         WorldPoint feet = Ground(session: session);
         CampAnimal nearest = Animals(session: session).OrderBy(keySelector: animal =>
                 Math.Abs(value: animal.X - feet.X)).First();
         (decimal left, decimal bottom, decimal right, decimal top) box = CampWildlifeResources.Box(
                 world: CampSeamTests.Root(session: session).World, animal: nearest);
-        return new CombatAim(x: (double)((box.left + box.right) / 2), y: (double)((box.bottom + box.top) / 2));
+        return BowShots.Raised(session: session, x: (box.left + box.right) / 2, y: (box.bottom + box.top) / 2,
+                share: share ?? CampSeamTests.Root(session: session).Definitions.Combat.Draw.MinimumSpeed,
+                owner: owner);
     }
 
     private static CampAnimal Prey(string id, string species, int day, decimal x)

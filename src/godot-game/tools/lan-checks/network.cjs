@@ -2,6 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),dgram=require('node:dgram');
 const {spawn}=require('node:child_process');
 const {acquireLock}=require('../gameplay-checks/check.cjs');
+const {GODOT_KEYS,leaveRun}=require('../gameplay-checks/run-menu.cjs');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function requireTrue(value,message){if(!value)throw new Error(message);}
 async function allocatePort(){
@@ -123,7 +124,8 @@ async function input(peer,context,deadline,request){
   // allocated. Every other request, including survivors-workspace, fixture-attack and spectator-proof-lethal requests,
   // acks its own sequence alone.
   const ack=await waitFor([peer],deadline,()=>{const file=path.join(peer.directory,'input.ack');if(!fs.existsSync(file))return null;
-    const match=/^(\d+)(?: (\d+))?\n$/.exec(fs.readFileSync(file,'utf8'));return match?.[1]===String(sequence)?{submitted:match[2]===undefined?null:Number(match[2])}:null;},'input ack '+peer.role);
+    const match=/^(\d+)(?: (\d+))?\n$/.exec(fs.readFileSync(file,'utf8'));return match?.[1]===String(sequence)?{submitted:match[2]===undefined?null:Number(match[2])}:null;},
+    ['input ack',peer.role,request.action,request.control].filter(Boolean).join(' '));
   return ack.submitted;
 }
 async function key(peer,context,deadline,code,pressed){await input(peer,context,deadline,{action:'key',key:code,pressed});}
@@ -169,8 +171,19 @@ function idleWindow(rows){
     maximumUpdateGapMilliseconds:Math.max(...gaps),readyFrame:rows[ready].frame,firstFrame:first.frame,
     firstFrameMilliseconds:first.nowMilliseconds-rows[ready].nowMilliseconds};
 }
+async function tapKey(peer,context,deadline,code){
+  await key(peer,context,deadline,code,true);await key(peer,context,deadline,code,false);
+}
+// The newest frame, read forward from the last call: a long run writes far too many frames to read them all again.
+const lastFrame=peer=>require('./rendered.cjs').lines(path.join(peer.directory,'frames.ndjson')).at(-1);
+// Leaves the peer's running session through the in-run menu and returns the time of the confirming key.
+async function leave(peer,context,deadline){
+  return leaveRun({keys:GODOT_KEYS,tap:code=>tapKey(peer,context,deadline,code),
+    seen:(reached,description)=>waitFor([peer],deadline,()=>reached(lastFrame(peer)?.runMenu),description+' '+peer.role)});
+}
 async function stop(peer,context,deadline){
-  await key(peer,context,deadline,4194305,true);await key(peer,context,deadline,4194305,false);
+  if(lastFrame(peer)?.ready)await leave(peer,context,deadline);
+  else await tapKey(peer,context,deadline,GODOT_KEYS.escape);
   await input(peer,context,deadline,{action:'focus',control:'Menu/Quit'});
   // A press can synchronously exit before writing the driver ack; process exit is the expected acknowledgment.
   const file=path.join(peer.directory,'input.request');
@@ -330,9 +343,8 @@ async function fourPeer(context,item){
   requireTrue(Date.now()-started<=60000,'SUBJECT_DEADLINE');
   return {...result,durationMilliseconds:Date.now()-started,cleanup:'five owned children exited zero'};
 }
-async function escape(peer,context,deadline){
-  await key(peer,context,deadline,4194305,true);await key(peer,context,deadline,4194305,false);
-}
+// The role whose loss the last shown confirmation named.
+function menuRole(peer){return frames(peer).findLast(row=>row.runMenu?.Page==='Leave')?.runMenu.Role;}
 async function joinAgain(peer,context,deadline,port){
   await activate(peer,context,deadline,'Menu/Join');
   await input(peer,context,deadline,{action:'address',address:'127.0.0.1:'+port});
@@ -358,7 +370,8 @@ async function lifecycleSubject(context,peers,deadline,port){
   const firstSession=frames(host).at(-1).snapshot.SessionId;
   const firstGuest=actor(frames(host).at(-1),guests[0].profile);
   const survivor=actor(frames(host).at(-1),guests[1].profile);
-  const guestLeftAt=Date.now();await escape(guests[0],context,deadline);
+  const guestLeftAt=await leave(guests[0],context,deadline);
+  requireTrue(menuRole(guests[0])==='Guest','GUEST_CONFIRMS_LEAVING_THE_SESSION');
   const departed=await readyCount(peers,deadline,host,2);
   const guestLeaveMilliseconds=Date.now()-guestLeftAt;
   requireTrue(guestLeaveMilliseconds<1000,'GRACEFUL_GUEST_DEPARTURE_MUST_NOT_WAIT_FOR_LOSS_TIMEOUT');
@@ -378,7 +391,8 @@ async function lifecycleSubject(context,peers,deadline,port){
   await activate(replacement,context,deadline,'Browser/JoinAddress');
   await readyCount(peers,deadline,host,3);
   const active=[host,guests[1],replacement];
-  await escape(host,context,deadline);
+  await leave(host,context,deadline);
+  requireTrue(menuRole(host)==='Host','HOST_CONFIRMS_ENDING_THE_SESSION');
   await waitFor(active,deadline,()=>active.slice(1).every(peer=>frames(peer).at(-1)?.error?.startsWith('The host ended')),
     'graceful host-ended feedback');
   requireTrue(active.slice(1).every(peer=>frames(peer).at(-1)?.nativeActors===0),'END_REMOVES_PROJECTION');
@@ -448,5 +462,5 @@ async function observed(context,item){
     launch:ref(path.join(directory,peer.role,'launch.json')),log:ref(path.join(directory,peer.role,'console.log')),
     frames:ref(path.join(directory,peer.role,'frames.ndjson'))}))};
 }
-module.exports={WINDOW_SLOTS,WINDOW_DESKTOP,windowSlot,windowPosition,slotBounds,requireSlotsFit,claimWindowSlot,tracer,observed,frames,coherent,holdStart,idleWindow,allocatePort,launch,waitFor,input,key,activate,actor,cleanup,stop,
+module.exports={WINDOW_SLOTS,WINDOW_DESKTOP,windowSlot,windowPosition,slotBounds,requireSlotsFit,claimWindowSlot,tracer,observed,frames,coherent,holdStart,idleWindow,allocatePort,launch,waitFor,input,key,activate,actor,cleanup,leave,stop,
   matchingRoster,prepareProject};

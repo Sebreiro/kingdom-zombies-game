@@ -19,7 +19,7 @@ internal static class FoundationProtocol
     internal const string Content =
             "foundation.fixture.v1|foundation.ground.v1|foundation.building.v1|foundation.player.v1";
     internal const int MaximumBytes = 32768;
-    internal const int Version = 3;
+    internal const int Version = 4;
     internal const int MaximumWindowSelectors = 16;
     internal const int MaximumViewRows = 4096;
     internal const int MaximumViewParts = 256;
@@ -46,7 +46,7 @@ internal static class FoundationProtocol
     internal static bool ValidateWorld(JsonElement body)
     {
         Shape(value: body, names: ["Elapsed", "OriginX", "Ground", "CampLeft", "CampRight", "Clock", "Actors",
-            "Defenses", "Loot", "Arrows", "Corpses", .. FoundationCampProtocol.Collections]);
+            "Defenses", "Loot", "Arrows", "Impacts", "Corpses", .. FoundationCampProtocol.Collections]);
         FoundationCampProtocol.ValidateClock(clock: body.GetProperty(propertyName: "Clock"));
         foreach (string collection in _publicCollections)
         {
@@ -203,11 +203,13 @@ internal static class FoundationProtocol
         string[] fields = collection switch
         {
             "Actors" => ["Id", "X", "Y", "Facing", "Hostile", "BindingId", "Equipment", "Movement",
-                "StrikeAt", "StrikeUntil", "AimX", "AimY", "FlinchAt", "ArrowReady"],
+                "StrikeAt", "StrikeUntil", "Strike", "AimX", "AimY", "DrawAt", "DrawUntil", "BagAt", "BagOpen",
+                "EatAt", "ReachAt", "Fatigue", "FlinchAt", "ArrowReady"],
             "Corpses" => ["Id", "SurvivorId", "X", "Y", "Facing", "Hostile", "At", "Equipment"],
             "Defenses" => ["Id", "X", "Y", "Living", "Completed", "IsWall"],
             "Loot" => ["Id", "X", "Y", "Kind"],
             "Arrows" => ["Id", "X", "Y", "VelocityX", "VelocityY"],
+            "Impacts" => ["Id", "X", "Y", "VelocityX", "VelocityY", "Kind", "TargetId", "At"],
             _ => throw new InvalidDataException(message: "WIRE_PUBLIC_COLLECTION"),
         };
         Shape(value: row, names: fields);
@@ -228,7 +230,7 @@ internal static class FoundationProtocol
     private const int NativeHeaderBytes = 8;
     private static readonly string[] _contentFields = ["FixtureId", "GroundId", "BuildingId", "PlayerContentId"];
     private static readonly string[] _publicCollections =
-            ["Actors", "Corpses", "Defenses", "Loot", "Arrows", .. FoundationCampProtocol.Collections];
+            ["Actors", "Corpses", "Defenses", "Loot", "Arrows", "Impacts", .. FoundationCampProtocol.Collections];
     private static readonly JsonSerializerOptions _gameOptions = new()
     {
         AllowDuplicateProperties = false,

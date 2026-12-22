@@ -51,6 +51,7 @@ internal static class RunFood
             Health = Math.Min(val1: definitions.MaximumHealth, val2: survivor.Health + nutrition.Health),
             Stamina = Math.Min(val1: definitions.MaximumStamina, val2: survivor.Stamina + nutrition.Stamina),
             FoodAvailableAt = current.ElapsedMilliseconds + (cooldownMilliseconds ?? definitions.Vitals.FoodCooldown),
+            EatAt = current.ElapsedMilliseconds,
         };
         return FoodStatus.Consumed;
     }

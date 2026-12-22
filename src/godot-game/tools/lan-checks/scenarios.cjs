@@ -1,6 +1,7 @@
 'use strict';
 // Ordinary menu/native-input scenarios. Importing this module never launches a process or sends input.
 const fs=require('node:fs'),path=require('node:path'),e=require('./evidence.cjs'),net=require('./network.cjs'),r=require('./rendered.cjs');
+const {WINDOWS_KEYS,leaveRun}=require('../gameplay-checks/run-menu.cjs');
 const {acquireLock}=require('../gameplay-checks/check.cjs');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const latest=peer=>r.draws(peer).at(-1);
@@ -39,7 +40,8 @@ async function text(input,peer,control,value){
   });
 }
 async function menu(input,peer){
-  if(latest(peer)?.snapshot){await focus(input,peer);await tap(input,peer,27);}
+  if(latest(peer)?.snapshot){await focus(input,peer);await leaveRun({keys:WINDOWS_KEYS,tap:code=>tap(input,peer,code),
+    seen:(reached,description)=>r.until([peer],()=>reached(latest(peer)?.input.runMenu),description+' '+peer.role)});}
   else if(latest(peer)?.controls.find(row=>row.path==='Browser/Footer/Cancel')?.visible)await click(input,peer,'Browser/Footer/Cancel');
   else if(latest(peer)?.controls.find(row=>row.path==='Browser/Footer/Back')?.visible)await click(input,peer,'Browser/Footer/Back');
   await r.until([peer],()=>!latest(peer)?.snapshot&&latest(peer)?.controls.find(row=>row.path==='Menu/Host')?.visible,'ordinary menu');
@@ -231,6 +233,7 @@ async function walkers(state,item){
 async function walkTurn(state,walker,initial,released){
   const authority=id=>latest(state.host)?.snapshot?.Participants.find(row=>row.Actor.ActorId===id)?.Actor;
   const id=participant(walker).Actor.ActorId,others=initial.filter(row=>row.ActorId!==id).map(row=>authority(row.ActorId));
+  await r.look(state.input,walker,68);
   const origin=authority(id).PositionSubunits,press=await r.nativeKey(state.outer,state.input,walker,68,true);
   await r.until([walker],()=>latest(walker).focused&&latest(walker).input.direction===1,'focused walker holds movement '+walker.role);
   const start=await r.until(state.peers,()=>{const row=authority(id);return row&&row.PositionSubunits>origin?row:null;},'host moves walker '+walker.role);
@@ -259,7 +262,7 @@ async function walkTurn(state,walker,initial,released){
 async function timed(state,item){
   await reform(state);const timings=[],stopped=[];
   for(const origin of state.peers){
-    await focus(state.input,origin);
+    await focus(state.input,origin);await r.look(state.input,origin,68);
     for(const [action,key,pressed] of [['start',68,true],['reversal',65,true],['stop',65,false]]){
       const result=await r.transition(state.outer,state.input,state.peers,origin,key,pressed,action);timings.push(...result.timings);
       if(action==='stop')stopped.push(...await r.stopAgreement(state.outer,state.peers,origin,result.ack,result.actor));

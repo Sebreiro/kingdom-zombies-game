@@ -15,9 +15,21 @@ internal static class FoundationRunCalls
         return coordinator.Requests.Submit(direction: direction);
     }
 
-    internal static bool SubmitRunMotion(this FoundationCoordinator coordinator, int direction, bool sprint, bool jump)
+    internal static bool SubmitRunMotion(this FoundationCoordinator coordinator, int direction, bool sprint, bool jump,
+            int look = 0)
     {
-        return coordinator.Requests.SubmitRunMotion(direction: direction, sprint: sprint, jump: jump);
+        return coordinator.Requests.SubmitRunMotion(direction: direction, sprint: sprint, jump: jump, look: look);
+    }
+
+    internal static (long sequence, string status)? SubmitDraw(this FoundationCoordinator coordinator,
+            (decimal x, decimal y)? aim)
+    {
+        return coordinator.Requests.SubmitDraw(aim: aim);
+    }
+
+    internal static (long sequence, string status)? SubmitBag(this FoundationCoordinator coordinator, bool open)
+    {
+        return coordinator.Requests.SubmitBag(open: open);
     }
 
     internal static (long sequence, string status)? SubmitRunAction(this FoundationCoordinator coordinator,

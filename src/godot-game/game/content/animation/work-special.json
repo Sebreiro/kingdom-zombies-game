@@ -1125,6 +1125,7 @@
   "spit": {
     "projectileId": "spit",
     "speedUnitsPerSecond": 8,
+    "gravityUnitsPerSecondSquared": 0,
     "lifetimeSeconds": 3,
     "targetRangeUnits": 16,
     "stopAtTerrain": true,

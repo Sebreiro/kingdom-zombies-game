@@ -32,6 +32,9 @@ internal sealed class CampAudioPlayer : IDisposable
         _container = null;
     }
 
+    /// <summary>Gets how many cues play now; the sounds of the characters leave them their places.</summary>
+    internal int Playing => _active.Count;
+
     /// <summary>The newest plays as <c>{EventId}:{Kind}:{RouteId}</c>, the AI-executable cue evidence.</summary>
     internal IReadOnlyList<string> Played => _played.AsReadOnly();
 
@@ -300,7 +303,8 @@ internal sealed class CampAudioPlayer : IDisposable
         {
             Name = "Cue" + _serial.ToString(provider: CultureInfo.InvariantCulture),
             Stream = _streams[play.SampleId],
-            VolumeDb = (float)CampAudio.VolumeDb(route: route, mix: _catalog.Mix),
+            VolumeDb = (float)CampAudio.VolumeDb(route: route),
+            Bus = route.Bus,
             MaxPolyphony = 1,
         };
         _container.AddChild(node: player);

@@ -179,6 +179,7 @@ internal sealed class RunItemActions
                 BrowsePageRequest browse => BrowsePage(access: access, browse: browse, sequence: sequence),
                 _ => ItemActionStatus.Incompatible,
             };
+            revision = _session.Snapshot.Revision;
         }
 
         progress.Sequence = sequence;
@@ -188,7 +189,7 @@ internal sealed class RunItemActions
                 view: Project(access: access, inventory: inventory, revision: revision), stashEffect: effect);
     }
 
-    private static ItemActionStatus Choose(ItemActionAccess access, ExternalAccessTarget target, long sequence)
+    private ItemActionStatus Choose(ItemActionAccess access, ExternalAccessTarget target, long sequence)
     {
         if (!RunExternalAccess.Allows(current: access.Root, participant: access.Participant, target: target))
         {
@@ -197,6 +198,7 @@ internal sealed class RunItemActions
 
         access.Progress.Selection = new ExternalAccessSelection(target: target, token: sequence);
         access.Progress.SelectionLost = false;
+        _session.Postures.Reach(survivorId: access.Lease.SurvivorId);
         return ItemActionStatus.Ready;
     }
 
@@ -262,7 +264,8 @@ internal sealed class RunItemActions
         }
 
         return _session.TryEditInventory(edit: (current, _, _) => ReferenceEquals(objA: current,
-                objB: access.Root.Inventory) ? candidate : null, change: out change, drop: site)
+                objB: access.Root.Inventory) ? candidate : null, change: out change, drop: site,
+                survivorId: access.Lease.SurvivorId)
                 ? ItemActionStatus.Applied
                 : ItemActionStatus.Incompatible;
     }

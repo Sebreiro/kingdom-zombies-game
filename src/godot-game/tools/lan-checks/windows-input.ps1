@@ -218,6 +218,7 @@ try {
                 'reversal' {
                     if ($method -ne 'physical-SendInput' -or [LanDesktop]::GetForegroundWindow() -ne $window) { throw 'DRIVER_REVERSAL_FOCUS' }
                     Deliver-Key $subjectId $window $method ([int]$request.releaseKey) $false
+                    Move-OwnedPointer $subjectId $window ([int]$request.x) ([int]$request.y)
                     Deliver-Key $subjectId $window $method ([int]$request.key) $true
                 }
                 'text' {

@@ -78,11 +78,7 @@ internal static class SnapshotHistoryValidation
         {
             Require(valid: arrow.Id > 0 && arrow.Id <= combat.LastArrowId && ids.Add(item: arrow.Id)
                     && ValidArrowSource(arrow: arrow, root: root, survivors: survivors)
-                    && arrow.Damage is >= 0 and <= 10000
-                    && ValidPast(time: arrow.LaunchedAt, now: root.ElapsedMilliseconds)
-                    && arrow.ExpiresAt > root.ElapsedMilliseconds && arrow.ExpiresAt <= arrow.LaunchedAt + 600000
-                    && arrow.Aim.Valid && ValidVector(vector: arrow.Position) && ValidVector(vector: arrow.Velocity)
-                    && arrow.Velocity != (0, 0), problem: "ARROW");
+                    && ValidFlight(arrow: arrow, now: root.ElapsedMilliseconds), problem: "ARROW");
         }
 
         foreach (ProjectileImpact impact in combat.Impacts)
@@ -136,7 +132,7 @@ internal static class SnapshotHistoryValidation
         RunPopulation population = root.Population;
         Require(valid: document.Intents.All(predicate: row => ValidFence(population: population,
                 binding: row.BindingId, generation: row.Generation) && row.Sequence > 0
-                && row.Direction is >= -1 and <= 1),
+                && row.Direction is >= -1 and <= 1 && row.Look is >= -1 and <= 1),
                 problem: "MOTION_RECEIPT");
         Require(valid: document.FoodReceipts.All(predicate: row => ValidFence(population: population,
                 binding: row.BindingId, generation: row.Generation) && row.Sequence > 0
@@ -213,6 +209,15 @@ internal static class SnapshotHistoryValidation
                     && RunCampGuards.ValidSource(root: root, sourceId: arrow.SourceId),
             _ => false,
         };
+    }
+
+    /// <summary>Checks an arrow's damage, times, launch, aim and a gravity that pulls down within its bound.</summary>
+    private static bool ValidFlight(ProjectileArrow arrow, long now)
+    {
+        return arrow.Damage is >= 0 and <= 10000 && ValidPast(time: arrow.LaunchedAt, now: now)
+                && arrow.ExpiresAt > now && arrow.ExpiresAt <= arrow.LaunchedAt + 600000
+                && arrow.Aim.Valid && ValidVector(vector: arrow.Position) && ValidVector(vector: arrow.Velocity)
+                && arrow.Velocity != (0, 0) && arrow.Path.Acceleration is <= 0 and >= -1;
     }
 
     /// <summary>

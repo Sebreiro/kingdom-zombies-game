@@ -1,5 +1,7 @@
 'use strict';
 
+const fs=require('node:fs');
+const path=require('node:path');
 const {isDeepStrictEqual:equal}=require('node:util');
 const {need,exact,named}=require('./evidence.cjs');
 
@@ -54,15 +56,12 @@ const cleanPackage=[
   open('reachable-first','IT-07',[...itemBody('IT-07'),...readyChecks.slice(0,2)]),
   open('reachable-second','IT-07',[...itemBody('IT-07'),...readyChecks.slice(0,2)])
 ];
-// The rig page of a character or animation obligation: the clips of its Animation selector in menu order, the
-// art layers of the rig and the mirrored scale of a rig that faces left.
-const CLIPS=['bow_drawn_back','bow_drawn_front','bow_hold_back','bow_hold_front','carry','chop','death','eat','flinch',
-  'gather','hammer','idle','jog','jump','reach','run','sit','spit','strike_none_punch','strike_none_swing',
-  'strike_none_thrust','strike_punch_none','strike_punch_punch','strike_punch_swing','strike_punch_thrust',
-  'strike_swing_none','strike_swing_punch','strike_swing_swing','strike_swing_thrust','strike_thrust_none',
-  'strike_thrust_punch','strike_thrust_swing','strike_thrust_thrust','walk'];
+// The rig page of a character or animation obligation: the clips of its Animation selector in menu order, which the
+// two content documents of the rigs name, the art layers of the rig and the mirrored scale of a rig that faces left.
+const CLIPS=['locomotion-melee','bow'].flatMap(name=>Object.keys(JSON.parse(fs.readFileSync(
+  path.join(__dirname,'../../game/content/animation',name+'.json'),'utf8')).clips)).sort();
 const ART=CHAR+'/Rig/Art', FACING_LEFT=eq(CHAR+'/Rig','scale',{type:5,values:[-1,1]});
-const clip=name=>eq(CHAR,'metadata/clip',name);
+const clip=name=>{need(CLIPS.includes(name),'CASE_CLIP',name);return eq(CHAR,'metadata/clip',name);};
 const COAT=['IT13_ArmBack','IT13_Torso','IT13_ArmFront'];
 const BOW_NOCKED=['HeldBack_IT07','HeldBack_String','HeldBack_Arrow','HeldFront_IT02'];
 const detail=(id,resource,shared)=>stage(id,DETAILS,[subject(resource),show(METADATA),
@@ -155,7 +154,7 @@ const CASES = new Map([
   ]],
   ['heldout.H15',[
     choice('facing',SELECT('Facing'),1,[subject('AN-07'),clip('bow_hold_back'),FACING_LEFT]),
-    choice('melee',SELECT('Animation'),CLIPS.indexOf('strike_none_thrust'),[subject('AN-07'),clip('strike_none_thrust'),
+    choice('melee',SELECT('Animation'),CLIPS.indexOf('strike_left_thrust_a'),[subject('AN-07'),clip('strike_left_thrust_a'),
       FACING_LEFT]),
     choice('action',SELECT('Animation'),CLIPS.indexOf('bow_hold_back'),[subject('AN-07'),clip('bow_hold_back'),FACING_LEFT]),
     choice('gear-away',SELECT('left'),2,[FACING_LEFT,...worn('HeldBack_IT03','HeldFront_IT02'),

@@ -18,7 +18,8 @@ internal sealed class FoundationDrawObserver
         _gateway = gateway;
     }
 
-    internal string Sample { get; set; } = "{}";
+    /// <summary>Gets or sets the newest frame record; none until the first frame is sampled.</summary>
+    internal string? Sample { get; set; }
 
     internal void Start()
     {
@@ -60,18 +61,24 @@ internal sealed class FoundationDrawObserver
     private bool _crosshair;
     private string? _checkpoint;
     private static readonly string[] _controlPaths = ["Menu/Start", "Menu/Host", "Menu/Join", "Menu/Quit",
-        "Menu/Profiles", "Menu/Name", "Menu/NewProfile", "Menu/Error", "Browser/Refresh", "Browser/Address",
-        "Browser/JoinAddress", "Browser/Footer/JoinSession", "Browser/Footer/Cancel", "Browser/Footer/Back",
-        "Browser/Feedback", "Browser/Discovery", "Browser/Detail", "Browser/Summary", "Browser/Scroll", "Roster/Header",
-        "Roster/Player1", "Roster/Player2", "Roster/Player3", "Roster/Player4", "Roster/Waiting", "Hint"];
+        "Menu/Sound", "Menu/Profiles", "Menu/Name", "Menu/NewProfile", "Menu/Error", "Browser/Refresh",
+        "Browser/Address", "Browser/JoinAddress", "Browser/Footer/JoinSession", "Browser/Footer/Cancel",
+        "Browser/Footer/Back", "Browser/Feedback", "Browser/Discovery", "Browser/Detail", "Browser/Summary",
+        "Browser/Scroll", "Roster/Header", "Roster/Player1", "Roster/Player2", "Roster/Player3", "Roster/Player4",
+        "Roster/Waiting", "Hint"];
     private string Directory => _directory ?? throw new InvalidDataException(message: "DRAW_DIRECTORY");
 
     private void Draw()
     {
         _gateway.RequireThread();
+        if (Sample is not { } sample)
+        {
+            return;
+        }
+
         _drawMicroseconds = Time.GetTicksUsec();
         _frame++;
-        using var document = JsonDocument.Parse(json: Sample);
+        using var document = JsonDocument.Parse(json: sample);
         _sample = document.RootElement;
         _world = _root.GetNodeOrNull<Node2D>(path: "World");
         _crosshair = _root.GetNodeOrNull<Node2D>(path: "WorldInput/Aim")?.IsVisibleInTree() == true;
@@ -206,7 +213,7 @@ internal sealed class FoundationDrawObserver
 
         var remaining = new Stack<Node>();
         foreach (string layer in new[] { "RunHud", "InventoryWorkspace", "SpectatorCard", "DamageTint",
-                "ControlTransferred", "CampWindow", "SitePanel", "CampCues" })
+                "ControlTransferred", "CampWindow", "SitePanel", "CampCues", "RunMenu" })
         {
             if (_root.GetNodeOrNull<Control>(path: layer) is { } present)
             {

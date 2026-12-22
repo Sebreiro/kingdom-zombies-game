@@ -45,6 +45,7 @@ async function movement(state) {
   const first = await run.enter(state, peer, 'field');
   assert.equal(first.input.hud.slots, 4);
   assert(first.input.survivors.Views.status.Header.Hud.Weight > 0);
+  await run.look(state, peer, key.right);
   await run.press(state, peer, key.right, true);
   let walked, walking;
   try {
@@ -81,13 +82,38 @@ async function movement(state) {
     && actor(row).X < actor(airStart.input).X, 'native aerial reversal');
   await run.press(state, peer, key.jump, false);
   const settled = await run.committed(peer, row => actor(row)?.Y === row.survivors.World.Ground, 'normal landing');
+  const retreat = await backward(state, peer, walking);
   await run.tap(state, peer, key.inventory);
   const panel = await run.committed(peer, row => row.inventoryOpen, 'inventory captures controls');
   await run.tap(state, peer, key.jump);
   const blocked = await run.committed(peer, row => row.inventoryOpen && actor(row)?.Y === row.survivors.World.Ground,
     'panel keeps jump at ground', panel.drawFrame);
-  return saved(state, 'movement', peer, start, {first, walked, walking, sprint, airControl, settled, blocked},
-    [sprinted, airborne]);
+  return saved(state, 'movement', peer, start, {first, walked, walking, sprint, airControl, settled,
+    back: retreat.back, turned: retreat.turned, blocked}, [sprinted, airborne, retreat.picture]);
+}
+
+// The real pointer rests on the left, so D walks backward and keeps the look. Shift then turns the body into the run.
+async function backward(state, peer, walking) {
+  await run.look(state, peer, key.left);
+  const before = run.last(peer).drawFrame;
+  await run.press(state, peer, key.right, true);
+  try {
+    const started = await run.committed(peer, row => actor(row)?.Movement === 'back', 'committed backward walk starts',
+      before);
+    let back;
+    const picture = await shot(state, peer, 'movement-back', (row, draw) => {
+      back = run.motionInterval(started.input, row, 'back');
+      return back?.elapsed >= 200 && draw.actors.find(entry => entry.local)?.facing === -1;
+    }, started.drawFrame);
+    run.checkBackward(walking, back);
+    assert.equal(actor(picture.draw.input).Facing, -1, 'the look stays at the pointer');
+    await run.press(state, peer, key.shift, true);
+    try {
+      const turned = await run.committed(peer, row => actor(row)?.Movement === 'faster' && actor(row).Facing === 1,
+        'the run turns the body away from the pointer', picture.draw.drawFrame);
+      return {picture, back, turned};
+    } finally { await run.press(state, peer, key.shift, false); }
+  } finally { await run.press(state, peer, key.right, false); }
 }
 
 async function inventory(state) {
@@ -232,6 +258,11 @@ async function overlappingSelection(state, peer, joined) {
   return {pictures, cleared};
 }
 
+// The stage the drawn bow of the controlled survivor shows, as RigNames calls it: "aim" at the full draw and while the
+// pointer only aims, "recovery" from the shot to the end of its interval.
+const bowStage = draw => draw.appearance.find(art => art.kind === 'Actors'
+  && art.id === draw.input.survivors.control)?.bowStage;
+
 async function combat(state) {
   const peer = at(state), start = state.input.records.length;
   await run.enter(state, peer, 'bow');
@@ -240,22 +271,33 @@ async function combat(state) {
   const initial = await shot(state, peer, 'combat-ready', (row, draw) => actor(row)?.ArrowReady
     && item(row, 'own', 'IT-02')?.Quantity === 1 && !!row.hud && draw.crosshair);
   const bow = item(initial.draw.input, 'own', 'IT-07');
-  const before = await run.click(state, peer, point);
+  // The real button stays down over the whole draw, and only its release spends the arrow.
+  const pressed = run.last(peer).drawFrame;
+  await run.pointer(state, peer, point, 'left', true);
+  let drawn, released;
+  try {
+    drawn = await shot(state, peer, 'combat-drawn', (row, draw) => Number.isFinite(actor(row)?.DrawUntil)
+      && row.survivors.World.Elapsed >= actor(row).DrawUntil && actor(row).StrikeAt === null && actor(row).ArrowReady
+      && item(row, 'own', 'IT-02')?.Quantity === 1 && draw.crosshair && bowStage(draw) === 'aim', pressed);
+  } finally {
+    released = run.last(peer).drawFrame;
+    await run.pointer(state, peer, point, 'left', false);
+  }
   const fired = await shot(state, peer, 'combat-fired', (row, draw) => row.aim && !actor(row)?.ArrowReady
+    && actor(row).DrawAt === null && Number.isFinite(actor(row).StrikeAt)
     && !item(row, 'own', 'IT-02') && item(row, 'own', 'IT-07')?.Condition < bow.Condition
-    && draw.appearance.some(art => art.id === row.survivors.control && art.bowStage === 'recovery'), before);
+    && bowStage(draw) === 'recovery', released);
   await run.committed(peer, row => actor(row)?.StrikeAt === null, 'bow ready to test the empty attempt');
   await run.click(state, peer, point);
   const empty = await shot(state, peer, 'combat-empty', (row, draw) => row.runAction?.status === 'EmptyAmmo'
     && !actor(row)?.ArrowReady && item(row, 'own', 'IT-07')?.Condition === item(fired.draw.input, 'own', 'IT-07').Condition
-    && row.hud.Ammo === 0 && draw.crosshair && draw.appearance.some(art =>
-      art.id === row.survivors.control && art.bowStage === 'aim') && draw.controls.some(entry =>
-      named('ActionNotice')(entry) && !entry.text));
+    && actor(row).DrawAt === null && actor(row).StrikeAt === null && row.hud.Ammo === 0 && draw.crosshair && bowStage(draw) === 'aim'
+    && draw.controls.some(entry => named('ActionNotice')(entry) && !entry.text));
   await run.fixture(state, peer, {action: 'fixture-attack', Target: 'fixture.bow'});
   await run.fixture(state, peer, {action: 'fixture-step', Elapsed: 500});
   const defense = await shot(state, peer, 'combat-broken-defense', row => row.survivors.World.Defenses
     .find(entry => entry.Id === 'fixture.living-wall')?.Living === false);
-  return saved(state, 'combat', peer, start, {point}, [initial, fired, empty, defense]);
+  return saved(state, 'combat', peer, start, {point}, [initial, drawn, fired, empty, defense]);
 }
 
 async function life(state) {

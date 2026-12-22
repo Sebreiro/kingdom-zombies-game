@@ -77,11 +77,8 @@ internal static class RunProjections
                         anchor.Contact.Y,
                         Kind = anchor.Kind.ToString(),
                     }),
-            Arrows = root.Combat.Arrows.Select(selector: arrow =>
-            {
-                (decimal x, decimal y) = arrow.At(now: root.ElapsedMilliseconds);
-                return new { arrow.Id, X = x, Y = y, VelocityX = arrow.Velocity.x, VelocityY = arrow.Velocity.y };
-            }),
+            Arrows = root.Combat.Arrows.Select(selector: arrow => Arrow(arrow: arrow, now: root.ElapsedMilliseconds)),
+            Impacts = root.Combat.Marks.Select(selector: Impact),
             Sites = CampSites(root: root),
             Portals = CampPortals(root: root),
             Plants = CampPlants(root: root),
@@ -145,5 +142,42 @@ internal static class RunProjections
     {
         return RunActionDispatch.Dispatch(session: session, root: root, controller: controller, sequence: sequence,
                 kind: kind, request: request);
+    }
+
+    /// <summary>Gets one flying arrow at a moment; its velocity then tilts the drawn arrow along its path.</summary>
+    private static JsonElement Arrow(ProjectileArrow arrow, long now)
+    {
+        (decimal x, decimal y) = arrow.At(now: now);
+        (decimal x, decimal y) velocity = arrow.Path.VelocityAt(now: now);
+        return JsonSerializer.SerializeToElement(value: new
+        {
+            arrow.Id,
+            X = Short(value: x),
+            Y = Short(value: y),
+            VelocityX = Short(value: velocity.x),
+            VelocityY = Short(value: velocity.y),
+        });
+    }
+
+    /// <summary>Gets the end of one arrow: where, how fast, when, and what it met.</summary>
+    private static JsonElement Impact(ProjectileMark mark)
+    {
+        return JsonSerializer.SerializeToElement(value: new
+        {
+            Id = mark.ArrowId,
+            X = Short(value: mark.Position.x),
+            Y = Short(value: mark.Position.y),
+            VelocityX = Short(value: mark.Velocity.x),
+            VelocityY = Short(value: mark.Velocity.y),
+            Kind = mark.Kind.ToString(),
+            mark.TargetId,
+            mark.At,
+        });
+    }
+
+    // A picture needs no more than a thousandth of a subunit; the exact flight has up to 28 digits.
+    private static decimal Short(decimal value)
+    {
+        return Math.Round(d: value, decimals: 3);
     }
 }

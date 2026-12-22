@@ -199,7 +199,11 @@
       "slot": "backpack",
       "layers": [
         "IT23_Pack",
-        "IT23_Strap"
+        "IT23_Strap",
+        "IT23_Sling",
+        "IT23_Mouth",
+        "IT23_Front",
+        "IT23_Flap"
       ]
     },
     {
@@ -207,7 +211,11 @@
       "slot": "backpack",
       "layers": [
         "IT24_Pack",
-        "IT24_Strap"
+        "IT24_Strap",
+        "IT24_Sling",
+        "IT24_Mouth",
+        "IT24_Front",
+        "IT24_Flap"
       ]
     }
   ],
@@ -219,7 +227,13 @@
     "crown": [
       "crown"
     ],
-    "nockedArrow": "IT-02"
+    "nockedArrow": "IT-02",
+    "expression": [
+      "blink",
+      "strain",
+      "pain"
+    ],
+    "backpackFront": "shown instead of the backpack layers while a bag clip holds the pack in front of the body"
   },
   "icons": {
     "rule": "One icon per item in the shape of its inventory footprint; rect is [x, y, width, height] in the sheet.",
@@ -474,15 +488,15 @@
   "bindings": [
     {
       "path": "src/godot-game/content/packs/bodies-a.json",
-      "sha256": "1370e6869e653f123405aaa529a3df053e102f9cd31bf5c178e5fe35223e6371"
+      "sha256": "551d84ac374fd46d12bfc40f548ec1efd7aa74b29250cf156b98a9cab804ca47"
     },
     {
       "path": "src/godot-game/content/packs/bodies-b.json",
-      "sha256": "a70925cd8eb10ee572a8af5d09c0ae3bbf43667e65862f2c4c583309396e0b98"
+      "sha256": "08aa2fd1c1e966a7533c357506677e5a9e1da1bbcfe4a73cafb7812ac7608dbb"
     },
     {
       "path": "src/godot-game/content/packs/bodies-c.json",
-      "sha256": "9edb97cbd86f196b40f6e87c685d74364222639406e4e7fb26c9f65d2dabca91"
+      "sha256": "d63f2ddf483dc4ed4340972e36b3b7f902d13ccc375c8afea48b40f7f0110317"
     }
   ],
   "acceptance": {

@@ -1,13 +1,15 @@
 using System.Collections.Immutable;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
+using KingdomZombies.Foundation.World;
 
 namespace KingdomZombies.Foundation.Camp.Cues;
 
 /// <summary>
 /// One camp archer as the character it is drawn with (specification 17.4): the survivor body in a coat, a cap,
 /// trousers and boots with a bow in the left hand. It turns the post, the target and the seen arrows into the
-/// projected subject the character art takes, so an archer aims, releases and nocks like a survivor with a bow.
+/// projected subject the character art takes, so an archer aims, releases and nocks like a survivor with a bow. It
+/// aims along the start of the arc that meets the target, where its arrow leaves.
 /// </summary>
 internal sealed class CampArcher
 {
@@ -28,11 +30,13 @@ internal sealed class CampArcher
             _releasedAt = null;
         }
 
-        bool striking = _releasedAt is { } at && elapsed < at + post.IntervalMilliseconds;
-        _aim = target ?? (striking ? _aim : null);
+        bool striking = _releasedAt is { } start && elapsed < start + post.IntervalMilliseconds;
+        (double X, double Y) at = ((double)post.X, (double)(ground + post.HeightSubunits));
+        _aim = target is { } point ? ArrowPath.Sight(release: ArrowPath.Release(feet: at), target: point)
+                : striking ? _aim : null;
         long? strike = striking && _aim.HasValue ? _releasedAt : null;
         return new EquipmentProjectionSubject(id: post.Slot, body: RigBodies.Survivor,
-                at: ((double)post.X, (double)(ground + post.HeightSubunits)), facing: post.Facing, layers: _outfit,
+                at: at, facing: post.Facing, layers: _outfit,
                 crowned: false, hostile: false, movement: "idle", strikeAt: strike,
                 strikeUntil: strike + post.IntervalMilliseconds, aim: _aim, arrowReady: true);
     }

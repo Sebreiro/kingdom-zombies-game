@@ -258,8 +258,8 @@ public sealed class CampGuardTests
         Hostile(session: bow, id: "first", contactX: -5000);
         _ = SurvivorsMeleeTests.Equip(session: bow, id: "IT-07", slot: "left-hand");
         _ = SurvivorsMeleeTests.Equip(session: bow, id: "IT-02", slot: "right-hand", quantity: 3);
-        bow.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 1, aim: new CombatAim(x: 10000, y: 0))
-                .Status.ShouldBe(expected: CombatStatus.Accepted);
+        BowShots.Loose(session: bow, aim: new CombatAim(x: 10000, y: 0)).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
         Kind(node: Combat(session: bow, name: "Arrows").Single()).ShouldBe(expected: 0);
         CampOrderTests.RoundTrip(session: bow);
         bow.Step(elapsedMilliseconds: 200);
@@ -545,8 +545,9 @@ public sealed class CampGuardTests
         Arrows(session: pair).Select(selector: arrow => arrow.SourceId)
                 .ShouldBe(expected: [Slot0, "left.tower.2.guard-0"]);
         pair.Step(elapsedMilliseconds: 1000);
-        ProjectileImpact kill = Impacts(session: pair).ShouldHaveSingleItem();
-        (kill.ArrowId, kill.Hit.ShouldNotBeNull().Lethal).ShouldBe(expected: (1L, true));
+        ProjectileImpact[] ends = [.. Impacts(session: pair)];
+        ends.Select(selector: impact => (impact.ArrowId, impact.TargetId, impact.Hit?.Lethal)).ShouldBe(
+                expected: [(1L, "hostile-a", true), (2L, RunProjectiles.GroundId, null)]);
         Root(session: pair).Combat.FatalHits.ShouldHaveSingleItem().SourceId.ShouldBe(expected: Slot0);
     }
 
@@ -649,8 +650,8 @@ public sealed class CampGuardTests
         _ = SurvivorsMeleeTests.Equip(session: hunter, id: "IT-02", slot: "right-hand", quantity: 3);
         CampSafetyTests.Seed(session: hunter, edit: root => Animal(root: root, x: -35_600));
         Hostile(session: hunter, id: "hostile-a", contactX: -36_000);
-        hunter.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 1, aim: new CombatAim(x: -36_000, y: 0))
-                .Status.ShouldBe(expected: CombatStatus.Accepted);
+        BowShots.Loose(session: hunter, aim: BowShots.Raised(session: hunter, x: -36_000, y: 0)).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
         hunter.Step(elapsedMilliseconds: 1000);
         hunter.Step(elapsedMilliseconds: 1000);
         Health(session: hunter, id: "hostile-a").ShouldBe(expected: 100);

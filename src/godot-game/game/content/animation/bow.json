@@ -8,9 +8,9 @@
   ],
   "kind": "rig-bow",
   "generator": "src/godot-game/tools/character-rig/generate.cjs",
-  "prepareSeconds": 0.2,
-  "releaseFraction": 0.1,
-  "nockFraction": 0.5,
+  "prepareSeconds": 0.75,
+  "releaseSeconds": 0.045,
+  "nockFraction": 0.42,
   "releaseSound": "AU-06",
   "impactSound": "AU-07",
   "fallback": "usable-melee-then-fists",
@@ -20,9 +20,21 @@
     -1.571,
     1.571
   ],
-  "aim": "each bow clip covers the aim range across its length; the draw blends the hold clip into the drawn clip",
+  "aim": "each bow clip covers the aim range across its length; the draw blends through the stages of the draw",
   "clips": {
     "bow_hold_front": {
+      "seconds": 1,
+      "loop": false
+    },
+    "bow_draw_1_front": {
+      "seconds": 1,
+      "loop": false
+    },
+    "bow_draw_2_front": {
+      "seconds": 1,
+      "loop": false
+    },
+    "bow_draw_3_front": {
       "seconds": 1,
       "loop": false
     },
@@ -31,6 +43,18 @@
       "loop": false
     },
     "bow_hold_back": {
+      "seconds": 1,
+      "loop": false
+    },
+    "bow_draw_1_back": {
+      "seconds": 1,
+      "loop": false
+    },
+    "bow_draw_2_back": {
+      "seconds": 1,
+      "loop": false
+    },
+    "bow_draw_3_back": {
       "seconds": 1,
       "loop": false
     },
@@ -49,7 +73,22 @@
       "BowBack"
     ],
     "seek": "ActSeek",
-    "mix": "UpperMix"
+    "mix": "UpperMix",
+    "wholeBody": {
+      "draw": [
+        "FullBowFront",
+        "FullBowBack"
+      ],
+      "seek": "FullSeek",
+      "mix": "FullMix"
+    },
+    "stages": {
+      "hold": 0,
+      "draw_1": 0.25,
+      "draw_2": 0.5,
+      "draw_3": 0.75,
+      "drawn": 1
+    }
   },
   "hands": {
     "left": "bow_back",
@@ -62,19 +101,19 @@
     },
     {
       "path": "src/godot-game/content/config/combat.json",
-      "sha256": "c6610cc69731cd196490c26e381d92b7508f6487b96714bef8c4e96c2a478145"
+      "sha256": "ae34c60bd0917d853a4ea308484cccc167a9ebd5edec2c9f2f34a09bc03fed5a"
     },
     {
       "path": "src/godot-game/content/packs/bodies-a.json",
-      "sha256": "1370e6869e653f123405aaa529a3df053e102f9cd31bf5c178e5fe35223e6371"
+      "sha256": "551d84ac374fd46d12bfc40f548ec1efd7aa74b29250cf156b98a9cab804ca47"
     },
     {
       "path": "src/godot-game/content/packs/bodies-b.json",
-      "sha256": "a70925cd8eb10ee572a8af5d09c0ae3bbf43667e65862f2c4c583309396e0b98"
+      "sha256": "08aa2fd1c1e966a7533c357506677e5a9e1da1bbcfe4a73cafb7812ac7608dbb"
     },
     {
       "path": "src/godot-game/content/packs/bodies-c.json",
-      "sha256": "9edb97cbd86f196b40f6e87c685d74364222639406e4e7fb26c9f65d2dabca91"
+      "sha256": "d63f2ddf483dc4ed4340972e36b3b7f902d13ccc375c8afea48b40f7f0110317"
     }
   ],
   "acceptance": {

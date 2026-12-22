@@ -10,5 +10,5 @@ test('the inherited keyboard procedure follows the actual native scene neighbors
     const neighbor=nodes.get(current).match(new RegExp(property+' = NodePath\\("\\.\\./([^"/]+)"\\)'));assert.ok(neighbor,current+'/'+property);current=neighbor[1];
   }
   await require('../gameplay-checks/menu-navigation.cjs').check(send,async()=>{observations++;return {focusedControl:current};},(value,label)=>assert.ok(value,label));
-  assert.equal(current,'Start');assert.equal(shift,false);assert.equal(observations,20);
+  assert.equal(current,'Start');assert.equal(shift,false);assert.equal(observations,24);
 });

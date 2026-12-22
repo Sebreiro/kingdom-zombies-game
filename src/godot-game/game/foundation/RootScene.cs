@@ -8,7 +8,10 @@ using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Camp.Tabs;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Sound;
+using KingdomZombies.Foundation.Sound.Players;
 using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
 
@@ -19,10 +22,13 @@ internal sealed class RootScene : IDisposable
 {
     public void Dispose()
     {
+        _runMenu.Dispose();
         _camp.Dispose();
         _inventory.Dispose();
         _hud.Dispose();
         _campAudio.Dispose();
+        Sound.EffectsChanged = null;
+        _sound.Dispose();
         _campCues.Dispose();
         _spectator.Dispose();
         _worldInput.Dispose();
@@ -31,7 +37,8 @@ internal sealed class RootScene : IDisposable
     }
 
     internal RootScene(Control root, MainThreadGateway gateway, FoundationInput input,
-            Func<FoundationCoordinator?> coordinator, Func<IInputWorkspace?> workspace)
+            Func<FoundationCoordinator?> coordinator, Func<IInputWorkspace?> workspace, Action leave,
+            Action quit)
     {
         _gateway = gateway;
         _workspace = workspace;
@@ -42,23 +49,33 @@ internal sealed class RootScene : IDisposable
         FoundationCampCopy copy = CampCopyLoader.Load(gateway: gateway);
         _camp = new FoundationCampWindow(root: root, gateway: gateway, coordinator: coordinator,
                 inventory: _inventory, copy: copy);
+        Sound = SoundBuses.Open(gateway: gateway);
         _campAudio = CampAudioPlayer.Load(gateway: gateway);
+        _sound = GameSound.Load(gateway: gateway);
+        Sound.EffectsChanged = _sound.PlaySample;
         _campCues = new FoundationCampCues(root: root, gateway: gateway, copy: copy);
+        _bag = new FoundationBagWorkspace(panels: _camp, halt: _worldInput.Halt,
+                submit: open => _ = coordinator()?.SubmitBag(open: open));
         _hud = new FoundationHud(root: root, gateway: gateway, copy: copy, open: () =>
         {
-            if (_camp.Handle(command: InputWorkspaceCommand.Inventory))
+            if (_bag.Handle(command: InputWorkspaceCommand.Inventory))
             {
                 _worldInput.Refresh(popup: false);
                 _worldInput.Move();
             }
         });
+        _runMenu = new FoundationRunMenu(root: root, gateway: gateway, input: input, sound: Sound, panels: _bag,
+                coordinator: coordinator, leave: leave, quit: quit);
     }
 
     internal bool CanDrive => _spectator.State.CanDrive;
 
     internal string? ReachHint => _camp.ReachHint;
 
-    internal IInputWorkspace Workspace => _camp;
+    /// <summary>Gets the volumes of this computer; every player of sounds or music uses its buses.</summary>
+    internal SoundSettings Sound { get; }
+
+    internal IInputWorkspace Workspace => _runMenu;
 
     internal void AttachWorld(Node2D world)
     {
@@ -75,6 +92,16 @@ internal sealed class RootScene : IDisposable
         return _worldInput.HandleKey(key: key);
     }
 
+    /// <summary>
+    /// Keeps the sound page current and moves the music and every character sound on; it runs in every frame, in the
+    /// start menu too.
+    /// </summary>
+    internal void Listen(Control root, double delta, long now)
+    {
+        _runMenu.Observe(now: now);
+        _sound.Advance(parent: root, delta: delta, taken: _campAudio.Playing);
+    }
+
     internal void LoseFocus()
     {
         _inventory.LoseFocus();
@@ -84,6 +111,16 @@ internal sealed class RootScene : IDisposable
     internal void Move()
     {
         _worldInput.Move();
+    }
+
+    internal bool OpenMenu()
+    {
+        return _runMenu.TryOpen();
+    }
+
+    internal void OpenSound()
+    {
+        _runMenu.OpenSound();
     }
 
     internal void ProjectCues(Control root, Node2D world, FoundationCoordinator coordinator,
@@ -98,9 +135,16 @@ internal sealed class RootScene : IDisposable
                 viewportWidth: viewportWidth);
         _campAudio.ObserveWork(readback: readback, local: local, parent: root);
         _campAudio.Interface(keys: _camp.Sounds.Take(), parent: root);
-        _hud.Observe(readback: readback, coordinator: coordinator, browsing: _workspace()?.CapturesWorld == true,
-                now: now, visible: _spectator.State.CanDrive, capture: _camp.CaptureReason);
+        _hud.Observe(readback: readback, coordinator: coordinator,
+                browsing: _bag.Opening || _workspace()?.CapturesWorld == true, now: now,
+                visible: _spectator.State.CanDrive, capture: _camp.CaptureReason);
         _campAudio.Observe(readback: readback, parent: root);
+        if (_appearance?.Drawn is { } frame)
+        {
+            _sound.Hear(frame: frame, beats: _appearance.Beats.Take(), world: readback?.World, local: local,
+                    camera: frame.Origin + WorldCamera.At(worldOffsetX: world.Position.X,
+                            viewportWidth: viewportWidth) * 1_000 / FoundationSpectator.PixelsPerUnit);
+        }
     }
 
     internal void ProjectWorld(Node2D world, FoundationCoordinator coordinator, FoundationSnapshot snapshot,
@@ -114,6 +158,14 @@ internal sealed class RootScene : IDisposable
                 connected: _spectator.State.CanDrive && !coordinator.WaitingForHost, now: now);
         _inventory.UpdateTargetMarker(world: world);
         (double x, double y)? aim = _worldInput.Point(readback: readback, frame: _appearance?.Frame);
+        if (_bag.Observe(control: (control?.generation ?? 0, _spectator.State.CanDrive
+                && !coordinator.WaitingForHost), actor: _worldInput.Actor, elapsed: _appearance?.Frame?.Elapsed ?? 0,
+                deeds: _worldInput.Deeds, now: now))
+        {
+            _worldInput.Refresh(popup: false);
+            _worldInput.Move();
+        }
+
         FoundationView.ProjectCamera(world: world, snapshot: snapshot, bindingId: coordinator.BindingId,
                 gateway: _gateway, camera: _spectator.State.Camera);
         if (readback is not null && (readback.World.HasValue || _appearance is not null))
@@ -124,7 +176,6 @@ internal sealed class RootScene : IDisposable
             }
             else
             {
-                _appearance.RetiredLocal = _spectator.State.RetiredSurvivor;
                 _appearance.Project(readback: readback, local: coordinator.LocalRunControl?.survivorId, aim: aim);
             }
         }
@@ -152,15 +203,18 @@ internal sealed class RootScene : IDisposable
                 inventoryDetails: _inventory.FocusDetailsVisible, hud: _hud.Current, spectator: _spectator.State,
                 itemPress: _inventory.LastPress, clock: _hud.Clock, cues: _campAudio.Played,
                 camp: _camp.Observation, worldCues: _campCues.Visible, cueShown: _campCues.Shown,
-                campArt: _appearance?.CampArt);
+                campArt: _appearance?.CampArt, runMenu: _runMenu.Describe, sounds: _sound.Observe);
     }
 
     internal void Reset()
     {
+        _runMenu.Reset();
+        _bag.Reset();
         _camp.Release();
         _inventory.Release();
         _hud.Hide();
         _campAudio.Reset();
+        _sound.Reset();
         _campCues.Hide();
         _campCues.Reset();
         _spectator.Reset();
@@ -171,7 +225,8 @@ internal sealed class RootScene : IDisposable
 
     internal bool Route(InputEvent input)
     {
-        return _camp.Input(input: input);
+        _worldInput.Notice(input: input);
+        return _runMenu.Route(input: input) || (!_runMenu.Open && _camp.Input(input: input));
     }
 
     private readonly MainThreadGateway _gateway;
@@ -179,9 +234,12 @@ internal sealed class RootScene : IDisposable
     private readonly FoundationWorldInput _worldInput;
     private readonly FoundationInventoryWorkspace _inventory;
     private readonly FoundationCampWindow _camp;
+    private readonly FoundationBagWorkspace _bag;
     private readonly CampAudioPlayer _campAudio;
+    private readonly GameSound _sound;
     private readonly FoundationCampCues _campCues;
     private readonly FoundationHud _hud;
     private readonly FoundationSpectatorPanel _spectator;
+    private readonly FoundationRunMenu _runMenu;
     private FoundationAppearance? _appearance;
 }

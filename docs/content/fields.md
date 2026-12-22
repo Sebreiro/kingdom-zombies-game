@@ -651,13 +651,14 @@ Scope: host balance / shared authored definitions
 
 | JSON pointer | Type | Meaning | Unit | Shipped default | Allowed | Dependencies | Source |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `` | object | Complete survivors authored configuration | document | children below; exact container SHA256 80a191f394a692688e31de1017ecb340d79ed552508aad1fef6952edb9bed3dc | {"additionalFields":false} | ["Source section 4.1"] | {"document":"specs/0.1/initial-spec.md","section":"4.1","evidence":"### 4.1 Character attributes — proposed baseline"} |
+| `` | object | Complete survivors authored configuration | document | children below; exact container SHA256 6f5775e2cd5a1dd507709ddedc6e35eb9d23e80912458b7715f23f72c6b743fa | {"additionalFields":false} | ["Source section 4.1"] | {"document":"specs/0.1/initial-spec.md","section":"4.1","evidence":"### 4.1 Character attributes — proposed baseline"} |
 | `/id` | string | Stable data-domain or item identity | identity | "DT-03" | {"choices":["DT-03"]} | ["Source section 4.1"] | {"document":"specs/0.1/initial-spec.md","section":"4.1","evidence":"### 4.1 Character attributes — proposed baseline"} |
 | `/version` | number | Authored format revision | revision | 1 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 4.1"] | {"document":"specs/0.1/initial-spec.md","section":"4.1","evidence":"### 4.1 Character attributes — proposed baseline"} |
 | `/maximumHealth` | number | Survivor health ceiling | health | 100 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 4.1"] | {"document":"specs/0.1/initial-spec.md","section":"4.1","evidence":"### 4.1 Character attributes — proposed baseline"} |
 | `/maximumStamina` | number | Survivor stamina ceiling | stamina | 100 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 4.1"] | {"document":"specs/0.1/initial-spec.md","section":"4.1","evidence":"### 4.1 Character attributes — proposed baseline"} |
 | `/walkSpeedUnitsPerSecond` | number | Unloaded ground walking speed | u/second | 3 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 4.1"] | {"document":"specs/0.1/initial-spec.md","section":"4.1","evidence":"### 4.1 Character attributes — proposed baseline"} |
 | `/sprintSpeedUnitsPerSecond` | number | Unloaded ground sprinting speed | u/second | 5 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 4.1"] | {"document":"specs/0.1/initial-spec.md","section":"4.1","evidence":"### 4.1 Character attributes — proposed baseline"} |
+| `/backwardSpeedUnitsPerSecond` | number | Unloaded ground speed against the faced side | u/second | 2 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 4.1"] | {"document":"specs/0.1/initial-spec.md","section":"4.1","evidence":"&#124; Backward walk speed &#124; 2 u per second, facing away from the direction of travel; no sprint &#124;"} |
 | `/jumpHeightUnits` | number | Maximum level-ground jump height | u | 1.5 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 4.1"] | {"document":"specs/0.1/initial-spec.md","section":"4.1","evidence":"### 4.1 Character attributes — proposed baseline"} |
 | `/jumpAirborneSeconds` | number | Level-ground airborne jump duration | seconds | 0.8 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 4.1"] | {"document":"specs/0.1/initial-spec.md","section":"4.1","evidence":"### 4.1 Character attributes — proposed baseline"} |
 | `/airWalkControlMultiplier` | number | Air control as fraction of ground walking control | ratio | 0.75 | {"minimum":0.000001,"maximum":1,"integer":false} | ["Source section 4.1"] | {"document":"specs/0.1/initial-spec.md","section":"4.1","evidence":"### 4.1 Character attributes — proposed baseline"} |
@@ -883,7 +884,7 @@ Scope: host balance / shared authored definitions
 | `/definitions/6/rotatable` | boolean | Outer footprint permits a quarter-turn rotation | boolean | true | {"choices":[true]} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Bow &#124; 2×4 &#124; 1 &#124; 1.2 kg &#124; Bow-hand item &#124;"} |
 | `/definitions/6/slot` | string | Compatible worn slot or either logical hand; null means stored only | slot | "either-logical-hand" | {"choices":["either-logical-hand"]} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Bow &#124; 2×4 &#124; 1 &#124; 1.2 kg &#124; Bow-hand item &#124;"} |
 | `/definitions/6/storage` | null | Internal grid width then height; null means no internal storage | cells | null | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Bow &#124; 2×4 &#124; 1 &#124; 1.2 kg &#124; Bow-hand item &#124;"} |
-| `/definitions/6/conditionMaximum` | number | Maximum durability; null means item never wears out | durability | 160 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
+| `/definitions/6/conditionMaximum` | number | Maximum durability; null means item never wears out | durability | 160 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
 | `/definitions/6/appearance` | object | Production survivor/body and outfit bindings | reference-group | children below; exact container SHA256 5a9fc0942d4fee4384caa5d3885006e5273008b596a4e76e83617a032d141886 | {"additionalFields":false} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Bow &#124; 2×4 &#124; 1 &#124; 1.2 kg &#124; Bow-hand item &#124;"} |
 | `/definitions/6/appearance/pack` | string | Existing body production pack relative to Godot project | resource-path | "content/packs/items-01-10.json" | {} | ["Source section 5.3"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Bow &#124; 2×4 &#124; 1 &#124; 1.2 kg &#124; Bow-hand item &#124;"} |
 | `/definitions/6/appearance/item` | string | Exact item definition reference | item-reference | "IT-07" | {} | ["packs/items-01-10.json","packs/items-11-24.json"] | {"document":"specs/0.1/initial-spec.md","section":"5.3","evidence":"&#124; Bow &#124; 2×4 &#124; 1 &#124; 1.2 kg &#124; Bow-hand item &#124;"} |
@@ -1287,7 +1288,7 @@ Scope: host balance / shared authored definitions
 
 | JSON pointer | Type | Meaning | Unit | Shipped default | Allowed | Dependencies | Source |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `` | object | Complete combat authored configuration | document | children below; exact container SHA256 dfe1b2020891a9da21132ea99ed7c035cb77aeb4c775d59380b1b20b0eb0ffeb | {"additionalFields":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"Melee weapons lose one durability per successful weapon strike; bows lose one per shot. A dual attack wears each weapon that successfully hits. No critical hits, headshots, penetration, or bleeding are required in 0.1."} |
+| `` | object | Complete combat authored configuration | document | children below; exact container SHA256 a1bd5e9bbe35b086ddda0098b5bd4661baae5c7a6e5e24b5c5acc3957c46c355 | {"additionalFields":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"Melee weapons lose one durability per successful weapon strike; bows lose one per shot. A dual attack wears each weapon that successfully hits. No critical hits, headshots, penetration, or bleeding are required in 0.1."} |
 | `/id` | string | Stable data-domain or item identity | identity | "DT-05" | {"choices":["DT-05"]} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"Melee weapons lose one durability per successful weapon strike; bows lose one per shot. A dual attack wears each weapon that successfully hits. No critical hits, headshots, penetration, or bleeding are required in 0.1."} |
 | `/version` | number | Authored format revision | revision | 1 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"Melee weapons lose one durability per successful weapon strike; bows lose one per shot. A dual attack wears each weapon that successfully hits. No critical hits, headshots, penetration, or bleeding are required in 0.1."} |
 | `/attacks` | array | Survivor fists five weapon profiles and spitter natural attack | attack-list | children below; exact container SHA256 c2c2e7fe406f9ec7fe48d9a708edb165aaf2c53f3a782d8b377c435d734cf99b | {"minItems":7,"maxItems":7} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"Melee weapons lose one durability per successful weapon strike; bows lose one per shot. A dual attack wears each weapon that successfully hits. No critical hits, headshots, penetration, or bleeding are required in 0.1."} |
@@ -1341,16 +1342,16 @@ Scope: host balance / shared authored definitions
 | `/attacks/4/projectile` | null | Projectile profile ID; null for melee | projectile-reference | null | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Metal bat &#124; 32 &#124; 1.1 s &#124; 1.6 u melee &#124; 10 &#124; 220 &#124;"} |
 | `/attacks/4/releaseSound` | string | Required attack/release event obligation | sound-obligation | "AU-03" | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Metal bat &#124; 32 &#124; 1.1 s &#124; 1.6 u melee &#124; 10 &#124; 220 &#124;"} |
 | `/attacks/4/impactSound` | string | Required hit-event obligation | sound-obligation | "AU-04" | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Metal bat &#124; 32 &#124; 1.1 s &#124; 1.6 u melee &#124; 10 &#124; 220 &#124;"} |
-| `/attacks/5` | object | Survivor fists five weapon profiles and spitter natural attack (ordinal entry 5) | attack-list | children below; exact container SHA256 49525b2e4f4bb5f0642a0165f5afa27d7ba42db674f1a3a7670efa8e4c491738 | {"additionalFields":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/attacks/5/attackId` | string | Stable local attack profile identity | attack-identity | "weapon.bow" | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/attacks/5/itemRef` | string | Weapon definition, null for natural attacks | item-reference | "IT-07" | {} | ["packs/items-01-10.json","packs/items-11-24.json"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/attacks/5/damage` | number | Raw damage before per-hit armor reduction | health/hit | 22 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/attacks/5/intervalSeconds` | number | Minimum time between attacks | seconds | 1.2 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/attacks/5/reachUnits` | null | Maximum melee reach or spit targeting range; null for bow ballistic flight | u | null | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/attacks/5/staminaCost` | number | Stamina spent for this attack | stamina/attack | 6 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/attacks/5/projectile` | string | Projectile profile ID; null for melee | projectile-reference | "arrow" | {"choices":["arrow"]} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/attacks/5/releaseSound` | string | Required attack/release event obligation | sound-obligation | "AU-06" | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/attacks/5/impactSound` | string | Required hit-event obligation | sound-obligation | "AU-07" | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
+| `/attacks/5` | object | Survivor fists five weapon profiles and spitter natural attack (ordinal entry 5) | attack-list | children below; exact container SHA256 49525b2e4f4bb5f0642a0165f5afa27d7ba42db674f1a3a7670efa8e4c491738 | {"additionalFields":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/attacks/5/attackId` | string | Stable local attack profile identity | attack-identity | "weapon.bow" | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/attacks/5/itemRef` | string | Weapon definition, null for natural attacks | item-reference | "IT-07" | {} | ["packs/items-01-10.json","packs/items-11-24.json"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/attacks/5/damage` | number | Raw damage before per-hit armor reduction | health/hit | 22 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/attacks/5/intervalSeconds` | number | Minimum time between attacks | seconds | 1.2 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/attacks/5/reachUnits` | null | Maximum melee reach or spit targeting range; null for bow ballistic flight | u | null | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/attacks/5/staminaCost` | number | Stamina spent for this attack | stamina/attack | 6 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/attacks/5/projectile` | string | Projectile profile ID; null for melee | projectile-reference | "arrow" | {"choices":["arrow"]} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/attacks/5/releaseSound` | string | Required attack/release event obligation | sound-obligation | "AU-06" | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/attacks/5/impactSound` | string | Required hit-event obligation | sound-obligation | "AU-07" | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
 | `/attacks/6` | object | Survivor fists five weapon profiles and spitter natural attack (ordinal entry 6) | attack-list | children below; exact container SHA256 9e48480d0251757e13e8ead1a1d884934e4b73921111263b168b0d88d504437e | {"additionalFields":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Spitter natural spit &#124; 12 &#124; 3 s &#124; Range 16 u; speed 8 u/s; lifetime 3 s &#124; 6 &#124; Not an item &#124;"} |
 | `/attacks/6/attackId` | string | Stable local attack profile identity | attack-identity | "spitter.spit" | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Spitter natural spit &#124; 12 &#124; 3 s &#124; Range 16 u; speed 8 u/s; lifetime 3 s &#124; 6 &#124; Not an item &#124;"} |
 | `/attacks/6/itemRef` | null | Weapon definition, null for natural attacks | item-reference | null | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Spitter natural spit &#124; 12 &#124; 3 s &#124; Range 16 u; speed 8 u/s; lifetime 3 s &#124; 6 &#124; Not an item &#124;"} |
@@ -1361,21 +1362,27 @@ Scope: host balance / shared authored definitions
 | `/attacks/6/projectile` | string | Projectile profile ID; null for melee | projectile-reference | "spit" | {"choices":["spit"]} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Spitter natural spit &#124; 12 &#124; 3 s &#124; Range 16 u; speed 8 u/s; lifetime 3 s &#124; 6 &#124; Not an item &#124;"} |
 | `/attacks/6/releaseSound` | string | Required attack/release event obligation | sound-obligation | "AU-08" | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Spitter natural spit &#124; 12 &#124; 3 s &#124; Range 16 u; speed 8 u/s; lifetime 3 s &#124; 6 &#124; Not an item &#124;"} |
 | `/attacks/6/impactSound` | string | Required hit-event obligation | sound-obligation | "AU-04" | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Spitter natural spit &#124; 12 &#124; 3 s &#124; Range 16 u; speed 8 u/s; lifetime 3 s &#124; 6 &#124; Not an item &#124;"} |
-| `/projectiles` | array | Arrow and natural-spit flight and collision profiles | projectile-list | children below; exact container SHA256 bc0b73dd43cb090019599818cbcdc33451124877b94c58457864985861f2a6f2 | {"minItems":2,"maxItems":2} | ["Source section 4.2"] | {"document":"specs/0.1/initial-spec.md","section":"4.2","evidence":"- Melee attacks strike in the facing direction. Bows follow the mouse and fire manually."} |
-| `/projectiles/0` | object | Arrow and natural-spit flight and collision profiles (ordinal entry 0) | projectile-list | children below; exact container SHA256 f64bc8051f2e25c0eba570637ba6b6531d76b6bd9d7b86a435e6c26ef854390f | {"additionalFields":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/projectiles/0/projectileId` | string | Stable local projectile profile identity | projectile-identity | "arrow" | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/projectiles/0/speedUnitsPerSecond` | number | Projectile flight speed | u/second | 25 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/projectiles/0/lifetimeSeconds` | number | Maximum projectile lifetime before removal | seconds | 2 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/projectiles/0/targetRangeUnits` | null | Spitter targeting limit, null for ballistic bow targeting | u | null | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/projectiles/0/stopAtTerrain` | boolean | Projectiles stop at solid terrain | boolean | true | {"choices":[true]} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/projectiles/0/stopAtFirstEligibleHit` | boolean | Projectile ends at first eligible hit | boolean | true | {"choices":[true]} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/projectiles/0/alliedPassThrough` | boolean | Friendly arrows pass allies and camp defenses | boolean | true | {"choices":[true]} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/projectiles/0/recoverable` | boolean | Fired projectiles never produce recoverable ammunition | boolean | false | {"choices":[false]} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/projectiles/0/areaDamage` | boolean | Spit and arrow hits have no area damage | boolean | false | {"choices":[false]} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/projectiles/0/lingeringEffect` | boolean | Spit has no persistent gameplay hazard | boolean | false | {"choices":[false]} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 2 s &#124; 6 &#124; 160 &#124;"} |
-| `/projectiles/1` | object | Arrow and natural-spit flight and collision profiles (ordinal entry 1) | projectile-list | children below; exact container SHA256 e1f76987e637e654a5d767764b068f7a90ab3e551f0f79b764e567636ac09266 | {"additionalFields":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Spitter natural spit &#124; 12 &#124; 3 s &#124; Range 16 u; speed 8 u/s; lifetime 3 s &#124; 6 &#124; Not an item &#124;"} |
+| `/bowDraw` | object | How long a player draws the bow and what a short draw costs | policy | children below; exact container SHA256 a75bf62f7dc852768145e20e7a4c884c78f8102b554b6f85bf58391514cf8913 | {"additionalFields":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/bowDraw/fullDrawSeconds` | number | Time from the start of the draw to full power | seconds | 0.8 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/bowDraw/minimumSpeedFraction` | number | Share of the full arrow speed of an undrawn shot | ratio | 0.3 | {"minimum":0.000001,"maximum":1,"integer":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/bowDraw/startAfterIntervalFraction` | number | Share of the attack interval that passes before the next draw can start | ratio | 0.5 | {"minimum":0,"maximum":1,"integer":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/projectiles` | array | Arrow and natural-spit flight and collision profiles | projectile-list | children below; exact container SHA256 f626ad01b7fe9ec4599fc25dd39daccc28c1fe11fcfd145c37acb2823adb007a | {"minItems":2,"maxItems":2} | ["Source section 4.2"] | {"document":"specs/0.1/initial-spec.md","section":"4.2","evidence":"- Melee attacks strike in the facing direction. Bows follow the mouse and fire manually."} |
+| `/projectiles/0` | object | Arrow and natural-spit flight and collision profiles (ordinal entry 0) | projectile-list | children below; exact container SHA256 401ba70a5d6796ceefad49761dc36b5633841df7da9829ad815c744aa9dafb5e | {"additionalFields":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/projectiles/0/projectileId` | string | Stable local projectile profile identity | projectile-identity | "arrow" | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/projectiles/0/speedUnitsPerSecond` | number | Projectile flight speed | u/second | 25 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/projectiles/0/gravityUnitsPerSecondSquared` | number | Downward acceleration in flight; 0 flies straight | u/second2 | 11.2 | {"minimum":0,"maximum":1000000,"integer":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/projectiles/0/lifetimeSeconds` | number | Maximum projectile lifetime before removal | seconds | 4 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/projectiles/0/targetRangeUnits` | null | Spitter targeting limit, null for ballistic bow targeting | u | null | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/projectiles/0/stopAtTerrain` | boolean | Projectiles stop at solid terrain | boolean | true | {"choices":[true]} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/projectiles/0/stopAtFirstEligibleHit` | boolean | Projectile ends at first eligible hit | boolean | true | {"choices":[true]} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/projectiles/0/alliedPassThrough` | boolean | Friendly arrows pass allies and camp defenses | boolean | true | {"choices":[true]} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/projectiles/0/recoverable` | boolean | Fired projectiles never produce recoverable ammunition | boolean | false | {"choices":[false]} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/projectiles/0/areaDamage` | boolean | Spit and arrow hits have no area damage | boolean | false | {"choices":[false]} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/projectiles/0/lingeringEffect` | boolean | Spit has no persistent gameplay hazard | boolean | false | {"choices":[false]} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Bow &#124; 22 &#124; 1.2 s &#124; Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed &#124; 6 &#124; 160 &#124;"} |
+| `/projectiles/1` | object | Arrow and natural-spit flight and collision profiles (ordinal entry 1) | projectile-list | children below; exact container SHA256 35fd82e4c91831b68969f912e153e85b95f1ed6cc7d5edec2608512f8fd76dcf | {"additionalFields":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Spitter natural spit &#124; 12 &#124; 3 s &#124; Range 16 u; speed 8 u/s; lifetime 3 s &#124; 6 &#124; Not an item &#124;"} |
 | `/projectiles/1/projectileId` | string | Stable local projectile profile identity | projectile-identity | "spit" | {} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Spitter natural spit &#124; 12 &#124; 3 s &#124; Range 16 u; speed 8 u/s; lifetime 3 s &#124; 6 &#124; Not an item &#124;"} |
 | `/projectiles/1/speedUnitsPerSecond` | number | Projectile flight speed | u/second | 8 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Spitter natural spit &#124; 12 &#124; 3 s &#124; Range 16 u; speed 8 u/s; lifetime 3 s &#124; 6 &#124; Not an item &#124;"} |
+| `/projectiles/1/gravityUnitsPerSecondSquared` | number | Downward acceleration in flight; 0 flies straight | u/second2 | 0 | {"minimum":0,"maximum":1000000,"integer":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Spitter natural spit &#124; 12 &#124; 3 s &#124; Range 16 u; speed 8 u/s; lifetime 3 s &#124; 6 &#124; Not an item &#124;"} |
 | `/projectiles/1/lifetimeSeconds` | number | Maximum projectile lifetime before removal | seconds | 3 | {"minimum":0.000001,"maximum":1000000,"integer":false} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Spitter natural spit &#124; 12 &#124; 3 s &#124; Range 16 u; speed 8 u/s; lifetime 3 s &#124; 6 &#124; Not an item &#124;"} |
 | `/projectiles/1/targetRangeUnits` | number | Spitter targeting limit, null for ballistic bow targeting | u | 16 | {"minimum":0.000001,"maximum":1000000,"integer":true} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Spitter natural spit &#124; 12 &#124; 3 s &#124; Range 16 u; speed 8 u/s; lifetime 3 s &#124; 6 &#124; Not an item &#124;"} |
 | `/projectiles/1/stopAtTerrain` | boolean | Projectiles stop at solid terrain | boolean | true | {"choices":[true]} | ["Source section 4.3"] | {"document":"specs/0.1/initial-spec.md","section":"4.3","evidence":"&#124; Spitter natural spit &#124; 12 &#124; 3 s &#124; Range 16 u; speed 8 u/s; lifetime 3 s &#124; 6 &#124; Not an item &#124;"} |
@@ -3551,7 +3558,7 @@ Scope: player-local preferences
 
 | JSON pointer | Type | Meaning | Unit | Shipped default | Allowed | Dependencies | Source |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `` | object | local-preferences document baseline | record | children below; exact container SHA256 d7e9a54962486ea74edf95926db3e66e2cc0b44b8e1ea27505a37d128fb71c77 | {} | ["specs/0.1/initial-spec.md#12.3","src/godot-game/content/config/local-preferences.json"] | {"document":"specs/0.1/initial-spec.md","section":"12.3","evidence":"Each field must have a name, purpose, unit, default, valid range/choices, and relevant relationships. Each item/role/archetype needs a stable identifier and readable label. The shipped configuration must contain a complete working baseline, not missing entries that rely on hidden balance constants."} |
+| `` | object | local-preferences document baseline | record | children below; exact container SHA256 ad958e5aa2a3f1768169e1d57a1bcc37dfd2bb6a9a6302ea40c75ccb627dbb1b | {} | ["specs/0.1/initial-spec.md#12.3","src/godot-game/content/config/local-preferences.json"] | {"document":"specs/0.1/initial-spec.md","section":"12.3","evidence":"Each field must have a name, purpose, unit, default, valid range/choices, and relevant relationships. Each item/role/archetype needs a stable identifier and readable label. The shipped configuration must contain a complete working baseline, not missing entries that rely on hidden balance constants."} |
 | `/id` | string | local-preferences /id baseline | ordinal-policy-or-identity | "DT-25" | {"choices":["DT-25"]} | ["specs/0.1/initial-spec.md#12.3","src/godot-game/content/config/local-preferences.json/id"] | {"document":"specs/0.1/initial-spec.md","section":"12.3","evidence":"Each field must have a name, purpose, unit, default, valid range/choices, and relevant relationships. Each item/role/archetype needs a stable identifier and readable label. The shipped configuration must contain a complete working baseline, not missing entries that rely on hidden balance constants."} |
 | `/version` | number | local-preferences /version baseline | count | 1 | {"minimum":0,"maximum":1000000,"integer":true} | ["specs/0.1/initial-spec.md#12.3","src/godot-game/content/config/local-preferences.json/version"] | {"document":"specs/0.1/initial-spec.md","section":"12.3","evidence":"Each field must have a name, purpose, unit, default, valid range/choices, and relevant relationships. Each item/role/archetype needs a stable identifier and readable label. The shipped configuration must contain a complete working baseline, not missing entries that rely on hidden balance constants."} |
 | `/scope` | string | local-preferences /scope baseline | ordinal-policy-or-identity | "player-local-only" | {"choices":["player-local-only"]} | ["specs/0.1/initial-spec.md#12.3","src/godot-game/content/config/local-preferences.json/scope"] | {"document":"specs/0.1/initial-spec.md","section":"12.3","evidence":"Each field must have a name, purpose, unit, default, valid range/choices, and relevant relationships. Each item/role/archetype needs a stable identifier and readable label. The shipped configuration must contain a complete working baseline, not missing entries that rely on hidden balance constants."} |
@@ -3574,10 +3581,11 @@ Scope: player-local preferences
 | `/display/uiScalePercent` | number | local-preferences /display/uiScalePercent baseline | percent | 100 | {"minimum":0,"maximum":150,"integer":true} | ["specs/0.1/initial-spec.md#13.2","src/godot-game/content/config/local-preferences.json/display"] | {"document":"specs/0.1/initial-spec.md","section":"13.2","evidence":"All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."} |
 | `/display/minimumUiScalePercent` | number | local-preferences /display/minimumUiScalePercent baseline | percent | 80 | {"minimum":0,"maximum":150,"integer":true} | ["specs/0.1/initial-spec.md#13.2","src/godot-game/content/config/local-preferences.json/display"] | {"document":"specs/0.1/initial-spec.md","section":"13.2","evidence":"All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."} |
 | `/display/maximumUiScalePercent` | number | local-preferences /display/maximumUiScalePercent baseline | percent | 150 | {"minimum":0,"maximum":150,"integer":true} | ["specs/0.1/initial-spec.md#13.2","src/godot-game/content/config/local-preferences.json/display"] | {"document":"specs/0.1/initial-spec.md","section":"13.2","evidence":"All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."} |
-| `/audio` | object | local-preferences /audio baseline | record | children below; exact container SHA256 dfd73a548daa72626874021a710f8d0a70bed0e55e160a0fa4411a5d17c391e6 | {} | ["specs/0.1/initial-spec.md#13.4","src/godot-game/content/config/local-preferences.json/audio"] | {"document":"specs/0.1/initial-spec.md","section":"13.4","evidence":"Required coverage includes footsteps, melee swings/impacts, bow shots/impacts, spit, zombie attack/death cues, player damage/death, construction/repair, tree clearing, recruitment/payment, inventory actions, food use/sale, nightfall, retaliation, portal destruction, victory/defeat, and environmental ambience."} |
+| `/audio` | object | local-preferences /audio baseline | record | children below; exact container SHA256 c8a8bfae321e29d8b901ff3a47cc6a51e3b60f9d6d0392c98faa5a6de97da82b | {} | ["specs/0.1/initial-spec.md#13.4","src/godot-game/content/config/local-preferences.json/audio"] | {"document":"specs/0.1/initial-spec.md","section":"13.4","evidence":"Required coverage includes footsteps, melee swings/impacts, bow shots/impacts, spit, zombie attack/death cues, player damage/death, construction/repair, tree clearing, recruitment/payment, inventory actions, food use/sale, nightfall, retaliation, portal destruction, victory/defeat, and environmental ambience."} |
 | `/audio/masterPercent` | number | local-preferences /audio/masterPercent baseline | percent | 80 | {"minimum":0,"maximum":100,"integer":true} | ["specs/0.1/initial-spec.md#13.4","src/godot-game/content/config/local-preferences.json/audio"] | {"document":"specs/0.1/initial-spec.md","section":"13.4","evidence":"Required coverage includes footsteps, melee swings/impacts, bow shots/impacts, spit, zombie attack/death cues, player damage/death, construction/repair, tree clearing, recruitment/payment, inventory actions, food use/sale, nightfall, retaliation, portal destruction, victory/defeat, and environmental ambience."} |
 | `/audio/effectsPercent` | number | local-preferences /audio/effectsPercent baseline | percent | 80 | {"minimum":0,"maximum":100,"integer":true} | ["specs/0.1/initial-spec.md#13.4","src/godot-game/content/config/local-preferences.json/audio"] | {"document":"specs/0.1/initial-spec.md","section":"13.4","evidence":"Required coverage includes footsteps, melee swings/impacts, bow shots/impacts, spit, zombie attack/death cues, player damage/death, construction/repair, tree clearing, recruitment/payment, inventory actions, food use/sale, nightfall, retaliation, portal destruction, victory/defeat, and environmental ambience."} |
 | `/audio/ambiencePercent` | number | local-preferences /audio/ambiencePercent baseline | percent | 60 | {"minimum":0,"maximum":100,"integer":true} | ["specs/0.1/initial-spec.md#13.4","src/godot-game/content/config/local-preferences.json/audio"] | {"document":"specs/0.1/initial-spec.md","section":"13.4","evidence":"Required coverage includes footsteps, melee swings/impacts, bow shots/impacts, spit, zombie attack/death cues, player damage/death, construction/repair, tree clearing, recruitment/payment, inventory actions, food use/sale, nightfall, retaliation, portal destruction, victory/defeat, and environmental ambience."} |
+| `/audio/musicPercent` | number | local-preferences /audio/musicPercent baseline | percent | 50 | {"minimum":0,"maximum":100,"integer":true} | ["specs/0.1/initial-spec.md#13.4","src/godot-game/content/config/local-preferences.json/audio"] | {"document":"specs/0.1/initial-spec.md","section":"13.4","evidence":"Required coverage includes footsteps, melee swings/impacts, bow shots/impacts, spit, zombie attack/death cues, player damage/death, construction/repair, tree clearing, recruitment/payment, inventory actions, food use/sale, nightfall, retaliation, portal destruction, victory/defeat, and environmental ambience."} |
 | `/audio/minimumPercent` | number | local-preferences /audio/minimumPercent baseline | percent | 0 | {"minimum":0,"maximum":100,"integer":true} | ["specs/0.1/initial-spec.md#13.4","src/godot-game/content/config/local-preferences.json/audio"] | {"document":"specs/0.1/initial-spec.md","section":"13.4","evidence":"Required coverage includes footsteps, melee swings/impacts, bow shots/impacts, spit, zombie attack/death cues, player damage/death, construction/repair, tree clearing, recruitment/payment, inventory actions, food use/sale, nightfall, retaliation, portal destruction, victory/defeat, and environmental ambience."} |
 | `/audio/maximumPercent` | number | local-preferences /audio/maximumPercent baseline | percent | 100 | {"minimum":0,"maximum":100,"integer":true} | ["specs/0.1/initial-spec.md#13.4","src/godot-game/content/config/local-preferences.json/audio"] | {"document":"specs/0.1/initial-spec.md","section":"13.4","evidence":"Required coverage includes footsteps, melee swings/impacts, bow shots/impacts, spit, zombie attack/death cues, player damage/death, construction/repair, tree clearing, recruitment/payment, inventory actions, food use/sale, nightfall, retaliation, portal destruction, victory/defeat, and environmental ambience."} |
 | `/audio/independent` | boolean | local-preferences /audio/independent baseline | boolean | true | {"choices":[true]} | ["specs/0.1/initial-spec.md#13.4","src/godot-game/content/config/local-preferences.json/audio"] | {"document":"specs/0.1/initial-spec.md","section":"13.4","evidence":"Required coverage includes footsteps, melee swings/impacts, bow shots/impacts, spit, zombie attack/death cues, player damage/death, construction/repair, tree clearing, recruitment/payment, inventory actions, food use/sale, nightfall, retaliation, portal destruction, victory/defeat, and environmental ambience."} |
@@ -4857,7 +4865,7 @@ Each row identifies a structural field in the actual support resource. Array ind
 
 ### src/godot-game/content/animation/bow.json
 
-Source SHA256: `2b33f829b6b28eae2fe84aeb836802699b862b4fcef9f69cd90ce6f5e2e2a50e`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `f9a8127a74d242d5802c35f28c4a4248a3878894f283f5a891cadff0f642335d`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -4869,9 +4877,9 @@ Source SHA256: `2b33f829b6b28eae2fe84aeb836802699b862b4fcef9f69cd90ce6f5e2e2a50e
 | `/obligations/*` | string | "AN-07" |
 | `/kind` | string | "rig-bow" |
 | `/generator` | string | "src/godot-game/tools/character-rig/generate.cjs" |
-| `/prepareSeconds` | number | 0.2 |
-| `/releaseFraction` | number | 0.1 |
-| `/nockFraction` | number | 0.5 |
+| `/prepareSeconds` | number | 0.75 |
+| `/releaseSeconds` | number | 0.045 |
+| `/nockFraction` | number | 0.42 |
 | `/releaseSound` | string | "AU-06" |
 | `/impactSound` | string | "AU-07" |
 | `/fallback` | string | "usable-melee-then-fists" |
@@ -4879,17 +4887,35 @@ Source SHA256: `2b33f829b6b28eae2fe84aeb836802699b862b4fcef9f69cd90ce6f5e2e2a50e
 | `/clock` | string | "explicit-elapsed-only" |
 | `/aimRangeRadians` | array | complete children below |
 | `/aimRangeRadians/*` | number | -1.571 |
-| `/aim` | string | "each bow clip covers the aim range across its length; the draw blends the hold clip into the drawn clip" |
+| `/aim` | string | "each bow clip covers the aim range across its length; the draw blends through the stages of the draw" |
 | `/clips` | object | complete children below |
 | `/clips/bow_hold_front` | object | complete children below |
 | `/clips/bow_hold_front/seconds` | number | 1 |
 | `/clips/bow_hold_front/loop` | boolean | false |
+| `/clips/bow_draw_1_front` | object | complete children below |
+| `/clips/bow_draw_1_front/seconds` | number | 1 |
+| `/clips/bow_draw_1_front/loop` | boolean | false |
+| `/clips/bow_draw_2_front` | object | complete children below |
+| `/clips/bow_draw_2_front/seconds` | number | 1 |
+| `/clips/bow_draw_2_front/loop` | boolean | false |
+| `/clips/bow_draw_3_front` | object | complete children below |
+| `/clips/bow_draw_3_front/seconds` | number | 1 |
+| `/clips/bow_draw_3_front/loop` | boolean | false |
 | `/clips/bow_drawn_front` | object | complete children below |
 | `/clips/bow_drawn_front/seconds` | number | 1 |
 | `/clips/bow_drawn_front/loop` | boolean | false |
 | `/clips/bow_hold_back` | object | complete children below |
 | `/clips/bow_hold_back/seconds` | number | 1 |
 | `/clips/bow_hold_back/loop` | boolean | false |
+| `/clips/bow_draw_1_back` | object | complete children below |
+| `/clips/bow_draw_1_back/seconds` | number | 1 |
+| `/clips/bow_draw_1_back/loop` | boolean | false |
+| `/clips/bow_draw_2_back` | object | complete children below |
+| `/clips/bow_draw_2_back/seconds` | number | 1 |
+| `/clips/bow_draw_2_back/loop` | boolean | false |
+| `/clips/bow_draw_3_back` | object | complete children below |
+| `/clips/bow_draw_3_back/seconds` | number | 1 |
+| `/clips/bow_draw_3_back/loop` | boolean | false |
 | `/clips/bow_drawn_back` | object | complete children below |
 | `/clips/bow_drawn_back/seconds` | number | 1 |
 | `/clips/bow_drawn_back/loop` | boolean | false |
@@ -4900,6 +4926,17 @@ Source SHA256: `2b33f829b6b28eae2fe84aeb836802699b862b4fcef9f69cd90ce6f5e2e2a50e
 | `/tree/draw/*` | string | "BowFront" |
 | `/tree/seek` | string | "ActSeek" |
 | `/tree/mix` | string | "UpperMix" |
+| `/tree/wholeBody` | object | complete children below |
+| `/tree/wholeBody/draw` | array | complete children below |
+| `/tree/wholeBody/draw/*` | string | "FullBowFront" |
+| `/tree/wholeBody/seek` | string | "FullSeek" |
+| `/tree/wholeBody/mix` | string | "FullMix" |
+| `/tree/stages` | object | complete children below |
+| `/tree/stages/hold` | number | 0 |
+| `/tree/stages/draw_1` | number | 0.25 |
+| `/tree/stages/draw_2` | number | 0.5 |
+| `/tree/stages/draw_3` | number | 0.75 |
+| `/tree/stages/drawn` | number | 1 |
 | `/hands` | object | complete children below |
 | `/hands/left` | string | "bow_back" |
 | `/hands/right` | string | "bow_front" |
@@ -4914,7 +4951,7 @@ Source SHA256: `2b33f829b6b28eae2fe84aeb836802699b862b4fcef9f69cd90ce6f5e2e2a50e
 
 ### src/godot-game/content/animation/fits-a.json
 
-Source SHA256: `c0a3eed10dc35866776999d099be347a9954e25316e926318575b039fa6f3e7e`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `f349279f3b4d4bce1996586c13ae872549d8a37fe10ea365fd8f2168775f819f`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -4941,6 +4978,9 @@ Source SHA256: `c0a3eed10dc35866776999d099be347a9954e25316e926318575b039fa6f3e7e
 | `/props/crown` | array | complete children below |
 | `/props/crown/*` | string | "crown" |
 | `/props/nockedArrow` | string | "IT-02" |
+| `/props/expression` | array | complete children below |
+| `/props/expression/*` | string | "blink" |
+| `/props/backpackFront` | string | "shown instead of the backpack layers while a bag clip holds the pack in front of the body" |
 | `/icons` | object | complete children below |
 | `/icons/rule` | string | "One icon per item in the shape of its inventory footprint; rect is [x, y, width, height] in the sheet." |
 | `/icons/pixelsPerCell` | number | 64 |
@@ -4956,7 +4996,7 @@ Source SHA256: `c0a3eed10dc35866776999d099be347a9954e25316e926318575b039fa6f3e7e
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/path` | string | "src/godot-game/content/packs/bodies-a.json" |
-| `/bindings/*/sha256` | string | "1370e6869e653f123405aaa529a3df053e102f9cd31bf5c178e5fe35223e6371" |
+| `/bindings/*/sha256` | string | "551d84ac374fd46d12bfc40f548ec1efd7aa74b29250cf156b98a9cab804ca47" |
 | `/acceptance` | object | complete children below |
 | `/acceptance/visual` | string | "pending" |
 | `/acceptance/humanApproval` | null | null |
@@ -4964,7 +5004,7 @@ Source SHA256: `c0a3eed10dc35866776999d099be347a9954e25316e926318575b039fa6f3e7e
 
 ### src/godot-game/content/animation/locomotion-melee.json
 
-Source SHA256: `1d5328a21fda24ecd68d8e2c9812eeb86ea071a594e433def68ba06017ebd397`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `9472177fa6a7b30f4c823ddc72543d2c55cc6929cb5038f2ba34d746a3343efa`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -4984,13 +5024,41 @@ Source SHA256: `1d5328a21fda24ecd68d8e2c9812eeb86ea071a594e433def68ba06017ebd397
 | `/timing/gameplayEvents` | number | 0 |
 | `/timing/meleeDurations` | string | "fractions-of-configured-accepted-interval" |
 | `/timing/source` | string | "content/config/combat.json" |
-| `/timing/contactFraction` | number | 0.32 |
-| `/timing/flinchSeconds` | number | 0.25 |
-| `/timing/gait` | string | "the cycle turns with the distance covered; walk, jog and run blend by speed" |
+| `/timing/contactFraction` | object | complete children below |
+| `/timing/contactFraction/punch` | number | 0.18 |
+| `/timing/contactFraction/thrust` | number | 0.18 |
+| `/timing/contactFraction/swing` | number | 0.21 |
+| `/timing/contactFraction/second` | number | 0.49 |
+| `/timing/workContactSeconds` | object | complete children below |
+| `/timing/workContactSeconds/hammer` | number | 0.5 |
+| `/timing/workContactSeconds/chop` | number | 0.45 |
+| `/timing/packFrontSeconds` | object | complete children below |
+| `/timing/packFrontSeconds/bag_open` | number | 0.2 |
+| `/timing/packFrontSeconds/bag_close` | number | 0.24 |
+| `/timing/flinchSeconds` | object | complete children below |
+| `/timing/flinchSeconds/from` | number | 0.02 |
+| `/timing/flinchSeconds/peak` | number | 0.07 |
+| `/timing/flinchSeconds/until` | number | 0.3 |
+| `/timing/gait` | string | "the cycle turns with the distance covered; walk, jog and run blend by speed; phase 0: near foot down" |
 | `/clips` | object | complete children below |
 | `/clips/idle` | object | complete children below |
-| `/clips/idle/seconds` | number | 3 |
+| `/clips/idle/seconds` | number | 6 |
 | `/clips/idle/loop` | boolean | true |
+| `/clips/idle_tired` | object | complete children below |
+| `/clips/idle_tired/seconds` | number | 6 |
+| `/clips/idle_tired/loop` | boolean | true |
+| `/clips/idle_ready` | object | complete children below |
+| `/clips/idle_ready/seconds` | number | 6 |
+| `/clips/idle_ready/loop` | boolean | true |
+| `/clips/fidget_a` | object | complete children below |
+| `/clips/fidget_a/seconds` | number | 3.2 |
+| `/clips/fidget_a/loop` | boolean | false |
+| `/clips/fidget_b` | object | complete children below |
+| `/clips/fidget_b/seconds` | number | 3.2 |
+| `/clips/fidget_b/loop` | boolean | false |
+| `/clips/fidget_c` | object | complete children below |
+| `/clips/fidget_c/seconds` | number | 3.2 |
+| `/clips/fidget_c/loop` | boolean | false |
 | `/clips/walk` | object | complete children below |
 | `/clips/walk/seconds` | number | 1 |
 | `/clips/walk/loop` | boolean | true |
@@ -5000,54 +5068,90 @@ Source SHA256: `1d5328a21fda24ecd68d8e2c9812eeb86ea071a594e433def68ba06017ebd397
 | `/clips/run` | object | complete children below |
 | `/clips/run/seconds` | number | 1 |
 | `/clips/run/loop` | boolean | true |
+| `/clips/back` | object | complete children below |
+| `/clips/back/seconds` | number | 1 |
+| `/clips/back/loop` | boolean | true |
+| `/clips/turn` | object | complete children below |
+| `/clips/turn/seconds` | number | 1 |
+| `/clips/turn/loop` | boolean | false |
+| `/clips/skid` | object | complete children below |
+| `/clips/skid/seconds` | number | 0.3 |
+| `/clips/skid/loop` | boolean | false |
 | `/clips/jump` | object | complete children below |
 | `/clips/jump/seconds` | number | 0.8 |
 | `/clips/jump/loop` | boolean | false |
-| `/clips/strike_none_punch` | object | complete children below |
-| `/clips/strike_none_punch/seconds` | number | 1 |
-| `/clips/strike_none_punch/loop` | boolean | false |
-| `/clips/strike_none_thrust` | object | complete children below |
-| `/clips/strike_none_thrust/seconds` | number | 1 |
-| `/clips/strike_none_thrust/loop` | boolean | false |
-| `/clips/strike_none_swing` | object | complete children below |
-| `/clips/strike_none_swing/seconds` | number | 1 |
-| `/clips/strike_none_swing/loop` | boolean | false |
-| `/clips/strike_punch_none` | object | complete children below |
-| `/clips/strike_punch_none/seconds` | number | 1 |
-| `/clips/strike_punch_none/loop` | boolean | false |
-| `/clips/strike_punch_punch` | object | complete children below |
-| `/clips/strike_punch_punch/seconds` | number | 1 |
-| `/clips/strike_punch_punch/loop` | boolean | false |
-| `/clips/strike_punch_thrust` | object | complete children below |
-| `/clips/strike_punch_thrust/seconds` | number | 1 |
-| `/clips/strike_punch_thrust/loop` | boolean | false |
-| `/clips/strike_punch_swing` | object | complete children below |
-| `/clips/strike_punch_swing/seconds` | number | 1 |
-| `/clips/strike_punch_swing/loop` | boolean | false |
-| `/clips/strike_thrust_none` | object | complete children below |
-| `/clips/strike_thrust_none/seconds` | number | 1 |
-| `/clips/strike_thrust_none/loop` | boolean | false |
-| `/clips/strike_thrust_punch` | object | complete children below |
-| `/clips/strike_thrust_punch/seconds` | number | 1 |
-| `/clips/strike_thrust_punch/loop` | boolean | false |
-| `/clips/strike_thrust_thrust` | object | complete children below |
-| `/clips/strike_thrust_thrust/seconds` | number | 1 |
-| `/clips/strike_thrust_thrust/loop` | boolean | false |
-| `/clips/strike_thrust_swing` | object | complete children below |
-| `/clips/strike_thrust_swing/seconds` | number | 1 |
-| `/clips/strike_thrust_swing/loop` | boolean | false |
-| `/clips/strike_swing_none` | object | complete children below |
-| `/clips/strike_swing_none/seconds` | number | 1 |
-| `/clips/strike_swing_none/loop` | boolean | false |
-| `/clips/strike_swing_punch` | object | complete children below |
-| `/clips/strike_swing_punch/seconds` | number | 1 |
-| `/clips/strike_swing_punch/loop` | boolean | false |
-| `/clips/strike_swing_thrust` | object | complete children below |
-| `/clips/strike_swing_thrust/seconds` | number | 1 |
-| `/clips/strike_swing_thrust/loop` | boolean | false |
-| `/clips/strike_swing_swing` | object | complete children below |
-| `/clips/strike_swing_swing/seconds` | number | 1 |
-| `/clips/strike_swing_swing/loop` | boolean | false |
+| `/clips/land` | object | complete children below |
+| `/clips/land/seconds` | number | 0.3 |
+| `/clips/land/loop` | boolean | false |
+| `/clips/strike_right_punch_a` | object | complete children below |
+| `/clips/strike_right_punch_a/seconds` | number | 1 |
+| `/clips/strike_right_punch_a/loop` | boolean | false |
+| `/clips/strike_right_punch_b` | object | complete children below |
+| `/clips/strike_right_punch_b/seconds` | number | 1 |
+| `/clips/strike_right_punch_b/loop` | boolean | false |
+| `/clips/strike_right_swing_a` | object | complete children below |
+| `/clips/strike_right_swing_a/seconds` | number | 1 |
+| `/clips/strike_right_swing_a/loop` | boolean | false |
+| `/clips/strike_right_swing_b` | object | complete children below |
+| `/clips/strike_right_swing_b/seconds` | number | 1 |
+| `/clips/strike_right_swing_b/loop` | boolean | false |
+| `/clips/strike_right_thrust_a` | object | complete children below |
+| `/clips/strike_right_thrust_a/seconds` | number | 1 |
+| `/clips/strike_right_thrust_a/loop` | boolean | false |
+| `/clips/strike_right_thrust_b` | object | complete children below |
+| `/clips/strike_right_thrust_b/seconds` | number | 1 |
+| `/clips/strike_right_thrust_b/loop` | boolean | false |
+| `/clips/strike_left_punch_a` | object | complete children below |
+| `/clips/strike_left_punch_a/seconds` | number | 1 |
+| `/clips/strike_left_punch_a/loop` | boolean | false |
+| `/clips/strike_left_punch_b` | object | complete children below |
+| `/clips/strike_left_punch_b/seconds` | number | 1 |
+| `/clips/strike_left_punch_b/loop` | boolean | false |
+| `/clips/strike_left_swing_a` | object | complete children below |
+| `/clips/strike_left_swing_a/seconds` | number | 1 |
+| `/clips/strike_left_swing_a/loop` | boolean | false |
+| `/clips/strike_left_swing_b` | object | complete children below |
+| `/clips/strike_left_swing_b/seconds` | number | 1 |
+| `/clips/strike_left_swing_b/loop` | boolean | false |
+| `/clips/strike_left_thrust_a` | object | complete children below |
+| `/clips/strike_left_thrust_a/seconds` | number | 1 |
+| `/clips/strike_left_thrust_a/loop` | boolean | false |
+| `/clips/strike_left_thrust_b` | object | complete children below |
+| `/clips/strike_left_thrust_b/seconds` | number | 1 |
+| `/clips/strike_left_thrust_b/loop` | boolean | false |
+| `/clips/strike_both_thrust_thrust` | object | complete children below |
+| `/clips/strike_both_thrust_thrust/seconds` | number | 1 |
+| `/clips/strike_both_thrust_thrust/loop` | boolean | false |
+| `/clips/strike_both_thrust_swing` | object | complete children below |
+| `/clips/strike_both_thrust_swing/seconds` | number | 1 |
+| `/clips/strike_both_thrust_swing/loop` | boolean | false |
+| `/clips/strike_both_swing_thrust` | object | complete children below |
+| `/clips/strike_both_swing_thrust/seconds` | number | 1 |
+| `/clips/strike_both_swing_thrust/loop` | boolean | false |
+| `/clips/strike_both_swing_swing` | object | complete children below |
+| `/clips/strike_both_swing_swing/seconds` | number | 1 |
+| `/clips/strike_both_swing_swing/loop` | boolean | false |
+| `/clips/spit` | object | complete children below |
+| `/clips/spit/seconds` | number | 1 |
+| `/clips/spit/loop` | boolean | false |
+| `/clips/bag_open` | object | complete children below |
+| `/clips/bag_open/seconds` | number | 0.55 |
+| `/clips/bag_open/loop` | boolean | false |
+| `/clips/bag_search` | object | complete children below |
+| `/clips/bag_search/seconds` | number | 2 |
+| `/clips/bag_search/loop` | boolean | true |
+| `/clips/bag_close` | object | complete children below |
+| `/clips/bag_close/seconds` | number | 0.4 |
+| `/clips/bag_close/loop` | boolean | false |
+| `/clips/pocket_open` | object | complete children below |
+| `/clips/pocket_open/seconds` | number | 0.55 |
+| `/clips/pocket_open/loop` | boolean | false |
+| `/clips/pocket_search` | object | complete children below |
+| `/clips/pocket_search/seconds` | number | 2 |
+| `/clips/pocket_search/loop` | boolean | true |
+| `/clips/pocket_close` | object | complete children below |
+| `/clips/pocket_close/seconds` | number | 0.4 |
+| `/clips/pocket_close/loop` | boolean | false |
 | `/clips/hammer` | object | complete children below |
 | `/clips/hammer/seconds` | number | 1 |
 | `/clips/hammer/loop` | boolean | true |
@@ -5063,14 +5167,11 @@ Source SHA256: `1d5328a21fda24ecd68d8e2c9812eeb86ea071a594e433def68ba06017ebd397
 | `/clips/eat` | object | complete children below |
 | `/clips/eat/seconds` | number | 1 |
 | `/clips/eat/loop` | boolean | false |
-| `/clips/spit` | object | complete children below |
-| `/clips/spit/seconds` | number | 1 |
-| `/clips/spit/loop` | boolean | false |
 | `/clips/sit` | object | complete children below |
-| `/clips/sit/seconds` | number | 3 |
+| `/clips/sit/seconds` | number | 4 |
 | `/clips/sit/loop` | boolean | true |
 | `/clips/gather` | object | complete children below |
-| `/clips/gather/seconds` | number | 1 |
+| `/clips/gather/seconds` | number | 2 |
 | `/clips/gather/loop` | boolean | true |
 | `/clips/death` | object | complete children below |
 | `/clips/death/seconds` | number | 1 |
@@ -5078,18 +5179,40 @@ Source SHA256: `1d5328a21fda24ecd68d8e2c9812eeb86ea071a594e433def68ba06017ebd397
 | `/clips/flinch` | object | complete children below |
 | `/clips/flinch/seconds` | number | 0.1 |
 | `/clips/flinch/loop` | boolean | false |
+| `/clips/tired` | object | complete children below |
+| `/clips/tired/seconds` | number | 0.1 |
+| `/clips/tired/loop` | boolean | false |
+| `/clips/lean` | object | complete children below |
+| `/clips/lean/seconds` | number | 0.1 |
+| `/clips/lean/loop` | boolean | false |
 | `/tree` | object | complete children below |
 | `/tree/locomotion` | object | complete children below |
 | `/tree/locomotion/transition` | string | "Loco" |
 | `/tree/locomotion/inputs` | array | complete children below |
 | `/tree/locomotion/inputs/*` | string | "idle" |
-| `/tree/locomotion/gaitBlend` | string | "Gait" |
+| `/tree/locomotion/fadeSeconds` | number | 0.1 |
+| `/tree/locomotion/idleBlend` | object | complete children below |
+| `/tree/locomotion/idleBlend/node` | string | "Idle" |
+| `/tree/locomotion/idleBlend/points` | object | complete children below |
+| `/tree/locomotion/idleBlend/points/idle_tired` | number | -1 |
+| `/tree/locomotion/idleBlend/points/idle` | number | 0 |
+| `/tree/locomotion/idleBlend/points/idle_ready` | number | 1 |
+| `/tree/locomotion/gaitBlend` | object | complete children below |
+| `/tree/locomotion/gaitBlend/node` | string | "Gait" |
+| `/tree/locomotion/gaitBlend/points` | object | complete children below |
+| `/tree/locomotion/gaitBlend/points/walk` | number | 0 |
+| `/tree/locomotion/gaitBlend/points/jog` | number | 1 |
+| `/tree/locomotion/gaitBlend/points/run` | number | 2 |
+| `/tree/locomotion/fidgets` | object | complete children below |
+| `/tree/locomotion/fidgets/transition` | string | "Fidget" |
+| `/tree/locomotion/fidgets/inputs` | array | complete children below |
+| `/tree/locomotion/fidgets/inputs/*` | string | "fidget_a" |
 | `/tree/locomotion/seeks` | array | complete children below |
 | `/tree/locomotion/seeks/*` | string | "IdleSeek" |
 | `/tree/upperBody` | object | complete children below |
 | `/tree/upperBody/transition` | string | "Act" |
 | `/tree/upperBody/inputs` | array | complete children below |
-| `/tree/upperBody/inputs/*` | string | "strike_none_punch" |
+| `/tree/upperBody/inputs/*` | string | "strike_right_punch_a" |
 | `/tree/upperBody/seek` | string | "ActSeek" |
 | `/tree/upperBody/mix` | string | "UpperMix" |
 | `/tree/fullBody` | object | complete children below |
@@ -5099,6 +5222,8 @@ Source SHA256: `1d5328a21fda24ecd68d8e2c9812eeb86ea071a594e433def68ba06017ebd397
 | `/tree/fullBody/seek` | string | "FullSeek" |
 | `/tree/fullBody/mix` | string | "FullMix" |
 | `/tree/additive` | object | complete children below |
+| `/tree/additive/lean` | string | "Lean" |
+| `/tree/additive/tired` | string | "Tired" |
 | `/tree/additive/flinch` | string | "Flinch" |
 | `/strikeStyles` | object | complete children below |
 | `/strikeStyles/IT-03` | string | "thrust" |
@@ -5106,7 +5231,14 @@ Source SHA256: `1d5328a21fda24ecd68d8e2c9812eeb86ea071a594e433def68ba06017ebd397
 | `/strikeStyles/IT-05` | string | "swing" |
 | `/strikeStyles/IT-06` | string | "swing" |
 | `/strikeStyles/empty` | string | "punch" |
-| `/strikeStyles/clip` | string | "strike_<right hand style>_<left hand style>" |
+| `/strikeStyles/clip` | string | "strike_<right&#124;left>_<style>_<a&#124;b>" |
+| `/strikeStyles/both` | string | "strike_both_<right hand style>_<left hand style>" |
+| `/strikeStyles/alternate` | string | "a and b take turns; the empty hand never joins an armed one" |
+| `/inventory` | object | complete children below |
+| `/inventory/clips` | array | complete children below |
+| `/inventory/clips/*` | string | "bag_open" |
+| `/inventory/withBackpack` | string | "bag" |
+| `/inventory/withoutBackpack` | string | "pocket" |
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/path` | string | "src/godot-game/content/config/items.json" |
@@ -5118,7 +5250,7 @@ Source SHA256: `1d5328a21fda24ecd68d8e2c9812eeb86ea071a594e433def68ba06017ebd397
 
 ### src/godot-game/content/animation/work-special.json
 
-Source SHA256: `f15271a06ab2116ed2f23e70bf451a1dd24247fc737b25652ed8238f576e09fb`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `58e1e60fe22339d3edca5c1dfb1c4465af31193cc9dc75a47459c463e1d338d0`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5175,6 +5307,7 @@ Source SHA256: `f15271a06ab2116ed2f23e70bf451a1dd24247fc737b25652ed8238f576e09fb
 | `/spit` | object | complete children below |
 | `/spit/projectileId` | string | "spit" |
 | `/spit/speedUnitsPerSecond` | number | 8 |
+| `/spit/gravityUnitsPerSecondSquared` | number | 0 |
 | `/spit/lifetimeSeconds` | number | 3 |
 | `/spit/targetRangeUnits` | number | 16 |
 | `/spit/stopAtTerrain` | boolean | true |
@@ -5308,6 +5441,74 @@ Source SHA256: `375b8199b0b8b0ff168f6cb5894cf5139bcbdb97fc081c4bee0329bcfe948d05
 | `/acceptance/finalNativeMix` | string | "pending-04-32" |
 | `/acceptance/noMusicOrDialogueBank` | boolean | true |
 | `/acceptance/existingContextSensitiveConsumerRoutes` | string | "pending-04-23-classification" |
+
+### src/godot-game/content/audio/generated.json
+
+Source SHA256: `575efa0853c0952feef459a00b076c82bae46f48b0040d95b3469d3a1ae29388`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+
+| Field shape | Type | Default/example and allowed representation |
+| --- | --- | --- |
+| `` | object | complete children below |
+| `/schemaVersion` | number | 1 |
+| `/id` | string | "generated-audio" |
+| `/version` | number | 1 |
+| `/bank` | object | complete children below |
+| `/bank/path` | string | "assets/audio/character.res" |
+| `/bank/bytes` | number | 2827654 |
+| `/bank/sha256` | string | "955de7e01617e96ceed0fe9b4da975195a898aa07843cd9a4a05828e20fcd783" |
+| `/bank/format` | string | "qoa" |
+| `/bank/rate` | number | 44100 |
+| `/bank/channels` | number | 1 |
+| `/cues` | array | complete children below |
+| `/cues/*` | object | complete children below |
+| `/cues/*/id` | string | "step.ground.walk" |
+| `/cues/*/use` | string | "Heel contact of a walking step on dirt, grass and leaves" |
+| `/cues/*/gain` | number | 0.62 |
+| `/cues/*/pitch` | number | 0.06 |
+| `/cues/*/spread` | number | 0.2 |
+| `/cues/*/samples` | array | complete children below |
+| `/cues/*/samples/*` | object | complete children below |
+| `/cues/*/samples/*/id` | string | "step.ground.walk.1" |
+| `/cues/*/samples/*/offset` | number | 23591 |
+| `/cues/*/samples/*/length` | number | 6000 |
+| `/cues/*/samples/*/frames` | number | 14798 |
+| `/cues/*/samples/*/sha256` | string | "a8f40d678ec69b951945aa0d9d45d19794973437b83fb58010dc90299483c10a" |
+| `/music` | array | complete children below |
+| `/music/*` | object | complete children below |
+| `/music/*/id` | string | "music.day" |
+| `/music/*/use` | string | "Day and dawn in the camp and outside, while nobody is in danger" |
+| `/music/*/path` | string | "assets/audio/music-day.res" |
+| `/music/*/bytes` | number | 3309273 |
+| `/music/*/sha256` | string | "eaa0944814f934645e5b3cd03c0cb449dbd94b50c8cc8da8e064c79d7bff68dc" |
+| `/music/*/format` | string | "qoa" |
+| `/music/*/rate` | number | 24000 |
+| `/music/*/channels` | number | 2 |
+| `/music/*/offset` | number | 277 |
+| `/music/*/length` | number | 3308912 |
+| `/music/*/frames` | number | 4096064 |
+| `/music/*/loopStart` | number | 0 |
+| `/music/*/loopEnd` | number | 4096000 |
+| `/music/*/gain` | number | 0.95 |
+| `/music/*/key` | string | "F major" |
+| `/music/*/beatsPerMinute` | number | 56.25 |
+| `/music/*/beatsPerBar` | number | 4 |
+| `/music/*/bars` | number | 40 |
+| `/ambience` | array | complete children below |
+| `/ambience/*` | object | complete children below |
+| `/ambience/*/id` | string | "ambience.day" |
+| `/ambience/*/use` | string | "Day outside: soft wind in grass and leaves" |
+| `/ambience/*/path` | string | "assets/audio/ambience-day.res" |
+| `/ambience/*/bytes` | number | 775953 |
+| `/ambience/*/sha256` | string | "801b07329ac2ddff0134f93e58065b5eeb8b45615824305163356d3aaafe2cce" |
+| `/ambience/*/format` | string | "qoa" |
+| `/ambience/*/rate` | number | 24000 |
+| `/ambience/*/channels` | number | 2 |
+| `/ambience/*/offset` | number | 277 |
+| `/ambience/*/length` | number | 775592 |
+| `/ambience/*/frames` | number | 960064 |
+| `/ambience/*/loopStart` | number | 0 |
+| `/ambience/*/loopEnd` | number | 960000 |
+| `/ambience/*/gain` | number | 0.7 |
 
 ### src/godot-game/content/expected-obligations.json
 
@@ -5814,7 +6015,7 @@ Source SHA256: `2e107c4ef6eb57262a8f571a1226b694f552a15b806117bcb67e6be7ddfda069
 
 ### src/godot-game/content/packs/bodies-a.json
 
-Source SHA256: `1370e6869e653f123405aaa529a3df053e102f9cd31bf5c178e5fe35223e6371`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `551d84ac374fd46d12bfc40f548ec1efd7aa74b29250cf156b98a9cab804ca47`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5832,15 +6033,25 @@ Source SHA256: `1370e6869e653f123405aaa529a3df053e102f9cd31bf5c178e5fe35223e6371
 | `/bodies/*/name` | string | "Survivor" |
 | `/bodies/*/scene` | object | complete children below |
 | `/bodies/*/scene/path` | string | "res://assets/characters/rig/ch01.tscn" |
-| `/bodies/*/scene/sha256` | string | "ef95986caf3761fd41d5415797de702f4d3ddb8080e7d2e5716f44d280565b4c" |
+| `/bodies/*/scene/sha256` | string | "e128a548737655193ce9efa8a6b6a85a9a0bf60c0bc3828a7d72b9cd624dc147" |
 | `/bodies/*/sheet` | object | complete children below |
 | `/bodies/*/sheet/path` | string | "res://assets/characters/rig/ch01.svg" |
-| `/bodies/*/sheet/sha256` | string | "7dcc23c9d71fe2c70f3b45f770d928a123ccd6aa3c726f6df39f96df47cdbbcb" |
+| `/bodies/*/sheet/sha256` | string | "2f7e3662f61a928516dccbd13286b1c0aa1c79981174c1ed03a0ebcdc42e762d" |
 | `/bodies/*/heightUnits` | number | 2.008 |
 | `/bodies/*/strideUnits` | object | complete children below |
-| `/bodies/*/strideUnits/walk` | number | 1.172 |
-| `/bodies/*/strideUnits/jog` | number | 1.569 |
-| `/bodies/*/strideUnits/run` | number | 2.47 |
+| `/bodies/*/strideUnits/walk` | number | 1.617 |
+| `/bodies/*/strideUnits/jog` | number | 2.266 |
+| `/bodies/*/strideUnits/run` | number | 3.359 |
+| `/bodies/*/strideUnits/back` | number | 1.375 |
+| `/bodies/*/stepPhases` | object | complete children below |
+| `/bodies/*/stepPhases/walk` | array | complete children below |
+| `/bodies/*/stepPhases/walk/*` | number | 0 |
+| `/bodies/*/stepPhases/jog` | array | complete children below |
+| `/bodies/*/stepPhases/jog/*` | number | 0 |
+| `/bodies/*/stepPhases/run` | array | complete children below |
+| `/bodies/*/stepPhases/run/*` | number | 0 |
+| `/bodies/*/stepPhases/back` | array | complete children below |
+| `/bodies/*/stepPhases/back/*` | number | 0 |
 | `/bodies/*/bones` | array | complete children below |
 | `/bodies/*/bones/*` | string | "Hips" |
 | `/bodies/*/layers` | array | complete children below |
@@ -5855,7 +6066,7 @@ Source SHA256: `1370e6869e653f123405aaa529a3df053e102f9cd31bf5c178e5fe35223e6371
 
 ### src/godot-game/content/packs/bodies-b.json
 
-Source SHA256: `a70925cd8eb10ee572a8af5d09c0ae3bbf43667e65862f2c4c583309396e0b98`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `08aa2fd1c1e966a7533c357506677e5a9e1da1bbcfe4a73cafb7812ac7608dbb`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5873,15 +6084,25 @@ Source SHA256: `a70925cd8eb10ee572a8af5d09c0ae3bbf43667e65862f2c4c583309396e0b98
 | `/bodies/*/name` | string | "Brute" |
 | `/bodies/*/scene` | object | complete children below |
 | `/bodies/*/scene/path` | string | "res://assets/characters/rig/ch04.tscn" |
-| `/bodies/*/scene/sha256` | string | "75279715e9bff26bba8bb8008e9734bd66535ec20cb2ab3ea5513516f995bcc5" |
+| `/bodies/*/scene/sha256` | string | "67e4008eda1697ec9df89ad8ada51ab331685d2e5312ba0de0d402d6d0c95f8f" |
 | `/bodies/*/sheet` | object | complete children below |
 | `/bodies/*/sheet/path` | string | "res://assets/characters/rig/ch04.svg" |
-| `/bodies/*/sheet/sha256` | string | "2981f7591d8b76e508d46066faac999dc3105141c3e9678f1c58e1c12f7d7a0f" |
+| `/bodies/*/sheet/sha256` | string | "dceec376a4afc7a6af65487f35b6ab5108f6f6f1d5decb8f7ca473b8d5f0bad3" |
 | `/bodies/*/heightUnits` | number | 2.163 |
 | `/bodies/*/strideUnits` | object | complete children below |
-| `/bodies/*/strideUnits/walk` | number | 0.942 |
-| `/bodies/*/strideUnits/jog` | number | 1.271 |
-| `/bodies/*/strideUnits/run` | number | 2.048 |
+| `/bodies/*/strideUnits/walk` | number | 1.49 |
+| `/bodies/*/strideUnits/jog` | number | 2.088 |
+| `/bodies/*/strideUnits/run` | number | 3.096 |
+| `/bodies/*/strideUnits/back` | number | 1.267 |
+| `/bodies/*/stepPhases` | object | complete children below |
+| `/bodies/*/stepPhases/walk` | array | complete children below |
+| `/bodies/*/stepPhases/walk/*` | number | 0 |
+| `/bodies/*/stepPhases/jog` | array | complete children below |
+| `/bodies/*/stepPhases/jog/*` | number | 0 |
+| `/bodies/*/stepPhases/run` | array | complete children below |
+| `/bodies/*/stepPhases/run/*` | number | 0 |
+| `/bodies/*/stepPhases/back` | array | complete children below |
+| `/bodies/*/stepPhases/back/*` | number | 0 |
 | `/bodies/*/bones` | array | complete children below |
 | `/bodies/*/bones/*` | string | "Hips" |
 | `/bodies/*/layers` | array | complete children below |
@@ -5896,7 +6117,7 @@ Source SHA256: `a70925cd8eb10ee572a8af5d09c0ae3bbf43667e65862f2c4c583309396e0b98
 
 ### src/godot-game/content/packs/bodies-c.json
 
-Source SHA256: `9edb97cbd86f196b40f6e87c685d74364222639406e4e7fb26c9f65d2dabca91`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `d63f2ddf483dc4ed4340972e36b3b7f902d13ccc375c8afea48b40f7f0110317`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5914,15 +6135,25 @@ Source SHA256: `9edb97cbd86f196b40f6e87c685d74364222639406e4e7fb26c9f65d2dabca91
 | `/bodies/*/name` | string | "Spitter" |
 | `/bodies/*/scene` | object | complete children below |
 | `/bodies/*/scene/path` | string | "res://assets/characters/rig/ch06.tscn" |
-| `/bodies/*/scene/sha256` | string | "28b388e5183dcec3763c8432e8a610b6d774e6bdfc7f9dd71a347ea6b8e0fed6" |
+| `/bodies/*/scene/sha256` | string | "530cf4e8262aacfed5c141492e954bfa8c8cc5a120473736ad6e86e9fed13313" |
 | `/bodies/*/sheet` | object | complete children below |
 | `/bodies/*/sheet/path` | string | "res://assets/characters/rig/ch06.svg" |
-| `/bodies/*/sheet/sha256` | string | "72b695ee004dcae42c25efae2203b3601e89552489b3a0f683236db580680027" |
+| `/bodies/*/sheet/sha256` | string | "3b92093953ae959b851d7114303b7ffaffcbeaeb640e0f68379202b28af86c51" |
 | `/bodies/*/heightUnits` | number | 2.055 |
 | `/bodies/*/strideUnits` | object | complete children below |
-| `/bodies/*/strideUnits/walk` | number | 0.861 |
-| `/bodies/*/strideUnits/jog` | number | 1.169 |
-| `/bodies/*/strideUnits/run` | number | 1.886 |
+| `/bodies/*/strideUnits/walk` | number | 1.294 |
+| `/bodies/*/strideUnits/jog` | number | 1.813 |
+| `/bodies/*/strideUnits/run` | number | 2.688 |
+| `/bodies/*/strideUnits/back` | number | 1.1 |
+| `/bodies/*/stepPhases` | object | complete children below |
+| `/bodies/*/stepPhases/walk` | array | complete children below |
+| `/bodies/*/stepPhases/walk/*` | number | 0 |
+| `/bodies/*/stepPhases/jog` | array | complete children below |
+| `/bodies/*/stepPhases/jog/*` | number | 0 |
+| `/bodies/*/stepPhases/run` | array | complete children below |
+| `/bodies/*/stepPhases/run/*` | number | 0 |
+| `/bodies/*/stepPhases/back` | array | complete children below |
+| `/bodies/*/stepPhases/back/*` | number | 0 |
 | `/bodies/*/bones` | array | complete children below |
 | `/bodies/*/bones/*` | string | "Hips" |
 | `/bodies/*/layers` | array | complete children below |

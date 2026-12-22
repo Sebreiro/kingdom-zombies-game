@@ -1,7 +1,7 @@
 {
   "id": "fields-items-combat",
   "schemaVersion": 1,
-  "sourceSha256": "53402ca82d190f39b159e8845a8d1cbc6ad1b9a29334be18d688a1291ecf0ccf",
+  "sourceSha256": "1ab8e78e1c50fc6a0568fc9ceed730e5c27404d42e4e7471544277b839f27425",
   "sourceStatus": "Proposed balance, not playtested; confirmed defaults retain their source status",
   "files": [
     {
@@ -4467,7 +4467,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "none"
         },
@@ -13024,11 +13024,17 @@
                 "impactSound": "AU-04"
               }
             ],
+            "bowDraw": {
+              "fullDrawSeconds": 0.8,
+              "minimumSpeedFraction": 0.3,
+              "startAfterIntervalFraction": 0.5
+            },
             "projectiles": [
               {
                 "projectileId": "arrow",
                 "speedUnitsPerSecond": 25,
-                "lifetimeSeconds": 2,
+                "gravityUnitsPerSecondSquared": 11.2,
+                "lifetimeSeconds": 4,
                 "targetRangeUnits": null,
                 "stopAtTerrain": true,
                 "stopAtFirstEligibleHit": true,
@@ -13040,6 +13046,7 @@
               {
                 "projectileId": "spit",
                 "speedUnitsPerSecond": 8,
+                "gravityUnitsPerSecondSquared": 0,
                 "lifetimeSeconds": 3,
                 "targetRangeUnits": 16,
                 "stopAtTerrain": true,
@@ -14339,7 +14346,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "none"
         },
@@ -14357,7 +14364,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "none"
         },
@@ -14376,7 +14383,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "item"
         },
@@ -14398,7 +14405,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "none"
         },
@@ -14420,7 +14427,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "none"
         },
@@ -14438,7 +14445,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "none"
         },
@@ -14460,7 +14467,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "none"
         },
@@ -14482,7 +14489,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "none"
         },
@@ -14500,7 +14507,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "sound-obligation"
         },
@@ -14518,7 +14525,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "sound-obligation"
         },
@@ -14735,6 +14742,96 @@
           "referenceKind": "sound-obligation"
         },
         {
+          "id": "combat.bowDraw",
+          "path": "/bowDraw",
+          "type": "object",
+          "meaning": "How long a player draws the bow and what a short draw costs",
+          "unit": "policy",
+          "default": {
+            "fullDrawSeconds": 0.8,
+            "minimumSpeedFraction": 0.3,
+            "startAfterIntervalFraction": 0.5
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.bowDraw.fullDrawSeconds",
+          "path": "/bowDraw/fullDrawSeconds",
+          "type": "number",
+          "meaning": "Time from the start of the draw to full power",
+          "unit": "seconds",
+          "default": 0.8,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.bowDraw.minimumSpeedFraction",
+          "path": "/bowDraw/minimumSpeedFraction",
+          "type": "number",
+          "meaning": "Share of the full arrow speed of an undrawn shot",
+          "unit": "ratio",
+          "default": 0.3,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.bowDraw.startAfterIntervalFraction",
+          "path": "/bowDraw/startAfterIntervalFraction",
+          "type": "number",
+          "meaning": "Share of the attack interval that passes before the next draw can start",
+          "unit": "ratio",
+          "default": 0.5,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+          },
+          "referenceKind": "none"
+        },
+        {
           "id": "combat.projectiles",
           "path": "/projectiles",
           "type": "array",
@@ -14744,7 +14841,8 @@
             {
               "projectileId": "arrow",
               "speedUnitsPerSecond": 25,
-              "lifetimeSeconds": 2,
+              "gravityUnitsPerSecondSquared": 11.2,
+              "lifetimeSeconds": 4,
               "targetRangeUnits": null,
               "stopAtTerrain": true,
               "stopAtFirstEligibleHit": true,
@@ -14756,6 +14854,7 @@
             {
               "projectileId": "spit",
               "speedUnitsPerSecond": 8,
+              "gravityUnitsPerSecondSquared": 0,
               "lifetimeSeconds": 3,
               "targetRangeUnits": 16,
               "stopAtTerrain": true,
@@ -14789,7 +14888,8 @@
           "default": {
             "projectileId": "arrow",
             "speedUnitsPerSecond": 25,
-            "lifetimeSeconds": 2,
+            "gravityUnitsPerSecondSquared": 11.2,
+            "lifetimeSeconds": 4,
             "targetRangeUnits": null,
             "stopAtTerrain": true,
             "stopAtFirstEligibleHit": true,
@@ -14807,7 +14907,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "none"
         },
@@ -14825,7 +14925,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "none"
         },
@@ -14847,7 +14947,29 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.projectiles.0.gravityUnitsPerSecondSquared",
+          "path": "/projectiles/0/gravityUnitsPerSecondSquared",
+          "type": "number",
+          "meaning": "Downward acceleration in flight; 0 flies straight",
+          "unit": "u/second2",
+          "default": 11.2,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1000000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "none"
         },
@@ -14857,7 +14979,7 @@
           "type": "number",
           "meaning": "Maximum projectile lifetime before removal",
           "unit": "seconds",
-          "default": 2,
+          "default": 4,
           "allowed": {
             "minimum": 0.000001,
             "maximum": 1000000,
@@ -14869,7 +14991,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "none"
         },
@@ -14887,7 +15009,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "none"
         },
@@ -14909,7 +15031,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "none"
         },
@@ -14931,7 +15053,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "none"
         },
@@ -14953,7 +15075,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "none"
         },
@@ -14975,7 +15097,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "none"
         },
@@ -14997,7 +15119,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "none"
         },
@@ -15019,7 +15141,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 2 s | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
           },
           "referenceKind": "none"
         },
@@ -15032,6 +15154,7 @@
           "default": {
             "projectileId": "spit",
             "speedUnitsPerSecond": 8,
+            "gravityUnitsPerSecondSquared": 0,
             "lifetimeSeconds": 3,
             "targetRangeUnits": 16,
             "stopAtTerrain": true,
@@ -15081,6 +15204,28 @@
           "default": 8,
           "allowed": {
             "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.projectiles.1.gravityUnitsPerSecondSquared",
+          "path": "/projectiles/1/gravityUnitsPerSecondSquared",
+          "type": "number",
+          "meaning": "Downward acceleration in flight; 0 flies straight",
+          "unit": "u/second2",
+          "default": 0,
+          "allowed": {
+            "minimum": 0,
             "maximum": 1000000,
             "integer": false
           },

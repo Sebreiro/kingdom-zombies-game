@@ -5,6 +5,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
+using KingdomZombies.Foundation.Sound;
 using Json = KingdomZombies.Foundation.Camp.Audio.CampAudioJson;
 
 namespace KingdomZombies.Foundation.Camp.Audio;
@@ -122,7 +123,7 @@ internal static class FoundationCampAudio
         return Cues.Single(predicate: cue => StringComparer.Ordinal.Equals(x: cue.Key, y: key));
     }
 
-    /// <summary>Parses the sound catalog strictly and returns every table route and the default mix.</summary>
+    /// <summary>Parses the sound catalog strictly and returns every table route and the play limit.</summary>
     internal static CampAudioCatalog ParseCatalog(ReadOnlySpan<byte> catalog)
     {
         using JsonDocument document = Json.Open(bytes: catalog);
@@ -135,11 +136,8 @@ internal static class FoundationCampAudio
         }
 
         JsonElement defaults = Json.Field(parent: root, name: "defaults", code: "CAMP_AUDIO_ROUTE");
-        var mix = new CampAudioMix(masterPercent: Json.Percent(parent: defaults, name: "masterPercent"),
-                effectsPercent: Json.Percent(parent: defaults, name: "effectsPercent"),
-                ambiencePercent: Json.Percent(parent: defaults, name: "ambiencePercent"),
-                concurrentLimit: (int)Json.Integer(parent: defaults, name: "gameplayConcurrentLimit", minimum: 1,
-                        maximum: 256, code: "CAMP_AUDIO_ROUTE"));
+        var mix = new CampAudioMix(concurrentLimit: (int)Json.Integer(parent: defaults,
+                name: "gameplayConcurrentLimit", minimum: 1, maximum: 256, code: "CAMP_AUDIO_ROUTE"));
         JsonElement events = Json.Field(parent: root, name: "events", code: "CAMP_AUDIO_ROUTE");
         var routes = new Dictionary<string, CampAudioRoute>(comparer: StringComparer.Ordinal);
         foreach (CampAudioCue cue in Cues)
@@ -244,13 +242,13 @@ internal static class FoundationCampAudio
         }
     }
 
-    /// <summary>Returns the route's catalog volume in decibels at the default mix, and -80 dB when silent.</summary>
-    internal static double VolumeDb(CampAudioRoute route, CampAudioMix mix)
+    /// <summary>
+    /// Returns the route's own gain in decibels, and -80 dB when silent. The player's volumes are not in it: the bus
+    /// of the route (<see cref="CampAudioRoute.Bus"/>) and the master bus add them while the cue plays.
+    /// </summary>
+    internal static double VolumeDb(CampAudioRoute route)
     {
-        double bus = StringComparer.Ordinal.Equals(x: route.Bus, y: "Ambience") ? mix.AmbiencePercent
-                : mix.EffectsPercent;
-        double linear = mix.MasterPercent / 100.0 * (bus / 100.0) * route.Gain;
-        return linear <= 0 ? -80 : 20 * Math.Log10(d: linear);
+        return SoundGain.Decibels(amplitude: route.Gain);
     }
 
     /// <summary>

@@ -107,6 +107,8 @@ internal sealed class SessionRoster
                 Intents[bindingId] = (held.generation, new FoundationHeldIntent(sequence: held.intent.Sequence,
                         direction: 0));
             }
+
+            _owner.Postures.Rest(bindingId: bindingId);
         }
     }
 

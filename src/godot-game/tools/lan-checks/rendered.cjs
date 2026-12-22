@@ -88,12 +88,17 @@ async function nativeKey(context,input,peer,key,pressed,method='physical-SendInp
   const previous=draws(peer).at(-1)?.input.inputEvents??0;
   const ack=await input.send(peer,{action:'key',method,key,pressed});
   const native=await until([peer],()=>{const row=draws(peer).at(-1);const event=row?.input.lastInput;
-    return row?.input.inputEvents>previous&&event?.key===({13:4194309,16:4194325,17:4194326,27:4194305,9:4194306,37:4194319,39:4194321}[key]??key)&&event.pressed===pressed?row:null;},'native event '+peer.role+'/'+key+'/'+pressed);
+    return row?.input.inputEvents>previous&&event?.key===({13:4194309,16:4194325,17:4194326,27:4194305,9:4194306,37:4194319,38:4194320,39:4194321,40:4194322}[key]??key)&&event.pressed===pressed?row:null;},'native event '+peer.role+'/'+key+'/'+pressed);
   Object.assign(ack,{nativeInputEvents:native.input.inputEvents,nativeDrawFrame:native.drawFrame,nativeAcknowledgedAfter:String(now())});return ack;
 }
+// A survivor looks at the pointer and walks against its look only at the backward speed. The outermost column of the
+// window lies on the side of the travel wherever the camera stands, also where it stops at the end of the world.
+const lookPoints={65:{x:0,y:360},68:{x:1279,y:360}};
+// Puts the pointer of the focused peer on the side a movement key leads to, so a walk with that key goes forward.
+function look(input,peer,key){return input.send(peer,{action:'pointer',method:'physical-SendInput',...lookPoints[key]});}
 async function nativeReversal(input,peer){
   const previous=draws(peer).at(-1)?.input.inputEvents??0;
-  const ack=await input.send(peer,{action:'reversal',method:'physical-SendInput',releaseKey:68,key:65});
+  const ack=await input.send(peer,{action:'reversal',method:'physical-SendInput',releaseKey:68,key:65,...lookPoints[65]});
   const native=await until([peer],()=>{const row=draws(peer).at(-1),event=row?.input.lastInput;
     return row?.input.inputEvents>=previous+2&&event?.key===65&&event.pressed===true?row:null;},'native reversal pair '+peer.role);
   Object.assign(ack,{nativeInputEvents:native.input.inputEvents,nativeDrawFrame:native.drawFrame,nativeAcknowledgedAfter:String(now())});return ack;
@@ -186,4 +191,4 @@ async function timingControl(context,item){
   return {id:item.id,status:'pass',nonce:context.nonce,input:context.input,tool:context.tool,platform:context.platform,revision:context.revision,osFingerprint:context.osFingerprint,
     artifacts:[output,control].map(file=>({path:file,sha256:e.hash(fs.readFileSync(path.join(context.directory,file)))}))};
 }
-module.exports={now,lines,draws,actor,until,driver,capture,nativeKey,transition,stopAgreement,timingControl,arrival};
+module.exports={now,lines,draws,actor,until,driver,capture,nativeKey,look,transition,stopAgreement,timingControl,arrival};
