@@ -217,3 +217,19 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** accept the result; let the search read only the content of the container; more warm-up steps for the ordinary check; a higher limit
 - **Chosen:** Change the search with a lookup by container in the item index, as an addition to 08-43, and give the ordinary check more warm-up steps. The target of 16 ms, the limit of 160 ms and the scenes stay. The target counts as met when all six Release runs of the morning (three with the PC as it is, three at full load) are at most 16 ms.
 - **Follow-up:** 08-23 measures again with real zombies. The ordinary check finds a returned search for each person and corpse, but not each smaller slowdown; the Release measurement finds those
+
+## U-28: A stash deposit is not checked for items of an old saved layout
+- **Step:** execute (08-43)
+- **Kind:** bug
+- **Question or problem:** `RunCampPolicy.Deposit` puts an item into the stash with its current footprint and does not check the result. For an item of a saved layout with another footprint, the inventory check of the step would refuse the result and throw, and the run would stop. Found by reading the code; no test reproduced it. A player cannot reach it today, because only tests restore a run snapshot.
+- **Options:** fix it in this phase; file it for Phase 9
+- **Chosen:** File it. The code is older than this phase, no requirement of this phase needs it, and the right fix belongs to the rules for legacy layouts (SAVE-07, SAVE-08), because two existing checks contradict each other there. Phase 9 needs the fix before saves can be loaded.
+- **Follow-up:** issue #39 (affects Phase 9)
+
+## U-29: The step target is met and stays under watch
+- **Step:** execute (08-43)
+- **Kind:** scope
+- **Question or problem:** U-27 asks whether the target counts as met. All six morning medians are at most 16 ms: 9.0 to 9.9 ms with the PC as it was, 13.3 to 14.9 ms at full load. The night scenes need at most 9.3 ms. But when only the timed scenes run in the process, the morning needs 17.1 to 18.1 ms at full load, because the code is less warm.
+- **Options:** accept; optimize the camp tick further now
+- **Chosen:** Accept, by the rule that U-27 set before the measurement. Full load of all cores by other programs is not the normal case of a player. 08-23 measures with real zombies and has the last word; it must expect little room in the camp tick at full load.
+- **Follow-up:** 08-23
