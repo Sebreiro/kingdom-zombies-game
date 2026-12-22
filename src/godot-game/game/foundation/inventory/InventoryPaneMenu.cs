@@ -45,7 +45,7 @@ internal sealed class InventoryPaneMenu
         if (item.StorageWidth.HasValue)
         {
             _popup.Option(parent: options, text: "Open", action: () =>
-                    _owner.PaneBags.OpenBag(button: button, item: item, external: external));
+                    _owner.PaneBags.OpenBag(source: source, item: item, external: external));
         }
 
         if (!external && item.Food)

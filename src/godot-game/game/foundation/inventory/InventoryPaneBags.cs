@@ -34,10 +34,13 @@ internal sealed class InventoryPaneBags
     /// <summary>Gets or sets the id and grab offset of the window being moved, or null while none is.</summary>
     internal (long id, Vector2 offset)? Moving { get => _movingBag; set => _movingBag = value; }
 
-    internal void OpenBag(Button button, InventoryModelItem item, bool external)
+    /// <summary>
+    /// Opens a bag window beside <paramref name="source"/>, the place of the item when its menu opened. The item can
+    /// have a new control by now.
+    /// </summary>
+    internal void OpenBag(Rect2 source, InventoryModelItem item, bool external)
     {
         _gateway.RequireThread();
-        Rect2 source = button.GetGlobalRect();
         long? parent = item.Location.Kind is "container" ? item.Location.GridId : null;
         _owner.PaneMenu.RemovePopup();
         ImmutableArray<long> requested = DesiredWindows(root: external ? _owner.External : _owner.Own,

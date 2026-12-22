@@ -32,7 +32,9 @@ internal sealed class InventoryPaneScreen
 
     /// <summary>
     /// Starts a draw of the workspace: measures the window and adds the empty panel that holds every control. The
-    /// painted parts behind it are not rebuilt with the controls, only for a new layer or when their frames change.
+    /// painted parts behind it are not rebuilt with the controls, only for a new layer or when their frames change. The
+    /// new panel goes directly above them, so an open item menu and the drag preview stay above it. The engine gives
+    /// the mouse to the last node of the tree, whatever the ZIndex says.
     /// </summary>
     internal Panel Begin(Control layer, bool external)
     {
@@ -56,7 +58,9 @@ internal sealed class InventoryPaneScreen
             }
         }
 
-        return _decor.AddScreen(parent: layer, name: "InventoryPanels");
+        Panel panels = _decor.AddScreen(parent: layer, name: "InventoryPanels");
+        layer.MoveChild(childNode: panels, toIndex: _backing.Length);
+        return panels;
     }
 
     /// <summary>Draws the top row outside the camp window: the screen title and the close button.</summary>
