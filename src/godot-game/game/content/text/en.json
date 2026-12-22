@@ -427,6 +427,28 @@
       ]
     },
     {
+      "id": "camp.activity.assault-returning",
+      "text": "Returning from the assault",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.assaulting",
+      "text": "Out with the squad",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "camp.activity.building",
       "text": "Building {site}",
       "placeholders": {
@@ -2462,6 +2484,485 @@
       ]
     },
     {
+      "id": "campaign.clock.night-close",
+      "text": "Day {day} · Night is close · Stage {stage}",
+      "placeholders": {
+        "day": "integer",
+        "stage": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.defeat.day",
+      "text": "Day {day}",
+      "placeholders": {
+        "day": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.defeat.earlier-victory",
+      "text": "Victory on day {day} stays recorded.",
+      "placeholders": {
+        "day": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.defeat.guest-note",
+      "text": "Only the host can start a new run.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.defeat.host-left",
+      "text": "The camp fell on day {day}. The host ended the session.",
+      "placeholders": {
+        "day": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.defeat.host-note",
+      "text": "Both choices end this session for every player.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.defeat.main",
+      "text": "The main building was destroyed.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.defeat.next",
+      "text": "Start a new run or return to the main menu.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.defeat.survivors",
+      "text": "No living survivors are left.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.defeat.title",
+      "text": "The camp has fallen",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.hud.close-map-first",
+      "text": "Close the map first (M).",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.map.close",
+      "text": "Close map",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.map.legend.border",
+      "text": "Camp border",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.map.legend.camp",
+      "text": "Camp",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.map.legend.portal",
+      "text": "Portal",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.map.legend.ruin",
+      "text": "Destroyed portal",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.map.legend.teammate",
+      "text": "Teammate",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.map.legend.tower",
+      "text": "Tower",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.map.legend.unexplored",
+      "text": "Unexplored",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.map.legend.wall",
+      "text": "Wall",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.map.legend.you",
+      "text": "You",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.map.loading",
+      "text": "Loading the map…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.map.note",
+      "text": "Only explored places are shown. Zombies never appear on the map.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.map.player",
+      "text": "P{slot} · {name}",
+      "placeholders": {
+        "name": "text",
+        "slot": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.map.title",
+      "text": "Camp map",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.map.unavailable",
+      "text": "Map unavailable. Close it and press M to try again.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.map.you",
+      "text": "P{slot} · You",
+      "placeholders": {
+        "slot": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.portal.name",
+      "text": "Portal {number} ({side})",
+      "placeholders": {
+        "number": "integer",
+        "side": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.blocked.changed",
+      "text": "The offer changed.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.blocked.none",
+      "text": "No warriors are ready. A squad needs {needed}.",
+      "placeholders": {
+        "needed": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.blocked.out",
+      "text": "A squad is already out on this side.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.blocked.reach",
+      "text": "You are out of reach.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.blocked.ready",
+      "text": "Only {count} of {needed} warriors are ready.",
+      "placeholders": {
+        "count": "integer",
+        "needed": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "Only {count} of {needed} warriors are ready.",
+        "one": "Only {count} of {needed} warriors is ready.",
+        "other": "Only {count} of {needed} warriors are ready."
+      }
+    },
+    {
+      "id": "campaign.rally.blocked.returning",
+      "text": "The last squad is still returning.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.blocked.target",
+      "text": "No known portal on this side.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.blocked.unavailable",
+      "text": "The rally point is unavailable.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.counts",
+      "text": "Stationed {stationed} · Ready {count}",
+      "placeholders": {
+        "count": "integer",
+        "stationed": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "Stationed {stationed} · Ready {count}",
+        "one": "Stationed {stationed} · Ready {count}",
+        "other": "Stationed {stationed} · Ready {count}"
+      }
+    },
+    {
+      "id": "campaign.rally.name",
+      "text": "Rally point ({side})",
+      "placeholders": {
+        "side": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.next",
+      "text": "Next: {portal}",
+      "placeholders": {
+        "portal": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.next-none",
+      "text": "Next: no known portal",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "campaign.rally.out",
       "text": "Squad out: {count} warriors",
       "placeholders": {
@@ -2478,6 +2979,254 @@
         "one": "Squad out: {count} warrior",
         "other": "Squad out: {count} warriors"
       }
+    },
+    {
+      "id": "campaign.rally.recall",
+      "text": "E: Recall squad · free",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.recall-failed",
+      "text": "Squad not recalled: {reason}.",
+      "placeholders": {
+        "reason": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.recall-late",
+      "text": "The squad is already returning.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.recall-wait",
+      "text": "Recall squad · free",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.recalled",
+      "text": "Squad recalled. {count} warriors are returning.",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "Squad recalled. {count} warriors are returning.",
+        "one": "Squad recalled. {count} warrior is returning.",
+        "other": "Squad recalled. {count} warriors are returning."
+      }
+    },
+    {
+      "id": "campaign.rally.recalling",
+      "text": "Recalling squad…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.returning",
+      "text": "Returning · {count} warriors on the way",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "Returning · {count} warriors on the way",
+        "one": "Returning · {count} warrior on the way",
+        "other": "Returning · {count} warriors on the way"
+      }
+    },
+    {
+      "id": "campaign.rally.send",
+      "text": "E: Send squad · {price} money",
+      "placeholders": {
+        "price": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.send-blocked",
+      "text": "Send squad · {price} money",
+      "placeholders": {
+        "price": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.send-failed",
+      "text": "Squad not sent: {reason}. No money was spent.",
+      "placeholders": {
+        "reason": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.sending",
+      "text": "Sending squad…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.sent",
+      "text": "Squad sent to {portal}.",
+      "placeholders": {
+        "portal": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.squad",
+      "text": "Squad: {melee} melee · {archers} archers",
+      "placeholders": {
+        "archers": "integer",
+        "melee": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.squad-unarmed",
+      "text": "Squad: {melee} melee · {archers} archers · {unarmed} unarmed",
+      "placeholders": {
+        "archers": "integer",
+        "melee": "integer",
+        "unarmed": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.rally.target",
+      "text": "Target: {portal}",
+      "placeholders": {
+        "portal": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.victory.day",
+      "text": "All portals destroyed on day {day}.",
+      "placeholders": {
+        "day": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.victory.guest-note",
+      "text": "Only the host can continue. You can keep playing.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.victory.host-note",
+      "text": "Main menu ends the session for every player.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "campaign.victory.title",
+      "text": "Victory",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": "src/godot-game/content/ui/session-save-outcomes.json",
+          "path": "/samples/32/title"
+        }
+      ]
     },
     {
       "id": "category.audio",
@@ -5731,17 +6480,6 @@
         {
           "file": "src/godot-game/content/ui/legacy-stash-targets.json",
           "path": "/samples/19/name"
-        }
-      ]
-    },
-    {
-      "id": "source.2e9b5a0c4e6aeb0891cc",
-      "text": "Victory",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/session-save-outcomes.json",
-          "path": "/samples/32/title"
         }
       ]
     },

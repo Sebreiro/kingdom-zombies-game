@@ -67,6 +67,7 @@ const CAMP_COPY={
  'camp.activity.delivering':'Delivering food','camp.activity.hauling':'Hauling loot','camp.activity.building':'Building {site}','camp.activity.repairing':'Repairing {site}',
  'camp.activity.clearing':'Clearing trees','camp.activity.guarding':'Guarding {post}','camp.guard.refuge':'the main refuge','camp.activity.fleeing':'Fleeing danger',
  'camp.activity.defending':'Defending: escape blocked','camp.activity.retreating':'Retreating for the night',
+ 'camp.activity.assaulting':'Out with the squad','camp.activity.assault-returning':'Returning from the assault',
  'camp.food.heading':'Shared stash food','camp.food.stash-money':'Stash money {money}','camp.food.row':'{count} in stash · {price} money each','camp.food.sell-heading':'Sell {food}',
  'camp.food.in-stash':'In stash {count}','camp.food.quantity':'Quantity','camp.food.unit-price':'Unit price {price} money','camp.food.proceeds':'Proceeds {proceeds} money',
  'camp.food.after':'Stash money after sale {result}','camp.food.note':'Proceeds go to the shared stash, not your carried money.','camp.food.sell':'Sell {count} × {food} · {proceeds} money',
@@ -108,12 +109,41 @@ const CAMP_COPY={
 };
 // A text of the campaign, or an object with the text and its own singular for a count of one.
 const CAMPAIGN_COPY={
- 'campaign.rally.out':{text:'Squad out: {count} warriors',one:'Squad out: {count} warrior'}
+ 'campaign.clock.night-close':'Day {day} · Night is close · Stage {stage}','campaign.hud.close-map-first':'Close the map first (M).',
+ 'campaign.map.title':'Camp map','campaign.map.close':'Close map','campaign.map.loading':'Loading the map…',
+ 'campaign.map.unavailable':'Map unavailable. Close it and press M to try again.','campaign.map.note':'Only explored places are shown. Zombies never appear on the map.',
+ 'campaign.map.you':'P{slot} · You','campaign.map.player':'P{slot} · {name}',
+ 'campaign.map.legend.you':'You','campaign.map.legend.teammate':'Teammate','campaign.map.legend.camp':'Camp','campaign.map.legend.portal':'Portal',
+ 'campaign.map.legend.ruin':'Destroyed portal','campaign.map.legend.wall':'Wall','campaign.map.legend.tower':'Tower','campaign.map.legend.border':'Camp border',
+ 'campaign.map.legend.unexplored':'Unexplored','campaign.portal.name':'Portal {number} ({side})',
+ 'campaign.rally.name':'Rally point ({side})','campaign.rally.next':'Next: {portal}','campaign.rally.next-none':'Next: no known portal','campaign.rally.target':'Target: {portal}',
+ 'campaign.rally.counts':'Stationed {stationed} · Ready {count}','campaign.rally.squad':'Squad: {melee} melee · {archers} archers',
+ 'campaign.rally.squad-unarmed':'Squad: {melee} melee · {archers} archers · {unarmed} unarmed',
+ 'campaign.rally.out':{text:'Squad out: {count} warriors',one:'Squad out: {count} warrior'},
+ 'campaign.rally.send':'E: Send squad · {price} money','campaign.rally.send-blocked':'Send squad · {price} money',
+ 'campaign.rally.recall':'E: Recall squad · free','campaign.rally.recall-wait':'Recall squad · free',
+ 'campaign.rally.returning':{text:'Returning · {count} warriors on the way',one:'Returning · {count} warrior on the way'},
+ 'campaign.rally.sending':'Sending squad…','campaign.rally.recalling':'Recalling squad…','campaign.rally.sent':'Squad sent to {portal}.',
+ 'campaign.rally.recalled':{text:'Squad recalled. {count} warriors are returning.',one:'Squad recalled. {count} warrior is returning.'},
+ 'campaign.rally.blocked.ready':{text:'Only {count} of {needed} warriors are ready.',one:'Only {count} of {needed} warriors is ready.'},
+ 'campaign.rally.blocked.none':'No warriors are ready. A squad needs {needed}.','campaign.rally.blocked.target':'No known portal on this side.',
+ 'campaign.rally.blocked.out':'A squad is already out on this side.','campaign.rally.blocked.returning':'The last squad is still returning.',
+ 'campaign.rally.blocked.changed':'The offer changed.','campaign.rally.blocked.reach':'You are out of reach.','campaign.rally.blocked.unavailable':'The rally point is unavailable.',
+ 'campaign.rally.send-failed':'Squad not sent: {reason}. No money was spent.','campaign.rally.recall-failed':'Squad not recalled: {reason}.',
+ 'campaign.rally.recall-late':'The squad is already returning.',
+ 'campaign.victory.title':'Victory','campaign.victory.day':'All portals destroyed on day {day}.','campaign.victory.host-note':'Main menu ends the session for every player.',
+ 'campaign.victory.guest-note':'Only the host can continue. You can keep playing.',
+ 'campaign.defeat.title':'The camp has fallen','campaign.defeat.day':'Day {day}','campaign.defeat.main':'The main building was destroyed.',
+ 'campaign.defeat.survivors':'No living survivors are left.','campaign.defeat.earlier-victory':'Victory on day {day} stays recorded.',
+ 'campaign.defeat.next':'Start a new run or return to the main menu.','campaign.defeat.host-note':'Both choices end this session for every player.',
+ 'campaign.defeat.guest-note':'Only the host can start a new run.','campaign.defeat.host-left':'The camp fell on day {day}. The host ended the session.'
 };
 const CAMPAIGN_SOURCE={file:'.planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md',path:'Copywriting Contract'};
 const CAMP_SOURCE={file:'.planning/phases/07-camp-economy-and-development/07-UI-SPEC.md',path:'Copywriting Contract'};
+const CAMP_ASSAULT=new Set(['camp.activity.assaulting','camp.activity.assault-returning']);
 const CAMP_DERIVED=new Set(['camp.people.requirement-item.bow','camp.people.requirement-item.melee','camp.structure.wall','camp.structure.tower','camp.structure.clearing','camp.site.name','camp.side.left','camp.side.right','camp.action.recruit','camp.action.job','camp.action.order']);
 const TYPES={price:'integer',money:'integer',proceeds:'integer',limit:'integer',population:'integer',cap:'integer',fee:'integer',tier:'integer',old:'integer',archers:'integer',places:'integer',workers:'integer',maxWorkers:'integer',slot:'integer',suffix:'integer',number:'integer',result:'integer',
+ stage:'integer',stationed:'integer',needed:'integer',melee:'integer',unarmed:'integer',portal:'text',
  current:'nonnegative-number',maximum:'nonnegative-number',done:'nonnegative-number',total:'nonnegative-number',
  food:'text',role:'text',structure:'text',site:'text',name:'text',group:'text',requirement:'text',tierName:'text',post:'text',side:'text',remaining:'countdown',
  ordinal:'integer',day:'integer',player:'player-id',item:'item-id',cost:'nonnegative-number',target:'content-id',count:'integer',completed:'integer',version:'integer',id:'content-id',path:'resource-path',file:'resource-path',field:'json-pointer',value:'display-value',reason:'text',action:'text',binding:'current-binding',warning:'text'};
@@ -122,7 +152,7 @@ function campaignRow([id,entry]){const {text,one}=typeof entry==='string'?{text:
  need(equal(placeholders(one),names)&&(counted||one===text),'TEXT_PLACEHOLDERS',id);
  return {id,text,placeholders:Object.fromEntries(names.map(x=>[x,TYPES[x]])),sources:[CAMPAIGN_SOURCE],...(counted?{plural:{zero:text,one,other:text}}:{})};}
 function catalogRows(){const rows=Object.entries(COPY).map(([id,text])=>({id,text,placeholders:Object.fromEntries(placeholders(text).map(x=>[x,TYPES[x]])),sources:[{file:'.planning/phases/04-asset-production/04-UI-SPEC.md',path:'Copywriting Contract'}]}));
- for(const [id,text]of Object.entries(CAMP_COPY))rows.push({id,text,placeholders:Object.fromEntries(placeholders(text).map(x=>[x,TYPES[x]])),sources:[CAMP_SOURCE,...(CAMP_DERIVED.has(id)?[{file:'.planning/phases/07-camp-economy-and-development/07-CONTEXT.md',path:'Planning discretion'}]:[])]});
+ for(const [id,text]of Object.entries(CAMP_COPY))rows.push({id,text,placeholders:Object.fromEntries(placeholders(text).map(x=>[x,TYPES[x]])),sources:[CAMP_ASSAULT.has(id)?CAMPAIGN_SOURCE:CAMP_SOURCE,...(CAMP_DERIVED.has(id)?[{file:'.planning/phases/07-camp-economy-and-development/07-CONTEXT.md',path:'Planning discretion'}]:[])]});
  rows.push(...Object.entries(CAMPAIGN_COPY).map(campaignRow));
  const known=new Map(rows.map(x=>[x.text,x]));for(const source of textSources()){let row=known.get(source.text);if(!row){row={id:'source.'+hash(Buffer.from(source.text)).slice(0,20),text:source.text,placeholders:{},sources:[]};rows.push(row);known.set(source.text,row);}row.sources.push({file:source.file,path:source.path});}
  const items=document(ROOT,BASE+'content/config/items.json').definitions,roster=foundation.roster(fs.readFileSync(inside(ROOT,'specs/0.1/initial-spec.md'),'utf8'));

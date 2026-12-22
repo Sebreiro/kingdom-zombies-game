@@ -1,4 +1,8 @@
+using System;
 using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using KingdomZombies.Foundation.Camp;
 using Shouldly;
 using Xunit;
@@ -9,7 +13,7 @@ namespace KingdomZombies.Verification.Tests;
 /// Proves the packaged texts of the campaign: map, rally point, clock, outcomes and activities (D-10 to D-12).
 /// </summary>
 [Trait("Tier", "1")]
-public sealed class CampaignHudTests
+public sealed partial class CampaignHudTests
 {
     /// <summary>A squad of one is one warrior; every other number has the plural, in both catalogs.</summary>
     [Fact]
@@ -30,6 +34,259 @@ public sealed class CampaignHudTests
             longer.ShouldStartWith(expected: expected);
             longer.Length.ShouldBeGreaterThanOrEqualTo(expected: expected.Length * 2);
         }
+    }
+
+    /// <summary>The game requires every row of the UI contract, and each renders its approved text.</summary>
+    [Fact]
+    public void CampaignCopy_EveryRow_RendersTheApprovedText()
+    {
+        FoundationCampCopy copy = English();
+        (string Id, string Expected, CampCopyArgument[] Arguments)[] contract = Contract(copy: copy);
+        string[] approved = [.. contract.Select(selector: row => row.Id).Order(comparer: StringComparer.Ordinal)];
+        approved.Length.ShouldBe(expected: 62);
+        FoundationCampCopy.RequiredIds.Where(predicate: IsCampaign).Order(comparer: StringComparer.Ordinal)
+                .ShouldBe(expected: approved);
+        Rows(file: "en.json").Select(selector: Id).Where(predicate: IsCampaign)
+                .Order(comparer: StringComparer.Ordinal).ShouldBe(expected: approved);
+        foreach ((string id, string expected, CampCopyArgument[] arguments) in contract)
+        {
+            copy.Format(id: id, arguments: arguments).ShouldBe(expected: expected, customMessage: id);
+        }
+    }
+
+    /// <summary>Four rows have a singular of their own; the ready count reads the same for every number.</summary>
+    [Fact]
+    public void CampaignCopy_CountRows_SelectZeroOneAndOther()
+    {
+        FoundationCampCopy copy = English();
+        CampCopyArgument needed = Whole(name: "needed", value: 8);
+        CampCopyArgument stationed = Whole(name: "stationed", value: 3);
+        (string Id, CampCopyArgument[] Others, string One, string Other)[] rows =
+        [
+            ("campaign.rally.counts", [stationed], "Stationed 3 · Ready #", "Stationed 3 · Ready #"),
+            ("campaign.rally.out", [], "Squad out: # warrior", "Squad out: # warriors"),
+            ("campaign.rally.returning", [], "Returning · # warrior on the way", "Returning · # warriors on the way"),
+            ("campaign.rally.recalled", [], "Squad recalled. # warrior is returning.",
+                "Squad recalled. # warriors are returning."),
+            ("campaign.rally.blocked.ready", [needed], "Only # of 8 warriors is ready.",
+                "Only # of 8 warriors are ready."),
+        ];
+        foreach ((string id, CampCopyArgument[] others, string one, string other) in rows)
+        {
+            Counted(copy: copy, id: id, others: others, count: 0).ShouldBe(expected: other.Replace(oldValue: "#",
+                    newValue: "0", comparisonType: StringComparison.Ordinal));
+            Counted(copy: copy, id: id, others: others, count: 1).ShouldBe(expected: one.Replace(oldValue: "#",
+                    newValue: "1", comparisonType: StringComparison.Ordinal));
+            Counted(copy: copy, id: id, others: others, count: 2).ShouldBe(expected: other.Replace(oldValue: "#",
+                    newValue: "2", comparisonType: StringComparison.Ordinal));
+            Counted(copy: copy, id: id, others: others, count: 8).ShouldBe(expected: other.Replace(oldValue: "#",
+                    newValue: "8", comparisonType: StringComparison.Ordinal));
+        }
+    }
+
+    /// <summary>
+    /// The same IDs and values fill the English and the longer catalog, and a player name is inserted as it is (R21).
+    /// </summary>
+    [Fact]
+    public void Phase08_E147_EveryCampaignRow_FitsBothCatalogsAndKeepsNames()
+    {
+        FoundationCampCopy english = English();
+        FoundationCampCopy expanded = Expanded();
+        foreach ((string id, string expected, CampCopyArgument[] arguments) in Contract(copy: english))
+        {
+            english.Format(id: id, arguments: arguments).ShouldBe(expected: expected, customMessage: id);
+            string longer = expanded.Format(id: id, arguments: arguments);
+            longer.ShouldStartWith(expected: expected, customMessage: id);
+            longer.ShouldEndWith(expected: expected, customMessage: id);
+            longer.Length.ShouldBeGreaterThanOrEqualTo(expected: expected.Length * 2, customMessage: id);
+            longer.ShouldNotContain(expected: "{", customMessage: id);
+        }
+
+        foreach (string name in new[] { "Élodie", "İpek", "P{slot}", "{reason}" })
+        {
+            CampCopyArgument[] player = [Whole(name: "slot", value: 4), Label(name: "name", value: name)];
+            english.Format(id: "campaign.map.player", arguments: player).ShouldBe(expected: "P4 · " + name);
+            expanded.Format(id: "campaign.map.player", arguments: player).ShouldStartWith(expected: "P4 · " + name
+                    + " — ");
+        }
+    }
+
+    /// <summary>No campaign text tells of a retaliation, a defender wave, a zombie limit or a countdown.</summary>
+    [Fact]
+    public void CampaignCopy_RetiredIdeas_HaveNoRow()
+    {
+        JsonElement[] rows = [.. Rows(file: "en.json").Where(predicate: row => IsCampaign(id: Id(row: row)))];
+        rows.Length.ShouldBe(expected: 62);
+        foreach (JsonElement row in rows)
+        {
+            string text = row.GetProperty(propertyName: "text").GetString() + "\n"
+                    + (row.TryGetProperty(propertyName: "plural", value: out JsonElement forms)
+                            ? forms.GetProperty(propertyName: "one").GetString() : "");
+            RetiredIdea().IsMatch(input: text).ShouldBeFalse(customMessage: Id(row: row));
+            row.GetProperty(propertyName: "placeholders").TryGetProperty(propertyName: "remaining", value: out _)
+                    .ShouldBeFalse(customMessage: Id(row: row));
+        }
+    }
+
+    [GeneratedRegex(pattern: @"retaliation|defender|\bcap\b", options: RegexOptions.IgnoreCase
+            | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex RetiredIdea();
+
+    private static bool IsCampaign(string id)
+    {
+        return id.StartsWith(value: "campaign.", comparisonType: StringComparison.Ordinal)
+                || id.StartsWith(value: "camp.activity.assault", comparisonType: StringComparison.Ordinal);
+    }
+
+    private static string Counted(FoundationCampCopy copy, string id, CampCopyArgument[] others, long count)
+    {
+        return copy.Format(id: id, arguments: [.. others, Whole(name: "count", value: count)]);
+    }
+
+    private static (string Id, string Expected, CampCopyArgument[] Arguments)[] Contract(FoundationCampCopy copy)
+    {
+        return [.. Clock(), .. Map(copy: copy), .. Rally(copy: copy), .. RallyRefusals(), .. Outcomes()];
+    }
+
+    private static (string Id, string Expected, CampCopyArgument[] Arguments)[] Clock()
+    {
+        return
+        [
+            ("campaign.clock.night-close", "Day 3 · Night is close · Stage 1",
+                [Whole(name: "day", value: 3), Whole(name: "stage", value: 1)]),
+            ("campaign.hud.close-map-first", "Close the map first (M).", []),
+        ];
+    }
+
+    private static (string Id, string Expected, CampCopyArgument[] Arguments)[] Map(FoundationCampCopy copy)
+    {
+        string left = copy.Text(id: "camp.side.left");
+
+        return
+        [
+            ("campaign.map.title", "Camp map", []),
+            ("campaign.map.close", "Close map", []),
+            ("campaign.map.loading", "Loading the map…", []),
+            ("campaign.map.unavailable", "Map unavailable. Close it and press M to try again.", []),
+            ("campaign.map.note", "Only explored places are shown. Zombies never appear on the map.", []),
+            ("campaign.map.you", "P1 · You", [Whole(name: "slot", value: 1)]),
+            ("campaign.map.player", "P2 · Survivor 3",
+                [Whole(name: "slot", value: 2), Label(name: "name", value: "Survivor 3")]),
+            ("campaign.map.legend.you", "You", []),
+            ("campaign.map.legend.teammate", "Teammate", []),
+            ("campaign.map.legend.camp", "Camp", []),
+            ("campaign.map.legend.portal", "Portal", []),
+            ("campaign.map.legend.ruin", "Destroyed portal", []),
+            ("campaign.map.legend.wall", "Wall", []),
+            ("campaign.map.legend.tower", "Tower", []),
+            ("campaign.map.legend.border", "Camp border", []),
+            ("campaign.map.legend.unexplored", "Unexplored", []),
+            ("campaign.portal.name", "Portal 2 (left)",
+                [Whole(name: "number", value: 2), Label(name: "side", value: left)]),
+        ];
+    }
+
+    private static (string Id, string Expected, CampCopyArgument[] Arguments)[] Rally(FoundationCampCopy copy)
+    {
+        string right = copy.Text(id: "camp.side.right");
+        string portal = Portal(copy: copy);
+
+        return
+        [
+            ("campaign.rally.name", "Rally point (right)", [Label(name: "side", value: right)]),
+            ("campaign.rally.next", "Next: Portal 2 (left)", [Label(name: "portal", value: portal)]),
+            ("campaign.rally.next-none", "Next: no known portal", []),
+            ("campaign.rally.target", "Target: Portal 2 (left)", [Label(name: "portal", value: portal)]),
+            ("campaign.rally.counts", "Stationed 12 · Ready 9",
+                [Whole(name: "stationed", value: 12), Whole(name: "count", value: 9)]),
+            ("campaign.rally.squad", "Squad: 4 melee · 4 archers",
+                [Whole(name: "melee", value: 4), Whole(name: "archers", value: 4)]),
+            ("campaign.rally.squad-unarmed", "Squad: 4 melee · 2 archers · 2 unarmed",
+                [Whole(name: "melee", value: 4), Whole(name: "archers", value: 2), Whole(name: "unarmed", value: 2)]),
+            ("campaign.rally.out", "Squad out: 8 warriors", [Whole(name: "count", value: 8)]),
+            ("campaign.rally.send", "E: Send squad · 25 money", [Whole(name: "price", value: 25)]),
+            ("campaign.rally.send-blocked", "Send squad · 25 money", [Whole(name: "price", value: 25)]),
+            ("campaign.rally.recall", "E: Recall squad · free", []),
+            ("campaign.rally.recall-wait", "Recall squad · free", []),
+            ("campaign.rally.returning", "Returning · 5 warriors on the way", [Whole(name: "count", value: 5)]),
+            ("campaign.rally.sending", "Sending squad…", []),
+            ("campaign.rally.recalling", "Recalling squad…", []),
+            ("campaign.rally.sent", "Squad sent to Portal 2 (left).", [Label(name: "portal", value: portal)]),
+            ("campaign.rally.recalled", "Squad recalled. 6 warriors are returning.", [Whole(name: "count", value: 6)]),
+        ];
+    }
+
+    private static (string Id, string Expected, CampCopyArgument[] Arguments)[] RallyRefusals()
+    {
+        return
+        [
+            ("campaign.rally.blocked.ready", "Only 5 of 8 warriors are ready.",
+                [Whole(name: "count", value: 5), Whole(name: "needed", value: 8)]),
+            ("campaign.rally.blocked.none", "No warriors are ready. A squad needs 8.",
+                [Whole(name: "needed", value: 8)]),
+            ("campaign.rally.blocked.target", "No known portal on this side.", []),
+            ("campaign.rally.blocked.out", "A squad is already out on this side.", []),
+            ("campaign.rally.blocked.returning", "The last squad is still returning.", []),
+            ("campaign.rally.blocked.changed", "The offer changed.", []),
+            ("campaign.rally.blocked.reach", "You are out of reach.", []),
+            ("campaign.rally.blocked.unavailable", "The rally point is unavailable.", []),
+            ("campaign.rally.send-failed", "Squad not sent: The offer changed. No money was spent.",
+                [Label(name: "reason", value: "The offer changed")]),
+            ("campaign.rally.recall-failed", "Squad not recalled: You are out of reach.",
+                [Label(name: "reason", value: "You are out of reach")]),
+            ("campaign.rally.recall-late", "The squad is already returning.", []),
+        ];
+    }
+
+    private static (string Id, string Expected, CampCopyArgument[] Arguments)[] Outcomes()
+    {
+        return
+        [
+            ("campaign.victory.title", "Victory", []),
+            ("campaign.victory.day", "All portals destroyed on day 14.", [Whole(name: "day", value: 14)]),
+            ("campaign.victory.host-note", "Main menu ends the session for every player.", []),
+            ("campaign.victory.guest-note", "Only the host can continue. You can keep playing.", []),
+            ("campaign.defeat.title", "The camp has fallen", []),
+            ("campaign.defeat.day", "Day 21", [Whole(name: "day", value: 21)]),
+            ("campaign.defeat.main", "The main building was destroyed.", []),
+            ("campaign.defeat.survivors", "No living survivors are left.", []),
+            ("campaign.defeat.earlier-victory", "Victory on day 14 stays recorded.", [Whole(name: "day", value: 14)]),
+            ("campaign.defeat.next", "Start a new run or return to the main menu.", []),
+            ("campaign.defeat.host-note", "Both choices end this session for every player.", []),
+            ("campaign.defeat.guest-note", "Only the host can start a new run.", []),
+            ("campaign.defeat.host-left", "The camp fell on day 21. The host ended the session.",
+                [Whole(name: "day", value: 21)]),
+            ("camp.activity.assaulting", "Out with the squad", []),
+            ("camp.activity.assault-returning", "Returning from the assault", []),
+        ];
+    }
+
+    private static string Portal(FoundationCampCopy copy)
+    {
+        return copy.Format(id: "campaign.portal.name", arguments: [Whole(name: "number", value: 2),
+            Label(name: "side", value: copy.Text(id: "camp.side.left"))]);
+    }
+
+    private static CampCopyArgument Whole(string name, long value)
+    {
+        return CampCopyArgument.Integer(name: name, value: value);
+    }
+
+    private static CampCopyArgument Label(string name, string value)
+    {
+        return CampCopyArgument.Label(name: name, value: value);
+    }
+
+    private static string Id(JsonElement row)
+    {
+        return row.GetProperty(propertyName: "id").GetString() ?? "";
+    }
+
+    private static JsonElement[] Rows(string file)
+    {
+        using var document = JsonDocument.Parse(utf8Json: Packaged(file: file));
+        return [.. document.RootElement.GetProperty(propertyName: "rows").EnumerateArray()
+                .Select(selector: row => row.Clone())];
     }
 
     private static FoundationCampCopy English()
