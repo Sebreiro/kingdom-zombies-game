@@ -16,13 +16,20 @@ internal sealed class FoundationAttackInput
     /// <summary>The smallest pointer movement in subunits that updates the aim of a draw.</summary>
     internal const decimal RefreshSubunits = 100;
 
+    /// <summary>How long a strike that was asked for may take to show. One that never shows was refused.</summary>
+    internal const long AnswerMilliseconds = 500;
+
     /// <summary>Gets whether the button draws the bow now, before the host shows it too.</summary>
     internal bool Drawing => _drawn.HasValue;
 
     /// <summary>
-    /// Gets whether the button fights now: it draws, or it holds a melee weapon or the fists ready for the next strike.
+    /// Gets whether the button fights now: it draws, or it strikes and goes on striking. A held button whose strike was
+    /// refused does not, so an exhausted survivor can still run away from the pointer.
     /// </summary>
-    internal bool Fighting => Drawing || _swinging;
+    internal bool Fighting(long now)
+    {
+        return Drawing || (_swinging && (_struck || now - _sentAt < AnswerMilliseconds));
+    }
 
     /// <summary>Gets the request of a fresh press in the world; every press has one for the host to answer.</summary>
     internal (string kind, (decimal x, decimal y)? aim) Press((decimal x, decimal y) aim,
@@ -44,7 +51,7 @@ internal sealed class FoundationAttackInput
     {
         if (_drawn is not { } last)
         {
-            return Swing(held: held, aim: aim, actor: actor);
+            return Swing(held: held, aim: aim, actor: actor, now: now);
         }
 
         if (actor is null || !FoundationEquipmentProjection.CanDraw(subject: actor))
@@ -90,7 +97,7 @@ internal sealed class FoundationAttackInput
 
     /// <summary>A refused strike shows no strike, so a tired survivor asks only once per press.</summary>
     private (string kind, (decimal x, decimal y)? aim)? Swing(bool held, (decimal x, decimal y)? aim,
-            EquipmentProjectionSubject? actor)
+            EquipmentProjectionSubject? actor, long now)
     {
         _swinging &= held && actor is not null && !FoundationEquipmentProjection.HasBow(subject: actor);
         if (!_swinging || actor is { StrikeAt: not null })
@@ -105,6 +112,7 @@ internal sealed class FoundationAttackInput
         }
 
         _struck = false;
+        _sentAt = now;
         return ("attack", aim);
     }
 }

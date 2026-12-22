@@ -95,24 +95,32 @@ public sealed class WorldInputPolicyTests
 
     /// <summary>
     /// A held melee button fights from the press to the release, also between two strikes, so a run does not turn the
-    /// survivor away from the target after each strike.
+    /// survivor away from the target after each strike. A refused strike never shows, and then the button fights no
+    /// longer: an exhausted survivor runs away although the player still holds it.
     /// </summary>
     [Fact]
-    public void Attack_MeleeHeld_FightsUntilTheRelease()
+    public void Attack_MeleeHeld_FightsWhileItStrikes()
     {
         var attack = new FoundationAttackInput();
-        EquipmentProjectionSubject fists = Subject(left: "Empty");
-        attack.Fighting.ShouldBeFalse();
-        attack.Press(aim: (100, 200), actor: fists, now: 0);
-        attack.Fighting.ShouldBeTrue();
-        attack.Hold(held: true, aim: (100, 200), actor: fists, elapsed: 0, now: 16);
-        attack.Fighting.ShouldBeTrue();
-        attack.Hold(held: false, aim: (100, 200), actor: fists, elapsed: 0, now: 32);
-        attack.Fighting.ShouldBeFalse();
-        attack.Press(aim: (100, 200), actor: Subject(left: "IT-07"), now: 48);
-        attack.Fighting.ShouldBeTrue();
+        EquipmentProjectionSubject ready = Subject(left: "Empty");
+        EquipmentProjectionSubject striking = Subject(left: "Empty", strike: (100, 800));
+        attack.Fighting(now: 0).ShouldBeFalse();
+        attack.Press(aim: (100, 200), actor: ready, now: 100);
+        attack.Fighting(now: 599).ShouldBeTrue(customMessage: "the strike may still show");
+        attack.Hold(held: true, aim: (100, 200), actor: striking, elapsed: 150, now: 150);
+        attack.Fighting(now: 5000).ShouldBeTrue(customMessage: "the strike showed, the next one follows");
+        attack.Hold(held: true, aim: (100, 200), actor: ready, elapsed: 800, now: 800)
+                .ShouldBe(expected: ("attack", (100, 200)));
+        attack.Fighting(now: 1299).ShouldBeTrue();
+        attack.Hold(held: true, aim: (100, 200), actor: ready, elapsed: 1300, now: 1300).ShouldBeNull();
+        attack.Fighting(now: 1300).ShouldBeFalse(customMessage: "refused");
+        attack.Press(aim: (100, 200), actor: ready, now: 2000);
+        attack.Hold(held: false, aim: (100, 200), actor: ready, elapsed: 2016, now: 2016);
+        attack.Fighting(now: 2016).ShouldBeFalse(customMessage: "released");
+        attack.Press(aim: (100, 200), actor: Subject(left: "IT-07"), now: 3000);
+        attack.Fighting(now: 9000).ShouldBeTrue(customMessage: "a drawn bow");
         attack.Cancel();
-        attack.Fighting.ShouldBeFalse();
+        attack.Fighting(now: 9000).ShouldBeFalse();
     }
 
     /// <summary>A strike in a game that never saw a pointer event asks for no look.</summary>
