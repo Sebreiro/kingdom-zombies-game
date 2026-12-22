@@ -74,12 +74,10 @@ internal static class RunCampEquipment
     private static InventoryItem[] Candidates(RunInventory inventory, string survivorId,
             ImmutableHashSet<long> cargo, bool includeStash)
     {
-        var filled = inventory.Items.Select(selector: item => item.Location).OfType<ContainerCell>()
-                .Select(selector: cell => cell.ContainerId).ToHashSet();
         IEnumerable<InventoryItem> carried = inventory.CarriedBy(survivorId: survivorId).Where(predicate: item =>
                 item.Location is Equipment || !cargo.Contains(item: item.Id));
         IEnumerable<InventoryItem> stash = includeStash ? inventory.Items.Where(predicate: item =>
-                item.Location is StashCell && !filled.Contains(item: item.Id)) : [];
+                item.Location is StashCell && !inventory.IsFilled(containerId: item.Id)) : [];
         return [.. carried.Concat(second: stash).OrderBy(keySelector: item => item.Id)];
     }
 

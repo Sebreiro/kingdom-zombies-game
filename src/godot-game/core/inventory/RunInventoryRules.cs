@@ -27,6 +27,8 @@ internal static class RunInventoryRules
             }
         }
 
+        var living = population.Survivors.Where(predicate: survivor => survivor.Health > 0)
+                .Select(selector: survivor => survivor.Id).ToHashSet(comparer: StringComparer.Ordinal);
         var equipment = new Dictionary<Equipment, string>();
         var corpses = new Dictionary<Equipment, string>();
         var occupied = new HashSet<(GridKind kind, long id, int x, int y)>();
@@ -45,7 +47,8 @@ internal static class RunInventoryRules
 
             bool valid = item.Location switch
             {
-                Equipment slot => SlotAccepts(location: slot, definition: rule, population: population)
+                Equipment slot => AcceptsDefinition(slot: slot.Slot, definition: rule)
+                        && living.Contains(item: slot.SurvivorId)
                         && equipment.TryAdd(key: slot, value: rule.Id),
                 CorpseEquipment corpse => CorpseSlotAccepts(location: corpse, definition: rule)
                         && corpses.TryAdd(key: new Equipment(survivorId: corpse.CorpseId,

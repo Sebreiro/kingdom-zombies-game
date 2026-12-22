@@ -206,9 +206,10 @@ internal sealed class SessionRevisions
                 world: deaths.World, combat: acted.Combat), deaths.Loot);
     }
 
+    /// <summary>Ends the rest of every survivor whose place is no longer safe. Only a started rest can end.</summary>
     private static RunPopulation RefreshRest(RunPopulation population, RunWorld world)
     {
-        foreach (RunSurvivor survivor in population.Survivors)
+        foreach (RunSurvivor survivor in population.Survivors.Where(predicate: row => row.RestStartedAt.HasValue))
         {
             population = population.Replace(previous: survivor, current:
                     RunVitals.RecheckRest(survivor: survivor, world: world));
@@ -217,12 +218,16 @@ internal sealed class SessionRevisions
         return population;
     }
 
+    /// <summary>Moves every living row over the slice; the same population comes back when no row changes.</summary>
     private RunPopulation AdvancePopulation(RunPublication current, ProjectileFrame frame, decimal previous,
             decimal elapsed)
     {
         RunPopulation population = frame.Population;
-        foreach (RunSurvivor survivor in frame.Population.Survivors)
+        var rows = population.Survivors.ToBuilder();
+        bool changed = false;
+        for (int index = 0; index < rows.Count; index++)
         {
+            RunSurvivor survivor = rows[index];
             if (survivor.Health <= 0)
             {
                 continue;
@@ -232,10 +237,16 @@ internal sealed class SessionRevisions
             RunSurvivor next = RunLocomotion.Advance(survivor: survivor, definitions: current.Definitions,
                     inventory: frame.Inventory, world: frame.World, intent: intent,
                     generation: generation, previous: previous, current: elapsed);
-            population = population.Replace(previous: survivor, current: next);
+            if (next != survivor)
+            {
+                rows[index] = next;
+                changed = true;
+            }
         }
 
-        return population;
+        return changed ? new RunPopulation(survivors: rows.ToImmutable(), leases: population.Leases,
+                issuedBindings: population.IssuedBindings, lastControlGeneration: population.LastControlGeneration)
+                : population;
     }
 
     private (FoundationHeldIntent? intent, long generation) MovementControl(RunPublication current,

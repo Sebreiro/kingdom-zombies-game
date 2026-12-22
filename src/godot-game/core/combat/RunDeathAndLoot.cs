@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
@@ -27,6 +28,10 @@ internal static class RunDeathAndLoot
         return frame;
     }
 
+    /// <summary>
+    /// Adds a target for every loot anchor, keeps the time since which each target is empty and removes a target that
+    /// stayed empty for the delay. The same loot state comes back when no target changes.
+    /// </summary>
     internal static (RunWorld world, LootState loot) Reconcile(RunWorld world, RunInventory inventory, LootState loot,
             long now, decimal delay)
     {
@@ -35,16 +40,19 @@ internal static class RunDeathAndLoot
             return (world, loot);
         }
 
+        bool changed = false;
         var targets = loot.Targets.ToBuilder();
         foreach (WorldAnchor anchor in world.Anchors.Where(predicate: anchor => IsLoot(kind: anchor.Kind)))
         {
             if (!targets.ContainsKey(key: anchor.Id))
             {
                 targets.Add(key: anchor.Id, value: new LootTarget(anchor: anchor, generated: false));
+                changed = true;
             }
         }
 
         ImmutableArray<WorldAnchor> anchors = world.Anchors;
+        HashSet<WorldAnchor> placed = [.. anchors];
         foreach (LootTarget target in targets.Values.ToArray())
         {
             decimal? since = inventory.HasLoot(id: target.Anchor.Id) ? null : target.EmptySince ?? now;
@@ -52,11 +60,17 @@ internal static class RunDeathAndLoot
             {
                 targets.Remove(key: target.Anchor.Id);
                 anchors = anchors.RemoveAll(match: anchor => Same(first: target.Anchor, second: anchor));
+                changed = true;
                 continue;
             }
 
-            targets[target.Anchor.Id] = target with { EmptySince = since };
-            if (target.Generated && !anchors.Contains(item: target.Anchor))
+            if (target.EmptySince != since)
+            {
+                targets[target.Anchor.Id] = target with { EmptySince = since };
+                changed = true;
+            }
+
+            if (target.Generated && placed.Add(item: target.Anchor))
             {
                 anchors = anchors.RemoveAll(match: anchor => Same(first: target.Anchor, second: anchor))
                         .Add(item: target.Anchor);
@@ -64,7 +78,8 @@ internal static class RunDeathAndLoot
         }
 
         return (anchors == world.Anchors ? world : world.WithAnchors(anchors: anchors),
-                new LootState(targets: targets.ToImmutable(), deaths: loot.Deaths, lastTargetId: loot.LastTargetId));
+                changed ? new LootState(targets: targets.ToImmutable(), deaths: loot.Deaths,
+                        lastTargetId: loot.LastTargetId) : loot);
     }
 
     internal static LootDropSite? PreparePile(RunPublication current, RunSurvivor owner)

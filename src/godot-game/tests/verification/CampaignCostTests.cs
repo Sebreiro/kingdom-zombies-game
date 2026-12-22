@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using KingdomZombies.Core;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Combat;
@@ -90,6 +91,80 @@ public sealed class CampaignCostTests
         ImmutableArray<InventoryItem> items = Nested(definitions: session.Definitions);
         SameLookups(inventory: Listed(items: items));
         SameLookups(inventory: Listed(items: [.. items, .. Repeated(definitions: session.Definitions)]));
+    }
+
+    /// <summary>
+    /// The items of a loot source and its unclaimed items equal the plain rule for a corpse with a filled backpack, a
+    /// pile and an unknown ID: without a reservation, with a reserved item in a pouch in the backpack, and with the
+    /// backpack itself reserved. A reservation claims the item, everything around it and everything inside it.
+    /// </summary>
+    [Fact]
+    public void CampaignCost_LootSource_ListsTheSameItems()
+    {
+        RunPublication root = Root(session: Opened());
+        RunDefinitions definitions = root.Definitions;
+        InventoryItem[] backpack =
+        [
+            Item(definitions: definitions, id: 33, definitionId: "IT-02", quantity: 4,
+                    location: Cell(container: 30, x: 2)),
+            Item(definitions: definitions, id: 32, definitionId: "IT-01", quantity: 9,
+                    location: Cell(container: 31, x: 0)),
+            Item(definitions: definitions, id: 31, definitionId: "IT-22", quantity: 1,
+                    location: Cell(container: 30, x: 0)),
+            Item(definitions: definitions, id: 30, definitionId: "IT-23", quantity: 1,
+                    location: new CorpseEquipment(corpseId: "run.corpse.1", slot: "backpack")),
+        ];
+        RunInventory inventory = Listed(items: [.. Nested(definitions: definitions), .. backpack]);
+        SameLookups(inventory: inventory);
+        CampPeopleState free = root.Camp.People;
+        foreach ((long[] reserved, long[] left) in new (long[], long[])[]
+        {
+            ([], [12, 32, 33, 30, 31, 4, 5]), ([32], [12, 33, 4, 5]), ([30], [12, 4, 5]),
+        })
+        {
+            CampPeopleState people = reserved.Aggregate(seed: free, func: (state, id) => state.Reserve(itemId: id,
+                    survivorId: "survivor-02", quantity: 1));
+            Unclaimed(inventory: inventory, definitions: definitions, people: people, source: "run.corpse.1")
+                    .ShouldBe(expected: left);
+            foreach (string source in new[] { "run.corpse.1", "run.pile.2", "nothing" })
+            {
+                Unclaimed(inventory: inventory, definitions: definitions, people: people, source: source).ShouldBe(
+                        expected: Plain(inventory: inventory, definitions: definitions, reserved: reserved,
+                                source: source));
+            }
+        }
+    }
+
+    /// <summary>
+    /// A zombie that walks through the camp has no rest start and keeps its health. A survivor that walks beside it
+    /// recovers up to the exact instant at which it comes within 12 u of a hostile contact, and then its rest ends.
+    /// </summary>
+    [Fact]
+    public void CampaignCost_HostileWalker_NeverRests()
+    {
+        RunPublication root = Root(session: Opened());
+        RunDefinitions definitions = root.Definitions;
+        RunWorld world = root.World.WithHostiles(hostiles: [new WorldHostile(id: "zombie-000001",
+                contact: new WorldPoint(x: 15_000, y: 0))]);
+        decimal rested = 100_000 - definitions.Vitals.RestDelay;
+        var idle = new RunSurvivor(id: "survivor-99", positionSubunits: 0, facing: 1, health: 50, stamina: 100,
+                role: "unassigned");
+        RunSurvivor survivor = idle with { RestStartedAt = rested };
+        RunSurvivor zombie = survivor with { Id = "zombie-000001", Hostile = true };
+        foreach ((long duration, decimal recovered, decimal? started) in new (long, decimal, decimal?)[]
+        {
+            (900, 900, rested), (999, 999, rested), (1000, 1000, null), (2000, 1000, null),
+        })
+        {
+            RunSurvivor walked = Walked(root: root, world: world, row: survivor, duration: duration);
+            walked.PositionSubunitsExact.ShouldBe(expected: definitions.Locomotion.WalkSpeed * duration);
+            walked.Health.ShouldBe(expected: 50 + (recovered * definitions.Vitals.HealthPerSecond / 1000));
+            walked.RestStartedAt.ShouldBe(expected: started);
+            RunSurvivor passed = Walked(root: root, world: world, row: zombie, duration: duration);
+            passed.PositionSubunitsExact.ShouldBe(expected: walked.PositionSubunitsExact);
+            passed.Health.ShouldBe(expected: 50);
+            passed.RestStartedAt.ShouldBeNull();
+        }
     }
 
     /// <summary>
@@ -439,6 +514,39 @@ public sealed class CampaignCostTests
                             && Same(left: Source(location: path[^1].Location), right: source))
                     .OrderBy(keySelector: item => item.Id));
         }
+    }
+
+    private static RunSurvivor Walked(RunPublication root, RunWorld world, RunSurvivor row, long duration)
+    {
+        return RunLocomotion.Advance(survivor: row, definitions: root.Definitions, inventory: root.Inventory,
+                world: world, intent: new FoundationHeldIntent(sequence: 0, direction: 1), generation: 0,
+                previous: 100_000, current: 100_000 + duration);
+    }
+
+    private static long[] Unclaimed(RunInventory inventory, RunDefinitions definitions, CampPeopleState people,
+            string source)
+    {
+        return [.. RunCampLoot.Available(inventory: inventory, definitions: definitions, people: people,
+                sourceId: source).Select(selector: item => item.Id)];
+    }
+
+    /// <summary>
+    /// Lists the source's items that no reservation claims, in (rank, ID) order, by a walk for each pair of items.
+    /// </summary>
+    private static long[] Plain(RunInventory inventory, RunDefinitions definitions, long[] reserved, string source)
+    {
+        long[] Around(long id)
+        {
+            return Scan(inventory: inventory, id: id) is { } item && Trace(inventory: inventory, item: item) is { } path
+                    && Same(left: Source(location: path[^1].Location), right: source)
+                    ? [.. path.Select(selector: step => step.Id)] : [];
+        }
+
+        return [.. inventory.Items.Where(predicate: item => Around(id: item.Id).Length > 0
+                && !reserved.Any(predicate: id => Around(id: item.Id).Contains(value: id)
+                        || Around(id: id).Contains(value: item.Id)))
+                .OrderBy(keySelector: item => RunCampLoot.Rank(definitions: definitions, item: item))
+                .ThenBy(keySelector: item => item.Id).Select(selector: item => item.Id)];
     }
 
     private static string? Source(InventoryLocation location)

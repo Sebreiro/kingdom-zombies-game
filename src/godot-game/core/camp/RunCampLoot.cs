@@ -94,12 +94,17 @@ internal static class RunCampLoot
         return index < 0 ? priority.Length : index;
     }
 
-    /// <summary>Gets the source's unclaimed items at any depth, ordered by category rank, then ID.</summary>
+    /// <summary>
+    /// Gets the source's unclaimed items at any depth, ordered by category rank, then ID. It resolves the reservations
+    /// once for all items, by the rule of <see cref="Claimed(RunInventory, CampPeopleState, long)"/>.
+    /// </summary>
     internal static ImmutableArray<InventoryItem> Available(RunInventory inventory, RunDefinitions definitions,
             CampPeopleState people, string sourceId)
     {
+        (HashSet<long> reserved, HashSet<long> holding) = Claims(inventory: inventory, people: people);
         return [.. At(inventory: inventory, sourceId: sourceId)
-                .Where(predicate: item => !Claimed(inventory: inventory, people: people, itemId: item.Id))
+                .Where(predicate: item => !Claimed(inventory: inventory, reserved: reserved, holding: holding,
+                        itemId: item.Id))
                 .OrderBy(keySelector: item => Rank(definitions: definitions, item: item))
                 .ThenBy(keySelector: item => item.Id)];
     }
@@ -107,8 +112,7 @@ internal static class RunCampLoot
     /// <summary>Gets every item at any depth of the source, in ascending ID.</summary>
     internal static ImmutableArray<InventoryItem> At(RunInventory inventory, string sourceId)
     {
-        return [.. inventory.Items.Where(predicate: item => InSource(inventory: inventory, itemId: item.Id,
-                sourceId: sourceId)).OrderBy(keySelector: item => item.Id)];
+        return inventory.LootOf(id: sourceId);
     }
 
     /// <summary>
@@ -117,20 +121,31 @@ internal static class RunCampLoot
     /// </summary>
     internal static bool Claimed(RunInventory inventory, CampPeopleState people, long itemId)
     {
+        (HashSet<long> reserved, HashSet<long> holding) = Claims(inventory: inventory, people: people);
+        return Claimed(inventory: inventory, reserved: reserved, holding: holding, itemId: itemId);
+    }
+
+    /// <summary>
+    /// Resolves the reservations: the reserved item IDs, and the IDs of these items and of every container around them.
+    /// </summary>
+    internal static (HashSet<long> reserved, HashSet<long> holding) Claims(RunInventory inventory,
+            CampPeopleState people)
+    {
         if (people.Reservations.IsDefaultOrEmpty)
         {
-            return false;
+            return ([], []);
         }
 
         HashSet<long> reserved = [.. people.Reservations.Select(selector: row => row.ItemId)];
-        if (inventory.PathTo(itemId: itemId) is { } path
-                && path.Items.Any(predicate: step => reserved.Contains(item: step.Id)))
-        {
-            return true;
-        }
+        return (reserved, [.. reserved.Select(selector: id => inventory.PathTo(itemId: id)).OfType<ItemPath>()
+                .SelectMany(selector: path => path.Items).Select(selector: item => item.Id)]);
+    }
 
-        return reserved.Any(predicate: id => inventory.PathTo(itemId: id)?.Items
-                .Any(predicate: step => step.Id == itemId) == true);
+    /// <summary>Answers <see cref="Claimed(RunInventory, CampPeopleState, long)"/> for resolved reservations.</summary>
+    internal static bool Claimed(RunInventory inventory, HashSet<long> reserved, HashSet<long> holding, long itemId)
+    {
+        return reserved.Count > 0 && (holding.Contains(item: itemId) || inventory.PathTo(itemId: itemId) is { } path
+                && path.Items.Any(predicate: step => reserved.Contains(item: step.Id)));
     }
 
     /// <summary>

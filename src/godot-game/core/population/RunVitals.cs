@@ -60,9 +60,18 @@ internal static class RunVitals
         return recovering ? VitalsRestMode.Recovering : VitalsRestMode.Resting;
     }
 
+    /// <summary>
+    /// Continues, starts or ends the rest of a survivor on the ground over its walk and the time after it. A hostile
+    /// row never rests, wherever it walks.
+    /// </summary>
     internal static RunSurvivor RestAfterWalk(RunSurvivor survivor, RunDefinitions definitions,
             RunWorld world, decimal from, decimal velocity, decimal previous, decimal moving, decimal current)
     {
+        if (survivor.Hostile)
+        {
+            return ResetRest(survivor: survivor);
+        }
+
         decimal start = world.Origin.X + from;
         decimal end = world.Origin.X + survivor.PositionSubunitsExact;
         if (start != end)
