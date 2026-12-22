@@ -15,13 +15,19 @@ internal sealed class FoundationMotionInput
     internal const double DeadZoneSubunits = 150;
 
     /// <summary>
+    /// Gets or sets whether the game has received a pointer event. Before the first one the pointer has no real place,
+    /// so a survivor steered by keys alone faces its direction of travel.
+    /// </summary>
+    internal bool PointerSeen { get; set; }
+
+    /// <summary>
     /// Gets the request to send now, or null when nothing changed since the last one. The offset is the pointer's
     /// distance to the right of the survivor, null while there is no pointer in the world.
     /// </summary>
     internal (int direction, bool sprint, int look)? Next((int direction, bool sprint, bool jump) held,
             double? offset, bool fighting)
     {
-        if (offset is { } distance && Math.Abs(value: distance) >= DeadZoneSubunits)
+        if (PointerSeen && offset is { } distance && Math.Abs(value: distance) >= DeadZoneSubunits)
         {
             _side = Math.Sign(value: distance);
         }

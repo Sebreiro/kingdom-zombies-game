@@ -171,6 +171,7 @@ internal sealed class RootScene : IDisposable
 
     internal bool Route(InputEvent input)
     {
+        _worldInput.Notice(input: input);
         return _camp.Input(input: input);
     }
 

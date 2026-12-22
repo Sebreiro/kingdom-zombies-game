@@ -14,7 +14,7 @@ public sealed class WorldInputPolicyTests
     [Fact]
     public void Motion_Pointer_DecidesTheLook()
     {
-        var motion = new FoundationMotionInput();
+        var motion = new FoundationMotionInput { PointerSeen = true };
         Next(motion: motion, direction: 0, offset: null).ShouldBe(expected: (0, false, 0));
         Next(motion: motion, direction: 1, offset: 149.9).ShouldBe(expected: (1, false, 0));
         Next(motion: motion, direction: 1, offset: -150).ShouldBe(expected: (1, false, -1));
@@ -26,11 +26,23 @@ public sealed class WorldInputPolicyTests
         Next(motion: motion, direction: 0, offset: null).ShouldBe(expected: (0, false, 0));
     }
 
+    /// <summary>A game that never saw a pointer event leaves the look to the direction of travel.</summary>
+    [Fact]
+    public void Motion_WithoutPointer_LooksWhereItGoes()
+    {
+        var motion = new FoundationMotionInput();
+        Next(motion: motion, direction: 1, offset: -5000).ShouldBe(expected: (1, false, 0));
+        Next(motion: motion, direction: 1, offset: -5000, sprint: true).ShouldBe(expected: (1, true, 1));
+        motion.PointerSeen = true;
+        motion.Reset();
+        Next(motion: motion, direction: 1, offset: -5000).ShouldBe(expected: (1, false, -1));
+    }
+
     /// <summary>A run looks where it goes, but a strike or a draw keeps the look at the pointer.</summary>
     [Fact]
     public void Motion_Run_TurnsAwayFromThePointerUnlessFighting()
     {
-        var motion = new FoundationMotionInput();
+        var motion = new FoundationMotionInput { PointerSeen = true };
         Next(motion: motion, direction: 1, offset: -5000, sprint: true).ShouldBe(expected: (1, true, 1));
         Next(motion: motion, direction: 1, offset: -5000, sprint: true, fighting: true)
                 .ShouldBe(expected: (1, true, -1));
@@ -43,7 +55,7 @@ public sealed class WorldInputPolicyTests
     [Fact]
     public void Motion_Jump_IsSentEachTime()
     {
-        var motion = new FoundationMotionInput();
+        var motion = new FoundationMotionInput { PointerSeen = true };
         Next(motion: motion, direction: 1, offset: 900).ShouldBe(expected: (1, false, 1));
         motion.Next(held: (1, false, true), offset: 900, fighting: false).ShouldBe(expected: (1, false, 1));
         motion.Next(held: (1, false, true), offset: 900, fighting: false).ShouldBe(expected: (1, false, 1));

@@ -145,6 +145,13 @@ internal sealed class FoundationWorldInput : IDisposable
         }
     }
 
+    /// <summary>Notices the first pointer event of the game; a game without one keeps no look.</summary>
+    internal void Notice(InputEvent input)
+    {
+        _gateway.RequireThread();
+        _motion.PointerSeen |= input is InputEventMouse;
+    }
+
     internal bool HandleKey(InputEventKey key)
     {
         _gateway.RequireThread();
