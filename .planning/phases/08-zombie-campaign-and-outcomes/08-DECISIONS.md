@@ -161,3 +161,19 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** use the outline's story, or leave the goal as it is; keep the target, or lower it
 - **Chosen:** Use the outline's story. It restates the goal and adds nothing; the ROADMAP goal stays. The phase has 42 small plans in 20 waves. The step target of U-09 stays. If the first plan misses it, that plan reports its numbers and the remaining cost by part, and a new entry here decides what follows; the target is not moved silently.
 - **Follow-up:** none
+
+## U-21: Archers and structures
+- **Step:** plan (plans)
+- **Kind:** design
+- **Question or problem:** U-06 lets zombies shoot at nearby targets and lets spit reach structures. It does not say what a zombie archer does at a wall when no survivor is near. The main building also has no authored rectangle for contacts.
+- **Options:** archers also shoot the blocking wall and the main building; archers use fists on structures; archers wait
+- **Chosen:** Archers also shoot the blocking wall and the main building within the same 12 u, with real arrows from their belongings, and use fists when the arrows are gone. Otherwise they would stand at a wall for ever. Contacts with the main building use the 0.25 u box that arrows already use.
+- **Follow-up:** none
+
+## U-22: Four players in window tests
+- **Step:** plan (plans)
+- **Kind:** verification
+- **Question or problem:** The UI contract wants a rendered proof that four player markers at one place on the minimap stay readable. U-11 allows one host and one guest in window runs.
+- **Options:** run four game windows; prove the four markers without a window
+- **Chosen:** The window run shows two markers. Unit tests of the map view prove the places of four markers. The run with four windows stays planned for Phase 11.
+- **Follow-up:** four-player window run in Phase 11
