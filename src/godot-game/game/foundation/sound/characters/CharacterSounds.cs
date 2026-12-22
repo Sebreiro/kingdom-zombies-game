@@ -54,6 +54,7 @@ internal sealed class CharacterSounds
             }
         }
 
+        _walls.Hear(sheet: _sheet, primed: primed);
         _bows.Fly(sheet: _sheet, primed: primed);
         Fall(frame: frame, primed: primed);
         if (running)
@@ -72,6 +73,7 @@ internal sealed class CharacterSounds
         _before.Clear();
         _corpses.Clear();
         _bows.Clear();
+        _walls.Clear();
         _belongings.Clear();
         _breaths.Clear();
         _moans.Clear();
@@ -86,6 +88,7 @@ internal sealed class CharacterSounds
 
     private readonly SoundSheet _sheet;
     private readonly SoundBows _bows = new();
+    private readonly SoundWalls _walls = new();
     private readonly SoundBelongings _belongings = new();
     private readonly SoundBreaths _breaths = new();
     private readonly SoundMoans _moans = new();

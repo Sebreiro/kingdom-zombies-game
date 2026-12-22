@@ -103,6 +103,65 @@ public sealed class CharacterSoundTests
                 comparisonType: StringComparison.Ordinal)).ShouldBe(expected: 1);
     }
 
+    /// <summary>
+    /// A zombie that strikes a structure is heard on its boards or plates at the drawn contact, once for each blow,
+    /// also when the structure falls by it and when the news of the loss comes a little before or after the strike.
+    /// </summary>
+    [Theory]
+    [InlineData(1, "hit.wall.wood", 0, 180)]
+    [InlineData(3, "hit.wall.metal", 0, 180)]
+    [InlineData(1, "hit.wall.wood", 0, 0)]
+    [InlineData(1, "hit.wall.wood", -100, 180)]
+    [InlineData(3, "hit.wall.metal", 100, 180)]
+    public void Blow_OnAWall_SoundsLikeItsMaterial(int tier, string cue, int strikeAfter, int health)
+    {
+        SoundStage stage = AtTheWall(tier: tier);
+        double start = stage.Elapsed + 1 + strikeAfter;
+        if (strikeAfter <= 0)
+        {
+            Swing(stage: stage, start: start);
+        }
+
+        stage.Terrain = Walls(tier: tier, health: health);
+        _ = stage.Play(milliseconds: Math.Max(val1: 0, val2: strikeAfter));
+        Swing(stage: stage, start: start);
+        _ = stage.Play(milliseconds: 600);
+        stage.Heard.Count(predicate: heard => string.Equals(a: heard.Play.Cue, b: cue,
+                comparisonType: StringComparison.Ordinal)).ShouldBe(expected: 1);
+        stage.After(cue: cue, moment: start).ShouldBeInRange(from: 48, to: strikeAfter < 0 ? 120 : 66);
+        stage.Heard.ShouldNotContain(elementPredicate: heard => heard.Play.Cue.StartsWith(value: "hit.flesh",
+                comparisonType: StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A structure stays silent when it is repaired, when an arrow or anything else than a blow takes its health, when
+    /// the zombie beside it wounds a survivor instead, and when the zombie is too far away.
+    /// </summary>
+    [Theory]
+    [InlineData(220, true, false, 1_500)]
+    [InlineData(180, false, false, 1_500)]
+    [InlineData(180, true, true, 1_500)]
+    [InlineData(180, true, false, 4_000)]
+    public void Wall_WithoutABlow_StaysSilent(int health, bool strikes, bool wounds, double x)
+    {
+        SoundStage stage = AtTheWall(tier: 1, x: x);
+        double start = stage.Elapsed + 1;
+        if (strikes)
+        {
+            Swing(stage: stage, start: start, x: x);
+        }
+
+        if (wounds)
+        {
+            stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, flinchAt: start);
+        }
+
+        stage.Terrain = Walls(tier: 1, health: health);
+        _ = stage.Play(milliseconds: 600);
+        stage.Take().ShouldNotContain(elementPredicate: cue => cue.StartsWith(value: "hit.wall",
+                comparisonType: StringComparison.Ordinal));
+    }
+
     /// <summary>Two weapons strike in one motion, right then left; one weapon strikes with its own hand.</summary>
     [Fact]
     public void Hands_OfAStrike_FollowTheDrawnMotion()
@@ -469,5 +528,41 @@ public sealed class CharacterSoundTests
         stage.Impacts.Clear();
         stage.Impacts.Add(item: new EquipmentProjectionImpact(id: (long)now, at: (0, 0), velocity: (1, 0),
                 kind: "Terrain", target: "ground", time: now));
+    }
+
+    /// <summary>A stage with a zombie beside a wall at 0 that has 200 health.</summary>
+    private static SoundStage AtTheWall(int tier, double x = 1_500)
+    {
+        var stage = new SoundStage(seed: 5) { Terrain = Walls(tier: tier, health: 200) };
+        stage.Actors["z"] = SoundStage.Person(id: "z", x: x, right: "IT-04", hostile: true, body: "CH-02");
+        _ = stage.Play(milliseconds: 200);
+        _ = stage.Take();
+        return stage;
+    }
+
+    private static void Swing(SoundStage stage, double start, double x = 1_500)
+    {
+        stage.Actors["z"] = SoundStage.Person(id: "z", x: x, right: "IT-04", hostile: true, body: "CH-02",
+                strikeAt: start, interval: 900);
+    }
+
+    private static SoundTerrain Walls(int tier, int health)
+    {
+        using var world = JsonDocument.Parse(json: JsonSerializer.Serialize(value: new
+        {
+            Sites = new[]
+            {
+                new
+                {
+                    Id = "wall",
+                    Kind = "Wall",
+                    X = 0,
+                    Tier = tier,
+                    State = health > 0 ? "Completed" : "Destroyed",
+                    Health = health,
+                },
+            },
+        }));
+        return SoundTerrain.Read(world: world.RootElement);
     }
 }

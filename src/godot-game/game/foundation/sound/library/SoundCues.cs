@@ -29,6 +29,7 @@ internal static class SoundCues
         "swing.fist.right", "swing.fist.left", "swing.knife.right", "swing.knife.left", "swing.machete.right",
         "swing.machete.left", "swing.club.right", "swing.club.left", "swing.bat.right", "swing.bat.left",
         "hit.flesh.fist", "hit.flesh.blade", "hit.flesh.blunt", "hit.cloth", "hit.armor.light", "hit.armor.plate",
+        "hit.wall.wood", "hit.wall.metal",
         "break.wood", "break.metal", "break.cloth",
         "bow.draw", "bow.letdown", "bow.release.weak", "bow.release.full", "arrow.pass", "arrow.hit.ground", Sample,
         "arrow.hit.metal", "arrow.hit.flesh",

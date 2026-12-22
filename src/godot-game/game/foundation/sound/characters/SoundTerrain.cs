@@ -7,7 +7,7 @@ using System.Text.Json;
 namespace KingdomZombies.Foundation.Sound.Characters;
 
 /// <summary>
-/// What the public world says about the places of sounds: the ground under a foot, what a structure is made of, the
+/// What the public world says about the places of sounds: the ground under a foot, the structures that stand, the
 /// camp's borders and the time of day. The map is one stretch of soil, so only the structures change a step: boards
 /// at a wooden wall, tower or shelter, plates at a metal one, and the stones a portal stands on.
 /// </summary>
@@ -19,33 +19,35 @@ internal sealed class SoundTerrain
     internal const string Metal = "metal";
 
     internal SoundTerrain(ImmutableArray<(double From, double To, string Surface)> patches,
-            IReadOnlyDictionary<string, string> structures, (double left, double right)? camp, bool night)
+            ImmutableArray<SoundWall> walls, (double left, double right)? camp, bool night)
     {
         _patches = patches;
-        _structures = structures;
+        Walls = walls;
         Camp = camp;
         Night = night;
     }
 
     /// <summary>Gets an open field by day, for a world without a camp.</summary>
-    internal static SoundTerrain Soil { get; } = new(patches: [],
-            structures: new Dictionary<string, string>(comparer: StringComparer.Ordinal), camp: null, night: false);
+    internal static SoundTerrain Soil { get; } = new(patches: [], walls: [], camp: null, night: false);
 
     /// <summary>Gets the camp's borders in subunits.</summary>
     internal (double left, double right)? Camp { get; }
 
     internal bool Night { get; }
 
+    /// <summary>Gets the walls, towers and the main building that stand.</summary>
+    internal ImmutableArray<SoundWall> Walls { get; }
+
     internal static SoundTerrain Read(JsonElement world)
     {
         ImmutableArray<(double From, double To, string Surface)>.Builder patches =
                 ImmutableArray.CreateBuilder<(double From, double To, string Surface)>();
-        var structures = new Dictionary<string, string>(comparer: StringComparer.Ordinal);
+        ImmutableArray<SoundWall>.Builder walls = ImmutableArray.CreateBuilder<SoundWall>();
         foreach (JsonElement site in Rows(world: world, name: "Sites"))
         {
             if (Site(row: site) is { } found)
             {
-                structures[found.Id] = found.Surface;
+                walls.Add(item: found);
                 patches.Add(item: (found.X - found.Reach, found.X + found.Reach, found.Surface));
             }
         }
@@ -60,7 +62,7 @@ internal sealed class SoundTerrain
                 & world.TryGetProperty(propertyName: "CampRight", value: out JsonElement right);
         bool night = world.TryGetProperty(propertyName: "Clock", value: out JsonElement clock)
                 && clock.GetProperty(propertyName: nameof(Night)).GetBoolean();
-        return new SoundTerrain(patches: patches.ToImmutable(), structures: structures,
+        return new SoundTerrain(patches: patches.ToImmutable(), walls: walls.ToImmutable(),
                 camp: camp ? (left.GetDouble(), right.GetDouble()) : null, night: night);
     }
 
@@ -81,7 +83,8 @@ internal sealed class SoundTerrain
     /// <summary>Gets what the structure of an ID is made of; an unknown one is wood.</summary>
     internal string Structure(string id)
     {
-        return _structures.GetValueOrDefault(key: id, defaultValue: Wood);
+        return Walls.FirstOrDefault(predicate: wall => StringComparer.Ordinal.Equals(x: wall.Id, y: id))?.Surface
+                ?? Wood;
     }
 
     private const double PortalReach = 3_000;
@@ -90,9 +93,8 @@ internal sealed class SoundTerrain
     private const int MetalTier = 3;
 
     private readonly ImmutableArray<(double From, double To, string Surface)> _patches;
-    private readonly IReadOnlyDictionary<string, string> _structures;
 
-    private static (string Id, double X, double Reach, string Surface)? Site(JsonElement row)
+    private static SoundWall? Site(JsonElement row)
     {
         string kind = row.GetProperty(propertyName: "Kind").GetString() ?? "";
         int tier = row.GetProperty(propertyName: "Tier").GetInt32();
@@ -103,8 +105,15 @@ internal sealed class SoundTerrain
             return null;
         }
 
-        return (row.GetProperty(propertyName: "Id").GetString() ?? "", row.GetProperty(propertyName: "X").GetDouble(),
-                main ? MainReach : DefenseReach, tier >= MetalTier && !main ? Metal : Wood);
+        return new SoundWall
+        {
+            Id = row.GetProperty(propertyName: "Id").GetString() ?? "",
+            X = row.GetProperty(propertyName: "X").GetDouble(),
+            Reach = main ? MainReach : DefenseReach,
+            Surface = tier >= MetalTier && !main ? Metal : Wood,
+            Health = row.TryGetProperty(propertyName: "Health", value: out JsonElement health)
+                    && health.ValueKind is JsonValueKind.Number ? health.GetDouble() : 0,
+        };
     }
 
     private static IEnumerable<JsonElement> Rows(JsonElement world, string name)

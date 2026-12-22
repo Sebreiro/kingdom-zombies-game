@@ -27,6 +27,7 @@ const NEEDED = {
   'swing.knife.right': 3, 'swing.knife.left': 3, 'swing.machete.right': 3, 'swing.machete.left': 3,
   'swing.club.right': 3, 'swing.club.left': 3, 'swing.bat.right': 3, 'swing.bat.left': 3, 'hit.flesh.fist': 3,
   'hit.flesh.blade': 3, 'hit.flesh.blunt': 3, 'hit.cloth': 3, 'hit.armor.light': 3, 'hit.armor.plate': 3,
+  'hit.wall.wood': 3, 'hit.wall.metal': 3,
   'break.wood': 3, 'break.metal': 3, 'break.cloth': 3, 'bow.draw': 3, 'bow.letdown': 3, 'bow.release.weak': 3,
   'bow.release.full': 3, 'arrow.pass': 3, 'arrow.hit.ground': 3, 'arrow.hit.wood': 3, 'arrow.hit.metal': 3,
   'arrow.hit.flesh': 3, 'bag.open': 3, 'bag.search': 3, 'bag.close': 3, 'pocket.open': 3, 'pocket.search': 3,
