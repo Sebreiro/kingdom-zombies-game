@@ -119,6 +119,41 @@ public sealed class SoundSettingsTests
         file.Read(defaults: _shipped).ShouldBe(expected: _shipped with { Muted = true });
     }
 
+    /// <summary>
+    /// The file of a newer game is not touched by reading or by a save without a change; a change keeps a copy of it,
+    /// also of its next version, and an own file is never copied.
+    /// </summary>
+    [Fact]
+    public void SoundPreferences_NewerFile_IsKeptBeforeAChange()
+    {
+        string directory = Folder();
+        string path = Path.Combine(path1: directory, path2: "preferences.json");
+        string copy = Path.Combine(path1: directory, path2: "preferences.schema-2.json");
+        var file = new SoundPreferenceFile(directory: directory);
+        SoundVolumes quiet = _shipped.With(bus: SoundBus.Master, percent: 10);
+        foreach (string newer in new[] { """{"schema":2,"sound":[1]}""", """{"schema":2,"sound":[2]}""" })
+        {
+            File.WriteAllText(path: path, contents: newer);
+            var settings = new SoundSettings(defaults: _shipped, apply: _ => { });
+            settings.Restore(file: file);
+            settings.Save();
+            File.ReadAllText(path: path).ShouldBe(expected: newer);
+            settings.Change(volumes: quiet, now: 0);
+            settings.Save();
+            settings.SaveFailed.ShouldBeFalse();
+            file.Read(defaults: _shipped).ShouldBe(expected: quiet);
+            File.ReadAllText(path: copy).ShouldBe(expected: newer);
+        }
+
+        file.Write(volumes: _shipped).ShouldBeTrue();
+        File.ReadAllText(path: copy).ShouldBe(expected: """{"schema":2,"sound":[2]}""");
+        Directory.GetFiles(path: directory).Length.ShouldBe(expected: 2);
+        File.WriteAllText(path: path, contents: """{"schema":3}""");
+        _ = Directory.CreateDirectory(path: Path.Combine(path1: directory, path2: "preferences.schema-3.json"));
+        file.Write(volumes: quiet).ShouldBeFalse();
+        File.ReadAllText(path: path).ShouldBe(expected: """{"schema":3}""");
+    }
+
     /// <summary>A refused save reports it, keeps the previous file whole and leaves no temporary file.</summary>
     [Fact]
     public void SoundPreferences_RefusedSave_KeepsThePreviousFile()

@@ -7,7 +7,7 @@ namespace KingdomZombies.Foundation.Menu;
 /// <summary>
 /// Decides the in-run menu without the engine: the open page, the focused entry, what each key and each click does,
 /// and when the volumes are saved. Leaving and quitting always need a second, separate confirmation whose first focus
-/// is the harmless entry.
+/// is the harmless entry. The start menu shows the sound page alone.
 /// </summary>
 internal sealed class RunMenuModel
 {
@@ -54,7 +54,15 @@ internal sealed class RunMenuModel
     /// <summary>Opens the menu on its first page with Resume focused.</summary>
     internal void Show()
     {
+        _alone = false;
         Go(page: RunMenuPage.Main, focus: RunMenuEntry.Resume);
+    }
+
+    /// <summary>Opens only the sound page, from the start menu; leaving the page closes the menu.</summary>
+    internal void ShowSound()
+    {
+        _alone = true;
+        Go(page: RunMenuPage.Sound, focus: RunMenuEntry.Master);
     }
 
     internal void Close()
@@ -157,6 +165,7 @@ internal sealed class RunMenuModel
     }
 
     private readonly SoundSettings _sound;
+    private bool _alone;
 
     private void Go(RunMenuPage page, RunMenuEntry focus)
     {
@@ -178,12 +187,12 @@ internal sealed class RunMenuModel
         }
     }
 
-    /// <summary>Goes one page back to the entry that opened it; the first page closes the menu.</summary>
+    /// <summary>Goes one page back to the entry that opened it; a first page closes the menu.</summary>
     private void Return()
     {
         switch (Page)
         {
-            case RunMenuPage.Sound:
+            case RunMenuPage.Sound when !_alone:
                 _sound.Save();
                 Go(page: RunMenuPage.Main, focus: RunMenuEntry.Sound);
                 break;

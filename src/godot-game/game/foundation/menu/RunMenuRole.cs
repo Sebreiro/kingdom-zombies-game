@@ -6,4 +6,7 @@ internal enum RunMenuRole
     Solo,
     Host,
     Guest,
+
+    /// <summary>A guest that cannot reach the host right now, so nobody knows whether the run goes on.</summary>
+    WaitingGuest,
 }

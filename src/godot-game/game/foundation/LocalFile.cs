@@ -8,7 +8,8 @@ internal static class LocalFile
 {
     /// <summary>
     /// Writes the bytes to a new temporary file in the same folder, flushes it to the disk and moves it over the
-    /// target. The temporary file never stays behind.
+    /// target. A failed write removes the temporary file again; only a game or computer that stops in the middle
+    /// leaves one behind. Nothing ever reads it, and the target is whole either way.
     /// </summary>
     internal static void Replace(string path, byte[] bytes, Action<string, string>? publish = null)
     {

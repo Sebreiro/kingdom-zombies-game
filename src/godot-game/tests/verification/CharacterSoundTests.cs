@@ -248,6 +248,101 @@ public sealed class CharacterSoundTests
         stage.Play().Take().ShouldBe(expected: ["break.wood"]);
     }
 
+    /// <summary>The belt and both packs sound like gear and not like clothes, as the generated document says.</summary>
+    [Theory]
+    [InlineData("belt", "IT-21", "equip.armor")]
+    [InlineData("backpack", "IT-23", "equip.armor")]
+    [InlineData("backpack", "IT-24", "equip.armor")]
+    [InlineData("headwear", "IT-18", "equip.armor")]
+    [InlineData("headwear", "IT-14", "equip.cloth")]
+    [InlineData("hands", "IT-16", "equip.cloth")]
+    public void Equip_OfWornGear_SoundsAsTheDocumentSays(string slot, string item, string cue)
+    {
+        SoundWear.Equip(slot: slot, item: item).ShouldBe(expected: cue);
+        SoundWear.Loaded(actor: SoundStage.Person(id: SoundStage.Me, worn: ["IT-21"])).ShouldBeFalse();
+    }
+
+    /// <summary>
+    /// While the run stands still, as for a guest that waits for the host, no step is heard again and nobody goes on
+    /// searching a bag; both go on with the run.
+    /// </summary>
+    [Fact]
+    public void Run_StandingStill_RepeatsNoStepAndNoSearch()
+    {
+        var stage = new SoundStage();
+        stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, worn: ["IT-23"]);
+        _ = stage.Play();
+        stage.Actors[SoundStage.Me] = Bagged(worn: "IT-23", at: stage.Elapsed + 1, open: true);
+        _ = stage.Play(milliseconds: 1, (SoundStage.Me, RigBeatKind.StepWalk, 0.3));
+        stage.Take().ShouldContain(expected: "step.ground.walk", comparer: StringComparer.Ordinal);
+        stage.Wait(milliseconds: 20_000);
+        stage.Take().Length.ShouldBeLessThanOrEqualTo(expected: 1);
+        stage.Play(milliseconds: 4_000).Take().ShouldContain(expected: "bag.search",
+                comparer: StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// Of several characters who do the same thing in the same instant the nearest is heard, whatever their order
+    /// and even when a distant one was a frame earlier.
+    /// </summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public void Together_NearAndFar_TheNearestIsHeard(bool farFirst, bool frameApart)
+    {
+        var stage = new SoundStage();
+        foreach (string id in farFirst ? new[] { "far", "near" } : ["near", "far"])
+        {
+            stage.Actors[id] = SoundStage.Person(id: id, x: id is "far" ? 25_000 : 1_000);
+        }
+
+        _ = stage.Play();
+        (string, RigBeatKind, double)[] steps = [.. stage.Actors.Keys.Where(predicate: id => id is not SoundStage.Me)
+                .Select(selector: id => (id, RigBeatKind.StepWalk, 0.3))];
+        _ = frameApart ? stage.Play(milliseconds: 1, beats: steps[0]).Play(milliseconds: 1, beats: steps[1])
+                : stage.Play(milliseconds: 1, beats: steps);
+        string[] sources = [.. stage.Heard.Where(predicate: item => item.Play.Cue is "step.ground.walk").Select(
+                selector: item => item.Play.Source)];
+        sources.ShouldBe(expected: frameApart ? ["far", "near"] : ["near"]);
+        _ = stage.Take();
+        _ = stage.Play(milliseconds: 200).Play(milliseconds: 1, ("near", RigBeatKind.StepWalk, 0.3))
+                .Play(milliseconds: 1, ("far", RigBeatKind.StepWalk, 0.3));
+        stage.Heard.Where(predicate: item => item.Play.Cue is "step.ground.walk").Select(selector: item =>
+                item.Play.Source).ShouldBe(expected: ["near"]);
+    }
+
+    /// <summary>The hit of the own blow is heard at its victim, not at a distant fight in the same instant.</summary>
+    [Fact]
+    public void Together_OwnBlowAndADistantOne_TheOwnHitIsHeard()
+    {
+        var stage = new SoundStage();
+        EquipmentProjectionSubject Fighter(string id, double x, double? at)
+        {
+            return SoundStage.Person(id: id, x: x, right: "IT-04", strikeAt: at, interval: 900);
+        }
+
+        EquipmentProjectionSubject Victim(string id, double x, double? at)
+        {
+            return SoundStage.Person(id: id, x: x, hostile: true, body: "CH-02", flinchAt: at);
+        }
+
+        stage.Actors.Clear();
+        double start = stage.Elapsed + SoundStage.FrameMilliseconds + 1;
+        foreach (double? at in new double?[] { null, start })
+        {
+            stage.Actors["a-victim"] = Victim(id: "a-victim", x: 24_900, at: at);
+            stage.Actors["friend"] = Fighter(id: "friend", x: 24_000, at: at);
+            stage.Actors[SoundStage.Me] = Fighter(id: SoundStage.Me, x: 0, at: at);
+            stage.Actors["z-victim"] = Victim(id: "z-victim", x: 900, at: at);
+            _ = stage.Play();
+        }
+
+        _ = stage.Play(milliseconds: 300);
+        stage.Heard.Where(predicate: item => item.Play.Cue is "hit.flesh.blunt").Select(selector: item =>
+                item.Play.Source).ShouldBe(expected: ["z-victim"]);
+    }
+
     /// <summary>A joined run, a resync, a jump in time and a cleared scene start silent.</summary>
     [Fact]
     public void Frames_AfterABreak_PlayNothingOld()

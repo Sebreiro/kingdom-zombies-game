@@ -1,3 +1,4 @@
+using System.Linq;
 using KingdomZombies.Foundation;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.World;
@@ -51,6 +52,34 @@ public sealed class WorldInputPolicyTests
         Next(motion: motion, direction: 1, offset: -5000).ShouldBe(expected: (1, false, -1));
     }
 
+    /// <summary>
+    /// A strike close to the survivor turns it on the host, so the look takes the same side and the pointer decides
+    /// again right after. Without the repeat the survivor kept walking backward with the pointer far in front of it.
+    /// </summary>
+    [Fact]
+    public void Motion_StrikeInTheDeadZone_KeepsTheLookWithTheHost()
+    {
+        var motion = new FoundationMotionInput { PointerSeen = true };
+        Next(motion: motion, direction: 1, offset: 5000).ShouldBe(expected: (1, false, 1));
+        motion.Follow(offset: -100);
+        Next(motion: motion, direction: 1, offset: -100).ShouldBe(expected: (1, false, -1));
+        Next(motion: motion, direction: 1, offset: -100).ShouldBeNull();
+        Next(motion: motion, direction: 1, offset: 5000).ShouldBe(expected: (1, false, 1));
+        motion.Follow(offset: 5000);
+        Next(motion: motion, direction: 1, offset: 5000)
+                .ShouldBe(expected: (1, false, 1), customMessage: "a newer place on the host may have turned it");
+    }
+
+    /// <summary>A strike in a game that never saw a pointer event asks for no look.</summary>
+    [Fact]
+    public void Motion_StrikeWithoutPointer_AsksForNoLook()
+    {
+        var motion = new FoundationMotionInput();
+        Next(motion: motion, direction: 1, offset: null).ShouldBe(expected: (1, false, 0));
+        motion.Follow(offset: -5000);
+        Next(motion: motion, direction: 1, offset: null).ShouldBeNull();
+    }
+
     /// <summary>A jump is always sent, also when nothing else changed.</summary>
     [Fact]
     public void Motion_Jump_IsSentEachTime()
@@ -99,6 +128,39 @@ public sealed class WorldInputPolicyTests
                 .ShouldBe(expected: ("draw", (500, 200)));
         attack.Hold(held: false, aim: (500, 200), actor: recovering, elapsed: 2200, now: 502)
                 .ShouldBe(expected: ("attack", (500, 200)));
+    }
+
+    /// <summary>
+    /// A key whose release another window got does not stay held or blocked, whichever key it is; one that is still
+    /// down stays blocked, and the attack button is left alone.
+    /// </summary>
+    [Fact]
+    public void Input_ReleaseInAnotherWindow_LetsGoOfEveryKey()
+    {
+        const int Still = 68;
+        int[] keys = [4194320, 4194322, 4194306, 4194305, 65, Still, 81];
+        var input = new FoundationInput();
+        input.Mouse(pressed: true);
+        foreach (int key in keys)
+        {
+            input.Set(key: key, pressed: true);
+        }
+
+        input.Release(down: key => key == Still);
+        keys.Where(predicate: key => input.Held(key: key)).ShouldBe(expected: [Still]);
+        input.MouseHeld.ShouldBeTrue();
+        foreach (int key in keys)
+        {
+            input.Set(key: key, pressed: true);
+        }
+
+        input.Clear();
+        input.Release(down: key => key == Still);
+        foreach (int key in keys)
+        {
+            input.Set(key: key, pressed: true);
+            input.FreshPress.ShouldBe(expected: key != Still);
+        }
     }
 
     /// <summary>The button counts as held from a fresh press in the world until a release or a lost input.</summary>
