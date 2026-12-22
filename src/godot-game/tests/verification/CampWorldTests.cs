@@ -225,15 +225,14 @@ public sealed class CampWorldTests
 
         foreach (string archer in new[] { "archer-a", "archer-b" })
         {
-            session.AttackUncontrolled(survivorId: archer, sequence: 1, aim: new CombatAim(x: 0, y: 0)).Status
+            session.AttackUncontrolled(survivorId: archer, sequence: 1, aim: new CombatAim(x: 75_000, y: 0)).Status
                     .ShouldBe(expected: CombatStatus.Accepted);
         }
 
         session.Step(elapsedMilliseconds: 1000);
-        ProjectileImpact impact = session.UnderInventoryAuthority(action: root => root?.Combat.Impacts)
-                .ShouldNotBeNull().ShouldHaveSingleItem();
-        (impact.Kind, impact.TargetId, impact.Damage).ShouldBe(expected: (ProjectileKind.Defense,
-                "right.wall.2", 22m));
+        Root(session: session).Combat.Impacts.Select(selector: impact => (impact.Kind, impact.TargetId,
+                impact.Damage)).ShouldBe(expected: [(ProjectileKind.Defense, "right.wall.2", 22m),
+                    (ProjectileKind.Terrain, RunProjectiles.GroundId, 0m)]);
         Live(session: session).Defenses.Single(predicate: item => StringComparer.Ordinal.Equals(x: item.Id,
                 y: "right.wall.2")).Living.ShouldBeFalse();
         Borders(session: session).ShouldBe(expected: (left, 25_000L));

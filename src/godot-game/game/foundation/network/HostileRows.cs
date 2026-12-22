@@ -93,6 +93,7 @@ internal static class HostileRows
                 Strike = striking ? (strike[index: 1].GetDouble(), strike[index: 2].GetDouble()) : null,
                 Aim = striking && strike[index: 3].ValueKind == JsonValueKind.Number
                         ? (strike[index: 3].GetDouble(), strike[index: 4].GetDouble()) : null,
+                Blow = striking ? strike[index: 5].GetInt32() : 0,
                 FlinchAt = flinches[at].ValueKind == JsonValueKind.Array ? flinches[at][index: 1].GetDouble() : null,
                 DiedAt = dead ? died[index: at].GetDouble() : null,
             });
@@ -203,7 +204,7 @@ internal static class HostileRows
         int next = 0;
         foreach (JsonElement row in column.EnumerateArray())
         {
-            if (row.ValueKind != JsonValueKind.Array || row.GetArrayLength() != (name is "Strikes" ? 5 : 2)
+            if (row.ValueKind != JsonValueKind.Array || row.GetArrayLength() != (name is "Strikes" ? 6 : 2)
                     || !Whole(value: row[index: 0], minimum: next, maximum: count - 1)
                     || !(name switch
                     {
@@ -225,6 +226,7 @@ internal static class HostileRows
     {
         return Number(value: row[index: 1], minimum: 0)
                 && Number(value: row[index: 2], minimum: row[index: 1].GetDouble())
+                && Whole(value: row[index: 5], minimum: int.MinValue, maximum: int.MaxValue)
                 && (row[index: 3].ValueKind == JsonValueKind.Null && row[index: 4].ValueKind == JsonValueKind.Null
                         || Number(value: row[index: 3], minimum: -MaximumAim, maximum: MaximumAim)
                                 && Number(value: row[index: 4], minimum: -MaximumAim, maximum: MaximumAim));

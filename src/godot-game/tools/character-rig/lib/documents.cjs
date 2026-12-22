@@ -6,8 +6,11 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const {AIM_LIMIT, FULL, UPPER} = require('./clips.cjs');
+const {
+  AIM_LIMIT, BAG, BOW, BOW_POINTS, CONTACT, FIDGETS, FULL, PACK_SWITCH, SECOND_CONTACT, UPPER, WORK_CONTACT,
+} = require('./clips.cjs');
 const {CELL} = require('./icons.cjs');
+const {GAIT_POINTS, IDLE_POINTS, LOCO, LOCO_FADE} = require('./tree.cjs');
 
 const GENERATOR = 'src/godot-game/tools/character-rig/generate.cjs';
 const PACKS = {
@@ -19,12 +22,14 @@ const ITEMS = [
   'IT-02', 'IT-03', 'IT-04', 'IT-05', 'IT-06', 'IT-07', 'IT-08', 'IT-09', 'IT-10', 'IT-11', 'IT-12', 'IT-13',
   'IT-14', 'IT-15', 'IT-16', 'IT-17', 'IT-18', 'IT-19', 'IT-20', 'IT-21', 'IT-23', 'IT-24',
 ];
-const BOW_CLIPS = ['bow_hold_front', 'bow_drawn_front', 'bow_hold_back', 'bow_drawn_back'];
 
 const sha = (text) => crypto.createHash('sha256').update(text).digest('hex');
 const text = (value) => JSON.stringify(value, null, 2) + '\n';
 const round = (value) => Math.round(value * 1000) / 1000;
 const pending = () => ({visual: 'pending', humanApproval: null, completedObligations: []});
+
+const gaitRow = (body, value) => Object.fromEntries(Object.entries(body.gaits).map(([gait, facts]) =>
+  [gait, value(facts)]));
 
 function bodyRow(spec, body, resourceDir) {
   const file = resourceDir + '/' + spec.file;
@@ -34,9 +39,8 @@ function bodyRow(spec, body, resourceDir) {
     scene: {path: 'res://' + file + '.tscn', sha256: sha(body.scene)},
     sheet: {path: 'res://' + file + '.svg', sha256: sha(body.svg)},
     heightUnits: round(-body.joints.top / 128),
-    strideUnits: {
-      walk: round(body.strides.walk / 128), jog: round(body.strides.jog / 128), run: round(body.strides.run / 128),
-    },
+    strideUnits: gaitRow(body, ({stride}) => round(stride / 128)),
+    stepPhases: gaitRow(body, ({front, back}) => [round(front[0]), round(back[0])]),
     bones: body.bones.map((bone) => bone.name),
     layers: body.layers.map((layer) => ({
       name: layer.name, ...(layer.slot ? {slot: layer.slot, item: layer.item} : {}),
@@ -78,7 +82,7 @@ function fits(built, bodyFiles, sheet, resourceDir) {
   const items = ITEMS.map((id) => {
     const own = layers.filter((layer) => layer.item === id);
     if (own.length === 0) throw new Error('RIG_ITEM_WITHOUT_LAYER ' + id);
-    const slots = [...new Set(own.map((layer) => layer.slot.replace(/-arrow$/, '')))];
+    const slots = [...new Set(own.map((layer) => layer.slot.replace(/-(arrow|front)$/, '')))];
     return {
       id,
       slot: slots.every((slot) => slot === 'left' || slot === 'right') ? 'hand' : slots[0],
@@ -98,7 +102,10 @@ function fits(built, bodyFiles, sheet, resourceDir) {
     bodies: built.map(({spec}) => spec.id),
     slots: ['headwear', 'face', 'torso', 'legs', 'armor', 'gloves', 'boots', 'backpack', 'belt', 'left', 'right'],
     items,
-    props: {tool: ['hammer', 'axe'], crown: ['crown'], nockedArrow: 'IT-02'},
+    props: {
+      tool: ['hammer', 'axe'], crown: ['crown'], nockedArrow: 'IT-02', expression: ['blink', 'strain', 'pain'],
+      backpackFront: 'shown instead of the backpack layers while a bag clip holds the pack in front of the body',
+    },
     icons: {
       rule: 'One icon per item in the shape of its inventory footprint; rect is [x, y, width, height] in the sheet.',
       pixelsPerCell: CELL,
@@ -118,6 +125,9 @@ function clipRows(body, wanted) {
   return rows;
 }
 
+/** When a hit shows, in seconds after the host counted it: the pain starts, is at its height, and is over. */
+const FLINCH = {from: 0.02, peak: 0.07, until: 0.3};
+
 function locomotion(game, built, bodyFiles) {
   return text({
     schemaVersion: 1,
@@ -133,24 +143,31 @@ function locomotion(game, built, bodyFiles) {
       gameplayEvents: 0,
       meleeDurations: 'fractions-of-configured-accepted-interval',
       source: 'content/config/combat.json',
-      contactFraction: 0.32,
-      flinchSeconds: 0.25,
-      gait: 'the cycle turns with the distance covered; walk, jog and run blend by speed',
+      contactFraction: {...CONTACT, second: SECOND_CONTACT},
+      workContactSeconds: WORK_CONTACT,
+      packFrontSeconds: {bag_open: PACK_SWITCH[0], bag_close: PACK_SWITCH[1]},
+      flinchSeconds: FLINCH,
+      gait: 'the cycle turns with the distance covered; walk, jog and run blend by speed; phase 0: near foot down',
     },
-    clips: clipRows(built[0].body, (name) => !BOW_CLIPS.includes(name)),
+    clips: clipRows(built[0].body, (name) => !BOW.includes(name)),
     tree: {
       locomotion: {
-        transition: 'Loco', inputs: ['idle', 'move', 'air'], gaitBlend: 'Gait',
-        seeks: ['IdleSeek', 'GaitSeek', 'JumpSeek'],
+        transition: 'Loco', inputs: LOCO, fadeSeconds: LOCO_FADE,
+        idleBlend: {node: 'Idle', points: Object.fromEntries(IDLE_POINTS)},
+        gaitBlend: {node: 'Gait', points: Object.fromEntries(GAIT_POINTS)},
+        fidgets: {transition: 'Fidget', inputs: FIDGETS},
+        seeks: ['IdleSeek', 'GaitSeek', 'JumpSeek', 'BackSeek', 'LandSeek', 'SkidSeek', 'TurnSeek', 'FidgetSeek'],
       },
       upperBody: {transition: 'Act', inputs: [...UPPER, 'bow_front', 'bow_back'], seek: 'ActSeek', mix: 'UpperMix'},
-      fullBody: {transition: 'Full', inputs: FULL, seek: 'FullSeek', mix: 'FullMix'},
-      additive: {flinch: 'Flinch'},
+      fullBody: {transition: 'Full', inputs: [...FULL, 'bow_front', 'bow_back'], seek: 'FullSeek', mix: 'FullMix'},
+      additive: {lean: 'Lean', tired: 'Tired', flinch: 'Flinch'},
     },
     strikeStyles: {
       'IT-03': 'thrust', 'IT-04': 'swing', 'IT-05': 'swing', 'IT-06': 'swing', empty: 'punch',
-      clip: 'strike_<right hand style>_<left hand style>',
+      clip: 'strike_<right|left>_<style>_<a|b>', both: 'strike_both_<right hand style>_<left hand style>',
+      alternate: 'a and b take turns; the empty hand never joins an armed one',
     },
+    inventory: {clips: BAG, withBackpack: 'bag', withoutBackpack: 'pocket'},
     bindings: [
       binding(game, 'content/config/items.json'), binding(game, 'content/config/combat.json'),
       ...bound(bodyFiles, [...bodyFiles.keys()]),
@@ -168,18 +185,22 @@ function bow(game, built, bodyFiles) {
     obligations: ['AN-07', 'AN-08'],
     kind: 'rig-bow',
     generator: GENERATOR,
-    prepareSeconds: 0.2,
-    releaseFraction: 0.1,
-    nockFraction: 0.5,
+    prepareSeconds: 0.75,
+    releaseSeconds: 0.045,
+    nockFraction: 0.42,
     releaseSound: 'AU-06',
     impactSound: 'AU-07',
     fallback: 'usable-melee-then-fists',
     recoverable: false,
     clock: 'explicit-elapsed-only',
     aimRangeRadians: [-limit, limit],
-    aim: 'each bow clip covers the aim range across its length; the draw blends the hold clip into the drawn clip',
-    clips: clipRows(built[0].body, (name) => BOW_CLIPS.includes(name)),
-    tree: {inputs: ['bow_front', 'bow_back'], draw: ['BowFront', 'BowBack'], seek: 'ActSeek', mix: 'UpperMix'},
+    aim: 'each bow clip covers the aim range across its length; the draw blends through the stages of the draw',
+    clips: clipRows(built[0].body, (name) => BOW.includes(name)),
+    tree: {
+      inputs: ['bow_front', 'bow_back'], draw: ['BowFront', 'BowBack'], seek: 'ActSeek', mix: 'UpperMix',
+      wholeBody: {draw: ['FullBowFront', 'FullBowBack'], seek: 'FullSeek', mix: 'FullMix'},
+      stages: Object.fromEntries(BOW_POINTS),
+    },
     hands: {left: 'bow_back', right: 'bow_front'},
     bindings: [
       binding(game, 'content/config/items.json'), binding(game, 'content/config/combat.json'),

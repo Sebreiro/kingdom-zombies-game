@@ -3,29 +3,40 @@
 // The AnimationTree of a rig, written as scene sub-resources. Every body gets the same tree; the game drives it by
 // the parameter names below, so the names are a contract with the runtime (RigNames in the game code).
 //
-//   Idle, Gait, Jump -> Loco (transition)                      what the legs do
-//   Act (transition over the upper-body clips) -> UpperMix     an arm action over the legs, upper-body bones only
-//   Full (transition over the whole-body clips) -> FullMix     sitting, gathering, dying
-//   Flinch (additive)                                          a short recoil on top of everything
+//   Loco (transition)      what the legs do: idle, move, back, air, land, skid, turn or a fidget
+//   Act -> UpperMix        an arm action over the legs, upper-body bones only
+//   Full -> FullMix        an action or state of the whole body; it holds the arm actions too, for a body that stands
+//   Lean, Tired, Flinch    additive layers on top of everything
 //
 // Every clip is positioned by a TimeSeek node, so the game clock decides the pose and nothing drifts. The Act and
 // Full transitions sit under a seek and switch at once; the two mix amounts fade an action in and out.
 
+const {BOW_POINTS, FIDGETS, FULL, UPPER} = require('./clips.cjs');
 const {nodePath, raw, stringName, vector} = require('./tscn.cjs');
 
+const IDLE_POINTS = [['idle_tired', -1], ['idle', 0], ['idle_ready', 1]];
 const GAIT_POINTS = [['walk', 0], ['jog', 1], ['run', 2]];
+const LOCO = ['idle', 'move', 'air', 'back', 'land', 'skid', 'turn', 'fidget'];
+const LOCO_FADE = 0.1;
+const ADDITIVE = ['Lean', 'Tired', 'Flinch'];
 
-function tree(scene, names, filters) {
+function tree(scene, filters) {
   const connections = [];
   const nodes = {};
   let column = 0;
-  const place = (name, resource, row) => {
+  let row = 0;
+  const place = (name, resource) => {
     nodes['nodes/' + name + '/node'] = resource;
     nodes['nodes/' + name + '/position'] = vector(column * 220, row * 120);
     column++;
   };
+  const line = () => {
+    column = 0;
+    row++;
+  };
   const connect = (to, port, from) => connections.push(stringName(to), port, stringName(from));
-  const animation = (clip) => scene.sub('AnimationNodeAnimation', 'play_' + clip, {animation: stringName(clip)});
+  const animation = (clip, owner = '') => scene.sub('AnimationNodeAnimation', 'play_' + owner + clip,
+    {animation: stringName(clip)});
   const seek = (name) => scene.sub('AnimationNodeTimeSeek', 'seek_' + name, {});
   const transition = (id, inputs, fade) => {
     const properties = {xfade_time: fade, input_count: inputs.length};
@@ -37,67 +48,84 @@ function tree(scene, names, filters) {
     });
     return scene.sub('AnimationNodeTransition', id, properties);
   };
+  const space = (id, points, owner = '') => {
+    const properties = {min_space: points[0][1], max_space: points.at(-1)[1], sync: true};
+    points.forEach(([clip, position], index) => {
+      properties['blend_point_' + index + '/node'] = animation(clip, owner);
+      properties['blend_point_' + index + '/pos'] = position;
+    });
+    return scene.sub('AnimationNodeBlendSpace1D', id, properties);
+  };
+  // A source under its own seek: Idle and IdleSeek.
+  const sought = (name, resource) => {
+    place(name, resource);
+    place(name + 'Seek', seek(name.toLowerCase()));
+    connect(name + 'Seek', 0, name);
+    line();
+    return name + 'Seek';
+  };
+  // A transition over many clips and both bows, under one seek.
+  const actions = (name, clips) => {
+    const inputs = [];
+    for (const clip of clips) {
+      place(name + '_' + clip, animation(clip, name.toLowerCase() + '_'));
+      inputs.push([clip, name + '_' + clip]);
+    }
+    for (const side of ['front', 'back']) {
+      const bow = (name === 'Full' ? 'Full' : '') + 'Bow' + side[0].toUpperCase() + side.slice(1);
+      place(bow, space(name.toLowerCase() + '_bow_' + side, BOW_POINTS.map(([stage, drawn]) =>
+        ['bow_' + stage + '_' + side, drawn]), name.toLowerCase() + '_'));
+      inputs.push(['bow_' + side, bow]);
+    }
+    line();
+    place(name, transition(name.toLowerCase(), inputs.map(([input]) => input), 0));
+    inputs.forEach(([, node], index) => connect(name, index, node));
+    place(name + 'Seek', seek(name.toLowerCase()));
+    connect(name + 'Seek', 0, name);
+    return name + 'Seek';
+  };
 
-  const gait = {min_space: 0, max_space: 2, sync: true};
-  GAIT_POINTS.forEach(([clip, position], index) => {
-    gait['blend_point_' + index + '/node'] = animation(clip);
-    gait['blend_point_' + index + '/pos'] = position;
-  });
-  place('Idle', animation('idle'), 0);
-  place('IdleSeek', seek('idle'), 0);
-  connect('IdleSeek', 0, 'Idle');
-  place('Gait', scene.sub('AnimationNodeBlendSpace1D', 'gait', gait), 1);
-  place('GaitSeek', seek('gait'), 1);
-  connect('GaitSeek', 0, 'Gait');
-  place('Jump', animation('jump'), 2);
-  place('JumpSeek', seek('jump'), 2);
-  connect('JumpSeek', 0, 'Jump');
-  place('Loco', transition('loco', ['idle', 'move', 'air'], 0.14), 1);
-  connect('Loco', 0, 'IdleSeek');
-  connect('Loco', 1, 'GaitSeek');
-  connect('Loco', 2, 'JumpSeek');
+  const legs = {
+    idle: sought('Idle', space('idle', IDLE_POINTS)),
+    move: sought('Gait', space('gait', GAIT_POINTS)),
+    air: sought('Jump', animation('jump')),
+    back: sought('Back', animation('back')),
+    land: sought('Land', animation('land')),
+    skid: sought('Skid', animation('skid')),
+    turn: sought('Turn', animation('turn')),
+  };
+  for (const clip of FIDGETS) place('Fidget_' + clip.slice(-1), animation(clip));
+  place('Fidget', transition('fidget', FIDGETS, 0));
+  FIDGETS.forEach((clip, index) => connect('Fidget', index, 'Fidget_' + clip.slice(-1)));
+  place('FidgetSeek', seek('fidget'));
+  connect('FidgetSeek', 0, 'Fidget');
+  legs.fidget = 'FidgetSeek';
+  line();
+  place('Loco', transition('loco', LOCO, LOCO_FADE));
+  LOCO.forEach((state, index) => connect('Loco', index, legs[state]));
+  line();
 
-  const acts = [];
-  column = 0;
-  for (const clip of names.upper) {
-    place('Act_' + clip, animation(clip), 3);
-    acts.push([clip, 'Act_' + clip]);
-  }
-  for (const side of ['front', 'back']) {
-    const name = 'Bow' + side[0].toUpperCase() + side.slice(1);
-    place(name + 'Hold', animation('bow_hold_' + side), 4);
-    place(name + 'Drawn', animation('bow_drawn_' + side), 4);
-    place(name, scene.sub('AnimationNodeBlend2', 'bow_' + side, {}), 4);
-    connect(name, 0, name + 'Hold');
-    connect(name, 1, name + 'Drawn');
-    acts.push(['bow_' + side, name]);
-  }
-  place('Act', transition('act', acts.map(([input]) => input), 0), 5);
-  acts.forEach(([, node], index) => connect('Act', index, node));
-  place('ActSeek', seek('act'), 5);
-  connect('ActSeek', 0, 'Act');
-  place('UpperMix', scene.sub('AnimationNodeBlend2', 'upper_mix', {
-    filter_enabled: true,
-    filters,
-  }), 5);
+  const act = actions('Act', UPPER);
+  place('UpperMix', scene.sub('AnimationNodeBlend2', 'upper_mix', {filter_enabled: true, filters}));
   connect('UpperMix', 0, 'Loco');
-  connect('UpperMix', 1, 'ActSeek');
-
-  column = 0;
-  names.full.forEach((clip) => place('Full_' + clip, animation(clip), 6));
-  place('Full', transition('full', names.full, 0), 6);
-  names.full.forEach((clip, index) => connect('Full', index, 'Full_' + clip));
-  place('FullSeek', seek('full'), 6);
-  connect('FullSeek', 0, 'Full');
-  place('FullMix', scene.sub('AnimationNodeBlend2', 'full_mix', {}), 6);
+  connect('UpperMix', 1, act);
+  line();
+  const full = actions('Full', FULL);
+  place('FullMix', scene.sub('AnimationNodeBlend2', 'full_mix', {}));
   connect('FullMix', 0, 'UpperMix');
-  connect('FullMix', 1, 'FullSeek');
-  place('FlinchPose', animation('flinch'), 7);
-  place('Flinch', scene.sub('AnimationNodeAdd2', 'flinch', {}), 7);
-  connect('Flinch', 0, 'FullMix');
-  connect('Flinch', 1, 'FlinchPose');
-  nodes['nodes/output/position'] = vector(column * 220 + 220, 840);
-  connect('output', 0, 'Flinch');
+  connect('FullMix', 1, full);
+  line();
+
+  let last = 'FullMix';
+  for (const name of ADDITIVE) {
+    place(name + 'Pose', animation(name.toLowerCase()));
+    place(name, scene.sub('AnimationNodeAdd2', name.toLowerCase(), {}));
+    connect(name, 0, last);
+    connect(name, 1, name + 'Pose');
+    last = name;
+  }
+  nodes['nodes/output/position'] = vector(column * 220 + 220, row * 120);
+  connect('output', 0, last);
   return scene.sub('AnimationNodeBlendTree', 'tree', {
     graph_offset: vector(0, 0),
     ...nodes,
@@ -105,33 +133,27 @@ function tree(scene, names, filters) {
   });
 }
 
-// One Animation resource. Tracks: {path, kind: 'rotation' | 'position', keys: [[time, value]]}.
+// One Animation resource. Tracks: {path, keys: [[time, value]]}; what equals the engine's default is left out.
 function animation(scene, clip) {
   const properties = {resource_name: clip.name, length: clip.length};
   if (clip.loop) properties.loop_mode = 1;
   clip.tracks.forEach((track, index) => {
     const prefix = 'tracks/' + index + '/';
     properties[prefix + 'type'] = 'value';
-    properties[prefix + 'imported'] = false;
-    properties[prefix + 'enabled'] = true;
     properties[prefix + 'path'] = nodePath(track.path);
-    properties[prefix + 'interp'] = 1;
-    properties[prefix + 'loop_wrap'] = true;
     properties[prefix + 'keys'] = {
-      times: raw('PackedFloat32Array(' + track.keys.map(([time]) => round(time)).join(', ') + ')'),
-      transitions: raw('PackedFloat32Array(' + track.keys.map(() => 1).join(', ') + ')'),
+      times: raw('PackedFloat32Array(' + track.keys.map(([time]) => short(time, 1000)).join(', ') + ')'),
       update: 0,
-      values: track.keys.map(([, value]) => (Array.isArray(value) ? vector(value[0], value[1])
-        : raw(real(value)))),
+      values: track.keys.map(([, value]) => (Array.isArray(value)
+        ? raw('Vector2(' + short(value[0], 100) + ', ' + short(value[1], 100) + ')') : raw(real(value)))),
     };
   });
   return scene.sub('Animation', 'clip_' + clip.name, properties);
 }
 
-const round = (value) => String(Math.round(value * 10000) / 10000);
+const short = (value, steps) => String(Math.round(value * steps) / steps + 0);
 const real = (value) => {
-  const text = round(value);
-  if (text === '-0') return '0.0';
+  const text = short(value, 1000);
   return /[.e]/.test(text) ? text : text + '.0';
 };
 
@@ -157,7 +179,8 @@ function reduce(keys, tolerance) {
     }
   }
   kept.push(keys.at(-1));
+  if (kept.length === 2 && distance(kept[0][1], kept[1][1]) <= tolerance / 10) return [kept[0]];
   return kept;
 }
 
-module.exports = {GAIT_POINTS, animation, reduce, tree};
+module.exports = {ADDITIVE, GAIT_POINTS, IDLE_POINTS, LOCO, LOCO_FADE, animation, reduce, tree};

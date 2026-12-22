@@ -11,7 +11,7 @@ const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
 // The bone tree in depth-first order: name, parent, rest position relative to the parent, and the direction and
 // length the editor draws the bone with.
 function skeleton(J) {
-  const s = Math.hypot(J.knee[0] - J.ankle[0], J.knee[1] - J.ankle[1]) / 59;
+  const s = J.scale;
   const backShoulder = add(J.shoulder, J.back);
   const backHip = add(J.hip, J.back);
   const bones = [];
@@ -28,11 +28,16 @@ function skeleton(J) {
   bone('Chest', 'Spine', sub(J.chest, J.spine), J.chest, J.neck);
   bone('Neck', 'Chest', sub(J.neck, J.chest), J.neck, J.head);
   bone('Head', 'Neck', sub(J.head, J.neck), J.head, [J.head[0], J.top]);
+  // The backpack hangs from its top edge, and the flap of the pack in front turns on the edge nearest the body.
+  bone('Pack', 'Chest', sub(J.pack, J.chest), J.pack, add(J.pack, [0, 40 * s]));
+  bone('PackFlap', 'Pack', J.flap, [0, 0], [30 * s, 0]);
   for (const [side, shoulder] of [['Back', backShoulder], ['Front', J.shoulder]]) {
     const shift = sub(shoulder, J.shoulder);
     bone('Arm' + side + 'Upper', 'Chest', sub(shoulder, J.chest), shoulder, add(J.elbow, shift));
     bone('Arm' + side + 'Lower', 'Arm' + side + 'Upper', sub(J.elbow, J.shoulder), J.elbow, J.wrist);
     bone('Hand' + side, 'Arm' + side + 'Lower', sub(J.wrist, J.elbow), J.wrist, J.handTip);
+    // A helper at the elbow: moving it with the forearm toward the shoulder shortens the upper arm.
+    bone('Elbow' + side, 'Arm' + side + 'Upper', sub(J.elbow, J.shoulder), J.elbow, add(J.elbow, [0, 6 * s]));
   }
   for (const [side, hip] of [['Back', backHip], ['Front', J.hip]]) {
     bone('Leg' + side + 'Upper', 'Hips', sub(hip, J.hips), hip, J.knee);
@@ -58,9 +63,17 @@ function weights(spec, J) {
     const end = kind === 'Arm' ? J.wrist[1] + 2 * s : J.ankle[1] - 4 * s;
     const lower = below(y, upper + shiftY, (kind === 'Arm' ? 8 : 10) * s);
     const tip = below(y, end + shiftY, 4 * s);
-    const names = kind === 'Arm' ? ['Arm' + side + 'Upper', 'Arm' + side + 'Lower', 'Hand' + side]
-      : ['Leg' + side + 'Upper', 'Leg' + side + 'Lower', 'Foot' + side];
-    return {[names[0]]: 1 - lower, [names[1]]: lower * (1 - tip), [names[2]]: lower * tip};
+    if (kind === 'Leg') {
+      return {['Leg' + side + 'Upper']: 1 - lower, ['Leg' + side + 'Lower']: lower * (1 - tip),
+        ['Foot' + side]: lower * tip};
+    }
+    // The upper arm is shared along its length with the helper at the elbow, which stands still unless the arm is
+    // drawn shorter.
+    const along = Math.min(1, Math.max(0, (y - shiftY - J.shoulder[1]) / (J.elbow[1] - J.shoulder[1])));
+    return {
+      ['Arm' + side + 'Upper']: (1 - lower) * (1 - along), ['Elbow' + side]: (1 - lower) * along,
+      ['Arm' + side + 'Lower']: lower * (1 - tip), ['Hand' + side]: lower * tip,
+    };
   };
   const torso = (x, y) => {
     const hips = below(y, J.spine[1], 10 * s);
@@ -79,6 +92,7 @@ function weights(spec, J) {
     HandBack: rigid('HandBack'),
     HandFront: rigid('HandFront'),
     Chest: rigid('Chest'),
+    Pack: rigid('Pack'),
     Hips: rigid('Hips'),
   };
 }

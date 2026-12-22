@@ -21,29 +21,38 @@ internal static class RunProjectiles
     /// </summary>
     internal const long ReleaseHeightSubunits = 1600;
 
+    /// <summary>The target of a terrain impact on the open ground, which has no blocker of its own.</summary>
+    internal const string GroundId = "ground";
+
     /// <summary>
     /// Builds the arrow of a character shot. It leaves from the release point: the shooter feet contact, jump
-    /// height included, raised by <see cref="ReleaseHeightSubunits"/>. It flies in a straight line toward the aim.
+    /// height included, raised by <see cref="ReleaseHeightSubunits"/>. A player points the bow at the aim and gives
+    /// the share of the full speed that the draw reached. Everybody else shoots at full speed along the low arc that
+    /// passes the aim. The result is null when the aim is the release point.
     /// </summary>
     internal static ProjectileArrow? Launch(RunPublication current, RunSurvivor shooter,
-            CombatAim aim, decimal damage)
+            CombatAim aim, decimal damage, decimal? drawn = null)
     {
         (decimal x, decimal y) origin = Release(world: current.World, shooter: shooter);
         ProjectileDefinition rule = current.Definitions.Combat.Arrow;
-        if (Velocity(origin: origin, aim: aim, rule: rule) is not { } velocity)
+        (decimal x, decimal y)? launch = drawn is { } share
+                ? ArrowLaunch.Straight(origin: origin, aim: Point(aim: aim), speed: rule.Speed * share)
+                : ArrowLaunch.Arc(origin: origin, target: Point(aim: aim), speed: rule.Speed, gravity: rule.Gravity);
+        if (launch is not { } velocity)
         {
             return null;
         }
 
         return new ProjectileArrow(id: checked(current.Combat.LastArrowId + 1), sourceId: shooter.Id,
                 hostile: shooter.Hostile, damage: damage, launchedAt: current.ElapsedMilliseconds,
-                expiresAt: current.ElapsedMilliseconds + rule.Lifetime, position: origin, velocity: velocity, aim: aim);
+                expiresAt: current.ElapsedMilliseconds + rule.Lifetime, position: origin, velocity: velocity, aim: aim,
+                gravity: rule.Gravity);
     }
 
     /// <summary>
     /// Builds an intrinsic structural shot that spends and creates no item: a friendly arrow of kind Structure named
-    /// by the guard slot, released from the origin toward the aim with the common arrow speed and lifetime, or null
-    /// for a zero-length aim. Only the guards slot of the camp tick calls it.
+    /// by the guard slot, released from the origin with the common arrow speed and lifetime along the low arc that
+    /// passes the aim, or null for a zero-length aim. Only the guards slot of the camp tick calls it.
     /// </summary>
     internal static ProjectileArrow? LaunchFrom(CombatState combat, RunDefinitions definitions, long now,
             string sourceId, (decimal x, decimal y) origin, CombatAim aim, decimal damage)
@@ -51,14 +60,29 @@ internal static class RunProjectiles
         ArgumentNullException.ThrowIfNull(argument: combat);
         ArgumentNullException.ThrowIfNull(argument: definitions);
         ProjectileDefinition rule = definitions.Combat.Arrow;
-        if (Velocity(origin: origin, aim: aim, rule: rule) is not { } velocity)
+        if (ArrowLaunch.Arc(origin: origin, target: Point(aim: aim), speed: rule.Speed, gravity: rule.Gravity)
+                is not { } velocity)
         {
             return null;
         }
 
         return new ProjectileArrow(id: checked(combat.LastArrowId + 1), sourceId: sourceId, hostile: false,
                 damage: damage, launchedAt: now, expiresAt: now + rule.Lifetime, position: origin, velocity: velocity,
-                aim: aim, sourceKind: DamageSourceKind.Structure);
+                aim: aim, sourceKind: DamageSourceKind.Structure, gravity: rule.Gravity);
+    }
+
+    /// <summary>
+    /// Gets the point a shooter looks at when an arrow leaves: as far from the release point as the aim, along the
+    /// launch direction, so the drawn bow points where the arrow goes.
+    /// </summary>
+    internal static CombatAim Sight(ProjectileArrow arrow)
+    {
+        (decimal x, decimal y) aim = Point(aim: arrow.Aim);
+        (decimal x, decimal y) = (aim.x - arrow.Position.x, aim.y - arrow.Position.y);
+        decimal share = (decimal)(Math.Sqrt(d: (double)(x * x + y * y)) / Math.Sqrt(d: (double)(
+                arrow.Velocity.x * arrow.Velocity.x + arrow.Velocity.y * arrow.Velocity.y)));
+        return new CombatAim(x: (double)(arrow.Position.x + arrow.Velocity.x * share),
+                y: (double)(arrow.Position.y + arrow.Velocity.y * share));
     }
 
     /// <summary>Gets the point where a character shot starts: the feet contact raised by the release height.</summary>
@@ -75,7 +99,8 @@ internal static class RunProjectiles
         var frame = new ProjectileFrame(world: current.World, population: current.Population,
                 inventory: current.Inventory, combat: current.Combat, loot: current.Loot);
         decimal cursor = current.ElapsedMilliseconds;
-        if (now == current.ElapsedMilliseconds || (current.Combat.Arrows.IsEmpty && current.Combat.Impacts.IsEmpty))
+        if (now == current.ElapsedMilliseconds || (current.Combat.Arrows.IsEmpty && current.Combat.Impacts.IsEmpty
+                && current.Combat.Marks.IsEmpty))
         {
             frame.Population = advance(arg1: frame, arg2: cursor, arg3: now);
             return frame;
@@ -83,6 +108,7 @@ internal static class RunProjectiles
 
         var spent = new HashSet<long>();
         ImmutableArray<ProjectileImpact>.Builder impacts = ImmutableArray.CreateBuilder<ProjectileImpact>();
+        ImmutableArray<ProjectileMark>.Builder marks = ImmutableArray.CreateBuilder<ProjectileMark>();
         var wildlife = current.Camp.Resources.Animals.ToDictionary(
                 keySelector: animal => animal.Id, elementSelector: animal => animal.Health,
                 comparer: StringComparer.Ordinal);
@@ -105,6 +131,7 @@ internal static class RunProjectiles
             {
                 _ = spent.Add(item: contact.Arrow.Id);
                 impacts.Add(item: impact);
+                marks.Add(item: new ProjectileMark(contact: contact));
                 if (impact.Hit is { Lethal: true } hit)
                 {
                     CommitDeath(frame: frame, hit: hit);
@@ -118,7 +145,8 @@ internal static class RunProjectiles
         }
 
         frame.Combat = current.Combat.WithFlight(arrows: [.. current.Combat.Arrows.Where(predicate: arrow =>
-                !spent.Contains(item: arrow.Id) && now < arrow.ExpiresAt)], impacts: impacts.ToImmutable());
+                !spent.Contains(item: arrow.Id) && now < arrow.ExpiresAt)], impacts: impacts.ToImmutable(),
+                marks: ProjectileMark.Follow(marks: current.Combat.Marks, added: marks.ToImmutable(), now: now));
         return frame;
     }
 
@@ -131,23 +159,12 @@ internal static class RunProjectiles
         return !arrow.Hostile && arrow.SourceKind == DamageSourceKind.Survivor;
     }
 
-    private static (decimal x, decimal y)? Velocity((decimal x, decimal y) origin, CombatAim aim,
-            ProjectileDefinition rule)
-    {
-        decimal dx = (decimal)aim.X - origin.x;
-        decimal dy = (decimal)aim.Y - origin.y;
-        decimal scale = Math.Max(val1: Math.Abs(value: dx), val2: Math.Abs(value: dy));
-        if (scale == 0)
-        {
-            return null;
-        }
+    /// <summary>A distance no arrow reaches: the side and depth of the open ground.</summary>
+    private const decimal Unbounded = 1_000_000_000_000;
 
-        dx /= scale;
-        dy /= scale;
-        decimal square = dx * dx + dy * dy;
-        decimal distance = (decimal)Math.Sqrt(d: (double)square);
-        distance = (distance + square / distance) / 2;
-        return (dx * rule.Speed / distance, dy * rule.Speed / distance);
+    private static (decimal x, decimal y) Point(CombatAim aim)
+    {
+        return ((decimal)aim.X, (decimal)aim.Y);
     }
 
     private static bool CanApply(ProjectileFrame frame, ProjectileContact contact, Dictionary<string, decimal> wildlife)
@@ -220,26 +237,12 @@ internal static class RunProjectiles
             yield break;
         }
 
-        var span = new Sweep(arrow: arrow, from: from, to: to);
-        foreach (WorldBlocker terrain in world.Blockers)
+        foreach ((string id, ProjectileKind kind, (decimal, decimal, decimal, decimal) bounds) in Boxes(arrow: arrow,
+                world: world, animals: animals))
         {
-            if (span.Against(bounds: (terrain.Minimum.X, terrain.Minimum.Y, terrain.Maximum.X, terrain.Maximum.Y),
-                    id: terrain.Id, kind: ProjectileKind.Terrain) is { } contact)
+            if (arrow.Path.Enters(bounds: bounds, from: from, to: to) is { } at)
             {
-                yield return contact;
-            }
-        }
-
-        if (arrow.Hostile)
-        {
-            foreach (WorldDefense defense in world.Defenses)
-            {
-                if (defense.Living && span.Against(
-                        bounds: (defense.Contact.X - 250, defense.Contact.Y, defense.Contact.X + 250,
-                                defense.Contact.Y + 2500), id: defense.Id, kind: ProjectileKind.Defense) is { } contact)
-                {
-                    yield return contact;
-                }
+                yield return new ProjectileContact(arrow: arrow, targetId: id, kind: kind, at: at);
             }
         }
 
@@ -252,6 +255,31 @@ internal static class RunProjectiles
                         at: at);
             }
         }
+    }
+
+    /// <summary>
+    /// Lists the standing boxes that stop an arrow: the open ground below the contact height, the terrain blockers,
+    /// living defenses for a hostile arrow, and animals for an arrow that can hit wildlife.
+    /// </summary>
+    private static IEnumerable<(string id, ProjectileKind kind, (decimal left, decimal bottom, decimal right,
+            decimal top) bounds)> Boxes(ProjectileArrow arrow, RunWorld world, ImmutableArray<CampAnimal> animals)
+    {
+        yield return (GroundId, ProjectileKind.Terrain, (-Unbounded, -Unbounded, Unbounded,
+                world.Origin.Y + world.GroundContactSubunits));
+        foreach (WorldBlocker terrain in world.Blockers)
+        {
+            yield return (terrain.Id, ProjectileKind.Terrain, (terrain.Minimum.X, terrain.Minimum.Y,
+                    terrain.Maximum.X, terrain.Maximum.Y));
+        }
+
+        foreach (WorldDefense defense in world.Defenses)
+        {
+            if (arrow.Hostile && defense.Living)
+            {
+                yield return (defense.Id, ProjectileKind.Defense, (defense.Contact.X - 250, defense.Contact.Y,
+                        defense.Contact.X + 250, defense.Contact.Y + 2500));
+            }
+        }
 
         if (!HitsWildlife(arrow: arrow))
         {
@@ -260,11 +288,7 @@ internal static class RunProjectiles
 
         foreach (CampAnimal animal in animals)
         {
-            if (span.Against(bounds: CampWildlifeResources.Box(world: world, animal: animal), id: animal.Id,
-                    kind: ProjectileKind.Wildlife) is { } contact)
-            {
-                yield return contact;
-            }
+            yield return (animal.Id, ProjectileKind.Wildlife, CampWildlifeResources.Box(world: world, animal: animal));
         }
     }
 
@@ -318,38 +342,5 @@ internal static class RunProjectiles
         frame.Inventory = inventory;
         frame.Population = frame.Population.Replace(previous: target, current: survivor);
         return new ProjectileImpact(contact: contact, damage: receipt.Damage, hit: receipt);
-    }
-
-    private sealed class Sweep
-    {
-        internal Sweep(ProjectileArrow arrow, decimal from, decimal to)
-        {
-            _arrow = arrow;
-            From = from;
-            To = to;
-            Start = arrow.At(now: from);
-            End = arrow.At(now: to);
-        }
-
-        internal decimal From { get; }
-        internal decimal To { get; }
-        internal (decimal x, decimal y) Start { get; }
-        internal (decimal x, decimal y) End { get; }
-
-        internal ProjectileContact? Against((decimal left, decimal bottom, decimal right, decimal top) bounds,
-                string id, ProjectileKind kind)
-        {
-            decimal? offset = RunWorldGeometry.FirstContact(start: Start, end: End, bounds: bounds,
-                    duration: To - From);
-            return ContactAt(offset: offset, id: id, kind: kind);
-        }
-
-        internal ProjectileContact? ContactAt(decimal? offset, string id, ProjectileKind kind)
-        {
-            return offset is { } first ? new ProjectileContact(arrow: _arrow, targetId: id, kind: kind,
-                    at: From + first) : null;
-        }
-
-        private readonly ProjectileArrow _arrow;
     }
 }

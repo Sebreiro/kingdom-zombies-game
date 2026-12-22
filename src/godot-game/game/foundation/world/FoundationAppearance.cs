@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -7,6 +8,7 @@ using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Rig;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 
@@ -18,16 +20,11 @@ internal sealed class FoundationAppearance : IDisposable
     public void Dispose()
     {
         _gateway.RequireThread();
-        foreach (FoundationActorArt art in _actors.Values.Concat(second: _corpses.Values))
-        {
-            art.Dispose();
-        }
-
-        _actors.Clear();
-        _corpses.Clear();
+        _cast.Clear();
         _arrows.Clear();
         _root.GetParent().RemoveChild(node: _root);
         _root.QueueFree();
+        _stuck.Dispose();
         _camp.Dispose();
         _assets.Dispose();
     }
@@ -37,13 +34,21 @@ internal sealed class FoundationAppearance : IDisposable
         gateway.RequireThread();
         _gateway = gateway;
         _assets = new FoundationAppearanceAssets(gateway: gateway);
+        _stuck = new FoundationStuckArrows(world: world, gateway: gateway);
         _root = new Node2D { Name = "RunAppearance", ZIndex = 1, Visible = false };
         world.AddChild(node: _root);
+        _cast = new AppearanceCast<FoundationActorArt>(create: Create, fall: (art, corpse) =>
+                art.Rename(name: FoundationActorNode.Name(actorId: corpse.Id)));
         _camp = new FoundationCampWorld(world: world, gateway: gateway, assets: _assets);
     }
 
     internal EquipmentProjectionFrame? Frame => _cursor.Current;
-    internal string? RetiredLocal { get; set; }
+
+    /// <summary>Gets the state that shows, which on a guest is a little older than the newest one.</summary>
+    internal EquipmentProjectionFrame? Drawn => _timeline.Drawn;
+
+    /// <summary>Gets the audible moments of the motion in the last projection, for the character sounds.</summary>
+    internal RigBeats Beats { get; } = new();
 
     /// <summary>Gets the camp produced-art catalog once camp rows were projected, otherwise null.</summary>
     internal CampArtCatalog? Art => _campSeen ? _assets.CampArt() : null;
@@ -55,10 +60,13 @@ internal sealed class FoundationAppearance : IDisposable
     internal void Project(FoundationRunReadback readback, string? local, (double x, double y)? aim)
     {
         _gateway.RequireThread();
+        Beats.Begin();
         if (readback.World is { } world)
         {
             _ = _cursor.Install(revision: readback.Roster.Revision, world: world);
+            _authority.Judge(world: world, local: local);
             _works.Clear();
+            _prey = ArcherSight.Prey(world: world);
             if (world.TryGetProperty(propertyName: "Sites", value: out JsonElement sites)
                     && sites.ValueKind is JsonValueKind.Array)
             {
@@ -68,18 +76,23 @@ internal sealed class FoundationAppearance : IDisposable
             }
         }
 
-        if (_cursor.Current is not { } frame)
+        if (_cursor.Current is not { } newest)
         {
             return;
         }
 
-        int remaining = 1;
-        ProjectActors(art: _actors, expected: frame.Actors, frame: frame, local: local, aim: aim,
-                remaining: ref remaining);
-        ProjectActors(art: _corpses, expected: frame.Corpses, frame: frame, local: null, aim: null,
-                remaining: ref remaining);
+        EquipmentProjectionFrame frame = _timeline.Next(newest: newest, now: Time.GetTicksUsec() / 1000.0,
+                direct: _authority.Direct);
+        _cast.Follow(frame: frame);
+        foreach (EquipmentProjectionSubject subject in frame.Actors.Concat(second: frame.Corpses))
+        {
+            Show(subject: subject, frame: frame, cursor: StringComparer.Ordinal.Equals(x: subject.Id, y: local)
+                    ? aim : null);
+        }
+
         ProjectArrows(frame: frame);
-        if (!_root.Visible && _actors.Count == frame.Actors.Length && _corpses.Count == frame.Corpses.Length)
+        _stuck.Project(frame: frame, world: readback.World);
+        if (!_root.Visible && _cast.Complete(frame: frame))
         {
             _root.Visible = true;
         }
@@ -89,12 +102,23 @@ internal sealed class FoundationAppearance : IDisposable
     private readonly MainThreadGateway _gateway;
     private readonly FoundationAppearanceAssets _assets;
     private readonly ActorNodeAppearanceCursor _cursor = new();
-    private readonly Dictionary<string, FoundationActorArt> _actors = new(comparer: StringComparer.Ordinal);
-    private readonly Dictionary<string, FoundationActorArt> _corpses = new(comparer: StringComparer.Ordinal);
+    private readonly AppearanceCast<FoundationActorArt> _cast;
     private readonly Dictionary<long, Sprite2D> _arrows = [];
     private readonly Dictionary<string, string> _works = new(comparer: StringComparer.Ordinal);
     private readonly FoundationCampWorld _camp;
+    private readonly AppearanceTimeline _timeline = new();
+    private readonly FoundationStuckArrows _stuck;
+    private ImmutableDictionary<string, (double x, double y)> _prey = [];
     private bool _campSeen;
+    private readonly AppearanceAuthority _authority = new();
+
+    private FoundationActorArt Create(EquipmentProjectionSubject subject)
+    {
+        _gateway.RequireThread();
+        var node = new Node2D { Name = FoundationActorNode.Name(actorId: subject.Id) };
+        _root.AddChild(node: node);
+        return new FoundationActorArt(root: node, gateway: _gateway, assets: _assets, body: subject.Body);
+    }
 
     /// <summary>Chooses each actor's work-special action (AN-11 to AN-13); malformed rows pose none.</summary>
     private void Works(JsonElement world)
@@ -118,45 +142,22 @@ internal sealed class FoundationAppearance : IDisposable
         }
     }
 
-    private void ProjectActors(Dictionary<string, FoundationActorArt> art,
-            IEnumerable<EquipmentProjectionSubject> expected, EquipmentProjectionFrame frame,
-            string? local, (double x, double y)? aim, ref int remaining)
+    /// <summary>Shows a character or a body; the cursor is the live pointer of the local one.</summary>
+    private void Show(EquipmentProjectionSubject subject, EquipmentProjectionFrame frame,
+            (double x, double y)? cursor)
     {
         _gateway.RequireThread();
-        var present = new HashSet<string>(comparer: StringComparer.Ordinal);
-        foreach (EquipmentProjectionSubject subject in expected)
+        if (_cast.Find(subject: subject) is not { } art)
         {
-            if (ReferenceEquals(objA: art, objB: _actors)
-                    && StringComparer.Ordinal.Equals(x: subject.Id, y: RetiredLocal))
-            {
-                continue;
-            }
-
-            _ = present.Add(item: subject.Id);
-            if (!art.TryGetValue(key: subject.Id, value: out FoundationActorArt? visual))
-            {
-                if (remaining <= 0)
-                {
-                    continue;
-                }
-
-                remaining--;
-                var node = new Node2D { Name = FoundationActorNode.Name(actorId: subject.Id) };
-                _root.AddChild(node: node);
-                visual = new FoundationActorArt(root: node, gateway: _gateway, assets: _assets,
-                        body: subject.Body);
-                art.Add(key: subject.Id, value: visual);
-            }
-
-            visual.Apply(subject: subject, elapsed: frame.Elapsed, at: Point(frame: frame, position: subject.At),
-                    cursor: StringComparer.Ordinal.Equals(x: subject.Id, y: local) ? aim : null,
-                    work: _works.GetValueOrDefault(key: subject.Id));
+            return;
         }
 
-        foreach (string id in art.Keys.Where(predicate: id => !present.Contains(item: id)).ToArray())
+        art.Apply(subject: subject, elapsed: frame.Elapsed, at: Point(frame: frame, position: subject.At),
+                cursor: cursor, work: _works.GetValueOrDefault(key: subject.Id),
+                target: ArcherSight.For(archer: subject, frame: frame, prey: _prey));
+        foreach (RigBeat beat in art.Beats)
         {
-            art[id].Dispose();
-            _ = art.Remove(key: id);
+            Beats.Add(actor: subject, beat: beat);
         }
     }
 

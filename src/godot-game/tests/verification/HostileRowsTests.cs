@@ -38,8 +38,8 @@ public sealed class HostileRowsTests
 {
     /// <summary>
     /// A spitter that shoots a bow and a dead bloater reach a guest with the text of the host's world. The guest's
-    /// picture has the place, the facing, the movement, the worn items with the broken mark, the strike with its aim,
-    /// the flinch and the height, and for the corpse its loot target, its zombie and its time of death.
+    /// picture has the place, the facing, the movement, the worn items with the broken mark, the strike with its aim
+    /// and its number, the flinch and the height, and for the corpse its loot target, its zombie and its time of death.
     /// </summary>
     [Fact]
     public void HostileRows_OneZombieOneBody_ReachTheGuest()
@@ -57,7 +57,8 @@ public sealed class HostileRowsTests
             StrikeAt = now - 100,
             AttackAvailableAt = now + 900.5m,
             StrikeAim = new CombatAim(x: -4000.25, y: 800),
-            FlinchAt = now - 249,
+            Strikes = int.MinValue,
+            FlinchAt = now - 299,
             HeightSubunits = 1204,
         };
         RunSurvivor bloater = Zombie(definitions: host.Definitions, id: "zombie-000002", role: "bloater", x: -70_014)
@@ -73,7 +74,7 @@ public sealed class HostileRowsTests
         SameWorld(guest: guest, host: host);
         EquipmentProjectionFrame frame = Frame(guest: guest);
         EquipmentProjectionSubject alive = frame.Actors.Single(predicate: row => row.Id is "zombie-000001");
-        (alive.Archetype, alive.SurvivorId, alive.Hostile, alive.Facing, alive.Movement, alive.ArrowReady)
+        (alive.Archetype, alive.Survivor, alive.Hostile, alive.Facing, alive.Movement, alive.ArrowReady)
                 .ShouldBe(expected: ("spitter", null, true, -1, "faster", true));
         alive.At.ShouldBe(expected: (60_010d, 1200d));
         alive.Body.ShouldBe(expected: RigBodies.For(id: "zombie-000001", hostile: true));
@@ -81,8 +82,11 @@ public sealed class HostileRowsTests
                 [("torso", "IT-11", false), ("legs", "IT-12", false), ("boots", "IT-17", true),
                     ("left", "IT-07", false), ("right", "IT-02", false)]);
         (alive.StrikeAt, alive.StrikeUntil, alive.Aim, alive.FlinchAt, alive.DiedAt).ShouldBe(expected:
-                (now - 100, now + 900.5, (-4000.25, 800), now - 249, null));
-        EquipmentProjectionSubject dead = frame.Corpses.Single(predicate: row => row.SurvivorId is "zombie-000002");
+                (now - 100, now + 900.5, (-4000.25, 800), now - 299, null));
+        alive.Strike.ShouldBe(expected: int.MinValue);
+        EquipmentProjectionSubject moved = alive.Moved(at: (1, 2));
+        (moved.At, moved.Archetype, moved.Strike).ShouldBe(expected: ((1d, 2d), "spitter", int.MinValue));
+        EquipmentProjectionSubject dead = frame.Corpses.Single(predicate: row => row.Survivor is "zombie-000002");
         LootDeath death = CampCoherenceTests.Root(session: host).Loot.Deaths["zombie-000002"];
         (dead.Id, dead.Archetype, dead.DiedAt, dead.At, dead.Facing, dead.Movement).ShouldBe(expected:
                 (death.CorpseId, "bloater", (double)now, (-70_010d, 0d), 1, "idle"));
@@ -116,8 +120,9 @@ public sealed class HostileRowsTests
         FoundationProtocol.ValidateWorld(body: world).ShouldBeTrue();
         JsonElement actor = Rows(world: world, name: "Actors").Single(predicate: row => Is(row: row, id: "stand-in"));
         actor.EnumerateObject().Select(selector: member => member.Name).ShouldBe(expected:
-                ["Id", "X", "Y", "Facing", "Hostile", "BindingId", "Movement", "StrikeAt", "StrikeUntil", "AimX",
-                    "AimY", "FlinchAt", "ArrowReady", "Equipment"]);
+                ["Id", "X", "Y", "Facing", "Hostile", "BindingId", "Movement", "StrikeAt", "StrikeUntil", "Strike",
+                    "AimX", "AimY", "DrawAt", "DrawUntil", "BagAt", "BagOpen", "EatAt", "ReachAt", "Fatigue",
+                    "FlinchAt", "ArrowReady", "Equipment"]);
         Rows(world: world, name: "Actors").Length.ShouldBe(expected: 8);
         JsonElement corpse = Rows(world: world, name: "Corpses").ShouldHaveSingleItem();
         corpse.EnumerateObject().Select(selector: member => member.Name).ShouldBe(expected:
@@ -133,7 +138,7 @@ public sealed class HostileRowsTests
                 [deaths["zombie-000002"].CorpseId]);
         EquipmentProjectionFrame frame = FoundationEquipmentProjection.Read(revision: 1, world: world);
         frame.Actors.Single(predicate: row => row.Id is "stand-in").Archetype.ShouldBeNull();
-        EquipmentProjectionSubject body = frame.Corpses.Single(predicate: row => row.SurvivorId is "survivor-08");
+        EquipmentProjectionSubject body = frame.Corpses.Single(predicate: row => row.Survivor is "survivor-08");
         (body.Archetype, body.Hostile).ShouldBe(expected: (null, false));
     }
 
@@ -337,11 +342,16 @@ public sealed class HostileRowsTests
     [InlineData("Hostiles", "Flinches/0", "[1,0]", "[1,0,0]")]
     [InlineData("Hostiles", "Flinches/0/1", "0", "-1")]
     [InlineData("Hostiles", "Flinches/0/1", "0.5", "1e999")]
-    [InlineData("Hostiles", "Strikes/0", "[0,10,10,null,null]", "[0,10,9.5,null,null]")]
-    [InlineData("Hostiles", "Strikes/0", "[0,0,1,null,null]", "[0,-1,1,null,null]")]
-    [InlineData("Hostiles", "Strikes/0", "[0,1,2,1000000000,-1000000000]", "[0,1,2,1000000001,0]")]
-    [InlineData("Hostiles", "Strikes/0", "[0,1,2,5,6]", "[0,1,2,5,null]")]
-    [InlineData("Hostiles", "Strikes/0", "[0,1,2,null,null]", "[0,1,2,null,5]")]
+    [InlineData("Hostiles", "Strikes/0", "[0,10,10,null,null,1]", "[0,10,9.5,null,null,1]")]
+    [InlineData("Hostiles", "Strikes/0", "[0,0,1,null,null,1]", "[0,-1,1,null,null,1]")]
+    [InlineData("Hostiles", "Strikes/0", "[0,1,2,1000000000,-1000000000,1]", "[0,1,2,1000000001,0,1]")]
+    [InlineData("Hostiles", "Strikes/0", "[0,1,2,5,6,1]", "[0,1,2,5,null,1]")]
+    [InlineData("Hostiles", "Strikes/0", "[0,1,2,null,null,1]", "[0,1,2,null,5,1]")]
+    [InlineData("Hostiles", "Strikes/0", "[0,1,2,null,null,3]", "[0,1,2,null,null]")]
+    [InlineData("Hostiles", "Strikes/0/5", "2147483647", "2147483648")]
+    [InlineData("Hostiles", "Strikes/0/5", "-2147483648", "-2147483649")]
+    [InlineData("Hostiles", "Strikes/0/5", "4", "4.5")]
+    [InlineData("Hostiles", "Strikes/0/5", "4", "null")]
     [InlineData("Bodies", "Died/0", "0", "-1")]
     public void HostileRows_ChangedChunk_IsRefused(string collection, string path, string accepted, string refused)
     {
@@ -710,7 +720,7 @@ public sealed class HostileRowsTests
                 ? "{\"Id\":\"b.0\",\"Ids\":[\"z1\",\"z2\",\"z3\"],\"Targets\":[\"c1\",\"c2\",\"c3\"],\"X\":[1,2,3],"
                         + "\"Bits\":[1,8,64],\"Looks\":[\"DFJP\",\"\",\"B!\"],\"Heights\":[[0,12]],\"Died\":[5,6,7]}"
                 : "{\"Id\":\"h.0\",\"Ids\":[\"z1\",\"z2\",\"z3\"],\"X\":[1,2,3],\"Bits\":[1,8,64],"
-                        + "\"Looks\":[\"DFJP\",\"\",\"B!\"],\"Strikes\":[[0,10,20,null,null],[2,10,20.5,1.5,2]],"
+                        + "\"Looks\":[\"DFJP\",\"\",\"B!\"],\"Strikes\":[[0,10,20,null,null,0],[2,10,20.5,1.5,2,7]],"
                         + "\"Flinches\":[[1,5]],\"Heights\":[[0,12]]}").ShouldNotBeNull().AsObject();
         string[] steps = path.Split(separator: '/');
         if (value.Length == 0)

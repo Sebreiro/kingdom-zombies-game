@@ -106,14 +106,16 @@ internal sealed class SessionRevisions
                     loot: settledLoot, state: succession ?? current.Succession);
             RunCampaign released = AssaultProgress.ReleaseControlled(campaign: frame.Campaign,
                     population: assigned.Population);
-            var settledCamp = RunCamp.Reconcile(camp: frame.Candidate.Camp, population: assigned.Population,
+            RunPopulation settled = RunPosture.Settle(population: assigned.Population, inventory: items,
+                    now: current.ElapsedMilliseconds);
+            var settledCamp = RunCamp.Reconcile(camp: frame.Candidate.Camp, population: settled,
                     inventory: items, world: settledWorld);
 
             var snapshot = new FoundationSnapshot(sessionId: current.Snapshot.SessionId,
                     revision: checked(current.Snapshot.Revision + 1), participants: assigned.Participants);
             Publication = new RunPublication(snapshot: snapshot, world: settledWorld,
                     elapsedMilliseconds: current.ElapsedMilliseconds, definitions: current.Definitions,
-                    population: assigned.Population, inventory: items, combat: frame.Candidate.Combat,
+                    population: settled, inventory: items, combat: frame.Candidate.Combat,
                     loot: settledLoot, succession: assigned.State, camp: settledCamp,
                     campaign: released);
             return true;
@@ -187,10 +189,11 @@ internal sealed class SessionRevisions
                     participants: assigned.Participants);
         }
 
-        var camp = RunCamp.Reconcile(camp: tick.Camp, population: assigned.Population, inventory: tick.Inventory,
+        population = RunPosture.Settle(population: assigned.Population, inventory: tick.Inventory, now: elapsed);
+        var camp = RunCamp.Reconcile(camp: tick.Camp, population: population, inventory: tick.Inventory,
                 world: world);
         return new RunPublication(snapshot: snapshot, world: world, elapsedMilliseconds: elapsed,
-                definitions: current.Definitions, population: assigned.Population, inventory: tick.Inventory,
+                definitions: current.Definitions, population: population, inventory: tick.Inventory,
                 combat: tick.Combat, loot: loot, succession: assigned.State, camp: camp, campaign: released);
     }
 

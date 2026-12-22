@@ -189,15 +189,14 @@ public sealed class SurvivorsDeathTests
         SurvivorsMeleeTests.Enemy(session: session, id: "enemy", x: -5499.5m, health: 1);
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand");
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand");
-        session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 1,
-                aim: new CombatAim(x: 10000, y: SurvivorsMeleeTests.LevelAim)).Status
+        BowShots.Loose(session: session, aim: new CombatAim(x: 10000, y: SurvivorsMeleeTests.LevelAim)).Status
                 .ShouldBe(expected: CombatStatus.Accepted);
         long revision = session.Snapshot.Revision;
         session.Step(elapsedMilliseconds: 91);
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
         LootDeath death = Loot(session: session).Deaths.Single().Value;
-        death.At.ShouldBe(expected: 90.02m);
-        Loot(session: session).Targets[death.CorpseId].EmptySince.ShouldBe(expected: 90.02m);
+        death.At.ShouldBe(expected: BowShots.FullDraw + 90.02m);
+        Loot(session: session).Targets[death.CorpseId].EmptySince.ShouldBe(expected: death.At);
         SurvivorsMeleeTests.Survivor(session: session, id: "enemy").Health.ShouldBe(expected: 0);
         session.Step(elapsedMilliseconds: 179999);
         Loot(session: session).Targets.ContainsKey(key: death.CorpseId).ShouldBeTrue();

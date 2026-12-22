@@ -166,7 +166,9 @@ internal sealed class FoundationConnectionLifetime
             }
         }
 
-        if ((!_drainingGuest && Link.Peers.Count == 0) || Link.Now() - _closingAt >= 250)
+        ForgetGone();
+        if ((!_drainingGuest && Link.Peers.Count == 0)
+                || Link.Now() - _closingAt >= (_drainingGuest ? DepartureMilliseconds : EndMilliseconds))
         {
             FinishClose();
         }
@@ -174,6 +176,15 @@ internal sealed class FoundationConnectionLifetime
 
     private const long JoinTimeoutMilliseconds = 30000;
     private const long ResponseTimeoutMilliseconds = 10000;
+
+    /// <summary>How long a leaving guest keeps its connection, so that its farewell goes out.</summary>
+    private const long DepartureMilliseconds = 250;
+
+    /// <summary>
+    /// How long a host waits at most for its guests to confirm the end of the session. A guest that has just joined
+    /// composes the world in frames of up to 0.6 s; with less time it would only see a lost connection.
+    /// </summary>
+    private const long EndMilliseconds = 1500;
     private readonly FoundationCoordinator _owner;
     private bool _used;
     private bool _closed;
@@ -211,6 +222,22 @@ internal sealed class FoundationConnectionLifetime
             Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: Replica.Remote is null ? "cancel" : "bye",
                     sessionId: Replica.Remote?.SessionId ?? "", playerId: PlayerId, actorId: Replica.LocalActorId,
                     bindingId: BindingId, attemptId: Link.Attempt));
+        }
+    }
+
+    /// <summary>
+    /// Stops waiting for guests without a connection. A guest confirms the end and closes at once, so its confirmation
+    /// often comes together with the loss of its connection and is not delivered.
+    /// </summary>
+    private void ForgetGone()
+    {
+        foreach ((int sender, FoundationPeerBinding peer) in Link.Peers.ToArray())
+        {
+            if (!StringComparer.Ordinal.Equals(x: Link.Connection?.PeerGeneration(peer: sender),
+                    y: peer.ConnectionGeneration))
+            {
+                Link.Peers.Remove(key: sender);
+            }
         }
     }
 

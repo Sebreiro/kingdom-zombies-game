@@ -179,7 +179,10 @@ public sealed class SurvivorsSuccessionTests
         State(session: session).Waiting.ShouldBeEmpty();
     }
 
-    /// <summary>A fractional projectile death uses its real time and can never round the button open early.</summary>
+    /// <summary>
+    /// A fractional projectile death uses its real time and can never round the button open early. The arrow covers
+    /// 2 250.5 subunits at 25·cos θ, where θ is the low arc to the level aim: sin 2θ = 0.0112·4500.5/25².
+    /// </summary>
     [Fact]
     public void Phase06_E117_FractionalDeathTimeAndControlEpochRemainExact()
     {
@@ -192,7 +195,7 @@ public sealed class SurvivorsSuccessionTests
                 aim: new CombatAim(x: -10000, y: SurvivorsMeleeTests.LevelAim)).Status
                 .ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 91);
-        View(session: session).OpensAt.ShouldBe(expected: 1090.02m);
+        View(session: session).OpensAt.ShouldBe(expected: 1090.093398m);
         View(session: session).DeathGeneration.ShouldBe(expected: 1);
         session.Step(elapsedMilliseconds: 999);
         Send(session: session).Status.ShouldBe(expected: SuccessionStatus.Early);

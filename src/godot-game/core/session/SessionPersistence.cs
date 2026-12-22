@@ -97,6 +97,7 @@ internal sealed class SessionPersistence
                 {
                     BindingId = entry.Key, Generation = entry.Value.generation, Sequence = entry.Value.intent.Sequence,
                     Direction = entry.Value.intent.Direction, Sprint = entry.Value.intent.Sprint,
+                    Look = entry.Value.intent.Look,
                 })];
         SnapshotFoodReceiptData[] food = [.. FoodRequests.OrderBy(keySelector: entry => entry.Key,
                 comparer: StringComparer.Ordinal).Select(selector: entry => new SnapshotFoodReceiptData
@@ -134,7 +135,8 @@ internal sealed class SessionPersistence
         Dictionary<string, (long generation, FoundationHeldIntent intent)> intents = document.Intents.ToDictionary(
                 keySelector: row => row.BindingId,
                 elementSelector: row => (row.Generation, new FoundationHeldIntent(sequence: row.Sequence,
-                        direction: row.Direction, sprint: row.Sprint)), comparer: StringComparer.Ordinal);
+                        direction: row.Direction, sprint: row.Sprint, look: row.Look)),
+                comparer: StringComparer.Ordinal);
         Dictionary<string, (long generation, long sequence, FoodStatus status)> food =
                 document.FoodReceipts.ToDictionary(keySelector: row => row.BindingId,
                         elementSelector: row => (row.Generation, row.Sequence, row.Status),

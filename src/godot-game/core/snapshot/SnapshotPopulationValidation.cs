@@ -145,11 +145,13 @@ internal static class SnapshotPopulationValidation
 
     private static bool ValidMotion(RunSurvivor survivor, long now)
     {
-        return (survivor.MovementAt.HasValue ? survivor.MovementPose is "walk" or "faster"
+        return (survivor.MovementAt.HasValue ? survivor.MovementPose is "walk" or "back" or "faster"
                 : survivor.MovementPose is "idle")
                 && ValidPast(time: survivor.MovementAt, now: now)
                 && ValidPast(time: survivor.StrikeAt, now: now)
                 && ValidPast(time: survivor.FlinchAt, now: now)
+                && ValidPast(time: survivor.EatAt, now: now)
+                && ValidPast(time: survivor.ReachAt, now: now)
                 && (survivor.StrikeAt is not { } strike || survivor.AttackAvailableAt > strike)
                 && (survivor.StrikeAim is null || survivor.StrikeAt.HasValue && survivor.StrikeAim.Valid);
     }

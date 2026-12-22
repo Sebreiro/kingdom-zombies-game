@@ -240,6 +240,8 @@ internal sealed class RunDefinitions
         decimal sprint = Number(parent: root, field: "sprintSpeedUnitsPerSecond", minimum: walk, maximum: 1000);
         _ = Number(parent: root, field: "walkStaminaCost", minimum: 0, maximum: 0);
         return new LocomotionSettings(walkSpeed: walk, sprintSpeed: sprint,
+                backwardSpeed: Number(parent: root, field: "backwardSpeedUnitsPerSecond", minimum: 0.001m,
+                        maximum: walk),
                 jumpHeight: Number(parent: root, field: "jumpHeightUnits", minimum: 0.001m, maximum: 100),
                 jumpDuration: Milliseconds(root: root, name: "jumpAirborneSeconds", minimum: 0.001m),
                 airControl: Number(parent: root, field: "airWalkControlMultiplier", minimum: 0.001m, maximum: 1),

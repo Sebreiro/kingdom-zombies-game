@@ -82,7 +82,7 @@
         "Wait for installed baseline and ready state.",
         "Synthetic D press and release pass through native _Input and physical polling.",
         "Observe guest movement and coherent matching publication on both peers.",
-        "Escape and Quit through ordinary input."
+        "Leave through the in-run menu and Quit through ordinary input."
       ],
       "expected": [
         "Two distinct ready player/actor/binding owners in same session.",
@@ -911,7 +911,7 @@
         "real process logs",
         "hash-bound appearance review"
       ],
-      "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
+      "reset": "Leave through the in-run menu, then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
       "needsGameWindow": true
     },
     {
@@ -965,7 +965,7 @@
         "real process logs",
         "hash-bound appearance review"
       ],
-      "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
+      "reset": "Leave through the in-run menu, then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
       "needsGameWindow": true,
       "imageScreens": {
         "manual-ready": "game"
@@ -1026,7 +1026,7 @@
         "real process logs",
         "hash-bound appearance review"
       ],
-      "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
+      "reset": "Leave through the in-run menu, then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
       "needsGameWindow": true
     },
     {
@@ -1077,7 +1077,7 @@
         "real process logs",
         "hash-bound appearance review"
       ],
-      "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
+      "reset": "Leave through the in-run menu, then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
       "needsGameWindow": true,
       "profileRestart": true,
       "imagesByRole": {
@@ -1140,7 +1140,7 @@
         "real process logs",
         "hash-bound appearance review"
       ],
-      "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
+      "reset": "Leave through the in-run menu, then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
       "needsGameWindow": true,
       "fourPlayerVariant": {
         "roles": [
@@ -1201,7 +1201,7 @@
         "real process logs",
         "hash-bound appearance review"
       ],
-      "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
+      "reset": "Leave through the in-run menu, then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
       "needsGameWindow": true,
       "fourPlayerVariant": {
         "roles": [
@@ -1261,7 +1261,7 @@
         "real process logs",
         "hash-bound appearance review"
       ],
-      "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
+      "reset": "Leave through the in-run menu, then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
       "needsGameWindow": true,
       "imagesByRole": {
         "host": [
@@ -1400,7 +1400,7 @@
         "real process logs",
         "hash-bound appearance review"
       ],
-      "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
+      "reset": "Leave through the in-run menu, then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
       "needsGameWindow": true,
       "fourPlayerVariant": {
         "roles": [
@@ -1463,7 +1463,7 @@
         "real process logs",
         "hash-bound appearance review"
       ],
-      "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
+      "reset": "Leave through the in-run menu, then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
       "needsGameWindow": true,
       "additionalRoles": [
         "capacity-challenger",
@@ -1544,7 +1544,7 @@
         "real process logs",
         "hash-bound appearance review"
       ],
-      "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
+      "reset": "Leave through the in-run menu, then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
       "needsGameWindow": true,
       "fourPlayerVariant": {
         "roles": [
@@ -1603,7 +1603,7 @@
         "real process logs",
         "hash-bound appearance review"
       ],
-      "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
+      "reset": "Leave through the in-run menu, then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
       "needsGameWindow": true,
       "fourPlayerVariant": {
         "roles": [
@@ -1663,7 +1663,7 @@
         "real process logs",
         "hash-bound appearance review"
       ],
-      "reset": "Use ordinary Escape then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
+      "reset": "Leave through the in-run menu, then Host/Join; release owned keys before transitions; stop only invocation-owned children on exit.",
       "needsGameWindow": true,
       "screensByRole": {
         "host": "game",

@@ -1,7 +1,7 @@
 {
   "id": "fields-foundation",
   "schemaVersion": 1,
-  "sourceSha256": "370eb6807fc75d09ae0ea77ebfc3b614d485d3fca30cc4abfdcce8781b398d14",
+  "sourceSha256": "6c62c28c2580432c8dbc958963c713ccff96fe4335c805b7a3cacd49b61750e4",
   "sourceStatus": "Proposed balance, not playtested; confirmed defaults retain their source status",
   "files": [
     {
@@ -5595,6 +5595,7 @@
             "maximumStamina": 100,
             "walkSpeedUnitsPerSecond": 3,
             "sprintSpeedUnitsPerSecond": 5,
+            "backwardSpeedUnitsPerSecond": 2,
             "jumpHeightUnits": 1.5,
             "jumpAirborneSeconds": 0.8,
             "airWalkControlMultiplier": 0.75,
@@ -5816,6 +5817,28 @@
             "document": "specs/0.1/initial-spec.md",
             "section": "4.1",
             "evidence": "### 4.1 Character attributes — proposed baseline"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "survivors.backwardSpeedUnitsPerSecond",
+          "path": "/backwardSpeedUnitsPerSecond",
+          "type": "number",
+          "meaning": "Unloaded ground speed against the faced side",
+          "unit": "u/second",
+          "default": 2,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 4.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.1",
+            "evidence": "| Backward walk speed | 2 u per second, facing away from the direction of travel; no sprint |"
           },
           "referenceKind": "none"
         },

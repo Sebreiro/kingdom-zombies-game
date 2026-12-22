@@ -118,6 +118,7 @@ internal static class SnapshotCombatRecords
             ExpiresAt = row.ExpiresAt,
             Position = Capture(row: row.Position),
             Velocity = Capture(row: row.Velocity),
+            Gravity = -row.Path.Acceleration,
             Aim = Capture(row: row.Aim),
         };
     }
@@ -127,7 +128,7 @@ internal static class SnapshotCombatRecords
         return new ProjectileArrow(id: row.Id, sourceId: row.SourceId, hostile: row.Hostile,
                 damage: row.Damage, launchedAt: row.LaunchedAt, expiresAt: row.ExpiresAt,
                 position: Restore(row: row.Position), velocity: Restore(row: row.Velocity),
-                aim: Restore(row: row.Aim), sourceKind: row.SourceKind);
+                aim: Restore(row: row.Aim), sourceKind: row.SourceKind, gravity: row.Gravity);
     }
 
     private static SnapshotImpactData Capture(ProjectileImpact row)

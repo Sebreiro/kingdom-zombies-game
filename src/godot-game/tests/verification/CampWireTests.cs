@@ -53,6 +53,21 @@ public sealed class CampWireTests
         after.Inventory.ShouldBeSameAs(expected: before.Inventory);
     }
 
+    /// <summary>The last eight receipts stay readable in their order, so results of one frame hide none.</summary>
+    [Fact]
+    public void RecentReceipts_ManyCommands_KeepTheLastEight()
+    {
+        var solo = new FoundationCoordinator(playerId: "p1", label: "Host");
+        solo.Start(host: false);
+        long[] sent = [.. Enumerable.Range(start: 0, count: 10).Select(selector: _ =>
+                solo.SubmitRunAction(kind: "camp-clear", request: Empty()).ShouldNotBeNull().sequence)];
+        solo.Requests.RecentReceipts.Select(selector: receipt => receipt.sequence)
+                .ShouldBe(expected: sent.TakeLast(count: 8));
+        solo.Requests.RecentReceipts[^1].ShouldBe(expected: solo.RunActionFeedback.ShouldNotBeNull());
+        solo.Requests.RunActionFeedback = null;
+        solo.Requests.RecentReceipts.ShouldBeEmpty();
+    }
+
     /// <summary>A host-local camp command records one receipt that a repeated key replays.</summary>
     [Fact]
     public void CampCommand_HostLocalClear_ReplaysItsReceipt()

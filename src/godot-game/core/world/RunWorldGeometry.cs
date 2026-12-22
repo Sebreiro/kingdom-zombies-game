@@ -29,17 +29,17 @@ internal static class RunWorldGeometry
     }
 
     internal static decimal? FirstContact((decimal x, decimal y) start, (decimal x, decimal y) end,
-            (decimal left, decimal bottom, decimal right, decimal top) bounds, decimal duration = 1)
+            (decimal left, decimal bottom, decimal right, decimal top) bounds)
     {
         decimal first = 0;
-        decimal last = duration;
+        decimal last = 1;
         return Clip(start: start.x, end: end.x, minimum: bounds.left, maximum: bounds.right,
-                duration: duration, first: ref first, last: ref last)
+                first: ref first, last: ref last)
                 && Clip(start: start.y, end: end.y, minimum: bounds.bottom, maximum: bounds.top,
-                        duration: duration, first: ref first, last: ref last) ? first : null;
+                        first: ref first, last: ref last) ? first : null;
     }
 
-    internal static bool Clip(decimal start, decimal end, decimal minimum, decimal maximum, decimal duration,
+    private static bool Clip(decimal start, decimal end, decimal minimum, decimal maximum,
             ref decimal first, ref decimal last)
     {
         if (Math.Min(val1: start, val2: end) > maximum || Math.Max(val1: start, val2: end) < minimum)
@@ -50,13 +50,13 @@ internal static class RunWorldGeometry
         if (start < minimum || start > maximum)
         {
             decimal boundary = start < minimum ? minimum : maximum;
-            first = Math.Max(val1: first, val2: (boundary - start) * duration / (end - start));
+            first = Math.Max(val1: first, val2: (boundary - start) / (end - start));
         }
 
         if (end < minimum || end > maximum)
         {
             decimal boundary = end < minimum ? minimum : maximum;
-            last = Math.Min(val1: last, val2: (boundary - start) * duration / (end - start));
+            last = Math.Min(val1: last, val2: (boundary - start) / (end - start));
         }
 
         return first <= last;

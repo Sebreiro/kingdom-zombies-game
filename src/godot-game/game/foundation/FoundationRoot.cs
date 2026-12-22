@@ -7,6 +7,7 @@ using KingdomZombies.Foundation.Automation;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Sound;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation;
@@ -19,7 +20,7 @@ public sealed partial class FoundationRoot : Control
     {
         _gateway.RequireThread();
         _scene = new RootScene(root: this, gateway: _gateway, input: _input, coordinator: () => _coordinator,
-                workspace: () => WorkspaceInput);
+                workspace: () => WorkspaceInput, leave: ReturnToMenu, quit: Quit);
         WorkspaceInput = _scene.Workspace;
     }
 
@@ -38,12 +39,14 @@ public sealed partial class FoundationRoot : Control
         GetNode<Button>(path: "Menu/Quit").Pressed += Quit;
         GetNode<Button>(path: "Menu/Host").Pressed += Host;
         GetNode<Button>(path: "Menu/Join").Pressed += Browse;
+        GetNode<Button>(path: "Menu/Sound").Pressed += _scene.OpenSound;
         GetNode<Button>(path: "Browser/JoinAddress").Pressed += JoinAddress;
         string profileDirectory = Path.Combine(path1: OS.GetUserDataDir(), path2: "profiles");
 #if DEBUG
         profileDirectory = System.Environment.GetEnvironmentVariable(variable: "KZ_PROFILE_ROOT")
                 ?? profileDirectory;
 #endif
+        _scene.Sound.Restore(file: new SoundPreferenceFile(directory: profileDirectory));
         _services = new FoundationServices(identity: new LocalProfileService(directory: profileDirectory),
                 discovery: new LanDiscoveryService(), connection: () => new EnetConnectionService(gateway: _gateway));
         _menu = new FoundationMenu(root: this, gateway: _gateway, services: _services, join: JoinAddress,
@@ -86,12 +89,7 @@ public sealed partial class FoundationRoot : Control
             _input.Mouse(pressed: mouse.Pressed);
             return;
         }
-        if (handled || @event is not InputEventKey key)
-        {
-            return;
-        }
-
-        if (popup)
+        if (handled || popup || @event is not InputEventKey key)
         {
             return;
         }
@@ -109,7 +107,11 @@ public sealed partial class FoundationRoot : Control
                 && GetViewport().GuiGetFocusOwner() is not TextEdit
                 && !(GetViewport().GuiGetFocusOwner() is LineEdit edit && edit.IsEditing()))
         {
-            _menu?.Escape();
+            if (!_scene.OpenMenu())
+            {
+                _menu?.Escape();
+            }
+
             GetViewport().SetInputAsHandled();
             return;
         }
@@ -134,7 +136,7 @@ public sealed partial class FoundationRoot : Control
         FoundationAutomation.Tick(root: this, gateway: _gateway, coordinator: _coordinator);
 #endif
         _scene.Refresh(popup: _menu?.PopupOpen() == true);
-        PollKeys();
+        _input.Release(down: key => Input.IsPhysicalKeyPressed(keycode: (Key)key));
         double exact = delta * 1000 + _remainder;
         long elapsed = checked((long)exact);
         _remainder = exact - elapsed;
@@ -164,6 +166,7 @@ public sealed partial class FoundationRoot : Control
             ShowWorld();
         }
 
+        _scene.Listen(root: this, delta: delta, now: _runtime.NowMilliseconds);
         _menu?.Tick(nowMilliseconds: _runtime.NowMilliseconds);
 
         _lastDirection = _input.Direction;
@@ -193,6 +196,7 @@ public sealed partial class FoundationRoot : Control
         GetNode<Button>(path: "Menu/Quit").Pressed -= Quit;
         GetNode<Button>(path: "Menu/Host").Pressed -= Host;
         GetNode<Button>(path: "Menu/Join").Pressed -= Browse;
+        GetNode<Button>(path: "Menu/Sound").Pressed -= _scene.OpenSound;
         GetNode<Button>(path: "Browser/JoinAddress").Pressed -= JoinAddress;
         _menu?.Detach();
         GetWindow().FocusExited -= LoseFocus;
@@ -235,6 +239,9 @@ public sealed partial class FoundationRoot : Control
         Enter(host: true);
     }
 
+    /// <summary>
+    /// Enters a new session. A host first closes its last one, which may wait for a silent guest and hold the port.
+    /// </summary>
     private void Enter(bool host)
     {
         _gateway.RequireThread();
@@ -249,6 +256,12 @@ public sealed partial class FoundationRoot : Control
             _runtime.Feedback = "";
             _generation = checked(_generation + 1);
             _runtime.Hosting = host;
+            if (host)
+            {
+                _closing?.Close();
+                _runtime.CloseRetired();
+            }
+
             _coordinator = (_services ?? throw new InvalidOperationException(message: "SERVICES_NOT_READY"))
                     .Create(connected: host, nowMilliseconds: () => _runtime.NowMilliseconds);
             bool observeWorld = !host && FoundationCoordinator.UseObservedWorld(generation: _generation)
@@ -372,19 +385,6 @@ public sealed partial class FoundationRoot : Control
         hint.Text = _coordinator.WorldHint(instructions: hint.Text, reach: _scene.ReachHint);
         hint.Visible = _scene.CanDrive && WorkspaceInput?.CapturesWorld != true;
         _coordinator.ObserveWorldHint(hint: hint.Text, visible: hint.IsVisibleInTree());
-    }
-
-    private void PollKeys()
-    {
-        _gateway.RequireThread();
-        foreach (Key physical in new[] { Key.A, Key.D, Key.Left, Key.Right, Key.Escape,
-            Key.Enter, Key.Space, Key.KpEnter, Key.Shift, Key.E, Key.I, Key.Key1, Key.Key2, Key.Key3, Key.Key4 })
-        {
-            if (!Input.IsPhysicalKeyPressed(keycode: physical))
-            {
-                _input.Set(key: (int)physical, pressed: false);
-            }
-        }
     }
 
     private void ActivateFocused()

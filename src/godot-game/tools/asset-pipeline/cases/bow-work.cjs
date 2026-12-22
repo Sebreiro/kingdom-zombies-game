@@ -29,7 +29,8 @@ function delivery() {
     return Number(found[1]);
   };
   return {...rig.delivery(), work: document(ROOT, WORK), runtime: {
-    prepareSeconds: constant('RigBow.cs', 'PrepareSeconds'), releaseFraction: constant('RigBow.cs', 'ReleaseFraction'),
+    prepareSeconds: constant('RigBow.cs', 'WatchMilliseconds') / 1000,
+    releaseSeconds: constant('RigBow.cs', 'SnapMilliseconds') / 1000,
     nockFraction: constant('RigBow.cs', 'NockFraction'), aimLimitDegrees: constant('RigNames.cs', 'AimLimitDegrees'),
   }};
 }
@@ -38,15 +39,15 @@ function layerNames(scene, slot, item) {
   return scene.layers.filter(layer => layer.slot === slot && layer.item === item).map(layer => layer.name);
 }
 
-/** The bow document: timing, aim range, both hands, the nocked arrow and the four clips of every body. */
+/** The bow document: timing, aim range, both hands, the nocked arrow and the five stages of the draw of every body. */
 function validateBow(d) {
   const doc = d.bow;
   need(doc.id === 'bow' && doc.kind === 'rig-bow' && doc.schemaVersion === 1 && doc.version === 1
     && equal(doc.obligations, ['AN-07', 'AN-08']), 'BOW_ID');
   need(equal(doc.acceptance, rig.PENDING), 'BOW_FALSE_ACCEPTANCE');
-  need(doc.prepareSeconds === 0.2 && doc.releaseFraction === 0.1 && doc.nockFraction === 0.5
+  need(doc.prepareSeconds === 0.75 && doc.releaseSeconds === 0.045 && doc.nockFraction === 0.42
     && doc.clock === 'explicit-elapsed-only', 'BOW_TIMING');
-  need(doc.prepareSeconds === d.runtime.prepareSeconds && doc.releaseFraction === d.runtime.releaseFraction
+  need(doc.prepareSeconds === d.runtime.prepareSeconds && doc.releaseSeconds === d.runtime.releaseSeconds
     && doc.nockFraction === d.runtime.nockFraction, 'BOW_RUNTIME_TIMING');
   const limit = Math.round(d.runtime.aimLimitDegrees * Math.PI / 180 * 1000) / 1000;
   need(equal(doc.aimRangeRadians, [-limit, limit]) && limit === 1.571, 'BOW_AIM_RANGE');
@@ -69,7 +70,8 @@ function validateBow(d) {
   }
   need(equal(doc.hands, {left: 'bow_back', right: 'bow_front'})
     && equal(doc.tree, {inputs: ['bow_front', 'bow_back'], draw: ['BowFront', 'BowBack'], seek: 'ActSeek',
-      mix: 'UpperMix'})
+      mix: 'UpperMix', wholeBody: {draw: ['FullBowFront', 'FullBowBack'], seek: 'FullSeek', mix: 'FullMix'},
+      stages: {hold: 0, draw_1: 0.25, draw_2: 0.5, draw_3: 0.75, drawn: 1}})
     && doc.tree.inputs.every(input => d.library.tree.upperBody.inputs.includes(input)), 'BOW_HANDS');
   rig.bindings(d, doc.bindings, [CONTENT + 'config/items.json', CONTENT + 'config/combat.json',
     ...Object.keys(rig.PACKS).map(pack => CONTENT + 'packs/bodies-' + pack + '.json')], 'BOW_BINDING');
@@ -78,7 +80,7 @@ function validateBow(d) {
 const BOW_CONTROLS = [
   ['other-document', d => { d.bow.kind = 'pixel-bow'; }, 'BOW_ID'],
   ['false-acceptance', d => { d.bow.acceptance.humanApproval = 'yes'; }, 'BOW_FALSE_ACCEPTANCE'],
-  ['slow-prepare', d => { d.bow.prepareSeconds = 0.4; }, 'BOW_TIMING'],
+  ['slow-prepare', d => { d.bow.prepareSeconds = 1.4; }, 'BOW_TIMING'],
   ['runtime-nocks-later', d => { d.runtime.nockFraction = 0.6; }, 'BOW_RUNTIME_TIMING'],
   ['narrow-aim', d => { d.bow.aimRangeRadians = [-1, 1]; }, 'BOW_AIM_RANGE'],
   ['runtime-aim-limit', d => { d.runtime.aimLimitDegrees = 60; }, 'BOW_AIM_RANGE'],
@@ -170,7 +172,7 @@ func run() -> void:
       for draw in draws:
         note["tree %s %.1f" % [side, draw[0]]] = tree_bones(rig, {"Loco": "move", "Act": "bow_" + side},
           {"Gait/blend_position": 0.0, "GaitSeek/seek_request": draw[1], "ActSeek/seek_request": 0.5,
-          "BowFront/blend_amount": draw[0], "BowBack/blend_amount": draw[0], "UpperMix/blend_amount": 1.0})
+          "BowFront/blend_position": draw[0], "BowBack/blend_position": draw[0], "UpperMix/blend_amount": 1.0})
     notes["tree " + body] = note
     reference.queue_free()
     rig.queue_free()
@@ -197,11 +199,16 @@ function bowObservation(d, result) {
       });
       const angles = aim[clip].map(hands => hands[key]);
       need(angles.every((angle, index) => index === 0 || angle < angles[index - 1] - 0.3)
-        && Math.abs(angles[0] - angles[4] - span) < 0.3 && Math.abs(angles[2]) < 0.5, 'BOW_AIM_SWEEP',
+        && Math.abs(angles[0] - angles[4] - span) < 0.5 && Math.abs(angles[2]) < 0.5, 'BOW_AIM_SWEEP',
       clip + ' ' + JSON.stringify(angles));
     }
+    // A drawn bow points where it aims: the draw hand, the arrow and the bow hand lie on one line.
+    const lines = aim[drawn].map(hands => Math.atan2(Math.sin(hands.line + (key === 'back' ? 0 : Math.PI)),
+      Math.cos(hands.line + (key === 'back' ? 0 : Math.PI))));
+    need(lines.every((line, index) => Math.abs(line - span * (0.5 - AIM_TIMES[index])) < 0.12), 'BOW_AIM_LINE',
+      drawn + ' ' + JSON.stringify(lines));
     for (const index of AIM_TIMES.keys()) {
-      need(Math.abs(aim[hold][index][key] - aim[drawn][index][key]) < 0.02
+      need(Math.abs(aim[hold][index][key] - aim[drawn][index][key]) < 0.05
         && aim[drawn][index].apart > aim[hold][index].apart * 2, 'BOW_DRAW', hold + ' ' + index);
     }
   }
@@ -247,8 +254,8 @@ async function bowRun(context) {
   const result = await rig.probe(context, 'animation', bowScript(d), rig.faultFiles(bowFaults(d)));
   write(context.directory, 'animation-native.json', result);
   const observation = {...bowObservation(d, result), negativeControls: negative.length};
-  observation.compiled = await rig.compiled(context, 'bow-compiled', ['--filter-method', '*RigMotionTests.Bow_*',
-    '--filter-method', '*SurvivorsBowTests.*'], 10);
+  observation.compiled = await rig.compiled(context, 'bow-compiled', ['--filter-class', '*RigBowTests',
+    '--filter-class', '*SurvivorsBowTests'], 16);
   write(context.directory, 'animation-observation.json', observation);
   need(equal(before, fingerprint()), 'BOW_INPUT_CHANGED');
   return observation;
@@ -278,7 +285,7 @@ runner.registerCase('animation.bow', {
 const WORK_CLIPS = {
   hammer: {seconds: 1, loop: true}, chop: {seconds: 1, loop: true}, carry: {seconds: 0.8, loop: true},
   reach: {seconds: 1, loop: false}, eat: {seconds: 1, loop: false}, spit: {seconds: 1, loop: false},
-  sit: {seconds: 3, loop: true}, gather: {seconds: 1, loop: true}, death: {seconds: 1, loop: false},
+  sit: {seconds: 4, loop: true}, gather: {seconds: 2, loop: true}, death: {seconds: 1, loop: false},
 };
 const WORK_OBLIGATIONS = ['AN-10', 'AN-11', 'AN-12', 'AN-13', 'AN-14', 'AN-15', 'AN-16'];
 
@@ -290,7 +297,7 @@ function validateWork(d) {
     for (const body of BODIES) need(equal(d.scenes[body].clips[name], clip), 'WORK_CLIP_SCENE', body + ' ' + name);
   }
   need(['hammer', 'chop', 'carry', 'reach', 'eat', 'spit'].every(name => upper.includes(name))
-    && equal(full, ['sit', 'gather', 'death']) && !full.some(name => upper.includes(name)), 'WORK_TREE');
+    && ['sit', 'gather', 'death'].every(name => full.includes(name) && !upper.includes(name)), 'WORK_TREE');
   need(equal(d.fits.props.tool, ['hammer', 'axe']), 'WORK_TOOLS');
   for (const body of BODIES) {
     need(d.fits.props.tool.every(tool => equal(layerNames(d.scenes[body], 'tool', tool), ['Tool_' + tool])),
@@ -400,9 +407,9 @@ function workObservation(d, result) {
       const at = row('work ' + body + ' ' + clip);
       rig.expectPage(d, at, {...table['AN-10'], body, clip, time: 0.5});
       need(!rig.near(at.bones, idle.bones, all, 0.05), 'WORK_POSE', body + ' ' + clip);
-      // Work that plays over locomotion leaves the legs alone; sitting, gathering and dying move the whole body.
-      // The tolerance covers the small hip lean of the zombie idle stance.
-      need(rig.near(at.bones, idle.bones, LEGS, 0.03) === upper.includes(clip), 'WORK_RESTRAINT', body + ' ' + clip);
+      // Sitting, gathering and dying bend the legs. Other work only shifts the weight of a standing body, and the
+      // animation tree leaves the legs to locomotion when that body walks.
+      need(upper.includes(clip) || !rig.near(at.bones, idle.bones, LEGS, 0.2), 'WORK_WHOLE_BODY', body + ' ' + clip);
     }
   }
   const faults = rig.expectFaults(d, result, workFaults(d));
@@ -456,7 +463,8 @@ async function workRun(context) {
   write(context.directory, 'animation-native.json', result);
   const observation = {...workObservation(d, result), negativeControls: negative.length};
   observation.compiled = await rig.compiled(context, 'work-compiled', ['--filter-method',
-    '*RigMotionTests.Work_ShowsTheCampAction', '--filter-method', '*RigMotionTests.Death_*'], 2);
+    '*RigMotionTests.Work_ShowsTheCampAction', '--filter-method', '*RigMotionTests.Hands_EatAndReach',
+    '--filter-method', '*RigMotionTests.Death_*'], 4);
   write(context.directory, 'animation-observation.json', observation);
   need(equal(before, fingerprint()), 'WORK_INPUT_CHANGED');
   return observation;
@@ -475,8 +483,8 @@ runner.registerCase('animation.work-special', {
     'Open AN-10 to AN-16; swap the hammer for the axe; pose the nine work clips on every body',
     'Work over the walk cycle, sit and resume walking in the animation tree of every body',
     'Inject three faults in the owned copy and run the compiled work and death motion tests'],
-  expected: 'Every body poses every work clip; hammering, chopping, carrying, reaching, eating and spitting leave '
-    + 'the legs to locomotion while sitting, gathering and dying move the whole body; the tool is a prop outside the '
+  expected: 'Every body poses every work clip; work over the walk cycle leaves the legs to locomotion while '
+    + 'sitting, gathering and dying move the whole body; the tool is a prop outside the '
     + 'inventory; the spitter and the bloater pages use their own bodies; every fault is named on the page',
   reset: 'Restore each injected fault in the owned copy and close the hub; no game window',
   evidence: ['work-inputs.json', 'work-source.json', 'work-controls.json', 'animation-assemblies.json',

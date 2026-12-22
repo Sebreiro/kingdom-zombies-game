@@ -46,7 +46,8 @@ internal static class FoundationProtocol
     internal static bool ValidateWorld(JsonElement body)
     {
         Shape(value: body, names: ["Elapsed", "OriginX", "Ground", "CampLeft", "CampRight", "Clock", "Actors",
-            "Defenses", "Loot", "Arrows", "Corpses", "Hostiles", "Bodies", .. FoundationCampProtocol.Collections]);
+            "Defenses", "Loot", "Arrows", "Impacts", "Corpses", "Hostiles", "Bodies",
+            .. FoundationCampProtocol.Collections]);
         FoundationCampProtocol.ValidateClock(clock: body.GetProperty(propertyName: "Clock"));
         foreach (string collection in _publicCollections)
         {
@@ -204,11 +205,13 @@ internal static class FoundationProtocol
         string[] fields = collection switch
         {
             "Actors" => ["Id", "X", "Y", "Facing", "Hostile", "BindingId", "Equipment", "Movement",
-                "StrikeAt", "StrikeUntil", "AimX", "AimY", "FlinchAt", "ArrowReady"],
+                "StrikeAt", "StrikeUntil", "Strike", "AimX", "AimY", "DrawAt", "DrawUntil", "BagAt", "BagOpen",
+                "EatAt", "ReachAt", "Fatigue", "FlinchAt", "ArrowReady"],
             "Corpses" => ["Id", "SurvivorId", "X", "Y", "Facing", "Hostile", "At", "Equipment"],
             "Defenses" => ["Id", "X", "Y", "Living", "Completed", "IsWall"],
             "Loot" => ["Id", "X", "Y", "Kind"],
             "Arrows" => ["Id", "X", "Y", "VelocityX", "VelocityY"],
+            "Impacts" => ["Id", "X", "Y", "VelocityX", "VelocityY", "Kind", "TargetId", "At"],
             _ => throw new InvalidDataException(message: "WIRE_PUBLIC_COLLECTION"),
         };
         Shape(value: row, names: fields);
@@ -229,7 +232,7 @@ internal static class FoundationProtocol
     private static readonly string[] _contentFields = ["FixtureId", "GroundId", "BuildingId", "PlayerContentId"];
     private static readonly string[] _publicCollections =
     [
-        "Actors", "Hostiles", "Corpses", "Bodies", "Defenses", "Loot", "Arrows",
+        "Actors", "Hostiles", "Corpses", "Bodies", "Defenses", "Loot", "Arrows", "Impacts",
         .. FoundationCampProtocol.Collections,
     ];
     private static readonly JsonSerializerOptions _gameOptions = new()

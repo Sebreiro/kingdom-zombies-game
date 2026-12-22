@@ -13,7 +13,7 @@ internal sealed class LocalProfileStorage
     {
         _directory = Path.GetFullPath(path: directory);
         _path = Path.Combine(path1: _directory, path2: "profiles.json");
-        _publish = publish ?? Publish;
+        _publish = publish;
     }
 
     internal bool Exists => File.Exists(path: _path);
@@ -81,39 +81,23 @@ internal sealed class LocalProfileStorage
 
     internal void Write(PlayerProfile[] profiles, string selected)
     {
-        string temporary = Path.Combine(path1: _directory, path2: "profiles." + Guid.NewGuid().ToString(format: "N")
-                + ".tmp");
-        try
+        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(value: new
         {
-            byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(value: new
+            schema = 1,
+            selected,
+            profiles = profiles.Select(selector: p => new
             {
-                schema = 1,
-                selected,
-                profiles = profiles.Select(selector: p => new
-                {
-                    id = p.PlayerId,
-                    name = p.DisplayName,
-                    ordinal = p.Ordinal,
-                }),
-            });
-            if (bytes.Length > 1048576)
-            {
-                throw new InvalidDataException(message: "PROFILE_SIZE");
-            }
-
-            using (var stream = new FileStream(path: temporary, mode: FileMode.CreateNew, access: FileAccess.Write,
-                    share: FileShare.None))
-            {
-                stream.Write(buffer: bytes);
-                stream.Flush(flushToDisk: true);
-            }
-
-            _publish(arg1: temporary, arg2: _path);
-        }
-        finally
+                id = p.PlayerId,
+                name = p.DisplayName,
+                ordinal = p.Ordinal,
+            }),
+        });
+        if (bytes.Length > 1048576)
         {
-            File.Delete(path: temporary);
+            throw new InvalidDataException(message: "PROFILE_SIZE");
         }
+
+        LocalFile.Replace(path: _path, bytes: bytes, publish: _publish);
     }
 
     internal void PreserveCorrupt()
@@ -124,17 +108,5 @@ internal sealed class LocalProfileStorage
 
     private readonly string _directory;
     private readonly string _path;
-    private readonly Action<string, string> _publish;
-
-    private static void Publish(string temporary, string destination)
-    {
-        if (File.Exists(path: destination))
-        {
-            File.Replace(sourceFileName: temporary, destinationFileName: destination, destinationBackupFileName: null);
-        }
-        else
-        {
-            File.Move(sourceFileName: temporary, destFileName: destination);
-        }
-    }
+    private readonly Action<string, string>? _publish;
 }

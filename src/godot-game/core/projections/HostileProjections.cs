@@ -84,7 +84,7 @@ internal static class HostileProjections
     }
 
     // The client shows a flinch for this time, so an older one needs no row.
-    private const long FlinchMilliseconds = 250;
+    private const long FlinchMilliseconds = 300;
     private const decimal Step = 10;
     private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcde";
 
@@ -143,7 +143,7 @@ internal static class HostileProjections
             AddHeight(heights: heights, root: root, index: at, y: y);
             if (row.StrikeAt is { } since && row.AttackAvailableAt is { } until && until > now)
             {
-                strikes.Add(item: [at, since, until, row.StrikeAim?.X, row.StrikeAim?.Y]);
+                strikes.Add(item: [at, since, until, row.StrikeAim?.X, row.StrikeAim?.Y, row.Strikes]);
             }
 
             if (row.FlinchAt is { } flinch && now - flinch < FlinchMilliseconds)

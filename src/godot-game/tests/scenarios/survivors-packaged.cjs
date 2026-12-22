@@ -10,8 +10,10 @@ const content = require('../../tools/asset-pipeline/content.cjs');
 const network = require('../../tools/lan-checks/network.cjs');
 const terminal = require('../../tools/lan-checks/terminal.cjs');
 const {lines} = require('../../tools/lan-checks/rendered.cjs');
+const {LEAVE_STEPS} = require('../../tools/gameplay-checks/run-menu.cjs');
 
 const id = 'survivors.packaged';
+const leaveKeys = LEAVE_STEPS.map(step => 'KEY_' + step.key.toUpperCase()).join(', ');
 const packName = 'KingdomZombies.pck';
 const runPath = 'content/config/run.json';
 const combatPath = 'content/config/combat.json';
@@ -27,11 +29,12 @@ const rigFolder = 'assets/characters/rig/';
 const bodyPacks = ['bodies-a', 'bodies-b', 'bodies-c'].map(name => 'content/packs/' + name + '.json');
 const fitsPath = 'content/animation/fits-a.json';
 const clipPaths = ['content/animation/locomotion-melee.json', 'content/animation/bow.json'];
-// The generated rig files of the eight bodies, the flying arrow and the item icons: each source file is packaged beside
-// the remap or import member Godot loads it through (export.cjs completePack).
+// The generated rig files of the eight bodies, the flying and the stuck arrow and the item icons: each source file is
+// packaged beside the remap or import member Godot loads it through (export.cjs completePack).
 const rigPaths = [...Array.from({length: 8}, (_, index) => rigFolder + 'ch0' + (index + 1)).flatMap(rig =>
   [rig + '.tscn', rig + '.tscn.remap', rig + '.svg', rig + '.svg.import']),
-...['arrow.svg', 'icons.svg'].flatMap(sheet => [rigFolder + sheet, rigFolder + sheet + '.import'])];
+...['arrow.svg', 'arrow-stuck.svg', 'icons.svg'].flatMap(sheet =>
+    [rigFolder + sheet, rigFolder + sheet + '.import'])];
 const assetPaths = [...clipPaths, fitsPath, ...bodyPacks, 'content/packs/corpses-wildlife.json',
   'content/packs/items-01-10.json', 'content/packs/items-11-24.json', 'content/packs/common.json',
   ...rigPaths, 'assets/common/donor-kit.png.import',
@@ -136,6 +139,15 @@ func observe_gameplay_assets(scene: Node) -> bool:
         "theme": workspace.theme.resource_path, "icons": icons, "rigs": rigs, "crowned": crowned}))
     return true
 
+# The inventory window follows the opening of the pack, so its key press shows it after about half a second.
+func wait_for_inventory(scene: Node) -> void:
+    var limit := Time.get_ticks_msec() + 3_000
+    while Time.get_ticks_msec() < limit:
+        var workspace := scene.get_node_or_null("InventoryWorkspace") as Control
+        if workspace and workspace.is_visible_in_tree():
+            return
+        await get_tree().process_frame
+
 func run_probe() -> void:
     var expected := "res://foundation/Foundation.tscn"
     if DisplayServer.get_name() != "headless" or ProjectSettings.get_setting("application/run/main_scene") != expected:
@@ -162,6 +174,7 @@ func run_probe() -> void:
         press(KEY_I, true)
         await tree.process_frame
         press(KEY_I, false)
+        await wait_for_inventory(scene)
         await tree.create_timer(0.15).timeout
         if not observe_gameplay_assets(scene):
             fail("live native gameplay art")
@@ -169,9 +182,12 @@ func run_probe() -> void:
         press(KEY_I, true)
         await tree.process_frame
         press(KEY_I, false)
-        press(KEY_ESCAPE, true)
         await tree.process_frame
-        press(KEY_ESCAPE, false)
+        for key: Key in [${leaveKeys}]:
+            press(key, true)
+            await tree.process_frame
+            press(key, false)
+            await tree.process_frame
     elif not menu.get_node("Error").visible:
         fail("required resource rejection was not visible")
         return

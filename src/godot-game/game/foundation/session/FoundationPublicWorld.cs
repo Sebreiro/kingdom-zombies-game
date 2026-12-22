@@ -138,7 +138,7 @@ internal sealed class FoundationPublicWorld
     private const string Invalid = "PUBLIC_PART";
     private static readonly string[] _collections =
     [
-        "Actors", "Hostiles", "Corpses", "Bodies", "Defenses", "Loot", "Arrows",
+        "Actors", "Hostiles", "Corpses", "Bodies", "Defenses", "Loot", "Arrows", "Impacts",
         .. FoundationCampProtocol.Collections,
     ];
     private FoundationSnapshot? _roster;

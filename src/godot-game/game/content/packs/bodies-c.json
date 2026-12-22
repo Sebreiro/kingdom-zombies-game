@@ -12,17 +12,36 @@
       "name": "Spitter",
       "scene": {
         "path": "res://assets/characters/rig/ch06.tscn",
-        "sha256": "28b388e5183dcec3763c8432e8a610b6d774e6bdfc7f9dd71a347ea6b8e0fed6"
+        "sha256": "530cf4e8262aacfed5c141492e954bfa8c8cc5a120473736ad6e86e9fed13313"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch06.svg",
-        "sha256": "72b695ee004dcae42c25efae2203b3601e89552489b3a0f683236db580680027"
+        "sha256": "3b92093953ae959b851d7114303b7ffaffcbeaeb640e0f68379202b28af86c51"
       },
       "heightUnits": 2.055,
       "strideUnits": {
-        "walk": 0.861,
-        "jog": 1.169,
-        "run": 1.886
+        "walk": 1.294,
+        "jog": 1.813,
+        "run": 2.688,
+        "back": 1.1
+      },
+      "stepPhases": {
+        "walk": [
+          0,
+          0.513
+        ],
+        "jog": [
+          0,
+          0.513
+        ],
+        "run": [
+          0,
+          0.513
+        ],
+        "back": [
+          0,
+          0.513
+        ]
       },
       "bones": [
         "Hips",
@@ -30,14 +49,18 @@
         "Chest",
         "Neck",
         "Head",
+        "Pack",
+        "PackFlap",
         "ArmBackUpper",
         "ArmBackLower",
         "HandBack",
         "NockBack",
+        "ElbowBack",
         "ArmFrontUpper",
         "ArmFrontLower",
         "HandFront",
         "NockFront",
+        "ElbowFront",
         "LegBackUpper",
         "LegBackLower",
         "FootBack",
@@ -199,6 +222,21 @@
           "name": "Body_Head"
         },
         {
+          "name": "Face_blink",
+          "slot": "expression",
+          "item": "blink"
+        },
+        {
+          "name": "Face_strain",
+          "slot": "expression",
+          "item": "strain"
+        },
+        {
+          "name": "Face_pain",
+          "slot": "expression",
+          "item": "pain"
+        },
+        {
           "name": "IT15_Head",
           "slot": "face",
           "item": "IT-15"
@@ -287,6 +325,26 @@
           "item": "axe"
         },
         {
+          "name": "IT23_Sling",
+          "slot": "backpack-front",
+          "item": "IT-23"
+        },
+        {
+          "name": "IT23_Mouth",
+          "slot": "backpack-front",
+          "item": "IT-23"
+        },
+        {
+          "name": "IT24_Sling",
+          "slot": "backpack-front",
+          "item": "IT-24"
+        },
+        {
+          "name": "IT24_Mouth",
+          "slot": "backpack-front",
+          "item": "IT-24"
+        },
+        {
           "name": "Body_ArmFront"
         },
         {
@@ -313,6 +371,26 @@
           "name": "IT16_ArmFront",
           "slot": "gloves",
           "item": "IT-16"
+        },
+        {
+          "name": "IT23_Front",
+          "slot": "backpack-front",
+          "item": "IT-23"
+        },
+        {
+          "name": "IT23_Flap",
+          "slot": "backpack-front",
+          "item": "IT-23"
+        },
+        {
+          "name": "IT24_Front",
+          "slot": "backpack-front",
+          "item": "IT-24"
+        },
+        {
+          "name": "IT24_Flap",
+          "slot": "backpack-front",
+          "item": "IT-24"
         },
         {
           "name": "HeldFront_String",
@@ -331,17 +409,36 @@
       "name": "Zombie archer",
       "scene": {
         "path": "res://assets/characters/rig/ch07.tscn",
-        "sha256": "df22b02d1a211550914713f08a0880d75c425430cb876616293368a3bf531b82"
+        "sha256": "fa242eea58d59e8a12fbf54c77a9609798ab982171c1e80d838a9c194ac922c3"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch07.svg",
-        "sha256": "e9414a999b4ae089ba0992ae2d9becfe81f8a36e0a846b8de05e3f11619b8eb9"
+        "sha256": "18185ef0d3ffa58c4e02468edf29f80b7c44adffa10d117693be2b6ec94a7795"
       },
       "heightUnits": 2.008,
       "strideUnits": {
-        "walk": 0.967,
-        "jog": 1.3,
-        "run": 2.071
+        "walk": 1.391,
+        "jog": 1.948,
+        "run": 2.889,
+        "back": 1.182
+      },
+      "stepPhases": {
+        "walk": [
+          0,
+          0.507
+        ],
+        "jog": [
+          0,
+          0.507
+        ],
+        "run": [
+          0,
+          0.507
+        ],
+        "back": [
+          0,
+          0.507
+        ]
       },
       "bones": [
         "Hips",
@@ -349,14 +446,18 @@
         "Chest",
         "Neck",
         "Head",
+        "Pack",
+        "PackFlap",
         "ArmBackUpper",
         "ArmBackLower",
         "HandBack",
         "NockBack",
+        "ElbowBack",
         "ArmFrontUpper",
         "ArmFrontLower",
         "HandFront",
         "NockFront",
+        "ElbowFront",
         "LegBackUpper",
         "LegBackLower",
         "FootBack",
@@ -518,6 +619,21 @@
           "name": "Body_Head"
         },
         {
+          "name": "Face_blink",
+          "slot": "expression",
+          "item": "blink"
+        },
+        {
+          "name": "Face_strain",
+          "slot": "expression",
+          "item": "strain"
+        },
+        {
+          "name": "Face_pain",
+          "slot": "expression",
+          "item": "pain"
+        },
+        {
           "name": "IT15_Head",
           "slot": "face",
           "item": "IT-15"
@@ -606,6 +722,26 @@
           "item": "axe"
         },
         {
+          "name": "IT23_Sling",
+          "slot": "backpack-front",
+          "item": "IT-23"
+        },
+        {
+          "name": "IT23_Mouth",
+          "slot": "backpack-front",
+          "item": "IT-23"
+        },
+        {
+          "name": "IT24_Sling",
+          "slot": "backpack-front",
+          "item": "IT-24"
+        },
+        {
+          "name": "IT24_Mouth",
+          "slot": "backpack-front",
+          "item": "IT-24"
+        },
+        {
           "name": "Body_ArmFront"
         },
         {
@@ -632,6 +768,26 @@
           "name": "IT16_ArmFront",
           "slot": "gloves",
           "item": "IT-16"
+        },
+        {
+          "name": "IT23_Front",
+          "slot": "backpack-front",
+          "item": "IT-23"
+        },
+        {
+          "name": "IT23_Flap",
+          "slot": "backpack-front",
+          "item": "IT-23"
+        },
+        {
+          "name": "IT24_Front",
+          "slot": "backpack-front",
+          "item": "IT-24"
+        },
+        {
+          "name": "IT24_Flap",
+          "slot": "backpack-front",
+          "item": "IT-24"
         },
         {
           "name": "HeldFront_String",

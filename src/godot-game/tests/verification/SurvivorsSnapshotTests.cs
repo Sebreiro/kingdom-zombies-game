@@ -182,6 +182,21 @@ public sealed class SurvivorsSnapshotTests
                         .ShouldNotBeNull()["FlinchAt"] = 101);
     }
 
+    internal static FoodRequest ConsumeOne(FoundationSession source, ItemActionController controller)
+    {
+        InventoryItem pocket = source.Inventory.Equipped(survivorId: SurvivorsMeleeTests.Owner, slot: "legs")
+                .ShouldNotBeNull();
+        InventoryItem food = SurvivorsInventoryTests.Seed(session: source, definitionId: "IT-10", quantity: 2);
+        ContainerCell cell = RunItemTransfer.Container(definition: source.Definitions.Items["IT-10"],
+                containerId: pocket.Id, x: 0, y: 0);
+        SurvivorsInventoryTests.Move(session: source, source: food, target: cell).ShouldBeTrue();
+        var request = new FoodRequest(expected: source.Inventory.PathTo(itemId: food.Id).ShouldNotBeNull());
+        source.TryUpdateVitals(survivorId: SurvivorsMeleeTests.Owner, health: 50, stamina: 100).ShouldBeTrue();
+        source.ConsumeFood(controller: controller, sequence: 7, request: request).Status
+                .ShouldBe(expected: FoodStatus.Consumed);
+        return request;
+    }
+
     private static void AssertSameProjection(JsonElement expected, JsonElement actual)
     {
         foreach (JsonProperty field in expected.EnumerateObject())
@@ -275,8 +290,8 @@ public sealed class SurvivorsSnapshotTests
         SurvivorsMeleeTests.Enemy(session: source, id: "arrow-target", x: 1000.123m, health: 1);
         InventoryItem bow = SurvivorsMeleeTests.Equip(session: source, id: "IT-07", slot: "left-hand");
         InventoryItem ammo = SurvivorsMeleeTests.Equip(session: source, id: "IT-02", slot: "right-hand");
-        var aim = new CombatAim(x: 2000, y: 0);
-        source.Attack(controller: controller, sequence: 8, aim: aim).Status
+        CombatAim aim = BowShots.Raised(session: source, x: 1000, y: 1000);
+        BowShots.Loose(session: source, controller: controller, sequence: 8, aim: aim).Status
                 .ShouldBe(expected: CombatStatus.Accepted);
         byte[] flight = source.CaptureRunSnapshot();
         FoundationSession restored = Load(data: flight);
@@ -302,21 +317,6 @@ public sealed class SurvivorsSnapshotTests
         SurvivorsDeathTests.Loot(session: restored).Deaths.Count.ShouldBe(expected: 1);
         byte[] cleaned = restored.CaptureRunSnapshot();
         Load(data: cleaned).CaptureRunSnapshot().ShouldBe(expected: cleaned);
-    }
-
-    private static FoodRequest ConsumeOne(FoundationSession source, ItemActionController controller)
-    {
-        InventoryItem pocket = source.Inventory.Equipped(survivorId: SurvivorsMeleeTests.Owner, slot: "legs")
-                .ShouldNotBeNull();
-        InventoryItem food = SurvivorsInventoryTests.Seed(session: source, definitionId: "IT-10", quantity: 2);
-        ContainerCell cell = RunItemTransfer.Container(definition: source.Definitions.Items["IT-10"],
-                containerId: pocket.Id, x: 0, y: 0);
-        SurvivorsInventoryTests.Move(session: source, source: food, target: cell).ShouldBeTrue();
-        var request = new FoodRequest(expected: source.Inventory.PathTo(itemId: food.Id).ShouldNotBeNull());
-        source.TryUpdateVitals(survivorId: SurvivorsMeleeTests.Owner, health: 50, stamina: 100).ShouldBeTrue();
-        source.ConsumeFood(controller: controller, sequence: 7, request: request).Status
-                .ShouldBe(expected: FoodStatus.Consumed);
-        return request;
     }
 
     private static void CheckPendingOrder()

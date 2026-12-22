@@ -69,8 +69,12 @@ async function run(mode) {
     fs.writeFileSync(project,historical);
     rejects(()=>validateResources({root:current.isolatedInputRoot,directory:path.join(directory,'theme-without-inspection')}),
       error=>error.message==='UNDECLARED_RESOURCE assets/ui/InspectionTheme.tres');
-    fs.writeFileSync(art,themed.replaceAll('res://assets/ui/InspectionTheme.tres','res://foundation/Foundation.tscn')
-      .replaceAll('res://assets/characters/rig/icons.svg','res://foundation/Foundation.tscn'));
+    // The historical project had no inspection resources, so no Foundation file of it names one.
+    const sources=path.join(current.isolatedInputRoot,'src/godot-game/game/foundation');
+    for(const name of fs.readdirSync(sources,{recursive:true}).map(String).filter(file=>file.endsWith('.cs'))) {
+      const file=path.join(sources,name);
+      fs.writeFileSync(file,fs.readFileSync(file,'utf8').replace(/res:\/\/assets\/[^"\s]+/g,'res://foundation/Foundation.tscn'));
+    }
     const foundation=validateResources({root:current.isolatedInputRoot,directory:path.join(directory,'foundation')});
     assert.deepEqual(foundation.projectResourceRoles,{'run/main_scene':'foundation/Foundation.tscn','config/icon':'icon.svg'});
     console.log('PASS current three resource roles, historical Foundation roles and four undeclared resource controls');
@@ -143,7 +147,7 @@ async function run(mode) {
     console.log('PASS failed mouse-down/click acknowledgements and observation cleanup release owned mouse; failed key release cannot block remaining releases and retries retain ownership');
   } else if(mode==='scenario-diagnostics') {
     let log='WARNING: startup belongs to first scenario\n', resets=0, serial=0;
-    const session={game:{pid:123},exited:false,get log(){return log;},async input(){},
+    const session={game:{pid:123},exited:false,get log(){return log;},async input(){},async leaveRun(){},
       async reset(){resets++;},async capture(checkpoint){
         const actor={ActorId:'actor',SessionId:'session',PositionSubunits:-8000,Facing:1,ElapsedMilliseconds:0};
         const state={checkpoint,actors:0,actor:null,startFocused:true,inputEvents:0};

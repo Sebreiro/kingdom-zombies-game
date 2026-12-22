@@ -65,7 +65,7 @@ Acceptance retains Windows 676/676 plus the focused both-OS platform-test amendm
 - Firearms, crossbows, shields, parrying, combat rolls, mounts, character classes, experience levels, and skill trees — excluded by the specified combat and progression scope.
 - Hunger, thirst, infection, detailed injuries, aging, reproduction, crafting, raw-material harvesting, clothing-to-rag conversion, cooking, equipment shops, and equipment repair — excluded by the specified economy and survivor rules.
 - Recoverable fired arrows and gameplay acid hazards — arrows are spent; bloater acid is cosmetic.
-- Tutorial sequences, music, voice acting, and additional shipped languages — readable labels, feedback, controls reference, effects/ambience, and translation readiness remain required.
+- Tutorial sequences, voice acting, and additional shipped languages — readable labels, feedback, controls reference, effects/ambience, ambient music (specification 17.5), and translation readiness remain required.
 - An in-game balance editor and live configuration reload — designers edit documented files, applied on new-run start or load.
 - Copying LangProj's web-service/database architecture wholesale or retaining Unity-specific runtime dependencies — references must be adapted to Godot and this game's needs.
 - Reducing version 0.1 to a movement demo or treating an isolated feature demonstration as a finished release — the early foundations are intermediate deliverables only.

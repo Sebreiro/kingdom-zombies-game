@@ -9,7 +9,9 @@ using KingdomZombies.Core;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Sound.Players;
 using KingdomZombies.Multiplayer.Abstractions;
 using KingdomZombies.Proofs;
 
@@ -65,7 +67,8 @@ internal sealed class FoundationDiagnostics
             FoundationSpectator? spectator = null, InventoryModelItemPress? itemPress = null,
             HudStateClockView? clock = null, IReadOnlyList<string>? cues = null,
             CampWindowObservation? camp = null, IReadOnlyList<string>? worldCues = null,
-            IReadOnlyList<string>? cueShown = null, IReadOnlyList<string>? campArt = null)
+            IReadOnlyList<string>? cueShown = null, IReadOnlyList<string>? campArt = null,
+            Func<RunMenuObservation>? runMenu = null, Func<SoundObservation>? sounds = null)
     {
         string? output = FoundationObservationScope.Directory();
         string? nonce = Environment.GetEnvironmentVariable(variable: "KZ_LAN_NONCE");
@@ -106,7 +109,8 @@ internal sealed class FoundationDiagnostics
             discoveryRows = services?.Browser.Rows,
             discoveryError = services?.Discovery.FailureReason,
             runPose = RunPose(local: local, appearance: appearance),
-            runAction = RunAction(coordinator: coordinator),
+            runAction = RunAction(receipt: coordinator?.RunActionFeedback),
+            runActions = coordinator?.Requests.RecentReceipts.Select(selector: receipt => RunAction(receipt: receipt)),
             aim = AimView(attackAim: attackAim),
             inventoryOpen,
             inventorySlots,
@@ -120,6 +124,8 @@ internal sealed class FoundationDiagnostics
             campWindow = camp,
             campWorldCues = WorldCueView(worldCues: worldCues, cueShown: cueShown),
             campArt,
+            runMenu = runMenu?.Invoke(),
+            sounds = sounds?.Invoke(),
         });
         File.AppendAllText(path: Path.Combine(path1: output, path2: "frames.ndjson"),
                 contents: record + Environment.NewLine);
@@ -210,15 +216,14 @@ internal sealed class FoundationDiagnostics
         };
     }
 
-    private static object? RunAction(FoundationCoordinator? coordinator)
+    private static object? RunAction((long sequence, string kind, string status, bool replayed)? receipt)
     {
-        (long sequence, string kind, string status, bool replayed)? authority = coordinator?.RunActionFeedback;
-        return authority.HasValue ? new
+        return receipt.HasValue ? new
         {
-            authority.Value.sequence,
-            authority.Value.kind,
-            authority.Value.status,
-            authority.Value.replayed
+            receipt.Value.sequence,
+            receipt.Value.kind,
+            receipt.Value.status,
+            receipt.Value.replayed
         } : null;
     }
 

@@ -29,9 +29,7 @@ internal static class CombatDefinitionsReader
         CheckCombatPolicies(root: root, arrow: arrow, wear: wear);
         return new RunCombatDefinitions(fists: ReadAttack(row: fists, ranged: false),
                 weapons: ReadWeapons(rows: rows), armorByItem: ReadArmor(root: root, items: items),
-                arrow: new ProjectileDefinition(speed: Number(parent: arrow, field: "speedUnitsPerSecond",
-                        minimum: 0.001m, maximum: 1000), lifetime: Milliseconds(root: arrow,
-                                name: "lifetimeSeconds", minimum: 0.001m)),
+                arrow: ReadArrow(row: arrow), draw: ReadDraw(root: root),
                 armorCap: Number(parent: root, field: "maximumReductionFraction", minimum: 0, maximum: 1),
                 meleeWear: Number(parent: wear, field: "meleeLossPerSuccessfulStrike", minimum: 0, maximum: 10000),
                 bowWear: Number(parent: wear, field: "bowLossPerShot", minimum: 0, maximum: 10000));
@@ -60,6 +58,27 @@ internal static class CombatDefinitionsReader
                 stamina: Number(parent: attack, field: "staminaCost", minimum: 0.001m, maximum: 10000),
                 speed: Number(parent: spit, field: "speedUnitsPerSecond", minimum: 0.001m, maximum: 1000),
                 lifetime: Milliseconds(root: spit, name: "lifetimeSeconds", minimum: 0.001m));
+    }
+
+    /// <summary>
+    /// Reads the arrow flight. The authored gravity in units per square second is a thousand times the subunits per
+    /// square millisecond that the flight uses.
+    /// </summary>
+    private static ProjectileDefinition ReadArrow(JsonElement row)
+    {
+        return new ProjectileDefinition(
+                speed: Number(parent: row, field: "speedUnitsPerSecond", minimum: 0.001m, maximum: 1000),
+                lifetime: Milliseconds(root: row, name: "lifetimeSeconds", minimum: 0.001m),
+                gravity: Number(parent: row, field: "gravityUnitsPerSecondSquared", minimum: 0, maximum: 1000)
+                        / RunWorld.SubunitsPerUnit);
+    }
+
+    private static BowDrawDefinition ReadDraw(JsonElement root)
+    {
+        JsonElement draw = Field(parent: root, field: "bowDraw");
+        return new BowDrawDefinition(duration: Milliseconds(root: draw, name: "fullDrawSeconds", minimum: 0.001m),
+                minimumSpeed: Number(parent: draw, field: "minimumSpeedFraction", minimum: 0.001m, maximum: 1),
+                recovery: Number(parent: draw, field: "startAfterIntervalFraction", minimum: 0, maximum: 1));
     }
 
     private static ImmutableDictionary<string, AttackDefinition> ReadWeapons(

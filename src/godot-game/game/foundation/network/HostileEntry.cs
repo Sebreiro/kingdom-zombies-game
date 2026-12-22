@@ -22,6 +22,13 @@ internal sealed record HostileEntry
 
     internal (double since, double until)? Strike { get; init; }
     internal (double x, double y)? Aim { get; init; }
+
+    /// <summary>
+    /// Gets how many melee strikes were accepted so far while one shows; it chooses the hand and the blow. It can be
+    /// below zero, and it is 0 while none shows.
+    /// </summary>
+    internal int Blow { get; init; }
+
     internal double? FlinchAt { get; init; }
     internal double? DiedAt { get; init; }
 }

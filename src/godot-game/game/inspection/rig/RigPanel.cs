@@ -156,7 +156,8 @@ internal sealed class RigPanel
     private const string ArrowSuffix = "-arrow";
 
     private static readonly string[] _order = ["headwear", "face", "torso", "legs", "armor", "gloves", "boots",
-        "backpack", "belt", "left", "right", "left-arrow", "right-arrow", "tool", "crown"];
+        "backpack", "backpack-front", "belt", "left", "right", "left-arrow", "right-arrow", "tool", "crown",
+        "expression"];
 
     private readonly MainThreadGateway _gateway;
     private readonly OptionButton.ItemSelectedEventHandler _changed;

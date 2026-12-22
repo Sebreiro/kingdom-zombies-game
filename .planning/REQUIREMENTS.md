@@ -283,7 +283,7 @@ Future platform work acknowledged by the specification; no delivery date or next
 | Hunger, thirst, infection, detailed injuries, aging, reproduction | The specified survival model excludes these systems. |
 | Crafting, raw materials, rags, cooking, equipment shops/repair | The economy uses physical money, food sales, paid work, and real loot. |
 | Recoverable fired arrows and gameplay acid | Arrows are spent; acid effects are cosmetic. |
-| Tutorial, music, voice acting, additional shipped locales | Required labels, feedback, controls reference, effects/ambience, and English translation-ready text remain in scope. |
+| Tutorial, voice acting, additional shipped locales | Required labels, feedback, controls reference, effects/ambience, ambient music (specification 17.5), and English translation-ready text remain in scope. |
 | In-game balance editor and live reload | Designers edit documented files applied on start/load. |
 | Pausing active play, automatic treasury payments, player-count difficulty scaling | These conflict with explicit shared-world, ownership, and difficulty rules. |
 | Destructive overflow migration, nonempty loot expiration, death loot rerolls | Earned belongings and existing state must be preserved. |

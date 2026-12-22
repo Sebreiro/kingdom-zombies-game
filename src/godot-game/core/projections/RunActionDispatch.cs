@@ -14,8 +14,9 @@ using static KingdomZombies.Core.Projections.ItemProjections;
 namespace KingdomZombies.Core.Projections;
 
 /// <summary>
-/// Decodes and dispatches one living-control action request: movement, attacks, food, camp actions, the debug
-/// fixtures and the item actions. Requests are read with strict JSON options into private request rows.
+/// Decodes and dispatches one living-control action request: movement, attacks, the drawn bow, the open bag, food,
+/// camp actions, the debug fixtures and the item actions. Requests are read with strict JSON options into private
+/// request rows.
 /// </summary>
 internal static class RunActionDispatch
 {
@@ -36,6 +37,10 @@ internal static class RunActionDispatch
                         input: Read<MotionData>(request: request)),
                 "attack" => Attack(session: session, controller: controller, sequence: sequence,
                         input: Read<AttackData>(request: request)),
+                "draw" => Draw(session: session, controller: controller, sequence: sequence,
+                        input: Read<DrawData>(request: request)),
+                "bag" => (session.Postures.Bag(controller: controller, open: Read<BagData>(request: request).Open)
+                        ? "Accepted" : "AccessLost", false),
                 "food" => Food(session: session, root: root, controller: controller, sequence: sequence,
                         input: Read<FoodData>(request: request)),
                 "camp-recruit" or "camp-role" or "camp-sell" or "camp-build" or "camp-upgrade" or "camp-repair"
@@ -68,13 +73,13 @@ internal static class RunActionDispatch
     private static (string status, bool replayed) Motion(FoundationSession session,
             ItemActionController controller, long sequence, MotionData input)
     {
-        if (input.Direction is < -1 or > 1)
+        if (input.Direction is < -1 or > 1 || input.Look is < -1 or > 1)
         {
             return ("InvalidAction", false);
         }
 
         var movement = new LocomotionInput(left: input.Direction < 0, right: input.Direction > 0,
-                sprint: input.Sprint, jump: input.Jump);
+                sprint: input.Sprint, jump: input.Jump, look: input.Look);
         (bool accepted, LocomotionBlock reason) = session.TryAcceptMotion(controller: controller,
                 sequence: sequence, input: movement);
         return (accepted ? (reason == LocomotionBlock.None ? "Accepted" : reason.ToString()) : "StaleRequest",
@@ -92,6 +97,20 @@ internal static class RunActionDispatch
         CombatAim? aim = input.AimX is { } x && input.AimY is { } y ? new CombatAim(x: x, y: y) : null;
         CombatOutcome outcome = session.Attack(controller: controller, sequence: sequence, aim: aim);
         return (outcome.Status.ToString(), outcome.Replayed);
+    }
+
+    // Letting the string down needs no aim; a draw needs both parts of it.
+    private static (string status, bool replayed) Draw(FoundationSession session,
+            ItemActionController controller, long sequence, DrawData input)
+    {
+        if (input.AimX.HasValue != input.AimY.HasValue || input.Drawn && !input.AimX.HasValue)
+        {
+            return ("InvalidAction", false);
+        }
+
+        CombatAim? aim = input.AimX is { } x && input.AimY is { } y ? new CombatAim(x: x, y: y) : null;
+        return (session.Postures.Draw(controller: controller, sequence: sequence, drawn: input.Drawn, aim: aim)
+                .ToString(), false);
     }
 
     private static (string status, bool replayed) Food(FoundationSession session,
@@ -266,12 +285,25 @@ internal static class RunActionDispatch
         public required int Direction { get; init; }
         public required bool Sprint { get; init; }
         public required bool Jump { get; init; }
+        public int Look { get; init; }
     }
 
     private sealed class AttackData
     {
         public required double? AimX { get; init; }
         public required double? AimY { get; init; }
+    }
+
+    private sealed class DrawData
+    {
+        public required bool Drawn { get; init; }
+        public double? AimX { get; init; }
+        public double? AimY { get; init; }
+    }
+
+    private sealed class BagData
+    {
+        public required bool Open { get; init; }
     }
 
     private sealed class ItemData

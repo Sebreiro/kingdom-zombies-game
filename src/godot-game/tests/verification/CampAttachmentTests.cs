@@ -95,9 +95,9 @@ public sealed class CampAttachmentTests
     {
         FoundationSession session = CampOrderTests.Plain(contactX: 200_000);
         Building(session: session, tier: 3);
-        CampGuardTests.Hostile(session: session, id: "archer", contactX: MainX - 25_000, bow: true);
-        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: (double)(MainX
-                - 11_000), y: SurvivorsMeleeTests.LevelAim)).Status.ShouldBe(expected: CombatStatus.Accepted);
+        CampGuardTests.Hostile(session: session, id: "archer", contactX: MainX - 24_000, bow: true);
+        session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: (double)MainX,
+                y: SurvivorsMeleeTests.LevelAim)).Status.ShouldBe(expected: CombatStatus.Accepted);
         decimal maximum = Health(session: session);
         session.Step(elapsedMilliseconds: 1000);
         CampGuardTests.Root(session: session).World.Defenses.Select(selector: defense => defense.Id)
@@ -341,7 +341,8 @@ public sealed class CampAttachmentTests
     /// Runs one E152 round on a tier-3 main building at 1 health with two archers: the first archer's lethal arrow is
     /// in flight, then the second archer's attack and a 1 000 ms host step run raced on threads (null) or in a fixed
     /// host order; exactly one Defense impact lands, the main ends dead at 0 with no attachment slots, and no guard
-    /// arrow launches after it. Returns whether the second attack committed before the step.
+    /// arrow launches after it. Returns whether the second attack committed before the step: its arrow then falls to
+    /// the ground within that step, where the main stood no more.
     /// </summary>
     private static async Task<bool> DestructionRound(bool? strikeFirst)
     {
@@ -377,7 +378,9 @@ public sealed class CampAttachmentTests
         outcome.Status.ShouldBe(expected: CombatStatus.Accepted);
         var impacts = CampGuardTests.Impacts(session: session).ToList();
         var launched = CampGuardTests.Arrows(session: session).ToList();
-        bool first = launched.Single(predicate: arrow => arrow.Id == outcome.ArrowId).LaunchedAt == 10;
+        bool first = impacts.Any(predicate: impact => impact.ArrowId == outcome.ArrowId);
+        launched.Any(predicate: arrow => arrow.Id == outcome.ArrowId && arrow.LaunchedAt == 1010)
+                .ShouldBe(expected: !first);
         for (int resolve = 0; resolve < 3; resolve++)
         {
             CampGuardTests.Slots(session: session).ShouldBeEmpty();

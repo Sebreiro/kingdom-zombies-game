@@ -5,15 +5,17 @@
 
 const {BRACE} = require('./clips.cjs');
 const {tones} = require('./bodies.cjs');
-const {drawArm, drawHead, drawLeg, drawTorso, partBoxes} = require('./figure.cjs');
+const {drawArm, drawExpressions, drawHead, drawLeg, drawTorso, partBoxes} = require('./figure.cjs');
 const {mesh, weights} = require('./rig.cjs');
-const {armArt, headArt, heldArt, legArt, packArt, place, torsoArt} = require('./wardrobe.cjs');
+const {armArt, headArt, heldArt, legArt, packArt, packFront, place, slingArt, torsoArt} = require('./wardrobe.cjs');
 
 const FAR = 0.78;
 const HELD = ['IT-02', 'IT-03', 'IT-04', 'IT-05', 'IT-06', 'IT-07', 'IT-08', 'IT-09', 'IT-10'];
 const TOOLS = ['hammer', 'axe'];
 // Half the width of the bow string in rig pixels: wide enough to stay a solid line at the in-game scale.
 const STRING = 2;
+// How far the tips of the bow follow the string, as a share of its pull.
+const BEND = 0.2;
 
 const grow = (box, by) => ({x1: Math.floor(box.x1 - by), y1: Math.floor(box.y1 - by), x2: Math.ceil(box.x2 + by),
   y2: Math.ceil(box.y2 + by)});
@@ -31,6 +33,8 @@ function layersOf(painter, spec, J) {
     Torso: grow(raw.Torso, 4 * s),
     Head: {x1: Math.floor(J.head[0] - 26 * k), y1: Math.floor(J.head[1] - 46 * k), x2: Math.ceil(J.head[0] + 25 * k),
       y2: Math.ceil(J.head[1] + 15 * k)},
+    Face: {x1: Math.floor(J.head[0] + 1 * k), y1: Math.floor(J.head[1] - 25 * k), x2: Math.ceil(J.head[0] + 16 * k),
+      y2: Math.ceil(J.head[1] + 8 * k)},
   };
   const cells = [];
   const layers = [];
@@ -81,10 +85,19 @@ function layersOf(painter, spec, J) {
   for (const [item, , svg] of legPieces) cell(tag(item) + '_Leg', boxes.Leg, svg);
   for (const [item, , svg] of torsoPieces) cell(tag(item) + '_Torso', boxes.Torso, svg);
   for (const [item, , svg] of headPieces) cell(tag(item) + '_Head', boxes.Head, svg);
+  const faces = drawExpressions(painter, spec, J, palette);
+  for (const [name, svg] of Object.entries(faces)) cell('Face_' + name, boxes.Face, svg);
   cell('Strap', boxes.Torso, torso.strap);
   cell('Crown', boxes.Head, head.crown);
+  cell('Sling', {x1: 0, y1: 0, x2: 8, y2: 40}, slingArt(painter));
   const packs = [['IT-23', packArt(painter, spec, J, false)], ['IT-24', packArt(painter, spec, J, true)]];
   for (const [item, pack] of packs) cell(tag(item) + '_Pack', pack.box, pack.svg);
+  const fronts = [['IT-23', packFront(painter, spec, J, false)], ['IT-24', packFront(painter, spec, J, true)]];
+  for (const [item, front] of fronts) {
+    cell(tag(item) + '_Mouth', front.mouth.box, front.mouth.svg);
+    cell(tag(item) + '_Front', front.bag.box, front.bag.svg);
+    cell(tag(item) + '_Flap', front.flap.box, front.flap.svg);
+  }
   for (const [name, item] of Object.entries(held)) {
     const [x1, y1, x2, y2] = item.box;
     cell('Held_' + tag(name), {x1, y1, x2, y2}, item.svg);
@@ -93,16 +106,36 @@ function layersOf(painter, spec, J) {
   const hand = (side, shift, far, slot) => {
     const bone = 'Hand' + side;
     for (const name of [...HELD, ...(side === 'Front' ? TOOLS : [])]) {
+      if (name === 'IT-07') {
+        stave(side, shift, far, slot);
+        continue;
+      }
       const options = {far, slot: TOOLS.includes(name) ? 'tool' : slot, item: name};
       quad((TOOLS.includes(name) ? 'Tool_' : 'Held' + side + '_') + tag(name), 'Held_' + tag(name),
         place(held[name], spec, J, shift), bone, options);
     }
   };
+  // The stave bends: its limbs follow the pulled string, more toward the tips.
+  const flex = (y) => BEND * (Math.min(84, Math.abs(y)) / 84) ** 2;
+  const stave = (side, shift, far, slot) => {
+    const placed = place(held['IT-07'], spec, J, shift);
+    const {x1, y1, x2, y2} = placed.local;
+    const rows = Array.from({length: 13}, (_, index) => y1 + (y2 - y1) * index / 12);
+    const points = rows.flatMap((y) => [[x1, y], [x2, y]]);
+    const pull = points.map(([, y]) => flex(y));
+    layers.push({
+      name: 'Held' + side + '_IT07', cell: 'Held_IT07',
+      quads: rows.slice(1).map((_, index) => [2 * index, 2 * index + 1, 2 * index + 3, 2 * index + 2]),
+      bones: new Map([['Hand' + side, pull.map((value) => 1 - value)], ['Nock' + side, pull]]),
+      vertices: points.map(([x, y]) => placed.turn(x, y)), uvs: points.map(([x, y]) => [x - x1, y - y1]),
+      color: far ? FAR : 1, hidden: true, slot, item: 'IT-07',
+    });
+  };
   const bowExtras = (side, shift, far, slot) => {
     const placed = place(held['IT-07'], spec, J, shift);
     const points = [[-BRACE - STRING, -84], [-BRACE + STRING, -84], [-BRACE - STRING, 0], [-BRACE + STRING, 0],
       [-BRACE - STRING, 84], [-BRACE + STRING, 84]];
-    const nock = [0, 0, 1, 1, 0, 0];
+    const nock = [BEND, BEND, 1, 1, BEND, BEND];
     layers.push({
       name: 'Held' + side + '_String', cell: 'Held_string', quads: [[0, 1, 3, 2], [2, 3, 5, 4]],
       bones: new Map([['Hand' + side, nock.map((value) => 1 - value)], ['Nock' + side, nock]]),
@@ -111,6 +144,18 @@ function layersOf(painter, spec, J) {
     });
     quad('Held' + side + '_Arrow', 'Held_arrow', place(held.arrow, spec, J, shift), 'Nock' + side,
       {far, slot: slot + '-arrow', item: 'IT-02'});
+  };
+  // The strap that carries the pack in front of the body: from the near shoulder to the top edge of the pack.
+  const sling = (item, front) => {
+    const [top, bottom] = [[J.shoulder[0] - 4 * s, J.shoulder[1] - 6 * s], front.strap];
+    const half = 2.6 * s;
+    const points = [[top[0] - half, top[1]], [top[0] + half, top[1]], [bottom[0] - half, bottom[1]],
+      [bottom[0] + half, bottom[1]]];
+    layers.push({
+      name: tag(item) + '_Sling', cell: 'Sling', quads: [[0, 1, 3, 2]],
+      bones: new Map([['Chest', [1, 1, 0, 0]], ['Pack', [0, 0, 1, 1]]]),
+      vertices: points, uvs: [[0, 0], [8, 0], [0, 40], [8, 40]], color: 1, hidden: true, slot: 'backpack-front', item,
+    });
   };
   const arm = (side, shift, far) => {
     const weightAt = weightOf['Arm' + side];
@@ -133,7 +178,7 @@ function layersOf(painter, spec, J) {
   bowExtras('Back', J.back, true, 'left');
   arm('Back', J.back, true);
   for (const [item, pack] of packs) {
-    rigid(tag(item) + '_Pack', tag(item) + '_Pack', pack.box, 'Chest', {hidden: true, slot: 'backpack', item});
+    rigid(tag(item) + '_Pack', tag(item) + '_Pack', pack.box, 'Pack', {hidden: true, slot: 'backpack', item});
   }
   leg('Back', J.back, true);
   grid('Body_Torso', 'Body_Torso', boxes.Torso, weightOf.Torso);
@@ -144,13 +189,26 @@ function layersOf(painter, spec, J) {
     grid(tag(item) + '_Strap', 'Strap', boxes.Torso, weightOf.Torso, {hidden: true, slot: 'backpack', item});
   }
   rigid('Body_Head', 'Body_Head', boxes.Head, 'Head');
+  for (const name of Object.keys(faces)) {
+    rigid('Face_' + name, 'Face_' + name, boxes.Face, 'Head', {hidden: true, slot: 'expression', item: name});
+  }
   for (const [item, slot] of headPieces) {
     rigid(tag(item) + '_Head', tag(item) + '_Head', boxes.Head, 'Head', {hidden: true, slot, item});
   }
   rigid('Crown', 'Crown', boxes.Head, 'Head', {hidden: true, slot: 'crown', item: 'crown'});
   leg('Front', [0, 0], false);
   hand('Front', [0, 0], false, 'right');
+  for (const [item, front] of fronts) {
+    sling(item, front);
+    rigid(tag(item) + '_Mouth', tag(item) + '_Mouth', front.mouth.box, 'Pack', {hidden: true, slot: 'backpack-front',
+      item});
+  }
   arm('Front', [0, 0], false);
+  for (const [item, front] of fronts) {
+    const options = {hidden: true, slot: 'backpack-front', item};
+    rigid(tag(item) + '_Front', tag(item) + '_Front', front.bag.box, 'Pack', options);
+    rigid(tag(item) + '_Flap', tag(item) + '_Flap', front.flap.box, 'PackFlap', options);
+  }
   bowExtras('Front', [0, 0], false, 'right');
   return {cells, layers};
 }
