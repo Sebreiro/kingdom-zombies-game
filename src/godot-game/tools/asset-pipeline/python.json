@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "purpose": "Exact CPython build that runs the Phase 4 media, archive and pixel scripts. The executable is installed under the shared root's .local/tools/; override the location with KZ_PHASE4_PYTHON; the bytes must still match.",
+  "purpose": "Exact CPython build that runs the asset media, archive and pixel scripts. The executable is installed under the shared root's .local/tools/; override the location with KZ_PYTHON; the bytes must still match.",
   "executable": "python/3.12.14/python/python.exe",
   "source": {
     "build": "cpython-3.12.14+20260929-x86_64-pc-windows-msvc-install_only",

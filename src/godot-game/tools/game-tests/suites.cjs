@@ -97,7 +97,7 @@ function blocked(rows, error, artifacts = []) {
 
 async function legacy(context, adapter, rows) {
   const args = childArgs(adapter, rows);
-  if (adapter === 'asset-pipeline' && Number(rows[0].tier) === 3) args.splice(1, 2, '--phase5-hub-smoke');
+  if (adapter === 'asset-pipeline' && Number(rows[0].tier) === 3) args.splice(1, 2, '--hub-smoke');
   const started = fileClock(context.directory);
   const {record, log} = await command(context, process.execPath, args, childLimit(adapter, rows));
   if (!record.streamsClosed || record.timedOut || record.spawnError || record.signal) {

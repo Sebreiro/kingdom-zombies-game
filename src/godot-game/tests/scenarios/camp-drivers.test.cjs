@@ -2892,7 +2892,7 @@ test('ClickPoint_HorizontalTrack_StaysInsideTheVisibleBar', async t => {
     const low = {origin: [839, 302], width: 411, height: 302};
     assert.deepEqual(clickPoint(bar, [low], {scrollPage: 1, across: true}), {x: 1242, y: 602});
   });
-  await t.test('every other call keeps its point (the callers in phase5-hub, survivors/camp inspection)', () => {
+  await t.test('every other call keeps its point (the callers in hub-smoke, survivors/camp inspection)', () => {
     const shapes = [];
     for (const width of [12, 40, 405, 1200]) for (const height of [12, 48, 600]) for (const x of [-400, 0, 839, 1100]) {
       for (const y of [-200, 0, 382, 700]) shapes.push({origin: [x, y], width, height});
@@ -3625,12 +3625,12 @@ test('WheelReveal_Run6Scene_ScrollsTheFormWithTheWheel', async t => {
   });
   await t.test('the hub wheel input moves the cursor with the shared script, then sends wheel notches', () => {
     const source = fs.readFileSync(path.join(repository, 'src/godot-game/tools/asset-pipeline/scenarios.cjs'), 'utf8');
-    const wrapper = source.slice(source.indexOf('const PHASE5_PHYSICAL_INPUT'), source.indexOf('function desktopCommand'));
-    assert.match(wrapper, /\$wheel = @\{ 'wheel-down' = -120; 'wheel-up' = 120 \}\[\$env:KZ_PHASE5_INPUT_ACTION\]/);
-    assert.match(wrapper, /-Action move -X \(\[int\]\$env:KZ_PHASE5_INPUT_X\) -Y \(\[int\]\$env:KZ_PHASE5_INPUT_Y\)/);
+    const wrapper = source.slice(source.indexOf('const PHYSICAL_INPUT'), source.indexOf('function desktopCommand'));
+    assert.match(wrapper, /\$wheel = @\{ 'wheel-down' = -120; 'wheel-up' = 120 \}\[\$env:KZ_INPUT_ACTION\]/);
+    assert.match(wrapper, /-Action move -X \(\[int\]\$env:KZ_INPUT_X\) -Y \(\[int\]\$env:KZ_INPUT_Y\)/);
     assert.match(wrapper, /mouse_event\(0x0800, 0, 0, \$wheel, \[UIntPtr\]::Zero\)/);
     assert.match(wrapper, /\$notches -lt 1 -or \$notches -gt 5/);
-    assert.match(wrapper, /if \(\$null -eq \$wheel\) \{\r?\n\s+& \$env:KZ_PHASE5_INPUT_SCRIPT -OwnedPid \(\[int\]\$env:KZ_PHASE5_INPUT_PID\) -Action \$env:KZ_PHASE5_INPUT_ACTION /,
+    assert.match(wrapper, /if \(\$null -eq \$wheel\) \{\r?\n\s+& \$env:KZ_INPUT_SCRIPT -OwnedPid \(\[int\]\$env:KZ_INPUT_PID\) -Action \$env:KZ_INPUT_ACTION /,
       'every other action reaches the script unchanged');
     assert.match(source, /async wheel\(node, options\) \{\r?\n\s+e\.need\(adapter\.dpiAwareInput,'INSPECTION_WHEEL_INPUT',node\);/);
   });

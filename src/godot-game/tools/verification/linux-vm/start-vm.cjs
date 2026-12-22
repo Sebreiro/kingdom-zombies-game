@@ -24,9 +24,9 @@ function qemuArguments(root, accelerator, cpu) {
 
 function main() {
   const root = require('../../workspace-paths.cjs').locations().tools('linux-vm');
-  const accelerator = process.env.PHASE1_VM_ACCELERATOR || 'whpx';
+  const accelerator = process.env.KZ_VM_ACCELERATOR || 'whpx';
   if (!['whpx', 'tcg'].includes(accelerator)) throw new Error('Unsupported owned VM accelerator');
-  const cpu = process.env.PHASE1_VM_CPU || 'max';
+  const cpu = process.env.KZ_VM_CPU || 'max';
   const processRecord = path.join(root, 'processes.json');
   if (fs.existsSync(processRecord)) {
     const previous = JSON.parse(fs.readFileSync(processRecord, 'utf8'));
@@ -43,7 +43,7 @@ ssh_pwauth: false
 disable_root: true
 users:
   - default
-  - name: phase1
+  - name: proof
     shell: /bin/bash
     groups: [adm, sudo]
     sudo: ALL=(ALL) NOPASSWD:ALL
@@ -51,11 +51,11 @@ users:
     ssh_authorized_keys:
       - ${publicKey}
 runcmd:
-  - [sh, -c, 'echo PHASE1_LOCAL_LINUX_READY; uname -a']
+  - [sh, -c, 'echo KZ_LOCAL_LINUX_READY; uname -a']
 `;
   const seed = new Map([
     ['/user-data', userData],
-    ['/meta-data', 'instance-id: kingdomzombies-phase1-20261113\nlocal-hostname: kingdomzombies-proof\n'],
+    ['/meta-data', 'instance-id: kingdomzombies-proof-20261221\nlocal-hostname: kingdomzombies-proof\n'],
     ['/vendor-data', '#cloud-config\n'],
     ['/network-config', 'version: 2\nethernets:\n  all:\n    match:\n      name: "en*"\n    dhcp4: true\n']
   ]);

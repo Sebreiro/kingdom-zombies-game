@@ -119,7 +119,7 @@ async function main(root,args) {
   for(const item of selection.selected)if(!results.some(row=>row.id===item.id))results.push({id:item.id,status:'blocked',nonce,input:context.input,tool:context.tool,platform,message:failures.at(-1)?.message??'NOT_EXECUTED'});
   const status=failures.length || results.some(row=>row.status!=='pass')?'fail':'pass';
   const summary={schemaVersion:2,nonce,platform,input:context.input,tool:context.tool,status,selected:selection.selected.map(row=>row.id),executed:results.filter(row=>row.status!=='blocked').length,results,failures,repairOf,
-    policy:'creator-authorized-temporary-pre-phase5',resolution:[1280,720],dependencyAwareReuseCertified:false,startedAt:started,finishedAt:Date.now(),durationMilliseconds:Date.now()-started,revision:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',windowsHide:true}).stdout.trim()};
+    policy:'development-os-local-testing',resolution:[1280,720],dependencyAwareReuseCertified:false,startedAt:started,finishedAt:Date.now(),durationMilliseconds:Date.now()-started,revision:spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',windowsHide:true}).stdout.trim()};
   for(const result of results)fs.writeFileSync(path.join(directory,result.id+'.result.json'),JSON.stringify(result,null,2),{flag:'wx'});
   fs.writeFileSync(path.join(directory,'summary.json'),JSON.stringify(summary,null,2),{flag:'wx'});
   console.log(`${status.toUpperCase()} ${results.filter(row=>row.status==='pass').length}/${selection.selected.length} selected obligations; ${path.relative(root,path.join(directory,'summary.json'))}`);
