@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const native = require('./survivors-headless.cjs');
 const solo = require('./camp-headless.cjs');
 
-const {key, current, wait, evidence, inject, receipt} = native.helpers;
+const {key, current, wait, evidence, inject, receipt, endRun} = native.helpers;
 const {enter, join, campAction, withdraw, activate, tap, money, sample, step, content, world, stream, convergence,
   elapsedOf, toMain, openCamp, campTab, closeCamp, press, standAt, openSite, closeSite, siteOrder, volley, shoot,
   header, eligibility, foodStock, siteX, tierOf, bowDamage, allWest, eventsOf, campContent, orderControl, rolePrice,
@@ -441,18 +441,7 @@ async function reset(state) {
   for (const pull of state.streams ?? []) pull.stop();
   for (const role of [...roles.slice(1), 'host']) {
     const peer = state.peers.find(entry => entry.role === role);
-    if (!peer) continue;
-    for (let attempt = 0; ; attempt++) {
-      const row = current(peer);
-      if (!row?.ready && !row?.survivors) break;
-      if (attempt >= 4) throw new Error('CAMP_RESET ' + role + ' did not return to the ordinary menu');
-      await tap(state, peer, key.escape);
-      try {
-        await wait(state, () => !current(peer)?.ready && !current(peer)?.survivors, role + ' ordinary reset', 2000);
-      } catch (error) {
-        if (!/SUBJECT_TIMEOUT/.test(error.message)) throw error;
-      }
-    }
+    if (peer) await endRun(state, peer);
   }
 }
 

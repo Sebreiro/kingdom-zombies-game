@@ -110,12 +110,25 @@ async function join(state, role) {
   return peer;
 }
 
-async function leaveWorkspace(peer, state, deadline) {
-  if (current(peer)?.inventoryOpen || current(peer)?.campWindow?.Open) {
-    await tap(state, peer, key.inventory);
-    await network.waitFor([peer], deadline, () => !current(peer)?.inventoryOpen && !current(peer)?.campWindow?.Open,
-      'close native workspace and camp window before Quit');
+const panelOpen = row => row.inventoryOpen || row.campWindow?.Open || row.campWindow?.Site || row.runMenu?.Open;
+
+// Escape closes what is open, one step per press, and never leaves the run; the in-run menu then leaves it.
+async function endRun(state, peer, ms = 15_000) {
+  const deadline = Date.now() + ms;
+  const left = () => !current(peer)?.ready && !current(peer)?.survivors;
+  for (let presses = 0; !left() && panelOpen(current(peer)); presses++) {
+    assert(presses < 16, peer.role + ' keeps a panel open after ' + presses + ' Escapes');
+    const {frame} = current(peer);
+    await tap(state, peer, key.escape);
+    await network.waitFor([peer], deadline, () => current(peer).frame > frame + 2, peer.role + ' frames after Escape');
   }
+  if (left()) return;
+  await network.leave(peer, state, deadline);
+  await network.waitFor([peer], deadline, left, peer.role + ' ordinary main menu after leaving the run');
+}
+
+async function leaveWorkspace(peer, state, deadline) {
+  await endRun(state, peer, deadline - Date.now());
   await network.stop(peer, state, deadline);
 }
 
@@ -177,10 +190,7 @@ const tracked = cases => Object.fromEntries(Object.entries(cases).map(([id, run]
 async function reset(state) {
   state.interleaved = [];
   const peer = state.peers.find(entry => entry.role === 'solo');
-  if (!peer || !current(peer)?.ready) return;
-  await tap(state, peer, key.escape);
-  if (current(peer).ready) await tap(state, peer, key.escape);
-  await wait(state, () => !current(peer)?.ready && !current(peer)?.survivors, 'ordinary solo reset');
+  if (peer) await endRun(state, peer);
 }
 
 // Collects every row of a stream numbered `from` or later across reads. The shared reader keeps only its latest 256
@@ -670,7 +680,6 @@ module.exports = {open, reset, close: state => close(state), cases: tracked({
   'survivors.headless.lifecycle': lifecycle,
   'survivors.headless.lan-privacy': lanPrivacy,
 }), helpers: {open, close, ended, key, current, actor, own, nearby, external, item, wait, observe, launch, seed,
-  evidence, privacy, publicWorld, inject, motionInterval, profileNames, receipt, receiptsAfter, contiguous, framesAfter,
-  begin,
-  tracked}};
+  evidence, privacy, publicWorld, inject, endRun, motionInterval, profileNames, receipt, receiptsAfter, contiguous, framesAfter,
+  begin, tracked}};
 

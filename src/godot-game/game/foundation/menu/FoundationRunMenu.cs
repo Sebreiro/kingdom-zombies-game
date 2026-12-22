@@ -116,7 +116,7 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     {
         _gateway.RequireThread();
         return new RunMenuObservation(model: _model, sound: _sound, buses: SoundBuses.Read(gateway: _gateway),
-                area: _model.Open ? _panel?.Area(entry: _model.Focused) : null);
+                area: _model.Open ? _panel?.Area(entry: _model.Focused) : null, role: Role());
     }
 
     /// <summary>Closes the menu when the run ends; the next screen chooses its own focus.</summary>

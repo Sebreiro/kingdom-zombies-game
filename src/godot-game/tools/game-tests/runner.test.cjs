@@ -10,6 +10,7 @@ const workspace = require('../workspace-paths.cjs');
 const {run} = require('../lan-checks/processes.cjs');
 const lan = require('../lan-checks/evidence.cjs');
 const {fixture} = require('../lan-checks/runner-fixture.cjs');
+const runMenu = require('../gameplay-checks/run-menu.cjs');
 const {exact, reconcile, writeJson} = require('./report.cjs');
 
 function scratch(t) {
@@ -29,6 +30,21 @@ test('missing dependency, actual assertion failure and timeout are rejected afte
     error => error.record?.code === 1 && error.record.stderr.includes('AssertionError'));
   await assert.rejects(run(process.execPath, ['-e', 'console.log("started"); setInterval(()=>{},1000)'], {cwd}, 800),
     error => error.record?.timedOut && error.record.stdout.includes('started'));
+});
+
+test('the shared leave path presses the menu keys in order and stops at the first missing state', async () => {
+  const pressed = [];
+  const tap = code => pressed.push(code);
+  const {escape, up, enter} = runMenu.WINDOWS_KEYS;
+  assert.equal(typeof await runMenu.leaveRun({keys: runMenu.WINDOWS_KEYS, tap,
+    confirm: code => pressed.push('held ' + code)}), 'number');
+  assert.deepEqual(pressed, [escape, up, up, enter, up, 'held ' + enter]);
+  pressed.length = 0;
+  const main = {Open: true, Page: 'Main', Focused: 'Resume'};
+  await assert.rejects(runMenu.leaveRun({keys: runMenu.WINDOWS_KEYS, tap, seen(reached, description) {
+    if (!reached(main)) throw new Error(description);
+  }}), /^Error: in-run menu Main\/Quit$/);
+  assert.deepEqual(pressed, [escape, up]);
 });
 
 test('zero discovery, skipped required result and deleted evidence are rejected', t => {

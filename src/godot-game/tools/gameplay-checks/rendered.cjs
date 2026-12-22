@@ -4,6 +4,8 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { spawn, spawnSync } = require('node:child_process');
+const runMenu = require('./run-menu.cjs');
+const MENU_KEYS = process.platform === 'win32' ? runMenu.WINDOWS_KEYS : runMenu.LINUX_KEYS;
 const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
 function requireTrue(value, message) { if (!value) throw new Error(message); }
 // The active survivor-barrier faces of the nearest DT-09 portal per side, in subunits: the right portal's minimum
@@ -156,11 +158,23 @@ function createSession(context, start = spawn) {
       statePath:requestId+'.json',stateSha256:crypto.createHash('sha256').update(fs.readFileSync(target)).digest('hex'),
       sha256:crypto.createHash('sha256').update(fs.readFileSync(path.join(directory,requestId+'.png'))).digest('hex'),...decodePng(path.join(directory,requestId+'.png'),width,height)}};
   }
+  /** Leaves the run through the in-run menu; confirmAction 'down' keeps the confirming Enter held. */
+  async function leaveRun(confirmAction = 'tap') {
+    await runMenu.leaveRun({keys:MENU_KEYS,tap:code => input('tap',0,0,code),
+      confirm:code => input(confirmAction,0,0,code)});
+  }
   async function reset() {
     requireTrue(!exited,'GAME_PROCESS_LOST');
     await release();
     fs.rmSync(path.join(directory,'observe.request'),{force:true});
-    await input('tap',0,0,process.platform==='win32'?27:'Escape');
+    // A failed scenario can stop with the in-run menu open on any page; two Escapes close every page.
+    const running = async () => (await capture('reset-state')).state;
+    let state = await running();
+    for (let closes = 0; closes < 2 && state.actors > 0 && runMenu.CONTROLS.includes(state.focusedControl); closes++) {
+      await input('tap',0,0,MENU_KEYS.escape);
+      state = await running();
+    }
+    if (state.actors > 0) await leaveRun();
     requireTrue((await capture('reset-menu')).state.actors === 0,'RESET_MENU');
   }
   async function close() {
@@ -171,7 +185,7 @@ function createSession(context, start = spawn) {
       fs.writeFileSync(path.join(directory,'native-input.json'),JSON.stringify(inputs,null,2));
     }
   }
-  return {input,capture,reset,close,game,inputs,get exited(){return exited;},get exitCode(){return exitCode;},get log(){return log;}};
+  return {input,capture,leaveRun,reset,close,game,inputs,get exited(){return exited;},get exitCode(){return exitCode;},get log(){return log;}};
 }
 async function tracer(context, scenario, session, logStart = session.log.length) {
   const { input } = session, width = 1280, height = 720;
@@ -213,22 +227,31 @@ async function tracer(context, scenario, session, logStart = session.log.length)
     }
     if (scenario === 'rendered.lifecycle') {
       await send('down','d'); await send('down','Right'); await send('down','Escape');
-      const returned=await observe('held-return'); requireTrue(returned.actors===0,'HELD_ESCAPE_RETURN');
-      await send('down','Escape'); requireTrue((await observe('repeat-escape-menu')).actors===0,'REPEATED_ESCAPE');
-      await send('down','Enter'); const restart=await observe('restart');
+      const opened=await observe('held-escape');
+      requireTrue(opened.actors===1 && opened.focusedControl==='Resume' && opened.direction===0,'HELD_ESCAPE_MENU');
+      await send('down','Escape'); const repeated=await observe('repeat-escape',opened.actor.ElapsedMilliseconds+200);
+      requireTrue(repeated.actors===1 && repeated.focusedControl==='Resume'
+        && repeated.actor.PositionSubunits===opened.actor.PositionSubunits,'REPEATED_ESCAPE');
+      await send('up','Escape'); await send('tap','Escape');
+      const closed=await observe('escape-closes-menu');
+      requireTrue(closed.actors===1 && closed.focusedControl===null && closed.direction===0,'ESCAPE_CLOSES_MENU');
+      await session.leaveRun('down');
+      const returned=await observe('held-return'); requireTrue(returned.actors===0,'HELD_ENTER_RETURN');
+      await send('down','Enter'); requireTrue((await observe('repeat-enter-menu')).actors===0,'REPEATED_ENTER');
+      await send('up','Enter'); await send('down','Enter'); const restart=await observe('restart');
       requireTrue(restart.actors===1 && restart.actor.PositionSubunits===-8000 && restart.direction===0
         && restart.actor.ActorId!==initial.actor.ActorId && restart.actor.SessionId!==initial.actor.SessionId
         && restart.actor.PlayerId===initial.actor.PlayerId,'FRESH_RESTART');
       await send('down','Enter'); const still=await observe('repeat-start',restart.actor.ElapsedMilliseconds+200);
       requireTrue(still.actors===1 && still.actor.ActorId===restart.actor.ActorId && still.actor.PositionSubunits===-8000,'REPEAT_START');
-      await send('up','Escape'); await send('tap','Escape');
+      await send('up','Enter'); await session.leaveRun('down');
       const again=await observe('return-with-held-enter'); requireTrue(again.actors===0,'RETURN_AGAIN');
       await send('down','Enter'); requireTrue((await observe('held-enter-menu')).actors===0,'HELD_ENTER_NO_START');
       await send('up','Enter'); await send('tap','space'); const fresh=await observe('space-restart');
       requireTrue(fresh.actors===1 && fresh.direction===0 && fresh.actor.PositionSubunits===-8000,'SPACE_FRESH_RESTART');
       await send('up','d'); await send('up','Right');
       for(let index=0;index<3;index++) {
-        await send('tap','Escape'); requireTrue((await observe('rapid-return-'+index)).actors===0,'RAPID_ZERO');
+        await session.leaveRun(); requireTrue((await observe('rapid-return-'+index)).actors===0,'RAPID_ZERO');
         await send('tap','Enter'); requireTrue((await observe('rapid-start-'+index)).actors===1,'RAPID_ONE');
       }
     }
@@ -303,7 +326,7 @@ async function tracer(context, scenario, session, logStart = session.log.length)
     const leftFacing=await observe('left-facing');
     requireTrue(leftFacing.actor.Facing===-1 && leftFacing.actor.ActorId===right.actor.ActorId,'LEFT_FACING_NATIVE_COMMAND');
     await send('up','a');
-    await input('tap', 0, 0, process.platform === 'win32' ? 27 : 'Escape');
+    await session.leaveRun();
     const returned = await observe('returned-menu'); requireTrue(returned.actors === 0 && returned.actor === null, 'RETURNED_MENU');
     if (scenario === 'rendered.resources') {
       const ids=observations.find(row=>row.actor)?.actor;

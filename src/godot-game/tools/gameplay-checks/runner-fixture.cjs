@@ -143,7 +143,7 @@ async function run(mode) {
     console.log('PASS failed mouse-down/click acknowledgements and observation cleanup release owned mouse; failed key release cannot block remaining releases and retries retain ownership');
   } else if(mode==='scenario-diagnostics') {
     let log='WARNING: startup belongs to first scenario\n', resets=0, serial=0;
-    const session={game:{pid:123},exited:false,get log(){return log;},async input(){},
+    const session={game:{pid:123},exited:false,get log(){return log;},async input(){},async leaveRun(){},
       async reset(){resets++;},async capture(checkpoint){
         const actor={ActorId:'actor',SessionId:'session',PositionSubunits:-8000,Facing:1,ElapsedMilliseconds:0};
         const state={checkpoint,actors:0,actor:null,startFocused:true,inputEvents:0};

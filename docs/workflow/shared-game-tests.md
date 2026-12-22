@@ -32,4 +32,6 @@ Add a test to the existing verification project and opt pure tests into tier 1 u
 
 The runner stops a scenario group's subprocess at its time limit and reports every case in the group as blocked. A driver without a budget gets 20 minutes. A driver that times its own session exports `budgetMs(ids)`, which returns its budget in milliseconds for the selected cases. That budget may not exceed 60 minutes, and the subprocess limit is the budget plus 5 minutes for source preparation, launch and owned cleanup. A budget that is missing for a selected case, invalid or over the cap blocks the group before launch. Set each case's allowance from the slowest measured full run of that case, with a clear margin. A focused selection then gets a short limit. The `survivors.inspection` allowances are about 1.4 times the measured durations, so all 18 cases have 44 minutes 20 seconds and a 49-minute 20-second subprocess limit.
 
+Escape never leaves a run: it closes what is open and then opens the in-run menu. A driver that leaves a run uses the one keyboard path in [run-menu.cjs](../../src/godot-game/tools/gameplay-checks/run-menu.cjs), normally through `leave` in the headless and LAN runners or `menu` in the rendered scenario drivers.
+
 The existing runners still expose their original entry points for individual suite diagnosis.
