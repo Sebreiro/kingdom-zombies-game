@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Text.Json;
+using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.World;
 using static KingdomZombies.Core.Content.JsonFields;
@@ -9,7 +10,7 @@ using static KingdomZombies.Core.Content.JsonFields;
 namespace KingdomZombies.Core.Content;
 
 /// <summary>
-/// Reads the DT-05 combat document: the fists, the five weapons, the arrow, armor and durability, checked
+/// Reads the DT-05 combat document: the fists, the five weapons, the arrow, the spit, armor and durability, checked
 /// against the DT-04 item definitions and the fixed combat policies.
 /// </summary>
 internal static class CombatDefinitionsReader
@@ -34,6 +35,31 @@ internal static class CombatDefinitionsReader
                 armorCap: Number(parent: root, field: "maximumReductionFraction", minimum: 0, maximum: 1),
                 meleeWear: Number(parent: wear, field: "meleeLossPerSuccessfulStrike", minimum: 0, maximum: 10000),
                 bowWear: Number(parent: wear, field: "bowLossPerShot", minimum: 0, maximum: 10000));
+    }
+
+    /// <summary>Reads the natural attack of the spitter and the projectile it throws.</summary>
+    internal static SpitSettings ReadSpit(JsonElement root)
+    {
+        JsonElement attack = FieldFrom(rows: IndexById(rows: JsonFields.Array(parent: root, field: "attacks"),
+                field: "attackId"), id: "spitter.spit");
+        JsonElement spit = FieldFrom(rows: IndexById(rows: JsonFields.Array(parent: root, field: "projectiles"),
+                field: "projectileId"), id: "spit");
+        Require(condition: NullableText(parent: attack, field: "itemRef") is null
+                && NullableText(parent: attack, field: "projectile") is "spit", field: "attacks.spitter.spit");
+        Require(condition: Flag(parent: spit, field: "stopAtTerrain")
+                && Flag(parent: spit, field: "stopAtFirstEligibleHit")
+                && Flag(parent: spit, field: "alliedPassThrough") && !Flag(parent: spit, field: "recoverable")
+                && !Flag(parent: spit, field: "areaDamage") && !Flag(parent: spit, field: "lingeringEffect"),
+                field: "projectiles.spit");
+        long reach = Subunits(parent: attack, field: "reachUnits", minimum: 1, maximum: 1000);
+        RequireSame(condition: Subunits(parent: spit, field: "targetRangeUnits", minimum: 1, maximum: 1000) == reach,
+                field: "projectiles.spit.targetRangeUnits", authority: "attacks.spitter.spit.reachUnits");
+        return new SpitSettings(damage: Number(parent: attack, field: "damage", minimum: 0, maximum: 10000),
+                interval: Milliseconds(root: attack, name: "intervalSeconds",
+                        minimum: RunDefinitions.MinimumAttackIntervalSeconds), reach: reach,
+                stamina: Number(parent: attack, field: "staminaCost", minimum: 0.001m, maximum: 10000),
+                speed: Number(parent: spit, field: "speedUnitsPerSecond", minimum: 0.001m, maximum: 1000),
+                lifetime: Milliseconds(root: spit, name: "lifetimeSeconds", minimum: 0.001m));
     }
 
     private static ImmutableDictionary<string, AttackDefinition> ReadWeapons(

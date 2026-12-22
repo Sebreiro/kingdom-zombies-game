@@ -104,9 +104,12 @@ internal static class CampWorldReader
         }
 
         ReadBoundaries(root: root, survivors: survivors);
+        long reveal = Subunits(parent: Field(parent: root, field: "reveal"), field: "radiusUnits", minimum: 1,
+                maximum: 1000);
         return new SiteMap(leftEdgeSubunits: left, rightEdgeSubunits: right,
                 portals: [.. portals.Select(selector: portal => ReadPortal(placed: portal,
-                        ordinal: Rank(group: portals, item: portal)))],
+                        ordinal: Rank(group: portals, item: portal), edge: portal.Side is MapSide.Left ? left : right,
+                        reveal: reveal))],
                 walls: [.. walls.Select(selector: wall => ReadSite(placed: wall, ordinal: Rank(group: walls,
                         item: wall), portals: portals, clearings: clearings))],
                 towers: [.. towers.Select(selector: tower => ReadSite(placed: tower, ordinal: Rank(group: towers,
@@ -115,7 +118,7 @@ internal static class CampWorldReader
                         ordinal: Rank(group: clearings, item: clearing), sites: [.. walls, .. towers]))],
                 plants: [.. plants.Select(selector: plant => ReadPlantSite(placed: plant, food: food))],
                 wildlifeZones: [.. zones.EnumerateArray().Select(selector: zone => ReadZone(row: zone, left: left,
-                        right: right, portals: portals, wildlife: wildlife))]);
+                        right: right, portals: portals, wildlife: wildlife))], revealSubunits: reveal);
     }
 
     private static void CheckSale(JsonElement sale)
@@ -207,7 +210,7 @@ internal static class CampWorldReader
                 && Math.Abs(value: other.XSubunits) < Math.Abs(value: item.XSubunits));
     }
 
-    private static MapPortal ReadPortal(Placed placed, int ordinal)
+    private static MapPortal ReadPortal(Placed placed, int ordinal, long edge, long reveal)
     {
         JsonElement row = placed.Row;
         Require(condition: Integer(parent: row, field: "sourceIndex", minimum: 1, maximum: 100) == ordinal,
@@ -218,10 +221,28 @@ internal static class CampWorldReader
         Require(condition: ReadOutfit(parent: blocker, field: "passes").SequenceEqual(second: ["zombie"],
                 comparer: StringComparer.Ordinal), field: "passes");
         RequireFlag(parent: blocker, field: "extendsAllJumpHeights", expected: true);
+        SubunitRect hitBox = ReadRect(value: Field(parent: row, field: "projectileRect"), field: "projectileRect");
+        Require(condition: hitBox.Y + hitBox.Height == 0, field: "projectileRect");
+        RequireSame(condition: Subunits(parent: row, field: "revealRadius", minimum: 1, maximum: 1000) == reveal,
+                field: "portals.revealRadius", authority: "reveal.radiusUnits");
         return new MapPortal(id: placed.Id, side: placed.Side, ordinal: ordinal, xSubunits: placed.XSubunits,
                 blocker: ReadRect(value: Field(parent: blocker, field: "rect"), field: "rect"),
                 interactionRadiusSubunits: Subunits(parent: row, field: "interactionRadius", minimum: 1,
-                        maximum: 1000));
+                        maximum: 1000), spawnXSubunits: ReadSpawn(placed: placed, edge: edge), hitBox: hitBox);
+    }
+
+    /// <summary>Zombies appear on the ground, on the outer side of their portal and inside the map.</summary>
+    private static long ReadSpawn(Placed placed, long edge)
+    {
+        JsonElement offset = JsonFields.Array(parent: placed.Row, field: "spawnOffset");
+        Require(condition: offset.GetArrayLength() == 2, field: "spawnOffset");
+        long outward = checked(ReadInteger(value: offset[0], field: "spawnOffset", minimum: -1000, maximum: 1000)
+                * RunWorld.SubunitsPerUnit);
+        _ = ReadInteger(value: offset[1], field: "spawnOffset", minimum: 0, maximum: 0);
+        long x = placed.XSubunits + outward;
+        Require(condition: Math.Sign(value: outward) == Math.Sign(value: edge)
+                && Math.Abs(value: x) < Math.Abs(value: edge), field: "spawnOffset");
+        return x;
     }
 
     private static StructureSite ReadSite(Placed placed, int ordinal, ImmutableArray<Placed> portals,
