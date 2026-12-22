@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Content;
@@ -36,26 +35,34 @@ internal sealed class RunInventory
 
     internal InventoryItem? Find(long itemId)
     {
-        return Items.FirstOrDefault(predicate: item => item.Id == itemId);
+        return Index.Find(itemId: itemId);
     }
 
     internal InventoryItem? Equipped(string survivorId, string slot)
     {
-        var location = new Equipment(survivorId: survivorId, slot: slot);
-        return Items.FirstOrDefault(predicate: item => item.Location == location);
+        return Index.Equipped(place: new Equipment(survivorId: survivorId, slot: slot));
     }
 
     internal ItemPath? PathTo(long itemId)
     {
-        InventoryItem? item = Find(itemId: itemId);
-        return item is null ? null : Trace(item: item, lookup: Find);
+        return Index.PathTo(itemId: itemId);
     }
 
     internal ImmutableArray<InventoryItem> CarriedBy(string survivorId)
     {
-        var itemsById = Items.ToDictionary(keySelector: item => item.Id);
-        return [.. Items.Where(predicate: item => Trace(item: item,
-                lookup: id => itemsById.GetValueOrDefault(key: id))?.IsCarriedBy(survivorId: survivorId) == true)];
+        return Index.CarriedBy(survivorId: survivorId);
+    }
+
+    /// <summary>Gets every item at any depth of the corpse or pile, in ascending ID.</summary>
+    internal ImmutableArray<InventoryItem> LootOf(string id)
+    {
+        return Index.LootOf(sourceId: id);
+    }
+
+    /// <summary>Is true when an item lies directly in the container.</summary>
+    internal bool IsFilled(long containerId)
+    {
+        return Index.IsFilled(containerId: containerId);
     }
 
     internal RunInventory WithItems(ImmutableArray<InventoryItem> items, long? nextItemId = null)
@@ -66,8 +73,10 @@ internal sealed class RunInventory
 
     internal RunInventory WithReferences(ImmutableDictionary<(string survivor, int slot), long> references)
     {
-        return new RunInventory(items: Items, stashGrid: StashGrid, stashPageCount: StashPageCount,
+        var changed = new RunInventory(items: Items, stashGrid: StashGrid, stashPageCount: StashPageCount,
                 nextItemId: NextItemId, quickReferences: references, savedLayout: SavedLayout);
+        changed._index = _index;
+        return changed;
     }
 
     internal RunInventory MoveToCorpse(string survivorId, string corpseId)
@@ -119,30 +128,14 @@ internal sealed class RunInventory
 
     internal bool HasLoot(string id)
     {
-        return Items.Any(predicate: item => item.Location switch
-        {
-            CorpseEquipment corpse => StringComparer.Ordinal.Equals(x: corpse.CorpseId, y: id),
-            Ground ground => StringComparer.Ordinal.Equals(x: ground.PileId, y: id),
-            _ => false,
-        });
+        return Index.HasLoot(sourceId: id);
     }
 
-    private static ItemPath? Trace(InventoryItem item, Func<long, InventoryItem?> lookup)
-    {
-        ImmutableArray<InventoryItem>.Builder ancestors = ImmutableArray.CreateBuilder<InventoryItem>();
-        var seen = new HashSet<long>();
-        InventoryItem? current = item;
-        while (current is not null && seen.Add(item: current.Id))
-        {
-            ancestors.Add(item: current);
-            if (current.Location is not ContainerCell cell)
-            {
-                return new ItemPath(items: ancestors.ToImmutable());
-            }
+    private ItemIndex? _index;
 
-            current = lookup(arg: cell.ContainerId);
-        }
-
-        return null;
-    }
+    /// <summary>
+    /// Gets the lookup tables of <see cref="Items"/>, built on first use. The items never change, so the tables never
+    /// go stale, and two threads that build them at the same time get equal answers.
+    /// </summary>
+    private ItemIndex Index => _index ??= new ItemIndex(items: Items);
 }

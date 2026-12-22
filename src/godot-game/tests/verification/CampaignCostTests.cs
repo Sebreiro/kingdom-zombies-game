@@ -80,14 +80,16 @@ public sealed class CampaignCostTests
     /// <summary>
     /// Every lookup of the inventory gives exactly what a plain scan over its items gives, in the same order, for a
     /// built world and for a list with an item whose container is missing, a cycle of two containers, a bag inside a
-    /// backpack and an item in the trousers of a corpse.
+    /// backpack and an item in the trousers of a corpse, also when IDs repeat.
     /// </summary>
     [Fact]
     public void CampaignCost_Index_AnswersLikeAPlainScan()
     {
         FoundationSession session = Build(scene: Digested(name: "morning-small") with { Survivors = 12, Corpses = 9 });
         SameLookups(inventory: session.Inventory);
-        SameLookups(inventory: Listed(items: Nested(definitions: session.Definitions)));
+        ImmutableArray<InventoryItem> items = Nested(definitions: session.Definitions);
+        SameLookups(inventory: Listed(items: items));
+        SameLookups(inventory: Listed(items: [.. items, .. Repeated(definitions: session.Definitions)]));
     }
 
     /// <summary>
@@ -367,6 +369,27 @@ public sealed class CampaignCostTests
                     location: new Equipment(survivorId: "survivor-01", slot: "left-hand")),
             Item(definitions: definitions, id: 8, definitionId: "IT-03", quantity: 1,
                     location: new Equipment(survivorId: "survivor-02", slot: "left-hand")),
+        ];
+    }
+
+    /// <summary>
+    /// Lists rows that repeat an ID of <see cref="Nested"/>: worn by another survivor, in a slot that is already taken,
+    /// inside a container that its own ID holds, and in another loot source.
+    /// </summary>
+    private static ImmutableArray<InventoryItem> Repeated(RunDefinitions definitions)
+    {
+        return
+        [
+            Item(definitions: definitions, id: 1, definitionId: "IT-23", quantity: 1,
+                    location: new Equipment(survivorId: "survivor-02", slot: "backpack")),
+            Item(definitions: definitions, id: 2, definitionId: "IT-03", quantity: 1,
+                    location: new Equipment(survivorId: "survivor-02", slot: "left-hand")),
+            Item(definitions: definitions, id: 1, definitionId: "IT-23", quantity: 1,
+                    location: Cell(container: 3, x: 1)),
+            Item(definitions: definitions, id: 9, definitionId: "IT-01", quantity: 5,
+                    location: Cell(container: 5, x: 1)),
+            Item(definitions: definitions, id: 7, definitionId: "IT-08", quantity: 2,
+                    location: new Ground(pileId: "run.pile.3")),
         ];
     }
 
