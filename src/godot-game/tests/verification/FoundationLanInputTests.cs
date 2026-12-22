@@ -114,8 +114,8 @@ public sealed class FoundationLanInputTests
     }
 
     /// <summary>
-    /// A held bow with no arrow ready keeps aiming toward the cursor: it stays in the aim stage with no nocked
-    /// arrow and an undrawn string, however long the aim lasts.
+    /// A held bow with no arrow ready stays in the aim stage while the pointer is in the world, but it is not raised:
+    /// it shows no nocked arrow and an undrawn string, however long that lasts.
     /// </summary>
     [Fact]
     public void Input_UnloadedBow_RetainsAimAndCannotRelease()
@@ -128,15 +128,8 @@ public sealed class FoundationLanInputTests
         var bow = new RigBow();
         foreach (long elapsed in new long[] { 0, 800 })
         {
-            (bool active, int facing, double seek, double draw, bool arrow, string stage) = bow.Advance(
-                    subject: subject, elapsed: elapsed, cursor: cursor);
-            active.ShouldBeTrue();
-            facing.ShouldBe(expected: -1);
-            seek.ShouldBe(expected: ((0.5 * 180 / Math.PI) + RigNames.AimLimitDegrees)
-                    / (2 * RigNames.AimLimitDegrees), tolerance: 0.000001);
-            stage.ShouldBe(expected: RigNames.BowAim);
-            arrow.ShouldBeFalse();
-            draw.ShouldBe(expected: 0);
+            RigAim aim = bow.Advance(subject: subject, elapsed: elapsed, delta: 0.016, cursor: cursor, target: null);
+            (aim.Stage, aim.Raised, aim.Arrow, aim.Draw).ShouldBe(expected: (RigNames.BowAim, false, false, 0));
         }
     }
 
