@@ -11,6 +11,7 @@ using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Sound.Players;
 using KingdomZombies.Multiplayer.Abstractions;
 using KingdomZombies.Proofs;
 
@@ -67,7 +68,7 @@ internal sealed class FoundationDiagnostics
             HudStateClockView? clock = null, IReadOnlyList<string>? cues = null,
             CampWindowObservation? camp = null, IReadOnlyList<string>? worldCues = null,
             IReadOnlyList<string>? cueShown = null, IReadOnlyList<string>? campArt = null,
-            Func<RunMenuObservation>? runMenu = null)
+            Func<RunMenuObservation>? runMenu = null, Func<SoundObservation>? sounds = null)
     {
         string? output = FoundationObservationScope.Directory();
         string? nonce = Environment.GetEnvironmentVariable(variable: "KZ_LAN_NONCE");
@@ -123,6 +124,7 @@ internal sealed class FoundationDiagnostics
             campWorldCues = WorldCueView(worldCues: worldCues, cueShown: cueShown),
             campArt,
             runMenu = runMenu?.Invoke(),
+            sounds = sounds?.Invoke(),
         });
         File.AppendAllText(path: Path.Combine(path1: output, path2: "frames.ndjson"),
                 contents: record + Environment.NewLine);

@@ -1,6 +1,6 @@
 'use strict';
 
-// The zombies: dragging feet, a damaged throat, and the spitter. The voice is built from vocal folds that close
+// The zombies: dragging feet, a damaged throat, the spitter and the bloater. The voice is built from vocal folds that close
 // unevenly, breath that leaks through them, a long throat and fluid in it.
 
 const {RATE, blend, bubbles, bump, grit, level, lowPass, outdoors, pink, place, ring, saturate, shape, silence, strike,
@@ -118,6 +118,28 @@ function splat(rng) {
   ]), 0.05);
 }
 
+// The swollen body of a bloater gives way: a dull blow from inside, a tear, a gush, and drops that rain down around it.
+function burst(rng) {
+  const seconds = 1.15;
+  const wall = blend(0.3, [
+    [level(thump(120, 48, 0.055, 0.003), 1), 0, 0.75], [meat(rng, 520, 0.05), 0.004, 0.8], [slap(rng, 900, 0.02), 0.006, 0.6],
+  ]);
+  const tear = shape(sweep(pink(rng, 0.3), (time) => 1500 - 2600 * time, () => 0.8, RATE), strike(0.006, 0.06));
+  const gush = bubbles(rng, 0.8, (time) => 2300 * strike(0.02, 0.14)(time), {low: 220, high: 1500, cycles: 3.4});
+  const stream = shape(
+    sweep(pink(rng, 0.8), (time) => 900 - 500 * smooth(time / 0.6), () => 0.9, RATE),
+    (time) => smooth(time / 0.03) * strike(0.03, 0.17)(time) * (0.6 + 0.4 * sin(TAU * (19 * time + sin(TAU * 3.1 * time)))),
+  );
+  const rain = place(silence(seconds), grit(
+    rng, 0.95, (time) => 260 * smooth((time - 0.1) / 0.12) * smooth((0.9 - time) / 0.6),
+    {low: 500, high: 2400, short: 0.0015, long: 0.006, sparse: 12},
+  ));
+  for (let drop = 0; drop < 5; drop++) place(rain, meat(rng, rng.range(700, 1300), 0.012), rng.range(0.22, 0.75), rng.range(0.25, 0.6));
+  return outdoors(rng, blend(seconds, [
+    [wall, 0, 0.8], [level(tear, 1), 0.004, 0.4], [level(gush, 1), 0.012, 0.6], [level(stream, 1), 0.01, 0.42], [level(rain, 1), 0, 0.24],
+  ]), 0.06);
+}
+
 // Claws and teeth on clothes and skin.
 function maul(rng) {
   const target = silence(0.34);
@@ -147,6 +169,10 @@ const cues = [
   {id: 'spit.gather', count: 3, loudness: -21, gain: 0.7, pitch: 0.06, spread: 0.12, use: 'The spitter draws up its spit', make: gather},
   {id: 'spit.release', count: 4, loudness: -18, gain: 0.75, pitch: 0.06, spread: 0.12, use: 'The spit leaves the mouth', make: spit},
   {id: 'spit.hit', count: 4, loudness: -17, gain: 0.75, pitch: 0.08, spread: 0.15, use: 'The spit lands', make: splat},
+  {
+    id: 'zombie.burst', count: 3, loudness: -15.5, gain: 0.8, pitch: 0.06, spread: 0.1,
+    use: 'The body of an acid bloater bursts at its death', make: burst,
+  },
 ];
 
 module.exports = {cues};

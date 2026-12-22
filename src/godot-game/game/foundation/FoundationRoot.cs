@@ -165,6 +165,7 @@ public sealed partial class FoundationRoot : Control
             ShowWorld();
         }
 
+        _scene.Listen(root: this, delta: delta);
         _menu?.Tick(nowMilliseconds: _runtime.NowMilliseconds);
 
         _lastDirection = _input.Direction;

@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Immutable;
+using System.Linq;
+using KingdomZombies.Foundation.Inventory;
+
+namespace KingdomZombies.Foundation.Sound.Characters;
+
+/// <summary>What the worn and carried items of a character sound like.</summary>
+internal static class SoundWear
+{
+    /// <summary>Gets the name of the usable melee weapon in a hand, or null.</summary>
+    internal static string? Weapon(EquipmentProjectionLayer hand)
+    {
+        return hand.Broken ? null : hand.Item switch
+        {
+            "IT-03" => "knife",
+            "IT-04" => "club",
+            "IT-05" => "machete",
+            "IT-06" => "bat",
+            _ => null,
+        };
+    }
+
+    /// <summary>Gets whether a hand holds a usable bow.</summary>
+    internal static bool Bow(EquipmentProjectionSubject actor)
+    {
+        return actor.Left is { Broken: false, Item: "IT-07" } || actor.Right is { Broken: false, Item: "IT-07" };
+    }
+
+    /// <summary>Gets whether the character wears a backpack; else the belongings are in the pockets.</summary>
+    internal static bool Pack(EquipmentProjectionSubject actor)
+    {
+        return Wears(layers: actor.Layers, items: _packs);
+    }
+
+    /// <summary>Gets whether something on the body rattles with the motion: armour or a pack.</summary>
+    internal static bool Loaded(EquipmentProjectionSubject actor)
+    {
+        return Wears(layers: actor.Layers, items: _armor) || Pack(actor: actor);
+    }
+
+    /// <summary>
+    /// Gets the armour a blow meets: plate, light or null. A helmet alone covers only the head, so it takes a third
+    /// of the blows; <paramref name="place"/> from 0 to 1 says where this one goes.
+    /// </summary>
+    internal static string? Armor(EquipmentProjectionSubject actor, double place)
+    {
+        return Wears(layers: actor.Layers, items: ["IT-20"]) ? "plate"
+                : Wears(layers: actor.Layers, items: ["IT-19"])
+                        || place < HelmetShare && Wears(layers: actor.Layers, items: ["IT-18"]) ? "light" : null;
+    }
+
+    /// <summary>Gets the sound of an item that breaks.</summary>
+    internal static string Break(string item)
+    {
+        return item switch
+        {
+            "IT-04" or "IT-07" => "break.wood",
+            "IT-03" or "IT-05" or "IT-06" or "IT-20" => "break.metal",
+            _ => "break.cloth",
+        };
+    }
+
+    /// <summary>Gets the sound of an item that is put on, taken off or taken in the hand; null for a silent one.
+    /// </summary>
+    internal static string? Equip(string slot, string item)
+    {
+        if (slot is "left" or "right")
+        {
+            return item is "IT-03" or "IT-04" or "IT-05" or "IT-06" or "IT-07" ? "equip.weapon" : null;
+        }
+
+        return _armor.Contains(value: item, comparer: StringComparer.Ordinal) ? "equip.armor" : "equip.cloth";
+    }
+
+    private const double HelmetShare = 0.35;
+
+    private static readonly ImmutableArray<string> _packs = ["IT-23", "IT-24"];
+    private static readonly ImmutableArray<string> _armor = ["IT-18", "IT-19", "IT-20"];
+
+    private static bool Wears(ImmutableArray<EquipmentProjectionLayer> layers, ImmutableArray<string> items)
+    {
+        return layers.Any(predicate: layer => !layer.Broken && items.Contains(value: layer.Item,
+                comparer: StringComparer.Ordinal));
+    }
+}

@@ -261,4 +261,4 @@ function drum(rng, velocity, {from = 88, to = 49, decay = 0.2, felt = 0.25, posi
   return pan(signal.map((value, index) => (value + touch[index] * felt * 4) * velocity * 0.5), position);
 }
 
-module.exports = {MUSIC_RATE, bowed, drum, ensemble, glass, length, metal, piano, pluck};
+module.exports = {MUSIC_RATE, bowed, drum, ensemble, glass, length, metal, pan, piano, pluck};
