@@ -94,6 +94,18 @@ internal static class CompletedIndexReader
     }
 
     /// <summary>
+    /// Requires the header of the engine's binary resource format. The generated sounds are such files, and a file
+    /// of another kind under that name must not reach the engine's loader.
+    /// </summary>
+    internal static void CompletedBinary(ReadOnlySpan<byte> bytes)
+    {
+        if (!bytes.StartsWith(value: "RSRC"u8))
+        {
+            throw new FormatException(message: "actual native binary resource required");
+        }
+    }
+
+    /// <summary>
     /// Requires a vector sheet that draws only from itself: no script, embedded image, link, import, foreign content,
     /// document type, character reference, escape or reference to anything but its own definitions.
     /// </summary>
@@ -280,6 +292,10 @@ internal static class CompletedIndexReader
         {
             CompletedVector(bytes: bytes);
         }
+        else if (path.EndsWith(value: ".res", comparisonType: StringComparison.Ordinal))
+        {
+            CompletedBinary(bytes: bytes);
+        }
         else
         {
             throw new FormatException(message: "unsupported named runtime media contract");
@@ -358,6 +374,7 @@ internal static class CompletedIndexReader
             "content/animation/locomotion-melee.json" => "locomotion-melee",
             "content/animation/work-special.json" => "work-special",
             "content/audio/events.json" => "sound-events",
+            "content/audio/generated.json" => "generated-audio",
             "content/compatibility/appearance-layout.json" => "DT-24",
             "content/fixtures/audio-states.json" => "audio-states",
             "content/fixtures/crowds.json" => "crowds",
