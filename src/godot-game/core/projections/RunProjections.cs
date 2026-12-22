@@ -44,8 +44,11 @@ internal static class RunProjections
         }
 
         RunWorld world = root.World;
-        InventoryItem[] gear = [.. root.Inventory.Items.Where(predicate: item =>
-                item.Location is Equipment or CorpseEquipment)];
+        ILookup<string, InventoryItem> worn = HostileProjections.Worn(root: root);
+        ILookup<string, InventoryItem> buried = HostileProjections.Buried(root: root);
+        ImmutableArray<(LootDeath death, RunSurvivor zombie)> fallen = HostileProjections.Fallen(root: root);
+        var bodies = fallen.Select(selector: row => row.death.CorpseId)
+                .ToHashSet(comparer: StringComparer.Ordinal);
         var data = new
         {
             Elapsed = root.ElapsedMilliseconds,
@@ -54,10 +57,14 @@ internal static class RunProjections
             CampLeft = world.CampBorders.left,
             CampRight = world.CampBorders.right,
             Clock = CampClock(root: root),
-            Actors = root.Population.Survivors.Where(predicate: actor => actor.Health > 0)
-                    .Select(selector: actor => Actor(root: root, actor: actor, gear: gear)),
-            Corpses = root.Loot.Deaths.Values.Where(predicate: death => root.Loot.Targets.ContainsKey(
-                    key: death.CorpseId)).Select(selector: death => Corpse(root: root, death: death, gear: gear)),
+            Actors = root.Population.Survivors.Where(predicate: actor => actor.Health > 0
+                    && !HostileProjections.IsZombie(definitions: root.Definitions, survivor: actor))
+                    .Select(selector: actor => Actor(root: root, actor: actor, gear: [.. worn[key: actor.Id]])),
+            Hostiles = HostileProjections.Alive(root: root, worn: worn),
+            Corpses = root.Loot.Deaths.Values.Where(predicate: death => !bodies.Contains(item: death.CorpseId)
+                    && root.Loot.Targets.ContainsKey(key: death.CorpseId)).Select(selector: death =>
+                            Corpse(root: root, death: death, gear: [.. buried[key: death.CorpseId]])),
+            Bodies = HostileProjections.Dead(root: root, fallen: fallen, worn: buried),
             Defenses = world.Defenses.Select(selector: defense => new
             {
                 defense.Id,
@@ -69,7 +76,7 @@ internal static class RunProjections
             }),
             Loot = world.Anchors.Where(predicate: anchor => anchor.Kind == WorldAccess.Stash
                     || root.Loot.Targets.TryGetValue(key: anchor.Id, value: out LootTarget? target)
-                            && target.Anchor == anchor)
+                            && target.Anchor == anchor && !bodies.Contains(item: anchor.Id))
                     .Select(selector: anchor => new
                     {
                         anchor.Id,

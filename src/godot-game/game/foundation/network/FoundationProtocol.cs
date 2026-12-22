@@ -46,7 +46,7 @@ internal static class FoundationProtocol
     internal static bool ValidateWorld(JsonElement body)
     {
         Shape(value: body, names: ["Elapsed", "OriginX", "Ground", "CampLeft", "CampRight", "Clock", "Actors",
-            "Defenses", "Loot", "Arrows", "Corpses", .. FoundationCampProtocol.Collections]);
+            "Defenses", "Loot", "Arrows", "Corpses", "Hostiles", "Bodies", .. FoundationCampProtocol.Collections]);
         FoundationCampProtocol.ValidateClock(clock: body.GetProperty(propertyName: "Clock"));
         foreach (string collection in _publicCollections)
         {
@@ -200,6 +200,12 @@ internal static class FoundationProtocol
             return;
         }
 
+        if (HostileRows.IsCollection(name: collection))
+        {
+            HostileRows.Validate(collection: collection, row: row);
+            return;
+        }
+
         string[] fields = collection switch
         {
             "Actors" => ["Id", "X", "Y", "Facing", "Hostile", "BindingId", "Equipment", "Movement",
@@ -228,7 +234,10 @@ internal static class FoundationProtocol
     private const int NativeHeaderBytes = 8;
     private static readonly string[] _contentFields = ["FixtureId", "GroundId", "BuildingId", "PlayerContentId"];
     private static readonly string[] _publicCollections =
-            ["Actors", "Corpses", "Defenses", "Loot", "Arrows", .. FoundationCampProtocol.Collections];
+    [
+        "Actors", "Hostiles", "Corpses", "Bodies", "Defenses", "Loot", "Arrows",
+        .. FoundationCampProtocol.Collections,
+    ];
     private static readonly JsonSerializerOptions _gameOptions = new()
     {
         AllowDuplicateProperties = false,

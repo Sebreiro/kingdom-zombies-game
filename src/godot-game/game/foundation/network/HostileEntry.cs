@@ -1,0 +1,27 @@
+using System.Collections.Immutable;
+using KingdomZombies.Foundation.Inventory;
+
+namespace KingdomZombies.Foundation.Network;
+
+/// <summary>One living or dead zombie out of a chunk of the public world.</summary>
+internal sealed record HostileEntry
+{
+    internal required string Id { get; init; }
+
+    /// <summary>Gets the ID of the corpse, which is also the loot target; none for a living zombie.</summary>
+    internal string? Corpse { get; init; }
+
+    internal required string Archetype { get; init; }
+    internal required (double x, double y) At { get; init; }
+    internal required int Facing { get; init; }
+    internal required string Movement { get; init; }
+    internal required bool ArrowReady { get; init; }
+
+    /// <summary>Gets the worn and held items from the head to the right hand.</summary>
+    internal required ImmutableArray<EquipmentProjectionLayer> Layers { get; init; }
+
+    internal (double since, double until)? Strike { get; init; }
+    internal (double x, double y)? Aim { get; init; }
+    internal double? FlinchAt { get; init; }
+    internal double? DiedAt { get; init; }
+}

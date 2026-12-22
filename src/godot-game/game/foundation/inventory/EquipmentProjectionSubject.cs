@@ -41,6 +41,13 @@ internal sealed class EquipmentProjectionSubject
     internal double? FlinchAt { get; }
     internal bool ArrowReady { get; }
     internal double? DiedAt { get; }
+
+    /// <summary>Gets the archetype of a living or dead zombie; none for a survivor and for a test stand-in.</summary>
+    internal string? Archetype { get; init; }
+
+    /// <summary>Gets who a corpse was, a survivor or a zombie; none for a living character.</summary>
+    internal string? SurvivorId { get; init; }
+
     internal EquipmentProjectionLayer Left => Hand(slot: "left");
     internal EquipmentProjectionLayer Right => Hand(slot: "right");
 
