@@ -27,11 +27,12 @@ const rigFolder = 'assets/characters/rig/';
 const bodyPacks = ['bodies-a', 'bodies-b', 'bodies-c'].map(name => 'content/packs/' + name + '.json');
 const fitsPath = 'content/animation/fits-a.json';
 const clipPaths = ['content/animation/locomotion-melee.json', 'content/animation/bow.json'];
-// The generated rig files of the eight bodies, the flying arrow and the item icons: each source file is packaged beside
-// the remap or import member Godot loads it through (export.cjs completePack).
+// The generated rig files of the eight bodies, the flying and the stuck arrow and the item icons: each source file is
+// packaged beside the remap or import member Godot loads it through (export.cjs completePack).
 const rigPaths = [...Array.from({length: 8}, (_, index) => rigFolder + 'ch0' + (index + 1)).flatMap(rig =>
   [rig + '.tscn', rig + '.tscn.remap', rig + '.svg', rig + '.svg.import']),
-...['arrow.svg', 'icons.svg'].flatMap(sheet => [rigFolder + sheet, rigFolder + sheet + '.import'])];
+...['arrow.svg', 'arrow-stuck.svg', 'icons.svg'].flatMap(sheet =>
+    [rigFolder + sheet, rigFolder + sheet + '.import'])];
 const assetPaths = [...clipPaths, fitsPath, ...bodyPacks, 'content/packs/corpses-wildlife.json',
   'content/packs/items-01-10.json', 'content/packs/items-11-24.json', 'content/packs/common.json',
   ...rigPaths, 'assets/common/donor-kit.png.import',
