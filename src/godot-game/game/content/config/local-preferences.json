@@ -133,7 +133,7 @@
     {
       "action": "map",
       "defaults": [
-        "Tab"
+        "M"
       ]
     },
     {
@@ -318,7 +318,7 @@
                 {
                   "action": "map",
                   "defaults": [
-                    "Tab"
+                    "M"
                   ]
                 },
                 {
@@ -1160,7 +1160,7 @@
               {
                 "action": "map",
                 "defaults": [
-                  "Tab"
+                  "M"
                 ]
               },
               {
@@ -2702,7 +2702,7 @@
             "default": {
               "action": "map",
               "defaults": [
-                "Tab"
+                "M"
               ]
             },
             "allowed": {},
@@ -2747,7 +2747,7 @@
             "meaning": "local-preferences /bindings/15/defaults baseline",
             "unit": "ordered-list",
             "default": [
-              "Tab"
+              "M"
             ],
             "allowed": {
               "minItems": 1,
@@ -2770,10 +2770,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/15/defaults/0 baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "Tab",
+            "default": "M",
             "allowed": {
               "choices": [
-                "Tab"
+                "M"
               ]
             },
             "dependencies": [

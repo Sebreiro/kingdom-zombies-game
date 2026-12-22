@@ -87,7 +87,6 @@
     "feedbackWhilePanelOpen": [
       "damage",
       "nightfall",
-      "retaliation",
       "disconnection"
     ],
     "overlap": "short-target-selector",
@@ -1227,7 +1226,6 @@
                 "feedbackWhilePanelOpen": [
                   "damage",
                   "nightfall",
-                  "retaliation",
                   "disconnection"
                 ],
                 "overlap": "short-target-selector",
@@ -2887,7 +2885,6 @@
               "feedbackWhilePanelOpen": [
                 "damage",
                 "nightfall",
-                "retaliation",
                 "disconnection"
               ],
               "overlap": "short-target-selector",
@@ -4046,12 +4043,11 @@
             "default": [
               "damage",
               "nightfall",
-              "retaliation",
               "disconnection"
             ],
             "allowed": {
-              "minItems": 4,
-              "maxItems": 4
+              "minItems": 3,
+              "maxItems": 3
             },
             "dependencies": [
               "specs/0.1/initial-spec.md#13.1",
@@ -4115,29 +4111,6 @@
             "path": "/ui/feedbackWhilePanelOpen/2",
             "type": "string",
             "meaning": "presentation /ui/feedbackWhilePanelOpen/2 baseline",
-            "unit": "ordinal-policy-or-identity",
-            "default": "retaliation",
-            "allowed": {
-              "choices": [
-                "retaliation"
-              ]
-            },
-            "dependencies": [
-              "specs/0.1/initial-spec.md#13.1",
-              "src/godot-game/content/config/presentation.json/ui"
-            ],
-            "source": {
-              "document": "specs/0.1/initial-spec.md",
-              "section": "13.1",
-              "evidence": "| Surface | Required information and actions |"
-            },
-            "referenceKind": "none"
-          },
-          {
-            "id": "presentation:/ui/feedbackWhilePanelOpen/3",
-            "path": "/ui/feedbackWhilePanelOpen/3",
-            "type": "string",
-            "meaning": "presentation /ui/feedbackWhilePanelOpen/3 baseline",
             "unit": "ordinal-policy-or-identity",
             "default": "disconnection",
             "allowed": {
