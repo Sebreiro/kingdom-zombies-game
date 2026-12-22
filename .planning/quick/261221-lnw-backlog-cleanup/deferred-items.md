@@ -11,3 +11,6 @@
   Fix options, outside this task: restore the seven R02 edge tests, or record a dated disposition change in the
   phase 7 SPEC edge table through a creator-approved history exception. The final verification command list
   (`261221-lnw-VERIFY-COMMANDS.md` section 3 step 2) expects `edge-check.cjs 07` to exit 0 and will report this.
+  **Resolved by plan 06 (commit `e8eee992`):** the seven tests are restored, unchanged except for type names, as
+  `CampWorldTests` (`Phase07_E005_` to `Phase07_E011_`). `edge-check.cjs 07` exits 0 (168 of 168) and the seven tests
+  pass. The nine non-edge behavior tests of the deleted class are still absent; see the plan 06 SUMMARY "Findings".
