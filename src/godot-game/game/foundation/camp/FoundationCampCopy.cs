@@ -63,7 +63,7 @@ internal sealed class FoundationCampCopy
         "camp.work.rebuild", "camp.work.repair", "camp.work.upgrade", "item.IT-08.name", "item.IT-09.name",
         "item.IT-10.name", "structure.main-1.name", "structure.main-2.name", "structure.main-3.name",
         "structure.wall-1.name", "structure.wall-2.name", "structure.wall-3.name", "structure.tower-1.name",
-        "structure.tower-2.name", "structure.tower-3.name",
+        "structure.tower-2.name", "structure.tower-3.name", "campaign.rally.out",
     ];
 
     internal static FoundationCampCopy Parse(ReadOnlySpan<byte> catalog, string catalogId)

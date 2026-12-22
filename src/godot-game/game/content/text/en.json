@@ -2462,6 +2462,24 @@
       ]
     },
     {
+      "id": "campaign.rally.out",
+      "text": "Squad out: {count} warriors",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/08-zombie-campaign-and-outcomes/08-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "Squad out: {count} warriors",
+        "one": "Squad out: {count} warrior",
+        "other": "Squad out: {count} warriors"
+      }
+    },
+    {
       "id": "category.audio",
       "text": "Audio",
       "placeholders": {},
