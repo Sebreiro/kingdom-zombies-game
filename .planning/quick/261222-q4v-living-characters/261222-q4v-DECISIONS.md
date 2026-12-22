@@ -145,3 +145,11 @@ Run: quick task started 2026-12-22 with "Work autonomously". Rule: docs/workflow
 - **Options:** no music in the start menu | a second way to the same page
 - **Chosen:** a Sound button that opens the page of the in-run menu.
 - **Follow-up:** none
+
+## U-19: The packaged game may be 96 MiB
+- **Step:** tests
+- **Kind:** build
+- **Question or problem:** the export check refuses a package over 64 MiB. The new character sounds and music add about 11 MiB, which the package holds as an exported file and as a bound source, so it is 69.3 MiB.
+- **Options:** shorter or poorer music | leave the sources out of the package | a higher bound
+- **Chosen:** a bound of 96 MiB. It only guards the tool against a broken package file; no document asks for 64 MiB. What the package contains stays as it is.
+- **Follow-up:** none

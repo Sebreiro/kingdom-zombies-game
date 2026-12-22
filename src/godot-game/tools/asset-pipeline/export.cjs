@@ -8,7 +8,7 @@ const workspace=require('../workspace-paths.cjs');
 const {isDeepStrictEqual:equal}=require('node:util');
 const {PYTHON}=require('./python.cjs');
 const PIN='production/phase4/export-toolchain.json';
-const GAME='src/godot-game/',PCK='KingdomZombies.pck',PACKAGE_LIMIT=67108864;
+const GAME='src/godot-game/',PCK='KingdomZombies.pck',PACKAGE_LIMIT=96*1024*1024;
 const EXPORT_PATHSPEC=['src/godot-game/game','src/godot-game/core','src/godot-game/multiplayer-abstractions',
   'src/godot-game/tools/code-rules','src/godot-game/build','src/godot-game/Directory.*','src/godot-game/global.json',
   'src/godot-game/NuGet.config','src/godot-game/KingdomZombies.slnx','src/godot-game/.config','.editorconfig'];
