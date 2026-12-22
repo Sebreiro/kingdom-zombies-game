@@ -595,12 +595,16 @@ public sealed class CampaignCostTests
         return name is "morning" ? scene with { Name = name, From = Morning, Walking = false } : scene;
     }
 
-    /// <summary>Compares the processor time of one step with the limit and writes the times on the clock too.</summary>
+    /// <summary>
+    /// Compares the processor time of one step with the limit and writes the times on the clock too. The runtime
+    /// compiles much used methods again in the background, and the processor time holds that work too. Most of it
+    /// ends within 75 steps, so the check does not count them.
+    /// </summary>
     private static void Cheap(string name)
     {
         Scene scene = Timed(name: name);
         (double median, double worst, double processor, _) = Time(session: Build(scene: scene), scene: scene,
-                warm: 8, count: 15);
+                warm: 75, count: 15);
         TestContext.Current.TestOutputHelper?.WriteLine(message: FormattableString.Invariant(formattable:
                 $"scene={name} cpu_ms={processor:F2} median_ms={median:F2} worst_ms={worst:F2}"));
         processor.ShouldBeLessThanOrEqualTo(expected: 160d);
