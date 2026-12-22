@@ -265,3 +265,19 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** number 4 or 5; add all new values to the compact rows, only those a zombie needs, or none
 - **Chosen:** Number 5, so that two different formats never share a number, also if #36 merges later. When #36 is in `dev`, the merge adds to the compact rows only the values that the picture of a zombie uses. The public world build meets its target of U-14 with little room (5.7 and 6.4 ms of 8 ms; one earlier run on a busy PC needed 8.7 ms), so rows stay small.
 - **Follow-up:** the merge of #36
+
+## U-34: The in-run menu of #36 together with the campaign screens
+- **Step:** execute (merge of #36)
+- **Kind:** design
+- **Question or problem:** #36 brought a menu that Escape opens during a run. The interface contract already says that Escape opens it while only the victory card is open, and that Escape does nothing on the defeat screen. It does not say what happens to a menu that is open when the run is lost.
+- **Options:** the menu stays above the defeat screen; the menu closes
+- **Chosen:** The menu closes, also when it shows its sound page or its leave question. The defeat screen takes all input, and its own button is the only way on. A menu that offers "continue" makes no sense in a lost run.
+- **Follow-up:** 08-30
+
+## U-35: Sound of a blow that meets a wall, a building or a portal
+- **Step:** execute (merge of #36)
+- **Kind:** scope
+- **Question or problem:** #36 gives a blow a hit sound only when a character flinches. A zombie that breaks a wall, or a squad that attacks a portal, is silent at the moment of the hit.
+- **Options:** leave it; new sounds; one of the existing sounds
+- **Chosen:** 08-32 plays an existing impact sound of the game for such a blow, at the place of the hit and inside the limits for sounds at the same time. No new sound is generated. If no existing sound fits, it stays silent and is listed as a known gap.
+- **Follow-up:** 08-32
