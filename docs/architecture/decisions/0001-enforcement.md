@@ -41,7 +41,7 @@ The creator's amendment of 2026-12-15 drops the hand-maintained policy layer; th
 - The provenance files in `docs/code/provenance/`, deleted by his decision of 2026-12-16.
 - The hash pins: the whole-repository pin and the module hashes of the asset pipeline.
 - The tests that pinned exact `.editorconfig` lines, literal source lines or runtime paths.
-- The world test that pinned the Godot copy of the travel limit to the Core constant, deleted by his decision of 2026-12-16.
+- The world test that pinned the Godot copy of the travel limit to the Core constant, deleted by his decision of 2026-12-16. The other behavior tests of the same class were deleted with it by mistake; on 2026-12-22 they were restored unchanged as [CampWorldTests](../../../src/godot-game/tests/verification/CampWorldTests.cs) and [CampTerritoryTests](../../../src/godot-game/tests/verification/CampTerritoryTests.cs).
 
 ### Generated Godot code
 

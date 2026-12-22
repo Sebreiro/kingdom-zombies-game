@@ -13,4 +13,10 @@
   (`261221-lnw-VERIFY-COMMANDS.md` section 3 step 2) expects `edge-check.cjs 07` to exit 0 and will report this.
   **Resolved by plan 06 (commit `e8eee992`):** the seven tests are restored, unchanged except for type names, as
   `CampWorldTests` (`Phase07_E005_` to `Phase07_E011_`). `edge-check.cjs 07` exits 0 (168 of 168) and the seven tests
-  pass. The nine non-edge behavior tests of the deleted class are still absent; see the plan 06 SUMMARY "Findings".
+  pass. The deleted class also held eight non-edge behavior tests (`TravelLimit_SnapshotAndPlacement_AcceptEdgesOnly`,
+  `TravelLimit_MismatchedDesignEdges_RejectSessionStart`, the four `AuthoredCamp_*` and the two `SurvivorBarriers_*`
+  tests) plus `TravelLimit_DesignEdges_MatchEveryLayer`, which read `.tscn` lines and stays deleted (261208-1vt Q13).
+  The plan 06 SUMMARY "Findings" counted these as "nine".
+  **Resolved by review fix WR-01:** the eight behavior tests are restored, unchanged except for type names, as
+  `CampTerritoryTests`. They cover `RUN_WORLD_EDGES`, `RUN_CAMP_PORTAL` and the "barriers are never captured" check
+  again, and all eight pass.

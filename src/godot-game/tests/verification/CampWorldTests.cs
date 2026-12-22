@@ -182,6 +182,33 @@ public sealed class CampWorldTests
         CheckSameStepDoubleHit();
     }
 
+    internal static FoundationSession Session(RunWorld world)
+    {
+        return new FoundationSession(sessionId: "world", playerId: "player", actorId: "actor", world: world);
+    }
+
+    internal static RunWorld World(WorldDefense[]? defenses = null, WorldHostile[]? hostiles = null)
+    {
+        return new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
+                ranges: RunWorld.DefaultRanges, defenses: defenses ?? [], blockers: [], hostiles: hostiles ?? [],
+                anchors: RunWorld.Foundation.Anchors);
+    }
+
+    internal static WorldPoint Point(long x)
+    {
+        return new WorldPoint(x: x, y: 0);
+    }
+
+    internal static RunPublication Root(FoundationSession session)
+    {
+        return session.UnderInventoryAuthority(action: root => root).ShouldNotBeNull();
+    }
+
+    internal static RunWorld Live(FoundationSession session)
+    {
+        return Root(session: session).World;
+    }
+
     private static void CheckSameStepDoubleHit()
     {
         FoundationSession session = SurvivorsMeleeTests.Start(world: World(defenses: [Wall(id: "right.wall.1"),
@@ -212,18 +239,6 @@ public sealed class CampWorldTests
         Borders(session: session).ShouldBe(expected: (left, 25_000L));
     }
 
-    private static FoundationSession Session(RunWorld world)
-    {
-        return new FoundationSession(sessionId: "world", playerId: "player", actorId: "actor", world: world);
-    }
-
-    private static RunWorld World(WorldDefense[]? defenses = null, WorldHostile[]? hostiles = null)
-    {
-        return new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
-                ranges: RunWorld.DefaultRanges, defenses: defenses ?? [], blockers: [], hostiles: hostiles ?? [],
-                anchors: RunWorld.Foundation.Anchors);
-    }
-
     private static long SiteX(string id)
     {
         SiteMap sites = RunDefinitions.Default.Camp.Sites;
@@ -247,21 +262,6 @@ public sealed class CampWorldTests
     private static WorldDefense Destroyed(WorldDefense wall)
     {
         return wall with { Living = false, Health = 0 };
-    }
-
-    private static WorldPoint Point(long x)
-    {
-        return new WorldPoint(x: x, y: 0);
-    }
-
-    private static RunPublication Root(FoundationSession session)
-    {
-        return session.UnderInventoryAuthority(action: root => root).ShouldNotBeNull();
-    }
-
-    private static RunWorld Live(FoundationSession session)
-    {
-        return Root(session: session).World;
     }
 
     private static T Probe<T>(FoundationSession session, Func<RunWorld, T> read)
