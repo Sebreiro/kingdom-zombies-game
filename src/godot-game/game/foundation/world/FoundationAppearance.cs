@@ -54,7 +54,7 @@ internal sealed class FoundationAppearance : IDisposable
     internal string? RetiredLocal { get; set; }
 
     /// <summary>Gets the audible moments of the motion in the last projection, for the character sounds.</summary>
-    internal IReadOnlyList<(EquipmentProjectionSubject Actor, RigBeat Beat)> Beats => _beats;
+    internal RigBeats Beats { get; } = new();
 
     /// <summary>Gets the camp produced-art catalog once camp rows were projected, otherwise null.</summary>
     internal CampArtCatalog? Art => _campSeen ? _assets.CampArt() : null;
@@ -66,7 +66,7 @@ internal sealed class FoundationAppearance : IDisposable
     internal void Project(FoundationRunReadback readback, string? local, (double x, double y)? aim)
     {
         _gateway.RequireThread();
-        _beats.Clear();
+        Beats.Begin();
         if (readback.World is { } world)
         {
             _ = _cursor.Install(revision: readback.Roster.Revision, world: world);
@@ -111,7 +111,6 @@ internal sealed class FoundationAppearance : IDisposable
     private readonly Dictionary<string, FoundationActorArt> _corpses = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<long, Sprite2D> _arrows = [];
     private readonly Dictionary<string, string> _works = new(comparer: StringComparer.Ordinal);
-    private readonly List<(EquipmentProjectionSubject Actor, RigBeat Beat)> _beats = [];
     private readonly FoundationCampWorld _camp;
     private readonly AppearanceTimeline _timeline = new();
     private readonly FoundationStuckArrows _stuck;
@@ -199,7 +198,7 @@ internal sealed class FoundationAppearance : IDisposable
                     target: ArcherSight.For(archer: subject, frame: frame, prey: _prey));
             foreach (RigBeat beat in visual.Beats)
             {
-                _beats.Add(item: (subject, beat));
+                Beats.Add(actor: subject, beat: beat);
             }
         }
 

@@ -16,7 +16,9 @@ node --test src/godot-game/tools/character-audio/generate.test.cjs
 - `--write` writes the generated files into the game. It takes about half a minute; each piece of music has its own thread.
 - `--check` renders everything again and fails when a file in the game differs.
 - `--out` writes one WAV file to listen to and one picture to look at for each cue and each piece, and changes nothing in the game.
-- The self-test renders the effects and the outdoor beds again and compares them. It does not render the music again; it checks the hashes and measures the stored files.
+- The self-test renders the effects and the outdoor beds again and compares them. It does not render the music again, because that takes too long for a routine run. For the music it only proves that the stored files have the sizes and hashes in `generated.json` and that they sound as they should.
+
+**After a change to the music code, run `--check` by hand (about 25 s).** No test suite does it. The self-test still passes when the code would now make other music than the stored files hold. The music code is `lib/music/` and what it uses: `lib/math.cjs`, `lib/filters.cjs`, `lib/measure.cjs`, `lib/qoa.cjs`, `lib/resource.cjs` and `lib/documents.cjs`.
 
 The output is deterministic: the same tool gives the same bytes on every machine. That is why the code has its own sine, exponential and random functions in [lib/math.cjs](../lib/math.cjs), and why the self-test refuses `Math.sin` and similar calls. After `--write` changes a file, rebind the content index with the [asset binding tool](../../verification/asset-bindings.cjs).
 

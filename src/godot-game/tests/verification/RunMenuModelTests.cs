@@ -149,6 +149,37 @@ public sealed class RunMenuModelTests
     }
 
     /// <summary>
+    /// The start menu shows the sound page alone: Back and Escape close it, save the volumes and never show the pages
+    /// of a run; in a run the same page leads back to the first one.
+    /// </summary>
+    [Fact]
+    public void RunMenu_SoundPageAlone_ClosesInsteadOfGoingBack()
+    {
+        string directory = System.IO.Path.Combine(path1: WorkspacePaths.Temp(purpose: "run-menu"),
+                path2: Guid.NewGuid().ToString(format: "N"));
+        var file = new SoundPreferenceFile(directory: directory);
+        var sound = new SoundSettings(defaults: _defaults, apply: _ => { });
+        sound.Restore(file: file);
+        var menu = new RunMenuModel(sound: sound);
+        foreach (RunMenuKey[] leave in new RunMenuKey[][] { [RunMenuKey.Escape], [RunMenuKey.Previous,
+            RunMenuKey.Accept] })
+        {
+            menu.ShowSound();
+            menu.Page.ShouldBe(expected: RunMenuPage.Sound);
+            menu.Focused.ShouldBe(expected: RunMenuEntry.Master);
+            Press(menu: menu, keys: [RunMenuKey.Lower]).ShouldBe(expected: RunMenuAction.None);
+            Press(menu: menu, keys: leave).ShouldBe(expected: RunMenuAction.None);
+            menu.Open.ShouldBeFalse();
+            file.Read(defaults: _defaults).ShouldBe(expected: sound.Current);
+        }
+
+        sound.Current.Master.ShouldBe(expected: 70);
+        Show(menu: menu, page: RunMenuPage.Sound);
+        Press(menu: menu, keys: [RunMenuKey.Escape]).ShouldBe(expected: RunMenuAction.None);
+        menu.Page.ShouldBe(expected: RunMenuPage.Main);
+    }
+
+    /// <summary>
     /// The open menu counts as a panel: a held walk key, a jump and a click stop at once, and a key that stayed down
     /// moves the survivor again only after a new press.
     /// </summary>
@@ -180,10 +211,11 @@ public sealed class RunMenuModelTests
     {
         string[] losses = [.. Enum.GetValues<RunMenuRole>().Select(selector: role => RunMenuCopy.Note(
                 page: RunMenuPage.Leave, role: role))];
-        losses.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 3);
+        losses.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 4);
         losses[(int)RunMenuRole.Solo].ShouldContain(expected: "progress is lost");
         losses[(int)RunMenuRole.Host].ShouldContain(expected: "every player");
         losses[(int)RunMenuRole.Guest].ShouldContain(expected: "keep playing");
+        losses[(int)RunMenuRole.WaitingGuest].ShouldNotContain(expected: "keep playing");
         RunMenuCopy.Entry(entry: RunMenuEntry.Mute, page: RunMenuPage.Sound, role: RunMenuRole.Solo, muted: true)
                 .ShouldBe(expected: "Mute all: On");
         foreach (RunMenuRole role in Enum.GetValues<RunMenuRole>())

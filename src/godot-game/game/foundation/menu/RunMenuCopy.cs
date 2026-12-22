@@ -17,14 +17,14 @@ internal static class RunMenuCopy
             (RunMenuPage.Quit, _) => "Quit the game?",
             (RunMenuPage.Leave, RunMenuRole.Solo) => "Leave this run?",
             (RunMenuPage.Leave, RunMenuRole.Host) => "End this session?",
-            (RunMenuPage.Leave, RunMenuRole.Guest) => "Leave this session?",
+            (RunMenuPage.Leave, RunMenuRole.Guest or RunMenuRole.WaitingGuest) => "Leave this session?",
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
         };
     }
 
     /// <summary>
     /// Gets the line under the title. The confirmations say what is lost: a solo or hosted run ends for good, and a
-    /// guest only leaves the others.
+    /// guest only leaves the others, if the host can still be reached.
     /// </summary>
     internal static string Note(RunMenuPage page, RunMenuRole role)
     {
@@ -33,6 +33,7 @@ internal static class RunMenuCopy
             RunMenuRole.Solo => "The run ends and its progress is lost.",
             RunMenuRole.Host => "The run ends for every player and its progress is lost.",
             RunMenuRole.Guest => "The others keep playing. Your survivor stays behind without you.",
+            RunMenuRole.WaitingGuest => "The host cannot be reached right now. Your part in the session ends.",
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(role)),
         };
         return page switch
@@ -84,7 +85,7 @@ internal static class RunMenuCopy
             {
                 RunMenuRole.Solo => "Leave the run",
                 RunMenuRole.Host => "End the session",
-                RunMenuRole.Guest => "Leave the session",
+                RunMenuRole.Guest or RunMenuRole.WaitingGuest => "Leave the session",
                 _ => throw new ArgumentOutOfRangeException(paramName: nameof(role)),
             },
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(entry)),
