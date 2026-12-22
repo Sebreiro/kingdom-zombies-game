@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Resources;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
@@ -169,23 +170,18 @@ internal static class GatherDuty
 
         /// <summary>
         /// Is true when one unit of the food fits the survivor's carried storage now, topping up only a cargo stack
-        /// (the collection rule of RunCampResources.Plants, 07-29 1B-WR-01).
+        /// (the collection rule of RunCampResources.Plants, 07-29 1B-WR-01). Nothing fits into a broken inventory: an
+        /// earlier deposit of this pass is not checked before the end of the step.
         /// </summary>
         private bool Fits(string food, ImmutableArray<long> cargo)
         {
             if (!_fits.TryGetValue(key: (food, cargo), value: out bool fits))
             {
-                try
-                {
-                    fits = RunStash.PlaceNewCarried(inventory: _bundle.Inventory,
-                            definitions: _context.Interval.Definitions, population: _bundle.Population,
-                            survivorId: _survivor.Id, definitionId: food, quantity: 1, topUp: cargo) is not null;
-                }
-                catch (OverflowException)
-                {
-                    fits = false;
-                }
-
+                RunDefinitions definitions = _context.Interval.Definitions;
+                fits = _bundle.Inventory.IsValidFor(definitions: definitions, population: _bundle.Population)
+                        && RunStash.FitsNewCarried(inventory: _bundle.Inventory, definitions: definitions,
+                                population: _bundle.Population, survivorId: _survivor.Id, definitionId: food,
+                                topUp: cargo);
                 _fits[(food, cargo)] = fits;
             }
 

@@ -275,6 +275,155 @@ public sealed class CampaignCostTests
     }
 
     /// <summary>
+    /// The stash items are the items in a stash cell, in the order of all items: for a built world, and for a list with
+    /// a repeated ID and with money inside a pouch that lies in the stash.
+    /// </summary>
+    [Fact]
+    public void CampaignCost_StashItems_EqualAPlainScan()
+    {
+        FoundationSession session = Build(scene: Digested(name: "morning-small"));
+        RunDefinitions definitions = session.Definitions;
+        InventoryItem[] stored =
+        [
+            Item(definitions: definitions, id: 41, definitionId: "IT-22", quantity: 1, location: Stash(x: 4)),
+            Item(definitions: definitions, id: 42, definitionId: "IT-01", quantity: 3,
+                    location: Cell(container: 41, x: 0)),
+            Item(definitions: definitions, id: 40, definitionId: "IT-08", quantity: 2, location: Stash(x: 0)),
+            Item(definitions: definitions, id: 40, definitionId: "IT-08", quantity: 5, location: Stash(x: 1)),
+            Item(definitions: definitions, id: 9, definitionId: "IT-01", quantity: 5, location: Stash(x: 2)),
+        ];
+        RunInventory made = Listed(items: [.. Nested(definitions: definitions), .. stored]);
+        made.InStash.Select(selector: item => (item.Id, item.Quantity)).ShouldBe(expected:
+                [(41L, 1), (40L, 2), (40L, 5), (9L, 5)]);
+        session.Inventory.InStash.ShouldNotBeEmpty();
+        foreach (RunInventory inventory in new[] { session.Inventory, made })
+        {
+            inventory.InStash.ShouldBe(expected: inventory.Items.Where(predicate: item => item.Location is StashCell));
+        }
+    }
+
+    /// <summary>
+    /// The question whether one new unit fits gives the same answer as a real placement of it. Each case is a valid
+    /// inventory of a survivor with a small shirt, a nested pouch or no container.
+    /// </summary>
+    [Theory]
+    [InlineData("free cells", true)]
+    [InlineData("full containers", false)]
+    [InlineData("free container beside a full one", true)]
+    [InlineData("cargo stack with room", true)]
+    [InlineData("personal stack with room", false)]
+    [InlineData("any stack with room", true)]
+    [InlineData("no container", false)]
+    [InlineData("dead survivor", false)]
+    [InlineData("unknown item", false)]
+    [InlineData("exhausted counter", false)]
+    [InlineData("exhausted counter with a cargo stack", true)]
+    [InlineData("turned item", true)]
+    [InlineData("large item", false)]
+    [InlineData("food in the deepest container", true)]
+    [InlineData("container in the deepest container", false)]
+    [InlineData("saved stack at its old limit", false)]
+    public void CampaignCost_NewUnit_FitsLikeARealPlacement(string name, bool expected)
+    {
+        RunPublication root = Root(session: Opened());
+        RunDefinitions definitions = root.Definitions;
+        RunPopulation population = root.Population;
+        if (Same(left: name, right: "dead survivor"))
+        {
+            RunSurvivor row = population.Survivors.Single(predicate: known => Same(left: known.Id, right: Carrier));
+            population = population.Replace(previous: row, current: row with { Health = 0 });
+        }
+
+        RunInventory inventory = Packed(definitions: definitions, name: name);
+        RunInventoryRules.IsValid(inventory: inventory, definitions: definitions, population: population)
+                .ShouldBeTrue();
+        string asked = name switch
+        {
+            "unknown item" => "IT-99",
+            "turned item" => "IT-10",
+            "large item" => "IT-07",
+            "container in the deepest container" => "IT-22",
+            _ => "IT-08",
+        };
+        ImmutableArray<long>? cargo = name switch
+        {
+            "any stack with room" => null,
+            "personal stack with room" => [2],
+            _ => [3],
+        };
+        RunStash.FitsNewCarried(inventory: inventory, definitions: definitions, population: population,
+                survivorId: Carrier, definitionId: asked, topUp: cargo).ShouldBe(expected: expected);
+        (RunStash.PlaceNewCarried(inventory: inventory, definitions: definitions, population: population,
+                survivorId: Carrier, definitionId: asked, quantity: 1, topUp: cargo) is not null)
+                .ShouldBe(expected: expected);
+    }
+
+    /// <summary>
+    /// In a built world the question gives the same answer as a real placement for each person and each kind of item,
+    /// and both answers occur.
+    /// </summary>
+    [Fact]
+    public void CampaignCost_NewUnit_FitsLikeARealPlacementInTheCamp()
+    {
+        RunPublication root = Root(session: Build(scene: Digested(name: "morning-small") with
+        { Survivors = 12, Zombies = 2, Corpses = 2 }));
+        var answers = new HashSet<bool>();
+        foreach (RunSurvivor survivor in root.Population.Survivors)
+        {
+            foreach (string id in root.Definitions.Items.Keys)
+            {
+                bool fits = RunStash.FitsNewCarried(inventory: root.Inventory, definitions: root.Definitions,
+                        population: root.Population, survivorId: survivor.Id, definitionId: id);
+                fits.ShouldBe(expected: RunStash.PlaceNewCarried(inventory: root.Inventory,
+                        definitions: root.Definitions, population: root.Population, survivorId: survivor.Id,
+                        definitionId: id, quantity: 1) is not null, customMessage: $"{survivor.Id} {id}");
+                _ = answers.Add(item: fits);
+            }
+        }
+
+        answers.Count.ShouldBe(expected: 2);
+    }
+
+    /// <summary>
+    /// A gatherer starts a trip with a valid inventory and stays idle while the inventory breaks a rule, as before: the
+    /// answer of the inventory follows the people who are asked for.
+    /// </summary>
+    [Fact]
+    public void CampaignCost_GathererWithABrokenInventory_StaysIdle()
+    {
+        RunPublication root = Root(session: Build(scene: Digested(name: "morning-small") with
+        { Survivors = 8, Zombies = 0, Corpses = 0 }));
+        RunSurvivor gatherer = root.Population.Survivors.Single(predicate: row => Same(left: row.Role,
+                right: "gatherer"));
+        RunInventory broken = root.Inventory.WithItems(items: root.Inventory.Items.Add(item: Item(
+                definitions: root.Definitions, id: root.Inventory.NextItemId, definitionId: "IT-08", quantity: 0,
+                location: new Ground(pileId: "run.pile.901"))), nextItemId: root.Inventory.NextItemId + 1);
+        foreach ((RunInventory inventory, CampActivityKind? kind) in new (RunInventory, CampActivityKind?)[]
+        {
+            (root.Inventory, CampActivityKind.Gathering), (broken, null),
+        })
+        {
+            var bundle = new CampBundle(camp: root.Camp, population: root.Population, inventory: inventory,
+                    world: root.World, combat: root.Combat);
+            var context = new CampPolicyContext(candidate: bundle, interval: new CampInterval(
+                    previous: root.ElapsedMilliseconds, now: root.ElapsedMilliseconds + 16,
+                    definitions: root.Definitions), night: false, nightfallAt: null);
+            (GatherDuty.Decide(context: context, survivor: gatherer, activity: Idle(survivorId: gatherer.Id))
+                    ?.Activity.Kind).ShouldBe(expected: kind);
+        }
+
+        RunPopulation fallen = root.Population.Replace(previous: gatherer, current: gatherer with { Health = 0 });
+        foreach (RunPopulation population in new[] { root.Population, fallen, root.Population })
+        {
+            root.Inventory.IsValidFor(definitions: root.Definitions, population: population).ShouldBe(expected:
+                    RunInventoryRules.IsValid(inventory: root.Inventory, definitions: root.Definitions,
+                            population: population));
+        }
+
+        root.Inventory.IsValidFor(definitions: root.Definitions, population: fallen).ShouldBeFalse();
+    }
+
+    /// <summary>
     /// A night step with 100 survivors, 300 walking zombies and 500 corpses stays under ten times the cost target of
     /// 16 ms, so a scan for each corpse cannot come back unseen. The real target is measured in a Release build.
     /// </summary>
@@ -319,6 +468,7 @@ public sealed class CampaignCostTests
 
     private const long Night = 600_000;
     private const long Morning = 1000;
+    private const string Carrier = "survivor-01";
 
     private static readonly string[] _haulers =
             ["survivor-03", "survivor-04", "survivor-05", "survivor-06", "survivor-07", "survivor-08"];
@@ -572,9 +722,9 @@ public sealed class CampaignCostTests
                 condition: rule.MaximumCondition, location: location, storageGrid: rule.Storage);
     }
 
-    private static ContainerCell Cell(long container, int x)
+    private static ContainerCell Cell(long container, int x, int y = 0)
     {
-        return new ContainerCell(containerId: container, x: x, y: 0, rotated: false,
+        return new ContainerCell(containerId: container, x: x, y: y, rotated: false,
                 footprint: new GridSize(width: 1, height: 1));
     }
 
@@ -605,6 +755,72 @@ public sealed class CampaignCostTests
     private static bool IsZombie(string id)
     {
         return id.StartsWith(value: "zombie-", comparisonType: StringComparison.Ordinal);
+    }
+
+    private static StashCell Stash(int x)
+    {
+        return new StashCell(page: 0, x: x, y: 0, rotated: false, footprint: new GridSize(width: 1, height: 1));
+    }
+
+    /// <summary>
+    /// Makes the inventory of one placement case. A shirt has two cells, and a stack of berries holds ten. The nested
+    /// pouch is the third container level, which is the deepest that the rules allow, and it has the lowest ID.
+    /// </summary>
+    private static RunInventory Packed(RunDefinitions definitions, string name)
+    {
+        InventoryItem Worn(long id, string definitionId, string slot)
+        {
+            return Item(definitions: definitions, id: id, definitionId: definitionId, quantity: 1,
+                    location: new Equipment(survivorId: Carrier, slot: slot));
+        }
+
+        InventoryItem Berries(long id, int quantity)
+        {
+            return Item(definitions: definitions, id: id, definitionId: "IT-08", quantity: quantity,
+                    location: Cell(container: 1, x: (int)id - 2));
+        }
+
+        InventoryItem shirt = Worn(id: 1, definitionId: "IT-11", slot: "torso-clothing");
+        InventoryItem Pouch(long id, long container)
+        {
+            return Item(definitions: definitions, id: id, definitionId: "IT-22", quantity: 1,
+                    location: new ContainerCell(containerId: container, x: 0, y: 0, rotated: false,
+                            footprint: definitions.Items["IT-22"].Footprint));
+        }
+
+        ImmutableArray<InventoryItem> items = name switch
+        {
+            "full containers" => [shirt, Berries(id: 2, quantity: 10), Berries(id: 3, quantity: 10)],
+            "cargo stack with room" or "personal stack with room" or "any stack with room"
+                    or "exhausted counter with a cargo stack" or "saved stack at its old limit" =>
+                    [Berries(id: 3, quantity: 9), shirt, Berries(id: 2, quantity: 10)],
+            "free container beside a full one" =>
+            [
+                Worn(id: 1, definitionId: "IT-21", slot: "belt"), Worn(id: 20, definitionId: "IT-12", slot: "legs"),
+                .. Enumerable.Range(start: 0, count: 8).Select(selector: index => Item(definitions: definitions,
+                        id: 2 + index, definitionId: "IT-08", quantity: 10, location: Cell(container: 1, x: index % 4,
+                                y: index / 4))),
+            ],
+            "no container" => [Worn(id: 1, definitionId: "IT-17", slot: "boots")],
+            "dead survivor" => [],
+            "food in the deepest container" or "container in the deepest container" =>
+            [
+                Worn(id: 30, definitionId: "IT-23", slot: "backpack"), Pouch(id: 20, container: 30),
+                Pouch(id: 10, container: 20),
+            ],
+            _ => [shirt],
+        };
+        ItemDefinition berries = definitions.Items["IT-08"];
+        var saved = new ItemDefinition(id: berries.Id, footprint: berries.Footprint, maxStack: 9,
+                weightKilograms: berries.WeightKilograms, rotatable: berries.Rotatable, slot: berries.Slot,
+                storage: berries.Storage, maximumCondition: berries.MaximumCondition, appearance: berries.Appearance);
+        return new RunInventory(items: items, stashGrid: definitions.StashGrid, stashPageCount: 1,
+                nextItemId: name.StartsWith(value: "exhausted", comparisonType: StringComparison.Ordinal)
+                        ? long.MaxValue : 100,
+                savedLayout: Same(left: name, right: "saved stack at its old limit") ? new RunSavedLayout(
+                        maximumContainerLevels: definitions.MaximumContainerLevels, legacyStash: false,
+                        items: ImmutableDictionary<long, (ItemDefinition definition, bool legacy)>.Empty.Add(
+                                key: 3, value: (saved, true))) : null);
     }
 
     /// <summary>

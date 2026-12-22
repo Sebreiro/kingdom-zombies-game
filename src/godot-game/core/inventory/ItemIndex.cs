@@ -22,6 +22,20 @@ internal sealed class ItemIndex
         }
     }
 
+    /// <summary>Gets the items that lie directly in a stash cell, in the order of the list.</summary>
+    internal ImmutableArray<InventoryItem> InStash
+    {
+        get
+        {
+            if (_stash.IsDefault)
+            {
+                _stash = [.. _items.Where(predicate: item => item.Location is StashCell)];
+            }
+
+            return _stash;
+        }
+    }
+
     internal InventoryItem? Find(long itemId)
     {
         return _byId.GetValueOrDefault(key: itemId);
@@ -90,6 +104,7 @@ internal sealed class ItemIndex
     private Dictionary<string, ImmutableArray<InventoryItem>>? _loot;
     private HashSet<string>? _sources;
     private HashSet<long>? _filled;
+    private ImmutableArray<InventoryItem> _stash;
 
     private static string? Source(InventoryLocation? location)
     {

@@ -218,6 +218,40 @@ internal static class RunStash
                 ? current : null;
     }
 
+    /// <summary>
+    /// Is true when <see cref="PlaceNewCarried"/> would place one new unit, without a new inventory. The inventory must
+    /// be valid. Then one unit in a free cell or on a stack below its limit keeps it valid, so only two rules remain to
+    /// ask here: the limit that a saved layout keeps for its own stack, and the depth of an item that is a container
+    /// itself. It finds the same container as the placement, but it reads only what the survivor carries.
+    /// </summary>
+    internal static bool FitsNewCarried(RunInventory inventory, RunDefinitions definitions,
+            RunPopulation population, string survivorId, string definitionId, ImmutableArray<long>? topUp = null)
+    {
+        if (!definitions.Items.TryGetValue(key: definitionId, value: out ItemDefinition? rule)
+                || !Living(population: population, survivorId: survivorId))
+        {
+            return false;
+        }
+
+        ImmutableArray<InventoryItem> carried = inventory.CarriedBy(survivorId: survivorId);
+        InventoryItem? stack = carried.Where(predicate: item => item.Location is ContainerCell
+                && (topUp is not { } listed || listed.Contains(item: item.Id))
+                && HasRoom(target: item, rule: rule)).MinBy(keySelector: item => item.Id);
+        if (stack is not null)
+        {
+            return stack.Quantity < (inventory.SavedLayout?.RuleFor(item: stack, current: rule) ?? rule).MaxStack;
+        }
+
+        ContainerCell[] occupied = [.. carried.Select(selector: item => item.Location).OfType<ContainerCell>()];
+        InventoryItem? container = inventory.NextItemId == long.MaxValue ? null : carried
+                .Where(predicate: item => item.StorageGrid.HasValue).OrderBy(keySelector: item => item.Id)
+                .FirstOrDefault(predicate: item => FindCell(bounds: item.StorageGrid.GetValueOrDefault(),
+                        occupied: occupied, definition: rule, cellAt: (x, y, rotated) => RunItemTransfer.Container(
+                                definition: rule, containerId: item.Id, x: x, y: y, rotated: rotated)) is not null);
+        return container is not null && (rule.Storage is null || inventory.PathTo(itemId: container.Id)?.Items.Length
+                < (inventory.SavedLayout?.MaximumContainerLevels ?? definitions.MaximumContainerLevels));
+    }
+
     /// <summary>Creates one item in an empty slot of a living survivor that accepts it.</summary>
     internal static RunInventory? EquipNew(RunInventory inventory, RunDefinitions definitions,
             RunPopulation population, string survivorId, string slot, string definitionId)
@@ -261,9 +295,7 @@ internal static class RunStash
                 break;
             }
 
-            if (target.StorageGrid.HasValue || target.Condition != rule.MaximumCondition
-                    || !StringComparer.Ordinal.Equals(x: target.DefinitionId, y: rule.Id)
-                    || target.Quantity >= rule.MaxStack)
+            if (!HasRoom(target: target, rule: rule))
             {
                 continue;
             }
@@ -274,6 +306,14 @@ internal static class RunStash
         }
 
         return (remainder == quantity ? inventory : inventory.WithItems(items: items), remainder);
+    }
+
+    /// <summary>Is true when the stack takes new units of the definition.</summary>
+    private static bool HasRoom(InventoryItem target, ItemDefinition rule)
+    {
+        return !target.StorageGrid.HasValue && target.Condition == rule.MaximumCondition
+                && StringComparer.Ordinal.Equals(x: target.DefinitionId, y: rule.Id)
+                && target.Quantity < rule.MaxStack;
     }
 
     private static InventoryItem Mint(ItemDefinition rule, long id, int quantity,

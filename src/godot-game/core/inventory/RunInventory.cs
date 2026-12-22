@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Content;
@@ -27,6 +28,9 @@ internal sealed class RunInventory
     internal long NextItemId { get; }
     internal ImmutableDictionary<(string survivor, int slot), long> QuickReferences { get; }
     internal RunSavedLayout? SavedLayout { get; }
+
+    /// <summary>Gets the items that lie directly in a stash cell, in the order of <see cref="Items"/>.</summary>
+    internal ImmutableArray<InventoryItem> InStash => Index.InStash;
 
     internal static RunInventory Create(RunDefinitions definitions, RunPopulation population)
     {
@@ -63,6 +67,24 @@ internal sealed class RunInventory
     internal bool IsFilled(long containerId)
     {
         return Index.IsFilled(containerId: containerId);
+    }
+
+    /// <summary>
+    /// Is true when the inventory keeps every rule for these people. The rules read only who is alive, and the items
+    /// never change, so the last answer holds until somebody dies or joins.
+    /// </summary>
+    internal bool IsValidFor(RunDefinitions definitions, RunPopulation population)
+    {
+        Tuple<RunDefinitions, RunPopulation, bool>? known = _checked;
+        if (known is null || !ReferenceEquals(objA: known.Item1, objB: definitions)
+                || !SameLiving(first: known.Item2, second: population))
+        {
+            known = Tuple.Create(item1: definitions, item2: population, item3: RunInventoryRules.IsValid(
+                    inventory: this, definitions: definitions, population: population));
+            _checked = known;
+        }
+
+        return known.Item3;
     }
 
     internal RunInventory WithItems(ImmutableArray<InventoryItem> items, long? nextItemId = null)
@@ -131,6 +153,7 @@ internal sealed class RunInventory
         return Index.HasLoot(sourceId: id);
     }
 
+    private Tuple<RunDefinitions, RunPopulation, bool>? _checked;
     private ItemIndex? _index;
 
     /// <summary>
@@ -138,4 +161,16 @@ internal sealed class RunInventory
     /// go stale, and two threads that build them at the same time get equal answers.
     /// </summary>
     private ItemIndex Index => _index ??= new ItemIndex(items: Items);
+
+    private static bool SameLiving(RunPopulation first, RunPopulation second)
+    {
+        return ReferenceEquals(objA: first, objB: second) || Living(population: first).SequenceEqual(
+                second: Living(population: second), comparer: StringComparer.Ordinal);
+    }
+
+    private static IEnumerable<string> Living(RunPopulation population)
+    {
+        return population.Survivors.Where(predicate: survivor => survivor.Health > 0)
+                .Select(selector: survivor => survivor.Id);
+    }
 }
