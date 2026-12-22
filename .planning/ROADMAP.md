@@ -590,7 +590,90 @@ Include the rendered case IDs assigned to Phase 8 in the [asset handoff](phases/
 4. Warriors defend allocated sides and fall back with borders; players pay a valid side rally squad to attack its next surviving portal, with invalid/duplicate requests uncharged. Free recall, success, or an obsolete target returns survivors without teleportation, refunds, or an automatic next assault.
 5. Either main destruction or loss of all living controlled/eligible survivors defeats the camp. Final-portal destruction immediately awards victory while zombies/possessions persist and further dawn retreat stops; simultaneous first victory/defeat resolves as defeat, and an earlier victory remains recorded after a later continuation defeat.
 
-**Plans:** TBD
+**Plans:** 0/42 plans executed in 20 waves ([outline](phases/08-zombie-campaign-and-outcomes/08-PLAN-OUTLINE.md)); plan check in two rounds on 2026-12-22
+
+Plans:
+**Wave 1**
+- [ ] 08-01-PLAN.md — Step cost: Item index in the inventory
+- [ ] 08-02-PLAN.md — Inspection rows: Driver for the 11 hand-off rows of key 8, its self-tests, activation, catalog tests
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 08-03-PLAN.md — Campaign data and specification: Amendment of the game specification, assets note, REQUIREMENTS, ROADMAP
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 08-04-PLAN.md — Load the campaign tables: Typed readers for DT-12 to DT-15 and the unread campaign fields
+- [ ] 08-05-PLAN.md — Campaign text: All new strings of the UI contract
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 08-06-PLAN.md — Campaign root: Aggregate with all sections, moment and frame types, every call place with empty rules, snapshot section with its checks
+- [ ] 08-07-PLAN.md — Belongings: Pure generator with guarantees and the load check
+- [ ] 08-08-PLAN.md — Wire format: One cached public world per revision
+- [ ] 08-09-PLAN.md — Client frame: RootCampaign, composite input owner, M opens and closes the map frame
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 08-10-PLAN.md — Actor profiles: Health, speed, stamina, fists and factors per role
+- [ ] 08-11-PLAN.md — Warrior sides: Side per warrior and the 20 s mark
+- [ ] 08-12-PLAN.md — World proof and exploration: Map proof with one and four players
+- [ ] 08-13-PLAN.md — Many actors on screen: Body by archetype, spit pose
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 08-14-PLAN.md — Portals as targets: Arrow and melee hits
+- [ ] 08-15-PLAN.md — Queue and regular waves: Release loop, priority, dawn expiry, source loss
+- [ ] 08-16-PLAN.md — Zombie movement: Goal, wall blocking and stop position
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [ ] 08-17-PLAN.md — Defenders and retaliation: Real damage only, two silent seconds, 30 s cooldown, stage at the hit
+- [ ] 08-18-PLAN.md — Zombie melee: Structure hits and wear
+- [ ] 08-19-PLAN.md — Rally: send: Action kinds, statuses and activities in all lists
+- [ ] 08-20-PLAN.md — Outcomes: Both defeat causes, victory, defeat before victory
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [ ] 08-21-PLAN.md — Bows, refill and spit: Zombie bows through the shared attack
+- [ ] 08-22-PLAN.md — Rally: recall and return: Recall, success and obsolete target
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [ ] 08-23-PLAN.md — Dawn retreat and exit: Orders, exit with belongings, dusk
+- [ ] 08-24-PLAN.md — Campaign facts on the wire: The whole list "Values the host sends"
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [ ] 08-25-PLAN.md — Spit and acid effects: Flight, splash once, burst and 20 s stain, limits
+- [ ] 08-26-PLAN.md — Portal view: Damage steps, hit flash, destruction clip and ruin by time
+- [ ] 08-27-PLAN.md — Sky and clock: Backdrop with parallax, sun, moon and light
+- [ ] 08-28-PLAN.md — Maps: Shared marker model, minimap strip, expanded map
+- [ ] 08-29-PLAN.md — Rally prompt: Offer state and E order, panel and banner, send, recall and reasons
+- [ ] 08-30-PLAN.md — Outcome surfaces: Victory card, defeat screen, new run, message for a guest whose host left
+- [ ] 08-31-PLAN.md — Fixtures and audit read: Portal damage action, two start modes, host-only read of hidden facts
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [ ] 08-32-PLAN.md — Sounds and observations: Spit, burst, destruction, victory and defeat cues
+- [ ] 08-33-PLAN.md — Coherence and convergence: All capture points, malformed sections, identities, four peers, edge census
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [ ] 08-34-PLAN.md — Headless scenarios 1: Group, procedures page, impact entries, reset helper
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [ ] 08-35-PLAN.md — Headless scenarios 2: 
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [ ] 08-36-PLAN.md — Headless scenarios 3: 
+
+**Wave 15** *(blocked on Wave 14 completion)*
+- [ ] 08-37-PLAN.md — Headless LAN and prohibitions: Five rows with a host and three guests
+
+**Wave 16** *(blocked on Wave 15 completion)*
+- [ ] 08-38-PLAN.md — Solo window drivers: Six rows and their self-tests
+
+**Wave 17** *(blocked on Wave 16 completion)*
+- [ ] 08-39-PLAN.md — LAN window drivers: Three rows, three planned four-player rows, self-tests
+
+**Wave 18** *(blocked on Wave 17 completion)*
+- [ ] 08-40-PLAN.md — Whole-phase review: New headless drivers and the older no-window suites once
+
+**Wave 19** *(blocked on Wave 18 completion)*
+- [ ] 08-41-PLAN.md — Bindings: Merge of dev, content hash chain, bindings, hash cases
+
+**Wave 20** *(blocked on Wave 19 completion)*
+- [ ] 08-42-PLAN.md — Phase end: New window cases first, full selection, repair cycle, evidence, cleanup, pull request
 **UI hint:** yes
 
 **Delivery boundary:** Integrate produced map/roster/equipment/building resources, shared exploration/minimap, campaign time/HUD, rally controls, warnings, and outcome overlays into actual play now. Full persisted and late-join exploration acceptance remains Phase 9. Carry snapshot proofs for queues, generated loadouts/randomness, warnings, accepted assault orders, once-only event identities, portal destruction, exploration, and outcome precedence. Preserve the documented A-08 interpretation: remaining zombies stop dawn retreat after the final portal; civilian retreat rules remain unchanged. Proposed balance stays configurable and unproven until playtesting.
@@ -719,7 +802,7 @@ Execution order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11
 | 5. CI and repeatable game testing | 4/4 | Complete | 2026-11-24 |
 | 6. Survivors, inventory, and combat | 26/26 | Complete    | 2026-11-30 |
 | 7. Camp economy and development | 32/32 | Complete | 2026-12-07 |
-| 8. Zombie campaign and outcomes | 0/TBD | Not started | - |
+| 8. Zombie campaign and outcomes | 0/42 | In progress | - |
 | 9. Persistence and complete player experience | 0/TBD | Not started | - |
 | 10. Release validation and balancing | 0/TBD | Not started | - |
 | 11. Nightly full regression testing | 0/TBD | Not started | - |
