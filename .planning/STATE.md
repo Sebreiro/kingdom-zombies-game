@@ -410,7 +410,6 @@ Phase 1 is closed under its explicit [exception](phases/01-code-rules-and-docume
 | Certification (TEST-12) | Measured 90%/80% coverage, advanced platform reconciliation and eight pending aggregate/coverage cases | Required; implementation/acceptance pending | Creator-approved 2026-11-14 amendments; moved from Phase 5 by the creator-approved 2026-11-23 amendment | v0.1 Phase 11 |
 | Phase 1 closure follow-ups | Full Linux suite, original graph-case capacity and fourteen individual human reviews | Unperformed/unaccepted; not passed | Creator no-restart exception, 2026-11-14 | v0.1; see closure register |
 | Future platform work | PLAT-01 and PLAT-02 Steam/Epic implementations | Outside v0.1; no next-release commitment | Initial scope | v0.1 |
-| Backlog 999.1 | Rename the phase-named identifiers (`Phase1.cs`/`Phase1.tscn`, `KingdomZombies.Phase1.Tests`, `PHASE1_*`-style variables, `phase1`–`phase3` case families) | Captured; not scheduled | Quick task 261123-ltj, 2026-11-23 | [ROADMAP backlog](ROADMAP.md#backlog) |
 
 ## Session Continuity
 
