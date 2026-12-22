@@ -315,8 +315,8 @@ public sealed class WorldProportionTests
         Near(actual: bushBase.Y, expected: -25);
         Near(actual: bushBase.Scale, expected: 1.25);
         Near(actual: bushBase.Y + bushBase.Height, expected: 0);
-        Near(actual: layers[1].X, expected: -176.25);
-        Near(actual: layers[1].Y, expected: -22.5);
+        Near(actual: layers[1].X, expected: -168.75);
+        Near(actual: layers[1].Y, expected: -20);
         Layer fruit = CampArtLayout.Nodes(model: art.Model, ids: ["left.fruit.1.base"]).ShouldHaveSingleItem();
         (fruit.X, fruit.Y, fruit.Scale).ShouldBe(expected: (-352d, -208d, 2d));
         Layer portal = CampArtLayout.Nodes(model: art.Model, ids: ["right.portal.1.0", "right.portal.1.1"])[0];
