@@ -25,10 +25,15 @@ internal static class SoundBuses
         return new StringName(name: bus.ToString());
     }
 
-    /// <summary>Adds every missing bus and keeps existing ones, so entering a scene again adds nothing.</summary>
+    /// <summary>
+    /// Adds every missing bus and keeps existing ones, so entering a scene again adds nothing. A limiter ends the
+    /// Master bus: in a fight with a horde the sum of all sounds can pass full scale, and it then turns down for a
+    /// moment instead of clipping.
+    /// </summary>
     internal static void Create(MainThreadGateway gateway)
     {
         gateway.RequireThread();
+        Limit(gateway: gateway);
         foreach (SoundBus bus in _children)
         {
             using StringName name = Name(bus: bus);
@@ -82,9 +87,22 @@ internal static class SoundBuses
         return levels;
     }
 
+    private const float CeilingDecibels = -0.5f;
+
     private static readonly SoundBus[] _all =
             [SoundBus.Master, SoundBus.Effects, SoundBus.Ambience, SoundBus.Music];
     private static readonly SoundBus[] _children = [SoundBus.Effects, SoundBus.Ambience, SoundBus.Music];
+
+    private static void Limit(MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        int master = Index(bus: SoundBus.Master);
+        if (AudioServer.GetBusEffectCount(busIdx: master) == 0)
+        {
+            using var limiter = new AudioEffectHardLimiter { CeilingDb = CeilingDecibels };
+            AudioServer.AddBusEffect(busIdx: master, effect: limiter);
+        }
+    }
 
     private static int Index(SoundBus bus)
     {
