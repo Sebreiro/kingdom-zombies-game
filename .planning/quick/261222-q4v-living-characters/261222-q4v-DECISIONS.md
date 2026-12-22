@@ -121,3 +121,27 @@ Run: quick task started 2026-12-22 with "Work autonomously". Rule: docs/workflow
 - **Options:** excuse the coarse value in the test | publish only what an onlooker can see
 - **Chosen:** publish `Fatigue`: 0 while the stamina is above half, then 50 to 100 in steps of 10, and 100 only when it is empty. The test keeps its rule. The rig and the sound still read `EquipmentProjectionSubject.Stamina`, now 100 less the fatigue; both react only from half the stamina down, so nothing they show changes. The other new public fields (`DrawAt`, `DrawUntil`, `BagAt`, `BagOpen`, `EatAt`, `ReachAt`, `Impacts`) show a posture or a contact that everybody sees. They name no item, amount or container, so they break no privacy rule.
 - **Follow-up:** none
+
+## U-16: The normal speed shows a light jog
+- **Step:** 4, rig runtime
+- **Kind:** design
+- **Question or problem:** the request asks for walking and running. The normal speed of 3 u/s is about 2.6 m/s, which is a jog for a person; walking feet would slide or step far too fast.
+- **Options:** a walk with sliding feet | a lower normal speed | a light jog
+- **Chosen:** a light jog at the normal speed, a full run with Shift, and a true walk below that: under a heavy load, when slowed, walking backward and for zombies. The speed is a balance value and stays.
+- **Follow-up:** the creator can ask for a slower normal speed, which then shows a walk
+
+## U-17: Guests are drawn a moment behind the host
+- **Step:** 4, rig runtime
+- **Kind:** design
+- **Question or problem:** a guest showed 4 to 5 frozen frames per step cycle, because the host's states do not arrive evenly.
+- **Options:** keep drawing the newest state | draw between the two last states
+- **Chosen:** draw between two states, about 30 ms behind on a good network. The host and a solo game draw their own state directly.
+- **Follow-up:** none
+
+## U-18: The start menu opens the sound settings too
+- **Step:** review
+- **Kind:** design
+- **Question or problem:** the start menu plays music, but the volume could be changed only in a run.
+- **Options:** no music in the start menu | a second way to the same page
+- **Chosen:** a Sound button that opens the page of the in-run menu.
+- **Follow-up:** none
