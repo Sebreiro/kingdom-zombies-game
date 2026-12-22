@@ -93,7 +93,7 @@ Failures in the earlier runs and their causes:
 
 Pull request 35 reached `dev` first and renamed the tests by purpose. Commit `bdd17ee7` merges pull request 33 with `dev` (`8d7c565e`) into this branch: the values of this branch are kept under the new names. `a8d69afe` regenerates the asset bindings.
 
-At `a8d69afe`, `--pr` passed 4/4 (run `0cae7ae1`), the docs group 40/40 (run `cd7f7ca3`) and the asset bindings are valid (180). The creator stopped the other test runs, so the headless scenarios, the other checks without a window and the window tests did not run on the merged code.
+At `a8d69afe`, `--pr` passed 4/4 (run `0cae7ae1`), the docs group 40/40 (run `cd7f7ca3`) and the asset bindings are valid (180). After pull request 33 was squashed into `dev`, `4cd88125` merged `dev` again without a file change. At `4cd88125`, the 21 headless scenarios of `survivors.headless` and `camp.headless` passed (exit 0, run `5a543098`). The creator chose to run only these critical tests, so the other checks without a window and the window tests did not run on the merged code.
 
 ## Known gaps
 
