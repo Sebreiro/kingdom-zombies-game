@@ -153,3 +153,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** raise both numbers in the test; keep the old protocol number
 - **Chosen:** The wire format plan raises the pinned number and the refused previous number together. The test still proves that peers with different versions are refused. This extends the list of U-15.
 - **Follow-up:** #36 also raises the number; take the next free one when `dev` is merged
+
+## U-20: Phase story, plan count and the step target
+- **Step:** plan (outline)
+- **Kind:** scope
+- **Question or problem:** The planning mode asks for a user story, and the ROADMAP goal is not written as one. The outline also asks whether the step target with 500 corpses stays, because the prototype missed it (29.8 ms).
+- **Options:** use the outline's story, or leave the goal as it is; keep the target, or lower it
+- **Chosen:** Use the outline's story. It restates the goal and adds nothing; the ROADMAP goal stays. The phase has 42 small plans in 20 waves. The step target of U-09 stays. If the first plan misses it, that plan reports its numbers and the remaining cost by part, and a new entry here decides what follows; the target is not moved silently.
+- **Follow-up:** none
