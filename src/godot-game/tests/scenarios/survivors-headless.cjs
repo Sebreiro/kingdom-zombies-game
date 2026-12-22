@@ -562,17 +562,13 @@ async function lifecycle(state) {
   return evidence(state, 'survivors.headless.lifecycle', [peer], {first, dead, ready, successor, cleanup});
 }
 
-// The public World a role receives, without its two public members that share a private name. Every peer sees the
-// Health of a Phase 7 camp site in the site panel (07-UI-SPEC). An actor's Stamina is public only as a step of ten
-// percent, which its motion and breath show; an exact value stays and fails the scan. Every other member and every
-// other World collection is still scanned for the private field names.
-const coarse = stamina => Number.isInteger(stamina) && stamina >= 0 && stamina <= 100 && stamina % 10 === 0;
+// The public World a role receives, with each Phase 7 camp site's structure Health left out: every peer sees a site's
+// health in the site panel (07-UI-SPEC), so that one member is public. Every other site member and every other World
+// collection is still scanned for the private field names.
 function publicWorld(row) {
-  const world = {...row.survivors.World};
-  if (Array.isArray(world.Actors)) world.Actors = world.Actors.map(({Stamina, ...entry}) =>
-    Stamina === undefined || coarse(Stamina) ? entry : {...entry, Stamina});
-  if (Array.isArray(world.Sites)) world.Sites = world.Sites.map(({Health, ...site}) => site);
-  return world;
+  const world = row.survivors.World;
+  if (!Array.isArray(world.Sites)) return world;
+  return {...world, Sites: world.Sites.map(({Health, ...site}) => site)};
 }
 
 // Every role's own view: four headless roles, or a rendered host and guest on the development PC (06-CONTEXT D-49).

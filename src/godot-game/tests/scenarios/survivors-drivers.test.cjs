@@ -1914,20 +1914,16 @@ test('InspectionDriver_Budget_SumsSelectedCaseAllowances', async t => {
   });
 });
 
-// 07-31 Run 1 F11 to F13: a site's Health is public camp state (UA-13 bars), so it is excused from the scan. An actor
-// publishes its stamina only as a step of ten percent.
-test('Privacy_PublicSiteHealthAndStaminaStep_OnlyMembersExcused', () => {
+// 07-31 Run 1 F11 to F13: a site's Health is public camp state (UA-13 bars), so it is excused from the scan.
+test('Privacy_PublicSiteHealth_OnlyMemberExcused', () => {
   const row = world => ({survivors: {World: world}});
   const scan = world => /"(?:Stamp|Quantity|ItemId|RootTime|Quick|Health|Stamina)"/
     .test(JSON.stringify(native.publicWorld(row(world))));
   assert.equal(scan({Actors: [{Id: 'a'}], Sites: [{Id: 'right.wall.1', Health: 250, Maximum: 250}]}), false);
   assert.equal(scan({Actors: [{Id: 'a'}], Sites: [{Id: 'right.wall.1', Health: null}]}), false);
   assert.equal(scan({Actors: [{Id: 'a', Health: 100}], Sites: []}), true, 'actor health stays private');
-  for (const step of [0, 10, 100]) assert.equal(scan({Actors: [{Id: 'a', Stamina: step}]}), false, 'public step ' + step);
-  for (const exact of [99, 10.5, 110, -10, '50', null]) {
-    assert.equal(scan({Actors: [{Id: 'a', Stamina: exact}]}), true, 'exact stamina ' + exact + ' stays private');
-  }
-  assert.equal(scan({Actors: [], Corpses: [{Id: 'c', Stamina: 50}]}), true, 'only an actor has a public step');
+  assert.equal(scan({Actors: [{Id: 'a', Stamina: 50}], Sites: []}), true, 'actor stamina stays private');
+  assert.equal(scan({Actors: [{Id: 'a', Fatigue: 50}], Sites: []}), false, 'actor fatigue is public');
   assert.equal(scan({Actors: [], Sites: [{Id: 'right.wall.1', Health: 250, Stamp: 3}]}), true,
     'another private member inside a site is still found');
   assert.equal(scan({Actors: [], Loot: [{Health: 1}]}), true, 'a world without Sites is scanned whole');

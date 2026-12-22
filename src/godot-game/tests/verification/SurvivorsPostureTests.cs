@@ -110,19 +110,28 @@ public sealed class SurvivorsPostureTests
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
     }
 
-    /// <summary>Stamina shows in steps of 10 percent, and 0 only for an exhausted survivor.</summary>
+    /// <summary>
+    /// Everybody sees how tired a survivor is only from half the stamina down, in steps of 10 percent, and 100 only
+    /// for an exhausted one. The stamina itself is not in the public world.
+    /// </summary>
     [Theory]
-    [InlineData(99.5, 100)]
-    [InlineData(90, 90)]
-    [InlineData(50.001, 60)]
-    [InlineData(0.001, 10)]
-    [InlineData(0, 0)]
-    public void Stamina_AnyValue_ShowsStepsOfTen(double stamina, int shown)
+    [InlineData(100, 0)]
+    [InlineData(50.001, 0)]
+    [InlineData(50, 50)]
+    [InlineData(49.9, 50)]
+    [InlineData(40, 60)]
+    [InlineData(0.001, 90)]
+    [InlineData(0, 100)]
+    public void Fatigue_AnyStamina_ShowsStepsFromHalfDown(double stamina, int fatigue)
     {
         FoundationSession session = SurvivorsMeleeTests.Start();
         session.TryUpdateVitals(survivorId: SurvivorsMeleeTests.Owner, health: 100, stamina: (decimal)stamina)
                 .ShouldBeTrue();
-        Owner(session: session).Stamina.ShouldBe(expected: shown);
+        JsonObject actor = Actor(root: JsonNode.Parse(json: World(session: session).GetRawText()).ShouldNotBeNull()
+                .AsObject());
+        actor["Fatigue"].ShouldNotBeNull().GetValue<int>().ShouldBe(expected: fatigue);
+        actor.ContainsKey(propertyName: "Stamina").ShouldBeFalse();
+        Owner(session: session).Stamina.ShouldBe(expected: 100 - fatigue);
     }
 
     /// <summary>
@@ -254,7 +263,10 @@ public sealed class SurvivorsPostureTests
             root => Actor(root: root)["Movement"] = "sideways",
             root => Actor(root: root)["DrawAt"] = null,
             root => Actor(root: root)["DrawUntil"] = 0,
-            root => Actor(root: root)["Stamina"] = 101,
+            root => Actor(root: root)["Fatigue"] = 101,
+            root => Actor(root: root)["Fatigue"] = 40,
+            root => Actor(root: root)["Fatigue"] = 55,
+            root => Actor(root: root)["Stamina"] = 50,
             root => Actor(root: root)["BagOpen"] = null,
             root => Actor(root: root)["EatAt"] = "now",
             root => Actor(root: root).Remove(propertyName: "ReachAt").ShouldBeTrue(),
