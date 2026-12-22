@@ -175,6 +175,10 @@ Measured at zoom 2.5 (40 screen px per u; the ground line is at screen y 540).
 - **Field world (`draw-world-walked-1`):** the placeholder building is 8 u wide, with eaves at 3 u, the peak at about 3.9 u and a door of about 1.25 x 2.25 u. The survivor and zombies (about 2 u) beside it are shorter than the door.
 - Nothing floats or sinks in any capture.
 
+## Full test runs
+
+The creator then asked for every non-window and every window check. The [full test runs](261221-lln-FULL-TESTS.md) record lists the results, the five test tool defects found and their fixes. No game code changed.
+
 ## Known gaps
 
 - **IN-05:** the inspection hub previews (`BuildingPreview`, `WorldPreview`, `ScaleComparison.tscn`) still show the old proportions. The hub was left out of scope on purpose. Follow-up: drive the hub previews from `CampArtScale` and `CampArtLayout`.
