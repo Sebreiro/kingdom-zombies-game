@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace KingdomZombies.Foundation;
 
@@ -81,6 +83,19 @@ internal sealed class FoundationInput
         {
             _held.Remove(item: key);
             _blocked.Remove(item: key);
+        }
+    }
+
+    /// <summary>
+    /// Lets go of every recorded key that is not down any more: while another window has the focus, this one gets no
+    /// release. It asks for whatever was recorded, so no key can be missing from a list. The attack button is no key.
+    /// </summary>
+    internal void Release(Func<int, bool> down)
+    {
+        foreach (int key in _held.Concat(second: _blocked).Where(predicate: key => key != MouseKey
+                && !down(arg: key)).ToArray())
+        {
+            Set(key: key, pressed: false);
         }
     }
 

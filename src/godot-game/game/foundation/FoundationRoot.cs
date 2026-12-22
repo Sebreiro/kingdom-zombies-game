@@ -135,7 +135,7 @@ public sealed partial class FoundationRoot : Control
         FoundationAutomation.Tick(root: this, gateway: _gateway, coordinator: _coordinator);
 #endif
         _scene.Refresh(popup: _menu?.PopupOpen() == true);
-        PollKeys();
+        _input.Release(down: key => Input.IsPhysicalKeyPressed(keycode: (Key)key));
         double exact = delta * 1000 + _remainder;
         long elapsed = checked((long)exact);
         _remainder = exact - elapsed;
@@ -374,19 +374,6 @@ public sealed partial class FoundationRoot : Control
         hint.Text = _coordinator.WorldHint(instructions: hint.Text, reach: _scene.ReachHint);
         hint.Visible = _scene.CanDrive && WorkspaceInput?.CapturesWorld != true;
         _coordinator.ObserveWorldHint(hint: hint.Text, visible: hint.IsVisibleInTree());
-    }
-
-    private void PollKeys()
-    {
-        _gateway.RequireThread();
-        foreach (Key physical in new[] { Key.A, Key.D, Key.Left, Key.Right, Key.Escape,
-            Key.Enter, Key.Space, Key.KpEnter, Key.Shift, Key.E, Key.I, Key.Key1, Key.Key2, Key.Key3, Key.Key4 })
-        {
-            if (!Input.IsPhysicalKeyPressed(keycode: physical))
-            {
-                _input.Set(key: (int)physical, pressed: false);
-            }
-        }
     }
 
     private void ActivateFocused()
