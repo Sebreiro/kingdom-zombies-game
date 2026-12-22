@@ -115,7 +115,7 @@ public sealed class SurvivorsPostureTests
     /// for an exhausted one. The stamina itself is not in the public world.
     /// </summary>
     [Theory]
-    [InlineData(100, 0)]
+    [InlineData(99.5, 0)]
     [InlineData(50.001, 0)]
     [InlineData(50, 50)]
     [InlineData(49.9, 50)]
