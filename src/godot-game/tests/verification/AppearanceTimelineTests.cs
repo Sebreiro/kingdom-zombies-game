@@ -32,7 +32,7 @@ public sealed class AppearanceTimelineTests
         {
             double now = index * step;
             EquipmentProjectionFrame newest = Newest(now: now, every: every, jitter: jitter, speed: Speed);
-            EquipmentProjectionFrame shown = timeline.Next(newest: newest, milliseconds: step, direct: false);
+            EquipmentProjectionFrame shown = timeline.Next(newest: newest, now: now, direct: false);
             (double before, double after) = (newest.Actors[0].At.x, shown.Actors[0].At.x);
             after.ShouldBeLessThanOrEqualTo(expected: before, customMessage: "never ahead of the host");
             shown.Elapsed.ShouldBeLessThanOrEqualTo(expected: newest.Elapsed);
@@ -53,6 +53,33 @@ public sealed class AppearanceTimelineTests
         worst.Delay.ShouldBeLessThan(expected: longest);
     }
 
+    /// <summary>
+    /// The first second of a guest is rough: it builds its world in long frames while the host stops to do the same.
+    /// Now and then a single state is late. None of it may keep the guest far behind afterwards.
+    /// </summary>
+    [Fact]
+    public void Next_ForgetsHitches()
+    {
+        var timeline = new AppearanceTimeline();
+        double now = 0;
+        double worst = 0;
+        double last = 0;
+        double arrived = 40;
+        for (int index = 0; now < 30_000; index++)
+        {
+            now += index is 1 or 5 ? 450 : 16.6;
+            double late = now < 1600 ? 130 : index % 200 is 0 ? 90 : 0;
+            arrived = Math.Max(val1: arrived, val2: now - late);
+            EquipmentProjectionFrame newest = Newest(now: arrived, every: 1, jitter: 3, speed: 5);
+            EquipmentProjectionFrame shown = timeline.Next(newest: newest, now: now, direct: false);
+            shown.Actors[0].At.x.ShouldBeGreaterThanOrEqualTo(expected: last);
+            last = shown.Actors[0].At.x;
+            worst = now > 5000 && late is 0 ? Math.Max(val1: worst, val2: now - (last / 5)) : worst;
+        }
+
+        worst.ShouldBeLessThan(expected: 60);
+    }
+
     /// <summary>A host draws the state it has just made.</summary>
     [Fact]
     public void Next_HostDrawsItsOwnState()
@@ -61,7 +88,7 @@ public sealed class AppearanceTimelineTests
         for (long elapsed = 0; elapsed < 200; elapsed += 16)
         {
             EquipmentProjectionFrame newest = Frame(elapsed: elapsed, x: elapsed);
-            timeline.Next(newest: newest, milliseconds: 16, direct: true).ShouldBeSameAs(expected: newest);
+            timeline.Next(newest: newest, now: elapsed, direct: true).ShouldBeSameAs(expected: newest);
         }
     }
 
@@ -75,7 +102,7 @@ public sealed class AppearanceTimelineTests
         {
             long elapsed = index < 100 ? index * 16L : index < 200 ? 1600 : (index - 100) * 16L;
             EquipmentProjectionFrame shown = timeline.Next(newest: Frame(elapsed: elapsed, x: elapsed),
-                    milliseconds: 16, direct: false);
+                    now: index * 16, direct: false);
             shown.Elapsed.ShouldBeLessThanOrEqualTo(expected: elapsed);
             shown.Actors[0].At.x.ShouldBeGreaterThanOrEqualTo(expected: last);
             last = shown.Actors[0].At.x;
@@ -111,11 +138,11 @@ public sealed class AppearanceTimelineTests
             long elapsed)
     {
         var timeline = new AppearanceTimeline();
-        _ = timeline.Next(newest: before, milliseconds: 0, direct: false);
+        _ = timeline.Next(newest: before, now: 0, direct: false);
         EquipmentProjectionFrame shown = before;
         for (int guard = 0; guard < 200 && shown.Elapsed < elapsed; guard++)
         {
-            shown = timeline.Next(newest: after, milliseconds: 4, direct: false);
+            shown = timeline.Next(newest: after, now: (guard + 1) * 4, direct: false);
         }
 
         return shown;

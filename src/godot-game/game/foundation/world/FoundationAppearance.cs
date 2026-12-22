@@ -81,8 +81,8 @@ internal sealed class FoundationAppearance : IDisposable
             return;
         }
 
-        EquipmentProjectionFrame frame = _timeline.Next(newest: newest,
-                milliseconds: _root.GetProcessDeltaTime() * 1000, direct: _direct);
+        EquipmentProjectionFrame frame = _timeline.Next(newest: newest, now: Time.GetTicksUsec() / 1000.0,
+                direct: _direct);
         HandOver(frame: frame);
         int remaining = 1;
         ProjectActors(art: _actors, expected: frame.Actors, frame: frame, local: local, aim: aim,
