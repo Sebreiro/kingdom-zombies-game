@@ -11,6 +11,7 @@ using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Sound;
+using KingdomZombies.Foundation.Sound.Players;
 using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
 
@@ -26,6 +27,8 @@ internal sealed class RootScene : IDisposable
         _inventory.Dispose();
         _hud.Dispose();
         _campAudio.Dispose();
+        Sound.EffectsChanged = null;
+        _sound.Dispose();
         _campCues.Dispose();
         _spectator.Dispose();
         _worldInput.Dispose();
@@ -48,6 +51,8 @@ internal sealed class RootScene : IDisposable
                 inventory: _inventory, copy: copy);
         Sound = SoundBuses.Open(gateway: gateway);
         _campAudio = CampAudioPlayer.Load(gateway: gateway);
+        _sound = GameSound.Load(gateway: gateway);
+        Sound.EffectsChanged = _sound.PlaySample;
         _campCues = new FoundationCampCues(root: root, gateway: gateway, copy: copy);
         _bag = new FoundationBagWorkspace(panels: _camp, halt: _worldInput.Halt,
                 submit: open => _ = coordinator()?.SubmitBag(open: open));
@@ -87,6 +92,12 @@ internal sealed class RootScene : IDisposable
         return _worldInput.HandleKey(key: key);
     }
 
+    /// <summary>Moves the music and every character sound on; it runs in every frame, in the menu too.</summary>
+    internal void Listen(Control root, double delta)
+    {
+        _sound.Advance(parent: root, delta: delta, taken: _campAudio.Playing);
+    }
+
     internal void LoseFocus()
     {
         _inventory.LoseFocus();
@@ -120,6 +131,12 @@ internal sealed class RootScene : IDisposable
                 visible: _spectator.State.CanDrive, capture: _camp.CaptureReason);
         _campAudio.Observe(readback: readback, parent: root);
         _runMenu.Observe(now: now);
+        if (_appearance?.Drawn is { } frame)
+        {
+            _sound.Hear(frame: frame, beats: _appearance.Beats, world: readback?.World, local: local,
+                    camera: frame.Origin + WorldCamera.At(worldOffsetX: world.Position.X,
+                            viewportWidth: viewportWidth) * 1_000 / FoundationSpectator.PixelsPerUnit);
+        }
     }
 
     internal void ProjectWorld(Node2D world, FoundationCoordinator coordinator, FoundationSnapshot snapshot,
@@ -179,7 +196,7 @@ internal sealed class RootScene : IDisposable
                 inventoryDetails: _inventory.FocusDetailsVisible, hud: _hud.Current, spectator: _spectator.State,
                 itemPress: _inventory.LastPress, clock: _hud.Clock, cues: _campAudio.Played,
                 camp: _camp.Observation, worldCues: _campCues.Visible, cueShown: _campCues.Shown,
-                campArt: _appearance?.CampArt, runMenu: _runMenu.Describe);
+                campArt: _appearance?.CampArt, runMenu: _runMenu.Describe, sounds: _sound.Observe);
     }
 
     internal void Reset()
@@ -190,6 +207,7 @@ internal sealed class RootScene : IDisposable
         _inventory.Release();
         _hud.Hide();
         _campAudio.Reset();
+        _sound.Reset();
         _campCues.Hide();
         _campCues.Reset();
         _spectator.Reset();
@@ -211,6 +229,7 @@ internal sealed class RootScene : IDisposable
     private readonly FoundationCampWindow _camp;
     private readonly FoundationBagWorkspace _bag;
     private readonly CampAudioPlayer _campAudio;
+    private readonly GameSound _sound;
     private readonly FoundationCampCues _campCues;
     private readonly FoundationHud _hud;
     private readonly FoundationSpectatorPanel _spectator;

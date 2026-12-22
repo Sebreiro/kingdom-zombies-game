@@ -418,14 +418,15 @@ func bones(rig: Node) -> Dictionary:
     out[str(bone.name)] = snappedf(bone.rotation, 0.0001)
   return out
 
-# Where the two hands are, seen from the chest: the direction of each hand and the distance between them.
+# Where the two hands are, seen from the chest: the direction of each hand, the distance between them and the
+# direction from the front hand to the back hand.
 func hands(rig: Node) -> Dictionary:
   var skeleton: Node = rig.get_node("Skeleton")
   var chest: Vector2 = skeleton.find_child("Chest", true, false).global_position
   var back: Vector2 = skeleton.find_child("HandBack", true, false).global_position - chest
   var front: Vector2 = skeleton.find_child("HandFront", true, false).global_position - chest
   return {"back": snappedf(back.angle(), 0.001), "front": snappedf(front.angle(), 0.001),
-    "apart": snappedf(back.distance_to(front), 0.1)}
+    "apart": snappedf(back.distance_to(front), 0.1), "line": snappedf((back - front).angle(), 0.001)}
 
 func selections() -> Dictionary:
   var out := {}
@@ -493,8 +494,11 @@ func mount(body: String) -> Node2D:
   root.add_child(rig)
   return rig
 
+# Poses a clip from the rest pose, as the page does: a clip leaves the bones that it does not move alone.
 func clip_bones(rig: Node, clip: String, seconds: float) -> Dictionary:
   var player: AnimationPlayer = rig.get_node("Clips")
+  player.play("RESET")
+  player.seek(0.0, true)
   player.play(clip)
   player.seek(seconds, true)
   player.pause()
@@ -715,7 +719,7 @@ func run() -> void:
     pick("left", combo[1])
     pick("Animation", combo[2])
     var rest := bones(page().get_node("Rig"))
-    for i in 6:
+    for i in 10:
       press("Step")
     snap(" ".join(["hands"] + combo), {"rest": rest, "windup": bones(page().get_node("Rig"))})
   pick("Facing", "Left")
@@ -727,7 +731,8 @@ func run() -> void:
   for body in BODIES:
     var reference := mount(body)
     var rig := mount(body)
-    var note := {"strike": clip_bones(reference, "strike_both_swing_thrust", 0.21), "walk": [], "mixed": [], "plain": []}
+    var strike := clip_bones(reference, "strike_both_swing_thrust", 0.21)
+    var note := {"strike": strike, "walk": [], "mixed": [], "plain": []}
     for phase in [0.1, 0.6]:
       note["walk"].append(clip_bones(reference, "walk", phase))
       note["plain"].append(tree_bones(rig, {"Loco": "move"}, {"Gait/blend_position": 0.0,
@@ -761,7 +766,7 @@ function meleeObservation(d, result) {
   for (const [right, left, clip] of combinations(d)) {
     const row = rowOf(result, ['hands', right, left, clip].join(' ')), [, hand] = clip.split('_');
     const selections = {...(left === 'Empty' ? {} : {left}), ...(right === 'Empty' ? {} : {right})};
-    last = {...base, clip, time: (clip === base.clip ? base.time : 0) + 0.3, layers: worn(d, selections)};
+    last = {...base, clip, time: (clip === base.clip ? base.time : 0) + 0.5, layers: worn(d, selections)};
     expectPage(d, row, last);
     need(hand === 'left' || moved(row, FRONT_ARM), 'RIG_STRIKE_FRONT_ARM', row.label);
     need(hand === 'right' || moved(row, BACK_ARM), 'RIG_STRIKE_BACK_ARM', row.label);
@@ -780,7 +785,8 @@ function meleeObservation(d, result) {
     need(!near(note.strike, note.walk[0], UPPER), 'RIG_TREE_STRIKE_POSE', body);
   }
   return {pages: d.library.obligations.length, bodies: BODIES.length, clipsPerBody: Object.keys(declared).length,
-    handCombinations: handItems(d).length ** 2, blows: combinations(d).length, treeBodies: BODIES.length, faults, rows: result.rows.length};
+    handCombinations: handItems(d).length ** 2, blows: combinations(d).length,
+    treeBodies: BODIES.length, faults, rows: result.rows.length};
 }
 
 async function melee(context) {
@@ -949,7 +955,7 @@ async function replacement(context) {
   write(context.directory, 'animation-native.json', result);
   const observation = {...replacementObservation(d, result), negativeControls: negative.length};
   observation.compiled = await compiled(context, 'animation-compiled', ['--filter-method',
-    '*RigMotionTests.Strike_PicksTheClipOfBothHands', '--filter-method', '*RigMotionTests.Bow_*'], 4);
+    '*RigFightTests.Strike_ChoosesTheHand', '--filter-method', '*RigBowTests.*'], 10);
   write(context.directory, 'animation-observation.json', observation);
   need(equal(before, fingerprint()), 'ANIMATION_INPUT_CHANGED');
   return observation;

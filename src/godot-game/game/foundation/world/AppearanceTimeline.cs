@@ -16,30 +16,90 @@ namespace KingdomZombies.Foundation.World;
 /// </summary>
 internal sealed class AppearanceTimeline
 {
+    /// <summary>Gets the state that the last call chose.</summary>
+    internal EquipmentProjectionFrame? Drawn { get; private set; }
+
     /// <summary>
-    /// Gets the state to draw after some more real time. A direct state, which is the host's own, passes unchanged.
+    /// Gets the state to draw at a moment of the guest's real time in milliseconds. A direct state, which is the
+    /// host's own, passes unchanged.
     /// </summary>
-    internal EquipmentProjectionFrame Next(EquipmentProjectionFrame newest, double milliseconds, bool direct)
+    internal EquipmentProjectionFrame Next(EquipmentProjectionFrame newest, double now, bool direct)
     {
         if (direct)
         {
             _frames.Clear();
-            return newest;
         }
 
-        _clock += Math.Max(val1: 0, val2: milliseconds);
+        Drawn = direct ? newest : Choose(newest: newest, now: now);
+        return Drawn;
+    }
+
+    /// <summary>What the first state waits, until the arrivals tell the delay that is really needed.</summary>
+    private const double FirstDelayMilliseconds = 20;
+
+    /// <summary>
+    /// How many of the last frames count for the wait. They are many because the frames of two computers drift past
+    /// each other slowly, and the wait grows by a whole state each time they do.
+    /// </summary>
+    private const int Window = 1024;
+
+    /// <summary>
+    /// One frame in this many may be much later than the wait: a rare late state costs one short stop instead of a
+    /// long delay.
+    /// </summary>
+    private const int Rare = 64;
+    private const double MuchMilliseconds = 25;
+
+    /// <summary>
+    /// A guest builds its world in long frames at the start, and so does the host for it: the waits of that time are
+    /// forgotten.
+    /// </summary>
+    private const double SettleMilliseconds = 2000;
+
+    /// <summary>How fast the drawn time may lag behind real time to wait longer, and catch up again.</summary>
+    private const double SlowerShare = 0.12;
+    private const double LeastFasterShare = 0.03;
+    private const double MostFasterShare = 0.25;
+
+    /// <summary>The time in which a needless wait goes away, within the limits of the catching up.</summary>
+    private const double CatchUpMilliseconds = 700;
+
+    /// <summary>
+    /// When every state has come this late for so long, the host's clock was held, and the timeline starts anew.
+    /// </summary>
+    private const double LateMilliseconds = 100;
+    private const double HeldMilliseconds = 1000;
+
+    /// <summary>A place that moves further between two states is a new place, not a movement.</summary>
+    private const double LeapSubunits = 3000;
+
+    private readonly List<EquipmentProjectionFrame> _frames = [];
+    private readonly double[] _leads = new double[Window];
+    private readonly double[] _sorted = new double[Window];
+    private int _count;
+    private double _needed;
+    private double _now;
+    private double _shown;
+    private double _offset;
+    private double _late;
+    private double _settledAt;
+
+    private EquipmentProjectionFrame Choose(EquipmentProjectionFrame newest, double now)
+    {
+        double passed = Math.Max(val1: 0, val2: now - _now);
+        _now = now;
         if (_frames.Count == 0)
         {
             _frames.Add(item: newest);
             _shown = newest.Elapsed - FirstDelayMilliseconds;
-            _offset = _shown - _clock;
-            (_least, _lastLeast, _turnAt) = (_offset, _offset, _clock + WindowMilliseconds);
+            _offset = _shown - now;
+            (_count, _settledAt) = (0, now + SettleMilliseconds);
             return newest;
         }
 
         Take(newest: newest);
-        Follow(slack: newest.Elapsed - _clock, milliseconds: milliseconds);
-        _shown = Math.Max(val1: _shown, val2: Math.Min(val1: _clock + _offset, val2: newest.Elapsed));
+        Follow(lead: newest.Elapsed - now, passed: passed);
+        _shown = Math.Max(val1: _shown, val2: Math.Min(val1: now + _offset, val2: newest.Elapsed));
         while (_frames.Count > 1 && _frames[1].Elapsed <= _shown)
         {
             _frames.RemoveAt(index: 0);
@@ -48,38 +108,6 @@ internal sealed class AppearanceTimeline
         return _frames.Count > 1 && _shown > _frames[0].Elapsed
                 ? Between(before: _frames[0], after: _frames[1], time: _shown) : _frames[0];
     }
-
-    /// <summary>What the first state waits, until the arrivals tell the delay that is really needed.</summary>
-    private const double FirstDelayMilliseconds = 20;
-
-    /// <summary>
-    /// How long the latest arrival counts, once or twice this time. It is long because the frames of two computers
-    /// drift past each other slowly, and the wait grows by a whole state each time they do.
-    /// </summary>
-    private const double WindowMilliseconds = 12_000;
-
-    /// <summary>How fast the drawn time may lag behind real time to wait longer, and catch up again.</summary>
-    private const double SlowerShare = 0.12;
-    private const double FasterShare = 0.03;
-
-    /// <summary>
-    /// A longer wait than this is a hiccup that costs one visible stop instead of a long delay, unless it lasts: then
-    /// the host's clock was held, and the timeline starts anew from there.
-    /// </summary>
-    private const double HiccupMilliseconds = 100;
-    private const double HeldMilliseconds = 1000;
-
-    /// <summary>A place that moves further between two states is a new place, not a movement.</summary>
-    private const double LeapSubunits = 3000;
-
-    private readonly List<EquipmentProjectionFrame> _frames = [];
-    private double _clock;
-    private double _shown;
-    private double _offset;
-    private double _least;
-    private double _lastLeast;
-    private double _turnAt;
-    private double _late;
 
     private void Take(EquipmentProjectionFrame newest)
     {
@@ -95,28 +123,46 @@ internal sealed class AppearanceTimeline
     }
 
     /// <summary>
-    /// Moves the offset between the clocks toward the least lead that the states had in the last moments.
+    /// Moves the offset between the clocks toward the least lead that the states had in the last frames, without the
+    /// few latest of them.
     /// </summary>
-    private void Follow(double slack, double milliseconds)
+    private void Follow(double lead, double passed)
     {
-        _late = slack < _offset - HiccupMilliseconds ? _late + milliseconds : 0;
+        _late = lead < _offset - LateMilliseconds ? _late + passed : 0;
         if (_late > HeldMilliseconds)
         {
-            (_least, _lastLeast, _offset, _late) = (slack, slack, slack, 0);
+            (_offset, _count, _late, _settledAt) = (lead, 0, 0, _now + SettleMilliseconds);
         }
-        else if (_late > 0)
+        else if (_now >= _settledAt)
         {
-            return;
+            (_count, _settledAt) = (0, double.PositiveInfinity);
         }
 
-        if (_clock >= _turnAt)
+        _leads[_count % Window] = lead;
+        _count++;
+        if (_count <= Rare || _count % 8 == 0)
         {
-            (_least, _lastLeast, _turnAt) = (slack, _least, _clock + WindowMilliseconds);
+            int size = Math.Min(val1: _count, val2: Window);
+            Array.Copy(sourceArray: _leads, destinationArray: _sorted, length: size);
+            Array.Sort(array: _sorted, index: 0, length: size);
+            _needed = Needed(size: size);
         }
 
-        _least = Math.Min(val1: _least, val2: slack);
-        _offset += Math.Clamp(value: Math.Min(val1: _least, val2: _lastLeast) - _offset,
-                min: -milliseconds * SlowerShare, max: milliseconds * FasterShare);
+        double wrong = _needed - _offset;
+        double faster = Math.Clamp(value: wrong / CatchUpMilliseconds, min: LeastFasterShare, max: MostFasterShare);
+        _offset += Math.Clamp(value: wrong, min: -passed * SlowerShare, max: passed * faster);
+    }
+
+    private double Needed(int size)
+    {
+        double usual = _sorted[size / Rare];
+        int index = 0;
+        while (_sorted[index] < usual - MuchMilliseconds)
+        {
+            index++;
+        }
+
+        return _sorted[index];
     }
 
     private static EquipmentProjectionFrame Between(EquipmentProjectionFrame before, EquipmentProjectionFrame after,

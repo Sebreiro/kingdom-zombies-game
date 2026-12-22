@@ -7,8 +7,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const {GAME, effects} = require('./generate.cjs');
-const {BANK, DOCUMENT, bank, hash} = require('./lib/documents.cjs');
+const {GAME, ambience, effects} = require('./generate.cjs');
+const {beds} = require('./lib/ambience.cjs');
+const {BANK, DOCUMENT, bank, files, hash} = require('./lib/documents.cjs');
 const {cues} = require('./lib/effects/index.cjs');
 const {decibels, random} = require('./lib/math.cjs');
 const {balance, integrated, peak, shortLoudness, spectrum, truePeak} = require('./lib/measure.cjs');
@@ -31,7 +32,7 @@ const NEEDED = {
   'arrow.hit.flesh': 3, 'bag.open': 3, 'bag.search': 3, 'bag.close': 3, 'pocket.open': 3, 'pocket.search': 3,
   'pocket.close': 3, 'hand.grab': 3, 'equip.cloth': 3, 'equip.armor': 3, 'equip.weapon': 3, 'eat.bite': 3,
   'eat.chew': 3, 'eat.swallow': 3, 'zombie.step': 3, 'zombie.moan': 3, 'zombie.attack': 3, 'zombie.claw': 3,
-  'zombie.hurt': 3, 'zombie.death': 3, 'spit.gather': 3, 'spit.release': 3, 'spit.hit': 3,
+  'zombie.hurt': 3, 'zombie.death': 3, 'zombie.burst': 3, 'spit.gather': 3, 'spit.release': 3, 'spit.hit': 3,
 };
 
 const document = JSON.parse(fs.readFileSync(path.join(GAME, DOCUMENT), 'utf8'));
@@ -42,10 +43,12 @@ const stream = (bytes, {offset, length}) => qoa.decode(bytes.subarray(offset, of
 
 const stored = read(document.bank);
 const sounds = new Map(samples.map((sample) => [sample.id, real(stream(stored, sample).channels[0])]));
-const tracks = document.music.map((entry, index) => {
+const loops = (entries, list) => entries.map((entry, index) => {
   const {channels, rate} = stream(read(entry), entry);
-  return {entry, piece: pieces[index], rate, channels: channels.map(real)};
+  return {entry, piece: list[index], rate, channels: channels.map(real)};
 });
+const tracks = loops(document.music, pieces);
+const outdoors = loops(document.ambience, beds);
 
 test('the effects in the game are the output of this tool', () => {
   const built = bank(effects());
@@ -53,16 +56,23 @@ test('the effects in the game are the output of this tool', () => {
   assert.ok(stored.equals(built.bytes), 'AUDIO_GENERATED_STALE ' + BANK);
 });
 
+test('the outdoor beds in the game are the output of this tool', () => {
+  const built = files([], [], ambience());
+  for (const entry of document.ambience) {
+    assert.ok(read(entry).equals(built.get(entry.path)), 'AUDIO_GENERATED_STALE ' + entry.path);
+  }
+});
+
 test('the document describes the files', () => {
   assert.equal(document.id, 'generated-audio');
-  for (const entry of [document.bank, ...document.music]) {
+  for (const entry of [document.bank, ...document.music, ...document.ambience]) {
     const bytes = read(entry);
     assert.equal(bytes.length, entry.bytes, entry.path);
     assert.equal(hash(bytes), entry.sha256, 'AUDIO_GENERATED_STALE ' + entry.path);
     assert.equal(bytes.toString('latin1', 0, 4), 'RSRC', entry.path);
   }
-  assert.equal(new Set([...samples, ...document.cues, ...document.music].map(({id}) => id)).size,
-    samples.length + document.cues.length + document.music.length);
+  const named = [...samples, ...document.cues, ...document.music, ...document.ambience];
+  assert.equal(new Set(named.map(({id}) => id)).size, named.length);
   let end = 0;
   for (const {id, offset, length, frames, sha256} of samples) {
     assert.ok(offset > end, 'order ' + id);
@@ -70,11 +80,14 @@ test('the document describes the files', () => {
     assert.equal(hash(stored.subarray(offset, end)), sha256, id);
     assert.equal(sounds.get(id).length, frames, id);
   }
-  for (const {entry, piece, rate, channels} of tracks) {
+  for (const {entry, piece, rate, channels} of [...tracks, ...outdoors]) {
     assert.equal(entry.id, piece.id);
     assert.equal(rate, entry.rate);
     assert.equal(channels.length, entry.channels);
     assert.equal(channels[0].length, entry.frames);
+  }
+  for (const {entry, rate, piece} of outdoors) assert.equal(entry.loopEnd - entry.loopStart, piece.seconds * rate);
+  for (const {entry, piece} of tracks) {
     assert.equal(entry.loopEnd - entry.loopStart, piece.chords.length * piece.chordBars * piece.barSamples);
   }
   for (const {id, use, gain, pitch, spread} of document.cues) {
@@ -136,8 +149,37 @@ test('the music is quiet, soft and level', () => {
   }
 });
 
-test('the music repeats without a seam', () => {
-  for (const {entry, channels} of tracks) {
+test('the outdoor beds are quieter than the music and never fall silent', () => {
+  for (const {entry, piece, rate, channels} of outdoors) {
+    const loudness = integrated(channels, rate);
+    assert.ok(Math.abs(loudness - piece.loudness) < 0.3 && loudness < -26, entry.id + ' ' + loudness);
+    assert.ok(decibels(truePeak(channels)) < -9, 'true peak ' + entry.id);
+    for (let start = 0; start + 2 * rate <= entry.loopEnd; start += 2 * rate) {
+      const part = integrated(channels.map((channel) => channel.subarray(start, start + 2 * rate)), rate);
+      assert.ok(part > loudness - 9 && part < loudness + 5, entry.id + ' at ' + start / rate + ' s: ' + part.toFixed(1));
+    }
+    for (const channel of channels) {
+      assert.ok(Math.abs(channel.reduce((sum, value) => sum + value, 0) / channel.length) < 0.0005, 'offset ' + entry.id);
+    }
+  }
+});
+
+test('insects sing by night and not by day', () => {
+  const [day, night] = outdoors.map(({rate, channels: [left]}) => {
+    const size = 65536;
+    const power = spectrum(left, rate, size);
+    const band = (low, high) => {
+      const from = Math.round(low * size / rate);
+      const part = power.subarray(from, Math.round(high * size / rate));
+      return part.reduce((sum, value) => sum + value, 0) / part.length;
+    };
+    return band(4000, 4800) / band(2000, 2800);
+  });
+  assert.ok(night > 20 && day < 2, 'night ' + night.toFixed(1) + ' day ' + day.toFixed(1));
+});
+
+test('the music and the outdoor beds repeat without a seam', () => {
+  for (const {entry, channels} of [...tracks, ...outdoors]) {
     for (const channel of channels) {
       const at = (index) => channel[(index + entry.loopEnd) % entry.loopEnd];
       const bend = (index) => Math.abs(at(index + 1) - 2 * at(index) + at(index - 1));
@@ -145,7 +187,9 @@ test('the music repeats without a seam', () => {
       for (let index = 1; index < entry.loopEnd - 1; index++) usual = Math.max(usual, bend(index));
       for (let index = -3; index <= 3; index++) assert.ok(bend(index) < usual * 0.6, 'seam ' + entry.id + ' ' + index);
       for (let index = entry.loopEnd; index < entry.frames; index++) {
-        assert.ok(Math.abs(channel[index] - channel[index - entry.loopEnd]) < 0.004, 'tail ' + entry.id);
+        // The codec keeps the noise of a bed less exactly than a tone.
+        const limit = document.music.includes(entry) ? 0.004 : 0.01;
+        assert.ok(Math.abs(channel[index] - channel[index - entry.loopEnd]) < limit, 'tail ' + entry.id);
       }
     }
   }

@@ -5247,7 +5247,7 @@ Source SHA256: `1389095165f2c674749a268df1eaff8ed115b3b1c91691b3fe61ef227fd9126f
 
 ### src/godot-game/content/animation/work-special.json
 
-Source SHA256: `f15271a06ab2116ed2f23e70bf451a1dd24247fc737b25652ed8238f576e09fb`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `58e1e60fe22339d3edca5c1dfb1c4465af31193cc9dc75a47459c463e1d338d0`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5304,6 +5304,7 @@ Source SHA256: `f15271a06ab2116ed2f23e70bf451a1dd24247fc737b25652ed8238f576e09fb
 | `/spit` | object | complete children below |
 | `/spit/projectileId` | string | "spit" |
 | `/spit/speedUnitsPerSecond` | number | 8 |
+| `/spit/gravityUnitsPerSecondSquared` | number | 0 |
 | `/spit/lifetimeSeconds` | number | 3 |
 | `/spit/targetRangeUnits` | number | 16 |
 | `/spit/stopAtTerrain` | boolean | true |
@@ -5440,7 +5441,7 @@ Source SHA256: `375b8199b0b8b0ff168f6cb5894cf5139bcbdb97fc081c4bee0329bcfe948d05
 
 ### src/godot-game/content/audio/generated.json
 
-Source SHA256: `1580cb9a6c9d88dd959e21a349d17b51a3432a927f537fd6a5ac6cac42e1eef0`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `575efa0853c0952feef459a00b076c82bae46f48b0040d95b3469d3a1ae29388`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5450,8 +5451,8 @@ Source SHA256: `1580cb9a6c9d88dd959e21a349d17b51a3432a927f537fd6a5ac6cac42e1eef0
 | `/version` | number | 1 |
 | `/bank` | object | complete children below |
 | `/bank/path` | string | "assets/audio/character.res" |
-| `/bank/bytes` | number | 2780612 |
-| `/bank/sha256` | string | "6a4beed7c7582e45c7cccce522718b9f017093b4da15785479da4d869c02dc8b" |
+| `/bank/bytes` | number | 2827654 |
+| `/bank/sha256` | string | "955de7e01617e96ceed0fe9b4da975195a898aa07843cd9a4a05828e20fcd783" |
 | `/bank/format` | string | "qoa" |
 | `/bank/rate` | number | 44100 |
 | `/bank/channels` | number | 1 |
@@ -5465,7 +5466,7 @@ Source SHA256: `1580cb9a6c9d88dd959e21a349d17b51a3432a927f537fd6a5ac6cac42e1eef0
 | `/cues/*/samples` | array | complete children below |
 | `/cues/*/samples/*` | object | complete children below |
 | `/cues/*/samples/*/id` | string | "step.ground.walk.1" |
-| `/cues/*/samples/*/offset` | number | 23402 |
+| `/cues/*/samples/*/offset` | number | 23591 |
 | `/cues/*/samples/*/length` | number | 6000 |
 | `/cues/*/samples/*/frames` | number | 14798 |
 | `/cues/*/samples/*/sha256` | string | "a8f40d678ec69b951945aa0d9d45d19794973437b83fb58010dc90299483c10a" |
@@ -5484,11 +5485,27 @@ Source SHA256: `1580cb9a6c9d88dd959e21a349d17b51a3432a927f537fd6a5ac6cac42e1eef0
 | `/music/*/frames` | number | 4096064 |
 | `/music/*/loopStart` | number | 0 |
 | `/music/*/loopEnd` | number | 4096000 |
-| `/music/*/gain` | number | 0.6 |
+| `/music/*/gain` | number | 0.95 |
 | `/music/*/key` | string | "F major" |
 | `/music/*/beatsPerMinute` | number | 56.25 |
 | `/music/*/beatsPerBar` | number | 4 |
 | `/music/*/bars` | number | 40 |
+| `/ambience` | array | complete children below |
+| `/ambience/*` | object | complete children below |
+| `/ambience/*/id` | string | "ambience.day" |
+| `/ambience/*/use` | string | "Day outside: soft wind in grass and leaves" |
+| `/ambience/*/path` | string | "assets/audio/ambience-day.res" |
+| `/ambience/*/bytes` | number | 775953 |
+| `/ambience/*/sha256` | string | "801b07329ac2ddff0134f93e58065b5eeb8b45615824305163356d3aaafe2cce" |
+| `/ambience/*/format` | string | "qoa" |
+| `/ambience/*/rate` | number | 24000 |
+| `/ambience/*/channels` | number | 2 |
+| `/ambience/*/offset` | number | 277 |
+| `/ambience/*/length` | number | 775592 |
+| `/ambience/*/frames` | number | 960064 |
+| `/ambience/*/loopStart` | number | 0 |
+| `/ambience/*/loopEnd` | number | 960000 |
+| `/ambience/*/gain` | number | 0.7 |
 
 ### src/godot-game/content/expected-obligations.json
 

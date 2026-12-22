@@ -32,6 +32,9 @@ internal sealed class CampAudioPlayer : IDisposable
         _container = null;
     }
 
+    /// <summary>Gets how many cues play now; the sounds of the characters leave them their places.</summary>
+    internal int Playing => _active.Count;
+
     /// <summary>The newest plays as <c>{EventId}:{Kind}:{RouteId}</c>, the AI-executable cue evidence.</summary>
     internal IReadOnlyList<string> Played => _played.AsReadOnly();
 

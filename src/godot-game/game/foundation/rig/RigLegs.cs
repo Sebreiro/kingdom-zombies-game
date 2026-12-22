@@ -34,10 +34,13 @@ internal sealed class RigLegs
         string movement = subject.Movement;
         double x = subject.At.x / 1000;
         double moved = _movement is null ? 0 : x - _x;
-        if (steady && Gait.Runs)
+        int way = Math.Sign(value: Math.Round(value: moved, digits: 4));
+        if (steady && Gait.Runs && !_skidAt.HasValue)
         {
-            Brake(movement: movement, facing: facing, elapsed: elapsed, beats: beats);
+            Brake(movement: movement, facing: facing, turnsBack: way * _way < 0, elapsed: elapsed, beats: beats);
         }
+
+        _way = way != 0 ? way : _way;
 
         Side.Advance(facing: facing, delta: delta, seconds: hurry ? HurriedTurn : _reverses ? ReversingTurn : Turn);
         bool skids = Skids(movement: movement, elapsed: elapsed);
@@ -72,8 +75,9 @@ internal sealed class RigLegs
             RigNames.Move or RigNames.Back => Gait.Phase,
             RigNames.Air => Within(since: _airAt, elapsed: elapsed, seconds: RigNames.JumpSeconds),
             RigNames.Land => Within(since: _landAt, elapsed: elapsed, seconds: RigNames.LandSeconds),
-            RigNames.Skid => _reverses ? Math.Min(val1: 1, val2: Side.Progress * 2) * RigNames.SkidSeconds
-                    : Within(since: _skidAt, elapsed: elapsed, seconds: RigNames.SkidSeconds),
+            RigNames.Skid when _reverses => 2 * Within(since: _skidAt, elapsed: elapsed,
+                    seconds: RigNames.SkidSeconds / 2),
+            RigNames.Skid => Within(since: _skidAt, elapsed: elapsed, seconds: RigNames.SkidSeconds),
             RigNames.Turn => Side.Progress,
             _ => ((elapsed / 1000.0) + (_offset * RigNames.IdleSeconds)) % RigNames.IdleSeconds,
         };
@@ -83,6 +87,7 @@ internal sealed class RigLegs
     private const double HurriedTurn = 0.1;
     private const double ReversingTurn = 0.26;
     private const long StopMilliseconds = 230;
+    private const long ReverseMilliseconds = 130;
     private const long LandMilliseconds = 300;
     private const long RunOutMilliseconds = 70;
     private const double LeanSpeed = 2.4;
@@ -102,6 +107,10 @@ internal sealed class RigLegs
     private long? _landAt;
     private long? _skidAt;
     private bool _reverses;
+    private int _skidSide;
+
+    /// <summary>The direction of the last motion, 0 before the first.</summary>
+    private int _way;
 
     private static bool Moves(string? movement)
     {
@@ -113,25 +122,28 @@ internal sealed class RigLegs
         return Math.Clamp(value: (elapsed - (since ?? elapsed)) / 1000.0, min: 0, max: seconds);
     }
 
-    /// <summary>A runner that stops or turns back starts to skid.</summary>
-    private void Brake(string movement, int facing, long elapsed, List<RigBeat> beats)
+    /// <summary>A runner that stops or goes back starts to skid.</summary>
+    private void Brake(string movement, int facing, bool turnsBack, long elapsed, List<RigBeat> beats)
     {
-        bool reverses = movement is "faster" && _movement is "faster" && Side.Drawn == -facing && !Side.Turning;
+        bool reverses = Moves(movement: movement) && (turnsBack
+                || movement is "faster" && _movement is "faster" && Side.Drawn == -facing && !Side.Turning);
         if (reverses || movement is "idle" && Moves(movement: _movement))
         {
             _skidAt = elapsed;
             _reverses = reverses;
+            _skidSide = Side.Drawn;
             beats.Add(item: new RigBeat(kind: RigBeatKind.Skid, strength: Gait.Share));
         }
     }
 
     /// <summary>
-    /// Gets whether the skid goes on: at a stop for a moment, at a change of direction until the body has turned. Any
-    /// other movement ends it.
+    /// Gets whether the skid goes on: for a moment, and never past the turn of the body. A step after a stop ends it,
+    /// and so does a stop after a change of direction.
     /// </summary>
     private bool Skids(string movement, long elapsed)
     {
-        bool skids = _skidAt is { } start && (_reverses ? movement is "faster" && Side.Turning && !Side.Passed
+        bool skids = _skidAt is { } start && Side.Drawn == _skidSide && (_reverses
+                ? Moves(movement: movement) && elapsed - start < ReverseMilliseconds
                 : movement is "idle" && elapsed - start < StopMilliseconds);
         if (!skids)
         {

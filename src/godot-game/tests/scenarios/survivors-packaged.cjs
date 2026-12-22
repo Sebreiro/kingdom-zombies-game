@@ -31,7 +31,8 @@ const clipPaths = ['content/animation/locomotion-melee.json', 'content/animation
 // packaged beside the remap or import member Godot loads it through (export.cjs completePack).
 const rigPaths = [...Array.from({length: 8}, (_, index) => rigFolder + 'ch0' + (index + 1)).flatMap(rig =>
   [rig + '.tscn', rig + '.tscn.remap', rig + '.svg', rig + '.svg.import']),
-...['arrow.svg', 'arrow-stuck.svg', 'icons.svg'].flatMap(sheet => [rigFolder + sheet, rigFolder + sheet + '.import'])];
+...['arrow.svg', 'arrow-stuck.svg', 'icons.svg'].flatMap(sheet =>
+    [rigFolder + sheet, rigFolder + sheet + '.import'])];
 const assetPaths = [...clipPaths, fitsPath, ...bodyPacks, 'content/packs/corpses-wildlife.json',
   'content/packs/items-01-10.json', 'content/packs/items-11-24.json', 'content/packs/common.json',
   ...rigPaths, 'assets/common/donor-kit.png.import',

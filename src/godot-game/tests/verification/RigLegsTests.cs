@@ -138,7 +138,9 @@ public sealed class RigLegsTests
         List<RigFrame> stop = Play(motion: motion, from: 510, until: 900, step: 10, actor: _ => Actor(x: 2550));
         stop[0].Loco.ShouldBe(expected: RigNames.Skid);
         stop[0].Beats.Select(selector: beat => beat.Kind).ShouldBe(expected: [RigBeatKind.Skid]);
-        stop.FindIndex(match: frame => frame.Loco is RigNames.Idle).ShouldBeInRange(from: 20, to: 30);
+        int still = stop.FindIndex(match: frame => frame.Loco is RigNames.Idle);
+        still.ShouldBeInRange(from: 20, to: 30);
+        stop[still - 1].LocoSeek.ShouldBe(expected: (still - 1) / 100.0, tolerance: 0.001);
         _ = Play(motion: motion, from: 910, until: 1400, step: 10,
                 actor: time => Actor(movement: "faster", x: 2550 + (5.1 * (time - 900))));
         _ = motion.Advance(subject: Actor(x: 5049), elapsed: 1410, cursor: null, work: null);
@@ -171,6 +173,56 @@ public sealed class RigLegsTests
         turn[run].Facing.ShouldBe(expected: -1);
         turn.Skip(count: run).ShouldAllBe(elementPredicate: frame => frame.Loco == RigNames.Move);
         turn.Take(count: run).ShouldAllBe(elementPredicate: frame => frame.Loco == RigNames.Skid);
+    }
+
+    /// <summary>
+    /// The pointer turns the actor a moment before the keys send it back; the runner still brakes until it has turned.
+    /// </summary>
+    [Fact]
+    public void Skid_ReversesARunnerThatLooksBackFirst()
+    {
+        RigMotion motion = Motion();
+        _ = Play(motion: motion, from: 0, until: 500, step: 10, actor: time => Actor(movement: "faster",
+                x: 5.1 * time));
+        _ = Play(motion: motion, from: 510, until: 520, step: 10, actor: time => Actor(movement: "back",
+                x: 2550 + (2 * (time - 500)), facing: -1));
+        List<RigFrame> turn = Play(motion: motion, from: 530, until: 900, step: 10,
+                actor: time => Actor(movement: "faster", x: 2590 - (5.1 * (time - 520)), facing: -1));
+        turn[0].Loco.ShouldBe(expected: RigNames.Skid);
+        turn[0].Beats.Select(selector: beat => beat.Kind).ShouldContain(expected: RigBeatKind.Skid);
+        int run = turn.FindIndex(match: frame => frame.Loco is RigNames.Move);
+        run.ShouldBeInRange(from: 7, to: 13);
+        turn.Skip(count: run).ShouldAllBe(elementPredicate: frame => frame.Loco == RigNames.Move);
+    }
+
+    /// <summary>A runner that is sent back without looking back brakes for a moment and then walks backward.</summary>
+    [Fact]
+    public void Skid_BeforeWalkingBackward()
+    {
+        RigMotion motion = Motion();
+        _ = Play(motion: motion, from: 0, until: 500, step: 10, actor: time => Actor(movement: "faster",
+                x: 5.1 * time));
+        List<RigFrame> back = Play(motion: motion, from: 510, until: 900, step: 10,
+                actor: time => Actor(movement: "back", x: 2550 - (2 * (time - 500))));
+        back[0].Loco.ShouldBe(expected: RigNames.Skid);
+        int walk = back.FindIndex(match: frame => frame.Loco is RigNames.Back);
+        walk.ShouldBeInRange(from: 10, to: 15);
+        back.Skip(count: walk).ShouldAllBe(elementPredicate: frame => frame.Loco == RigNames.Back);
+    }
+
+    /// <summary>A runner that stops and turns round at once brakes only until it faces the other way.</summary>
+    [Fact]
+    public void Skid_EndsWithTheTurn()
+    {
+        RigMotion motion = Motion();
+        _ = Play(motion: motion, from: 0, until: 500, step: 10, actor: time => Actor(movement: "faster",
+                x: 5.1 * time));
+        List<RigFrame> stop = Play(motion: motion, from: 510, until: 900, step: 10,
+                actor: _ => Actor(x: 2550, facing: -1));
+        stop[0].Loco.ShouldBe(expected: RigNames.Skid);
+        stop.Where(predicate: frame => frame.Loco is RigNames.Skid)
+                .ShouldAllBe(elementPredicate: frame => frame.Facing == 1);
+        stop.ShouldContain(elementPredicate: frame => frame.Loco == RigNames.Turn && frame.Facing == -1);
     }
 
     /// <summary>

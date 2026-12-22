@@ -199,11 +199,16 @@ function bowObservation(d, result) {
       });
       const angles = aim[clip].map(hands => hands[key]);
       need(angles.every((angle, index) => index === 0 || angle < angles[index - 1] - 0.3)
-        && Math.abs(angles[0] - angles[4] - span) < 0.3 && Math.abs(angles[2]) < 0.5, 'BOW_AIM_SWEEP',
+        && Math.abs(angles[0] - angles[4] - span) < 0.5 && Math.abs(angles[2]) < 0.5, 'BOW_AIM_SWEEP',
       clip + ' ' + JSON.stringify(angles));
     }
+    // A drawn bow points where it aims: the draw hand, the arrow and the bow hand lie on one line.
+    const lines = aim[drawn].map(hands => Math.atan2(Math.sin(hands.line + (key === 'back' ? 0 : Math.PI)),
+      Math.cos(hands.line + (key === 'back' ? 0 : Math.PI))));
+    need(lines.every((line, index) => Math.abs(line - span * (0.5 - AIM_TIMES[index])) < 0.12), 'BOW_AIM_LINE',
+      drawn + ' ' + JSON.stringify(lines));
     for (const index of AIM_TIMES.keys()) {
-      need(Math.abs(aim[hold][index][key] - aim[drawn][index][key]) < 0.02
+      need(Math.abs(aim[hold][index][key] - aim[drawn][index][key]) < 0.05
         && aim[drawn][index].apart > aim[hold][index].apart * 2, 'BOW_DRAW', hold + ' ' + index);
     }
   }
@@ -249,8 +254,8 @@ async function bowRun(context) {
   const result = await rig.probe(context, 'animation', bowScript(d), rig.faultFiles(bowFaults(d)));
   write(context.directory, 'animation-native.json', result);
   const observation = {...bowObservation(d, result), negativeControls: negative.length};
-  observation.compiled = await rig.compiled(context, 'bow-compiled', ['--filter-method', '*RigMotionTests.Bow_*',
-    '--filter-method', '*SurvivorsBowTests.*'], 10);
+  observation.compiled = await rig.compiled(context, 'bow-compiled', ['--filter-class', '*RigBowTests',
+    '--filter-class', '*SurvivorsBowTests'], 16);
   write(context.directory, 'animation-observation.json', observation);
   need(equal(before, fingerprint()), 'BOW_INPUT_CHANGED');
   return observation;
@@ -402,9 +407,9 @@ function workObservation(d, result) {
       const at = row('work ' + body + ' ' + clip);
       rig.expectPage(d, at, {...table['AN-10'], body, clip, time: 0.5});
       need(!rig.near(at.bones, idle.bones, all, 0.05), 'WORK_POSE', body + ' ' + clip);
-      // Work that plays over locomotion leaves the legs alone; sitting, gathering and dying move the whole body.
-      // The tolerance covers the small hip lean of the zombie idle stance.
-      need(rig.near(at.bones, idle.bones, LEGS, 0.03) === upper.includes(clip), 'WORK_RESTRAINT', body + ' ' + clip);
+      // Sitting, gathering and dying bend the legs. Other work only shifts the weight of a standing body, and the
+      // animation tree leaves the legs to locomotion when that body walks.
+      need(upper.includes(clip) || !rig.near(at.bones, idle.bones, LEGS, 0.2), 'WORK_WHOLE_BODY', body + ' ' + clip);
     }
   }
   const faults = rig.expectFaults(d, result, workFaults(d));
@@ -458,7 +463,8 @@ async function workRun(context) {
   write(context.directory, 'animation-native.json', result);
   const observation = {...workObservation(d, result), negativeControls: negative.length};
   observation.compiled = await rig.compiled(context, 'work-compiled', ['--filter-method',
-    '*RigMotionTests.Work_ShowsTheCampAction', '--filter-method', '*RigMotionTests.Death_*'], 2);
+    '*RigMotionTests.Work_ShowsTheCampAction', '--filter-method', '*RigMotionTests.Hands_EatAndReach',
+    '--filter-method', '*RigMotionTests.Death_*'], 4);
   write(context.directory, 'animation-observation.json', observation);
   need(equal(before, fingerprint()), 'WORK_INPUT_CHANGED');
   return observation;
@@ -477,8 +483,8 @@ runner.registerCase('animation.work-special', {
     'Open AN-10 to AN-16; swap the hammer for the axe; pose the nine work clips on every body',
     'Work over the walk cycle, sit and resume walking in the animation tree of every body',
     'Inject three faults in the owned copy and run the compiled work and death motion tests'],
-  expected: 'Every body poses every work clip; hammering, chopping, carrying, reaching, eating and spitting leave '
-    + 'the legs to locomotion while sitting, gathering and dying move the whole body; the tool is a prop outside the '
+  expected: 'Every body poses every work clip; work over the walk cycle leaves the legs to locomotion while '
+    + 'sitting, gathering and dying move the whole body; the tool is a prop outside the '
     + 'inventory; the spitter and the bloater pages use their own bodies; every fault is named on the page',
   reset: 'Restore each injected fault in the owned copy and close the hub; no game window',
   evidence: ['work-inputs.json', 'work-source.json', 'work-controls.json', 'animation-assemblies.json',

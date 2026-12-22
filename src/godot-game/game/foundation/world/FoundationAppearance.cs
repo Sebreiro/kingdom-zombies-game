@@ -47,6 +47,10 @@ internal sealed class FoundationAppearance : IDisposable
     }
 
     internal EquipmentProjectionFrame? Frame => _cursor.Current;
+
+    /// <summary>Gets the state that shows, which on a guest is a little older than the newest one.</summary>
+    internal EquipmentProjectionFrame? Drawn => _timeline.Drawn;
+
     internal string? RetiredLocal { get; set; }
 
     /// <summary>Gets the audible moments of the motion in the last projection, for the character sounds.</summary>
@@ -66,7 +70,7 @@ internal sealed class FoundationAppearance : IDisposable
         if (readback.World is { } world)
         {
             _ = _cursor.Install(revision: readback.Roster.Revision, world: world);
-            Judge(world: world, local: local);
+            _authority.Judge(world: world, local: local);
             _works.Clear();
             _prey = ArcherSight.Prey(world: world);
             if (world.TryGetProperty(propertyName: "Sites", value: out JsonElement sites)
@@ -83,8 +87,8 @@ internal sealed class FoundationAppearance : IDisposable
             return;
         }
 
-        EquipmentProjectionFrame frame = _timeline.Next(newest: newest,
-                milliseconds: _root.GetProcessDeltaTime() * 1000, direct: _judged.direct);
+        EquipmentProjectionFrame frame = _timeline.Next(newest: newest, now: Time.GetTicksUsec() / 1000.0,
+                direct: _authority.Direct);
         HandOver(frame: frame);
         int remaining = 1;
         ProjectActors(art: _actors, expected: frame.Actors, frame: frame, local: local, aim: aim,
@@ -110,32 +114,10 @@ internal sealed class FoundationAppearance : IDisposable
     private readonly List<(EquipmentProjectionSubject Actor, RigBeat Beat)> _beats = [];
     private readonly FoundationCampWorld _camp;
     private readonly AppearanceTimeline _timeline = new();
-    private ImmutableDictionary<string, (double x, double y)> _prey = [];
     private readonly FoundationStuckArrows _stuck;
+    private ImmutableDictionary<string, (double x, double y)> _prey = [];
     private bool _campSeen;
-    private (string? local, bool direct) _judged = (null, true);
-
-    /// <summary>
-    /// Finds out once for every survivor of the local player whether this process is the host: the host's own player
-    /// is bound as <c>local</c> in the public world, and a guest is not. Only a guest needs the timeline.
-    /// </summary>
-    private void Judge(JsonElement world, string? local)
-    {
-        if (local is null || StringComparer.Ordinal.Equals(x: local, y: _judged.local))
-        {
-            return;
-        }
-
-        foreach (JsonElement actor in world.GetProperty(propertyName: "Actors").EnumerateArray())
-        {
-            if (StringComparer.Ordinal.Equals(x: actor.GetProperty(propertyName: "Id").GetString(), y: local)
-                    && actor.GetProperty(propertyName: "BindingId").GetString() is { } binding)
-            {
-                _judged = (local, binding is "local");
-                return;
-            }
-        }
-    }
+    private readonly AppearanceAuthority _authority = new();
 
     /// <summary>Lets a new body go on with the art of the character that just died there.</summary>
     private void HandOver(EquipmentProjectionFrame frame)

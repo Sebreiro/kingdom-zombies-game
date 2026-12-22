@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 
-// Generates the sounds of the characters and the music: one bank with every effect, one file per piece of music, and the
-// content document that lists them. Everything is computed from code and seeds; no recording is read.
+// Generates the sounds of the characters, the music and the outdoor beds: one bank with every effect, one file per piece
+// of music and per bed, and the content document that lists them. Everything is computed from code and seeds; no
+// recording is read.
 //
 //   node generate.cjs --write            write the generated files into the game
 //   node generate.cjs --check            fail if a generated file differs from the tool's output
@@ -11,6 +12,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {Worker} = require('node:worker_threads');
+const {beds, render} = require('./lib/ambience.cjs');
 const {files} = require('./lib/documents.cjs');
 const {cues, variants} = require('./lib/effects/index.cjs');
 const {pieces} = require('./lib/music/score.cjs');
@@ -29,7 +31,9 @@ const music = () => Promise.all(pieces.map((piece, index) => new Promise((resolv
   worker.once('error', reject);
 })));
 
-// One WAV and one picture per cue, with its variants one after the other, and one pair per piece.
+const ambience = () => beds.map((piece) => ({piece, rendered: render(piece)}));
+
+// One WAV and one picture per cue, with its variants one after the other, and one pair per piece and bed.
 function preview(folder, sounds, tracks) {
   fs.mkdirSync(folder, {recursive: true});
   for (const {cue, variants: list} of sounds) {
@@ -63,11 +67,12 @@ async function main(argv) {
   }
   const tracks = await music();
   const sounds = effects();
+  const outdoors = ambience();
   if (out) {
-    process.stdout.write('character audio: wrote ' + preview(path.resolve(out), sounds, tracks) + ' files in ' + path.resolve(out) + '\n');
+    process.stdout.write('character audio: wrote ' + preview(path.resolve(out), sounds, [...tracks, ...outdoors]) + ' files in ' + path.resolve(out) + '\n');
     return 0;
   }
-  const built = files(sounds, tracks);
+  const built = files(sounds, tracks, outdoors);
   if (argv.includes('--check')) {
     const stale = [...built].filter(([name, bytes]) => {
       const target = path.join(GAME, name);
@@ -92,4 +97,4 @@ if (require.main === module) {
   main(process.argv.slice(2)).then((code) => { process.exitCode = code; });
 }
 
-module.exports = {GAME, effects, music};
+module.exports = {GAME, ambience, effects, music};

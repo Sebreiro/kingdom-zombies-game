@@ -35,6 +35,7 @@ function bank(sounds) {
   return {bytes, cues};
 }
 
+// A piece of music or an outdoor bed as a file of its own and its row in the document.
 function track(piece, {channels, samples, rate}) {
   const looped = channels.map((channel) => whole(channel));
   const stored = looped.map((channel) => {
@@ -48,12 +49,14 @@ function track(piece, {channels, samples, rate}) {
   const data = qoa.encode(stored, rate, states);
   const {bytes, offsets} = resource.write([{name: 'music', data, rate, channels: 2, loop: [0, samples]}], false);
   const path = FOLDER + piece.file + '.res';
+  const bars = piece.barSamples ? {
+    key: piece.key, beatsPerMinute: 60 * rate * BEATS / piece.barSamples, beatsPerBar: BEATS, bars: samples / piece.barSamples,
+  } : {};
   return {
     path, bytes, entry: {
       id: piece.id, use: piece.use, path, bytes: bytes.length, sha256: hash(bytes), format: 'qoa', rate, channels: 2,
       offset: offsets.get('music'), length: data.length, frames: samples + TAIL, loopStart: 0, loopEnd: samples,
-      gain: piece.gain, key: piece.key, beatsPerMinute: 60 * rate * BEATS / piece.barSamples, beatsPerBar: BEATS,
-      bars: samples / piece.barSamples,
+      gain: piece.gain, ...bars,
     },
   };
 }
@@ -67,19 +70,23 @@ function text(document) {
   return [
     '{', '  "schemaVersion": 1,', '  "id": "generated-audio",', '  "version": 1,', '  "bank": ' + line(document.bank) + ',',
     '  "cues": [', cues.join(',\n'), '  ],',
-    '  "music": [', document.music.map((entry) => '    ' + line(entry)).join(',\n'), '  ]', '}', '',
+    '  "music": [', document.music.map((entry) => '    ' + line(entry)).join(',\n'), '  ],',
+    '  "ambience": [', document.ambience.map((entry) => '    ' + line(entry)).join(',\n'), '  ]', '}', '',
   ].join('\n');
 }
 
-// All game files by path. `tracks` is [{piece, rendered}].
-function files(sounds, tracks) {
+// All game files by path. `tracks` and `beds` are [{piece, rendered}].
+function files(sounds, tracks, beds) {
   const effects = bank(sounds);
-  const music = tracks.map(({piece, rendered}) => track(piece, rendered));
+  const [music, ambience] = [tracks, beds].map((list) => list.map(({piece, rendered}) => track(piece, rendered)));
   const document = {
     bank: {path: BANK, bytes: effects.bytes.length, sha256: hash(effects.bytes), format: 'qoa', rate: RATE, channels: 1},
-    cues: effects.cues, music: music.map(({entry}) => entry),
+    cues: effects.cues, music: music.map(({entry}) => entry), ambience: ambience.map(({entry}) => entry),
   };
-  return new Map([[BANK, effects.bytes], ...music.map(({path, bytes}) => [path, bytes]), [DOCUMENT, Buffer.from(text(document), 'utf8')]]);
+  return new Map([
+    [BANK, effects.bytes], ...[...music, ...ambience].map(({path, bytes}) => [path, bytes]),
+    [DOCUMENT, Buffer.from(text(document), 'utf8')],
+  ]);
 }
 
 module.exports = {BANK, DOCUMENT, bank, files, hash};

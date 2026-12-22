@@ -18,8 +18,8 @@
     {
       "id": "file.913d8941c01c0b9691a7",
       "path": "docs/content/fields.md",
-      "bytes": 2672809,
-      "sha256": "144d83bf3a919ba2babb4214133e55d3684ca685dc532ebb0ed7800a987b4abc",
+      "bytes": 2673674,
+      "sha256": "b979451bc254ef3a1f211a46f377a5214d26bcf30c780e88f77b2f708fe018eb",
       "version": 1,
       "role": "source-support"
     },
@@ -72,10 +72,26 @@
       "role": "runtime"
     },
     {
+      "id": "file.707b9779a6edee9dd680",
+      "path": "src/godot-game/assets/audio/ambience-day.res",
+      "bytes": 775953,
+      "sha256": "801b07329ac2ddff0134f93e58065b5eeb8b45615824305163356d3aaafe2cce",
+      "version": 1,
+      "role": "runtime"
+    },
+    {
+      "id": "file.c7c365c388ea6832ba95",
+      "path": "src/godot-game/assets/audio/ambience-night.res",
+      "bytes": 775953,
+      "sha256": "4fe51922f64e1f8e5cfefd85aa8b210da2a21809e63e3cf36a14bfe9a5bc5456",
+      "version": 1,
+      "role": "runtime"
+    },
+    {
       "id": "file.2432626b8ff06bbcc73f",
       "path": "src/godot-game/assets/audio/character.res",
-      "bytes": 2780612,
-      "sha256": "6a4beed7c7582e45c7cccce522718b9f017093b4da15785479da4d869c02dc8b",
+      "bytes": 2827654,
+      "sha256": "955de7e01617e96ceed0fe9b4da975195a898aa07843cd9a4a05828e20fcd783",
       "version": 1,
       "role": "runtime"
     },
@@ -442,8 +458,8 @@
     {
       "id": "file.29d175469419ee81ab10",
       "path": "src/godot-game/content/animation/work-special.json",
-      "bytes": 22656,
-      "sha256": "f15271a06ab2116ed2f23e70bf451a1dd24247fc737b25652ed8238f576e09fb",
+      "bytes": 22695,
+      "sha256": "58e1e60fe22339d3edca5c1dfb1c4465af31193cc9dc75a47459c463e1d338d0",
       "version": 1,
       "role": "runtime"
     },
@@ -458,8 +474,8 @@
     {
       "id": "file.90869c45582bc91eef7b",
       "path": "src/godot-game/content/audio/generated.json",
-      "bytes": 71477,
-      "sha256": "1580cb9a6c9d88dd959e21a349d17b51a3432a927f537fd6a5ac6cac42e1eef0",
+      "bytes": 72876,
+      "sha256": "575efa0853c0952feef459a00b076c82bae46f48b0040d95b3469d3a1ae29388",
       "version": 1,
       "role": "runtime"
     },
@@ -707,7 +723,7 @@
       "id": "file.b06c3bcbf43bbc4a501b",
       "path": "src/godot-game/content/packs/compatibility.json",
       "bytes": 1123,
-      "sha256": "b9f7352e6e04e804b3423ee3968bb7bbb246aa55717eb434a0b03a7bbe680cc0",
+      "sha256": "afdda81c983d2a75927d6136d95eae92b83b311e76455e37d6a7b6fd6a130aaa",
       "version": 1,
       "role": "runtime"
     },
@@ -730,8 +746,8 @@
     {
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
-      "bytes": 83897,
-      "sha256": "81b87b5d11a49d606d922ceba5268af50c94011e7c46f9408ecf443bb0be8c1e",
+      "bytes": 86381,
+      "sha256": "3536b5b2a7cb0434f1c0081fc26a97c7689bfec4953ec68463416b47b1c981fc",
       "version": 1,
       "role": "runtime"
     },
@@ -794,8 +810,8 @@
     {
       "id": "file.439290d849049e1308b4",
       "path": "src/godot-game/content/packs/text-data.json",
-      "bytes": 234231,
-      "sha256": "9753cd7f63b8719f176c9f635f141064a631058c2703b395630c0479fe1ca0d5",
+      "bytes": 234463,
+      "sha256": "9c100772b20531a21115c95d4b223c3b8fa16c4cab6cd5d5827f30c698e22e95",
       "version": 1,
       "role": "runtime"
     },
@@ -1018,8 +1034,8 @@
     {
       "id": "file.57335174ea304c11b999",
       "path": "src/godot-game/docs/README.md",
-      "bytes": 2683,
-      "sha256": "9e47e010fa83c29b372ecd018324519befaa900ee7e7390ecbefebdf0488078a",
+      "bytes": 5150,
+      "sha256": "96ff454ba68489293dc7a76d40ac0cb7ec0281ce9a1fa5b9916abdd6f38392ed",
       "version": 1,
       "role": "source-support"
     },
@@ -1067,7 +1083,7 @@
       "id": "file.8ad5f271f27a8b5b02f4",
       "path": "tools/phase4/required-cases.json",
       "bytes": 582588,
-      "sha256": "1002e2570a0f749a75f2e2983cdce0d0a5b69f1348b996f7ecb573021f48495e",
+      "sha256": "ef0b7b809b50d85c48d241add8564f95ecd990550f3d66a333fe17b68a5631e7",
       "version": 1,
       "role": "source-support"
     }
@@ -7224,10 +7240,12 @@
         "file.2432626b8ff06bbcc73f",
         "file.5b5a1f760dfad67e9e1e",
         "file.61f34176f16d195130ff",
+        "file.707b9779a6edee9dd680",
         "file.8650d8ba8a7e59e4c08a",
         "file.90869c45582bc91eef7b",
         "file.c0761264b172c09e69c9",
         "file.c61049f712c6d94fbb80",
+        "file.c7c365c388ea6832ba95",
         "file.ef56337b8e3e55d5d796",
         "file.f00c8c77aabc9e46c3d0"
       ],
