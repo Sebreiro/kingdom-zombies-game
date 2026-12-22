@@ -77,6 +77,8 @@ function killTree(child) {
   if (process.platform === 'win32') spawnSync('taskkill.exe', ['/PID',String(child.pid),'/T','/F'], {windowsHide:true,timeout:5000});
   else { try { process.kill(-child.pid, 'SIGKILL'); } catch {} }
 }
+// The limit only ends a hung helper: on a fully loaded machine PowerShell alone took more than 12 s to start.
+const INPUT_MILLISECONDS = 30000;
 function ownedInput(dispatch) {
   const heldKeys=new Set();
   let heldMouse=null;
@@ -134,7 +136,7 @@ function createSession(context, start = spawn) {
     const result = await command(windows ? 'powershell.exe' : '/bin/sh', windows
       ? ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'src/godot-game/tools/gameplay-checks/windows-input.ps1'), '-OwnedPid', String(game.pid), '-Action', action, '-X', String(x), '-Y', String(y), '-Key', String(key)]
       : [path.join(root, 'src/godot-game/tools/gameplay-checks/linux-input.sh'), String(game.pid), action, String(x), String(y), String(key)],
-      { cwd:root,env,watchChild:context.watchChild },context.budget?.(12000) ?? 12000);
+      { cwd:root,env,watchChild:context.watchChild },context.budget?.(INPUT_MILLISECONDS) ?? INPUT_MILLISECONDS);
     const acknowledgement = JSON.parse(result.stdout.trim());
     requireTrue(acknowledgement.pid === game.pid && acknowledgement.focused === true && acknowledgement.action === action, 'INPUT_ACKNOWLEDGEMENT');
     inputs.push(acknowledgement);
@@ -200,6 +202,12 @@ async function tracer(context, scenario, session, logStart = session.log.length)
     const menu = await observe('launch-menu'); requireTrue(menu.actors === 0 && menu.startFocused, 'LAUNCH_MENU');
     const key = name => process.platform === 'win32' ? { a:65,d:68,Left:37,Right:39,Escape:27,Enter:13,space:32,Tab:9,Shift_L:16,Up:38,Down:40 }[name] : name;
     const send = (action,name) => input(action,0,0,key(name));
+    // A survivor looks at the pointer and walks against its look only at the backward speed. So the pointer first goes
+    // to the outermost column of the window on the side of the travel, wherever the camera stands.
+    const walk = async name => {
+      await input('move',['a','Left'].includes(name) ? 0 : width-1,height/2);
+      await send('down',name);
+    };
     if (scenario === 'rendered.menu') {
       await input('move',menu.startX,menu.startY); await observe('start-hover-focus');
       await require('./menu-navigation.cjs').check(send,observe,requireTrue);
@@ -259,7 +267,7 @@ async function tracer(context, scenario, session, logStart = session.log.length)
       for (const [index,keys,direction] of [[0,['a'],-1],[1,['d'],1],[2,['Left'],-1],
         [3,['Right'],1],[4,['a','Left'],-1],[5,['d','Right'],1],
         [6,['a','Right'],0],[7,['Left','d'],0]]) {
-        for (const name of keys) await send('down',name);
+        for (const name of keys) await walk(name);
         const start = await observe('walk-start-' + index);
         const end = await observe(direction < 0 ? 'left-facing-' + index : 'right-facing-' + index, start.actor.ElapsedMilliseconds + 1000);
         const elapsed = end.actor.ElapsedMilliseconds - start.actor.ElapsedMilliseconds;
@@ -273,7 +281,7 @@ async function tracer(context, scenario, session, logStart = session.log.length)
         const stopped = await observe('stopped-' + index,release.actor.ElapsedMilliseconds + 100);
         requireTrue(stopped.direction === 0 && stopped.actor.PositionSubunits === release.actor.PositionSubunits, 'RELEASE_STOP');
       }
-      await send('down','d'); await send('down','d');
+      await walk('d'); await send('down','d');
       const repeat = await observe('repeat-held');
       const repeatEnd = await observe('repeat-end',repeat.actor.ElapsedMilliseconds + 1000);
       requireTrue(repeatEnd.actor.PositionSubunits-repeat.actor.PositionSubunits >= 2850 && repeatEnd.actor.PositionSubunits-repeat.actor.PositionSubunits <= 3150,'REPEAT_SPEED');
@@ -281,7 +289,7 @@ async function tracer(context, scenario, session, logStart = session.log.length)
       if (scenario === 'rendered.world') {
         const approach=await observe('building-approach');
         if(approach.actor.PositionSubunits>-6000) {
-          await send('down','a');
+          await walk('a');
           const retreat=await observe('building-retreat');
           await observe('building-ready',retreat.actor.ElapsedMilliseconds+Math.max(0,Math.ceil((retreat.actor.PositionSubunits+6000)/3)));
           await send('up','a');
@@ -289,7 +297,7 @@ async function tracer(context, scenario, session, logStart = session.log.length)
         // The stop at each portal face comes from 07-10's survivor barrier collision; this case runs only in the
         // phase-end selection (07-31), after 07-10 lands.
         const faces = portalFaces();
-        await send('down','d');
+        await walk('d');
         let state = await observe('world-start'), sample = 0;
         const deadline = walkDeadline(faces.right, state.actor.PositionSubunits);
         if (state.actor.PositionSubunits < 0) {
@@ -303,7 +311,7 @@ async function tracer(context, scenario, session, logStart = session.log.length)
         }
         await send('up','d'); const right = await observe('right-bound');
         requireTrue(right.actor.PositionSubunits===faces.right && right.actor.Facing===1,'RIGHT_CLAMP');
-        await send('down','a');
+        await walk('a');
         let left = await observe('inward-right');
         requireTrue(left.actor.PositionSubunits<faces.right,'RIGHT_INWARD');
         const leftDeadline=walkDeadline(faces.left, left.actor.PositionSubunits);
@@ -313,16 +321,16 @@ async function tracer(context, scenario, session, logStart = session.log.length)
         }
         await send('up','a'); const bound=await observe('left-bound');
         requireTrue(bound.actor.PositionSubunits===faces.left && bound.actor.Facing===-1,'LEFT_CLAMP');
-        await send('down','d'); const inward=await observe('inward-left');
+        await walk('d'); const inward=await observe('inward-left');
         requireTrue(inward.actor.PositionSubunits>faces.left,'LEFT_INWARD'); await send('up','d');
       }
     }
     const beforeRight=observations.at(-1);
-    await input('down', 0, 0, process.platform === 'win32' ? 68 : 'd'); await delay(1100);
+    await walk('d'); await delay(1100);
     const right = await observe('right-facing');
-    await input('up', 0, 0, process.platform === 'win32' ? 68 : 'd');
+    await send('up','d');
     requireTrue(right.actors === 1 && right.actor.ActorId === beforeRight.actor.ActorId && right.actor.PositionSubunits > beforeRight.actor.PositionSubunits && right.actor.Facing === 1 && right.inputEvents > initial.inputEvents && right.actor.ElapsedMilliseconds > beforeRight.actor.ElapsedMilliseconds, 'RIGHTWARD_NATIVE_COMMAND');
-    await send('down','a');
+    await walk('a');
     const leftFacing=await observe('left-facing');
     requireTrue(leftFacing.actor.Facing===-1 && leftFacing.actor.ActorId===right.actor.ActorId,'LEFT_FACING_NATIVE_COMMAND');
     await send('up','a');
@@ -381,7 +389,8 @@ function validateResources(context) {
     .map(name=>'foundation/'+name);
   const inspection=current?['inspection/Inspection.tscn','inspection/InspectionRoot.cs','assets/common/bow.png',
     'assets/ui/InspectionTheme.tres','assets/common/donor-kit.png','assets/ui/Fallback.ttf',
-    'assets/ui/LiberationSans.ttf','assets/ui/PerfectDOSVGA437.ttf','assets/characters/rig/icons.svg']:[];
+    'assets/ui/LiberationSans.ttf','assets/ui/PerfectDOSVGA437.ttf','assets/characters/rig/icons.svg',
+    'assets/characters/rig/arrow-stuck.svg']:[];
   const inputs=[project,...new Set([...Object.values(roles),...foundation,...inspection].map(file=>game+file)),
     'src/godot-game/tools/gameplay-checks/windows-input.ps1',
     'src/godot-game/tools/gameplay-checks/linux-input.sh'];

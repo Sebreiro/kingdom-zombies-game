@@ -315,7 +315,7 @@ async function orders(state) {
   // Three workers restore the 66 missing health in about 2 s, so the arrow is fired while the open order still
   // waits for its walking workers.
   const working = current(host);
-  const mid = await volley(state, host, wallId, 1, allWest(wall - 250), 'mid-repair shot');
+  const mid = await volley(state, host, wallId, 1, allWest(wall), 'mid-repair shot');
   convergences.push(await converge(state, peers, 'mid-repair arrow'));
   const closed = await solo.helpers.waitCamp(state, host, row => site(row, wallId)?.Order === null
     && site(row, wallId).Health === tier.maximumHealth, 'repair closed', {limitMs: 120_000});

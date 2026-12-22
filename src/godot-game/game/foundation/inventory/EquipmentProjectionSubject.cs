@@ -71,7 +71,10 @@ internal sealed class EquipmentProjectionSubject
     /// <summary>Gets who a body was; none for a living character.</summary>
     internal string? Survivor { get; init; }
 
-    /// <summary>Gets the stamina in percent in steps of 10, 0 only when it is empty; none for a corpse.</summary>
+    /// <summary>
+    /// Gets the stamina in percent as far as it shows: 100 less the public fatigue, so 100 for everything above half,
+    /// then 50 to 0 in steps of 10, and 0 only when it is empty; none for a corpse.
+    /// </summary>
     internal int? Stamina { get; init; }
 
     internal EquipmentProjectionLayer Left => Hand(slot: "left");

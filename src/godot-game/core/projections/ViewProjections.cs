@@ -150,7 +150,7 @@ internal static class ViewProjections
             EatAt = Showing(at: actor.EatAt, duration: RunPosture.EatMilliseconds, now: root.ElapsedMilliseconds),
             ReachAt = Showing(at: actor.ReachAt, duration: RunPosture.ReachMilliseconds,
                     now: root.ElapsedMilliseconds),
-            Stamina = StaminaStep(stamina: actor.Stamina, maximum: root.Definitions.MaximumStamina),
+            Fatigue = Fatigue(stamina: actor.Stamina, maximum: root.Definitions.MaximumStamina),
             actor.FlinchAt,
             ArrowReady = left is { DefinitionId: "IT-07" } && right is { DefinitionId: "IT-02" }
                     || right is { DefinitionId: "IT-07" } && left is { DefinitionId: "IT-02" },
@@ -184,10 +184,14 @@ internal static class ViewProjections
         return now - at < duration ? at : null;
     }
 
-    /// <summary>Gets the stamina in percent in steps of 10, rounded up so only an empty survivor shows 0.</summary>
-    private static int StaminaStep(decimal stamina, decimal maximum)
+    /// <summary>
+    /// Gets how tired a survivor looks to everybody: 0 above half the stamina, then 50 to 100 in steps of 10, and 100
+    /// only when it is empty. The stamina itself stays private to its controller.
+    /// </summary>
+    private static int Fatigue(decimal stamina, decimal maximum)
     {
-        return maximum > 0 ? 10 * (int)Math.Ceiling(d: Math.Clamp(value: stamina / maximum, min: 0, max: 1) * 10) : 0;
+        decimal share = maximum > 0 ? Math.Clamp(value: stamina / maximum, min: 0, max: 1) : 0;
+        return share > 0.5m ? 0 : 100 - 10 * (int)Math.Ceiling(d: share * 10);
     }
 
     private static void AddWindows(ImmutableArray<(string scope, long generation, long token, JsonElement header,

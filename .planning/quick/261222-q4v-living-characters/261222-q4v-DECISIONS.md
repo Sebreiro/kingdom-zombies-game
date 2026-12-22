@@ -113,3 +113,11 @@ Run: quick task started 2026-12-22 with "Work autonomously". Rule: docs/workflow
 - **Options:** end the blow | keep it
 - **Chosen:** keep the blow. A survivor that puts the bow away after a shot shows neither a blow nor a spit.
 - **Follow-up:** a computer that first sees the actor after the change shows the blow of the new hands
+
+## U-15: Other players see fatigue, not stamina
+- **Step:** 8, drivers and saved scenarios
+- **Kind:** design
+- **Question or problem:** the plan published `Stamina` in steps of 10 in every public actor row. `survivors.headless.lan-privacy` keeps stamina private to its controller and failed.
+- **Options:** excuse the coarse value in the test | publish only what an onlooker can see
+- **Chosen:** publish `Fatigue`: 0 while the stamina is above half, then 50 to 100 in steps of 10, and 100 only when it is empty. The test keeps its rule. The rig and the sound still read `EquipmentProjectionSubject.Stamina`, now 100 less the fatigue; both react only from half the stamina down, so nothing they show changes. The other new public fields (`DrawAt`, `DrawUntil`, `BagAt`, `BagOpen`, `EatAt`, `ReachAt`, `Impacts`) show a posture or a contact that everybody sees. They name no item, amount or container, so they break no privacy rule.
+- **Follow-up:** none

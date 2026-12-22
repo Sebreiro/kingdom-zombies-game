@@ -291,7 +291,13 @@ async function choose(state, peer, selector, button) {
   return click(state, peer, await control(peer, selector), button);
 }
 
+// Puts the pointer on the side a movement key leads to: a survivor walks against its look only at the backward speed.
+function look(state, peer, code) {
+  return render.look(state.input, peer, code);
+}
+
 async function moveUntil(state, peer, code, predicate, label, milliseconds = undefined) {
+  await look(state, peer, code);
   const before = last(peer).drawFrame;
   await press(state, peer, code, true);
   try { return await committed(peer, predicate, label, before, milliseconds); }
@@ -485,7 +491,8 @@ async function drag(state, peer, from, to, held = async () => null) {
 }
 
 module.exports = {open, close, reset, enter, join, menu, key, last, after, committed, focus, send, press, tap,
-  pointer, click, choose, control, named, title, within, actor, own, nearby, item, external, moveUntil, picture, finish,
-  stash, bagWindow, drag, settledView, copy, itemPress, pressMark, pressSince, explainPress, fixture: native.inject,
-  privacy: native.privacy, motionInterval: native.motionInterval, profileNames: native.profileNames};
+  pointer, look, click, choose, control, named, title, within, actor, own, nearby, item, external, moveUntil, picture,
+  finish, stash, bagWindow, drag, settledView, copy, itemPress, pressMark, pressSince, explainPress,
+  fixture: native.inject, privacy: native.privacy, motionInterval: native.motionInterval,
+  checkBackward: native.checkBackward, profileNames: native.profileNames};
 

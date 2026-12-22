@@ -62,7 +62,9 @@ internal static class FoundationAutomation
     /// then, for a survivors-action request only (including the camp kinds), a space and the sequence that request
     /// allocated. Every other request, including survivors-workspace, fixture-attack, fixture-structure-attack and
     /// spectator-proof-lethal requests, acks its own sequence alone.
-    /// An error thrown before Deliver returns (for example DRIVER_ACTION) leaves the request in place, with no ack.
+    /// An error thrown before Deliver returns (for example DRIVER_ACTION) leaves the request in place, with no ack. So
+    /// does a focus request for a control that is not there: a window draws its new controls later in the frame, and an
+    /// error here would end every frame before it can.
     /// </summary>
     internal static void Tick(Control root, MainThreadGateway gateway, FoundationCoordinator? coordinator)
     {
@@ -91,6 +93,12 @@ internal static class FoundationAutomation
         if (!StringComparer.Ordinal.Equals(x: request.GetProperty(propertyName: "nonce").GetString(), y: nonce))
         {
             throw new InvalidOperationException(message: "DRIVER_NONCE");
+        }
+
+        if (request.GetProperty(propertyName: "action").GetString() is "focus" && root.GetNodeOrNull<Control>(
+                path: request.GetProperty(propertyName: "control").GetString() ?? "") is null)
+        {
+            return;
         }
 
         long submitted = Deliver(root: root, request: request, gateway: gateway, coordinator: coordinator);
@@ -145,9 +153,9 @@ internal static class FoundationAutomation
             };
             Input.ParseInputEvent(@event: key);
         }
-        else if (action is "click-world")
+        else if (action is "click-world" or "point-world")
         {
-            ClickWorld(root: root, request: request, gateway: gateway);
+            PointWorld(root: root, request: request, gateway: gateway, click: action is "click-world");
         }
 #if DEBUG
         else if (DeliverFixture(action: action, request: request, coordinator: coordinator))
@@ -227,22 +235,31 @@ internal static class FoundationAutomation
     }
 #endif
 
-    private static void ClickWorld(Control root, JsonElement request, MainThreadGateway gateway)
+    /// <summary>
+    /// Moves the pointer to a point of the view and, for a click, presses or releases its left button there. The
+    /// events enter where the events of a real mouse enter, so a game without a window also keeps the pointer at that
+    /// point between requests.
+    /// </summary>
+    private static void PointWorld(Control root, JsonElement request, MainThreadGateway gateway, bool click)
     {
         gateway.RequireThread();
-        var point = new Vector2(x: request.GetProperty(propertyName: "x").GetSingle(),
+        Vector2 point = root.GetViewport().GetFinalTransform() * new Vector2(
+                x: request.GetProperty(propertyName: "x").GetSingle(),
                 y: request.GetProperty(propertyName: "y").GetSingle());
-        bool pressed = request.GetProperty(propertyName: "pressed").GetBoolean();
         using var movement = new InputEventMouseMotion { Position = point, GlobalPosition = point };
-        Viewport viewport = root.GetViewport();
-        viewport.PushInput(@event: movement, inLocalCoords: true);
-        using var click = new InputEventMouseButton
+        Input.ParseInputEvent(@event: movement);
+        if (!click)
+        {
+            return;
+        }
+
+        using var button = new InputEventMouseButton
         {
             Position = point,
             GlobalPosition = point,
             ButtonIndex = MouseButton.Left,
-            Pressed = pressed
+            Pressed = request.GetProperty(propertyName: "pressed").GetBoolean()
         };
-        viewport.PushInput(@event: click, inLocalCoords: true);
+        Input.ParseInputEvent(@event: button);
     }
 }

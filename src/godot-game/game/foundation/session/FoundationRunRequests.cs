@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Camp;
@@ -16,7 +17,26 @@ internal sealed class FoundationRunRequests
         _owner = owner;
     }
 
-    internal (long sequence, string kind, string status, bool replayed)? RunActionFeedback { get; set; }
+    /// <summary>Gets or sets the newest result; each one also joins <see cref="RecentReceipts"/>.</summary>
+    internal (long sequence, string kind, string status, bool replayed)? RunActionFeedback
+    {
+        get;
+        set
+        {
+            field = value;
+            RecentReceipts = value is { } receipt ? [.. RecentReceipts.TakeLast(count: 7), receipt] : [];
+        }
+    }
+
+    /// <summary>
+    /// Gets the last eight results, oldest first, for the diagnostics: several requests can finish between two frames,
+    /// and the newest result alone would hide the others.
+    /// </summary>
+    internal ImmutableArray<(long sequence, string kind, string status, bool replayed)> RecentReceipts
+    {
+        get;
+        private set;
+    } = [];
 
     /// <summary>
     /// Gets the newest result of a priced camp command (FoundationCampProtocol.ActionKinds): the camp window resolves

@@ -98,11 +98,11 @@ internal static class FoundationEquipmentProjection
         double? aimY = Number(data: data, field: "AimY");
         double? drawAt = Number(data: data, field: "DrawAt");
         double? drawUntil = Number(data: data, field: "DrawUntil");
-        int stamina = data.GetProperty(propertyName: "Stamina").GetInt32();
+        int fatigue = data.GetProperty(propertyName: "Fatigue").GetInt32();
         if (binding is not (JsonValueKind.String or JsonValueKind.Null)
                 || movement is not ("idle" or "walk" or "back" or "faster" or "jump") || aimX.HasValue != aimY.HasValue
                 || drawAt.HasValue != drawUntil.HasValue || drawAt.HasValue && (drawUntil <= drawAt || !aimX.HasValue)
-                || stamina is < 0 or > 100)
+                || fatigue is not (0 or 50 or 60 or 70 or 80 or 90 or 100))
         {
             throw new InvalidDataException(message: "RUN_APPEARANCE_ACTOR");
         }
@@ -122,7 +122,7 @@ internal static class FoundationEquipmentProjection
             EatAt = Number(data: data, field: "EatAt"),
             ReachAt = Number(data: data, field: "ReachAt"),
             Strike = data.GetProperty(propertyName: "Strike").GetInt32(),
-            Stamina = stamina,
+            Stamina = 100 - fatigue,
         };
     }
 

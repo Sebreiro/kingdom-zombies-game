@@ -114,6 +114,50 @@ function renderedGroup(t, exitCode = () => 0) {
 
 const cleanupRecord = state => path.join(state.directory, 'ordinary-cleanup.json');
 
+// A survivor walks against its look only at the backward speed, so every shared walk first moves the pointer.
+test('MoveUntil_EachDirection_PointerRestsOnTheTravelSideBeforeTheKey', async t => {
+  const directory = scratch(t), peer = fakePeer(directory, 'solo', 4100);
+  let events = 0;
+  writeDraw(peer, {inputEvents: events}, []);
+  const input = fakeInput(directory, (target, request) => {
+    if (request.action !== 'key') return;
+    events += 1;
+    writeDraw(target, {inputEvents: events, lastInput: {key: request.key, pressed: request.pressed},
+      survivors: {World: {}}}, []);
+  });
+  const state = {directory, nonce, peers: [peer], input};
+  for (const [code, x] of [[run.key.right, 1279], [run.key.left, 0]]) {
+    input.records.length = 0;
+    await run.moveUntil(state, peer, code, () => true, 'a committed draw');
+    assert.deepEqual(input.records.map(({action, x: column, key, pressed}) => ({action, column, key, pressed})), [
+      {action: 'pointer', column: x, key: undefined, pressed: undefined},
+      {action: 'key', column: undefined, key: code, pressed: true},
+      {action: 'key', column: undefined, key: code, pressed: false}]);
+  }
+});
+
+// Both kinds of driver compare the committed backward interval with the walking interval of the same load.
+test('CheckBackward_SpeedRatio_OnlyTwoThirdsPasses', () => {
+  for (const [walking, back] of [[3, 2], [2.4, 1.6]]) {
+    assert.doesNotThrow(() => native.checkBackward({speed: walking}, {speed: back}));
+  }
+  for (const back of [3, 2.1, 1.9, 5]) {
+    assert.throws(() => native.checkBackward({speed: 3}, {speed: back}), /two thirds of the walking speed/);
+  }
+});
+
+test('SoundsStarted_CountedStarts_ReturnOnlyTheNewNames', () => {
+  const row = (Started, ...Played) => ({sounds: {Started, Played}});
+  const {soundsStarted} = native;
+  assert.deepEqual(soundsStarted([]), []);
+  assert.deepEqual(soundsStarted([row(2, 'a:1', 'b:1')]), [], 'the base row is not news');
+  assert.deepEqual(soundsStarted([row(2, 'a:1', 'b:1'), row(2, 'a:1', 'b:1'), row(3, 'a:1', 'b:1', 'a:1')]), ['a:1'],
+    'a repeated name counts by its start');
+  assert.deepEqual(soundsStarted([row(1, 'a:1'), {}, row(3, 'a:1', 'b:1', 'c:1')]), ['b:1', 'c:1'],
+    'a row without sounds loses nothing');
+  assert.deepEqual(soundsStarted([row(9, 'x:1', 'y:1'), row(0), row(1, 'a:2')]), ['a:2'], 'a new run counts from zero');
+});
+
 test('Evidence_RenderedClose_ListsOnlyWrittenFiles', async t => {
   await t.test('successful rendered close writes every listed file', async t => {
     const state = renderedGroup(t);
@@ -853,6 +897,20 @@ test('Receipt_ExactKind_IgnoresInterleaved', async t => {
     assert.deepEqual(state.interleaved.map(entry => [entry.sequence, entry.kind, entry.awaiting, entry.relation]),
       [[4, 'workspace', 'place', 'before']]);
   });
+  await t.test('a receipt that a newer one hid in the same frame is found among the last receipts', async t => {
+    const {state, peer, before} = receiptFrames(t, [[1, 6, 'move', 'Accepted'], [2, 6, 'move', 'Accepted'],
+      [3, 8, 'move', 'Accepted']]);
+    const file = path.join(peer.directory, 'frames.ndjson');
+    const entry = (sequence, kind, status) => ({sequence, kind, status, replayed: false});
+    const list = [entry(6, 'move', 'Accepted'), entry(7, 'attack', 'EmptyAmmo'), entry(8, 'move', 'Accepted')];
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').trim().split('\n').map(line => JSON.parse(line))
+      .map(row => JSON.stringify({...row, runActions: row.frame < 3 ? list.slice(0, 1) : list}) + '\n').join(''));
+    const row = await native.receipt(state, peer, 'attack', before, 'attack receipt');
+    assert.deepEqual([row.frame, row.runAction], [3, list[1]]);
+    assert.deepEqual(state.interleaved.map(noted => [noted.sequence, noted.relation]), [[8, 'after']]);
+    await assert.rejects(native.receipt(state, peer, 'attack', row, 'next receipt', {ms: 300}), /SUBJECT_TIMEOUT/,
+      'the found row does not offer its own receipts again');
+  });
   await t.test('a replayed result or an earlier sequence is never the submitted request\'s receipt', async t => {
     const {state, peer, before} = receiptFrames(t, [[1, 4, 'select', 'Ready'], [2, 5, 'place', 'Applied', true],
       [3, 3, 'place', 'Applied']]);
@@ -1569,7 +1627,7 @@ test('LanScenarios_RepairRound4_KeepDrivenPeersUncoveredAndFocused', async t => 
   await t.test('walkers walk in turns by focused physical input while the others observe (R2b-4, D-49)', () => {
     const walk = scenarios.slice(scenarios.indexOf('async function walkers('), scenarios.indexOf('async function timed('));
     const order = ['for(const walker of state.peers)', 'await focus(state.input,walker)',
-      'r.nativeKey(state.outer,state.input,walker,68,true)', "'focused walker holds movement '",
+      'await r.look(state.input,walker,68)', 'r.nativeKey(state.outer,state.input,walker,68,true)', "'focused walker holds movement '",
       "'one second walk '", 'r.nativeKey(state.outer,state.input,walker,68,false)', "'WALK_TURN_SPEED '",
       "'WALK_TURN_OTHER_MOVED '", "'host accepted the stop of '", "'every peer sees '"];
     const at = order.map(text => walk.indexOf(text));
@@ -1721,7 +1779,7 @@ test('Choose_MissedMenuTaps_WalksTheMenuOnceMore', async t => {
     const meta = (key, value) => ({node: page, property: 'metadata/' + key, value, match: 'equal'});
     const broken = h14.steps.find(step => step.id === 'broken-equipped-preview');
     assert(broken.control.endsWith('/Slots/Animation/Select'));
-    assert.deepEqual(broken.checks, [meta('clip', 'strike_punch_none'), meta('time', 0), meta('layers', '')]);
+    assert.deepEqual(broken.checks, [meta('clip', 'strike_right_punch_a'), meta('time', 0), meta('layers', '')]);
     const before = h14.steps[h14.steps.indexOf(broken) - 1];
     assert.deepEqual(before.checks[0], meta('layers', ''), 'both hands are empty before the fallback strike');
     const guard = h14.steps.find(step => step.id === 'intrinsic-guard');
@@ -1882,7 +1940,7 @@ test('InspectionDriver_Budget_SumsSelectedCaseAllowances', async t => {
   });
 });
 
-// 07-31 Run 1 F11 to F13: a site's Health is public camp state (UA-13 bars), so it alone is excused from the scan.
+// 07-31 Run 1 F11 to F13: a site's Health is public camp state (UA-13 bars), so it is excused from the scan.
 test('Privacy_PublicSiteHealth_OnlyMemberExcused', () => {
   const row = world => ({survivors: {World: world}});
   const scan = world => /"(?:Stamp|Quantity|ItemId|RootTime|Quick|Health|Stamina)"/
@@ -1890,6 +1948,8 @@ test('Privacy_PublicSiteHealth_OnlyMemberExcused', () => {
   assert.equal(scan({Actors: [{Id: 'a'}], Sites: [{Id: 'right.wall.1', Health: 250, Maximum: 250}]}), false);
   assert.equal(scan({Actors: [{Id: 'a'}], Sites: [{Id: 'right.wall.1', Health: null}]}), false);
   assert.equal(scan({Actors: [{Id: 'a', Health: 100}], Sites: []}), true, 'actor health stays private');
+  assert.equal(scan({Actors: [{Id: 'a', Stamina: 50}], Sites: []}), true, 'actor stamina stays private');
+  assert.equal(scan({Actors: [{Id: 'a', Fatigue: 50}], Sites: []}), false, 'actor fatigue is public');
   assert.equal(scan({Actors: [], Sites: [{Id: 'right.wall.1', Health: 250, Stamp: 3}]}), true,
     'another private member inside a site is still found');
   assert.equal(scan({Actors: [], Loot: [{Health: 1}]}), true, 'a world without Sites is scanned whole');
