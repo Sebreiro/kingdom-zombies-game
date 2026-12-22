@@ -10,12 +10,17 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const inspection = require('./campaign-inspection.cjs');
-const {matches} = require('../../tools/asset-pipeline/rendered-contracts.cjs');
+const survivors = require('./survivors-inspection.cjs');
+const handoff = require('../../tools/asset-pipeline/handoff.json')['8'];
+const {loadCatalog, select} = require('../../tools/game-tests/catalog.cjs');
+const {groupLimit, limitMarginMs, maximumBudgetMs} = require('../../tools/game-tests/scenario-group.cjs');
 
 const repository = path.resolve(__dirname, '../../../..');
 const gameRoot = path.join(repository, 'src/godot-game/game');
 const world = 'UIH.WORLD-ITEM-PREVIEW.';
+const map = 'UIH.UI-FIXTURE-PREVIEW.';
 const worldFile = 'content/fixtures/world-states.json';
+const mapFile = 'content/ui/map-spectator-warnings.json';
 const atlas = 'assets/equipment/items-11-24.png';
 const sha256 = data => crypto.createHash('sha256').update(data).digest('hex');
 const authored = file => JSON.parse(fs.readFileSync(path.join(gameRoot, file), 'utf8'));
@@ -35,7 +40,8 @@ function sourceFile(name) {
 function checkout(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-campaign-drivers-'));
   t.after(() => fs.rmSync(root, {recursive: true, force: true}));
-  for (const [file, target] of [[worldFile, 'src/godot-game/game'], [atlas, 'prepared']]) {
+  for (const [file, target] of [[worldFile, 'src/godot-game/game'], [mapFile, 'src/godot-game/game'],
+    [atlas, 'prepared']]) {
     fs.mkdirSync(path.dirname(path.join(root, target, file)), {recursive: true});
     fs.copyFileSync(path.join(gameRoot, file), path.join(root, target, file));
   }
@@ -44,7 +50,8 @@ function checkout(t) {
 
 const categories = ['Characters', 'Items', 'Buildings/world', 'UI', 'Data/text', 'Audio', 'Register', 'Known issues'];
 const menuOf = node => node.endsWith('/Navigation/Category') ? categories : node.endsWith('/Choices/Zoom')
-  ? ['1x', '2x', '4x', '8x'] : [];
+  ? ['1x', '2x', '4x', '8x'] : node.endsWith('/InspectionControls/State')
+    ? authored(mapFile).samples.map(sample => sample.id) : [];
 
 // A session that records what a driver sends. A menu offers `menuOf` its node; its choice follows the Down taps.
 function mockedSession(events, checkpoint) {
@@ -71,7 +78,11 @@ function mockedSession(events, checkpoint) {
       return {id: step.id, input: file('.json'), draw: file('-draw.json'), image: file('.png')};
     },
     async inspect(reads) {
+      // requireColumn reads sizes and positions; the control column lies left of the library.
+      const vector = values => ({type: 5, values});
       return {values: reads.map(({node, property}) => ({value: property === 'selected' ? menus.get(node) ?? 0
+        : property === 'size' ? vector(node.endsWith('/Surface') ? [697, 290] : [100, 40])
+        : property === 'position' ? vector(node.endsWith('/ResourcePreview/Art') ? [280, 8] : [0, 0])
         : menuOf(node)[Number(/^popup\/item_(\d+)\/text$/.exec(property)?.[1])] ?? null}))};
     },
     async restore(item, steps, invocation, lifetime) {
@@ -272,4 +283,138 @@ test('WorldRecipes_PresenterSources_NameTheObservedNodes', async t => {
       assert(source.includes(text), text);
     }
   });
+});
+
+// The map rows.
+const mapRecipe = (t, suffix) => inspection.recipes.get(map + suffix)(inspectionState(checkout(t)));
+const mapSuffixes = ['empty', 'loading', 'error', 'partial', 'overflow', 'long-text'];
+
+test('MapRecipes_AuthoredSamples_ExpectTheirOwnTexts', async t => {
+  const {id: document, samples, backstops} = authored(mapFile);
+  // Players, known portals and defences of each sample, counted by hand in the authored file.
+  const markers = {empty: [0, 0, 0], loading: [0, 0, 0], error: [4, 2, 2], partial: [2, 2, 2], overflow: [4, 2, 2],
+    'long-text': [4, 2, 2]};
+  for (const suffix of mapSuffixes) {
+    await t.test(suffix + ' opens UI-20 and shows its own sample', async () => {
+      const sample = samples.find(entry => entry.id === backstops[map + suffix]);
+      const {stimulus, steps, cleanup} = await mapRecipe(t, suffix);
+      assert.equal(sample.id, 'fixture.' + suffix);
+      assert.deepEqual(stimulus, {path: mapFile, sha256: sha256(fs.readFileSync(path.join(gameRoot, mapFile))),
+        sample: sample.id, resource: 'UI-20'});
+      assert.equal(cleanup, undefined);
+      assert.deepEqual(steps.map(step => step.id), ['open-map-resource', 'show-' + suffix,
+        ...(suffix === 'overflow' ? ['scroll-to-the-map-end'] : [])]);
+      const [opened, {checks}] = steps;
+      assert.equal(value(opened.checks, '/Summary/ResourceId', 'text'), 'UI-20');
+      assert.deepEqual(opened.checks.filter(check => check.match === 'field').map(check => [check.key, check.value]),
+        [['controller', 'CampLayouts'], ['fixture', document], ['id', 'UI-20']]);
+      assert.equal(value(checks, '/Surface/Map', 'metadata/resource_id'), sample.id);
+      assert.equal(value(checks, '/Content/Status', 'text'), sample.reason);
+      assert.equal(value(checks, '/Content/Status', 'autowrap_mode'), 3);
+      assert.equal(value(checks, '/Content/Scope', 'text'), 'Layout example · shared explored map · world continues');
+      const [from, to] = suffix === 'empty' ? [0, 0] : [-120, 120];
+      assert.equal(value(checks, '/Content/Legend', 'text'), 'Shared explored ' + from + ' to ' + to
+        + ' · Dark: unexplored · Portal: active/destroyed · Defense · P1–P4 number/name/shape');
+      assert.deepEqual(['players', 'portals', 'defenses'].map(kind => {
+        const count = checks.find(check => check.node.endsWith('/Content/' + kind));
+        assert.deepEqual([count.match, count.childClass], ['child-count', 'Label']);
+        return count.value;
+      }), markers[suffix]);
+      const alone = checks.some(check => check.value === 'No living teammate available to follow.');
+      assert.equal(alone, markers[suffix][0] === 0);
+    });
+  }
+  await t.test('the sample is chosen in the selector of the presenter and overflow wheels to the map end', async () => {
+    const events = [];
+    await inspection.cases['asset-pipeline.' + map + 'overflow'](inspectionState(checkout(t), mockedSession(events)));
+    assert.deepEqual(typed(events), ['UI-20']);
+    const chosen = events.findIndex(([, node]) => String(node).endsWith('/Surface/InspectionControls/State'));
+    const taps = events.slice(chosen + 1, events.findIndex(([, id]) => id === 'scroll-to-the-map-end'));
+    assert.deepEqual(taps, [...samples.slice(0, samples.findIndex(entry => entry.id === 'fixture.overflow') + 1)
+      .map(() => ['tap', 40]), ['tap', 13]]);
+    const [[, target, options], ...others] = events.filter(([kind]) => kind === 'wheel');
+    assert.equal(others.length, 0);
+    assert.match(target, /\/Surface\/Map\/Scroll\/Content\/Transfer$/);
+    assert(target.startsWith(options.over + '/') && options.over.startsWith(options.pan + '/'));
+    const {steps: [,, end]} = await mapRecipe(t, 'overflow');
+    assert.equal(value(end.checks, '/Content/Transfer', 'text'),
+      samples.find(entry => entry.id === 'fixture.overflow').succession);
+    assert(has(end.checks, '/Map/Scroll', 'positive-count'));
+  });
+  await t.test('the presenter names the nodes and writes the texts', () => {
+    const source = ['CampMapView.cs', 'CampWidgets.cs', 'ResourceView.cs', 'ResourceLibrary.cs'].map(sourceFile)
+      .join('\n');
+    for (const name of ['ResourcePreview', 'Art', 'LibraryScroll', 'Surface', 'InspectionControls', 'State', 'Map',
+      'Scroll', 'Content', 'Scope', 'Status', 'Legend', 'Follow', 'Previous', 'Next', 'Transfer']) {
+      assert(source.includes('Name = "' + name + '"') || source.includes('name: "' + name + '"'), name);
+    }
+    for (const text of ['new[] { "portals", "defenses", "players" }', 'new VBoxContainer { Name = key }',
+      '"Layout example · shared explored map · world continues"', '"Shared explored "', '" to "',
+      '" · Dark: unexplored · Portal: active/destroyed · Defense · P1–P4 number/name/shape"',
+      '"No living teammate available to follow."', 'AutowrapMode = TextServer.AutowrapMode.WordSmart',
+      '"UI-20" => id.StartsWith(value: "map."', '_camp is not null ? "CampLayouts"', 'SetMeta(name: "ui_library"',
+      'panel.SetMeta(name: "resource_id", value: Text(value: state, key: "id"))',
+      'name: "Status", text: Text(value: state, key: "reason")',
+      'name: "Transfer", text: Text(value: state, key: "succession")']) {
+      assert(source.includes(text), text);
+    }
+  });
+});
+
+test('MapRecipes_AmbiguousOrMissingBackstop_Rejected', async t => {
+  const id = map + 'partial';
+  const varied = change => {
+    const root = checkout(t), file = path.join(root, 'src/godot-game/game', mapFile);
+    const document = JSON.parse(fs.readFileSync(file, 'utf8'));
+    change(document);
+    fs.writeFileSync(file, JSON.stringify(document));
+    return inspectionState(root);
+  };
+  for (const [name, change] of [
+    ['a missing row', document => delete document.backstops[id]],
+    ['a sample that does not exist', document => { document.backstops[id] = 'fixture.none'; }],
+    ['a sample of two rows', document => { document.backstops[id] = 'fixture.error'; }],
+    ['a sample ID that occurs twice', document => { document.samples.at(-1).id = 'fixture.partial'; }],
+  ]) {
+    await t.test(name, async () => {
+      await assert.rejects(inspection.recipes.get(id)(varied(change)),
+        {message: 'INSPECTION_MAP_BACKSTOP ' + id});
+    });
+  }
+  await t.test('a row that needs the sample the resource opened with first shows the next one', async () => {
+    const {steps} = await inspection.recipes.get(id)(varied(document => {
+      delete document.backstops[map + 'populated'];
+      document.backstops[id] = 'map.minimap';
+    }));
+    assert.deepEqual(steps.map(step => step.id), ['open-map-resource', 'show-next-sample', 'show-partial']);
+    assert.equal(value(steps[1].checks, '/Surface/Map', 'metadata/resource_id'), 'fixture.empty');
+  });
+});
+
+test('CampaignInspection_Handoff8_ExportsExactElevenCasesAndLifecycle', () => {
+  const expected = handoff.map(id => 'asset-pipeline.' + id);
+  assert.equal(expected.length, 11);
+  assert.deepEqual(Object.keys(inspection.cases), expected);
+  assert.deepEqual([...inspection.recipes.keys()], handoff);
+  assert.deepEqual(select(loadCatalog(repository), {mode: 'group', value: 'campaign.inspection'}).selected
+    .map(row => row.id), expected);
+  assert.equal(inspection.close, survivors.close);
+  assert.equal(inspection.reset, survivors.reset);
+  const source = fs.readFileSync(path.join(__dirname, 'campaign-inspection.cjs'), 'utf8');
+  assert.match(source, /processes\.timeBudget\(budgetMs\(context\.selectedCases\), controller\.signal\)/);
+  assert.match(source, /assert\.deepEqual\(\[\.\.\.recipes\.keys\(\)\], handoff, /);
+});
+
+test('CampaignInspection_Budget_SumsSelectedCaseAllowances', () => {
+  const ids = handoff.map(id => 'asset-pipeline.' + id);
+  const whole = inspection.budgetMs(ids);
+  assert.equal(whole, 1_270_000);
+  assert(whole <= maximumBudgetMs);
+  assert.equal(groupLimit(inspection, ids), whole + limitMarginMs);
+  assert.equal(inspection.budgetMs(['asset-pipeline.' + map + 'error']), 155_000);
+  assert.equal(inspection.budgetMs(['asset-pipeline.' + world + 'overflow']), 210_000);
+  for (const id of [world + 'populated', map + 'populated', 'UIH.UI-FORMS-CONTROLS.error']) {
+    assert.throws(() => inspection.budgetMs(['asset-pipeline.' + id]), /INSPECTION_BUDGET_CASE/);
+  }
+  assert.throws(() => inspection.budgetMs([]), /INSPECTION_BUDGET_SELECTION/);
 });

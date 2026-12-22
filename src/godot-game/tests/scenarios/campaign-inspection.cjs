@@ -15,17 +15,19 @@ const {hash} = require('../../tools/asset-pipeline/content.cjs');
 const contracts = require('../../tools/asset-pipeline/rendered-contracts.cjs');
 const processes = require('../../tools/asset-pipeline/rendered-process.cjs');
 const desktop = require('../../tools/gameplay-checks/rendered.cjs');
-const {close, reset, fixture} = require('./survivors-inspection.cjs');
+const {close, reset, fixture, requireColumn} = require('./survivors-inspection.cjs');
 
 const recipes = new Map();
 // close and reset read the cleanup record under this name.
 const recordName = 'inspection-cleanup.json';
 const worldFamily = 'UIH.WORLD-ITEM-PREVIEW.';
+const mapFamily = 'UIH.UI-FIXTURE-PREVIEW.';
 
 // The allowances of camp-inspection.cjs: 85 s for a row of up to two steps and 140 s for a longer one. The error row
 // has two steps but types two IDs, one of them 15 characters long, so it sends as many inputs as a longer row.
-const caseAllowanceMs = {[worldFamily + 'error']: 140_000, [worldFamily + 'overflow']: 140_000};
-const familyAllowanceMs = {[worldFamily]: 85_000};
+const caseAllowanceMs = {[worldFamily + 'error']: 140_000, [worldFamily + 'overflow']: 140_000,
+  [mapFamily + 'overflow']: 140_000};
+const familyAllowanceMs = {[worldFamily]: 85_000, [mapFamily]: 85_000};
 const sessionAllowanceMs = 60_000;
 const resetAllowanceMs = 10_000;
 
@@ -267,5 +269,76 @@ worldRow('long-text', state => {
   return {changed: variant.identity, cleanup: variant.restore, steps: [step]};
 });
 
-module.exports = {open, close, reset, budgetMs, recipes,
-  cases: Object.fromEntries([...recipes.keys()].map(id => ['asset-pipeline.' + id, state => perform(state, id)]))};
+// The map samples. They are authored pictures of the hub: some still name a warning the game no longer has, and they
+// prove nothing about the game. UI-20 opens with the first `map.` sample (ResourceLibrary.UiSampleMatches); only the
+// presenter's own selector lists the others (CampMapView.MapControls).
+const mapFile = 'content/ui/map-spectator-warnings.json';
+const mapResource = 'UI-20';
+const libraryScroll = current + '/ResourcePreview/Art/LibraryScroll';
+const library = libraryScroll + '/Surface';
+const mapSelector = library + '/InspectionControls/State';
+const mapPanel = library + '/Map';
+const mapScroll = mapPanel + '/Scroll';
+const mapContent = mapScroll + '/Content';
+const openedLibrary = (key, value) =>
+  ({node: library, property: 'metadata/ui_library', key, value, match: 'field'});
+const labels = (node, count) => ({node, property: null, childClass: 'Label', value: count, match: 'child-count'});
+
+// The one authored sample of a row.
+function mapSample(root, legacyId) {
+  const bytes = fs.readFileSync(path.join(root, 'src/godot-game/game', mapFile));
+  const {id, samples, backstops} = JSON.parse(bytes.toString('utf8'));
+  const wanted = Object.hasOwn(backstops, legacyId) ? backstops[legacyId] : null;
+  const matches = samples.filter(entry => entry.id === wanted);
+  const rows = Object.values(backstops).filter(entry => entry === wanted);
+  assert(matches.length === 1 && rows.length === 1, 'INSPECTION_MAP_BACKSTOP ' + legacyId);
+  return {sample: matches[0], samples, document: id, bytes};
+}
+
+const mapOption = (id, sample, checks) => ({id, control: mapSelector,
+  checks: [check(mapPanel, 'metadata/resource_id', sample.id), ...checks], async drive(driver) {
+    await requireColumn(this.owner, {library: true});
+    await choose(driver, this.owner, mapSelector, sample.id, libraryScroll);
+  }});
+
+// Choosing the sample that the resource opened with changes nothing, so such a row first shows the next one.
+function leaveFirst(samples, sample) {
+  if (samples.find(entry => entry.id.startsWith('map.')).id !== sample.id) return [];
+  return [mapOption('show-next-sample', samples[(samples.indexOf(sample) + 1) % samples.length], [])];
+}
+
+// CampMapView writes the texts: MapView the scope and the reason, MapTerrain the legend, MapMarkers one label for each
+// known portal, each defence and each player, and Spectator the follow line. Label.autowrap_mode 3 is WordSmart.
+const mapChecks = sample => [
+  text(mapContent + '/Scope', 'Layout example · shared explored map · world continues'),
+  text(mapContent + '/Status', sample.reason), check(mapContent + '/Status', 'autowrap_mode', 3),
+  text(mapContent + '/Legend', 'Shared explored ' + sample.exploredFrom + ' to ' + sample.exploredTo
+    + ' · Dark: unexplored · Portal: active/destroyed · Defense · P1–P4 number/name/shape'),
+  labels(mapContent + '/players', sample.players.length),
+  labels(mapContent + '/portals', sample.portals.filter(portal => portal.known).length),
+  labels(mapContent + '/defenses', sample.defenses.length),
+  ...(sample.players.length ? [] : [text(mapContent + '/Follow', 'No living teammate available to follow.'),
+    check(mapContent + '/Previous', 'disabled', true), check(mapContent + '/Next', 'disabled', true)]),
+];
+
+// The wheel over the map moves its own scroll container first and then the library around it, down to the last line of
+// the map, which Spectator writes.
+const mapEnd = sample => ({id: 'scroll-to-the-map-end', control: mapScroll, checks: [
+  positive(mapScroll, 'scroll_vertical'), text(mapContent + '/Transfer', sample.succession)],
+drive: driver => driver.wheel(mapContent + '/Transfer', {over: mapScroll, pan: libraryScroll})});
+
+for (const suffix of ['empty', 'loading', 'error', 'partial', 'overflow', 'long-text']) {
+  recipes.set(mapFamily + suffix, async state => {
+    const {sample, samples, document, bytes} = mapSample(state.root, mapFamily + suffix);
+    return {stimulus: {path: mapFile, sha256: hash(bytes), sample: sample.id, resource: mapResource}, steps: [
+      resourceStep('open-map-resource', 'UI', mapResource, [openedLibrary('controller', 'CampLayouts'),
+        openedLibrary('fixture', document), openedLibrary('id', mapResource)]),
+      ...leaveFirst(samples, sample), mapOption('show-' + suffix, sample, mapChecks(sample)),
+      ...(suffix === 'overflow' ? [mapEnd(sample)] : [])]};
+  });
+}
+
+assert.deepEqual([...recipes.keys()], handoff, 'exact campaign hand-off recipes');
+
+module.exports = {open, close, reset, budgetMs, recipes, mapSample,
+  cases: Object.fromEntries(handoff.map(id => ['asset-pipeline.' + id, state => perform(state, id)]))};
