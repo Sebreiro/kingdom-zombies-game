@@ -145,3 +145,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** change the pins to the new exact values; leave the map key out of the controls line
 - **Chosen:** Change the pins to the new exact values in the plan that changes each text: the controls line in the headless driver and in the camp driver self-tests, and the count of required texts in `CampCopyTests`. They stay exact checks. This extends the list of U-15.
 - **Follow-up:** #36 changes the same line; keep one version when `dev` is merged
+
+## U-19: The protocol number pinned in a test
+- **Step:** plan (pattern map)
+- **Kind:** verification
+- **Question or problem:** The campaign changes the LAN message format, so the protocol number rises. `CampWireTests` pins the current number and the refusal of the previous one, and U-15 does not list it.
+- **Options:** raise both numbers in the test; keep the old protocol number
+- **Chosen:** The wire format plan raises the pinned number and the refused previous number together. The test still proves that peers with different versions are refused. This extends the list of U-15.
+- **Follow-up:** #36 also raises the number; take the next free one when `dev` is merged
