@@ -144,33 +144,33 @@
     },
     {
       "path": "src/godot-game/content/packs/bodies-a.json",
-      "bytes": 21192,
-      "sha256": "1370e6869e653f123405aaa529a3df053e102f9cd31bf5c178e5fe35223e6371"
+      "bytes": 26017,
+      "sha256": "551d84ac374fd46d12bfc40f548ec1efd7aa74b29250cf156b98a9cab804ca47"
     },
     {
       "path": "src/godot-game/content/packs/bodies-b.json",
-      "bytes": 21202,
-      "sha256": "a70925cd8eb10ee572a8af5d09c0ae3bbf43667e65862f2c4c583309396e0b98"
+      "bytes": 26025,
+      "sha256": "08aa2fd1c1e966a7533c357506677e5a9e1da1bbcfe4a73cafb7812ac7608dbb"
     },
     {
       "path": "src/godot-game/content/packs/bodies-c.json",
-      "bytes": 14273,
-      "sha256": "9edb97cbd86f196b40f6e87c685d74364222639406e4e7fb26c9f65d2dabca91"
+      "bytes": 17499,
+      "sha256": "d63f2ddf483dc4ed4340972e36b3b7f902d13ccc375c8afea48b40f7f0110317"
     },
     {
       "path": "src/godot-game/content/animation/fits-a.json",
-      "bytes": 8462,
-      "sha256": "c0a3eed10dc35866776999d099be347a9954e25316e926318575b039fa6f3e7e"
+      "bytes": 8821,
+      "sha256": "f349279f3b4d4bce1996586c13ae872549d8a37fe10ea365fd8f2168775f819f"
     },
     {
       "path": "src/godot-game/content/animation/locomotion-melee.json",
-      "bytes": 5111,
-      "sha256": "1d5328a21fda24ecd68d8e2c9812eeb86ea071a594e433def68ba06017ebd397"
+      "bytes": 8657,
+      "sha256": "1389095165f2c674749a268df1eaff8ed115b3b1c91691b3fe61ef227fd9126f"
     },
     {
       "path": "src/godot-game/content/animation/bow.json",
-      "bytes": 2033,
-      "sha256": "2b33f829b6b28eae2fe84aeb836802699b862b4fcef9f69cd90ce6f5e2e2a50e"
+      "bytes": 2736,
+      "sha256": "f9a8127a74d242d5802c35f28c4a4248a3878894f283f5a891cadff0f642335d"
     },
     {
       "path": "src/godot-game/content/animation/work-special.json",
@@ -280,10 +280,10 @@
     },
     {
       "path": "src/godot-game/docs/README.md",
-      "bytes": 2683,
-      "sha256": "9e47e010fa83c29b372ecd018324519befaa900ee7e7390ecbefebdf0488078a",
+      "bytes": 5150,
+      "sha256": "96ff454ba68489293dc7a76d40ac0cb7ec0281ce9a1fa5b9916abdd6f38392ed",
       "encoding": "UTF-8",
-      "text": "# Godot integration reference\n\nThe existing Godot launch target composes Core and service ports. Its small native proof scene exercises engine-owned construction, resources, exported values, generated partials, signals, main-thread access and repeated teardown. These are development proofs; menus, movement and LAN remain later-phase work.\n\n[Project](../KingdomZombies.csproj) · [Native fixture](../proofs/ProofScene.cs) · [Code index](../../../../docs/code/README.md)\n\n## Resource inspection\n\nThe Godot project contains production resources and inspection fixtures. The ordinary project launch opens Foundation for solo and LAN. The Windows inspection export opens the resource hub through the `asset_inspection` feature.\n\nFor source inspection, run `inspection/Inspection.tscn` as the current scene. In a portable Windows folder, launch `KingdomZombies.exe` beside `KingdomZombies.pck` and `data_KingdomZombies_windows_x86_64`. Close the window and relaunch the same executable to repeat an inspection.\n\nUse Characters, Items, Buildings/world, UI, Data/text or Audio. Register lists all 180 required IDs. The summary shows the current ID, name and status. Use **Show details** and **Copy details** to capture exact resource information. For a missing resource, record its ID, path, field and reason, open a valid sibling and use **Recheck resources** after restoring the missing bytes.\n\nIn Data/text, DT-18 opens the designer fields, DT-19–DT-23 open the production libraries, DT-26 lists the saved fixtures and DT-27 opens the Windows guides. TXT-01 provides the English catalog and TXT-02 provides expanded text for inspection. [Content index](../content/pack-index.json) · [English catalog](../content/text/en.json) · [Delivery crosswalk](../content/packs/delivery.json) · [Designer fields](../content/packs/text-data.json)\n\nThe portability receipt records the headless package result. Phase 4's focused Windows review records the final appearance, input, readability and listening evidence. Linux execution follows separate platform verification.\n\n## Reference declaration\n\nThe two direct production references implement composition. Godot SDK packages supply engine APIs. The separate analyzer build edge must retain both metadata values.\n\n```project-policy\n{\"project\":\"src/godot-game/game/KingdomZombies.csproj\",\"productionReferences\":[\"src/godot-game/core/KingdomZombies.Core.csproj\",\"src/godot-game/multiplayer-abstractions/KingdomZombies.Multiplayer.Abstractions.csproj\"],\"inspectionReferences\":[],\"analyzerReference\":{\"path\":\"src/godot-game/tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj\",\"OutputItemType\":\"Analyzer\",\"ReferenceOutputAssembly\":\"false\"}}\n```\n"
+      "text": "# Godot integration reference\n\nThe existing Godot launch target composes Core and service ports. Its small native proof scene exercises engine-owned construction, resources, exported values, generated partials, signals, main-thread access and repeated teardown. These are development proofs; menus, movement and LAN remain later-phase work.\n\n[Project](../KingdomZombies.csproj) · [Native fixture](../proofs/ProofScene.cs) · [Code index](../../../../docs/code/README.md)\n\n## Resource inspection\n\nThe Godot project contains production resources and inspection fixtures. The ordinary project launch opens Foundation for solo and LAN. The Windows inspection export opens the resource hub through the `asset_inspection` feature.\n\nFor source inspection, run `inspection/Inspection.tscn` as the current scene. In a portable Windows folder, launch `KingdomZombies.exe` beside `KingdomZombies.pck` and `data_KingdomZombies_windows_x86_64`. Close the window and relaunch the same executable to repeat an inspection.\n\nUse Characters, Items, Buildings/world, UI, Data/text or Audio. Register lists all 180 required IDs. The summary shows the current ID, name and status. Use **Show details** and **Copy details** to capture exact resource information. For a missing resource, record its ID, path, field and reason, open a valid sibling and use **Recheck resources** after restoring the missing bytes.\n\nIn Data/text, DT-18 opens the designer fields, DT-19–DT-23 open the production libraries, DT-26 lists the saved fixtures and DT-27 opens the Windows guides. TXT-01 provides the English catalog and TXT-02 provides expanded text for inspection. [Content index](../content/pack-index.json) · [English catalog](../content/text/en.json) · [Delivery crosswalk](../content/packs/delivery.json) · [Designer fields](../content/packs/text-data.json)\n\nThe portability receipt records the headless package result. Phase 4's focused Windows review records the final appearance, input, readability and listening evidence. Linux execution follows separate platform verification.\n\n## Sound\n\nTwo players share the `Effects` bus. [CampAudioPlayer](../foundation/camp/audio/CampAudioPlayer.cs) plays the recorded cues of the camp, the buildings and the interface. [GameSound](../foundation/sound/players/GameSound.cs) plays the generated sounds of the characters, the music and the outdoor beds, which the [character-audio tool](../../tools/character-audio/docs/README.md) makes.\n\n1. `RootScene` gives each drawn frame to `GameSound`: the projected characters, the beats of the drawn motion (steps, take-offs, landings, turns), the public world and the middle of the view.\n2. [CharacterSounds](../foundation/sound/characters/CharacterSounds.cs) compares the frame with the last one and decides which sounds start. It uses only public state, so every computer in a session hears the same actions. After a join, a resync or a jump in time it stays silent instead of playing what already happened.\n3. [SoundVoices](../foundation/sound/characters/SoundVoices.cs) keeps the limits of specification section 13.4: 24 gameplay sounds at once, the camp cues included, and four of the same effect. Damage and shots come before attacks, attacks before steps, steps before cloth; the local survivor and near characters come first. When camp cues need room, the least important character sounds end.\n4. [MusicDirector](../foundation/sound/music/MusicDirector.cs) chooses the piece of music (day, night or danger) and the outdoor bed (day or night) and cross-fades between them. The start menu plays the night piece without an outdoor bed.\n\nThe listener is the middle of the view. A sound fades with the distance and is silent one and a half screens away; [SoundSpace](../foundation/sound/characters/SoundSpace.cs) holds the curve. The local survivor's own sounds always play in the middle at full volume.\n\n[SoundHands](../foundation/sound/characters/SoundHands.cs) says which hand strikes and when the blow lands. It must agree with the drawn strike in [RigStrike](../foundation/rig/RigStrike.cs).\n\n[SoundBuses](../foundation/sound/SoundBuses.cs) creates the buses `Effects`, `Ambience` and `Music` under `Master`, applies the volumes from the sound settings and puts a limiter at the end of `Master`.\n\nThe diagnostics of a test run have a `sounds` record: the last 32 character sounds as `cue:actor`, how many started and how many play, the wanted and the sounding pieces of music with their gains, and the sounding outdoor beds. It works in a headless run too.\n\n## Reference declaration\n\nThe two direct production references implement composition. Godot SDK packages supply engine APIs. The separate analyzer build edge must retain both metadata values.\n\n```project-policy\n{\"project\":\"src/godot-game/game/KingdomZombies.csproj\",\"productionReferences\":[\"src/godot-game/core/KingdomZombies.Core.csproj\",\"src/godot-game/multiplayer-abstractions/KingdomZombies.Multiplayer.Abstractions.csproj\"],\"inspectionReferences\":[],\"analyzerReference\":{\"path\":\"src/godot-game/tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj\",\"OutputItemType\":\"Analyzer\",\"ReferenceOutputAssembly\":\"false\"}}\n```\n"
     }
   ],
   "application": {
