@@ -69,7 +69,6 @@ public sealed class SurvivorsFacingTests
         landed.JumpStartedAt.ShouldBeNull();
     }
 
-
     /// <summary>The predicted motion slices equal the real motion for every look, direction, sprint and jump.</summary>
     [Fact]
     public void Trace_EveryLook_MatchesAdvance()

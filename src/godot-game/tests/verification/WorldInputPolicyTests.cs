@@ -51,6 +51,34 @@ public sealed class WorldInputPolicyTests
         Next(motion: motion, direction: 1, offset: -5000).ShouldBe(expected: (1, false, -1));
     }
 
+    /// <summary>
+    /// A strike close to the survivor turns it on the host, so the look takes the same side and the pointer decides
+    /// again right after. Without the repeat the survivor kept walking backward with the pointer far in front of it.
+    /// </summary>
+    [Fact]
+    public void Motion_StrikeInTheDeadZone_KeepsTheLookWithTheHost()
+    {
+        var motion = new FoundationMotionInput { PointerSeen = true };
+        Next(motion: motion, direction: 1, offset: 5000).ShouldBe(expected: (1, false, 1));
+        motion.Follow(offset: -100);
+        Next(motion: motion, direction: 1, offset: -100).ShouldBe(expected: (1, false, -1));
+        Next(motion: motion, direction: 1, offset: -100).ShouldBeNull();
+        Next(motion: motion, direction: 1, offset: 5000).ShouldBe(expected: (1, false, 1));
+        motion.Follow(offset: 5000);
+        Next(motion: motion, direction: 1, offset: 5000)
+                .ShouldBe(expected: (1, false, 1), customMessage: "a newer place on the host may have turned it");
+    }
+
+    /// <summary>A strike in a game that never saw a pointer event asks for no look.</summary>
+    [Fact]
+    public void Motion_StrikeWithoutPointer_AsksForNoLook()
+    {
+        var motion = new FoundationMotionInput();
+        Next(motion: motion, direction: 1, offset: null).ShouldBe(expected: (1, false, 0));
+        motion.Follow(offset: -5000);
+        Next(motion: motion, direction: 1, offset: null).ShouldBeNull();
+    }
+
     /// <summary>A jump is always sent, also when nothing else changed.</summary>
     [Fact]
     public void Motion_Jump_IsSentEachTime()

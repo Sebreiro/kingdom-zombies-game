@@ -251,6 +251,11 @@ internal sealed class FoundationWorldInput : IDisposable
     private void Send((string kind, (decimal x, decimal y)? aim)? request)
     {
         Deeds += request?.aim is null ? 0 : 1;
+        if (request?.aim is { } target && Actor is { } actor)
+        {
+            _motion.Follow(offset: (double)target.x - actor.At.x);
+        }
+
         if (request is ("draw", var drawn))
         {
             _ = _coordinator()?.SubmitDraw(aim: drawn);

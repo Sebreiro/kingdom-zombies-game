@@ -43,6 +43,19 @@ internal sealed class FoundationMotionInput
         return motion;
     }
 
+    /// <summary>
+    /// Follows an aimed strike or draw. The host turns the survivor to the side of the aim, also inside the dead zone
+    /// and from its own newer position, so the look takes that side and is sent again even if it did not change.
+    /// </summary>
+    internal void Follow(double offset)
+    {
+        if (PointerSeen)
+        {
+            _side = offset == 0 ? _side : Math.Sign(value: offset);
+            _last = null;
+        }
+    }
+
     /// <summary>Forgets the last request and the side at a change of the survivor or the world.</summary>
     internal void Reset()
     {
