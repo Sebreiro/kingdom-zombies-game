@@ -1,0 +1,359 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Godot;
+using KingdomZombies.Foundation.Sound;
+using KingdomZombies.Proofs;
+
+namespace KingdomZombies.Foundation.Menu;
+
+/// <summary>
+/// Draws the in-run menu: a dimmed world, a wood-framed card and one group of controls per page. Containers size
+/// everything to its text, so longer translations grow the card and never overlap. It decides nothing; every use
+/// goes to <see cref="RunMenuModel"/> through the callbacks. The focus callback also says whether the mouse pointer
+/// caused it.
+/// </summary>
+internal sealed class RunMenuPanel : IDisposable
+{
+    public void Dispose()
+    {
+        _gateway.RequireThread();
+        _overlay.QueueFree();
+    }
+
+    internal RunMenuPanel(Control root, MainThreadGateway gateway, Action<RunMenuEntry, bool> focus,
+            Action<RunMenuEntry> use, Action<SoundBus, int> turn)
+    {
+        gateway.RequireThread();
+        _gateway = gateway;
+        _focus = focus;
+        _use = use;
+        _turn = turn;
+        _theme = ResourceLoader.Load<Theme>(path: "res://assets/ui/InspectionTheme.tres")
+                ?? throw new InvalidDataException(message: "RUN_MENU_THEME_MISSING");
+        _overlay = new Control
+        {
+            Name = "RunMenu",
+            Theme = _theme,
+            ZIndex = LayerZ,
+            MouseFilter = Control.MouseFilterEnum.Stop,
+            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            Visible = false,
+        };
+        root.AddChild(node: _overlay);
+        _overlay.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
+        VBoxContainer column = Card();
+        _title = Line(parent: column, name: "Title", variation: "Heading");
+        _note = Line(parent: column, name: "Note", variation: "Body");
+        Gap(parent: column);
+        foreach (RunMenuPage page in new[] { RunMenuPage.Main, RunMenuPage.Sound, RunMenuPage.Leave })
+        {
+            _groups[page] = Group(parent: column, page: page);
+        }
+
+        _keys = Line(parent: column, name: "Keys", variation: "Body");
+        _keys.Modulate = new Color(r: 1, g: 1, b: 1, a: 0.75f);
+    }
+
+    /// <summary>Gets whether the engine focus is on a control of this menu.</summary>
+    internal bool Owns(Control? control)
+    {
+        _gateway.RequireThread();
+        return control is not null && _overlay.IsAncestorOf(node: control);
+    }
+
+    /// <summary>Gets the place of an entry's control in the window as x, y, width and height.</summary>
+    internal int[] Area(RunMenuEntry entry)
+    {
+        _gateway.RequireThread();
+        Rect2 rect = _controls[entry].GetGlobalRect();
+        return [(int)rect.Position.X, (int)rect.Position.Y, (int)rect.Size.X, (int)rect.Size.Y];
+    }
+
+    internal void Hide()
+    {
+        _gateway.RequireThread();
+        _overlay.Visible = false;
+    }
+
+    /// <summary>
+    /// Shows the page and gives the engine focus to the model's entry when another control has it. The menu stays the
+    /// last child of the scene root, because the engine finds the control under the mouse by that order.
+    /// </summary>
+    internal void Show(RunMenuModel model, RunMenuRole role, SoundSettings sound)
+    {
+        _gateway.RequireThread();
+        if (model.Page is not { } page)
+        {
+            Hide();
+            return;
+        }
+
+        _overlay.Visible = true;
+        if (_overlay.GetIndex() != _overlay.GetParent().GetChildCount() - 1)
+        {
+            _overlay.MoveToFront();
+        }
+
+        _title.Text = RunMenuCopy.Title(page: page, role: role);
+        _note.Text = page is RunMenuPage.Sound && sound.SaveFailed ? RunMenuCopy.SaveFailed
+                : RunMenuCopy.Note(page: page, role: role);
+        _keys.Text = RunMenuCopy.Keys(page: page);
+        foreach ((RunMenuPage group, Control rows) in _groups)
+        {
+            rows.Visible = group == Shared(page: page);
+        }
+
+        foreach (RunMenuEntry entry in model.Entries)
+        {
+            Write(entry: entry, text: RunMenuCopy.Entry(entry: entry, page: page, role: role,
+                    muted: sound.Current.Muted), sound: sound.Current, focused: entry == model.Focused);
+        }
+
+        Control target = _controls[model.Focused];
+        if (!target.HasFocus())
+        {
+            target.GrabFocus();
+        }
+    }
+
+    private const int LayerZ = 57;
+    private const int CardWidth = 520;
+    private const int ButtonHeight = 48;
+    private const int RowHeight = 40;
+    private const int PercentWidth = 72;
+    private readonly MainThreadGateway _gateway;
+    private readonly Action<RunMenuEntry, bool> _focus;
+    private readonly Action<RunMenuEntry> _use;
+    private readonly Action<SoundBus, int> _turn;
+    private readonly Theme _theme;
+    private readonly Control _overlay;
+    private readonly Label _title;
+    private readonly Label _note;
+    private readonly Label _keys;
+    private readonly Dictionary<RunMenuPage, Control> _groups = [];
+    private readonly Dictionary<RunMenuEntry, Control> _controls = [];
+    private readonly Dictionary<RunMenuEntry, (Panel focus, Label name, Label percent)> _rows = [];
+
+    /// <summary>Both confirmations use the same two controls.</summary>
+    private static RunMenuPage Shared(RunMenuPage page)
+    {
+        return page is RunMenuPage.Quit ? RunMenuPage.Leave : page;
+    }
+
+    private VBoxContainer Card()
+    {
+        _gateway.RequireThread();
+        var dim = new ColorRect
+        {
+            Name = "Dim",
+            Color = new Color(r: 0.02f, g: 0.035f, b: 0.045f, a: 0.62f),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        _overlay.AddChild(node: dim);
+        dim.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
+        var center = new CenterContainer { Name = "Center", MouseFilter = Control.MouseFilterEnum.Ignore };
+        _overlay.AddChild(node: center);
+        center.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
+        var frame = new PanelContainer { Name = "Card", CustomMinimumSize = new Vector2(x: CardWidth, y: 0) };
+        if (_theme.GetStylebox(name: "panel", themeType: "PanelContainer").Duplicate() is StyleBox wood)
+        {
+            wood.SetContentMarginAll(offset: 8);
+            frame.AddThemeStyleboxOverride(name: "panel", stylebox: wood);
+        }
+
+        center.AddChild(node: frame);
+        var backing = new PanelContainer { Name = "Backing" };
+        backing.AddThemeStyleboxOverride(name: "panel", stylebox: new StyleBoxFlat
+        {
+            BgColor = new Color(r: 0.094f, g: 0.145f, b: 0.169f, a: 0.97f),
+            ContentMarginLeft = 32,
+            ContentMarginRight = 32,
+            ContentMarginTop = 24,
+            ContentMarginBottom = 20,
+        });
+        frame.AddChild(node: backing);
+        var column = new VBoxContainer { Name = "Column" };
+        column.AddThemeConstantOverride(name: "separation", constant: 14);
+        backing.AddChild(node: column);
+        return column;
+    }
+
+    private Label Line(Control parent, string name, string variation)
+    {
+        _gateway.RequireThread();
+        var label = new Label
+        {
+            Name = name,
+            ThemeTypeVariation = variation,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        parent.AddChild(node: label);
+        return label;
+    }
+
+    /// <summary>Adds room for the focus frame between the note and the first control.</summary>
+    private void Gap(Control parent)
+    {
+        _gateway.RequireThread();
+        parent.AddChild(node: new Control { Name = "Gap", CustomMinimumSize = new Vector2(x: 0, y: 2) });
+    }
+
+    private VBoxContainer Group(Control parent, RunMenuPage page)
+    {
+        _gateway.RequireThread();
+        var group = new VBoxContainer { Name = page + "Page", Visible = false };
+        group.AddThemeConstantOverride(name: "separation", constant: page is RunMenuPage.Sound ? 6 : 12);
+        parent.AddChild(node: group);
+        foreach (RunMenuEntry entry in RunMenuModel.EntriesOf(page: page))
+        {
+            if (RunMenuModel.BusOf(entry: entry) is { } bus)
+            {
+                AddSlider(parent: group, entry: entry, bus: bus);
+            }
+            else
+            {
+                AddButton(parent: group, entry: entry);
+            }
+        }
+
+        return group;
+    }
+
+    private void AddButton(Control parent, RunMenuEntry entry)
+    {
+        _gateway.RequireThread();
+        var button = new Button
+        {
+            Name = entry.ToString(),
+            CustomMinimumSize = new Vector2(x: 0, y: ButtonHeight),
+        };
+        button.Pressed += () => _use(obj: entry);
+        parent.AddChild(node: button);
+        Follow(control: button, entry: entry);
+    }
+
+    /// <summary>
+    /// Adds one volume row. A slider has no focus style of its own, so the row shows the focus frame of the buttons.
+    /// </summary>
+    private void AddSlider(Control parent, RunMenuEntry entry, SoundBus bus)
+    {
+        _gateway.RequireThread();
+        var frame = new MarginContainer { Name = entry + "Row" };
+        var ring = new Panel { Name = "Focus", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+        ring.AddThemeStyleboxOverride(name: "panel", stylebox: _theme.GetStylebox(name: "focus",
+                themeType: "Button"));
+        var padding = new MarginContainer { Name = "Padding", MouseFilter = Control.MouseFilterEnum.Pass };
+        foreach (string side in new[] { "margin_left", "margin_right" })
+        {
+            padding.AddThemeConstantOverride(name: side, constant: 16);
+        }
+
+        var row = new HBoxContainer { Name = "Row", MouseFilter = Control.MouseFilterEnum.Pass };
+        row.AddThemeConstantOverride(name: "separation", constant: 16);
+        Label name = Cell(name: "Name", alignment: HorizontalAlignment.Left);
+        Label percent = Cell(name: "Percent", alignment: HorizontalAlignment.Right);
+        percent.CustomMinimumSize = new Vector2(x: PercentWidth, y: 0);
+        var slider = new HSlider
+        {
+            Name = entry.ToString(),
+            MinValue = SoundVolumes.Minimum,
+            MaxValue = SoundVolumes.Maximum,
+            Step = SoundVolumes.Step,
+            FocusMode = Control.FocusModeEnum.All,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
+            CustomMinimumSize = new Vector2(x: 200, y: RowHeight),
+        };
+        slider.AddThemeStyleboxOverride(name: "slider", stylebox: Bar(color: new Color(r: 0.05f, g: 0.08f,
+                b: 0.095f), border: 1));
+        slider.AddThemeStyleboxOverride(name: "grabber_area", stylebox: Bar(color: new Color(r: 0.45f, g: 0.56f,
+                b: 0.48f), border: 0));
+        slider.AddThemeStyleboxOverride(name: "grabber_area_highlight", stylebox: Bar(color: new Color(r: 0.941f,
+                g: 0.769f, b: 0.416f), border: 0));
+        slider.ValueChanged += value => _turn(arg1: bus, arg2: (int)Math.Round(a: value));
+        parent.AddChild(node: frame);
+        frame.AddChild(node: ring);
+        frame.AddChild(node: padding);
+        padding.AddChild(node: row);
+        row.AddChild(node: name);
+        row.AddChild(node: slider);
+        row.AddChild(node: percent);
+        _rows[entry] = (ring, name, percent);
+        frame.MouseEntered += () => _focus(arg1: entry, arg2: true);
+        Follow(control: slider, entry: entry);
+    }
+
+    /// <summary>Builds one part of a slider's bar: the empty track with its outline or the filled part.</summary>
+    private StyleBoxFlat Bar(Color color, int border)
+    {
+        _gateway.RequireThread();
+        var bar = new StyleBoxFlat
+        {
+            BgColor = color,
+            BorderColor = new Color(r: 0.957f, g: 0.949f, b: 0.91f, a: 0.7f),
+            ContentMarginTop = 6,
+            ContentMarginBottom = 6,
+        };
+        bar.SetBorderWidthAll(width: border);
+        return bar;
+    }
+
+    private Label Cell(string name, HorizontalAlignment alignment)
+    {
+        _gateway.RequireThread();
+        return new Label
+        {
+            Name = name,
+            ThemeTypeVariation = "ControlLabel",
+            HorizontalAlignment = alignment,
+            VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+    }
+
+    private void Follow(Control control, RunMenuEntry entry)
+    {
+        _gateway.RequireThread();
+        _controls[entry] = control;
+        control.MouseEntered += () => _focus(arg1: entry, arg2: true);
+        control.FocusEntered += () => _focus(arg1: entry, arg2: false);
+    }
+
+    private void Write(RunMenuEntry entry, string text, SoundVolumes sound, bool focused)
+    {
+        _gateway.RequireThread();
+        if (_controls[entry] is Button button)
+        {
+            button.Text = text;
+            return;
+        }
+
+        (Panel ring, Label name, Label percent) = _rows[entry];
+        if (RunMenuModel.BusOf(entry: entry) is not { } bus || _controls[entry] is not HSlider slider)
+        {
+            return;
+        }
+
+        name.Text = text;
+        name.CustomMinimumSize = new Vector2(x: NameWidth(), y: 0);
+        int value = sound.Percent(bus: bus);
+        slider.SetValueNoSignal(value: value);
+        slider.AccessibilityName = text;
+        percent.Text = RunMenuCopy.Percent(percent: value);
+        slider.Modulate = new Color(r: 1, g: 1, b: 1, a: sound.Muted ? 0.45f : 1);
+        percent.Modulate = slider.Modulate;
+        ring.Visible = focused;
+    }
+
+    /// <summary>Gets the width of the widest slider name, so every slider starts at the same place.</summary>
+    private float NameWidth()
+    {
+        _gateway.RequireThread();
+        return _rows.Values.Max(selector: row => row.name.GetThemeFont(name: "font").GetStringSize(text: row.name.Text,
+                fontSize: row.name.GetThemeFontSize(name: "font_size")).X);
+    }
+}

@@ -33,11 +33,6 @@ internal static class CampAudioJson
         }
     }
 
-    internal static double Percent(JsonElement parent, string name)
-    {
-        return Integer(parent: parent, name: name, minimum: 0, maximum: 100, code: "CAMP_AUDIO_ROUTE");
-    }
-
     internal static JsonElement Field(JsonElement parent, string name, string code)
     {
         return parent.ValueKind == JsonValueKind.Object && parent.TryGetProperty(propertyName: name,

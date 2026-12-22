@@ -1,0 +1,93 @@
+using System;
+using System.Globalization;
+
+namespace KingdomZombies.Foundation.Menu;
+
+/// <summary>The English text of the in-run menu, in one place for a later translation.</summary>
+internal static class RunMenuCopy
+{
+    internal const string SaveFailed = "These volumes could not be saved. They stay in use until you close the game.";
+
+    internal static string Title(RunMenuPage page, RunMenuRole role)
+    {
+        return (page, role) switch
+        {
+            (RunMenuPage.Main, _) => "Menu",
+            (RunMenuPage.Sound, _) => "Sound",
+            (RunMenuPage.Quit, _) => "Quit the game?",
+            (RunMenuPage.Leave, RunMenuRole.Solo) => "Leave this run?",
+            (RunMenuPage.Leave, RunMenuRole.Host) => "End this session?",
+            (RunMenuPage.Leave, RunMenuRole.Guest) => "Leave this session?",
+            _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
+        };
+    }
+
+    /// <summary>
+    /// Gets the line under the title. The confirmations say what is lost: a solo or hosted run ends for good, and a
+    /// guest only leaves the others.
+    /// </summary>
+    internal static string Note(RunMenuPage page, RunMenuRole role)
+    {
+        string loss = role switch
+        {
+            RunMenuRole.Solo => "The run ends and its progress is lost.",
+            RunMenuRole.Host => "The run ends for every player and its progress is lost.",
+            RunMenuRole.Guest => "The others keep playing. Your survivor stays behind without you.",
+            _ => throw new ArgumentOutOfRangeException(paramName: nameof(role)),
+        };
+        return page switch
+        {
+            RunMenuPage.Main => "The world keeps running while this menu is open.",
+            RunMenuPage.Sound => "The volumes are saved on this computer.",
+            RunMenuPage.Leave => loss,
+            RunMenuPage.Quit => loss + " The game closes.",
+            _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
+        };
+    }
+
+    /// <summary>Gets the line at the bottom that names the keys of the page.</summary>
+    internal static string Keys(RunMenuPage page)
+    {
+        return page switch
+        {
+            RunMenuPage.Main => "Up / Down: choose. Enter: select. Esc: resume.",
+            RunMenuPage.Sound => "Up / Down: choose. Left / Right: change. Esc: back.",
+            RunMenuPage.Leave or RunMenuPage.Quit => "Up / Down: choose. Enter: select. Esc: back.",
+            _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
+        };
+    }
+
+    internal static string Percent(int percent)
+    {
+        return percent.ToString(provider: CultureInfo.InvariantCulture) + " %";
+    }
+
+    /// <summary>Gets the text of a control. The mute button names its state, because it has no other mark.</summary>
+    internal static string Entry(RunMenuEntry entry, RunMenuPage page, RunMenuRole role, bool muted)
+    {
+        return entry switch
+        {
+            RunMenuEntry.Resume => "Resume",
+            RunMenuEntry.Sound => "Sound",
+            RunMenuEntry.Leave => "Leave to main menu",
+            RunMenuEntry.Quit => "Quit game",
+            RunMenuEntry.Master => "Master",
+            RunMenuEntry.Effects => "Effects",
+            RunMenuEntry.Ambience => "Ambience",
+            RunMenuEntry.Music => "Music",
+            RunMenuEntry.Mute => muted ? "Mute all: On" : "Mute all: Off",
+            RunMenuEntry.Reset => "Reset to defaults",
+            RunMenuEntry.Back => "Back",
+            RunMenuEntry.Stay => "Keep playing",
+            RunMenuEntry.Confirm when page is RunMenuPage.Quit => "Quit game",
+            RunMenuEntry.Confirm => role switch
+            {
+                RunMenuRole.Solo => "Leave the run",
+                RunMenuRole.Host => "End the session",
+                RunMenuRole.Guest => "Leave the session",
+                _ => throw new ArgumentOutOfRangeException(paramName: nameof(role)),
+            },
+            _ => throw new ArgumentOutOfRangeException(paramName: nameof(entry)),
+        };
+    }
+}

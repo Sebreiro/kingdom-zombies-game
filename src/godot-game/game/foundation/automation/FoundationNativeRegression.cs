@@ -263,7 +263,8 @@ internal static class FoundationNativeRegression
         menu.Tick(nowMilliseconds: 6);
         yield return (false, "");
         menu.Escape();
-        Require(value: coordinator() is null, message: "READY_ESCAPE_RETURN_REQUIRED");
+        Require(value: coordinator()?.Ready == true, message: "READY_ESCAPE_MUST_KEEP_THE_RUN");
+        replace(obj: null);
         yield return (true, null);
         menu.Browse();
         menu.Tick(nowMilliseconds: 7);

@@ -26,7 +26,7 @@ const safe = 'inside:danger-clear:stash-reachable';
 const ordinary = 'inside:danger-clear:stash-blocked';
 const rightKey = 68;
 const escapeKey = 4194305;
-const instructions = 'Move: A / D or Left / Right arrows. Esc: Main menu.';
+const instructions = 'Move: A / D or Left / Right arrows. Esc: Menu.';
 const fixtureInputs = {
   coordinateScale: '1000 subunits per world unit',
   origin: [0, 0], groundContact: 0, mainBuilding: [0, 0], refugeRange: 12000, dangerRange: 12000, stashRange: 4000,

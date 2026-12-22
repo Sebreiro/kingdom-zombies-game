@@ -198,9 +198,10 @@ internal sealed class FoundationMenu
         _gateway.RequireThread();
         if (_coordinator()?.Ready == true)
         {
-            _back();
+            return;
         }
-        else if (_coordinator() is not null)
+
+        if (_coordinator() is not null)
         {
             Cancel();
         }

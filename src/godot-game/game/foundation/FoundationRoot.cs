@@ -7,6 +7,7 @@ using KingdomZombies.Foundation.Automation;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Sound;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation;
@@ -19,7 +20,7 @@ public sealed partial class FoundationRoot : Control
     {
         _gateway.RequireThread();
         _scene = new RootScene(root: this, gateway: _gateway, input: _input, coordinator: () => _coordinator,
-                workspace: () => WorkspaceInput);
+                workspace: () => WorkspaceInput, leave: ReturnToMenu, quit: Quit);
         WorkspaceInput = _scene.Workspace;
     }
 
@@ -44,6 +45,7 @@ public sealed partial class FoundationRoot : Control
         profileDirectory = System.Environment.GetEnvironmentVariable(variable: "KZ_PROFILE_ROOT")
                 ?? profileDirectory;
 #endif
+        _scene.Sound.Restore(file: new SoundPreferenceFile(directory: profileDirectory));
         _services = new FoundationServices(identity: new LocalProfileService(directory: profileDirectory),
                 discovery: new LanDiscoveryService(), connection: () => new EnetConnectionService(gateway: _gateway));
         _menu = new FoundationMenu(root: this, gateway: _gateway, services: _services, join: JoinAddress,
@@ -86,12 +88,7 @@ public sealed partial class FoundationRoot : Control
             _input.Mouse(pressed: mouse.Pressed);
             return;
         }
-        if (handled || @event is not InputEventKey key)
-        {
-            return;
-        }
-
-        if (popup)
+        if (handled || popup || @event is not InputEventKey key)
         {
             return;
         }
@@ -109,7 +106,11 @@ public sealed partial class FoundationRoot : Control
                 && GetViewport().GuiGetFocusOwner() is not TextEdit
                 && !(GetViewport().GuiGetFocusOwner() is LineEdit edit && edit.IsEditing()))
         {
-            _menu?.Escape();
+            if (!_scene.OpenMenu())
+            {
+                _menu?.Escape();
+            }
+
             GetViewport().SetInputAsHandled();
             return;
         }

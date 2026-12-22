@@ -8,7 +8,9 @@ using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Camp.Tabs;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Sound;
 using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
 
@@ -19,6 +21,7 @@ internal sealed class RootScene : IDisposable
 {
     public void Dispose()
     {
+        _runMenu.Dispose();
         _camp.Dispose();
         _inventory.Dispose();
         _hud.Dispose();
@@ -31,7 +34,8 @@ internal sealed class RootScene : IDisposable
     }
 
     internal RootScene(Control root, MainThreadGateway gateway, FoundationInput input,
-            Func<FoundationCoordinator?> coordinator, Func<IInputWorkspace?> workspace)
+            Func<FoundationCoordinator?> coordinator, Func<IInputWorkspace?> workspace, Action leave,
+            Action quit)
     {
         _gateway = gateway;
         _workspace = workspace;
@@ -42,6 +46,7 @@ internal sealed class RootScene : IDisposable
         FoundationCampCopy copy = CampCopyLoader.Load(gateway: gateway);
         _camp = new FoundationCampWindow(root: root, gateway: gateway, coordinator: coordinator,
                 inventory: _inventory, copy: copy);
+        Sound = SoundBuses.Open(gateway: gateway);
         _campAudio = CampAudioPlayer.Load(gateway: gateway);
         _campCues = new FoundationCampCues(root: root, gateway: gateway, copy: copy);
         _hud = new FoundationHud(root: root, gateway: gateway, copy: copy, open: () =>
@@ -52,13 +57,18 @@ internal sealed class RootScene : IDisposable
                 _worldInput.Move();
             }
         });
+        _runMenu = new FoundationRunMenu(root: root, gateway: gateway, input: input, sound: Sound, panels: _camp,
+                coordinator: coordinator, leave: leave, quit: quit);
     }
 
     internal bool CanDrive => _spectator.State.CanDrive;
 
     internal string? ReachHint => _camp.ReachHint;
 
-    internal IInputWorkspace Workspace => _camp;
+    /// <summary>Gets the volumes of this computer; every player of sounds or music uses its buses.</summary>
+    internal SoundSettings Sound { get; }
+
+    internal IInputWorkspace Workspace => _runMenu;
 
     internal void AttachWorld(Node2D world)
     {
@@ -86,6 +96,11 @@ internal sealed class RootScene : IDisposable
         _worldInput.Move();
     }
 
+    internal bool OpenMenu()
+    {
+        return _runMenu.TryOpen();
+    }
+
     internal void ProjectCues(Control root, Node2D world, FoundationCoordinator coordinator,
             FoundationSnapshot snapshot, FoundationRunReadback? readback,
             (string survivorId, long generation, long deathGeneration)? control, bool hosting, float viewportWidth,
@@ -101,6 +116,7 @@ internal sealed class RootScene : IDisposable
         _hud.Observe(readback: readback, coordinator: coordinator, browsing: _workspace()?.CapturesWorld == true,
                 now: now, visible: _spectator.State.CanDrive, capture: _camp.CaptureReason);
         _campAudio.Observe(readback: readback, parent: root);
+        _runMenu.Observe(now: now);
     }
 
     internal void ProjectWorld(Node2D world, FoundationCoordinator coordinator, FoundationSnapshot snapshot,
@@ -152,11 +168,12 @@ internal sealed class RootScene : IDisposable
                 inventoryDetails: _inventory.FocusDetailsVisible, hud: _hud.Current, spectator: _spectator.State,
                 itemPress: _inventory.LastPress, clock: _hud.Clock, cues: _campAudio.Played,
                 camp: _camp.Observation, worldCues: _campCues.Visible, cueShown: _campCues.Shown,
-                campArt: _appearance?.CampArt);
+                campArt: _appearance?.CampArt, runMenu: _runMenu.Describe);
     }
 
     internal void Reset()
     {
+        _runMenu.Reset();
         _camp.Release();
         _inventory.Release();
         _hud.Hide();
@@ -171,7 +188,7 @@ internal sealed class RootScene : IDisposable
 
     internal bool Route(InputEvent input)
     {
-        return _camp.Input(input: input);
+        return _runMenu.Route(input: input) || (!_runMenu.Open && _camp.Input(input: input));
     }
 
     private readonly MainThreadGateway _gateway;
@@ -183,5 +200,6 @@ internal sealed class RootScene : IDisposable
     private readonly FoundationCampCues _campCues;
     private readonly FoundationHud _hud;
     private readonly FoundationSpectatorPanel _spectator;
+    private readonly FoundationRunMenu _runMenu;
     private FoundationAppearance? _appearance;
 }
