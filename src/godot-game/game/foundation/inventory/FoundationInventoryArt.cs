@@ -5,14 +5,15 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Rig;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Inspection;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
-/// Loads only the tracked inventory theme, item definitions, the generated icon sheet and the survivor rig that
-/// stands as the dark figure between the equipment slots.
+/// Builds the theme of the run screens from the packaged font, and loads the item definitions, the generated icon sheet
+/// and the survivor rig that stands as the dark figure between the equipment slots.
 /// </summary>
 internal sealed class FoundationInventoryArt : IDisposable
 {
@@ -32,14 +33,19 @@ internal sealed class FoundationInventoryArt : IDisposable
     {
         gateway.RequireThread();
         _gateway = gateway;
-        Theme = ResourceLoader.Load<Theme>(path: "res://assets/ui/InspectionTheme.tres")
+        Theme packaged = ResourceLoader.Load<Theme>(path: "res://assets/ui/InspectionTheme.tres")
                 ?? throw new InvalidDataException(message: "INVENTORY_THEME");
+        Theme = StyleTheme.Build(gateway: gateway, font: packaged.DefaultFont, sheet: null);
         JsonElement definitions = Read(path: "content/config/items.json").GetProperty(propertyName: "definitions");
         _names = definitions.EnumerateArray().ToDictionary(keySelector: item =>
                 item.GetProperty(propertyName: "id").GetString() ?? "", elementSelector: item =>
                         item.GetProperty(propertyName: "name").GetString() ?? "", comparer: StringComparer.Ordinal);
     }
 
+    /// <summary>
+    /// Gets the "Last camp" theme of the run screens. Only its font comes from the packaged inspection theme, which the
+    /// inspection hub uses as a whole.
+    /// </summary>
     internal Theme Theme { get; }
 
     internal string Name(InventoryModelItem item)

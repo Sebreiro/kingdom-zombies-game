@@ -131,7 +131,7 @@ func observe_gameplay_assets(scene: Node) -> bool:
             crowned.append({"bones": rig["bones"], "layers": rig["layers"], "clips": rig["clips"],
                 "sheet": rig["sheet"], "regions": rig["regions"]})
     print("PACKAGED_GAMEPLAY_RESOURCES " + JSON.stringify({"actors": appearance.get_child_count(),
-        "theme": workspace.theme.resource_path, "icons": icons, "rigs": rigs, "crowned": crowned}))
+        "theme": workspace.theme.resource_name, "icons": icons, "rigs": rigs, "crowned": crowned}))
     return true
 
 func run_probe() -> void:
@@ -281,7 +281,7 @@ function expectedArt(state) {
   const regions = layerRegions(fs.readFileSync(source(state, scenePath), 'utf8'));
   assert.deepEqual(Object.keys(regions), body.layers.map(layer => layer.name), 'the scene holds the documented layers');
   assert(shown(true).length === shown(false).length + 1 && worn.size > 0, 'a dressed survivor and one crown layer');
-  return {actors: 8, theme: 'res://assets/ui/InspectionTheme.tres', icons,
+  return {actors: 8, theme: 'LastCamp', icons,
     rigs: [...Array.from({length: 7}, () => rig(false)), rig(true)],
     crowned: [{bones: [...body.bones].sort(), layers: body.layers.map(layer => layer.name),
       clips: clipPaths.flatMap(name => Object.keys(read(name).clips)).sort(),

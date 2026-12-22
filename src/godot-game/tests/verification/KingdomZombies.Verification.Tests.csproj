@@ -19,6 +19,7 @@
     <Compile Remove="../../game/foundation/menu/FoundationMenu.cs;../../game/foundation/menu/Menu*Pane.cs" />
     <Compile Remove="../../game/foundation/network/EnetConnectionService.cs;../../game/foundation/session/FoundationView.cs" />
     <Compile Remove="../../game/foundation/rig/RigActor.cs;../../game/foundation/rig/RigLibrary.cs" />
+    <Compile Remove="../../game/foundation/style/**" />
     <Compile Remove="../../game/foundation/world/FoundationActorArt.cs;../../game/foundation/world/FoundationAppearance*.cs;../../game/foundation/world/FoundationWorldInput.cs" />
     <Compile Remove="../../multiplayer-abstractions/IProofService.cs" />
     <ProjectReference Include="../../core/KingdomZombies.Core.csproj" />
