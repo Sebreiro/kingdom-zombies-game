@@ -10,6 +10,7 @@ namespace KingdomZombies.Verification.Tests;
 /// <summary>
 /// Proves the drawn time of a guest: smooth between the host's states, short behind them, never ahead.
 /// </summary>
+[Trait("Tier", "1")]
 public sealed class AppearanceTimelineTests
 {
     /// <summary>

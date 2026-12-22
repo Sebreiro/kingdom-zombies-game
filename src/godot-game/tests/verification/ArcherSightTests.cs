@@ -9,6 +9,7 @@ using Xunit;
 namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves what an archer without a player looks at before the host shoots for it.</summary>
+[Trait("Tier", "1")]
 public sealed class ArcherSightTests
 {
     /// <summary>A zombie within the danger distance is the target, the nearest first.</summary>

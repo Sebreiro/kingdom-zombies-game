@@ -118,7 +118,7 @@ public sealed class FoundationLanInputTests
     /// it shows no nocked arrow and an undrawn string, however long that lasts.
     /// </summary>
     [Fact]
-    public void Input_UnloadedBow_RetainsAimAndCannotRelease()
+    public void Input_UnloadedBow_KeepsTheAimStageButIsNotRaised()
     {
         var subject = new EquipmentProjectionSubject(id: "survivor-01", body: "CH-01", at: (0, 0), facing: 1,
                 layers: [new EquipmentProjectionLayer(slot: "left", item: "IT-07", broken: false)], crowned: false,

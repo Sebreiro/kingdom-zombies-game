@@ -406,7 +406,6 @@ public sealed class CampRecruitTests
         return Root(session: session).Camp.People;
     }
 
-    /// <summary>Reads the current publication.</summary>
     /// <summary>
     /// Gets the survivors after an accepted camp action: the buyer reaches out, and nobody else changes.
     /// </summary>
@@ -416,6 +415,7 @@ public sealed class CampRecruitTests
                 ? survivor with { ReachAt = before.ElapsedMilliseconds } : survivor)];
     }
 
+    /// <summary>Reads the current publication.</summary>
     internal static RunPublication Root(FoundationSession session)
     {
         return CampSeamTests.Root(session: session);
