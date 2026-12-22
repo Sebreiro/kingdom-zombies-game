@@ -155,7 +155,7 @@ async function foundation(context){const before=inputs(FOUNDATION,'fields-founda
  for(const [name,edit,domain,p,reason]of [
   ['reversed-load',x=>{x.survivors.load.severeKilograms=10;},'survivors','/load','LOAD_RELATIONSHIP'],
   ['invalid-cap',x=>{x.run.recruitedSurvivorCap=2;},'run','/startingSurvivors','POPULATION_RELATIONSHIP'],
-  ['invalid-stacks',x=>{x.run.initialStash[0].stackQuantity=101;},'run','/initialStash/0/stackQuantity','STACK_RELATIONSHIP'],
+  ['invalid-stacks',x=>{x.run.initialStash[0].stackQuantity=501;},'run','/initialStash/0/stackQuantity','STACK_RELATIONSHIP'],
   ['duplicate-supply',x=>{x.run.initialStash[1].item=x.run.initialStash[0].item;},'run','/initialStash/1/item','DUPLICATE_ID'],
   ['invalid-first-night',x=>{x.time.firstScheduledNight=4;},'time','/firstScheduledNight','TIME_RELATIONSHIP']]){const copy=structuredClone(docs);edit(copy);negative(controls,name,BASE+'config/'+domain+'.json',p,reason,()=>{validateSet(copy,schema,refs);validateFoundation(copy,refs);});}
  negative(controls,'duplicate-json-key','fixture.json','/a','DUPLICATE_KEY',()=>strictParse(Buffer.from('{"a":1,"a":2}'),'fixture.json'));

@@ -1,6 +1,6 @@
 # Character rig generator
 
-This tool writes the skeletal rigs of the eight humanoid bodies (CH-01 survivor, CH-02 to CH-08 zombies) and the content documents that deliver them. The figures are placeholders drawn by code. Hand-drawn art replaces them later; the rig contract below is what that art must keep.
+This tool writes the skeletal rigs of the eight humanoid bodies (CH-01 survivor, CH-02 to CH-08 zombies), the inventory icon of every item, and the content documents that deliver them. The figures are placeholders drawn by code. Hand-drawn art replaces them later; the rig contract below is what that art must keep.
 
 ## Commands
 
@@ -26,9 +26,10 @@ The output is deterministic: the same tool gives the same bytes. After `--write`
 | `game/assets/characters/rig/ch01.svg` to `ch08.svg` | One vector sheet per body: body parts, every wearable fitted to that body, held items, work tools, the crown |
 | `game/assets/characters/rig/ch01.tscn` to `ch08.tscn` | One rig scene per body |
 | `game/assets/characters/rig/arrow.svg` | The flying arrow |
+| `game/assets/characters/rig/icons.svg` | The inventory icon of every item, 64 pixels per grid cell |
 | `*.svg.import` beside each sheet | Import settings: lossless, with mipmaps |
 | `game/content/packs/bodies-a.json`, `bodies-b.json`, `bodies-c.json` | The bodies: scene and sheet with hashes, height, strides, bones, layers |
-| `game/content/animation/fits-a.json` | Which rig layers show each item |
+| `game/content/animation/fits-a.json` | Which rig layers show each item; the icon sheet and each item's place on it |
 | `game/content/animation/locomotion-melee.json`, `bow.json` | Clip list, tree inputs, strike styles, bow timing |
 
 ## Tool layout
@@ -40,12 +41,17 @@ The output is deterministic: the same tool gives the same bytes. After `--write`
 | [lib/draw.cjs](../lib/draw.cjs) | Drawing primitives: outlines, color math, gradients |
 | [lib/figure.cjs](../lib/figure.cjs) | The undressed figure: silhouettes of limbs, torso and head, skin, face, hair |
 | [lib/wardrobe.cjs](../lib/wardrobe.cjs) | Everything a body wears or holds, drawn from that body's silhouette |
+| [lib/icons.cjs](../lib/icons.cjs) | The inventory icons: held things from the wardrobe drawing, worn pieces seen from the front in the wardrobe's colors |
 | [lib/sheet.cjs](../lib/sheet.cjs), [lib/layers.cjs](../lib/layers.cjs) | Packing the parts into the sheet; the layer list and its draw order |
 | [lib/rig.cjs](../lib/rig.cjs) | Bones, meshes and bone weights |
 | [lib/pose.cjs](../lib/pose.cjs), [lib/clips.cjs](../lib/clips.cjs) | Joint angles of each pose and the keyframes of each clip |
 | [lib/tree.cjs](../lib/tree.cjs) | The animation tree |
 | [lib/tscn.cjs](../lib/tscn.cjs), [lib/build.cjs](../lib/build.cjs) | Scene text and the assembly of one body |
 | [lib/documents.cjs](../lib/documents.cjs) | The content documents |
+
+## Icon contract
+
+`fits-a.json` lists every item of `items.json` under `icons` with its icon key (`appearance.canonicalIcon`) and its rectangle on the sheet. The rectangle has the shape of the item's inventory footprint. The inventory, the quick slots and the camp food page read it. The older pixel atlases in `assets/equipment` stay for the inspection hub.
 
 ## Rig contract
 

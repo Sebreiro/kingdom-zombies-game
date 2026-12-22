@@ -40,7 +40,7 @@ public sealed class SurvivorsStashTests
     [Fact]
     public void Phase06_E071_FullExistingPagesCreateOnePageOnCommit()
     {
-        FoundationSession session = Start(stacks: [Stack(id: "IT-01", quantity: 100, count: 64)]);
+        FoundationSession session = Start(stacks: [Stack(id: "IT-01", quantity: 500, count: 64)]);
         ItemPath source = Seed(session: session, id: "IT-01", quantity: 7,
                 location: Pocket(session: session, id: "IT-01"));
         Open(session: session).StashPageCount.ShouldBe(expected: 4);
@@ -64,13 +64,13 @@ public sealed class SurvivorsStashTests
     [Fact]
     public async Task Phase06_E072_CompetingDepositsShareOneNewPage()
     {
-        FoundationSession session = Start(stacks: [Stack(id: "IT-01", quantity: 100, count: 16)]);
+        FoundationSession session = Start(stacks: [Stack(id: "IT-01", quantity: 500, count: 16)]);
         session.AddParticipant(bindingId: "guest", playerId: "guest-player", actorId: "guest-actor", label: "Guest")
                 .ShouldBeTrue();
         session.MarkReady(bindingId: "guest").ShouldBeTrue();
-        ItemPath first = Seed(session: session, id: "IT-01", quantity: 100,
+        ItemPath first = Seed(session: session, id: "IT-01", quantity: 500,
                 location: Pocket(session: session, id: "IT-01"));
-        ItemPath second = Seed(session: session, id: "IT-01", quantity: 100,
+        ItemPath second = Seed(session: session, id: "IT-01", quantity: 500,
                 location: Pocket(session: session, id: "IT-01", owner: "survivor-02"));
         Open(session: session);
         Open(session: session, binding: "guest");
@@ -88,7 +88,7 @@ public sealed class SurvivorsStashTests
                         ((StashCell)item.Location).X)];
         deposits.Select(selector: item => ((StashCell)item.Location).X).ShouldBe(expected: [0, 1]);
         deposits.Select(selector: item => item.Id).Order().ShouldBe(expected: [first.Item.Id, second.Item.Id]);
-        deposits.Sum(selector: item => item.Quantity).ShouldBe(expected: 200);
+        deposits.Sum(selector: item => item.Quantity).ShouldBe(expected: 1000);
     }
 
     /// <summary>An empty stash has one usable page and browsing cannot allocate an absent page.</summary>
@@ -141,9 +141,9 @@ public sealed class SurvivorsStashTests
     public void Phase06_E076_CompatibleStacksWinBeforeFreeCellsAndUseStablePageOrder()
     {
         FoundationSession session = Start(stacks: []);
-        ItemPath second = Seed(session: session, id: "IT-01", quantity: 98,
+        ItemPath second = Seed(session: session, id: "IT-01", quantity: 498,
                 location: Stash(session: session, id: "IT-01", page: 1), pageCount: 2);
-        ItemPath first = Seed(session: session, id: "IT-01", quantity: 99,
+        ItemPath first = Seed(session: session, id: "IT-01", quantity: 499,
                 location: Stash(session: session, id: "IT-01", x: 1));
         ItemPath source = Seed(session: session, id: "IT-01", quantity: 2,
                 location: Pocket(session: session, id: "IT-01"));
@@ -155,8 +155,8 @@ public sealed class SurvivorsStashTests
         result.Status.ShouldBe(expected: ItemActionStatus.Applied);
         result.View.ShouldNotBeNull().StashPageNumber.ShouldBe(expected: 1);
         session.Inventory.Find(itemId: source.Item.Id).ShouldBeNull();
-        session.Inventory.Find(itemId: first.Item.Id)?.Quantity.ShouldBe(expected: 100);
-        session.Inventory.Find(itemId: second.Item.Id)?.Quantity.ShouldBe(expected: 99);
+        session.Inventory.Find(itemId: first.Item.Id)?.Quantity.ShouldBe(expected: 500);
+        session.Inventory.Find(itemId: second.Item.Id)?.Quantity.ShouldBe(expected: 499);
         StashPageEffect effect = result.StashEffect.ShouldNotBeNull();
         effect.PageNumber.ShouldBe(expected: 1);
         effect.ChangedCells.AsEnumerable().ShouldBe(expected: [(1, 0)]);

@@ -101,8 +101,9 @@ internal sealed class HudPaneActions
         {
             Name = "Icon",
             MouseFilter = Control.MouseFilterEnum.Ignore,
+            TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
             ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspect,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
             Position = new Vector2(x: 5, y: 21),
             Size = new Vector2(x: 27, y: 24)
         };
@@ -160,7 +161,7 @@ internal sealed class HudPaneActions
             return;
         }
 
-        tile.Icon.Texture = count.HasValue ? _owner.RunArt?.Icon(definition: "IT-02", icon: "IT_02_master") : null;
+        tile.Icon.Texture = count.HasValue ? _owner.RunArt?.Icon(definition: "IT-02", icon: "IT_02_bundle") : null;
         tile.Box.Modulate = count.HasValue ? Colors.White : Colors.DimGray;
         tile.Value.Text = count?.ToString(provider: CultureInfo.InvariantCulture) ?? "";
         tile.Box.TooltipText = count.HasValue ? "Ready arrows " + tile.Value.Text : "Ready arrows inactive";

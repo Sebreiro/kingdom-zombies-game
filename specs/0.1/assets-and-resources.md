@@ -200,6 +200,8 @@ Record generation recipes, source selections, palettes, seeds where applicable, 
 
 **Amended 2026-12-19 (quick 261219-m5e, [specification 17.1](initial-spec.md#171-skeletal-vector-characters-and-a-closer-camera-2026-12-19-quick-261219-m5e)):** CH-01 to CH-08 are skeletal vector rigs, not pixel sprite sheets. Each body is one rig scene (skeleton, skinned layers, animation clips, animation tree) with one vector sheet, written by the [character rig generator](../../src/godot-game/tools/character-rig/docs/README.md). Every wearable, held item, work tool and the crown is a layer of that rig fitted to that body, so AN-01 to AN-16 are clips and blends of the rig. For these bodies this replaces the pixel rules of section 4.1 (nearest-neighbor scaling, frame rectangles, logical canvases) and the K-donor reuse routes in the tables below; the completion requirements stand. The generated figures are placeholders until hand-drawn art replaces them on the same rig contract. CH-09 to CH-13, wildlife, item icons and all other art keep the pixel rules.
 
+**Amended 2026-12-21 (quick 261221-xc4, [specification 17.4](initial-spec.md#174-readable-item-icons-a-full-starting-stash-and-character-archers-2026-12-21-quick-261221-xc4)):** item icons are vector drawings from the same generator, and the game draws CH-09 and AN-18 with the CH-01 rig in a coat and a cap with a bow. The pixel guard sheet stays only for the inspection hub.
+
 ### 5.1 Required character families
 
 | ID | Required output | Reuse route | Completion requirement |

@@ -280,7 +280,7 @@ async function campAction(state, peer, kind, request, expected) {
   return result;
 }
 
-// Withdraws `count` 100-money stacks from the stash through Phase 6 select and quick, lowest Id first.
+// Withdraws `count` money stacks from the stash through Phase 6 select and quick, lowest Id first.
 async function withdraw(state, peer, count) {
   const start = await sample(state, peer, row => money(row) !== null, 'carried money before withdrawal');
   const opening = money(start);
@@ -616,8 +616,9 @@ async function sales(state) {
   await campTab(state, peer, 'Stash');
   const withdrawn = await withdraw(state, peer, 1);
   const afterWithdraw = await sample(state, peer, row => money(row) === withdrawn.carried, 'withdrawal settled');
-  assert.equal(withdrawn.carried - withdrawn.opening, 100);
-  assert.equal(header(afterWithdraw).StashMoney, header(empty).StashMoney - 100, 'stash money moved to carried');
+  const stack = config.run.initialStash.find(entry => entry.item === 'IT-01').stackQuantity;
+  assert.equal(withdrawn.carried - withdrawn.opening, stack);
+  assert.equal(header(afterWithdraw).StashMoney, header(empty).StashMoney - stack, 'stash money moved to carried');
   await campTab(state, peer, 'People');
   const price = eligibility(current(peer), 'camp-recruit')?.Price ?? recruitPrice(config);
   const beforeRecruit = await sample(state, peer, row => header(row)?.Fireside !== undefined, 'people header');
@@ -683,7 +684,9 @@ async function roles(state) {
   const withdrawn = await withdraw(state, peer, 2);
   const opening = await stashContents(state, peer);
   const bows = stashCount(opening, 'IT-07');
-  const clubs = stashCount(opening, 'IT-04');
+  // The warrior takes the best stash weapon (07-15).
+  const weapon = config.jobs.equipment.meleePreference.find(id => stashCount(opening, id) > 0);
+  const weapons = stashCount(opening, weapon);
   const startMoney = money(current(peer));
   // D-25: idle opening survivors walk from their start (-8 u) to the fire and wait inside the main-building reach,
   // so the warrior's job goes to the lowest opening survivor waiting there. Each hunter's job goes to a fresh recruit
@@ -714,7 +717,7 @@ async function roles(state) {
     ...armed.map(id => [id, row => holds(row, id, 'IT-07') && holds(row, id, 'IT-02')]),
     ['hunting', row => armed.some(id => person(row, id)?.Activity === 'Hunting')],
     ['waiting', row => person(row, waiting)?.Activity === 'WaitingForEquipment'],
-    ['guarding', row => person(row, warrior)?.Activity === 'Guarding' && holds(row, warrior, 'IT-04')],
+    ['guarding', row => person(row, warrior)?.Activity === 'Guarding' && holds(row, warrior, weapon)],
   ]), 'hunters equipped', {limitMs: 120_000});
   frames();
   const activities = id => frames.rows.map(row => row.People.find(entry => entry.Id === id)?.Activity);
@@ -728,15 +731,15 @@ async function roles(state) {
   assert.equal(person(hunting.guarding, warrior).TargetId, null, 'warrior guards the refuge');
   const equipped = await stashContents(state, peer);
   assert.equal(stashCount(equipped, 'IT-07'), 0, 'no stash bow left');
-  // Automatic gear upgrades (07-15) may hand further stash clubs to other survivors: every club that left the stash
+  // Automatic gear upgrades (07-15) may hand further stash weapons to other survivors: every one that left the stash
   // is held by an ordinary survivor, the warrior's among them.
-  const heldClubs = world(current(peer)).Actors.filter(entry => !entry.Hostile)
-    .flatMap(entry => entry.Equipment ?? []).filter(entry => entry.DefinitionId === 'IT-04').length;
-  assert(stashCount(equipped, 'IT-04') < clubs, 'the warrior took a stash club');
-  assert.equal(clubs - stashCount(equipped, 'IT-04'), heldClubs, 'every stash club is held, none created');
+  const heldWeapons = world(current(peer)).Actors.filter(entry => !entry.Hostile)
+    .flatMap(entry => entry.Equipment ?? []).filter(entry => entry.DefinitionId === weapon).length;
+  assert(stashCount(equipped, weapon) < weapons, 'the warrior took a stash weapon');
+  assert.equal(weapons - stashCount(equipped, weapon), heldWeapons, 'every such stash weapon is held, none created');
   const allBows = world(current(peer)).Actors.flatMap(entry => entry.Equipment ?? [])
     .filter(entry => entry.DefinitionId === 'IT-07').length;
-  assert.equal(allBows, bows + 1, 'no bow was created (four hunters and the ranged stand-in)');
+  assert.equal(allBows, bows + 1, 'no bow was created (the armed hunters and the ranged stand-in)');
   const away = await waitCamp(state, peer, row => armed.some(id => !person(row, id).AtMainBuilding
     && person(row, id).Activity === 'Hunting'), 'a hunter away', {limitMs: 60_000});
   const awayId = armed.find(id => !person(away, id).AtMainBuilding && person(away, id).Activity === 'Hunting');
@@ -780,7 +783,7 @@ async function roles(state) {
     afterUnassign: Object.fromEntries(Object.entries(afterUnassign).map(([name, row]) => [name, row.frame])),
     returnerSpan: [...new Set(span)], deposit, firstOther, released, waitingSpan: [...new Set(waitingSpan)],
     finalStash: {bows: stashCount(finalStash, 'IT-07'), arrows: stashCount(finalStash, 'IT-02'),
-      meat: stashCount(finalStash, 'IT-10'), clubs: stashCount(finalStash, 'IT-04')}, spent, steps: state.steps});
+      meat: stashCount(finalStash, 'IT-10'), weapon, weapons: stashCount(finalStash, weapon)}, spent, steps: state.steps});
 }
 
 // Recruits through the People tab and assigns the lowest-ordinal unassigned survivor at the main building (a fresh
@@ -839,17 +842,26 @@ async function gathering(state) {
   };
   const regathered = await waitCamp(state, peer, row => atPlant(row) && westmost(row, gatherer),
     'gathering at a left plant as the westmost survivor', {limitMs: 120_000});
-  // The gatherer rests safely inside the camp while it works and heals 2 HP/s through hits from beyond 12 u, so two
-  // 22-point arrows leave it above the 60 % threshold by its next decision (07-27 finding 3, Tier-1
-  // Upkeep_ArrowHurtGatherer_EatsOnlyBelowThreshold); the third puts it below and it eats. Shots 3 s apart keep the
-  // second hit clearly above the threshold whichever step it lands in.
-  const shots = [await shoot(state, peer, gatherer)];
-  for (const label of ['second', 'third']) {
-    for (let index = 0; index < 3; index++) await step(state, peer, NearStepMs, 'bow interval and regeneration');
-    assert(westmost(current(peer), gatherer), 'still westmost before the ' + label + ' shot');
-    assert.equal(person(current(peer), gatherer)?.Activity, 'Gathering', 'gathering before the ' + label + ' shot');
-    shots.push(await shoot(state, peer, gatherer));
+  // The gatherer rests safely inside the camp while it works and heals 2 HP/s through hits from beyond 12 u, and the
+  // armor it took from the stash weakens each 22-point arrow to about 12. It is shot at the bow interval, which
+  // outpaces the healing, until a decision finds it below the 60 % threshold and it eats, at the plant or on the way
+  // to the stash. Tier-1 Upkeep_ArrowHurtGatherer_EatsOnlyBelowThreshold proves the exact unarmored count.
+  const eating = row => person(row, gatherer)?.Activity === 'Eating';
+  const exposed = row => atPlant(row) && westmost(row, gatherer);
+  const interval = Math.ceil(config.combat.attacks.find(entry => entry.itemRef === 'IT-07').intervalSeconds * 1000);
+  const shots = [];
+  let row = current(peer);
+  while (!eating(row)) {
+    if (exposed(row)) {
+      assert(shots.length < 16, 'the gatherer eats within sixteen shots');
+      shots.push(await shoot(state, peer, gatherer));
+      row = await step(state, peer, interval, 'bow interval');
+    } else {
+      row = await waitCamp(state, peer, next => exposed(next) || eating(next), 'at a plant again or eating',
+        {limitMs: 60_000});
+    }
   }
+  assert(shots.length >= 3, 'the gatherer works on through the first hits: ' + shots.length);
   const firstHit = world(shots[0]).Elapsed;
   const delivered = await waitCamp(state, peer, row => person(row, gatherer)?.Activity === 'Delivering',
     'first delivery', {limitMs: 300_000});
@@ -917,7 +929,7 @@ async function gathering(state) {
   const reserve = config.food.consumption.npcReserveItems;
   assert(eatingStarts.length >= 1, 'the gatherer below the threshold eats before its first delivery');
   assert(eatingStarts[0] >= hitAt && eatingStarts[0] <= world(delivered).Elapsed,
-    'the meal follows the third shot: ' + eatingStarts[0] + ' after ' + hitAt);
+    'the meal follows the last shot: ' + eatingStarts[0] + ' after ' + hitAt);
   assert(eatingStarts.length <= mealsMax, 'meals at least 6 s apart: ' + eatingStarts.length + ' in ' + spanMs);
   assert(lost >= eatingStarts.length && lost <= mealsMax + reserve,
     'harvested food is delivered, eaten or offset by the reserve top-up: ' + lost);

@@ -297,7 +297,7 @@ public sealed class CampStructureTests
             RunInventory inventory = stash.Inventory;
             GridSize grid = inventory.StashGrid;
             RunStash.DepositNew(inventory: inventory, definitions: stash.Definitions, definitionId: "IT-01",
-                    quantity: ((grid.Width * grid.Height) + 1) * 100).ShouldNotBeNull().StashPageCount
+                    quantity: ((grid.Width * grid.Height) + 1) * 500).ShouldNotBeNull().StashPageCount
                     .ShouldBeGreaterThan(expected: inventory.StashPageCount);
         }
     }

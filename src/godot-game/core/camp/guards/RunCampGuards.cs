@@ -317,7 +317,7 @@ internal static class RunCampGuards
         (decimal x, decimal y) contact = RunCombat.Contact(world: candidate.World, survivor: target);
         ProjectileArrow? arrow = RunProjectiles.LaunchFrom(combat: combat, definitions: interval.Definitions,
                 now: interval.Now, sourceId: mount.SlotId,
-                origin: GuardGeometry.Release(mount: mount, world: candidate.World, targetX: contact.x),
+                origin: GuardGeometry.Release(mount: mount, world: candidate.World),
                 aim: new CombatAim(x: (double)contact.x, y: (double)contact.y), damage: mount.Profile.Damage);
         if (arrow is null)
         {

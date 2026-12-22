@@ -12,7 +12,7 @@ namespace KingdomZombies.Foundation.Camp.Cues;
 
 /// <summary>
 /// The produced-art catalog: every packaged part, sprite and component with its atlas rect, the structure tier
-/// states and frames, the DT-10 anchors and DT-11 posts, the authored map nodes, the wildlife and guard clips and
+/// states and frames, the DT-10 anchors and DT-11 posts, the authored map nodes, the wildlife clips and
 /// the work poses. It chooses what each public row draws; its only memory is presentation-only (falling
 /// clearings, moving animals, seen arrows). <see cref="CampArtReader"/> reads the documents into its
 /// <see cref="CampArtModel"/>, and <see cref="CampArtMemory"/> holds that memory.
@@ -22,7 +22,6 @@ internal sealed class CampArtCatalog
     internal const string Defenses = "defenses";
     internal const string MainBuildings = "main-buildings";
     internal const string Environment = "world";
-    internal const string Guards = "guards";
     internal const string Work = "work-special";
     internal const string Common = "common";
     internal const long ReachSubunits = 3000;
@@ -35,9 +34,6 @@ internal sealed class CampArtCatalog
     /// <summary>Gets the clearingStates entries a clearing row can show.</summary>
     internal static ImmutableArray<string> ClearingStates { get; } =
             ["intact", "marked-paid", "chopping", "cleared-stump", "falling-left", "falling-right"];
-
-    /// <summary>Gets the release clip's length in seconds (guards.json timing.stop).</summary>
-    internal double GuardSeconds => Model.GuardSeconds;
 
     /// <summary>Gets the parsed art tables and the part rules the lookups resolve against.</summary>
     internal required CampArtModel Model { get; init; }
@@ -323,7 +319,8 @@ internal sealed class CampArtCatalog
 
             return new CampGuardPost(slot: slot, x: site.X + (left ? -11_000 : 11_000),
                     height: (foot.Y - Model.MainPlatformSocketY) * FoundationSpectator.AuthoredArtScale,
-                    facing: left ? -1 : 1)
+                    facing: left ? -1 : 1,
+                    intervalMilliseconds: Interval(tier: Model.MainPlatformTier, slot: slot))
             {
                 Platform = stand,
             };
@@ -340,22 +337,18 @@ internal sealed class CampArtCatalog
         }
 
         return new CampGuardPost(slot: slot, x: site.X + ((at.X - anchor.X) * SubunitsPerArtPixel),
-                height: (anchor.Y - at.Y) * FoundationSpectator.AuthoredArtScale, facing: at.Facing);
+                height: (anchor.Y - at.Y) * FoundationSpectator.AuthoredArtScale, facing: at.Facing,
+                intervalMilliseconds: Interval(tier: Math.Max(val1: site.Tier, val2: 1), slot: slot));
     }
 
     /// <summary>
-    /// Starts a release once per new Arrows ID first seen within 2 000 subunits (horizontal) of the post; known
-    /// IDs and farther arrows start none. The seen set is bounded by <see cref="FoundationCampCueState.HandledLimit"/>.
+    /// Starts a release once per new Arrows ID first seen within 2 000 subunits of the post's release point, both
+    /// across and in height above the ground, so a shot from below the post starts none; known IDs start none. The
+    /// seen set is bounded by <see cref="FoundationCampCueState.HandledLimit"/>.
     /// </summary>
-    internal bool Released(CampGuardPost post, IEnumerable<(long Id, decimal X)> arrows)
+    internal bool Released(CampGuardPost post, IEnumerable<(long Id, decimal X, decimal Height)> arrows)
     {
         return _memory.Released(post: post, arrows: arrows);
-    }
-
-    /// <summary>Gets the guard frame at a release age: body, arms and its anchor (guards.json frames).</summary>
-    internal CampGuardFrame Guard(double seconds)
-    {
-        return GuardFrames.Last(predicate: frame => frame.Time <= Math.Max(val1: 0, val2: seconds));
     }
 
     /// <summary>
@@ -391,9 +384,14 @@ internal sealed class CampArtCatalog
     private Dictionary<string, string> Endpoints => Model.Endpoints;
     private Dictionary<string, CampWildlifeClip> Clips => Model.Clips;
     private Dictionary<string, (int X, int Y)> Pivots => Model.Pivots;
-    private ImmutableArray<CampGuardFrame> GuardFrames => Model.GuardFrames;
     private string? PortalRuin => Model.PortalRuin;
     private double FrameDamagedBelow => Model.FrameDamagedBelow;
     private long MainReach => Model.MainReach;
     private Dictionary<string, (decimal X, long? Moved)> Animals => _memory.Animals;
+
+    private long Interval(int tier, string slot)
+    {
+        return Model.GuardIntervals.TryGetValue(key: tier, value: out long interval) ? interval
+                : throw Fail(code: RowCode, detail: slot);
+    }
 }

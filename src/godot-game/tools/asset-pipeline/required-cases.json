@@ -7553,8 +7553,8 @@
         },
         {
           "path": "src/godot-game/content/animation/fits-a.json",
-          "bytes": 4370,
-          "sha256": "4e5d7946d9101fda05a6235e0e96b7bbb69df4be42735899c3916c79c63a9716"
+          "bytes": 8462,
+          "sha256": "c0a3eed10dc35866776999d099be347a9954e25316e926318575b039fa6f3e7e"
         }
       ],
       "sourceCases": [
@@ -7573,12 +7573,12 @@
         {
           "path": "src/godot-game/content/animation/locomotion-melee.json",
           "bytes": 5111,
-          "sha256": "d8e34c2f433658353563b9b072735e676b59d4b66d8190f071da8290d5398231"
+          "sha256": "1d5328a21fda24ecd68d8e2c9812eeb86ea071a594e433def68ba06017ebd397"
         },
         {
           "path": "src/godot-game/content/animation/bow.json",
           "bytes": 2033,
-          "sha256": "86b07b67dad90b4f13b4317f1ffe03ab2325a4eaa897d48dbcb7ff5b7274a5b4"
+          "sha256": "2b33f829b6b28eae2fe84aeb836802699b862b4fcef9f69cd90ce6f5e2e2a50e"
         },
         {
           "path": "src/godot-game/content/animation/work-special.json",

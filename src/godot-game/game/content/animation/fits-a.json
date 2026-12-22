@@ -221,6 +221,256 @@
     ],
     "nockedArrow": "IT-02"
   },
+  "icons": {
+    "rule": "One icon per item in the shape of its inventory footprint; rect is [x, y, width, height] in the sheet.",
+    "pixelsPerCell": 64,
+    "sheet": {
+      "path": "res://assets/characters/rig/icons.svg",
+      "sha256": "a4d033b75487a2304048f6208dc5f07aa2ff1e59f2154e9d7d150dc67daa758b"
+    },
+    "items": [
+      {
+        "id": "IT-01",
+        "key": "IT_01_master",
+        "rect": [
+          136,
+          460,
+          64,
+          64
+        ]
+      },
+      {
+        "id": "IT-02",
+        "key": "IT_02_bundle",
+        "rect": [
+          536,
+          264,
+          64,
+          128
+        ]
+      },
+      {
+        "id": "IT-03",
+        "key": "IT_03_master",
+        "rect": [
+          604,
+          264,
+          64,
+          128
+        ]
+      },
+      {
+        "id": "IT-04",
+        "key": "IT_04_master",
+        "rect": [
+          4,
+          264,
+          64,
+          192
+        ]
+      },
+      {
+        "id": "IT-05",
+        "key": "IT_05_master",
+        "rect": [
+          72,
+          264,
+          64,
+          192
+        ]
+      },
+      {
+        "id": "IT-06",
+        "key": "IT_06_master",
+        "rect": [
+          332,
+          4,
+          64,
+          256
+        ]
+      },
+      {
+        "id": "IT-07",
+        "key": "IT_07_master",
+        "rect": [
+          200,
+          4,
+          128,
+          256
+        ]
+      },
+      {
+        "id": "IT-08",
+        "key": "IT_08_master",
+        "rect": [
+          204,
+          460,
+          64,
+          64
+        ]
+      },
+      {
+        "id": "IT-09",
+        "key": "IT_09_master",
+        "rect": [
+          272,
+          460,
+          64,
+          64
+        ]
+      },
+      {
+        "id": "IT-10",
+        "key": "IT_10_master",
+        "rect": [
+          672,
+          264,
+          64,
+          128
+        ]
+      },
+      {
+        "id": "IT-11",
+        "key": "IT_11_master",
+        "rect": [
+          140,
+          264,
+          128,
+          128
+        ]
+      },
+      {
+        "id": "IT-12",
+        "key": "IT_12_master",
+        "rect": [
+          272,
+          264,
+          128,
+          128
+        ]
+      },
+      {
+        "id": "IT-13",
+        "key": "IT_13_master",
+        "rect": [
+          596,
+          4,
+          128,
+          192
+        ]
+      },
+      {
+        "id": "IT-14",
+        "key": "IT_14_master",
+        "rect": [
+          876,
+          264,
+          128,
+          64
+        ]
+      },
+      {
+        "id": "IT-15",
+        "key": "IT_15_master",
+        "rect": [
+          340,
+          460,
+          64,
+          64
+        ]
+      },
+      {
+        "id": "IT-16",
+        "key": "IT_16_master",
+        "rect": [
+          408,
+          460,
+          64,
+          64
+        ]
+      },
+      {
+        "id": "IT-17",
+        "key": "IT_17_master",
+        "rect": [
+          740,
+          264,
+          64,
+          128
+        ]
+      },
+      {
+        "id": "IT-18",
+        "key": "IT_18_master",
+        "rect": [
+          404,
+          264,
+          128,
+          128
+        ]
+      },
+      {
+        "id": "IT-19",
+        "key": "IT_19_master",
+        "rect": [
+          728,
+          4,
+          128,
+          192
+        ]
+      },
+      {
+        "id": "IT-20",
+        "key": "IT_20_master",
+        "rect": [
+          400,
+          4,
+          192,
+          192
+        ]
+      },
+      {
+        "id": "IT-21",
+        "key": "IT_21_master",
+        "rect": [
+          4,
+          460,
+          128,
+          64
+        ]
+      },
+      {
+        "id": "IT-22",
+        "key": "IT_22_master",
+        "rect": [
+          808,
+          264,
+          64,
+          128
+        ]
+      },
+      {
+        "id": "IT-23",
+        "key": "IT_23_master",
+        "rect": [
+          860,
+          4,
+          128,
+          192
+        ]
+      },
+      {
+        "id": "IT-24",
+        "key": "IT_24_master",
+        "rect": [
+          4,
+          4,
+          192,
+          256
+        ]
+      }
+    ]
+  },
   "bindings": [
     {
       "path": "src/godot-game/content/packs/bodies-a.json",

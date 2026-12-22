@@ -35,7 +35,7 @@ public sealed class CampTabTests
         FoundationCampCopy copy = English();
         (FoundationCoordinator solo, FoundationSession session, long epoch) = OpenSolo();
         CampQuoteStock stock = CampQuoteReader.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
-        stock.StashMoney.ShouldBe(expected: 200);
+        stock.StashMoney.ShouldBe(expected: 2000);
         stock.Lines.Select(selector: line => (line.Food, line.Stock, line.Price, line.Status)).ShouldBe(expected:
         [
             ("IT-08", 20, 1, "Accepted"), ("IT-09", 10, 2, "Accepted"), ("IT-10", 10, 4, "Accepted"),
@@ -47,7 +47,7 @@ public sealed class CampTabTests
         quote.Quantity.ShouldBe(expected: 20);
         CampQuoteView view = quote.Views.Build(copy: copy, stock: stock, result: null, inFlight: null, now: 0);
         (view.Sell, view.Proceeds, view.After, view.SellEnabled).ShouldBe(expected: ("Sell 20 × Berries · 20 money",
-                "Proceeds 20 money", "Stash money after sale 220", true));
+                "Proceeds 20 money", "Stash money after sale 2020", true));
         CampWindowTerms terms = quote.Terms(stock: stock).ShouldNotBeNull();
         terms.Kind.ShouldBe(expected: "camp-sell");
         terms.Request.GetRawText().ShouldBe(expected: """{"Food":"IT-08","Quantity":20,"UnitPrice":1}""");
@@ -60,7 +60,7 @@ public sealed class CampTabTests
         quote.Sold();
         solo.Update(elapsedMilliseconds: 0);
         CampQuoteStock after = CampQuoteReader.Read(readback: solo.ReadRunRender(), epoch: epoch).ShouldNotBeNull();
-        (after.Lines[0].Stock, after.StashMoney).ShouldBe(expected: (0, 220L));
+        (after.Lines[0].Stock, after.StashMoney).ShouldBe(expected: (0, 2020L));
         quote.Observe(stock: after);
         CampQuoteView sold = quote.Views.Build(copy: copy, stock: after,
                 result: model.Requests.Result(tab: CampWindowTab.Food, now: 2999), inFlight: model.InFlight, now: 2999);

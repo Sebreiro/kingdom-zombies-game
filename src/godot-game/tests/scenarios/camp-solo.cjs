@@ -1284,12 +1284,13 @@ async function peopleCase(state) {
   assert.equal(eventsSince(rows(), full.input.frame, 'Payment').length, 0, 'no Payment while the fireside is full');
   const grouped = await run.after(peer, draw => groupsMatch(draw.input, draw), 'six groups with their counts');
 
-  // Five hunters and a gatherer, in ordinal order, each at the main building (D-25) and charged once.
-  const workers = unassigned(grouped.input).slice(0, 6);
-  if (workers.length < 6) throw new Error('CAMP_PRECONDITION six unassigned survivors');
+  // One hunter more than the stash has bows and a gatherer, in ordinal order, each at the main building (D-25) and charged once.
+  const crew = bows.total + 2;
+  const workers = unassigned(grouped.input).slice(0, crew);
+  if (workers.length < crew) throw new Error('CAMP_PRECONDITION ' + crew + ' unassigned survivors');
   const jobs = [];
   for (const [index, worker] of workers.entries()) {
-    const role = index < 5 ? 'hunter' : 'gatherer';
+    const role = index <= bows.total ? 'hunter' : 'gatherer';
     await nearUntil(state, peer, row => camp7.person(row, worker.Id)?.AtMainBuilding === true
       && camp7.eligibility(row, 'camp-role', worker.Id + '/' + role)?.Status === 'Accepted', worker.Id + ' at the fire');
     await topUp(state, peer, jobPrices[role], 'People');
@@ -1311,7 +1312,7 @@ async function peopleCase(state) {
   const waiter = hunters.find(id => camp7.person(waiting, id).Activity === 'WaitingForEquipment');
   const allBows = row => world(row).Actors.flatMap(entry => entry.Equipment ?? [])
     .filter(entry => entry.DefinitionId === 'IT-07').length;
-  assert.equal(bows.total, 4, 'the camp-works stash holds four bows');
+  assert.equal(bows.total, rules.run.initialStash.find(entry => entry.item === 'IT-07').quantity, 'the starting bows');
   assert(allBows(waiting) <= startBows + bows.total, 'no bow is created');
   await selectRow(state, peer, waiter);
   const waitText = run.copy('camp.people.waiting-detail', {requirement: run.copy('camp.people.requirement-item.bow')});

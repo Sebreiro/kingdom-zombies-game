@@ -17,7 +17,7 @@ internal static class RunProjectiles
     /// <summary>
     /// The height above the feet contact where a character releases an arrow: 1.6 u. This is the shoulder of the
     /// standard body CH-01, 205 rig pixels at 128 pixels per unit, where the bow arm turns. Every body uses this one
-    /// value. Tower guards release from their mount instead.
+    /// value, and a camp archer releases at it above its own post.
     /// </summary>
     internal const long ReleaseHeightSubunits = 1600;
 

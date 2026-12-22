@@ -76,15 +76,30 @@ A new run starts at dawn on day 1 with the tier-1 main building, an empty constr
 
 | Item | Quantity | Initial state |
 | --- | ---: | --- |
-| Money | 200 | Physical currency, split into legal stacks. |
-| Wooden club | 4 | Full durability. |
-| Bow | 4 | Full durability. |
+| Money | 2000 | Physical currency: four stacks of 500. |
+| Wooden club | 5 | Full durability. |
+| Bow | 5 | Full durability. |
 | Arrows | 240 | Eight stacks of 30. |
-| Small backpack | 4 | Empty. |
-| Belt with pouches | 4 | Empty. |
+| Small backpack | 5 | Empty. |
+| Belt with pouches | 5 | Empty. |
 | Berries | 20 | Two stacks of 10. |
 | Fruit | 10 | Two stacks of 5. |
 | Meat | 10 | Two stacks of 5. |
+| Knife | 5 | Full durability. |
+| Machete | 5 | Full durability. |
+| Metal bat | 5 | Full durability. |
+| Basic shirt | 5 | Empty. |
+| Trousers | 5 | Empty. |
+| Coat | 5 | Empty. |
+| Cap | 5 | Clothing without durability. |
+| Face covering | 5 | Clothing without durability. |
+| Gloves | 5 | Clothing without durability. |
+| Boots | 5 | Clothing without durability. |
+| Protective helmet | 5 | Full durability. |
+| Improvised body armor | 5 | Full durability. |
+| Plated body armor | 5 | Full durability. |
+| Small pouch | 5 | Empty. |
+| Field backpack | 5 | Empty. |
 
 Starting survivors and purchased recruits wear a basic shirt, trousers, and boots. The shirt and trousers supply small pockets. They carry no personal money, food, weapon, ammunition, armor, or backpack unless equipped from the stash. Purchased recruits do not replenish the initial stash.
 
@@ -288,7 +303,7 @@ Dimensions are width×height in cells; weights are per individual item. Clothing
 
 | Item | Footprint | Maximum stack | Weight | Purpose / storage |
 | --- | --- | ---: | ---: | --- |
-| Money | 1×1 | 100 | 0.001 kg | Physical primary currency |
+| Money | 1×1 | 500 | 0.001 kg | Physical primary currency |
 | Arrows | 1×2 | 30 | 0.03 kg | Opposite-hand ammunition stack |
 | Knife | 1×2 | 1 | 0.3 kg | One-handed melee |
 | Wooden club | 1×3 | 1 | 1.2 kg | One-handed melee |
@@ -1057,3 +1072,13 @@ Requested by the creator. The camp art was sized for the earlier smaller charact
 - **Clearings, plants and wildlife.** Stumps are drawn at half size, berry bushes at 0.625, rabbits and their carcasses at 0.25, and deer and their carcasses at 0.625 of their former size. Trees, fruit trees, walls, towers, site markers, the scaffold and portals keep their size.
 - **Animal arrow boxes.** A rabbit's arrow box is 0.4 u wide and 0.4 u tall, and a deer's is 2 u wide and 1.5 u tall, each centred on the animal and standing on the ground. This replaces "An animal's arrow box stays 1 u tall" in 17.2. Hunters still aim at the middle of the box. Both boxes stay below the 1.6 u character release height, so a level shot flies over an animal. A shot that descends through a box still strikes the animal: a defending NPC's arrow, aimed 1 u above its target's feet, can strike a deer it passes on the way to a zombie.
 - **Unchanged.** Characters, held items and arrows, site positions, guard posts, interaction radii, the stash reach, wall, tower and portal collision, and the camera.
+
+### 17.4 Readable item icons, a full starting stash and character archers (2026-12-21, quick 261221-xc4)
+
+Requested by the creator.
+
+- **Item icons.** Every inventory icon is a vector drawing that shows the item as characters wear or hold it, in the same shapes and colors. This replaces "item icons ... keep their pixel art" in 17.1 for item icons. The icon has the shape of the item's inventory footprint.
+- **Starting stash.** The initial stash holds at least five of every item definition and 2,000 money. The table in section 2.1 has the current quantities. The stash is still identical for 1–4 players, and purchased recruits still do not replenish it. Camp survivors equip themselves from it under the unchanged rules, so they can take its armor, weapons and bags.
+- **Money stack.** Money stacks to 500 instead of 100. The table in section 5.3 has the current value. Other stack limits are unchanged.
+- **Camp archers.** Tower and main-building archers are drawn as survivors: the same body and motion, in a coat, a cap, trousers and boots, with a bow. This replaces the drawn size of camp archers in 17.3. They are still structural components without an inventory, and they leave no corpse or loot.
+- **Archer release point.** A camp archer's arrow starts 1.6 u above the archer's feet at the archer's position, like the arrow of every other character (17.2). This replaces "1.03 u above the archer's feet and 1.125 u ahead of the archer" in 17.3. Posts, watch platforms, aim, range, targets, damage and timing are unchanged.

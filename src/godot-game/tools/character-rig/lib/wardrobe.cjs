@@ -260,13 +260,14 @@ function headArt(painter, spec, J) {
     [12.4, -23, 1], [22.5, -21.4], [23, -19.4, 1], [11.6, -19.6], [-4, -19.4]].map(at), CLOTH.cap, {tension: 0.42});
   art.cap += painter.line([[-20.6, -21.5], [-4, -22.4], [12, -22.6]].map(at), CLOTH.cap.line, {width: 0.9 * k});
   art.cap += painter.circle(...at([-3.4, -36]), 1.3 * k, CLOTH.cap.dark);
-  art.helmet = painter.shape([[-23, -13.5, 1], [-23.4, -25], [-17.5, -33.5], [-7, -38], [3.4, -37.4], [11, -32.4],
+  // The shell alone is the inventory icon; the worn helmet adds its chin strap.
+  art.shell = painter.shape([[-23, -13.5, 1], [-23.4, -25], [-17.5, -33.5], [-7, -38], [3.4, -37.4], [11, -32.4],
     [14.6, -25], [15.6, -19, 1], [8, -19.4], [-4, -18.6], [-14, -14.4]].map(at), CLOTH.helmet, {tension: 0.42});
-  art.helmet += painter.line([[-23, -16.5], [-13.6, -17.4], [-4, -21.4], [8, -22.2], [15.4, -21.8]].map(at),
+  art.shell += painter.line([[-23, -16.5], [-13.6, -17.4], [-4, -21.4], [8, -22.2], [15.4, -21.8]].map(at),
     CLOTH.helmet.line, {width: 1 * k});
-  art.helmet += painter.line([[-12, -32.5], [-3, -35], [5, -33.8]].map(at), CLOTH.helmet.light, {width: 1.4 * k,
+  art.shell += painter.line([[-12, -32.5], [-3, -35], [5, -33.8]].map(at), CLOTH.helmet.light, {width: 1.4 * k,
     opacity: 0.7});
-  art.helmet += painter.line([[-3, -18.4], [1.5, -8], [5, 2.4]].map(at), CLOTH.belt.base, {width: 1.6 * k});
+  art.helmet = art.shell + painter.line([[-3, -18.4], [1.5, -8], [5, 2.4]].map(at), CLOTH.belt.base, {width: 1.6 * k});
   art.mask = painter.shape([[14, -13.2], [17, -9], [14, -2], [12.4, 3], [7, 5.4], [0, 3.8], [-6.4, 0.4],
     [-10.4, -6.4], [-6, -10.8], [3.4, -12.6]].map(at), CLOTH.mask, {tension: 0.45});
   art.mask += painter.line([[12, -8], [5, -6], [-3, -5.4]].map(at), CLOTH.mask.dark, {width: 0.9 * k, opacity: 0.7});

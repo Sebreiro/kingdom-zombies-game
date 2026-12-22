@@ -23,10 +23,9 @@ internal sealed class CampArtReader
     internal static CampArtCatalog Parse(ReadOnlySpan<byte> defenses, ReadOnlySpan<byte> mainBuildings = default,
             ReadOnlySpan<byte> world = default, ReadOnlySpan<byte> map = default,
             ReadOnlySpan<byte> corpses = default, ReadOnlySpan<byte> common = default,
-            ReadOnlySpan<byte> guards = default, ReadOnlySpan<byte> portals = default,
-            ReadOnlySpan<byte> assemblies = default, ReadOnlySpan<byte> work = default,
-            ReadOnlySpan<byte> structures = default, ReadOnlySpan<byte> towers = default,
-            ReadOnlySpan<byte> inventory = default)
+            ReadOnlySpan<byte> portals = default, ReadOnlySpan<byte> assemblies = default,
+            ReadOnlySpan<byte> work = default, ReadOnlySpan<byte> structures = default,
+            ReadOnlySpan<byte> towers = default, ReadOnlySpan<byte> inventory = default)
     {
         var art = new CampArtReader();
         Load(bytes: defenses, read: art.ReadDefenses);
@@ -34,7 +33,6 @@ internal sealed class CampArtReader
         Load(bytes: world, read: art.ReadEnvironment);
         Load(bytes: map, read: art.ReadMap);
         Load(bytes: corpses, read: art.ReadCorpses);
-        Load(bytes: guards, read: art.ReadGuards);
         Load(bytes: work, read: art.ReadWork);
         Load(bytes: structures, read: art.ReadStructures);
         Load(bytes: towers, read: art.ReadTowers);
@@ -308,20 +306,6 @@ internal sealed class CampArtReader
         }
     }
 
-    private void ReadGuards(JsonElement root)
-    {
-        ReadRects(pack: Guards, root: root, rows: "parts", identity: "key");
-        _model.GuardFrames = [.. ArtField(parent: root, name: "frames").EnumerateArray().Select(selector: frame =>
-                new CampGuardFrame(time: ArtNumber(parent: frame, name: "time"),
-                        body: ArtText(parent: frame, name: "body"), arms: ArtText(parent: frame, name: "arms"),
-                        anchor: ArtPair(value: ArtField(parent: frame, name: "anchor"), detail: "anchor")))];
-        _model.GuardSeconds = ArtNumber(parent: ArtField(parent: root, name: "timing"), name: "stop");
-        if (_model.GuardFrames.IsEmpty || _model.GuardFrames[0].Time != 0)
-        {
-            throw Fail(code: ArtCode, detail: "frames");
-        }
-    }
-
     private void ReadWork(JsonElement root)
     {
         ReadRects(pack: Work, root: root, rows: "components", identity: "key");
@@ -363,8 +347,8 @@ internal sealed class CampArtReader
     }
 
     /// <summary>
-    /// Reads every tower tier's guard sockets, and the platform the main-building archers stand on: the
-    /// mainAttachments attackProfileTier and the y of that tower tier's first socket (Core's GuardGeometry
+    /// Reads every tower tier's guard sockets and firing interval, and the platform the main-building archers stand
+    /// on: the mainAttachments attackProfileTier and the y of that tower tier's first socket (Core's GuardGeometry
     /// MainMounts uses the same platform and socket). A missing tier or socket throws CAMP_CUE_ART.
     /// </summary>
     private void ReadTowers(JsonElement root)
@@ -372,6 +356,12 @@ internal sealed class CampArtReader
         int platform = ArtInteger(value: ArtField(parent: ArtField(parent: root, name: "mainAttachments"),
                 name: "attackProfileTier"), detail: "attackProfileTier");
         string structure = "tower-" + platform.ToString(provider: CultureInfo.InvariantCulture);
+        foreach (JsonElement profile in ArtField(parent: root, name: "profiles").EnumerateArray())
+        {
+            _model.GuardIntervals[ArtInteger(value: ArtField(parent: profile, name: "tier"), detail: "tier")] =
+                    (long)(ArtNumber(parent: profile, name: "intervalSeconds") * 1000);
+        }
+
         int? first = null;
         foreach (JsonElement tier in ArtField(parent: ArtField(parent: root, name: "resources"), name: "sockets")
                 .EnumerateArray())

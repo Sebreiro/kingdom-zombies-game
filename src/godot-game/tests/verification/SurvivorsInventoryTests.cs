@@ -51,9 +51,9 @@ public sealed class SurvivorsInventoryTests
             rule.Appearance.CanonicalIcon.ShouldStartWith(expected: rule.Id.Replace(oldChar: '-', newChar: '_'));
         }
 
-        RejectConfiguration(oldValue: "\"maxStack\": 100,", newValue: "\"maxStack\": 0,");
-        RejectConfiguration(oldValue: "\"maxStack\": 100,", newValue: "\"maxStack\": 10001,");
-        RejectConfiguration(oldValue: "\"maxStack\": 100,", newValue: "\"maxStack\": 2147483648,");
+        RejectConfiguration(oldValue: "\"maxStack\": 500,", newValue: "\"maxStack\": 0,");
+        RejectConfiguration(oldValue: "\"maxStack\": 500,", newValue: "\"maxStack\": 10001,");
+        RejectConfiguration(oldValue: "\"maxStack\": 500,", newValue: "\"maxStack\": 2147483648,");
         RejectConfiguration(oldValue: "\"weightKilograms\": 0.001,", newValue: "\"weightKilograms\": 1e50,");
         RejectConfiguration(oldValue: "\"conditionMaximum\": 120,", newValue: "\"conditionMaximum\": -1,");
         RejectConfiguration(oldValue: "\"fitItem\": \"IT-02\"", newValue: "\"fitItem\": \"IT-03\"");
@@ -106,7 +106,7 @@ public sealed class SurvivorsInventoryTests
         Move(session: session, source: source, target: target).ShouldBeTrue();
         Reject(session: session, edit: () => Move(session: session, source: source, target: target));
         session.Inventory.Equipped(survivorId: Survivor, slot: "backpack")?.Id.ShouldBe(expected: source.Id);
-        session.Inventory.NextItemId.ShouldBe(expected: 57L);
+        session.Inventory.NextItemId.ShouldBe(expected: 138L);
     }
 
     /// <summary>Enumeration order leaves lookups, total weight, and identities intact.</summary>
@@ -292,17 +292,17 @@ public sealed class SurvivorsInventoryTests
     public void Phase06_E044_SplitAndPartialMergeConserveTheExactBoundary()
     {
         FoundationSession session = Start();
-        InventoryItem money = Seed(session: session, definitionId: "IT-01", quantity: 100);
-        InventoryItem destination = Seed(session: session, definitionId: "IT-01", quantity: 99);
+        InventoryItem money = Seed(session: session, definitionId: "IT-01", quantity: 500);
+        InventoryItem destination = Seed(session: session, definitionId: "IT-01", quantity: 499);
         int page = ((StashCell)money.Location).Page;
         StashCell target = Cell(session: session, item: money, page: page, x: 1);
         long newId = session.Inventory.NextItemId;
-        Split(session: session, source: money, quantity: 99, target: target).ShouldBeTrue();
+        Split(session: session, source: money, quantity: 499, target: target).ShouldBeTrue();
         Find(session: session, id: money.Id).Quantity.ShouldBe(expected: 1);
         InventoryItem source = Find(session: session, id: newId);
         Merge(session: session, source: source, target: destination).ShouldBeTrue();
-        Find(session: session, id: newId).ShouldBe(expected: source with { Quantity = 98 });
-        Find(session: session, id: destination.Id).ShouldBe(expected: destination with { Quantity = 100 });
+        Find(session: session, id: newId).ShouldBe(expected: source with { Quantity = 498 });
+        Find(session: session, id: destination.Id).ShouldBe(expected: destination with { Quantity = 500 });
         session.Inventory.NextItemId.ShouldBe(expected: newId + 1);
     }
 
