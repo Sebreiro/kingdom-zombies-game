@@ -50,6 +50,9 @@ internal sealed class RigMotion
     private const double StanceRate = 1.8;
     private const double GuardRate = 7;
 
+    /// <summary>The pose of standing leaves the picture this fast at a start.</summary>
+    private const double StartRate = 10;
+
     private readonly RigFacts _facts;
     private readonly RigLegs _legs;
     private readonly RigHands _hands;
@@ -63,8 +66,8 @@ internal sealed class RigMotion
     private double _stance;
 
     /// <summary>
-    /// How much of the tired walk shows, 0 to 1: an actor that stands has a tired pose of its own, and the two make way
-    /// for each other at the same pace.
+    /// How much of the tired walk shows, 0 to 1: an actor that stands has a tired pose of its own. The two make way for
+    /// each other at the same pace, so the body stays bent.
     /// </summary>
     private double _slump;
     private double? _foughtAt;
@@ -82,7 +85,7 @@ internal sealed class RigMotion
         double flinch = Flinch(subject: subject, elapsed: elapsed);
         bool guard = Guards(subject: subject, elapsed: elapsed, bow: aim.Raised);
         Stand(stands: stands, guard: guard, delta: delta);
-        _slump = Toward(current: _slump, goal: stands ? 0 : 1, step: delta * StanceRate);
+        _slump = Toward(current: _slump, goal: stands ? 0 : 1, step: delta * (stands ? StanceRate : StartRate));
         (string? fidget, double seek) = _calm.Fidget(elapsed: elapsed, calm: _legs.Loco is RigNames.Idle
                 && act is null && _mix.Upper <= 0 && !guard && !_fatigue.Spent && flinch <= 0);
         bool bowRight = subject.Right.Item is "IT-07";

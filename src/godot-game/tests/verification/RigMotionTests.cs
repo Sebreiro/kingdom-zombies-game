@@ -108,7 +108,7 @@ public sealed class RigMotionTests
                 Actor(movement: time % 3000 < 1500 ? "faster" : "idle", stamina: 0,
                         x: 4 * ((time / 3000 * 1500) + Math.Min(val1: time % 3000, val2: 1500))));
         frames.Zip(second: frames.Skip(count: 1)).ShouldAllBe(elementPredicate: pair =>
-                Math.Abs(value: pair.Second.Tired - pair.First.Tired) < 0.05);
+                Math.Abs(value: pair.Second.Tired - pair.First.Tired) < 0.11);
         frames[290].Tired.ShouldBe(expected: 0, customMessage: "a rested pose of its own while it stands");
         frames[^1].Tired.ShouldBeGreaterThan(expected: 0.95);
         List<RigFrame> fall = Play(motion: motion, from: 4410, until: 4700, step: 10,
@@ -116,6 +116,22 @@ public sealed class RigMotionTests
         fall.Prepend(element: frames[^1]).Zip(second: fall).ShouldAllBe(elementPredicate: pair =>
                 Math.Abs(value: pair.Second.Tired - pair.First.Tired) < 0.25);
         fall[^1].Tired.ShouldBe(expected: 0);
+    }
+
+    /// <summary>
+    /// The pose of standing out of breath fades out within 0.1 seconds of a start, and the tired walk takes over just
+    /// as fast, so the body stays bent.
+    /// </summary>
+    [Fact]
+    public void Fatigue_StaysBentAtAStart()
+    {
+        List<RigFrame> frames = Play(motion: Motion(), from: 0, until: 3400, step: 16, actor: time =>
+                Actor(movement: time < 3000 ? "idle" : "walk", stamina: 0,
+                        x: 3 * Math.Max(val1: 0, val2: time - 2984)));
+        int start = frames.FindIndex(match: frame => frame.Loco is not "idle");
+        double[] bent = [.. frames.Skip(count: start - 1).Select(selector: (frame, index) =>
+                frame.Tired - (frame.IdleBlend * Math.Max(val1: 0, val2: 1 - (index * 0.16))))];
+        bent.ShouldAllBe(elementPredicate: share => share > 0.75 && share < 1.25);
     }
 
     /// <summary>A zombie never pants.</summary>
