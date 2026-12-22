@@ -12,8 +12,9 @@ using KingdomZombies.Proofs;
 namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
-/// Builds the theme of the run screens from the packaged font, and loads the item definitions, the generated icon sheet
-/// and the survivor rig that stands as the dark figure between the equipment slots.
+/// Builds the theme of the run screens from the packaged font and the rust and blood sheet, and loads the item
+/// definitions, the generated icon sheet and the survivor rig that stands as the dark figure between the equipment
+/// slots.
 /// </summary>
 internal sealed class FoundationInventoryArt : IDisposable
 {
@@ -35,7 +36,9 @@ internal sealed class FoundationInventoryArt : IDisposable
         _gateway = gateway;
         Theme packaged = ResourceLoader.Load<Theme>(path: "res://assets/ui/InspectionTheme.tres")
                 ?? throw new InvalidDataException(message: "INVENTORY_THEME");
-        Theme = StyleTheme.Build(gateway: gateway, font: packaged.DefaultFont, sheet: null);
+        Texture2D sheet = ResourceLoader.Load<Texture2D>(path: InterfaceSheet)
+                ?? throw new InvalidDataException(message: "INVENTORY_INTERFACE_SHEET");
+        Theme = StyleTheme.Build(gateway: gateway, font: packaged.DefaultFont, sheet: sheet);
         JsonElement definitions = Read(path: "content/config/items.json").GetProperty(propertyName: "definitions");
         _names = definitions.EnumerateArray().ToDictionary(keySelector: item =>
                 item.GetProperty(propertyName: "id").GetString() ?? "", elementSelector: item =>
@@ -128,6 +131,7 @@ internal sealed class FoundationInventoryArt : IDisposable
     }
 
     private const string IconSheet = "res://assets/characters/rig/icons.svg";
+    private const string InterfaceSheet = "res://assets/ui/camp/last-camp.svg";
 
     /// <summary>Width a standing figure needs, as a share of its height.</summary>
     private const float FigureAspect = 0.4f;
