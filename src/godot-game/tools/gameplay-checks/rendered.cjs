@@ -77,8 +77,6 @@ function killTree(child) {
   if (process.platform === 'win32') spawnSync('taskkill.exe', ['/PID',String(child.pid),'/T','/F'], {windowsHide:true,timeout:5000});
   else { try { process.kill(-child.pid, 'SIGKILL'); } catch {} }
 }
-// The limit only ends a hung helper: on a fully loaded machine PowerShell alone took more than 12 s to start.
-const INPUT_MILLISECONDS = 30000;
 function ownedInput(dispatch) {
   const heldKeys=new Set();
   let heldMouse=null;
@@ -136,7 +134,7 @@ function createSession(context, start = spawn) {
     const result = await command(windows ? 'powershell.exe' : '/bin/sh', windows
       ? ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(root, 'src/godot-game/tools/gameplay-checks/windows-input.ps1'), '-OwnedPid', String(game.pid), '-Action', action, '-X', String(x), '-Y', String(y), '-Key', String(key)]
       : [path.join(root, 'src/godot-game/tools/gameplay-checks/linux-input.sh'), String(game.pid), action, String(x), String(y), String(key)],
-      { cwd:root,env,watchChild:context.watchChild },context.budget?.(INPUT_MILLISECONDS) ?? INPUT_MILLISECONDS);
+      { cwd:root,env,watchChild:context.watchChild },context.budget?.(12000) ?? 12000);
     const acknowledgement = JSON.parse(result.stdout.trim());
     requireTrue(acknowledgement.pid === game.pid && acknowledgement.focused === true && acknowledgement.action === action, 'INPUT_ACKNOWLEDGEMENT');
     inputs.push(acknowledgement);
