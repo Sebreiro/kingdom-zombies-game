@@ -240,7 +240,7 @@ public sealed partial class FoundationRoot : Control
     }
 
     /// <summary>
-    /// Enters a new session. A host first closes its last one, which may still wait for a silent guest and hold its port.
+    /// Enters a new session. A host first closes its last one, which may wait for a silent guest and hold the port.
     /// </summary>
     private void Enter(bool host)
     {
