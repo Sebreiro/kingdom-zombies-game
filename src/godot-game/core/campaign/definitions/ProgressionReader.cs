@@ -1,0 +1,180 @@
+using System;
+using System.Collections.Immutable;
+using System.Globalization;
+using System.Linq;
+using System.Text.Json;
+using static KingdomZombies.Core.Campaign.Definitions.CampaignFields;
+
+namespace KingdomZombies.Core.Campaign.Definitions;
+
+/// <summary>
+/// Reads the DT-14 stage table and the DT-02 wave schedule. The stage rows follow each other without a gap, only the
+/// last one is open, and a table may hold more stages than the packaged one.
+/// </summary>
+internal static class ProgressionReader
+{
+    internal const int MaximumStages = 100;
+
+    /// <summary>The archetypes in the order of every weight list.</summary>
+    internal static ImmutableArray<string> ArchetypeIds { get; } =
+            ["shambler", "runner", "brute", "armored", "spitter", "archer", "bloater"];
+
+    internal static (int originDay, int intervalDays, int firstNight, int waves) ReadSchedule(JsonElement root)
+    {
+        Retired(parent: root, field: "regularWavesPerLivingPortalPerNight",
+                reason: "only the nearest surviving portal of each side sends regular waves");
+        int graceDays = Whole(parent: root, field: "openingWaveFreeDays", minimum: 0, maximum: 1000);
+        int firstNight = Whole(parent: root, field: "firstScheduledNight", minimum: 1, maximum: 1001);
+        if (firstNight != graceDays + 1)
+        {
+            throw Refuse(parent: root, field: "firstScheduledNight",
+                    reason: "must be the night after the openingWaveFreeDays");
+        }
+
+        _ = Whole(parent: root, field: "stageOriginIndex", minimum: 0, maximum: 0);
+        Flags(parent: root, expected: false, fields: ["graceSuppressesProvocation", "graceSuppressesRetaliation"]);
+        return (originDay: Whole(parent: root, field: "stageOriginDay", minimum: 1, maximum: 1),
+                intervalDays: Whole(parent: root, field: "escalationIntervalDays", minimum: 1, maximum: 1000),
+                firstNight, waves: Whole(parent: root, field: "regularWavesPerSelectedPortalPerNight", minimum: 1,
+                        maximum: 1));
+    }
+
+    internal static ProgressionSettings ReadProgression(JsonElement root,
+            (int originDay, int intervalDays, int firstNight, int waves) schedule)
+    {
+        Same(parent: root, field: "originDay", other: schedule.originDay,
+                authority: "content/config/time.json stageOriginDay");
+        Same(parent: root, field: "intervalDays", other: schedule.intervalDays,
+                authority: "content/config/time.json escalationIntervalDays");
+        Words(parent: root, rules: [("stageRule", "floor((day-originDay)/intervalDays)-clamp-to-last-row")]);
+        Flags(parent: root, expected: true, fields: ["extendStages"]);
+        Flags(parent: root, expected: false, fields: ["mutateLivingStats", "playerCountScaling"]);
+        FixedList(parent: root, field: "affects", expected: ["future-counts", "future-quality",
+            "future-variant-mix"]);
+        FixedList(parent: root, field: "variantOrder", expected: ArchetypeIds);
+        ImmutableArray<StageSettings> stages = ReadStages(root: root, originDay: schedule.originDay,
+                intervalDays: schedule.intervalDays);
+        decimal release = Section(parent: root, field: "regular", read: ReadRegular);
+        _ = Section(parent: root, field: "retreat", read: CheckRetreat);
+        _ = Section(parent: root, field: "queues", read: CheckQueues);
+        return new ProgressionSettings(originDay: schedule.originDay, intervalDays: schedule.intervalDays,
+                firstScheduledNight: schedule.firstNight, wavesPerSource: schedule.waves, regularRelease: release,
+                stages: stages);
+    }
+
+    /// <summary>Accepts only the nearest surviving portal of each side as the source of a wave.</summary>
+    internal static void CheckSource(JsonElement parent, string field)
+    {
+        if (Word(parent: parent, field: field) is "each-surviving-portal" or "every-surviving-portal")
+        {
+            throw Refuse(parent: parent, field: field, reason: "the rule is retired: only the nearest surviving "
+                    + "portal of each side sends a wave, use \"" + Source + "\"");
+        }
+
+        Words(parent: parent, rules: [(field, Source)]);
+    }
+
+    private const string Source = "nearest-surviving-portal-of-each-side";
+    private const string NoLivingLimit = "living zombies have no limit";
+
+    private static ImmutableArray<StageSettings> ReadStages(JsonElement root, int originDay, int intervalDays)
+    {
+        ImmutableArray<JsonElement> rows = Rows(parent: root, field: "stages");
+        if (rows.Length > MaximumStages)
+        {
+            throw Refuse(parent: root, field: "stages", reason: FormattableString.Invariant(
+                    formattable: $"must hold 1 to {MaximumStages} rows"));
+        }
+
+        return [.. rows.Select(selector: (row, index) => Within(prefix: "stages." + index.ToString(
+                provider: CultureInfo.InvariantCulture), read: () => ReadStage(row: row, index: index,
+                        firstDay: originDay + index * intervalDays, intervalDays: intervalDays,
+                        last: index == rows.Length - 1)))];
+    }
+
+    private static StageSettings ReadStage(JsonElement row, int index, int firstDay, int intervalDays, bool last)
+    {
+        if (Whole(parent: row, field: "stageId", minimum: 0, maximum: MaximumStages) != index)
+        {
+            throw Refuse(parent: row, field: "stageId", reason: FormattableString.Invariant(
+                    formattable: $"must be {index}: the stages run from 0 in order, without a gap or a repeat"));
+        }
+
+        CheckDays(row: row, firstDay: firstDay, lastDay: firstDay + intervalDays - 1, last: last);
+        return new StageSettings(index: index,
+                regular: Whole(parent: row, field: "regularPerPortal", minimum: 1, maximum: MaximumCount),
+                retaliation: Whole(parent: row, field: "retaliationPerPortal", minimum: 1, maximum: MaximumCount),
+                quality: Word(parent: row, field: "qualityRef"),
+                weights: WeightTable.Read(parent: row, field: "variantWeights", count: ArchetypeIds.Length));
+    }
+
+    private static void CheckDays(JsonElement row, int firstDay, int lastDay, bool last)
+    {
+        ImmutableArray<JsonElement> days = Rows(parent: row, field: "days");
+        if (days.Length != 2 || days[0].ValueKind is not JsonValueKind.Number
+                || !days[0].TryGetInt32(value: out int first) || first != firstDay)
+        {
+            throw Refuse(parent: row, field: "days", reason: FormattableString.Invariant(
+                    formattable: $"must start on day {firstDay} and name the last day"));
+        }
+
+        bool open = days[1].ValueKind is JsonValueKind.String && days[1].ValueEquals(text: "onward");
+        if (last && !open)
+        {
+            throw Refuse(parent: row, field: "days", reason: "must end with \"onward\": the last stage stays open");
+        }
+
+        if (!last && (days[1].ValueKind is not JsonValueKind.Number || !days[1].TryGetInt32(value: out int end)
+                || end != lastDay))
+        {
+            throw Refuse(parent: row, field: "days", reason: FormattableString.Invariant(
+                    formattable: $"must end on day {lastDay}: only the last stage stays open"));
+        }
+    }
+
+    private static decimal ReadRegular(JsonElement regular)
+    {
+        CheckSource(parent: regular, field: "source");
+        Words(parent: regular, rules: [("frequency", "once-per-eligible-night"), ("start", "nightfall"),
+            ("composition", "randomized-stage-weights"), ("inventory", "actual-per-generated-zombie")]);
+        return Time(parent: regular, field: "releaseSeconds");
+    }
+
+    private static bool CheckRetreat(JsonElement retreat)
+    {
+        Words(parent: retreat, rules: [("start", "dawn"),
+            ("arrival", "leave-map-with-belongings-no-corpse-or-loot"),
+            ("allPortalsDestroyed", "stop-retreat-living-enemies-remain-dangerous"),
+            ("futureWaves", "new-zombies-not-returning-survivors"),
+            ("daytimeSpawns", "retreat-at-next-applicable-dawn-unless-all-portals-destroyed")]);
+        FixedList(parent: retreat, field: "destinationPriority",
+                expected: ["nearest-surviving-same-side", "nearest-surviving-any-side"]);
+        Flags(parent: retreat, expected: true, fields: ["selfDefense", "attackBlockingDefense"]);
+        Flags(parent: retreat, expected: false, fields: ["teleport", "clearCorpses"]);
+        return true;
+    }
+
+    private static bool CheckQueues(JsonElement queues)
+    {
+        Retired(parent: queues, field: "activeLivingCap", reason: NoLivingLimit);
+        Retired(parent: queues, field: "includes", reason: NoLivingLimit);
+        Retired(parent: queues, field: "full", reason: NoLivingLimit);
+        Flags(parent: queues, expected: false, fields: ["corpseCap"]);
+        FixedList(parent: queues, field: "priority", expected: ["defense", "retaliation", "regular"]);
+        _ = Whole(parent: queues, field: "concurrentPerPortal", minimum: 1, maximum: 1);
+        Words(parent: queues, rules: [("regularExpires", "dawn"),
+            ("defenseRetaliationExpires", "source-destruction"),
+            ("destroyedSource", "cancel-unspawned-keep-living"),
+            ("dawn", "cancel-regular-unspawned-keep-living-and-order-retreat"),
+            ("load", "no-repeat-wave-no-reroll")]);
+        if (List(parent: queues, field: "saved").Contains(value: "warnings", comparer: StringComparer.Ordinal))
+        {
+            throw Refuse(parent: queues, field: "saved",
+                    reason: "the entry \"warnings\" is retired: no wave announces itself");
+        }
+
+        FixedList(parent: queues, field: "saved", expected: ["spawning", "queues", "ready-times",
+            "event-identities", "created-inventories", "random-progression"]);
+        return true;
+    }
+}

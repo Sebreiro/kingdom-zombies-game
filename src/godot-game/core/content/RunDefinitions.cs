@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -26,7 +27,8 @@ internal sealed class RunDefinitions
     internal RunDefinitions(StartSettings start, SurvivorSettings survivors, InventorySettings inventory,
             ImmutableDictionary<string, ItemDefinition> items,
             ImmutableDictionary<string, FoodNutrition>? food = null,
-            RunCombatDefinitions? combat = null, RunCampDefinitions? camp = null)
+            RunCombatDefinitions? combat = null, RunCampDefinitions? camp = null,
+            RunCampaignDefinitions? campaign = null)
     {
         SurvivorCount = start.SurvivorCount;
         PlayerLimit = start.PlayerLimit;
@@ -42,6 +44,7 @@ internal sealed class RunDefinitions
         Food = food ?? Default.Food;
         Combat = combat ?? Default.Combat;
         Camp = camp ?? Default.Camp;
+        Campaign = campaign ?? Default.Campaign;
         StashGrid = inventory.StashGrid;
         MaximumContainerLevels = inventory.MaximumContainerLevels;
         QuickSlotCount = inventory.QuickSlotCount;
@@ -58,7 +61,7 @@ internal sealed class RunDefinitions
     internal static ImmutableArray<string> DocumentPaths { get; } =
     [
         InventoryPath, SurvivorsPath, ItemsPath, RunPath, CombatPath, FoodPath, TimePath, JobsPath, MapSitesPath,
-        StructuresPath, TowersPath,
+        StructuresPath, TowersPath, ZombieProgressionPath,
     ];
     internal static RunDefinitions Default => _embedded.Value;
     internal int SurvivorCount { get; }
@@ -75,6 +78,7 @@ internal sealed class RunDefinitions
     internal ImmutableDictionary<string, FoodNutrition> Food { get; }
     internal RunCombatDefinitions Combat { get; }
     internal RunCampDefinitions Camp { get; }
+    internal RunCampaignDefinitions Campaign { get; }
     internal GridSize StashGrid { get; }
     internal int MaximumContainerLevels { get; }
     internal int QuickSlotCount { get; }
@@ -96,8 +100,9 @@ internal sealed class RunDefinitions
         (ImmutableDictionary<string, FoodNutrition> food, FoodSettings campFood,
                 WildlifeSettings wildlife) = Read(path: FoodPath, id: "DT-08", read: read,
                         parse: root => ReadFoodAndWildlife(root: root, items: items, opening: opening));
-        TimeSettings time = Read(path: TimePath, id: "DT-02", read: read,
-                parse: RunCampDefinitions.ReadTime);
+        (TimeSettings time, (int originDay, int intervalDays, int firstNight, int waves) schedule) = Read(
+                path: TimePath, id: "DT-02", read: read, parse: root => (RunCampDefinitions.ReadTime(root: root),
+                        ProgressionReader.ReadSchedule(root: root)));
         JobSettings jobs = Read(path: JobsPath, id: "DT-07", read: read,
                 parse: root => CampJobsReader.ReadJobs(root: root, opening: opening, start: start,
                         survivors: survivors, inventory: inventory, items: items, combat: combat));
@@ -112,7 +117,10 @@ internal sealed class RunDefinitions
         var camp = new RunCampDefinitions(opening: opening, time: time, jobs: jobs, food: campFood,
                 wildlife: wildlife, sites: sites, structures: structures, guards: guards);
         return new RunDefinitions(start: start, survivors: survivors, inventory: inventory, items: items,
-                food: food, combat: combat, camp: camp);
+                food: food, combat: combat, camp: camp, campaign: new RunCampaignDefinitions(
+                        progression: Read(path: ZombieProgressionPath, id: "DT-14", read: read,
+                                parse: root => ProgressionReader.ReadProgression(root: root,
+                                        schedule: schedule))));
     }
 
     private const string InventoryPath = "content/config/inventory.json";
@@ -126,6 +134,7 @@ internal sealed class RunDefinitions
     private const string MapSitesPath = "content/config/map-sites.json";
     private const string StructuresPath = "content/config/structures.json";
     private const string TowersPath = "content/config/towers.json";
+    private const string ZombieProgressionPath = "content/config/zombie-progression.json";
     private static readonly Lazy<RunDefinitions> _embedded = new(valueFactory: () => Load(read: ReadEmbedded));
     private static readonly ImmutableArray<string> _outfit = ["IT-11", "IT-12", "IT-17"];
     private static readonly UTF8Encoding _utf8 = new(encoderShouldEmitUTF8Identifier: false,
