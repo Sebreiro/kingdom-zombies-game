@@ -561,7 +561,7 @@ Pure tests can prove:
 - portal look by health and age;
 - card and screen content for each role, and the input owner table.
 
-Existing tests that pin the countdown, the controls line or the number of required texts change in the same plan as the text (U-02).
+Existing tests that pin a changed text change in the same plan as the text. U-15 lists the countdown and the activities. The controls line (`headless.cjs`, `camp-drivers.test.cjs`) and the number of required texts (`CampCopyTests`) are not in that list; they need their own decision entry before their tests change.
 
 ### Rendered checks
 
