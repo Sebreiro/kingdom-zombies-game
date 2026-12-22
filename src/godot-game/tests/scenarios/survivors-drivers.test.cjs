@@ -1753,7 +1753,7 @@ test('Choose_MissedMenuTaps_WalksTheMenuOnceMore', async t => {
     const meta = (key, value) => ({node: page, property: 'metadata/' + key, value, match: 'equal'});
     const broken = h14.steps.find(step => step.id === 'broken-equipped-preview');
     assert(broken.control.endsWith('/Slots/Animation/Select'));
-    assert.deepEqual(broken.checks, [meta('clip', 'strike_punch_none'), meta('time', 0), meta('layers', '')]);
+    assert.deepEqual(broken.checks, [meta('clip', 'strike_right_punch_a'), meta('time', 0), meta('layers', '')]);
     const before = h14.steps[h14.steps.indexOf(broken) - 1];
     assert.deepEqual(before.checks[0], meta('layers', ''), 'both hands are empty before the fallback strike');
     const guard = h14.steps.find(step => step.id === 'intrinsic-guard');
