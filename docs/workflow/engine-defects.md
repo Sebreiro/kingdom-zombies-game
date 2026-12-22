@@ -155,6 +155,6 @@ The hub also disposes the wrappers it can name, so less is left to the collector
 
 **Workaround.** The scene in [corpses.cjs](../../src/godot-game/tools/asset-pipeline/cases/corpses.cjs) runs `GC.Collect` and `GC.WaitForPendingFinalizers` in `_ExitTree`, as the game root and the hub do.
 
-**Verification.** Run `node src/godot-game/tools/asset-pipeline/check.cjs --case appearance.crowds` with the pinned Windows toolchain. The failure is intermittent, so one passing run does not prove its absence; the table above is the evidence. The [investigation record](../../.planning/quick/261221-lln-world-proportions/261221-lln-FULL-TESTS.md) has the runs behind it.
+**Verification.** Run `node src/godot-game/tools/asset-pipeline/check.cjs --case appearance.crowds` with the pinned Windows toolchain. The failure is intermittent, so one passing run does not prove its absence; the table above is the evidence. The [investigation record](../../.planning/quick/261221-lln-world-proportions/261221-lln-FULL-TESTS.md) describes the investigation.
 
 **Not covered.** The collection releases only what is unreachable when the scene leaves the tree. An object that is still reachable then can still be finalized during shutdown, so 0 of 30 runs does not prove that the crash is impossible. The same finalizer path crashed `bodies.complete-fit` in Phase 4 with exit code 0xC000001D. Disposing the harness's own images fixed it there; see the [debug record](../../.planning/debug/phase04-body-shutdown.md). The other harness scenes still quit without this step.
