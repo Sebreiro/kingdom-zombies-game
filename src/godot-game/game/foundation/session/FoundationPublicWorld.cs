@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Network;
 
 namespace KingdomZombies.Foundation.Session;
@@ -16,14 +18,42 @@ internal sealed class FoundationPublicWorld
     internal const int MaximumParts = 2048;
     internal const int MaximumRows = 262144;
 
-    internal static ImmutableArray<byte[]> Encode(FoundationSnapshot roster, JsonElement world, string attempt)
+    /// <summary>Encodes the state with its world as one payload, or gives null when the world is too large.</summary>
+    internal static byte[]? EncodeState(FoundationSnapshot roster, JsonElement? world)
+    {
+        FoundationEnvelope Envelope(JsonElement? body)
+        {
+            return new(kind: "state", sessionId: roster.SessionId, revision: roster.Revision, snapshot: roster,
+                    game: body is null ? null : new FoundationRunFrame { Body = body });
+        }
+
+        if (world is { } full)
+        {
+            JsonElement empty = JsonSerializer.SerializeToElement(value: new { });
+            int around = FoundationProtocol.Encode(envelope: Envelope(body: empty)).Length
+                    - JsonMarshal.GetRawUtf8Value(element: empty).Length;
+            if (around + JsonMarshal.GetRawUtf8Value(element: full).Length
+                    > FoundationProtocol.MaximumBytes - FoundationProtocol.NativeHeaderBytes)
+            {
+                return null;
+            }
+        }
+
+        return FoundationProtocol.Encode(envelope: Envelope(body: world));
+    }
+
+    /// <summary>
+    /// Encodes the world as parts. They carry no attempt ID, so every guest can get the same bytes: a connection
+    /// belongs to one attempt already.
+    /// </summary>
+    internal static ImmutableArray<byte[]> Encode(FoundationSnapshot roster, JsonElement world)
     {
         JsonElement header = Header(world: world);
         var frame = new FoundationRunFrame { Body = header };
         FoundationEnvelope Envelope(FoundationRunFrame part)
         {
             return new(kind: "world-part", sessionId: roster.SessionId,
-                    revision: roster.Revision, snapshot: roster, attemptId: attempt, game: part);
+                    revision: roster.Revision, snapshot: roster, game: part);
         }
 
         ImmutableArray<JsonElement> rows = [.. _collections.SelectMany(selector: name => world
@@ -31,6 +61,27 @@ internal sealed class FoundationPublicWorld
                         JsonSerializer.SerializeToElement(value: new { Collection = name, Row = row })))];
         return FoundationProtocol.EncodeView(rows: rows, envelope: Envelope, template: frame,
                 maximumParts: MaximumParts, maximumRows: MaximumRows);
+    }
+
+    /// <summary>
+    /// Checks what one row alone cannot show, after every row was checked: an ID is there once in its collection, a
+    /// zombie once among the living and the dead, a corpse once among both kinds, and the picture can be read.
+    /// </summary>
+    internal static void Check(JsonElement world)
+    {
+        foreach (string collection in _collections)
+        {
+            Claim(claimed: new HashSet<string>(comparer: StringComparer.Ordinal), world: world, collection: collection);
+        }
+
+        var characters = new HashSet<string>(comparer: StringComparer.Ordinal);
+        Claim(claimed: characters, world: world, collection: "Actors");
+        Claim(claimed: characters, world: world, collection: "Hostiles", column: "Ids");
+        Claim(claimed: characters, world: world, collection: "Bodies", column: "Ids");
+        var corpses = new HashSet<string>(comparer: StringComparer.Ordinal);
+        Claim(claimed: corpses, world: world, collection: "Corpses");
+        Claim(claimed: corpses, world: world, collection: "Bodies", column: "Targets");
+        _ = FoundationEquipmentProjection.Read(revision: 0, world: world);
     }
 
     internal (FoundationSnapshot roster, JsonElement world)? Offer(FoundationEnvelope envelope)
@@ -163,7 +214,22 @@ internal sealed class FoundationPublicWorld
         }
 
         JsonElement combined = JsonSerializer.SerializeToElement(value: world);
-        FoundationProtocol.ValidateWorld(body: combined);
+        Check(world: combined);
         return combined;
+    }
+
+    private static void Claim(HashSet<string> claimed, JsonElement world, string collection, string? column = null)
+    {
+        foreach (JsonElement row in world.GetProperty(propertyName: collection).EnumerateArray())
+        {
+            JsonElement ids = row.GetProperty(propertyName: column ?? "Id");
+            for (int at = 0; at < (column is null ? 1 : ids.GetArrayLength()); at++)
+            {
+                if (!claimed.Add(item: (column is null ? ids : ids[index: at]).ToString()))
+                {
+                    throw new InvalidDataException(message: "WIRE_PUBLIC_ID");
+                }
+            }
+        }
     }
 }

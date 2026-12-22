@@ -69,6 +69,35 @@ public sealed class CampConvergenceTests
     }
 
     /// <summary>
+    /// Two guests of the 100-survivor camp get the same bytes for one revision, in as many parts as the host encoded,
+    /// and each installs the host's world.
+    /// </summary>
+    [Fact]
+    public void PublicWorld_TwoGuests_GetTheSameBytes()
+    {
+        var room = new SurvivorsPublicationTests.Room(read: CampCoherenceTests.Packaged);
+        FoundationSession host = SurvivorsPublicationTests.Session(coordinator: room.Host);
+        _ = CampCoherenceTests.Populate(session: host);
+        FoundationCoordinator[] guests = [room.Join(sender: 2), room.Join(sender: 3)];
+        Quiet(room: room);
+        room.HostPort.WireSent.Clear();
+        room.Receive(sender: 2, elapsed: 50);
+        Quiet(room: room);
+        string[] first = Parts(room: room, peer: 2);
+        first.Length.ShouldBeGreaterThan(expected: 1);
+        first.Length.ShouldBe(expected: room.Host.Publisher.SharedParts);
+        Parts(room: room, peer: 3).ShouldBe(expected: first);
+        room.Send(sender: 2, guest: guests[0]);
+        room.Send(sender: 3, guest: guests[1]);
+        foreach (FoundationCoordinator guest in guests)
+        {
+            SameWorld(guest: guest, host: host);
+            guest.Replica.InstalledParts.ShouldBe(expected: first.Length);
+            guest.Replica.InstalledAt.ShouldBe(expected: room.Time);
+        }
+    }
+
+    /// <summary>
     /// E164 (two participants, D-27): the host and one guest race, within one exchange each, for the last fireside
     /// place, one survivor's job change, the last stash berry, a camp-build and a camp-clear; exactly one commits,
     /// the loser gets the answer to its own request with its specific status and its money unchanged, the winner
@@ -266,6 +295,24 @@ public sealed class CampConvergenceTests
     }
 
     /// <summary>Builds the camp-role request for a gatherer job at 8.</summary>
+    /// <summary>Gets the exact bytes of the parts of the world that wait on the wire for a guest.</summary>
+    private static string[] Parts(SurvivorsPublicationTests.Room room, int peer)
+    {
+        return [.. room.HostPort.WireSent.Where(predicate: row => row.Peer == peer && Same(
+                left: FoundationProtocol.Decode(bytes: row.Payload).Kind, right: "world-part")).Select(
+                        selector: row => Convert.ToHexString(inArray: row.Payload))];
+    }
+
+    /// <summary>Lets the host send without a step until no guest has a part of the world waiting.</summary>
+    private static void Quiet(SurvivorsPublicationTests.Room room)
+    {
+        while (room.Host.Link.Peers.Values.Any(predicate: peer => !peer.PublicParts.IsEmpty))
+        {
+            room.Host.PendingPublication = true;
+            room.Host.Update(elapsedMilliseconds: 0);
+        }
+    }
+
     private static JsonElement Role(string survivor)
     {
         return JsonSerializer.SerializeToElement(value: new

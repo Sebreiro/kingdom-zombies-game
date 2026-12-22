@@ -30,9 +30,27 @@ internal sealed class SessionAuthority
                 identity: identity));
     }
 
+    /// <summary>
+    /// Reads the public world. It is built once for each publication: every reader of the same one gets the same
+    /// document.
+    /// </summary>
     internal (FoundationSnapshot roster, JsonElement world)? ReadRunPublic()
     {
-        return UnderInventoryAuthority(action: RunProjections.Public);
+        return UnderInventoryAuthority(action: root =>
+        {
+            if (root is null)
+            {
+                return null;
+            }
+
+            if (!ReferenceEquals(objA: _publicSource, objB: root))
+            {
+                _publicWorld = RunProjections.Public(root: root);
+                _publicSource = root;
+            }
+
+            return _publicWorld;
+        });
     }
 
     internal (long revision, ImmutableArray<(string scope, long generation, long token, JsonElement header,
@@ -258,6 +276,8 @@ internal sealed class SessionAuthority
     private readonly FoundationSession _owner;
     private RunInventory? _announcedInventory;
     private long _announcedInventoryVersion;
+    private RunPublication? _publicSource;
+    private (FoundationSnapshot roster, JsonElement world)? _publicWorld;
     private Lock Gate => _owner.Gate;
     private ref ImmutableDictionary<(string binding, long epoch), SuccessionAck> RespawnReceipts =>
             ref _owner.RespawnReceipts;

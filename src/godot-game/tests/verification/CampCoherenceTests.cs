@@ -73,7 +73,7 @@ public sealed class CampCoherenceTests
     {
         FoundationSession session = Populated(read: Packaged);
         (FoundationSnapshot roster, JsonElement world) = session.ReadRunPublic().ShouldNotBeNull();
-        ImmutableArray<byte[]> parts = FoundationPublicWorld.Encode(roster: roster, world: world, attempt: "visit");
+        ImmutableArray<byte[]> parts = FoundationPublicWorld.Encode(roster: roster, world: world);
         parts.Length.ShouldBeGreaterThan(expected: 1);
         parts.Length.ShouldBeLessThanOrEqualTo(expected: FoundationPublicWorld.MaximumParts);
         var assembler = new FoundationPublicWorld();

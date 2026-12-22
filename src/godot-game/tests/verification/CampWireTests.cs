@@ -30,7 +30,7 @@ using ViewScope = (string scope, long generation, long token, System.Text.Json.J
 
 namespace KingdomZombies.Verification.Tests;
 
-/// <summary>Proves the camp wire contract: commands, public camp world, private camp scope and protocol 3.</summary>
+/// <summary>Proves the camp wire contract: commands, public camp world, private camp scope and protocol 5.</summary>
 [Trait("Tier", "1")]
 public sealed class CampWireTests
 {
@@ -106,9 +106,9 @@ public sealed class CampWireTests
                 .ShouldBe(expected: "InvalidAction");
         string hello = Encoding.UTF8.GetString(bytes: FoundationProtocol.Encode(envelope: new FoundationEnvelope(
                 kind: "hello", playerId: "peer", label: "Guest")));
-        hello.ShouldContain(expected: "\"ProtocolVersion\":3");
-        byte[] old = Encoding.UTF8.GetBytes(s: hello.Replace(oldValue: "\"ProtocolVersion\":3",
-                newValue: "\"ProtocolVersion\":2", comparisonType: StringComparison.Ordinal));
+        hello.ShouldContain(expected: "\"ProtocolVersion\":5");
+        byte[] old = Encoding.UTF8.GetBytes(s: hello.Replace(oldValue: "\"ProtocolVersion\":5",
+                newValue: "\"ProtocolVersion\":4", comparisonType: StringComparison.Ordinal));
         Should.Throw<InvalidDataException>(actual: () => FoundationProtocol.Decode(bytes: old)).Message
                 .ShouldBe(expected: "WIRE_INCOMPATIBLE");
     }
@@ -327,7 +327,7 @@ public sealed class CampWireTests
         }
 
         FoundationProtocol.ValidateWorld(body: world).ShouldBeTrue();
-        ImmutableArray<byte[]> parts = FoundationPublicWorld.Encode(roster: roster, world: world, attempt: "visit");
+        ImmutableArray<byte[]> parts = FoundationPublicWorld.Encode(roster: roster, world: world);
         parts.Length.ShouldBeGreaterThan(expected: 1);
         var assembler = new FoundationPublicWorld();
         (FoundationSnapshot roster, JsonElement world)? complete = null;
@@ -360,7 +360,7 @@ public sealed class CampWireTests
                 change: node => node["Sites"].ShouldNotBeNull().AsArray()[1].ShouldNotBeNull()["Id"] =
                         First(node: node, name: "Sites")["Id"].ShouldNotBeNull().GetValue<string>())));
         FoundationEnvelope part = FoundationProtocol.Decode(bytes: FoundationPublicWorld.Encode(roster: roster,
-                world: world, attempt: "visit")[0]);
+                world: world)[0]);
         FoundationRunFrame frame = part.Game.ShouldNotBeNull();
         var headless = new FoundationEnvelope(kind: part.Kind, sessionId: part.SessionId, revision: part.Revision,
                 snapshot: part.Snapshot, attemptId: part.AttemptId, game: frame with
@@ -433,7 +433,7 @@ public sealed class CampWireTests
         FoundationSession session = SurvivorsMeleeTests.Start(world: NearStash());
         View(session: session).header.GetProperty(propertyName: "AtMainBuilding").GetBoolean().ShouldBeTrue();
         (FoundationSnapshot roster, JsonElement world) = session.ReadRunPublic().ShouldNotBeNull();
-        foreach (byte[] part in FoundationPublicWorld.Encode(roster: roster, world: world, attempt: "visit"))
+        foreach (byte[] part in FoundationPublicWorld.Encode(roster: roster, world: world))
         {
             string text = Encoding.UTF8.GetString(bytes: part);
             text.ShouldNotContain(expected: "StashMoney");

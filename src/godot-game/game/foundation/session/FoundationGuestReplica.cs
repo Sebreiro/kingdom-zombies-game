@@ -21,10 +21,21 @@ internal sealed class FoundationGuestReplica
     internal FoundationViewInbox RunInbox => _runInbox;
     internal JsonElement? RemoteWorld { get => _remoteWorld; set => _remoteWorld = value; }
     internal FoundationRunReadback? GuestRunReadback { get => _guestRunReadback; set => _guestRunReadback = value; }
+
+    /// <summary>Gets how many payloads carried the last installed public world.</summary>
+    internal int InstalledParts { get; private set; }
+
+    /// <summary>Gets the time of the link's clock at which the last public world was installed.</summary>
+    internal long InstalledAt { get; private set; }
+
     internal FoundationPublicWorld PublicWorld => _publicWorld;
     internal string LocalActorId { get => _localActor; set => _localActor = value; }
     internal string HostPeerGeneration { get => _hostPeerGeneration; set => _hostPeerGeneration = value; }
 
+    /// <summary>
+    /// Takes one message of the host. The public world is encoded once for all guests, so it names no attempt; every
+    /// other message must name the attempt of this visit.
+    /// </summary>
     internal void ReceiveGuest(FoundationEnvelope envelope)
     {
         if (envelope.AttemptId.Length > 0 && !StringComparer.Ordinal.Equals(x: envelope.AttemptId, y: Link.Attempt))
@@ -43,7 +54,7 @@ internal sealed class FoundationGuestReplica
             return;
         }
 
-        if (!StringComparer.Ordinal.Equals(x: envelope.AttemptId, y: Link.Attempt))
+        if (envelope.AttemptId.Length == 0 && envelope.Kind is not ("state" or "world-part"))
         {
             Link.RejectedPackets++;
             return;
@@ -84,7 +95,7 @@ internal sealed class FoundationGuestReplica
         }
         else
         {
-            InstallState(candidate: candidate, world: envelope.Game?.Body);
+            InstallState(candidate: candidate, world: envelope.Game?.Body, parts: 1);
         }
     }
 
@@ -143,11 +154,11 @@ internal sealed class FoundationGuestReplica
         Lifetime.LastResponse = Link.Now();
         if (_publicWorld.Offer(envelope: envelope) is { } complete)
         {
-            InstallState(candidate: complete.roster, world: complete.world);
+            InstallState(candidate: complete.roster, world: complete.world, parts: envelope.Game?.Parts ?? 0);
         }
     }
 
-    private void InstallState(FoundationSnapshot candidate, JsonElement? world)
+    private void InstallState(FoundationSnapshot candidate, JsonElement? world, int parts)
     {
         if (!CurrentRoster(candidate: candidate) || world is null && _remoteWorld is not null)
         {
@@ -159,6 +170,8 @@ internal sealed class FoundationGuestReplica
         _remoteWorld = world;
         if (world is { } publicState)
         {
+            InstalledParts = parts;
+            InstalledAt = Link.Now();
             _runInbox.ObservePublic(world: publicState, revision: candidate.Revision, binding: BindingId);
         }
 

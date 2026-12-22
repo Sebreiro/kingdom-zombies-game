@@ -269,7 +269,7 @@ Other shared changes:
 
 ### 2.6 Wire (contract)
 
-**Protocol number.** 08-08 raises it once: from 3 to 4, or to the next free number when #36 has landed. The number, the refused previous number, the discovery text and the pin in `V/CampWireTests.cs` change together. 08-24 adds fields and does not raise it again.
+**Protocol number.** 08-08 raises it once, from 3 to 5: the branch of #36 already uses 4, so 4 would mean two different formats. The number, the refused previous number, the discovery text and the pin in `V/CampWireTests.cs` change together. 08-24 adds fields and does not raise it again.
 
 08-24 owns the complete list "Values the host sends" of the UI contract. A guest never reads one of these values from its own configuration. The UI contract leaves the names open; this table fixes them.
 
@@ -520,7 +520,7 @@ Rules for every wave:
 | Landed after | Then |
 | --- | --- |
 | 08-03, 08-05, 08-27 | Generate `en.json`, `expanded.json`, `fields.md`, `text-data.json` and the hash chain again; take the next free section number in the game specification |
-| 08-08 | Raise the protocol number to 5, refuse 4, change the discovery text and the pin |
+| 08-08 | Keep the protocol number 5 of 08-08, refuse 4, keep the discovery text `KZ5?` and the three pins |
 | 08-09 | Keep one controls line for all roles, "… M: Map. Esc: Menu."; the in-run menu becomes one more input owner in `CampaignWorkspace` |
 | 08-21 | Remove the copy of the end rows and the ground contact and use those of #36 with the member `Type` |
 | 08-30 | With only the card open, Escape opens the in-run menu; **Main menu** uses its question |

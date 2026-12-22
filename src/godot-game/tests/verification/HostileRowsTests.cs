@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Campaign.Definitions;
@@ -12,6 +13,7 @@ using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Projections;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Network;
@@ -174,6 +176,173 @@ public sealed class HostileRowsTests
         ProgressionReader.ArchetypeIds.ShouldBe(expected: HostileRows.Archetypes);
         definitions.Campaign.Zombies.Archetypes.Keys.Order(comparer: StringComparer.Ordinal).ShouldBe(
                 expected: HostileRows.Archetypes.Order(comparer: StringComparer.Ordinal));
+    }
+
+    /// <summary>Two reads of one publication give the same document; a step gives a new one.</summary>
+    [Fact]
+    public void PublicWorld_SameRevision_BuildsOnce()
+    {
+        FoundationSession session = Opened();
+        (FoundationSnapshot roster, JsonElement world) first = session.ReadRunPublic().ShouldNotBeNull();
+        (FoundationSnapshot roster, JsonElement world) again = session.ReadRunPublic().ShouldNotBeNull();
+        again.roster.ShouldBeSameAs(expected: first.roster);
+        SameDocument(first: first.world, second: again.world).ShouldBeTrue();
+        session.Step(elapsedMilliseconds: 16);
+        (FoundationSnapshot roster, JsonElement world) next = session.ReadRunPublic().ShouldNotBeNull();
+        next.roster.Revision.ShouldBe(expected: first.roster.Revision + 1);
+        SameDocument(first: first.world, second: next.world).ShouldBeFalse();
+    }
+
+    /// <summary>
+    /// A guest with 41 waiting parts gets four of them with each of the next ten revisions and nothing is added. The
+    /// other guest gets every one of these revisions. When the queue is empty, the slow guest gets the newest one.
+    /// </summary>
+    [Fact]
+    public void PublicWorld_SlowGuest_KeepsOneWorldQueued()
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        _ = room.Join(sender: 2);
+        _ = room.Join(sender: 3);
+        FoundationSession host = SurvivorsPublicationTests.Session(coordinator: room.Host);
+        (FoundationSnapshot roster, JsonElement world) = host.ReadRunPublic().ShouldNotBeNull();
+        byte[] old = FoundationPublicWorld.Encode(roster: roster, world: world)[0];
+        FoundationPeerBinding slow = room.Host.Link.Peers[2];
+        slow.PublicParts = [.. Enumerable.Repeat(element: old, count: 41)];
+        for (int pass = 1; pass <= 10; pass++)
+        {
+            room.HostPort.Sent.Clear();
+            room.Receive(sender: 2, elapsed: 50);
+            slow.PublicParts.Count().ShouldBe(expected: 41 - 4 * pass);
+            Published(room: room, peer: 2).ShouldBe(expected: Enumerable.Repeat(element: roster.Revision, count: 4));
+            Published(room: room, peer: 3).ShouldBe(expected: [host.Snapshot.Revision]);
+        }
+
+        room.HostPort.Sent.Clear();
+        room.Receive(sender: 2, elapsed: 50);
+        Published(room: room, peer: 2).ShouldBe(expected: [roster.Revision]);
+        room.HostPort.Sent.Clear();
+        room.Receive(sender: 2, elapsed: 50);
+        Published(room: room, peer: 2).ShouldBe(expected: [host.Snapshot.Revision]);
+    }
+
+    /// <summary>
+    /// The public world names no attempt, and a guest takes it. The same world with the attempt of another visit is
+    /// refused and counted. Every other message without an attempt is refused, and the same one with the attempt of
+    /// this visit is taken.
+    /// </summary>
+    [Fact]
+    public void Attempt_OfAnotherVisit_IsRefused()
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        FoundationCoordinator guest = room.Join(sender: 2);
+        FoundationSession host = SurvivorsPublicationTests.Session(coordinator: room.Host);
+        host.Step(elapsedMilliseconds: 50);
+        (FoundationSnapshot roster, JsonElement world) = host.ReadRunPublic().ShouldNotBeNull();
+        byte[] state = FoundationPublicWorld.EncodeState(roster: roster, world: world).ShouldNotBeNull();
+        Refused(room: room, guest: guest, data: Attempted(data: state, attempt: "another"));
+        Taken(room: room, guest: guest, data: state);
+        guest.ReadRunRender().ShouldNotBeNull().Roster.Revision.ShouldBe(expected: roster.Revision);
+
+        host.Step(elapsedMilliseconds: 50);
+        (roster, world) = host.ReadRunPublic().ShouldNotBeNull();
+        byte[] part = FoundationPublicWorld.Encode(roster: roster, world: world).ShouldHaveSingleItem();
+        Refused(room: room, guest: guest, data: Attempted(data: part, attempt: "another"));
+        Taken(room: room, guest: guest, data: part);
+        guest.ReadRunRender().ShouldNotBeNull().Roster.Revision.ShouldBe(expected: roster.Revision);
+
+        FoundationEnvelope sent = room.HostPort.Sent.Last(predicate: row => row.Envelope.Kind is "view-part").Envelope;
+        FoundationRunFrame view = sent.Game.ShouldNotBeNull() with { View = 1_000_000 };
+        foreach ((string kind, long sequence, FoundationRunFrame? game) in new[]
+        {
+            ("view-part", 0L, view),
+            ("view-revoke", 0L, new FoundationRunFrame { Scope = "camp", View = 1_000_001 }),
+            ("action-result", 1L, new FoundationRunFrame
+            {
+                Action = "move", Status = "Applied", Epoch = 1, Survivor = "survivor-02",
+            }),
+            ("end", 0L, null),
+        })
+        {
+            byte[] data = FoundationProtocol.Encode(envelope: new FoundationEnvelope(kind: kind,
+                    sessionId: sent.SessionId, bindingId: sent.BindingId, playerId: sent.PlayerId,
+                    actorId: sent.ActorId, attemptId: sent.AttemptId, revision: sent.Revision, sequence: sequence,
+                    game: game));
+            Refused(room: room, guest: guest, data: Attempted(data: data, attempt: ""));
+            guest.Ready.ShouldBeTrue(customMessage: kind);
+            Taken(room: room, guest: guest, data: data);
+        }
+
+        CheckBaseline(data: room.History.First(predicate: row => row.Peer == 2
+                && FoundationProtocol.Decode(bytes: row.Payload).Kind is "baseline").Payload);
+    }
+
+    /// <summary>The number of this format is taken and the one before is refused.</summary>
+    [Fact]
+    public void Version_PreviousNumber_IsRefused()
+    {
+        FoundationProtocol.Version.ShouldBe(expected: 5);
+        JsonNode hello = JsonNode.Parse(utf8Json: FoundationProtocol.Encode(envelope: new FoundationEnvelope(
+                kind: "hello", playerId: "peer", label: "Guest"))).ShouldNotBeNull();
+        FoundationProtocol.Decode(bytes: JsonSerializer.SerializeToUtf8Bytes(value: hello)).Kind.ShouldBe(
+                expected: "hello");
+        hello["ProtocolVersion"] = 4;
+        Should.Throw<InvalidDataException>(actual: () => FoundationProtocol.Decode(
+                bytes: JsonSerializer.SerializeToUtf8Bytes(value: hello)));
+    }
+
+    /// <summary>A guest that waits for its baseline refuses one without an attempt and takes its own.</summary>
+    private static void CheckBaseline(byte[] data)
+    {
+        var port = new FoundationHarnessConnection();
+        var guest = new FoundationCoordinator(playerId: "guest2", label: "Guest", connection: port,
+                nowMilliseconds: () => 0);
+        guest.Join(address: "test-local", port: 24680);
+        guest.Update(elapsedMilliseconds: 0);
+        port.Raw(sender: 1, payload: Attempted(data: data, attempt: ""));
+        guest.Update(elapsedMilliseconds: 0);
+        (guest.RejectedPackets, guest.Snapshot).ShouldBe(expected: (1, null));
+        port.Raw(sender: 1, payload: Attempted(data: data, attempt: port.Sent.First(predicate: row =>
+                row.Envelope.Kind is "hello").Envelope.AttemptId));
+        guest.Update(elapsedMilliseconds: 0);
+        guest.RejectedPackets.ShouldBe(expected: 1);
+        guest.Snapshot.ShouldNotBeNull();
+    }
+
+    private static byte[] Attempted(byte[] data, string attempt)
+    {
+        JsonNode root = JsonNode.Parse(utf8Json: data).ShouldNotBeNull();
+        root["AttemptId"] = attempt;
+        return JsonSerializer.SerializeToUtf8Bytes(value: root);
+    }
+
+    /// <summary>Gives the guest one payload and expects that it counts a refusal and keeps its world.</summary>
+    private static void Refused(SurvivorsPublicationTests.Room room, FoundationCoordinator guest, byte[] data)
+    {
+        long rejected = guest.RejectedPackets;
+        FoundationSnapshot before = guest.ReadRunRender().ShouldNotBeNull().Roster;
+        room.ReceivePart(sender: 2, guest: guest, data: data);
+        guest.RejectedPackets.ShouldBe(expected: rejected + 1);
+        guest.ReadRunRender().ShouldNotBeNull().Roster.ShouldBeSameAs(expected: before);
+    }
+
+    private static void Taken(SurvivorsPublicationTests.Room room, FoundationCoordinator guest, byte[] data)
+    {
+        long rejected = guest.RejectedPackets;
+        room.ReceivePart(sender: 2, guest: guest, data: data);
+        guest.RejectedPackets.ShouldBe(expected: rejected);
+    }
+
+    /// <summary>Gets the revisions of the public worlds that the host sent to a guest.</summary>
+    private static long[] Published(SurvivorsPublicationTests.Room room, int peer)
+    {
+        return [.. room.HostPort.Sent.Where(predicate: row => row.Peer == peer
+                && row.Envelope.Kind is "state" or "world-part").Select(selector: row => row.Envelope.Revision)];
+    }
+
+    private static bool SameDocument(JsonElement first, JsonElement second)
+    {
+        return JsonMarshal.GetRawUtf8Value(element: first).Overlaps(other: JsonMarshal.GetRawUtf8Value(
+                element: second));
     }
 
     /// <summary>Gets the layer that the picture makes of one worn item of a survivor, or null when it refuses it.

@@ -17,20 +17,21 @@ internal sealed class FoundationRunPublisher
         _owner = owner;
     }
 
+    /// <summary>
+    /// Gets how many payloads carry the last encoded public world: 1 when it fits one state, 0 before the first one.
+    /// </summary>
+    internal int SharedParts => _shared?.payloads.Length ?? 0;
+
     internal void BroadcastState()
     {
-        if (Session is null)
+        if (Session is null || Link.Peers.Count == 0)
         {
             return;
         }
 
-        FoundationSnapshot state = HostPublication();
-        (FoundationSnapshot roster, JsonElement world)? current = Session.ReadRunPublic();
-        FoundationRunFrame? model = current is { } publicRun && publicRun.roster.Revision == state.Revision
-                ? new FoundationRunFrame { Body = publicRun.world } : null;
         foreach ((int sender, FoundationPeerBinding peer) in Link.Peers)
         {
-            SendRunState(sender: sender, peer: peer, state: state, model: model);
+            SendRunState(sender: sender, peer: peer);
         }
     }
 
@@ -136,31 +137,50 @@ internal sealed class FoundationRunPublisher
     private readonly FoundationCoordinator _owner;
     private FoundationSnapshot? _hostSource;
     private FoundationSnapshot? _hostPublished;
+    private (FoundationSnapshot state, ImmutableArray<byte[]> payloads, bool parts)? _shared;
     private FoundationSession? Session => _owner.Session;
     private FoundationPeerLink Link => _owner.Link;
     private FoundationRunAccess Access => _owner.Access;
 
-    private void SendRunState(int sender, FoundationPeerBinding peer, FoundationSnapshot state,
-            FoundationRunFrame? model)
+    private void SendRunState(int sender, FoundationPeerBinding peer)
     {
-        if (!peer.PublicParts.IsEmpty)
+        if (peer.PublicParts.IsEmpty)
         {
-            FlushPublicParts(sender: sender, peer: peer);
-            return;
+            (ImmutableArray<byte[]> payloads, bool parts) = Shared();
+            if (!parts)
+            {
+                if (Link.Connection?.Connected == true)
+                {
+                    Link.Connection.Send(peer: sender, payload: payloads[0], reliable: false);
+                }
+
+                return;
+            }
+
+            peer.PublicParts = ImmutableQueue.CreateRange(items: payloads);
         }
 
-        try
+        FlushPublicParts(sender: sender, peer: peer);
+    }
+
+    /// <summary>
+    /// Gets the encoded public state of the current revision. Every guest gets the same bytes, so it is encoded
+    /// once, and only when a guest is ready to take it.
+    /// </summary>
+    private (ImmutableArray<byte[]> payloads, bool parts) Shared()
+    {
+        FoundationSnapshot state = HostPublication();
+        if (_shared is not { } last || !ReferenceEquals(objA: last.state, objB: state))
         {
-            Link.Send(peer: sender, envelope: new FoundationEnvelope(kind: "state", sessionId: state.SessionId,
-                    revision: state.Revision, snapshot: state, attemptId: peer.Baseline.AttemptId, game: model));
+            JsonElement? world = Session?.ReadRunPublic() is { } current
+                    && current.roster.Revision == state.Revision ? current.world : null;
+            byte[]? single = FoundationPublicWorld.EncodeState(roster: state, world: world);
+            last = (state, single is null && world is { } large
+                    ? FoundationPublicWorld.Encode(roster: state, world: large) : [single ?? []], single is null);
+            _shared = last;
         }
-        catch (InvalidDataException error) when (model?.Body is not null && error.Message is "WIRE_SIZE")
-        {
-            JsonElement world = model.Body.Value;
-            peer.PublicParts = ImmutableQueue.CreateRange(items: FoundationPublicWorld.Encode(roster: state,
-                    world: world, attempt: peer.Baseline.AttemptId));
-            FlushPublicParts(sender: sender, peer: peer);
-        }
+
+        return (last.payloads, last.parts);
     }
 
     private void FlushPublicParts(int sender, FoundationPeerBinding peer)

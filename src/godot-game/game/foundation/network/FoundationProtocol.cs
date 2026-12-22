@@ -8,7 +8,6 @@ using System.Text.Json.Serialization;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Camp;
-using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation.Network;
@@ -19,7 +18,8 @@ internal static class FoundationProtocol
     internal const string Content =
             "foundation.fixture.v1|foundation.ground.v1|foundation.building.v1|foundation.player.v1";
     internal const int MaximumBytes = 32768;
-    internal const int Version = 3;
+    internal const int Version = 5;
+    internal const int NativeHeaderBytes = 8;
     internal const int MaximumWindowSelectors = 16;
     internal const int MaximumViewRows = 4096;
     internal const int MaximumViewParts = 256;
@@ -50,18 +50,13 @@ internal static class FoundationProtocol
         FoundationCampProtocol.ValidateClock(clock: body.GetProperty(propertyName: "Clock"));
         foreach (string collection in _publicCollections)
         {
-            var identities = new HashSet<string>(comparer: StringComparer.Ordinal);
             foreach (JsonElement row in body.GetProperty(propertyName: collection).EnumerateArray())
             {
                 ValidatePublicRow(collection: collection, row: row);
-                if (!identities.Add(item: row.GetProperty(propertyName: "Id").ToString()))
-                {
-                    throw new InvalidDataException(message: "WIRE_PUBLIC_ID");
-                }
             }
         }
 
-        _ = FoundationEquipmentProjection.Read(revision: 0, world: body);
+        FoundationPublicWorld.Check(world: body);
         return true;
     }
 
@@ -231,7 +226,6 @@ internal static class FoundationProtocol
         }
     }
 
-    private const int NativeHeaderBytes = 8;
     private static readonly string[] _contentFields = ["FixtureId", "GroundId", "BuildingId", "PlayerContentId"];
     private static readonly string[] _publicCollections =
     [
