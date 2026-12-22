@@ -231,6 +231,10 @@ internal sealed class StyleTheme
                 texture: Box(fill: StylePalette.Panel, line: StylePalette.PanelFrame, across: 0, down: 0));
     }
 
+    /// <summary>
+    /// The menus and the details of an item. The details are opaque: they can lie over the light tape of a bag window,
+    /// and its text must not show through.
+    /// </summary>
     private void AddPopups()
     {
         _gateway.RequireThread();
@@ -244,7 +248,7 @@ internal sealed class StyleTheme
         _theme.SetColor(name: "font_hover_color", themeType: Menu, color: StylePalette.Text);
         _theme.SetColor(name: "font_disabled_color", themeType: Menu, color: StylePalette.TextDisabled);
         _theme.SetStylebox(name: "panel", themeType: "TooltipPanel", texture: Box(
-                fill: new Color(code: "#0f0d0b", alpha: 0.97f), line: StylePalette.Accent, across: 12, down: 8));
+                fill: new Color(code: "#0f0d0b"), line: StylePalette.Accent, across: 12, down: 8));
         _theme.SetFontSize(name: "font_size", themeType: "TooltipLabel", fontSize: TextSize);
         _theme.SetColor(name: "font_color", themeType: "TooltipLabel", color: StylePalette.Text);
     }
