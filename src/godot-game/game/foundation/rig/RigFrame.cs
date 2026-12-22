@@ -57,6 +57,9 @@ internal sealed record RigFrame
     /// <summary>Gets how far held things have fallen out of the hands of a dying body, 0 to 1.</summary>
     internal double Drop { get; init; }
 
+    /// <summary>Gets whether this is a fallen body in which nothing moves any more.</summary>
+    internal bool Rests { get; init; }
+
     internal double Delta { get; init; }
 
     /// <summary>Gets the audible moments since the last frame.</summary>

@@ -47,6 +47,8 @@ internal sealed class RigMotion
     private const double GuardMilliseconds = 4000;
     private const double SpentGuardMilliseconds = 1200;
     private const double FallBlend = 0.09;
+    private const double StanceRate = 1.8;
+    private const double GuardRate = 7;
 
     private readonly RigFacts _facts;
     private readonly RigLegs _legs;
@@ -59,6 +61,12 @@ internal sealed class RigMotion
     private RigFrame? _last;
     private long _elapsed;
     private double _stance;
+
+    /// <summary>
+    /// How much of the tired walk shows, 0 to 1: an actor that stands has a tired pose of its own, and the two make way
+    /// for each other at the same pace.
+    /// </summary>
+    private double _slump;
     private double? _foughtAt;
     private double _fallen;
 
@@ -74,6 +82,7 @@ internal sealed class RigMotion
         double flinch = Flinch(subject: subject, elapsed: elapsed);
         bool guard = Guards(subject: subject, elapsed: elapsed, bow: aim.Raised);
         Stand(stands: stands, guard: guard, delta: delta);
+        _slump = Toward(current: _slump, goal: stands ? 0 : 1, step: delta * StanceRate);
         (string? fidget, double seek) = _calm.Fidget(elapsed: elapsed, calm: _legs.Loco is RigNames.Idle
                 && act is null && _mix.Upper <= 0 && !guard && !_fatigue.Spent && flinch <= 0);
         bool bowRight = subject.Right.Item is "IT-07";
@@ -93,7 +102,7 @@ internal sealed class RigMotion
             FullMix = _mix.Full,
             BowDraw = aim.Draw,
             Lean = _legs.Lean,
-            Tired = stands ? 0 : _fatigue.Tired,
+            Tired = _fatigue.Tired * _slump,
             Flinch = flinch,
             BowStage = aim.Stage,
             Expression = Face(subject: subject, elapsed: elapsed, flinch: flinch, stands: stands),
@@ -119,7 +128,8 @@ internal sealed class RigMotion
                 min: 0, max: 1);
         _fallen = _last is null || seek >= 1 ? 1 : Math.Min(val1: 1, val2: Math.Max(val1: _fallen, val2: _last.FullMix)
                 + (delta / FallBlend));
-        return (_last ?? new RigFrame { UpperMix = 1 }) with
+        RigFrame last = _last ?? new RigFrame { UpperMix = 1 };
+        return last with
         {
             Facing = subject.Facing,
             Width = 1,
@@ -128,8 +138,8 @@ internal sealed class RigMotion
             ActSeek = seek,
             FullMix = _fallen,
             BowDraw = 0,
-            Lean = 0,
-            Tired = 0,
+            Lean = last.Lean * (1 - _fallen),
+            Tired = last.Tired * (1 - _fallen),
             Flinch = 0,
             BowStage = RigNames.BowInactive,
             Expression = seek < 0.7 ? RigNames.Pain : RigNames.Blink,
@@ -141,6 +151,7 @@ internal sealed class RigMotion
             HideRight = false,
             PackFront = false,
             Drop = Math.Clamp(value: (seek - 0.5) / 0.3, min: 0, max: 1),
+            Rests = seek >= 1,
             Delta = delta,
             Beats = [],
         };
@@ -152,7 +163,7 @@ internal sealed class RigMotion
     /// </summary>
     private bool Guards(EquipmentProjectionSubject subject, long elapsed, bool bow)
     {
-        if (subject.StrikeAt.HasValue && !bow)
+        if (subject.StrikeAt.HasValue && !bow && (subject.Hostile || !subject.Aim.HasValue))
         {
             _foughtAt = elapsed;
         }
@@ -170,9 +181,13 @@ internal sealed class RigMotion
     private void Stand(bool stands, bool guard, double delta)
     {
         double goal = guard ? 1 : _fatigue.Spent && stands ? -1 : 0;
-        double rate = guard ? 7 : 1.8;
-        _stance = _last is null ? goal : _stance + Math.Clamp(value: goal - _stance, min: -delta * rate,
-                max: delta * rate);
+        _stance = Toward(current: _stance, goal: goal, step: delta * (guard ? GuardRate : StanceRate));
+    }
+
+    /// <summary>Moves a share of the posture toward its goal; an actor that is first seen is there at once.</summary>
+    private double Toward(double current, double goal, double step)
+    {
+        return _last is null ? goal : current + Math.Clamp(value: goal - current, min: -step, max: step);
     }
 
     private string? Face(EquipmentProjectionSubject subject, long elapsed, double flinch, bool stands)

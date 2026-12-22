@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.IO;
 using System.Linq;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
@@ -93,6 +94,28 @@ public sealed class RigMotionTests
         up.ShouldBeInRange(from: 118, to: 124, customMessage: "it straightens up at 40 percent");
         rest.Skip(count: up).ShouldAllBe(elementPredicate: frame => frame.Expression != RigNames.Strain);
         rest[^1].IdleBlend.ShouldBe(expected: 0);
+    }
+
+    /// <summary>
+    /// An exhausted runner that stops and starts again rises and sinks smoothly, and one that dies does not straighten
+    /// up before it falls.
+    /// </summary>
+    [Fact]
+    public void Fatigue_NeverJerksUpright()
+    {
+        RigMotion motion = Motion();
+        List<RigFrame> frames = Play(motion: motion, from: 0, until: 4400, step: 10, actor: time =>
+                Actor(movement: time % 3000 < 1500 ? "faster" : "idle", stamina: 0,
+                        x: 4 * ((time / 3000 * 1500) + Math.Min(val1: time % 3000, val2: 1500))));
+        frames.Zip(second: frames.Skip(count: 1)).ShouldAllBe(elementPredicate: pair =>
+                Math.Abs(value: pair.Second.Tired - pair.First.Tired) < 0.05);
+        frames[290].Tired.ShouldBe(expected: 0, customMessage: "a rested pose of its own while it stands");
+        frames[^1].Tired.ShouldBeGreaterThan(expected: 0.95);
+        List<RigFrame> fall = Play(motion: motion, from: 4410, until: 4700, step: 10,
+                actor: _ => Actor(x: 11_600, diedAt: 4405));
+        fall.Prepend(element: frames[^1]).Zip(second: fall).ShouldAllBe(elementPredicate: pair =>
+                Math.Abs(value: pair.Second.Tired - pair.First.Tired) < 0.25);
+        fall[^1].Tired.ShouldBe(expected: 0);
     }
 
     /// <summary>A zombie never pants.</summary>
@@ -196,6 +219,21 @@ public sealed class RigMotionTests
         (gather.Act, gather.UpperMix, gather.FullMix).ShouldBe(expected: (RigNames.Gather, 0, 1));
     }
 
+    /// <summary>Two workers of the same task do not move in step.</summary>
+    [Theory]
+    [InlineData("Build", "idle", 1)]
+    [InlineData("Chop", "idle", 1)]
+    [InlineData("Carry", "walk", RigNames.CarrySeconds)]
+    [InlineData("Gather", "idle", RigNames.GatherSeconds)]
+    public void Work_FollowsTheActorsOwnClock(string work, string movement, double seconds)
+    {
+        double[] seeks = [.. new[] { 0, 0.25, 0.5 }.Select(selector: offset => Motion(offset: offset).Advance(
+                subject: Actor(movement: movement), elapsed: 10_100, cursor: null, work: work).ActSeek)];
+        seeks.ShouldAllBe(elementPredicate: seek => seek >= 0 && seek < seconds);
+        ((seeks[1] - seeks[0] + seconds) % seconds).ShouldBe(expected: seconds / 4, tolerance: 0.001);
+        ((seeks[2] - seeks[0] + seconds) % seconds).ShouldBe(expected: seconds / 2, tolerance: 0.001);
+    }
+
     /// <summary>
     /// A dying actor goes down from whatever it did, over the collapse time; what it held falls to the ground, and it
     /// makes no sound of its own.
@@ -213,6 +251,8 @@ public sealed class RigMotionTests
         (fall[20].Drop, fall[^1].Drop, fall[^1].ActSeek).ShouldBe(expected: (0, 1, 1));
         fall.ShouldAllBe(elementPredicate: frame => frame.Act == RigNames.Death && frame.Beats.IsEmpty);
         fall[^1].Expression.ShouldBe(expected: RigNames.Blink);
+        fall.FindIndex(match: frame => frame.Rests).ShouldBe(expected: 70, customMessage: "nothing moves any more");
+        fall[69].Drop.ShouldBe(expected: 1);
     }
 
     /// <summary>A body that was dead before it was first seen lies there at once.</summary>
@@ -222,6 +262,8 @@ public sealed class RigMotionTests
         RigFrame frame = Motion().Advance(subject: Actor(diedAt: 1000), elapsed: 9000, cursor: null, work: "Build");
         (frame.Act, frame.ActSeek, frame.FullMix, frame.Drop).ShouldBe(expected: (RigNames.Death, 1, 1, 1));
         frame.Tool.ShouldBeNull();
+        frame.Rests.ShouldBeTrue();
+        Motion().Advance(subject: Actor(), elapsed: 9000, cursor: null, work: null).Rests.ShouldBeFalse();
     }
 
     /// <summary>The same snapshots always give the same poses.</summary>
@@ -248,6 +290,41 @@ public sealed class RigMotionTests
         RigBodies.For(id: "zombie-7", hostile: true).ShouldBe(expected: zombies[7]);
         RigBodies.ScenePath(body: "CH-04").ShouldBe(expected: "assets/characters/rig/ch04.tscn");
         _ = Should.Throw<ArgumentException>(actual: () => RigBodies.ScenePath(body: "CH-09"));
+    }
+
+    /// <summary>
+    /// The game positions the clips by lengths of its own. Every generated rig carries the real ones, and both agree.
+    /// </summary>
+    [Fact]
+    public void Clips_HaveTheLengthsTheGameCountsWith()
+    {
+        (string[] Clips, double Seconds)[] lengths =
+        [
+            (["idle", "idle_tired", "idle_ready"], RigNames.IdleSeconds),
+            (["fidget_a", "fidget_b", "fidget_c"], RigNames.FidgetSeconds),
+            (["jump"], RigNames.JumpSeconds), (["land"], RigNames.LandSeconds), (["skid"], RigNames.SkidSeconds),
+            (["carry"], RigNames.CarrySeconds), (["gather"], RigNames.GatherSeconds),
+            (["bag_open", "pocket_open"], RigNames.OpenSeconds),
+            (["bag_search", "pocket_search"], RigNames.SearchSeconds),
+            (["bag_close", "pocket_close"], RigNames.CloseSeconds),
+            (["walk", "jog", "run", "back", "turn", "hammer", "chop", "spit", "eat", "reach", "death",
+                "strike_right_punch_a", "strike_left_swing_b", "strike_both_thrust_swing", "bow_hold_front",
+                "bow_drawn_back"], 1),
+        ];
+        foreach (string body in RigBodies.All)
+        {
+            string[] scene = File.ReadAllLines(path: Path.Combine(path1: ProofProtocol.Root,
+                    path2: "src/godot-game/game", path3: RigBodies.ScenePath(body: body)));
+            foreach ((string[] clips, double seconds) in lengths)
+            {
+                foreach (string clip in clips)
+                {
+                    scene.ShouldContain(expected: FormattableString.Invariant(
+                            formattable: $"metadata/length_{clip} = {seconds}"),
+                            comparer: StringComparer.Ordinal, customMessage: body);
+                }
+            }
+        }
     }
 
     private static RigFrame Work(string work, string movement)
