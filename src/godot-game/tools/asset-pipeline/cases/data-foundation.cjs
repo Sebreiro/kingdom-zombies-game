@@ -65,6 +65,10 @@ function validateDocument(file,data,definition,refs){
  }walk(data,'',0);
  for(const p of fields.keys())check(seen.has(p),file,p,'<missing>','MISSING_FIELD');return seen.size;
 }
+// Fields of replaced rules. Neither a document nor its documentation may carry one again.
+const RETIRED_FIELDS={run:['activeZombieCap'],time:['regularWavesPerLivingPortalPerNight']};
+function refuseRetiredFields(docs,schema){for(const [name,keys]of Object.entries(RETIRED_FIELDS)){const file=BASE+'config/'+name+'.json',documented=schema.files.find(x=>x.path===file).fields;
+ for(const key of keys){check(!Object.hasOwn(docs[name],key),file,'/'+key,docs[name][key],'RETIRED_FIELD');check(!documented.some(x=>x.path==='/'+key||Object.hasOwn(x.default??{},key)),file,'/'+key,'documented','RETIRED_FIELD');}}}
 function validateFoundation(docs,refs){const {run:r,time:t,survivors:s}=docs;
  const fail=(domain,p,v,why)=>check(false,BASE+'config/'+domain+'.json',p,v,why);
  if(r.playerLimit>4||r.startingSurvivors<r.playerLimit||r.startingSurvivors>r.recruitedSurvivorCap)fail('run','/startingSurvivors',r.startingSurvivors,'POPULATION_RELATIONSHIP');
@@ -86,7 +90,6 @@ function foundationSource(docs,text){const {run:r,time:t,survivors:s}=docs,obser
  const starting=section(text,'2.1'),words=['zero','one','two','three','four','five','six','seven','eight','nine','ten'],match=/defaults:\*\* (\w+) recruited/.exec(starting);need(match&&words.includes(match[1]),'SOURCE_START_COUNT');eq('run','startingSurvivors',words.indexOf(match[1]),'2.1 confirmed defaults');
  eq('run','initialDay',capture(starting,/dawn on day (\d+)/),'2.1');eq('run','initialMainTier',capture(starting,/tier-(\d+) main/),'2.1');
  eq('run','recruitedSurvivorCap',numbers(row(text,'6.4','Total recruited-survivor cap')[1])[0],'6.4');eq('run','livingWildlifeCap',numbers(row(text,'6.3','Total living wildlife cap')[1])[0],'6.3');
- eq('run','activeZombieCap',capture(text,/proposed active-zombie cap is (\d+)/),'9.6');
  const items=roster(text),stash=starting.split('\n').filter(x=>/^\| [^|]+ \| \d+ \|/.test(x)).map(line=>{const cells=line.split('|').slice(1,-1).map(x=>x.trim()),it=items.find(x=>x.name===cells[0]);need(it,'SOURCE_STASH_ITEM',cells[0]);const quantity=Number(cells[1]),stackQuantity=Math.min(quantity,it.maxStack);return {item:it.id,quantity,stackQuantity,stacks:quantity/stackQuantity,condition:cells[2].includes('Full durability')?'full':'not-applicable',contents:'empty'};});exact('run','/initialStash',r.initialStash,stash,'2.1 initial stash table plus5.3 legal stack maxima');
  exact('run','/startingOutfit',r.startingOutfit,['Basic shirt','Trousers','Boots'].map(name=>items.find(x=>x.name===name).id),'2.1 starter outfit paragraph;5.3 IDs');
  for(const [key,label]of [['daylightSeconds','Daylight'],['nightSeconds','Night'],['openingWaveFreeDays','Opening scheduled-wave-free days'],['escalationIntervalDays','Escalation interval']])eq('time',key,numbers(row(text,'3.2',label)[1])[0],'3.2 '+label);
@@ -100,7 +103,8 @@ function foundationSource(docs,text){const {run:r,time:t,survivors:s}=docs,obser
  eq('time','firstScheduledNight',capture(section(text,'3.2'),/first scheduled attack is night (\d+)/),'3.2');
  eq('time','stageOriginDay',r.initialDay,'2.1 dawn on day1;3.2 stage boundaries');
  eq('time','stageOriginIndex',capture(section(text,'3.2'),/days 1–3 are stage (\d+)/),'3.2');
- eq('time','regularWavesPerLivingPortalPerNight',words.indexOf(row(text,'3.2','Regular waves')[1].split(' ')[0].toLowerCase()),'3.2 regular wave table');
+ const regularWaves=row(text,'3.2','Regular waves')[1];need(regularWaves.includes('on each side, the surviving portal nearest to the main building'),'SOURCE_WAVE_PORTALS',regularWaves);
+ eq('time','regularWavesPerSelectedPortalPerNight',words.indexOf(regularWaves.split(' ')[0].toLowerCase()),'3.2 regular wave table');
  exact('run','/succession/delaySeconds',r.succession.delaySeconds,words.indexOf(/configured (\w+)-second baseline/.exec(section(text,'2.2'))?.[1]),'2.2 succession delay');
  function policy(domain,p,value,expected,id,quote){need(section(text,id).includes(quote),'SOURCE_POLICY',quote);exact(domain,p,value,expected,id+' '+quote);}
  const policies=[
@@ -144,7 +148,7 @@ function schemaEvidence(schema,docs,text){check(hash(text)===schema.sourceSha256
 }
 function negative(controls,name,file,field,reason,action){let caught;try{action();}catch(error){caught=error;}check(caught?.diagnostic?.file===file&&caught.diagnostic.field===field&&caught.diagnostic.reason===reason,'negative-controls',name,caught?.message??'<accepted>','CONTROL_ORACLE');controls.push({name,status:'rejected',...caught.diagnostic});}
 async function foundation(context){const before=inputs(FOUNDATION,'fields-foundation'),{schema,docs}=loadDomains(FOUNDATION,'fields-foundation'),refs=referenceSets(),text=source();write(context.directory,'inputs.json',before);write(context.directory,'source-spec.md',text);
- const fields=validateSet(docs,schema,refs);schemaEvidence(schema,docs,text);const crosswalk=foundationSource(docs,text),relationships=validateFoundation(docs,refs),controls=[];
+ refuseRetiredFields(docs,schema);const fields=validateSet(docs,schema,refs);schemaEvidence(schema,docs,text);const crosswalk=foundationSource(docs,text),relationships=validateFoundation(docs,refs),controls=[];
  const file=BASE+'config/time.json',bad=(name,p,v,reason)=>{const copy=structuredClone(docs),parts=p.split('/').slice(1);let subject=copy.time;for(const k of parts.slice(0,-1))subject=subject[k];subject[parts.at(-1)]=v;negative(controls,name,file,p,reason,()=>validateSet(copy,schema,refs));};
  bad('zero-duration','/daylightSeconds',0,'BOUNDS');bad('negative-duration','/nightSeconds',-1,'BOUNDS');bad('wrong-type','/nightSeconds','300','TYPE');bad('nonfinite','/nightSeconds',Infinity,'FINITE');bad('fractional-grace','/openingWaveFreeDays',1.5,'INTEGER');bad('unknown-field','/hiddenDefault',1,'UNKNOWN_FIELD');
  const missing=structuredClone(docs);delete missing.survivors.maximumHealth;negative(controls,'missing-health',BASE+'config/survivors.json','/maximumHealth','MISSING_FIELD',()=>validateSet(missing,schema,refs));
@@ -158,6 +162,8 @@ async function foundation(context){const before=inputs(FOUNDATION,'fields-founda
   ['invalid-stacks',x=>{x.run.initialStash[0].stackQuantity=501;},'run','/initialStash/0/stackQuantity','STACK_RELATIONSHIP'],
   ['duplicate-supply',x=>{x.run.initialStash[1].item=x.run.initialStash[0].item;},'run','/initialStash/1/item','DUPLICATE_ID'],
   ['invalid-first-night',x=>{x.time.firstScheduledNight=4;},'time','/firstScheduledNight','TIME_RELATIONSHIP']]){const copy=structuredClone(docs);edit(copy);negative(controls,name,BASE+'config/'+domain+'.json',p,reason,()=>{validateSet(copy,schema,refs);validateFoundation(copy,refs);});}
+ for(const [domain,keys]of Object.entries(RETIRED_FIELDS))for(const key of keys){const file=BASE+'config/'+domain+'.json',old=structuredClone(docs);old[domain][key]=1;negative(controls,'retired-field:'+key,file,'/'+key,'RETIRED_FIELD',()=>refuseRetiredFields(old,schema));
+  const documented=structuredClone(schema);documented.files.find(x=>x.path===file).fields.push({path:'/'+key,default:1});negative(controls,'retired-documentation:'+key,file,'/'+key,'RETIRED_FIELD',()=>refuseRetiredFields(docs,documented));}
  negative(controls,'duplicate-json-key','fixture.json','/a','DUPLICATE_KEY',()=>strictParse(Buffer.from('{"a":1,"a":2}'),'fixture.json'));
  negative(controls,'overflow-json-number','fixture.json','/n','FINITE',()=>strictParse(Buffer.from('{"n":1e999}'),'fixture.json'));
  negative(controls,'invalid-utf8','fixture.json','','ENCODING',()=>strictParse(Buffer.from([0xff]),'fixture.json'));

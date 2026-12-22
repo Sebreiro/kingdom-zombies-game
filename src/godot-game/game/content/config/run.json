@@ -4,7 +4,6 @@
   "startingSurvivors": 8,
   "playerLimit": 4,
   "recruitedSurvivorCap": 100,
-  "activeZombieCap": 300,
   "livingWildlifeCap": 24,
   "defaultMap": "EN-01",
   "initialDay": 1,
