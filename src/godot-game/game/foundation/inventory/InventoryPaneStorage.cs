@@ -4,7 +4,6 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using Godot;
-using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 
@@ -77,7 +76,7 @@ internal sealed class InventoryPaneStorage
         if (_owner.CampMode)
         {
             _ = _layout.BoundedHeading(parent: _owner.Content, text: "Carried storage", left: Left, top: 4,
-                    limit: CampWindowChrome.CarriedLimit(stripLeft: _owner.CampStripLeft));
+                    limit: Left + width);
         }
         else
         {

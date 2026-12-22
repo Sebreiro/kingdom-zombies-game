@@ -173,8 +173,8 @@ internal sealed class CampTabLayer : IDisposable
         Rect bounds = _layout.Bounds(root: _root);
         _panels = _layout.Surface(parent: _layer, name: "CampPanels", frame: bounds, opacity: 0.88f,
                 theme: _owner.Art?.Theme);
-        (float _, Button active) = _owner.DrawHeader(parent: _panels);
-        Rect frame = CampWindowChrome.ContentFrame(bounds: bounds);
+        Button active = _owner.DrawHeader(parent: _panels);
+        var frame = new Rect(x: 0, y: 48, width: bounds.Width, height: bounds.Height - 48);
         var content = new Control { Name = "CampContent", MouseFilter = Control.MouseFilterEnum.Pass };
         _panels.AddChild(node: content);
         _layout.Put(control: content, frame: frame);

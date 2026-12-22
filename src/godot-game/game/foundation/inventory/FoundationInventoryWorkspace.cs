@@ -100,7 +100,6 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     internal bool Dirty { get => _dirty; set => _dirty = value; }
     internal string OwnerId => _owner;
     internal long Epoch => _epoch;
-    internal float CampStripLeft => _campStripLeft;
     internal FoundationRunView? Own => View(scope: "own");
     internal FoundationRunView? External => PaneExternal.AuthorizedExternal();
     internal FoundationInventoryGrid? Grid => _grid;
@@ -165,7 +164,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     /// Opens the workspace as the camp window's Stash tab (D-01): the external pane with the shared stash preselected,
     /// bag windows limited below the header row and the camp header drawn in place of Close inventory (UA-2).
     /// </summary>
-    internal bool OpenCamp(Func<Control, (float stripLeft, Button active)> header)
+    internal bool OpenCamp(Func<Control, Button> header)
     {
         _gateway.RequireThread();
         if (_epoch <= 0 || _model.Open)
@@ -174,7 +173,8 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         }
 
         _campHeader = header;
-        _model.Limit = CampWindowChrome.StashLimit(bounds: PaneLayout.Bounds());
+        Vector2 size = _root.GetViewportRect().Size;
+        _model.Limit = new InventoryScreenFrames(width: (int)size.X, height: (int)size.Y, external: true).WindowLimit;
         _model.Show(external: true);
         SelectStash();
         _dirty = true;
@@ -196,7 +196,6 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         }
 
         _campHeader = null;
-        _campStripLeft = 0;
         PanePopup.RemoveNotice();
     }
 
@@ -263,8 +262,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     private string _owner = "";
     private long _epoch;
     private bool _dirty;
-    private Func<Control, (float stripLeft, Button active)>? _campHeader;
-    private float _campStripLeft;
+    private Func<Control, Button>? _campHeader;
 
     private void Project()
     {
@@ -324,7 +322,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         Button close;
         if (_campHeader is { } header)
         {
-            (_campStripLeft, close) = header(arg: _content);
+            close = header(arg: _content);
         }
         else
         {

@@ -317,7 +317,7 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
     /// Close camp, so the default focus order is tabs, Close camp, content. Every position is measured at run time and
     /// right-aligned: Close camp 8 px from the frame edge and the last tab 8 px before it.
     /// </summary>
-    internal (float stripLeft, Button active) DrawHeader(Control parent)
+    internal Button DrawHeader(Control parent)
     {
         _gateway.RequireThread();
         var group = new ButtonGroup();
@@ -345,7 +345,7 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
 
         string close = _copy.Text(id: Model.CloseCopy);
         Button closeCamp = _layout.ButtonAt(parent: parent, name: "CloseCamp", text: close,
-                at: new Rect(x: 0, y: CampWindowChrome.HeaderTop, width: 0, height: CampWindowChrome.HeaderSlot),
+                at: new Rect(x: 0, y: 4, width: 0, height: 40),
                 action: CloseFromHeader);
         ImmutableArray<float>.Builder widths = ImmutableArray.CreateBuilder<float>(initialCapacity: tabs.Count);
         foreach (Button tab in tabs)
@@ -353,18 +353,16 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
             widths.Add(item: _layout.Width(control: tab));
         }
 
-        CampWindowHeader header = CampWindowChrome.Layout(frameWidth: parent.Size.X,
+        CampWindowHeader header = CampWindowChrome.Layout(left: 8, right: parent.Size.X - 8,
                 closeWidth: _layout.Width(control: closeCamp), tabWidths: widths.MoveToImmutable());
         for (int index = 0; index < tabs.Count; index++)
         {
-            _layout.Flow(left: header.TabLefts[index], top: CampWindowChrome.HeaderTop,
-                    height: CampWindowChrome.HeaderSlot, controls: [tabs[index]]);
+            _layout.Flow(left: header.TabLefts[index], top: 4, height: 40, controls: [tabs[index]]);
         }
 
-        _layout.Flow(left: header.CloseLeft, top: CampWindowChrome.HeaderTop, height: CampWindowChrome.HeaderSlot,
-                controls: [closeCamp]);
+        _layout.Flow(left: header.CloseLeft, top: 4, height: 40, controls: [closeCamp]);
         _tabLayer.ActiveTabButton = active ?? throw new InvalidOperationException(message: "CAMP_ACTIVE_TAB");
-        return (header.StripLeft, _tabLayer.ActiveTabButton);
+        return _tabLayer.ActiveTabButton;
     }
 
     /// <summary>An accepted sale resets the quantity, so the stock drop it causes is not shown as a clamp.</summary>
