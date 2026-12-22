@@ -33,7 +33,7 @@ Phase 4 closes on the reviewed source `5c637da`: a clean independent review and 
 
 ## Current Position
 
-Phase: 07 (Camp economy and development) — COMPLETE (2026-12-07); next: Phase 8 (Zombie campaign and outcomes), ready to plan
+Phase: 08 (Zombie campaign and outcomes) — PLANNING (started 2026-12-22 by `/gsd-autonomous --only 8`)
 Current Plan: 32 (07-01 to 07-32 complete; Phase 7 complete 2026-12-07; PR #18 ready for review, not merged)
 Total Plans in Phase: 32
 Status: Phase 7 complete on 2026-12-07. The creator kept PR #18 ready and accepted the readiness deviation (the four f3ff723 D-45 files changed after Run 13; recorded in 07-RENDERED-EVIDENCE "Pull request readiness"). Next action: plan Phase 8. Before that, 07-31 complete (phase-end: Run 13 4bdc0420-5a3a-4576-9b45-c2c2f13ff3af at 8910d73 is the final selected-set run, 187 passed and the 9 declared rows failed with their signatures of 196, 0 blocked; all 32 required owner-7 rows pass; 13 runs and 30 repair rounds, each repair delta reviewed clean, repair-42 last at bb626d4; creator accepted J1-J5 on 2026-12-06 ("All good"), no repair or deferral; edge census 168 and the three binding --check modes PASS at b5a6e6a). Phase 7 verification passed at b51ac9b and was re-verified at 50ca1d1 after the close-out; its open items are closed (D-45 four-player owner Phase 11, D-46 backlog 999.5, NPC-01/02/06 records). On 2026-12-07 07-31 Task 4 steps 2 to 6 ran: repair-43 and repair-44 merged into 07-REVIEW.md; How to reproduce recorded; local check.cjs --pr dd29ee63-c24a-42a1-8bff-d5544d59e50c passed 4/4 and hosted Basic game checks run 47745492065 succeeded on windows-2025 and ubuntu-24.04, both on d2f6a23; PR #18 is ready for review and not merged (deviation: the four f3ff723 D-45 files differ from Run 13's revision besides .planning/, recorded in 07-RENDERED-EVIDENCE "Pull request readiness"). Task-end cleanup and worktree removal followed. Before that, 07-30 complete (binding chain rederived once after the clean review: C1-C6 ab89ea4..577bdd9, CHAIN IN ORDER; current-replay, asset-bindings and ac08-bindings --check PASS on 577bdd9; ac-08 K=25; phase1-baseline-mtp rebound, R-67.positive passes; content.census PYTHON_PIN known environment failure handed to 07-31; only the 19 binding outputs changed after 54f1965). Before that, 07-29 complete on feature/07-camp-economy-and-development (whole-phase review: five fresh rounds, 49 findings plus 2 gate-raised rows all fixed or deduplicated and accepted, round 5 clean; 07-REVIEW.md status clean bound to reviewed source 54f1965; ledger rows K-27 (D-30) and K-28 (D-27) added at close; `--pr` 31ee64e3 passed 4/4 at 32f64db; edge census 168/168); draft PR https://github.com/Sebreiro/kingdom-zombies-game/pull/18 to dev
@@ -416,9 +416,11 @@ Phase 1 is closed under its explicit [exception](phases/01-code-rules-and-docume
 
 ## Session Continuity
 
-Last session: 2026-12-06T17:57:34.415Z
-Stopped at: Completed 07-31-PLAN.md (creator judgments accepted; phase verification next)
+Last session: 2026-12-22T12:00:00.000Z
+Stopped at: Phase 8 started; research and planning next
 Resume file: None
+
+Phase 8 works on branch `feature/08-zombie-campaign-and-outcomes` in the worktree `D:/GitWorktrees/KingdomZombies/kz-08-zombie-campaign`, created from `origin/dev` at `4ddfe37e`. The run is unattended; its choices are in the [decisions record](phases/08-zombie-campaign-and-outcomes/08-DECISIONS.md).
 
 Phase 7 works on branch `feature/07-camp-economy-and-development` in the worktree `D:/GitWorktrees/KingdomZombies/kz-07-camp-economy-and-development`. The 32 plans are committed there; the independent plan check is in progress, and 07-01 records the baseline `check.cjs --pr` and opens the draft PR to `dev` when execution starts.
 
