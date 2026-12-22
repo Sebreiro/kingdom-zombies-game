@@ -38,7 +38,9 @@ internal sealed class CharacterSounds
 
         _movedAt = frame.Elapsed == _elapsed ? _movedAt : scene.Now;
         _elapsed = frame.Elapsed;
+        bool running = scene.Now - _movedAt < PausedMilliseconds;
         _sheet.Begin(scene: scene);
+        _bows.Hush(sheet: _sheet, primed: primed);
         SoundSteps.Hear(sheet: _sheet);
         foreach (EquipmentProjectionSubject actor in frame.Actors)
         {
@@ -48,13 +50,13 @@ internal sealed class CharacterSounds
                 SoundStrikes.Strike(sheet: _sheet, actor: actor, before: before);
                 SoundStrikes.Hurt(sheet: _sheet, actor: actor, before: before);
                 _bows.Hear(sheet: _sheet, actor: actor, before: before);
-                _belongings.Hear(sheet: _sheet, actor: actor, before: before);
+                _belongings.Hear(sheet: _sheet, actor: actor, before: before, running: running);
             }
         }
 
         _bows.Fly(sheet: _sheet, primed: primed);
         Fall(frame: frame, primed: primed);
-        if (scene.Now - _movedAt < PausedMilliseconds)
+        if (running)
         {
             _breaths.Hear(sheet: _sheet);
             _moans.Hear(sheet: _sheet);
@@ -77,6 +79,9 @@ internal sealed class CharacterSounds
     }
 
     private const double FreshDeathMilliseconds = 1_500;
+
+    /// <summary>How long the run may stand still, as for a guest that waits for the host, until everything that repeats
+    /// by itself pauses with it.</summary>
     private const double PausedMilliseconds = 700;
 
     private readonly SoundSheet _sheet;

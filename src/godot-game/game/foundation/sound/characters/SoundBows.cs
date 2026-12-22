@@ -31,10 +31,10 @@ internal sealed class SoundBows
             return;
         }
 
-        string tag = "draw:" + actor.Id;
         if (before.DrawAt is { } drawn)
         {
-            sheet.Stop(tag: tag);
+            sheet.Stop(tag: Tag(id: actor.Id));
+            _ = _drawing.Remove(item: actor.Id);
             if (!shot.HasValue && !actor.DrawAt.HasValue && sheet.Scene.Frame.Elapsed - drawn > LetDownMilliseconds)
             {
                 sheet.Say(actor: actor, cue: "bow.letdown");
@@ -43,7 +43,22 @@ internal sealed class SoundBows
 
         if (sheet.Changed(at: actor.DrawAt, before: before.DrawAt) is { } age and < LateDrawMilliseconds)
         {
-            sheet.Say(actor: actor, cue: "bow.draw", delay: Math.Max(val1: 0, val2: -age), tag: tag);
+            sheet.Say(actor: actor, cue: "bow.draw", delay: Math.Max(val1: 0, val2: -age), tag: Tag(id: actor.Id));
+            _ = _drawing.Add(item: actor.Id);
+        }
+    }
+
+    /// <summary>
+    /// Stops the creaks that no change of their archer ends any more: of one who died or left in mid-draw, and of all
+    /// of them after a break in the run.
+    /// </summary>
+    internal void Hush(SoundSheet sheet, bool primed)
+    {
+        foreach (string id in _drawing.Where(predicate: id => !primed || !sheet.Scene.Frame.Actors.Any(
+                predicate: actor => StringComparer.Ordinal.Equals(x: actor.Id, y: id))).ToArray())
+        {
+            sheet.Stop(tag: Tag(id: id));
+            _ = _drawing.Remove(item: id);
         }
     }
 
@@ -78,6 +93,7 @@ internal sealed class SoundBows
         Forget(frame: frame);
     }
 
+    /// <summary>Forgets the arrows. The next frame still stops the creaks that go on.</summary>
     internal void Clear()
     {
         _shooters.Clear();
@@ -94,6 +110,7 @@ internal sealed class SoundBows
     private const double ChestHeight = 1_300;
 
     private readonly List<EquipmentProjectionSubject> _shooters = [];
+    private readonly HashSet<string> _drawing = new(comparer: StringComparer.Ordinal);
     private readonly HashSet<long> _arrows = [];
     private readonly HashSet<long> _passed = [];
     private readonly HashSet<long> _ended = [];
@@ -101,6 +118,11 @@ internal sealed class SoundBows
     private static string Name(long id)
     {
         return FormattableString.Invariant(formattable: $"arrow-{id}");
+    }
+
+    private static string Tag(string id)
+    {
+        return "draw:" + id;
     }
 
     /// <summary>Gets how far the bow was drawn at the release, from 0 to 1; an archer without a public draw always

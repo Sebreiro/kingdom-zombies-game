@@ -50,6 +50,37 @@ public sealed class BowSoundTests
         stage.Take().ShouldBe(expected: ["bow.draw", "bow.letdown"]);
     }
 
+    /// <summary>
+    /// The creak ends when the archer dies or leaves in mid-draw and after a jump in time, once and without the sound
+    /// of a string that is let down.
+    /// </summary>
+    [Theory]
+    [InlineData("dies")]
+    [InlineData("leaves")]
+    [InlineData("jumps ahead")]
+    [InlineData("jumps back")]
+    public void Bow_WhoseArcherIsGone_StopsCreaking(string way)
+    {
+        var stage = new SoundStage(local: null);
+        stage.Actors[SoundStage.Me] = Archer();
+        _ = stage.Play();
+        stage.Actors[SoundStage.Me] = Archer(drawAt: stage.Elapsed + 1);
+        _ = stage.Play(milliseconds: 300);
+        string tag = stage.Heard.First(predicate: item => item.Play.Cue is "bow.draw").Play.Tag ?? "";
+        _ = stage.Take();
+        if (way is "dies" or "leaves")
+        {
+            _ = stage.Actors.Remove(key: SoundStage.Me);
+            stage.Corpses.AddRange(collection: way is "dies" ? [SoundStage.Person(id: "corpse",
+                    diedAt: stage.Elapsed + 1)] : []);
+        }
+
+        stage.Elapsed += way switch { "jumps ahead" => 20_000, "jumps back" => -20_000, _ => 0 };
+        _ = stage.Play(milliseconds: 100);
+        stage.Stopped.ShouldBe(expected: [tag]);
+        stage.Take().ShouldNotContain(expected: "bow.letdown", comparer: StringComparer.Ordinal);
+    }
+
     /// <summary>Every arrow ends with one sound for what it met.</summary>
     [Theory]
     [InlineData("Terrain", "ground", "arrow.hit.ground")]

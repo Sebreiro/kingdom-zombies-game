@@ -69,23 +69,44 @@ internal sealed class SoundStage
         {
             Elapsed += FrameMilliseconds;
             Now += FrameMilliseconds;
-            Sounds.Hear(scene: new SoundScene
+            _drawn.Begin();
+            foreach ((string actor, RigBeatKind kind, double strength) in beats)
+            {
+                _drawn.Add(actor: Actors[actor], beat: new RigBeat(kind: kind, strength: strength));
+            }
+
+            _last = new SoundScene
             {
                 Frame = new EquipmentProjectionFrame(revision: Elapsed, elapsed: Elapsed, origin: 0, ground: 0,
                         actors: [.. Actors.Values], corpses: [.. Corpses], arrows: [.. Arrows], impacts: [.. Impacts]),
-                Beats = [.. beats.Select(selector: beat => (Actors[beat.Actor], new RigBeat(kind: beat.Kind,
-                        strength: beat.Strength)))],
+                Beats = _drawn.Take(),
                 Local = Local,
                 Listener = (0, 0),
                 Terrain = Terrain,
                 Now = Now,
-            });
+            };
+            Sounds.Hear(scene: _last);
             Heard.AddRange(collection: Sounds.Plays.Select(selector: play => ((double)Elapsed, play)));
             Stopped.AddRange(collection: Sounds.Stops);
             beats = [];
         }
 
         return this;
+    }
+
+    /// <summary>Hears the last frame again and again, as a guest does that waits for the host.</summary>
+    internal void Wait(double milliseconds)
+    {
+        for (double left = milliseconds; left > 0; left -= FrameMilliseconds)
+        {
+            Now += FrameMilliseconds;
+            Sounds.Hear(scene: (_last ?? throw new InvalidOperationException(message: "STAGE_EMPTY")) with
+            {
+                Now = Now,
+                Beats = _drawn.Take(),
+            });
+            Heard.AddRange(collection: Sounds.Plays.Select(selector: play => ((double)Elapsed, play)));
+        }
     }
 
     /// <summary>Gets the cues since the last call, with those of the breath and the moans left out.</summary>
@@ -104,6 +125,9 @@ internal sealed class SoundStage
     {
         return Heard.First(predicate: item => StringComparer.Ordinal.Equals(x: item.Play.Cue, y: cue)).At - moment;
     }
+
+    private readonly RigBeats _drawn = new();
+    private SoundScene? _last;
 
     private static string Slot(string item)
     {

@@ -133,7 +133,7 @@ internal sealed class RootScene : IDisposable
         _runMenu.Observe(now: now);
         if (_appearance?.Drawn is { } frame)
         {
-            _sound.Hear(frame: frame, beats: _appearance.Beats, world: readback?.World, local: local,
+            _sound.Hear(frame: frame, beats: _appearance.Beats.Take(), world: readback?.World, local: local,
                     camera: frame.Origin + WorldCamera.At(worldOffsetX: world.Position.X,
                             viewportWidth: viewportWidth) * 1_000 / FoundationSpectator.PixelsPerUnit);
         }

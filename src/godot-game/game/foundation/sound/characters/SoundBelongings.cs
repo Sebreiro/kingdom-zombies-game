@@ -9,7 +9,9 @@ namespace KingdomZombies.Foundation.Sound.Characters;
 /// </summary>
 internal sealed class SoundBelongings
 {
-    internal void Hear(SoundSheet sheet, EquipmentProjectionSubject actor, EquipmentProjectionSubject before)
+    /// <summary>Hears what changed; the search of an open bag goes on only while the run does.</summary>
+    internal void Hear(SoundSheet sheet, EquipmentProjectionSubject actor, EquipmentProjectionSubject before,
+            bool running)
     {
         Wear(sheet: sheet, actor: actor, before: before);
         if (actor.Hostile)
@@ -17,7 +19,7 @@ internal sealed class SoundBelongings
             return;
         }
 
-        Bag(sheet: sheet, actor: actor, before: before);
+        Bag(sheet: sheet, actor: actor, before: before, running: running);
         if (sheet.Changed(at: actor.ReachAt, before: before.ReachAt) is { } reach)
         {
             sheet.Say(actor: actor, cue: "hand.grab", delay: Math.Max(val1: 0, val2: GrabMilliseconds - reach));
@@ -99,7 +101,8 @@ internal sealed class SoundBelongings
 
     /// <summary>Opens, searches and closes. A bag that stays open quiets down, so a long look is no long noise.
     /// </summary>
-    private void Bag(SoundSheet sheet, EquipmentProjectionSubject actor, EquipmentProjectionSubject before)
+    private void Bag(SoundSheet sheet, EquipmentProjectionSubject actor, EquipmentProjectionSubject before,
+            bool running)
     {
         double now = sheet.Scene.Now;
         string place = SoundWear.Pack(actor: actor) ? "bag" : "pocket";
@@ -119,7 +122,7 @@ internal sealed class SoundBelongings
         {
             _open[actor.Id] = (now - SettledMilliseconds, now + 1_000);
         }
-        else if (now >= search.Next)
+        else if (running && now >= search.Next)
         {
             double calm = Math.Clamp(value: (now - search.Opened) / SettledMilliseconds, min: 0, max: 1);
             sheet.Say(actor: actor, cue: place + ".search", gain: 1 - 0.55 * calm);
