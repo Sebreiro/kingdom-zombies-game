@@ -235,14 +235,13 @@ public sealed class CampInteractionTests
     [Fact]
     public void CampHeader_MeasuredWidths_TabsLeftCloseRightAndEllipsize()
     {
-        CampWindowHeader header = CampWindowChrome.Layout(left: 24, right: 1256, closeWidth: 112,
-                tabWidths: [78, 90, 132, 153]);
-        header.TabLefts.ShouldBe(expected: [24f, 110f, 208f, 348f]);
-        (header.TabLefts[3] + 153).ShouldBe(expected: 501);
+        CampWindowHeader header = CampWindowChrome.Layout(left: 24, tabRight: 508, right: 1256, closeWidth: 112,
+                tabWidths: [73, 85, 124, 142]);
+        header.TabLefts.ShouldBe(expected: [24f, 105f, 198f, 330f]);
+        header.TabWidths.ShouldBe(expected: [73f, 85f, 124f, 142f]);
         header.CloseLeft.ShouldBe(expected: 1144);
-        CampWindowHeader wide = CampWindowChrome.Layout(left: 24, right: 1256, closeWidth: 138,
-                tabWidths: [100, 120, 150, 170]);
-        wide.TabLefts.ShouldBe(expected: [24f, 132f, 260f, 418f]);
+        CampWindowHeader wide = CampWindowChrome.Layout(left: 24, tabRight: 508, right: 1256, closeWidth: 138,
+                tabWidths: [73, 85, 124, 142]);
         wide.CloseLeft.ShouldBe(expected: 1118);
         InventoryModelRect load = new InventoryScreenFrames(width: 1280, height: 720, external: true).Load;
         (wide.CloseLeft - load.X - load.Width).ShouldBe(expected: 16);
@@ -255,19 +254,48 @@ public sealed class CampInteractionTests
             default,
         })
         {
-            Should.Throw<ArgumentOutOfRangeException>(actual: () => CampWindowChrome.Layout(left: 24, right: 1256,
-                    closeWidth: 138, tabWidths: widths));
+            Should.Throw<ArgumentOutOfRangeException>(actual: () => CampWindowChrome.Layout(left: 24, tabRight: 508,
+                    right: 1256, closeWidth: 138, tabWidths: widths));
         }
 
-        foreach ((float left, float right, float close) in new[] { (24f, 1256f, -1f), (-1f, 1256f, 138f),
-            (24f, float.NaN, 138f) })
+        foreach ((float left, float limit, float right, float close) in new[] { (24f, 508f, 1256f, -1f),
+            (-1f, 508f, 1256f, 138f), (24f, float.NaN, 1256f, 138f), (24f, 508f, float.NaN, 138f) })
         {
-            Should.Throw<ArgumentOutOfRangeException>(actual: () => CampWindowChrome.Layout(left: left, right: right,
-                    closeWidth: close, tabWidths: [79, 98, 128, 152]));
+            Should.Throw<ArgumentOutOfRangeException>(actual: () => CampWindowChrome.Layout(left: left,
+                    tabRight: limit, right: right, closeWidth: close, tabWidths: [79, 98, 128, 152]));
         }
 
         Should.Throw<ArgumentOutOfRangeException>(actual: () => Model.Fit(measured: -1, available: 10));
         Should.Throw<ArgumentOutOfRangeException>(actual: () => Model.Fit(measured: float.NaN, available: 10));
+    }
+
+    /// <summary>
+    /// The tabs end at least one gap before the health meter. Tabs that fit exactly keep their widths. Of wider ones
+    /// the widest are cut and share the space, and every gap stays 8 px.
+    /// </summary>
+    [Fact]
+    public void CampHeader_WideTabs_EndBeforeTheHealthMeter()
+    {
+        float limit = new InventoryScreenFrames(width: 1280, height: 720, external: true).Health.X
+                - CampWindowChrome.Gap;
+        limit.ShouldBe(expected: 508);
+        foreach ((float[] measured, float[] lefts, float[] widths) in new (float[], float[], float[])[]
+        {
+            ([78, 97, 132, 153], [24, 110, 215, 355], [78, 97, 132, 153]),
+            ([78, 97, 132, 154], [24, 110, 215, 355], [78, 97, 132, 153]),
+            ([100, 120, 150, 170], [24, 132, 260, 388], [100, 120, 120, 120]),
+            ([170, 90, 170, 100], [24, 167, 265, 408], [135, 90, 135, 100]),
+            ([200, 201, 202, 203], [24, 147, 270, 393], [115, 115, 115, 115]),
+            ([80, 141, 141, 141], [24, 112, 246, 381], [80, 126, 127, 127]),
+        })
+        {
+            CampWindowHeader header = CampWindowChrome.Layout(left: 24, tabRight: limit, right: 1256,
+                    closeWidth: 113, tabWidths: [.. measured]);
+            header.TabLefts.ShouldBe(expected: lefts);
+            header.TabWidths.ShouldBe(expected: widths);
+            (header.TabLefts[3] + header.TabWidths[3]).ShouldBe(expected: limit);
+            header.CloseLeft.ShouldBe(expected: 1143);
+        }
     }
 
     /// <summary>The HUD reason exists only while open; the reach hint only while closed at the main building.</summary>

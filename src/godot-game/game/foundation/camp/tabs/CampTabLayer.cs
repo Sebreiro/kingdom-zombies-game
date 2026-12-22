@@ -195,7 +195,7 @@ internal sealed class CampTabLayer : IDisposable
 
         _layout.Retire(node: _panels);
         _panels = _decor.AddScreen(parent: _layer, name: "CampPanels");
-        Button active = _owner.DrawHeader(parent: _panels, row: _frames.TopRow);
+        Button active = _owner.DrawHeader(parent: _panels, frames: _frames);
         Rect heading = InventoryScreenFrames.Heading(panel: _frames.CampPanel);
         _decor.AddTape(parent: _panels, text: _copy.Text(id: CampWindowChrome.TabCopy(tab: _model.Active)),
                 left: heading.X, top: heading.Y, limit: heading.X + heading.Width).Name = "TabTitle";

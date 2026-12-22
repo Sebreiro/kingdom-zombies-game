@@ -173,9 +173,9 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     /// <summary>
     /// Opens the workspace as the camp window's Stash tab (D-01): the external pane with the shared stash preselected
     /// and the camp header drawn in the top row in place of the title and Close inventory (UA-2). The header gets the
-    /// parent and the frame of the row, and returns the active tab.
+    /// parent and the places on the screen, and returns the active tab.
     /// </summary>
-    internal bool OpenCamp(Func<Control, InventoryModelRect, Button> header)
+    internal bool OpenCamp(Func<Control, InventoryScreenFrames, Button> header)
     {
         _gateway.RequireThread();
         if (_epoch <= 0 || _model.Open)
@@ -271,7 +271,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     private string _owner = "";
     private long _epoch;
     private bool _dirty;
-    private Func<Control, InventoryModelRect, Button>? _campHeader;
+    private Func<Control, InventoryScreenFrames, Button>? _campHeader;
 
     private void Project()
     {
@@ -329,7 +329,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         _content = PaneScreen.Begin(layer: _layer, external: _model.External);
         InventoryScreenFrames frames = PaneScreen.Frames;
         PaneBags.KeepInside(limit: frames.WindowLimit);
-        Button close = _campHeader is { } header ? header(arg1: _content, arg2: frames.TopRow)
+        Button close = _campHeader is { } header ? header(arg1: _content, arg2: frames)
                 : PaneScreen.DrawTop(parent: _content, close: Close);
         PaneSend.MessageLabel = PaneLayout.Message(parent: _content, text: PaneSend.FeedbackText, at: frames.Feedback);
         Button? headwear = PaneStorage.DrawEquipment();
