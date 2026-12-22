@@ -97,3 +97,35 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** the recommendations of the client research; other choices
 - **Chosen:** The rally without a wall stands at ±9 u, the authored sample. The portal destruction sound plays only as part of the world effect inside hearing range, without a caption or notice; the portal loop sound is not used, because it can be heard before the site is explored. The maps never show zombies. The victory card's Continue is a direct host call, because a normal action needs a living survivor. With only the victory card open, Escape never leaves the run; after #36 it opens the in-run menu. Zombie voices belong to #36; this phase adds only spit, acid burst, victory and defeat sounds. Placement and wording belong to the UI contract.
 - **Follow-up:** none
+
+## U-13: Ground contact and impacts for spit if #36 is still open
+- **Step:** plan (research)
+- **Kind:** scope
+- **Question or problem:** Ground contact and the impact list are features of pull request #36, and U-03 forbids building them twice. Spit needs both: without them it has no end on solid terrain and no splash (AC-15, AC-16).
+- **Options:** build both for spit only with the names and shape of #36; wait for #36; leave spit without them
+- **Chosen:** If #36 has not landed when the spit plan starts, build both for spit only, with the names and shape #36 uses, so the later merge keeps one version. This is a narrow exception to U-03. If #36 has landed, use its code.
+- **Follow-up:** check for a duplicate when `dev` is merged
+
+## U-14: Cost target for the public world build
+- **Step:** plan (research)
+- **Kind:** scope
+- **Question or problem:** U-09 sets a target for the step only. The host also builds the public world in the same frame, twice per frame today, at about 20 ms for 300 zombies.
+- **Options:** set a target for the build; leave it unmeasured
+- **Chosen:** At most one build per published revision, with a median of at most 8 ms at 300 zombies, 100 survivors and 500 corpses in a Release build on the development PC.
+- **Follow-up:** none
+
+## U-15: Existing tests that change because the specification changes
+- **Step:** plan (research)
+- **Kind:** verification
+- **Question or problem:** Some existing tests pin rules that the locked Phase 8 specification replaces. Without a record, a review could read their change as a weakened test.
+- **Options:** list them here; explain each one only in its commit
+- **Chosen:** These pins change on purpose, each in the plan that changes the rule, to an equally strict check of the new rule: the HUD countdown (`CampClockTests`, `CampCopyTests` and the camp drivers, U-02); guard posts at the nearest wall (`CampRolesTests`, R14); six public portals (`CampFixtureTests`, `CampSeamTests` and `camp.solo.night`, AC-26 and AC-51, now read through a host-only audit); 11 configuration documents (`CampDefinitionsTests`, R08); 19 activities (`CampTabTests`, R15); a zombie's body from a hash of its ID (`RigMotionTests`, R04). A test outside this list changes only with its own entry.
+- **Follow-up:** none
+
+## U-16: When a review round is clean
+- **Step:** plan (research)
+- **Kind:** verification
+- **Question or problem:** Phase 7 spent many review rounds on remarks that were not defects. Research asked whether a round with only notes is clean.
+- **Options:** notes do not need another round; every remark needs another round
+- **Chosen:** Follow the code review page as written. Every finding P0 to P3 is resolved and its fix is reviewed. Questions and design suggestions are kept separate from findings; a round that has only those is clean.
+- **Follow-up:** none
