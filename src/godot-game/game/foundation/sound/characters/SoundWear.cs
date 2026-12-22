@@ -70,13 +70,16 @@ internal static class SoundWear
             return item is "IT-03" or "IT-04" or "IT-05" or "IT-06" or "IT-07" ? "equip.weapon" : null;
         }
 
-        return _armor.Contains(value: item, comparer: StringComparer.Ordinal) ? "equip.armor" : "equip.cloth";
+        return _gear.Contains(value: item, comparer: StringComparer.Ordinal) ? "equip.armor" : "equip.cloth";
     }
 
     private const double HelmetShare = 0.35;
 
     private static readonly ImmutableArray<string> _packs = ["IT-23", "IT-24"];
     private static readonly ImmutableArray<string> _armor = ["IT-18", "IT-19", "IT-20"];
+
+    /// <summary>What has buckles, straps or plates: the armour, the belt and the packs.</summary>
+    private static readonly ImmutableArray<string> _gear = [.. _armor, "IT-21", .. _packs];
 
     private static bool Wears(ImmutableArray<EquipmentProjectionLayer> layers, ImmutableArray<string> items)
     {
