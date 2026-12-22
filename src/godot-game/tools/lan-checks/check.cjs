@@ -31,7 +31,7 @@ function select(catalog,args,{planned:allowPlanned=false}={}){
 function repairIds(catalog,previous){
   const failed=previous.results.filter(row=>row.status!=='pass').map(row=>row.id);requireTrue(failed.length>0,'NO_FAILED_CASES');
   const {required,deferred}=require('./catalog.cjs').runnable(failed,catalog.cases);
-  requireTrue(required.length>0,'NO_FAILED_CASES_BEFORE_PHASE_11 '+deferred.join(','));return {ids:required,deferred};
+  requireTrue(required.length>0,'NO_FAILED_CASES_BEFORE_NIGHTLY '+deferred.join(','));return {ids:required,deferred};
 }
 const deferredNote=ids=>'Deferred to Phase 11 (06-CONTEXT D-49), not run: '+ids.join(', ');
 // Window scenarios run through the shared runner (node src/godot-game/tools/game-tests/check.cjs), never from here.

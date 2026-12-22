@@ -31,6 +31,6 @@ test('Select_DeferredAdmissionAndTimingBeforeNightly_AreLeftOutOfAllGroupAndFail
   const repair=repairIds(manifest,previous);
   assert.deepEqual(repair,{ids:['rendered.walkers','no.such.case'],deferred:['rendered.admission','rendered.timing']});
   assert.throws(()=>select(manifest,['--case',repair.ids.join(',')]),/SELECTION_EMPTY_OR_UNKNOWN/,'an unknown failed ID still fails closed');
-  assert.throws(()=>repairIds(manifest,{results:[{id:'rendered.admission',status:'fail'}]}),/NO_FAILED_CASES_BEFORE_PHASE_11 rendered\.admission/);
+  assert.throws(()=>repairIds(manifest,{results:[{id:'rendered.admission',status:'fail'}]}),/NO_FAILED_CASES_BEFORE_NIGHTLY rendered\.admission/);
   assert.throws(()=>repairIds(manifest,{results:[{id:'rendered.entry',status:'pass'}]}),/NO_FAILED_CASES/);
 });
