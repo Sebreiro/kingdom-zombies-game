@@ -129,3 +129,19 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** notes do not need another round; every remark needs another round
 - **Chosen:** Follow the code review page as written. Every finding P0 to P3 is resolved and its fix is reviewed. Questions and design suggestions are kept separate from findings; a round that has only those is clean.
 - **Follow-up:** none
+
+## U-17: UI choices the design contract settles
+- **Step:** plan (UI contract)
+- **Kind:** design
+- **Question or problem:** The specification and context leave placement, wording and some input rules to the UI contract. The run is unattended, so the contract settles them as numbered assumptions UA-1 to UA-18 in `08-UI-SPEC.md`.
+- **Options:** the values of the contract; other values
+- **Chosen:** The contract's values, after its check. Those a player notices most: the minimap is a strip at the bottom edge; the expanded map opens with M in the camp window frame and M does nothing while another panel is open; the victory card takes mouse input only, so movement keeps working; the defeat screen ignores input for 500 ms, because a fight ends with clicks in progress; a guest whose host leaves after a defeat reads the result in the menu; there is no caption system, because each new sound has a visible event. A LAN guest's victory card stays until the host continues.
+- **Follow-up:** creator review at phase end
+
+## U-18: Two more test pins that change on purpose
+- **Step:** plan (UI contract)
+- **Kind:** verification
+- **Question or problem:** The controls line gets "M: Map", and new texts are added. Tests pin the exact line and the number of required texts, and U-15 does not list them.
+- **Options:** change the pins to the new exact values; leave the map key out of the controls line
+- **Chosen:** Change the pins to the new exact values in the plan that changes each text: the controls line in the headless driver and in the camp driver self-tests, and the count of required texts in `CampCopyTests`. They stay exact checks. This extends the list of U-15.
+- **Follow-up:** #36 changes the same line; keep one version when `dev` is merged
