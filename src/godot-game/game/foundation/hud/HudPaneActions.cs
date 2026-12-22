@@ -24,6 +24,7 @@ internal sealed class HudPaneActions
         _gateway.RequireThread();
         var row = new Control { Name = "Actions", MouseFilter = Control.MouseFilterEnum.Ignore };
         parent.AddChild(node: row);
+        _row = row;
         row.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.BottomWide);
         row.OffsetTop = -72;
         row.OffsetBottom = -24;
@@ -43,6 +44,21 @@ internal sealed class HudPaneActions
         _openButton.Pressed += _open;
         _actionNotice = _owner.Text(parent: row, name: "ActionNotice",
                 at: new Rect2(x: 842, y: 0, width: 414, height: 48));
+    }
+
+    /// <summary>Shows or hides the whole row. Open inventory gives up the focus before it disappears.</summary>
+    internal void ShowRow(bool shown)
+    {
+        _gateway.RequireThread();
+        if (!shown && _openButton?.HasFocus() == true)
+        {
+            _openButton.ReleaseFocus();
+        }
+
+        if (_row is not null)
+        {
+            _row.Visible = shown;
+        }
     }
 
     internal void UpdateActions(HudState state, string? note, bool browsing)
@@ -83,6 +99,7 @@ internal sealed class HudPaneActions
     private readonly HudRunScene _owner;
     private readonly MainThreadGateway _gateway;
     private readonly Action _open;
+    private Control? _row;
     private Label? _actionNotice;
     private Tile? _left;
     private Tile? _right;

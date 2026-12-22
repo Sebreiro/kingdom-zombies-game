@@ -118,7 +118,8 @@ internal sealed class HudPaneVitals
         }
 
         meter.Fill.Size = new Vector2(x: meter.Width * (float)(value / maximum), y: meter.Fill.Size.Y);
-        meter.Label.Text = name + " " + HudState.Number(value: value) + " / " + HudState.Number(value: maximum);
+        string shown = HudState.Number(value: value) + " / " + HudState.Number(value: maximum);
+        meter.Label.Text = _owner.PaneCover.Covered ? shown : name + " " + shown;
     }
 
     private sealed record Meter

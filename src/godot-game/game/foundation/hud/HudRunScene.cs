@@ -10,7 +10,8 @@ namespace KingdomZombies.Foundation.Hud;
 
 /// <summary>
 /// The run HUD scene: builds the HUD panel and the damage tint once under the scene root and projects each
-/// committed HUD state through its vitals pane and its action pane.
+/// committed HUD state through its vitals pane and its action pane. The cover pane changes the layout while a
+/// full-screen layer is open.
 /// </summary>
 internal sealed class HudRunScene : IDisposable
 {
@@ -30,6 +31,7 @@ internal sealed class HudRunScene : IDisposable
         _copy = copy;
         PaneVitals = new HudPaneVitals(owner: this, gateway: gateway);
         PaneActions = new HudPaneActions(owner: this, gateway: gateway, open: open);
+        PaneCover = new HudPaneCover(owner: this, gateway: gateway, root: root);
     }
 
     internal HudState? Current { get; private set; }
@@ -39,6 +41,7 @@ internal sealed class HudRunScene : IDisposable
 
     internal HudPaneVitals PaneVitals { get; }
     internal HudPaneActions PaneActions { get; }
+    internal HudPaneCover PaneCover { get; }
     internal FoundationInventoryArt? RunArt => _art;
     internal Control? RunPanel => _panel;
     internal Control? RunTint => _damage;
@@ -79,9 +82,11 @@ internal sealed class HudRunScene : IDisposable
 
         Current = next;
         Clock = HudState.ReadClock(world: readback?.World, copy: _copy);
+        PaneCover.Follow();
         PaneVitals.UpdateVitals(state: next,
                 note: ActiveNotice(receipt: coordinator.VitalsHudFeedback, state: next, now: now),
                 pulse: Math.Clamp(value: (float)(_pulseUntil - now) / 250, min: 0, max: 1));
+        PaneCover.UpdateCover(state: next);
         PaneActions.UpdateActions(state: next,
                 note: ActiveNotice(receipt: coordinator.ActionHudFeedback, state: next, now: now),
                 browsing: browsing);
@@ -95,6 +100,7 @@ internal sealed class HudRunScene : IDisposable
         _pulseUntil = 0;
         _sprintUntil = 0;
         _previousSprint = "";
+        PaneCover.Restore();
         if (_panel is not null)
         {
             _panel.Visible = false;
@@ -190,13 +196,14 @@ internal sealed class HudRunScene : IDisposable
             Name = "RunHud",
             Theme = _art.Theme,
             MouseFilter = Control.MouseFilterEnum.Ignore,
-            ZIndex = 15
+            ZIndex = HudPaneCover.HudLayer
         };
         _root.AddChild(node: _panel);
         _panel.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
         PaneVitals.BuildVitals(parent: _panel);
         PaneActions.BuildActions(parent: _panel);
         BuildDamage();
+        PaneCover.BuildCover(panel: _panel, theme: _art.Theme);
         Label hint = _root.GetNode<Label>(path: "Hint");
         hint.Theme = _art.Theme;
         hint.AddThemeStyleboxOverride(name: "normal", stylebox: new StyleBoxFlat
