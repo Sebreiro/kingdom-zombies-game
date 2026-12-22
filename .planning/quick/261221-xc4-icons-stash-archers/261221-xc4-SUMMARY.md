@@ -66,7 +66,7 @@ The agent looked at the rendered captures of the inventory, stash pages, food pa
 
 ## Checks
 
-All commands run from the repository root with `KZ_GODOT` set to the pinned Godot 4.7.2 console executable. The code head is `3a4ffdc1`; later commits change documents only.
+All commands run from the repository root with `KZ_GODOT` set to the pinned Godot 4.7.2 console executable. The results are for the code at `3a4ffdc1`, before the merge described in [After the merge of dev](#after-the-merge-of-dev).
 
 | Check | Command | Revision | Exit | Result |
 | --- | --- | --- | --- | --- |
@@ -88,6 +88,12 @@ Failures in the earlier runs and their causes:
 | Window set at `bb49f4bb` | `hub-navigation` | Its 180 s limit ran out after 94 s of preparation. Passed when run again |
 | `--tier 2` at `290576a7`, 80/83, run `755588e7` | `lan-checks.network.lifecycle`, `idle-poll` | `DESKTOP_LOCKED`: another window test run on the same computer held the desktop. Passed in the 110-check run |
 | `--tier 2` at `290576a7` | `asset-pipeline.appearance.crowds` | The engine crashed at exit (0xC0000005). Pull request 33 fixes this in `52969303`, so its head was merged into this branch. Passed in the 110-check run |
+
+## After the merge of dev
+
+Pull request 35 reached `dev` first and renamed the tests by purpose. Commit `bdd17ee7` merges pull request 33 with `dev` (`8d7c565e`) into this branch: the values of this branch are kept under the new names. `a8d69afe` regenerates the asset bindings.
+
+At `a8d69afe`, `--pr` passed 4/4 (run `0cae7ae1`), the docs group 40/40 (run `cd7f7ca3`) and the asset bindings are valid (180). The creator stopped the other test runs, so the headless scenarios, the other checks without a window and the window tests did not run on the merged code.
 
 ## Known gaps
 
