@@ -43,8 +43,8 @@ internal static class HostileRows
     /// </summary>
     internal static void Validate(string collection, JsonElement row)
     {
-        JsonElement[] columns = Columns(collection: collection, row: row);
-        string[] names = Names(collection: collection);
+        string[] names = collection is "Bodies" ? _dead : _living;
+        JsonElement[] columns = Columns(collection: collection, names: names, row: row);
         int count = columns[1].ValueKind == JsonValueKind.Array ? columns[1].GetArrayLength() : 0;
         bool valid = count is >= 1 and <= MaximumEntries && Identity(value: columns[0]);
         for (int index = 1; valid && index < columns.Length; index++)
@@ -124,6 +124,7 @@ internal static class HostileRows
 
     private const double Step = 10;
     private const long MaximumPlace = 1_000_000;
+    private const double MaximumAim = 1_000_000_000;
 
     private static readonly string[] _living =
             ["Id", "Ids", "X", "Bits", "Looks", "Strikes", "Flinches", "Heights"];
@@ -139,11 +140,6 @@ internal static class HostileRows
                     new EquipmentProjectionLayer(slot: pair.slot, item: pair.item, broken: false),
                     new EquipmentProjectionLayer(slot: pair.slot, item: pair.item, broken: true)));
 
-    private static string[] Names(string collection)
-    {
-        return collection is "Bodies" ? _dead : _living;
-    }
-
     private static void Require(bool valid, string collection)
     {
         if (!valid)
@@ -153,9 +149,8 @@ internal static class HostileRows
     }
 
     /// <summary>Gets the members in the order of their names. Each name must be there exactly once.</summary>
-    private static JsonElement[] Columns(string collection, JsonElement row)
+    private static JsonElement[] Columns(string collection, string[] names, JsonElement row)
     {
-        string[] names = Names(collection: collection);
         var columns = new JsonElement[names.Length];
         Require(valid: row.ValueKind == JsonValueKind.Object, collection: collection);
         int found = 0;
@@ -191,7 +186,7 @@ internal static class HostileRows
                 "X" => Whole(value: value, minimum: -MaximumPlace, maximum: MaximumPlace),
                 "Bits" => Whole(value: value, minimum: 0, maximum: 127) && ((value.GetInt32() >> 3) & 7) < 7,
                 "Looks" => Look(value: value),
-                "Died" => Time(value: value),
+                "Died" => Number(value: value, minimum: 0),
                 _ => Identity(value: value) && identities.Add(item: Text(value: value)),
             }))
             {
@@ -213,7 +208,7 @@ internal static class HostileRows
                     || !(name switch
                     {
                         "Strikes" => Strike(row: row),
-                        "Flinches" => Time(value: row[index: 1]),
+                        "Flinches" => Number(value: row[index: 1], minimum: 0),
                         _ => Whole(value: row[index: 1], minimum: -MaximumPlace, maximum: MaximumPlace),
                     }))
             {
@@ -228,22 +223,17 @@ internal static class HostileRows
 
     private static bool Strike(JsonElement row)
     {
-        return Time(value: row[index: 1]) && Time(value: row[index: 2])
-                && row[index: 2].GetDouble() >= row[index: 1].GetDouble()
+        return Number(value: row[index: 1], minimum: 0)
+                && Number(value: row[index: 2], minimum: row[index: 1].GetDouble())
                 && (row[index: 3].ValueKind == JsonValueKind.Null && row[index: 4].ValueKind == JsonValueKind.Null
-                        || Aim(value: row[index: 3]) && Aim(value: row[index: 4]));
+                        || Number(value: row[index: 3], minimum: -MaximumAim, maximum: MaximumAim)
+                                && Number(value: row[index: 4], minimum: -MaximumAim, maximum: MaximumAim));
     }
 
-    private static bool Aim(JsonElement value)
+    private static bool Number(JsonElement value, double minimum, double maximum = double.MaxValue)
     {
         return value.ValueKind == JsonValueKind.Number && value.TryGetDouble(value: out double number)
-                && Math.Abs(value: number) <= 1_000_000_000;
-    }
-
-    private static bool Time(JsonElement value)
-    {
-        return value.ValueKind == JsonValueKind.Number && value.TryGetDouble(value: out double number)
-                && double.IsFinite(d: number) && number >= 0;
+                && number >= minimum && number <= maximum;
     }
 
     private static bool Whole(JsonElement value, long minimum, long maximum)
