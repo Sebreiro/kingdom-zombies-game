@@ -83,7 +83,10 @@ internal sealed class FoundationCampLayout
         return Math.Max(val1: control.Size.X, val2: control.GetCombinedMinimumSize().X);
     }
 
-    /// <summary>Gives a button of a compact row 8 px side padding instead of the theme's 16 px.</summary>
+    /// <summary>
+    /// Gives a button of a compact row the side padding <see cref="CompactPadding"/> instead of the wider one of the
+    /// theme.
+    /// </summary>
     internal void Compact(Button button)
     {
         _gateway.RequireThread();

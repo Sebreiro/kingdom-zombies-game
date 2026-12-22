@@ -139,9 +139,9 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     /// Godot draws a button at least at its themed minimum size, so the follow row is laid out from the buttons' real
     /// widths and heights (Run 3: a 176 px Previous teammate grew to 235 px under Next teammate). The card widens to
     /// fit both buttons side by side, and the follow text and the teammate list start under the row. The list holds
-    /// up to three teammates: each row is as tall as the follow row (42 px with the packaged theme; a 30 px minimum
-    /// still draws at the themed 42 px, which ran the third row past the card and the screen), apart by the list's
-    /// own separation. The card keeps its 24 px bottom margin.
+    /// up to three teammates: each row is as tall as the follow row, so the third row stays inside the card and the
+    /// screen (36 px, unless the theme makes a button taller), apart by the list's own separation. The card keeps its
+    /// 24 px bottom margin.
     /// </summary>
     private void Arrange(Panel card, Label heading, Label status, Button previous, Button next, Label following,
             VBoxContainer choices)

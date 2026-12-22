@@ -44,7 +44,7 @@ internal sealed class InventoryPaneLayout
         _layout.Flow(left: left, top: top, height: height, controls: controls);
     }
 
-    /// <summary>Gives a button of a compact row 8 px side padding instead of the theme's 16 px.</summary>
+    /// <summary>Gives a button of a compact row 8 px side padding instead of the wider one of the theme.</summary>
     internal void Compact(Button button)
     {
         _gateway.RequireThread();

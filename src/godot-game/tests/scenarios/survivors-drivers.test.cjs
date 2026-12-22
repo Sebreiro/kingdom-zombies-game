@@ -496,38 +496,51 @@ test('SettledView_OverlappingOrPlaceholder_Rejected', async t => {
   });
 });
 
-// FoundationSpectatorPanel.Arrange at 1280×720 with the packaged theme: 42 px follow and teammate rows (44c26c6b
-// succession-next-5 drew Teammate_2 at y 590–632), a 4 px list separation and a card 24–487 wide. listHeight is the
-// height the layout gives the teammate list; each teammate row draws 42 px whatever the list is given.
-function spectatorCard(listHeight, teammates = 3) {
-  const row = 42, separation = 4, followTop = 108 + row + 4;
+// FoundationSpectatorPanel.Arrange at 1280×720. The theme gives 36 px follow and teammate rows, 8 px apart in the list,
+// and its follow buttons keep their least widths of 176 and 180 px, so the card is 24–424 wide. listHeight is the height
+// the layout gives the teammate list; each teammate row draws its full height whatever the list is given.
+const lastCampTheme = {row: 36, separation: 8, previous: 176, next: 180};
+// The theme of the recorded run 44c26c6b: succession-next-5 drew Teammate_2 at y 590–632 and the card 24–487 wide.
+const recordedTheme = {row: 42, separation: 4, previous: 235, next: 190};
+function spectatorCard(listHeight, {row, separation, previous, next} = lastCampTheme) {
+  const followTop = 108 + row + 4;
   const top = 720 - 24 - (followTop + 58 + listHeight + 8);
-  const card = {left: 24, top, right: 487, bottom: 696};
-  const rows = Array.from({length: teammates}, (_, index) => {
+  const nextLeft = 38 + previous + 8;
+  const card = {left: 24, top, right: Math.max(424, nextLeft + next + 16), bottom: 696};
+  const rows = Array.from({length: 3}, (_, index) => {
     const rowTop = top + followTop + 58 + index * (row + separation);
     return placed('SpectatorCard/Teammates/Teammate_' + (index + 2), 'P' + (index + 2) + ' · Guest ' + (index + 1),
-      38, rowTop, 471, rowTop + row, card);
+      38, rowTop, card.right - 16, rowTop + row, card);
   });
   return {card, controls: [placed('SpectatorCard/Respawn', 'Respawn', 38, top + 54, 214, top + 100, card),
-    placed('SpectatorCard/PreviousTeammate', 'Previous teammate', 38, top + 108, 273, top + 108 + row, card),
-    placed('SpectatorCard/NextTeammate', 'Next teammate', 281, top + 108, 471, top + 108 + row, card), ...rows]};
+    placed('SpectatorCard/PreviousTeammate', 'Previous teammate', 38, top + 108, 38 + previous, top + 108 + row,
+      card),
+    placed('SpectatorCard/NextTeammate', 'Next teammate', nextLeft, top + 108, nextLeft + next,
+      top + 108 + row, card), ...rows]};
 }
-// The 06-26 layout gave the list 98 px (three 30 px rows, 4 px apart); the repaired one three 42 px rows.
+// The 06-26 layout gave the list 98 px (three 30 px rows, 4 px apart); the repaired one gives it three real rows.
 const gapClosureList = 98;
-const repairedList = 3 * 42 + 2 * 4;
+const repairedList = 3 * 36 + 2 * 8;
 
 test('SettledView_EscapingControl_Rejected', async t => {
   await t.test('the 06-26 spectator card with three teammates, its third row past the card and screen, is rejected',
     () => {
-      const {card, controls} = spectatorCard(gapClosureList);
+      const {card, controls} = spectatorCard(gapClosureList, recordedTheme);
       assert.deepEqual([card.top, controls.at(-1).y + controls.at(-1).height / 2], [378, 724]);
       assert.equal(run.settledView(worldDraw(controls)), false);
       assert.equal(run.settledView(worldDraw(controls.slice(0, -1))), true, 'two teammates fit the 06-26 card');
     });
 
+  await t.test('today a list of that height leaves the third row on screen but past the card, and it is rejected', () => {
+    const {card, controls} = spectatorCard(gapClosureList);
+    assert.deepEqual([card.top, controls.at(-1).y + controls.at(-1).height / 2], [384, 714]);
+    assert.equal(run.settledView(worldDraw(controls)), false);
+    assert.equal(run.settledView(worldDraw(controls.slice(0, -1))), true, 'two teammates fit that card');
+  });
+
   await t.test('the repaired spectator card holds three teammates inside the card and the screen', () => {
     const {card, controls} = spectatorCard(repairedList);
-    assert.deepEqual([card.top, controls.at(-1).y + controls.at(-1).height / 2], [342, 688]);
+    assert.deepEqual([card.top, controls.at(-1).y + controls.at(-1).height / 2], [358, 688]);
     assert.equal(run.settledView(worldDraw(controls)), true);
   });
 
@@ -565,7 +578,7 @@ test('SettledView_OutsidePanel_Rejected', async t => {
     const {controls} = spectatorCard(repairedList);
     const shorter = {...controls[0].bounds, bottom: 680};
     const draw = worldDraw(controls.map(entry => ({...entry, bounds: shorter})));
-    assert.equal(run.settledView(draw), false, 'Teammate_4 at 646–688 leaves a card ending at 680');
+    assert.equal(run.settledView(draw), false, 'Teammate_4 at 652–688 leaves a card ending at 680');
   });
 
   await t.test('half a pixel past the panel is tolerated, one pixel is not', () => {

@@ -152,7 +152,7 @@ internal sealed class FoundationHudState
     /// input (<paramref name="capture"/> names the disable reason) it is not (07-CONTEXT D-38): Godot's Tab order runs
     /// through the whole scene tree and a disabled button keeps its focus mode, so Tab past the panel's last control
     /// would land on the button, whose focus the HUD releases, and keyboard focus would be lost (07-31 Run 5 F55).
-    /// Without a panel, including the Phase 6 own-inventory workspace, it keeps its delivered focus behaviour.
+    /// Without a panel it is one. In the own inventory the HUD hides the button, so it takes no focus there.
     /// </summary>
     internal static bool OpenFocusStop(bool browsing, string? capture)
     {
