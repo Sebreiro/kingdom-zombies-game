@@ -176,7 +176,7 @@ internal sealed class FoundationDrawObserver
             y = node.Position.Y,
             screenX = screen.X,
             screenY = screen.Y,
-            facing = node.GetNode<Node2D>(path: "Facing").Scale.X,
+            facing = node.GetMeta(name: "facing").AsInt32(),
             visible = node.IsVisibleInTree(),
             insideCamera = screen.X >= 16 && screen.X <= 1264 && screen.Y >= 112 && screen.Y <= 704
         });

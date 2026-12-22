@@ -11,7 +11,10 @@ using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Session;
 
-/// <summary>Projects authoritative fixed-point state onto the authored primitive scene.</summary>
+/// <summary>
+/// Places the camera, the actor nodes and their names from authoritative fixed-point state. The figures of the
+/// characters are the work of the run appearance.
+/// </summary>
 internal static class FoundationView
 {
     /// <summary>
@@ -36,7 +39,6 @@ internal static class FoundationView
             MainThreadGateway gateway, double? camera = null, bool ownLiving = true, bool cameraPlaced = false)
     {
         gateway.RequireThread();
-        bool authored = world.GetNodeOrNull<Node2D>(path: "RunAppearance")?.Visible == true;
         FoundationParticipantState local = FoundationPresentation.Local(snapshot: snapshot, bindingId: bindingId)
                 ?? throw new InvalidOperationException(message: "PRESENTATION_LOCAL_NOT_READY");
         if (!cameraPlaced)
@@ -73,14 +75,9 @@ internal static class FoundationView
             remote.Position = new Vector2(x: participant.Actor.PositionSubunits
                     * (float)FoundationSpectator.PixelsPerUnit / 1000, y: 540);
             remote.Visible = !own || ownLiving;
-            remote.GetNode<Polygon2D>(path: "Facing").Scale = new Vector2(x: participant.Actor.Facing, y: 1);
+            Turn(actor: remote, facing: participant.Actor.Facing);
             Color color = own ? new Color(r: 0.941f, g: 0.769f, b: 0.416f)
                     : new Color(r: 0.957f, g: 0.949f, b: 0.91f);
-            remote.GetNode<Polygon2D>(path: "Body").Color = color;
-            remote.GetNode<Polygon2D>(path: "Facing").Color = color;
-            remote.GetNode<Polygon2D>(path: "Outline").Visible = !authored;
-            remote.GetNode<Polygon2D>(path: "Body").Visible = !authored;
-            remote.GetNode<Polygon2D>(path: "Facing").Visible = !authored;
             Label marker = remote.GetNode<Label>(path: "Marker");
             marker.Text = "P" + participant.Slot.ToString(provider: CultureInfo.InvariantCulture)
                     + (own ? " · You" : "");
@@ -104,7 +101,7 @@ internal static class FoundationView
         float x = actor.PositionSubunits * (float)FoundationSpectator.PixelsPerUnit / 1000;
         x = float.IsFinite(f: x) ? x : 0;
         player.Position = new Vector2(x: x, y: 540);
-        player.GetNode<Polygon2D>(path: "Facing").Scale = new Vector2(x: actor.Facing, y: 1);
+        Turn(actor: player, facing: actor.Facing);
         float target = Math.Clamp(value: x, min: -(float)FoundationSpectator.CameraLimitPixels,
                 max: (float)FoundationSpectator.CameraLimitPixels);
         double now = Time.GetTicksMsec();
@@ -127,5 +124,11 @@ internal static class FoundationView
         (double x, double y) = WorldCamera.Offset(camera: camera);
         world.Scale = new Vector2(x: Zoom, y: Zoom);
         world.Position = new Vector2(x: (float)x, y: (float)y);
+    }
+
+    /// <summary>Notes the side an actor faces for the draw observer.</summary>
+    private static void Turn(Node2D actor, int facing)
+    {
+        actor.SetMeta(name: "facing", value: facing);
     }
 }

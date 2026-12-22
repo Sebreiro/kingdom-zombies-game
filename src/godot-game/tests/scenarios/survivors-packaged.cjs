@@ -137,6 +137,19 @@ func observe_gameplay_assets(scene: Node) -> bool:
         "theme": workspace.theme.resource_path, "icons": icons, "rigs": rigs, "crowned": crowned}))
     return true
 
+# The first picture of the world has the player's own figure in it, and nothing that stands in for one.
+func first_picture(scene: Node) -> bool:
+    for frame in range(60):
+        var world := scene.get_node_or_null("World")
+        if world:
+            var appearance := world.get_node_or_null("RunAppearance") as Node2D
+            var figures := appearance.get_child_count() if appearance and appearance.is_visible_in_tree() else 0
+            var shapes := world.get_node("Player").find_children("*", "Polygon2D", true, false).size()
+            print("PACKAGED_FIRST_PICTURE " + JSON.stringify({"figures": figures, "shapes": shapes}))
+            return figures > 0 and shapes == 0 and not observe_rig(appearance.get_child(0)).is_empty()
+        await get_tree().process_frame
+    return false
+
 # The inventory window follows the opening of the pack, so its key press shows it after about half a second.
 func wait_for_inventory(scene: Node) -> void:
     var limit := Time.get_ticks_msec() + 3_000
@@ -165,6 +178,9 @@ func run_probe() -> void:
     var menu := scene.get_node("Menu")
     menu.get_node("Start").pressed.emit()
     if OS.get_environment("KZ_PACKAGE_VARIANT") in ["normal", "upper"]:
+        if not await first_picture(scene):
+            fail("first picture without the character")
+            return
         await tree.create_timer(0.25).timeout
         press(KEY_D, true)
         await tree.create_timer(0.40).timeout

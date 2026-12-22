@@ -35,7 +35,7 @@ internal sealed class FoundationAppearance : IDisposable
         _gateway = gateway;
         _assets = new FoundationAppearanceAssets(gateway: gateway);
         _stuck = new FoundationStuckArrows(world: world, gateway: gateway);
-        _root = new Node2D { Name = "RunAppearance", ZIndex = 1, Visible = false };
+        _root = new Node2D { Name = "RunAppearance", ZIndex = ActorsZ };
         world.AddChild(node: _root);
         _cast = new AppearanceCast<FoundationActorArt>(create: Create, fall: (art, corpse) =>
                 art.Rename(name: FoundationActorNode.Name(actorId: corpse.Id)));
@@ -56,7 +56,10 @@ internal sealed class FoundationAppearance : IDisposable
     /// <summary>Gets the drawn camp art (<c>{id}:{partKey}</c>) once camp rows were projected, or null.</summary>
     internal IReadOnlyList<string>? CampArt => _campSeen ? _camp.Drawn : null;
 
-    /// <summary>Applies current state and leaves a network poll between new subject compositions.</summary>
+    /// <summary>
+    /// Applies current state. The local character has its figure from the first call on; the others follow one per
+    /// call, which leaves a network poll between them.
+    /// </summary>
     internal void Project(FoundationRunReadback readback, string? local, (double x, double y)? aim)
     {
         _gateway.RequireThread();
@@ -83,7 +86,7 @@ internal sealed class FoundationAppearance : IDisposable
 
         EquipmentProjectionFrame frame = _timeline.Next(newest: newest, now: Time.GetTicksUsec() / 1000.0,
                 direct: _authority.Direct);
-        _cast.Follow(frame: frame);
+        _cast.Follow(frame: frame, own: local);
         foreach (EquipmentProjectionSubject subject in frame.Actors.Concat(second: frame.Corpses))
         {
             Show(subject: subject, frame: frame, cursor: StringComparer.Ordinal.Equals(x: subject.Id, y: local)
@@ -92,11 +95,19 @@ internal sealed class FoundationAppearance : IDisposable
 
         ProjectArrows(frame: frame);
         _stuck.Project(frame: frame, world: readback.World);
-        if (!_root.Visible && _cast.Complete(frame: frame))
-        {
-            _root.Visible = true;
-        }
     }
+
+    /// <summary>The layer of the characters in <c>content/world/map.json</c>.</summary>
+    private const int ActorsZ = 5;
+
+    /// <summary>The layer of arrows in flight: in front of the characters and of the world.</summary>
+    private const int ArrowsZ = 46;
+
+    /// <summary>
+    /// What a survivor adds to that layer. A survivor stands in front of the rocks of a portal, while a zombie
+    /// comes out from behind them.
+    /// </summary>
+    private const int SurvivorZ = 2;
 
     private readonly Node2D _root;
     private readonly MainThreadGateway _gateway;
@@ -154,7 +165,8 @@ internal sealed class FoundationAppearance : IDisposable
 
         art.Apply(subject: subject, elapsed: frame.Elapsed, at: Point(frame: frame, position: subject.At),
                 cursor: cursor, work: _works.GetValueOrDefault(key: subject.Id),
-                target: ArcherSight.For(archer: subject, frame: frame, prey: _prey));
+                target: ArcherSight.For(archer: subject, frame: frame, prey: _prey),
+                layer: subject.Hostile ? 0 : SurvivorZ);
         foreach (RigBeat beat in art.Beats)
         {
             Beats.Add(actor: subject, beat: beat);
@@ -174,7 +186,7 @@ internal sealed class FoundationAppearance : IDisposable
                     Texture = _assets.Rigs.Arrow,
                     TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
                     Scale = new Vector2(x: 0.125f, y: 0.125f),
-                    ZIndex = 45,
+                    ZIndex = ArrowsZ - ActorsZ,
                 };
                 _root.AddChild(node: node);
                 _arrows.Add(key: arrow.Id, value: node);
