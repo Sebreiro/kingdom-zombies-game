@@ -185,3 +185,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** list them here; explain each one only in its commit
 - **Chosen:** These change on purpose, to an equally strict check of the new rule. Guard post at the camp border (R14): the setup of `CampHaulTests.HaulWarrior_AtPost_HaulsAndReturns` and of `CampEquipmentTests` E068, E069, E071, E072 and E073, where the post moves from 0 to -9 u. Two new camp actions (R15): the count of 8 in `CampAttachmentTests` and `CampSeamTests` becomes 10, with two more request rows. Hand-off rows of this phase (U-11): the owner list of `HandoffActivation_OtherOwners_KeepTheirRowsAndGroups` loses owner 8.
 - **Follow-up:** none
+
+## U-24: Existing tests that change with the message format and the published world
+- **Step:** plan (plans)
+- **Kind:** verification
+- **Question or problem:** The new message format and the filter for unexplored ground change exact values that existing tests pin. U-15, U-18, U-19 and U-23 do not list them.
+- **Options:** list them here; explain each one only in its commit
+- **Chosen:** These change on purpose and stay exact checks. Protocol number: the pins in `SurvivorsPublicationTests` (gameplay version) and `FoundationLanProtocolTests.InvalidDocuments`, together with the one of U-19. A removed `Encode` argument: the calls in `CampCoherenceTests` and `CampWireTests`; what they check stays. Stage in the clock and explored portals only: the exact clock text, the exact portal text, `SeededCamp` and `CampCollections` in `CampWireTests`; the hand-made portal row in `WorldProportionTests`; the clearing case of `camp-headless.cjs`; `publicWorld` in `survivors-headless.cjs`, which must also leave out portal health.
+- **Follow-up:** none
