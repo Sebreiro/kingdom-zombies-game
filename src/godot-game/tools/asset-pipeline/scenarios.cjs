@@ -587,7 +587,9 @@ async function inspectionSession(root, relative, group, build, adapter, budget, 
   const input = adapter.physical(async (action,x,y,key) => {
     e.need(pid && !terminal && !error, 'RENDERED_PROCESS_LOST', role);
     const inputScript = path.join(root,'src/godot-game/tools/gameplay-checks/windows-input.ps1');
-    const limit = closing ? 3000 : budget(12000);
+    // A hang guard, not a speed check: each input starts PowerShell, which takes about 1 s and once needed more than 12 s
+    // while another checkout was building.
+    const limit = closing ? (signal.aborted ? 3000 : 12000) : budget(30000);
     const inputSignal = closing ? undefined : signal;
     const result = adapter.dpiAwareInput
       ? await owned.command(owner,powerShell,['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand',

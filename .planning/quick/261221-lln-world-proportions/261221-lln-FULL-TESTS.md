@@ -9,6 +9,15 @@ The creator asked for every non-window check and then every window check on the 
 | `cd6e6f9c` | `3ceff624` | 110 | 56 | 53 blocked, 1 failed |
 | `f32d4a5a` | `f9caff7d` | the 54 above | 53 | 1 failed |
 | `9c77efe1` | `c3060504` | 110 | 109 | 1 failed |
+| `c25d706f` | `ab2ee43f` | `export.portability`, `basic.repository` | 2 | passed |
+
+## Window runs
+
+| Run | Revision | Selected | Passed | Result |
+| --- | --- | --- | --- | --- |
+| `0afc759d` | `d5a10dcc` | 64 | 63 | 1 failed |
+
+The hub captures P1 to P4 of run `0afc759d` were inspected and accepted.
 
 ## Causes and repairs
 
@@ -16,3 +25,4 @@ The creator asked for every non-window check and then every window check on the 
 2. **`verification.runner` failed on different tests in each run.** Its child processes had 1.8 s to start and finish, which a busy PC exceeds. The limits are now hang guards of 5 to 30 s. Only the timeout test itself keeps a shorter child limit.
 3. **`asset-pipeline.appearance.crowds` crashed at engine exit with 0xC0000005.** A finalizer ran during the engine's shutdown. One built harness project from `f9caff7d` ran 60 times: 16 of 30 runs crashed unchanged, 0 of 30 with a collection in `_ExitTree`. See [engine defects](../../../docs/workflow/engine-defects.md#finalizer-crash-at-engine-exit).
 4. **`asset-pipeline.export.portability` hit its 15 s launch limit.** The launch was slow, not stuck. The last observation arrived correct at 14.1 s, and the limit ended the process before it could exit. The same package took 6.8 s one minute earlier; the previous run's build took 6.7 s. Two other sessions and a virtual machine were using the PC; which of them slowed this launch is not known. The limit is now 45 s.
+5. **`asset-pipeline.heldout.H18` failed with `RENDERED_HELPER_DEADLINE`.** Every click or key press of these tests starts a PowerShell process with a 12 s limit. One click exceeded it. Another checkout had started a batch of builds and imports on the same PC at 03:14:43, about 25 s earlier. The game itself kept running, the reset after the failure passed, and the other 1,237 inputs of the same launch were acknowledged. The limit is now 30 s, inside the unchanged time budget of the case. The last input before a normal close may take 12 s instead of 3 s.
