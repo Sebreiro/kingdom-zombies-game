@@ -141,6 +141,29 @@ public sealed class SurvivorsAppearanceTests
         left.angle.ShouldBe(expected: right.angle);
     }
 
+    /// <summary>The inventory figure wears the equipped clothing, armor and bags, and skips everything else.</summary>
+    [Fact]
+    public void Worn_EquippedItems_GiveFigureLayersInDrawingOrder()
+    {
+        FoundationEquipmentProjection.Worn(equipment: [Equipped(id: "IT-24", slot: "backpack"),
+            Equipped(id: "IT-19", slot: "body-armor", condition: 0), Equipped(id: "IT-07", slot: "left-hand"),
+            Equipped(id: "IT-02", slot: "right-hand"), Equipped(id: "IT-13", slot: "torso-clothing"),
+            Equipped(id: "IT-99", slot: "headwear"), Equipped(id: "IT-17", slot: "attic")])
+                .Select(selector: layer => (layer.Slot, layer.Item, layer.Broken)).ShouldBe(expected:
+                        [("torso", "IT-13", false), ("armor", "IT-19", true), ("backpack", "IT-24", false)]);
+        FoundationEquipmentProjection.Worn(equipment: [Equipped(id: "IT-19", slot: "body-armor", condition: 0.4m)])
+                .Single().Broken.ShouldBeFalse();
+        FoundationEquipmentProjection.Worn(equipment: []).ShouldBeEmpty();
+    }
+
+    private static InventoryModelItem Equipped(string id, string slot, decimal? condition = null)
+    {
+        return new InventoryModelItem(id: 1, stamp: "", definition: id, name: id, icon: "", quantity: 1, maxStack: 1,
+                weight: 1, condition: condition, maximumCondition: 100, width: 1, height: 1, storageWidth: null,
+                storageHeight: null, equipmentSlot: slot, food: false, rotatable: true,
+                location: new InventoryModelLocation(kind: "equipment", slot: slot));
+    }
+
     private static (FoundationSnapshot roster, JsonElement world) Public(FoundationSession session)
     {
         return session.ReadRunPublic() ?? throw new InvalidOperationException(message: "RUN_APPEARANCE_FIXTURE");
