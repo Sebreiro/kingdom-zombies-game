@@ -42,7 +42,7 @@ function piano(rng, note, velocity, hold) {
   const base = midi(note);
   const stiff = 0.0004 * pow(2, (note - 60) / 9);
   const decay = 1.5 * pow(2, (60 - note) / 19);
-  const bright = 520 + 1500 * velocity + base * 0.55;
+  const bright = 640 + 2300 * velocity + base * 0.6;
   const left = new Float64Array(length(seconds));
   const right = new Float64Array(length(seconds));
   for (let order = 1; order <= 16; order++) {

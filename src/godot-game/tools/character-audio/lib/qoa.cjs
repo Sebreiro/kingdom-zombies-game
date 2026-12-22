@@ -17,8 +17,14 @@ const limit = (value) => (value < -32768 ? -32768 : value > 32767 ? 32767 : valu
 
 const frameBytes = (samples, channels) => 8 + 16 * channels + 8 * Math.ceil(samples / SLICE) * channels;
 
-// Encodes 16-bit channels (Int16Array each) of equal length into one QOA stream.
-function encode(channels, rate) {
+// The predictor of each channel before the first sample. A loop hands in the states that the end of its music leaves
+// behind, so its first samples are predicted as well as all others.
+const fresh = (count) => Array.from({length: count}, () => {
+  return {history: new Int32Array(4), weights: Int32Array.of(0, 0, -8192, 16384), scale: 0};
+});
+
+// Encodes 16-bit channels (Int16Array each) of equal length into one QOA stream; `states` moves on with the sound.
+function encode(channels, rate, states = fresh(channels.length)) {
   const count = channels.length;
   const samples = channels[0].length;
   if (samples === 0 || channels.some((channel) => channel.length !== samples)) throw new Error('QOA_CHANNELS');
@@ -28,7 +34,6 @@ function encode(channels, rate) {
   bytes.write('qoaf', 0, 'latin1');
   bytes.writeUInt32BE(samples, 4);
   let at = 8;
-  const states = channels.map(() => ({history: new Int32Array(4), weights: Int32Array.of(0, 0, -8192, 16384), scale: 0}));
   const history = new Int32Array(4);
   const weights = new Int32Array(4);
   const bestHistory = new Int32Array(4);
@@ -161,4 +166,4 @@ function decode(bytes) {
   return {channels, rate};
 }
 
-module.exports = {decode, encode};
+module.exports = {decode, encode, fresh};
