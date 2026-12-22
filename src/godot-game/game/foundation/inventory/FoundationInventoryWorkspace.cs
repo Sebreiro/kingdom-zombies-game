@@ -330,7 +330,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         InventoryScreenFrames frames = PaneScreen.Frames;
         PaneBags.KeepInside(limit: frames.WindowLimit);
         Button close = _campHeader is { } header ? header(arg1: _content, arg2: frames)
-                : PaneScreen.DrawTop(parent: _content, close: Close);
+                : PaneScreen.DrawTop(parent: _content, action: Close);
         PaneSend.MessageLabel = PaneLayout.Message(parent: _content, text: PaneSend.FeedbackText, at: frames.Feedback);
         Button? headwear = PaneStorage.DrawEquipment();
         PaneStorage.DrawStorage();

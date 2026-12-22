@@ -634,15 +634,14 @@ test('SettledView_OutsidePanel_Rejected', async t => {
 
 // InventoryPaneLayout.Flow gives a control the larger of its current and minimum widths. A control placed
 // from its minimum alone passes its right margin whenever it was created wider (06-26 GC-04: Close inventory was
-// created 156 px wide, Close bag 82 px). Spec 17.5 moved the placement of Close inventory to InventoryPaneScreen, which
-// uses the minimum alone. A source rule cannot vouch for it there, so bandsKept judges the drawn button instead: every
-// solo picture and every camp picture with an open inventory requires its right edge at x 1 256.
+// created 156 px wide, Close bag 82 px). InventoryPaneScreen places Close inventory. bandsKept also judges the drawn
+// button: every solo picture and every camp picture with an open inventory requires its right edge at x 1 256.
 test('WorkspaceLayout_RightAligned_UsesFlowWidth', () => {
-  const sources = ['FoundationInventoryWorkspace.cs', 'InventoryPaneBags.cs', 'InventoryPaneNearby.cs',
-    'InventoryPaneStash.cs', 'InventoryPaneLayout.cs'].map(name => sourceFile(name)).join('\n');
+  const sources = ['FoundationInventoryWorkspace.cs', 'InventoryPaneScreen.cs', 'InventoryPaneBags.cs',
+    'InventoryPaneNearby.cs', 'InventoryPaneStash.cs', 'InventoryPaneLayout.cs'].map(name => sourceFile(name)).join('\n');
   const used = [...sources.matchAll(/- Math\.Max\(val1: (\w+)\.Size\.X, val2: (\w+)\.GetCombinedMinimumSize\(\)\.X\)/g)];
   assert.deepEqual(used.map(([, size, minimum]) => size === minimum ? size : size + '/' + minimum),
-    ['close', 'next', 'next'], 'Close bag and both pager Next buttons');
+    ['close', 'close', 'next', 'next'], 'Close inventory, Close bag and both pager Next buttons');
   assert.doesNotMatch(sources, /- \w+\.GetCombinedMinimumSize\(\)\.X/, 'no right edge from the minimum alone');
   assert.match(sources, /internal void Flow\(float left, float top, float height, Control\[\] controls\)/);
   assert.doesNotMatch(sources, /_ = Flow\(/);

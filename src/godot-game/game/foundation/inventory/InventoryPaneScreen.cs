@@ -60,18 +60,19 @@ internal sealed class InventoryPaneScreen
     }
 
     /// <summary>Draws the top row outside the camp window: the screen title and the close button.</summary>
-    internal Button DrawTop(Control parent, Action close)
+    internal Button DrawTop(Control parent, Action action)
     {
         _gateway.RequireThread();
         InventoryModelRect title = Frames.ScreenTitle;
         Tape(parent: parent, name: "ScreenTitle", text: "Inventory", left: title.X, top: title.Y,
                 limit: title.X + title.Width);
         InventoryModelRect row = Frames.TopRow;
-        Button button = _layout.ButtonAt(parent: parent, name: "CloseInventory", text: "Close inventory",
-                at: row with { Width = 0 }, action: close);
-        _layout.Flow(left: row.X + row.Width - button.GetCombinedMinimumSize().X, top: row.Y, height: row.Height,
-                controls: [button]);
-        return button;
+        Button close = _layout.ButtonAt(parent: parent, name: "CloseInventory", text: "Close inventory",
+                at: row with { Width = 0 }, action: action);
+        _layout.Flow(left: row.X + row.Width
+                - Math.Max(val1: close.Size.X, val2: close.GetCombinedMinimumSize().X),
+                top: row.Y, height: row.Height, controls: [close]);
+        return close;
     }
 
     /// <summary>
