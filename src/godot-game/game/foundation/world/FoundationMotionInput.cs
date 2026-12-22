@@ -15,6 +15,12 @@ internal sealed class FoundationMotionInput
     internal const double DeadZoneSubunits = 150;
 
     /// <summary>
+    /// The distance in subunits within which the host may see an aim on the survivor's other side: the way of a sprint
+    /// during a fifth of a second of network delay.
+    /// </summary>
+    internal const double NearSubunits = 1000;
+
+    /// <summary>
     /// Gets or sets whether the game has received a pointer event. Before the first one the pointer has no real place,
     /// so a survivor steered by keys alone faces its direction of travel.
     /// </summary>
@@ -44,12 +50,13 @@ internal sealed class FoundationMotionInput
     }
 
     /// <summary>
-    /// Follows an aimed strike or draw. The host turns the survivor to the side of the aim, also inside the dead zone
-    /// and from its own newer position, so the look takes that side and is sent again even if it did not change.
+    /// Follows an aimed strike or draw close to the survivor. The host turns the survivor to the side of the aim, also
+    /// inside the dead zone and from its own newer position, so the look takes that side and is sent again even if it
+    /// did not change.
     /// </summary>
     internal void Follow(double offset)
     {
-        if (PointerSeen)
+        if (PointerSeen && Math.Abs(value: offset) < NearSubunits)
         {
             _side = offset == 0 ? _side : Math.Sign(value: offset);
             _last = null;

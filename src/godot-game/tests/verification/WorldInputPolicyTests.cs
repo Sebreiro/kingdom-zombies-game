@@ -66,7 +66,9 @@ public sealed class WorldInputPolicyTests
         Next(motion: motion, direction: 1, offset: -100).ShouldBeNull();
         Next(motion: motion, direction: 1, offset: 5000).ShouldBe(expected: (1, false, 1));
         motion.Follow(offset: 5000);
-        Next(motion: motion, direction: 1, offset: 5000)
+        Next(motion: motion, direction: 1, offset: 5000).ShouldBeNull(customMessage: "too far for a doubt");
+        motion.Follow(offset: 999);
+        Next(motion: motion, direction: 1, offset: 999)
                 .ShouldBe(expected: (1, false, 1), customMessage: "a newer place on the host may have turned it");
     }
 
