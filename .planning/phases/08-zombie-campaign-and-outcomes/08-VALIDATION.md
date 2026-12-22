@@ -23,7 +23,7 @@ The creator's pace for this phase: a build after every plan, only the plan's own
 | **Framework** | xUnit v3 with Shouldly (Tier 1); Node scenario drivers on the shared runner (Tier 2 without a window, Tier 3 with one) |
 | **Config file** | `src/godot-game/tools/game-tests/catalog.json`, read by `catalog.cjs` in the same folder |
 | **Quick run command** | One test class of the built assembly, see "One test class" below |
-| **Full suite command** | `node src/godot-game/tools/game-tests/check.cjs --phase-end --phase 8 --review .local/temp/campaign-review.json`, once, by 08-42 |
+| **Full suite command** | `node src/godot-game/tools/game-tests/check.cjs --phase-end --phase 8 --review .local/temp/campaign-review.json`. 08-42 runs the same selection in parts with `--case` and `--group`, so that no passed row starts twice |
 | **Estimated runtime** | Strict build about 55 s; one class 3 to 10 s; all pure tests about 170 s on a busy PC; phase end 2 to 2.5 h |
 
 ### Commands
@@ -56,7 +56,7 @@ Checked on 2026-12-22: the class command ran `CampClockTests` (12 passed), the b
 - **After a plan that writes a headless driver (08-34 to 08-37):** each new row once on the final code of the plan. In Phase 7 drivers that had never run caused 19 of the 23 failures of the first full run.
 - **After every wave:** `basic.pure` once, to measure its time. The limit of 240 s stays. No new test may take several seconds.
 - **Before the review (08-40), once:** `campaign.headless`, `gameplay-checks` and `lan-checks` without a window, `verification.state`, `basic.pure`, and the edge census for 06, 07 and 08.
-- **Phase gate (08-42):** clean review first (U-16), then the new window rows, then the full selection. After a repair the full selection runs again.
+- **Phase gate (08-42):** clean review first (U-16), then all checks without a window, the new window rows, and the rest of the selection. After a repair in the last part the whole selection runs again. The review file is written again after each commit; for a documentation commit only when nothing outside `.planning/` changed since the reviewed revision.
 - **Max feedback latency:** 120 seconds for a task (build and one class).
 
 No command uses a watch mode.
@@ -191,9 +191,9 @@ Each plan also has the threat `T-08-SC`: it installs no package.
 | 08-35-03 | 08-35 | 13 | WORLD-01, WORLD-02, ZOMB-01, ZOMB-02, ZOMB-08, COMBAT-04, COMBAT-07 | T-08-171 to 175 | N/A | self-test, scenario | Self-tests `campaign-drivers.test.cjs`; Cases `campaign.headless.retreat`, `campaign.headless.barriers` | ❌ W0 | ⬜ pending |
 | 08-35-04 | 08-35 | 13 | WORLD-01, WORLD-02, ZOMB-01, ZOMB-02, ZOMB-08, COMBAT-04, COMBAT-07 | T-08-171 to 175 | N/A | scenario | Cases `campaign.headless.archetypes`, `campaign.headless.belongings`, `campaign.headless.retreat`, `campaign.headless.barriers`, `basic.repository` | ❌ W0 | ⬜ pending |
 | 08-36-01 | 08-36 | 14 | ARMY-01, ARMY-02, ARMY-03, RUN-05, RUN-06, RUN-07 | T-08-176 to 180 | N/A | self-test, scenario | Self-tests `campaign-drivers.test.cjs`, `catalog.test.cjs`; Cases `basic.strict-build`, `campaign.headless.assault` | ❌ W0 | ⬜ pending |
-| 08-36-02 | 08-36 | 14 | ARMY-01, ARMY-02, ARMY-03, RUN-05, RUN-06, RUN-07 | T-08-176 to 180 | N/A | self-test, scenario | Self-tests `campaign-drivers.test.cjs`; Cases `campaign.headless.returns`, `campaign.headless.exploration` | ❌ W0 | ⬜ pending |
+| 08-36-02 | 08-36 | 14 | ARMY-01, ARMY-02, ARMY-03, RUN-05, RUN-06, RUN-07 | T-08-176 to 180 | N/A | self-test, scenario | Self-tests `campaign-drivers.test.cjs`; Cases `campaign.headless.assault`, `campaign.headless.returns` | ❌ W0 | ⬜ pending |
 | 08-36-03 | 08-36 | 14 | ARMY-01, ARMY-02, ARMY-03, RUN-05, RUN-06, RUN-07 | T-08-176 to 180 | N/A | self-test, scenario | Self-tests `campaign-drivers.test.cjs`, `catalog.test.cjs`; Cases `campaign.headless.defeat`, `campaign.headless.victory` | ❌ W0 | ⬜ pending |
-| 08-36-04 | 08-36 | 14 | ARMY-01, ARMY-02, ARMY-03, RUN-05, RUN-06, RUN-07 | T-08-176 to 180 | N/A | scenario | Cases `campaign.headless.assault`, `campaign.headless.returns`, `campaign.headless.defeat`, `campaign.headless.victory`, `campaign.headless.exploration`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-36-04 | 08-36 | 14 | ARMY-01, ARMY-02, ARMY-03, RUN-05, RUN-06, RUN-07 | T-08-176 to 180 | N/A | self-test, scenario | Self-tests `campaign-drivers.test.cjs`, `catalog.test.cjs`; Cases `campaign.headless.assault`, `campaign.headless.returns`, `campaign.headless.defeat`, `campaign.headless.victory`, `campaign.headless.exploration`, `basic.repository` | ❌ W0 | ⬜ pending |
 | 08-37-01 | 08-37 | 15 | WORLD-01, ZOMB-02, ZOMB-03, ZOMB-05, ZOMB-06, ZOMB-07, ARMY-02, RUN-07, COMBAT-07 | T-08-181 to 185 | The judges find a hidden fact in guest data | self-test, scenario | Self-tests `campaign-drivers.test.cjs`, `catalog.test.cjs`; Cases `basic.strict-build`, `campaign.headless.lan.waves` | ❌ W0 | ⬜ pending |
 | 08-37-02 | 08-37 | 15 | WORLD-01, ZOMB-02, ZOMB-03, ZOMB-05, ZOMB-06, ZOMB-07, ARMY-02, RUN-07, COMBAT-07 | T-08-181 to 185 | as 08-37-01 | self-test, prohibition | Self-tests `campaign-prohibitions.test.cjs`, `campaign-drivers.test.cjs`; Case `basic.repository` | ❌ W0 | ⬜ pending |
 | 08-37-03 | 08-37 | 15 | WORLD-01, ZOMB-02, ZOMB-03, ZOMB-05, ZOMB-06, ZOMB-07, ARMY-02, RUN-07, COMBAT-07 | T-08-181 to 185 | as 08-37-01 | self-test, scenario | Self-tests `campaign-drivers.test.cjs`, `catalog.test.cjs`; Cases `campaign.headless.lan.start`, `campaign.headless.lan.orders`, `campaign.headless.lan.outcomes`, `campaign.headless.lan.exploration` | ❌ W0 | ⬜ pending |
@@ -212,9 +212,9 @@ Each plan also has the threat `T-08-SC`: it installs no package.
 | 08-41-01 | 08-41 | 19 | all 19 | T-08-201 to 205 | N/A | self-test, prohibition | Self-tests `campaign-drivers.test.cjs`, `campaign-prohibitions.test.cjs`, `camp-drivers.test.cjs`; checks of a pull request (`--pr`) | ❌ W0 | ⬜ pending |
 | 08-41-02 | 08-41 | 19 | all 19 | T-08-201 to 205 | N/A | content | the 13 content cases; Case `basic.strict-build`; bindings | ✅ | ⬜ pending |
 | 08-41-03 | 08-41 | 19 | all 19 | T-08-201 to 205 | N/A | gate | No command: the orchestrator answers the gate in the plan | — | ⬜ pending |
-| 08-42-01 | 08-42 | 20 | all 19 | T-08-206 to 210 | N/A | scenario | Case `campaign.solo.map` | ❌ W0 | ⬜ pending |
-| 08-42-02 | 08-42 | 20 | all 19 | T-08-206 to 210 | N/A | scenario | Cases `campaign.solo.map`, `campaign.solo.night`, `campaign.solo.portal`, `campaign.solo.rally`, `campaign.solo.victory`, `campaign.solo.defeat`, `campaign.solo.expanded`, `campaign.lan.night`, `campaign.lan.rally`, `campaign.lan.outcomes`; Group `campaign.headless` | ❌ W0 | ⬜ pending |
-| 08-42-03 | 08-42 | 20 | all 19 | T-08-206 to 210 | N/A | phase end | full suite command | ✅ | ⬜ pending |
+| 08-42-01 | 08-42 | 20 | all 19 | T-08-206 to 210 | N/A | scenario | Cases `basic.strict-build`, `basic.repository`, `basic.pure`; Group `campaign.headless` | ❌ W0 | ⬜ pending |
+| 08-42-02 | 08-42 | 20 | all 19 | T-08-206 to 210 | N/A | scenario | Cases `campaign.solo.map`, `campaign.solo.night`, `campaign.solo.portal`, `campaign.solo.rally`, `campaign.solo.victory`, `campaign.solo.defeat`, `campaign.solo.expanded`, `campaign.lan.night`, `campaign.lan.rally`, `campaign.lan.outcomes` | ❌ W0 | ⬜ pending |
+| 08-42-03 | 08-42 | 20 | all 19 | T-08-206 to 210 | N/A | phase end | the rest of the selection with `--case`; the command only reads the reports of the final pass | ❌ W0 | ⬜ pending |
 | 08-42-04 | 08-42 | 20 | all 19 | T-08-206 to 210 | N/A | gate | No command: the orchestrator answers the gate in the plan | — | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
@@ -267,8 +267,8 @@ Edge tests are named `Phase08_E###_...`. Scenario names are short: `.nights` mea
 | ZOMB-06 (R11) | AC-25, AC-26 | `RetaliationTests` | E072-E079 | `.retaliation`, `.lan.waves` |
 | ZOMB-07 (R12) | AC-27 to AC-29 | `ReleaseQueueTests` | E080-E086 | `.sources`, `.retaliation` (both with a defense that overtakes an earlier retaliation) |
 | ZOMB-08 (R13) | AC-30 to AC-34 | `ZombieRetreatTests` | E087-E093 | `.retreat` (AC-30 to AC-32) |
-| ARMY-01 (R14) | AC-35, AC-36 | `WarriorAllocationTests` | E094-E100 | `.assault` |
-| ARMY-02 (R15) | AC-37 to AC-41 | `RallyOrderTests` | E101-E107 | `.assault` (AC-37 to AC-40), `.lan.orders` (AC-38, AC-41), solo and LAN `.rally` |
+| ARMY-01 (R14) | AC-35, AC-36 | `WarriorAllocationTests` | E094-E100 | `.assault` run A (AC-35) and run B (AC-36 with one wall) |
+| ARMY-02 (R15) | AC-37 to AC-41 | `RallyOrderTests` | E101-E107 | `.assault` run A (AC-37 to AC-39) and run B (AC-40), `.lan.orders` (AC-38, AC-41), solo and LAN `.rally` |
 | ARMY-03 (R16) | AC-42, AC-43 | `AssaultReturnTests` | E108-E114 | `.returns`, `.lan.orders` |
 | RUN-05 (R17) | AC-44, AC-45 | `CampDefeatTests` | E115-E121 | `.defeat`, solo `.defeat` |
 | RUN-06 (R18) | AC-46, AC-47 | `CampVictoryTests` | E122-E128 | `.victory`, solo `.victory` |
@@ -283,6 +283,9 @@ E026, E057, E099 and E161 are held-out tests. Their authors write them from the 
 **What only Tier 1 proves.**
 - The bounds and seeds of AC-12, AC-17, AC-33, AC-34, AC-54 and AC-55, the exact ties of AC-48 and the counts above 300 of AC-28.
 - Exhausted reserves and broken weapons (AC-13), the exact ties of a spit (AC-15), and 23.999 u against 24.001 u (AC-51), because a driver cannot place these states exactly.
+- Two destructions in one moment with their four commitments (AC-25): each fixture request is a moment of its own. `RetaliationTests`, `Phase08_E073_` and `Phase08_E078_`.
+- The fall of a second, inner wall and a wall that is finished while the warriors walk (AC-36). Wall 2 needs a clearing beside the stand-ins, where no worker goes, and a wall takes longer to build than the walk of about 3,300 ms. `WarriorAllocationTests`, `Phase08_E095_WallLostAndRebuilt_MovesThePostAtOnce`.
+- The choice of armed warriors when more than eight are ready (AC-40). `RallyOrderTests`, `Offer_InjuredOrUnarmed_FillVacanciesOnly`.
 - The approach of a survivor from the far side of a living portal (AC-04). The only way to the far side leads through that portal, its blocker covers every jump height, a destroyed portal never comes back, recruits appear at the main fire, and no campaign fixture places a survivor. Zombies cross a living portal from the far side in every row with a wave.
 - A squad member that a player draws after a death (AC-41). The live row shows the take-over by a joining player, which gets the free survivor with the lowest ID.
 - The start of the stages 2 to 4. `.nights` crosses the start of stage 1 at 2,700 s; stage 2 begins at 5,400 s, which is too long for a scenario. Zombies of stage 1 and 2 come from hits on the farther portals.

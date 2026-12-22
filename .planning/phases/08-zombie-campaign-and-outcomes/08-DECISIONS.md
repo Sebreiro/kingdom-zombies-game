@@ -197,7 +197,7 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 ## U-25: Behaviour that only unit tests can prove
 - **Step:** plan (plan check)
 - **Kind:** verification
-- **Question or problem:** AC-56 asks for scenarios of all phase behaviour. Two parts cannot be reached in a running game: standing on the far side of a living portal (AC-04), and the random choice of the survivor a player gets after a death (AC-41).
+- **Question or problem:** AC-56 asks for scenarios of all phase behaviour. Some parts cannot be reached in a running game, or only by luck: standing on the far side of a living portal (AC-04), and the random choice of the survivor a player gets after a death (AC-41). Parts of three more checks have the same problem: two portals destroyed in one moment (AC-25), the loss of an inner wall and a wall finished while warriors walk (AC-36), and the choice of the squad when more than eight warriors are ready (AC-40).
 - **Options:** add a fixture that places a survivor there; prove these parts with unit tests of the real rules
-- **Chosen:** Unit tests. The only way to the far side leads through a living portal, which blocks at every jump height, and destroyed portals never return; a fixture would only test itself. The near side and the passage of zombies are proved live. For AC-41 a live row shows a squad member taken over by a late guest; only the random draw after a death stays a unit test.
+- **Chosen:** Unit tests. The only way to the far side leads through a living portal, which blocks at every jump height, and destroyed portals never return; a fixture would only test itself. The near side and the passage of zombies are proved live. For AC-41 a live row shows a squad member taken over by a late guest; only the random draw after a death stays a unit test. AC-25, AC-36 and AC-40 have live rows for everything else; `08-VALIDATION.md` ("What only Tier 1 proves") names each part and its test.
 - **Follow-up:** none
