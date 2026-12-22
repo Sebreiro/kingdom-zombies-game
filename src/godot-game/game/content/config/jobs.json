@@ -300,7 +300,10 @@
     "unavailable": [
       "not-enough-ready",
       "assault-already-on-side",
-      "no-surviving-portal"
+      "squad-returning",
+      "no-surviving-portal",
+      "insufficient-carried-money",
+      "out-of-reach"
     ],
     "unavailableCharge": 0,
     "playerDirectAttack": true,
