@@ -92,9 +92,16 @@ internal sealed class ItemIndex
     /// <summary>Is true when an item lies directly in the container.</summary>
     internal bool IsFilled(long containerId)
     {
-        _filled ??= [.. _items.Select(selector: item => item.Location).OfType<ContainerCell>()
-                .Select(selector: cell => cell.ContainerId)];
-        return _filled.Contains(item: containerId);
+        return Contents.Contains(key: containerId);
+    }
+
+    /// <summary>
+    /// Gets the items that lie directly in the container, in the order of the list. The container may be anywhere, and
+    /// it may be missing from the list.
+    /// </summary>
+    internal IEnumerable<InventoryItem> InContainer(long containerId)
+    {
+        return Contents[key: containerId];
     }
 
     private readonly ImmutableArray<InventoryItem> _items;
@@ -103,8 +110,13 @@ internal sealed class ItemIndex
     private Dictionary<string, ImmutableArray<InventoryItem>>? _carried;
     private Dictionary<string, ImmutableArray<InventoryItem>>? _loot;
     private HashSet<string>? _sources;
-    private HashSet<long>? _filled;
+    private ILookup<long, InventoryItem>? _contents;
     private ImmutableArray<InventoryItem> _stash;
+
+    /// <summary>Gets the items in a container cell, grouped by the ID of that container.</summary>
+    private ILookup<long, InventoryItem> Contents => _contents ??= _items
+            .Where(predicate: item => item.Location is ContainerCell)
+            .ToLookup(keySelector: item => ((ContainerCell)item.Location).ContainerId);
 
     private static string? Source(InventoryLocation? location)
     {

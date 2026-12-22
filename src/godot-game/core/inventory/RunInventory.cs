@@ -69,6 +69,12 @@ internal sealed class RunInventory
         return Index.IsFilled(containerId: containerId);
     }
 
+    /// <summary>Gets the items that lie directly in the container, in the order of <see cref="Items"/>.</summary>
+    internal IEnumerable<InventoryItem> InContainer(long containerId)
+    {
+        return Index.InContainer(containerId: containerId);
+    }
+
     /// <summary>
     /// Is true when the inventory keeps every rule for these people. The rules read only who is alive, and the items
     /// never change, so the last answer holds until somebody dies or joins.

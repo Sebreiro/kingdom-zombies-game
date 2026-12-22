@@ -304,6 +304,89 @@ public sealed class CampaignCostTests
     }
 
     /// <summary>
+    /// The items of a container are the items in its cells, in the order of all items: for each container of a built
+    /// world, and for a list with repeated IDs, a missing container, a cycle of two bags and a pouch in a backpack.
+    /// </summary>
+    [Fact]
+    public void CampaignCost_ContainerItems_EqualAPlainScan()
+    {
+        FoundationSession session = Build(scene: Digested(name: "morning-small"));
+        RunDefinitions definitions = session.Definitions;
+        RunInventory made = Listed(items:
+        [
+            .. Nested(definitions: definitions), .. Repeated(definitions: definitions),
+            Item(definitions: definitions, id: 9, definitionId: "IT-01", quantity: 2,
+                    location: Cell(container: 3, x: 1)),
+        ]);
+        foreach ((long container, long[] inside) in new (long, long[])[]
+        {
+            (1, [3]), (3, [9, 1, 9]), (5, [12, 9]), (6, [7]), (22, [21, 23]), (21, [22]), (99, [20]), (98, []), (9, []),
+        })
+        {
+            made.InContainer(containerId: container).Select(selector: item => item.Id).ShouldBe(expected: inside);
+        }
+
+        int filled = 0;
+        foreach (RunInventory inventory in new[] { session.Inventory, made })
+        {
+            foreach (long id in inventory.Items.Select(selector: item => item.Id).Concat(second: [98, 99]))
+            {
+                InventoryItem[] inside = [.. inventory.Items.Where(predicate: item =>
+                        item.Location is ContainerCell cell && cell.ContainerId == id)];
+                inventory.InContainer(containerId: id).ShouldBe(expected: inside);
+                inventory.IsFilled(containerId: id).ShouldBe(expected: inside.Length > 0);
+                filled += inside.Length > 0 ? 1 : 0;
+            }
+        }
+
+        filled.ShouldBeGreaterThan(expected: 70);
+    }
+
+    /// <summary>
+    /// The first free cell of a container equals a plain search over all items: row before column, and the turned item
+    /// before the next column. The cases are an empty pouch in the stash, trousers of a corpse with some and with all
+    /// cells taken, a worn backpack, an item that already lies in the container, a container inside itself and an item
+    /// that is no container. A built world gives the same cells for each container and each kind of item.
+    /// </summary>
+    [Fact]
+    public void CampaignCost_FreeCell_EqualsAPlainSearch()
+    {
+        FoundationSession session = Build(scene: Digested(name: "morning-small"));
+        RunDefinitions definitions = session.Definitions;
+        foreach ((long container, long item, (int x, int y, bool rotated)? expected) in
+                new (long, long, (int, int, bool)?)[]
+        {
+            (1, 50, (0, 0, false)), (2, 50, (0, 0, true)), (3, 50, null), (3, 31, (1, 0, false)),
+            (4, 50, (1, 0, true)), (4, 51, (1, 0, false)), (4, 52, (2, 0, false)), (1, 52, null), (1, 1, null),
+            (50, 51, null),
+        })
+        {
+            RunInventory packed = Containers(definitions: definitions);
+            ContainerCell? cell = SameCell(inventory: packed, definitions: definitions,
+                    container: packed.Find(itemId: container).ShouldNotBeNull(),
+                    item: packed.Find(itemId: item).ShouldNotBeNull());
+            (cell is null ? null : ((int x, int y, bool rotated)?)(cell.X, cell.Y, cell.Rotated)).ShouldBe(
+                    expected: expected, customMessage: $"container {container} item {item}");
+        }
+
+        RunInventory inventory = session.Inventory;
+        InventoryItem[] kinds = [.. definitions.Items.Keys.Select(selector: id => Item(definitions: definitions,
+                id: inventory.NextItemId, definitionId: id, quantity: 1, location: new Ground(pileId: "run.pile.1")))];
+        var answers = new HashSet<(int x, int y, bool rotated)?>();
+        foreach (InventoryItem container in inventory.Items.Where(predicate: item => item.StorageGrid.HasValue))
+        {
+            foreach (InventoryItem item in kinds.Concat(second: inventory.InContainer(containerId: container.Id)))
+            {
+                ContainerCell? cell = SameCell(inventory: inventory, definitions: definitions, container: container,
+                        item: item);
+                _ = answers.Add(item: cell is null ? null : (cell.X, cell.Y, cell.Rotated));
+            }
+        }
+
+        answers.Count.ShouldBeGreaterThan(expected: 4);
+    }
+
+    /// <summary>
     /// The question whether one new unit fits gives the same answer as a real placement of it. Each case is a valid
     /// inventory of a survivor with a small shirt, a nested pouch or no container.
     /// </summary>
@@ -776,6 +859,91 @@ public sealed class CampaignCostTests
     private static StashCell Stash(int x)
     {
         return new StashCell(page: 0, x: x, y: 0, rotated: false, footprint: new GridSize(width: 1, height: 1));
+    }
+
+    /// <summary>
+    /// Lists an empty pouch in the stash (1), trousers of a corpse with one free row (2) and with no free cell (3), a
+    /// worn backpack with money in its first cell and below the second (4), and three items on the ground:
+    /// arrows (50), money (51) and a bow (52).
+    /// </summary>
+    private static RunInventory Containers(RunDefinitions definitions)
+    {
+        InventoryItem Row(long id, string definitionId, InventoryLocation location)
+        {
+            return Item(definitions: definitions, id: id, definitionId: definitionId, quantity: 1, location: location);
+        }
+
+        var ground = new Ground(pileId: "run.pile.1");
+        return Listed(items:
+        [
+            Row(id: 31, definitionId: "IT-02", location: new ContainerCell(containerId: 3, x: 1, y: 0, rotated: false,
+                    footprint: new GridSize(width: 1, height: 2))),
+            Row(id: 50, definitionId: "IT-02", location: ground), Row(id: 51, definitionId: "IT-01", location: ground),
+            Row(id: 52, definitionId: "IT-07", location: ground),
+            Row(id: 1, definitionId: "IT-22", location: new StashCell(page: 0, x: 0, y: 0, rotated: false,
+                    footprint: new GridSize(width: 1, height: 2))),
+            Row(id: 2, definitionId: "IT-12", location: new CorpseEquipment(corpseId: "run.corpse.1", slot: "legs")),
+            Row(id: 3, definitionId: "IT-12", location: new CorpseEquipment(corpseId: "run.corpse.2", slot: "legs")),
+            Row(id: 4, definitionId: "IT-23", location: new Equipment(survivorId: Carrier, slot: "backpack")),
+            Row(id: 21, definitionId: "IT-01", location: Cell(container: 2, x: 0, y: 1)),
+            Row(id: 32, definitionId: "IT-01", location: Cell(container: 3, x: 0)),
+            Row(id: 33, definitionId: "IT-01", location: Cell(container: 3, x: 0, y: 1)),
+            Row(id: 41, definitionId: "IT-01", location: Cell(container: 4, x: 0)),
+            Row(id: 42, definitionId: "IT-01", location: Cell(container: 4, x: 1, y: 1)),
+        ]);
+    }
+
+    /// <summary>Gets the first free cell and compares it with the plain search.</summary>
+    private static ContainerCell? SameCell(RunInventory inventory, RunDefinitions definitions, InventoryItem container,
+            InventoryItem item)
+    {
+        ContainerCell? cell = RunCombatRefill.CellIn(inventory: inventory, definitions: definitions,
+                container: container, item: item);
+        cell.ShouldBe(expected: PlainCell(inventory: inventory, rule: definitions.Items[item.DefinitionId],
+                container: container, item: item), customMessage: $"container {container.Id} item {item.DefinitionId}");
+        return cell;
+    }
+
+    /// <summary>Searches the first free cell of the container by the squares that other items take.</summary>
+    private static ContainerCell? PlainCell(RunInventory inventory, ItemDefinition rule, InventoryItem container,
+            InventoryItem item)
+    {
+        if (container.StorageGrid is not { } bounds || container.Id == item.Id)
+        {
+            return null;
+        }
+
+        var taken = new HashSet<(int x, int y)>();
+        foreach (InventoryItem other in inventory.Items)
+        {
+            if (other.Id != item.Id && other.Location is ContainerCell place && place.ContainerId == container.Id)
+            {
+                taken.UnionWith(other: Squares(cell: place));
+            }
+        }
+
+        GridSize size = rule.Footprint;
+        bool turns = rule.Rotatable && size.Width != size.Height;
+        for (int place = 0; place < bounds.Width * bounds.Height * 2; place++)
+        {
+            bool rotated = place % 2 == 1;
+            var cell = new ContainerCell(containerId: container.Id, x: place / 2 % bounds.Width,
+                    y: place / 2 / bounds.Width, rotated: rotated,
+                    footprint: rotated ? new GridSize(width: size.Height, height: size.Width) : size);
+            if ((turns || !rotated) && Squares(cell: cell).All(predicate: square => square.x < bounds.Width
+                    && square.y < bounds.Height && !taken.Contains(item: square)))
+            {
+                return cell;
+            }
+        }
+
+        return null;
+    }
+
+    private static IEnumerable<(int x, int y)> Squares(ContainerCell cell)
+    {
+        return Enumerable.Range(start: 0, count: cell.Footprint.Width * cell.Footprint.Height).Select(selector: index =>
+                (cell.X + (index % cell.Footprint.Width), cell.Y + (index / cell.Footprint.Width)));
     }
 
     /// <summary>
