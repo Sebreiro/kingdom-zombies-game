@@ -18,8 +18,8 @@
     {
       "id": "file.913d8941c01c0b9691a7",
       "path": "docs/content/fields.md",
-      "bytes": 2673620,
-      "sha256": "248f20c1c2a0cdf230c7ef703b4076592c7ed550773c48b89a650bd24bdf2666",
+      "bytes": 2673674,
+      "sha256": "b979451bc254ef3a1f211a46f377a5214d26bcf30c780e88f77b2f708fe018eb",
       "version": 1,
       "role": "source-support"
     },
@@ -458,8 +458,8 @@
     {
       "id": "file.29d175469419ee81ab10",
       "path": "src/godot-game/content/animation/work-special.json",
-      "bytes": 22656,
-      "sha256": "f15271a06ab2116ed2f23e70bf451a1dd24247fc737b25652ed8238f576e09fb",
+      "bytes": 22695,
+      "sha256": "58e1e60fe22339d3edca5c1dfb1c4465af31193cc9dc75a47459c463e1d338d0",
       "version": 1,
       "role": "runtime"
     },
@@ -723,7 +723,7 @@
       "id": "file.b06c3bcbf43bbc4a501b",
       "path": "src/godot-game/content/packs/compatibility.json",
       "bytes": 1123,
-      "sha256": "d4b966644386aafd1c1863e030b76e544760d7e6c4e3e1f645b94eef8b2001f0",
+      "sha256": "afdda81c983d2a75927d6136d95eae92b83b311e76455e37d6a7b6fd6a130aaa",
       "version": 1,
       "role": "runtime"
     },
@@ -747,7 +747,7 @@
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
       "bytes": 86381,
-      "sha256": "fe5f018dfd254bdf14d4dd3ef93dfad9e14f9bd7ef6036b3e1ef628f133ea3ca",
+      "sha256": "3536b5b2a7cb0434f1c0081fc26a97c7689bfec4953ec68463416b47b1c981fc",
       "version": 1,
       "role": "runtime"
     },
@@ -810,8 +810,8 @@
     {
       "id": "file.439290d849049e1308b4",
       "path": "src/godot-game/content/packs/text-data.json",
-      "bytes": 234439,
-      "sha256": "d69e99710718313e43f4e8aab18ebe3931493aae47f804a908de39babe16a459",
+      "bytes": 234463,
+      "sha256": "9c100772b20531a21115c95d4b223c3b8fa16c4cab6cd5d5827f30c698e22e95",
       "version": 1,
       "role": "runtime"
     },
@@ -1083,7 +1083,7 @@
       "id": "file.8ad5f271f27a8b5b02f4",
       "path": "tools/phase4/required-cases.json",
       "bytes": 582588,
-      "sha256": "1002e2570a0f749a75f2e2983cdce0d0a5b69f1348b996f7ecb573021f48495e",
+      "sha256": "ef0b7b809b50d85c48d241add8564f95ecd990550f3d66a333fe17b68a5631e7",
       "version": 1,
       "role": "source-support"
     }
