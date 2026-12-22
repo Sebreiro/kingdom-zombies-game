@@ -257,3 +257,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** refuse them now; decide when the rules that write these states exist
 - **Chosen:** Decide later. The rules do not exist yet, so a check now could refuse a state that a later rule makes on purpose. 08-33 tests the finished campaign and adds a check where a state cannot come from the rules.
 - **Follow-up:** 08-33
+
+## U-33: Protocol number 5, and the new picture values of pull request #36
+- **Step:** execute (08-08)
+- **Kind:** design
+- **Question or problem:** `dev` has protocol 3 and the unmerged pull request #36 already uses 4 for another format. #36 also sends a strike count, the bow draw, eating and reaching for each actor, and the compact rows of the zombies do not carry them.
+- **Options:** number 4 or 5; add all new values to the compact rows, only those a zombie needs, or none
+- **Chosen:** Number 5, so that two different formats never share a number, also if #36 merges later. When #36 is in `dev`, the merge adds to the compact rows only the values that the picture of a zombie uses. The public world build meets its target of U-14 with little room (5.7 and 6.4 ms of 8 ms; one earlier run on a busy PC needed 8.7 ms), so rows stay small.
+- **Follow-up:** the merge of #36
