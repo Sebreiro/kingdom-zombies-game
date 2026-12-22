@@ -1,7 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
-using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Foundation.Inventory;
 
@@ -37,19 +37,23 @@ internal static class HostileRows
         return name is "Hostiles" or "Bodies";
     }
 
-    /// <summary>Checks one arriving chunk or throws WIRE_HOSTILES or WIRE_BODIES.</summary>
+    /// <summary>
+    /// Checks one arriving chunk or throws WIRE_HOSTILES or WIRE_BODIES: the exact columns with 1 to 128 entries of
+    /// equal length, and each value within its limits.
+    /// </summary>
     internal static void Validate(string collection, JsonElement row)
     {
         JsonElement[] columns = Columns(collection: collection, row: row);
         string[] names = Names(collection: collection);
         int count = columns[1].ValueKind == JsonValueKind.Array ? columns[1].GetArrayLength() : 0;
-        Require(valid: count is >= 1 and <= MaximumEntries, collection: collection);
-        for (int index = 1; index < columns.Length; index++)
+        bool valid = count is >= 1 and <= MaximumEntries && Identity(value: columns[0]);
+        for (int index = 1; valid && index < columns.Length; index++)
         {
-            Require(valid: columns[index].ValueKind == JsonValueKind.Array, collection: collection);
-            int length = columns[index].GetArrayLength();
-            Require(valid: IsSparse(name: names[index]) ? length <= count : length == count, collection: collection);
+            valid = columns[index].ValueKind == JsonValueKind.Array
+                    && Column(name: names[index], column: columns[index], count: count);
         }
+
+        Require(valid: valid, collection: collection);
     }
 
     /// <summary>
@@ -119,31 +123,25 @@ internal static class HostileRows
     }
 
     private const double Step = 10;
+    private const long MaximumPlace = 1_000_000;
 
     private static readonly string[] _living =
             ["Id", "Ids", "X", "Bits", "Looks", "Strikes", "Flinches", "Heights"];
 
     private static readonly string[] _dead = ["Id", "Ids", "Targets", "X", "Bits", "Looks", "Heights", "Died"];
     private static readonly string[] _movements = ["idle", "walk", "faster", "jump"];
-    private static readonly string[] _slots = [.. Letters.Select(selector: pair => pair.slot)
-            .Distinct(comparer: StringComparer.Ordinal)];
+    private static readonly string[] _slots =
+            ["headwear", "face", "torso", "legs", "armor", "gloves", "boots", "backpack", "belt", "left", "right"];
 
     /// <summary>The place in the order of the slots and both layers of each letter, whole and broken.</summary>
     private static readonly (int order, EquipmentProjectionLayer whole, EquipmentProjectionLayer broken)[] _layers =
-    [
-        .. Letters.Select(selector: pair => (Array.IndexOf(array: _slots, value: pair.slot),
-                new EquipmentProjectionLayer(slot: pair.slot, item: pair.item, broken: false),
-                new EquipmentProjectionLayer(slot: pair.slot, item: pair.item, broken: true))),
-    ];
+            Array.ConvertAll(array: [.. Letters], converter: pair => (Array.IndexOf(array: _slots, value: pair.slot),
+                    new EquipmentProjectionLayer(slot: pair.slot, item: pair.item, broken: false),
+                    new EquipmentProjectionLayer(slot: pair.slot, item: pair.item, broken: true)));
 
     private static string[] Names(string collection)
     {
         return collection is "Bodies" ? _dead : _living;
-    }
-
-    private static bool IsSparse(string name)
-    {
-        return name is "Strikes" or "Flinches" or "Heights";
     }
 
     private static void Require(bool valid, string collection)
@@ -171,6 +169,117 @@ internal static class HostileRows
 
         Require(valid: found == names.Length, collection: collection);
         return columns;
+    }
+
+    private static bool Column(string name, JsonElement column, int count)
+    {
+        if (name is "Strikes" or "Flinches" or "Heights")
+        {
+            return column.GetArrayLength() <= count && Rare(name: name, column: column, count: count);
+        }
+
+        if (column.GetArrayLength() != count)
+        {
+            return false;
+        }
+
+        var identities = new HashSet<string>(comparer: StringComparer.Ordinal);
+        foreach (JsonElement value in column.EnumerateArray())
+        {
+            if (!(name switch
+            {
+                "X" => Whole(value: value, minimum: -MaximumPlace, maximum: MaximumPlace),
+                "Bits" => Whole(value: value, minimum: 0, maximum: 127) && ((value.GetInt32() >> 3) & 7) < 7,
+                "Looks" => Look(value: value),
+                "Died" => Time(value: value),
+                _ => Identity(value: value) && identities.Add(item: Text(value: value)),
+            }))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Checks a list of short rows: the index of a zombie, strictly rising, and then its values.</summary>
+    private static bool Rare(string name, JsonElement column, int count)
+    {
+        int next = 0;
+        foreach (JsonElement row in column.EnumerateArray())
+        {
+            if (row.ValueKind != JsonValueKind.Array || row.GetArrayLength() != (name is "Strikes" ? 5 : 2)
+                    || !Whole(value: row[index: 0], minimum: next, maximum: count - 1)
+                    || !(name switch
+                    {
+                        "Strikes" => Strike(row: row),
+                        "Flinches" => Time(value: row[index: 1]),
+                        _ => Whole(value: row[index: 1], minimum: -MaximumPlace, maximum: MaximumPlace),
+                    }))
+            {
+                return false;
+            }
+
+            next = row[index: 0].GetInt32() + 1;
+        }
+
+        return true;
+    }
+
+    private static bool Strike(JsonElement row)
+    {
+        return Time(value: row[index: 1]) && Time(value: row[index: 2])
+                && row[index: 2].GetDouble() >= row[index: 1].GetDouble()
+                && (row[index: 3].ValueKind == JsonValueKind.Null && row[index: 4].ValueKind == JsonValueKind.Null
+                        || Aim(value: row[index: 3]) && Aim(value: row[index: 4]));
+    }
+
+    private static bool Aim(JsonElement value)
+    {
+        return value.ValueKind == JsonValueKind.Number && value.TryGetDouble(value: out double number)
+                && Math.Abs(value: number) <= 1_000_000_000;
+    }
+
+    private static bool Time(JsonElement value)
+    {
+        return value.ValueKind == JsonValueKind.Number && value.TryGetDouble(value: out double number)
+                && double.IsFinite(d: number) && number >= 0;
+    }
+
+    private static bool Whole(JsonElement value, long minimum, long maximum)
+    {
+        return value.ValueKind == JsonValueKind.Number && value.TryGetInt64(value: out long number)
+                && number >= minimum && number <= maximum;
+    }
+
+    private static bool Identity(JsonElement value)
+    {
+        return value.ValueKind == JsonValueKind.String && Text(value: value).Length is >= 1 and <= 128;
+    }
+
+    /// <summary>Checks a look: known letters, one item for each slot, and a broken mark only after a letter.</summary>
+    private static bool Look(JsonElement value)
+    {
+        if (value.ValueKind != JsonValueKind.String || Text(value: value) is not { Length: <= 22 } look)
+        {
+            return false;
+        }
+
+        int taken = 0;
+        for (int at = 0; at < look.Length; at++)
+        {
+            bool mark = look[index: at] == '!';
+            int letter = mark ? 0 : Letter(letter: look[index: at]);
+            int slot = mark || letter < 0 ? 0 : 1 << _layers[letter].order;
+            if (letter < 0 || (taken & slot) != 0 || mark && (at == 0 || look[index: at - 1] == '!'))
+            {
+                return false;
+            }
+
+            taken |= slot;
+        }
+
+        return true;
     }
 
     private static string Text(JsonElement value)
@@ -212,6 +321,16 @@ internal static class HostileRows
             at += marked ? 1 : 0;
         }
 
-        return [.. worn.OfType<EquipmentProjectionLayer>()];
+        ImmutableArray<EquipmentProjectionLayer>.Builder layers =
+                ImmutableArray.CreateBuilder<EquipmentProjectionLayer>(initialCapacity: worn.Length);
+        foreach (EquipmentProjectionLayer? layer in worn)
+        {
+            if (layer is not null)
+            {
+                layers.Add(item: layer);
+            }
+        }
+
+        return layers.ToImmutable();
     }
 }

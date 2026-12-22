@@ -112,9 +112,8 @@ internal sealed class FoundationPublicWorld
             return null;
         }
 
-        JsonElement world = Complete(header: _header, parts: parts);
         Discard(revision: roster.Revision);
-        return (current, world);
+        return (current, Complete(header: _header, parts: parts));
     }
 
     internal void Discard(long revision)
