@@ -61,7 +61,7 @@ internal sealed class RunDefinitions
     internal static ImmutableArray<string> DocumentPaths { get; } =
     [
         InventoryPath, SurvivorsPath, ItemsPath, RunPath, CombatPath, FoodPath, TimePath, JobsPath, MapSitesPath,
-        StructuresPath, TowersPath, ZombiesPath, ZombieProgressionPath, PortalsPath,
+        StructuresPath, TowersPath, ZombiesPath, ZombieLootPath, ZombieProgressionPath, PortalsPath,
     ];
     internal static RunDefinitions Default => _embedded.Value;
     internal int SurvivorCount { get; }
@@ -119,8 +119,8 @@ internal sealed class RunDefinitions
         var camp = new RunCampDefinitions(opening: opening, time: time, jobs: jobs, food: campFood,
                 wildlife: wildlife, sites: sites, structures: structures, guards: guards);
         return new RunDefinitions(start: start, survivors: survivors, inventory: inventory, items: items,
-                food: food, combat: combat, camp: camp, campaign: ReadCampaign(read: read, items: items, spit: spit,
-                        schedule: schedule, sites: sites, army: army));
+                food: food, combat: combat, camp: camp, campaign: ReadCampaign(read: read, items: items,
+                        combat: combat, spit: spit, schedule: schedule, sites: sites, army: army));
     }
 
     private const string InventoryPath = "content/config/inventory.json";
@@ -135,6 +135,7 @@ internal sealed class RunDefinitions
     private const string StructuresPath = "content/config/structures.json";
     private const string TowersPath = "content/config/towers.json";
     private const string ZombiesPath = "content/config/zombies.json";
+    private const string ZombieLootPath = "content/config/zombie-loot.json";
     private const string PortalsPath = "content/config/portals-assaults.json";
     private const string ZombieProgressionPath = "content/config/zombie-progression.json";
     private static readonly Lazy<RunDefinitions> _embedded = new(valueFactory: () => Load(read: ReadEmbedded));
@@ -142,18 +143,22 @@ internal sealed class RunDefinitions
     private static readonly UTF8Encoding _utf8 = new(encoderShouldEmitUTF8Identifier: false,
             throwOnInvalidBytes: true);
     private static RunCampaignDefinitions ReadCampaign(Func<string, int, byte[]?> read,
-            ImmutableDictionary<string, ItemDefinition> items, SpitSettings spit,
+            ImmutableDictionary<string, ItemDefinition> items, RunCombatDefinitions combat, SpitSettings spit,
             (int originDay, int intervalDays, int firstNight, int waves) schedule, SiteMap sites, JsonElement army)
     {
         ZombieSettings zombies = Read(path: ZombiesPath, id: "DT-12", read: read,
                 parse: root => ZombieReader.ReadZombies(root: root, items: items, spit: spit));
+        ZombieLootSettings loot = Read(path: ZombieLootPath, id: "DT-13", read: read,
+                parse: root => ZombieLootReader.ReadLoot(root: root, items: items, combat: combat,
+                        archetypes: zombies.Order));
         ProgressionSettings progression = Read(path: ZombieProgressionPath, id: "DT-14", read: read,
-                parse: root => ProgressionReader.ReadProgression(root: root, schedule: schedule));
+                parse: root => ProgressionReader.ReadProgression(root: root, schedule: schedule,
+                        qualities: loot.Qualities));
         (PortalSettings portals, AssaultSettings assault) = Read(path: PortalsPath, id: "DT-15", read: read,
                 parse: root => PortalReader.ReadPortals(root: root, army: army, sites: sites,
                         progression: progression));
-        return new RunCampaignDefinitions(progression: progression, zombies: zombies, portals: portals,
-                assault: assault);
+        return new RunCampaignDefinitions(progression: progression, zombies: zombies, loot: loot,
+                portals: portals, assault: assault);
     }
 
     private static byte[]? ReadEmbedded(string path, int limit)

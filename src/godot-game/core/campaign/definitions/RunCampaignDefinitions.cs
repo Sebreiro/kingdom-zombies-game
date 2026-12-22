@@ -6,17 +6,19 @@ namespace KingdomZombies.Core.Campaign.Definitions;
 /// </summary>
 internal sealed record RunCampaignDefinitions
 {
-    internal RunCampaignDefinitions(ProgressionSettings progression, ZombieSettings zombies, PortalSettings portals,
-            AssaultSettings assault)
+    internal RunCampaignDefinitions(ProgressionSettings progression, ZombieSettings zombies, ZombieLootSettings loot,
+            PortalSettings portals, AssaultSettings assault)
     {
         Progression = progression;
         Zombies = zombies;
+        Loot = loot;
         Portals = portals;
         Assault = assault;
     }
 
     internal ProgressionSettings Progression { get; }
     internal ZombieSettings Zombies { get; }
+    internal ZombieLootSettings Loot { get; }
     internal PortalSettings Portals { get; }
     internal AssaultSettings Assault { get; }
 }

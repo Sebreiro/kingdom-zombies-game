@@ -20,6 +20,8 @@ const expectedConfig = {
   [runPath]: 'DT-01', 'content/config/items.json': 'DT-04',
   'content/config/survivors.json': 'DT-03', 'content/config/combat.json': 'DT-05',
   'content/config/food-wildlife.json': 'DT-08', 'content/config/inventory.json': 'DT-06',
+  'content/config/zombies.json': 'DT-12', 'content/config/zombie-loot.json': 'DT-13',
+  'content/config/zombie-progression.json': 'DT-14', 'content/config/portals-assaults.json': 'DT-15',
 };
 const rigFolder = 'assets/characters/rig/';
 const bodyPacks = ['bodies-a', 'bodies-b', 'bodies-c'].map(name => 'content/packs/' + name + '.json');

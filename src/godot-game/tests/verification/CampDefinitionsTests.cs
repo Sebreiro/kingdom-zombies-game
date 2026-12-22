@@ -43,8 +43,8 @@ public sealed class CampDefinitionsTests
             "content/config/run.json", "content/config/combat.json", "content/config/food-wildlife.json",
             "content/config/time.json", "content/config/jobs.json", "content/config/map-sites.json",
             "content/config/structures.json", "content/config/towers.json",
-            "content/config/zombies.json", "content/config/zombie-progression.json",
-            "content/config/portals-assaults.json",
+            "content/config/zombies.json", "content/config/zombie-loot.json",
+            "content/config/zombie-progression.json", "content/config/portals-assaults.json",
         ]);
     }
 

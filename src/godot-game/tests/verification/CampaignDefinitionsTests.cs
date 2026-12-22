@@ -134,6 +134,7 @@ public sealed class CampaignDefinitionsTests
         Refused(path: ProgressionPath, edit: root => root["variantOrder"] = new JsonArray(),
                 expected: "variantOrder" + list);
         Refused(path: ZombiesPath, edit: root => root["archetypes"] = new JsonArray(), expected: "archetypes" + list);
+        Refused(path: LootPath, edit: root => root["qualities"] = new JsonArray(), expected: "qualities" + list);
     }
 
     /// <summary>E055: over the rolls 0 to 99 every archetype comes up exactly as often as its weight says.</summary>
@@ -144,6 +145,18 @@ public sealed class CampaignDefinitionsTests
         {
             PickShares(table: stage.Weights).ShouldBe(expected: stage.Weights.Weights);
         }
+
+        foreach (QualitySettings quality in RunDefinitions.Default.Campaign.Loot.Qualities.Values)
+        {
+            PickShares(table: quality.WeaponWeights).ShouldBe(expected: quality.WeaponWeights.Weights);
+        }
+
+        Refused(path: LootPath, edit: root => Row(root: root, field: "qualities", index: 0)["weaponWeights"] =
+                new JsonArray(55, 25, 15, 0, 0, 6), expected: "qualities.0.weaponWeights, value [55,25,15,0,0,6], "
+                        + "adds up to 101 and must add up to 100");
+        Refused(path: LootPath, edit: root => Row(root: root, field: "qualities", index: 0)["weaponWeights"] =
+                new JsonArray(55, 25, 15, 0, 0, 4), expected: "qualities.0.weaponWeights, value [55,25,15,0,0,4], "
+                        + "adds up to 99 and must add up to 100");
 
         Should.Throw<ArgumentOutOfRangeException>(actual: () => Packaged.Stages[0].Weights.Pick(roll: 100));
         Should.Throw<ArgumentOutOfRangeException>(actual: () => Packaged.Stages[0].Weights.Pick(roll: -1));
@@ -404,7 +417,131 @@ public sealed class CampaignDefinitionsTests
                         + "\"nearest-surviving-portal-of-each-side\"");
     }
 
+    /// <summary>The five qualities hold the values of the specification.</summary>
+    [Fact]
+    public void CampaignLoot_FiveQualities_HoldTheTableValues()
+    {
+        ZombieLootSettings loot = RunDefinitions.Default.Campaign.Loot;
+        loot.Qualities.Values.OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal)
+                .Select(selector: row => string.Join(separator: '|', row.Id, row.Money.lowest, row.Money.highest,
+                        string.Join(separator: ',', values: row.WeaponWeights.Weights), row.BodyArmorPercent,
+                        row.PlatedSharePercent, row.HelmetPercent, row.BackpackPercent, row.MinimumConditionPercent,
+                        row.CoatSharePercent, row.FieldBackpackSharePercent, row.SecondMeleePercent)).ShouldBe(expected:
+                [
+                    "Q0|1|3|55,25,15,0,0,5|5|0|0|10|60|0|0|0", "Q1|2|5|40,25,20,8,2,5|15|10|5|15|65|10|0|0",
+                    "Q2|3|7|25,20,20,15,10,10|30|30|10|20|70|25|25|5",
+                    "Q3|4|9|20,15,15,20,15,15|45|60|20|25|80|40|50|10",
+                    "Q4|5|12|15,10,10,25,20,20|55|80|25|30|90|50|75|15",
+                ]);
+        (loot.MoneyItem, loot.TrousersItem, loot.ArrowsItem, loot.BowItem, loot.HelmetItem).ShouldBe(
+                expected: ("IT-01", "IT-12", "IT-02", "IT-07", "IT-18"));
+        loot.WeaponPool.ShouldBe(expected: ["fists", "IT-04", "IT-03", "IT-05", "IT-06", "IT-07"]);
+        loot.ArmorPool.ShouldBe(expected: ["IT-19", "IT-20"]);
+        loot.FoodPool.ShouldBe(expected: ["IT-08", "IT-09", "IT-10"]);
+        loot.Backpacks.ShouldBe(expected: ["IT-23", "IT-24"]);
+        (loot.ArcherArrows, loot.BowArrows, loot.HandArrows).ShouldBe(expected: ((24, 48), (15, 30), 30));
+    }
+
+    /// <summary>The eleven optional rolls hold chance, amount, items and weights.</summary>
+    [Fact]
+    public void CampaignLoot_OptionalRolls_HoldChanceAmountAndItems()
+    {
+        ImmutableDictionary<string, LootRoll> rolls = RunDefinitions.Default.Campaign.Loot.Optional;
+        rolls.ShouldAllBe(elementPredicate: pair => pair.Key == pair.Value.Id);
+        rolls.Values.Select(selector: roll => string.Join(separator: '|', roll.Id, roll.Percent, roll.Lowest,
+                roll.Highest, string.Join(separator: ',', values: roll.Items),
+                string.Join(separator: ',', values: roll.Weights))).ShouldBe(ignoreOrder: true, expected:
+                [
+                    "arrows|35|8|20|IT-02|", "food|25|1|2|IT-08,IT-09,IT-10|1,1,1", "pouch|10|1|1|IT-22|",
+                    "spare-weapon|10|1|1|IT-04,IT-03,IT-05,IT-06,IT-07|", "spare-armor|5|1|1|IT-19,IT-20|",
+                    "shirt-or-coat|70|1|1|IT-11,IT-13|", "boots|30|1|1|IT-17|", "cap|10|1|1|IT-14|",
+                    "gloves|10|1|1|IT-16|", "face|10|1|1|IT-15|", "belt|15|1|1|IT-21|",
+                ]);
+    }
+
+    /// <summary>A guaranteed item without a place on an empty body stops the run and names the guarantee.</summary>
+    [Fact]
+    public void CampaignLoot_MandatoryItemsWithoutRoom_AreRefused()
+    {
+        string full = ", does not fit an empty body: ";
+        Load(path: LootPath, edit: root => Guarantee(root: root, field: "archer")["arrows"] = new JsonArray(24, 60))
+                .Campaign.Loot.ArcherArrows.ShouldBe(expected: (24, 60));
+        Refused(path: LootPath, edit: root => Guarantee(root: root, field: "archer")["arrows"] =
+                new JsonArray(24, 61), expected: "guarantees.archer.arrows, value 61" + full
+                        + "archer with quality Q0");
+        Refused(path: LootPath, edit: root => Guarantee(root: root, field: "archer")["arrows"] =
+                new JsonArray(24, 200), expected: "guarantees.archer.arrows, value 200" + full
+                        + "archer with quality Q0");
+        Refused(path: LootPath, edit: root => Row(root: root, field: "qualities", index: 4)["money"] =
+                new JsonArray(5, 1001), expected: "guarantees.archer.arrows, value 48" + full
+                        + "archer with quality Q4");
+        Refused(path: LootPath, edit: root => Row(root: root, field: "qualities", index: 4)["money"] =
+                new JsonArray(5, 2001), expected: "qualities.4.money, value 2001" + full
+                        + "shambler with quality Q4");
+        Refused(path: LootPath, edit: root => Guarantee(root: root, field: "incidentalBow")["arrows"] =
+                new JsonArray(15, 31), expected: "guarantees.incidentalBow.arrows, value 31" + full
+                        + "a bow user, whose hand holds 30");
+        Refused(path: LootPath, edit: root => Guarantee(root: root, field: "armored")["armorItemRefs"] =
+                new JsonArray("IT-19", "IT-18"), expected: "guarantees.armored.armorItemRefs, value "
+                        + "[\"IT-19\",\"IT-18\"]" + full + "IT-18 is no body armor of content/config/items.json");
+    }
+
+    /// <summary>A bad amount, an item of the wrong kind and an unknown quality name field, value and reason.</summary>
+    [Fact]
+    public void CampaignLoot_BadValues_NameFieldValueAndReason()
+    {
+        Refused(path: LootPath, edit: root => Row(root: root, field: "qualities", index: 1)["money"] =
+                new JsonArray(5, 2), expected: "qualities.1.money, value [5,2], "
+                        + "must be the lowest and the highest amount, from 1 to 10000");
+        Refused(path: LootPath, edit: root => Row(root: root, field: "qualities", index: 1)["helmetPercent"] = 101,
+                expected: "qualities.1.helmetPercent, value 101, must be a whole number from 0 to 100");
+        Refused(path: LootPath, edit: root => Row(root: root, field: "qualities", index: 1)["qualityId"] = "Q0",
+                expected: "qualities.qualityId, value Q0, must be a different text in each row");
+        Refused(path: LootPath, edit: root => root["armorPool"] = new JsonArray("IT-19", "IT-99"),
+                expected: "armorPool, value [\"IT-19\",\"IT-99\"], must name two body armors of "
+                        + "content/config/items.json");
+        Refused(path: LootPath, edit: root => root["weaponPool"] = new JsonArray("fists", "IT-08"),
+                expected: "weaponPool, value [\"fists\",\"IT-08\"], must hold fists and weapons of "
+                        + "content/config/combat.json");
+        Refused(path: LootPath, edit: root => Part(root: root, field: "generation")["clothingItemRef"] = "IT-11",
+                expected: "generation.clothingItemRef, value \"IT-11\", must be trousers with pockets of "
+                        + "content/config/items.json");
+        Refused(path: LootPath, edit: root => Guarantee(root: root, field: "archer")["weaponItemRef"] = "IT-06",
+                expected: "guarantees.archer.weaponItemRef, value \"IT-06\", must be a bow of "
+                        + "content/config/combat.json");
+        Refused(path: LootPath, edit: root => Row(root: root, field: "optional", index: 6)["itemRefs"] =
+                new JsonArray("IT-14"), expected: "optional.6.itemRefs, value [\"IT-14\"], must name one item for "
+                        + "boots of content/config/items.json");
+        Refused(path: LootPath, edit: root => Row(root: root, field: "optional", index: 0)["quantity"] =
+                new JsonArray(8, 31), expected: "optional.0.quantity, value [8,31], must be at most one stack, "
+                        + "which holds 30");
+        Refused(path: LootPath, edit: root => Row(root: root, field: "optional", index: 1)["weights"] =
+                new JsonArray(0, 0, 0), expected: "optional.1.weights, value [0,0,0], must hold 3 whole weights, "
+                        + "at least one above 0");
+        Refused(path: ProgressionPath, edit: root => Stage(root: root, index: 3)["qualityRef"] = "Q9",
+                expected: "stages.3.qualityRef, value \"Q9\", must be a quality of content/config/zombie-loot.json");
+    }
+
+    /// <summary>The game reads fifteen tables, and each fits the limit of one document.</summary>
+    [Fact]
+    public void CampaignTables_AllFifteenDocuments_FitTheLimit()
+    {
+        (ImmutableArray<string> paths, int maximumBytes) = FoundationSession.RequiredRunResources;
+        paths.Length.ShouldBe(expected: 15);
+        paths.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 15);
+        maximumBytes.ShouldBe(expected: 65536);
+        foreach (string path in paths)
+        {
+            ReadFixture(path: path, limit: maximumBytes).Length.ShouldBeGreaterThan(expected: 0);
+            InvalidDataException error = Should.Throw<InvalidDataException>(actual: () => RunDefinitions.Load(
+                    read: (candidate, limit) => StringComparer.Ordinal.Equals(x: candidate, y: path)
+                            ? null : ReadFixture(path: candidate, limit: limit)));
+            error.Message.ShouldBe(expected: "RUN_DEFINITION_INVALID " + path + ": bytes");
+        }
+    }
+
     private const string RunPath = "content/config/run.json";
+    private const string LootPath = "content/config/zombie-loot.json";
     private const string CombatPath = "content/config/combat.json";
     private const string JobsPath = "content/config/jobs.json";
     private const string MapPath = "content/config/map-sites.json";
@@ -453,6 +590,11 @@ public sealed class CampaignDefinitionsTests
     private static JsonObject Part(JsonObject root, string field)
     {
         return root[field].ShouldNotBeNull().AsObject();
+    }
+
+    private static JsonObject Guarantee(JsonObject root, string field)
+    {
+        return Part(root: Part(root: root, field: "guarantees"), field: field);
     }
 
     private static JsonObject Stage(JsonObject root, int index)

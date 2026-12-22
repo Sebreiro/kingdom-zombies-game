@@ -40,7 +40,8 @@ internal static class ProgressionReader
     }
 
     internal static ProgressionSettings ReadProgression(JsonElement root,
-            (int originDay, int intervalDays, int firstNight, int waves) schedule)
+            (int originDay, int intervalDays, int firstNight, int waves) schedule,
+            ImmutableDictionary<string, QualitySettings> qualities)
     {
         Same(parent: root, field: "originDay", other: schedule.originDay,
                 authority: "content/config/time.json stageOriginDay");
@@ -53,7 +54,7 @@ internal static class ProgressionReader
             "future-variant-mix"]);
         FixedList(parent: root, field: "variantOrder", expected: ArchetypeIds);
         ImmutableArray<StageSettings> stages = ReadStages(root: root, originDay: schedule.originDay,
-                intervalDays: schedule.intervalDays);
+                intervalDays: schedule.intervalDays, qualities: qualities);
         decimal release = Section(parent: root, field: "regular", read: ReadRegular);
         _ = Section(parent: root, field: "retreat", read: CheckRetreat);
         _ = Section(parent: root, field: "queues", read: CheckQueues);
@@ -77,7 +78,8 @@ internal static class ProgressionReader
     private const string Source = "nearest-surviving-portal-of-each-side";
     private const string NoLivingLimit = "living zombies have no limit";
 
-    private static ImmutableArray<StageSettings> ReadStages(JsonElement root, int originDay, int intervalDays)
+    private static ImmutableArray<StageSettings> ReadStages(JsonElement root, int originDay, int intervalDays,
+            ImmutableDictionary<string, QualitySettings> qualities)
     {
         ImmutableArray<JsonElement> rows = Rows(parent: root, field: "stages");
         if (rows.Length > MaximumStages)
@@ -89,10 +91,11 @@ internal static class ProgressionReader
         return [.. rows.Select(selector: (row, index) => Within(prefix: "stages." + index.ToString(
                 provider: CultureInfo.InvariantCulture), read: () => ReadStage(row: row, index: index,
                         firstDay: originDay + index * intervalDays, intervalDays: intervalDays,
-                        last: index == rows.Length - 1)))];
+                        last: index == rows.Length - 1, qualities: qualities)))];
     }
 
-    private static StageSettings ReadStage(JsonElement row, int index, int firstDay, int intervalDays, bool last)
+    private static StageSettings ReadStage(JsonElement row, int index, int firstDay, int intervalDays, bool last,
+            ImmutableDictionary<string, QualitySettings> qualities)
     {
         if (Whole(parent: row, field: "stageId", minimum: 0, maximum: MaximumStages) != index)
         {
@@ -100,11 +103,18 @@ internal static class ProgressionReader
                     formattable: $"must be {index}: the stages run from 0 in order, without a gap or a repeat"));
         }
 
+        string quality = Word(parent: row, field: "qualityRef");
+        if (!qualities.ContainsKey(key: quality))
+        {
+            throw Refuse(parent: row, field: "qualityRef",
+                    reason: "must be a quality of content/config/zombie-loot.json");
+        }
+
         CheckDays(row: row, firstDay: firstDay, lastDay: firstDay + intervalDays - 1, last: last);
         return new StageSettings(index: index,
                 regular: Whole(parent: row, field: "regularPerPortal", minimum: 1, maximum: MaximumCount),
                 retaliation: Whole(parent: row, field: "retaliationPerPortal", minimum: 1, maximum: MaximumCount),
-                quality: Word(parent: row, field: "qualityRef"),
+                quality: quality,
                 weights: WeightTable.Read(parent: row, field: "variantWeights", count: ArchetypeIds.Length));
     }
 
