@@ -209,3 +209,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** accept 20 to 24 ms; add one small plan for the two questions. For the check: raise the limit, remove the check, or measure the processor time of the steps instead of the time on the clock
 - **Chosen:** One more plan, 08-43, right after 08-01. The target of 16 ms and the limit of 160 ms stay. The ordinary check compares the processor time of the test process for one step with 160 ms, because time that other programs take is not a cost of the game. 08-43 must prove that the check still fails when a removed scan comes back. The check is new in this phase, so no older test changes. The phase now has 43 plans in 20 waves.
 - **Follow-up:** if the morning still misses 16 ms after 08-43, a new entry decides with its numbers
+
+## U-27: One more small change for the morning step
+- **Step:** execute (08-43)
+- **Kind:** scope
+- **Question or problem:** After 08-43 five of six Release runs of the morning are at most 16 ms (12.9 to 15.2 ms), and one is 17.0 ms at 93 % load of the PC. Later plans add work to each step. The largest rest is the search of the haulers for a free cell: `RunCombatRefill.CellIn` reads every item of the world for each container. The ordinary check passes in 22 of 22 runs, but its values reach 115 ms of 160 ms, mostly because of background compilation, and the hosted CI can be slower.
+- **Options:** accept the result; let the search read only the content of the container; more warm-up steps for the ordinary check; a higher limit
+- **Chosen:** Change the search with a lookup by container in the item index, as an addition to 08-43, and give the ordinary check more warm-up steps. The target of 16 ms, the limit of 160 ms and the scenes stay. The target counts as met when all six Release runs of the morning (three with the PC as it is, three at full load) are at most 16 ms.
+- **Follow-up:** 08-23 measures again with real zombies. The ordinary check finds a returned search for each person and corpse, but not each smaller slowdown; the Release measurement finds those
