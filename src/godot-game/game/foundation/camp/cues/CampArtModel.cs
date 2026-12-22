@@ -17,7 +17,6 @@ internal sealed class CampArtModel
     internal Dictionary<(string Kind, int Tier), Dictionary<string, string>> Tiers { get; } = [];
     internal Dictionary<string, (int X, int Y)> Anchors { get; } = new(comparer: StringComparer.Ordinal);
     internal Dictionary<(string Structure, string Socket), (int X, int Y, int Facing)> Sockets { get; } = [];
-    internal Dictionary<string, (int X, int Y)> Attachments { get; } = new(comparer: StringComparer.Ordinal);
     internal Dictionary<string, CampMapNode> Nodes { get; } = new(comparer: StringComparer.Ordinal);
     internal Dictionary<string, (int Layers, int Capacity, long Reach)> Plants { get; } =
             new(comparer: StringComparer.Ordinal);
@@ -32,6 +31,11 @@ internal sealed class CampArtModel
             new(comparer: StringComparer.Ordinal);
     internal Dictionary<string, CampWorkClip> WorkClips { get; } = new(comparer: StringComparer.Ordinal);
     internal Dictionary<string, (int X, int Y)> Pivots { get; } = new(comparer: StringComparer.Ordinal);
+
+    /// <summary>Gets each composed main-building state's layers by its baked key (CampArtLayout.AddMain).</summary>
+    internal Dictionary<string, ImmutableArray<CampArtLayer>> Compositions { get; } =
+            new(comparer: StringComparer.Ordinal);
+
     internal ImmutableArray<CampGuardFrame> GuardFrames { get; set; } = [];
     internal string? PortalRuin { get; set; }
     internal double IntactAbove { get; set; }
@@ -39,6 +43,12 @@ internal sealed class CampArtModel
     internal double FrameDamagedBelow { get; set; }
     internal long MainReach { get; set; } = ReachSubunits;
     internal double GuardSeconds { get; set; }
+
+    /// <summary>Gets the tower tier whose platform each main-building archer stands on (attackProfileTier).</summary>
+    internal int MainPlatformTier { get; set; }
+
+    /// <summary>Gets the art-pixel y of that tower tier's first guard socket (towers.json resources.sockets).</summary>
+    internal int MainPlatformSocketY { get; set; }
 
     /// <summary>
     /// Gets the work-special sample of an action at an age: the pose, the tool angle and the tool component

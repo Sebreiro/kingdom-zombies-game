@@ -685,6 +685,28 @@ public sealed class CampWildlifeTests
                 row.GetProperty(propertyName: "X").GetDecimal(), row.GetProperty(propertyName: "Facing").GetInt32()))];
     }
 
+    internal static FoundationSession Hunting(RunDefinitions? definitions = null)
+    {
+        FoundationSession session = Authored(definitions: definitions);
+        session.Step(elapsedMilliseconds: 0);
+        ArmBow(session: session, owner: SurvivorsMeleeTests.Owner, count: 2);
+        return session;
+    }
+
+    internal static void Place(FoundationSession session, string animalId, decimal x)
+    {
+        JsonObject root = JsonNode.Parse(utf8Json: session.CaptureRunSnapshot()).ShouldNotBeNull().AsObject();
+        Animal(root: root, id: animalId)["X"] = x;
+        session.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: root.ToJsonString()), error: out string? error)
+                .ShouldBeTrue(customMessage: error);
+    }
+
+    internal static CombatOutcome Shoot(FoundationSession session, long sequence)
+    {
+        return session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: sequence,
+                aim: AnimalAim(session: session));
+    }
+
     private const string Rabbit = "right.wildlife.1.d1.rabbit.1";
     private const string Remains = "tracer.remains";
     private const string FirstRabbit = "left.wildlife.1.d1.rabbit.1";
@@ -723,7 +745,7 @@ public sealed class CampWildlifeTests
     private static void CheckHostileArrow()
     {
         FoundationSession session = Hunting();
-        Place(session: session, animalId: FirstRabbit, x: -14_000);
+        Place(session: session, animalId: FirstRabbit, x: -10_000);
         SurvivorsMeleeTests.Enemy(session: session, id: "archer", x: -20_000);
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "right-hand", owner: "archer");
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-02", slot: "left-hand", owner: "archer");
@@ -731,14 +753,14 @@ public sealed class CampWildlifeTests
         session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: feet.X, y: feet.Y))
                 .Status.ShouldBe(expected: CombatStatus.Accepted);
         ProjectileArrow arrow = CampSeamTests.Root(session: session).Combat.Arrows.ShouldHaveSingleItem();
-        (decimal x, decimal y) over = arrow.At(now: arrow.LaunchedAt + (-14_000m - arrow.Position.x)
+        (decimal x, decimal y) over = arrow.At(now: arrow.LaunchedAt + (-10_000m - arrow.Position.x)
                 / arrow.Velocity.x);
-        (over.y - feet.Y).ShouldBeInRange(from: 0, to: CampWildlifeResources.AnimalHeightSubunits);
+        (over.y - feet.Y).ShouldBeInRange(from: 0, to: CampWildlifeResources.BoxSize(species: "rabbit").Height);
         session.Step(elapsedMilliseconds: 600);
         ProjectileImpact impact = CampSeamTests.Root(session: session).Combat.Impacts
                 .ShouldHaveSingleItem();
         impact.Kind.ShouldBe(expected: ProjectileKind.Survivor);
-        impact.At.ShouldBeGreaterThan(expected: (20_000m - 14_250m) / 25m);
+        impact.At.ShouldBeGreaterThan(expected: (20_000m - 10_200m) / 25m);
         Animals(session: session).Single(predicate: animal => StringComparer.Ordinal.Equals(x: animal.Id,
                 y: FirstRabbit)).Health.ShouldBe(expected: 15);
     }
@@ -766,44 +788,25 @@ public sealed class CampWildlifeTests
         Animals(session: session).Length.ShouldBe(expected: 18);
     }
 
-    private static FoundationSession Hunting(RunDefinitions? definitions = null)
-    {
-        FoundationSession session = Authored(definitions: definitions);
-        session.Step(elapsedMilliseconds: 0);
-        ArmBow(session: session, owner: SurvivorsMeleeTests.Owner, count: 2);
-        return session;
-    }
-
     private static void ArmBow(FoundationSession session, string owner, int count)
     {
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand", owner: owner);
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand", owner: owner, quantity: count);
     }
 
-    private static void Place(FoundationSession session, string animalId, decimal x)
-    {
-        JsonObject root = JsonNode.Parse(utf8Json: session.CaptureRunSnapshot()).ShouldNotBeNull().AsObject();
-        Animal(root: root, id: animalId)["X"] = x;
-        session.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: root.ToJsonString()), error: out string? error)
-                .ShouldBeTrue(customMessage: error);
-    }
-
-    private static CombatOutcome Shoot(FoundationSession session, long sequence)
-    {
-        return session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: sequence,
-                aim: AnimalAim(session: session));
-    }
-
     /// <summary>
     /// Aims at the middle of the contact box of the living animal nearest to the owner, as a hunter does. A shot
-    /// leaves from 1.6 u above the feet and an animal box is 1 u tall, so a level shot would fly over the animal.
+    /// leaves from 1.6 u above the feet and every animal box, sized from the drawn species, is lower (specification
+    /// 17.3), so a level shot would fly over the animal.
     /// </summary>
     private static CombatAim AnimalAim(FoundationSession session)
     {
         WorldPoint feet = Ground(session: session);
         CampAnimal nearest = Animals(session: session).OrderBy(keySelector: animal =>
                 Math.Abs(value: animal.X - feet.X)).First();
-        return new CombatAim(x: (double)nearest.X, y: feet.Y + (CampWildlifeResources.AnimalHeightSubunits / 2));
+        (decimal left, decimal bottom, decimal right, decimal top) box = CampWildlifeResources.Box(
+                world: CampSeamTests.Root(session: session).World, animal: nearest);
+        return new CombatAim(x: (double)((box.left + box.right) / 2), y: (double)((box.bottom + box.top) / 2));
     }
 
     private static CampAnimal Prey(string id, string species, int day, decimal x)

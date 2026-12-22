@@ -84,21 +84,28 @@ internal sealed class CampArtCatalog
     }
 
     /// <summary>
-    /// Gets the row's drawn art height in screen pixels (part height × AuthoredArtScale); a clearing measures its
-    /// tallest authored tree node, or its stump once cleared.
+    /// Gets the row's drawn art height in world pixels: a structure's tallest drawn layer at its
+    /// <see cref="CampArtScale"/> factor (<see cref="CampArtLayout.Layers"/>, so a composed main building measures its
+    /// hall); a clearing measures its tallest authored tree node × AuthoredArtScale, or once cleared its stump at the
+    /// stump factor.
     /// </summary>
     internal int TopPixels(CampCueSite site)
     {
         if (site.Kind is "Clearing")
         {
-            int stump = Rects.TryGetValue(key: (Environment, "stump"), value: out Rect rect) ? rect.Height : 0;
+            if (site.State is "Completed")
+            {
+                int stump = Rects.TryGetValue(key: (Environment, "stump"), value: out Rect rect) ? rect.Height : 0;
+                return (int)Math.Round(value: stump * CampArtScale.Pixels(factor: CampArtScale.Of(pack: Environment,
+                        key: "stump")), mode: MidpointRounding.AwayFromZero);
+            }
+
             int trees = Clearings.TryGetValue(key: site.Id, value: out CampMapClearing? clearing) ? clearing.Top : 0;
-            int height = site.State is "Completed" ? stump : trees;
-            return height * FoundationSpectator.AuthoredArtScale;
+            return trees * FoundationSpectator.AuthoredArtScale;
         }
 
-        return Structure(site: site) is { } part ? Rects[(part.Pack, part.Key)].Height
-                * FoundationSpectator.AuthoredArtScale : 0;
+        return Structure(site: site) is { } part ? (int)Math.Round(value: CampArtLayout.Layers(model: Model,
+                part: part).Max(selector: layer => layer.Height), mode: MidpointRounding.AwayFromZero) : 0;
     }
 
     /// <summary>Gets a pack's atlas rect for a key, or null.</summary>
@@ -230,7 +237,8 @@ internal sealed class CampArtCatalog
 
     /// <summary>
     /// Gets a Wildlife row's sprite: the living rabbit or deer sprite, or the bunny_walk or deer_run frame for the
-    /// elapsed time while the animal's X changed within the last half second; Facing -1 flips it.
+    /// elapsed time while the animal's X changed within the last half second; Facing -1 flips it. The sprite carries
+    /// its species factor (<see cref="CampArtScale.Species"/>).
     /// </summary>
     internal CampArtSprite Animal(JsonElement row, long elapsed)
     {
@@ -253,17 +261,23 @@ internal sealed class CampArtCatalog
         bool moving = last.Moved is { } moved && elapsed - moved is >= 0 and < 500;
         if (!moving || !Clips.TryGetValue(key: species, value: out CampWildlifeClip? clip))
         {
-            return Model.CommonSprite(id: living, flip: facing < 0, clip: null);
+            return Model.CommonSprite(id: living, flip: facing < 0, clip: null) with
+            {
+                Factor = CampArtScale.Species(species: species),
+            };
         }
 
         double at = elapsed / 1000.0 % clip.Seconds;
         string frame = clip.Frames.Last(predicate: item => item.Time <= at).Sprite;
-        return Model.CommonSprite(id: frame, flip: facing < 0, clip: clip.Name);
+        return Model.CommonSprite(id: frame, flip: facing < 0, clip: clip.Name) with
+        {
+            Factor = CampArtScale.Species(species: species),
+        };
     }
 
     /// <summary>
     /// Gets the carcass sprite of a Loot pile ID <c>carcass.{zone}.d{day}.{species}.{n}</c> (07-12): the species
-    /// endpoint. Another ID gives null; an unknown species throws CAMP_CUE_ROW.
+    /// endpoint at its species factor. Another ID gives null; an unknown species throws CAMP_CUE_ROW.
     /// </summary>
     internal CampArtSprite? Carcass(string lootId)
     {
@@ -278,12 +292,17 @@ internal sealed class CampArtCatalog
                 && part[1..].All(predicate: char.IsAsciiDigit));
         string species = day >= 0 && day + 1 < parts.Length ? parts[day + 1] : "";
         return Endpoints.TryGetValue(key: species, value: out string? endpoint)
-                ? Model.CommonSprite(id: endpoint, flip: false, clip: null) : throw Fail(code: RowCode, detail: lootId);
+                ? Model.CommonSprite(id: endpoint, flip: false, clip: null) with
+                {
+                    Factor = CampArtScale.Species(species: species),
+                }
+                : throw Fail(code: RowCode, detail: lootId);
     }
 
     /// <summary>
-    /// Gets a Guards row's post (C-06): a tower slot stands at the tower art origin plus its DT-11 socket × 2,
-    /// a main attachment at the main X minus or plus 11 000 subunits at its authored height.
+    /// Gets a Guards row's post (C-06): a tower slot stands at the tower art origin plus its DT-11 socket × 2, a main
+    /// attachment at the main X minus or plus 11 000 subunits on a watch platform of the attackProfileTier tower,
+    /// at that tower's first socket height above its anchor (Core's GuardGeometry.MainMounts release basis).
     /// </summary>
     internal CampGuardPost Post(JsonElement guard, ImmutableArray<CampCueSite> sites)
     {
@@ -294,10 +313,20 @@ internal sealed class CampArtCatalog
         if (site.Kind is "Main")
         {
             bool left = slot.EndsWith(value: "guard-left", comparisonType: StringComparison.Ordinal);
-            (int X, int Y) post = Attachments.GetValueOrDefault(key: left ? "guard-left" : "guard-right");
-            int height = (MainHeight - post.Y) * FoundationSpectator.AuthoredArtScale;
-            return new CampGuardPost(slot: slot, x: site.X + (left ? -11_000 : 11_000), height: height,
-                    facing: left ? -1 : 1);
+            string platform = "tower-" + Model.MainPlatformTier.ToString(provider: CultureInfo.InvariantCulture);
+            if (!Anchors.TryGetValue(key: platform, value: out (int X, int Y) foot)
+                    || Model.Tiered(kind: "tower", tier: Model.MainPlatformTier, state: "intact", scaffold: false)
+                    is not { } stand)
+            {
+                throw Fail(code: RowCode, detail: slot);
+            }
+
+            return new CampGuardPost(slot: slot, x: site.X + (left ? -11_000 : 11_000),
+                    height: (foot.Y - Model.MainPlatformSocketY) * FoundationSpectator.AuthoredArtScale,
+                    facing: left ? -1 : 1)
+            {
+                Platform = stand,
+            };
         }
 
         string socket = slot.StartsWith(value: structure + ".", comparisonType: StringComparison.Ordinal)
@@ -347,15 +376,12 @@ internal sealed class CampArtCatalog
     private const decimal SubunitsPerArtPixel = 1000m * FoundationSpectator.AuthoredArtScale
             / FoundationSpectator.PixelsPerUnit;
 
-    private const int MainHeight = 88;
-
     private readonly CampArtMemory _memory = new();
 
     private Dictionary<(string Pack, string Key), Rect> Rects => Model.Rects;
     private Dictionary<string, string> Atlases => Model.Atlases;
     private Dictionary<string, (int X, int Y)> Anchors => Model.Anchors;
     private Dictionary<(string Structure, string Socket), (int X, int Y, int Facing)> Sockets => Model.Sockets;
-    private Dictionary<string, (int X, int Y)> Attachments => Model.Attachments;
     private Dictionary<string, CampMapNode> Nodes => Model.Nodes;
     private Dictionary<string, (int Layers, int Capacity, long Reach)> Plants => Model.Plants;
     private Dictionary<string, CampMapClearing> Clearings => Model.Clearings;

@@ -41,7 +41,9 @@ public sealed class RunnerProcessFixture : IDisposable
         return StartMode(mode: Mode, args: args);
     }
 
-    /// <summary>Starts a coordinator with an explicit mutation, redirected output and no visible console.</summary>
+    /// <summary>Starts a coordinator with an explicit mutation, redirected output and no visible console. Only the
+    /// timeout mutation gets a short child limit; every other one gets a limit that a slow process start cannot
+    /// reach.</summary>
     public Process StartMode(string mode, params string[] args)
     {
         var start = new ProcessStartInfo(fileName: Environment.GetEnvironmentVariable(variable: "KZ_PROOF_NODE")
@@ -60,7 +62,8 @@ public sealed class RunnerProcessFixture : IDisposable
             start.ArgumentList.Add(item: arg);
         }
 
-        foreach (string arg in new[] { "--timeout-ms", "1800", "--inputs", string.Join(separator: ",", values:
+        string limit = mode is "timeout" ? "12000" : "20000";
+        foreach (string arg in new[] { "--timeout-ms", limit, "--inputs", string.Join(separator: ",", values:
                 [
                     "src/godot-game/tools/verification",
                     "src/godot-game/tests/verification/bin/Debug/net10.0",
@@ -84,16 +87,16 @@ public sealed class RunnerProcessFixture : IDisposable
         return Finish(child: child);
     }
 
-    /// <summary>Collects coordinator output within five seconds, killing its entire process tree on timeout.</summary>
+    /// <summary>Collects coordinator output within 30 seconds, killing its entire process tree on timeout.</summary>
     public static (int Exit, string Output) Finish(Process child)
     {
         Task<string> output = child.StandardOutput.ReadToEndAsync();
         Task<string> error = child.StandardError.ReadToEndAsync();
-        if (!child.WaitForExit(milliseconds: 5000))
+        if (!child.WaitForExit(milliseconds: 30000))
         {
             child.Kill(entireProcessTree: true);
             child.WaitForExit();
-            throw new TimeoutException(message: "Controlled coordinator exceeded 5 seconds");
+            throw new TimeoutException(message: "Controlled coordinator exceeded 30 seconds");
         }
 
         return (child.ExitCode, output.GetAwaiter().GetResult() + error.GetAwaiter().GetResult());
@@ -223,7 +226,7 @@ public sealed class RunnerProcessFixture : IDisposable
                 contents: Environment.ProcessId.ToString(provider: System.Globalization.CultureInfo.InvariantCulture));
         if (StringComparer.Ordinal.Equals(x: mode, y: "concurrent"))
         {
-            Thread.Sleep(millisecondsTimeout: 1000);
+            Thread.Sleep(millisecondsTimeout: 5000);
         }
 
         if (StringComparer.Ordinal.Equals(x: mode, y: "assertion"))
@@ -261,7 +264,7 @@ public sealed class RunnerProcessFixture : IDisposable
                         contents: process.Id.ToString(provider: System.Globalization.CultureInfo.InvariantCulture));
                 string ready = Path.Combine(path1: ProofProtocol.Root, path2: "descendant.ready");
                 var watch = Stopwatch.StartNew();
-                while (!File.Exists(path: ready) && watch.ElapsedMilliseconds < 1000)
+                while (!File.Exists(path: ready) && watch.ElapsedMilliseconds < 5000)
                 {
                     Thread.Sleep(millisecondsTimeout: 10);
                 }

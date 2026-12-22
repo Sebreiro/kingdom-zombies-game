@@ -151,6 +151,7 @@ internal static class CampWorldReader
                 keyComparer: StringComparer.Ordinal);
         foreach ((string id, JsonElement row) in IndexById(rows: rows, field: "preyId"))
         {
+            Require(condition: id is "rabbit" or "deer", field: "preyId." + id);
             prey.Add(key: id, value: new Prey(id: id,
                     health: Number(parent: row, field: "health", minimum: 0.001m, maximum: 10000),
                     fleeSpeedUnitsPerSecond: Number(parent: row, field: "fleeSpeedUnitsPerSecond", minimum: 0.001m,

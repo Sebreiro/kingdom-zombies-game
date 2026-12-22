@@ -16,11 +16,20 @@ namespace KingdomZombies.Core.Camp.Resources;
 /// <summary>Daily wildlife admission, animal-owned meat, friendly-arrow hits and flight from camp characters.</summary>
 internal static class CampWildlifeResources
 {
-    /// <summary>Half the width of an animal's arrow contact box; DT-08 authors no size, so a character's.</summary>
-    internal const long AnimalHalfWidthSubunits = 250;
+    /// <summary>Half the width of a rabbit's arrow box: the drawn body is 0.4 u wide (specification 17.3).</summary>
+    internal const long RabbitHalfWidthSubunits = 200;
 
-    /// <summary>The height of an animal's arrow contact box above its ground contact.</summary>
-    internal const long AnimalHeightSubunits = 1000;
+    /// <summary>The height of a rabbit's arrow box above its ground contact: 0.4 u (specification 17.3).</summary>
+    internal const long RabbitHeightSubunits = 400;
+
+    /// <summary>Half the width of a deer's arrow box: the drawn body is 2 u long (specification 17.3).</summary>
+    internal const long DeerHalfWidthSubunits = 1000;
+
+    /// <summary>
+    /// The height of a deer's arrow box above its ground contact: 1.5 u, its shoulder, below the 1.6 u character
+    /// release height so a level shot flies over it (specification 17.3).
+    /// </summary>
+    internal const long DeerHeightSubunits = 1500;
 
     /// <summary>Gets whether the camp holds the authored DT-09 map; only such a camp admits wildlife.</summary>
     internal static bool AuthoredMap(RunCamp camp)
@@ -74,14 +83,31 @@ internal static class CampWildlifeResources
     }
 
     /// <summary>
-    /// Returns an animal's arrow contact box: centred on its X, rising from the ground line. Animal X is world x, the
-    /// axis of every DT-09 row, bounded by the DT-09 map edges at ±TravelLimitSubunits (07-29 1B-IN-04, C-07).
+    /// Returns a species' arrow contact box size, sized from the drawn animal (specification 17.3). Content loading
+    /// (CampWorldReader.ReadPrey) admits only the rabbit and deer prey, so another species never reaches here; one
+    /// that does fails closed with WILDLIFE_SPECIES.
+    /// </summary>
+    internal static (long HalfWidth, long Height) BoxSize(string species)
+    {
+        return species switch
+        {
+            "rabbit" => (RabbitHalfWidthSubunits, RabbitHeightSubunits),
+            "deer" => (DeerHalfWidthSubunits, DeerHeightSubunits),
+            _ => throw new InvalidOperationException(message: "WILDLIFE_SPECIES " + species),
+        };
+    }
+
+    /// <summary>
+    /// Returns an animal's arrow contact box: its species' drawn size (specification 17.3), centred on its X and
+    /// rising from the ground line. Animal X is world x, the axis of every DT-09 row, bounded by the DT-09 map edges at
+    /// ±TravelLimitSubunits (07-29 1B-IN-04, C-07).
     /// </summary>
     internal static (decimal left, decimal bottom, decimal right, decimal top) Box(RunWorld world, CampAnimal animal)
     {
+        (long halfWidth, long height) = BoxSize(species: animal.Species);
         decimal x = animal.X;
         decimal ground = world.Origin.Y + world.GroundContactSubunits;
-        return (x - AnimalHalfWidthSubunits, ground, x + AnimalHalfWidthSubunits, ground + AnimalHeightSubunits);
+        return (x - halfWidth, ground, x + halfWidth, ground + height);
     }
 
     /// <summary>

@@ -60,7 +60,6 @@ internal sealed class CampArtReader
     private Dictionary<(string Kind, int Tier), Dictionary<string, string>> Tiers => _model.Tiers;
     private Dictionary<string, (int X, int Y)> Anchors => _model.Anchors;
     private Dictionary<(string Structure, string Socket), (int X, int Y, int Facing)> Sockets => _model.Sockets;
-    private Dictionary<string, (int X, int Y)> Attachments => _model.Attachments;
     private Dictionary<string, CampMapNode> Nodes => _model.Nodes;
     private Dictionary<string, (int Layers, int Capacity, long Reach)> Plants => _model.Plants;
     private Dictionary<string, CampMapClearing> Clearings => _model.Clearings;
@@ -198,6 +197,7 @@ internal sealed class CampArtReader
                 ["frame-damaged"] = damaged,
                 ["scaffold"] = ArtText(parent: tier, name: "upgradeOverlay"),
             });
+            CampArtLayout.AddMain(model: _model, tier: tier);
         }
     }
 
@@ -362,8 +362,17 @@ internal sealed class CampArtReader
         }
     }
 
+    /// <summary>
+    /// Reads every tower tier's guard sockets, and the platform the main-building archers stand on: the
+    /// mainAttachments attackProfileTier and the y of that tower tier's first socket (Core's GuardGeometry
+    /// MainMounts uses the same platform and socket). A missing tier or socket throws CAMP_CUE_ART.
+    /// </summary>
     private void ReadTowers(JsonElement root)
     {
+        int platform = ArtInteger(value: ArtField(parent: ArtField(parent: root, name: "mainAttachments"),
+                name: "attackProfileTier"), detail: "attackProfileTier");
+        string structure = "tower-" + platform.ToString(provider: CultureInfo.InvariantCulture);
+        int? first = null;
         foreach (JsonElement tier in ArtField(parent: ArtField(parent: root, name: "resources"), name: "sockets")
                 .EnumerateArray())
         {
@@ -373,15 +382,15 @@ internal sealed class CampArtReader
                 (int x, int y) = ArtPair(value: ArtField(parent: socket, name: "position"), detail: id);
                 Sockets[(id, ArtText(parent: socket, name: "id"))] = (x, y,
                         ArtInteger(value: ArtField(parent: socket, name: "facing"), detail: id));
+                if (first is null && StringComparer.Ordinal.Equals(x: id, y: structure))
+                {
+                    first = y;
+                }
             }
         }
 
-        foreach (JsonElement attachment in ArtField(parent: ArtField(parent: root, name: "mainAttachments"),
-                name: "attachments").EnumerateArray())
-        {
-            Attachments[ArtText(parent: attachment, name: "id")] = ArtPair(value: ArtField(parent: attachment,
-                    name: "position"), detail: "attachment");
-        }
+        _model.MainPlatformTier = platform;
+        _model.MainPlatformSocketY = first ?? throw Fail(code: ArtCode, detail: structure);
     }
 
     private void ReadAssemblies(JsonElement root)

@@ -150,7 +150,7 @@ function discover(root) {
   const assembly = inside(root, ASSEMBLY);
   if (!fs.existsSync(assembly)) reject('TOOL_MISSING', ASSEMBLY);
   // One unfiltered listing serves both the cases and the Group-without-Case rule: the runner contract fixtures bound a
-  // whole run to five seconds, so discovery starts no second process.
+  // whole run (RunnerProcessFixture.Finish), so discovery starts no second process.
   const configured = launch(root, 'dotnet', [assembly, '--list-tests', 'json', '--no-ansi']);
   const run = spawnSync('dotnet', configured.args, { cwd: configured.cwd, env: environment(root), windowsHide: true, shell: false,
     encoding: 'utf8', maxBuffer: 1 << 28, timeout: 60_000 });

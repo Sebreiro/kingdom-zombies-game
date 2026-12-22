@@ -54,6 +54,16 @@ async function discovery(context){
   try{fs.readdirSync=function(...args){const result=originalRead.apply(this,args);return path.resolve(args[0])===valid?result.reverse():result;};
     reversed=helper.loadCaseModules(valid,registry(),load);}finally{fs.readdirSync=originalRead;}
   assert.deepEqual(reversed,descriptors);
+  // Two NTFS file ids above 2^53 that round to the same number.
+  const withIds=(ids,action)=>{const originalStat=fs.lstatSync;
+    fs.lstatSync=function(file,options){const stat=originalStat.call(this,file,options),id=ids[path.basename(file)];
+      if(id!==undefined){stat.dev=options?.bigint?1n:1;stat.ino=options?.bigint?id:Number(id);}return stat;};
+    try{return action();}finally{fs.lstatSync=originalStat;}};
+  const near={'alpha.cjs':14355223812396427n,'zeta.cjs':14355223812396428n};
+  need(Number(near['alpha.cjs'])===Number(near['zeta.cjs']),'FILE_ID_FIXTURE');
+  assert.deepEqual(withIds(near,()=>helper.loadCaseModules(valid,registry(),load)),descriptors);
+  reject('same-file-id','CASE_MODULE_CONFLICT',()=>withIds({'alpha.cjs':near['alpha.cjs'],'zeta.cjs':near['alpha.cjs']},
+    ()=>helper.loadCaseModules(valid,registry(),load)));
   reject('missing-directory','CASE_DIRECTORY_MISSING',()=>helper.loadCaseModules(path.join(context.directory,'absent'),registry(),load));
   reject('empty-directory','CASE_MODULES_EMPTY',()=>helper.loadCaseModules(fixture('empty',{}),registry(),load));
   for(const name of ['Upper.cjs','wrong.js','two..cjs',' space.cjs'])reject('filename-'+controls.length,'CASE_MODULE_NAME',
