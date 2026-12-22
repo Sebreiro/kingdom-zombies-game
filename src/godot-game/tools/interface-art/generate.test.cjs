@@ -109,6 +109,14 @@ test('every shape stays inside its own region', () => {
   assert.equal([...svg.matchAll(/<(?:rect|ellipse|path)\b/g)].length, all, 'no shape outside a region');
 });
 
+test('the game draws the rust and the splash from the regions of the sheet', () => {
+  const painter = fs.readFileSync(path.join(GAME, 'foundation', 'style', 'StylePainter.cs'), 'utf8');
+  const drawn = [...painter.matchAll(
+    /Rect2 (\w+) = new\(x: (\d+), y: (\d+), width: (\d+), height: (\d+)\);/g)]
+    .map(([, name, ...numbers]) => [name, numbers.map(Number)]);
+  assert.deepEqual(drawn, [['_rust', REGIONS.rust], ['_splash', REGIONS['blood-a']]]);
+});
+
 test('the rust holds 40 to 60 soft patches and about 20 streaks', () => {
   const rust = shapes('rust');
   const patches = rust.filter((shape) => /patch/.test(value(shape, 'fill')));

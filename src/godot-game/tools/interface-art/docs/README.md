@@ -14,7 +14,7 @@ node --test src/godot-game/tools/interface-art/generate.test.cjs
 ```
 
 - `--write` writes the sheet and its import file into the game.
-- `--check` fails with `INTERFACE_ART_STALE` and the file name when a file differs from the tool's output. The self-test runs the same comparison.
+- `--check` fails with `INTERFACE_ART_STALE` and the file name when a file differs from the tool's output. The self-test runs the same comparison, and `basic.repository` runs the self-test in every pull request.
 - `--out` writes into another folder, for a preview. With `--check` it checks that folder.
 
 The output is deterministic: every region has a fixed seed, so the same tool gives the same bytes.
@@ -30,4 +30,4 @@ The output is deterministic: every region has a fixed seed, so the same tool giv
 | `blood-b` | 848, 0, 176, 144 | A second, smaller splash |
 | `smear` | 656, 192, 352, 96 | A dry wipe |
 
-[StylePainter](../../../game/foundation/style/StylePainter.cs) reads the regions by the same numbers. Change both together.
+[StylePainter](../../../game/foundation/style/StylePainter.cs) draws `rust` and `blood-a` by the same numbers. Change both together; the self-test compares them.
