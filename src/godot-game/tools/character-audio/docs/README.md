@@ -56,7 +56,7 @@ An effect is a small physical model, not a filtered noise burst. A footstep is a
 
 - **Left and right.** A swing of the right hand is short and bright, with its peak late. A swing of the left hand is longer and lower, peaks early and carries more cloth.
 - **Bow.** `bow.draw` reaches full draw after 0.8 s and may be stopped at any moment with a fade of about 30 ms.
-- **Timing.** Most sounds begin with the contact. These do not: the contact of `zombie.step` comes after about 0.23 s, and `arrow.pass` is loudest in the middle.
+- **Timing.** Most sounds begin with the contact. These do not: a backward step (`step.*.back`) drags for about 0.12 s before the contact, a `zombie.step` for about 0.23 s; the hand closes in `equip.weapon` after about 0.17 s; `arrow.pass` is loudest in the middle.
 - **Loudness.** All variants of a cue have the same loudness, measured over their loudest tenth of a second. The level between cues comes from `gain`.
 
 The three pieces share the notes of D minor and F major, so a cross-fade between them never clashes. `music.day` and `music.night` are sparse felt piano, plucked strings and slow string chords. `music.tension` holds a low D under half-step tensions, with a soft heartbeat drum.
