@@ -146,6 +146,18 @@ test('CheckBackward_SpeedRatio_OnlyTwoThirdsPasses', () => {
   }
 });
 
+test('SoundsStarted_CountedStarts_ReturnOnlyTheNewNames', () => {
+  const row = (Started, ...Played) => ({sounds: {Started, Played}});
+  const {soundsStarted} = native;
+  assert.deepEqual(soundsStarted([]), []);
+  assert.deepEqual(soundsStarted([row(2, 'a:1', 'b:1')]), [], 'the base row is not news');
+  assert.deepEqual(soundsStarted([row(2, 'a:1', 'b:1'), row(2, 'a:1', 'b:1'), row(3, 'a:1', 'b:1', 'a:1')]), ['a:1'],
+    'a repeated name counts by its start');
+  assert.deepEqual(soundsStarted([row(1, 'a:1'), {}, row(3, 'a:1', 'b:1', 'c:1')]), ['b:1', 'c:1'],
+    'a row without sounds loses nothing');
+  assert.deepEqual(soundsStarted([row(9, 'x:1', 'y:1'), row(0), row(1, 'a:2')]), ['a:2'], 'a new run counts from zero');
+});
+
 test('Evidence_RenderedClose_ListsOnlyWrittenFiles', async t => {
   await t.test('successful rendered close writes every listed file', async t => {
     const state = renderedGroup(t);

@@ -290,6 +290,29 @@ async function move(state, peer, code, predicate, label) {
   return reached;
 }
 
+// Every sound the characters started between consecutive frame rows, as cue:actor. The game counts the starts and keeps
+// the names of the newest ones; entering a run counts from zero again.
+function soundsStarted(rows) {
+  const heard = [];
+  let started = rows[0]?.sounds?.Started ?? 0;
+  for (const {sounds} of rows.slice(1)) {
+    if (!sounds) continue;
+    const fresh = sounds.Started < started ? sounds.Started : sounds.Started - started;
+    if (fresh > 0) heard.push(...sounds.Played.slice(-fresh));
+    started = sounds.Started;
+  }
+  return heard;
+}
+
+// Waits until the character started a sound of every given kind after a row.
+function hear(state, peer, before, source, cues, label) {
+  const frames = framesAfter(peer, before);
+  return observe(state, peer, () => {
+    const heard = soundsStarted([before, ...frames()]);
+    return cues.every(cue => heard.some(name => name.endsWith(':' + source) && cue.test(name.split(':')[0])));
+  }, label);
+}
+
 async function shot(state, peer) {
   for (const pressed of [true, false]) await inject(state, peer, {action: 'click-world', x: 760, y: 370, pressed});
 }
@@ -310,12 +333,14 @@ async function world(state) {
     walked = await observe(state, peer, row => !!(walking = motionInterval(walkStart, row, 'walk')),
       'committed walking interval');
     assert.equal(actor(walked).Facing, 1, 'without a pointer the survivor faces its travel');
+    await hear(state, peer, first, first.survivors.control, [/^step\.\w+\.walk$/], 'a walking step sounds');
     await hold(state, peer, key.shift, true);
     const sprintStart = await observe(state, peer, row => actor(row)?.Movement === 'faster', 'sprint starts');
     sprinted = await observe(state, peer, row => {
       sprint = motionInterval(sprintStart, row, 'faster');
       return sprint?.speed > walking.speed && sprint.spent > 0;
     }, 'committed sprint displacement and stamina');
+    await hear(state, peer, walked, first.survivors.control, [/^step\.\w+\.run$/], 'a running step sounds');
   } finally {
     await hold(state, peer, key.right, false);
     await hold(state, peer, key.shift, false);
@@ -324,10 +349,12 @@ async function world(state) {
   await tap(state, peer, key.jump);
   const jumped = await observe(state, peer, row => actor(row)?.Y > initial.Ground, 'native air pose');
   assert.equal(actor(jumped).Movement, 'jump');
+  const danger = await observe(state, peer, ({sounds}) => sounds.Piece === 'music.tension'
+    && sounds.Music['music.tension'] > 0, 'the tense music plays near a hostile');
   assert.deepEqual(jumped.survivors.World.Actors.filter(entry => entry.Hostile).map(({Id, X}) => [Id, X]),
     hostile.map(({Id, X}) => [Id, X]));
   return evidence(state, 'survivors.headless.world', [peer], {first, walked, walking, sprinted, sprint, retreat,
-    jumped});
+    jumped, danger: danger.sounds});
 }
 
 // The pointer rests on the left, so D walks backward and keeps the look. Shift then turns the body into the run.
@@ -341,6 +368,7 @@ async function backward(state, peer, walking) {
       'committed backward interval');
     checkBackward(walking, back);
     assert.deepEqual([started, walked].map(row => actor(row).Facing), [-1, -1], 'the look stays at the pointer');
+    await hear(state, peer, started, started.survivors.control, [/^step\.\w+\.back$/], 'a backward step sounds');
     await hold(state, peer, key.shift, true);
     const turned = await observe(state, peer, row => actor(row)?.Movement === 'faster', 'sprint away from the pointer');
     assert.equal(actor(turned).Facing, 1, 'the run turns the body into its direction');
@@ -358,6 +386,8 @@ async function start(state) {
   assert(first.survivors.World.Actors.every(entry => !entry.Hostile));
   assert.equal(first.survivors.World.Actors.filter(entry => entry.BindingId).length, 1);
   assert.deepEqual(own(first).Rows.map(entry => entry.DefinitionId).sort(), [...config.startingOutfit].sort());
+  const calm = await observe(state, peer, ({sounds}) => sounds.Piece === 'music.day' && sounds.Music['music.day'] > 0
+    && sounds.Ambience['ambience.day'] > 0, 'the day music and the outdoor sounds play in a calm camp');
   await move(state, peer, key.right, row => nearby(row).some(target => target.Id === stash.TargetId),
     'normal stash reaches current actor');
   await action(state, peer, 'select', stash);
@@ -375,13 +405,15 @@ async function start(state) {
     assert.equal(stacks.length, stack.stacks, stack.item);
     assert(stacks.every(entry => entry.Quantity === stack.stackQuantity), stack.item);
   }
-  return evidence(state, 'survivors.headless.start', [peer], {first, pages});
+  return evidence(state, 'survivors.headless.start', [peer], {first, calm: calm.sounds, pages});
 }
 
 async function inventory(state) {
   const {peer, first} = await enter(state, 'solo', 'field');
   await tap(state, peer, key.inventory);
   const shown = await observe(state, peer, row => row.inventoryOpen && row.inventorySlots === 11, 'native equip view');
+  const survivor = first.survivors.control;
+  await hear(state, peer, first, survivor, [/^bag\.open$/], 'the worn bag sounds when it opens');
   const browsing = await jumpWhileBrowsing(state, peer);
   const bag = item(shown, 'own', 'IT-23');
   assert(bag?.StorageWidth > 0);
@@ -401,6 +433,7 @@ async function inventory(state) {
   await tap(state, peer, key.food1);
   const consumed = await receipt(state, peer, 'food', assigned, 'native quick food receipt', {frames: sinceAssigned});
   assert.equal(consumed.runAction.status, 'Consumed');
+  await hear(state, peer, assigned, survivor, [/^bag\.close$/, /^eat\.bite$/], 'closing the bag and eating sound');
   await tap(state, peer, key.food1);
   const cooldown = await receipt(state, peer, 'food', consumed, 'native cooldown receipt');
   assert.match(cooldown.runAction.status, /cooldown/i);
@@ -474,8 +507,11 @@ async function bowDraw(state) {
 
 // A window that opens over a drawn bow takes the input: the string goes down and the arrow stays in the hand.
 async function letDown(state, peer) {
+  const before = current(peer);
   await button(state, peer, true);
-  const drawn = await observe(state, peer, drawing, 'the held button draws the bow');
+  // Long enough for the creak of the string to be heard, so that letting it down sounds as well.
+  const drawn = await observe(state, peer, row => drawing(row)
+    && row.survivors.World.Elapsed >= actor(row).DrawAt + 200, 'the held button draws the bow');
   assert.equal(actor(drawn).Facing, -1, 'the draw turns the survivor to the aim');
   await tap(state, peer, key.escape);
   const opened = await observe(state, peer, row => row.runMenu?.Open && !drawing(row), 'the menu lets the string down');
@@ -488,6 +524,8 @@ async function letDown(state, peer) {
     assert.equal(item(row, 'own', 'IT-02')?.Quantity, 1, 'the arrow stays in the hand');
     assert.deepEqual(row.survivors.World.Arrows, []);
   }
+  await hear(state, peer, before, drawn.survivors.control, [/^bow\.draw$/, /^bow\.letdown$/],
+    'the draw and the let-down sound');
   return {drawn, opened, closed};
 }
 
@@ -518,6 +556,9 @@ async function launchArrow(state, peer, rules, full) {
     / duration);
   const share = Math.round(-start.VelocityX / speed * 1000) / 1000;
   assert(share >= minimum && share <= longest + 0.001, 'launch speed ' + share + ' of at most ' + longest);
+  await hear(state, peer, before, landed.survivors.control, [full ? /^bow\.release\.full$/ : /^bow\.release\./],
+    'the shot sounds');
+  await hear(state, peer, before, 'arrow-' + mark.Id, [/^arrow\.hit\.ground$/], 'the arrow sounds in the ground');
   return {drawn, landed, struck, share, longest, fall, speed: -start.VelocityX, distance: start.X - mark.X, arrows};
 }
 
@@ -543,6 +584,9 @@ async function lifecycle(state) {
   await inject(state, peer, {action: 'fixture-attack', Target: 'fixture.melee-a'});
   const dead = await observe(state, peer, row => row.spectator?.Visible && row.survivors.deathEpoch > 0, 'committed lethal transition');
   assert.equal(dead.hud, null);
+  const killing = dead.survivors.World.Corpses.find(body => body.SurvivorId === first.survivors.control)?.Id;
+  await hear(state, peer, first, 'fixture.melee-a', [/^swing\./], 'the strike of the attacker sounds');
+  await hear(state, peer, first, killing, [/^hit\./, /^death\.fall$/], 'the hit and the fall sound');
   assert(!own(dead), 'dead control cannot read private carried views');
   const corpse = dead.survivors.World.Corpses.find(body => body.SurvivorId === first.survivors.control);
   assert(corpse?.Equipment.some(entry => entry.DefinitionId === 'IT-23'));
@@ -805,6 +849,6 @@ module.exports = {open, reset, close: state => close(state), cases: tracked({
   'survivors.headless.bow-draw': bowDraw,
   'survivors.headless.lan-privacy': lanPrivacy,
 }), helpers: {open, close, ended, key, current, actor, own, nearby, external, item, wait, observe, launch, seed,
-  evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, profileNames, receipt, receiptsAfter, contiguous, framesAfter,
+  evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, soundsStarted, profileNames, receipt, receiptsAfter, contiguous, framesAfter,
   begin, tracked}};
 
