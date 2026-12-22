@@ -97,7 +97,8 @@ internal sealed class SessionRevisions
             Publication = new RunPublication(snapshot: snapshot, world: settledWorld,
                     elapsedMilliseconds: current.ElapsedMilliseconds, definitions: current.Definitions,
                     population: assigned.Population, inventory: items, combat: combat ?? current.Combat,
-                    loot: settledLoot, succession: assigned.State, camp: settledCamp);
+                    loot: settledLoot, succession: assigned.State, camp: settledCamp,
+                    campaign: current.Campaign);
             return true;
         }
         catch (Exception error) when (error is InvalidDataException or OverflowException)
@@ -152,7 +153,7 @@ internal sealed class SessionRevisions
                 world: world);
         return new RunPublication(snapshot: snapshot, world: world, elapsedMilliseconds: elapsed,
                 definitions: current.Definitions, population: assigned.Population, inventory: tick.Inventory,
-                combat: tick.Combat, loot: loot, succession: assigned.State, camp: camp);
+                combat: tick.Combat, loot: loot, succession: assigned.State, camp: camp, campaign: current.Campaign);
     }
 
     private static (CampBundle tick, LootState loot) AdvanceCamp(RunPublication current,
@@ -192,7 +193,8 @@ internal sealed class SessionRevisions
     {
         var root = new RunPublication(snapshot: snapshot, world: tick.World, elapsedMilliseconds: interval.Now,
                 definitions: current.Definitions, population: tick.Population, inventory: tick.Inventory,
-                combat: tick.Combat, loot: loot, succession: current.Succession, camp: tick.Camp);
+                combat: tick.Combat, loot: loot, succession: current.Succession, camp: tick.Camp,
+                campaign: current.Campaign);
         CampBundle acted = CampActionPhase.Act(root: root, interval: interval);
         int known = tick.Combat.FatalHits.Length;
         if (acted.Combat.FatalHits.Length <= known)

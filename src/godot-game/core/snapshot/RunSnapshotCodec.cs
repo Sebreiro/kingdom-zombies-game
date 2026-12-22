@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -66,7 +67,8 @@ internal static class RunSnapshotCodec
                 inventory: inventory, combat: SnapshotCombatRecords.Restore(row: document.Combat),
                 loot: SnapshotCombatRecords.Restore(row: document.Loot),
                 succession: SnapshotPopulationRecords.Restore(row: document.Succession),
-                camp: RunCamp.Restore(data: document.Camp));
+                camp: RunCamp.Restore(data: document.Camp),
+                campaign: RestoreCampaign(document: document));
         ValidateRun(root: root, document: document);
         return (document, root);
     }
@@ -97,6 +99,7 @@ internal static class RunSnapshotCodec
             ItemReceipts = itemReceipts,
             Camp = RunCamp.Capture(camp: root.Camp),
             CampReceipts = campReceipts,
+            Campaign = RunCampaign.Capture(campaign: root.Campaign),
         };
     }
 
@@ -107,6 +110,11 @@ internal static class RunSnapshotCodec
         RespectNullableAnnotations = true,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     };
+
+    private static RunCampaign RestoreCampaign(RunSnapshotDocument document)
+    {
+        return RunCampaign.Restore(data: document.Campaign);
+    }
 
     private static void ValidateArrayEntries(JsonElement element)
     {
@@ -136,6 +144,7 @@ internal static class RunSnapshotCodec
         ValidateCombat(root: root, survivors: survivors);
         ValidateSuccession(root: root, document: document);
         RunCamp.Validate(root: root);
+        CampaignChecks.Validate(root: root);
         ValidateReceipts(root: root, document: document, survivors: survivors);
         Require(valid: ReferenceEquals(objA: root.Inventory, objB: RunQuickReferences.Invalidate(
                 inventory: root.Inventory, definitions: root.Definitions)), problem: "QUICK_REFERENCES");

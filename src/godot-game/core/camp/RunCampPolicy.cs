@@ -172,7 +172,7 @@ internal static class RunCampPolicy
         return new RunPublication(snapshot: root.Snapshot, world: bundle.World,
                 elapsedMilliseconds: root.ElapsedMilliseconds, definitions: root.Definitions,
                 population: bundle.Population, inventory: bundle.Inventory, combat: bundle.Combat, loot: root.Loot,
-                succession: root.Succession, camp: bundle.Camp);
+                succession: root.Succession, camp: bundle.Camp, campaign: root.Campaign);
     }
 
     /// <summary>

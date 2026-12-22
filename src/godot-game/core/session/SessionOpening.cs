@@ -5,6 +5,7 @@ using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Camp.Territory;
+using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -78,15 +79,16 @@ internal static class SessionOpening
                                 elapsedMilliseconds: 0))]);
         (world, LootState loot) = RunDeathAndLoot.Reconcile(world: world, inventory: inventory,
                 loot: LootState.Empty, now: 0, delay: definitions.LootEmptyDelay);
-        (world, RunCamp camp) = StartCamp(world: world, definitions: definitions,
+        (world, RunCamp camp, RunCampaign campaign) = StartCamp(world: world, definitions: definitions,
                 sessionKey: fixtureMode ?? sessionId, authoredCamp: authoredCamp, destroyedPortals: destroyedPortals);
         return new RunPublication(snapshot: snapshot, world: world, elapsedMilliseconds: 0,
                 definitions: definitions, population: population, inventory: inventory, combat: CombatState.Empty,
-                loot: loot, succession: RunSuccession.Start(sessionId: fixtureMode ?? sessionId), camp: camp);
+                loot: loot, succession: RunSuccession.Start(sessionId: fixtureMode ?? sessionId), camp: camp,
+                campaign: campaign);
     }
 
-    private static (RunWorld world, RunCamp camp) StartCamp(RunWorld world, RunDefinitions definitions,
-            string sessionKey, bool authoredCamp, IEnumerable<string>? destroyedPortals)
+    private static (RunWorld world, RunCamp camp, RunCampaign campaign) StartCamp(RunWorld world,
+            RunDefinitions definitions, string sessionKey, bool authoredCamp, IEnumerable<string>? destroyedPortals)
     {
         string[] destroyed = destroyedPortals is null ? [] : [.. destroyedPortals];
         if (destroyed.Length > 0 && !authoredCamp)
@@ -109,6 +111,7 @@ internal static class SessionOpening
         RunWorld derived = RunCampTerritory.WithBarriers(world: world, state: camp.Territory,
                 map: definitions.Camp.Sites);
         derived.Validate();
-        return (derived, camp);
+        return (derived, camp, authoredCamp ? RunCampaign.Initial(definitions: definitions, territory: camp.Territory,
+                sessionKey: sessionKey) : RunCampaign.Empty);
     }
 }
