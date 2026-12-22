@@ -201,3 +201,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** add a fixture that places a survivor there; prove these parts with unit tests of the real rules
 - **Chosen:** Unit tests. The only way to the far side leads through a living portal, which blocks at every jump height, and destroyed portals never return; a fixture would only test itself. The near side and the passage of zombies are proved live. For AC-41 a live row shows a squad member taken over by a late guest; only the random draw after a death stays a unit test. AC-25, AC-36 and AC-40 have live rows for everything else; `08-VALIDATION.md` ("What only Tier 1 proves") names each part and its test.
 - **Follow-up:** none
+
+## U-26: The morning step misses the target, and its time check depends on the load of the PC
+- **Step:** execute (08-01)
+- **Kind:** scope
+- **Question or problem:** Two results of 08-01 need a decision (U-20). The night steps meet 16 ms (8 and 12 to 15 ms). The morning step with 500 corpses costs 20 to 24 ms. The remaining cost sits in two questions that work far too much: a gatherer builds and checks a whole inventory to ask whether one unit of food fits, and each person who waits for equipment reads every item of the world to find the few in the stash. Also, the new ordinary time check of the morning failed in 7 of 16 runs of the same code, only because other programs used the PC. The hosted CI would fail in the same way.
+- **Options:** accept 20 to 24 ms; add one small plan for the two questions. For the check: raise the limit, remove the check, or measure the processor time of the steps instead of the time on the clock
+- **Chosen:** One more plan, 08-43, right after 08-01. The target of 16 ms and the limit of 160 ms stay. The ordinary check compares the processor time of the test process for one step with 160 ms, because time that other programs take is not a cost of the game. 08-43 must prove that the check still fails when a removed scan comes back. The check is new in this phase, so no older test changes. The phase now has 43 plans in 20 waves.
+- **Follow-up:** if the morning still misses 16 ms after 08-43, a new entry decides with its numbers

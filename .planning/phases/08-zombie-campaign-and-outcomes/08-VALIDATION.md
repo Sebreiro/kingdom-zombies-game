@@ -65,7 +65,7 @@ No command uses a watch mode.
 
 ## Per-Task Verification Map
 
-The 42 plans are written. The table has one row per task, with the ID `08-NN-MM` (plan and task). The commands come from the `<automated>` parts of the plans; when a plan and this table differ, the plan counts. 140 tasks have a command, 3 tasks are gates of the orchestrator.
+The 43 plans are written. The table has one row per task, with the ID `08-NN-MM` (plan and task). The commands come from the `<automated>` parts of the plans; when a plan and this table differ, the plan counts. 142 tasks have a command, 3 tasks are gates of the orchestrator.
 
 "Class" in the command column means the class command above, "Case" and "Group" mean `check.cjs --case` and `check.cjs --group`, "Self-tests" means `node --test`. "the 13 content cases" are those of the command table. ✅ in "File Exists" means that all named tests exist today; ❌ W0 means that this phase writes at least one of them.
 
@@ -76,6 +76,8 @@ Each plan also has the threat `T-08-SC`: it installs no package.
 | 08-01-01 | 08-01 | 1 | ZOMB-07 | T-08-01 to 05 | N/A | unit | Class `CampaignCostTests` | ✅ | ⬜ pending |
 | 08-01-02 | 08-01 | 1 | ZOMB-07 | T-08-01 to 05 | N/A | unit | Classes `CampaignCostTests`, `CampSafetyTests`, `CampEquipmentTests`, `CampHuntTests`, `SurvivorsDeathTests`, `SurvivorsInventoryTests` | ✅ | ⬜ pending |
 | 08-01-03 | 08-01 | 1 | ZOMB-07 | T-08-01 to 05 | N/A | unit | Classes `CampaignCostTests`, `CampHaulTests`, `CampRolesTests`, `CampWorkerTests`, `CampGatherTests`, `CampMovementTests`, `CampCoherenceTests`, `CampSeamTests` | ✅ | ⬜ pending |
+| 08-43-01 | 08-43 | 2 | ZOMB-07 | T-08-43 | N/A | unit | Classes `CampaignCostTests`, `CampGatherTests`, `CampEquipmentTests`, `CampRolesTests`, `CampHaulTests`, `CampCoherenceTests`, `SurvivorsInventoryTests` | ✅ | ⬜ pending |
+| 08-43-02 | 08-43 | 2 | ZOMB-07 | T-08-43 | N/A | unit | Class `CampaignCostTests`, ten runs | ✅ | ⬜ pending |
 | 08-02-01 | 08-02 | 1 | WORLD-01, ZOMB-01 | T-08-06 to 10 | N/A | self-test | Self-tests `catalog.test.cjs`, `campaign-drivers.test.cjs` | ❌ W0 | ⬜ pending |
 | 08-02-02 | 08-02 | 1 | WORLD-01, ZOMB-01 | T-08-06 to 10 | N/A | self-test | Self-tests `campaign-drivers.test.cjs` | ❌ W0 | ⬜ pending |
 | 08-02-03 | 08-02 | 1 | WORLD-01, ZOMB-01 | T-08-06 to 10 | N/A | self-test | Self-tests `catalog.test.cjs`, `campaign-drivers.test.cjs`, `camp-drivers.test.cjs` | ❌ W0 | ⬜ pending |
@@ -294,7 +296,7 @@ E026, E057, E099 and E161 are held-out tests. Their authors write them from the 
 
 | What | Target | Plans |
 | --- | --- | --- |
-| One step with 300 zombies, 100 survivors and 500 corpses, at night and in the morning | Median at most 16 ms (U-09) | 08-01, repeated with real zombies by 08-23 |
+| One step with 300 zombies, 100 survivors and 500 corpses, at night and in the morning | Median at most 16 ms (U-09) | 08-01 and 08-43, repeated with real zombies by 08-23 |
 | One public world build at the same size, at most one per revision | Median at most 8 ms (U-14) | 08-08 |
 | Frames with many rigs, wire parts and age | Recorded, no limit | 08-13, 08-40 |
 
