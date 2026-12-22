@@ -236,4 +236,4 @@ function stances(spec) {
   return {ready, idle, idleTired, idleReady, fidgets, turn, skid, jump, land};
 }
 
-module.exports = {GRASP, IDLE, READY, STAND, stances};
+module.exports = {IDLE, STAND, stances};

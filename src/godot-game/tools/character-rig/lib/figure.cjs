@@ -343,7 +343,5 @@ function partBoxes(spec, J) {
 }
 
 module.exports = {
-  boxOf, drawArm, drawExpressions, drawHand, drawHead, drawLeg, drawTorso, handPoints, headPlace, inflate, partBoxes,
-    profile,
-  slice,
+  drawArm, drawExpressions, drawHand, drawHead, drawLeg, drawTorso, headPlace, inflate, partBoxes, profile, slice,
 };

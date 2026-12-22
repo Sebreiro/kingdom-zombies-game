@@ -213,4 +213,4 @@ function actions(spec, J) {
     pocketClose, eat, reach, carry, spit, hammer, chop, gather, sit};
 }
 
-module.exports = {FLAP, GATHER, PACK_FRONT, PACK_SWITCH, SEARCH, WORK_CONTACT, actions};
+module.exports = {GATHER, PACK_SWITCH, SEARCH, WORK_CONTACT, actions};

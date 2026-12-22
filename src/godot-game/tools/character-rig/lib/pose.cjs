@@ -126,5 +126,4 @@ function normalize(angle) {
   return value;
 }
 
-module.exports = {KEYS, RAD, SIDES, SIGNS, ankleOf, blank, footTilt, forward, normalize, offsets, point, reach, rotate,
-  sole};
+module.exports = {RAD, SIDES, SIGNS, ankleOf, blank, footTilt, forward, offsets, point, reach, rotate, sole};
