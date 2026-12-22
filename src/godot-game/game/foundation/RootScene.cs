@@ -49,15 +49,17 @@ internal sealed class RootScene : IDisposable
         Sound = SoundBuses.Open(gateway: gateway);
         _campAudio = CampAudioPlayer.Load(gateway: gateway);
         _campCues = new FoundationCampCues(root: root, gateway: gateway, copy: copy);
+        _bag = new FoundationBagWorkspace(panels: _camp, halt: _worldInput.Halt,
+                submit: open => _ = coordinator()?.SubmitBag(open: open));
         _hud = new FoundationHud(root: root, gateway: gateway, copy: copy, open: () =>
         {
-            if (_camp.Handle(command: InputWorkspaceCommand.Inventory))
+            if (_bag.Handle(command: InputWorkspaceCommand.Inventory))
             {
                 _worldInput.Refresh(popup: false);
                 _worldInput.Move();
             }
         });
-        _runMenu = new FoundationRunMenu(root: root, gateway: gateway, input: input, sound: Sound, panels: _camp,
+        _runMenu = new FoundationRunMenu(root: root, gateway: gateway, input: input, sound: Sound, panels: _bag,
                 coordinator: coordinator, leave: leave, quit: quit);
     }
 
@@ -113,8 +115,9 @@ internal sealed class RootScene : IDisposable
                 viewportWidth: viewportWidth);
         _campAudio.ObserveWork(readback: readback, local: local, parent: root);
         _campAudio.Interface(keys: _camp.Sounds.Take(), parent: root);
-        _hud.Observe(readback: readback, coordinator: coordinator, browsing: _workspace()?.CapturesWorld == true,
-                now: now, visible: _spectator.State.CanDrive, capture: _camp.CaptureReason);
+        _hud.Observe(readback: readback, coordinator: coordinator,
+                browsing: _bag.Opening || _workspace()?.CapturesWorld == true, now: now,
+                visible: _spectator.State.CanDrive, capture: _camp.CaptureReason);
         _campAudio.Observe(readback: readback, parent: root);
         _runMenu.Observe(now: now);
     }
@@ -130,6 +133,14 @@ internal sealed class RootScene : IDisposable
                 connected: _spectator.State.CanDrive && !coordinator.WaitingForHost, now: now);
         _inventory.UpdateTargetMarker(world: world);
         (double x, double y)? aim = _worldInput.Point(readback: readback, frame: _appearance?.Frame);
+        if (_bag.Observe(control: (control?.generation ?? 0, _spectator.State.CanDrive
+                && !coordinator.WaitingForHost), actor: _worldInput.Actor, elapsed: _appearance?.Frame?.Elapsed ?? 0,
+                deeds: _worldInput.Deeds, now: now))
+        {
+            _worldInput.Refresh(popup: false);
+            _worldInput.Move();
+        }
+
         FoundationView.ProjectCamera(world: world, snapshot: snapshot, bindingId: coordinator.BindingId,
                 gateway: _gateway, camera: _spectator.State.Camera);
         if (readback is not null && (readback.World.HasValue || _appearance is not null))
@@ -174,6 +185,7 @@ internal sealed class RootScene : IDisposable
     internal void Reset()
     {
         _runMenu.Reset();
+        _bag.Reset();
         _camp.Release();
         _inventory.Release();
         _hud.Hide();
@@ -197,6 +209,7 @@ internal sealed class RootScene : IDisposable
     private readonly FoundationWorldInput _worldInput;
     private readonly FoundationInventoryWorkspace _inventory;
     private readonly FoundationCampWindow _camp;
+    private readonly FoundationBagWorkspace _bag;
     private readonly CampAudioPlayer _campAudio;
     private readonly FoundationCampCues _campCues;
     private readonly FoundationHud _hud;

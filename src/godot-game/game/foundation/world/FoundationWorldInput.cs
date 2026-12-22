@@ -33,6 +33,15 @@ internal sealed class FoundationWorldInput : IDisposable
     /// <summary>Gets the running bow draw of the local survivor as of the last frame, for its path preview.</summary>
     internal LocalDraw? Draw { get; private set; }
 
+    /// <summary>
+    /// Gets how many steps, jumps, strikes and draws the player asked for. Each of them ends an opening of the bag.
+    /// </summary>
+    internal long Deeds { get; private set; }
+
+    /// <summary>Gets the controlled survivor in the last frame, or null.</summary>
+    internal EquipmentProjectionSubject? Actor => _frame?.Actors.FirstOrDefault(predicate: subject =>
+            StringComparer.Ordinal.Equals(x: subject.Id, y: _identity?.id));
+
     internal void AttachWorld(Node2D world)
     {
         _gateway.RequireThread();
@@ -46,7 +55,7 @@ internal sealed class FoundationWorldInput : IDisposable
         _root.MoveChild(childNode: _surface, toIndex: 2);
         _surface.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
         _surface.GuiInput += Click;
-        _crosshair = new FoundationCrosshair(surface: _surface, gateway: _gateway);
+        _crosshair = new FoundationCrosshair(surface: _surface, world: world, gateway: _gateway);
         _input.Clear();
     }
 
@@ -120,6 +129,19 @@ internal sealed class FoundationWorldInput : IDisposable
     }
 
     /// <summary>
+    /// Lets go of everything the player holds, as an opening window does: the survivor stops and lets its bow down. A
+    /// key that is still down works again after a new press. Returns the deeds so far.
+    /// </summary>
+    internal long Halt()
+    {
+        _gateway.RequireThread();
+        Send(request: _attack.Cancel());
+        _input.Clear();
+        Move();
+        return Deeds;
+    }
+
+    /// <summary>
     /// Sends what the held keys, the attack button and the pointer ask for now, each only when it changed. Without
     /// the world input the survivor stops and lets its bow down.
     /// </summary>
@@ -131,7 +153,7 @@ internal sealed class FoundationWorldInput : IDisposable
             return;
         }
 
-        EquipmentProjectionSubject? actor = Actor();
+        EquipmentProjectionSubject? actor = Actor;
         (decimal x, decimal y)? aim = _input.Gameplay ? Aim() : null;
         Send(request: _input.Gameplay ? _attack.Hold(held: _input.MouseHeld, aim: aim, actor: actor,
                 elapsed: _frame?.Elapsed ?? 0, now: (long)Time.GetTicksMsec()) : _attack.Cancel());
@@ -140,6 +162,7 @@ internal sealed class FoundationWorldInput : IDisposable
         if (_motion.Next(held: (_input.Direction, _input.Held(key: (int)Key.Shift), jump),
                 offset: (double?)aim?.x - actor?.At.x, fighting: fighting) is { } motion)
         {
+            Deeds += motion.direction != 0 || jump ? 1 : 0;
             _ = _coordinator()?.SubmitRunMotion(direction: motion.direction, sprint: motion.sprint, jump: jump,
                     look: motion.look);
         }
@@ -192,11 +215,11 @@ internal sealed class FoundationWorldInput : IDisposable
         _gateway.RequireThread();
         _readback = readback;
         _frame = frame;
-        EquipmentProjectionSubject? actor = Actor();
+        EquipmentProjectionSubject? actor = Actor;
         bool armed = _input.Gameplay && actor is not null && FoundationEquipmentProjection.HasBow(subject: actor);
         (double x, double y)? aim = armed && Aim() is { } point ? ((double)point.x, (double)point.y) : null;
-        _crosshair?.Show(visible: aim.HasValue);
         Draw = LocalDraw.Read(actor: actor, elapsed: frame?.Elapsed ?? 0, pointer: aim);
+        _crosshair?.Show(visible: aim.HasValue, draw: Draw, frame: frame);
         return aim;
     }
 
@@ -225,14 +248,9 @@ internal sealed class FoundationWorldInput : IDisposable
         Draw = null;
     }
 
-    private EquipmentProjectionSubject? Actor()
-    {
-        return _frame?.Actors.FirstOrDefault(predicate: subject =>
-                StringComparer.Ordinal.Equals(x: subject.Id, y: _identity?.id));
-    }
-
     private void Send((string kind, (decimal x, decimal y)? aim)? request)
     {
+        Deeds += request?.aim is null ? 0 : 1;
         if (request is ("draw", var drawn))
         {
             _ = _coordinator()?.SubmitDraw(aim: drawn);
@@ -284,7 +302,7 @@ internal sealed class FoundationWorldInput : IDisposable
                 && _input.TakeClick(world: _workspace()?.CapturesWorld != true)
                 && Aim(viewport: mouse.GlobalPosition) is { } point)
         {
-            Send(request: _attack.Press(aim: point, actor: Actor(), now: (long)Time.GetTicksMsec()));
+            Send(request: _attack.Press(aim: point, actor: Actor, now: (long)Time.GetTicksMsec()));
         }
     }
 

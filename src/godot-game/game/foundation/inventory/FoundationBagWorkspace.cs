@@ -25,13 +25,17 @@ internal sealed class FoundationBagWorkspace : IInputWorkspace
             return _panels.Handle(command: command);
         }
 
-        _halt();
+        long deeds = _halt();
         _submit(obj: true);
-        _opening.Begin(actor: _actor, deeds: _deeds, now: _now);
+        _opening.Begin(actor: _actor, deeds: deeds, now: _now);
         return true;
     }
 
-    internal FoundationBagWorkspace(IInputWorkspace panels, Action halt, Action<bool> submit)
+    /// <summary>Stands before the given panels.</summary>
+    /// <param name="panels">The windows behind the bag.</param>
+    /// <param name="halt">Lets go of everything the player holds and tells the deeds so far.</param>
+    /// <param name="submit">Asks the host to open or close the bag.</param>
+    internal FoundationBagWorkspace(IInputWorkspace panels, Func<long> halt, Action<bool> submit)
     {
         _panels = panels;
         _halt = halt;
@@ -50,7 +54,6 @@ internal sealed class FoundationBagWorkspace : IInputWorkspace
             long deeds, long now)
     {
         _actor = actor;
-        _deeds = deeds;
         _now = now;
         long epoch = control.connected ? control.epoch : 0;
         if (epoch <= 0 || epoch != _epoch)
@@ -86,11 +89,10 @@ internal sealed class FoundationBagWorkspace : IInputWorkspace
     }
 
     private readonly IInputWorkspace _panels;
-    private readonly Action _halt;
+    private readonly Func<long> _halt;
     private readonly Action<bool> _submit;
     private readonly BagOpening _opening = new();
     private EquipmentProjectionSubject? _actor;
     private long _epoch;
-    private long _deeds;
     private long _now;
 }

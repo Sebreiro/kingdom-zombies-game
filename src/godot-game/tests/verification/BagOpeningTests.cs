@@ -144,6 +144,16 @@ public sealed class BagOpeningTests
         log.ShouldBe(expected: ["halt", "bag True", "bag False"]);
     }
 
+    /// <summary>A step in the same frame before the key press is over when the opening starts.</summary>
+    [Fact]
+    public void Workspace_DeedBeforeTheKey_DoesNotCancel()
+    {
+        (FoundationBagWorkspace bag, Panels _, List<string> _) = Start(halted: 1);
+        _ = bag.Handle(command: InputWorkspaceCommand.Inventory);
+        Observe(bag: bag, actor: null, elapsed: 100, now: 1100, deeds: 1).ShouldBeFalse();
+        bag.Opening.ShouldBeTrue();
+    }
+
     /// <summary>
     /// Without a living control the key goes straight to the panels, and losing the control or the connection forgets
     /// a running opening.
@@ -180,12 +190,15 @@ public sealed class BagOpeningTests
         log.ShouldBe(expected: ["halt", "bag True", "Inventory", "bag False"]);
     }
 
-    private static (FoundationBagWorkspace bag, Panels panels, List<string> log) Start()
+    private static (FoundationBagWorkspace bag, Panels panels, List<string> log) Start(long halted = 0)
     {
         var log = new List<string>();
         var panels = new Panels(log: log);
-        var bag = new FoundationBagWorkspace(panels: panels, halt: () => log.Add(item: "halt"),
-                submit: open => log.Add(item: "bag " + open));
+        var bag = new FoundationBagWorkspace(panels: panels, halt: () =>
+        {
+            log.Add(item: "halt");
+            return halted;
+        }, submit: open => log.Add(item: "bag " + open));
         _ = Observe(bag: bag, actor: null, elapsed: 0, now: 1000);
         return (bag, panels, log);
     }
