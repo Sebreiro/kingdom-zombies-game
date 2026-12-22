@@ -12,7 +12,7 @@
       "name": "Survivor",
       "scene": {
         "path": "res://assets/characters/rig/ch01.tscn",
-        "sha256": "11a8b0352c3eb819b29bca2991116c71ffa00c1576200d83aec047532be32819"
+        "sha256": "e128a548737655193ce9efa8a6b6a85a9a0bf60c0bc3828a7d72b9cd624dc147"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch01.svg",
@@ -409,7 +409,7 @@
       "name": "Shambler",
       "scene": {
         "path": "res://assets/characters/rig/ch02.tscn",
-        "sha256": "c49a0b0e68586fd0e0a07f0f987034b6b75160d1e73cfa3fca654806a4306c6c"
+        "sha256": "851a4b5cdb84aef0280293dfda3a7be91991bfe039382faa40db1b93a5158033"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch02.svg",
@@ -806,7 +806,7 @@
       "name": "Runner",
       "scene": {
         "path": "res://assets/characters/rig/ch03.tscn",
-        "sha256": "2e9b228b3c324d50b1edda324f06b7c9557f8be34bf9c65155fb2378ede6809d"
+        "sha256": "aae9d7adb844b54c8320d40039e8cfc51f744d423ae632b1ad5c69c608b91096"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch03.svg",

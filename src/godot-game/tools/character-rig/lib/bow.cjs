@@ -3,9 +3,12 @@
 // The bow. A bow clip runs through the aim elevations from straight down to straight up, and there is one clip for
 // each stage of the draw. The game blends between neighbouring stages, so the hand stays on the string all the way.
 //
-// The arrow lies on the line from the jaw to the bow hand. The bow arm holds the grip on that line, the string hand
-// travels along it to the jaw, and its elbow goes from low in front of the chest to high behind the shoulder. Seen from
-// the side the upper arm of the string hand points at the viewer half way, so it is drawn shorter there.
+// The arrow lies on the line from the chin to the bow hand. The bow arm holds the grip on that line, the string hand
+// travels along it to the chin, and its elbow goes from low in front of the chest to high behind the shoulder. Seen
+// from the side the upper arm of the string hand points at the viewer half way, so it is drawn shorter there.
+//
+// The host lets every arrow go at one point, RELEASE above the feet, whatever the elevation. The archer shifts its hips
+// until the arrow line runs through that point, so an arrow leaves the drawn bow along the line it lay on.
 
 const {RAD, SIDES, blank} = require('./pose.cjs');
 const {curve} = require('./keys.cjs');
@@ -14,6 +17,9 @@ const {GRIP} = require('./solve.cjs');
 // How far the string stands behind the grip at rest and at full draw.
 const BRACE = 20;
 const DRAW = 92;
+// The height of the host's release point above the feet, 1.6 u, and the furthest the hips go for it.
+const RELEASE = 204.8;
+const FURTHEST = 20;
 // Bow clips cover aim elevations from -AIM_LIMIT to AIM_LIMIT degrees across their length.
 const AIM_LIMIT = 90;
 // The drawn stages: clip name and drawn share.
@@ -55,6 +61,23 @@ function bowPoses(spec, solver) {
     pose.turn = pose.twist * 0.3;
     return pose;
   };
+
+  // The trunk with the hips where the arrow line runs through the release point, and the anchor on that line.
+  function stance(elevation, drawn, side) {
+    const authored = trunk(elevation, drawn, side);
+    const line = toward(90 + elevation);
+    const base = [authored.hipsX, authored.hipsY];
+    let shift = 0;
+    for (let pass = 0; ; pass++) {
+      const pose = solver.solve(authored);
+      const anchor = solver.forward(pose).point('Head', [14 * k, 4 * k]);
+      if (pass === 6) return {pose, anchor};
+      // How far the release point lies below the line.
+      const off = (line[0] * (-RELEASE - anchor[1]) - line[1] * (0 - anchor[0])) / scale;
+      shift = Math.max(-FURTHEST, Math.min(FURTHEST, shift + off));
+      [authored.hipsX, authored.hipsY] = add(base, [-line[1], line[0]], shift);
+    }
+  }
 
   // The bow arm: the grip lies on the arrow line, ahead of the anchor by the draw length or as far as the arm goes.
   function bowArm(pose, side, elevation, anchor) {
@@ -114,8 +137,7 @@ function bowPoses(spec, solver) {
     const other = side === 'F' ? 'B' : 'F';
     const result = [];
     for (const [, drawn] of STAGES) {
-      const pose = solver.solve(trunk(elevation, drawn, side));
-      const anchor = solver.forward(pose).point('Head', [13 * k, 0]);
+      const {pose, anchor} = stance(elevation, drawn, side);
       const {grip, line, pull} = bowArm(pose, side, elevation, anchor);
       const string = BRACE * scale + (pull - BRACE * scale) * drawn;
       pose['nock' + side] = string / scale;
@@ -135,4 +157,4 @@ function bowPoses(spec, solver) {
   return clips;
 }
 
-module.exports = {AIM_LIMIT, BRACE, DRAW, STAGES, STEPS, bowPoses};
+module.exports = {AIM_LIMIT, BRACE, DRAW, RELEASE, STAGES, STEPS, bowPoses};

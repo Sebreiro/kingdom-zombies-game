@@ -6,9 +6,11 @@ const path = require('node:path');
 const test = require('node:test');
 const {RESOURCE_DIR, outputs} = require('./generate.cjs');
 const {BODIES: SPECS, joints} = require('./lib/bodies.cjs');
+const {AIM_LIMIT, RELEASE} = require('./lib/bow.cjs');
 const {FULL, STRIKES, UPPER, facts, library} = require('./lib/clips.cjs');
 const {sole} = require('./lib/pose.cjs');
 const {skeleton} = require('./lib/rig.cjs');
+const {GRIP} = require('./lib/solve.cjs');
 const {LOCO} = require('./lib/tree.cjs');
 
 const GAME = path.resolve(__dirname, '..', '..', 'game');
@@ -209,6 +211,26 @@ test('the two hands strike differently and a straight blow lands at the contact 
     }
   }
   assert.equal(new Set(STRIKES).size, 16);
+});
+
+test('the arrow line of a drawn bow runs through the point where the host lets the arrow go', () => {
+  const [{clips, solver}] = motion;
+  for (const [hand, name] of [['front', 'Front'], ['back', 'Back']]) {
+    for (const stage of ['hold', 'draw_2', 'drawn']) {
+      const {samples} = clipOf({clips}, 'bow_' + stage + '_' + hand);
+      for (let elevation = -45; elevation <= 60; elevation += 2.5) {
+        // Between two keys the game turns every joint evenly.
+        const place = (elevation + AIM_LIMIT) / (2 * AIM_LIMIT) * (samples.length - 1);
+        const [low, high] = [samples[Math.floor(place)].pose, samples[Math.ceil(place)].pose];
+        const pose = Object.fromEntries(Object.entries(low).map(([key, value]) => [key, typeof value === 'number'
+          ? value + (high[key] - value) * (place % 1) : value]));
+        const [x, y] = solver.forward(pose).point('Hand' + name, GRIP.map((value) => value * solver.scale));
+        const angle = elevation * Math.PI / 180;
+        const off = x * Math.sin(angle) + (y + RELEASE) * Math.cos(angle);
+        assert.ok(Math.abs(off) < 2, stage + ' ' + hand + ' at ' + elevation + ' misses by ' + off.toFixed(1));
+      }
+    }
+  }
 });
 
 test('opening the pack brings it from the back to the front of the body', () => {

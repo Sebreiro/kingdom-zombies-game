@@ -68,7 +68,14 @@ internal sealed class RigActor : IDisposable
     internal void Show(RigFrame frame)
     {
         _gateway.RequireThread();
-        _rig.Scale = new Vector2(x: frame.Facing * (float)frame.Width * WorldScale, y: WorldScale);
+        float side = frame.Facing * (float)frame.Width * WorldScale;
+        if (!_side.Equals(obj: side))
+        {
+            // A new scale reaches every layer below, so an unchanged one is not set again.
+            _side = side;
+            _rig.Scale = new Vector2(x: side, y: WorldScale);
+        }
+
         float screen = _rig.GetGlobalTransformWithCanvas().Origin.X;
         if (screen < -ViewMargin || screen > _rig.GetViewportRect().Size.X + ViewMargin)
         {
@@ -79,7 +86,7 @@ internal sealed class RigActor : IDisposable
         Request(node: _fidgetRequest, input: frame.Fidget, current: ref _fidget);
         _tree.Set(property: _seeks[frame.Loco], value: (float)frame.LocoSeek);
         Act(frame: frame);
-        double[] blends = [frame.IdleBlend, frame.GaitBlend, frame.UpperMix, frame.FullMix, frame.BowDraw,
+        ReadOnlySpan<double> blends = [frame.IdleBlend, frame.GaitBlend, frame.UpperMix, frame.FullMix, frame.BowDraw,
             frame.BowDraw, frame.BowDraw, frame.BowDraw, frame.Lean, frame.Tired, frame.Flinch];
         for (int index = 0; index < blends.Length; index++)
         {
@@ -139,6 +146,7 @@ internal sealed class RigActor : IDisposable
     private readonly Node2D _head;
     private readonly RigLayers _layers;
     private readonly float[] _shown = [.. Enumerable.Repeat(element: float.NaN, count: _blends.Length)];
+    private float _side = WorldScale;
     private float _headSide = 1;
     private string? _loco;
     private string? _fidget;
