@@ -49,7 +49,7 @@ internal sealed class InventoryPaneBags
         }
 
         if (_model.OpenBag(item: item, parent: parent, external: external, source: _layout.From(rect: source),
-                bounds: _layout.Bounds()) is not null)
+                bounds: _owner.PaneScreen.Frames.WindowLimit) is not null)
         {
             _owner.Dirty = true;
             RefreshWindows();
@@ -59,11 +59,29 @@ internal sealed class InventoryPaneBags
     internal void MoveBag(long id, Vector2 point)
     {
         _gateway.RequireThread();
-        InventoryModelRect bounds = _layout.Bounds();
-        if (_model.MoveBag(id: id, x: (int)point.X, y: (int)point.Y, bounds: bounds) is { } moved
+        if (_model.MoveBag(id: id, x: (int)point.X, y: (int)point.Y,
+                bounds: _owner.PaneScreen.Frames.WindowLimit) is { } moved
                 && _bagPanels.TryGetValue(key: id, value: out Control? panel))
         {
-            _layout.Put(control: panel, frame: InventoryPaneLayout.Local(frame: moved.Frame, origin: bounds));
+            _layout.Put(control: panel, frame: moved.Frame);
+        }
+    }
+
+    /// <summary>
+    /// Limits the bag windows and the item menu to an area. When the area changes with the window size, every open bag
+    /// window moves back inside it.
+    /// </summary>
+    internal void KeepInside(InventoryModelRect limit)
+    {
+        if (_model.Limit == limit)
+        {
+            return;
+        }
+
+        _model.Limit = limit;
+        foreach (InventoryModelWindow window in _model.Windows.ToArray())
+        {
+            _ = _model.MoveBag(id: window.Item.Id, x: window.Frame.X, y: window.Frame.Y, bounds: limit);
         }
     }
 
@@ -160,7 +178,7 @@ internal sealed class InventoryPaneBags
             return;
         }
 
-        InventoryModelRect frame = InventoryPaneLayout.Local(frame: window.Frame, origin: _layout.Bounds());
+        InventoryModelRect frame = window.Frame;
         Control panel = _layout.Surface(parent: _owner.Content, name: "Bag_" + window.Item.Id.ToString(
                 provider: CultureInfo.InvariantCulture), frame: frame, opacity: 0.88f);
         panel.ZIndex = 2;

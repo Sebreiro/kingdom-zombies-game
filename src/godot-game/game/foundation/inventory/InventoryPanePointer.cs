@@ -55,7 +55,7 @@ internal sealed class InventoryPanePointer
             _previewGlyph = _layout.TextLine(parent: _preview, text: "");
             _previewGlyph.AddThemeFontSizeOverride(name: "font_size", fontSize: 22);
         }
-        int pitch = FoundationInventoryGrid.Pitch;
+        int pitch = InventoryScreenFrames.Pitch;
         InventoryModelRect area = placement.Area ?? new InventoryModelRect(x: 0, y: 0, width: drag.Width,
                 height: drag.Height);
         _preview.Position = origin + new Vector2(x: area.X * pitch, y: area.Y * pitch);
@@ -249,8 +249,8 @@ internal sealed class InventoryPanePointer
         }
 
         Vector2 offset = point - box.Position;
-        int x = (int)(offset.X / FoundationInventoryGrid.Pitch);
-        int y = (int)(offset.Y / FoundationInventoryGrid.Pitch);
+        int x = (int)(offset.X / InventoryScreenFrames.Pitch);
+        int y = (int)(offset.Y / InventoryScreenFrames.Pitch);
         return (_model.CheckGrid(grid: grid, x: x, y: y), box.Position);
     }
 

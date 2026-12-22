@@ -7,7 +7,7 @@ namespace KingdomZombies.Foundation.Style;
 /// <summary>
 /// Adds ready controls for the painted parts of the "Last camp" style. They are decoration only: they take no mouse
 /// input and no focus, and none of them is a <c>Panel</c>, so they never count as the panel around a button. The parent
-/// must have the theme of the style.
+/// must have the theme of the style. <see cref="AddScreen"/> is the one exception: it adds the panel for the controls.
 /// </summary>
 internal sealed class StyleDecor
 {
@@ -27,6 +27,20 @@ internal sealed class StyleDecor
         parent.AddChild(node: backdrop);
         backdrop.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
         return backdrop;
+    }
+
+    /// <summary>
+    /// Adds the panel that holds the controls of a full-screen layer. It draws nothing, fills its parent and stops the
+    /// mouse, so a control in it has the same place inside the panel and on the screen.
+    /// </summary>
+    internal Panel AddScreen(Control parent, string name)
+    {
+        _gateway.RequireThread();
+        var screen = new Panel { Name = name, MouseFilter = Control.MouseFilterEnum.Stop };
+        screen.AddThemeStyleboxOverride(name: "panel", stylebox: new StyleBoxEmpty());
+        parent.AddChild(node: screen);
+        screen.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
+        return screen;
     }
 
     /// <summary>Adds a rusted steel panel, with a blood splash in its lower right corner if asked.</summary>

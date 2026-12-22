@@ -135,6 +135,9 @@ internal sealed class InventoryPaneTarget
         return value.ToString(provider: CultureInfo.InvariantCulture);
     }
 
+    /// <summary>Just below the full-screen layer (50), so the marker stays in the world behind the backdrop.</summary>
+    private const int MarkerLayer = 49;
+
     private readonly FoundationInventoryWorkspace _owner;
     private readonly MainThreadGateway _gateway;
     private readonly FoundationInventoryInteraction _model;
@@ -207,7 +210,7 @@ internal sealed class InventoryPaneTarget
             Polygon = [new Vector2(x: -9, y: -17), new Vector2(x: 0, y: -12),
                 new Vector2(x: 9, y: -17), new Vector2(x: 0, y: -7)],
             Color = new Color(r: 0.941f, g: 0.769f, b: 0.416f),
-            ZIndex = 56,
+            ZIndex = MarkerLayer,
         };
     }
 }

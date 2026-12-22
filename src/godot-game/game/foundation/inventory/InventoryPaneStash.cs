@@ -32,13 +32,12 @@ internal sealed class InventoryPaneStash
     internal void DrawNearbyContents(FoundationRunView view, Control parent)
     {
         string kind = InventoryReadback.ExternalTarget(header: view.Header).kind;
-        int top = kind is "Stash" ? 132 : 87;
         JsonElement itemCount = view.Header.GetProperty(propertyName: "ItemCount");
         int itemsCount = itemCount.ValueKind == JsonValueKind.Number ? itemCount.GetInt32() : 0;
         const int Size = FoundationSession.ExternalItemsPageSize;
         int pages = itemsCount == 0 ? 1 : 1 + (itemsCount - 1) / Size;
-        VBoxContainer rows = _layout.ScrollFlow(parent: parent, name: "NearbyStorage", at: new InventoryModelRect(
-                x: InventoryPaneNearby.NearbyLeft + 16, y: top, width: 414, height: (pages > 1 ? 407 : 458) - top));
+        VBoxContainer rows = _layout.ScrollFlow(parent: parent, name: "NearbyStorage",
+                at: _owner.PaneScreen.Frames.NearbyArea(stash: kind is "Stash"));
         if (kind is "Stash")
         {
             DrawPager(parent: parent, view: view);
@@ -70,9 +69,6 @@ internal sealed class InventoryPaneStash
         }
     }
 
-    private const int PagerTop = 90;
-    private const int PagerHeight = 40;
-
     private readonly FoundationInventoryWorkspace _owner;
     private readonly MainThreadGateway _gateway;
     private readonly Func<FoundationCoordinator?> _coordinator;
@@ -95,9 +91,10 @@ internal sealed class InventoryPaneStash
         _gateway.RequireThread();
         int page = view.Header.GetProperty(propertyName: "Page").GetInt32();
         int total = view.Header.GetProperty(propertyName: "PageCount").GetInt32();
-        const int Left = InventoryPaneNearby.NearbyLeft + 16;
+        InventoryModelRect row = _owner.PaneScreen.Frames.Pager(stash: true);
+        InventoryModelRect start = row with { Width = 0, Height = 0 };
         Button previous = _layout.ButtonAt(parent: parent, name: "PreviousStashPage", text: "Previous",
-                at: new InventoryModelRect(x: Left, y: PagerTop, width: 0, height: 0),
+                at: start,
                 action: () => Browse(text: InventoryPaneTarget.Count(value: page - 1), view: view));
         previous.Disabled = page <= 1 || _external.ExternalPending;
         var input = new LineEdit
@@ -113,13 +110,14 @@ internal sealed class InventoryPaneStash
         parent.AddChild(node: input);
         input.TextSubmitted += text => Browse(text: text, view: view);
         Label of = _layout.Caption(parent: parent, text: "of " + InventoryPaneTarget.Count(value: total),
-                height: PagerHeight);
+                height: row.Height);
+        of.Name = "StashPageCount";
         Button go = _layout.ButtonAt(parent: parent, name: "GoToStashPage", text: "Go to page",
-                at: new InventoryModelRect(x: Left, y: PagerTop, width: 0, height: 0),
+                at: start,
                 action: () => BrowseEntry(input: input, view: view));
         go.Disabled = _external.ExternalPending;
         Button next = _layout.ButtonAt(parent: parent, name: "NextStashPage", text: "Next",
-                at: new InventoryModelRect(x: Left, y: PagerTop, width: 0, height: 0),
+                at: start,
                 action: () => Browse(text: InventoryPaneTarget.Count(value: page + 1), view: view));
         next.Disabled = page >= total || _external.ExternalPending;
         foreach (Button button in new[] { previous, go, next })
@@ -127,10 +125,10 @@ internal sealed class InventoryPaneStash
             _layout.Compact(button: button);
         }
 
-        _layout.Flow(left: Left, top: PagerTop, height: PagerHeight, controls: [previous, input, of, go]);
-        _layout.Flow(left: Left + InventoryPaneNearby.NearbyWidth
+        _layout.Flow(left: row.X, top: row.Y, height: row.Height, controls: [previous, input, of, go]);
+        _layout.Flow(left: row.X + row.Width
                 - Math.Max(val1: next.Size.X, val2: next.GetCombinedMinimumSize().X),
-                top: PagerTop, height: PagerHeight, controls: [next]);
+                top: row.Y, height: row.Height, controls: [next]);
     }
 
     private void BrowseEntry(LineEdit input, FoundationRunView view)

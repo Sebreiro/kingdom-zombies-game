@@ -9,8 +9,6 @@ namespace KingdomZombies.Foundation.Inventory;
 /// <summary>Renders the same cell and item controls in carried, stash and nested windows.</summary>
 internal sealed class FoundationInventoryGrid
 {
-    internal const int Pitch = 32;
-
     internal FoundationInventoryGrid(MainThreadGateway gateway, FoundationInventoryArt art)
     {
         _gateway = gateway;
@@ -126,6 +124,8 @@ internal sealed class FoundationInventoryGrid
         _focusedDetails = null;
         _focusedItem = null;
     }
+
+    private const int Pitch = InventoryScreenFrames.Pitch;
 
     private readonly MainThreadGateway _gateway;
     private readonly FoundationInventoryArt _art;

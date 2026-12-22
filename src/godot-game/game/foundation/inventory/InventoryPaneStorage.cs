@@ -17,12 +17,10 @@ namespace KingdomZombies.Foundation.Inventory;
 internal sealed class InventoryPaneStorage
 {
     internal InventoryPaneStorage(FoundationInventoryWorkspace owner, MainThreadGateway gateway,
-            FoundationInventoryInteraction model, InventoryPaneLayout layout, InventoryPanePointer pointer,
-            InventoryPaneBags bags)
+            InventoryPaneLayout layout, InventoryPanePointer pointer, InventoryPaneBags bags)
     {
         _owner = owner;
         _gateway = gateway;
-        _model = model;
         _layout = layout;
         _pointer = pointer;
         _bags = bags;
@@ -36,26 +34,20 @@ internal sealed class InventoryPaneStorage
             return null;
         }
 
-        _layout.LabelAt(parent: _owner.Content, text: "Equipment",
-                at: new InventoryModelRect(x: 16, y: 4, width: 300, height: 36), heading: true);
-        _owner.Content.AddChild(node: _owner.Art.Silhouette(position: new Vector2(x: 120, y: 78),
-                size: new Vector2(x: 80, y: 280)));
+        InventoryScreenFrames frames = _owner.PaneScreen.Frames;
+        _owner.PaneScreen.Heading(parent: _owner.Content, panel: frames.Equipment, name: "Equipment",
+                title: _owner.PaneScreen.PlayerName(), note: "Equipment");
+        InventoryModelRect figure = frames.Figure;
+        _owner.Content.AddChild(node: _owner.Art.Silhouette(position: new Vector2(x: figure.X, y: figure.Y),
+                size: new Vector2(x: figure.Width, y: figure.Height)));
         ImmutableArray<InventoryModelItem> equipment = Items(view: _owner.Own);
-        Font font = _owner.Art.Theme.DefaultFont;
-        int[] tops = [InventoryPaneLayout.EquipmentTop, InventoryPaneLayout.EquipmentTop];
         Button? first = null;
-        for (int index = 0; index < FoundationInventoryInteraction.Slots.Length; index++)
+        foreach (string slot in FoundationInventoryInteraction.Slots)
         {
-            string slot = FoundationInventoryInteraction.Slots[index];
             InventoryModelItem? item = equipment.FirstOrDefault(predicate: entry =>
                     StringComparer.Ordinal.Equals(x: entry.Location.Slot, y: slot));
-            int column = index < 6 ? 0 : 1;
-            InventoryModelRect rect = InventoryPaneLayout.EquipmentFrame(column: column, top: tops[column],
-                    wrapped: font.GetStringSize(text: SlotName(slot: slot),
-                            fontSize: InventoryPaneLayout.SlotFontSize).X > InventoryPaneLayout.EquipmentWidth - 8);
-            tops[column] = rect.Y + rect.Height + 4;
             Button button = DrawSlot(parent: _owner.Content, slot: slot, item: item, owner: _owner.OwnerId,
-                    kind: "equipment", token: 0, frame: rect);
+                    kind: "equipment", token: 0, frame: frames.Slot(slot: slot));
             first ??= button;
         }
 
@@ -71,23 +63,14 @@ internal sealed class InventoryPaneStorage
             return;
         }
 
-        int width = _model.External ? 416 : _layout.Bounds().Width - 348;
-        const int Left = 336;
-        if (_owner.CampMode)
-        {
-            _ = _layout.BoundedHeading(parent: _owner.Content, text: "Carried storage", left: Left, top: 4,
-                    limit: Left + width);
-        }
-        else
-        {
-            _layout.LabelAt(parent: _owner.Content, text: "Carried storage",
-                    at: new InventoryModelRect(x: Left, y: 4, width: width, height: 36), heading: true);
-        }
-
-        VBoxContainer content = _layout.ScrollFlow(parent: _owner.Content, name: "CarriedStorage",
-                at: new InventoryModelRect(x: Left, y: 50, width: width, height: 400));
+        InventoryScreenFrames frames = _owner.PaneScreen.Frames;
         InventoryModelItem[] storage = [.. Items(view: _owner.Own)
                 .Where(predicate: item => item.StorageWidth.HasValue)];
+        _owner.PaneScreen.Heading(parent: _owner.Content, panel: frames.Carried, name: "Carried",
+                title: "Carried storage", note: InventoryPaneTarget.Count(value: storage.Length)
+                        + (storage.Length == 1 ? " storage" : " storages"));
+        VBoxContainer content = _layout.ScrollFlow(parent: _owner.Content, name: "CarriedStorage",
+                at: frames.CarriedArea);
         if (storage.Length == 0)
         {
             _layout.TextLine(parent: content,
@@ -218,7 +201,6 @@ internal sealed class InventoryPaneStorage
 
     private readonly FoundationInventoryWorkspace _owner;
     private readonly MainThreadGateway _gateway;
-    private readonly FoundationInventoryInteraction _model;
     private readonly InventoryPaneLayout _layout;
     private readonly InventoryPanePointer _pointer;
     private readonly InventoryPaneBags _bags;
@@ -231,6 +213,10 @@ internal sealed class InventoryPaneStorage
             return;
         }
 
+        Label label = _layout.Caption(parent: _owner.Content, text: "Quick", height: 0);
+        label.Name = "QuickLabel";
+        label.ThemeTypeVariation = "QuietLabel";
+        _layout.Put(control: label, frame: _owner.PaneScreen.Frames.QuickLabel);
         JsonElement? header = _owner.Own?.Header;
         for (int slot = 1; slot <= 4; slot++)
         {
@@ -246,8 +232,7 @@ internal sealed class InventoryPaneStorage
                 TooltipText = reference.ValueKind == JsonValueKind.Object
                         ? "Slot " + title + " assigned" : "Slot " + title + " empty. Drag carried food here.",
             };
-            _layout.Put(control: button, frame: new InventoryModelRect(x: 16 + (slot - 1) * 58, y: 464,
-                    width: 52, height: 46));
+            _layout.Put(control: button, frame: _owner.PaneScreen.Frames.QuickSlot(number: slot));
             _owner.Content.AddChild(node: button);
             _pointer.Targets.Add(item: new InventoryPaneTargetRegion(control: button, clip: null, grid: null,
                     slot: null, owner: "", kind: "", occupied: null, token: 0, quick: slot));

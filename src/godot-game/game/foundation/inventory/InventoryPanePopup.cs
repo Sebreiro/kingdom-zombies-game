@@ -7,17 +7,16 @@ namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
 /// The item menu and the notice of the inventory workspace: the option list that opens beside an item, kept inside the
-/// workspace bounds, and the one label the workspace raises for two seconds.
+/// panel area, and the one label the workspace raises for two seconds.
 /// </summary>
 internal sealed class InventoryPanePopup
 {
     internal InventoryPanePopup(FoundationInventoryWorkspace owner, MainThreadGateway gateway, Control root,
-            FoundationInventoryInteraction model, InventoryPaneLayout layout)
+            InventoryPaneLayout layout)
     {
         _owner = owner;
         _gateway = gateway;
         _root = root;
-        _model = model;
         _layout = layout;
     }
 
@@ -42,7 +41,7 @@ internal sealed class InventoryPanePopup
     {
         _gateway.RequireThread();
         Control parent = _owner.Layer ?? throw new InvalidOperationException(message: "INVENTORY_LAYER");
-        InventoryModelRect bounds = _model.Limit ?? _layout.Bounds();
+        InventoryModelRect bounds = _owner.PaneScreen.Frames.WindowLimit;
         int left = Math.Clamp(value: (int)source.End.X + 6, min: bounds.X,
                 max: Math.Max(val1: bounds.X, val2: bounds.X + bounds.Width - 278));
         int top = Math.Clamp(value: (int)source.Position.Y, min: bounds.Y,
@@ -95,7 +94,6 @@ internal sealed class InventoryPanePopup
     private readonly FoundationInventoryWorkspace _owner;
     private readonly MainThreadGateway _gateway;
     private readonly Control _root;
-    private readonly FoundationInventoryInteraction _model;
     private readonly InventoryPaneLayout _layout;
     private Label? _notice;
     private ulong _noticeUntil;
