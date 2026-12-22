@@ -1,9 +1,9 @@
 using System.Threading.Tasks;
-using KingdomZombies.Phase1.Tests.Verification;
+using KingdomZombies.Verification.Tests.Verification;
 using Microsoft.CodeAnalysis;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests.Analyzers;
+namespace KingdomZombies.Verification.Tests.Analyzers;
 
 /// <summary>
 /// In-memory proofs of SCR0002: a <c>//</c>, <c>/* */</c> or <c>///</c> comment between a member body's braces

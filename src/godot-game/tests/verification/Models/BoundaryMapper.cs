@@ -1,4 +1,4 @@
-namespace KingdomZombies.Phase1.Tests.Models;
+namespace KingdomZombies.Verification.Tests.Models;
 /// <summary>Supplies explicit constructor mapping between the declared structural proof models.</summary>
 internal static class BoundaryMapper
 {

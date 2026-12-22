@@ -5,13 +5,13 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
-using KingdomZombies.Phase1.Tests.Verification;
+using KingdomZombies.Verification.Tests.Verification;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Checks declared numeric units and exact source thresholds without rounding or parser overflow.</summary>
 [Trait("Group", "rules")]
 public sealed class ThresholdTests

@@ -16,8 +16,8 @@ internal static class RootObservation
 {
     internal static string? Request(FoundationCoordinator? coordinator, bool capturing)
     {
-        string? nonce = System.Environment.GetEnvironmentVariable(variable: "PHASE2_NONCE");
-        string? output = System.Environment.GetEnvironmentVariable(variable: "PHASE2_OUTPUT");
+        string? nonce = System.Environment.GetEnvironmentVariable(variable: "KZ_SOLO_NONCE");
+        string? output = System.Environment.GetEnvironmentVariable(variable: "KZ_SOLO_OUTPUT");
         if (nonce is null || output is null || capturing)
         {
             return null;
@@ -57,7 +57,7 @@ internal static class RootObservation
             FoundationCoordinator? coordinator, long inputEvents, int direction)
     {
         gateway.RequireThread();
-        string output = System.Environment.GetEnvironmentVariable(variable: "PHASE2_OUTPUT")
+        string output = System.Environment.GetEnvironmentVariable(variable: "KZ_SOLO_OUTPUT")
                 ?? throw new InvalidOperationException(message: "OBSERVATION_OUTPUT");
         using Image image = root.GetViewport().GetTexture().GetImage();
         Error result = image.SavePng(path: Path.Combine(path1: output, path2: checkpoint + ".png"));
@@ -70,7 +70,7 @@ internal static class RootObservation
         File.WriteAllText(path: observation + ".tmp", contents:
                 JsonSerializer.Serialize(value: new
                 {
-                    nonce = System.Environment.GetEnvironmentVariable(variable: "PHASE2_NONCE"),
+                    nonce = System.Environment.GetEnvironmentVariable(variable: "KZ_SOLO_NONCE"),
                     checkpoint,
                     actors = root.GetTree().GetNodesInGroup(group: "foundation-actor").Count,
                     actor = coordinator?.LocalActor,

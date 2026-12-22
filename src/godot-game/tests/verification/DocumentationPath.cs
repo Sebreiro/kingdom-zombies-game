@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Decodes local URLs strictly without Unicode normalization or filesystem-dependent casing.</summary>
 internal static class DocumentationPath
 {

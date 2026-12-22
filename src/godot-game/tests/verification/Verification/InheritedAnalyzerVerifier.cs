@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 
-namespace KingdomZombies.Phase1.Tests.Verification;
+namespace KingdomZombies.Verification.Tests.Verification;
 /// <summary>Runs captured markup subjects against the built analyzer assembly with exact diagnostic spans.</summary>
 internal static class InheritedAnalyzerVerifier
 {

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Resolves the declared Markdown link convention to exact inventory paths and unique anchors.</summary>
 internal static class DocumentationLinks
 {

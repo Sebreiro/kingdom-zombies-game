@@ -14,7 +14,7 @@ The exact baseline is [toolchain.json](../../src/godot-game/tools/verification/t
 | C# / target | 14.0 / net10.0 | Explicit project declarations; compiler `5.9.0-1.26529.119 (2ab2854867733112c84ac12c4273d7970ac3afdf)` comes from SDK 10.0.404 |
 | Local coverage tool | 18.12.0 | [Microsoft dotnet-coverage](https://www.nuget.org/packages/dotnet-coverage/18.12.0), pinned in the repository tool manifest; collection is proved in a later plan |
 | PowerShell, x64 | 7.6.9 | The [shared Python and PowerShell](#shared-python-and-powershell) install. The Phase 4 `content.native-permissions` check runs its test discovery through it, or through `pwsh` on `PATH` when the shared install is absent, and fails with `spawn pwsh ENOENT` without either |
-| CPython, x64 | 3.12.14 | Runs the asset-pipeline image checks on the published game assets, from the [shared Python and PowerShell](#shared-python-and-powershell) install. [python.json](../../src/godot-game/tools/asset-pipeline/python.json) pins the build, the executable, `python312.dll` and Pillow 13.0.0, and every launch verifies them. Set `KZ_PHASE4_PYTHON` when the same build is installed elsewhere |
+| CPython, x64 | 3.12.14 | Runs the asset-pipeline image checks on the published game assets, from the [shared Python and PowerShell](#shared-python-and-powershell) install. [python.json](../../src/godot-game/tools/asset-pipeline/python.json) pins the build, the executable, `python312.dll` and Pillow 13.0.0, and every launch verifies them. Set `KZ_PYTHON` when the same build is installed elsewhere |
 
 The installed SDK is a prerequisite. [global.json](../../src/godot-game/global.json) disables SDK roll-forward and prerelease selection. The bootstrap checks actual Node, SDK, compiler, engine version and managed runtime identities instead of treating declarations as proof. Roslyn NuGet development packages have separate version numbers; they are not the SDK compiler version.
 
@@ -33,7 +33,7 @@ Install the Godot 4.7.2 .NET build once per machine, outside the repository. No 
 
 ### Export templates
 
-The release-build checks (`phase06.packaged`, `export.portability` and `export.hub-consumer`) export the game, so they need the Godot 4.7.2 .NET export templates. Download them once per repository, on Windows x64:
+The release-build checks (`survivors.packaged`, `export.portability` and `export.hub-consumer`) export the game, so they need the Godot 4.7.2 .NET export templates. Download them once per repository, on Windows x64:
 
 1. Download [Godot_v4.7.2-stable_mono_export_templates.tpz](https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_mono_export_templates.tpz) from the official release (about 1.2 GB).
 2. Put it in the main checkout's shared local folder as `.local/downloads/export-templates/Godot_v4.7.2-stable_mono_export_templates.tpz`. With `KZ_SHARED_LOCAL` set, use `downloads/export-templates/` inside that folder.

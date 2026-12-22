@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Checks required decision structure and exact linkage separately from qualitative accuracy review.</summary>
 internal static class DocumentationDecisions
 {

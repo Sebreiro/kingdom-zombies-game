@@ -1,7 +1,7 @@
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Exercises exact toolchain declarations and observed identities with deliberate incompatible
 /// controls.</summary>
 [Trait("Group", "pins")]

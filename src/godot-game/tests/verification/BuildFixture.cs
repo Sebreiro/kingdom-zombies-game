@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 using KingdomZombies.Core.Session;
 using Shouldly;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Copies the real Core consumer and owned analyzer inputs for isolated compiler controls.</summary>
 internal sealed class BuildFixture
 {
@@ -56,7 +56,7 @@ internal sealed class BuildFixture
         }
 
         string relativeProject = game ? "src/godot-game/game/KingdomZombies.csproj"
-                : tests ? "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj"
+                : tests ? "src/godot-game/tests/verification/KingdomZombies.Verification.Tests.csproj"
                         : "src/godot-game/core/KingdomZombies.Core.csproj";
         _project = Path.Combine(path1: _directory, path2: relativeProject);
         string subject = game ? "src/godot-game/game/Subject.cs"

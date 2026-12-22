@@ -55,7 +55,7 @@ internal sealed class DataTextSupport
     private static void SupportCatalog(JsonElement catalog)
     {
         DataTextJson.Require(valid: catalog.GetProperty(propertyName: "schemaVersion").GetInt32() == 1
-                && DataTextJson.Text(value: catalog, key: "id") is "phase4-fixture-catalog",
+                && DataTextJson.Text(value: catalog, key: "id") is "asset-fixture-catalog",
                 reason: "delivery fixture catalog schemaVersion/id");
         foreach ((string key, int count) in new (string, int)[] { ("heldout", 34), ("backstops", 70),
                 ("acceptance", 24), ("decisions", 32), ("judgments", 4), ("fixtures", 9) })

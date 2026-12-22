@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using KingdomZombies.Multiplayer.Abstractions;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Supplies a detached identity result independently from discovery and transport providers.</summary>
 internal sealed class FoundationIdentityReplacement : IIdentityService

@@ -4,7 +4,7 @@ using System.Linq;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>
 /// Proves the path-free runtime source lookup on a temporary tree: files are found in any subfolder, every part of
 /// a type is returned, build output is skipped and unknown or ambiguous names fail loudly instead of reading nothing.

@@ -34,24 +34,24 @@
     {
       "id": "file.07a922775910e09a6967",
       "path": "docs/content/windows-inspection.md",
-      "bytes": 2524,
-      "sha256": "115f7643deefc8e7d1cc753b1779b92f61435b4c35e4814c911186a2fe5b4e4d",
+      "bytes": 2517,
+      "sha256": "df30343d699c61072b4f6dd684733e106643adc2864a90b4a02ce4a34debab48",
       "version": 1,
       "role": "source-support"
     },
     {
       "id": "file.267d91188d213c3b987d",
       "path": "production/phase4/export-profile.json",
-      "bytes": 4247,
-      "sha256": "2a79f0e2cce5c7ada5c277332a0ab8edf046331615d3396a9f454fcac710b95f",
+      "bytes": 4240,
+      "sha256": "6dc2f3d715183498c5157bb1bfc3031c7a1a25fe5ed9ca53ee4d14c4f1d2c068",
       "version": 1,
       "role": "authoring"
     },
     {
       "id": "file.c8ebe22f7f73aa206d27",
       "path": "production/phase4/export-toolchain.json",
-      "bytes": 1366,
-      "sha256": "8bf60b00b0d92dca0ec42b5c73051ab21a4608b24af20db03014f2097eefe114",
+      "bytes": 1359,
+      "sha256": "eedaac87691246dc2c205d4e222d90bf1065030c6e4416284a42ae1cd4a195de",
       "version": 1,
       "role": "authoring"
     },
@@ -970,8 +970,8 @@
     {
       "id": "file.57335174ea304c11b999",
       "path": "src/godot-game/docs/README.md",
-      "bytes": 2679,
-      "sha256": "21796f13ace20ced7f079a7f9802ee98757e13dafd9609143f9e1cfb775719ea",
+      "bytes": 2683,
+      "sha256": "9e47e010fa83c29b372ecd018324519befaa900ee7e7390ecbefebdf0488078a",
       "version": 1,
       "role": "source-support"
     },

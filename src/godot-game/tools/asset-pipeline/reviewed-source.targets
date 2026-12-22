@@ -1,11 +1,11 @@
 <Project>
-  <!-- Phase 4 proof builds bind the Git source root to the revision recorded in the inspected assemblies. -->
+  <!-- Asset proof builds bind the Git source root to the revision recorded in the inspected assemblies. -->
   <PropertyGroup>
-    <_Phase4ReviewedSourceRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', '..', '..'))</_Phase4ReviewedSourceRoot>
+    <_AssetReviewedSourceRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', '..', '..'))</_AssetReviewedSourceRoot>
   </PropertyGroup>
-  <Target Name="PinPhase4ReviewedSourceRoot" AfterTargets="InitializeSourceControlInformation" Condition="'$(SourceRevisionId)' != ''">
+  <Target Name="PinAssetReviewedSourceRoot" AfterTargets="InitializeSourceControlInformation" Condition="'$(SourceRevisionId)' != ''">
     <ItemGroup>
-      <SourceRoot Update="@(SourceRoot)" Condition="'%(SourceRoot.SourceControl)' == 'git' and '%(SourceRoot.Identity)' == '$(_Phase4ReviewedSourceRoot)'">
+      <SourceRoot Update="@(SourceRoot)" Condition="'%(SourceRoot.SourceControl)' == 'git' and '%(SourceRoot.Identity)' == '$(_AssetReviewedSourceRoot)'">
         <RevisionId>$(SourceRevisionId)</RevisionId>
       </SourceRoot>
     </ItemGroup>

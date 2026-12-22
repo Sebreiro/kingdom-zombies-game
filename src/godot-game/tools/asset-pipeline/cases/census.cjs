@@ -600,9 +600,9 @@ function validatePermissionDiscovery(tests,namespace,typeName){
 }
 
 async function proveCompiledNativePermissions(context){
- const path=require('node:path'),phase1=require('../../verification/check.cjs');
+ const path=require('node:path'),verification=require('../../verification/check.cjs');
  const pins=content.document(ROOT,'src/godot-game/tools/verification/toolchain.json');
- const sourceInputs=()=>phase1.snapshot(ROOT,{inputs:[...phase1.INPUTS]});
+ const sourceInputs=()=>verification.snapshot(ROOT,{inputs:[...verification.INPUTS]});
  const source=sourceInputs();
  need(process.versions.node===pins.node,'NATIVE_PERMISSIONS_NODE_PIN');
  const dotnet='C:/Program Files/dotnet/dotnet.exe',env=require('../case-support.cjs').isolated();
@@ -612,7 +612,7 @@ async function proveCompiledNativePermissions(context){
   ['build',inside(ROOT,'src/godot-game/KingdomZombies.slnx'),'--no-restore','--disable-build-servers','-p:UseSharedCompilation=false',
    '-nodeReuse:false','-p:NuGetAudit=false','-v:q'],{env});
  need(/0 Warning\(s\)[\s\S]*0 Error\(s\)/.test(build.stdout)&&build.stderr==='','NATIVE_PERMISSIONS_STRICT_BUILD');
- const bin='src/godot-game/tests/verification/bin/Debug/net10.0',assembly=inside(ROOT,`${bin}/KingdomZombies.Phase1.Tests.dll`);
+ const bin='src/godot-game/tests/verification/bin/Debug/net10.0',assembly=inside(ROOT,`${bin}/KingdomZombies.Verification.Tests.dll`);
  const xunit=inside(ROOT,`${bin}/xunit.v3.common.dll`);
  const pinnedBinaries=[...fs.readdirSync(inside(ROOT,bin),{withFileTypes:true}).filter(row=>row.isFile())
   .map(row=>inside(ROOT,`${bin}/${row.name}`)),inside(ROOT,'src/godot-game/core/bin/Debug/net10.0/KingdomZombies.Core.dll'),
@@ -621,7 +621,7 @@ async function proveCompiledNativePermissions(context){
  const ref=file=>({file,sha256:hash(fs.readFileSync(file))});
  const binaryInputs=pinnedBinaries.map(ref);
  write(context.directory,'native-permissions-inputs.json',{source,binaryInputs,sdk:pins.sdk});
- const typeName='ContentNativePermissionTests',namespace='KingdomZombies.Phase1.Tests';
+ const typeName='ContentNativePermissionTests',namespace='KingdomZombies.Verification.Tests';
  const className=`${namespace}.${typeName}`;
  const discoveryCommand=await runner.command(context,'native-permissions-discovery',powerShell(),
   ['-NoLogo','-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(PERMISSION_DISCOVERY,'utf16le').toString('base64')],
@@ -640,7 +640,7 @@ async function proveCompiledNativePermissions(context){
   const command=await runner.command({...context,directory},'xunit',dotnet,
    [assembly,'--filter-uid',test.uid,'--report-xunit-ctrf','--report-xunit-ctrf-filename','tests.json',
     '--results-directory',directory,'--no-ansi','--progress','off','--parallel','none','--explicit','on','--timeout',child],
-   {timeout:launcherMs,env:{...env,PHASE1_RESULT_DIRECTORY:directory}});
+   {timeout:launcherMs,env:{...env,KZ_PROOF_RESULT_DIRECTORY:directory}});
   const report=content.document(directory,'tests.json').results,[result]=report.tests;
   const summary=report.summary;
   need(command.stderr===''&&report.tool.version.split('+')[0]==='4.0.2'&&report.tests.length===1&&

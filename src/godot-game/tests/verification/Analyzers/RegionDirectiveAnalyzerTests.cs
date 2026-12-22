@@ -1,8 +1,8 @@
 using System.Threading.Tasks;
-using KingdomZombies.Phase1.Tests.Verification;
+using KingdomZombies.Verification.Tests.Verification;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests.Analyzers;
+namespace KingdomZombies.Verification.Tests.Analyzers;
 /// <summary>
 /// In-memory proofs of SCR0004: a <c>#region</c> directive fails wherever it appears, while other preprocessor
 /// directives pass.

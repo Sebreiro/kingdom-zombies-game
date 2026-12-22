@@ -11,7 +11,7 @@ using KingdomZombies.Core;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Exercises the real portable pack loader independently of a native game window.</summary>
 public sealed class ContentInspectorTests
@@ -28,7 +28,7 @@ public sealed class ContentInspectorTests
             read(arg: "content/pack-index.json"), read(arg: "content/expected-obligations.json"), read,
         ]);
         object? entries = type?.GetProperty(name: "Entries")?.GetValue(obj: pack);
-        string directory = Environment.GetEnvironmentVariable(variable: "PHASE1_RESULT_DIRECTORY")
+        string directory = Environment.GetEnvironmentVariable(variable: "KZ_PROOF_RESULT_DIRECTORY")
                 ?? Path.GetTempPath();
         string corePath = type?.Assembly.Location ?? string.Empty;
         using var observation = new FileStream(path: Path.Combine(path1: directory,

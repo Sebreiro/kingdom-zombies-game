@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using KingdomZombies.Phase1.Tests.Verification;
+using KingdomZombies.Verification.Tests.Verification;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests.Analyzers;
+namespace KingdomZombies.Verification.Tests.Analyzers;
 
 /// <summary>
 /// In-memory proofs of SCR0015: a nested type is private, except a Godot signal delegate (a delegate that carries

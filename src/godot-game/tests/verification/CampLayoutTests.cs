@@ -6,7 +6,7 @@ using System.Text;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Tests actual compiled inspection accounting rather than a test-owned game model.</summary>
 public sealed class CampLayoutTests

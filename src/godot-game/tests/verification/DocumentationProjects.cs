@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Reconciles module declarations with actual evaluated reference metadata.</summary>
 internal static class DocumentationProjects
 {
@@ -23,7 +23,7 @@ internal static class DocumentationProjects
         return errors.Order(comparer: StringComparer.Ordinal).ToArray();
     }
 
-    private const string Tests = "src/godot-game/tests/verification/KingdomZombies.Phase1.Tests.csproj";
+    private const string Tests = "src/godot-game/tests/verification/KingdomZombies.Verification.Tests.csproj";
     private const string Analyzer = "src/godot-game/tools/code-rules/Sebreiro.CodeRules.Analyzers.csproj";
     private static void CheckPage(IReadOnlyDictionary<string, byte[]> files, string root, string project,
             string page, List<string> errors)

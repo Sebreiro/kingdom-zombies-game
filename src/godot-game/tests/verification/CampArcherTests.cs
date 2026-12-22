@@ -5,7 +5,7 @@ using KingdomZombies.Foundation.Rig;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Verifies that a camp archer is shown as a survivor with a bow: its outfit, its aim and the release of its shot.

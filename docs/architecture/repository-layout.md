@@ -53,7 +53,7 @@ This layout moves where outputs are written, not historical execution evidence. 
 
 ## Historical paths
 
-Completed phase summaries, review records, captured donor provenance and immutable reports retain their original paths and source identities. Interpret those references using this migration map; do not rewrite an old report to certify relocated code. Live scenario/selection definitions used by runners can rebind source paths while preserving case identities; this does not validate an old report against new inputs.
+Completed phase summaries, review records, captured donor provenance and immutable reports retain their original paths and source identities. Interpret those references using this migration map; do not rewrite an old report to certify relocated code. Live scenario/selection definitions used by runners can rebind source paths. Quick task 261221-lnw renamed the identifiers that carried delivery-phase numbers, and the [renamed identifiers](#renamed-identifiers) table below resolves an old name found in an old report. This does not validate an old report against new inputs.
 
 | Historical location | Current location |
 | --- | --- |
@@ -90,6 +90,42 @@ Completed phase summaries, review records, captured donor provenance and immutab
 | Other `.phase4/<name>` | The checkout's `.local/temp/asset-pipeline/<name>` |
 
 For the legacy `.phaseN` folders the longest matching prefix wins. `workspace-paths.cjs` holds this map as `LEGACY_MAP`, and values compared with pinned or captured bytes keep their logical `.phaseN` spelling and resolve through it only where a file is opened. Phase 4 inputs that existed only in ignored folders were declared lost on 2026-11-23, so their mapped locations stay missing. [workspace-migrate.cjs](../../src/godot-game/tools/workspace-migrate.cjs) moves a main checkout's legacy caches once; see [setup](../workflow/setup.md#moving-a-checkout-to-the-local-folder).
+
+### Renamed identifiers
+
+Quick task 261221-lnw renamed every identifier that carried a delivery-phase number to a name that says what it is for. Use this table to read an old report, plan or log.
+
+| Old identifier | Current identifier |
+| --- | --- |
+| Test project and assembly `KingdomZombies.Phase1.Tests` (`.csproj`, `.dll`, namespaces) | `KingdomZombies.Verification.Tests` |
+| Proof scene `game/proofs/Phase1.cs`, `Phase1.tscn`, class and node `Phase1` | `game/proofs/ProofScene.cs`, `ProofScene.tscn`, class and node `ProofScene` |
+| Proof variables `PHASE1_ROOT`, `PHASE1_RESULT_DIRECTORY`, `PHASE1_NONCE`, `PHASE1_INPUT`, `PHASE1_TOOL`, `PHASE1_PLATFORM`, `PHASE1_NODE`, `PHASE1_MUTATION`, `PHASE1_ENGINE_MODE` | `KZ_PROOF_*` with the same suffixes |
+| Package override `PHASE1_PACKAGE_CACHE` | `KZ_PACKAGE_CACHE` |
+| Engine proof markers `PHASE1_ASSERT`, `PHASE1_IDENTITY`, `PHASE1_SURFACE`, `PHASE1_FAILURE`, `PHASE1_EXPORT_REJECT` | `ENGINE_PROOF_*` with the same suffixes |
+| Solo variables `PHASE2_NONCE`, `PHASE2_OUTPUT`, `PHASE2_FAIL_ENTRY_ONCE` | `KZ_SOLO_NONCE`, `KZ_SOLO_OUTPUT`, `KZ_SOLO_FAIL_ENTRY_ONCE` |
+| LAN variables `PHASE3_NONCE`, `PHASE3_OUTPUT`, `PHASE3_RUN_ROOT`, `PHASE3_ROLE`, `PHASE3_PORT`, `PHASE3_INPUT_DRIVER` | `KZ_LAN_*` with the same suffixes |
+| Profile root `PHASE3_PROFILE_ROOT` | `KZ_PROFILE_ROOT` |
+| `KZ_PHASE4_ATTEST_ID`, `KZ_PHASE06_OWNED` (helper `OwnedPhase`), `KZ_PHASE06_PACKAGE_VARIANT` | `KZ_ATTEST_ID`, `KZ_FIXTURE_OWNER` (helper `FixtureOwned`), `KZ_PACKAGE_VARIANT` |
+| Exception text `PHASE4_RUNTIME_OBSERVATION_OWNER` | `RUNTIME_OBSERVATION_OWNER` |
+| Capture type `Phase4Capture`, variables `KZ_PHASE4_PID`, `KZ_PHASE4_WINDOW`, `KZ_PHASE4_PNG`, `KZ_PHASE4_DRAW_TOKEN` | `KzWindowCapture`, `KZ_CAPTURE_PID`, `KZ_CAPTURE_WINDOW`, `KZ_CAPTURE_PNG`, `KZ_CAPTURE_DRAW_TOKEN` |
+| Physical input const `PHASE5_PHYSICAL_INPUT`, variables `KZ_PHASE5_INPUT_ACTION`, `_KEY`, `_PID`, `_SCRIPT`, `_X`, `_Y` | `PHYSICAL_INPUT`, `KZ_INPUT_*` with the same suffixes |
+| Python override `KZ_PHASE4_PYTHON` | `KZ_PYTHON` |
+| VM variables `PHASE1_VM_ACCELERATOR`, `PHASE1_VM_CPU`; VM user `phase1`; ready marker `PHASE1_LOCAL_LINUX_READY`; instance id `kingdomzombies-phase1-20261113` | `KZ_VM_ACCELERATOR`, `KZ_VM_CPU`; user `proof`; `KZ_LOCAL_LINUX_READY`; `kingdomzombies-proof-20261221` |
+| Packaged probe markers `PHASE06_GAMEPLAY_RESOURCES`, `PHASE06_PROBE_FAILED`; observation folder `phase4-runtime`; export probe file `phase06-portable-probe.gd` | `PACKAGED_GAMEPLAY_RESOURCES`, `PACKAGED_PROBE_FAILED`; `assembly-observation`; `gameplay-portable-probe.gd` |
+| Observation field `phase06`; request actions `phase06-action`, `phase06-workspace`, `phase06-focused` | `survivors`; `survivors-action`, `survivors-workspace`, `survivors-focused` |
+| Phase 6 and Phase 7 test classes `Phase06<Name>`, `Phase07Camp<Name>`, `Phase07<Name>`, collection `Phase07SerialGroup` | `Survivors<Name>`, `Camp<Name>`, `Camp<Name>`, `CampSerialGroup` |
+| Scenario drivers `tests/scenarios/phase06-*.cjs`, `phase07-*.cjs` | `survivors-*.cjs`, `camp-*.cjs` |
+| Catalog groups, run groups and case IDs `phase06.*`, `phase07.*`, `phase11.certification` | `survivors.*`, `camp.*`, `nightly.certification` |
+| Proof record IDs `phase06.publication.*` | `survivors.publication.*` |
+| Tags `phase06`, `phase07`, `phase4-handoff` | `survivors`, `camp`, `asset-handoff` |
+| LAN row field `phase11Variant` | `fourPlayerVariant` |
+| Export preset `Phase4 Windows inspection` | `Windows inspection` |
+| Fixture catalog id `phase4-fixture-catalog` | `asset-fixture-catalog` |
+| Hub smoke tool `asset-pipeline/phase5-hub.cjs`, flag `--phase5-hub-smoke` | `asset-pipeline/hub-smoke.cjs`, `--hub-smoke` |
+| MSBuild targets `_Phase4ReviewedSourceRoot`, `PinPhase4ReviewedSourceRoot`, `_Phase3ReviewedSourceRoot`, `PinPhase3ReviewedSourceRoot` | `_AssetReviewedSourceRoot`, `PinAssetReviewedSourceRoot`, `_LanReviewedSourceRoot`, `PinLanReviewedSourceRoot` |
+| Solo report policy value `creator-authorized-temporary-pre-phase5`; key `deferredToPhase5` | `development-os-local-testing`; `deferred` |
+
+Some names kept their phase numbers: the edge-test method prefixes `Phase06_E###_` and `Phase07_E###_` (keys into the edge tables of the phase specifications), the asset logical paths `tools/phase4/` and `production/phase4/`, the legacy `.phaseN` folders above and the historical selection keys read from `03-SELECTION.json`. A runner report written before the rename holds old case IDs, so `--failed` with such a report stops with an unknown case ID.
 
 When integrating unfinished work from another feature branch, apply this mapping to new files, project references, runner paths and live navigation. Keep `res://` paths relative to the new `game/` resource root. Revalidate builds, permissions and affected scenarios; a previous branch's execution reports describe its original inputs.
 

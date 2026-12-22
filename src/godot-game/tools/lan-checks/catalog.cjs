@@ -22,11 +22,11 @@ function validate(root,catalog,savedSelection=null){
   for(const row of catalog.cases)e.requireTrue(scenarios.includes('`'+row.id+'`'),'SAVED_SCENARIO_MISSING '+row.id);
   return selection;
 }
-// 06-CONTEXT D-49: a case with deferredTo and the four-player form (phase11Variant) of a reduced rendered case are
+// 06-CONTEXT D-49: a case with deferredTo and the four-player form (fourPlayerVariant) of a reduced rendered case are
 // planned for Phase 11. The form runs its own roles, hosts, images and screens under its own ID; dispatch keeps the base.
 const fourPlayer='.four-player';
-function variant(row){const {phase11Variant,...base}=row;return {...base,...phase11Variant,id:row.id+fourPlayer,variantOf:row.id,deferredTo:11};}
-function expand(cases){return cases.flatMap(row=>row.phase11Variant?[row,variant(row)]:[row]);}
+function variant(row){const {fourPlayerVariant,...base}=row;return {...base,...fourPlayerVariant,id:row.id+fourPlayer,variantOf:row.id,deferredTo:11};}
+function expand(cases){return cases.flatMap(row=>row.fourPlayerVariant?[row,variant(row)]:[row]);}
 const caseOf=item=>item.variantOf??item.id;
 const planned=row=>row.deferredTo!==undefined;
 // Splits saved IDs into those a run holds before Phase 11 and the planned ones left to their owning phase. An unknown

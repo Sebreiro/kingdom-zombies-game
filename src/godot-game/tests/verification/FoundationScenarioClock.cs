@@ -1,4 +1,4 @@
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Supplies explicitly controlled monotonic time without simulation-delta coupling.</summary>
 internal sealed class FoundationScenarioClock

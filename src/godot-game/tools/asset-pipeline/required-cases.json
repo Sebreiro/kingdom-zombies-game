@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "phase4-fixture-catalog",
+  "id": "asset-fixture-catalog",
   "version": 1,
   "scope": "Fixed Phase 4 source, held-out, UI and current rendered scenario catalog. Catalog metadata supplies no acceptance.",
   "cases": [

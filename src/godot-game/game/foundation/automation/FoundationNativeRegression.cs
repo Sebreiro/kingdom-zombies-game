@@ -24,7 +24,7 @@ internal static class FoundationNativeRegression
         gateway.RequireThread();
         var discovery = new FoundationRegressionDiscovery();
         var services = new FoundationServices(identity: new LocalProfileService(directory:
-                System.Environment.GetEnvironmentVariable(variable: "PHASE3_PROFILE_ROOT")
+                System.Environment.GetEnvironmentVariable(variable: "KZ_PROFILE_ROOT")
                         ?? throw new InvalidDataException(message: "REGRESSION_PROFILE_ROOT")),
                 discovery: discovery, connection: () => throw new InvalidOperationException());
         FoundationCoordinator? coordinator = null;

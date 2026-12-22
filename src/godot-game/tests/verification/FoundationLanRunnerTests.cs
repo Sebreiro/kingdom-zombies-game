@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves exact LAN evidence, child failures and invocation ownership without opening windows.</summary>
 public sealed class FoundationLanRunnerTests
@@ -47,7 +47,7 @@ public sealed class FoundationLanRunnerTests
     /// </summary>
     private static (int Exit, string Output) Node(string script)
     {
-        var start = new ProcessStartInfo(fileName: Environment.GetEnvironmentVariable(variable: "PHASE1_NODE")
+        var start = new ProcessStartInfo(fileName: Environment.GetEnvironmentVariable(variable: "KZ_PROOF_NODE")
                 ?? "node")
         {
             WorkingDirectory = ProofProtocol.Root,

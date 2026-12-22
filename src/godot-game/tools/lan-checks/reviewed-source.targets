@@ -1,11 +1,11 @@
 <Project>
   <!-- Imported only by LAN proof builds. Preserve real GitHub SourceLink with the same reviewed source as assembly metadata. -->
   <PropertyGroup>
-    <_Phase3ReviewedSourceRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', '..', '..'))</_Phase3ReviewedSourceRoot>
+    <_LanReviewedSourceRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '..', '..', '..'))</_LanReviewedSourceRoot>
   </PropertyGroup>
-  <Target Name="PinPhase3ReviewedSourceRoot" AfterTargets="InitializeSourceControlInformation" Condition="'$(SourceRevisionId)' != ''">
+  <Target Name="PinLanReviewedSourceRoot" AfterTargets="InitializeSourceControlInformation" Condition="'$(SourceRevisionId)' != ''">
     <ItemGroup>
-      <SourceRoot Update="@(SourceRoot)" Condition="'%(SourceRoot.SourceControl)' == 'git' and '%(SourceRoot.Identity)' == '$(_Phase3ReviewedSourceRoot)'">
+      <SourceRoot Update="@(SourceRoot)" Condition="'%(SourceRoot.SourceControl)' == 'git' and '%(SourceRoot.Identity)' == '$(_LanReviewedSourceRoot)'">
         <RevisionId>$(SourceRevisionId)</RevisionId>
       </SourceRoot>
     </ItemGroup>

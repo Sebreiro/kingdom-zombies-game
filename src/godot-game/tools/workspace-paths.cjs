@@ -119,7 +119,7 @@ function isolationEnv(root, extra = {}) {
   return {
     ...process.env,
     DOTNET_CLI_HOME: where.cliHome,
-    NUGET_PACKAGES: process.env.PHASE1_PACKAGE_CACHE ?? where.nuget.packages,
+    NUGET_PACKAGES: process.env.KZ_PACKAGE_CACHE ?? where.nuget.packages,
     NUGET_HTTP_CACHE_PATH: where.nuget.http,
     NUGET_SCRATCH: where.nuget.scratch,
     TEMP: temp, TMP: temp, TMPDIR: temp,

@@ -12,7 +12,7 @@ using KingdomZombies.Foundation.World;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Exercises screen-owned physical holds and local projection selection.</summary>
 [Trait("Tier", "1")]
@@ -144,12 +144,12 @@ public sealed class FoundationLanInputTests
     [Fact]
     public void Input_QuickFood_UsesPermittedReferenceWithoutOpenGrid()
     {
-        FoundationSession session = Phase06MeleeTests.Start();
-        InventoryItem bag = Phase06MeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
+        FoundationSession session = SurvivorsMeleeTests.Start();
+        InventoryItem bag = SurvivorsMeleeTests.Equip(session: session, id: "IT-23", slot: "backpack");
         var berries = new InventoryItem(id: session.Inventory.NextItemId, definitionId: "IT-08", quantity: 2,
                 condition: null, location: RunItemTransfer.Container(definition: session.Definitions.Items["IT-08"],
                         containerId: bag.Id, x: 0, y: 0), storageGrid: null);
-        const string Owner = Phase06MeleeTests.Owner;
+        const string Owner = SurvivorsMeleeTests.Owner;
         session.TryEditInventory(edit: (inventory, definitions, _) => RunQuickReferences.Assign(inventory:
                 inventory.WithItems(items: inventory.Items.Add(item: berries), nextItemId: berries.Id + 1),
                 definitions: definitions, survivorId: Owner, slot: 1, itemId: berries.Id)).ShouldBeTrue();

@@ -288,7 +288,7 @@ function kitScene(){
  return rows.join('\n\n')+'\n';
 }
 Object.assign(module.exports,{THEME,SCENE,THEME_FILES,authorTheme,kitScene});
-function isolated(){return {...workspace.isolationEnv(ROOT),PHASE1_ROOT:ROOT};}
+function isolated(){return {...workspace.isolationEnv(ROOT),KZ_PROOF_ROOT:ROOT};}
 const HARNESS=String.raw`using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -370,7 +370,7 @@ public sealed partial class ThemeHarness : Node
 }
 `;
 async function compiled(context){
- const assembly=inside(ROOT,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Phase1.Tests.dll');const discovery=await runner.command(context,'ui-discovery','dotnet',[assembly,'--list-tests','--filter-class','*ThemeLayoutTests','--no-ansi'],{env:isolated()});const names=[...discovery.stdout.matchAll(/ThemeLayoutTests\.([A-Za-z0-9_]+)/g)].map(x=>x[1]);need(equal(names.sort(),['Fonts_PackagedFontSet_DeclaresFallbackAndMissingDiagnostic','Scales_UiScale_KeepsWorldZoomIndependent','Scene_PackagedTheme_IsApplied']),'UI_COMPILED_DISCOVERY');
+ const assembly=inside(ROOT,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll');const discovery=await runner.command(context,'ui-discovery','dotnet',[assembly,'--list-tests','--filter-class','*ThemeLayoutTests','--no-ansi'],{env:isolated()});const names=[...discovery.stdout.matchAll(/ThemeLayoutTests\.([A-Za-z0-9_]+)/g)].map(x=>x[1]);need(equal(names.sort(),['Fonts_PackagedFontSet_DeclaresFallbackAndMissingDiagnostic','Scales_UiScale_KeepsWorldZoomIndependent','Scene_PackagedTheme_IsApplied']),'UI_COMPILED_DISCOVERY');
  const dir=inside(context.directory,'compiled');fs.mkdirSync(dir);await runner.command(context,'ui-compiled','dotnet',[assembly,'--filter-class','*ThemeLayoutTests','--report-xunit-ctrf','--report-xunit-ctrf-filename','tests.json','--results-directory',dir,'--no-ansi','--progress','off','--parallel','none','--timeout','45s'],{env:isolated()});const report=document(dir,'tests.json');need(report.results.summary.tests===3&&report.results.summary.passed===3&&report.results.summary.failed===0&&report.results.summary.skipped===0,'UI_COMPILED_RESULTS');return {discovered:3,passed:3};
 }
 async function nativeTheme(context){

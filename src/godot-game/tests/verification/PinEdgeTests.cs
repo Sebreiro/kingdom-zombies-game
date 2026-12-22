@@ -6,7 +6,7 @@ using System.Threading;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Closes the five original toolchain runner-edge identities with independent actual subjects.</summary>
 [Trait("Group", "pins")]
 public sealed class PinEdgeTests

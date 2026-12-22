@@ -8,7 +8,7 @@ using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Closes acceptance and projections before releasing a coordinator lifetime.</summary>
 [Trait("Tier", "1")]

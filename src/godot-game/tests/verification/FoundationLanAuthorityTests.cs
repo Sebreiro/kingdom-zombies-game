@@ -9,7 +9,7 @@ using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Proves that receiving identified intent is distinct from elapsed host simulation.</summary>
 [Trait("Tier", "1")]

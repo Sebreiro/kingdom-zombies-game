@@ -4,7 +4,7 @@ using System.Text.Json;
 using KingdomZombies.Foundation.Automation;
 using Shouldly;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Checks the actual producer's atomic publication boundary before an acknowledgment can exist.</summary>
 internal static class FoundationCapturePublicationTests

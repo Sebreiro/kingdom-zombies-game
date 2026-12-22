@@ -3,7 +3,7 @@ using System.Text;
 using Shouldly;
 using Xunit;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>
 /// Proves the runtime section of the root <c>.editorconfig</c> in a real strict build of the copied core project:
 /// SCR0013 (21 methods against the limit of 20), SCR0014 (a partial type with no Godot ancestor) and SCR0015 (a

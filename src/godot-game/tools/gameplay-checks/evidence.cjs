@@ -97,6 +97,6 @@ function aggregate(root, references, cases) {
   }
   const missing = cases.filter(row => latest.get(row.id)?.status !== 'pass').map(row => row.id);
   return { status:missing.length ? 'incomplete' : 'coverage-complete', missing, results:[...latest.values()],
-    reports:references, policy:'creator-authorized-temporary-pre-phase5', dependencyAwareReuseCertified:false };
+    reports:references, policy:'development-os-local-testing', dependencyAwareReuseCertified:false };
 }
 module.exports = {hash,read,inside,requireTrue,catalog,reconcile,loadReport,aggregate};

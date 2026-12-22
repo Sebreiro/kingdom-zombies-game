@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 
-namespace KingdomZombies.Phase1.Tests;
+namespace KingdomZombies.Verification.Tests;
 /// <summary>Validates owned documentation against exact portable path and anchor identities.</summary>
 internal static class DocumentationValidator
 {
