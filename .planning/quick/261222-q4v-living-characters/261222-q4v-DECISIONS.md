@@ -159,5 +159,5 @@ Run: quick task started 2026-12-22 with "Work autonomously". Rule: docs/workflow
 - **Kind:** bug
 - **Question or problem:** a guest that had just joined could miss "The host ended the session" and see a lost connection, because the host closed after 250 ms and the first frames of a guest take up to 0.6 s. The limit is older than this task; the heavier first frame made it show in the network lifecycle check.
 - **Options:** let the check wait until every guest draws steadily | give the guests more time in the game
-- **Chosen:** more time in the game. The host still closes at once when every guest has confirmed. A leaving guest keeps its 250 ms. The check is as strict as before.
+- **Chosen:** more time in the game. The host closes at once when every guest has confirmed or is gone; before, it mostly missed the confirmation and always waited the whole time. Hosting again closes the old session first, so its port is free. A leaving guest keeps its 250 ms. The check is as strict as before.
 - **Follow-up:** none

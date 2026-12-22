@@ -166,6 +166,7 @@ internal sealed class FoundationConnectionLifetime
             }
         }
 
+        ForgetGone();
         if ((!_drainingGuest && Link.Peers.Count == 0)
                 || Link.Now() - _closingAt >= (_drainingGuest ? DepartureMilliseconds : EndMilliseconds))
         {
@@ -221,6 +222,22 @@ internal sealed class FoundationConnectionLifetime
             Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: Replica.Remote is null ? "cancel" : "bye",
                     sessionId: Replica.Remote?.SessionId ?? "", playerId: PlayerId, actorId: Replica.LocalActorId,
                     bindingId: BindingId, attemptId: Link.Attempt));
+        }
+    }
+
+    /// <summary>
+    /// Stops waiting for guests without a connection. A guest confirms the end and closes at once, so its confirmation
+    /// often comes together with the loss of its connection and is not delivered.
+    /// </summary>
+    private void ForgetGone()
+    {
+        foreach ((int sender, FoundationPeerBinding peer) in Link.Peers.ToArray())
+        {
+            if (!StringComparer.Ordinal.Equals(x: Link.Connection?.PeerGeneration(peer: sender),
+                    y: peer.ConnectionGeneration))
+            {
+                Link.Peers.Remove(key: sender);
+            }
         }
     }
 

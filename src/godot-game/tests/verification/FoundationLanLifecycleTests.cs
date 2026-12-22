@@ -241,6 +241,21 @@ public sealed class FoundationLanLifecycleTests
         host.Close();
         port.CloseCount.ShouldBe(expected: 1);
         baseline.SessionId.ShouldNotBeEmpty();
+        CheckEndedAtOnce(answer: (guests, end) => guests.Enqueue(sender: 2,
+                envelope: Reply(kind: "end-ack", baseline: end)));
+        CheckEndedAtOnce(answer: (guests, _) => guests.PeerGenerations[key: 2] = "");
+    }
+
+    /// <summary>A guest that confirms the end, or whose connection is gone, no longer holds the host's port.</summary>
+    private static void CheckEndedAtOnce(Action<FoundationHarnessConnection, FoundationEnvelope> answer)
+    {
+        (FoundationCoordinator host, FoundationHarnessConnection port, FoundationEnvelope baseline, _) = Pending();
+        host.RequestClose();
+        host.Update(elapsedMilliseconds: 0);
+        port.CloseCount.ShouldBe(expected: 0);
+        answer(arg1: port, arg2: baseline);
+        host.Update(elapsedMilliseconds: 0);
+        port.CloseCount.ShouldBe(expected: 1);
     }
 
     private static void CheckGuestDrain()

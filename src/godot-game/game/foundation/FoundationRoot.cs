@@ -239,6 +239,9 @@ public sealed partial class FoundationRoot : Control
         Enter(host: true);
     }
 
+    /// <summary>
+    /// Enters a new session. A host first closes its last one, which may still wait for a silent guest and hold its port.
+    /// </summary>
     private void Enter(bool host)
     {
         _gateway.RequireThread();
@@ -253,6 +256,12 @@ public sealed partial class FoundationRoot : Control
             _runtime.Feedback = "";
             _generation = checked(_generation + 1);
             _runtime.Hosting = host;
+            if (host)
+            {
+                _closing?.Close();
+                _runtime.CloseRetired();
+            }
+
             _coordinator = (_services ?? throw new InvalidOperationException(message: "SERVICES_NOT_READY"))
                     .Create(connected: host, nowMilliseconds: () => _runtime.NowMilliseconds);
             bool observeWorld = !host && FoundationCoordinator.UseObservedWorld(generation: _generation)

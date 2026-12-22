@@ -19,6 +19,11 @@ internal sealed class FoundationAttackInput
     /// <summary>Gets whether the button draws the bow now, before the host shows it too.</summary>
     internal bool Drawing => _drawn.HasValue;
 
+    /// <summary>
+    /// Gets whether the button fights now: it draws, or it holds a melee weapon or the fists ready for the next strike.
+    /// </summary>
+    internal bool Fighting => Drawing || _swinging;
+
     /// <summary>Gets the request of a fresh press in the world; every press has one for the host to answer.</summary>
     internal (string kind, (decimal x, decimal y)? aim) Press((decimal x, decimal y) aim,
             EquipmentProjectionSubject? actor, long now)

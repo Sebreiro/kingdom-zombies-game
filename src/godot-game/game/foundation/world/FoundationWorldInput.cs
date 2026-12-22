@@ -158,7 +158,7 @@ internal sealed class FoundationWorldInput : IDisposable
         Send(request: _input.Gameplay ? _attack.Hold(held: _input.MouseHeld, aim: aim, actor: actor,
                 elapsed: _frame?.Elapsed ?? 0, now: (long)Time.GetTicksMsec()) : _attack.Cancel());
         bool jump = _input.TakeJump();
-        bool fighting = _attack.Drawing || actor is { StrikeAt: not null } or { DrawAt: not null };
+        bool fighting = _attack.Fighting || actor is { StrikeAt: not null } or { DrawAt: not null };
         if (_motion.Next(held: (_input.Direction, _input.Held(key: (int)Key.Shift), jump),
                 offset: (double?)aim?.x - actor?.At.x, fighting: fighting) is { } motion)
         {

@@ -93,6 +93,28 @@ public sealed class WorldInputPolicyTests
                 .ShouldBe(expected: (1, true, 1), customMessage: "the host may have seen the aim on the other side");
     }
 
+    /// <summary>
+    /// A held melee button fights from the press to the release, also between two strikes, so a run does not turn the
+    /// survivor away from the target after each strike.
+    /// </summary>
+    [Fact]
+    public void Attack_MeleeHeld_FightsUntilTheRelease()
+    {
+        var attack = new FoundationAttackInput();
+        EquipmentProjectionSubject fists = Subject(left: "Empty");
+        attack.Fighting.ShouldBeFalse();
+        attack.Press(aim: (100, 200), actor: fists, now: 0);
+        attack.Fighting.ShouldBeTrue();
+        attack.Hold(held: true, aim: (100, 200), actor: fists, elapsed: 0, now: 16);
+        attack.Fighting.ShouldBeTrue();
+        attack.Hold(held: false, aim: (100, 200), actor: fists, elapsed: 0, now: 32);
+        attack.Fighting.ShouldBeFalse();
+        attack.Press(aim: (100, 200), actor: Subject(left: "IT-07"), now: 48);
+        attack.Fighting.ShouldBeTrue();
+        attack.Cancel();
+        attack.Fighting.ShouldBeFalse();
+    }
+
     /// <summary>A strike in a game that never saw a pointer event asks for no look.</summary>
     [Fact]
     public void Motion_StrikeWithoutPointer_AsksForNoLook()

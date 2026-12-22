@@ -29,10 +29,10 @@ internal sealed class EnetConnectionService : IConnectionService, IDisposable
         _gateway.RequireThread();
         RequireUnused(port: port);
         _peer = new ENetMultiplayerPeer();
-        Check(error: _peer.CreateServer(port: port, maxClients: 16, maxChannels: 1));
-        _peer.TransferMode = MultiplayerPeer.TransferModeEnum.Reliable;
         _peer.PeerConnected += ConnectedPeer;
         _peer.PeerDisconnected += DisconnectedPeer;
+        Check(error: _peer.CreateServer(port: port, maxClients: 16, maxChannels: 1));
+        _peer.TransferMode = MultiplayerPeer.TransferModeEnum.Reliable;
         Connected = true;
     }
 
@@ -49,10 +49,10 @@ internal sealed class EnetConnectionService : IConnectionService, IDisposable
         }
 
         _peer = new ENetMultiplayerPeer();
-        Check(error: _peer.CreateClient(address: parsed, port: port, channelCount: 1));
-        _peer.TransferMode = MultiplayerPeer.TransferModeEnum.Reliable;
         _peer.PeerConnected += ConnectedPeer;
         _peer.PeerDisconnected += DisconnectedPeer;
+        Check(error: _peer.CreateClient(address: parsed, port: port, channelCount: 1));
+        _peer.TransferMode = MultiplayerPeer.TransferModeEnum.Reliable;
     }
 
     public IReadOnlyList<ConnectionPacket> Poll(int maximumPackets)
