@@ -1076,8 +1076,9 @@ async function safety(state) {
   // The warrior defends with ≤ 300 ms steps and real equipment until both stand-ins are corpses.
   const defending = rows.filter(row => at(row, warrior)?.Activity === 'Defending');
   assert(defending.length > 0, 'the warrior defended');
-  const defendSteps = state.steps.filter(entry => defending.some(row => Math.abs(row.Elapsed - entry.before) <= 50));
-  assert(defendSteps.every(entry => entry.size <= MeleeStepMs), 'melee steps at most 300 ms');
+  const defendSteps = state.steps.filter(entry => entry.before < elapsedOf(dead)
+    && defending.some(row => Math.abs(row.Elapsed - entry.before) <= 50));
+  assert(defendSteps.length > 0 && defendSteps.every(entry => entry.size <= MeleeStepMs), 'melee steps at most 300 ms');
   const weapons = defending.map(row => row.Actors.find(entry => entry.Id === warrior)?.Equipment
     ?.filter(item => item.Slot.endsWith('hand')).map(item => item.DefinitionId) ?? []);
   // At nightfall the exterior hunter retreats with reason Nightfall, once, and walks home without a jump.
