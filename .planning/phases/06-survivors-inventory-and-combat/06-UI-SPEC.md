@@ -10,7 +10,7 @@ created: "2026-11-24"
 
 # Phase 06 — UI Design Contract
 
-**Amended 2026-12-22 (quick 261222-i0x):** [specification 17.6](../../../specs/0.1/initial-spec.md#176-in-game-screens-in-the-last-camp-style-2026-12-22-quick-261222-i0x) replaces these parts of this contract for the screens inside a run: the panel frames and column widths, the 32px cells (now 44px), the wooden frames and the color table, and the 16px minimum text size for item tiles, equipment slot labels and quick slot numbers. It also names the nearby inventories by a readable number and never by an id. The behavior, all other wording and the keyboard focus order below stay in force.
+**Amended 2026-12-22 (quick 261222-i0x):** [specification 17.6](../../../specs/0.1/initial-spec.md#176-in-game-screens-in-the-last-camp-style-2026-12-22-quick-261222-i0x) replaces these parts of this contract for the screens inside a run: the panel frames and column widths, the 32px cells (now 44px), the wooden frames and the color table, and the 16px minimum text size for item tiles, equipment slot labels and quick slot numbers. It also names the nearby inventories by a readable number and never by an id. [Specification 17.5](../../../specs/0.1/initial-spec.md#175-living-characters-falling-arrows-sound-and-an-in-run-menu-2026-12-22-quick-261222-q4v) replaces three rules of behavior: the game shows the path of the player's own shot while the bow is drawn, the own inventory appears only after the survivor has opened the bag, and Escape without an open panel opens the in-run menu. All other behavior and wording and the keyboard focus order below stay in force.
 
 ## Authority and delivery boundary
 
