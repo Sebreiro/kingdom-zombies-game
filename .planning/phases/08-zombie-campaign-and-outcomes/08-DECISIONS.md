@@ -9,3 +9,91 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** keep the approved documents and reconcile them during research and planning; discuss the phase again
 - **Chosen:** Keep both documents. The locked requirements and the decisions D-08 to D-12 stand unchanged. Research maps every named path and default to the current code, and a conflict is decided in favour of the locked specification and recorded here as its own entry.
 - **Follow-up:** none
+
+## U-02: Remove the time countdown from the HUD clock
+- **Step:** plan (research)
+- **Kind:** design
+- **Question or problem:** On 2026-11-30 the creator accepted a HUD clock with a countdown (Phase 7 UI contract, UA-5). D-10 and AC-52 of this phase, approved earlier, forbid a countdown.
+- **Options:** follow the locked Phase 8 specification; keep the Phase 7 countdown
+- **Chosen:** Follow the locked specification. The clock shows day, daylight or night, and stage; the sky motion shows progress. The last 30 seconds before night keep their emphasis with the text "Night is close" and no number. The tests that pin the countdown change in the same plan, with this entry as the reason. This replaces a later creator choice, so it needs the creator's attention at review.
+- **Follow-up:** creator review at phase end
+
+## U-03: Plan around pull request #36 and merge `dev` when it lands
+- **Step:** plan (research)
+- **Kind:** scope
+- **Question or problem:** The draft pull request #36 (quick task 261222-q4v) changes files this phase also changes: arrow flight with gravity and ground contact, bow draw, Escape opening an in-run menu, character sounds, the specification, content data, the test catalog and most drivers.
+- **Options:** wait for it; merge its branch now; go on and merge `dev` when the creator has merged it
+- **Chosen:** Go on. Start with the plans that do not touch its files. Do not build its features again and do not merge its unaccepted branch. Fetch `origin/dev` before every wave and before the content, driver and binding plans, and merge it when the pull request has landed. New drivers reset a run through one shared helper, so only that helper changes.
+- **Follow-up:** merge `dev` after #36 lands; if it lands after the phase-end run, repeat the affected runs
+
+## U-04: Who may join a squad, and which target counts
+- **Step:** plan (research)
+- **Kind:** design
+- **Question or problem:** The specification asks for a "ready side squad" and the next known portal. It does not say whether warriors of the other side can fill a squad, or what happens when the next living portal is not explored yet.
+- **Options:** only warriors allocated to that side, or all warriors; block Send for an unexplored target, or allow it
+- **Chosen:** Only warriors allocated to the rally's side join, because D-11 shows that side's stationed and ready counts. As the allocation balances both sides, the first squad needs about 15 available warriors; this is a balance fact for playtests. Send is blocked while the next living portal on the side is unexplored, with the reason "No known portal on this side", which does not reveal that one exists.
+- **Follow-up:** none
+
+## U-05: When a portal is free for its next release
+- **Step:** plan (research)
+- **Kind:** design
+- **Question or problem:** The specification finishes the current release before the next one, but does not say whether a release ends at its last spawn or at the end of its window.
+- **Options:** the end of the release window; the last spawn
+- **Chosen:** The end of the window. It keeps the configured pace between two waves.
+- **Follow-up:** none
+
+## U-06: Zombie and defender ranges the sources leave open
+- **Step:** plan (research)
+- **Kind:** design
+- **Question or problem:** The sources do not say what blocks a zombie, when a tower is exposed, when a portal counts as threatened for its defenders, or from where zombies shoot.
+- **Options:** the values below; other values
+- **Chosen:** Completed living walls block zombies. A tower is exposed when no such wall stands between it and the zombie. A portal is threatened while a living survivor is within 16 u of it or within 12 u of the defender. Bows and spit are used on nearby targets within 12 u; spit also reaches blocking structures and the main building up to its 16 u. Values that are not in a table yet go into the campaign configuration, so balance changes need no code.
+- **Follow-up:** none
+
+## U-07: What a run does after defeat
+- **Step:** plan (research)
+- **Kind:** design
+- **Question or problem:** The specification ends active play on defeat but does not describe the session afterwards.
+- **Options:** stop time and commands and keep publishing the last state; close the session at once
+- **Chosen:** Time stops, commands are refused, the last state stays readable and is still sent to guests, and leaving works. The step that ends in defeat still finishes its clock work. A new run is offered in solo and to the LAN host; a guest gets Main menu.
+- **Follow-up:** none
+
+## U-08: Remove dead zombies whose corpse is gone
+- **Step:** plan (research)
+- **Kind:** design
+- **Question or problem:** Without a living limit, dead zombies would stay in the state and in every snapshot for the whole run.
+- **Options:** remove the zombie's row together with its emptied corpse; keep every row
+- **Chosen:** Remove the row when its corpse has been emptied and removed by the existing corpse rules. No corpse and no item is ever deleted to make room.
+- **Follow-up:** none
+
+## U-09: Step cost comes first and has a target
+- **Step:** plan (research)
+- **Kind:** scope
+- **Question or problem:** One step costs 84 ms today with 100 survivors and 300 walking zombies, and far more with many corpses, so the campaign would not be playable.
+- **Options:** make the step cheaper early in the phase; leave it to the performance phase
+- **Chosen:** Make it cheaper in the first wave, without a change of behaviour. The target is a median of at most 16 ms per step with 300 zombies, 100 survivors and 500 corpses in a Release build on the development PC. The reference-PC stress proof (REL-04) stays with its release owner.
+- **Follow-up:** none
+
+## U-10: Campaign data shape and specification amendment
+- **Step:** plan (research)
+- **Kind:** design
+- **Question or problem:** The portal and assault table is larger than the game's document limit because it holds its own field documentation; the retired caps, warnings and sources are still in the data, two gate scripts, the specification and the planning documents.
+- **Options:** move the documentation out of the table, or raise the limit; rename the defender delay field, or keep `warningSeconds`
+- **Chosen:** Move the field documentation to the schema folder and keep the limit. Rename the defender field to `delaySeconds`. Remove the caps, the retaliation warning and the "every surviving portal" values together with their gate checks, and make the loader refuse the old values. Loader errors for the campaign tables name file, field, value and reason (AC-18). The specification gets one amendment section with the next free 17.x number after `dev` is merged. The old warning samples in the inspection hub stay as historical assets that the game never uses. The map key in the data becomes M.
+- **Follow-up:** none
+
+## U-11: Test scope for the phase
+- **Step:** plan (research)
+- **Kind:** verification
+- **Question or problem:** How many LAN peers the new groups use, whether the 11 Phase 4 hand-off rows assigned to this phase become required, and whether config changes should select the data cases.
+- **Options:** four or two headless peers; require the hand-off rows now or later; add an impact entry or name the cases by hand
+- **Chosen:** Headless LAN rows run a host and three guests, window rows a host and one guest (the D-49 rule); the four-player window variants stay planned for Phase 11. All 11 hand-off rows become required now. The `asset-data` cases get an impact entry for config, schema and the specification. Each of the eight prohibitions gets a `node --test` proof with a bad and a good subject, and the same judges run on live scenario rows. The 240 s limit of `basic.pure` stays; its time is measured after each wave.
+- **Follow-up:** none
+
+## U-12: Small presentation choices
+- **Step:** plan (research)
+- **Kind:** design
+- **Question or problem:** Points the specification leaves open for the client.
+- **Options:** the recommendations of the client research; other choices
+- **Chosen:** The rally without a wall stands at ±9 u, the authored sample. The portal destruction sound plays only as part of the world effect inside hearing range, without a caption or notice; the portal loop sound is not used, because it can be heard before the site is explored. The maps never show zombies. The victory card's Continue is a direct host call, because a normal action needs a living survivor. With only the victory card open, Escape never leaves the run; after #36 it opens the in-run menu. Zombie voices belong to #36; this phase adds only spit, acid burst, victory and defeat sounds. Placement and wording belong to the UI contract.
+- **Follow-up:** none
