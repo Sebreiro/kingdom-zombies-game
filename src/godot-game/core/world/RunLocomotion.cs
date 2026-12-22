@@ -51,11 +51,13 @@ internal static class RunLocomotion
                 : Load(inventory: inventory, definitions: definitions, survivorId: survivor.Id);
         decimal bound = Bound(survivor: survivor, world: world, direction: direction);
         decimal groundedFrom = previous;
+        survivor = Turn(survivor: survivor, side: intent?.Facing ?? 0);
         if (survivor.JumpStartedAt is { } started)
         {
             groundedFrom = Math.Min(val1: current, val2: started + definitions.Locomotion.JumpDuration);
             survivor = AdvanceAir(survivor: survivor, definitions: definitions, direction: direction,
-                    speedScale: load.Speed, start: started, previous: previous, current: groundedFrom, bound: bound);
+                    speed: WalkingSpeed(tuning: definitions.Locomotion, intent: intent) * load.Speed, start: started,
+                    previous: previous, current: groundedFrom, bound: bound);
             if (survivor.JumpStartedAt.HasValue)
             {
                 return survivor;
@@ -64,6 +66,12 @@ internal static class RunLocomotion
 
         return AdvanceGround(survivor: survivor, definitions: definitions, intent: intent, generation: generation,
                 world: world, load: load, previous: groundedFrom, current: current, bound: bound);
+    }
+
+    /// <summary>Turns the survivor to a side; side 0 or the faced side keeps the same instance.</summary>
+    internal static RunSurvivor Turn(RunSurvivor survivor, int side)
+    {
+        return side == 0 || side == survivor.Facing ? survivor : survivor with { Facing = side };
     }
 
     /// <summary>
@@ -103,7 +111,8 @@ internal static class RunLocomotion
         decimal bound = Bound(survivor: survivor, world: world, direction: direction);
         LocomotionSettings tuning = definitions.Locomotion;
         decimal from = previous;
-        decimal walking = direction * tuning.WalkSpeed * load.Speed;
+        decimal speed = WalkingSpeed(tuning: tuning, intent: intent) * load.Speed;
+        decimal walking = direction * speed;
         if (survivor.JumpStartedAt is { } start)
         {
             from = Math.Min(val1: until, val2: start + tuning.JumpDuration);
@@ -119,10 +128,10 @@ internal static class RunLocomotion
             }
 
             survivor = AdvanceAir(survivor: survivor, definitions: definitions, direction: direction,
-                    speedScale: load.Speed, start: start, previous: previous, current: from, bound: bound);
+                    speed: speed, start: start, previous: previous, current: from, bound: bound);
         }
 
-        if (intent is { Sprint: true } && direction != 0)
+        if (intent is { Sprinting: true })
         {
             (RunSurvivor sprinted, decimal end) = Sprint(survivor: survivor, tuning: tuning,
                     intent: intent, generation: generation, load: load, previous: from, current: until, bound: bound);
@@ -144,6 +153,12 @@ internal static class RunLocomotion
         {
             yield return walk;
         }
+    }
+
+    /// <summary>Gets the unloaded speed of a step without sprint: slower against the faced side.</summary>
+    private static decimal WalkingSpeed(LocomotionSettings tuning, FoundationHeldIntent? intent)
+    {
+        return intent is { Backward: true } ? tuning.BackwardSpeed : tuning.WalkSpeed;
     }
 
     private static decimal Bound(RunSurvivor survivor, RunWorld? world, int direction)
@@ -183,12 +198,12 @@ internal static class RunLocomotion
     }
 
     private static RunSurvivor AdvanceAir(RunSurvivor survivor, RunDefinitions definitions,
-            int direction, decimal speedScale, long start, decimal previous, decimal current, decimal bound)
+            int direction, decimal speed, long start, decimal previous, decimal current, decimal bound)
     {
         LocomotionSettings tuning = definitions.Locomotion;
         decimal progress = Math.Clamp(value: (current - start) / tuning.JumpDuration, min: 0, max: 1);
         RunSurvivor airborne = Move(survivor: survivor, direction: direction,
-                speed: tuning.WalkSpeed * tuning.AirControl * speedScale, duration: current - previous, bound: bound);
+                speed: speed * tuning.AirControl, duration: current - previous, bound: bound);
         return RunVitals.RegenerateStamina(survivor: RunVitals.ResetRest(survivor: airborne) with
         {
             HeightSubunits = 4 * tuning.JumpHeight * RunWorld.SubunitsPerUnit * progress * (1 - progress),
@@ -203,7 +218,7 @@ internal static class RunLocomotion
         int direction = intent?.Direction ?? 0;
         decimal walkedFrom = previous;
         decimal before = survivor.PositionSubunitsExact;
-        if (intent is { Sprint: true } && direction != 0)
+        if (intent is { Sprinting: true })
         {
             (survivor, walkedFrom) = Sprint(survivor: survivor, tuning: definitions.Locomotion, intent: intent,
                     generation: generation, load: load, previous: previous, current: current, bound: bound);
@@ -220,11 +235,15 @@ internal static class RunLocomotion
         }
 
         RunSurvivor walked = Walk(survivor: survivor, definitions: definitions, world: world,
-                direction: direction, speed: definitions.Locomotion.WalkSpeed * load.Speed, previous: walkedFrom,
-                current: current, bound: bound);
+                direction: direction, speed: WalkingSpeed(tuning: definitions.Locomotion, intent: intent) * load.Speed,
+                previous: walkedFrom, current: current, bound: bound);
         if (walked.PositionSubunitsExact != before)
         {
-            walked = walked with { MovementPose = walkedFrom == current ? "faster" : "walk", MovementAt = current };
+            walked = walked with
+            {
+                MovementPose = walkedFrom == current ? "faster" : intent is { Backward: true } ? "back" : "walk",
+                MovementAt = current,
+            };
         }
 
         return RunVitals.RegenerateStamina(survivor: walked, definitions: definitions, previous: walkedFrom,
@@ -288,7 +307,6 @@ internal static class RunLocomotion
             PositionSubunitsExact = direction > 0
                     ? Math.Clamp(value: target, min: -RunWorld.TravelLimitSubunits, max: bound)
                     : Math.Clamp(value: target, min: bound, max: RunWorld.TravelLimitSubunits),
-            Facing = direction,
         };
     }
 }

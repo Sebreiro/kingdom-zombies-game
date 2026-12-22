@@ -7,4 +7,5 @@ internal sealed class SnapshotIntentData
     public required long Sequence { get; init; }
     public required int Direction { get; init; }
     public required bool Sprint { get; init; }
+    public int Look { get; init; }
 }

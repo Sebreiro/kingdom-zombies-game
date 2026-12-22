@@ -54,6 +54,19 @@ public sealed class SurvivorsLoadTests
         severe.Population.Survivors[0].Stamina.ShouldBe(expected: 100);
     }
 
+    /// <summary>A severe load slows the backward step by the same factor as the forward one.</summary>
+    [Fact]
+    public void Load_WalkingBack_AppliesTheSameFactor()
+    {
+        FoundationSession severe = Loaded(quantity: 333);
+        var controller = new ItemActionController(sessionId: "load", bindingId: "local", generation: 1);
+        severe.TryAcceptMotion(controller: controller, sequence: 1, input: new LocomotionInput(right: true, look: -1))
+                .ShouldBe(expected: (true, LocomotionBlock.None));
+        severe.Step(elapsedMilliseconds: 1000);
+        severe.Actor.PositionSubunits.ShouldBe(expected: -6900);
+        severe.Actor.Facing.ShouldBe(expected: -1);
+    }
+
     /// <summary>Moving a loaded subtree and advancing use one serialized ownership order.</summary>
     [Fact]
     public async Task Phase06_E024_StepAndDroppingALoadedBagSeeOneOwner()

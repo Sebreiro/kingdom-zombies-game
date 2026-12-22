@@ -68,13 +68,13 @@ internal static class RunActionDispatch
     private static (string status, bool replayed) Motion(FoundationSession session,
             ItemActionController controller, long sequence, MotionData input)
     {
-        if (input.Direction is < -1 or > 1)
+        if (input.Direction is < -1 or > 1 || input.Look is < -1 or > 1)
         {
             return ("InvalidAction", false);
         }
 
         var movement = new LocomotionInput(left: input.Direction < 0, right: input.Direction > 0,
-                sprint: input.Sprint, jump: input.Jump);
+                sprint: input.Sprint, jump: input.Jump, look: input.Look);
         (bool accepted, LocomotionBlock reason) = session.TryAcceptMotion(controller: controller,
                 sequence: sequence, input: movement);
         return (accepted ? (reason == LocomotionBlock.None ? "Accepted" : reason.ToString()) : "StaleRequest",
@@ -266,6 +266,7 @@ internal static class RunActionDispatch
         public required int Direction { get; init; }
         public required bool Sprint { get; init; }
         public required bool Jump { get; init; }
+        public int Look { get; init; }
     }
 
     private sealed class AttackData

@@ -92,7 +92,7 @@ internal sealed class SessionCommands
             }
 
             Intents[lease.BindingId] = (lease.Generation, new FoundationHeldIntent(sequence: sequence,
-                    direction: input.Direction, sprint: input.Sprint));
+                    direction: input.Direction, sprint: input.Sprint, look: input.Look));
             return (true, reason);
         }
     }

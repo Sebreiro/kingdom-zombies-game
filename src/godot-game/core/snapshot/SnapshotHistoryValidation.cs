@@ -136,7 +136,7 @@ internal static class SnapshotHistoryValidation
         RunPopulation population = root.Population;
         Require(valid: document.Intents.All(predicate: row => ValidFence(population: population,
                 binding: row.BindingId, generation: row.Generation) && row.Sequence > 0
-                && row.Direction is >= -1 and <= 1),
+                && row.Direction is >= -1 and <= 1 && row.Look is >= -1 and <= 1),
                 problem: "MOTION_RECEIPT");
         Require(valid: document.FoodReceipts.All(predicate: row => ValidFence(population: population,
                 binding: row.BindingId, generation: row.Generation) && row.Sequence > 0
