@@ -16,6 +16,23 @@ In Data/text, DT-18 opens the designer fields, DT-19–DT-23 open the production
 
 The portability receipt records the headless package result. Phase 4's focused Windows review records the final appearance, input, readability and listening evidence. Linux execution follows separate platform verification.
 
+## Sound
+
+Two players share the `Effects` bus. [CampAudioPlayer](../foundation/camp/audio/CampAudioPlayer.cs) plays the recorded cues of the camp, the buildings and the interface. [GameSound](../foundation/sound/players/GameSound.cs) plays the generated sounds of the characters, the music and the outdoor beds, which the [character-audio tool](../../tools/character-audio/docs/README.md) makes.
+
+1. `RootScene` gives each drawn frame to `GameSound`: the projected characters, the beats of the drawn motion (steps, take-offs, landings, turns), the public world and the middle of the view.
+2. [CharacterSounds](../foundation/sound/characters/CharacterSounds.cs) compares the frame with the last one and decides which sounds start. It uses only public state, so every computer in a session hears the same actions. After a join, a resync or a jump in time it stays silent instead of playing what already happened.
+3. [SoundVoices](../foundation/sound/characters/SoundVoices.cs) keeps the limits of specification section 13.4: 24 gameplay sounds at once, the camp cues included, and four of the same effect. Damage and shots come before attacks, attacks before steps, steps before cloth; the local survivor and near characters come first. When camp cues need room, the least important character sounds end.
+4. [MusicDirector](../foundation/sound/music/MusicDirector.cs) chooses the piece of music (day, night or danger) and the outdoor bed (day or night) and cross-fades between them. The start menu plays the night piece without an outdoor bed.
+
+The listener is the middle of the view. A sound fades with the distance and is silent one and a half screens away; [SoundSpace](../foundation/sound/characters/SoundSpace.cs) holds the curve. The local survivor's own sounds always play in the middle at full volume.
+
+[SoundHands](../foundation/sound/characters/SoundHands.cs) says which hand strikes and when the blow lands. It must agree with the drawn strike in [RigStrike](../foundation/rig/RigStrike.cs).
+
+[SoundBuses](../foundation/sound/SoundBuses.cs) creates the buses `Effects`, `Ambience` and `Music` under `Master`, applies the volumes from the sound settings and puts a limiter at the end of `Master`.
+
+The diagnostics of a test run have a `sounds` record: the last 32 character sounds as `cue:actor`, how many started and how many play, the wanted and the sounding pieces of music with their gains, and the sounding outdoor beds. It works in a headless run too.
+
 ## Reference declaration
 
 The two direct production references implement composition. Godot SDK packages supply engine APIs. The separate analyzer build edge must retain both metadata values.

@@ -52,6 +52,20 @@ The `.res` files are Godot binary resources that hold `AudioStreamWAV` streams i
 | `loopStart`, `loopEnd` | Loop points of a piece or a bed in samples. The samples behind `loopEnd` repeat the start, for players that read ahead |
 | `beatsPerMinute`, `beatsPerBar`, `bars` | The bar grid, for a change on a bar line |
 
+## Where the game reads it
+
+[SoundBank](../../../game/foundation/sound/players/SoundBank.cs) reads the document and all six files as plain bytes when the game starts, and checks sizes and hashes. A missing cue or a wrong byte stops the start. [SoundCues](../../../game/foundation/sound/library/SoundCues.cs) names every sound the game plays; a new cue needs an entry there and a rule that plays it. [Sound in the game](../../../game/docs/README.md#sound) describes the rest of the path.
+
+The game relies on these moments inside the samples. Change them together with the code that uses them.
+
+| Sound | Moment | Used by |
+| --- | --- | --- |
+| `zombie.step` | The foot lands about 0.23 s after the start | `SoundSteps` skips the first 0.15 s |
+| `step.*.back` | The toe drags about 0.12 s before the foot lands | `SoundSteps` skips the first 0.06 s |
+| `swing.*` | Loudest 0.08 to 0.16 s after the start | `SoundStrikes` meets the drawn contact with it |
+| `death.fall` | The body lands about 0.2 s after the start | `SoundStrikes` meets the drawn fall with it |
+| `arrow.pass` | Loudest in the middle, at about 0.19 s | `SoundBows` starts it before the arrow is nearest |
+
 ## Sound design
 
 An effect is a small physical model, not a filtered noise burst. A footstep is a heel, a sole and the ground: soil and leaves crunch in hundreds of tiny ticks, boards and plates ring in their own modes. Breath and voices pass through a throat with moving resonances. Zombies have vocal folds that close unevenly and fluid in the airway.
