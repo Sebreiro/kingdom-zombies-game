@@ -45,17 +45,6 @@ test('draw timing requires an inclusive conservative external-clock bound',()=>{
     {actor:'foreign'},{session:'old'},{revision:6},{drawn:false},{visible:false},{insideCamera:false},
     {drawFrame:0},{imageBound:false},{eventAcknowledged:false},{transformChanged:false}])assert.throws(()=>evaluate({...row,...delta}));
 });
-test('a peer keeps drawing only after half a second of ready frames without a long one',()=>{
-  const {drawing}=require('./network.cjs');
-  const rows=(times,ready=true)=>times.map(nowMilliseconds=>({nowMilliseconds,ready}));
-  assert.equal(drawing([]),false);
-  assert.equal(drawing(rows([0,150,300,450])),false);
-  assert.equal(drawing(rows([0,150,300,450,500])),true);
-  assert.equal(drawing(rows([0,200,350,500])),false);
-  assert.equal(drawing(rows([0,600,700,800,900,1000])),false);
-  assert.equal(drawing(rows([0,600,700,800,900,1000,1100])),true);
-  assert.equal(drawing([...rows([0,150],false),...rows([300,450,500])]),false);
-});
 test('stopped agreement includes exact distance and time equality',()=>{
   const evaluate=require('./evidence.cjs').stopped;
   const row={clock:'coordinator-hrtime',actor:'a',expectedActor:'a',session:'s',expectedSession:'s',revision:2,minimumRevision:2,

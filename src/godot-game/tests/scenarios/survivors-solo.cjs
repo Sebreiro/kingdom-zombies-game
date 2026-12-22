@@ -258,7 +258,8 @@ async function overlappingSelection(state, peer, joined) {
   return {pictures, cleared};
 }
 
-// The stage the drawn bow of the controlled survivor shows. The names belong to the rig; a case only compares stages.
+// The stage the drawn bow of the controlled survivor shows, as RigNames calls it: "aim" at the full draw and while the
+// pointer only aims, "recovery" from the shot to the end of its interval.
 const bowStage = draw => draw.appearance.find(art => art.kind === 'Actors'
   && art.id === draw.input.survivors.control)?.bowStage;
 
@@ -277,7 +278,7 @@ async function combat(state) {
   try {
     drawn = await shot(state, peer, 'combat-drawn', (row, draw) => Number.isFinite(actor(row)?.DrawUntil)
       && row.survivors.World.Elapsed >= actor(row).DrawUntil && actor(row).StrikeAt === null && actor(row).ArrowReady
-      && item(row, 'own', 'IT-02')?.Quantity === 1 && draw.crosshair, pressed);
+      && item(row, 'own', 'IT-02')?.Quantity === 1 && draw.crosshair && bowStage(draw) === 'aim', pressed);
   } finally {
     released = run.last(peer).drawFrame;
     await run.pointer(state, peer, point, 'left', false);
@@ -285,12 +286,12 @@ async function combat(state) {
   const fired = await shot(state, peer, 'combat-fired', (row, draw) => row.aim && !actor(row)?.ArrowReady
     && actor(row).DrawAt === null && Number.isFinite(actor(row).StrikeAt)
     && !item(row, 'own', 'IT-02') && item(row, 'own', 'IT-07')?.Condition < bow.Condition
-    && bowStage(draw) !== bowStage(drawn.draw), released);
+    && bowStage(draw) === 'recovery', released);
   await run.committed(peer, row => actor(row)?.StrikeAt === null, 'bow ready to test the empty attempt');
   await run.click(state, peer, point);
   const empty = await shot(state, peer, 'combat-empty', (row, draw) => row.runAction?.status === 'EmptyAmmo'
     && !actor(row)?.ArrowReady && item(row, 'own', 'IT-07')?.Condition === item(fired.draw.input, 'own', 'IT-07').Condition
-    && actor(row).DrawAt === null && actor(row).StrikeAt === null && row.hud.Ammo === 0 && draw.crosshair
+    && actor(row).DrawAt === null && actor(row).StrikeAt === null && row.hud.Ammo === 0 && draw.crosshair && bowStage(draw) === 'aim'
     && draw.controls.some(entry => named('ActionNotice')(entry) && !entry.text));
   await run.fixture(state, peer, {action: 'fixture-attack', Target: 'fixture.bow'});
   await run.fixture(state, peer, {action: 'fixture-step', Elapsed: 500});

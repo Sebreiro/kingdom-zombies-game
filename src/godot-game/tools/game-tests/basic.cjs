@@ -20,6 +20,9 @@ const repositoryControls = [
   tools + '/godot-engine.test.cjs',
   tools + '/character-rig/generate.test.cjs',
   tools + '/character-audio/generate.test.cjs',
+  tools + '/lan-checks/navigation.test.cjs',
+  tools + '/lan-checks/timing.test.cjs',
+  'src/godot-game/tests/scenarios/survivors-drivers.test.cjs',
 ];
 const operations = ['basic.strict-build', 'basic.repository', 'basic.pure', 'basic.headless'];
 

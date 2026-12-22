@@ -153,3 +153,11 @@ Run: quick task started 2026-12-22 with "Work autonomously". Rule: docs/workflow
 - **Options:** shorter or poorer music | leave the sources out of the package | a higher bound
 - **Chosen:** a bound of 96 MiB. It only guards the tool against a broken package file; no document asks for 64 MiB. What the package contains stays as it is.
 - **Follow-up:** none
+
+## U-20: A host waits up to 1.5 seconds for its guests when it ends the session
+- **Step:** tests
+- **Kind:** bug
+- **Question or problem:** a guest that had just joined could miss "The host ended the session" and see a lost connection, because the host closed after 250 ms and the first frames of a guest take up to 0.6 s. The limit is older than this task; the heavier first frame made it show in the network lifecycle check.
+- **Options:** let the check wait until every guest draws steadily | give the guests more time in the game
+- **Chosen:** more time in the game. The host still closes at once when every guest has confirmed. A leaving guest keeps its 250 ms. The check is as strict as before.
+- **Follow-up:** none

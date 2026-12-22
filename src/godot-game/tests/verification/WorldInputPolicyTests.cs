@@ -72,6 +72,27 @@ public sealed class WorldInputPolicyTests
                 .ShouldBe(expected: (1, false, 1), customMessage: "a newer place on the host may have turned it");
     }
 
+    /// <summary>
+    /// A strike to the back out of a run: the run does not send its own look again, which would turn the survivor away
+    /// from the target for a moment, and the look follows the strike as soon as it shows.
+    /// </summary>
+    [Fact]
+    public void Motion_StrikeOutOfARun_WaitsUntilTheStrikeShows()
+    {
+        var motion = new FoundationMotionInput { PointerSeen = true };
+        Next(motion: motion, direction: 1, offset: 900, sprint: true).ShouldBe(expected: (1, true, 1));
+        motion.Follow(offset: -900);
+        Next(motion: motion, direction: 1, offset: -900, sprint: true).ShouldBeNull();
+        Next(motion: motion, direction: 1, offset: -900, sprint: true, fighting: true)
+                .ShouldBe(expected: (1, true, -1));
+        Next(motion: motion, direction: 1, offset: -900, sprint: true, fighting: true).ShouldBeNull();
+        Next(motion: motion, direction: 1, offset: 900, sprint: true).ShouldBe(expected: (1, true, 1));
+        motion.Follow(offset: 900);
+        Next(motion: motion, direction: 1, offset: 900, sprint: true).ShouldBeNull();
+        Next(motion: motion, direction: 1, offset: 900, sprint: true, fighting: true)
+                .ShouldBe(expected: (1, true, 1), customMessage: "the host may have seen the aim on the other side");
+    }
+
     /// <summary>A strike in a game that never saw a pointer event asks for no look.</summary>
     [Fact]
     public void Motion_StrikeWithoutPointer_AsksForNoLook()

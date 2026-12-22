@@ -38,13 +38,15 @@ internal sealed class FoundationMotionInput
             _side = Math.Sign(value: distance);
         }
 
-        int look = held.sprint && held.direction != 0 && !fighting ? held.direction : _side;
+        bool runs = held.sprint && held.direction != 0 && !fighting;
+        int look = runs ? held.direction : _side;
         (int direction, bool sprint, int look) motion = (held.direction, held.sprint, look);
-        if (!held.jump && _last == motion)
+        if (!held.jump && _last == motion && (runs || !_doubted))
         {
             return null;
         }
 
+        _doubted &= runs;
         _last = motion;
         return motion;
     }
@@ -52,14 +54,14 @@ internal sealed class FoundationMotionInput
     /// <summary>
     /// Follows an aimed strike or draw close to the survivor. The host turns the survivor to the side of the aim, also
     /// inside the dead zone and from its own newer position, so the look takes that side and is sent again even if it
-    /// did not change.
+    /// did not change. A run waits with that until the strike shows, or its own look would turn the survivor back.
     /// </summary>
     internal void Follow(double offset)
     {
         if (PointerSeen && Math.Abs(value: offset) < NearSubunits)
         {
             _side = offset == 0 ? _side : Math.Sign(value: offset);
-            _last = null;
+            _doubted = true;
         }
     }
 
@@ -68,8 +70,10 @@ internal sealed class FoundationMotionInput
     {
         _last = null;
         _side = 0;
+        _doubted = false;
     }
 
     private (int direction, bool sprint, int look)? _last;
     private int _side;
+    private bool _doubted;
 }

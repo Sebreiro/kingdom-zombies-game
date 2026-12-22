@@ -231,10 +231,10 @@ public sealed class FoundationLanLifecycleTests
         host.RequestClose();
         host.Snapshot.ShouldBeNull();
         host.Submit(direction: 1).ShouldBeFalse();
-        clock.Now = 249;
+        clock.Now = 1499;
         host.Update(elapsedMilliseconds: 0);
-        port.CloseCount.ShouldBe(expected: 0);
-        clock.Now = 250;
+        port.CloseCount.ShouldBe(expected: 0, customMessage: "a guest in a long frame still learns why it ends");
+        clock.Now = 1500;
         host.Update(elapsedMilliseconds: 0);
         port.CloseCount.ShouldBe(expected: 1);
         host.RequestClose();

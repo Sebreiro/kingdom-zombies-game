@@ -3,9 +3,9 @@ using System;
 namespace KingdomZombies.Foundation.Rig;
 
 /// <summary>
-/// How exhausted one rigged actor looks. The public stamina comes in steps of ten percent. Below half the body starts
-/// to sink into its steps; an empty actor that stands leans on its thighs until it has some breath back. Zombies do not
-/// tire: a dead body that pants would look alive.
+/// How exhausted one rigged actor looks. The public fatigue starts at half the stamina and comes in steps of ten
+/// percent; from there the body sinks into its steps. An empty actor that stands leans on its thighs until it has some
+/// breath back. Zombies do not tire: a dead body that pants would look alive.
 /// </summary>
 internal sealed class RigFatigue
 {
