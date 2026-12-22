@@ -124,8 +124,8 @@ internal static class SessionCalls
 
     internal static bool TryEditInventory(this FoundationSession session,
             Func<RunInventory, RunDefinitions, RunPopulation, RunInventory?> edit, out ItemTransferChange? change,
-            LootDropSite? drop = null)
+            LootDropSite? drop = null, string? survivorId = null)
     {
-        return session.Commands.TryEditInventory(edit: edit, change: out change, drop: drop);
+        return session.Commands.TryEditInventory(edit: edit, change: out change, drop: drop, survivorId: survivorId);
     }
 }

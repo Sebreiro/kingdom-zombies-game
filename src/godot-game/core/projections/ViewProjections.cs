@@ -127,6 +127,7 @@ internal static class ViewProjections
         InventoryItem? left = AtHand(items: worn, hand: "left-hand");
         InventoryItem? right = AtHand(items: worn, hand: "right-hand");
         bool striking = actor.StrikeAt.HasValue && actor.AttackAvailableAt > root.ElapsedMilliseconds;
+        CombatAim? aim = actor.Draw?.Aim ?? (striking ? actor.StrikeAim : null);
         return JsonSerializer.SerializeToElement(value: new
         {
             actor.Id,
@@ -139,8 +140,16 @@ internal static class ViewProjections
                     : actor.MovementAt == root.ElapsedMilliseconds ? actor.MovementPose : "idle",
             StrikeAt = striking ? actor.StrikeAt : null,
             StrikeUntil = striking ? actor.AttackAvailableAt : null,
-            AimX = striking ? actor.StrikeAim?.X : null,
-            AimY = striking ? actor.StrikeAim?.Y : null,
+            AimX = aim?.X,
+            AimY = aim?.Y,
+            DrawAt = actor.Draw?.StartedAt,
+            DrawUntil = actor.Draw?.StartedAt + root.Definitions.Combat.Draw.Duration,
+            actor.BagAt,
+            actor.BagOpen,
+            EatAt = Showing(at: actor.EatAt, duration: RunPosture.EatMilliseconds, now: root.ElapsedMilliseconds),
+            ReachAt = Showing(at: actor.ReachAt, duration: RunPosture.ReachMilliseconds,
+                    now: root.ElapsedMilliseconds),
+            Stamina = StaminaStep(stamina: actor.Stamina, maximum: root.Definitions.MaximumStamina),
             actor.FlinchAt,
             ArrowReady = left is { DefinitionId: "IT-07" } && right is { DefinitionId: "IT-02" }
                     || right is { DefinitionId: "IT-07" } && left is { DefinitionId: "IT-02" },
@@ -166,6 +175,18 @@ internal static class ViewProjections
                     CorpseEquipment slot && StringComparer.Ordinal.Equals(x: slot.CorpseId,
                             y: death.CorpseId))),
         });
+    }
+
+    /// <summary>Gets the start of a short gesture while it shows, else null.</summary>
+    private static decimal? Showing(decimal? at, long duration, long now)
+    {
+        return now - at < duration ? at : null;
+    }
+
+    /// <summary>Gets the stamina in percent in steps of 10, rounded up so only an empty survivor shows 0.</summary>
+    private static int StaminaStep(decimal stamina, decimal maximum)
+    {
+        return maximum > 0 ? 10 * (int)Math.Ceiling(d: Math.Clamp(value: stamina / maximum, min: 0, max: 1) * 10) : 0;
     }
 
     private static void AddWindows(ImmutableArray<(string scope, long generation, long token, JsonElement header,

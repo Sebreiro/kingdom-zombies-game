@@ -35,19 +35,42 @@ internal sealed class FoundationRunRequests
         return SubmitRunMotion(direction: direction, sprint: false, jump: false);
     }
 
-    internal bool SubmitRunMotion(int direction, bool sprint, bool jump)
+    /// <summary>
+    /// Holds a movement. The look is the side the survivor faces, -1 or 1; 0 faces the direction of travel.
+    /// </summary>
+    internal bool SubmitRunMotion(int direction, bool sprint, bool jump, int look = 0)
     {
-        return direction is >= -1 and <= 1 && SubmitRunAction(kind: "move",
+        return direction is >= -1 and <= 1 && look is >= -1 and <= 1 && SubmitRunAction(kind: "move",
                 request: JsonSerializer.SerializeToElement(value: new
                 {
                     Direction = direction,
                     Sprint = sprint,
-                    Jump = jump
+                    Jump = jump,
+                    Look = look,
                 })) is
         {
             status: "Pending" or "Accepted" or "Overloaded" or "InsufficientStamina"
                     or "Airborne"
         };
+    }
+
+    /// <summary>
+    /// Draws the bow toward the aim or moves the aim of the running draw; without an aim it lets the string down.
+    /// </summary>
+    internal (long sequence, string status)? SubmitDraw((decimal x, decimal y)? aim)
+    {
+        return SubmitRunAction(kind: "draw", request: JsonSerializer.SerializeToElement(value: new
+        {
+            Drawn = aim.HasValue,
+            AimX = aim?.x,
+            AimY = aim?.y,
+        }));
+    }
+
+    /// <summary>Shows everybody that the survivor opens or closes its bag; it changes no item.</summary>
+    internal (long sequence, string status)? SubmitBag(bool open)
+    {
+        return SubmitRunAction(kind: "bag", request: JsonSerializer.SerializeToElement(value: new { Open = open }));
     }
 
     internal (long sequence, string status)? SubmitRunAction(string kind, JsonElement request)
@@ -252,7 +275,7 @@ internal sealed class FoundationRunRequests
             return;
         }
 
-        string purpose = kind is "move" ? "jump" : kind;
+        string purpose = kind switch { "move" => "jump", "draw" => "attack", _ => kind };
         if (FoundationHudState.BlockedNotice(kind: purpose, status: status) is { } text)
         {
             if (purpose is "jump")
@@ -264,7 +287,7 @@ internal sealed class FoundationRunRequests
                 ActionHudFeedback = (epoch, Link.Now(), purpose, text);
             }
         }
-        else if (kind is "attack" && status is "EmptyAmmo" && ActionHudFeedback is { kind: "attack" })
+        else if (purpose is "attack" && status is "EmptyAmmo" && ActionHudFeedback is { kind: "attack" })
         {
             ActionHudFeedback = null;
         }

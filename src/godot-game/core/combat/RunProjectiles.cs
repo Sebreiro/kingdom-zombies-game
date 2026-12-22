@@ -99,7 +99,8 @@ internal static class RunProjectiles
         var frame = new ProjectileFrame(world: current.World, population: current.Population,
                 inventory: current.Inventory, combat: current.Combat, loot: current.Loot);
         decimal cursor = current.ElapsedMilliseconds;
-        if (now == current.ElapsedMilliseconds || (current.Combat.Arrows.IsEmpty && current.Combat.Impacts.IsEmpty))
+        if (now == current.ElapsedMilliseconds || (current.Combat.Arrows.IsEmpty && current.Combat.Impacts.IsEmpty
+                && current.Combat.Marks.IsEmpty))
         {
             frame.Population = advance(arg1: frame, arg2: cursor, arg3: now);
             return frame;
@@ -107,6 +108,7 @@ internal static class RunProjectiles
 
         var spent = new HashSet<long>();
         ImmutableArray<ProjectileImpact>.Builder impacts = ImmutableArray.CreateBuilder<ProjectileImpact>();
+        ImmutableArray<ProjectileMark>.Builder marks = ImmutableArray.CreateBuilder<ProjectileMark>();
         var wildlife = current.Camp.Resources.Animals.ToDictionary(
                 keySelector: animal => animal.Id, elementSelector: animal => animal.Health,
                 comparer: StringComparer.Ordinal);
@@ -129,6 +131,7 @@ internal static class RunProjectiles
             {
                 _ = spent.Add(item: contact.Arrow.Id);
                 impacts.Add(item: impact);
+                marks.Add(item: new ProjectileMark(contact: contact));
                 if (impact.Hit is { Lethal: true } hit)
                 {
                     CommitDeath(frame: frame, hit: hit);
@@ -142,7 +145,8 @@ internal static class RunProjectiles
         }
 
         frame.Combat = current.Combat.WithFlight(arrows: [.. current.Combat.Arrows.Where(predicate: arrow =>
-                !spent.Contains(item: arrow.Id) && now < arrow.ExpiresAt)], impacts: impacts.ToImmutable());
+                !spent.Contains(item: arrow.Id) && now < arrow.ExpiresAt)], impacts: impacts.ToImmutable(),
+                marks: ProjectileMark.Follow(marks: current.Combat.Marks, added: marks.ToImmutable(), now: now));
         return frame;
     }
 

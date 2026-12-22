@@ -78,6 +78,21 @@ internal sealed class SessionPostures
         }
     }
 
+    /// <summary>Lets a survivor reach out for the target of an accepted interaction.</summary>
+    internal void Reach(string survivorId)
+    {
+        lock (Gate)
+        {
+            RunPublication current = _owner.Publication;
+            RunPopulation reaching = RunPosture.Reach(population: current.Population, survivorId: survivorId,
+                    now: current.ElapsedMilliseconds);
+            if (!ReferenceEquals(objA: reaching, objB: current.Population))
+            {
+                _ = _owner.Revisions.TryPublish(participants: current.Snapshot.Participants, population: reaching);
+            }
+        }
+    }
+
     /// <summary>Lets the string down and closes the bag of a binding that cannot answer now.</summary>
     internal void Rest(string bindingId)
     {

@@ -150,6 +150,8 @@ internal static class SnapshotPopulationValidation
                 && ValidPast(time: survivor.MovementAt, now: now)
                 && ValidPast(time: survivor.StrikeAt, now: now)
                 && ValidPast(time: survivor.FlinchAt, now: now)
+                && ValidPast(time: survivor.EatAt, now: now)
+                && ValidPast(time: survivor.ReachAt, now: now)
                 && (survivor.StrikeAt is not { } strike || survivor.AttackAvailableAt > strike)
                 && (survivor.StrikeAim is null || survivor.StrikeAt.HasValue && survivor.StrikeAim.Valid);
     }

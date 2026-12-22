@@ -202,8 +202,12 @@ internal sealed class SessionCommands
         return TryEditInventory(edit: edit, change: out _);
     }
 
+    /// <summary>
+    /// Publishes an edited inventory with its change. The survivor who acts, when named, reaches out if the edit put
+    /// more items on it.
+    /// </summary>
     internal bool TryEditInventory(Func<RunInventory, RunDefinitions, RunPopulation, RunInventory?> edit,
-            out ItemTransferChange? change, LootDropSite? drop = null)
+            out ItemTransferChange? change, LootDropSite? drop = null, string? survivorId = null)
     {
         lock (Gate)
         {
@@ -217,7 +221,9 @@ internal sealed class SessionCommands
             RunInventory? candidate = edit(arg1: current.Inventory, arg2: current.Definitions,
                     arg3: current.Population);
             return candidate is not null && PublishInventory(current: current, candidate: candidate,
-                    population: current.Population, change: out change, drop: drop);
+                    population: RunPosture.PickUp(population: current.Population, survivorId: survivorId,
+                            before: current.Inventory, after: candidate, now: current.ElapsedMilliseconds),
+                    change: out change, drop: drop);
         }
     }
 
@@ -336,11 +342,13 @@ internal sealed class SessionCommands
             return prepared.Status;
         }
 
-        return prepared.Candidate is { } candidate && PublishCamp(current: current, candidate: candidate)
+        return prepared.Candidate is { } candidate && PublishCamp(current: current, candidate: candidate,
+                population: RunPosture.Reach(population: candidate.Population ?? current.Population,
+                        survivorId: actor.Id, now: current.ElapsedMilliseconds))
                 ? CampActionStatus.Accepted : CampActionStatus.Rejected;
     }
 
-    private bool PublishCamp(RunPublication current, CampCandidate candidate)
+    private bool PublishCamp(RunPublication current, CampCandidate candidate, RunPopulation population)
     {
         if (!Active || !ReferenceEquals(objA: current, objB: Publication))
         {
@@ -350,8 +358,7 @@ internal sealed class SessionCommands
         RunInventory? inventory = candidate.Inventory;
         if (inventory is not null && !ReferenceEquals(objA: inventory, objB: current.Inventory))
         {
-            if (!SessionRevisions.ValidInventory(current: current, candidate: inventory,
-                    population: candidate.Population ?? current.Population))
+            if (!SessionRevisions.ValidInventory(current: current, candidate: inventory, population: population))
             {
                 return false;
             }
@@ -360,6 +367,6 @@ internal sealed class SessionCommands
         }
 
         return _owner.Revisions.TryPublish(participants: current.Snapshot.Participants, world: candidate.World,
-                population: candidate.Population, inventory: inventory, camp: candidate.Camp);
+                population: population, inventory: inventory, camp: candidate.Camp);
     }
 }

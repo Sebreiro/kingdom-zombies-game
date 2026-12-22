@@ -25,11 +25,15 @@ internal static class FoundationEquipmentProjection
                 .EnumerateArray().Select(selector: Dead)];
         ImmutableArray<EquipmentProjectionArrow> arrows = [.. world.GetProperty(propertyName: "Arrows").EnumerateArray()
                 .Select(selector: ArrowFrom)];
+        ImmutableArray<EquipmentProjectionImpact> impacts = [.. world.GetProperty(propertyName: "Impacts")
+                .EnumerateArray().Select(selector: ImpactFrom)];
         int actorCount = actors.Select(selector: actor => actor.Id).Distinct(comparer: StringComparer.Ordinal).Count();
         int corpseCount = corpses.Select(selector: corpse => corpse.Id)
                 .Distinct(comparer: StringComparer.Ordinal).Count();
         int arrowCount = arrows.Select(selector: arrow => arrow.Id).Distinct().Count();
-        if (actorCount != actors.Length || corpseCount != corpses.Length || arrowCount != arrows.Length)
+        int impactCount = impacts.Select(selector: impact => impact.Id).Distinct().Count();
+        if (actorCount != actors.Length || corpseCount != corpses.Length || arrowCount != arrows.Length
+                || impactCount != impacts.Length)
         {
             throw new InvalidDataException(message: "RUN_APPEARANCE_DUPLICATE");
         }
@@ -37,7 +41,7 @@ internal static class FoundationEquipmentProjection
         return new EquipmentProjectionFrame(revision: revision, elapsed: elapsed,
                 origin: world.GetProperty(propertyName: "OriginX").GetInt64(),
                 ground: world.GetProperty(propertyName: "Ground").GetInt64(),
-                actors: actors, corpses: corpses, arrows: arrows);
+                actors: actors, corpses: corpses, arrows: arrows, impacts: impacts);
     }
 
     internal static (double angle, int facing) BowAngle(double dx, double dy, int facing)
@@ -85,8 +89,13 @@ internal static class FoundationEquipmentProjection
         string movement = Text(data: data, field: "Movement");
         double? aimX = Number(data: data, field: "AimX");
         double? aimY = Number(data: data, field: "AimY");
+        double? drawAt = Number(data: data, field: "DrawAt");
+        double? drawUntil = Number(data: data, field: "DrawUntil");
+        int stamina = data.GetProperty(propertyName: "Stamina").GetInt32();
         if (binding is not (JsonValueKind.String or JsonValueKind.Null)
-                || movement is not ("idle" or "walk" or "faster" or "jump") || aimX.HasValue != aimY.HasValue)
+                || movement is not ("idle" or "walk" or "back" or "faster" or "jump") || aimX.HasValue != aimY.HasValue
+                || drawAt.HasValue != drawUntil.HasValue || drawAt.HasValue && (drawUntil <= drawAt || !aimX.HasValue)
+                || stamina is < 0 or > 100)
         {
             throw new InvalidDataException(message: "RUN_APPEARANCE_ACTOR");
         }
@@ -97,7 +106,16 @@ internal static class FoundationEquipmentProjection
                 movement: movement, strikeAt: Number(data: data, field: "StrikeAt"),
                 strikeUntil: Number(data: data, field: "StrikeUntil"), aim: aimX.HasValue && aimY.HasValue
                         ? (aimX.Value, aimY.Value) : null, flinchAt: Number(data: data, field: "FlinchAt"),
-                arrowReady: data.GetProperty(propertyName: "ArrowReady").GetBoolean());
+                arrowReady: data.GetProperty(propertyName: "ArrowReady").GetBoolean())
+        {
+            DrawAt = drawAt,
+            DrawUntil = drawUntil,
+            BagAt = Number(data: data, field: "BagAt"),
+            BagOpen = data.GetProperty(propertyName: "BagOpen").GetBoolean(),
+            EatAt = Number(data: data, field: "EatAt"),
+            ReachAt = Number(data: data, field: "ReachAt"),
+            Stamina = stamina,
+        };
     }
 
     private static EquipmentProjectionSubject Dead(JsonElement data)
@@ -115,6 +133,20 @@ internal static class FoundationEquipmentProjection
         return new EquipmentProjectionArrow(id: data.GetProperty(propertyName: "Id").GetInt64(),
                 at: Contact(data: data),
                 velocity: (Finite(data: data, field: "VelocityX"), Finite(data: data, field: "VelocityY")));
+    }
+
+    private static EquipmentProjectionImpact ImpactFrom(JsonElement data)
+    {
+        string kind = Text(data: data, field: "Kind");
+        if (kind is not ("Terrain" or "Defense" or "Survivor" or "Wildlife"))
+        {
+            throw new InvalidDataException(message: "RUN_APPEARANCE_IMPACT");
+        }
+
+        return new EquipmentProjectionImpact(id: data.GetProperty(propertyName: "Id").GetInt64(),
+                at: Contact(data: data),
+                velocity: (Finite(data: data, field: "VelocityX"), Finite(data: data, field: "VelocityY")),
+                kind: kind, target: Text(data: data, field: "TargetId"), time: Finite(data: data, field: "At"));
     }
 
     private static ImmutableArray<EquipmentProjectionLayer> Layers(JsonElement data)

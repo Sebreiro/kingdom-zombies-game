@@ -84,7 +84,7 @@ public sealed class CampRecruitTests
         after.Inventory.Items.Where(predicate: item => item.Id < before.Inventory.NextItemId).ShouldBe(
                 expected: before.Inventory.Items.Where(predicate: item => item.Id != money.Id));
         after.Population.Survivors.Where(predicate: survivor => survivor.Id is not "survivor-09")
-                .ShouldBe(expected: before.Population.Survivors);
+                .ShouldBe(expected: Reaching(before: before));
         after.Population.Leases.ShouldBe(expected: before.Population.Leases);
         CampSaleTests.StashMoney(session: session).ShouldBe(expected: 2000);
         CampPaymentTests.Carried(session: session, survivorId: "survivor-03").ShouldBe(expected: 50);
@@ -407,6 +407,15 @@ public sealed class CampRecruitTests
     }
 
     /// <summary>Reads the current publication.</summary>
+    /// <summary>
+    /// Gets the survivors after an accepted camp action: the buyer reaches out, and nobody else changes.
+    /// </summary>
+    internal static RunSurvivor[] Reaching(RunPublication before)
+    {
+        return [.. before.Population.Survivors.Select(selector: survivor => survivor.Id is SurvivorsMeleeTests.Owner
+                ? survivor with { ReachAt = before.ElapsedMilliseconds } : survivor)];
+    }
+
     internal static RunPublication Root(FoundationSession session)
     {
         return CampSeamTests.Root(session: session);

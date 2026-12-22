@@ -122,6 +122,8 @@ internal static class SnapshotPopulationRecords
             StrikeAt = row.StrikeAt,
             StrikeAim = row.StrikeAim is { } aim ? SnapshotCombatRecords.Capture(row: aim) : null,
             FlinchAt = row.FlinchAt,
+            EatAt = row.EatAt,
+            ReachAt = row.ReachAt,
             Hostile = row.Hostile,
         };
     }
@@ -145,6 +147,8 @@ internal static class SnapshotPopulationRecords
             StrikeAt = row.StrikeAt,
             StrikeAim = row.StrikeAim is { } aim ? SnapshotCombatRecords.Restore(row: aim) : null,
             FlinchAt = row.FlinchAt,
+            EatAt = row.EatAt,
+            ReachAt = row.ReachAt,
             Hostile = row.Hostile,
         };
     }

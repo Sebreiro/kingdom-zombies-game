@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
 
@@ -29,6 +31,27 @@ internal static class RunPosture
     }
 
     /// <summary>
+    /// Lets a survivor reach out when an inventory edit put more items on it than it carried before. The same
+    /// population for every other edit, such as moving an own item.
+    /// </summary>
+    internal static RunPopulation PickUp(RunPopulation population, string? survivorId, RunInventory before,
+            RunInventory after, decimal now)
+    {
+        bool picked = survivorId is not null && Carried(inventory: after, survivorId: survivorId)
+                > Carried(inventory: before, survivorId: survivorId);
+        return picked ? Reach(population: population, survivorId: survivorId ?? "", now: now) : population;
+    }
+
+    /// <summary>Lets a survivor reach out for the target of an accepted interaction.</summary>
+    internal static RunPopulation Reach(RunPopulation population, string survivorId, decimal now)
+    {
+        RunSurvivor? survivor = population.Survivors.FirstOrDefault(predicate: item =>
+                StringComparer.Ordinal.Equals(x: item.Id, y: survivorId));
+        return survivor is null || survivor.ReachAt == now ? population
+                : population.Replace(previous: survivor, current: survivor with { ReachAt = now });
+    }
+
+    /// <summary>
     /// Ends the postures of survivors that died or lost their player, and the draw of survivors whose hands no longer
     /// hold a usable bow with arrows. The same population when nothing changes.
     /// </summary>
@@ -52,5 +75,10 @@ internal static class RunPosture
         }
 
         return population;
+    }
+
+    private static long Carried(RunInventory inventory, string survivorId)
+    {
+        return inventory.CarriedBy(survivorId: survivorId).Sum(selector: item => (long)item.Quantity);
     }
 }

@@ -41,6 +41,30 @@ internal sealed class EquipmentProjectionSubject
     internal double? FlinchAt { get; }
     internal bool ArrowReady { get; }
     internal double? DiedAt { get; }
+
+    /// <summary>
+    /// Gets the start of the running bow draw; it can lie ahead while the arm recovers from the last shot. The aim
+    /// then is the aim of the draw.
+    /// </summary>
+    internal double? DrawAt { get; init; }
+
+    /// <summary>Gets the time when the running draw is full.</summary>
+    internal double? DrawUntil { get; init; }
+
+    /// <summary>Gets when the bag was last opened or closed; none when it never was.</summary>
+    internal double? BagAt { get; init; }
+
+    internal bool BagOpen { get; init; }
+
+    /// <summary>Gets the start of the eating gesture while it shows, 1 s.</summary>
+    internal double? EatAt { get; init; }
+
+    /// <summary>Gets the start of the reaching gesture while it shows, 0.6 s.</summary>
+    internal double? ReachAt { get; init; }
+
+    /// <summary>Gets the stamina in percent in steps of 10, 0 only when it is empty; none for a corpse.</summary>
+    internal int? Stamina { get; init; }
+
     internal EquipmentProjectionLayer Left => Hand(slot: "left");
     internal EquipmentProjectionLayer Right => Hand(slot: "right");
 

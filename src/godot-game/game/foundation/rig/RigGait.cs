@@ -34,7 +34,7 @@ internal sealed class RigGait
             _jumpStart = null;
         }
 
-        if (movement is "walk" or "faster")
+        if (movement is "walk" or "back" or "faster")
         {
             Step(moved: moved, delta: delta);
         }
@@ -44,7 +44,7 @@ internal sealed class RigGait
         }
 
         double idle = (elapsed / 1000.0) + (_offset * RigNames.IdleSeconds);
-        string loco = movement is "jump" ? RigNames.Air : movement is "walk" or "faster" ? RigNames.Move
+        string loco = movement is "jump" ? RigNames.Air : movement is "walk" or "back" or "faster" ? RigNames.Move
                 : RigNames.Idle;
         return (loco, idle % RigNames.IdleSeconds, _blend, _phase, jump);
     }
