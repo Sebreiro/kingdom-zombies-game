@@ -18,7 +18,8 @@ internal sealed class FoundationDrawObserver
         _gateway = gateway;
     }
 
-    internal string Sample { get; set; } = "{}";
+    /// <summary>Gets or sets the newest frame record; none until the first frame is sampled.</summary>
+    internal string? Sample { get; set; }
 
     internal void Start()
     {
@@ -69,9 +70,14 @@ internal sealed class FoundationDrawObserver
     private void Draw()
     {
         _gateway.RequireThread();
+        if (Sample is not { } sample)
+        {
+            return;
+        }
+
         _drawMicroseconds = Time.GetTicksUsec();
         _frame++;
-        using var document = JsonDocument.Parse(json: Sample);
+        using var document = JsonDocument.Parse(json: sample);
         _sample = document.RootElement;
         _world = _root.GetNodeOrNull<Node2D>(path: "World");
         _crosshair = _root.GetNodeOrNull<Node2D>(path: "WorldInput/Aim")?.IsVisibleInTree() == true;

@@ -124,7 +124,8 @@ async function input(peer,context,deadline,request){
   // allocated. Every other request, including survivors-workspace, fixture-attack and spectator-proof-lethal requests,
   // acks its own sequence alone.
   const ack=await waitFor([peer],deadline,()=>{const file=path.join(peer.directory,'input.ack');if(!fs.existsSync(file))return null;
-    const match=/^(\d+)(?: (\d+))?\n$/.exec(fs.readFileSync(file,'utf8'));return match?.[1]===String(sequence)?{submitted:match[2]===undefined?null:Number(match[2])}:null;},'input ack '+peer.role);
+    const match=/^(\d+)(?: (\d+))?\n$/.exec(fs.readFileSync(file,'utf8'));return match?.[1]===String(sequence)?{submitted:match[2]===undefined?null:Number(match[2])}:null;},
+    ['input ack',peer.role,request.action,request.control].filter(Boolean).join(' '));
   return ack.submitted;
 }
 async function key(peer,context,deadline,code,pressed){await input(peer,context,deadline,{action:'key',key:code,pressed});}

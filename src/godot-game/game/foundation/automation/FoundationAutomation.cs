@@ -62,7 +62,9 @@ internal static class FoundationAutomation
     /// then, for a survivors-action request only (including the camp kinds), a space and the sequence that request
     /// allocated. Every other request, including survivors-workspace, fixture-attack, fixture-structure-attack and
     /// spectator-proof-lethal requests, acks its own sequence alone.
-    /// An error thrown before Deliver returns (for example DRIVER_ACTION) leaves the request in place, with no ack.
+    /// An error thrown before Deliver returns (for example DRIVER_ACTION) leaves the request in place, with no ack. So
+    /// does a focus request for a control that is not there: a window draws its new controls later in the frame, and an
+    /// error here would end every frame before it can.
     /// </summary>
     internal static void Tick(Control root, MainThreadGateway gateway, FoundationCoordinator? coordinator)
     {
@@ -91,6 +93,12 @@ internal static class FoundationAutomation
         if (!StringComparer.Ordinal.Equals(x: request.GetProperty(propertyName: "nonce").GetString(), y: nonce))
         {
             throw new InvalidOperationException(message: "DRIVER_NONCE");
+        }
+
+        if (request.GetProperty(propertyName: "action").GetString() is "focus" && root.GetNodeOrNull<Control>(
+                path: request.GetProperty(propertyName: "control").GetString() ?? "") is null)
+        {
+            return;
         }
 
         long submitted = Deliver(root: root, request: request, gateway: gateway, coordinator: coordinator);
