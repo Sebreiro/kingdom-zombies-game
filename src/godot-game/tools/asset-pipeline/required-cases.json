@@ -7672,7 +7672,7 @@
       "resources": [
         {
           "path": "src/godot-game/content/world/map.json",
-          "bytes": 122037,
+          "bytes": 122036,
           "sha256": "358ea6dbda046037a464e40bb995c0749e48135beae144616c23ef33d9d6a94c"
         },
         {

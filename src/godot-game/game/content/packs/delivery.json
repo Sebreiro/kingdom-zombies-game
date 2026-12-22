@@ -204,7 +204,7 @@
     },
     {
       "path": "src/godot-game/content/world/map.json",
-      "bytes": 122037,
+      "bytes": 122036,
       "sha256": "358ea6dbda046037a464e40bb995c0749e48135beae144616c23ef33d9d6a94c"
     },
     {
@@ -316,7 +316,7 @@
   },
   "textPackBinding": {
     "path": "content/packs/text-data.json",
-    "sha256": "7c078ffb093d5618933e736136ea0838983ff81abbf1583290a1792f8ea84d16"
+    "sha256": "9770b30c4c6233154e2a71fae7af3ba5e4b446dc8333e881fe08fe34192ac1a0"
   },
   "runtimeInclusion": "The exporter verifies exact indexed runtime bytes alongside Godot's imported resources, the independent register and the packaged inspection guide.",
   "futureExecutableGates": {
