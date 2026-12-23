@@ -361,3 +361,19 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** accept 18 ms; take only the trial; one more plan with the trial and the camp tick
 - **Chosen:** One more plan, 08-44, right after 08-23 and before the client plans: the trial, proven with edge tests at the border of the danger range, and the dearest work of the camp tick. The target of 16 ms, the limit of 160 ms, the scenes and all digests stay. The aim is a median of at most 13 ms in the two dearest scenes, so that some room is left. The target counts as met when both are at most 16 ms in all Release runs of the plan. The phase now has 44 plans.
 - **Follow-up:** 08-42 measures the frame time of the crowd in a window
+
+## U-46: The creator's answer to U-40 and U-42
+- **Step:** execute (08-11)
+- **Kind:** verification
+- **Question or problem:** May the setup of the five older tests of U-40 and U-42 follow the new guard posts?
+- **Options:** the three setups of U-40 and U-42; leave the tests red
+- **Chosen:** Decided by the creator in the chat on 2026-12-23. (1) `ArcherDropPersists`: no far wall. The setup writes the right side of the archer directly, as `WarriorAllocationTests.Rows` does, with every position and check kept and a comment on the thin margin (16 u to the second zombie, 15 u engagement range). It must be run on the present head first. (2) `ManualChoiceIsReplaced`: `GuardBesideStash`, with the exact check at 19,999 and 20,000 ms kept. (3) `camp.headless.walls`: two fighters, the checks follow the second, and one new check that the first guards the right refuge. This answers U-40 and U-42.
+- **Follow-up:** a later check of `camp.headless.walls` that does not fit the new rules is not covered and goes back to the creator
+
+## U-47: Two more savings in 08-44, and no longer warm-up
+- **Step:** plan (08-44)
+- **Kind:** scope
+- **Question or problem:** U-45 names the trial of 08-23 and the camp tick. The profile of the planner shows two more causes: the search for a haul source that the hauler already knows, inside the camp tick, and the full calculation of each arrow against each body, outside of it. It also shows that the order of the tests changes the medians, because the first scenes of a run are less warm.
+- **Options:** only the camp tick, with medians mostly at 12 to 14 ms and one run at 21.8 ms; also the arrow rule, 10.5 to 13 ms. For the measurement: more warm-up steps, or none
+- **Chosen:** All four changes, because the results stay equal and the target gets room. The scenes and the warm-up stay as they are, so that the numbers stay comparable.
+- **Follow-up:** none
