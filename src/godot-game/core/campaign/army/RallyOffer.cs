@@ -62,6 +62,21 @@ internal sealed record RallyOffer
     /// <summary>The order that keeps this side busy, or null.</summary>
     public required AssaultOrder? Order { get; init; }
 
+    /// <summary>What the squad of this side does now.</summary>
+    public RallyState State => Order is null ? RallyState.None
+            : Order.Phase == AssaultPhase.Returning ? RallyState.Returning : RallyState.Out;
+
+    /// <summary>The portal of the current order, or null.</summary>
+    public string? Target => Order?.PortalId;
+
+    /// <summary>The number of members of an order that is on its way out or fights.</summary>
+    public int Out => Order?.Phase == AssaultPhase.Outbound ? Order.Members.Length : 0;
+
+    /// <summary>
+    /// The number of members of a returning order. It also counts the ones that are back and wait for the others.
+    /// </summary>
+    public int OnTheWay => Order?.Phase == AssaultPhase.Returning ? Order.Members.Length : 0;
+
     /// <summary>
     /// The first reason that blocks a send, without the two that depend on the player: the reach and the money.
     /// </summary>

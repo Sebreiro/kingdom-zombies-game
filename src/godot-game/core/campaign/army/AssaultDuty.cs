@@ -12,16 +12,18 @@ using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Campaign.Army;
 
-/// <summary>Leads the members of a squad to their portal and lets them fight there.</summary>
+/// <summary>Leads the members of a squad to their portal, lets them fight there and leads them home.</summary>
 internal static class AssaultDuty
 {
     /// <summary>
     /// Decides the walk of a squad member, by day and by night. Null means that the survivor is on no order. For a
     /// member there is always an outcome, so no other duty of the camp follows. A member with a usable bow stops at the
-    /// firing range from the near face of the portal, everybody else goes to the face.
+    /// firing range from the near face of the portal, everybody else goes to the face. A returning member walks to the
+    /// guard post of its side, within the reach of the guard duty, so its walk ends inside the border.
     /// </summary>
     internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunSurvivor survivor, CampActivity activity)
     {
@@ -32,6 +34,15 @@ internal static class AssaultDuty
 
         CampBundle bundle = context.Candidate;
         RunDefinitions definitions = context.Interval.Definitions;
+        if (order.Phase == AssaultPhase.Returning)
+        {
+            return new CampPolicyOutcome(candidate: bundle, activity: AssaultProgress.Record(survivorId: survivor.Id,
+                    activity: activity, kind: CampActivityKind.AssaultReturning, targetId: RoleDuty.GuardPost(
+                            sites: bundle.Camp.Sites, world: bundle.World, side: order.Side).Id),
+                    targetX: SideAllocation.Post(candidate: bundle, side: order.Side),
+                    reachSubunits: bundle.World.Settings.LocalUnits * RunWorld.SubunitsPerUnit);
+        }
+
         return new CampPolicyOutcome(candidate: bundle, activity: AssaultProgress.Record(survivorId: survivor.Id,
                 activity: activity, kind: CampActivityKind.Assaulting, targetId: order.PortalId),
                 targetX: Face(territory: bundle.Camp.Territory, definitions: definitions, order: order),

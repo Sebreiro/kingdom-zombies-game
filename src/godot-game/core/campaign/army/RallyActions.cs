@@ -52,7 +52,11 @@ internal static class RallyActions
                                 actor: actor, offer: offer, target: target)));
     }
 
-    /// <summary>Calls a squad back. No squad can come back yet, so a request in reach answers Unavailable.</summary>
+    /// <summary>
+    /// Calls the squad of a rally back for free, also one that another player paid. The request names the order that
+    /// the player saw. A squad on its way home, no squad or another order answers SquadReturning, so a late recall
+    /// never reaches a newer squad. The duty of the members turns them around in the next step.
+    /// </summary>
     internal static PreparedCampAction Recall(RunPublication current, RunSurvivor actor, JsonElement request)
     {
         RecallData terms = RunCampActions.Parse<RecallData>(request: request);
@@ -62,14 +66,27 @@ internal static class RallyActions
             return Refused(status: CampActionStatus.InvalidAction);
         }
 
-        return Refused(status: current.Campaign.IsEmpty ? CampActionStatus.NotEligible
-                : Reaches(root: current, actor: actor, side: side) ? CampActionStatus.Unavailable
-                        : CampActionStatus.OutOfReach);
+        if (current.Campaign.IsEmpty)
+        {
+            return Refused(status: CampActionStatus.NotEligible);
+        }
+
+        if (!Reaches(root: current, actor: actor, side: side))
+        {
+            return Refused(status: CampActionStatus.OutOfReach);
+        }
+
+        return current.Campaign.Orders.Any(predicate: order => order.Side == side
+                && order.Phase == AssaultPhase.Outbound && StringComparer.Ordinal.Equals(x: order.Id, y: terms.Order))
+                ? new PreparedCampAction(status: CampActionStatus.Accepted, candidate: new CampCandidate(
+                        camp: current.Camp, campaign: AssaultProgress.Return(campaign: current.Campaign,
+                                orderId: terms.Order)))
+                : Refused(status: CampActionStatus.SquadReturning);
     }
 
     /// <summary>
-    /// Lists a send and a recall row for each rally in reach of the player, also when the send is blocked. The target
-    /// of both rows is the ID of the rally. A rally out of reach has no row.
+    /// Lists a send and a recall row for each rally in reach of the player, also when they are blocked. The target of
+    /// both rows is the ID of the rally. A rally out of reach has no row.
     /// </summary>
     internal static ImmutableArray<CampActionEligibility> Eligibility(RunPublication root, RunSurvivor actor)
     {
@@ -87,7 +104,8 @@ internal static class RallyActions
                             status: CampBuildActions.Funded(root: root, actor: actor, status: offer.Status,
                                     price: offer.Price)),
                     new CampActionEligibility(kind: "camp-recall", targetId: offer.Id, price: 0,
-                            status: CampActionStatus.Unavailable),
+                            status: offer.State == RallyState.Out ? CampActionStatus.Accepted
+                                    : CampActionStatus.SquadReturning),
                 })];
     }
 
