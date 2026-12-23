@@ -11,8 +11,9 @@ using KingdomZombies.Foundation.Hud;
 namespace KingdomZombies.Foundation.Campaign.Surfaces;
 
 /// <summary>
-/// Draws what changes at a portal: its loop, its debris and its destruction. The standing rocks and the
-/// ruin belong to the camp layer, which asks the same <see cref="PortalStage"/>. This view shows no text and no number.
+/// Draws what changes at a portal: its loop, its debris, the flash of a hit and its destruction. The standing
+/// rocks and the ruin belong to the camp layer, which asks the same <see cref="PortalStage"/>. This view shows no text
+/// and no number.
 /// </summary>
 internal sealed class PortalView : IDisposable
 {
@@ -20,6 +21,7 @@ internal sealed class PortalView : IDisposable
     {
         _context.Gateway.RequireThread();
         Reset();
+        _glow.Dispose();
     }
 
     /// <summary>Loads the clips and the debris once.</summary>
@@ -30,6 +32,7 @@ internal sealed class PortalView : IDisposable
         _clips = PortalStage.Clips.ToImmutableDictionary(keySelector: name => name, elementSelector: Clip,
                 keyComparer: StringComparer.Ordinal);
         _debris = Assemblies();
+        _glow = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
     }
 
     /// <summary>Gets one row for each drawn portal.</summary>
@@ -48,9 +51,9 @@ internal sealed class PortalView : IDisposable
         ImmutableArray<PortalReport>.Builder report = ImmutableArray.CreateBuilder<PortalReport>();
         foreach (PortalRow row in world.Portals)
         {
-            if (PortalStage.Of(health: PortalStage.Amount(value: row.Health),
-                    maximum: PortalStage.Amount(value: row.Maximum), destroyedAt: row.DestroyedAt,
-                    elapsed: world.Elapsed) is not { } look)
+            decimal health = PortalStage.Amount(value: row.Health);
+            if (PortalStage.Of(health: health, maximum: PortalStage.Amount(value: row.Maximum),
+                    destroyedAt: row.DestroyedAt, elapsed: world.Elapsed) is not { } look)
             {
                 continue;
             }
@@ -64,8 +67,10 @@ internal sealed class PortalView : IDisposable
 
             nodes.Root.Position = new Vector2(x: (float)((row.X - world.Origin) * FoundationSpectator.PixelsPerUnit
                     / 1000), y: CampWorldScene.Ground);
+            double flash = _flash.Strength(portalId: row.Id, health: health, living: row.DestroyedAt is null,
+                    elapsed: world.Elapsed);
             Draw(nodes: nodes, look: look, brightness: PortalStage.Brightness(look: look, elapsed: world.Elapsed,
-                    lastFlash: null));
+                    lastFlash: _flash.LastStart(portalId: row.Id)), flash: flash);
             report.Add(item: new PortalReport { Id = row.Id, Stage = look.Stage });
         }
 
@@ -78,6 +83,7 @@ internal sealed class PortalView : IDisposable
     {
         _context.Gateway.RequireThread();
         _portals.Clear();
+        _flash.Clear();
         _layer?.GetParent()?.RemoveChild(node: _layer);
         _layer?.QueueFree();
         _layer = null;
@@ -87,7 +93,10 @@ internal sealed class PortalView : IDisposable
     private const string AssembliesPath = "content/world/portal-assemblies.json";
     private const int MaximumBytes = 65_536;
 
-    /// <summary>The loop lies between the authored back (1) and front (5) and behind every character.</summary>
+    /// <summary>How opaque a bright copy is at the start of a flash.</summary>
+    private const float GlowAlpha = 0.6f;
+
+    /// <summary>The loop lies between the authored back and front and behind every character.</summary>
     private const int LoopZ = 2;
 
     /// <summary>The debris and the destruction lie over the loop and still behind the front.</summary>
@@ -97,6 +106,8 @@ internal sealed class PortalView : IDisposable
     private readonly ImmutableDictionary<string, PortalClip> _clips;
     private readonly ImmutableDictionary<string, ImmutableArray<AtlasTexture>> _debris;
     private readonly Dictionary<string, PortalNodes> _portals = new(comparer: StringComparer.Ordinal);
+    private readonly PortalFlash _flash = new();
+    private readonly CanvasItemMaterial _glow;
     private Node2D? _layer;
 
     /// <summary>
@@ -206,7 +217,18 @@ internal sealed class PortalView : IDisposable
         }
 
         root.AddChild(node: debris);
-        return new PortalNodes(root: root, moving: moving, debris: debris);
+        var glow = new Node2D { Name = "Glow" };
+        foreach ((string part, int x, int y, int z) in PortalStage.Rocks)
+        {
+            Sprite2D copy = Sprite(place: new Vector2(x: x, y: y));
+            copy.Texture = _context.Art.Part(pack: CampaignArt.World, key: part);
+            copy.Material = _glow;
+            copy.ZIndex = z;
+            glow.AddChild(node: copy);
+        }
+
+        root.AddChild(node: glow);
+        return new PortalNodes(root: root, moving: moving, debris: debris, glow: glow);
     }
 
     /// <summary>Makes a picture whose upper left corner is at a place in authored pixels from the foot.</summary>
@@ -223,12 +245,12 @@ internal sealed class PortalView : IDisposable
     }
 
     /// <summary>Changes the nodes of a portal only when its look changed.</summary>
-    private void Draw(PortalNodes nodes, PortalLook look, double brightness)
+    private void Draw(PortalNodes nodes, PortalLook look, double brightness, double flash)
     {
         _context.Gateway.RequireThread();
         PortalClip? clip = look.Clip is { } name ? _clips[key: name] : null;
         int picture = clip is null ? 0 : PortalStage.Picture(times: clip.Times, seconds: look.Seconds);
-        (string, int, double) drawn = (look.Stage, picture, brightness);
+        (string, int, double, double) drawn = (look.Stage, picture, brightness, flash);
         if (nodes.Drawn == drawn)
         {
             return;
@@ -245,6 +267,8 @@ internal sealed class PortalView : IDisposable
             nodes.Moving.Modulate = new Color(r: light, g: light, b: light);
         }
 
+        nodes.Glow.Visible = flash > 0;
+        nodes.Glow.Modulate = new Color(r: 1, g: 1, b: 1, a: (float)flash * GlowAlpha);
         foreach (Sprite2D piece in nodes.Debris.GetChildren().OfType<Sprite2D>())
         {
             piece.Visible = piece.GetIndex() < look.Debris;

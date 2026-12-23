@@ -23,6 +23,13 @@ internal static class PortalStage
     internal static ImmutableArray<string> Clips { get; } = [Idle, Destruction];
 
     /// <summary>
+    /// Gets the authored back and front of a living portal: the picture, its upper left corner in authored pixels from
+    /// the foot, and its layer. The camp layer draws them from the map, and a flash lies over them.
+    /// </summary>
+    internal static ImmutableArray<(string part, int x, int y, int z)> Rocks { get; } =
+            [("portal-back", -22, -70, 1), ("portal-front", -24, -70, 5)];
+
+    /// <summary>
     /// Gets the look, or null for a maximum of 0 or below. <paramref name="elapsed"/> is the time of the public world,
     /// not the one of the drawn characters. A time of destruction wins over every health. A product with a share below
     /// 1 cannot overflow, whatever a host sends.

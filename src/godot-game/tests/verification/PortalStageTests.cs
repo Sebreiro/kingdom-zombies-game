@@ -227,6 +227,211 @@ public sealed class PortalStageTests
         }
     }
 
+    /// <summary>A loss gives a flash that fades in a straight line and is over after 150 ms.</summary>
+    [Fact]
+    public void Flash_LostHealth_Lasts150Milliseconds()
+    {
+        var flash = new PortalFlash();
+        Strength(flash: flash, health: 2000, elapsed: 1000).ShouldBe(expected: 0);
+        flash.LastStart(portalId: Portal).ShouldBeNull();
+        Strength(flash: flash, health: 1990, elapsed: 1020).ShouldBe(expected: 1);
+        flash.LastStart(portalId: Portal).ShouldBe(expected: 1020);
+        Strength(flash: flash, health: 1990, elapsed: 1020).ShouldBe(expected: 1,
+                customMessage: "the same world again");
+        Strength(flash: flash, health: 1990, elapsed: 1095).ShouldBe(expected: 0.5, tolerance: 1e-9);
+        Strength(flash: flash, health: 1990, elapsed: 1169).ShouldBeGreaterThan(expected: 0);
+        Strength(flash: flash, health: 1990, elapsed: 1170).ShouldBe(expected: 0);
+        flash.Strength(portalId: "left.portal.1", health: 5, living: true, elapsed: 1030).ShouldBe(expected: 0,
+                customMessage: "each portal has its own memory");
+        flash.LastStart(portalId: "left.portal.1").ShouldBeNull();
+    }
+
+    /// <summary>The first sight of a portal is no hit, whatever its health is, and healing is none either.</summary>
+    [Fact]
+    public void Flash_FirstSight_AndHealing_StayDark()
+    {
+        foreach (decimal health in new[] { 1m, 1500, 2000 })
+        {
+            var flash = new PortalFlash();
+            Strength(flash: flash, health: health, elapsed: 5000).ShouldBe(expected: 0);
+            Strength(flash: flash, health: health + 100, elapsed: 5100).ShouldBe(expected: 0);
+            flash.Clear();
+            Strength(flash: flash, health: health - 1, elapsed: 5200).ShouldBe(expected: 0,
+                    customMessage: "nothing is known after Clear");
+            flash.LastStart(portalId: Portal).ShouldBeNull();
+        }
+    }
+
+    /// <summary>Hits that follow each other quickly start two flashes in a second.</summary>
+    [Fact]
+    public void Flash_FastHits_StartTwoASecond()
+    {
+        var flash = new PortalFlash();
+        _ = Strength(flash: flash, health: 2000, elapsed: 0);
+        var starts = new List<long>();
+        for (int hit = 1; hit <= 60; hit++)
+        {
+            _ = Strength(flash: flash, health: 2000 - hit, elapsed: hit * 50);
+            starts.Add(item: flash.LastStart(portalId: Portal).ShouldNotBeNull());
+        }
+
+        starts.Distinct().ShouldBe(expected: [50, 550, 1050, 1550, 2050, 2550]);
+    }
+
+    /// <summary>
+    /// A badly damaged portal under steady and random hits. The starts of a flash and the drops of the flicker together
+    /// are at most three in every second.
+    /// </summary>
+    [Fact]
+    public void FlashAndFlicker_Together_StayAtThreeASecond()
+    {
+        var most = new List<int>();
+        foreach (int hits in new[] { 50, 100, 334, 500, 600, 1000 })
+        {
+            foreach (int frames in new[] { 10, 16, 33, 95 })
+            {
+                most.Add(item: Changes(hit: () => hits, frame: () => frames));
+            }
+        }
+
+        var random = new Random(Seed: 26);
+        for (int run = 0; run < 500; run++)
+        {
+            most.Add(item: Changes(hit: () => random.Next(minValue: 1, maxValue: 1500),
+                    frame: () => random.Next(minValue: 1, maxValue: 401)));
+        }
+
+        most.Max().ShouldBe(expected: 3);
+    }
+
+    /// <summary>
+    /// A hit in a dark phase flashes at once and ends this phase. The flicker rests for a second and comes back with
+    /// the next period that starts after it.
+    /// </summary>
+    [Fact]
+    public void Flicker_AfterTheLastFlash_ComesBack()
+    {
+        var flash = new PortalFlash();
+        Shine(flash: flash, health: 500, elapsed: 1810).ShouldBe(expected: (0, 0.35));
+        Shine(flash: flash, health: 490, elapsed: 1850).ShouldBe(expected: (1, 0.5));
+        for (long elapsed = 1860; elapsed < 3000; elapsed += 10)
+        {
+            Shine(flash: flash, health: 490, elapsed: elapsed).light.ShouldBe(expected: 0.5);
+        }
+
+        Shine(flash: flash, health: 490, elapsed: 3000).light.ShouldBe(expected: 0.35);
+        Shine(flash: flash, health: 490, elapsed: 3099).light.ShouldBe(expected: 0.35);
+        Shine(flash: flash, health: 490, elapsed: 3100).light.ShouldBe(expected: 0.5);
+        PortalLook look = Living(health: 490, maximum: 2000);
+        PortalStage.Brightness(look: look, elapsed: 3000, lastFlash: 2000).ShouldBe(expected: 0.35);
+        PortalStage.Brightness(look: look, elapsed: 3000, lastFlash: 2001).ShouldBe(expected: 0.5);
+    }
+
+    /// <summary>A restored run is earlier than the last world. Its lower health is no hit.</summary>
+    [Fact]
+    public void Flash_EarlierTime_Forgets()
+    {
+        var flash = new PortalFlash();
+        _ = Strength(flash: flash, health: 2000, elapsed: 9000);
+        Strength(flash: flash, health: 1900, elapsed: 9100).ShouldBe(expected: 1);
+        Strength(flash: flash, health: 1000, elapsed: 4000).ShouldBe(expected: 0);
+        flash.LastStart(portalId: Portal).ShouldBeNull();
+        Strength(flash: flash, health: 1500, elapsed: 4050).ShouldBe(expected: 0);
+        Strength(flash: flash, health: 1499, elapsed: 4060).ShouldBe(expected: 1, customMessage: "a new hit counts");
+    }
+
+    /// <summary>The last hit destroys the portal. Its clip shows that, not a flash.</summary>
+    [Fact]
+    public void Flash_DestroyedPortal_StaysDark()
+    {
+        var flash = new PortalFlash();
+        _ = Strength(flash: flash, health: 20, elapsed: 0);
+        Strength(flash: flash, health: 10, elapsed: 100).ShouldBe(expected: 1);
+        flash.Strength(portalId: Portal, health: 0, living: false, elapsed: 116).ShouldBe(expected: 0);
+        flash.LastStart(portalId: Portal).ShouldBeNull();
+    }
+
+    /// <summary>The bright copies lie exactly over the authored rocks of all six portals.</summary>
+    [Fact]
+    public void Flash_Copies_LieOnTheAuthoredRocks()
+    {
+        JsonElement map = Content(path: "world/map.json");
+        JsonElement[] portals = [.. map.GetProperty(propertyName: "portals").EnumerateArray()];
+        portals.Length.ShouldBe(expected: 6);
+        foreach (JsonElement portal in portals)
+        {
+            string id = portal.GetProperty(propertyName: "id").GetString().ShouldNotBeNull();
+            int foot = portal.GetProperty(propertyName: "x").GetInt32() * 8;
+            PortalStage.Rocks.Select(selector: rock => (rock.part, rock.x + foot, rock.y, rock.z)).ShouldBe(
+                    expected: [Rock(map: map, id: id + ".0"), Rock(map: map, id: id + ".1")]);
+        }
+    }
+
+    private const string Portal = "right.portal.1";
+
+    private static double Strength(PortalFlash flash, decimal health, long elapsed)
+    {
+        return flash.Strength(portalId: Portal, health: health, living: true, elapsed: elapsed);
+    }
+
+    /// <summary>Gets the flash and the loop of a badly damaged portal in the order that the view uses.</summary>
+    private static (double flash, double light) Shine(PortalFlash flash, decimal health, long elapsed)
+    {
+        double strength = Strength(flash: flash, health: health, elapsed: elapsed);
+        return (strength, PortalStage.Brightness(look: Living(health: health, maximum: 2000), elapsed: elapsed,
+                lastFlash: flash.LastStart(portalId: Portal)));
+    }
+
+    /// <summary>
+    /// Runs ten seconds with the given pauses between hits and between frames, and gets the most changes in a second:
+    /// starts of a flash and drops from 0.5 to 0.35. A second starts with a change and ends before the same moment one
+    /// second later.
+    /// </summary>
+    private static int Changes(Func<int> hit, Func<int> frame)
+    {
+        var flash = new PortalFlash();
+        var changes = new List<long>();
+        decimal health = 700;
+        long next = hit();
+        long? started = null;
+        double before = 0.5;
+        for (long elapsed = 0; elapsed <= 10_000; elapsed += frame())
+        {
+            for (; next <= elapsed; next += hit())
+            {
+                health--;
+            }
+
+            double light = Shine(flash: flash, health: health, elapsed: elapsed).light;
+            long? start = flash.LastStart(portalId: Portal);
+            if (start != started)
+            {
+                changes.Add(item: elapsed);
+                started = start;
+            }
+
+            if (light < before)
+            {
+                changes.Add(item: elapsed);
+            }
+
+            before = light;
+        }
+
+        changes.Count.ShouldBeGreaterThan(expected: 0);
+        return changes.Max(selector: from => changes.Count(predicate: at => at >= from && at < from + 1000));
+    }
+
+    /// <summary>Gets the picture, the place and the layer of an authored node of the map.</summary>
+    private static (string part, int x, int y, int z) Rock(JsonElement map, string id)
+    {
+        JsonElement node = map.GetProperty(propertyName: "native").GetProperty(propertyName: "nodes").EnumerateArray()
+                .Single(predicate: row => row.GetProperty(propertyName: "id").ValueEquals(text: id));
+        JsonElement place = node.GetProperty(propertyName: "position");
+        return (node.GetProperty(propertyName: "part").GetString().ShouldNotBeNull(), place[index: 0].GetInt32(),
+                place[index: 1].GetInt32(), node.GetProperty(propertyName: "z").GetInt32());
+    }
+
     private static PortalLook Living(decimal health, decimal maximum, long elapsed = 0)
     {
         return PortalStage.Of(health: health, maximum: maximum, destroyedAt: null, elapsed: elapsed).ShouldNotBeNull();
