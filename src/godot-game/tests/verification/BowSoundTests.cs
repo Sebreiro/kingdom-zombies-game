@@ -121,8 +121,8 @@ public sealed class BowSoundTests
     }
 
     /// <summary>
-    /// A spit that appears, passes close by and ends has no sound of a bow or an arrow. The arrow that does the same
-    /// beside it has all of its own.
+    /// A spit that appears, passes close by and ends has no sound of a bow or an arrow, only its splash. The arrow that
+    /// does the same beside it has all of its own.
     /// </summary>
     [Theory]
     [InlineData("Spit")]
@@ -148,7 +148,8 @@ public sealed class BowSoundTests
             Type = type,
         });
         _ = stage.Play();
-        stage.Take().ShouldBe(expected: type is "Spit" ? [] : ["bow.release.full", "arrow.pass", "arrow.hit.ground"]);
+        stage.Take().ShouldBe(expected: type is "Spit" ? ["spit.hit"]
+                : ["bow.release.full", "arrow.pass", "arrow.hit.ground"]);
     }
 
     /// <summary>
