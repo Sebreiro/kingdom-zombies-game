@@ -17,6 +17,7 @@ using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Projections;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Core.World;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Network;
@@ -123,6 +124,13 @@ public sealed class CampaignWireTests
         Ids(world: world, collection: "Bodies", column: "Targets").ShouldBe(expected: [near]);
         Ids(world: world, collection: "Loot", column: null).ShouldNotContain(elementPredicate: id =>
                 StringComparer.Ordinal.Equals(x: id, y: far));
+        WorldAnchor[] piles = [Pile(x: 24_000), Pile(x: 24_001)];
+        Ids(world: World(root: With(root: root, loot: new LootState(targets: root.Loot.Targets.AddRange(pairs: piles
+                .Select(selector: pile => KeyValuePair.Create(key: pile.Id, value: new LootTarget(anchor: pile,
+                        generated: true)))), deaths: root.Loot.Deaths, lastTargetId: root.Loot.LastTargetId),
+                world: root.World.WithAnchors(anchors: root.World.Anchors.AddRange(items: piles)))), collection: "Loot",
+                column: null).Where(predicate: id => piles.Any(predicate: pile => StringComparer.Ordinal.Equals(
+                        x: pile.Id, y: id))).ShouldBe(expected: [piles[0].Id]);
 
         RunCampaign campaign = root.Campaign.WithIssued(nextTrigger: 1, lastZombie: 9, lastOrder: 0);
         foreach ((string target, bool named) in new[]
@@ -735,12 +743,19 @@ public sealed class CampaignWireTests
 
     /// <summary>Gives the same root with another part. No rule and no check runs over it.</summary>
     private static RunPublication With(RunPublication root, RunCamp? camp = null, RunCampaign? campaign = null,
-            CombatState? combat = null)
+            CombatState? combat = null, LootState? loot = null, RunWorld? world = null)
     {
-        return new RunPublication(snapshot: root.Snapshot, world: root.World,
+        return new RunPublication(snapshot: root.Snapshot, world: world ?? root.World,
                 elapsedMilliseconds: root.ElapsedMilliseconds, definitions: root.Definitions,
-                population: root.Population, inventory: root.Inventory, combat: combat ?? root.Combat, loot: root.Loot,
-                succession: root.Succession, camp: camp ?? root.Camp, campaign: campaign ?? root.Campaign);
+                population: root.Population, inventory: root.Inventory, combat: combat ?? root.Combat,
+                loot: loot ?? root.Loot, succession: root.Succession, camp: camp ?? root.Camp,
+                campaign: campaign ?? root.Campaign);
+    }
+
+    private static WorldAnchor Pile(long x)
+    {
+        return new WorldAnchor(id: FormattableString.Invariant(formattable: $"pile-{x}"),
+                contact: new WorldPoint(x: x, y: 0), kind: WorldAccess.Pile);
     }
 
     private static RunCamp OnDay(RunPublication root, int day)
