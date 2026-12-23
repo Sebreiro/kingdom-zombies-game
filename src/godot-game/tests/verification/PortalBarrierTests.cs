@@ -277,8 +277,11 @@ public sealed class PortalBarrierTests
         State(root: CampOrderTests.Root(session: session)).ShouldBe(expected: fallen);
         session.Step(elapsedMilliseconds: 1800);
         Put(session: session, id: "survivor-03", x: 99_000, facing: 1);
+        InventoryItem club = SurvivorsMeleeTests.Equip(session: session, id: "IT-04", slot: "right-hand",
+                owner: "survivor-03");
         session.AttackUncontrolled(survivorId: "survivor-03", sequence: 1).Status.ShouldBe(
                 expected: CombatStatus.Accepted);
+        session.Inventory.Find(itemId: club.Id).ShouldNotBeNull().Condition.ShouldBe(expected: club.Condition);
         State(root: CampOrderTests.Root(session: session)).ShouldBe(expected: fallen);
         Shoot(session: session, x: 95_000, id: "survivor-04");
         session.Step(elapsedMilliseconds: 300);
