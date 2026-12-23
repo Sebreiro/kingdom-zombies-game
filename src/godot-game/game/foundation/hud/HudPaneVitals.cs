@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
@@ -45,6 +46,7 @@ internal sealed class HudPaneVitals
         _clock = _owner.Text(parent: _clockBackplate, name: "Clock",
                 at: new Rect2(x: 24, y: 0, width: 262, height: 24));
         _clock.AddThemeFontSizeOverride(name: "font_size", fontSize: 16);
+        _clock.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _clockBackplate.Visible = false;
     }
 
@@ -75,19 +77,60 @@ internal sealed class HudPaneVitals
             _owner.RunTint.Visible = pulse > 0;
             _owner.RunTint.Modulate = new Color(r: 1, g: 1, b: 1, a: pulse);
         }
+    }
 
-        if (_clockBackplate is not null && _clockWarning is not null && _clock is not null)
+    /// <summary>
+    /// Shows the clock of the owner, for a spectator too, and gives its plate the height of the wrapped text. Returns
+    /// the place of the hint below the plate.
+    /// </summary>
+    internal Rect2 UpdateClock()
+    {
+        _gateway.RequireThread();
+        if (_clockBackplate is null || _clockWarning is null || _clock is null)
         {
-            _clockBackplate.Visible = _owner.Clock is not null;
-            _owner.SetText(label: _clock, value: _owner.Clock?.Text ?? "");
-            _clockWarning.Visible = _owner.Clock?.Warning == true;
-            _owner.Emphasize(label: _clock, active: _owner.Clock?.Warning == true);
-            _clock.Size = new Vector2(x: Math.Max(val1: 262, val2: _clock.GetCombinedMinimumSize().X), y: 24);
+            return HintFrame(top: HudState.ClockPlate(lines: 0).hintTop);
+        }
+
+        HudStateClockView? clock = _owner.Clock;
+        _clockBackplate.Visible = clock is not null;
+        _owner.SetText(label: _clock, value: clock?.Text ?? "");
+        _clockWarning.Visible = clock?.Warning == true;
+        _owner.Emphasize(label: _clock, active: clock?.Warning == true);
+        (int height, int hintTop) = HudState.ClockPlate(lines: _clock.GetLineCount());
+        _clockBackplate.Size = new Vector2(x: _clockBackplate.Size.X, y: height);
+        _clock.Size = new Vector2(x: _clock.Size.X, y: height);
+        return HintFrame(top: hintTop);
+    }
+
+    /// <summary>Gets the place of the hint of the scene; the room for its text is always the same.</summary>
+    internal static Rect2 HintFrame(int top)
+    {
+        return new Rect2(x: 636, y: top, width: 290, height: 97);
+    }
+
+    /// <summary>
+    /// Shows the parts of the HUD that a player with or without a survivor sees. It does so only when the answer
+    /// changes, because the cover pane hides some of the same parts while a full screen is open.
+    /// </summary>
+    internal void ShowParts(bool living)
+    {
+        _gateway.RequireThread();
+        if (_living == living || _owner.RunPanel is not { } panel)
+        {
+            return;
+        }
+
+        _living = living;
+        foreach (Control part in panel.GetChildren().OfType<Control>())
+        {
+            part.Visible = HudState.ShowsPart(living: living, part: part.Name);
         }
     }
 
     private readonly HudRunScene _owner;
     private readonly MainThreadGateway _gateway;
+    /// <summary>The last answer of <see cref="ShowParts"/>. The parts are built as a living player sees them.</summary>
+    private bool _living = true;
     private Label? _money;
     private Label? _load;
     private Label? _speed;

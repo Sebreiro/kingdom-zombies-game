@@ -555,6 +555,72 @@ public sealed partial class CampaignHudTests
         }
     }
 
+    /// <summary>A clock text of more lines makes the plate higher and moves the hint down by the same 24 px.</summary>
+    [Fact]
+    public void ClockPlate_EachLine_AddsTwentyFourPixels()
+    {
+        (int lines, int height, int hintTop)[] plates = [(0, 24, 36), (1, 24, 36), (2, 48, 60), (3, 72, 84)];
+        foreach ((int lines, int height, int hintTop) in plates)
+        {
+            FoundationHudState.ClockPlate(lines: lines).ShouldBe(expected: (height, hintTop));
+        }
+    }
+
+    /// <summary>
+    /// Under a full screen the plate stands in the bottom row. Only a plate of three lines moves up, and then it
+    /// still lies between the panels and the edge of the window.
+    /// </summary>
+    [Fact]
+    public void ClockPlate_InTheCoveredRow_StaysBelowThePanels()
+    {
+        foreach ((int screen, int[] tops) in new[] { (720, new[] { 662, 662, 646 }), (1080, [1022, 1022, 1006]) })
+        {
+            var frames = new InventoryScreenFrames(width: 1280, height: screen, external: false);
+            frames.Clock.Y.ShouldBe(expected: tops[0]);
+            for (int lines = 1; lines <= 3; lines++)
+            {
+                int height = FoundationHudState.ClockPlate(lines: lines).height;
+                int top = FoundationHudState.CoveredClockTop(rowTop: frames.Clock.Y, plateHeight: height,
+                        screenHeight: screen);
+                top.ShouldBe(expected: tops[lines - 1]);
+                top.ShouldBeGreaterThanOrEqualTo(expected: frames.WindowLimit.Y + frames.WindowLimit.Height);
+                (top + height).ShouldBeLessThanOrEqualTo(expected: screen - 2);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A living player sees every part of the HUD but the load meter of the covered layout. A spectator sees the clock.
+    /// </summary>
+    [Fact]
+    public void Hud_Spectator_ShowsOnlyTheClock()
+    {
+        string[] parts = ["Health", "Stamina", "RestState", "CarriedMoney", "CarriedLoad", "LoadModifiers",
+            "MovementNotice", "ClockBackplate", "Actions", "Load"];
+        parts.Where(predicate: part => FoundationHudState.ShowsPart(living: true, part: part))
+                .ShouldBe(expected: parts[..^1]);
+        parts.Where(predicate: part => FoundationHudState.ShowsPart(living: false, part: part))
+                .ShouldBe(expected: ["ClockBackplate"]);
+    }
+
+    /// <summary>Without a world, a clock or a scheduled phase there is no clock, so the plate stays empty.</summary>
+    [Fact]
+    public void Clock_WithoutSchedule_LeavesThePlateEmpty()
+    {
+        FoundationCampCopy copy = English();
+        FoundationHudState.ReadClock(world: null, copy: copy).ShouldBeNull();
+        const string Header = "\"Day\":1,\"Night\":false,\"PhaseStartedAt\":0,\"Stage\":0";
+        foreach (string json in new[]
+        {
+            "{\"Elapsed\":5}", "{\"Elapsed\":5,\"Clock\":null}", "{\"Elapsed\":5,\"Clock\":{" + Header + "}}",
+            "{\"Elapsed\":5,\"Clock\":{" + Header + ",\"PhaseEndsAt\":null}}",
+        })
+        {
+            using var world = JsonDocument.Parse(json: json);
+            FoundationHudState.ReadClock(world: world.RootElement, copy: copy).ShouldBeNull(customMessage: json);
+        }
+    }
+
     /// <summary>The frame record has exactly eight parts with their fields, also while nothing is drawn.</summary>
     [Fact]
     public void CampaignObservation_Record_HasEveryPart()

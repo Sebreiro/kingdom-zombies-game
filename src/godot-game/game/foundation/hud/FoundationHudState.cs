@@ -140,6 +140,37 @@ internal sealed class FoundationHudState
         return new HudStateClockView(day: day, night: night, stage: stage, warning: warning, text: text);
     }
 
+    /// <summary>
+    /// Gets the height of the clock plate for the lines of its text, and the top of the hint below it: each line has
+    /// 24 px, and the hint moves down by as much as the plate grows (UA-6).
+    /// </summary>
+    internal static (int height, int hintTop) ClockPlate(int lines)
+    {
+        const int Line = 24;
+        const int HintGap = 12;
+        int height = Line * Math.Max(val1: 1, val2: lines);
+        return (height, height + HintGap);
+    }
+
+    /// <summary>
+    /// Gets the top of the clock plate in the bottom row of a full screen: the row, or as far above it as a taller
+    /// plate needs to end 2 px above the edge of the window.
+    /// </summary>
+    internal static int CoveredClockTop(int rowTop, int plateHeight, int screenHeight)
+    {
+        const int EdgeGap = 2;
+        return Math.Min(val1: rowTop, val2: screenHeight - EdgeGap - plateHeight);
+    }
+
+    /// <summary>
+    /// Whether a direct child of the run HUD shows in the ordinary layout. A player without a survivor sees only the
+    /// clock. The load meter belongs to the layout under a full screen.
+    /// </summary>
+    internal static bool ShowsPart(bool living, string part)
+    {
+        return living ? part is not "Load" : part is "ClockBackplate";
+    }
+
     internal static bool ShowsDamage(FoundationHudState? previous, FoundationHudState next)
     {
         return previous is not null && previous.Generation == next.Generation && next.Revision >= previous.Revision
