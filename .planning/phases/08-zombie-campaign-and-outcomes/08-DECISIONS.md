@@ -473,3 +473,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** (a) show the old number, or a general text; (b) empty, the old order, or the next portal; (c) act at once, or wait; (d) no action, or `Send`
 - **Chosen:** (a) "The offer changed." (b) The next portal and the planned squad, because the next order is what a player can prepare. (c) The full second of waiting counts again, so nobody pays for an offer that they have not read. (d) `Send`, blocked, with its reason.
 - **Follow-up:** 08-42 looks at the panel in all states
+
+## U-60: Small choices of the victory card and the defeat screen
+- **Step:** execute (08-30)
+- **Kind:** behavior
+- **Question or problem:** The defeat screen takes all input, so that nobody clicks through it. (a) Then a button that was pressed when the run ended never learns that the pointer left or that the mouse was released. (b) The plan does not say what the focus keys and Enter do in the first 500 ms, in which the buttons are blocked. (c) With the expanded texts two buttons side by side can be too narrow.
+- **Options:** (a) let motion and releases through, or take everything; (b) take the keys, or let them act; (c) smaller text, or buttons under each other
+- **Chosen:** (a) Mouse motion and releases pass. A press never does. (b) The screen takes these keys until the 500 ms are over. (c) On both surfaces the buttons stand under each other at full width as soon as one needs more than half.
+- **Follow-up:** 08-42 looks at both surfaces; 08-40 looks at a guest whose connection drops after the defeat
