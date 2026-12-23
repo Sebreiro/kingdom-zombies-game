@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
+using KingdomZombies.Core.Campaign.Portals;
 using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -197,13 +198,24 @@ internal static class RunCombat
         RunPopulation population = current.Population.Replace(previous: original, current: attacker);
         RunInventory inventory = current.Inventory;
         RunCombatDefinitions rules = current.Definitions.Combat;
+        CombatState state = current.Combat;
         ImmutableArray<DamageHit>.Builder hits = ImmutableArray.CreateBuilder<DamageHit>();
         foreach (Strike strike in strikes)
         {
+            decimal reach = strike.Rule.Reach.GetValueOrDefault();
             RunSurvivor? target = PickTarget(world: current.World, population: population,
-                    attacker: attacker, reach: strike.Rule.Reach.GetValueOrDefault());
+                    attacker: attacker, reach: reach);
             if (target is null)
             {
+                if (strike.Damage > 0 && PickPortal(current: current, attacker: attacker, reach: reach) is { } portal)
+                {
+                    state = state.WithPortalHit(hit: new PortalHit(portalId: portal, sourceId: attacker.Id,
+                            sourceKind: DamageSourceKind.Survivor, damage: strike.Damage,
+                            at: current.ElapsedMilliseconds));
+                    inventory = strike.Item is { } used ? RunDamage.Wear(inventory: inventory, item: used,
+                            amount: rules.MeleeWear) : inventory;
+                }
+
                 continue;
             }
 
@@ -223,7 +235,34 @@ internal static class RunCombat
 
         ImmutableArray<DamageHit> applied = hits.ToImmutable();
         return new CombatCandidate(population: population, inventory: inventory,
-                state: current.Combat.WithHits(hits: applied), hits: applied);
+                state: state.WithHits(hits: applied), hits: applied);
+    }
+
+    /// <summary>
+    /// Finds the nearest living portal that a strike reaches when no body is in reach. The way is measured on the
+    /// ground to the near face of the hit box, in the direction the attacker looks; an attacker inside the box touches
+    /// it. A zombie never hits a portal.
+    /// </summary>
+    private static string? PickPortal(RunPublication current, RunSurvivor attacker, decimal reach)
+    {
+        if (attacker.Hostile)
+        {
+            return null;
+        }
+
+        (decimal x, decimal y) origin = Contact(world: current.World, survivor: attacker);
+        return PortalDamage.Boxes(current: current)
+                .Select(selector: portal => (portal.id, face: origin.x <= portal.bounds.left ? portal.bounds.left
+                        : origin.x >= portal.bounds.right ? portal.bounds.right : origin.x,
+                        side: origin.x <= portal.bounds.left ? 1 : origin.x >= portal.bounds.right ? -1 : 0))
+                .Where(predicate: portal => portal.side != -attacker.Facing
+                        && Math.Abs(value: portal.face - origin.x) <= reach
+                        && !current.World.Blockers.Any(predicate: blocker => RunWorldGeometry.FirstContact(
+                                start: origin, end: (portal.face, origin.y), bounds: (blocker.Minimum.X,
+                                        blocker.Minimum.Y, blocker.Maximum.X, blocker.Maximum.Y)).HasValue))
+                .OrderBy(keySelector: portal => Math.Abs(value: portal.face - origin.x))
+                .ThenBy(keySelector: portal => portal.id, comparer: StringComparer.Ordinal)
+                .Select(selector: portal => portal.id).FirstOrDefault();
     }
 
     private static RunSurvivor? PickTarget(RunWorld world, RunPopulation population,
