@@ -83,6 +83,12 @@ internal static class WorkspacePaths
 
     /// <summary>Applies the shared NuGet folders, the per-checkout CLI home and the resolved shared root to a
     /// child process.</summary>
+    /// <remarks>
+    /// The three <c>DOTNET_</c> switches are those of <c>isolationEnv</c> in <c>workspace-paths.cjs</c>. They stop
+    /// the .NET first run in a new CLI home from adding that home's tools folder to the user <c>PATH</c> and from
+    /// creating a development certificate; both changes outlive the deleted home. They replace whatever the parent
+    /// environment holds, so a test process started outside the runners cannot turn them back on.
+    /// </remarks>
     internal static void Isolate(ProcessStartInfo start)
     {
         _ = _ignoredShared.Value;
@@ -94,6 +100,9 @@ internal static class WorkspacePaths
         start.Environment[key: "NUGET_HTTP_CACHE_PATH"] = NuGetHttp;
         start.Environment[key: "NUGET_SCRATCH"] = NuGetScratch;
         start.Environment[key: "KZ_SHARED_LOCAL"] = Shared;
+        start.Environment[key: "DOTNET_ADD_GLOBAL_TOOLS_TO_PATH"] = "0";
+        start.Environment[key: "DOTNET_GENERATE_ASPNET_CERTIFICATE"] = "false";
+        start.Environment[key: "DOTNET_NOLOGO"] = "1";
     }
 
     /// <summary>Returns why a <c>KZ_SHARED_LOCAL</c> value is refused, or <see langword="null"/> when it is
