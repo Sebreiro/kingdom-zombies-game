@@ -60,12 +60,12 @@ internal static class PortalRetaliation
     }
 
     /// <summary>
-    /// Lists the portals that the last published root still had, in ID order. The destruction time cannot say this,
-    /// because a command can follow a step at the same millisecond.
+    /// Lists the portals that lived at the start of the moment and do not live any more, in ID order. The destruction
+    /// time cannot say this, because a command can follow a step at the same millisecond.
     /// </summary>
     private static string[] Fallen(CampaignFrame frame)
     {
-        return [.. frame.Moment.Previous.Campaign.Portals.Where(predicate: before => before.DestroyedAt is null
+        return [.. frame.Moment.Campaign.Portals.Where(predicate: before => before.DestroyedAt is null
                 && frame.Campaign.Portals.Any(predicate: portal => portal.DestroyedAt is not null
                         && StringComparer.Ordinal.Equals(x: portal.Id, y: before.Id)))
                 .Select(selector: portal => portal.Id).Order(comparer: StringComparer.Ordinal)];
