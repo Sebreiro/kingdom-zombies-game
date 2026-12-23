@@ -377,3 +377,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** only the camp tick, with medians mostly at 12 to 14 ms and one run at 21.8 ms; also the arrow rule, 10.5 to 13 ms. For the measurement: more warm-up steps, or none
 - **Chosen:** All four changes, because the results stay equal and the target gets room. The scenes and the warm-up stay as they are, so that the numbers stay comparable.
 - **Follow-up:** none
+
+## U-48: A warrior goes on only to a hostile that it answers
+- **Step:** execute (08-11)
+- **Kind:** bug
+- **Question or problem:** The archer setup of U-46 failed on its first run and showed a bug that `dev` has too: after a kill, `RoleDuty.Engage` walked the warrior one step toward the nearest hostile at any distance. One long step brought it within 15 u of the next zombie, and it fought. In the game a step is one frame, so the effect is very small.
+- **Options:** a different test setup; an issue on GitHub; repair it in this phase
+- **Chosen:** Repair it here (`1b58ae5e`) with a new unit test. R14 of this phase owns the rule which hostile a warrior answers, and 08-11 had given the limit to only one of its two places. The digests of `dusk-small` 150 and 200 change because of it; the new values are in `08-11-SUMMARY.md`. The measured margin in the archer test is 2 u (17 u to the second zombie, 15 u range), not 1 u as U-46 says: a range of 16 u still passes and 17 u fails.
+- **Follow-up:** 08-40 looks at `CampActionPhase.Strike`, which also has no distance limit
