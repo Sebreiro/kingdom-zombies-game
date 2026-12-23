@@ -94,6 +94,34 @@ internal sealed class RallyPrompt
                         : null);
     }
 
+    /// <summary>
+    /// Gets the shown prompt with text IDs in place of texts, or null away from a rally. A side whose squad comes back
+    /// reports a send, because that is what it offers next.
+    /// </summary>
+    internal RallyReport? Report(long now)
+    {
+        return Show(now: now) is not { } view || _offer is not { Row: var row } offer ? null : new RallyReport
+        {
+            Id = row.Id,
+            Action = row.State is RallyOfferView.Out ? "Recall" : "Send",
+            State = row.State,
+            Stationed = row.Stationed,
+            Ready = row.Ready,
+            Needed = row.Needed,
+            Melee = row.Melee,
+            Archers = row.Archers,
+            Unarmed = row.Unarmed,
+            Out = row.Out,
+            OnTheWay = row.OnTheWay,
+            Price = offer.Price,
+            Next = row.Next,
+            Order = row.Order,
+            Target = row.Target,
+            Reason = view.ReasonId,
+            Message = view.MessageId,
+        };
+    }
+
     /// <summary>Gets the text for the notice slot while it shows: a refusal that came after the player left.</summary>
     internal string? Notice(long now)
     {

@@ -8,6 +8,7 @@ using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
@@ -639,6 +640,123 @@ public sealed class RallyPromptTests
         }
     }
 
+    /// <summary>The usual prompt has the frame of the contract, one line higher with a message.</summary>
+    [Fact]
+    public void Panel_UsualText_MeetsTheContractFrame()
+    {
+        RallyLayout usual = Layout(message: 0);
+        usual.Panel.ShouldBe(expected: new InventoryModelRect(x: 320, y: 544, width: 640, height: 96));
+        (usual.SquadTop, usual.Action).ShouldBe(expected:
+                (32, new InventoryModelRect(x: 16, y: 56, width: 608, height: 32)));
+        RallyLayout told = Layout(message: 1);
+        told.Panel.ShouldBe(expected: new InventoryModelRect(x: 320, y: 520, width: 640, height: 120));
+        (told.MessageTop, told.Action.Y).ShouldBe(expected: (56, 80));
+    }
+
+    /// <summary>Every more line makes the panel 24 px higher, and its lower edge stays.</summary>
+    [Fact]
+    public void Panel_MoreLines_GrowsUpward()
+    {
+        Layout(message: 2).Panel.ShouldBe(expected: new InventoryModelRect(x: 320, y: 496, width: 640, height: 144));
+        RallyLayout[] higher =
+        [
+            Layout(message: 1),
+            RallyLayout.Of(title: 2, squad: 1, message: 0, offer: 1, reason: 1, beside: true),
+            RallyLayout.Of(title: 1, squad: 2, message: 0, offer: 1, reason: 1, beside: true),
+            RallyLayout.Of(title: 1, squad: 1, message: 0, offer: 1, reason: 2, beside: true),
+            RallyLayout.Of(title: 1, squad: 1, message: 0, offer: 1, reason: 1, beside: false),
+        ];
+        foreach (RallyLayout layout in higher)
+        {
+            (layout.Panel.Height, layout.Panel.Y + layout.Panel.Height).ShouldBe(expected: (120, 640));
+            (layout.Action.Y + layout.Action.Height).ShouldBe(expected: 112);
+        }
+    }
+
+    /// <summary>The reason stands 16 px beside the offer while 200 px are left there, and below it with less.</summary>
+    [Fact]
+    public void Reason_Place_FollowsTheFreeWidth()
+    {
+        RallyLayout.Reason(offerWidth: 180).ShouldBe(expected: (220, 396, true));
+        RallyLayout.Reason(offerWidth: 376).ShouldBe(expected: (416, 200, true));
+        RallyLayout.Reason(offerWidth: 376.2).ShouldBe(expected: (24, 592, false));
+        RallyLayout.Reason(offerWidth: 700).ShouldBe(expected: (24, 592, false));
+    }
+
+    /// <summary>Without a prompt there is no report.</summary>
+    [Fact]
+    public void Report_WithoutPrompt_IsNull()
+    {
+        RallyPrompt prompt = Prompt();
+        prompt.Report(now: 0).ShouldBeNull();
+        prompt.Observe(offer: Side(), control: Epoch, now: 0);
+        prompt.Report(now: 0).ShouldNotBeNull();
+        prompt.Observe(offer: null, control: Epoch, now: 1);
+        prompt.Report(now: 1).ShouldBeNull();
+    }
+
+    /// <summary>The report has the numbers of the row and the text IDs of what shows.</summary>
+    [Fact]
+    public void Report_EachForm_EqualsTheShownValues()
+    {
+        RallyPrompt prompt = Prompt();
+        RallyOfferView poor = Mix(melee: 4, archers: 2, unarmed: 2) with { Money = 24, Send = "InsufficientMoney" };
+        prompt.Observe(offer: poor, control: Epoch, now: 0);
+        prompt.Report(now: 0).ShouldBe(expected: new RallyReport
+        {
+            Id = "left.rally",
+            Action = "Send",
+            State = "None",
+            Stationed = 8,
+            Ready = 8,
+            Needed = 8,
+            Melee = 4,
+            Archers = 2,
+            Unarmed = 2,
+            Price = 25,
+            Next = "left.portal.1",
+            Reason = "camp.money.need",
+        });
+
+        prompt = Prompt();
+        prompt.Observe(offer: Away(), control: Epoch, now: 0);
+        Send(prompt: prompt, now: 0, status: "OutOfReach");
+        RallyReport away = prompt.Report(now: 0).ShouldNotBeNull();
+        (away.Action, away.State, away.Out, away.Order, away.Target, away.Reason, away.Message).ShouldBe(expected:
+                ("Recall", "Out", 8, "assault.left.1", "left.portal.1", null, "campaign.rally.recall-failed"));
+        prompt.Observe(offer: Back(count: 5), control: Epoch, now: 10);
+        RallyReport back = prompt.Report(now: 6000).ShouldNotBeNull();
+        (back.Action, back.State, back.Out, back.OnTheWay, back.Message).ShouldBe(expected:
+                ("Send", "Returning", 0, 5, null));
+    }
+
+    /// <summary>The cloth has six pictures, eight a second, and depends only on the time of the world.</summary>
+    [Fact]
+    public void Banner_Frames_LoopWithTheGameTime()
+    {
+        long[] times = [0, 124, 125, 250, 375, 500, 625, 749, 750, 6_000_125];
+        times.Select(selector: time => Flags(elapsed: time, rallies: -9000)[index: 0].Picture).ShouldBe(
+                expected: [0, 0, 1, 2, 3, 4, 5, 5, 0, 1]);
+        Flags(elapsed: 375, rallies: -9000).ShouldBe(expected: Flags(elapsed: 375, rallies: -9000));
+    }
+
+    /// <summary>The banner stands at the published place at once, counted from the origin of the world.</summary>
+    [Fact]
+    public void Banner_BorderMoves_StandsAtTheNewPlace()
+    {
+        RallyFlag before = Flags(elapsed: 0, rallies: -9000).ShouldHaveSingleItem();
+        RallyFlag after = Flags(elapsed: 0, rallies: -14_000).ShouldHaveSingleItem();
+        (before.Id, before.X, after.X).ShouldBe(expected: ("rally.0", -160, -240));
+    }
+
+    /// <summary>A rally without a public row has no banner.</summary>
+    [Fact]
+    public void Banner_NoRow_IsGone()
+    {
+        Flags(elapsed: 0).ShouldBeEmpty();
+        Flags(elapsed: 0, -9000, 9000).Select(selector: flag => flag.Id).ShouldBe(expected: ["rally.0", "rally.1"]);
+    }
+
     private const string Owner = SurvivorsMeleeTests.Owner;
     private const long Epoch = 4;
 
@@ -660,6 +778,23 @@ public sealed class RallyPromptTests
     private static void Send(RallyPrompt prompt, long now, string status = "Pending")
     {
         prompt.Track(terms: prompt.Press(now: now).ShouldNotBeNull(), receipt: (Sequence, status), now: now);
+    }
+
+    /// <summary>Gets the places of a prompt whose other texts have one line.</summary>
+    private static RallyLayout Layout(int message)
+    {
+        return RallyLayout.Of(title: 1, squad: 1, message: message, offer: 1, reason: 1, beside: true);
+    }
+
+    /// <summary>Gets the banners of a world whose origin is at 1000.</summary>
+    private static ImmutableArray<RallyFlag> Flags(long elapsed, params double[] rallies)
+    {
+        return RallyFlag.Read(world: new CampaignWorld
+        {
+            Elapsed = elapsed,
+            Origin = 1000,
+            Rallies = [.. rallies.Select(selector: (x, index) => new RallyRow { Id = "rally." + index, X = x })],
+        });
     }
 
     private static RallyView View(RallyOfferView offer)
