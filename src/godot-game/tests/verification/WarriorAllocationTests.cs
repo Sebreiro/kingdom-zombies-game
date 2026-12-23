@@ -347,6 +347,33 @@ public sealed class WarriorAllocationTests
                 .ShouldBe(expected: goesOn);
     }
 
+    /// <summary>
+    /// Writes the stored sides, in ID order, and an order of the left side when a member is given.
+    /// </summary>
+    internal static void Rows(FoundationSession session, (string id, SiteSide side)[] sides, string? member = null)
+    {
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            JsonObject campaign = CampaignRootTests.Section(root: root);
+            campaign["Warriors"] = new JsonArray(items: [.. sides.Select(selector: row => new JsonObject
+            {
+                ["SurvivorId"] = row.id,
+                ["Side"] = (int)row.side,
+            })]);
+            campaign["LastOrder"] = 1;
+            campaign["Orders"] = member is null ? [] : new JsonArray(items: [new JsonObject
+            {
+                ["Id"] = "assault.left.1",
+                ["Side"] = (int)SiteSide.Left,
+                ["PortalId"] = "left.portal.1",
+                ["Phase"] = (int)AssaultPhase.Outbound,
+                ["Members"] = new JsonArray(member),
+                ["Payer"] = "survivor-01",
+                ["StartedAt"] = 0,
+            }]);
+        });
+    }
+
     private const string Second = CampRolesTests.Second;
     private const string Third = CampRolesTests.Third;
     private const string Fourth = CampRolesTests.Fourth;
@@ -415,33 +442,6 @@ public sealed class WarriorAllocationTests
     {
         CampRolesTests.Walls(session: session, defenses: Root(session: session).World.Defenses.Select(selector: row =>
                 CampSafetyTests.Same(left: row.Id, right: id) ? row with { Living = false, Health = 0 } : row));
-    }
-
-    /// <summary>
-    /// Writes the stored sides, in ID order, and an order of the left side when a member is given.
-    /// </summary>
-    private static void Rows(FoundationSession session, (string id, SiteSide side)[] sides, string? member = null)
-    {
-        CampOrderTests.Seed(session: session, edit: root =>
-        {
-            JsonObject campaign = CampaignRootTests.Section(root: root);
-            campaign["Warriors"] = new JsonArray(items: [.. sides.Select(selector: row => new JsonObject
-            {
-                ["SurvivorId"] = row.id,
-                ["Side"] = (int)row.side,
-            })]);
-            campaign["LastOrder"] = 1;
-            campaign["Orders"] = member is null ? [] : new JsonArray(items: [new JsonObject
-            {
-                ["Id"] = "assault.left.1",
-                ["Side"] = (int)SiteSide.Left,
-                ["PortalId"] = "left.portal.1",
-                ["Phase"] = (int)AssaultPhase.Outbound,
-                ["Members"] = new JsonArray(member),
-                ["Payer"] = "survivor-01",
-                ["StartedAt"] = 0,
-            }]);
-        });
     }
 
     /// <summary>Makes four warriors at the left post that all belong to the left side.</summary>

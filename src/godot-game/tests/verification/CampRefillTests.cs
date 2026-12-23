@@ -2,6 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -261,10 +262,18 @@ public sealed class CampRefillTests
     /// Runs the defending-archer drop: the bow lies in an adopted Ground pile after one Step, the next strike uses
     /// fists, the session restores, and the pile still holds the bow after 60 s of Steps.
     /// </summary>
+    /// <remarks>
+    /// The right side keeps the archer away from the second hostile, and the margin is thin. The archer fights the
+    /// first hostile from -2 u, 17 u from the second one at -19 u, and a warrior answers at 15 u
+    /// (<c>threatEngagementUnits</c>). With a value of 17 it would kill the second hostile too and haul the bow away.
+    /// The second hostile cannot stand farther out: it keeps the camp from hauling only within 12 u of the pile at
+    /// -8 u, and it is at 11 u.
+    /// </remarks>
     internal static void ArcherDropPersists()
     {
         FoundationSession session = CampReservesTests.Start();
         CampReservesTests.Place(session: session, survivorId: Worker, x: -8000, role: "warrior-archer");
+        WarriorAllocationTests.Rows(session: session, sides: [(Worker, SiteSide.Right)]);
         long bow = CampReservesTests.Wear(session: session, survivorId: Worker, slot: "left-hand",
                 definitionId: CampReservesTests.Bow);
         CampSafetyTests.Threat(session: session, id: "hostile-1", x: -2000);
