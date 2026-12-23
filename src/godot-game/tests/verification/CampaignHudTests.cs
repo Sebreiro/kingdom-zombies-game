@@ -679,7 +679,7 @@ public sealed partial class CampaignHudTests
     [Fact]
     public void Sky_MissingOrEmptyPhase_ShowsTheDayLook()
     {
-        SkyKey day = Keys().Single(predicate: key => key.Time is 0.25);
+        SkyKey day = _keys.Single(predicate: key => key.Time is 0.25);
         foreach (long? ends in new long?[] { null, 5_000, 4_000 })
         {
             foreach (bool night in new[] { false, true })
@@ -704,7 +704,7 @@ public sealed partial class CampaignHudTests
     [Fact]
     public void Sky_Colours_MeetTheAuthoredKeys()
     {
-        ImmutableArray<SkyKey> keys = Keys();
+        ImmutableArray<SkyKey> keys = _keys;
         keys.Select(selector: key => key.Time).ShouldBe(expected: [0, 0.25, 0.65, 0.8, 1]);
         foreach (SkyKey key in keys[..^1])
         {
@@ -773,6 +773,69 @@ public sealed partial class CampaignHudTests
         }
     }
 
+    /// <summary>
+    /// At every place of the camera on the map the hills cover the view without a gap, and each forest goes on past
+    /// both edges of it.
+    /// </summary>
+    [Fact]
+    public void Backdrop_EveryCameraPlace_LeavesNoGap()
+    {
+        foreach (double width in new[] { 1280.0, 1707 })
+        {
+            foreach (SkyLayer layer in new[] { SkyCycle.Hills, SkyCycle.Middle, SkyCycle.Near })
+            {
+                int copies = Places(layer: layer, camera: 0, width: width).Length;
+                for (double camera = -304; camera <= 304; camera += 0.5)
+                {
+                    ImmutableArray<double> places = Places(layer: layer, camera: camera, width: width);
+                    places.Length.ShouldBe(expected: copies);
+                    places[index: 0].ShouldBeLessThan(expected: -layer.Period + 1e-6);
+                    (places[^1] + layer.Period).ShouldBeGreaterThan(expected: width + layer.Period - 1e-6);
+                    for (int index = 1; index < places.Length; index++)
+                    {
+                        (places[index: index] - places[index: index - 1]).ShouldBe(expected: layer.Period,
+                                tolerance: 1e-6);
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// A step of the camera moves each row by its authored share of 40 px for each unit, in the other direction.
+    /// </summary>
+    [Fact]
+    public void Backdrop_CameraMove_FollowsTheAuthoredFactors()
+    {
+        using JsonDocument map = PackagedMap();
+        (SkyLayer layer, double way)[] rows = [(SkyCycle.Hills, 48), (SkyCycle.Middle, 140), (SkyCycle.Near, 280)];
+        foreach ((SkyLayer layer, double way) in rows)
+        {
+            layer.Factor.ShouldBe(expected: map.RootElement.GetProperty(propertyName: "layers").EnumerateArray()
+                    .Single(predicate: row => row.GetProperty(propertyName: "id").ValueEquals(text: layer.Id))
+                    .GetProperty(propertyName: "parallax").GetDouble());
+            foreach (double camera in new[] { -120.0, 0, 33.5 })
+            {
+                double before = Places(layer: layer, camera: camera, width: 1280)[index: 1];
+                Places(layer: layer, camera: camera + 10, width: 1280).ShouldContain(elementPredicate: place =>
+                        Math.Abs(value: before - way - place) < 1e-6, customMessage: layer.Id);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The light of the night falls on the ground, the camp, the characters and the effects, but not on names, the
+    /// marker of the target and the flight preview of the bow.
+    /// </summary>
+    [Fact]
+    public void Tint_NamedNodes_KeepFullBrightness()
+    {
+        string[] bright = ["Player", "Actor_1f", "NearbySelection", "ArrowPreview"];
+        string[] dark = ["Ground", "GroundLine", "Building", "CampWorld", "RunAppearance", "StuckArrows",
+            "CampaignEffects", "PortalEffects"];
+        bright.Concat(second: dark).Where(predicate: SkyCycle.Tinted).ShouldBe(expected: dark);
+    }
+
     /// <summary>The frame record has exactly eight parts with their fields, also while nothing is drawn.</summary>
     [Fact]
     public void CampaignObservation_Record_HasEveryPart()
@@ -814,6 +877,9 @@ public sealed partial class CampaignHudTests
     }
 
     private static readonly CampaignWorld _lost = new() { Exists = true, Defeated = true };
+
+    /// <summary>The packaged light keys, read once for all tests.</summary>
+    private static readonly ImmutableArray<SkyKey> _keys = Keys();
 
     [GeneratedRegex(pattern: @"retaliation|defender|\bcap\b", options: RegexOptions.IgnoreCase
             | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
@@ -1051,7 +1117,7 @@ public sealed partial class CampaignHudTests
 
     private static SkyLook Sky(bool night, long started, long? ends, long elapsed)
     {
-        return SkyCycle.At(night: night, started: started, ends: ends, elapsed: elapsed, width: 1280, keys: Keys());
+        return SkyCycle.At(night: night, started: started, ends: ends, elapsed: elapsed, width: 1280, keys: _keys);
     }
 
     private static SkyLook Daylight(long elapsed)
@@ -1082,6 +1148,11 @@ public sealed partial class CampaignHudTests
     private static SkyLook Look(string? json)
     {
         return Look(world: Seen(json: json));
+    }
+
+    private static ImmutableArray<double> Places(SkyLayer layer, double camera, double width)
+    {
+        return SkyCycle.Repeat(camera: camera, factor: layer.Factor, period: layer.Period, width: width);
     }
 
     private static (double r, double g, double b) Mean((double r, double g, double b) left,

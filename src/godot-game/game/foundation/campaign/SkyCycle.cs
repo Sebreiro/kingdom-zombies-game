@@ -3,17 +3,23 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Foundation.Hud;
 
 namespace KingdomZombies.Foundation.Campaign;
 
 /// <summary>
-/// Places the sun and the moon and blends the authored light, as a pure function of the clock of the host. The same
-/// time always gives the same look, so nothing replays after a restore, a jump or a late arrival (UA-8).
+/// Places the sun and the moon, blends the authored light and moves the backdrop, all as pure functions of the clock
+/// of the host and of the camera. The same time always gives the same look, so nothing replays after a restore, a jump
+/// or a late arrival (UA-8).
 /// </summary>
 internal static class SkyCycle
 {
     internal const string Sun = "sun";
     internal const string Moon = "moon";
+
+    internal static SkyLayer Hills { get; } = new() { Id = "hills", Factor = 0.12, Period = 2688, Scale = 3 };
+    internal static SkyLayer Middle { get; } = new() { Id = "middle-forest", Factor = 0.35, Period = 450, Scale = 1.5 };
+    internal static SkyLayer Near { get; } = new() { Id = "near-forest", Factor = 0.7, Period = 1120, Scale = 2 };
 
     /// <summary>
     /// Gets the look at a time. The sun crosses the width in the daylight and the moon in the night, each from the left
@@ -57,6 +63,28 @@ internal static class SkyCycle
                 : throw new InvalidDataException(message: "lighting");
     }
 
+    /// <summary>
+    /// Gets the left edges of the copies of one repeated row for a camera place in units. The copies cover the width
+    /// with at least one period to spare on both sides. Their number depends on the width only.
+    /// </summary>
+    internal static ImmutableArray<double> Repeat(double camera, double factor, double period, double width)
+    {
+        double shift = -camera * PixelsPerUnit * factor;
+        double first = shift - (Math.Floor(d: shift / period) * period) - (2 * period);
+        int copies = (int)Math.Ceiling(a: width / period) + 3;
+        return [.. Enumerable.Range(start: 0, count: copies).Select(selector: index => first + (index * period))];
+    }
+
+    /// <summary>
+    /// Whether the light of the day falls on a direct child of the world. The names of the players, the marker of the
+    /// target and the flight preview of the bow stay readable at night.
+    /// </summary>
+    internal static bool Tinted(string node)
+    {
+        return node is not ("Player" or "NearbySelection" or "ArrowPreview")
+                && !node.StartsWith(value: "Actor_", comparisonType: StringComparison.Ordinal);
+    }
+
     /// <summary>The part of the cycle that the daylight takes; the night takes the rest.</summary>
     private const double DaylightShare = 2.0 / 3;
 
@@ -68,6 +96,8 @@ internal static class SkyCycle
 
     /// <summary>How far a body stands above that row at its highest place.</summary>
     private const double Rise = 240;
+
+    private const double PixelsPerUnit = FoundationSpectator.PixelsPerUnit * WorldCamera.Zoom;
 
     /// <summary>Blends the two nearest keys in a straight line.</summary>
     private static ((double r, double g, double b) sky, (double r, double g, double b) tint) Light(double place,
