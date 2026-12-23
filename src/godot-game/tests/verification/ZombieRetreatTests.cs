@@ -1,10 +1,13 @@
 using System;
 using System.Linq;
 using System.Text.Json.Nodes;
+using KingdomZombies.Core.Campaign;
+using KingdomZombies.Core.Campaign.Waves;
 using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
@@ -161,14 +164,476 @@ public sealed class ZombieRetreatTests
         }
     }
 
+    /// <summary>
+    /// E087: the nearest living portal of the side of a zombie is its way home, and equal distances are decided by the
+    /// ID. Without one on its side it is the nearest anywhere, and without a living portal nobody gets an order.
+    /// </summary>
+    [Theory]
+    [InlineData(145_000, "", Near)]
+    [InlineData(145_001, "", "right.portal.2")]
+    [InlineData(-145_000, "", "left.portal.1")]
+    [InlineData(1, "", Near)]
+    [InlineData(-1, "", "left.portal.1")]
+    [InlineData(90_000, "right.portal.1", "right.portal.2")]
+    [InlineData(-90_000, "left.portal.1,left.portal.2,left.portal.3", Near)]
+    [InlineData(200_000, "right.portal.1,right.portal.2,right.portal.3", "left.portal.1")]
+    [InlineData(145_000, All, null)]
+    public void Phase08_E087_NearestLivingPortal_IsTheWayHome(long at, string destroyed, string? expected)
+    {
+        FoundationSession session = Run(destroyed: destroyed);
+        Add(session: session, archetype: "shambler", at: at, source: "right.portal.3");
+        Reach(session: session, at: Dawn);
+        ZombieRecord record = Record(session: session);
+        (record.Mode, record.DestinationId).ShouldBe(expected: (expected is null ? ZombieMode.Attack
+                : ZombieMode.Retreat, expected));
+        record.Direction.ShouldNotBe(expected: 0);
+        CampOrderTests.RoundTrip(session: session);
+    }
+
+    /// <summary>E087: a zombie exactly at the main building has no side, so it takes the side of its source.</summary>
+    [Theory]
+    [InlineData("left.portal.3", "left.portal.1")]
+    [InlineData("right.portal.3", Near)]
+    public void MainBuilding_ZombieInTheMiddle_GoesToTheSideOfItsSource(string source, string expected)
+    {
+        FoundationSession session = Run();
+        Add(session: session, archetype: "shambler", at: Root(session: session).World.MainBuilding.X, source: source);
+        SetClock(session: session, at: Dawn - 1);
+        CampaignFrame frame = RunCampaign.Settle(moment: ReleaseQueueTests.MomentOf(root: Root(session: session),
+                now: Dawn));
+        frame.Campaign.Zombies.ShouldHaveSingleItem().DestinationId.ShouldBe(expected: expected);
+    }
+
+    /// <summary>
+    /// E088: a zombie that reaches its portal exactly at nightfall leaves. One that is 1 subunit short stays there with
+    /// everything it has, attacks again and gets a new order at the next dawn.
+    /// </summary>
+    [Fact]
+    public void Phase08_E088_ArrivalAtNightfall_IsInTime()
+    {
+        FoundationSession session = Shambler(at: 98_500);
+        Add(session: session, archetype: "shambler", at: 98_499).ShouldBe(expected: Second);
+        Homeward(session: session, at: Dusk - 1000);
+        string[] items = RegularWaveTests.Belongings(inventory: Root(session: session).Inventory, id: Second);
+        decimal health = SpitAndAcidTests.Body(session: session, id: Second).Health;
+        session.Step(elapsedMilliseconds: 1000);
+        Gone(root: Root(session: session), id: First);
+        Standing(session: session, id: Second).ShouldBe(expected: 99_999);
+        ZombieRecord stays = Record(session: session, id: Second);
+        (stays.Mode, stays.DestinationId, stays.Direction).ShouldBe(expected: (ZombieMode.Attack, null, -1));
+        CampOrderTests.RoundTrip(session: session);
+        session.Step(elapsedMilliseconds: 1000);
+        Standing(session: session, id: Second).ShouldBe(expected: 98_499);
+        Reach(session: session, at: 2 * Dawn);
+        Ordered(session: session, id: Second).ShouldBe(expected: (ZombieMode.Retreat, Near, null, 1, 100_000));
+        RegularWaveTests.Belongings(inventory: Root(session: session).Inventory, id: Second).ShouldBe(
+                expected: items);
+        SpitAndAcidTests.Body(session: session, id: Second).Health.ShouldBe(expected: health);
+        Gone(root: Root(session: session), id: First);
+    }
+
+    /// <summary>
+    /// E089: when the last portal falls, nobody leaves, also not a zombie that stands on the ruin. Every zombie attacks
+    /// again from its place.
+    /// </summary>
+    [Fact]
+    public void Phase08_E089_NoLivingPortal_EndsEveryRetreat()
+    {
+        FoundationSession session = Run(destroyed: Others);
+        foreach (long at in new[] { 100_000, 60_000, 190_000 })
+        {
+            _ = Add(session: session, archetype: "shambler", at: at);
+        }
+
+        Homeward(session: session, at: Dawn + 5000);
+        RunPublication before = Root(session: session);
+        RunPublication after = PortalDefenseTests.Struck(root: before, now: Dawn + 5016, hits: PortalDefenseTests.Hit(
+                portal: Near, damage: 9000));
+        after.Campaign.Zombies.Length.ShouldBe(expected: 3);
+        after.Campaign.Zombies.ShouldAllBe(elementPredicate: row => row.Mode == ZombieMode.Attack
+                && row.DestinationId == null && row.Direction == -1);
+        after.Population.Survivors.ShouldBe(expected: before.Population.Survivors);
+        FoundationSession next = Continue(root: after);
+        next.Step(elapsedMilliseconds: 1000);
+        new[] { First, Second, Third }.Select(selector: id => Standing(session: next, id: id)).ShouldBe(
+                expected: [98_500, 58_500, 188_500]);
+        Reach(session: next, at: 2 * Dawn);
+        Root(session: next).Campaign.Zombies.ShouldAllBe(elementPredicate: row => row.Mode == ZombieMode.Attack);
+    }
+
+    /// <summary>
+    /// E090: in one moment the destruction comes before the exit, the exit before nightfall, and the orders of a dawn
+    /// last. When the last portal falls in the moment of an arrival, the zombie stays with the same items, and neither
+    /// a corpse nor an exit is recorded.
+    /// </summary>
+    [Fact]
+    public void Phase08_E090_DestructionExitAndBoundary_HaveOneOrder()
+    {
+        FoundationSession session = Shambler(at: 100_000);
+        Homeward(session: session, at: Dawn + 5000);
+        RunPublication root = Root(session: session);
+        PortalHit hit = PortalDefenseTests.Hit(portal: Near, damage: 9000);
+        RunPublication other = PortalDefenseTests.Struck(root: root, now: Dawn + 5016, hits: hit);
+        ZombieRecord turned = other.Campaign.Zombies[0];
+        (turned.Mode, turned.DestinationId, turned.Direction).ShouldBe(expected: (ZombieMode.Retreat,
+                "right.portal.2", 1));
+        other.Population.Survivors[0].ShouldBeSameAs(expected: root.Population.Survivors[0]);
+        other.Population.Survivors.ShouldContain(expected: SpitAndAcidTests.Body(session: session));
+        RegularWaveTests.Belongings(inventory: other.Inventory, id: First).ShouldBe(
+                expected: RegularWaveTests.Belongings(inventory: root.Inventory, id: First));
+        Gone(root: PortalDefenseTests.Struck(root: root, now: Dawn + 5016), id: First);
+
+        Homeward(session: session, at: Dusk - 16);
+        root = Root(session: session);
+        Gone(root: PortalDefenseTests.Struck(root: root, now: Dusk), id: First);
+        Gone(root: PortalDefenseTests.Struck(root: root, now: Dusk + 4), id: First);
+
+        FoundationSession last = Zombie(archetype: "shambler", at: 100_000, destroyed: Others);
+        Homeward(session: last, at: Dawn + 5000);
+        root = Root(session: last);
+        RunPublication ended = PortalDefenseTests.Struck(root: root, now: Dawn + 5016, hits: hit);
+        ended.Campaign.Outcome.VictoryAt.ShouldBe(expected: Dawn + 5016);
+        ended.Campaign.Zombies.ShouldHaveSingleItem().Mode.ShouldBe(expected: ZombieMode.Attack);
+        ended.Population.Survivors.ShouldBe(expected: root.Population.Survivors);
+        ended.Inventory.Items.ShouldBe(expected: root.Inventory.Items);
+        (ended.Loot.Deaths.Count, ended.Loot.Targets.Count).ShouldBe(expected: (0, 0));
+        _ = Continue(root: ended);
+
+        FoundationSession morning = Shambler(at: 100_000);
+        SetClock(session: morning, at: Dawn - 10);
+        RunPublication ordered = PortalDefenseTests.Struck(root: Root(session: morning), now: Dawn + 6);
+        ZombieRecord order = ordered.Campaign.Zombies.ShouldHaveSingleItem();
+        (order.Mode, order.DestinationId, order.Direction).ShouldBe(expected: (ZombieMode.Retreat, Near, 0));
+        Gone(root: PortalDefenseTests.Struck(root: ordered, now: Dawn + 7), id: First);
+    }
+
+    /// <summary>
+    /// E091: arrival is the exact place of the portal. A zombie under a load of 25 kg walks at 1.3 u/s with the factor
+    /// 0.85 and leaves at the same time in steps of 16 ms and of 100 ms.
+    /// </summary>
+    [Theory]
+    [InlineData(98_674, true)]
+    [InlineData(98_673, false)]
+    public void Phase08_E091_Arrival_IsExactForEveryStep(long at, bool arrives)
+    {
+        FoundationSession session = Loaded(at: at);
+        Homeward(session: session, at: Dawn);
+        foreach (int length in new[] { 16, 100, 400 })
+        {
+            FoundationSession run = Copy(session: session);
+            for (int passed = 0; passed < 800; passed += length)
+            {
+                run.Step(elapsedMilliseconds: length);
+            }
+
+            Standing(session: run).ShouldBe(expected: at + 884);
+            for (int passed = 0; passed < 400; passed += length)
+            {
+                run.Step(elapsedMilliseconds: length);
+            }
+
+            if (arrives)
+            {
+                Gone(root: Root(session: run), id: First);
+            }
+            else
+            {
+                Standing(session: run).ShouldBe(expected: 99_999);
+            }
+        }
+    }
+
+    /// <summary>
+    /// E091: one long step across nightfall lets out exactly the zombies that arrived by nightfall. The others go on to
+    /// the portal in the same step, but they attack from there.
+    /// </summary>
+    [Fact]
+    public void Nightfall_InsideALongStep_KeepsTheLateOnes()
+    {
+        FoundationSession session = Loaded(at: 98_895);
+        foreach ((string archetype, long at) in new[]
+        {
+            ("shambler", 98_500L), ("shambler", 98_499), ("runner", 97_300), ("runner", 97_299), ("brute", 100_000),
+        })
+        {
+            _ = Add(session: session, archetype: archetype, at: at);
+        }
+
+        Homeward(session: session, at: Dusk - 1000);
+        session.Step(elapsedMilliseconds: 5000);
+        RunPublication root = Root(session: session);
+        foreach (string id in new[] { First, Second, "zombie-000004", "zombie-000006" })
+        {
+            Gone(root: root, id: id);
+        }
+
+        foreach (string id in new[] { Third, "zombie-000005" })
+        {
+            Standing(session: session, id: id).ShouldBe(expected: 100_000);
+            Record(session: session, id: id).Mode.ShouldBe(expected: ZombieMode.Attack);
+        }
+
+        CampOrderTests.RoundTrip(session: session);
+    }
+
+    /// <summary>
+    /// E092: a step of 0 ms, a command at the same time, a second settlement and a restore give one exit, and only time
+    /// gives it. The zombie never comes back, and its number is not used again.
+    /// </summary>
+    [Fact]
+    public void Phase08_E092_Exit_HappensOnce()
+    {
+        FoundationSession session = Shambler(at: 100_000);
+        Homeward(session: session, at: Dawn + 5000);
+        session.Step(elapsedMilliseconds: 0);
+        session.TryUpdateVitals(survivorId: Person, health: 90, stamina: 100).ShouldBeTrue();
+        _ = Record(session: session);
+        session = Copy(session: session);
+        session.Step(elapsedMilliseconds: 0);
+        _ = Record(session: session);
+        RunPublication before = Root(session: session);
+        CampaignFrame first = RunCampaign.Settle(moment: ReleaseQueueTests.MomentOf(root: before, now: Dawn + 5016));
+        RunPublication settled = ReleaseQueueTests.Publish(root: before, frame: first, now: Dawn + 5016);
+        Gone(root: settled, id: First);
+        ReleaseQueueTests.Same(first: settled, second: PortalDefenseTests.Struck(root: settled, now: Dawn + 5016));
+        CampaignFrame second = RunCampaign.Settle(moment: new CampaignMoment(previous: before,
+                interval: first.Moment.Interval, campaign: first.Campaign, candidate: first.Candidate,
+                loot: first.Loot));
+        ReleaseQueueTests.Same(first: settled, second: ReleaseQueueTests.Publish(root: before, frame: second,
+                now: Dawn + 5016));
+
+        session.Step(elapsedMilliseconds: 1);
+        Gone(root: Root(session: session), id: First);
+        foreach (FoundationSession run in new[] { session, Copy(session: session) })
+        {
+            run.Step(elapsedMilliseconds: 1000);
+            run.Step(elapsedMilliseconds: 0);
+            Gone(root: Root(session: run), id: First);
+            Root(session: run).Campaign.LastZombie.ShouldBe(expected: 1);
+            Add(session: run, archetype: "shambler", at: 60_000).ShouldBe(expected: Second);
+        }
+    }
+
+    /// <summary>
+    /// E093: an arrow kills the zombie in the step in which it arrives. It leaves a corpse with its items and does not
+    /// exit.
+    /// </summary>
+    [Fact]
+    public void Phase08_E093_KilledAtItsArrival_LeavesACorpse()
+    {
+        FoundationSession session = Zombie(archetype: "shambler", at: 99_990, health: 5);
+        long money = CampSaleTests.Carry(session: session, definitionId: "IT-01", quantity: 3, owner: First,
+                slot: "legs").Id;
+        Raise(session: session, at: 90_000);
+        Reach(session: session, at: Dawn);
+        long[] items = [.. Root(session: session).Inventory.CarriedBy(survivorId: First).Select(selector: item =>
+                item.Id)];
+        session.Step(elapsedMilliseconds: 1000);
+        RunPublication root = Root(session: session);
+        (Standing(session: session), SpitAndAcidTests.Body(session: session).Health).ShouldBe(
+                expected: (100_000, 0));
+        _ = Record(session: session);
+        root.Loot.Deaths.Keys.ShouldHaveSingleItem().ShouldBe(expected: First);
+        root.Loot.Targets.Count.ShouldBe(expected: 1);
+        root.Inventory.CarriedBy(survivorId: First).ShouldBeEmpty();
+        items.ShouldContain(expected: money);
+        items.ShouldBeSubsetOf(expected: root.Inventory.Items.Select(selector: item => item.Id));
+        CampOrderTests.RoundTrip(session: session);
+        session.Step(elapsedMilliseconds: 1000);
+        _ = Record(session: session);
+        Root(session: session).Loot.Targets.Count.ShouldBe(expected: 1);
+    }
+
+    /// <summary>
+    /// When the portal falls while the zombie walks to it, the zombie turns in the same moment, from its place: to the
+    /// next one of its side, or when this side has none left, to the other side.
+    /// </summary>
+    [Theory]
+    [InlineData("", "right.portal.2", 1, 190_000, 61_500)]
+    [InlineData("right.portal.2,right.portal.3", "left.portal.1", -1, -100_000, 58_500)]
+    public void Destination_FallsOnTheWay_GivesTheNextOne(string destroyed, string next, int direction, long stop,
+            long later)
+    {
+        FoundationSession session = Zombie(archetype: "shambler", at: 58_500, destroyed: destroyed);
+        Homeward(session: session, at: Dawn);
+        session.Step(elapsedMilliseconds: 1000);
+        Ordered(session: session).ShouldBe(expected: (ZombieMode.Retreat, Near, null, 1, 100_000));
+        RunPublication root = PortalDefenseTests.Struck(root: Root(session: session), now: Dawn + 1016,
+                hits: PortalDefenseTests.Hit(portal: Near, damage: 9000));
+        FoundationSession run = Continue(root: root);
+        Ordered(session: run).ShouldBe(expected: (ZombieMode.Retreat, next, null, direction, stop));
+        Standing(session: run).ShouldBe(expected: 60_000);
+        run.Step(elapsedMilliseconds: 1000);
+        Standing(session: run).ShouldBe(expected: later);
+    }
+
+    /// <summary>
+    /// AC-07 and AC-32: a loaded brute needs longer than the day for its way. It attacks at nightfall with the same
+    /// items and health, and the next dawn sends it home again. A replay of the dawn and a restore in the middle of the
+    /// day order nobody a second time.
+    /// </summary>
+    [Fact]
+    public void Retreat_AcrossTwoDays_OrdersOncePerDawn()
+    {
+        FoundationSession session = Run(destroyed: "left.portal.1,left.portal.2,right.portal.1,right.portal.2,"
+                + "right.portal.3");
+        SpitAndAcidTests.Place(session: session, id: Person, at: 90_000);
+        _ = Add(session: session, archetype: "brute", at: 60_000, source: "right.portal.1");
+        Burden(session: session, meat: 13);
+        SetClock(session: session, at: Dawn - 1);
+        RunPublication before = Root(session: session);
+        session.Step(elapsedMilliseconds: 1);
+        Ordered(session: session).ShouldBe(expected: (ZombieMode.Retreat, "left.portal.3", null, -1, -280_000));
+        RunCampaign campaign = Root(session: session).Campaign;
+        RunCampaign attacking = campaign.WithZombies(zombies: [campaign.Zombies[0] with
+        {
+            Mode = ZombieMode.Attack,
+            DestinationId = null,
+        }]);
+        ReleaseQueueTests.Settle(root: before, now: Dawn, campaign: attacking).Campaign.Zombies.ShouldHaveSingleItem()
+                .Mode.ShouldBe(expected: ZombieMode.Attack);
+
+        string[] items = RegularWaveTests.Belongings(inventory: Root(session: session).Inventory, id: First);
+        decimal health = SpitAndAcidTests.Body(session: session).Health;
+        CampSafetyTests.StepTo(session: session, elapsed: Dawn + 300_000);
+        ReleaseQueueTests.Settle(root: Root(session: session), now: Dawn + 300_001, campaign: Root(session: session)
+                .Campaign.WithZombies(zombies: attacking.Zombies)).Campaign.Zombies.ShouldHaveSingleItem().Mode
+                .ShouldBe(expected: ZombieMode.Attack);
+        session = Copy(session: session);
+        CampSafetyTests.StepTo(session: session, elapsed: Dusk);
+        decimal night = Standing(session: session);
+        night.ShouldBeInRange(from: -279_999, to: -200_000);
+        (Record(session: session).Mode, Record(session: session).DestinationId).ShouldBe(
+                expected: (ZombieMode.Attack, null));
+        session.Step(elapsedMilliseconds: 1000);
+        Standing(session: session).ShouldBeGreaterThan(expected: night);
+        Reach(session: session, at: 2 * Dawn);
+        (Record(session: session).Mode, Record(session: session).DestinationId).ShouldBe(
+                expected: (ZombieMode.Retreat, "left.portal.3"));
+        RegularWaveTests.Belongings(inventory: Root(session: session).Inventory, id: First).ShouldBe(expected: items);
+        SpitAndAcidTests.Body(session: session).Health.ShouldBe(expected: health);
+    }
+
+    /// <summary>
+    /// A zombie of a defense wave whose spawn is due exactly at dawn comes after the orders of this dawn, and one that
+    /// comes later too. Both attack until the next dawn. The one that was due 1 ms before the dawn goes home.
+    /// </summary>
+    [Fact]
+    public void Defender_SpawnedAfterDawn_WaitsForTheNextDawn()
+    {
+        RunPublication root = ReleaseQueueTests.With(root: ReleaseQueueTests.Start(at: Dawn - 10), waves:
+        [
+            ReleaseQueueTests.Wave(kind: WaveKind.Defense, trigger: 1, count: 2, window: 2000, day: 1,
+                    at: Dawn - 1000) with { StartedAt = Dawn - 1000, Released = 1 },
+            ReleaseQueueTests.Wave(kind: WaveKind.Defense, trigger: 2, count: 2, window: 2000, day: 1,
+                    at: Dawn - 1, source: "right.portal.2") with { StartedAt = Dawn - 1 },
+        ]);
+        RunPublication dawn = ReleaseQueueTests.Settle(root: root, now: Dawn + 6);
+        dawn.Campaign.Zombies.Select(selector: row => (row.SourceId, row.Mode)).ShouldBe(expected:
+        [
+            ("right.portal.2", ZombieMode.Retreat), (Near, ZombieMode.Attack),
+        ]);
+        RunPublication day = ReleaseQueueTests.Settle(root: dawn, now: Dusk - 1);
+        day.Campaign.Zombies.Select(selector: row => row.Mode).ShouldBe(expected:
+        [
+            ZombieMode.Retreat, ZombieMode.Attack, ZombieMode.Attack,
+        ]);
+        RunPublication next = ReleaseQueueTests.Settle(root: ReleaseQueueTests.Settle(root: day, now: Dusk),
+                now: 2 * Dawn);
+        next.Campaign.Zombies.Length.ShouldBeGreaterThan(expected: 3);
+        next.Campaign.Zombies.ShouldAllBe(elementPredicate: row => row.Mode == ZombieMode.Retreat);
+    }
+
+    /// <summary>
+    /// The step over a dawn sends three attacking zombies home. The same step with the last hit on the last portal is a
+    /// victory and gives no order, and no later dawn gives one. After a defeat the run keeps its last root.
+    /// </summary>
+    [Fact]
+    public void Retreat_AfterVictoryOrDefeat_GivesNoOrder()
+    {
+        FoundationSession session = Run(destroyed: Others);
+        foreach (long at in new[] { 60_000, 70_000, 80_000 })
+        {
+            _ = Add(session: session, archetype: "shambler", at: at);
+        }
+
+        SetClock(session: session, at: Dawn - 10);
+        RunPublication root = Root(session: session);
+        PortalDefenseTests.Struck(root: root, now: Dawn + 6).Campaign.Zombies.Select(selector: row => (row.Mode,
+                row.DestinationId)).ShouldBe(expected: Enumerable.Repeat(element: (ZombieMode.Retreat, (string?)Near),
+                        count: 3));
+
+        RunPublication won = PortalDefenseTests.Struck(root: root, now: Dawn + 6, hits: PortalDefenseTests.Hit(
+                portal: Near, damage: 9000));
+        (won.Campaign.Outcome.VictoryAt, won.Campaign.LastDawnDay).ShouldBe(expected: (Dawn + 6, 2));
+        RunPublication later = ReleaseQueueTests.Settle(root: won, now: (2 * Dawn) + 6);
+        later.Campaign.LastDawnDay.ShouldBe(expected: 3);
+        foreach (RunPublication end in new[] { won, later })
+        {
+            end.Campaign.Zombies.Select(selector: row => (row.Mode, row.DestinationId)).ShouldBe(
+                    expected: Enumerable.Repeat(element: (ZombieMode.Attack, (string?)null), count: 3));
+        }
+
+        SetClock(session: session, at: Dawn - 1000);
+        CampDefeatTests.Batter(session: session, health: 0);
+        RunPublication lost = Root(session: session);
+        lost.Campaign.Outcome.DefeatAt.ShouldBe(expected: Dawn - 1000);
+        foreach (long length in new[] { 990, 16, 900_000 })
+        {
+            session.Step(elapsedMilliseconds: length);
+            Root(session: session).ShouldBeSameAs(expected: lost);
+        }
+
+        lost.Campaign.Zombies.Select(selector: row => row.Mode).ShouldBe(expected: Enumerable.Repeat(
+                element: ZombieMode.Attack, count: 3));
+    }
+
+    /// <summary>
+    /// AC-31: two zombies leave in one step and one died before. The next night starts above the highest number of all
+    /// of them, and the corpse stays with its items.
+    /// </summary>
+    [Fact]
+    public void LaterWave_AfterExits_UsesNewNumbers()
+    {
+        FoundationSession session = Zombie(archetype: "shambler", at: 70_000, health: 5);
+        Kill(session: session, id: First);
+        _ = Add(session: session, archetype: "shambler", at: 99_000);
+        _ = Add(session: session, archetype: "runner", at: 98_000);
+        Reach(session: session, at: Dawn);
+        session.Step(elapsedMilliseconds: 1000);
+        RunPublication root = Root(session: session);
+        root.Loot.Deaths.Keys.ShouldHaveSingleItem().ShouldBe(expected: First);
+        Gone(root: root, id: Second);
+        Gone(root: root, id: Third);
+        InventoryItem[] left = [.. root.Inventory.Items];
+        SetClock(session: session, at: Dusk - 1);
+        session.Step(elapsedMilliseconds: 10_000);
+        root = Root(session: session);
+        root.Campaign.Zombies.Length.ShouldBeGreaterThan(expected: 1);
+        root.Campaign.Zombies.Select(selector: row => row.Id).Take(count: 2).ShouldBe(
+                expected: [First, "zombie-000004"]);
+        root.Campaign.LastZombie.ShouldBe(expected: root.Campaign.Zombies.Length + 2);
+        root.Loot.Targets.Count.ShouldBe(expected: 1);
+        root.Inventory.Items.Take(count: left.Length).ShouldBe(expected: left);
+    }
+
     private const string First = SpitAndAcidTests.First;
     private const string Second = "zombie-000002";
+    private const string Third = "zombie-000003";
     private const string Person = SpitAndAcidTests.Person;
     private const string Near = "right.portal.1";
     private const string Tower = "right.tower.2";
 
+    /// <summary>All portals but the first of the right side.</summary>
+    private const string Others = "left.portal.1,left.portal.2,left.portal.3,right.portal.2,right.portal.3";
+
+    private const string All = Others + "," + Near;
+
     /// <summary>The dawn of day 2.</summary>
     private const long Dawn = 900_000;
+
+    /// <summary>The dusk of day 2.</summary>
+    private const long Dusk = 1_500_000;
 
     private static RunPublication Root(FoundationSession session)
     {
@@ -208,12 +673,11 @@ public sealed class ZombieRetreatTests
     /// Gives a run whose only survivor stands far away on the left side, with one zombie of the type that has a lot of
     /// health and trousers.
     /// </summary>
-    private static FoundationSession Zombie(string archetype, decimal at)
+    private static FoundationSession Zombie(string archetype, decimal at, string destroyed = "",
+            decimal health = 1000)
     {
-        FoundationSession session = SpitAndAcidTests.Field(person: -30_000);
-        session.Step(elapsedMilliseconds: 1);
-        ZombieArchetypeTests.Zombie(session: session, archetype: archetype, x: SpitAndAcidTests.Local(at: at),
-                health: 1000).ShouldBe(expected: First);
+        FoundationSession session = Run(destroyed: destroyed);
+        Add(session: session, archetype: archetype, at: at, health: health).ShouldBe(expected: First);
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-12", slot: "legs", owner: First);
         return session;
     }
@@ -223,6 +687,60 @@ public sealed class ZombieRetreatTests
     {
         _ = SpitAndAcidTests.Raise(session: session, id: Tower, at: at);
         CampOrderTests.EditStructure(session: session, id: Tower, edit: row => row["X"] = at);
+    }
+
+    /// <summary>Gives a run of 1 ms with one survivor on the left side and these destroyed portals.</summary>
+    private static FoundationSession Run(string destroyed = "")
+    {
+        var session = new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor",
+                world: CampOrderTests.Shifted(contactX: 0),
+                definitions: CampSafetyTests.Small(count: 1).Definitions, authoredCamp: true,
+                destroyedPortals: destroyed.Split(separator: ',', options: StringSplitOptions.RemoveEmptyEntries));
+        SpitAndAcidTests.Place(session: session, id: Person, at: -30_000);
+        session.Step(elapsedMilliseconds: 1);
+        return session;
+    }
+
+    private static string Add(FoundationSession session, string archetype, decimal at, string? source = null,
+            decimal? health = null)
+    {
+        return ZombieArchetypeTests.Zombie(session: session, archetype: archetype, x: SpitAndAcidTests.Local(at: at),
+                health: health, source: source);
+    }
+
+    /// <summary>Gives an armored zombie with exactly 25 kg, which walks at 1.105 u/s.</summary>
+    private static FoundationSession Loaded(decimal at)
+    {
+        FoundationSession session = Run();
+        Add(session: session, archetype: "armored", at: at).ShouldBe(expected: First);
+        Burden(session: session, meat: 7);
+        _ = CampSaleTests.Carry(session: session, definitionId: "IT-08", quantity: 2, owner: First, slot: "backpack",
+                x: 3, y: 2);
+        RunLocomotion.Load(inventory: Root(session: session).Inventory, definitions: session.Definitions,
+                survivorId: First).Weight.ShouldBe(expected: 25);
+        return session;
+    }
+
+    /// <summary>
+    /// Gives the first zombie 11.2 kg of clothes and armor and this many stacks of meat of 2 kg in its backpack. The
+    /// seventh stack holds 4 pieces.
+    /// </summary>
+    private static void Burden(FoundationSession session, int meat)
+    {
+        foreach ((string item, string slot) in new[]
+        {
+            ("IT-12", "legs"), ("IT-24", "backpack"), ("IT-20", "body-armor"), ("IT-18", "headwear"),
+            ("IT-17", "boots"),
+        })
+        {
+            _ = SurvivorsMeleeTests.Equip(session: session, id: item, slot: slot, owner: First);
+        }
+
+        for (int stack = 0; stack < meat; stack++)
+        {
+            _ = CampSaleTests.Carry(session: session, definitionId: "IT-10", quantity: stack == 6 ? 4 : 5,
+                    owner: First, slot: "backpack", x: stack % 5, y: stack / 5 * 2);
+        }
     }
 
     private static FoundationSession Shambler(decimal at)
@@ -271,13 +789,58 @@ public sealed class ZombieRetreatTests
         Root(session: session).ElapsedMilliseconds.ShouldBe(expected: at);
     }
 
+    /// <summary>
+    /// Sets the time of a run in the day and sends every zombie home to the nearest portal, as a dawn did before.
+    /// </summary>
+    private static void Homeward(FoundationSession session, long at)
+    {
+        SetClock(session: session, at: at);
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            foreach (JsonNode? row in CampaignRootTests.Rows(root: root, name: "Zombies"))
+            {
+                row.ShouldNotBeNull()["Mode"] = (int)ZombieMode.Retreat;
+                row["DestinationId"] = Near;
+            }
+        });
+        session.Step(elapsedMilliseconds: 0);
+    }
+
+    /// <summary>
+    /// Lets the survivor kill a zombie that has little health with one blow, as the first act of the player. Then the
+    /// survivor is far away again.
+    /// </summary>
+    private static void Kill(FoundationSession session, string id, long sequence = 1)
+    {
+        decimal place = Standing(session: session, id: id) - 8500;
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            CampSafetyTests.Move(root: root, id: Person, x: place);
+            CampSafetyTests.Survivor(root: root, id: Person)["Facing"] = 1;
+        });
+        DamageHit hit = session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: sequence).Hits
+                .ShouldHaveSingleItem();
+        (hit.TargetId, hit.Lethal).ShouldBe(expected: (id, true));
+        SpitAndAcidTests.Place(session: session, id: Person, at: -30_000);
+    }
+
     /// <summary>Gives a second session with the same run.</summary>
     private static FoundationSession Copy(FoundationSession session)
     {
-        FoundationSession copy = SpitAndAcidTests.Field(person: -30_000);
-        copy.TryRestoreRunSnapshot(data: session.CaptureRunSnapshot(), error: out string? error).ShouldBeTrue(
-                customMessage: error);
-        return copy;
+        return Load(data: session.CaptureRunSnapshot());
+    }
+
+    /// <summary>Goes on in a session from a root that a test settled by hand.</summary>
+    private static FoundationSession Continue(RunPublication root)
+    {
+        return Load(data: ReleaseQueueTests.Bytes(root: root));
+    }
+
+    private static FoundationSession Load(byte[] data)
+    {
+        FoundationSession session = SpitAndAcidTests.Field(person: -30_000);
+        session.TryRestoreRunSnapshot(data: data, error: out string? error).ShouldBeTrue(customMessage: error);
+        return session;
     }
 
     /// <summary>Asserts that nothing in the run names the zombie as somebody who is still there or who died.</summary>
