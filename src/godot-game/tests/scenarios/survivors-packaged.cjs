@@ -293,11 +293,15 @@ function layerRegions(scene) {
   return regions;
 }
 
+const document = (state, name) => JSON.parse(fs.readFileSync(source(state, name)));
+const survivorDocument = state => bodyPacks.flatMap(name => document(state, name).bodies)
+  .find(row => row.id === survivorBody);
+
 // What the packaged game must show after Start: the starting outfit icons, and eight survivor rigs built from the
 // generated documents, each with its body layers and the layers of the starting outfit shown, the crown layer on the
 // controlled survivor alone, and that survivor's bones, layers, clips, sheet size and layer regions.
 function expectedArt(state) {
-  const read = name => JSON.parse(fs.readFileSync(source(state, name)));
+  const read = name => document(state, name);
   const fits = read(fitsPath);
   const starting = read(runPath).startingOutfit;
   const icons = {};
@@ -306,7 +310,7 @@ function expectedArt(state) {
       icons[slot] = {atlas: fits.icons.sheet.path, rect: fits.icons.items.find(icon => icon.id === id).rect};
     }
   }
-  const body = bodyPacks.flatMap(name => read(name).bodies).find(row => row.id === survivorBody);
+  const body = survivorDocument(state);
   const worn = new Set(starting.flatMap(id => fits.items.find(item => item.id === id).layers));
   const shown = crowned => body.layers.filter(layer => !layer.slot || worn.has(layer.name)
     || (crowned && layer.slot === 'crown')).map(layer => layer.name);
@@ -324,18 +328,29 @@ function expectedArt(state) {
 }
 
 // The observation in a fixed order: the crowned rig last, and the bone and clip names sorted. RESET is the rest pose
-// every generated clip library carries beside the documented clips.
-function ordered(assets) {
-  const crowned = rig => rig.shown.length;
-  return {...assets, rigs: [...assets.rigs].sort((a, b) => crowned(a) - crowned(b)),
+// every generated clip library carries beside the documented clips. The shut eyes are left out: a survivor blinks for a
+// tenth of a second every few seconds, so any of them may do it in the observed frame.
+function ordered(assets, blink) {
+  const rigs = assets.rigs.map(rig => ({...rig, shown: rig.shown.filter(name => name !== blink)}));
+  return {...assets, rigs: rigs.sort((a, b) => a.shown.length - b.shown.length),
     crowned: assets.crowned.map(rig => ({...rig, bones: [...rig.bones].sort(),
       clips: rig.clips.filter(name => name !== 'RESET').sort()}))};
 }
 
 function verifyArt(state, assets) {
   const expected = expectedArt(state);
-  const exact = observed => assert.deepEqual(ordered(observed), expected, 'exact generated live gameplay rigs');
+  const face = item => survivorDocument(state).layers
+    .find(layer => layer.slot === 'expression' && layer.item === item).name;
+  const exact = observed => assert.deepEqual(ordered(observed, face('blink')), expected,
+    'exact generated live gameplay rigs');
   exact(assets);
+  const faced = item => {
+    const observed = structuredClone(assets);
+    observed.rigs.find(rig => !rig.shown.includes(face('blink'))).shown.push(face(item));
+    return observed;
+  };
+  exact(faced('blink'));
+  assert.throws(() => exact(faced('pain')), {code: 'ERR_ASSERTION'});
   const regions = expected.crowned[0].regions, [first] = Object.keys(regions);
   const second = Object.keys(regions).find(name => String(regions[name]) !== String(regions[first]));
   for (const change of [
@@ -344,7 +359,7 @@ function verifyArt(state, assets) {
     unrelated => { unrelated.rigs[0].shown = unrelated.rigs[0].shown.slice(1); },
     unrelated => { unrelated.crowned[0].clips = unrelated.crowned[0].clips.slice(1); },
   ]) {
-    const unrelated = ordered(structuredClone(assets));
+    const unrelated = ordered(structuredClone(assets), face('blink'));
     change(unrelated);
     assert.throws(() => exact(unrelated), {code: 'ERR_ASSERTION'});
   }
