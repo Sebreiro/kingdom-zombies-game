@@ -705,6 +705,14 @@ test('WorkspaceLayout_RightAligned_UsesFlowWidth', () => {
   assert.doesNotMatch(sources, /_ = Flow\(/);
 });
 
+// Spec 17.6 has 11 px texts. In a window larger than 1280x720 the Nearest filter drops pixel rows of small letters, and
+// every text inherits the filter of its layer. Pictures in these layers set their own filter.
+test('RunScreens_LayerFilter_KeepsSmallTextWhole', () => {
+  for (const name of ['FoundationInventoryWorkspace.cs', 'CampTabLayer.cs', 'FoundationSitePanel.cs']) {
+    assert.deepEqual(sourceFile(name).match(/TextureFilterEnum\.\w+/g), ['TextureFilterEnum.Linear'], name);
+  }
+});
+
 // The camp header (07-13, UA-2) right-aligns Close camp and the four tabs from measured Flow widths in the one shared
 // layout helper. The CloseInventory settled-view fixtures in this file stay valid: the own-inventory workspace opened
 // with I still builds Close inventory; only the camp window's Stash tab replaces it with the camp header.

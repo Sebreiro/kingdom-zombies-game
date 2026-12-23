@@ -165,7 +165,7 @@ internal sealed class CampTabLayer : IDisposable
             ZIndex = 50,
             MouseFilter = Control.MouseFilterEnum.Stop,
             Theme = art.Theme,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            TextureFilter = CanvasItem.TextureFilterEnum.Linear,
         };
         _root.AddChild(node: _layer);
         _layer.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);

@@ -307,7 +307,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
             ZIndex = 50,
             MouseFilter = Control.MouseFilterEnum.Stop,
             Theme = _art.Theme,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            TextureFilter = CanvasItem.TextureFilterEnum.Linear,
         };
         _root.AddChild(node: _layer);
         _layer.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
