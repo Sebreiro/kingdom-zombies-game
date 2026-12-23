@@ -16,15 +16,22 @@ internal static class AssaultProgress
 {
     /// <summary>
     /// Runs after the warrior sides and only while the run is not lost. It removes members that are lost, under player
-    /// control or no warrior any more, and ends an order without members. Then a returning order ends when all its
-    /// members are back. A survivor without an order becomes idle, because no camp duty would take it out of an
-    /// assault.
+    /// control or no warrior any more, and ends an order without members. Then a squad whose portal is destroyed turns
+    /// back, whoever destroyed it, and a returning order ends when all its members are back. A survivor without an
+    /// order becomes idle, because no camp duty would take it out of an assault.
     /// </summary>
     internal static CampaignFrame Settle(CampaignFrame frame)
     {
         RunDefinitions definitions = frame.Moment.Interval.Definitions;
         RunCampaign campaign = Leave(campaign: frame.Campaign, population: frame.Candidate.Population,
                 serves: survivor => !RunCampSafety.IsCivilian(definitions: definitions, role: survivor.Role));
+        foreach (AssaultOrder order in campaign.Orders.Where(predicate: order => campaign.Portals.Any(
+                predicate: portal => portal.DestroyedAt is not null
+                        && StringComparer.Ordinal.Equals(x: portal.Id, y: order.PortalId))))
+        {
+            campaign = Return(campaign: campaign, orderId: order.Id);
+        }
+
         campaign = Close(campaign: campaign, candidate: frame.Candidate);
         frame = frame.WithCampaign(campaign: campaign);
         CampPeopleState people = frame.Candidate.Camp.People;
