@@ -14,6 +14,7 @@
     <Compile Remove="../../game/foundation/Root*.cs;../../game/foundation/FoundationRoot.cs" />
     <Compile Remove="../../game/foundation/automation/FoundationAutomation.cs;../../game/foundation/automation/FoundationDiagnostics.cs;../../game/foundation/automation/FoundationDrawObserver.cs;../../game/foundation/automation/FoundationNativeRegression.cs" />
     <Compile Remove="../../game/foundation/camp/CampCopyLoader.cs;../../game/foundation/camp/FoundationCampLayout.cs;../../game/foundation/camp/audio/CampAudioPlayer.cs;../../game/foundation/camp/cues/FoundationCampCues.cs;../../game/foundation/camp/cues/FoundationCampWorld.cs;../../game/foundation/camp/cues/CampArcherArt.cs;../../game/foundation/camp/cues/CampWorldGroups.cs;../../game/foundation/camp/tabs/**" />
+    <Compile Remove="../../game/foundation/campaign/surfaces/**" />
     <Compile Remove="../../game/foundation/hud/FoundationHud.cs;../../game/foundation/hud/FoundationSpectatorPanel.cs;../../game/foundation/hud/HudRunScene.cs;../../game/foundation/hud/HudPane*.cs" />
     <Compile Remove="../../game/foundation/inventory/FoundationInventoryArt.cs;../../game/foundation/inventory/FoundationInventoryGrid.cs;../../game/foundation/inventory/FoundationInventoryWorkspace.cs;../../game/foundation/inventory/InventoryPane*.cs" />
     <Compile Remove="../../game/foundation/menu/FoundationMenu.cs;../../game/foundation/menu/FoundationRunMenu.cs;../../game/foundation/menu/Menu*Pane.cs;../../game/foundation/menu/RunMenuPanel.cs" />

@@ -27,6 +27,7 @@ const safe = 'inside:danger-clear:stash-reachable';
 const ordinary = 'inside:danger-clear:stash-blocked';
 const rightKey = 68;
 const escapeKey = GODOT_KEYS.escape;
+const mapKey = 77;
 // The saved volumes the game starts with: one invalid value, which must fall back to its shipped default alone.
 const savedSound = { masterPercent: 90, effectsPercent: 40, ambiencePercent: 60, musicPercent: 'loud', muted: false };
 const instructions = 'Move: A / D or Left / Right arrows. Esc: Menu.';
@@ -298,6 +299,56 @@ async function verifyInventory(peer, subject, deadline, awaitRow) {
   return {open, details, held, closed, button};
 }
 
+// M opens the map frame over the running world. It takes every key, and each way to close it gives the keys back.
+async function verifyMap(peer, subject, deadline, awaitRow) {
+  const interactKey = 69;
+  const inventoryKey = 73;
+  const tap = async code => {
+    await key(peer, subject, deadline, code, true);
+    await key(peer, subject, deadline, code, false);
+  };
+  const position = row => actor(row, peer.profile).PositionSubunits;
+  const elapsed = row => actor(row, peer.profile).ElapsedMilliseconds;
+
+  await key(peer, subject, deadline, rightKey, true);
+  const walking = await awaitRow(row => row.direction === 1 && row.polledRight, 'right held before the map opens');
+  assert.equal(walking.campaign.Map.Open, false, 'MAP_STARTS_CLOSED');
+  await tap(mapKey);
+  const opened = await awaitRow(row => row.campaign.Map.Open && row.direction === 0 && row.polledRight
+    && row.lastAcceptedIntent?.Direction === 0, 'M opens the map and stops the walk');
+  await tap(inventoryKey);
+  await tap(interactKey);
+  const running = await awaitRow(row => row.campaign.Map.Open && row.lastInput?.key === interactKey
+    && !row.lastInput.pressed && elapsed(row) > elapsed(opened) + 200, 'the world runs on under the map');
+  assert.equal(position(running), position(opened), 'MAP_STOPS_THE_SURVIVOR');
+  assert.equal(running.direction, 0, 'MAP_BLOCKS_MOVEMENT');
+  assert.equal(running.inventoryOpen, false, 'MAP_KEEPS_THE_INVENTORY_CLOSED');
+  await tap(escapeKey);
+  const closed = await awaitRow(row => row.ready && !row.campaign.Map.Open && row.frame > running.frame,
+    'Escape closes only the map');
+  assert.equal(closed.runMenu.Open, false, 'MAP_ESCAPE_OPENS_NO_MENU');
+  const idle = await awaitRow(row => row.frame >= closed.frame + 2, 'the old hold stays blocked after the map');
+  assert.ok(idle.polledRight && idle.direction === 0 && !idle.inventoryOpen, 'MAP_NEEDS_A_NEW_PRESS');
+  await key(peer, subject, deadline, rightKey, false);
+  await key(peer, subject, deadline, rightKey, true);
+  const moving = await awaitRow(row => row.direction === 1 && position(row) > position(idle),
+    'a new press moves the survivor after the map');
+  await key(peer, subject, deadline, rightKey, false);
+  await tap(mapKey);
+  const again = await awaitRow(row => row.campaign.Map.Open && row.frame > moving.frame, 'M opens the map again');
+  await activate(peer, subject, deadline, 'CampaignMap/Close');
+  const button = await awaitRow(row => !row.campaign.Map.Open && row.frame > again.frame, 'Close map closes the map');
+  await tap(escapeKey);
+  const menu = await awaitRow(row => row.runMenu.Open && row.frame > button.frame, 'Escape opens the in-run menu');
+  await tap(mapKey);
+  const kept = await awaitRow(row => row.lastInput?.key === mapKey && !row.lastInput.pressed
+    && row.frame > menu.frame, 'the in-run menu takes M');
+  assert.deepEqual([kept.campaign.Map.Open, kept.runMenu.Open], [false, true], 'RUN_MENU_OWNS_THE_MAP_KEY');
+  await tap(escapeKey);
+  const resumed = await awaitRow(row => !row.runMenu.Open && row.frame > kept.frame, 'Escape closes the in-run menu');
+  return { walking, opened, running, closed, idle, moving, again, button, menu, kept, resumed };
+}
+
 async function verifyNearby(peer, subject, deadline, awaitRow) {
   const interact = 69;
   const panelPath = 'InventoryWorkspace/InventoryPanels/';
@@ -389,6 +440,7 @@ async function smoke(context, folder) {
   let fresh;
   let actions;
   let inventory;
+  let map;
   let nearby;
   let succession;
   let terminal;
@@ -420,6 +472,7 @@ async function smoke(context, folder) {
     fresh = await verifyFreshStart(peer, subject, deadline, awaitRow, before);
     actions = await verifyActionInput(peer, subject, deadline, awaitRow);
     inventory = await verifyInventory(peer, subject, deadline, awaitRow);
+    map = await verifyMap(peer, subject, deadline, awaitRow);
     succession = await verifySuccession(peer, subject, deadline, awaitRow);
     await stop(peer, subject, deadline);
   } catch (error) {
@@ -441,7 +494,7 @@ async function smoke(context, folder) {
   assert.ok(!/(?:SCRIPT ERROR:|ERROR:|Unhandled exception|FATAL)/.test(peer.output), 'NATIVE_ERROR_LOG');
   fs.writeFileSync(path.join(directory, 'movement.json'), JSON.stringify({
     nonce, revision: context.revision, pid: peer.pid, runtimeVersion: menu.runtimeVersion, before, moved, stopped, steady,
-    fixtureInputs, worldBefore: worldTransitions[0], worldAfter: worldTransitions[1], startSound, runMenu, fresh, actions, inventory, nearby,
+    fixtureInputs, worldBefore: worldTransitions[0], worldAfter: worldTransitions[1], startSound, runMenu, fresh, actions, inventory, map, nearby,
     succession, terminal,
     inputDriver: 'synthetic-native-ParseInputEvent',
   }, null, 2) + '\n', { flag: 'wx' });

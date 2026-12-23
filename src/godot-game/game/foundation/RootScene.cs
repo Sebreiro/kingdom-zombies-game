@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Godot;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Automation;
@@ -6,6 +7,7 @@ using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Camp.Audio;
 using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Camp.Tabs;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Menu;
@@ -23,6 +25,7 @@ internal sealed class RootScene : IDisposable
     public void Dispose()
     {
         _runMenu.Dispose();
+        _campaign.Dispose();
         _camp.Dispose();
         _inventory.Dispose();
         _hud.Dispose();
@@ -56,16 +59,18 @@ internal sealed class RootScene : IDisposable
         _campCues = new FoundationCampCues(root: root, gateway: gateway, copy: copy);
         _bag = new FoundationBagWorkspace(panels: _camp, halt: _worldInput.Halt,
                 submit: open => _ = coordinator()?.SubmitBag(open: open));
+        _campaign = new RootCampaign(root: root, gateway: gateway, copy: copy, sounds: _camp.Sounds,
+                coordinator: coordinator, workspace: new CampaignWorkspace(panels: _bag, interrupt: _bag.Stop),
+                changed: TakeInput);
         _hud = new FoundationHud(root: root, gateway: gateway, copy: copy, open: () =>
         {
-            if (_bag.Handle(command: InputWorkspaceCommand.Inventory))
+            if (_campaign.Workspace.Handle(command: InputWorkspaceCommand.Inventory))
             {
-                _worldInput.Refresh(popup: false);
-                _worldInput.Move();
+                TakeInput();
             }
         });
-        _runMenu = new FoundationRunMenu(root: root, gateway: gateway, input: input, sound: Sound, panels: _bag,
-                coordinator: coordinator, leave: leave, quit: quit);
+        _runMenu = new FoundationRunMenu(root: root, gateway: gateway, input: input, sound: Sound,
+                panels: _campaign.Workspace, coordinator: coordinator, leave: leave, quit: quit);
     }
 
     internal bool CanDrive => _spectator.State.CanDrive;
@@ -137,7 +142,7 @@ internal sealed class RootScene : IDisposable
         _campAudio.Interface(keys: _camp.Sounds.Take(), parent: root);
         _hud.Observe(readback: readback, coordinator: coordinator,
                 browsing: _bag.Opening || _workspace()?.CapturesWorld == true, now: now,
-                visible: _spectator.State.CanDrive, capture: _camp.CaptureReason);
+                visible: _spectator.State.CanDrive, capture: _campaign.CaptureReason ?? _camp.CaptureReason);
         _campAudio.Observe(readback: readback, parent: root);
         if (_appearance?.Drawn is { } frame)
         {
@@ -162,8 +167,7 @@ internal sealed class RootScene : IDisposable
                 && !coordinator.WaitingForHost), actor: _worldInput.Actor, elapsed: _appearance?.Frame?.Elapsed ?? 0,
                 deeds: _worldInput.Deeds, now: now))
         {
-            _worldInput.Refresh(popup: false);
-            _worldInput.Move();
+            TakeInput();
         }
 
         FoundationView.ProjectCamera(world: world, snapshot: snapshot, bindingId: coordinator.BindingId,
@@ -179,6 +183,9 @@ internal sealed class RootScene : IDisposable
                 _appearance.Project(readback: readback, local: coordinator.LocalRunControl?.survivorId, aim: aim);
             }
         }
+
+        _campaign.Observe(frame: ViewFrame(world: world, coordinator: coordinator, readback: readback,
+                control: control, now: now));
         FoundationView.ProjectRoster(world: world, snapshot: snapshot, bindingId: coordinator.BindingId,
                 gateway: _gateway, camera: _spectator.State.Camera, ownLiving: _spectator.State.CanDrive,
                 cameraPlaced: true);
@@ -194,6 +201,7 @@ internal sealed class RootScene : IDisposable
             int direction, int nativeActors, bool polledRight, string feedback, long nowMilliseconds,
             FoundationServices? services)
     {
+        diagnostics.Campaign = _campaign.Observation;
         diagnostics.Observe(coordinator: coordinator, inputEvents: inputEvents, direction: direction,
                 nativeActors: nativeActors, polledRight: polledRight, feedback: feedback,
                 nowMilliseconds: nowMilliseconds, services: services, appearance: _appearance?.Frame,
@@ -210,6 +218,7 @@ internal sealed class RootScene : IDisposable
     {
         _runMenu.Reset();
         _bag.Reset();
+        _campaign.Reset();
         _camp.Release();
         _inventory.Release();
         _hud.Hide();
@@ -235,6 +244,7 @@ internal sealed class RootScene : IDisposable
     private readonly FoundationInventoryWorkspace _inventory;
     private readonly FoundationCampWindow _camp;
     private readonly FoundationBagWorkspace _bag;
+    private readonly RootCampaign _campaign;
     private readonly CampAudioPlayer _campAudio;
     private readonly GameSound _sound;
     private readonly FoundationCampCues _campCues;
@@ -242,4 +252,46 @@ internal sealed class RootScene : IDisposable
     private readonly FoundationSpectatorPanel _spectator;
     private readonly FoundationRunMenu _runMenu;
     private FoundationAppearance? _appearance;
+
+    /// <summary>
+    /// Settles who owns the input after a window opened or closed: held keys end, and the survivor stops or can move
+    /// again with a new press.
+    /// </summary>
+    private void TakeInput()
+    {
+        _worldInput.Refresh(popup: false);
+        _worldInput.Move();
+    }
+
+    /// <summary>Collects what the campaign views may read; it runs after the camera and the characters moved.</summary>
+    private CampaignViewFrame ViewFrame(Node2D world, FoundationCoordinator coordinator,
+            FoundationRunReadback? readback, (string survivorId, long generation, long deathGeneration)? control,
+            long now)
+    {
+        _gateway.RequireThread();
+        var state = CampaignWorld.Read(readback: readback);
+        EquipmentProjectionFrame? drawn = _appearance?.Drawn;
+        float width = world.GetViewportRect().Size.X;
+        bool living = control is { generation: > 0 };
+        return new CampaignViewFrame
+        {
+            World = state,
+            Equipment = drawn,
+            Readback = readback,
+            Elapsed = drawn?.Elapsed ?? state.Elapsed,
+            Survivor = living ? control?.survivorId : null,
+            Generation = living ? control?.generation ?? 0 : 0,
+            Slot = readback?.Roster.Participants.FirstOrDefault(predicate: participant => StringComparer.Ordinal
+                    .Equals(x: participant.BindingId, y: coordinator.BindingId))?.Slot ?? 0,
+            Hosting = coordinator.IsHost,
+            Lan = coordinator.Link.Connection is not null,
+            Spectator = _spectator.State.Visible,
+            Connected = coordinator is { WaitingForHost: false },
+            Camera = state.Origin + WorldCamera.At(worldOffsetX: world.Position.X, viewportWidth: width)
+                    * 1_000 / FoundationSpectator.PixelsPerUnit,
+            ViewportWidth = width,
+            Now = now,
+            PanelOpen = _runMenu.Open || _bag.CapturesWorld,
+        };
+    }
 }

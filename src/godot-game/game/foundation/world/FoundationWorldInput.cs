@@ -184,7 +184,7 @@ internal sealed class FoundationWorldInput : IDisposable
             return false;
         }
 
-        if (key.Keycode is Key.Escape || key.PhysicalKeycode is Key.E or Key.I)
+        if (key.Keycode is Key.Escape || key.PhysicalKeycode is Key.E or Key.I or Key.M)
         {
             return HandleWorkspace(key: key);
         }
@@ -281,8 +281,9 @@ internal sealed class FoundationWorldInput : IDisposable
         IInputWorkspace? workspace = _workspace();
         InputWorkspaceCommand command = key.Keycode is Key.Escape
                 ? InputWorkspaceCommand.Escape : key.PhysicalKeycode is Key.E
-                        ? InputWorkspaceCommand.Interact : InputWorkspaceCommand.Inventory;
-        if ((_identity.HasValue || workspace?.CapturesWorld == true)
+                        ? InputWorkspaceCommand.Interact : key.PhysicalKeycode is Key.M
+                                ? InputWorkspaceCommand.Map : InputWorkspaceCommand.Inventory;
+        if ((_identity.HasValue || workspace?.CapturesWorld == true || command is InputWorkspaceCommand.Map)
                 && key.Pressed && !key.Echo && _input.FreshPress)
         {
             if (workspace?.Handle(command: command) == true)

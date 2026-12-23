@@ -7,6 +7,7 @@ using System.Runtime.Loader;
 using System.Text.Json;
 using KingdomZombies.Core;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Menu;
@@ -20,6 +21,9 @@ namespace KingdomZombies.Foundation.Automation;
 /// <summary>Writes read-only state observations without submitting input or mutating authority.</summary>
 internal sealed class FoundationDiagnostics
 {
+    /// <summary>Gets or sets what the campaign views show in this frame.</summary>
+    internal CampaignObservation? Campaign { get; set; }
+
     internal void Attach(Godot.Control root, MainThreadGateway gateway)
     {
         RecordLoadedAssemblies();
@@ -126,16 +130,22 @@ internal sealed class FoundationDiagnostics
             campArt,
             runMenu = runMenu?.Invoke(),
             sounds = sounds?.Invoke(),
+            campaign = Campaign,
         });
-        File.AppendAllText(path: Path.Combine(path1: output, path2: "frames.ndjson"),
-                contents: record + Environment.NewLine);
-        if (_draw is not null) { _draw.Sample = record; }
+        WriteRecord(output: output, record: record);
     }
 
     private long _frame;
     private long _focusLosses;
     private object? _lastInput;
     private FoundationDrawObserver? _draw;
+
+    private void WriteRecord(string output, string record)
+    {
+        File.AppendAllText(path: Path.Combine(path1: output, path2: "frames.ndjson"),
+                contents: record + Environment.NewLine);
+        if (_draw is not null) { _draw.Sample = record; }
+    }
 
     private static object? ReadSurvivors(FoundationCoordinator? coordinator,
             InventoryModelItemPress? itemPress)

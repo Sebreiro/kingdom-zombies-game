@@ -15,8 +15,7 @@ internal sealed class FoundationBagWorkspace : IInputWorkspace
     {
         if (Opening)
         {
-            _opening.Close();
-            _submit(obj: false);
+            Stop();
             return command is not InputWorkspaceCommand.Interact || _panels.Handle(command: command);
         }
 
@@ -78,6 +77,19 @@ internal sealed class FoundationBagWorkspace : IInputWorkspace
         }
 
         return shown && _panels.CapturesWorld;
+    }
+
+    /// <summary>
+    /// Ends a running opening and tells the host that the bag is closed, so no window follows. Without a running
+    /// opening nothing happens.
+    /// </summary>
+    internal void Stop()
+    {
+        if (Opening)
+        {
+            _opening.Close();
+            _submit(obj: false);
+        }
     }
 
     /// <summary>Forgets a running opening when the run ends.</summary>

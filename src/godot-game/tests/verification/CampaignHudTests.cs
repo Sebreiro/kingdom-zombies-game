@@ -1,16 +1,22 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using KingdomZombies.Foundation;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Inventory;
 using Shouldly;
 using Xunit;
+using Command = KingdomZombies.Foundation.InputWorkspaceCommand;
 
 namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
-/// Proves the packaged texts of the campaign: map, rally point, clock, outcomes and activities (D-10 to D-12).
+/// Proves the packaged texts of the campaign: map, rally point, clock, outcomes and activities (D-10 to D-12). It also
+/// proves who owns a key while a campaign screen is open, and what the campaign views get and report.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed partial class CampaignHudTests
@@ -128,9 +134,72 @@ public sealed partial class CampaignHudTests
         }
     }
 
+    /// <summary>
+    /// M opens the map and closes it. While it is open, no other command reaches the panels, and M never does.
+    /// </summary>
+    [Fact]
+    public void Map_KeyM_OpensAndCloses()
+    {
+        var panels = new Panels();
+        var workspace = new CampaignWorkspace(panels: panels, interrupt: () => { });
+        workspace.Handle(command: Command.Map).ShouldBeTrue();
+        (workspace.MapOpen, workspace.CapturesWorld).ShouldBe(expected: (true, true));
+        workspace.Handle(command: Command.Interact).ShouldBeTrue();
+        workspace.Handle(command: Command.Inventory).ShouldBeTrue();
+        (workspace.MapOpen, panels.CapturesWorld).ShouldBe(expected: (true, false));
+        workspace.Handle(command: Command.Map).ShouldBeTrue();
+        (workspace.MapOpen, workspace.CapturesWorld).ShouldBe(expected: (false, false));
+        _ = workspace.Handle(command: Command.Map);
+        workspace.Handle(command: Command.Escape).ShouldBeTrue();
+        workspace.CapturesWorld.ShouldBeFalse();
+        panels.Asked.ShouldBeEmpty();
+        workspace.Handle(command: Command.Inventory).ShouldBeTrue();
+        workspace.CapturesWorld.ShouldBeTrue();
+        workspace.Handle(command: Command.Map).ShouldBeTrue();
+        workspace.MapOpen.ShouldBeFalse();
+        panels.Asked.ShouldBe(expected: [Command.Inventory]);
+    }
+
+    /// <summary>
+    /// M in the 0.55 s in which the bag opens stops the bag. No window follows, neither under the map nor after it
+    /// closes. Without a bag that opens, the host hears nothing.
+    /// </summary>
+    [Fact]
+    public void Map_WhileTheBagOpens_OnlyTheMapOpens()
+    {
+        var panels = new Panels();
+        var host = new List<bool>();
+        var bag = new FoundationBagWorkspace(panels: panels, halt: () => 0, submit: host.Add);
+        var workspace = new CampaignWorkspace(panels: bag, interrupt: bag.Stop);
+        Watch(bag: bag, now: 1000).ShouldBeFalse();
+        workspace.Handle(command: Command.Inventory).ShouldBeTrue();
+        bag.Opening.ShouldBeTrue();
+        Watch(bag: bag, now: 1100).ShouldBeFalse();
+        workspace.Handle(command: Command.Map).ShouldBeTrue();
+        (workspace.MapOpen, bag.Opening).ShouldBe(expected: (true, false));
+        host.ShouldBe(expected: [true, false]);
+        for (long now = 1116; now <= 2100; now += 16)
+        {
+            Watch(bag: bag, now: now).ShouldBeFalse();
+        }
+
+        workspace.Handle(command: Command.Map).ShouldBeTrue();
+        Watch(bag: bag, now: 3100).ShouldBeFalse();
+        (workspace.CapturesWorld, panels.CapturesWorld).ShouldBe(expected: (false, false));
+        panels.Asked.ShouldBeEmpty();
+        workspace.Handle(command: Command.Map).ShouldBeTrue();
+        host.ShouldBe(expected: [true, false]);
+    }
+
     [GeneratedRegex(pattern: @"retaliation|defender|\bcap\b", options: RegexOptions.IgnoreCase
             | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex RetiredIdea();
+
+    /// <summary>Lets the bag see one frame of a driving player whose survivor row has not arrived.</summary>
+    private static bool Watch(FoundationBagWorkspace bag, long now, bool connected = true)
+    {
+        return bag.Observe(control: (7, connected), actor: null, elapsed: 0, deeds: 0, now: now);
+    }
 
     private static bool IsCampaign(string id)
     {
@@ -303,5 +372,24 @@ public sealed partial class CampaignHudTests
     {
         return File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
                 path2: "src/godot-game/game/content/text/" + file));
+    }
+
+    /// <summary>
+    /// Stands in for the camp window: E and I open it while it is closed, and while it is open it uses every command
+    /// it gets. A closed one does not use Escape.
+    /// </summary>
+    private sealed class Panels : IInputWorkspace
+    {
+        public bool CapturesWorld { get; internal set; }
+
+        public bool Handle(InputWorkspaceCommand command)
+        {
+            Asked.Add(item: command);
+            bool used = CapturesWorld || command is not InputWorkspaceCommand.Escape;
+            CapturesWorld = CapturesWorld ? command is InputWorkspaceCommand.Interact : used;
+            return used;
+        }
+
+        internal List<InputWorkspaceCommand> Asked { get; } = [];
     }
 }
