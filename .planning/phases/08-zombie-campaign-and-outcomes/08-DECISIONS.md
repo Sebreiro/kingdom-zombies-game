@@ -281,3 +281,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** leave it; new sounds; one of the existing sounds
 - **Chosen:** 08-32 plays an existing impact sound of the game for such a blow, at the place of the hit and inside the limits for sounds at the same time. No new sound is generated. If no existing sound fits, it stays silent and is listed as a known gap.
 - **Follow-up:** 08-32
+
+## U-36: One limit for the number of zombies in a wave
+- **Step:** execute (plan correction)
+- **Kind:** design
+- **Question or problem:** The content loader accepts up to 10,000 zombies for a portal and a wave, but the check of a restored campaign refuses more than 1,000. A changed table could start a run that cannot be restored later. The delivered table is far below both limits.
+- **Options:** raise the limit of the restore check; lower the limit of the loader
+- **Chosen:** The loader accepts at most 1,000, the same constant as the restore check, with a test. A run with more could not keep its speed anyway.
+- **Follow-up:** 08-15
