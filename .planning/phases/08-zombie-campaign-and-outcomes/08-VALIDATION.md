@@ -55,8 +55,9 @@ Checked on 2026-12-22: the class command ran `CampClockTests` (12 passed), the b
 - **After every plan:** strict build, `basic.repository`, the plan's new and directly affected test classes, and `node --test` for changed drivers. Not all of Tier 1, no whole group.
 - **After a plan that writes a headless driver (08-34 to 08-37):** each new row once on the final code of the plan. In Phase 7 drivers that had never run caused 19 of the 23 failures of the first full run.
 - **After every wave:** `basic.pure` once, to measure its time. The limit of 240 s stays. No new test may take several seconds.
+- **During every run** nobody changes a file of the tree, also no page: the runner compares the tree before and after and refuses the run. The 13 content cases run while no other session loads the PC, because `asset-pipeline.text.compatibility` needs almost its whole limit of 60 s.
 - **Before the review (08-40), once:** `campaign.headless`, `gameplay-checks` and `lan-checks` without a window, `verification.state`, `basic.pure`, and the edge census for 06, 07 and 08.
-- **Phase gate (08-42):** clean review first (U-16), then all checks without a window, the new window rows, and the rest of the selection. After a repair in the last part the whole selection runs again. The review file is written again after each commit; for a documentation commit only when nothing outside `.planning/` changed since the reviewed revision.
+- **Phase gate (08-42):** clean review first (U-16). Before each window run the other sessions that share the desktop are asked, and their answer is there. Then all checks without a window, the new window rows, and the rest of the selection. After a repair in the last part the whole selection runs again. The review file is written again after each commit; for a documentation commit only when nothing outside `.planning/` changed since the reviewed revision.
 - **Max feedback latency:** 120 seconds for a task (build and one class).
 
 No command uses a watch mode.
@@ -214,10 +215,10 @@ Each plan also has the threat `T-08-SC`: it installs no package.
 | 08-41-01 | 08-41 | 19 | all 19 | T-08-201 to 205 | N/A | self-test, prohibition | Self-tests `campaign-drivers.test.cjs`, `campaign-prohibitions.test.cjs`, `camp-drivers.test.cjs`; checks of a pull request (`--pr`) | ❌ W0 | ⬜ pending |
 | 08-41-02 | 08-41 | 19 | all 19 | T-08-201 to 205 | N/A | content | the 13 content cases; Case `basic.strict-build`; bindings | ✅ | ⬜ pending |
 | 08-41-03 | 08-41 | 19 | all 19 | T-08-201 to 205 | N/A | gate | No command: the orchestrator answers the gate in the plan | — | ⬜ pending |
-| 08-42-01 | 08-42 | 20 | all 19 | T-08-206 to 210 | N/A | scenario | Cases `basic.strict-build`, `basic.repository`, `basic.pure`; Group `campaign.headless` | ❌ W0 | ⬜ pending |
-| 08-42-02 | 08-42 | 20 | all 19 | T-08-206 to 210 | N/A | scenario | Cases `campaign.solo.map`, `campaign.solo.night`, `campaign.solo.portal`, `campaign.solo.rally`, `campaign.solo.victory`, `campaign.solo.defeat`, `campaign.solo.expanded`, `campaign.lan.night`, `campaign.lan.rally`, `campaign.lan.outcomes` | ❌ W0 | ⬜ pending |
-| 08-42-03 | 08-42 | 20 | all 19 | T-08-206 to 210 | N/A | phase end | the rest of the selection with `--case`; the command only reads the reports of the final pass | ❌ W0 | ⬜ pending |
-| 08-42-04 | 08-42 | 20 | all 19 | T-08-206 to 210 | N/A | gate | No command: the orchestrator answers the gate in the plan | — | ⬜ pending |
+| 08-42-01 | 08-42 | 20 | all 19 | T-08-206 to 211 | N/A | scenario | Cases `basic.strict-build`, `basic.repository`, `basic.pure`; Group `campaign.headless` | ❌ W0 | ⬜ pending |
+| 08-42-02 | 08-42 | 20 | all 19 | T-08-206 to 211 | N/A | scenario | Cases `campaign.solo.map`, `campaign.solo.night`, `campaign.solo.portal`, `campaign.solo.rally`, `campaign.solo.victory`, `campaign.solo.defeat`, `campaign.solo.expanded`, `campaign.lan.night`, `campaign.lan.rally`, `campaign.lan.outcomes` | ❌ W0 | ⬜ pending |
+| 08-42-03 | 08-42 | 20 | all 19 | T-08-206 to 211 | N/A | phase end | the rest of the selection with `--case`; the command only reads the reports of the final pass | ❌ W0 | ⬜ pending |
+| 08-42-04 | 08-42 | 20 | all 19 | T-08-206 to 211 | N/A | gate | No command: the orchestrator answers the gate in the plan | — | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -299,6 +300,7 @@ E026, E057, E099 and E161 are held-out tests. Their authors write them from the 
 | One step with 300 zombies, 100 survivors and 500 corpses, at night and in the morning | Median at most 16 ms (U-09) | 08-01 and 08-43, repeated with real zombies by 08-23 |
 | One public world build at the same size, at most one per revision | Median at most 8 ms (U-14) | 08-08 |
 | Frames with many rigs, wire parts and age | Recorded, no limit | 08-13, 08-40 |
+| Frames with a crowd in a window, and the pace of the legs at a high frame rate | Recorded, no limit. The place on the wire is rounded to 0.01 u, so slow zombies can step too fast above about 100 pictures per second | 08-42 with `frameTimes` and `legPace` of 08-38 |
 
 ---
 
@@ -315,7 +317,7 @@ The same judges run on the live rows of the headless scenarios, so the proof cov
 | 1 | Death must not generate replacement loot, restore spent arrows or reset gear condition. | R05 | Item IDs, counts and condition of the last living row and of the corpse | `death-loot.bad.json`, `death-loot.good.json` | `.belongings` |
 | 2 | Bloater acid must not alter health, status, movement, item condition or collision. | R07 | The group beside the bloater and a control group | `acid-effect.bad.json`, `acid-effect.good.json` | `.archetypes` |
 | 3 | Joining players must not raise zombie difficulty, and stage advancement must not inflate living enemies. | R08 | Wave counts with one and four players and one seed; living zombies around a stage change | `difficulty.bad.json`, `difficulty.good.json` | `.lan.start`, `.nights` |
-| 4 | Provoked defenders must not create a dedicated warning cue or player alert, including audio or HUD warnings. | R10 | Cue, notice and HUD lists from the hit to the first spawn | `defender-cue.bad.json`, `defender-cue.good.json` | `.defenders` |
+| 4 | Provoked defenders must not create a dedicated warning cue or player alert, including audio or HUD warnings. | R10 | Cue, notice and HUD lists and the danger music from the hit to the first spawn | `defender-cue.bad.json`, `defender-cue.good.json` | `.defenders` |
 | 5 | Retaliation must not have a warning or advance delay. Portal destruction must not produce a separate local or camp-wide notice. | R11 | Time from destruction to readiness; cue and notice lists | `retaliation-notice.bad.json`, `retaliation-notice.good.json` | `.retaliation`, `.lan.waves` |
 | 6 | Living population must not delay a ready release or delete already living enemies or their possessions. | R12 | Release times and identities below and above the retired limits | `living-count.bad.json`, `living-count.good.json` | Tier 1 rows of `ReleaseQueueTests`, `.retaliation` |
 | 7 | An invalid rally order must not charge any player, and a valid purchase must not draw from the shared stash. | R15 | Carried money of all players and the stash, before and after | `rally-charge.bad.json`, `rally-charge.good.json` | `.assault`, `.lan.orders` |

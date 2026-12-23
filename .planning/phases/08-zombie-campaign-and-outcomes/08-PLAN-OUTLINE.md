@@ -346,7 +346,8 @@ The cue list and the notices stay in every record, also in the smaller log. The 
 | `ReadCampaignAudit` | Seed, trigger number, waves, zombies with records, all six portals, explored spans, orders with members, outcome | 31 |
 | `campaign-audit.ndjson` | One audit row per change, in the host's observation folder only. A guest that writes one is a failure | 32 |
 | Input action `campaign-continue` | DEBUG request that calls the same host method as the button | 32 |
-| `resetRun` in `S/campaign-headless.cjs` | The only place that knows how a headless driver starts a new run. It uses `endRun` of `S/survivors-headless.cjs`, which leaves through the in-run menu. Window drivers use `leaveRun` of `T/gameplay-checks/run-menu.cjs` | 34 |
+| `resetRun` in `S/campaign-headless.cjs` | The only place that knows how a campaign driver gets back to the menu. It uses `endRun` and adds the map and the defeat screen; window drivers pass their own `io` with `menu` of `S/survivors-rendered.cjs` | 34 |
+| `closeCampaign`, `walk` (34), `shootAt` (35), `clearForMain`, `readySide` (36), `leaveByCard` (37), `buyWarriors`, `shootMain` (38) | Shared driver helpers | 34 to 38 |
 
 Mode names have at most 16 characters. Everything here is inside `#if DEBUG`.
 
@@ -418,18 +419,18 @@ The front matter of a written plan is newer than this table. Where they differ, 
 | 08-28 | `F/campaign/surfaces/MapStrip.cs`, `F/campaign/surfaces/MapWindow.cs` | `F/campaign/MapModel.cs`, `V/MapViewTests.cs` |
 | 08-29 | `F/camp/FoundationCampInteraction.cs`, `F/campaign/surfaces/RallyPanel.cs`, `F/campaign/surfaces/RallyBanner.cs` | `F/campaign/RallyPrompt.cs`, `V/RallyPromptTests.cs` |
 | 08-30 | `F/FoundationRoot.cs`, `F/menu/FoundationMenu.cs`, `F/world/FoundationWorldInput.cs`, `F/inventory/FoundationInventoryWorkspace.cs`, `F/campaign/surfaces/OutcomeCard.cs`, `F/campaign/surfaces/DefeatScreen.cs` | `F/campaign/OutcomeState.cs`, `V/OutcomeCardTests.cs` |
-| 08-31 | `core/session/FoundationSession.cs`, `core/session/SessionOpening.cs`, `core/projections/RunActionDispatch.cs`, `core/combat/RunCombatFixture.cs`, `core/combat/CampCombatFixture.cs`, `F/automation/FoundationAutomation.cs` | `core/projections/CampaignAudit.cs`, `V/CampaignFixtureTests.cs` |
+| 08-31 | `core/session/FoundationSession.cs`, `core/projections/RunActionDispatch.cs`, `core/combat/RunCombatFixture.cs`, `core/combat/CampCombatFixture.cs`, `F/automation/FoundationAutomation.cs` | `core/projections/CampaignAudit.cs`, `V/CampaignFixtureTests.cs` |
 | 08-32 | `F/camp/audio/FoundationCampAudio.cs`, `F/camp/audio/CampAudioPlayer.cs`, `F/automation/FoundationAutomation.cs`, `F/automation/FoundationDiagnostics.cs`, `F/automation/FoundationDrawObserver.cs`, `F/session/FoundationCoordinator.cs`, `F/campaign/CampaignObservation.cs` | `F/campaign/CampaignSounds.cs`, `F/automation/CampaignAuditFile.cs`, `V/CampaignSoundTests.cs` |
 | 08-33 | — | `V/CampaignCoherenceTests.cs`, `V/CampaignConvergenceTests.cs` |
 | 08-34 | `T/game-tests/catalog.json`, `T/game-tests/catalog.test.cjs`, `S/campaign-drivers.test.cjs` | `P8/08-SCENARIOS.md`, `S/campaign-headless.cjs` |
 | 08-35 | `T/game-tests/catalog.json`, `T/game-tests/catalog.test.cjs`, `S/campaign-drivers.test.cjs`, `S/campaign-headless.cjs`, `P8/08-SCENARIOS.md` | — |
 | 08-36 | `T/game-tests/catalog.json`, `T/game-tests/catalog.test.cjs`, `S/campaign-drivers.test.cjs`, `S/campaign-headless.cjs`, `P8/08-SCENARIOS.md` | — |
 | 08-37 | `T/game-tests/catalog.json`, `T/game-tests/catalog.test.cjs`, `T/game-tests/basic.cjs`, `S/campaign-drivers.test.cjs`, `S/campaign-headless.cjs`, `P8/08-SCENARIOS.md` | `S/campaign-headless-lan.cjs`, `S/campaign-prohibitions.cjs`, `S/campaign-prohibitions.test.cjs`, 16 subjects `S/campaign-prohibitions/<rule>.bad.json` and `<rule>.good.json` |
-| 08-38 | `T/game-tests/catalog.json`, `T/game-tests/catalog.test.cjs`, `S/campaign-drivers.test.cjs`, `P8/08-SCENARIOS.md` | `S/campaign-solo.cjs` |
+| 08-38 | `T/game-tests/catalog.json`, `T/game-tests/catalog.test.cjs`, `S/campaign-drivers.test.cjs`, `S/survivors-rendered.cjs`, `P8/08-SCENARIOS.md` | `S/campaign-solo.cjs` |
 | 08-39 | `T/game-tests/catalog.json`, `T/game-tests/catalog.test.cjs`, `S/campaign-drivers.test.cjs`, `P8/08-SCENARIOS.md` | `S/campaign-lan.cjs` |
 | 08-40 | `core/docs/README.md`, `src/godot-game/game/docs/README.md`, `V/docs/README.md`, `docs/workflow/local-testing.md`; fixes in any file | `P8/08-REVIEW.md` |
-| 08-41 | `D/pack-index.json` and the generated bindings; conflicts of the `dev` merge | — |
-| 08-42 | Repairs only | The phase evidence page in `P8/` |
+| 08-41 | `P8/08-REVIEW.md`, `D/pack-index.json`, `D/packs/delivery.json`, `T/asset-pipeline/required-cases.json`; conflicts of the `dev` merge | — |
+| 08-42 | Repairs only | `P8/08-RENDERED-EVIDENCE.md` |
 
 ### 3.1 Single-writer order
 
