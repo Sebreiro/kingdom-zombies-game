@@ -240,6 +240,104 @@ public sealed class ZombieArchetypeTests
     }
 
     /// <summary>
+    /// An update of the vitals ends at the maximum of the row it changes. A new stand-in has the maximum of a person.
+    /// </summary>
+    [Fact]
+    public void Vitals_ZombieRow_UsesItsOwnMaximum()
+    {
+        FoundationSession session = CampCoherenceTests.Source(read: CampCoherenceTests.Reconfigured(edits:
+                (Table, "\"stamina\": 100,", "\"stamina\": 150,")));
+        string brute = Zombie(session: session, archetype: "brute", x: 100_000, health: 50);
+        session.TryUpdateVitals(survivorId: brute, health: 240.001m, stamina: 100).ShouldBeFalse();
+        session.TryUpdateVitals(survivorId: brute, health: 240, stamina: 150.001m).ShouldBeFalse();
+        session.TryUpdateVitals(survivorId: brute, health: 240, stamina: 150).ShouldBeTrue();
+        session.TryUpdateVitals(survivorId: Target, health: 100.001m, stamina: 50).ShouldBeFalse();
+        session.TryUpdateVitals(survivorId: Target, health: 100, stamina: 100.001m).ShouldBeFalse();
+        session.TryUpdateVitals(survivorId: Target, health: 100, stamina: 50).ShouldBeTrue();
+        session.TryAddHostile(id: "strong", position: 100_000, facing: 1, health: 100.001m).ShouldBeFalse();
+        session.TryAddHostile(id: "strong", position: 100_000, facing: 1, health: 100).ShouldBeTrue();
+        Body(session: session, id: "strong").Stamina.ShouldBe(expected: 100);
+    }
+
+    /// <summary>
+    /// A table with weaker brutes takes nothing from a living one and refuses neither the run nor its fatal hit.
+    /// </summary>
+    [Fact]
+    public void Restore_ChangedTable_KeepsTheLivingZombie()
+    {
+        Func<string, int, byte[]?> weaker = CampCoherenceTests.Reconfigured(edits:
+                (Table, "\"health\": 240,", "\"health\": 200,"));
+        FoundationSession session = CampCoherenceTests.Source(read: CampCoherenceTests.Packaged);
+        string living = Zombie(session: session, archetype: "brute", x: 100_000);
+        FoundationSession changed = CampCoherenceTests.Restore(data: session.CaptureRunSnapshot(), read: weaker);
+        changed.Definitions.Campaign.Zombies.Archetypes["brute"].Health.ShouldBe(expected: 200);
+        changed.Step(elapsedMilliseconds: 1000);
+        Body(session: changed, id: living).Health.ShouldBe(expected: 240);
+
+        string fallen = Zombie(session: session, archetype: "brute", x: -7000, health: 8);
+        session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 1).Hits.ShouldHaveSingleItem().Lethal
+                .ShouldBeTrue();
+        CampOrderTests.Seed(session: session, edit: root => Overkill(root: root, health: 240));
+        changed = CampCoherenceTests.Restore(data: session.CaptureRunSnapshot(), read: weaker);
+        DamageHit hit = CampSafetyTests.Root(session: changed).Combat.FatalHits.ShouldHaveSingleItem();
+        (hit.TargetId, hit.HealthBefore).ShouldBe(expected: (fallen, 240m));
+    }
+
+    /// <summary>
+    /// The limits of a restored zombie are the ends of the ranges a table can have. A stand-in and a person keep the
+    /// limits of a person, also in a fatal hit.
+    /// </summary>
+    [Fact]
+    public void Restore_ForgedValues_AreRefused()
+    {
+        FoundationSession session = CampaignRootTests.Authored();
+        string brute = Zombie(session: session, archetype: "brute", x: 100_000, health: 1_000_000);
+        CampSafetyTests.Threat(session: session, id: "stand-in", x: 100_000);
+        CampOrderTests.Seed(session: session, edit: Forge(id: brute, member: "Stamina", value: 10_000));
+        byte[] baseline = session.CaptureRunSnapshot();
+        foreach (Action<JsonObject> edit in new[]
+        {
+            Forge(id: brute, member: "Health", value: 1_000_000.001m),
+            Forge(id: brute, member: "Stamina", value: 10_000.001m),
+            Forge(id: "stand-in", member: "Health", value: 100.001m),
+            Forge(id: "stand-in", member: "Stamina", value: 100.001m),
+            Forge(id: Target, member: "Health", value: 100.001m),
+            Forge(id: Target, member: "Stamina", value: 100.001m),
+        })
+        {
+            CampSeamTests.RejectEdit(session: session, baseline: baseline, edit: edit,
+                    problem: "RUN_SNAPSHOT_SURVIVOR");
+        }
+
+        CampSafetyTests.Threat(session: session, id: "weak", x: -7000, health: 8);
+        session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 1).Hits.ShouldHaveSingleItem().Lethal
+                .ShouldBeTrue();
+        CampOrderTests.Seed(session: session, edit: root => Overkill(root: root, health: 100));
+        CampSeamTests.RejectEdit(session: session, baseline: session.CaptureRunSnapshot(),
+                edit: root => Overkill(root: root, health: 100.001m), problem: "RUN_SNAPSHOT_FATAL_HIT");
+    }
+
+    /// <summary>A stand-in near the camp neither moves nor attacks by itself.</summary>
+    [Fact]
+    public void StandIn_LongRun_StaysPassive()
+    {
+        FoundationSession session = CampaignRootTests.Authored();
+        CampSafetyTests.Threat(session: session, id: "stand-in", x: -3000);
+        RunSurvivor before = Body(session: session, id: "stand-in");
+        WorldPoint contact = ContactOf(session: session, id: "stand-in");
+        for (int step = 0; step < 100; step++)
+        {
+            session.Step(elapsedMilliseconds: 100);
+        }
+
+        RunSurvivor after = Body(session: session, id: "stand-in");
+        (after.PositionSubunitsExact, after.Stamina, after.AttackAvailableAt, after.StrikeAt).ShouldBe(
+                expected: (before.PositionSubunitsExact, before.Stamina, null, null));
+        ContactOf(session: session, id: "stand-in").ShouldBe(expected: contact);
+        session.Population.Ordinary().ShouldAllBe(elementPredicate: row => row.Health == 100 && row.FlinchAt == null);
+    }
+
+    /// <summary>
     /// Puts one zombie of the type into an authored run: a body with full stamina and empty hands that looks at the
     /// camp, its contact and its campaign record. The place has the coordinates of the exact survivor position. The
     /// source is the nearest living portal of its side, and the wave is a regular one that is already gone. Items are
@@ -279,6 +377,7 @@ public sealed class ZombieArchetypeTests
     }
 
     private const string Target = "survivor-02";
+    private const string Table = "content/config/zombies.json";
 
     private static CampBundle With(CampBundle bundle, RunPopulation population, ImmutableArray<WorldHostile> hostiles)
     {
@@ -301,6 +400,21 @@ public sealed class ZombieArchetypeTests
             }
         });
         return session;
+    }
+
+    private static Action<JsonObject> Forge(string id, string member, decimal value)
+    {
+        return root => CampSafetyTests.Survivor(root: root, id: id)[member] = value;
+    }
+
+    /// <summary>Turns the only fatal hit of a snapshot into one that took this health at once.</summary>
+    private static void Overkill(JsonObject root, decimal health)
+    {
+        JsonObject hit = root["Combat"].ShouldNotBeNull()["FatalHits"].ShouldNotBeNull().AsArray()
+                .ShouldHaveSingleItem().ShouldNotBeNull().AsObject();
+        hit["Raw"] = health;
+        hit["Damage"] = health;
+        hit["HealthBefore"] = health;
     }
 
     private static RunSurvivor Walker(string role)

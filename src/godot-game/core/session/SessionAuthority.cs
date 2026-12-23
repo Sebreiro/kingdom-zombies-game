@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
 using System.Threading;
+using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Projections;
@@ -193,21 +194,22 @@ internal sealed class SessionAuthority
         lock (Gate)
         {
             RunPublication current = Publication;
-            if (!Active || position < -RunWorld.TravelLimitSubunits || position > RunWorld.TravelLimitSubunits
-                    || facing is not (-1 or 1)
-                    || health <= 0 || health > current.Definitions.MaximumHealth
-                    || current.Population.Survivors.Any(predicate: item => StringComparer.Ordinal.Equals(
-                            x: item.Id, y: id)))
-            {
-                return false;
-            }
-
             var hostile = new RunSurvivor(id: id, positionSubunits: 0, facing: facing, health: health,
                     stamina: current.Definitions.MaximumStamina, role: "hostile")
             {
                 Hostile = true,
                 PositionSubunitsExact = position,
             };
+            if (!Active || position < -RunWorld.TravelLimitSubunits || position > RunWorld.TravelLimitSubunits
+                    || facing is not (-1 or 1)
+                    || health <= 0 || health > ActorProfile.Of(definitions: current.Definitions, survivor: hostile)
+                            .MaximumHealth
+                    || current.Population.Survivors.Any(predicate: item => StringComparer.Ordinal.Equals(
+                            x: item.Id, y: id)))
+            {
+                return false;
+            }
+
             RunWorld world = current.World.WithHostiles(hostiles: current.World.Hostiles.Add(item:
                     new WorldHostile(id: id, contact: current.World.ActorContact(survivor: hostile))));
             return _owner.Revisions.TryPublish(participants: current.Snapshot.Participants, world: world,
@@ -230,9 +232,13 @@ internal sealed class SessionAuthority
             RunPublication current = Publication;
             RunSurvivor? survivor = current.Population.Survivors.FirstOrDefault(predicate: item =>
                     StringComparer.Ordinal.Equals(x: item.Id, y: survivorId));
-            if (!Active || survivor is null || survivor.Health <= 0 || health <= 0
-                    || health > current.Definitions.MaximumHealth || stamina < 0
-                    || stamina > current.Definitions.MaximumStamina
+            if (!Active || survivor is null || survivor.Health <= 0)
+            {
+                return false;
+            }
+
+            var profile = ActorProfile.Of(definitions: current.Definitions, survivor: survivor);
+            if (health <= 0 || health > profile.MaximumHealth || stamina < 0 || stamina > profile.MaximumStamina
                     || health == survivor.Health && stamina == survivor.Stamina)
             {
                 return false;

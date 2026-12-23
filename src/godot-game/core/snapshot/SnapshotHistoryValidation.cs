@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Guards;
+using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -259,20 +260,21 @@ internal static class SnapshotHistoryValidation
     private static bool ValidHit(DamageHit hit, RunPublication root,
             Dictionary<string, RunSurvivor> survivors)
     {
+        RunSurvivor? target = null;
         bool sourced = hit.SourceKind switch
         {
             DamageSourceKind.Survivor => survivors.TryGetValue(key: hit.SourceId,
                     value: out RunSurvivor? source)
-                    && survivors.TryGetValue(key: hit.TargetId, value: out RunSurvivor? target)
+                    && survivors.TryGetValue(key: hit.TargetId, value: out target)
                     && source.Hostile != target.Hostile,
             DamageSourceKind.Structure => RunCampGuards.ValidSource(root: root, sourceId: hit.SourceId)
-                    && survivors.TryGetValue(key: hit.TargetId, value: out RunSurvivor? struck)
-                    && struck.Hostile,
+                    && survivors.TryGetValue(key: hit.TargetId, value: out target)
+                    && target.Hostile,
             _ => false,
         };
-        return sourced && hit.Raw is >= 0 and <= 10000
+        return sourced && target is not null && hit.Raw is >= 0 and <= 10000
                 && hit.Damage >= 0 && hit.Damage <= hit.Raw && hit.HealthBefore > 0
-                && hit.HealthBefore <= root.Definitions.MaximumHealth
+                && hit.HealthBefore <= ActorProfile.HealthLimit(definitions: root.Definitions, survivor: target)
                 && hit.HealthAfter == Math.Max(val1: 0, val2: hit.HealthBefore - hit.Damage)
                 && ValidPast(time: hit.At, now: root.ElapsedMilliseconds);
     }
