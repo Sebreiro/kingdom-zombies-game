@@ -290,7 +290,7 @@ Other shared changes:
 
 - `Needed` is the required squad size. `Out` is the number of living members of an order that is on its way out. `OnTheWay` is the same for a returning order. `Melee`, `Archers` and `Unarmed` describe the squad that would go now and add up to at most `Needed`.
 - `Next` is the next living portal of the side, or null when there is none or it is not explored. It is the term of a send. `Order` and `Target` are the ID and the target of the current order, or null.
-- Zombies, their corpses, spit and impacts are sent only on explored ground. Survivors and test stand-ins stay in `Actors`.
+- Zombies, their corpses, spit, arrows of zombies, generated piles and impacts are sent only on explored ground. A target ID that names something hidden, or a zombie that left the run, is null. Survivors and test stand-ins stay in `Actors`.
 - Side and number of a portal come from its ID.
 - Never on the wire: seed, waves, queues, defender delay, retaliation, unexplored portals, hidden zombies.
 - `F/inventory/FoundationEquipmentProjection.cs` is the only place that expands the chunks. All views use its typed frame.
