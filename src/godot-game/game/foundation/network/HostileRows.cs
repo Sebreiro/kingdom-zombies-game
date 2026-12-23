@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Foundation.Inventory;
 
@@ -100,6 +101,13 @@ internal static class HostileRows
         }
 
         return entries.MoveToImmutable();
+    }
+
+    /// <summary>Counts the zombies in all chunks of a list of the public world.</summary>
+    internal static int Count(JsonElement world, string collection)
+    {
+        return world.GetProperty(propertyName: collection).EnumerateArray().Sum(selector: row =>
+                row.GetProperty(propertyName: "Ids").GetArrayLength());
     }
 
     /// <summary>Finds the place of a zombie corpse by its ID, or null when no chunk has it.</summary>

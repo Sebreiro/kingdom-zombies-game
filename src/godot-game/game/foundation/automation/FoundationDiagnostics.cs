@@ -79,7 +79,7 @@ internal sealed class FoundationDiagnostics
         if (output is null || nonce is null) { return; }
 
         string? local = LocalSurvivor(coordinator: coordinator);
-        string record = JsonSerializer.Serialize(value: new
+        Func<bool, string> compose = complete => JsonSerializer.Serialize(value: new
         {
             nonce,
             pid = Environment.ProcessId,
@@ -87,7 +87,7 @@ internal sealed class FoundationDiagnostics
             nowMilliseconds,
             runtimeVersion = Environment.Version.ToString(),
             inputDriver = Environment.GetEnvironmentVariable(variable: "KZ_LAN_INPUT_DRIVER"),
-            frame = ++_frame,
+            frame = _frame,
             inputEvents,
             direction,
             nativeActors,
@@ -116,7 +116,7 @@ internal sealed class FoundationDiagnostics
             inventoryOpen,
             inventorySlots,
             inventoryDetails,
-            survivors = ReadSurvivors(coordinator: coordinator, itemPress: itemPress),
+            survivors = ReadSurvivors(coordinator: coordinator, itemPress: itemPress, complete: complete),
             nearby = NearbyView(nearby: nearby),
             hud = HudView(hud: hud),
             spectator = SpectatorView(spectator: spectator, local: local, coordinator: coordinator),
@@ -127,18 +127,16 @@ internal sealed class FoundationDiagnostics
             campArt,
             runMenu = runMenu?.Invoke(),
             sounds = sounds?.Invoke(),
-            campaign = Campaign,
+            campaign = Campaign?.With(wire: WireReport.Of(coordinator: coordinator, nowMilliseconds: nowMilliseconds)),
             campaignContinue = FoundationAutomation.CampaignContinue,
         });
-        WriteRecord(output: output, record: record);
-#if DEBUG
-        WriteAudit(output: output, coordinator: coordinator, nowMilliseconds: nowMilliseconds);
-#endif
+        WriteRecord(output: output, coordinator: coordinator, nowMilliseconds: nowMilliseconds, compose: compose);
     }
 
     private long _frame;
     private long _focusLosses;
     private object? _lastInput;
+    private readonly FrameLogRule _rule = new();
     private FoundationDrawObserver? _draw;
 #if DEBUG
     private CampaignAuditFile? _audit;
@@ -154,15 +152,33 @@ internal sealed class FoundationDiagnostics
     }
 #endif
 
-    private void WriteRecord(string output, string record)
+    /// <summary>
+    /// Adds the record of this frame to the file, complete or short. The draw observer looks for bodies by the rows of
+    /// the world, so while it draws it always gets a complete one.
+    /// </summary>
+    private void WriteRecord(string output, FoundationCoordinator? coordinator, long nowMilliseconds,
+            Func<bool, string> compose)
     {
+        _frame++;
+        var brief = FrameBrief.Of(world: coordinator?.ReadRunRender()?.World,
+                local: LocalSurvivor(coordinator: coordinator));
+        bool complete = _rule.Complete(session: coordinator?.Snapshot?.SessionId, nowMilliseconds: nowMilliseconds,
+                bodies: brief is null ? 0 : brief.People + brief.Zombies + brief.Bodies,
+                captureWaits: _draw?.CaptureWaits == true);
+        string record = compose(arg: complete);
         File.AppendAllText(path: Path.Combine(path1: output, path2: "frames.ndjson"),
                 contents: record + Environment.NewLine);
-        if (_draw is not null) { _draw.Sample = record; }
+        if (_draw is { Attached: true })
+        {
+            _draw.Sample = complete ? record : compose(arg: true);
+        }
+#if DEBUG
+        WriteAudit(output: output, coordinator: coordinator, nowMilliseconds: nowMilliseconds);
+#endif
     }
 
     private static object? ReadSurvivors(FoundationCoordinator? coordinator,
-            InventoryModelItemPress? itemPress)
+            InventoryModelItemPress? itemPress, bool complete)
     {
 #if DEBUG
         if (!FoundationAutomation.FixtureOwned() || coordinator?.ReadRunRender() is not { } current)
@@ -187,7 +203,8 @@ internal sealed class FoundationDiagnostics
         {
             coordinator.FixtureName,
             current.Roster.Revision,
-            current.World,
+            World = complete ? current.World : null,
+            Brief = FrameBrief.Of(world: current.World, local: LocalSurvivor(coordinator: coordinator)),
             Views = current.Views.ToDictionary(keySelector: entry => entry.Key, elementSelector: entry => new
             {
                 entry.Value.Revision,

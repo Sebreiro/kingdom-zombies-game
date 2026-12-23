@@ -33,4 +33,10 @@ internal sealed record CampaignObservation
 
     [JsonInclude]
     internal WireReport Wire { get; init; } = new();
+
+    /// <summary>Gives the same views with the message that they show.</summary>
+    internal CampaignObservation With(WireReport wire)
+    {
+        return this with { Wire = wire };
+    }
 }

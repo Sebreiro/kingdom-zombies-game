@@ -21,6 +21,12 @@ internal sealed class FoundationDrawObserver
     /// <summary>Gets or sets the newest frame record; none until the first frame is sampled.</summary>
     internal string? Sample { get; set; }
 
+    /// <summary>Gets whether it draws, so it needs the complete world of every frame.</summary>
+    internal bool Attached => _attached;
+
+    /// <summary>Gets whether a driver asked for a picture that is not taken yet.</summary>
+    internal bool CaptureWaits => _attached && File.Exists(path: Path.Combine(path1: Directory, path2: RequestFile));
+
     internal void Start()
     {
         _gateway.RequireThread();
@@ -46,6 +52,8 @@ internal sealed class FoundationDrawObserver
         ObserveControls();
         return Serialize(width: 1280, height: 720, focused: false, cameraX: 0);
     }
+
+    private const string RequestFile = "draw.request";
 
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
@@ -228,7 +236,8 @@ internal sealed class FoundationDrawObserver
         {
             if (node is Control control && control.IsVisibleInTree()
                     && (control is Button or Label or LineEdit
-                            || (string)control.Name is "ItemCells" or "PlacementPreview" or "DamageTint"))
+                            || (string)control.Name is "ItemCells" or "PlacementPreview" or "DamageTint" or "MapStrip"
+                                    or "CampaignMap" or "Picture" or "RallyPanel" or "OutcomeCard" or "DefeatScreen"))
             {
                 ObserveControl(path: _root.GetPathTo(node: control).ToString());
             }
@@ -386,7 +395,7 @@ internal sealed class FoundationDrawObserver
 
     private string? Request()
     {
-        string file = Path.Combine(path1: Directory, path2: "draw.request");
+        string file = Path.Combine(path1: Directory, path2: RequestFile);
         return FoundationDrawRequest.Consume(file: file, nonce:
                 _sample.GetProperty(propertyName: "nonce").GetString() ?? "");
     }

@@ -9,6 +9,7 @@ using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Automation;
 using KingdomZombies.Foundation.Camp.Audio;
 using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Sound.Library;
 using Shouldly;
 using Xunit;
@@ -359,6 +360,108 @@ public sealed class CampaignSoundTests
         var file = new CampaignAuditFile(directory: "");
         long[] times = [0, 99, 100, 199, 50, 149, 150, 1_000];
         times.Where(predicate: at => file.Due(nowMilliseconds: at)).ShouldBe(expected: [0, 100, 50, 150, 1_000]);
+    }
+
+    /// <summary>
+    /// Up to 64 living and dead people and zombies every record of a real world has the complete world, also when no
+    /// time passes.
+    /// </summary>
+    [Fact]
+    public void Log_FewBodies_StaysComplete()
+    {
+        var rule = new FrameLogRule();
+        FoundationSession session = HostileRowsTests.Crowd(zombies: 36, corpses: 20, survivors: 8);
+        var brief = FrameBrief.Of(world: CampClockTests.World(session: session), local: Me);
+        int bodies = brief.ShouldNotBeNull().People + brief.Zombies + brief.Bodies;
+        bodies.ShouldBe(expected: 64);
+        for (int now = 0; now < 200; now += 16)
+        {
+            rule.Complete(session: "run", nowMilliseconds: now, bodies: bodies, captureWaits: false).ShouldBeTrue();
+            rule.Complete(session: "run", nowMilliseconds: now, bodies: 0, captureWaits: false).ShouldBeTrue();
+        }
+    }
+
+    /// <summary>
+    /// From 65 on a record is complete every 100 ms, and also the first one, the first of another session, one after a
+    /// time that went back, and one that a picture waits for. The next 100 ms count from there.
+    /// </summary>
+    [Fact]
+    public void Log_ManyBodies_IsCompleteEvery100Milliseconds()
+    {
+        var rule = new FrameLogRule();
+        foreach ((string? run, long now, int bodies, bool waits, bool complete) in new[]
+        {
+            ("run", 0L, 65, false, true), ("run", 99, 65, false, false), ("run", 100, 65, false, true),
+            ("run", 199, 65, false, false), ("run", 150, 65, true, true), ("run", 249, 65, false, false),
+            ("run", 250, 65, false, true), ("next", 260, 65, false, true), ("next", 300, 65, false, false),
+            ("next", 100, 65, false, true), ("next", 199, 500, false, false), ("next", 199, 64, false, true),
+            ("next", 298, 65, false, false), (null, 298, 65, false, true),
+        })
+        {
+            rule.Complete(session: run, nowMilliseconds: now, bodies: bodies, captureWaits: waits).ShouldBe(
+                    expected: complete, customMessage: FormattableString.Invariant(
+                            formattable: $"{run} {now} {bodies}"));
+        }
+    }
+
+    /// <summary>The brief facts of a real world, as the frame record writes them.</summary>
+    [Fact]
+    public void Log_Brief_KeepsTheJudgedFacts()
+    {
+        FoundationSession session = HostileRowsTests.Crowd(zombies: 130, corpses: 40, survivors: 8);
+        JsonObject world = JsonNode.Parse(json: CampClockTests.World(session: session).GetRawText())
+                .ShouldNotBeNull().AsObject();
+        world["Hostiles"].ShouldNotBeNull().AsArray().Count.ShouldBe(expected: 2);
+        world["Spits"] = new JsonArray(items: [new JsonObject(), new JsonObject()]);
+        world["Impacts"] = new JsonArray(items: [new JsonObject()]);
+        world["Clock"].ShouldNotBeNull()["Night"] = true;
+        world["Clock"].ShouldNotBeNull()["Day"] = 3;
+        world["Elapsed"] = 1_234;
+        JsonElement known = JsonSerializer.SerializeToElement(value: world);
+        JsonElement me = known.GetProperty(propertyName: "Actors").EnumerateArray().Single(predicate: row =>
+                CampOrderTests.Text(row: row, name: "Id") is Me);
+        string place = me.GetProperty(propertyName: "X").GetRawText();
+        const string Counts = "\"People\":8,\"Zombies\":130,\"Bodies\":40,\"Spits\":2,\"Impacts\":1}";
+        JsonSerializer.Serialize(value: FrameBrief.Of(world: known, local: Me)).ShouldBe(
+                expected: "{\"Elapsed\":1234,\"Day\":3,\"Night\":true,\"Survivor\":{\"Id\":\"" + Me
+                        + "\",\"X\":" + place + "}," + Counts);
+        foreach (string? local in new[] { null, "survivor-99" })
+        {
+            JsonSerializer.Serialize(value: FrameBrief.Of(world: known, local: local)).ShouldBe(
+                    expected: "{\"Elapsed\":1234,\"Day\":3,\"Night\":true,\"Survivor\":null," + Counts);
+        }
+
+        FrameBrief.Of(world: null, local: Me).ShouldBeNull();
+    }
+
+    /// <summary>
+    /// The frame record says how many parts the last world message has and how old it is: none before a run, no age on
+    /// the host, and on a guest the time since it was installed.
+    /// </summary>
+    [Fact]
+    public void Log_Wire_ReportsTheLastMessage()
+    {
+        WireReport.Of(coordinator: null, nowMilliseconds: 500).ShouldBe(expected: new WireReport());
+        var room = new SurvivorsPublicationTests.Room { Time = 5_000 };
+        FoundationCoordinator guest = room.Join(sender: 2);
+        for (int pulse = 0; pulse < 4; pulse++)
+        {
+            room.Time += 500;
+            guest.Update(elapsedMilliseconds: 500);
+            room.Exchange(sender: 2, guest: guest, elapsed: 500);
+        }
+
+        int parts = room.Host.Publisher.SharedParts;
+        parts.ShouldBeGreaterThan(expected: 0);
+        WireReport.Of(coordinator: room.Host, nowMilliseconds: room.Time + 900).ShouldBe(expected: new WireReport
+        {
+            Parts = parts,
+        });
+        var seen = WireReport.Of(coordinator: guest, nowMilliseconds: guest.Replica.InstalledAt + 70);
+        (seen.Parts, seen.AgeMilliseconds).ShouldBe(expected: (parts, 70));
+        CampaignObservation report = new CampaignObservation().With(wire: seen);
+        JsonSerializer.Serialize(value: report).ShouldContain(expected: FormattableString.Invariant(
+                formattable: $"\"Wire\":{{\"Parts\":{parts},\"AgeMilliseconds\":70}}"));
     }
 
     private const string Me = "survivor-01";
