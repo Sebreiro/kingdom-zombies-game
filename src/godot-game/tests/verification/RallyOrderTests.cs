@@ -479,8 +479,8 @@ public sealed class RallyOrderTests
 
     /// <summary>
     /// An injured or unarmed warrior stays at home while eight healthy armed ones are ready, also when it stands
-    /// nearer. With seven of them it goes. The nearer one goes first, and an injured one with its weapon counts as
-    /// armed.
+    /// nearer and one kind is short. With seven of them it goes. The nearer one goes first, and an injured one with its
+    /// weapon counts as armed.
     /// </summary>
     [Fact]
     public void Offer_InjuredOrUnarmed_FillVacanciesOnly()
@@ -503,6 +503,11 @@ public sealed class RallyOrderTests
             offer.Squad.Contains(value: "survivor-21", comparer: StringComparer.Ordinal).ShouldBe(
                     expected: unarmed == 1);
         }
+
+        FoundationSession uneven = Muster(fighters: [.. Mixed(first: 2, melee: 6, archers: 2, x: -20_000),
+            .. Mixed(first: 20, melee: 1, archers: 0, x: -9000)]);
+        uneven.TryUpdateVitals(survivorId: "survivor-20", health: 99, stamina: 100).ShouldBeTrue();
+        Offer(session: uneven).Squad.ShouldBe(expected: Ids(first: 2, count: 8));
     }
 
     /// <summary>
