@@ -17,8 +17,8 @@ internal static class ZombieStrikes
     /// Runs in each step after the people of the camp acted and before deaths apply, so a kill of this rule counts in
     /// the same step. The root holds the state after the acts of the people. Each zombie attacks at most once, in
     /// ordinal ID order, and a later one sees what the earlier ones did. No zombie changes another one, so their bodies
-    /// in the root stay the present ones. A zombie with a contact strikes, and every other one may shoot. An empty
-    /// interval gives no attack.
+    /// in the root stay the present ones. A zombie with a contact strikes or takes a better weapon, and every
+    /// other one may shoot. An empty interval gives no attack.
     /// </summary>
     internal static CampBundle Act(RunPublication root, CampInterval interval)
     {
@@ -37,7 +37,8 @@ internal static class ZombieStrikes
             if (bodies.TryGetValue(key: record.Id, value: out RunSurvivor? body))
             {
                 frame = contacts.TryGetValue(key: record.Id, value: out string? targetId)
-                        ? Strike(frame: frame, zombie: body, targetId: targetId)
+                        ? ZombieShots.Switch(frame: frame, body: body)
+                                ?? Strike(frame: frame, zombie: body, targetId: targetId)
                         : ZombieShots.Act(frame: frame, body: body, targetId: record.TargetId);
             }
         }

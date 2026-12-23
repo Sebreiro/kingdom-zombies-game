@@ -110,9 +110,10 @@ internal static class ZombieTargets
         ZombieGoal? wall = threats.WallBefore(goal: goal, x: x);
         goal = wall ?? goal;
         int direction = goal.DirectionFrom(x: x);
-        decimal reach = ZombieShots.Range(definitions: definitions, body: body, threat: threat is not null
-                && wall is null) ?? RunCombat.MeleeReach(definitions: definitions, inventory: candidate.Inventory,
-                        survivor: body) ?? definitions.Campaign.Zombies.UnarmedReach;
+        decimal? range = ZombieShots.Range(definitions: definitions, inventory: candidate.Inventory, body: body,
+                threat: threat is not null && wall is null);
+        decimal reach = range ?? RunCombat.MeleeReach(definitions: definitions, inventory: candidate.Inventory,
+                survivor: body) ?? definitions.Campaign.Zombies.UnarmedReach;
         decimal stop = goal.FaceFrom(x: x) - direction * reach;
         return direction * (stop - x) > 0 ? (goal.Id, direction, stop - world.Origin.X) : (goal.Id, 0, null);
     }
