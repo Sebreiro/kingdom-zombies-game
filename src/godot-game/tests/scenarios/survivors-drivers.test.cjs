@@ -340,10 +340,23 @@ test('SettledView_PendingOrClipped_Rejected', async t => {
     }
   });
 
-  await t.test('every solo picture uses the settled predicate', () => {
+  await t.test('a carried item that its scroll area cuts or hides is rejected until it is scrolled into view', () => {
+    const item = draw => draw.controls.find(entry => entry.path.endsWith('/Item_66'));
+    const at = drawn => {
+      const draw = installedDraw();
+      Object.assign(item(draw), {x: 446, y: 560, width: 44, height: 88, drawn});
+      return draw;
+    };
+    assert.equal(run.settledView(at({left: 424, top: 516, right: 468, bottom: 604})), true, 'wholly drawn');
+    assert.equal(run.settledView(at({left: 424, top: 516, right: 468, bottom: 584})), false, 'cut at y 584');
+    assert.equal(run.settledView(at(null)), false, 'scrolled away');
+  });
+
+  await t.test('every solo picture uses the settled predicate and the kept screen', () => {
     const source = fs.readFileSync(soloFile, 'utf8');
     assert.equal(source.match(/run\.picture\(/g).length, 1, 'only the settled wrapper calls run.picture');
-    assert.match(source, /const shot = [^;]*run\.picture\([^;]*run\.settledView\(draw\) && predicate\(row, draw\)/s);
+    assert.match(source,
+      /const shot = [^;]*run\.picture\([^;]*run\.settledView\(draw\) && screenKept\(row, draw\) && predicate\(row, draw\)/s);
     assert(source.match(/await shot\(/g).length >= 20, 'solo images go through the settled wrapper');
   });
 
@@ -359,7 +372,71 @@ test('SettledView_PendingOrClipped_Rejected', async t => {
   });
 });
 
-// The 1280×720 screen and the inventory workspace panel (InventoryPaneLayout.Bounds) at that size.
+// Spec 17.6: while the inventory is open, health and stamina stay in the top row with the numbers of the HUD state.
+test('SoloScreen_InventoryOpen_KeepsVitals', async t => {
+  const {screenKept, hudBack} = require(soloFile).helpers;
+  const text = (pathName, value, left, top, right, bottom) => control(pathName, value, {x: (left + right) / 2,
+    y: (top + bottom) / 2, width: right - left, height: bottom - top});
+  const sample = () => ({input: {inventoryOpen: true, hud: {Health: 100, Stamina: 84.204}, survivors: {Views: {
+    status: {Header: {MaximumHealth: 100, MaximumStamina: 100}}}}}, controls: [
+    text('RunHud/Health/Title', 'Health', 516, 16, 563, 38), text('RunHud/Health/Value', '100 / 100', 593, 16, 660, 38),
+    text('RunHud/Stamina/Title', 'Stamina', 678, 16, 737, 38),
+    text('RunHud/Stamina/Value', '84.2 / 100', 764, 16, 836, 38),
+    text('RunHud/Load/Title', 'Load · Normal', 854, 16, 956, 38),
+    text('RunHud/Load/Value', '8.02 / 20 kg', 1018, 16, 1102, 38)]});
+  const spoiled = (name, change) => {
+    const draw = sample();
+    Object.assign(draw.controls.find(entry => entry.path === name), change);
+    return draw;
+  };
+  const kept = draw => screenKept(draw.input, draw);
+  await t.test('both vitals with the current numbers are accepted', () => assert.equal(kept(sample()), true));
+  await t.test('a missing, clipped, moved or old vital is rejected', () => {
+    for (const name of ['RunHud/Health/Value', 'RunHud/Stamina/Value']) {
+      const missing = sample();
+      missing.controls = missing.controls.filter(entry => entry.path !== name);
+      assert.equal(kept(missing), false, name + ' missing');
+      assert.equal(kept(spoiled(name, {clipped: true})), false, name + ' clipped');
+      assert.equal(kept(spoiled(name, {y: 45})), false, name + ' below the top row');
+      for (const old of ['70 / 100', '84.2 / 120', '100', '', '84.2 / 100 / 100']) {
+        assert.equal(kept(spoiled(name, {text: old})), false, name + ' shows ' + old);
+      }
+    }
+  });
+  await t.test('a title that crosses its numbers is rejected for health, stamina and load', () => {
+    for (const name of ['Health', 'Stamina', 'Load']) {
+      const draw = sample();
+      const title = draw.controls.find(entry => entry.path === 'RunHud/' + name + '/Title');
+      title.x = draw.controls.find(entry => entry.path === 'RunHud/' + name + '/Value').x;
+      assert.equal(kept(draw), false, name);
+    }
+  });
+  await t.test('a workspace control outside its band is rejected', () => {
+    const draw = sample();
+    draw.controls.push(text('InventoryWorkspace/InventoryPanels/equipment_belt/Label', 'Belt', 294, 640, 378, 654));
+    assert.equal(kept(draw), false);
+  });
+  await t.test('the world without an open inventory is not judged by it', () => {
+    assert.equal(screenKept({inventoryOpen: false}, {input: {inventoryOpen: false}, controls: []}), true);
+  });
+  await t.test('the closed inventory shows Open inventory and the vitals at their old place', () => {
+    const world = () => ({controls: [text('RunHud/Actions/OpenInventory', 'Open inventory', 660, 648, 830, 696),
+      text('RunHud/Health/Value', 'Health 100 / 100', 26, 26, 286, 48),
+      text('RunHud/Stamina/Value', 'Stamina 84.2 / 100', 26, 58, 286, 80)]});
+    assert.equal(hudBack(world()), true);
+    const changes = [[0, {visible: false}], [0, {clipped: true}], [1, {x: 600, y: 27}], [2, {y: 27}],
+      [1, {text: '100 / 100'}], [2, {clipped: true}]];
+    for (const [index, change] of changes) {
+      const draw = world();
+      Object.assign(draw.controls[index], change);
+      assert.equal(hudBack(draw), false, index + ' ' + JSON.stringify(change));
+    }
+  });
+});
+
+// The 1280×720 screen and the inventory workspace panel of the recorded runs. Those runs are older than spec 17.6, which
+// removed that panel and moved the header; their rects stay, because the overlap and bounds rules they document do not
+// depend on the frame. The new frame is judged by bandsKept (camp-drivers.test.cjs).
 const screen = {left: 0, top: 0, right: 1280, bottom: 720};
 const workspacePanel = {left: 24, top: 112, right: 1256, bottom: 640};
 // An interactive control placed by its rect edges, as FoundationDrawObserver reports it (center and size), with the
@@ -464,38 +541,51 @@ test('SettledView_OverlappingOrPlaceholder_Rejected', async t => {
   });
 });
 
-// FoundationSpectatorPanel.Arrange at 1280×720 with the packaged theme: 42 px follow and teammate rows (44c26c6b
-// succession-next-5 drew Teammate_2 at y 590–632), a 4 px list separation and a card 24–487 wide. listHeight is the
-// height the layout gives the teammate list; each teammate row draws 42 px whatever the list is given.
-function spectatorCard(listHeight, teammates = 3) {
-  const row = 42, separation = 4, followTop = 108 + row + 4;
+// FoundationSpectatorPanel.Arrange at 1280×720. The theme gives 36 px follow and teammate rows, 8 px apart in the list,
+// and its follow buttons keep their least widths of 176 and 180 px, so the card is 24–424 wide. listHeight is the height
+// the layout gives the teammate list; each teammate row draws its full height whatever the list is given.
+const lastCampTheme = {row: 36, separation: 8, previous: 176, next: 180};
+// The theme of the recorded run 44c26c6b: succession-next-5 drew Teammate_2 at y 590–632 and the card 24–487 wide.
+const recordedTheme = {row: 42, separation: 4, previous: 235, next: 190};
+function spectatorCard(listHeight, {row, separation, previous, next} = lastCampTheme) {
+  const followTop = 108 + row + 4;
   const top = 720 - 24 - (followTop + 58 + listHeight + 8);
-  const card = {left: 24, top, right: 487, bottom: 696};
-  const rows = Array.from({length: teammates}, (_, index) => {
+  const nextLeft = 38 + previous + 8;
+  const card = {left: 24, top, right: Math.max(424, nextLeft + next + 16), bottom: 696};
+  const rows = Array.from({length: 3}, (_, index) => {
     const rowTop = top + followTop + 58 + index * (row + separation);
     return placed('SpectatorCard/Teammates/Teammate_' + (index + 2), 'P' + (index + 2) + ' · Guest ' + (index + 1),
-      38, rowTop, 471, rowTop + row, card);
+      38, rowTop, card.right - 16, rowTop + row, card);
   });
   return {card, controls: [placed('SpectatorCard/Respawn', 'Respawn', 38, top + 54, 214, top + 100, card),
-    placed('SpectatorCard/PreviousTeammate', 'Previous teammate', 38, top + 108, 273, top + 108 + row, card),
-    placed('SpectatorCard/NextTeammate', 'Next teammate', 281, top + 108, 471, top + 108 + row, card), ...rows]};
+    placed('SpectatorCard/PreviousTeammate', 'Previous teammate', 38, top + 108, 38 + previous, top + 108 + row,
+      card),
+    placed('SpectatorCard/NextTeammate', 'Next teammate', nextLeft, top + 108, nextLeft + next,
+      top + 108 + row, card), ...rows]};
 }
-// The 06-26 layout gave the list 98 px (three 30 px rows, 4 px apart); the repaired one three 42 px rows.
+// The 06-26 layout gave the list 98 px (three 30 px rows, 4 px apart); the repaired one gives it three real rows.
 const gapClosureList = 98;
-const repairedList = 3 * 42 + 2 * 4;
+const repairedList = 3 * 36 + 2 * 8;
 
 test('SettledView_EscapingControl_Rejected', async t => {
   await t.test('the 06-26 spectator card with three teammates, its third row past the card and screen, is rejected',
     () => {
-      const {card, controls} = spectatorCard(gapClosureList);
+      const {card, controls} = spectatorCard(gapClosureList, recordedTheme);
       assert.deepEqual([card.top, controls.at(-1).y + controls.at(-1).height / 2], [378, 724]);
       assert.equal(run.settledView(worldDraw(controls)), false);
       assert.equal(run.settledView(worldDraw(controls.slice(0, -1))), true, 'two teammates fit the 06-26 card');
     });
 
+  await t.test('today a list of that height leaves the third row on screen but past the card, and it is rejected', () => {
+    const {card, controls} = spectatorCard(gapClosureList);
+    assert.deepEqual([card.top, controls.at(-1).y + controls.at(-1).height / 2], [384, 714]);
+    assert.equal(run.settledView(worldDraw(controls)), false);
+    assert.equal(run.settledView(worldDraw(controls.slice(0, -1))), true, 'two teammates fit that card');
+  });
+
   await t.test('the repaired spectator card holds three teammates inside the card and the screen', () => {
     const {card, controls} = spectatorCard(repairedList);
-    assert.deepEqual([card.top, controls.at(-1).y + controls.at(-1).height / 2], [342, 688]);
+    assert.deepEqual([card.top, controls.at(-1).y + controls.at(-1).height / 2], [358, 688]);
     assert.equal(run.settledView(worldDraw(controls)), true);
   });
 
@@ -533,7 +623,7 @@ test('SettledView_OutsidePanel_Rejected', async t => {
     const {controls} = spectatorCard(repairedList);
     const shorter = {...controls[0].bounds, bottom: 680};
     const draw = worldDraw(controls.map(entry => ({...entry, bounds: shorter})));
-    assert.equal(run.settledView(draw), false, 'Teammate_4 at 646–688 leaves a card ending at 680');
+    assert.equal(run.settledView(draw), false, 'Teammate_4 at 652–688 leaves a card ending at 680');
   });
 
   await t.test('half a pixel past the panel is tolerated, one pixel is not', () => {
@@ -602,16 +692,25 @@ test('SettledView_OutsidePanel_Rejected', async t => {
 
 // InventoryPaneLayout.Flow gives a control the larger of its current and minimum widths. A control placed
 // from its minimum alone passes its right margin whenever it was created wider (06-26 GC-04: Close inventory was
-// created 156 px wide, Close bag 82 px).
+// created 156 px wide, Close bag 82 px). InventoryPaneScreen places Close inventory. bandsKept also judges the drawn
+// button: every solo picture and every camp picture with an open inventory requires its right edge at x 1 256.
 test('WorkspaceLayout_RightAligned_UsesFlowWidth', () => {
-  const sources = ['FoundationInventoryWorkspace.cs', 'InventoryPaneBags.cs', 'InventoryPaneNearby.cs',
-    'InventoryPaneStash.cs', 'InventoryPaneLayout.cs'].map(name => sourceFile(name)).join('\n');
+  const sources = ['FoundationInventoryWorkspace.cs', 'InventoryPaneScreen.cs', 'InventoryPaneBags.cs',
+    'InventoryPaneNearby.cs', 'InventoryPaneStash.cs', 'InventoryPaneLayout.cs'].map(name => sourceFile(name)).join('\n');
   const used = [...sources.matchAll(/- Math\.Max\(val1: (\w+)\.Size\.X, val2: (\w+)\.GetCombinedMinimumSize\(\)\.X\)/g)];
   assert.deepEqual(used.map(([, size, minimum]) => size === minimum ? size : size + '/' + minimum),
     ['close', 'close', 'next', 'next'], 'Close inventory, Close bag and both pager Next buttons');
   assert.doesNotMatch(sources, /- \w+\.GetCombinedMinimumSize\(\)\.X/, 'no right edge from the minimum alone');
   assert.match(sources, /internal void Flow\(float left, float top, float height, Control\[\] controls\)/);
   assert.doesNotMatch(sources, /_ = Flow\(/);
+});
+
+// Spec 17.6 has 11 px texts. In a window larger than 1280x720 the Nearest filter drops pixel rows of small letters, and
+// every text inherits the filter of its layer. Pictures in these layers set their own filter.
+test('RunScreens_LayerFilter_KeepsSmallTextWhole', () => {
+  for (const name of ['FoundationInventoryWorkspace.cs', 'CampTabLayer.cs', 'FoundationSitePanel.cs']) {
+    assert.deepEqual(sourceFile(name).match(/TextureFilterEnum\.\w+/g), ['TextureFilterEnum.Linear'], name);
+  }
 });
 
 // The camp header (07-13, UA-2) right-aligns Close camp and the four tabs from measured Flow widths in the one shared
@@ -762,6 +861,19 @@ test('CampStash_MainBuildingReach_OpensCampOnStash', async t => {
   assert.equal(opened.input.campWindow.Tab, 'Stash');
   assert.equal(opened.input.survivors.Views.external.Header.Kind, 'Stash');
   assert.equal(opened.input.nearby.kind, 'Stash');
+});
+
+// The tooltip of a hovered menu option repeats its text, in the coordinates of its own popup window. Only the option
+// itself is pressed.
+test('Control_HoveredOptionTooltip_IsNoCandidate', async t => {
+  const peer = fakePeer(scratch(t), 'solo', 4302);
+  const option = control(workspace('ItemMenu/Options/Open'), 'Open', {interactive: true, x: 590, y: 352});
+  const label = parent => control(workspace('ItemMenu/Options/Open' + parent + '@Label@670'), 'Open', {x: 37, y: 17});
+  writeDraw(peer, {inputEvents: 0, survivors: {Views: {}}}, [label('/@PopupPanel@671/'), option]);
+  const point = await run.control(peer, run.title('Open'));
+  assert.deepEqual([point.x, point.y], [590, 352]);
+  writeDraw(peer, {inputEvents: 0, survivors: {Views: {}}}, [label('/'), option]);
+  await assert.rejects(run.control(peer, run.title('Open')), /ItemMenu\/Options\/Open/, 'a second real control');
 });
 
 const campInput = (campWindow, open = false) => ({inventoryOpen: open, survivors: {Views: {}}, campWindow});

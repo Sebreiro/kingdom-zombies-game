@@ -153,8 +153,8 @@ public sealed class CampInteractionTests
     }
 
     /// <summary>
-    /// Tab selection reports leaving and entering Stash. On the camp Stash tab bags clamp below the header row and
-    /// above y 640, closing clears the limit but keeps positions, and a reset forgets them (D-04).
+    /// Tab selection reports leaving and entering Stash. On the camp Stash tab bags clamp below the top row and
+    /// above y 644, closing clears the limit but keeps positions, and a reset forgets them (D-04).
     /// </summary>
     [Fact]
     public void CampTabs_LeaveAndReturnStash_ClosesBagsKeepsPositionsAndClamps()
@@ -168,32 +168,32 @@ public sealed class CampInteractionTests
         model.Select(tab: CampWindowTab.Main).ShouldBe(expected: (false, false));
         model.Select(tab: CampWindowTab.Stash).ShouldBe(expected: (false, true));
         model.Active.ShouldBe(expected: CampWindowTab.Stash);
-        var bounds = new InventoryModelRect(x: 24, y: 112, width: 1232, height: 528);
-        CampWindowChrome.StashLimit(bounds: bounds).ShouldBe(expected: new InventoryModelRect(x: 24, y: 160,
-                width: 1232, height: 480));
-        CampWindowChrome.ContentFrame(bounds: bounds).ShouldBe(expected: new InventoryModelRect(x: 0, y: 48,
-                width: 1232, height: 480));
+        var bounds = new InventoryModelRect(x: 0, y: 0, width: 1280, height: 720);
+        var frames = new InventoryScreenFrames(width: 1280, height: 720, external: true);
+        InventoryModelRect limit = frames.WindowLimit;
+        limit.ShouldBe(expected: new InventoryModelRect(x: 24, y: 68, width: 1232, height: 576));
+        frames.CampContent.ShouldBe(expected: new InventoryModelRect(x: 24, y: 112, width: 1232, height: 480));
         var workspace = new InventoryModel();
         InventoryModelItem bag = Bag();
-        var source = new InventoryModelRect(x: 100, y: 120, width: 52, height: 46);
+        var source = new InventoryModelRect(x: 100, y: 40, width: 52, height: 46);
         workspace.Show(external: true);
-        workspace.Limit = CampWindowChrome.StashLimit(bounds: bounds);
+        workspace.Limit = limit;
         workspace.OpenBag(item: bag, parent: null, external: false, source: source, bounds: bounds)
-                .ShouldNotBeNull().Frame.Y.ShouldBe(expected: 160);
+                .ShouldNotBeNull().Frame.Y.ShouldBe(expected: 68);
         InventoryModelRect moved = workspace.MoveBag(id: bag.Id, x: 300, y: 600, bounds: bounds)
                 .ShouldNotBeNull().Frame;
-        (moved.Y + moved.Height).ShouldBe(expected: 640);
+        (moved.Y + moved.Height).ShouldBe(expected: 644);
         workspace.Close();
         (workspace.Windows.Count, workspace.Limit).ShouldBe(expected: (0, (InventoryModelRect?)null));
         workspace.Show(external: true);
-        workspace.Limit = CampWindowChrome.StashLimit(bounds: bounds);
+        workspace.Limit = limit;
         workspace.OpenBag(item: bag, parent: null, external: false, source: source, bounds: bounds)
                 .ShouldNotBeNull().Frame.ShouldBe(expected: moved);
         workspace.Reset();
         workspace.Limit.ShouldBeNull();
         workspace.Show(external: true);
         workspace.OpenBag(item: bag, parent: null, external: false, source: source, bounds: bounds)
-                .ShouldNotBeNull().Frame.Y.ShouldBe(expected: 120);
+                .ShouldNotBeNull().Frame.Y.ShouldBe(expected: 40);
     }
 
     /// <summary>
@@ -228,40 +228,74 @@ public sealed class CampInteractionTests
         model.Accepts(tab: CampWindowTab.Stash).ShouldBeFalse();
     }
 
-    /// <summary>The measured header right-aligns Close camp and the tabs; Carried storage ellipsizes.</summary>
+    /// <summary>
+    /// The measured tabs start at the left limit, Close camp ends at the right one, and a heading that is too wide
+    /// ellipsizes.
+    /// </summary>
     [Fact]
-    public void CampHeader_MeasuredWidths_RightAlignAndEllipsize()
+    public void CampHeader_MeasuredWidths_TabsLeftCloseRightAndEllipsize()
     {
-        CampWindowHeader header = CampWindowChrome.Layout(frameWidth: 1232, closeWidth: 138,
-                tabWidths: [79, 98, 128, 152]);
-        (header.CloseLeft, header.StripLeft).ShouldBe(expected: (1086f, 597f));
-        header.TabLefts.ShouldBe(expected: [597f, 684f, 790f, 926f]);
-        (header.TabLefts[3] + 152).ShouldBe(expected: header.CloseLeft - 8);
-        Model.Fit(measured: 180, available: CampWindowChrome.CarriedLimit(stripLeft: header.StripLeft) - 336)
-                .ShouldBe(expected: (180f, false));
-        CampWindowHeader wide = CampWindowChrome.Layout(frameWidth: 1232, closeWidth: 160,
-                tabWidths: [100, 120, 150, 170]);
-        wide.StripLeft.ShouldBeLessThan(expected: 520);
-        float available = CampWindowChrome.CarriedLimit(stripLeft: wide.StripLeft) - CampWindowChrome.CarriedLeft;
-        Model.Fit(measured: 180, available: available).ShouldBe(expected: (available, true));
-        CampWindowHeader widest = CampWindowChrome.Layout(frameWidth: 1232, closeWidth: 300,
-                tabWidths: [200, 250, 300, 350]);
-        Model.Fit(measured: 180, available: CampWindowChrome.CarriedLimit(stripLeft: widest.StripLeft) - 336)
-                .ShouldBe(expected: (0f, true));
+        CampWindowHeader header = CampWindowChrome.Layout(left: 24, tabRight: 508, right: 1256, closeWidth: 112,
+                tabWidths: [73, 85, 124, 142]);
+        header.TabLefts.ShouldBe(expected: [24f, 105f, 198f, 330f]);
+        header.TabWidths.ShouldBe(expected: [73f, 85f, 124f, 142f]);
+        header.CloseLeft.ShouldBe(expected: 1144);
+        CampWindowHeader wide = CampWindowChrome.Layout(left: 24, tabRight: 508, right: 1256, closeWidth: 138,
+                tabWidths: [73, 85, 124, 142]);
+        wide.CloseLeft.ShouldBe(expected: 1118);
+        InventoryModelRect load = new InventoryScreenFrames(width: 1280, height: 720, external: true).Load;
+        (wide.CloseLeft - load.X - load.Width).ShouldBe(expected: 16);
+        Model.Fit(measured: 180, available: 245).ShouldBe(expected: (180f, false));
+        Model.Fit(measured: 180, available: 150).ShouldBe(expected: (150f, true));
+        Model.Fit(measured: 180, available: -40).ShouldBe(expected: (0f, true));
         foreach (ImmutableArray<float> widths in new ImmutableArray<float>[]
         {
             [79, 98, 128], [79, 98, 128, -1], [79, float.NaN, 128, 152], [79, 98, float.PositiveInfinity, 152],
             default,
         })
         {
-            Should.Throw<ArgumentOutOfRangeException>(actual: () => CampWindowChrome.Layout(frameWidth: 1232,
-                    closeWidth: 138, tabWidths: widths));
+            Should.Throw<ArgumentOutOfRangeException>(actual: () => CampWindowChrome.Layout(left: 24, tabRight: 508,
+                    right: 1256, closeWidth: 138, tabWidths: widths));
         }
 
-        Should.Throw<ArgumentOutOfRangeException>(actual: () => CampWindowChrome.Layout(frameWidth: 1232,
-                closeWidth: -1, tabWidths: [79, 98, 128, 152]));
+        foreach ((float left, float limit, float right, float close) in new[] { (24f, 508f, 1256f, -1f),
+            (-1f, 508f, 1256f, 138f), (24f, float.NaN, 1256f, 138f), (24f, 508f, float.NaN, 138f) })
+        {
+            Should.Throw<ArgumentOutOfRangeException>(actual: () => CampWindowChrome.Layout(left: left,
+                    tabRight: limit, right: right, closeWidth: close, tabWidths: [79, 98, 128, 152]));
+        }
+
         Should.Throw<ArgumentOutOfRangeException>(actual: () => Model.Fit(measured: -1, available: 10));
         Should.Throw<ArgumentOutOfRangeException>(actual: () => Model.Fit(measured: float.NaN, available: 10));
+    }
+
+    /// <summary>
+    /// The tabs end at least one gap before the health meter. Tabs that fit exactly keep their widths. Of wider ones
+    /// the widest are cut and share the space, and every gap stays 8 px.
+    /// </summary>
+    [Fact]
+    public void CampHeader_WideTabs_EndBeforeTheHealthMeter()
+    {
+        float limit = new InventoryScreenFrames(width: 1280, height: 720, external: true).Health.X
+                - CampWindowChrome.Gap;
+        limit.ShouldBe(expected: 508);
+        foreach ((float[] measured, float[] lefts, float[] widths) in new (float[], float[], float[])[]
+        {
+            ([78, 97, 132, 153], [24, 110, 215, 355], [78, 97, 132, 153]),
+            ([78, 97, 132, 154], [24, 110, 215, 355], [78, 97, 132, 153]),
+            ([100, 120, 150, 170], [24, 132, 260, 388], [100, 120, 120, 120]),
+            ([170, 90, 170, 100], [24, 167, 265, 408], [135, 90, 135, 100]),
+            ([200, 201, 202, 203], [24, 147, 270, 393], [115, 115, 115, 115]),
+            ([80, 141, 141, 141], [24, 112, 246, 381], [80, 126, 127, 127]),
+        })
+        {
+            CampWindowHeader header = CampWindowChrome.Layout(left: 24, tabRight: limit, right: 1256,
+                    closeWidth: 113, tabWidths: [.. measured]);
+            header.TabLefts.ShouldBe(expected: lefts);
+            header.TabWidths.ShouldBe(expected: widths);
+            (header.TabLefts[3] + header.TabWidths[3]).ShouldBe(expected: limit);
+            header.CloseLeft.ShouldBe(expected: 1143);
+        }
     }
 
     /// <summary>The HUD reason exists only while open; the reach hint only while closed at the main building.</summary>

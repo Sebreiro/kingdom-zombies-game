@@ -3,6 +3,7 @@ using Godot;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 using HudState = KingdomZombies.Foundation.Hud.FoundationHudState;
 
@@ -10,7 +11,8 @@ namespace KingdomZombies.Foundation.Hud;
 
 /// <summary>
 /// The run HUD scene: builds the HUD panel and the damage tint once under the scene root and projects each
-/// committed HUD state through its vitals pane and its action pane.
+/// committed HUD state through its vitals pane and its action pane. The cover pane changes the layout while a
+/// full-screen layer is open.
 /// </summary>
 internal sealed class HudRunScene : IDisposable
 {
@@ -30,6 +32,7 @@ internal sealed class HudRunScene : IDisposable
         _copy = copy;
         PaneVitals = new HudPaneVitals(owner: this, gateway: gateway);
         PaneActions = new HudPaneActions(owner: this, gateway: gateway, open: open);
+        PaneCover = new HudPaneCover(owner: this, gateway: gateway, root: root);
     }
 
     internal HudState? Current { get; private set; }
@@ -39,6 +42,7 @@ internal sealed class HudRunScene : IDisposable
 
     internal HudPaneVitals PaneVitals { get; }
     internal HudPaneActions PaneActions { get; }
+    internal HudPaneCover PaneCover { get; }
     internal FoundationInventoryArt? RunArt => _art;
     internal Control? RunPanel => _panel;
     internal Control? RunTint => _damage;
@@ -79,9 +83,11 @@ internal sealed class HudRunScene : IDisposable
 
         Current = next;
         Clock = HudState.ReadClock(world: readback?.World, copy: _copy);
+        PaneCover.Follow();
         PaneVitals.UpdateVitals(state: next,
                 note: ActiveNotice(receipt: coordinator.VitalsHudFeedback, state: next, now: now),
                 pulse: Math.Clamp(value: (float)(_pulseUntil - now) / 250, min: 0, max: 1));
+        PaneCover.UpdateCover(state: next);
         PaneActions.UpdateActions(state: next,
                 note: ActiveNotice(receipt: coordinator.ActionHudFeedback, state: next, now: now),
                 browsing: browsing);
@@ -95,6 +101,7 @@ internal sealed class HudRunScene : IDisposable
         _pulseUntil = 0;
         _sprintUntil = 0;
         _previousSprint = "";
+        PaneCover.Restore();
         if (_panel is not null)
         {
             _panel.Visible = false;
@@ -117,12 +124,23 @@ internal sealed class HudRunScene : IDisposable
                 ? HudState.BlockedNotice(kind: "sprint", status: state.SprintBlock) ?? "" : "";
     }
 
+    /// <summary>Gives a text the warning colour, or takes it away again.</summary>
     internal void Emphasize(Label? label, bool active)
     {
         _gateway.RequireThread();
-        if (label is not null)
+        const string FontColor = "font_color";
+        if (label is null || label.HasThemeColorOverride(name: FontColor) == active)
         {
-            label.Modulate = active ? new Color(r: 1, g: 0.70f, b: 0.62f) : Colors.White;
+            return;
+        }
+
+        if (active)
+        {
+            label.AddThemeColorOverride(name: FontColor, color: StylePalette.WarningTint);
+        }
+        else
+        {
+            label.RemoveThemeColorOverride(name: FontColor);
         }
     }
 
@@ -137,6 +155,17 @@ internal sealed class HudRunScene : IDisposable
         };
         parent.AddChild(node: label);
         Place(control: label, at: at);
+        return label;
+    }
+
+    /// <summary>A text without a box: a thin dark shadow keeps it readable over a bright sky.</summary>
+    internal Label OpenText(Control parent, string name, Rect2 at)
+    {
+        _gateway.RequireThread();
+        Label label = Text(parent: parent, name: name, at: at);
+        label.AddThemeColorOverride(name: "font_shadow_color", color: Colors.Black with { A = 0.85f });
+        label.AddThemeConstantOverride(name: "shadow_offset_x", constant: 1);
+        label.AddThemeConstantOverride(name: "shadow_offset_y", constant: 1);
         return label;
     }
 
@@ -158,12 +187,25 @@ internal sealed class HudRunScene : IDisposable
         return panel;
     }
 
+    /// <summary>A dark box of the HUD. It draws its outline itself, so it needs no other control.</summary>
+    internal ColorRect Box(Control parent, string name, Rect2 at)
+    {
+        _gateway.RequireThread();
+        ColorRect box = Fill(parent: parent, name: name, at: at, color: _boxFill);
+        box.Draw += () => Outline(target: box, rect: new Rect2(position: Vector2.Zero, size: box.Size));
+        return box;
+    }
+
     internal void Place(Control control, Rect2 at)
     {
         _gateway.RequireThread();
         control.Position = at.Position;
         control.Size = at.Size;
     }
+
+    /// <summary>How far the box behind the player list passes its texts.</summary>
+    private const float RosterMargin = 4;
+    private static readonly Color _boxFill = StylePalette.Panel with { A = 0.92f };
 
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
@@ -190,26 +232,63 @@ internal sealed class HudRunScene : IDisposable
             Name = "RunHud",
             Theme = _art.Theme,
             MouseFilter = Control.MouseFilterEnum.Ignore,
-            ZIndex = 15
+            ZIndex = HudPaneCover.HudLayer
         };
         _root.AddChild(node: _panel);
         _panel.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
         PaneVitals.BuildVitals(parent: _panel);
         PaneActions.BuildActions(parent: _panel);
         BuildDamage();
+        PaneCover.BuildCover(panel: _panel, theme: _art.Theme);
+        DressHint(theme: _art.Theme);
+        DressRoster(theme: _art.Theme);
+    }
+
+    /// <summary>Gives the hint of the scene the box of the HUD. The room for its text stays as it was.</summary>
+    private void DressHint(Theme theme)
+    {
+        _gateway.RequireThread();
         Label hint = _root.GetNode<Label>(path: "Hint");
-        hint.Theme = _art.Theme;
-        hint.AddThemeStyleboxOverride(name: "normal", stylebox: new StyleBoxFlat
+        hint.Theme = theme;
+        var box = new StyleBoxFlat
         {
-            BgColor = new Color(r: 0.094f, g: 0.145f, b: 0.169f),
+            BgColor = _boxFill,
+            BorderColor = StylePalette.PanelLine,
+            AntiAliasing = false,
             ContentMarginLeft = 4,
             ContentMarginRight = 4,
             ContentMarginTop = 3,
             ContentMarginBottom = 3
-        });
+        };
+        box.SetBorderWidthAll(width: 1);
+        hint.AddThemeStyleboxOverride(name: "normal", stylebox: box);
+        hint.AddThemeColorOverride(name: "font_color", color: StylePalette.Text);
         Place(control: hint, at: new Rect2(x: 636, y: 36, width: 290, height: 97));
-        Control roster = _root.GetNode<Control>(path: "Roster");
+    }
+
+    /// <summary>Gives the player list of the scene the box of the HUD, drawn around the rows that are shown.</summary>
+    private void DressRoster(Theme theme)
+    {
+        _gateway.RequireThread();
+        VBoxContainer roster = _root.GetNode<VBoxContainer>(path: "Roster");
+        roster.Theme = theme;
         roster.Position = new Vector2(x: 936, y: 4);
+        roster.Draw += () => BackRoster(roster: roster);
+        roster.SortChildren += roster.QueueRedraw;
+    }
+
+    private void BackRoster(VBoxContainer roster)
+    {
+        _gateway.RequireThread();
+        Rect2 rows = new Rect2(position: Vector2.Zero, size: roster.GetCombinedMinimumSize()).Grow(by: RosterMargin);
+        roster.DrawRect(rect: rows, color: _boxFill);
+        Outline(target: roster, rect: rows);
+    }
+
+    private void Outline(CanvasItem target, Rect2 rect)
+    {
+        _gateway.RequireThread();
+        target.DrawRect(rect: rect.Grow(by: -0.5f), color: StylePalette.PanelLine, filled: false, width: 1);
     }
 
     private void BuildDamage()

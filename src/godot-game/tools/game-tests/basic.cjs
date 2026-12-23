@@ -12,15 +12,16 @@ const tools = 'src/godot-game/tools';
 const assemblyPath = 'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll';
 const testOptions = ['--no-ansi', '--progress', 'off', '--parallel', 'none', '--timeout', '240s'];
 // The node tests that basic.repository runs in every pull request: the catalog and runner tests, the proofs of the
-// verification runner's discovery guards, the Godot locator tests, which need no Godot, the tests of the two
-// generators, which compare the committed character rigs and sounds with a new generation, and the tests of what the
-// network and survivors drivers decide without a game.
+// verification runner's discovery guards, the Godot locator tests, which need no Godot, the tests of the three
+// generators, which compare the committed character rigs, sounds and interface sheet with a new generation, and the
+// tests of what the network and survivors drivers decide without a game.
 const repositoryControls = [
   ...['basic.test.cjs', 'catalog.test.cjs', 'runner.test.cjs'].map(file => tools + '/game-tests/' + file),
   tools + '/verification/check.test.cjs',
   tools + '/godot-engine.test.cjs',
   tools + '/character-rig/generate.test.cjs',
   tools + '/character-audio/generate.test.cjs',
+  tools + '/interface-art/generate.test.cjs',
   tools + '/lan-checks/navigation.test.cjs',
   tools + '/lan-checks/timing.test.cjs',
   'src/godot-game/tests/scenarios/survivors-drivers.test.cjs',

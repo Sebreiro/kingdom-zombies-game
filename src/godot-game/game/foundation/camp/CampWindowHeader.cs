@@ -2,17 +2,19 @@ using System.Collections.Immutable;
 
 namespace KingdomZombies.Foundation.Camp;
 
-/// <summary>Holds the measured header positions in window-local pixels.</summary>
+/// <summary>
+/// Holds the measured header positions in screen pixels. A tab width below the measured one means that the tab is cut.
+/// </summary>
 internal sealed record CampWindowHeader
 {
-    internal CampWindowHeader(float closeLeft, float stripLeft, ImmutableArray<float> tabLefts)
+    internal CampWindowHeader(float closeLeft, ImmutableArray<float> tabLefts, ImmutableArray<float> tabWidths)
     {
         CloseLeft = closeLeft;
-        StripLeft = stripLeft;
         TabLefts = tabLefts;
+        TabWidths = tabWidths;
     }
 
     internal float CloseLeft { get; init; }
-    internal float StripLeft { get; init; }
     internal ImmutableArray<float> TabLefts { get; init; }
+    internal ImmutableArray<float> TabWidths { get; init; }
 }

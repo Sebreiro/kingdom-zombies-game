@@ -686,6 +686,8 @@ The Phase 4 [closure exception](phases/04-asset-production/04-CLOSURE-EXCEPTION.
 
 Include the rendered case IDs assigned to Phase 9 in the [asset handoff](phases/04-asset-production/04-HANDOFF.md) when selecting and verifying this phase.
 
+Make the full-screen inventory fit when the interface scale setting reaches 150% in a 1280x720 window. The three panels do not fit there today ([specification 17.6](../specs/0.1/initial-spec.md#176-in-game-screens-in-the-last-camp-style-2026-12-22-quick-261222-i0x), quick 261222-i0x).
+
 **Goal:** Players can reliably save, resume, join, reconnect, and use the complete campaign with safe configuration changes, consistent exploration, and finished presentation.
 **Mode:** mvp
 **Depends on:** Phase 8

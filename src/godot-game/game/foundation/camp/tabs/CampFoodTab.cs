@@ -73,6 +73,11 @@ internal sealed class CampFoodTab
             Feedback = _layout.TextAt(content: content, name: "SaleFeedback", at: QuoteAt(top: 312, height: 72),
                     heading: false),
         };
+        foreach (Label quiet in new[] { _food.EmptyBody, _food.UnitPrice, _food.Note })
+        {
+            quiet.ThemeTypeVariation = "QuietLabel";
+        }
+
         UpdateFood();
     }
 
@@ -183,6 +188,7 @@ internal sealed class CampFoodTab
             name.AddThemeFontSizeOverride(name: "font_size", fontSize: 20);
             Label detail = _layout.Caption(parent: row, text: "", height: RowHeight);
             detail.Name = "Detail";
+            detail.ThemeTypeVariation = "QuietLabel";
             rows.Add(key: id, value: new FoodRow(button: row, icon: image, name: name, detail: detail));
         }
 

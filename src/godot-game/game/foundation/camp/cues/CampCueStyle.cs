@@ -2,7 +2,10 @@ using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
 
 namespace KingdomZombies.Foundation.Camp.Cues;
 
-/// <summary>The world cues' layout and palette: clamp box, sizes, gaps, glyph and colors (UA-7).</summary>
+/// <summary>
+/// The world cues' layout and palette: clamp box, sizes, gaps, glyph and colors (UA-7). The colors are those of
+/// StylePalette, written as text because the cue rules do not use the engine.
+/// </summary>
 internal static class CampCueStyle
 {
     internal const int GapPixels = 8;
@@ -10,10 +13,10 @@ internal static class CampCueStyle
     internal const int GroundScreenY = 540;
     internal const int ActorTopPixels = 152;
     internal const string WaitingGlyph = "o";
-    internal const string Backplate = "#18252B";
-    internal const string Track = "#35433F";
-    internal const string Cream = "#F4F2E8";
-    internal const string HealthFill = "#C86C64";
+    internal const string Backplate = "#191613";
+    internal const string Track = "#110F0D";
+    internal const string Cream = "#E6DCC8";
+    internal const string HealthFill = "#A8301F";
     internal const string Emphasis = "#FFB39E";
 
     /// <summary>Gets the clamp box every cue frame stays inside (UIC-11).</summary>

@@ -388,7 +388,7 @@ function validateResources(context) {
   const inspection=current?['inspection/Inspection.tscn','inspection/InspectionRoot.cs','assets/common/bow.png',
     'assets/ui/InspectionTheme.tres','assets/common/donor-kit.png','assets/ui/Fallback.ttf',
     'assets/ui/LiberationSans.ttf','assets/ui/PerfectDOSVGA437.ttf','assets/characters/rig/icons.svg',
-    'assets/characters/rig/arrow-stuck.svg']:[];
+    'assets/characters/rig/arrow-stuck.svg','assets/ui/camp/last-camp.svg']:[];
   const inputs=[project,...new Set([...Object.values(roles),...foundation,...inspection].map(file=>game+file)),
     'src/godot-game/tools/gameplay-checks/windows-input.ps1',
     'src/godot-game/tools/gameplay-checks/linux-input.sh'];

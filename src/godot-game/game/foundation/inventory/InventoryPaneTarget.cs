@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Inventory;
@@ -119,10 +120,10 @@ internal sealed class InventoryPaneTarget
         }
     }
 
-    internal static string TargetLabel((string kind, string id) target, bool distinguish)
+    /// <summary>Gets the name of a nearby target for the player. It never holds the target's id.</summary>
+    internal string TargetLabel((string kind, string id) target)
     {
-        string label = target.kind switch { "Npc" => "Survivor", "Pile" => "Loot pile", _ => target.kind };
-        return distinguish ? label + " · " + target.id : label;
+        return _labels.Label(target: target, readback: _owner.Readback);
     }
 
     internal static string TargetControl((string kind, string id) target)
@@ -136,10 +137,14 @@ internal sealed class InventoryPaneTarget
         return value.ToString(provider: CultureInfo.InvariantCulture);
     }
 
+    /// <summary>Just below the full-screen layer (50), so the marker stays in the world behind the backdrop.</summary>
+    private const int MarkerLayer = 49;
+
     private readonly FoundationInventoryWorkspace _owner;
     private readonly MainThreadGateway _gateway;
     private readonly FoundationInventoryInteraction _model;
     private readonly InventoryPaneExternal _external;
+    private readonly InventoryTargetLabels _labels = new();
     private Polygon2D? _targetMarker;
     private ulong _highlightUntil;
 
@@ -165,7 +170,7 @@ internal sealed class InventoryPaneTarget
         bool siblings = _external.NearbyCount > 0;
         bool disappeared = target.kind is "Corpse" or "Pile" && _owner.Readback?.World is { } world
                 && WorldTarget(world: world, target: target) is null;
-        string title = TargetLabel(target: target, distinguish: false);
+        string title = TargetLabel(target: target);
         string text = disappeared ? title + " is no longer available. Choose another nearby target."
                 : title + " is out of reach. Move closer to reopen.";
         _external.DepartExternal(keepOpen: siblings);
@@ -208,8 +213,8 @@ internal sealed class InventoryPaneTarget
             Name = "NearbySelection",
             Polygon = [new Vector2(x: -9, y: -17), new Vector2(x: 0, y: -12),
                 new Vector2(x: 9, y: -17), new Vector2(x: 0, y: -7)],
-            Color = new Color(r: 0.941f, g: 0.769f, b: 0.416f),
-            ZIndex = 56,
+            Color = StylePalette.Accent,
+            ZIndex = MarkerLayer,
         };
     }
 }

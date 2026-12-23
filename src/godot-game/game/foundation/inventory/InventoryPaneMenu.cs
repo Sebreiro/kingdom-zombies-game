@@ -45,7 +45,7 @@ internal sealed class InventoryPaneMenu
         if (item.StorageWidth.HasValue)
         {
             _popup.Option(parent: options, text: "Open", action: () =>
-                    _owner.PaneBags.OpenBag(button: button, item: item, external: external));
+                    _owner.PaneBags.OpenBag(source: source, item: item, external: external));
         }
 
         if (!external && item.Food)
@@ -89,10 +89,14 @@ internal sealed class InventoryPaneMenu
         _amountField.SelectAll();
     }
 
+    /// <summary>
+    /// Closes the open menu and gives the focus back to its item. Without an open menu the focus stays where it is: the
+    /// opener can be an item that the player left long ago.
+    /// </summary>
     internal void RemovePopup()
     {
         _gateway.RequireThread();
-        Control? previous = _opener;
+        Control? previous = _popup.Menu is null ? null : _opener;
         _layout.Retire(node: _popup.Menu);
         _popup.Menu = null;
         _amountField = null;
@@ -190,6 +194,7 @@ internal sealed class InventoryPaneMenu
         {
             Name = "QuantityToMove",
             PlaceholderText = "Quantity to move",
+            CustomMinimumSize = new Vector2(x: 0, y: 36),
             Text = (quantity / 2).ToString(provider: CultureInfo.InvariantCulture),
         };
     }

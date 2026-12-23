@@ -4,7 +4,9 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Hud;
@@ -18,6 +20,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         Reset();
         _card?.QueueFree();
         _transfer?.QueueFree();
+        _art?.Dispose();
     }
 
     internal FoundationSpectatorPanel(Control root, MainThreadGateway gateway, Func<FoundationCoordinator?> authority)
@@ -25,6 +28,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _root = root;
         _gateway = gateway;
         _authority = authority;
+        _cover = new SpectatorCardCover(gateway: gateway);
     }
 
     internal FoundationSpectator State { get; } = new();
@@ -70,6 +74,8 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
     private readonly Func<FoundationCoordinator?> _authority;
+    private readonly SpectatorCardCover _cover;
+    private FoundationInventoryArt? _art;
     private Panel? _card;
     private Button? _respawn;
     private Button? _previous;
@@ -80,8 +86,6 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     private Label? _transfer;
     private ImmutableArray<SpectatorTeammate> _displayed = [];
     private float _choiceHeight = 36;
-    private bool _entered;
-    private Control? _focused;
 
     private void Build()
     {
@@ -91,20 +95,25 @@ internal sealed class FoundationSpectatorPanel : IDisposable
             return;
         }
 
+        _art = new FoundationInventoryArt(gateway: _gateway);
+        var decor = new StyleDecor(painter: new StylePainter(gateway: _gateway, theme: _art.Theme), gateway: _gateway);
         _card = new Panel
         {
             Name = "SpectatorCard",
+            Theme = _art.Theme,
             ZIndex = 24,
             FocusMode = Control.FocusModeEnum.All,
             MouseFilter = Control.MouseFilterEnum.Stop,
             Visible = false
         };
-        _card.AddThemeStyleboxOverride(name: "panel", stylebox: Backplate());
+        _card.AddThemeStyleboxOverride(name: "panel", stylebox: new StyleBoxEmpty());
         Place(control: _card, at: new Rect2(x: 24, y: _root.GetViewportRect().Size.Y - 328,
                 width: 400, height: 304));
         _root.AddChild(node: _card);
+        Back(decor: decor, control: _card);
         Label heading = Text(parent: _card, name: "Heading", at: new Rect2(x: 14, y: 8, width: 370, height: 40));
         heading.Text = "Spectating";
+        heading.ThemeTypeVariation = "Heading";
         heading.AddThemeFontSizeOverride(name: "font_size", fontSize: 32);
         _respawn = AddButton(parent: _card, name: "Respawn", text: "Respawn", action: Request,
                 at: new Rect2(x: 14, y: 54, width: 176, height: 46));
@@ -125,9 +134,11 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _card.AddChild(node: _choices);
         _transfer = Text(parent: _root, name: "ControlTransferred",
                 at: new Rect2(x: 424, y: 112, width: 432, height: 42));
+        _transfer.Theme = _art.Theme;
         _transfer.ZIndex = 53;
         _transfer.HorizontalAlignment = HorizontalAlignment.Center;
-        _transfer.AddThemeStyleboxOverride(name: "normal", stylebox: Backplate());
+        _transfer.AddThemeStyleboxOverride(name: "normal", stylebox: new StyleBoxEmpty());
+        Back(decor: decor, control: _transfer);
         Arrange(card: _card, heading: heading, status: _status, previous: _previous, next: _next,
                 following: _following, choices: _choices);
     }
@@ -136,9 +147,9 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     /// Godot draws a button at least at its themed minimum size, so the follow row is laid out from the buttons' real
     /// widths and heights (Run 3: a 176 px Previous teammate grew to 235 px under Next teammate). The card widens to
     /// fit both buttons side by side, and the follow text and the teammate list start under the row. The list holds
-    /// up to three teammates: each row is as tall as the follow row (42 px with the packaged theme; a 30 px minimum
-    /// still draws at the themed 42 px, which ran the third row past the card and the screen), apart by the list's
-    /// own separation. The card keeps its 24 px bottom margin.
+    /// up to three teammates: each row is as tall as the follow row, so the third row stays inside the card and the
+    /// screen (36 px, unless the theme makes a button taller), apart by the list's own separation. The card keeps its
+    /// 24 px bottom margin.
     /// </summary>
     private void Arrange(Panel card, Label heading, Label status, Button previous, Button next, Label following,
             VBoxContainer choices)
@@ -176,9 +187,9 @@ internal sealed class FoundationSpectatorPanel : IDisposable
             return;
         }
 
-        bool entering = Reveal(card: _card);
+        bool entering = _cover.Reveal(card: _card, spectating: State.Visible, covered: Covered);
         _respawn.Disabled = !State.CanRespawn;
-        _respawn.Modulate = State.CanRespawn ? new Color(r: 0.941f, g: 0.769f, b: 0.416f) : Colors.White;
+        _respawn.ThemeTypeVariation = State.CanRespawn ? "AccentButton" : "";
         _status.Text = State.Status;
         _previous.Disabled = State.Teammates.IsEmpty;
         _next.Disabled = State.Teammates.IsEmpty;
@@ -191,40 +202,6 @@ internal sealed class FoundationSpectatorPanel : IDisposable
             Control first = State.CanRespawn ? _respawn : State.Teammates.IsEmpty ? _card : _next;
             first.GrabFocus();
         }
-    }
-
-    /// <summary>
-    /// Shows the card, or hides it when nobody spectates or a screen covers it. Returns true when it shows for the
-    /// first time since the death; then the caller chooses the focus. After a cover, the control that had the focus
-    /// gets it back.
-    /// </summary>
-    private bool Reveal(Panel card)
-    {
-        _gateway.RequireThread();
-        bool shown = State.Visible && !Covered;
-        bool entering = shown && !_entered;
-        bool returning = _entered && shown && !card.Visible;
-        if (!shown && _root.GetViewport().GuiGetFocusOwner() is { } focus
-                && (card == focus || card.IsAncestorOf(node: focus)))
-        {
-            _focused = focus;
-            focus.ReleaseFocus();
-        }
-
-        _entered = State.Visible && (_entered || shown);
-        card.Visible = shown;
-        if (returning && _focused is { } last && GodotObject.IsInstanceValid(instance: last)
-                && last.IsVisibleInTree())
-        {
-            last.GrabFocus();
-        }
-
-        if (shown || !State.Visible)
-        {
-            _focused = null;
-        }
-
-        return entering;
     }
 
     private string FollowingText()
@@ -276,8 +253,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         {
             if (_choices.GetChild(idx: index) is Button row)
             {
-                row.Modulate = State.Followed?.Same(other: _displayed[index]) == true
-                        ? new Color(r: 0.941f, g: 0.769f, b: 0.416f) : Colors.White;
+                row.ThemeTypeVariation = State.Followed?.Same(other: _displayed[index]) == true ? "CurrentButton" : "";
             }
         }
     }
@@ -330,18 +306,14 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         return label;
     }
 
-    private StyleBoxFlat Backplate()
+    /// <summary>Lays steel behind a control and its texts. It follows the size of the control.</summary>
+    private void Back(StyleDecor decor, Control control)
     {
         _gateway.RequireThread();
-        return new StyleBoxFlat
-        {
-            BgColor = new Color(r: 0.094f, g: 0.145f, b: 0.169f),
-            BorderColor = new Color(r: 0.49f, g: 0.37f, b: 0.25f),
-            BorderWidthLeft = 4,
-            BorderWidthTop = 4,
-            BorderWidthRight = 4,
-            BorderWidthBottom = 4,
-        };
+        Control steel = decor.AddSteel(parent: control, name: "Steel", rect: new Rect2(position: Vector2.Zero,
+                size: control.Size), blood: false);
+        steel.ShowBehindParent = true;
+        steel.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
     }
 
     private void Place(Control control, Rect2 at)

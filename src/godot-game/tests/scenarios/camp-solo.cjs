@@ -16,18 +16,21 @@ const {draws} = require('../../tools/lan-checks/rendered.cjs');
 const {named, within, title, key, actor, own, external} = run;
 
 // ---------------------------------------------------------------------------------------------------------------
-// Screen geometry at 1280x720 (07-UI-SPEC "Screen bands", 07-13, 07-24, 07-25), as rect edges in screen pixels.
+// Screen geometry at 1280x720 (07-UI-SPEC "Screen bands", 07-13, 07-24, 07-25; spec 17.6 for the inventory and the camp
+// window), as rect edges in screen pixels. Surface is the panel area; bag windows and item menus stay in it too.
 
 const rect = (left, top, width, height) => Object.freeze({left, top, right: left + width, bottom: top + height});
-const Surface = rect(24, 112, 1232, 528);
-const StashClamp = rect(24, 160, 1232, 480);
+const Surface = rect(24, 68, 1232, 576);
+const StashClamp = rect(24, 68, 1232, 576);
 const ActionRow = rect(24, 648, 1232, 48);
 const SitePanelRect = rect(808, 112, 448, 528);
 const CueBox = rect(24, 136, 1232, 504);
 const HintBudgetPx = 97;
-// The UA-2 header row: tabs and Close camp from top 116 to at most 156, Close camp ending at 1 248, the last tab 8 px
-// before it.
-const Header = Object.freeze({top: 116, bottom: 156, closeRight: 1248, gap: 8});
+// The header in the top row: the tabs from x 24 with 8 px between them, Close camp ending at 1 256 and at least 8 px
+// after the last tab, all from top 16 to at most 50.
+const Header = Object.freeze({top: 16, bottom: 50, left: 24, closeRight: 1256, gap: 8});
+// The camp tab content, where the People roster scrolls.
+const CampContentRect = rect(24, 112, 1232, 480);
 const tabIds = ['Stash', 'People', 'Food', 'Main'];
 const stashPanels = 'InventoryWorkspace/InventoryPanels/';
 const campPanels = 'CampWindow/CampPanels/';
@@ -42,7 +45,8 @@ const edges = entry => ({left: entry.x - entry.width / 2, right: entry.x + entry
 const near = (a, b) => Math.abs(a - b) <= slack;
 const crosses = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > slack
   && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > slack;
-const visible = draw => (draw?.controls ?? []).filter(entry => entry.visible);
+// The visible controls of the screen. A hover tooltip is a popup window with coordinates of its own (run.inTooltip).
+const visible = draw => (draw?.controls ?? []).filter(entry => entry.visible && !run.inTooltip(entry));
 const shownCount = (draw, pattern) => visible(draw).filter(entry => pattern.test(entry.path)).length;
 const found = (draw, path) => visible(draw).find(entry => entry.path === path);
 
@@ -59,18 +63,22 @@ function inside(entry, region) {
 const drawnBox = entry => Object.hasOwn(entry, 'drawn') ? entry.drawn : edges(entry);
 
 // D-21 (UA-1 rejected), UIC-10, UIC-12: a living survivor's HUD action row stays visible, unclipped and inside its band,
-// and no camp window, site panel, workspace or cue control draws over it (D-32: its drawn extent, not its rect). A draw
-// without a HUD is not judged.
+// and no site panel or cue control draws over it (D-32: its drawn extent, not its rect). Spec 17.6: the inventory and the
+// camp window are full screens that hide the row; under them no part of it may show, health and stamina stay in the top
+// row, and every control stays in its band. A draw without a HUD is not judged.
 function actionRowUncovered(draw) {
   if (!draw?.input?.hud) return true;
   const shown = visible(draw);
+  if (draw.input.inventoryOpen || draw.input.campWindow?.Open) {
+    return !shown.some(entry => entry.path.startsWith('RunHud/Actions/')) && run.vitalsKept(draw) && run.bandsKept(draw);
+  }
   const row = shown.filter(entry => entry.path.startsWith('RunHud/Actions/'));
   if (!row.length || row.some(entry => entry.clipped !== false || !inside(entry, ActionRow))) return false;
   return !shown.some(entry => panelLayers.test(entry.path) && drawnBox(entry) && crosses(drawnBox(entry), ActionRow));
 }
 
-// UA-2: the four tabs and Close camp of either header family (the camp Stash tab inside the workspace, the other tabs
-// in the camp window), at their measured positions. Null when any rule fails.
+// UA-2, spec 17.6: the four tabs and Close camp of either header family (the camp Stash tab inside the workspace, the
+// other tabs in the camp window), at their measured positions. Null when any rule fails.
 function campHeader(draw) {
   const shown = visible(draw);
   for (const family of [stashPanels, campPanels]) {
@@ -79,9 +87,10 @@ function campHeader(draw) {
     const tabs = tabIds.map(tab => shown.find(entry => entry.path === family + 'CampTab_' + tab));
     if (tabs.some(entry => !entry)) return null;
     const boxes = tabs.map(edges), shut = edges(close);
-    if (!near(shut.right, Header.closeRight) || !near(boxes.at(-1).right, shut.left - Header.gap)) return null;
+    if (!near(boxes[0].left, Header.left) || !near(shut.right, Header.closeRight)
+      || shut.left < boxes.at(-1).right + Header.gap - slack) return null;
     if ([...boxes, shut].some(box => !near(box.top, Header.top) || box.bottom > Header.bottom + slack)) return null;
-    if (boxes.some((box, index) => index > 0 && box.left < boxes[index - 1].right - slack)) return null;
+    if (boxes.some((box, index) => index > 0 && !near(box.left, boxes[index - 1].right + Header.gap))) return null;
     return {family, tabs: Object.fromEntries(tabIds.map((tab, index) => [tab, boxes[index]])), close: shut};
   }
   return null;
@@ -544,21 +553,21 @@ async function windowCase(state) {
 }
 
 // The Stash-tab layout changes of the default (not nearby-list) mode (07-13, 07-UI-SPEC "Stash tab"): no Nearby
-// inventories heading, the accent NearbyTarget button naming the preselected stash at (824, 158), and the Carried
-// storage caption at (360, 116), unclipped and ending at least 16 px before the first tab. The Choose a nearby
+// inventories heading, the NearbyTarget button naming the preselected stash on the tape of the third panel at (808, 80),
+// and the Carried storage caption on the tape of its own panel at (424, 80), both unclipped (spec 17.6). The tape shows
+// upper case, so the letter case of the target is not judged. The Choose a nearby
 // inventory label is drawn only in nearby-list mode (07-31 Run 2 F33).
 function stashLayout(draw) {
   const header = campHeader(draw);
   const target = found(draw, stashPanels + 'NearbyTarget');
   const caption = visible(draw).find(entry => entry.text === 'Carried storage');
   if (!header || visible(draw).some(entry => entry.text === 'Nearby inventories'
-    || entry.text === 'Choose a nearby inventory') || !target || !/^Stash\b/.test(String(target.text)) || !caption) {
+    || entry.text === 'Choose a nearby inventory') || !target || !/^Camp stash$/i.test(String(target.text)) || !caption) {
     return null;
   }
   const [targetBox, captionBox] = [edges(target), edges(caption)];
-  if (!near(targetBox.left, 824) || !near(targetBox.top, 158) || !near(captionBox.left, 360)
-    || !near(captionBox.top, 116) || caption.clipped !== false
-    || captionBox.right > header.tabs.Stash.left - 16 + slack) return null;
+  if (!near(targetBox.left, 808) || !near(targetBox.top, 80) || target.clipped !== false || !near(captionBox.left, 424)
+    || !near(captionBox.top, 80) || caption.clipped !== false || captionBox.right > 780 + slack) return null;
   return {target: targetBox, caption: captionBox};
 }
 
@@ -570,14 +579,12 @@ function drawnInside(entry, region) {
     && box.right <= region.right + slack && box.bottom <= region.bottom + slack;
 }
 
-// UIC-10, D-04: every camp window and workspace control draws inside the Surface; bag windows and item menus inside
-// the camp Stash clamp. Judged on the drawn extent, not the full rect (D-32, 07-31 Run 2 F33: the equipment labels'
-// rects reach y 673 while their text ends by y 457).
+// UIC-10, D-04, spec 17.6: every camp window and workspace control draws inside its band (bandsKept); bag windows and
+// item menus inside the camp Stash clamp. Judged on the drawn extent, not the full rect (D-32, 07-31 Run 2 F33: the
+// equipment labels' rects reached y 673 while their text ended by y 457).
 function clamped(draw) {
-  const shown = visible(draw);
-  return shown.filter(entry => /^(?:CampWindow|InventoryWorkspace)\//.test(entry.path)).every(entry => drawnInside(
-    entry, Surface)) && shown.filter(entry => /\/(?:Bag_\d+|ItemMenu)\//.test(entry.path)).every(entry => drawnInside(
-    entry, StashClamp));
+  return run.bandsKept(draw) && visible(draw).filter(entry => /\/(?:Bag_\d+|ItemMenu)\//.test(entry.path))
+    .every(entry => drawnInside(entry, StashClamp));
 }
 
 // D-03, E168: with the item menu open over the bag window, D held for 500 ms leaves the actor in place over at least
@@ -650,21 +657,19 @@ async function peopleOpening(state, peer) {
 }
 
 // AC-41: on People with the window open, the clock steps to PhaseEndsAt - 25 000; the night warning shows and the
-// clock stays visible, unclipped and uncovered; Open inventory is disabled with the close-camp-first reason.
+// clock stays visible, unclipped and uncovered; Open inventory is hidden with the rest of the action row (spec 17.6).
 async function warnedOpen(state, peer) {
   const people = await selectTab(state, peer, 'People');
   const ends = people.input.survivors.World.Clock.PhaseEndsAt;
   if (!Number.isSafeInteger(ends)) throw new Error('CAMP_PRECONDITION daylight phase end');
   await stepTo(state, peer, ends - 25_000, [ends - 30_000, ends], {reason: 'night warning'});
-  const blocked = run.copy('camp.hud.close-camp-first');
   const clockClear = draw => {
     const clock = found(draw, 'RunHud/ClockBackplate/Clock');
     return !!clock && clock.clipped === false
       && !visible(draw).some(entry => panelLayers.test(entry.path) && crosses(edges(entry), edges(clock)));
   };
   const picture = await shot(state, peer, 'window-night-warning', (row, draw) => row.campWindow?.Open === true
-    && row.campClock?.Warning === true && clockClear(draw) && openInventory(draw)?.disabled === true
-    && openInventory(draw)?.tooltip === blocked, people.drawFrame);
+    && row.campClock?.Warning === true && clockClear(draw) && !openInventory(draw), people.drawFrame);
   return {picture, clock: picture.draw.input.campClock, phaseEndsAt: ends};
 }
 
@@ -1357,8 +1362,9 @@ const rosterOrder = draw => visible(draw).filter(entry => rosterRow.test(entry.p
   .sort((a, b) => edges(a).top - edges(b).top);
 
 // UIC-17: when a roster row is not wholly drawn, Tab walks the roster from its first row to its last. Each press moves
-// the focus to the next row in tree order, the roster scrolls until that row is wholly drawn within y 160-640, and the
-// header keeps its layout (headerKept) and the detail its left; a roster whose rows are all wholly drawn fits.
+// the focus to the next row in tree order, the roster scrolls until that row is wholly drawn within the tab content at
+// y 112-592 (spec 17.6), and the header keeps its layout (headerKept) and the detail its left; a
+// roster whose rows are all wholly drawn fits.
 // Repair-17 review repair17R-WR-01: the walk starts on the first row in tree order (rosterOrder), brought into view
 // and clicked at its drawn centre through selectRow (F46: never the centre of a rect that does not draw), and presses
 // Tab once per remaining row. It therefore ends on the last row and never runs on to the job buttons. A press that
@@ -1379,7 +1385,8 @@ async function rosterScroll(state, peer, fixedHeader) {
   const detail = edges(name);
   const judge = (shown, path) => {
     const box = edges(found(shown, path));
-    assert(box.top >= 160 - slack && box.bottom <= 640 + slack, 'focused row inside the roster: ' + path);
+    assert(box.top >= CampContentRect.top - slack && box.bottom <= CampContentRect.bottom + slack,
+      'focused row inside the roster: ' + path);
     assert(headerKept(headerRects(shown), fixedHeader), 'header layout unchanged while scrolling');
     const now = content(shown, 'Detail/DetailBody/DetailName');
     assert(!now || near(edges(now).left, detail.left), 'detail rect unchanged while scrolling');

@@ -4,7 +4,6 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Rig;
 
 namespace KingdomZombies.Foundation.Inventory;
@@ -21,9 +20,11 @@ internal static class FoundationEquipmentProjection
         }
 
         ImmutableArray<EquipmentProjectionSubject> actors = [.. world.GetProperty(propertyName: "Actors")
-                .EnumerateArray().Select(selector: Live), .. Zombies(world: world, collection: "Hostiles")];
+                .EnumerateArray().Select(selector: Live),
+            .. EquipmentProjectionZombies.Read(world: world, collection: "Hostiles")];
         ImmutableArray<EquipmentProjectionSubject> corpses = [.. world.GetProperty(propertyName: "Corpses")
-                .EnumerateArray().Select(selector: Dead), .. Zombies(world: world, collection: "Bodies")];
+                .EnumerateArray().Select(selector: Dead),
+            .. EquipmentProjectionZombies.Read(world: world, collection: "Bodies")];
         ImmutableArray<EquipmentProjectionArrow> arrows = [.. world.GetProperty(propertyName: "Arrows").EnumerateArray()
                 .Select(selector: ArrowFrom)];
         ImmutableArray<EquipmentProjectionImpact> impacts = [.. world.GetProperty(propertyName: "Impacts")
@@ -86,6 +87,27 @@ internal static class FoundationEquipmentProjection
         return JsonSerializer.SerializeToElement(value: map);
     }
 
+    /// <summary>
+    /// Maps the equipped items of the own inventory to the layers of the survivor figure, in drawing order. Items in
+    /// the hands have slots of their own and give no layer. An item that fits no layer is left out, not refused,
+    /// because the inventory must open even then.
+    /// </summary>
+    internal static ImmutableArray<EquipmentProjectionLayer> Worn(IEnumerable<InventoryModelItem> equipment)
+    {
+        var worn = new Dictionary<string, EquipmentProjectionLayer>(comparer: StringComparer.Ordinal);
+        foreach (InventoryModelItem item in equipment)
+        {
+            string slot = FitSlot(slot: item.Location.Slot ?? "");
+            if (slot is not ("left" or "right") && Allowed(slot: slot, item: item.Definition))
+            {
+                _ = worn.TryAdd(key: slot, value: new EquipmentProjectionLayer(slot: slot, item: item.Definition,
+                        broken: item.Condition <= 0));
+            }
+        }
+
+        return [.. _fittedOrder.Where(predicate: worn.ContainsKey).Select(selector: slot => worn[slot])];
+    }
+
     private static readonly string[] _fittedOrder =
             ["headwear", "face", "torso", "legs", "armor", "gloves", "boots", "backpack", "belt", "left", "right"];
 
@@ -138,28 +160,6 @@ internal static class FoundationEquipmentProjection
                 movement: "idle", diedAt: Finite(data: data, field: "At"))
         {
             Survivor = survivor,
-        };
-    }
-
-    /// <summary>Expands the chunks of the collection into one subject for each zombie.</summary>
-    private static IEnumerable<EquipmentProjectionSubject> Zombies(JsonElement world, string collection)
-    {
-        double ground = world.GetProperty(propertyName: "Ground").GetDouble();
-        return world.GetProperty(propertyName: collection).EnumerateArray().SelectMany(selector: row =>
-                HostileRows.Read(collection: collection, row: row, ground: ground)).Select(selector: Zombie);
-    }
-
-    private static EquipmentProjectionSubject Zombie(HostileEntry entry)
-    {
-        return new EquipmentProjectionSubject(id: entry.Corpse ?? entry.Id,
-                body: RigBodies.For(id: entry.Id, hostile: true), at: entry.At, facing: entry.Facing,
-                layers: entry.Layers, crowned: false, hostile: true, movement: entry.Movement,
-                strikeAt: entry.Strike?.since, strikeUntil: entry.Strike?.until, aim: entry.Aim,
-                flinchAt: entry.FlinchAt, arrowReady: entry.ArrowReady, diedAt: entry.DiedAt)
-        {
-            Archetype = entry.Archetype,
-            Survivor = entry.Corpse is null ? null : entry.Id,
-            Strike = entry.Blow,
         };
     }
 
