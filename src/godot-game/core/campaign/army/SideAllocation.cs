@@ -127,17 +127,22 @@ internal static class SideAllocation
                 ? assault.ArcherFiring : assault.ThreatEngagement;
     }
 
-    /// <summary>Gets the nearest hostile when it is within the reach of the warrior, the border included.</summary>
+    /// <summary>
+    /// Gets the nearest hostile when it is within the reach of the warrior, the border included. Most warriors have
+    /// nobody near, so a check of the ground distance comes before the search for the nearest one.
+    /// </summary>
     internal static RunSurvivor? Threat(RunDefinitions definitions, CampBundle bundle, RunSurvivor survivor)
     {
-        if (RunCampPolicy.NearestHostile(bundle: bundle, survivor: survivor) is not { } hostile)
+        decimal reach = Reach(definitions: definitions, inventory: bundle.Inventory, survivor: survivor);
+        if (!bundle.Population.Survivors.Any(predicate: target => target.Hostile && target.Health > 0 && Math.Abs(
+                value: target.PositionSubunitsExact - survivor.PositionSubunitsExact) <= reach)
+                || RunCampPolicy.NearestHostile(bundle: bundle, survivor: survivor) is not { } hostile)
         {
             return null;
         }
 
         (decimal x, decimal y) from = RunCombat.Contact(world: bundle.World, survivor: survivor);
         (decimal x, decimal y) to = RunCombat.Contact(world: bundle.World, survivor: hostile);
-        decimal reach = Reach(definitions: definitions, inventory: bundle.Inventory, survivor: survivor);
         return (to.x - from.x) * (to.x - from.x) + (to.y - from.y) * (to.y - from.y) <= reach * reach ? hostile : null;
     }
 
