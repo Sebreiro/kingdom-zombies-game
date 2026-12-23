@@ -163,7 +163,7 @@ internal static class CampCombatFixture
     // The extra weapons of each kind and the extra full arrow stacks in the stash of camp-siege.
     private const int SiegeStock = 10;
 
-    private const decimal MaximumPortalDamage = 10_000;
+    private const decimal HeaviestBlow = 10_000;
     private const string MeleeRole = "melee-warrior";
     private const string ArcherRole = "warrior-archer";
 
@@ -347,7 +347,7 @@ internal static class CampCombatFixture
                 text: "Damage"))];
         return targets is [{ Value.ValueKind: JsonValueKind.String } named] && named.Value.GetString() is { } target
                 && RunCamp.ValidId(id: target) && damages is [{ Value.ValueKind: JsonValueKind.Number } counted]
-                && counted.Value.TryGetDecimal(value: out decimal damage) && damage is > 0 and <= MaximumPortalDamage
+                && counted.Value.TryGetDecimal(value: out decimal damage) && damage is > 0 and <= HeaviestBlow
                 ? (target, damage) : null;
     }
 
