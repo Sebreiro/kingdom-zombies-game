@@ -54,7 +54,7 @@ internal sealed class SplashView : IDisposable
         }
 
         ImmutableArray<EffectPicture> pictures = EffectLedger.Show(sources: EffectLedger.Read(frame: frame),
-                elapsed: frame.Elapsed, stain: _stain);
+                elapsed: frame.Elapsed, cameraX: frame.Camera, stain: _stain);
         foreach (EffectPicture picture in pictures)
         {
             if (!_nodes.TryGetValue(key: (picture.Kind, picture.Id), value: out Node2D? node))

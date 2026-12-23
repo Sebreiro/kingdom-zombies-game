@@ -223,10 +223,11 @@ public sealed class EffectLedgerTests
         using var table = JsonDocument.Parse(json: """{"bloater":{"radiusUnits":2,"lifetimeSeconds":10}}""");
         (double lifetime, double radius) = EffectLedger.Stain(zombies: table.RootElement);
         ImmutableArray<EffectSource> sources = EffectLedger.Read(frame: Frame(elapsed: 0, corpses: [Body()]));
-        EffectPicture before = EffectLedger.Show(sources: sources, elapsed: 14_999, stain: (lifetime, radius))
-                .ShouldHaveSingleItem();
+        EffectPicture before = EffectLedger.Show(sources: sources, elapsed: 14_999, cameraX: 0,
+                stain: (lifetime, radius)).ShouldHaveSingleItem();
         (before.Radius * 2).ShouldBe(expected: 64);
-        EffectLedger.Show(sources: sources, elapsed: 15_000, stain: (lifetime, radius)).ShouldBeEmpty();
+        EffectLedger.Show(sources: sources, elapsed: 15_000, cameraX: 0, stain: (lifetime, radius))
+                .ShouldBeEmpty();
         foreach (string broken in new[] { """{"radiusUnits":0,"lifetimeSeconds":10}""",
             """{"radiusUnits":2,"lifetimeSeconds":-1}""" })
         {
@@ -274,6 +275,113 @@ public sealed class EffectLedgerTests
                 expected: [EffectKind.Burst, EffectKind.Stain]);
     }
 
+    /// <summary>
+    /// Of five stains the four nearest to the camera show, and another camera shows others. A stain that is gone takes
+    /// no place, and bursts and splashes have their own four.
+    /// </summary>
+    [Fact]
+    public void Limits_FiveStains_KeepTheFourNearest()
+    {
+        EquipmentProjectionSubject[] bodies = [.. Enumerable.Range(start: 1, count: 5).Select(selector: index =>
+                Body(id: "corpse-" + index, x: index * 10_000))];
+        CampaignViewFrame old = Frame(elapsed: 9000, corpses: bodies);
+        Show(frame: old).Select(selector: picture => picture.Id).ShouldBe(
+                expected: ["corpse-1", "corpse-2", "corpse-3", "corpse-4"]);
+        Show(frame: old with { Camera = 31_000 }).Select(selector: picture => picture.Id).ShouldBe(
+                expected: ["corpse-2", "corpse-3", "corpse-4", "corpse-5"]);
+        bodies[0] = Body(id: "corpse-1", x: 10_000, diedAt: -20_000);
+        Show(frame: Frame(elapsed: 9000, corpses: bodies)).Select(selector: picture => picture.Id).ShouldBe(
+                expected: ["corpse-2", "corpse-3", "corpse-4", "corpse-5"]);
+        EquipmentProjectionImpact[] hits = [.. Enumerable.Range(start: 1, count: 6).Select(selector: index =>
+                Impact(id: index, time: 5000, x: index * 1000))];
+        Show(frame: Frame(elapsed: 5000, impacts: hits, corpses: bodies)).CountBy(keySelector: picture =>
+                picture.Kind).ShouldBe(expected: [new(key: EffectKind.Splash, value: 4),
+                    new(key: EffectKind.Burst, value: 4), new(key: EffectKind.Stain, value: 4)]);
+    }
+
+    /// <summary>
+    /// At the same distance the later death wins, and after that the smaller ID in the order of its characters. The
+    /// order of the rows does not matter.
+    /// </summary>
+    [Fact]
+    public void Limits_EqualDistance_KeepsTheYoungestThenTheSmallerId()
+    {
+        EquipmentProjectionSubject[] bodies =
+        [
+            Body(id: "corpse-30", x: 10_000, diedAt: 5000), Body(id: "corpse-1", x: -10_000, diedAt: 4000),
+            Body(id: "corpse-4", x: -10_000, diedAt: 5000), Body(id: "corpse-20", x: 10_000, diedAt: 5000),
+            Body(id: "corpse-9", x: 10_000, diedAt: 5000), Body(id: "corpse-10", x: -10_000, diedAt: 4500),
+        ];
+        string[] expected = ["corpse-20", "corpse-30", "corpse-4", "corpse-9"];
+        Show(frame: Frame(elapsed: 9000, corpses: bodies)).Select(selector: picture => picture.Id).ShouldBe(
+                expected: expected);
+        Show(frame: Frame(elapsed: 9000, corpses: [.. bodies.Reverse()])).Select(selector: picture => picture.Id)
+                .ShouldBe(expected: expected);
+        bodies[4] = Body(id: "corpse-9", x: 10_000, diedAt: 4500);
+        Show(frame: Frame(elapsed: 9000, corpses: bodies)).Select(selector: picture => picture.Id).ShouldBe(
+                expected: ["corpse-10", "corpse-20", "corpse-30", "corpse-4"]);
+    }
+
+    /// <summary>Every spit in flight shows, also a far one and beside a full set of stains.</summary>
+    [Fact]
+    public void Limits_TwentyFlyingSpits_AreAllShown()
+    {
+        EquipmentProjectionArrow[] spits = [.. Enumerable.Range(start: 1, count: 20).Select(selector: index =>
+                Spit(id: index, x: index * 5000))];
+        Show(frame: Frame(elapsed: 9000, arrows: spits)).Length.ShouldBe(expected: 20);
+        Show(frame: Frame(elapsed: 9000, arrows: spits, corpses: [.. Enumerable.Range(start: 1, count: 4).Select(
+                selector: index => Body(id: "corpse-" + index, x: index))])).CountBy(keySelector: picture =>
+                        picture.Kind).ShouldBe(expected: [new(key: EffectKind.Spit, value: 20),
+                            new(key: EffectKind.Stain, value: 4)]);
+    }
+
+    /// <summary>The constants of the rule are the numbers of the packed effects.</summary>
+    [Fact]
+    public void Pack_Values_EqualTheLedger()
+    {
+        using var document = JsonDocument.Parse(utf8Json: Content(path: "content/packs/effects-portals.json"));
+        JsonElement pack = document.RootElement;
+        var effects = pack.GetProperty(propertyName: "effects").EnumerateArray().ToDictionary(keySelector: row =>
+                row.GetProperty(propertyName: "id").GetString() ?? "", comparer: StringComparer.Ordinal);
+        double Value(string id, string field)
+        {
+            return effects[key: id].GetProperty(propertyName: field).GetDouble();
+        }
+
+        double Alpha(string id)
+        {
+            return effects[key: id].GetProperty(propertyName: "color")[index: 3].GetDouble();
+        }
+
+        (Value(id: "spit.splash", field: "duration") * 1000).ShouldBe(expected: EffectLedger.SplashMilliseconds);
+        (Value(id: "bloater.burst", field: "duration") * 1000).ShouldBe(expected: EffectLedger.BurstMilliseconds);
+        (Value(id: "bloater.stain", field: "duration") * 1000).ShouldBe(expected: _stain.lifetime);
+        (Value(id: "bloater.stain", field: "fadeSeconds") * 1000).ShouldBe(expected: EffectLedger.FadeMilliseconds);
+        (Value(id: "spit.projectile", field: "duration") * 1000).ShouldBe(expected:
+                EffectLedger.SpitPictureMilliseconds * EffectLedger.SeriesPictures);
+        effects[key: "spit.projectile"].GetProperty(propertyName: "textureFrames")[index: 0].GetInt32().ShouldBe(
+                expected: EffectLedger.SeriesPictures);
+        pack.GetProperty(propertyName: "splashFrames").GetArrayLength().ShouldBe(
+                expected: EffectLedger.SeriesPictures);
+        (Alpha(id: "spit.projectile"), Alpha(id: "spit.splash"), Alpha(id: "bloater.burst"),
+                Alpha(id: "bloater.stain")).ShouldBe(expected: (1, 1, EffectLedger.BurstAlpha,
+                        EffectLedger.StainAlpha));
+        JsonElement limits = pack.GetProperty(propertyName: "limits");
+        limits.GetProperty(propertyName: "perEffect").GetInt32().ShouldBe(expected: EffectLedger.MostOfAKind);
+        limits.GetProperty(propertyName: "total").GetInt32().ShouldBe(expected: EffectLedger.MostTogether);
+    }
+
+    /// <summary>Choosing the pictures changes nothing of what it reads.</summary>
+    [Fact]
+    public void Effects_Input_StaysUnchanged()
+    {
+        ImmutableArray<EffectSource> sources = EffectLedger.Read(frame: Frame(elapsed: 5000,
+                arrows: [Spit(id: 2), Spit(id: 1)], impacts: [Impact(id: 3, time: 4990)], corpses: [Body()]));
+        EffectSource[] before = [.. sources.Select(selector: source => source with { })];
+        EffectLedger.Show(sources: sources, elapsed: 5000, cameraX: 0, stain: _stain).Length.ShouldBe(expected: 5);
+        sources.ShouldBe(expected: before);
+    }
+
     /// <summary>A place or a velocity that is no number gives nothing to draw.</summary>
     [Fact]
     public void Read_BrokenNumber_GivesNoSource()
@@ -305,7 +413,8 @@ public sealed class EffectLedgerTests
 
     private static ImmutableArray<EffectPicture> Show(CampaignViewFrame frame)
     {
-        return EffectLedger.Show(sources: EffectLedger.Read(frame: frame), elapsed: frame.Elapsed, stain: _stain);
+        return EffectLedger.Show(sources: EffectLedger.Read(frame: frame), elapsed: frame.Elapsed,
+                cameraX: frame.Camera, stain: _stain);
     }
 
     private static EffectPicture? Of(EffectKind kind, CampaignViewFrame frame)
@@ -347,9 +456,9 @@ public sealed class EffectLedgerTests
     }
 
     private static EquipmentProjectionSubject Body(string id = "corpse-1", string? archetype = "bloater",
-            double? diedAt = 5000)
+            double? diedAt = 5000, double x = 40_000)
     {
-        return new EquipmentProjectionSubject(id: id, body: "CH-08", at: (40_000, 100), facing: 1, layers: [],
+        return new EquipmentProjectionSubject(id: id, body: "CH-08", at: (x, 100), facing: 1, layers: [],
                 crowned: false, hostile: true, movement: "idle", diedAt: diedAt)
         {
             Archetype = archetype,

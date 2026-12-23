@@ -13,6 +13,8 @@ namespace KingdomZombies.Foundation.Campaign;
 /// <summary>
 /// Lists the effect pictures of one drawn state at its time. The list depends on nothing else, so a repeated state
 /// starts no effect again, and a player who joins late sees what everybody sees.
+/// The packed pictures name a limit for each effect. It holds for splash, burst and stain, which are only decoration.
+/// A flying spit has no limit: a hidden one would still hurt, and arrows with the same number are all drawn too.
 /// </summary>
 internal static class EffectLedger
 {
@@ -32,6 +34,12 @@ internal static class EffectLedger
 
     /// <summary>How opaque a stain is until it fades.</summary>
     internal const double StainAlpha = 0.5;
+
+    /// <summary>How many splashes, bursts or stains show, each kind for itself.</summary>
+    internal const int MostOfAKind = 4;
+
+    /// <summary>How many splashes, bursts and stains show together.</summary>
+    internal const int MostTogether = 24;
 
     /// <summary>
     /// Gets the lifetime of a stain in milliseconds and its radius in units from the packaged table of the zombies.
@@ -60,13 +68,59 @@ internal static class EffectLedger
         return [.. spits.Concat(second: splashes).Concat(second: acid).Where(predicate: Finite)];
     }
 
-    /// <summary>Gets the pictures of the sources at a run time, in the order of kind and ID.</summary>
+    /// <summary>
+    /// Gets the pictures of the sources at a run time, in the order of kind and ID. The decoration nearest to the
+    /// camera stays when there is too much of it.
+    /// </summary>
     internal static ImmutableArray<EffectPicture> Show(ImmutableArray<EffectSource> sources, long elapsed,
-            (double lifetime, double radius) stain)
+            double cameraX, (double lifetime, double radius) stain)
     {
-        return [.. sources.Select(selector: source => Draw(source: source, elapsed: elapsed, stain: stain))
-                .OfType<EffectPicture>().OrderBy(keySelector: picture => picture.Kind)
-                .ThenBy(keySelector: picture => picture.Id, comparer: StringComparer.Ordinal)];
+        EffectSource[] live = [.. sources.Where(predicate: source => Lives(age: elapsed - source.At,
+                length: Length(kind: source.Kind, lifetime: stain.lifetime)))];
+        IEnumerable<EffectSource> spits = live.Where(predicate: source => source.Kind is EffectKind.Spit);
+        IEnumerable<EffectSource> decoration = live.Where(predicate: source => source.Kind is not EffectKind.Spit);
+        return [.. spits.Concat(second: Nearest(decoration: decoration, cameraX: cameraX))
+                .OrderBy(keySelector: source => source.Kind)
+                .ThenBy(keySelector: source => source.Id, comparer: StringComparer.Ordinal)
+                .Select(selector: source => Draw(source: source, elapsed: elapsed, stain: stain))];
+    }
+
+    /// <summary>
+    /// Keeps the decoration within its limits. Of two at the same distance the younger one stays, and of two that
+    /// also started together the one with the smaller ID.
+    /// </summary>
+    private static List<EffectSource> Nearest(IEnumerable<EffectSource> decoration, double cameraX)
+    {
+        var kept = new List<EffectSource>();
+        foreach (EffectSource source in decoration
+                .OrderBy(keySelector: source => Math.Abs(value: source.X - cameraX))
+                .ThenByDescending(keySelector: source => source.At)
+                .ThenBy(keySelector: source => source.Id, comparer: StringComparer.Ordinal))
+        {
+            if (kept.Count < MostTogether && kept.Count(predicate: item => item.Kind == source.Kind) < MostOfAKind)
+            {
+                kept.Add(item: source);
+            }
+        }
+
+        return kept;
+    }
+
+    /// <summary>Gets how long a source shows in milliseconds. A spit shows as long as its row exists.</summary>
+    private static double Length(EffectKind kind, double lifetime)
+    {
+        return kind switch
+        {
+            EffectKind.Splash => SplashMilliseconds,
+            EffectKind.Burst => BurstMilliseconds,
+            EffectKind.Stain => lifetime,
+            _ => double.PositiveInfinity,
+        };
+    }
+
+    private static bool Lives(double age, double length)
+    {
+        return age >= 0 && age < length;
     }
 
     private static double Positive(JsonElement section, string field)
@@ -115,22 +169,11 @@ internal static class EffectLedger
         return [burst, burst with { Kind = EffectKind.Stain }];
     }
 
-    /// <summary>Gets the picture of a source at its age, or null before its start and after its end.</summary>
-    private static EffectPicture? Draw(EffectSource source, long elapsed, (double lifetime, double radius) stain)
+    /// <summary>Gets the picture of a source that shows at the run time.</summary>
+    private static EffectPicture Draw(EffectSource source, long elapsed, (double lifetime, double radius) stain)
     {
-        double length = source.Kind switch
-        {
-            EffectKind.Splash => SplashMilliseconds,
-            EffectKind.Burst => BurstMilliseconds,
-            EffectKind.Stain => stain.lifetime,
-            _ => double.PositiveInfinity,
-        };
+        double length = Length(kind: source.Kind, lifetime: stain.lifetime);
         double age = elapsed - source.At;
-        if (age < 0 || age >= length)
-        {
-            return null;
-        }
-
         var picture = new EffectPicture
         {
             Kind = source.Kind,
