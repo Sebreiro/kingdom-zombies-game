@@ -27,7 +27,7 @@ internal sealed class NearThreats
                     (decimal x, decimal y) = RunCombat.Contact(world: _world, survivor: row);
                     return (row.Id, x, y);
                 }).OrderBy(keySelector: row => row.x)];
-        _towers = [.. Towers(world: _world, sites: definitions.Camp.Sites.Towers)];
+        _towers = [.. Towers(world: _world, definitions: definitions)];
     }
 
     /// <summary>
@@ -81,6 +81,22 @@ internal sealed class NearThreats
                 ? new ZombieGoal(id: wall.id, left: wall.face, right: wall.face) : null;
     }
 
+    /// <summary>
+    /// Gets the sides of a structure: its rectangle in the map table, or the box in which arrows hit it when the table
+    /// has none, as for the main building.
+    /// </summary>
+    internal static ZombieGoal Box(RunDefinitions definitions, WorldDefense defense)
+    {
+        if (RunCampSites.SiteOf(definitions: definitions, id: defense.Id) is not { } site)
+        {
+            return new ZombieGoal(id: defense.Id, left: defense.Contact.X - ZombieTargets.MainHalfWidth,
+                    right: defense.Contact.X + ZombieTargets.MainHalfWidth);
+        }
+
+        long left = checked(defense.Contact.X + site.Collision.X);
+        return new ZombieGoal(id: defense.Id, left: left, right: checked(left + site.Collision.Width));
+    }
+
     private readonly RunWorld _world;
     private readonly RunDefinitions _definitions;
 
@@ -88,14 +104,13 @@ internal sealed class NearThreats
     private readonly ImmutableArray<(string id, decimal x, decimal y)> _people;
     private readonly ImmutableArray<ZombieGoal> _towers;
 
-    private static IEnumerable<ZombieGoal> Towers(RunWorld world, ImmutableArray<StructureSite> sites)
+    private static IEnumerable<ZombieGoal> Towers(RunWorld world, RunDefinitions definitions)
     {
-        foreach (StructureSite site in sites)
+        foreach (StructureSite site in definitions.Camp.Sites.Towers)
         {
             if (RunCampSites.DefenseOf(world: world, id: site.Id) is { Completed: true, Living: true } tower)
             {
-                long left = checked(tower.Contact.X + site.Collision.X);
-                yield return new ZombieGoal(id: site.Id, left: left, right: checked(left + site.Collision.Width));
+                yield return Box(definitions: definitions, defense: tower);
             }
         }
     }

@@ -9,6 +9,7 @@ using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Campaign.Zombies;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -21,7 +22,8 @@ namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves where zombies go: to the main building, to near people and exposed towers, and never through a completed
-/// wall. All places are world places. The origin of the world is at 8,000, so a wrong coordinate shows.
+/// wall. It also proves whom they strike there, how often and how many at once. All places are world places. The origin
+/// of the world is at 8,000, so a wrong coordinate shows.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed class ZombieTargetTests
@@ -488,6 +490,137 @@ public sealed class ZombieTargetTests
         ZombieTargets.Choose(frame: chosen).ShouldBeSameAs(expected: chosen);
     }
 
+    /// <summary>
+    /// A shambler breaks the wall in its way, walks on and kills the survivor behind it. Each strike does its damage
+    /// at once, costs 3 stamina and shows as a blow without an aim. The revision in which the wall died restores.
+    /// </summary>
+    [Fact]
+    public void Strike_Tracer_WallThenSurvivor()
+    {
+        FoundationSession session = Field(person: 20_000);
+        Zombie(session: session, at: 28_100);
+        Build(session: session, defenses: [Built(side: 1) with { Health = 20 }]);
+        CampOrderTests.EditStructure(session: session, id: Wall(side: 1), edit: row =>
+        {
+            row["CompletedTier"] = 1;
+            row["LastCompletedTier"] = 1;
+        });
+        SurvivorsMeleeTests.Survivor(session: session, id: First).Strikes.ShouldBe(expected: 0);
+        (long step, decimal health, int strikes)[] times =
+                [(16, 12, 1), (1199, 12, 1), (1, 4, 2), (1199, 4, 2), (1, 0, 3)];
+        foreach ((long step, decimal health, int strikes) in times)
+        {
+            session.Step(elapsedMilliseconds: step);
+            Health(session: session, id: Wall(side: 1)).ShouldBe(expected: health);
+            RunSurvivor zombie = SurvivorsMeleeTests.Survivor(session: session, id: First);
+            (zombie.Strikes, zombie.StrikeAim).ShouldBe(expected: (strikes, null));
+            if (step != 1199)
+            {
+                zombie.Stamina.ShouldBe(expected: 97);
+                zombie.StrikeAt.ShouldBe(expected: CampSafetyTests.Root(session: session).ElapsedMilliseconds);
+            }
+        }
+
+        CampOrderTests.Defense(session: session, id: Wall(side: 1)).ShouldNotBeNull().Living.ShouldBeFalse();
+        CampOrderTests.RoundTrip(session: session);
+        Choice(session: session).ShouldBe(expected: (Person, -1, 21_100));
+
+        Wound(session: session, id: Person, health: 10);
+        long[] owned = [.. session.Inventory.CarriedBy(survivorId: Person).Select(selector: item => item.Id).Order()];
+        owned.ShouldNotBeEmpty();
+        session.Step(elapsedMilliseconds: 5000);
+        Standing(session: session).ShouldBe(expected: 21_100);
+        SurvivorsMeleeTests.Survivor(session: session, id: Person).Health.ShouldBe(expected: 2);
+        CampSafetyTests.Root(session: session).Combat.FatalHits.ShouldBeEmpty();
+        session.Step(elapsedMilliseconds: 1200);
+        RunPublication root = CampSafetyTests.Root(session: session);
+        SurvivorsMeleeTests.Survivor(session: session, id: Person).Health.ShouldBe(expected: 0);
+        DamageHit hit = root.Combat.FatalHits.ShouldHaveSingleItem();
+        (hit.SourceId, hit.TargetId, hit.SourceKind).ShouldBe(expected: (First, Person, DamageSourceKind.Survivor));
+        LootDeath death = root.Loot.Deaths.Values.ShouldHaveSingleItem();
+        session.Inventory.CarriedBy(survivorId: Person).ShouldBeEmpty();
+        session.Inventory.Items.Where(predicate: item => session.Inventory.PathTo(itemId: item.Id)?.Root
+                is CorpseEquipment corpse && CampSafetyTests.Same(left: corpse.CorpseId, right: death.CorpseId))
+                .Select(selector: item => item.Id).Order().ShouldBe(expected: owned);
+        CampOrderTests.RoundTrip(session: session);
+    }
+
+    /// <summary>
+    /// A weapon of a brute acts with its factor on people and structures alike and wears once per strike. Two weapons
+    /// strike in the same step.
+    /// </summary>
+    [Theory]
+    [InlineData("IT-05", null, "35.1")]
+    [InlineData("IT-03", "IT-04", "37.8")]
+    public void Strike_Weapon_UsesFactorAndWears(string right, string? left, string damage)
+    {
+        decimal lost = decimal.Parse(s: damage, provider: CultureInfo.InvariantCulture);
+        foreach (bool wall in new[] { true, false })
+        {
+            FoundationSession session = Field(person: wall ? -30_000 : 27_000);
+            string brute = ZombieArchetypeTests.Zombie(session: session, archetype: "brute", x: Local(at: 28_100));
+            InventoryItem[] hands = [.. new[] { ("right-hand", right), ("left-hand", left) }
+                    .Where(predicate: hand => hand.Item2 is not null).Select(selector: hand =>
+                            SurvivorsMeleeTests.Equip(session: session, id: hand.Item2.ShouldNotBeNull(),
+                                    slot: hand.Item1, owner: brute))];
+            if (wall)
+            {
+                Build(session: session, defenses: [Built(side: 1)]);
+            }
+
+            session.Step(elapsedMilliseconds: 16);
+            (wall ? Health(session: session, id: Wall(side: 1)) + 750
+                    : SurvivorsMeleeTests.Survivor(session: session, id: Person).Health + 900)
+                    .ShouldBe(expected: 1000 - lost);
+            foreach (InventoryItem hand in hands)
+            {
+                session.Inventory.Find(itemId: hand.Id)?.Condition.ShouldBe(expected: hand.Condition - 1);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A structure has no armor and a person has. With hands that hold only an empty bow a zombie strikes with its
+    /// fists.
+    /// </summary>
+    [Fact]
+    public void Strike_EmptyBow_UsesFists()
+    {
+        FoundationSession session = Field(person: 27_000);
+        Zombie(session: session, at: 28_100);
+        InventoryItem bow = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "right-hand",
+                owner: First);
+        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-19", slot: "body-armor", owner: Person);
+        session.Step(elapsedMilliseconds: 16);
+        decimal left = SurvivorsMeleeTests.Survivor(session: session, id: Person).Health;
+        left.ShouldBe(expected: 100 - 8 * (1 - session.Definitions.Combat.ArmorByItem["IT-19"].Reduction));
+        left.ShouldBeGreaterThan(expected: 92);
+        session.Inventory.Find(itemId: bow.Id)?.Condition.ShouldBe(expected: bow.Condition);
+        Place(session: session, id: Person, at: -30_000);
+        Build(session: session, defenses: [Built(side: 1)]);
+        session.Step(elapsedMilliseconds: 1200);
+        Health(session: session, id: Wall(side: 1)).ShouldBe(expected: 242);
+    }
+
+    /// <summary>The box of the main building counts for the reach: 1,350 is in contact and 1,351 is not yet.</summary>
+    [Theory]
+    [InlineData(1350, 8)]
+    [InlineData(-1350, 8)]
+    [InlineData(100, 8)]
+    [InlineData(1351, 0)]
+    public void Strike_MainBuilding_LosesHealth(int at, int damage)
+    {
+        FoundationSession session = Field();
+        Zombie(session: session, at: at);
+        session.Step(elapsedMilliseconds: 0);
+        decimal before = Health(session: session, id: RunCampSites.MainId);
+        CampBundle struck = Acted(session: session);
+        RunCampSites.DefenseOf(world: struck.World, id: RunCampSites.MainId).ShouldNotBeNull().Health
+                .ShouldBe(expected: before - damage);
+        session.Step(elapsedMilliseconds: 16);
+        Health(session: session, id: RunCampSites.MainId).ShouldBe(expected: before - 8);
+    }
+
     private const string First = "zombie-000001";
     private const string Tower = "right.tower.1";
     private const string Person = "survivor-01";
@@ -602,6 +735,25 @@ public sealed class ZombieTargetTests
     {
         ZombieArchetypeTests.Zombie(session: session, archetype: "shambler", x: Local(at: at)).ShouldBe(
                 expected: First);
+    }
+
+    private static decimal Health(FoundationSession session, string id)
+    {
+        return CampOrderTests.Defense(session: session, id: id).ShouldNotBeNull().Health;
+    }
+
+    private static void Wound(FoundationSession session, string id, decimal health)
+    {
+        CampOrderTests.Seed(session: session, edit: root =>
+                CampSafetyTests.Survivor(root: root, id: id)["Health"] = health);
+    }
+
+    /// <summary>Lets the zombies of the committed root strike where they stand, without a published step.</summary>
+    private static CampBundle Acted(FoundationSession session)
+    {
+        RunPublication root = CampSafetyTests.Root(session: session);
+        return ZombieStrikes.Act(root: root, interval: new CampInterval(previous: root.ElapsedMilliseconds - 1,
+                now: root.ElapsedMilliseconds, definitions: root.Definitions, campaign: root.Campaign));
     }
 
     /// <summary>Gives a run with one zombie and one person that has its first choice.</summary>
