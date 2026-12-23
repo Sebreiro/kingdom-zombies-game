@@ -11,6 +11,7 @@ using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Campaign.Discovery;
+using KingdomZombies.Core.Campaign.Outcome;
 using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Projections;
@@ -356,6 +357,10 @@ public sealed class CampaignWireTests
     {
         RunPublication open = Root(session: CampaignRootTests.Authored());
         CheckOutcome(root: open, text: "null", defeated: false, shown: false);
+        CampaignOutcome lost = CampVictoryTests.Won(at: 0) with { DefeatAt = 7, DefeatDay = 1, NoSurvivors = true };
+        CheckOutcome(root: With(root: open, campaign: open.Campaign.WithOutcome(outcome: lost)), text: Text(at: 0,
+                dismissed: false, defeat: "7,\"DefeatDay\":1,\"MainDestroyed\":false,\"NoSurvivors\":true"),
+                defeated: true, shown: false);
 
         var room = new SurvivorsPublicationTests.Room(read: CampCoherenceTests.Packaged);
         FoundationSession host = SurvivorsPublicationTests.Session(coordinator: room.Host);
