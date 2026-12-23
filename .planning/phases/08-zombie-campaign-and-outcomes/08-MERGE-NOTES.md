@@ -7,15 +7,17 @@ This page tells what the merge of `origin/dev` (`ef7ca704`) into the phase branc
 | `b467f4b4` | Merge commit, parents `20dca37d` and `ef7ca704` |
 | `62758ee9` | New hashes of the bound sources, last step of the hash chain |
 
+The later merge of pull request #38 has its own section, [number 10](#10-merge-of-dev-with-pull-request-38). It also corrects what is out of date above it.
+
 Short names of paths: `core/` is `src/godot-game/core/`, `F/` is `src/godot-game/game/foundation/`, `V/` is `src/godot-game/tests/verification/`, `S/` is `src/godot-game/tests/scenarios/`, `T/` is `src/godot-game/tools/`.
 
 ## 1. Facts for every plan
 
 - #36 is in the branch. Every sentence of a plan that begins with "if #36 has landed" is now true. Every sentence that begins with "if #36 has not landed" can go, and so can the step "fetch and merge #36".
 - The protocol number is 5 and 4 is refused. The discovery text is `KZ5?`. No later plan raises the number.
-- Section 17.5 belongs to #36 and 17.7 to this phase. 17.6 is free.
+- Section 17.5 belongs to #36, 17.6 to #38 and 17.7 to this phase.
 - Arrows fall. Nobody shoots along the ground any more.
-- `FoundationWorldInput` and `FoundationEquipmentProjection` are full. A plan that wants to add a method there must put it into another type.
+- `FoundationWorldInput` is full. A plan that wants to add a method there must put it into another type. `FoundationEquipmentProjection` has one free method since the merge of #38.
 - `FoundationRoot.PollKeys` does not exist any more.
 - Escape in a run opens the in-run menu. It never leaves the run.
 
@@ -356,3 +358,193 @@ night-corpses 20 61569776c8d94a37ee841dbd0d201968520991d90267893746cf296a90214c5
 | Five rules of the zombie rows and corpses, each broken once | A test failed each time. The code is restored |
 | 13 content cases on `62758ee9` | Open. All 13 programs passed, but the runner refused the run, because this page was written while it ran. It has to run again |
 | `survivors.headless`, `camp.headless`, `camp.headless.lan` | Open. Another session used the computer for window tests |
+
+## 10. Merge of `dev` with pull request #38
+
+The merge of `origin/dev` (`8c05fd5b`) brought the inventory task #38. What it did is in its [summary](../../quick/261222-i0x-redesign-inventory-ui-with-a-modern-tark/261222-i0x-SUMMARY.md) and in section 17.6 of the [specification](../../../specs/0.1/initial-spec.md). Sections 1 to 9 describe the older merge. Where they differ from this section, this section is right.
+
+| Commit | Content |
+| --- | --- |
+| `05035722` | Merge commit, parents `22627f5a` and `8c05fd5b` |
+| `ee0452d8` | New hashes of the bound sources, last step of the hash chain |
+| `b425e6ae` | Repair of an error at the exit of the game, see below |
+| `b8f8cac5` | Shorter test argument from 08-23, so that `basic.pure` accepts the name |
+
+#38 changed nothing under `core/`, no wire format and no text row.
+
+### 10.1 Conflicts and repairs
+
+| File | Solution |
+| --- | --- |
+| `.planning/STATE.md` | The position of this phase stays. The activity line and the task row of #38 stand beside ours |
+| `specs/0.1/initial-spec.md` | 17.6 (#38) stands before 17.7 (this phase), both whole |
+| `F/inventory/InventoryPaneTarget.cs` | The names, the layer and the colour of #38, and our place for zombie corpses from `HostileRows.Place` |
+
+Four things merged without a text conflict and were still wrong:
+
+| What | Repair |
+| --- | --- |
+| `FoundationEquipmentProjection` had 21 methods | The zombie part is now in `F/inventory/EquipmentProjectionZombies.cs` (`Read(world, collection)`) |
+| `FoundationSpectatorPanel` had 16 fields | The code that hides the card and keeps the focus is now in `F/hud/SpectatorCardCover.cs` (`Reveal(card, spectating, covered)`). `Covered` is still a property of the panel. The first version asked the card for its viewport and failed at the exit of the game, because the card leaves the tree before the scene root. It asks the root now (`b425e6ae`) |
+| `sourceSha256` in `schema/fields-foundation.json` and `schema/fields-items-combat.json` named an older text of the specification | Set to the merged specification. `dev` at `8c05fd5b` has this fault too: its two files do not hold the hash of its own specification. #40 reports that the two content cases fail there. They were not run on `dev` for this page |
+| Generated content | Version of `dev` taken, then the whole hash chain again |
+
+### 10.2 Facts for every client plan
+
+- **One look.** The screens inside a run use the style "Last camp" from `F/style/`: rusted steel, tape, an orange accent. 17.6 names the inventory, the camp window, the construction site panel, the HUD and the spectator panel. The start menu, the lobby and the in-run menu keep the old look. 17.6 does not name the campaign surfaces. Recommendation: they are screens inside a run, so they take the new look.
+- **Theme.** `new FoundationInventoryArt(gateway).Theme` gives it; dispose the art object. A plan that loads `InspectionTheme.tres` for a surface gets old buttons on new steel.
+- **Colours** come from `StylePalette`: `Panel`, `PanelLine`, `Text`, `TextQuiet`, `TextDisabled`, `WarningTint`, `Accent`, `Good`, `Bad`, `Health`, `Stamina`, `Load`, `BackdropCentre`, `BackdropEdge`.
+- **Theme variations:** `AccentButton`, `CurrentButton`, `SelectedButton`, `TabButton`, `QuietLabel`, `Heading`.
+- **Decoration:** `StyleDecor` (`AddSteel`, `AddTape`, `AddHazard`, `AddBackdrop`, `TapeButton`, static `Notice`) and `StylePainter` (call it only inside `Draw`). The drawings are in `game/assets/ui/camp/last-camp.svg`, made by `T/interface-art/generate.cjs`.
+- **`FoundationCampLayout.Surface`** draws steel now, with a blood mark from 400 px width on. `Heading` needs a label that is already in the tree. `Flow` takes an optional `gap`. `Bounds` still returns (24, 112, 1232, 528), but the inventory and the camp window do not use it any more.
+- **The inventory and the camp window fill the whole screen.** They have a dark backdrop and z 50. The site panel stays at (808, 112, 448, 528).
+- **`HudPaneCover`** changes the HUD while one of the two is open. The HUD goes from z 15 to z 51. Health, stamina and load move to the top row, and the clock moves to the bottom row. The action row, rest, money, load text, load effects and the movement notice are hidden. `Hint` and `Roster` become transparent, but stay `Visible`.
+- **Layers now:** HUD 15, target marker and aim cross under 50, panels 50, covered HUD 51, notices 52, control transfer 53, card 56, in-run menu 57, damage tint 58, defeat screen 59.
+- **A new item ID** needs a row in `InventoryItemLabels`. This phase adds no item, so nothing is missing.
+- **Names of nearby inventories** come from `InventoryTargetLabels`: "Camp stash", "Survivor 7", "Corpse 1", "Loot pile 1". A zombie corpse is a "Corpse".
+
+### 10.3 Places on the screen at 1280×720
+
+The source is `InventoryScreenFrames`, a pure record. It gives other values for other window sizes.
+
+| Part of the inventory and the camp window | Place |
+| --- | --- |
+| Top row: tabs or title, health, stamina, load, Close | y 16 to 50, x 24 to 1256 |
+| Hazard line | y 56 to 62 |
+| Panels | y 68 to 644. Equipment x 24 to 396, carried x 408 to 780 (to 1256 without a third panel), stash or nearby x 792 to 1256 |
+| Panel headings | y 80 to 104 |
+| Content of a camp tab | y 112 to 592 |
+| Bottom row: quick slots, key hints, clock | y 652 to 702. Clock (966, 662, 290, 24) |
+| Storage cell | 44 px |
+
+The HUD without a full screen kept its places: vitals from (24, 24), clock (636, 8, 290, 24), hint (636, 36, 290, 97), roster from (936, 4), action row (24, 648, 1232, 48).
+
+### 10.4 Sizes near a limit
+
+Counted like section 4.
+
+| Type | Lines / methods / fields now | Before |
+| --- | --- | --- |
+| `FoundationCampWindow` | 497 / 18 / 15. Three lines are free | 483 / 18 / 15 |
+| `CampPeopleTab` | 499 / 19 / 13. One line is free | 494 / 19 / 13 |
+| `FoundationInventoryWorkspace` | 475 / 20 / 13 | 471 / 20 / 14 |
+| `InventoryPanePointer` | 308 / 11 / 15, fields full | 298 / 11 / 13 |
+| `FoundationSpectatorPanel` | 330 / 18 / 15, fields full | 358 / 19 / 15 |
+| `FoundationEquipmentProjection` | 270 / 19 / 0. One method is free | 270 / 20 / 0 |
+| `HudRunScene` | 324 / 19 / 11. One method is free | 245 / 13 / 10 |
+| `FoundationHudState` | 231 / 14 / 0 | 218 / 13 / 0 |
+| `HudPaneVitals` | 144 / 5 / 12 | 137 / 5 / 12 |
+| `HudPaneActions` | 225 / 8 / 11 | 205 / 7 / 10 |
+| `HudPaneCover` | 277 / 13 / 13 | new |
+| `CampTabLayer` | 240 / 11 / 13 | 216 / 10 / 11 |
+| `InventoryPaneStorage` | 355 / 15 / 8 | 269 / 10 / 6 |
+
+### 10.5 What no longer fits in the open plans
+
+The plans were searched for the changed files, names, places and colours. They were not read line by line.
+
+#### Contract 08-UI-SPEC
+
+1. The theme and colour tables name `InspectionTheme.tres`, `#18252B`, `#35433F`, `#F0C46A` and `#F4F2E8`. The HUD and the panels beside the new surfaces do not use them any more. See the recommendation in 10.2. The yellow of player 1 is a map colour and can stay.
+2. The table of screen bands: the row "Panels: inventory, camp" at (24, 112, 1232, 528) is wrong. "Panels end y 640" and "panel header ends y 160" are wrong too.
+3. "The strip shows under every panel" does not hold. The strip has the layer of the HUD, so the backdrop of a full screen lies over it. If it goes above, its first 2 px (y 700 to 702) meet the quick slots. Recommendation: the strip is hidden or covered while the inventory or the camp window is open, and stays with the site panel. UA-1 and UA-2 give "visible under panels" as a reason, so this needs a decision.
+4. "Map: same frame as the camp window" does not hold. Recommendation: the map keeps (24, 112, 1232, 528). Then the HUD around it stays as it is, and `HudPaneCover` needs no change.
+5. The victory card (y 160 to 376) lies over the middle of the full-screen panels. It is still clear of the tabs, Close and the vitals (y 16 to 50).
+6. The notice slot (24, 76, 580, 36) lies over the top of the full-screen panels and their headings.
+7. The remark that the roster can lie under a panel header holds only for the map and the site panel.
+
+#### 08-13
+
+1. `FoundationEquipmentProjection` is not full any more: 270 / 19 / 0. It has two calls of `RigBodies.For`, not three, in the lines 133 and 157 (before: 111, 135 and 155).
+2. The third call is in `EquipmentProjectionZombies.cs`, line 23. This file must join the file list and the key links.
+
+#### 08-24
+
+1. The same type has one free method.
+2. The acceptance check for `HostileRows.Read(` must name `EquipmentProjectionZombies.cs`. The check for `"Impacts"` still gives the same three files.
+3. `S/camp-solo.cjs` lines 2045 to 2062 are now 2052 to 2069.
+
+#### 08-27
+
+This plan meets #38 the most.
+
+1. "No other class changes the visibility of these children today" is wrong. `HudPaneCover` hides and shows `RestState`, `CarriedMoney`, `CarriedLoad`, `LoadModifiers`, `MovementNotice`, the action row and a new child `Load`. `ShowsPart` must not show `Load` in the ordinary HUD, and must not undo the covered layout.
+2. `HudPaneCover` reads the place of the clock once, when the HUD is built, and puts the clock back there. A clock plate that grows must change this stored place too. In the covered layout the clock has one line of 24 px in the bottom row, with the key hints 16 px to its left, so a second line needs a rule there.
+3. `Hint` is placed in `HudRunScene.DressHint`, once. The new top must be set there or after it.
+4. The clock for a spectator needs `HudPaneCover.Restore` or `Follow` in the new branch of `Observe`. Today only the ordinary path calls `Follow`.
+5. The table of sizes is out of date, see 10.4. `FoundationHudState` ends with 16 methods, not 15. "`HudRunScene` has at most 14 methods and 10 fields" must become 20 and 11. `Observe` uses about 40 of 60 lines and `Build` about 25.
+6. The judges of the old window drivers read `RunHud/ClockBackplate/Clock` in the bottom row now (`bandsKept`). The path is the same.
+
+#### 08-28
+
+1. `MapWindow` of 08-09 loads `InspectionTheme.tres` and calls `Surface`. The result is a mix of both looks. Give it the theme of `FoundationInventoryArt`.
+2. The strip "shows for spectators and under panels": see points 3 and 4 of the contract.
+3. `CampPeopleTab` is still a model for a header that stays while the body scrolls. `InventoryPaneScroll` is a second one.
+
+#### 08-29
+
+1. `FoundationCampWindow` has 497 lines. The check "at most 485 lines" must become 498. The one changed line fits. There is no room for more.
+2. `CampNotice` gets its look from `StyleDecor.Notice(gateway, label, theme)`. The notice of the rally should call it too.
+3. "Secondary fill with accent edge" and the warning colour should come from `StylePalette`.
+4. The prompt is hidden under every panel, so the new full screens change nothing for it.
+
+#### 08-30
+
+1. "`FoundationInventoryWorkspace` 471 / 20 / 14" is now 475 / 20 / 13. The limit of 490 lines in the plan still holds. `Input` is unchanged, and so are `PointerMove`, `PointerRelease`, `PaintSlots` and the reason `Outside`.
+2. `InventoryPanePointer` has no free field. The plan needs none.
+3. The code that hides the spectator card is in `SpectatorCardCover`. A view that is reset while the game exits must read the focus from the root, not from its own node. `basic.headless` finds such an error.
+4. The cover of the defeat screen (`#18252B` at 88 %) should use `StylePalette.BackdropEdge` or `StyleDecor.AddBackdrop`.
+5. Card and screen are built with `Surface`, `Heading` and `ButtonAt`. With the new theme their texts and buttons have other widths, so measure them again.
+
+#### 08-34 to 08-37
+
+- `impact.campaign` should also name `src/godot-game/game/assets/ui/camp/` and `src/godot-game/tools/interface-art/`, as the areas `camp`, `survivors` and `foundation` do since #38. No other meeting: these rows have no window.
+
+#### 08-38 and 08-39
+
+1. "If the inventory task is in it, check the slots, item cells and panels that the judges name" is now a fact. `S/survivors-rendered.cjs` exports `bandsKept`, `vitalsKept`, `settledView` and `inTooltip`. `S/camp-solo.cjs` exports `actionRowUncovered`, `campHeader` and `clamped`. Use them.
+2. `uncovered(draw)`: with a full screen open, the action row must be hidden and the vitals must be in the top row. A judge that asks for a free action row in every picture is wrong. The sample for the strip needs the decision from point 3 of the contract.
+3. `textLayers` in `S/survivors-rendered.cjs` lists the layers whose texts and buttons are judged. The campaign surfaces (`MapStrip`, `CampaignMap`, `RallyPanel`, `OutcomeCard`, `DefeatScreen`) are not in it. Without them `settledView` does not look at the new controls.
+4. The drawn text of the tabs and of tape headings is in capitals (`STASH`, `PEOPLE`). Tooltip and accessibility name are written normally.
+5. `cardAbove`: a bag window can lie anywhere between y 68 and 644.
+6. `rosterFits`: the roster is transparent under a full screen, but the draw record still lists it as visible.
+7. Line numbers. `S/camp-solo.cjs`: `withdrawMoney` 394, `restStepTo` 438, `order` 1017, `structureAttack` 1058, `peopleCase` 1231, `nightCase` 1979. `S/survivors-rendered.cjs`: `open` 245, `escapeOrder` 436, `menu` 460. `S/survivors-solo.cjs`: `combat` 294. `S/camp-drivers.test.cjs`: 812 is now 1038, 1057 is 1283, 1257 is 1483, 1661 is 1887.
+
+#### 08-41
+
+1. "For example #38" and the list of what comes later: #38 is merged here. This plan merges only what `dev` got after `8c05fd5b`. The next known one is #40.
+2. "17.6 is free for the next one from `dev`" is wrong. 17.5 is #36, 17.6 is #38, 17.7 is this phase. The next free number is 17.8.
+3. Task 2 sets both `sourceSha256` values again. That is right, because #38 did not do it on `dev`. After #40 look at them again.
+
+#### No change found
+
+08-25, 08-26, 08-31, 08-32, 08-33, 08-40, 08-42.
+
+### 10.6 Open points
+
+None of them was decided here.
+
+| Point | Recommendation |
+| --- | --- |
+| Do the campaign surfaces take the look of 17.6? | Yes, with the theme and the palette of `F/style/` |
+| Does the strip show while a full screen is open? | No. The expanded map and the strip show again when it closes |
+| Does the expanded map become a full screen too? | No. It keeps its frame, so the HUD around it stays |
+| `presentation.json` of `dev` still lists the old font sizes (16, 20, 24, 32) and colours | A matter of `dev`. No case fails because of it. Not repaired here |
+
+### 10.7 Checks of this merge
+
+| Check | Commit | Result |
+| --- | --- | --- |
+| `check.cjs --pr` | `b8f8cac5` | 4 of 4 passed: strict build, repository, pure (2,019 tests), headless |
+| Strict build and `basic.repository` alone | `ee0452d8` | Passed |
+| 46 test classes of everything the merge touched, Debug | `ee0452d8` | 728 passed, none failed |
+| The classes of the two repairs (`ZombieRetreatTests`, `SurvivorsUiStateTests`, `CampaignHudTests`) | `b8f8cac5` | 73 passed |
+| `asset-bindings.cjs --check` | `b8f8cac5` | Passed, 180 bindings |
+| 13 content cases, with `data.foundation` and `data.items-combat` | `ee0452d8` | 13 of 13 passed. The later commits change no content |
+| `CampaignCostTests`, short and long form | `b8f8cac5` | 41 passed in both. All 23 digests equal the list of [08-23-SUMMARY.md](08-23-SUMMARY.md) with the two new values of [08-11-SUMMARY.md](08-11-SUMMARY.md) |
+| Self-tests of all drivers, the catalog, the runner and the drawing generator | `b8f8cac5` | 687 passed. Two tests of the runner need `KZ_GODOT`; they failed without it and passed in a second run with it |
+| `survivors.headless.inventory`, `survivors.headless.lifecycle`, `camp.headless.sales`, `camp.headless.lan.spectator` | `b8f8cac5` | 4 of 4 passed |
+
+The first push (`ee0452d8`) failed on the hosted machines: `basic.pure` because of the long test name from 08-23, and `basic.headless` because of the error at the exit. `b425e6ae` and `b8f8cac5` repair both.
+
+Not checked: every row with a game window, so nobody has looked at the merged screens yet, and the map window with its two looks was only opened without a window. The other rows of `survivors.headless`, `camp.headless` and `camp.headless.lan` did not run either.
