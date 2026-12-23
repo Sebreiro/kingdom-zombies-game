@@ -102,7 +102,7 @@ internal sealed class SessionAuthority
         {
             RunPublication root = Publication;
             (string survivorId, long generation, long deathGeneration)? control = RunProjections.Control(
-                    root: Active ? root : null, identity: identity);
+                    root: Open ? root : null, identity: identity);
             if (control is not { generation: > 0 } lease || lease.generation != key.epoch
                     || !StringComparer.Ordinal.Equals(x: lease.survivorId, y: key.survivor))
             {
@@ -179,6 +179,13 @@ internal sealed class SessionAuthority
             }
 
             RunPublication current = Publication;
+            if (current.Campaign.Ended)
+            {
+                return [.. requests.Select(selector: request => new SuccessionOutcome(
+                        status: SuccessionStatus.Defeated, view: RunSuccession.Read(current: current,
+                                binding: request.BindingId)))];
+            }
+
             SuccessionBatch batch = RunSuccession.Prepare(current: current, requests: requests,
                     acknowledgments: RespawnReceipts);
             bool published = ReferenceEquals(objA: current.Succession, objB: batch.State)
@@ -200,7 +207,7 @@ internal sealed class SessionAuthority
                 Hostile = true,
                 PositionSubunitsExact = position,
             };
-            if (!Active || position < -RunWorld.TravelLimitSubunits || position > RunWorld.TravelLimitSubunits
+            if (!Open || position < -RunWorld.TravelLimitSubunits || position > RunWorld.TravelLimitSubunits
                     || facing is not (-1 or 1)
                     || health <= 0 || health > ActorProfile.Of(definitions: current.Definitions, survivor: hostile)
                             .MaximumHealth
@@ -232,7 +239,7 @@ internal sealed class SessionAuthority
             RunPublication current = Publication;
             RunSurvivor? survivor = current.Population.Survivors.FirstOrDefault(predicate: item =>
                     StringComparer.Ordinal.Equals(x: item.Id, y: survivorId));
-            if (!Active || survivor is null || survivor.Health <= 0)
+            if (!Open || survivor is null || survivor.Health <= 0)
             {
                 return false;
             }
@@ -274,7 +281,7 @@ internal sealed class SessionAuthority
     {
         lock (Gate)
         {
-            return Active && candidate is not null && _owner.Revisions.TryPublish(
+            return Open && candidate is not null && _owner.Revisions.TryPublish(
                     participants: _owner.Snapshot.Participants, world: candidate);
         }
     }
@@ -289,6 +296,9 @@ internal sealed class SessionAuthority
             ref _owner.RespawnReceipts;
     private RunPublication Publication => _owner.Publication;
     private bool Active => _owner.Active;
+
+    /// <summary>Is true while the session is active and the run has not ended.</summary>
+    private bool Open => _owner.Active && !_owner.Publication.Campaign.Ended;
 
     private FoundationParticipantState? ReadyActor(RunPublication current, string bindingId)
     {

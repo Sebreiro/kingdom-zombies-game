@@ -54,7 +54,7 @@ internal sealed class SessionCommands
             RunPublication current = Publication;
             RunSurvivor? attacker = current.Population.Survivors.FirstOrDefault(predicate: survivor =>
                     StringComparer.Ordinal.Equals(x: survivor.Id, y: survivorId));
-            if (!Active || attacker is not { Health: > 0 } || current.Population.Leases.Any(predicate: lease =>
+            if (!Open || attacker is not { Health: > 0 } || current.Population.Leases.Any(predicate: lease =>
                     StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: survivorId)))
             {
                 return new CombatOutcome(status: CombatStatus.AccessLost);
@@ -212,7 +212,7 @@ internal sealed class SessionCommands
         lock (Gate)
         {
             change = null;
-            if (!Active)
+            if (!Open)
             {
                 return false;
             }
@@ -227,10 +227,12 @@ internal sealed class SessionCommands
         }
     }
 
-    /// <summary>Gets the living control of an authenticated controller, or null when it is gone.</summary>
+    /// <summary>
+    /// Gets the living control of an authenticated controller, or null when it is gone or the run has ended.
+    /// </summary>
     internal ControlLease? CurrentControl(RunPublication current, ItemActionController controller)
     {
-        return Active && StringComparer.Ordinal.Equals(x: current.Snapshot.SessionId, y: controller.SessionId)
+        return Open && StringComparer.Ordinal.Equals(x: current.Snapshot.SessionId, y: controller.SessionId)
                 && current.Population.FindLivingControl(bindingId: controller.BindingId) is { } lease
                 && lease.Generation == controller.Generation
                 && RunExternalAccess.Controller(current: current, lease: lease) is not null ? lease : null;
@@ -245,7 +247,9 @@ internal sealed class SessionCommands
     private Dictionary<string, (long generation, long sequence, string kind, CampActionStatus status)> CampRequests =>
             _owner.CampRequests;
     private RunPublication Publication => _owner.Publication;
-    private bool Active => _owner.Active;
+
+    /// <summary>Is true while the session is active and the run has not ended.</summary>
+    private bool Open => _owner.Active && !_owner.Publication.Campaign.Ended;
 
     private CombatOutcome AcceptAttack(RunPublication current, RunSurvivor attacker, long generation,
             long sequence, CombatAim? aim)
@@ -305,7 +309,7 @@ internal sealed class SessionCommands
             out ItemTransferChange? change, LootDropSite? drop = null)
     {
         change = null;
-        if (!Active || !ReferenceEquals(objA: current, objB: Publication)
+        if (!Open || !ReferenceEquals(objA: current, objB: Publication)
                 || ReferenceEquals(objA: candidate, objB: current.Inventory)
                 || !SessionRevisions.ValidInventory(current: current, candidate: candidate, population: population))
         {
@@ -349,7 +353,7 @@ internal sealed class SessionCommands
 
     private bool PublishCamp(RunPublication current, CampCandidate candidate, RunPopulation population)
     {
-        if (!Active || !ReferenceEquals(objA: current, objB: Publication))
+        if (!Open || !ReferenceEquals(objA: current, objB: Publication))
         {
             return false;
         }

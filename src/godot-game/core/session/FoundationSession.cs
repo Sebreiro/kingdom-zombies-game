@@ -105,10 +105,16 @@ public sealed class FoundationSession
         return Authority.DispatchRunRespawns(session: session, requests: requests);
     }
 
-    /// <summary>Reserves a distinct participant without making its actor controllable.</summary>
+    /// <summary>
+    /// Reserves a distinct participant without making its actor controllable. Nobody can join a run that has ended.
+    /// </summary>
     public bool AddParticipant(string bindingId, string playerId, string actorId, string label)
     {
-        return Roster.AddParticipant(bindingId: bindingId, playerId: playerId, actorId: actorId, label: label);
+        lock (_gate)
+        {
+            return !_publication.Campaign.Ended && Roster.AddParticipant(bindingId: bindingId, playerId: playerId,
+                    actorId: actorId, label: label);
+        }
     }
 
     /// <summary>Enables a reserved actor after its current binding installed a baseline.</summary>
