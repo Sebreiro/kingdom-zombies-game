@@ -590,7 +590,7 @@ Include the rendered case IDs assigned to Phase 8 in the [asset handoff](phases/
 4. Warriors defend allocated sides and fall back with borders; players pay a valid side rally squad to attack its next surviving portal, with invalid/duplicate requests uncharged. Free recall, success, or an obsolete target returns survivors without teleportation, refunds, or an automatic next assault.
 5. Either main destruction or loss of all living controlled/eligible survivors defeats the camp. Final-portal destruction immediately awards victory while zombies/possessions persist and further dawn retreat stops; simultaneous first victory/defeat resolves as defeat, and an earlier victory remains recorded after a later continuation defeat.
 
-**Plans:** 18/43 plans executed in 20 waves ([outline](phases/08-zombie-campaign-and-outcomes/08-PLAN-OUTLINE.md)); plan check in two rounds on 2026-12-22
+**Plans:** 19/43 plans executed in 20 waves ([outline](phases/08-zombie-campaign-and-outcomes/08-PLAN-OUTLINE.md)); plan check in two rounds on 2026-12-22
 
 Plans:
 **Wave 1**
@@ -626,7 +626,7 @@ Plans:
 - [x] 08-17-PLAN.md — Defenders and retaliation: Real damage only, two silent seconds, 30 s cooldown, stage at the hit
 - [x] 08-18-PLAN.md — Zombie melee: Structure hits and wear
 - [x] 08-19-PLAN.md — Rally: send: Action kinds, statuses and activities in all lists
-- [ ] 08-20-PLAN.md — Outcomes: Both defeat causes, victory, defeat before victory
+- [x] 08-20-PLAN.md — Outcomes: Both defeat causes, victory, defeat before victory
 
 **Wave 8** *(blocked on Wave 7 completion)*
 - [ ] 08-21-PLAN.md — Bows, refill and spit: Zombie bows through the shared attack
@@ -803,7 +803,7 @@ Execution order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11
 | 5. CI and repeatable game testing | 4/4 | Complete | 2026-11-24 |
 | 6. Survivors, inventory, and combat | 26/26 | Complete    | 2026-11-30 |
 | 7. Camp economy and development | 32/32 | Complete | 2026-12-07 |
-| 8. Zombie campaign and outcomes | 18/43 | In progress | - |
+| 8. Zombie campaign and outcomes | 19/43 | In progress | - |
 | 9. Persistence and complete player experience | 0/TBD | Not started | - |
 | 10. Release validation and balancing | 0/TBD | Not started | - |
 | 11. Nightly full regression testing | 0/TBD | Not started | - |
