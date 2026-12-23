@@ -31,7 +31,6 @@ internal static class CampaignChecks
     internal const int PortalCount = 6;
     internal const decimal MaximumPortalHealth = 1_000_000;
     internal const int MaximumWaves = 256;
-    internal const int MaximumWaveCount = 1000;
     internal const long MaximumWaveMilliseconds = 600_000;
     internal const int MaximumSpans = 64;
 
@@ -142,7 +141,7 @@ internal static class CampaignChecks
     private static bool ValidInputs(WaveInputs inputs)
     {
         return inputs.Stage is >= 0 and <= ProgressionReader.MaximumStages
-                && inputs.Count is >= 1 and <= MaximumWaveCount
+                && inputs.Count is >= 1 and <= ProgressionReader.MaximumWaveCount
                 && inputs.WindowMs is >= 1 and <= MaximumWaveMilliseconds && RunCamp.ValidId(id: inputs.Quality)
                 && inputs.Weights.Length == ProgressionReader.ArchetypeIds.Length
                 && inputs.Weights.All(predicate: weight => weight is >= 0 and <= 100) && inputs.Weights.Sum() == 100;

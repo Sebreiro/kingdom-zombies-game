@@ -15,6 +15,9 @@ internal static class ProgressionReader
 {
     internal const int MaximumStages = 100;
 
+    /// <summary>The most zombies that one wave of a table and of a restored run can have.</summary>
+    internal const int MaximumWaveCount = 1000;
+
     /// <summary>The archetypes in the order of every weight list.</summary>
     internal static ImmutableArray<string> ArchetypeIds { get; } =
             ["shambler", "runner", "brute", "armored", "spitter", "archer", "bloater"];
@@ -75,6 +78,15 @@ internal static class ProgressionReader
         Words(parent: parent, rules: [(field, Source)]);
     }
 
+    /// <summary>Reads the number of zombies in one wave.</summary>
+    internal static int ReadCount(JsonElement parent, string field)
+    {
+        int count = Whole(parent: parent, field: field, minimum: 1, maximum: MaximumCount);
+        return count <= MaximumWaveCount ? count : throw Refuse(parent: parent, field: field,
+                reason: FormattableString.Invariant(formattable: $"must be at most {MaximumWaveCount}, ")
+                        + "the largest wave that a saved run can hold");
+    }
+
     private const string Source = "nearest-surviving-portal-of-each-side";
     private const string NoLivingLimit = "living zombies have no limit";
 
@@ -112,8 +124,8 @@ internal static class ProgressionReader
 
         CheckDays(row: row, firstDay: firstDay, lastDay: firstDay + intervalDays - 1, last: last);
         return new StageSettings(index: index,
-                regular: Whole(parent: row, field: "regularPerPortal", minimum: 1, maximum: MaximumCount),
-                retaliation: Whole(parent: row, field: "retaliationPerPortal", minimum: 1, maximum: MaximumCount),
+                regular: ReadCount(parent: row, field: "regularPerPortal"),
+                retaliation: ReadCount(parent: row, field: "retaliationPerPortal"),
                 quality: quality,
                 weights: WeightTable.Read(parent: row, field: "variantWeights", count: ArchetypeIds.Length));
     }

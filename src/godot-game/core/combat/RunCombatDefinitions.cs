@@ -5,6 +5,9 @@ namespace KingdomZombies.Core.Combat;
 /// <summary>Contains the validated rules for attacks, arrows and wearable protection.</summary>
 internal sealed class RunCombatDefinitions
 {
+    /// <summary>The highest damage of one hit that a table can give and a restored run can hold.</summary>
+    internal const int MaximumDamage = 10000;
+
     internal RunCombatDefinitions(AttackDefinition fists, ImmutableDictionary<string, AttackDefinition> weapons,
             ImmutableDictionary<string, ArmorDefinition> armorByItem, ProjectileDefinition arrow,
             BowDrawDefinition draw, decimal armorCap, decimal meleeWear, decimal bowWear)

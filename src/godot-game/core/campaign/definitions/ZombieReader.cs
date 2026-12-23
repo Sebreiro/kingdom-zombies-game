@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using static KingdomZombies.Core.Campaign.Definitions.CampaignFields;
 
@@ -14,9 +15,10 @@ internal static class ZombieReader
     internal const int MaximumHealth = 1000000;
 
     internal static ZombieSettings ReadZombies(JsonElement root, ImmutableDictionary<string, ItemDefinition> items,
-            SpitSettings spit)
+            RunCombatDefinitions combat, SpitSettings spit)
     {
-        ImmutableArray<ArchetypeSettings> archetypes = ReadArchetypes(root: root);
+        ImmutableArray<ArchetypeSettings> archetypes = ReadArchetypes(root: root,
+                strongest: combat.Weapons.Values.Max(selector: weapon => weapon.Damage));
         _ = Section(parent: root, field: "bloater", read: CheckBloater);
         long threat = Section(parent: root, field: "targeting", read: ReadTargeting);
         return Section(parent: root, field: "common", read: common =>
@@ -39,7 +41,7 @@ internal static class ZombieReader
     private static readonly ImmutableArray<string> _bodies =
             ["CH-02", "CH-03", "CH-04", "CH-05", "CH-06", "CH-07", "CH-08"];
 
-    private static ImmutableArray<ArchetypeSettings> ReadArchetypes(JsonElement root)
+    private static ImmutableArray<ArchetypeSettings> ReadArchetypes(JsonElement root, decimal strongest)
     {
         ImmutableArray<JsonElement> rows = Rows(parent: root, field: "archetypes");
         ImmutableArray<string> ids = ProgressionReader.ArchetypeIds;
@@ -51,7 +53,7 @@ internal static class ZombieReader
 
         ImmutableArray<ArchetypeSettings> archetypes = [.. rows.Select(selector: (row, index) => Within(
                 prefix: "archetypes." + index.ToString(provider: CultureInfo.InvariantCulture),
-                read: () => ReadArchetype(row: row, id: ids[index])))];
+                read: () => ReadArchetype(row: row, id: ids[index], strongest: strongest)))];
         return archetypes.Select(selector: archetype => archetype.BodyId).Distinct(comparer: StringComparer.Ordinal)
                 .Count() == archetypes.Length ? archetypes : throw Refuse(field: "archetypes.bodyRef",
                         value: string.Join(separator: ", ", values: archetypes.Select(
@@ -59,7 +61,7 @@ internal static class ZombieReader
                         reason: "must be a different body in each row");
     }
 
-    private static ArchetypeSettings ReadArchetype(JsonElement row, string id)
+    private static ArchetypeSettings ReadArchetype(JsonElement row, string id, decimal strongest)
     {
         Words(parent: row, rules: [("archetypeId", id), ("spawnAvailability", "stage-weight"),
             ("guarantee", id switch
@@ -80,7 +82,20 @@ internal static class ZombieReader
                 unarmedDamage: Exact(parent: row, field: "unarmedDamage", minimum: 0, maximum: MaximumCount),
                 unarmedInterval: Time(parent: row, field: "unarmedIntervalSeconds",
                         minimum: RunDefinitions.MinimumAttackIntervalSeconds),
-                weaponFactor: Exact(parent: row, field: "weaponDamageMultiplier", minimum: 0, maximum: 100));
+                weaponFactor: ReadFactor(row: row, strongest: strongest));
+    }
+
+    /// <summary>
+    /// A restored run refuses a hit above the highest damage, so no weapon may pass it with the factor.
+    /// </summary>
+    private static decimal ReadFactor(JsonElement row, decimal strongest)
+    {
+        decimal factor = Exact(parent: row, field: "weaponDamageMultiplier", minimum: 0, maximum: 100);
+        return strongest * factor <= RunCombatDefinitions.MaximumDamage ? factor
+                : throw Refuse(parent: row, field: "weaponDamageMultiplier", reason: "gives the strongest "
+                        + "weapon of content/config/combat.json more than " + FormattableString.Invariant(
+                                formattable: $"{RunCombatDefinitions.MaximumDamage} damage, which a saved run ")
+                        + "cannot hold");
     }
 
     private static void CheckCommon(JsonElement common, ImmutableDictionary<string, ItemDefinition> items)

@@ -147,7 +147,7 @@ internal sealed class RunDefinitions
             (int originDay, int intervalDays, int firstNight, int waves) schedule, SiteMap sites, JsonElement army)
     {
         ZombieSettings zombies = Read(path: ZombiesPath, id: "DT-12", read: read,
-                parse: root => ZombieReader.ReadZombies(root: root, items: items, spit: spit));
+                parse: root => ZombieReader.ReadZombies(root: root, items: items, combat: combat, spit: spit));
         ZombieLootSettings loot = Read(path: ZombieLootPath, id: "DT-13", read: read,
                 parse: root => ZombieLootReader.ReadLoot(root: root, items: items, combat: combat,
                         archetypes: zombies.Order));

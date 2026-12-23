@@ -540,6 +540,59 @@ public sealed class CampaignDefinitionsTests
         }
     }
 
+    /// <summary>
+    /// A saved run holds waves of at most 1000 zombies, so no table may ask for a larger one. The next wave of the
+    /// highest accepted size stays restorable.
+    /// </summary>
+    [Fact]
+    public void CampaignCounts_AboveTheSavedLimit_AreRefused()
+    {
+        const string Reason = ", value 1001, must be at most 1000, the largest wave that a saved run can hold";
+        foreach (string field in new[] { "regularPerPortal", "retaliationPerPortal" })
+        {
+            Refused(path: ProgressionPath, edit: root => Stage(root: root, index: 4)[field] = 1001,
+                    expected: "stages.4." + field + Reason);
+        }
+
+        Refused(path: PortalsPath, edit: root => Row(root: root, field: "profiles", index: 2)["defenders"] = 1001,
+                expected: "profiles.2.defenders" + Reason);
+        Load(path: PortalsPath, edit: root => Row(root: root, field: "profiles", index: 2)["defenders"] = 1000)
+                .Campaign.Portals.Profiles["left.portal.3"].Defenders.ShouldBe(expected: 1000);
+        RunDefinitions largest = Load(path: ProgressionPath, edit: root =>
+        {
+            Stage(root: root, index: 0)["regularPerPortal"] = 1000;
+            Stage(root: root, index: 0)["retaliationPerPortal"] = 1000;
+        });
+        RunPublication dusk = ReleaseQueueTests.Settle(root: ReleaseQueueTests.Restored(data: ReleaseQueueTests.Bytes(
+                root: ReleaseQueueTests.Start(at: RegularWaveTests.Dusk - 1)), definitions: largest),
+                now: RegularWaveTests.Dusk);
+        ReleaseQueueTests.Restored(data: ReleaseQueueTests.Bytes(root: dusk), definitions: largest).Campaign.Waves
+                .Select(selector: wave => wave.Inputs.Count).ShouldBe(expected: [1000, 1000]);
+    }
+
+    /// <summary>
+    /// A saved run refuses a hit above 10000, so the strongest weapon may not pass that number with the factor of any
+    /// archetype. The highest product is accepted.
+    /// </summary>
+    [Fact]
+    public void CampaignZombies_WeaponDamageAboveTheSavedLimit_IsRefused()
+    {
+        static void Strong(JsonObject root)
+        {
+            Row(root: root, field: "attacks", index: 1)["damage"] = 1000;
+        }
+
+        Edited(edits: [(CombatPath, Strong), (ZombiesPath, root =>
+                Row(root: root, field: "archetypes", index: 6)["weaponDamageMultiplier"] = 10)])
+                .Campaign.Zombies.Archetypes["bloater"].WeaponFactor.ShouldBe(expected: 10);
+        InvalidDataException error = Should.Throw<InvalidDataException>(actual: () => Edited(edits:
+                [(CombatPath, Strong), (ZombiesPath, root =>
+                        Row(root: root, field: "archetypes", index: 6)["weaponDamageMultiplier"] = 10.001)]));
+        error.Message.ShouldBe(expected: "RUN_DEFINITION_INVALID " + ZombiesPath + ": archetypes.6."
+                + "weaponDamageMultiplier, value 10.001, gives the strongest weapon of content/config/combat.json more "
+                + "than 10000 damage, which a saved run cannot hold");
+    }
+
     private const string RunPath = "content/config/run.json";
     private const string LootPath = "content/config/zombie-loot.json";
     private const string CombatPath = "content/config/combat.json";
@@ -633,6 +686,24 @@ public sealed class CampaignDefinitionsTests
         byte[] bytes = Encoding.UTF8.GetBytes(s: root.ToJsonString());
         return RunDefinitions.Load(read: (candidate, limit) => StringComparer.Ordinal.Equals(x: candidate, y: path)
                 ? bytes : ReadFixture(path: candidate, limit: limit));
+    }
+
+    /// <summary>Loads the packaged tables with edits in several of them.</summary>
+    private static RunDefinitions Edited(params (string path, Action<JsonObject> edit)[] edits)
+    {
+        return RunDefinitions.Load(read: (candidate, limit) =>
+        {
+            byte[] bytes = ReadFixture(path: candidate, limit: limit);
+            foreach ((_, Action<JsonObject> edit) in edits.Where(predicate: row => StringComparer.Ordinal.Equals(
+                    x: row.path, y: candidate)))
+            {
+                JsonObject root = JsonNode.Parse(utf8Json: bytes).ShouldNotBeNull().AsObject();
+                edit(obj: root);
+                bytes = Encoding.UTF8.GetBytes(s: root.ToJsonString());
+            }
+
+            return bytes;
+        });
     }
 
     /// <summary>

@@ -215,7 +215,8 @@ internal static class SnapshotHistoryValidation
     /// <summary>Checks an arrow's damage, times, launch, aim and a gravity that pulls down within its bound.</summary>
     private static bool ValidFlight(ProjectileArrow arrow, long now)
     {
-        return arrow.Damage is >= 0 and <= 10000 && ValidPast(time: arrow.LaunchedAt, now: now)
+        return arrow.Damage is >= 0 and <= RunCombatDefinitions.MaximumDamage
+                && ValidPast(time: arrow.LaunchedAt, now: now)
                 && arrow.ExpiresAt > now && arrow.ExpiresAt <= arrow.LaunchedAt + 600000
                 && arrow.Aim.Valid && ValidVector(vector: arrow.Position) && ValidVector(vector: arrow.Velocity)
                 && arrow.Velocity != (0, 0) && arrow.Path.Acceleration is <= 0 and >= -1;
@@ -245,10 +246,10 @@ internal static class SnapshotHistoryValidation
                     && (!hit.Lethal || root.Combat.FatalHits.Contains(item: hit)),
             ProjectileKind.Terrain => impact.Hit is null && impact.Damage == 0 && (survivor ? source is not null
                     : RunCampGuards.ValidSource(root: root, sourceId: impact.SourceId)),
-            ProjectileKind.Defense => impact.Hit is null && impact.Damage is >= 0 and <= 10000 && survivor
-                    && hostile,
-            ProjectileKind.Wildlife => impact.Hit is null && impact.Damage is >= 0 and <= 10000 && survivor
-                    && source is { Hostile: false },
+            ProjectileKind.Defense => impact.Hit is null && impact.Damage is >= 0
+                    and <= RunCombatDefinitions.MaximumDamage && survivor && hostile,
+            ProjectileKind.Wildlife => impact.Hit is null && impact.Damage is >= 0
+                    and <= RunCombatDefinitions.MaximumDamage && survivor && source is { Hostile: false },
             _ => false,
         };
     }
@@ -272,7 +273,7 @@ internal static class SnapshotHistoryValidation
                     && target.Hostile,
             _ => false,
         };
-        return sourced && target is not null && hit.Raw is >= 0 and <= 10000
+        return sourced && target is not null && hit.Raw is >= 0 and <= RunCombatDefinitions.MaximumDamage
                 && hit.Damage >= 0 && hit.Damage <= hit.Raw && hit.HealthBefore > 0
                 && hit.HealthBefore <= ActorProfile.HealthLimit(definitions: root.Definitions, survivor: target)
                 && hit.HealthAfter == Math.Max(val1: 0, val2: hit.HealthBefore - hit.Damage)

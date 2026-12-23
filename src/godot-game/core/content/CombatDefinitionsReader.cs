@@ -52,7 +52,8 @@ internal static class CombatDefinitionsReader
         long reach = Subunits(parent: attack, field: "reachUnits", minimum: 1, maximum: 1000);
         RequireSame(condition: Subunits(parent: spit, field: "targetRangeUnits", minimum: 1, maximum: 1000) == reach,
                 field: "projectiles.spit.targetRangeUnits", authority: "attacks.spitter.spit.reachUnits");
-        return new SpitSettings(damage: Number(parent: attack, field: "damage", minimum: 0, maximum: 10000),
+        return new SpitSettings(damage: Number(parent: attack, field: "damage", minimum: 0,
+                maximum: RunCombatDefinitions.MaximumDamage),
                 interval: Milliseconds(root: attack, name: "intervalSeconds",
                         minimum: RunDefinitions.MinimumAttackIntervalSeconds), reach: reach,
                 stamina: Number(parent: attack, field: "staminaCost", minimum: 0.001m, maximum: 10000),
@@ -110,7 +111,8 @@ internal static class CombatDefinitionsReader
         Require(condition: !ranged || Field(parent: row, field: "reachUnits").ValueKind is JsonValueKind.Null,
                 field: "reachUnits");
         return new AttackDefinition(
-                damage: Number(parent: row, field: "damage", minimum: 0, maximum: 10000),
+                damage: Number(parent: row, field: "damage", minimum: 0,
+                        maximum: RunCombatDefinitions.MaximumDamage),
                 interval: Milliseconds(root: row, name: "intervalSeconds",
                         minimum: RunDefinitions.MinimumAttackIntervalSeconds),
                 reach: ranged ? null : Number(parent: row, field: "reachUnits", minimum: 0.001m, maximum: 1000)

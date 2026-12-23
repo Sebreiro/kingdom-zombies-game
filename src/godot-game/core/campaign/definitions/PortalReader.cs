@@ -88,7 +88,7 @@ internal static class PortalReader
         }
 
         return (Exact(parent: row, field: "health", minimum: 0.001m, maximum: 1000000),
-                Whole(parent: row, field: "defenders", minimum: 1, maximum: MaximumCount), stage);
+                ProgressionReader.ReadCount(parent: row, field: "defenders"), stage);
     }
 
     private static bool CheckRegular(JsonElement regular, decimal release)
