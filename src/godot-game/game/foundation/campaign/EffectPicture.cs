@@ -20,6 +20,9 @@ internal sealed record EffectPicture
     /// <summary>Gets how opaque the picture is, from 0 to 1.</summary>
     internal double Alpha { get; init; } = 1;
 
-    /// <summary>Gets the share of its time that has passed, from 0 to 1.</summary>
+    /// <summary>Gets the share of its time that has passed, from 0 to 1. A flying spit keeps 0.</summary>
     internal double Progress { get; init; }
+
+    /// <summary>Gets how far a stain reaches to each side, and a burst at its end, in pixels of the world.</summary>
+    internal double Radius { get; init; }
 }

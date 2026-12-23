@@ -127,7 +127,10 @@ internal static class ZombieReader
         return Distance(parent: targeting, field: "threatDistanceUnits");
     }
 
-    /// <summary>The acid of a bloater is only a picture: it hurts, slows and blocks nobody.</summary>
+    /// <summary>
+    /// The acid of a bloater is only a picture: it hurts, slows and blocks nobody. The client reads its radius and its
+    /// lifetime itself, so a wrong one is refused here, before a run starts.
+    /// </summary>
     private static bool CheckBloater(JsonElement bloater)
     {
         foreach (string field in new[] { "damage", "slowdown", "durabilityLoss" })
@@ -137,6 +140,8 @@ internal static class ZombieReader
 
         Flags(parent: bloater, expected: true, fields: ["cosmetic", "lootLifetimeIndependent"]);
         Flags(parent: bloater, expected: false, fields: ["statusEffect", "blocksMovement"]);
+        _ = Distance(parent: bloater, field: "radiusUnits");
+        _ = Time(parent: bloater, field: "lifetimeSeconds");
         return true;
     }
 }
