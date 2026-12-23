@@ -44,20 +44,27 @@ internal static class HostileProjections
         return Gear(root: root, owner: place => (place as CorpseEquipment)?.CorpseId);
     }
 
-    /// <summary>Gets the chunks of the living zombies. The lookup gives the worn items of each survivor ID.</summary>
+    /// <summary>
+    /// Gets the chunks of the living zombies on explored ground. The lookup gives the worn items of each survivor ID.
+    /// The chunks are cut after the hidden zombies are out, so no chunk has a gap that tells of them.
+    /// </summary>
     internal static ImmutableArray<JsonElement> Alive(RunPublication root, ILookup<string, InventoryItem> worn)
     {
         return [.. root.Population.Survivors.Where(predicate: row => row.Health > 0
-                && IsZombie(definitions: root.Definitions, survivor: row))
+                && IsZombie(definitions: root.Definitions, survivor: row) && CampaignProjections.Visible(root: root,
+                        x: RunCombat.Contact(world: root.World, survivor: row).x))
                 .OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal).Chunk(size: ChunkSize)
                 .Select(selector: (rows, index) => Hostiles(root: root, rows: rows, index: index, worn: worn))];
     }
 
-    /// <summary>Gets the chunks of the zombie corpses. The lookup gives the worn items of each corpse ID.</summary>
+    /// <summary>
+    /// Gets the chunks of the zombie corpses on explored ground. The lookup gives the worn items of each corpse ID.
+    /// </summary>
     internal static ImmutableArray<JsonElement> Dead(RunPublication root,
             ImmutableArray<(LootDeath death, RunSurvivor zombie)> fallen, ILookup<string, InventoryItem> worn)
     {
-        return [.. fallen.Chunk(size: ChunkSize)
+        return [.. fallen.Where(predicate: row => CampaignProjections.Visible(root: root, x: row.death.Contact.X))
+                .Chunk(size: ChunkSize)
                 .Select(selector: (rows, index) => Bodies(root: root, rows: rows, index: index, worn: worn))];
     }
 

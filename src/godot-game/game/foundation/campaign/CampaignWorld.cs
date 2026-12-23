@@ -26,6 +26,20 @@ internal sealed record CampaignWorld
     /// <summary>Gets the two camp borders, or null without them.</summary>
     internal (double left, double right)? Borders { get; init; }
 
+    /// <summary>
+    /// Gets the difficulty stage of the host from 0. It may be higher than the last stage of the own configuration.
+    /// </summary>
+    internal int Stage { get; init; }
+
+    /// <summary>
+    /// Gets the explored spans from left to right, or null while the host has not sent any. A view then knows nothing
+    /// about the ground, which is not the same as a map without explored ground.
+    /// </summary>
+    internal ImmutableArray<(double from, double to)>? Explored { get; init; }
+
+    /// <summary>Gets the portals that somebody has seen, in ordinal ID order.</summary>
+    internal ImmutableArray<PortalRow> Portals { get; init; } = [];
+
     internal ImmutableArray<CampaignSite> Sites { get; init; } = [];
 
     /// <summary>Gets the players with a living survivor by player number.</summary>
@@ -52,10 +66,46 @@ internal sealed record CampaignWorld
             Origin = Number(row: world, name: "OriginX") ?? 0,
             Borders = Number(row: world, name: "CampLeft") is { } left
                     && Number(row: world, name: "CampRight") is { } right ? (left, right) : null,
+            Stage = (int)(Clock(world: world) is { } clock ? Number(row: clock, name: "Stage") ?? 0 : 0),
+            Explored = Rows(world: world, name: "Explored").Select(selector: Spans).FirstOrDefault(),
+            Portals = [.. Rows(world: world, name: "Portals").Select(selector: Portal).OfType<PortalRow>()],
             Sites = [.. Rows(world: world, name: "Sites").Select(selector: Site).OfType<CampaignSite>()],
             Players = [.. PlayersOf(readback: readback, world: world, binding: binding)
                     .OrderBy(keySelector: player => player.Slot)],
         };
+    }
+
+    private static JsonElement? Clock(JsonElement world)
+    {
+        return world.TryGetProperty(propertyName: "Clock", value: out JsonElement clock) ? clock : null;
+    }
+
+    private static ImmutableArray<(double from, double to)>? Spans(JsonElement row)
+    {
+        if (row.ValueKind is not JsonValueKind.Object || !row.TryGetProperty(propertyName: "Spans",
+                value: out JsonElement borders) || borders.ValueKind is not JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        double[] places = [.. borders.EnumerateArray().Where(predicate: border =>
+                border.ValueKind is JsonValueKind.Number).Select(selector: border => border.GetDouble())];
+        return [.. places.Chunk(size: 2).Where(predicate: pair => pair.Length == 2)
+                .Select(selector: pair => (pair[0], pair[1]))];
+    }
+
+    private static PortalRow? Portal(JsonElement row)
+    {
+        return Text(row: row, name: "Id") is { } id && Number(row: row, name: "X") is { } x
+                && Number(row: row, name: "Health") is { } health && Number(row: row, name: "Maximum") is { } maximum
+                ? new PortalRow
+                {
+                    Id = id,
+                    X = x,
+                    Health = health,
+                    Maximum = maximum,
+                    DestroyedAt = (long?)Number(row: row, name: "DestroyedAt"),
+                } : null;
     }
 
     private static CampaignSite? Site(JsonElement row)

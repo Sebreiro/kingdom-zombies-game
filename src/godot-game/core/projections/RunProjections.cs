@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
@@ -78,22 +79,14 @@ internal static class RunProjections
                 defense.Completed,
                 defense.IsWall,
             }),
-            Loot = world.Anchors.Where(predicate: anchor => anchor.Kind == WorldAccess.Stash
-                    || root.Loot.Targets.TryGetValue(key: anchor.Id, value: out LootTarget? target)
-                            && target.Anchor == anchor && !bodies.Contains(item: anchor.Id))
-                    .Select(selector: anchor => new
-                    {
-                        anchor.Id,
-                        anchor.Contact.X,
-                        anchor.Contact.Y,
-                        Kind = anchor.Kind.ToString(),
-                    }),
+            Loot = Loot(root: root, bodies: bodies),
             Arrows = root.Combat.Arrows.Where(predicate: arrow => arrow.Type != ProjectileType.Spit)
                     .Select(selector: arrow => Arrow(arrow: arrow, now: root.ElapsedMilliseconds)),
             Impacts = root.Combat.Marks.Where(predicate: mark => mark.Type != ProjectileType.Spit)
                     .Select(selector: Impact),
-            Sites = CampSites(root: root),
+            Explored = CampaignProjections.Explored(root: root),
             Portals = CampPortals(root: root),
+            Sites = CampSites(root: root),
             Plants = CampPlants(root: root),
             Wildlife = CampWildlife(root: root),
             People = CampPeople(root: root),
@@ -155,6 +148,25 @@ internal static class RunProjections
     {
         return RunActionDispatch.Dispatch(session: session, root: root, controller: controller, sequence: sequence,
                 kind: kind, request: request);
+    }
+
+    /// <summary>
+    /// Gets the stash, the piles and the corpses of survivors. A pile on unexplored ground has no row: it shows where
+    /// a zombie died that nobody can know.
+    /// </summary>
+    private static ImmutableArray<JsonElement> Loot(RunPublication root, HashSet<string> bodies)
+    {
+        return [.. root.World.Anchors.Where(predicate: anchor => anchor.Kind == WorldAccess.Stash
+                || root.Loot.Targets.TryGetValue(key: anchor.Id, value: out LootTarget? target)
+                        && target.Anchor == anchor && !bodies.Contains(item: anchor.Id)
+                        && !CampaignProjections.HiddenLoot(root: root, id: anchor.Id))
+                .Select(selector: anchor => JsonSerializer.SerializeToElement(value: new
+                {
+                    anchor.Id,
+                    anchor.Contact.X,
+                    anchor.Contact.Y,
+                    Kind = anchor.Kind.ToString(),
+                }))];
     }
 
     /// <summary>Gets one flying arrow at a moment; its velocity then tilts the drawn arrow along its path.</summary>

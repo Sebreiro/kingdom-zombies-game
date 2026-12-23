@@ -5,26 +5,28 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation.Camp;
 
 /// <summary>
-/// Holds the engine-free camp wire tables and validators: the public clock header, the seven public camp
-/// collections and the private camp scope. Validation checks types and domains only, never feature semantics.
+/// Holds the engine-free camp wire tables and validators: the public clock header, the public camp collections with
+/// the campaign rows of <see cref="CampaignProtocol"/>, and the private camp scope. Validation checks types and
+/// domains only, never feature semantics.
 /// </summary>
 internal static class FoundationCampProtocol
 {
     internal static ImmutableArray<string> Collections { get; } =
-            ["Sites", "Portals", "Plants", "Wildlife", "People", "Guards", "CampEvents"];
-    internal static ImmutableArray<string> ClockFields { get; } = ["Day", "Night", "PhaseStartedAt", "PhaseEndsAt"];
+            [.. CampaignProtocol.Collections, "Sites", "Plants", "Wildlife", "People", "Guards", "CampEvents"];
+    internal static ImmutableArray<string> ClockFields { get; } =
+            ["Day", "Night", "PhaseStartedAt", "PhaseEndsAt", "Stage"];
     internal static ImmutableArray<string> SiteFields { get; } =
     [
         "Id", "Kind", "Side", "X", "Tier", "State", "Health", "Maximum", "Order", "OrderTier", "WorkDone",
         "WorkTotal", "Workers", "Waiting",
     ];
-    internal static ImmutableArray<string> PortalFields { get; } = ["Id", "X", "Active"];
     internal static ImmutableArray<string> PlantFields { get; } = ["Id", "Food", "X", "Stock"];
     internal static ImmutableArray<string> WildlifeFields { get; } = ["Id", "Species", "X", "Facing"];
     internal static ImmutableArray<string> PeopleFields { get; } =
@@ -83,6 +85,7 @@ internal static class FoundationCampProtocol
                 && (OptionalInteger(value: clock, name: "PhaseEndsAt") is not { } ends || ends >= started),
                 code: "WIRE_CAMP_CLOCK");
         _ = Flag(value: clock, name: "Night");
+        CampaignProtocol.ValidateStage(clock: clock);
     }
 
     /// <summary>Validates one public camp row of the named collection or throws an InvalidDataException.</summary>
@@ -92,10 +95,6 @@ internal static class FoundationCampProtocol
         {
             case "Sites":
                 ValidateSite(row: row);
-                break;
-            case "Portals":
-                FoundationProtocol.Shape(value: row, names: Fields(names: PortalFields));
-                _ = (Id(value: row, name: "Id"), Integer(value: row, name: "X"), Flag(value: row, name: "Active"));
                 break;
             case "Plants":
                 FoundationProtocol.Shape(value: row, names: Fields(names: PlantFields));
@@ -122,7 +121,8 @@ internal static class FoundationCampProtocol
                 _ = (Name(value: row, name: "Kind", vocabulary: EventKinds), Id(value: row, name: "Subject"));
                 break;
             default:
-                throw new InvalidDataException(message: "WIRE_CAMP_COLLECTION");
+                CampaignProtocol.ValidateRow(collection: collection, row: row);
+                break;
         }
     }
 

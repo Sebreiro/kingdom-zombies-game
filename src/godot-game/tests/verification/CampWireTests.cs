@@ -150,7 +150,7 @@ public sealed class CampWireTests
         }
 
         CampProjections.CampClock(root: root).GetRawText().ShouldBe(
-                expected: "{\"Day\":1,\"Night\":false,\"PhaseStartedAt\":0,\"PhaseEndsAt\":null}");
+                expected: "{\"Day\":1,\"Night\":false,\"PhaseStartedAt\":0,\"PhaseEndsAt\":null,\"Stage\":0}");
         foreach ((string name, ImmutableArray<JsonElement> rows) in CampCollections(root: root))
         {
             rows.IsEmpty.ShouldBe(expected: name is not "People", customMessage: name);
@@ -193,8 +193,11 @@ public sealed class CampWireTests
         Text(row: sites[3], name: "Order").ShouldBe(expected: "Clearing");
         Text(row: sites[3], name: "Side").ShouldBe(expected: "Right");
         string.Join(separator: "|", values: CampProjections.CampPortals(root: root).Select(selector: row =>
-                row.GetRawText())).ShouldBe(expected: "{\"Id\":\"left.portal.1\",\"X\":-40000,\"Active\":true}|"
-                        + "{\"Id\":\"right.portal.1\",\"X\":40000,\"Active\":false}");
+                row.GetRawText())).ShouldBe(expected: "{\"Id\":\"left.portal.1\",\"X\":-40000,\"Health\":2500,"
+                        + "\"Maximum\":2500,\"DestroyedAt\":null}|{\"Id\":\"right.portal.1\",\"X\":40000,"
+                        + "\"Health\":0,\"Maximum\":2500,\"DestroyedAt\":500}");
+        CampaignProjections.Explored(root: root).ShouldHaveSingleItem().GetRawText().ShouldBe(
+                expected: "{\"Id\":\"explored\",\"Spans\":[-40000,40000]}");
         ImmutableArray<JsonElement> plants = CampProjections.CampPlants(root: root);
         plants.Length.ShouldBe(expected: 6);
         plants[0].GetRawText().ShouldBe(
@@ -799,6 +802,7 @@ public sealed class CampWireTests
         (FoundationSession session, _) = CampSeamTests.Seeded(seed: root =>
         {
             CampSeamTests.SeedSites(root: root);
+            SeedPortals(root: root);
             JsonObject camp = CampSeamTests.Camp(root: root);
             camp["Events"] = JsonNode.Parse(json: """
                     [{"Sequence":1,"Kind":0,"At":100,"Subject":"dawn-001"},
@@ -836,6 +840,44 @@ public sealed class CampWireTests
         return session;
     }
 
+    /// <summary>
+    /// Gives the camp the six portals that a campaign needs. The two of the seam sites are on explored ground, and the
+    /// right one of them is destroyed.
+    /// </summary>
+    private static void SeedPortals(JsonObject root)
+    {
+        JsonArray places = CampSeamTests.Rows(root: root, section: "Territory", name: "Portals");
+        foreach (int ordinal in new[] { 2, 3 })
+        {
+            places.Insert(index: ordinal - 1, item: Portal(side: 0, ordinal: ordinal));
+            places.Add(value: Portal(side: 1, ordinal: ordinal));
+        }
+
+        JsonObject campaign = CampaignRootTests.Section(root: root);
+        campaign["NextTrigger"] = 1;
+        campaign["Portals"] = new JsonArray(items: [.. places.Select(selector: row => row.ShouldNotBeNull())
+                .Select(selector: row => new JsonObject
+                {
+                    ["Id"] = row["Id"].ShouldNotBeNull().DeepClone(),
+                    ["Health"] = row["Active"].ShouldNotBeNull().GetValue<bool>() ? 2500 : 0,
+                    ["DestroyedAt"] = row["Active"].ShouldNotBeNull().GetValue<bool>() ? null : 500,
+                    ["LastDefenseAt"] = null,
+                    ["Defenses"] = 0,
+                })]);
+        campaign["Explored"] = new JsonArray(new JsonObject { ["From"] = -40_000, ["To"] = 40_000 });
+    }
+
+    private static JsonObject Portal(int side, int ordinal)
+    {
+        return new JsonObject
+        {
+            ["Id"] = (side == 0 ? "left" : "right") + FormattableString.Invariant(formattable: $".portal.{ordinal}"),
+            ["Side"] = side,
+            ["X"] = (side == 0 ? -100_000 : 100_000) * ordinal,
+            ["Active"] = true,
+        };
+    }
+
     private static RunWorld NearStash()
     {
         return new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
@@ -863,7 +905,8 @@ public sealed class CampWireTests
     {
         return
         [
-            ("Sites", CampProjections.CampSites(root: root)), ("Portals", CampProjections.CampPortals(root: root)),
+            ("Explored", CampaignProjections.Explored(root: root)),
+            ("Portals", CampProjections.CampPortals(root: root)), ("Sites", CampProjections.CampSites(root: root)),
             ("Plants", CampProjections.CampPlants(root: root)), ("Wildlife", CampProjections.CampWildlife(root: root)),
             ("People", CampProjections.CampPeople(root: root)), ("Guards", CampProjections.CampGuards(root: root)),
             ("CampEvents", CampProjections.CampEvents(root: root)),

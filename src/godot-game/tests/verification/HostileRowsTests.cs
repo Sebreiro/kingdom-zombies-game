@@ -737,6 +737,7 @@ public sealed class HostileRowsTests
             ("hostiles", () => HostileProjections.Alive(root: root, worn: worn)),
             ("bodies", () => HostileProjections.Dead(root: root, fallen: fallen, worn: buried)),
             ("sites", () => CampProjections.CampSites(root: root)),
+            ("explored", () => CampaignProjections.Explored(root: root)),
             ("portals", () => CampProjections.CampPortals(root: root)),
             ("plants", () => CampProjections.CampPlants(root: root)),
             ("wildlife", () => CampProjections.CampWildlife(root: root)),

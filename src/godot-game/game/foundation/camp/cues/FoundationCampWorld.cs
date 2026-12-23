@@ -282,7 +282,7 @@ internal sealed class FoundationCampWorld : IDisposable
                 provider: CultureInfo.InvariantCulture));
     }
 
-    /// <summary>Draws an Active portal's authored back and front, or the final frame of its destroying clip.</summary>
+    /// <summary>Draws a standing portal's authored back and front, or the final frame of its destroying clip.</summary>
     private void ProjectPortal(JsonElement row, Art art, Scene scene)
     {
         _gateway.RequireThread();

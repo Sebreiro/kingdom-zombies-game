@@ -159,7 +159,10 @@ public sealed class CampFixtureTests
                 expected: definitions.Ranges.RefugeUnits * RunWorld.SubunitsPerUnit);
     }
 
-    /// <summary>Only camp-portal destroys a portal, only left.portal.1; every wall and tower stays unbuilt.</summary>
+    /// <summary>
+    /// Only camp-portal destroys a portal, only left.portal.1; every wall and tower stays unbuilt. Nobody has seen a
+    /// portal at the start. A camp survivor beside left.portal.1 makes this one public.
+    /// </summary>
     [Fact]
     public void CampFixture_PortalMode_DestroysOnlyTheFirstLeftPortal()
     {
@@ -175,12 +178,11 @@ public sealed class CampFixtureTests
             root.World.SurvivorBarriers.Select(selector: barrier => barrier.Id)
                     .ShouldBe(expected: root.Camp.Territory.Portals.Where(predicate: portal => portal.Active)
                             .Select(selector: portal => portal.Id), ignoreOrder: true);
-            JsonElement world = session.ReadRunPublic().ShouldNotBeNull().world;
-            world.GetProperty(propertyName: "Portals").EnumerateArray().Select(selector: row => (
-                    row.GetProperty(propertyName: "Id").GetString(),
-                    row.GetProperty(propertyName: "Active").GetBoolean()))
-                    .ShouldBe(expected: root.Camp.Territory.Portals.Select(selector: portal =>
-                            ((string?)portal.Id, portal.Active)), ignoreOrder: true);
+            Portals(session: session).ShouldBeEmpty();
+            CampOrderTests.Seed(session: session, edit: snapshot => CampSafetyTests.Move(root: snapshot,
+                    id: "survivor-02", x: CampOrderTests.Relative(session: session, x: -98_000)));
+            session.Step(elapsedMilliseconds: 0);
+            Portals(session: session).ShouldBe(expected: [("left.portal.1", inactive.Length > 0)]);
             Structures(root: root).Length.ShouldBe(expected: 16);
             Structures(root: root).ShouldAllBe(elementPredicate: row => row.State == SiteState.Unbuilt);
         }
@@ -486,6 +488,14 @@ public sealed class CampFixtureTests
             + "ranged".Replace(oldChar: 'a', newChar: (char)0x0430);
 
     private static readonly string[] _standIns = [RunCombatFixture.CampMelee, RunCombatFixture.CampRanged];
+
+    /// <summary>Gets the public portals, each with whether it has a time of destruction.</summary>
+    private static (string? id, bool destroyed)[] Portals(FoundationSession session)
+    {
+        return [.. session.ReadRunPublic().ShouldNotBeNull().world.GetProperty(propertyName: "Portals").EnumerateArray()
+                .Select(selector: row => (row.GetProperty(propertyName: "Id").GetString(),
+                        row.GetProperty(propertyName: "DestroyedAt").ValueKind is JsonValueKind.Number))];
+    }
 
     private static FoundationSession Camp(string mode)
     {

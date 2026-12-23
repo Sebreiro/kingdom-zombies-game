@@ -725,6 +725,21 @@ public sealed class CampaignDefinitionsTests
         }
     }
 
+    /// <summary>Loads all tables with one edit of one table, written without spaces.</summary>
+    /// <summary>Reads the packaged content with a sixth row in the stage table, from day 16 on.</summary>
+    internal static byte[]? WithSixthStage(string path, int limit)
+    {
+        byte[] bytes = SurvivorsLoadTests.Resource(path: path, limit: limit);
+        if (path is not ProgressionPath)
+        {
+            return bytes;
+        }
+
+        JsonObject root = JsonNode.Parse(utf8Json: bytes).ShouldNotBeNull().AsObject();
+        AddSixth(root: root);
+        return Encoding.UTF8.GetBytes(s: root.ToJsonString());
+    }
+
     private const string RunPath = "content/config/run.json";
     private const string LootPath = "content/config/zombie-loot.json";
     private const string CombatPath = "content/config/combat.json";
@@ -890,7 +905,6 @@ public sealed class CampaignDefinitionsTests
         return shares;
     }
 
-    /// <summary>Loads all tables with one edit of one table, written without spaces.</summary>
     private static RunDefinitions Load(string path, Action<JsonObject> edit)
     {
         JsonObject root = JsonNode.Parse(utf8Json: ReadFixture(path: path, limit: RunDefinitions

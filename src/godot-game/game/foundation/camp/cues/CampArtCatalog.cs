@@ -210,21 +210,22 @@ internal sealed class CampArtCatalog
     }
 
     /// <summary>
-    /// Gets a Portals row's art: an Active portal shows its authored back and front nodes, an inactive one the
-    /// final frame of its destroying clip.
+    /// Gets a Portals row's art: a standing portal shows its authored back and front nodes, one with a time of
+    /// destruction the final frame of its destroying clip.
     /// </summary>
     internal CampPortalArt Portal(JsonElement row)
     {
         string id = Text(row: row, name: "Id");
-        if (Field(row: row, name: "Active").ValueKind is JsonValueKind.True)
+        JsonValueKind destroyed = Field(row: row, name: "DestroyedAt").ValueKind;
+        if (destroyed is JsonValueKind.Null)
         {
             return new CampPortalArt(nodes: [.. new[] { id + ".0", id + ".1" }.Where(predicate: node =>
                     Nodes.ContainsKey(key: node))], ruin: null);
         }
 
-        if (Field(row: row, name: "Active").ValueKind is not JsonValueKind.False)
+        if (destroyed is not JsonValueKind.Number)
         {
-            throw Fail(code: RowCode, detail: "Active");
+            throw Fail(code: RowCode, detail: "DestroyedAt");
         }
 
         return new CampPortalArt(nodes: [], ruin: PortalRuin is { } ruin ? Model.CommonSprite(id: ruin, flip: false,
