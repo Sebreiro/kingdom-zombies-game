@@ -394,8 +394,8 @@ const repairedFollow = () => [placed('SpectatorCard/Respawn', 'Respawn', 38, 446
   placed('SpectatorCard/NextTeammate', 'Next teammate', 281, 500, 471, 542, repairedCard)];
 const worldDraw = controls => ({input: {inventoryOpen: false}, controls: [...hud(), ...controls]});
 
-// Run 3 bow session: eleven world actors; the authored layer builds one subject per frame and stays hidden until all
-// eleven exist. combat-ready-14 (frame 396) had three built and combat-fired-15 (frame 400) seven.
+// Run 3 bow session: eleven world actors; the authored layer built one subject per frame and stayed hidden until all
+// eleven existed. combat-ready-14 (frame 396) had three built and combat-fired-15 (frame 400) seven.
 const bowActors = ['survivor-01', 'survivor-02', 'survivor-03', 'survivor-04', 'survivor-05', 'survivor-06',
   'survivor-07', 'survivor-08', 'fixture.melee-a', 'fixture.melee-b', 'fixture.bow'];
 function bowDraw(built, visible, corpses = []) {

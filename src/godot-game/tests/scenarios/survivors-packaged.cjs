@@ -144,9 +144,12 @@ func first_picture(scene: Node) -> bool:
         if world:
             var appearance := world.get_node_or_null("RunAppearance") as Node2D
             var figures := appearance.get_child_count() if appearance and appearance.is_visible_in_tree() else 0
-            var shapes := world.get_node("Player").find_children("*", "Polygon2D", true, false).size()
-            print("PACKAGED_FIRST_PICTURE " + JSON.stringify({"figures": figures, "shapes": shapes}))
-            return figures > 0 and shapes == 0 and not observe_rig(appearance.get_child(0)).is_empty()
+            var player := world.get_node("Player") as Node2D
+            var shapes := player.find_children("*", "Polygon2D", true, false).size()
+            var figure := appearance.get_child(0) as Node2D if figures > 0 else null
+            var apart := figure.global_position.distance_to(player.global_position) if figure else INF
+            print("PACKAGED_FIRST_PICTURE " + JSON.stringify({"figures": figures, "shapes": shapes, "apart": apart}))
+            return figure != null and shapes == 0 and apart < 1.0 and not observe_rig(figure).is_empty()
         await get_tree().process_frame
     return false
 

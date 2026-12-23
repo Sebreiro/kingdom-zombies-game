@@ -125,9 +125,9 @@ function escaping(shown, draw) {
     && (outside(edges(entry), screen) || outside(edges(entry), entry.bounds)));
 }
 
-// FoundationAppearance keeps the authored layer hidden, and FoundationView draws the Phase 2 placeholder body, until
-// every subject of the frame is built, one per frame (Run 3 combat-ready-14 and combat-fired-15). A settled world
-// view draws every world actor and corpse with its visible authored node.
+// FoundationAppearance builds one subject per frame after the player's own, so for a few frames of a new world some
+// characters are missing (as in Run 3 combat-ready-14 and combat-fired-15). A settled world view draws every world
+// actor and corpse with its visible authored node.
 function builtAppearance(draw) {
   const world = draw?.input?.survivors?.World;
   if (!world || typeof world !== 'object') return true;
