@@ -28,7 +28,8 @@ public sealed class RegularWaveTests
 {
     /// <summary>
     /// A played run gets its first zombies at the second dusk: one wave on each side, six zombies in 90 s, each with
-    /// its body, contact, record and belongings. A restore in the middle ends with the same run.
+    /// its body, contact, record and belongings. A restore in the middle ends with the same run. The first ones fight
+    /// at the camp before the end, so each one is checked 15 s after its release.
     /// </summary>
     [Fact]
     public void NightTwo_Tracer_ReleasesOneWavePerSide()
@@ -50,26 +51,28 @@ public sealed class RegularWaveTests
         }
 
         Valid(root: root);
-        Walk(session: session, to: Dusk + 15_000);
+        Follow(session: session, index: 0);
         Root(session: session).Campaign.Zombies.Length.ShouldBe(expected: 4);
-        Walk(session: session, to: Dusk + 30_000);
+        Follow(session: session, index: 1);
         byte[] captured = session.CaptureRunSnapshot();
         FoundationSession restored = CampSeamTests.Load(data: captured);
         restored.CaptureRunSnapshot().ShouldBe(expected: captured);
         foreach (FoundationSession run in new[] { session, restored })
         {
-            Walk(session: run, to: Dusk + 75_000);
+            Follow(session: run, index: 2);
+            Follow(session: run, index: 3);
+            Follow(session: run, index: 4);
             Root(session: run).Campaign.Zombies.Length.ShouldBe(expected: 12);
             Root(session: run).Campaign.Waves.Length.ShouldBe(expected: 2);
-            Walk(session: run, to: Dusk + 90_000);
+            Follow(session: run, index: 5);
         }
 
         root = Root(session: session);
         root.Campaign.Waves.ShouldBeEmpty();
         root.Campaign.Zombies.Length.ShouldBe(expected: 12);
-        foreach ((int index, ZombieRecord record) in root.Campaign.Zombies.Index())
+        foreach (ZombieRecord record in root.Campaign.Zombies)
         {
-            Complete(root: root, record: record, index: index / 2, released: false);
+            Placed(root: root, record: record, released: false);
         }
 
         Valid(root: root);
@@ -460,10 +463,20 @@ public sealed class RegularWaveTests
         }
     }
 
+    /// <summary>Steps to 15 s after the release of a pair of zombies, one of each side, and checks both.</summary>
+    private static void Follow(FoundationSession session, int index)
+    {
+        Walk(session: session, to: Dusk + (index + 1) * 15_000);
+        RunPublication root = Root(session: session);
+        foreach (ZombieRecord record in root.Campaign.Zombies.Skip(count: index * 2).Take(count: 2))
+        {
+            Complete(root: root, record: record, index: index, released: false);
+        }
+    }
+
     /// <summary>
     /// Checks one zombie of the played run: the first draw of its stream is the type, and the rest gives exactly its
-    /// belongings. It is rested, looks at the camp and attacks. At its release it stands outside its portal, and later
-    /// it is on the way from there to the main building.
+    /// belongings. It is rested and looks at the camp.
     /// </summary>
     private static void Complete(RunPublication root, ZombieRecord record, int index, bool released)
     {
@@ -473,6 +486,17 @@ public sealed class RegularWaveTests
         int side = record.WaveId is Left ? -1 : 1;
         (body.Role, body.Hostile, body.Facing, body.Health, body.Stamina, body.HeightSubunits).ShouldBe(expected:
                 (archetype, true, -side, root.Definitions.Campaign.Zombies.Archetypes[archetype].Health, 100, 0));
+        Placed(root: root, record: record, released: released);
+    }
+
+    /// <summary>
+    /// Checks that a zombie of the played run attacks, and its place: at its release it stands outside its portal, and
+    /// later it is between there and the main building.
+    /// </summary>
+    private static void Placed(RunPublication root, ZombieRecord record, bool released)
+    {
+        RunSurvivor body = root.Population.Survivors.Single(predicate: row => Equal(left: row.Id, right: record.Id));
+        int side = record.WaveId is Left ? -1 : 1;
         decimal away = side * (root.World.Origin.X + body.PositionSubunitsExact - root.World.MainBuilding.X);
         if (released)
         {

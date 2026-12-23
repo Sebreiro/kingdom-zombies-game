@@ -23,7 +23,10 @@ namespace KingdomZombies.Verification.Tests;
 [Trait("Tier", "1")]
 public sealed class ZombieArchetypeTests
 {
-    /// <summary>A brute hits with its own fists and rhythm, is seen where it stands and survives a restore.</summary>
+    /// <summary>
+    /// A brute hits with its own fists and rhythm, is seen where it stands and survives a restore. It would also strike
+    /// by itself in a step, so the first step is empty and its target is gone when the last cooldown ends.
+    /// </summary>
     [Fact]
     public void ZombieTracer_Brute_StrikesFollowsAndRestores()
     {
@@ -37,7 +40,7 @@ public sealed class ZombieArchetypeTests
         (body.Health, body.Stamina, body.PositionSubunitsExact).ShouldBe(expected: (240m, 100m, -3900m));
         ContactOf(session: session, id: brute).ShouldBe(expected: new WorldPoint(x: 9100, y: 0));
 
-        session.Step(elapsedMilliseconds: 100);
+        session.Step(elapsedMilliseconds: 0);
         ContactOf(session: session, id: brute).ShouldBe(expected: new WorldPoint(x: 4100, y: 0));
         decimal before = Body(session: session, id: Target).Health;
         session.AttackUncontrolled(survivorId: brute, sequence: 1).Status.ShouldBe(expected: CombatStatus.Accepted);
@@ -48,6 +51,7 @@ public sealed class ZombieArchetypeTests
 
         session.Step(elapsedMilliseconds: 1599);
         session.AttackUncontrolled(survivorId: brute, sequence: 2).Status.ShouldBe(expected: CombatStatus.Cooldown);
+        CampOrderTests.Seed(session: session, edit: root => CampSafetyTests.Move(root: root, id: Target, x: -8000));
         session.Step(elapsedMilliseconds: 1);
         session.AttackUncontrolled(survivorId: brute, sequence: 3).Status.ShouldBe(expected: CombatStatus.Accepted);
     }
