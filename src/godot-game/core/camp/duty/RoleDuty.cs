@@ -6,6 +6,7 @@ using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Camp.Territory;
+using KingdomZombies.Core.Campaign.Army;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -63,7 +64,7 @@ internal static class RoleDuty
         }
         else if (!civilian)
         {
-            return Guard(bundle: bundle, survivor: survivor, activity: activity);
+            return Guard(context: context, survivor: survivor, activity: activity);
         }
 
         return activity.Kind == CampActivityKind.WaitingForEquipment
@@ -72,29 +73,27 @@ internal static class RoleDuty
     }
 
     /// <summary>
-    /// Finds a guard's post: the nearest completed living camp wall (a <see cref="WorldDefense"/> with IsWall,
-    /// Completed and Living, the Borders predicate, whose ID names a <see cref="SiteKind.Wall"/>
-    /// site), ties broken by ordinal ID, with its spot moved toward the main building by at most the local
-    /// reach so that the guard stands inside it; with no such wall, the main refuge (Id null, MainBuilding.X).
+    /// Finds the guard post of a side: the completed living camp wall of this side that stands farthest out (a
+    /// <see cref="WorldDefense"/> with IsWall, Completed and Living, the Borders predicate, whose ID names a
+    /// <see cref="SiteKind.Wall"/> site), with its spot moved toward the main building by at most the local reach, so
+    /// that the guard stands inside it. Without such a wall it is the edge of the refuge on this side, moved in by the
+    /// same reach, with Id null. A tower never makes a post.
     /// </summary>
-    internal static WarriorPost GuardPost(CampSitesState sites, RunWorld world, decimal x)
+    internal static WarriorPost GuardPost(CampSitesState sites, RunWorld world, SiteSide side)
     {
-        var walls = sites.Structures.Where(predicate: site => site.Kind == SiteKind.Wall)
+        var walls = sites.Structures.Where(predicate: site => site.Kind == SiteKind.Wall && site.Side == side)
                 .Select(selector: site => site.Id).ToHashSet(comparer: StringComparer.Ordinal);
+        long main = world.MainBuilding.X;
         WorldDefense? wall = world.Defenses
                 .Where(predicate: defense => Guardable(defense: defense, walls: walls))
-                .OrderBy(keySelector: defense => Math.Abs(value: defense.Contact.X - x))
+                .OrderByDescending(keySelector: defense => Math.Abs(value: defense.Contact.X - main))
                 .ThenBy(keySelector: defense => defense.Id, comparer: StringComparer.Ordinal)
                 .Cast<WorldDefense?>().FirstOrDefault();
-        long main = world.MainBuilding.X;
-        if (wall is not { } found)
-        {
-            return new WarriorPost(id: null, x: main);
-        }
-
-        long inward = Math.Min(val1: world.Settings.LocalUnits * RunWorld.SubunitsPerUnit,
-                val2: Math.Abs(value: found.Contact.X - main));
-        return new WarriorPost(id: found.Id, x: found.Contact.X + Math.Sign(value: main - found.Contact.X) * inward);
+        int outward = side == SiteSide.Left ? -1 : 1;
+        long border = wall is { } found ? Math.Abs(value: found.Contact.X - main)
+                : world.Settings.RefugeUnits * RunWorld.SubunitsPerUnit;
+        long inward = Math.Min(val1: world.Settings.LocalUnits * RunWorld.SubunitsPerUnit, val2: border);
+        return new WarriorPost(id: wall?.Id, x: main + outward * (border - inward));
     }
 
     /// <summary>
@@ -216,16 +215,23 @@ internal static class RoleDuty
     }
 
     /// <summary>
-    /// Sends a warrior with its essentials to its post (AC-16): Guarding with TargetId the wall site ID or null
-    /// for the refuge, walking there through ordinary movement within the local reach. Apply never Permit-gates
-    /// Guarding, so walls are followed day and night; at its post with no intent the warrior is left free for
-    /// later hooks (DT-07 <c>warriorPriority</c>).
+    /// Sends a warrior with its essentials to the post of its side (AC-16, R14): Guarding with TargetId the wall site
+    /// ID or null for the refuge, walking there through ordinary movement within the local reach. Apply never
+    /// Permit-gates Guarding, so walls are followed day and night; at its post with no intent the warrior is left free
+    /// for later hooks (DT-07 <c>warriorPriority</c>).
     /// </summary>
-    private static CampPolicyOutcome? Guard(CampBundle bundle, RunSurvivor survivor,
+    private static CampPolicyOutcome? Guard(CampPolicyContext context, RunSurvivor survivor,
             CampActivity activity)
     {
+        CampBundle bundle = context.Candidate;
+        if (SideAllocation.SideOf(definitions: context.Interval.Definitions, campaign: context.Interval.Campaign,
+                candidate: bundle, survivorId: survivor.Id) is not { } side)
+        {
+            return null;
+        }
+
         decimal x = RunCampSafety.ContactX(world: bundle.World, survivor: survivor);
-        WarriorPost post = GuardPost(sites: bundle.Camp.Sites, world: bundle.World, x: x);
+        WarriorPost post = GuardPost(sites: bundle.Camp.Sites, world: bundle.World, side: side);
         long reach = bundle.World.Settings.LocalUnits * RunWorld.SubunitsPerUnit;
         if (activity.Kind == CampActivityKind.Guarding
                 && StringComparer.Ordinal.Equals(x: activity.TargetId, y: post.Id)
