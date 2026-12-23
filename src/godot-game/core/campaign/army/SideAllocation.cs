@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Duty;
+using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
@@ -16,13 +17,26 @@ namespace KingdomZombies.Core.Campaign.Army;
 internal static class SideAllocation
 {
     /// <summary>
-    /// Runs after the outcome and only while the run is not lost. It gives each warrior a side and moves warriors at
-    /// each mark when the sides are uneven.
+    /// Runs after the outcome and only while the run is not lost. It gives each warrior a side, and a step that reaches
+    /// a new mark (a multiple of the rebalance interval) evens out the sides. The empty interval of a command never
+    /// does. A step over several marks evens out once: the camp knows only at the end of a step who fights and where
+    /// everybody stands, so a second pass would move nobody. Only tests step so far; the game steps once for each
+    /// frame.
     /// </summary>
     internal static CampaignFrame Settle(CampaignFrame frame)
     {
-        return frame.WithCampaign(campaign: Allot(definitions: frame.Moment.Interval.Definitions,
-                campaign: frame.Campaign, candidate: frame.Candidate));
+        CampInterval interval = frame.Moment.Interval;
+        RunCampaign campaign = Allot(definitions: interval.Definitions, campaign: frame.Campaign,
+                candidate: frame.Candidate);
+        long mark = decimal.ToInt64(d: decimal.Floor(d: interval.Now
+                / interval.Definitions.Campaign.Assault.RebalanceInterval));
+        if (interval.Now > interval.Previous && mark > campaign.LastMark)
+        {
+            campaign = Rebalance(definitions: interval.Definitions, campaign: campaign, candidate: frame.Candidate)
+                    .WithMark(lastMark: mark);
+        }
+
+        return frame.WithCampaign(campaign: campaign);
     }
 
     /// <summary>
@@ -85,6 +99,46 @@ internal static class SideAllocation
     internal static long Post(CampBundle candidate, SiteSide side)
     {
         return RoleDuty.GuardPost(sites: candidate.Camp.Sites, world: candidate.World, side: side).X;
+    }
+
+    /// <summary>Lists the living warriors of a side that are on no squad order, in ID order.</summary>
+    internal static ImmutableArray<RunSurvivor> Stationed(RunDefinitions definitions, RunCampaign campaign,
+            CampBundle candidate, SiteSide side)
+    {
+        RunCampaign allotted = Allot(definitions: definitions, campaign: campaign, candidate: candidate);
+        var members = allotted.Warriors.Where(predicate: row => row.Side == side && !Ordered(campaign: allotted,
+                survivorId: row.SurvivorId)).Select(selector: row => row.SurvivorId)
+                .ToHashSet(comparer: StringComparer.Ordinal);
+        return [.. candidate.Population.Ordinary().Where(predicate: survivor => members.Contains(item: survivor.Id))];
+    }
+
+    /// <summary>
+    /// Moves free warriors from the fuller side to the other one until the sides differ by at most one or nobody is
+    /// free. The shortest walk to the other post goes first, then the lower ID. Only the side changes; the warrior
+    /// walks there by its duty. A warrior under player control, in a fight or on a squad order is not free.
+    /// </summary>
+    private static RunCampaign Rebalance(RunDefinitions definitions, RunCampaign campaign, CampBundle candidate)
+    {
+        ImmutableArray<RunSurvivor> left = Stationed(definitions: definitions, campaign: campaign,
+                candidate: candidate, side: SiteSide.Left);
+        ImmutableArray<RunSurvivor> right = Stationed(definitions: definitions, campaign: campaign,
+                candidate: candidate, side: SiteSide.Right);
+        SiteSide other = left.Length > right.Length ? SiteSide.Right : SiteSide.Left;
+        long post = Post(candidate: candidate, side: other);
+        var moved = (other == SiteSide.Right ? left : right).Where(predicate: survivor => Free(candidate: candidate,
+                survivorId: survivor.Id)).OrderBy(keySelector: survivor => Math.Abs(value: RunCampSafety.ContactX(
+                        world: candidate.World, survivor: survivor) - post))
+                .ThenBy(keySelector: survivor => survivor.Id, comparer: StringComparer.Ordinal)
+                .Take(count: Math.Abs(value: left.Length - right.Length) / 2).Select(selector: survivor => survivor.Id)
+                .ToHashSet(comparer: StringComparer.Ordinal);
+        return moved.Count == 0 ? campaign : campaign.WithWarriors(warriors: [.. campaign.Warriors.Select(
+                selector: row => moved.Contains(item: row.SurvivorId) ? row with { Side = other } : row)]);
+    }
+
+    private static bool Free(CampBundle candidate, string survivorId)
+    {
+        return !candidate.Population.Leased(survivorId: survivorId)
+                && candidate.Camp.People.ActivityOf(survivorId: survivorId)?.Kind != CampActivityKind.Defending;
     }
 
     private static WarriorSide? Row(RunCampaign campaign, string survivorId)

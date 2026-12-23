@@ -1,8 +1,12 @@
 using System.Linq;
+using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Duty;
+using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Campaign.Army;
+using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using Shouldly;
 using Xunit;
@@ -98,11 +102,186 @@ public sealed class WarriorAllocationTests
                 [(Third, SiteSide.Right), (Fourth, SiteSide.Left), (Fifth, SiteSide.Right)]);
     }
 
+    /// <summary>
+    /// E095: when the outer wall falls, the post is at the inner wall in the same publication, and at the refuge when
+    /// that one falls too. The wall that builders finish moves the post out again while the warrior still walks. The
+    /// warrior keeps its side and never walks faster than its walk speed.
+    /// </summary>
+    [Fact]
+    public void Phase08_E095_WallLostAndRebuilt_MovesThePostAtOnce()
+    {
+        FoundationSession session = CampRolesTests.Camp();
+        CampRepairTests.Completed(session: session, id: Inner, tier: 1);
+        CampRepairTests.Completed(session: session, id: Outer, tier: 1);
+        Warriors(session: session, places: [(Third, -60_000)]);
+        Rows(session: session, sides: [(Third, SiteSide.Left)]);
+        Posted(session: session, wall: Outer, post: -72_000, intent: -1);
+        Fall(session: session, id: Outer);
+        Posted(session: session, wall: Inner, post: -22_000, intent: 1);
+        Fall(session: session, id: Inner);
+        Posted(session: session, wall: null, post: -9000, intent: 1);
+        CampRepairTests.Seat(session: session, id: Outer, tier: 0, last: 1, order: CampOrderTests.OrderJson(
+                kind: SiteOrderKind.Rebuild, tier: 1, paid: 20, total: 20, done: 18.5m), body: CampRepairTests.Body(
+                        id: Outer, x: -75_000, completed: false, living: true, health: 62.5m, maximum: 250));
+        CampRepairTests.Worker(session: session, survivorId: Second, kind: CampActivityKind.Building, targetId: Outer,
+                x: -72_500);
+        Posted(session: session, wall: null, post: -9000, intent: 1);
+        CampOrderTests.Structure(session: session, id: Outer).CompletedTier.ShouldBe(expected: 0);
+        Posted(session: session, wall: Outer, post: -72_000, intent: -1);
+        CampOrderTests.Structure(session: session, id: Outer).CompletedTier.ShouldBe(expected: 1);
+    }
+
+    /// <summary>
+    /// E096: without a wall the post is 9 u from the main building on each side and names no wall. A finished tower and
+    /// an unfinished wall make no post. A camp without warriors keeps its campaign instance.
+    /// </summary>
+    [Fact]
+    public void Phase08_E096_NoWallOrNoWarrior_UsesTheRefugeOrNothing()
+    {
+        FoundationSession session = CampRolesTests.Camp();
+        CampRolesTests.Walls(session: session, defenses:
+        [
+            CampRolesTests.Wall(id: "left.tower.1", x: -21_000, isWall: false),
+            CampRolesTests.Wall(id: "right.tower.1", x: 21_000, isWall: false),
+            CampRolesTests.Wall(id: Inner, x: -25_000, completed: false),
+        ]);
+        RunPublication root = Root(session: session);
+        foreach ((SiteSide side, long x) in new[] { (SiteSide.Left, -9000L), (SiteSide.Right, 9000L) })
+        {
+            RoleDuty.GuardPost(sites: root.Camp.Sites, world: root.World, side: side).ShouldBe(
+                    expected: new WarriorPost(id: null, x: x));
+            Post(session: session, side: side).ShouldBe(expected: x);
+        }
+
+        root.Campaign.Warriors.ShouldBeEmpty();
+        session.Step(elapsedMilliseconds: 1000);
+        Root(session: session).Campaign.ShouldBeSameAs(expected: root.Campaign);
+        Warriors(session: session, places: [(Third, 0)]);
+        session.Step(elapsedMilliseconds: 1000);
+        CampRolesTests.ExpectGuarding(session: session, id: Third, target: null);
+    }
+
+    /// <summary>
+    /// E097: a mark never moves a warrior under player control, in a fight or on a squad order. Among the free ones the
+    /// shortest walk to the other post goes first, then the lower ID. With nobody free the mark still counts.
+    /// </summary>
+    [Fact]
+    public void Phase08_E097_BusyWarriors_AreNotMoved()
+    {
+        FoundationSession session = CampRolesTests.Camp();
+        Warriors(session: session, places: [(Second, 0), (Third, -60_000), (Fourth, 0), (Fifth, -8000)]);
+        _ = SurvivorsDeathTests.Join(session: session);
+        session.Population.Leased(survivorId: Second).ShouldBeTrue();
+        CampSafetyTests.Threat(session: session, id: "hostile-1", x: -70_000);
+        Rows(session: session, sides: [(Second, SiteSide.Left), (Third, SiteSide.Left), (Fourth, SiteSide.Left),
+            (Fifth, SiteSide.Left)], member: Fourth);
+        byte[] start = session.CaptureRunSnapshot();
+        Marked(session: session, at: 20_000).ShouldBe(expected: [(Second, SiteSide.Left), (Third, SiteSide.Left),
+            (Fourth, SiteSide.Left), (Fifth, SiteSide.Right)]);
+        CampRolesTests.Activity(session: session, id: Third).Kind.ShouldBe(expected: CampActivityKind.Defending);
+        FoundationSession busy = CampSeamTests.Load(data: start);
+        Rows(session: busy, sides: [(Second, SiteSide.Left), (Third, SiteSide.Left), (Fourth, SiteSide.Left),
+            (Fifth, SiteSide.Left)], member: Fifth);
+        CampSafetyTests.Threat(session: busy, id: "hostile-2", x: 5000);
+        CampRecruitTests.Place(session: busy, id: Fourth, position: 0);
+        Marked(session: busy, at: 20_000).ShouldBe(expected: [(Second, SiteSide.Left), (Third, SiteSide.Left),
+            (Fourth, SiteSide.Left), (Fifth, SiteSide.Left)]);
+        Root(session: busy).Campaign.LastMark.ShouldBe(expected: 1);
+        Chosen(places: [(Second, -30_000), (Third, -20_000), (Fourth, -20_000), (Fifth, -10_000)]).ShouldBe(
+                expected: [Third, Fifth]);
+    }
+
+    /// <summary>
+    /// E098: a mark acts exactly at a multiple of 20 s. One step over three marks gives the same sides as many small
+    /// ones in a quiet camp, and both end with the third mark.
+    /// </summary>
+    [Fact]
+    public void Phase08_E098_Marks_AreExactMultiplesOfTwentySeconds()
+    {
+        Uneven(at: 19_999).ShouldBe(expected: (4, 0, 0));
+        Uneven(at: 20_000).ShouldBe(expected: (2, 2, 1));
+        Uneven(at: 20_001).ShouldBe(expected: (2, 2, 1));
+        FoundationSession once = CampRolesTests.Camp();
+        LeftOnly(session: once);
+        CampSafetyTests.StepTo(session: once, elapsed: 19_999);
+        FoundationSession often = CampSeamTests.Load(data: once.CaptureRunSnapshot());
+        once.Step(elapsedMilliseconds: 40_002);
+        for (long at = 20_999; at < 60_001; at += 1000)
+        {
+            CampSafetyTests.StepTo(session: often, elapsed: at);
+        }
+
+        CampSafetyTests.StepTo(session: often, elapsed: 60_001);
+        Sides(session: often).ShouldBe(expected: Sides(session: once));
+        Counted(session: once).ShouldBe(expected: (2, 2, 3));
+        Counted(session: often).ShouldBe(expected: (2, 2, 3));
+    }
+
+    /// <summary>
+    /// E099: a mark that already acted gives no second assignment and no second order to walk. Neither the same
+    /// interval again nor a command with its empty interval changes the campaign, the sides, the walks or the captured
+    /// bytes.
+    /// </summary>
+    [Fact]
+    public void Phase08_E099_RepeatedMark_MovesNobodyAgain()
+    {
+        FoundationSession session = CampRolesTests.Camp();
+        LeftOnly(session: session);
+        CampSafetyTests.StepTo(session: session, elapsed: 19_000);
+        RunPublication before = Root(session: session);
+        session.Step(elapsedMilliseconds: 1000);
+        RunPublication acted = Root(session: session);
+        acted.Campaign.LastMark.ShouldBe(expected: 1);
+        byte[] bytes = session.CaptureRunSnapshot();
+        CampaignFrame again = RunCampaign.Settle(moment: new CampaignMoment(previous: before,
+                interval: SessionRevisions.TickInterval(current: before, now: 20_000), campaign: acted.Campaign,
+                candidate: RunCampPolicy.Of(root: acted), loot: acted.Loot));
+        again.Campaign.ShouldBeSameAs(expected: acted.Campaign);
+        again.Candidate.ShouldBeSameAs(expected: again.Moment.Candidate);
+        again.Candidate.Camp.People.Intents.ShouldBe(expected: acted.Camp.People.Intents);
+        session.CaptureRunSnapshot().ShouldBe(expected: bytes);
+        LeftOnly(session: session);
+        CampOrderTests.Seed(session: session, edit: root => CampaignRootTests.Section(root: root)["LastMark"] = 0);
+        CampaignFrame command = RunCampaign.Settle(moment: CampaignRootTests.Moment(root: Root(session: session),
+                duration: 0));
+        command.Campaign.ShouldBeSameAs(expected: Root(session: session).Campaign);
+    }
+
+    /// <summary>
+    /// E100: one moment brings a recruit, a death and a role change. The dead and the changed survivor lose their rows
+    /// first, so the recruit goes to the side with fewer warriors that are left. A real role change drops the row in
+    /// its own publication.
+    /// </summary>
+    [Fact]
+    public void Phase08_E100_OneMomentWithThreeChanges_CountsTheFinalRows()
+    {
+        FoundationSession session = CampRolesTests.Camp();
+        Warriors(session: session, places: [(Second, 5000), (Third, 5000), (Fourth, 5000)]);
+        Rows(session: session, sides: [(Second, SiteSide.Left), (Third, SiteSide.Left), (Fourth, SiteSide.Right)]);
+        RunPublication root = Root(session: session);
+        RunSurvivor dead = CampSafetyTests.Find(root: root, id: Second);
+        RunSurvivor changed = CampSafetyTests.Find(root: root, id: Third);
+        RunPopulation population = root.Population.Replace(previous: dead, current: dead with { Health = 0 })
+                .Replace(previous: changed, current: changed with { Role = "gatherer" })
+                .Admit(survivor: changed with { Id = "survivor-09" }).ShouldNotBeNull();
+        CampaignFrame settled = RunCampaign.Settle(moment: CampaignRootTests.Moment(root: root, duration: 16,
+                candidate: new CampBundle(camp: root.Camp, population: population, inventory: root.Inventory,
+                        world: root.World, combat: root.Combat)));
+        settled.Campaign.Warriors.Select(selector: row => (row.SurvivorId, row.Side)).ShouldBe(expected:
+                [(Fourth, SiteSide.Right), ("survivor-09", SiteSide.Left)]);
+        CampReservesTests.Place(session: session, survivorId: Third, x: CampRolesTests.StashX(session: session));
+        _ = CampRecruitTests.Fund(session: session, amount: 8);
+        CampRolesTests.Change(session: session, survivor: Third, role: "gatherer", price: 8, sequence: 1).ShouldBe(
+                expected: (CampActionStatus.Accepted, false));
+        Sides(session: session).ShouldBe(expected: [(Second, SiteSide.Left), (Fourth, SiteSide.Right)]);
+    }
+
     private const string Second = CampRolesTests.Second;
     private const string Third = CampRolesTests.Third;
     private const string Fourth = CampRolesTests.Fourth;
     private const string Fifth = "survivor-05";
     private const string Inner = CampRolesTests.LeftWall;
+    private const string Outer = "left.wall.2";
 
     /// <summary>Gives the sides after the first step of a camp without walls with these new warriors.</summary>
     private static (string id, SiteSide side)[] Allotted((string id, int x)[] places)
@@ -121,6 +300,99 @@ public sealed class WarriorAllocationTests
             _ = CampRolesTests.Warrior(session: session, id: id);
             CampReservesTests.Place(session: session, survivorId: id, x: x);
         }
+    }
+
+    /// <summary>
+    /// Steps one second and checks the walk of the warrior, its side, the post of the side and the new way to it.
+    /// </summary>
+    private static void Posted(FoundationSession session, string? wall, long post, int intent)
+    {
+        CampRolesTests.Moved(session: session, id: Third, milliseconds: 1000);
+        Sides(session: session).ShouldBe(expected: [(Third, SiteSide.Left)]);
+        Post(session: session, side: SiteSide.Left).ShouldBe(expected: post);
+        CampRolesTests.ExpectGuarding(session: session, id: Third, target: wall);
+        CampSafetyTests.Intent(session: session, id: Third).ShouldBe(expected: intent);
+    }
+
+    /// <summary>Takes the last health of a wall, as a hostile hit does.</summary>
+    private static void Fall(FoundationSession session, string id)
+    {
+        CampRolesTests.Walls(session: session, defenses: Root(session: session).World.Defenses.Select(selector: row =>
+                CampSafetyTests.Same(left: row.Id, right: id) ? row with { Living = false, Health = 0 } : row));
+    }
+
+    /// <summary>
+    /// Writes the stored sides, in ID order, and an order of the left side when a member is given.
+    /// </summary>
+    private static void Rows(FoundationSession session, (string id, SiteSide side)[] sides, string? member = null)
+    {
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            JsonObject campaign = CampaignRootTests.Section(root: root);
+            campaign["Warriors"] = new JsonArray(items: [.. sides.Select(selector: row => new JsonObject
+            {
+                ["SurvivorId"] = row.id,
+                ["Side"] = (int)row.side,
+            })]);
+            campaign["LastOrder"] = 1;
+            campaign["Orders"] = member is null ? [] : new JsonArray(items: [new JsonObject
+            {
+                ["Id"] = "assault.left.1",
+                ["Side"] = (int)SiteSide.Left,
+                ["PortalId"] = "left.portal.1",
+                ["Phase"] = (int)AssaultPhase.Outbound,
+                ["Members"] = new JsonArray(member),
+                ["Payer"] = "survivor-01",
+                ["StartedAt"] = 0,
+            }]);
+        });
+    }
+
+    /// <summary>Makes four warriors at the left post that all belong to the left side.</summary>
+    private static void LeftOnly(FoundationSession session)
+    {
+        string[] ids = [Second, Third, Fourth, Fifth];
+        if (Root(session: session).Campaign.Warriors.IsEmpty)
+        {
+            Warriors(session: session, places: [.. ids.Select(selector: id => (id, -9000))]);
+        }
+
+        Rows(session: session, sides: [.. ids.Select(selector: id => (id, SiteSide.Left))]);
+    }
+
+    /// <summary>Steps four warriors of the left side to the time and counts the sides.</summary>
+    private static (int left, int right, long mark) Uneven(long at)
+    {
+        FoundationSession session = CampRolesTests.Camp();
+        LeftOnly(session: session);
+        CampSafetyTests.StepTo(session: session, elapsed: at);
+        return Counted(session: session);
+    }
+
+    private static (int left, int right, long mark) Counted(FoundationSession session)
+    {
+        RunCampaign campaign = Root(session: session).Campaign;
+        return (campaign.Warriors.Count(predicate: row => row.Side == SiteSide.Left),
+                campaign.Warriors.Count(predicate: row => row.Side == SiteSide.Right), campaign.LastMark);
+    }
+
+    /// <summary>Settles the step to the first mark for four left warriors and lists those that change sides.</summary>
+    private static string[] Chosen((string id, int x)[] places)
+    {
+        FoundationSession session = CampRolesTests.Camp();
+        Warriors(session: session, places: places);
+        Rows(session: session, sides: [.. places.Select(selector: place => (place.id, SiteSide.Left))]);
+        CampaignFrame frame = RunCampaign.Settle(moment: CampaignRootTests.Moment(root: Root(session: session),
+                duration: 19_000));
+        return [.. frame.Campaign.Warriors.Where(predicate: row => row.Side == SiteSide.Right)
+                .Select(selector: row => row.SurvivorId)];
+    }
+
+    /// <summary>Steps once to the time and gives the stored sides.</summary>
+    private static (string id, SiteSide side)[] Marked(FoundationSession session, long at)
+    {
+        CampSafetyTests.StepTo(session: session, elapsed: at);
+        return Sides(session: session);
     }
 
     private static long Post(FoundationSession session, SiteSide side)
