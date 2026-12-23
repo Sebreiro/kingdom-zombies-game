@@ -4,7 +4,7 @@ namespace KingdomZombies.Foundation.Automation;
 
 /// <summary>
 /// Decides whether a frame record gets the complete world. A few people and zombies always do. In a large fight only
-/// one record of 100 ms does, because each one has hundreds of kilobytes.
+/// one record of 100 ms does, because the world is the largest part of a record.
 /// </summary>
 internal sealed class FrameLogRule
 {

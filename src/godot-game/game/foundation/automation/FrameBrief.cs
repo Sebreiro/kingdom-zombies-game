@@ -47,7 +47,7 @@ internal sealed record FrameBrief
             Day = clock.GetProperty(propertyName: nameof(Day)).GetInt32(),
             Night = clock.GetProperty(propertyName: nameof(Night)).GetBoolean(),
             Survivor = known.GetProperty(propertyName: "Actors").EnumerateArray().Where(predicate: actor =>
-                    local is not null && actor.GetProperty(propertyName: "Id").ValueEquals(text: local))
+                    actor.GetProperty(propertyName: "Id").ValueEquals(text: local))
                     .Select(selector: actor => new FrameSurvivor
                     {
                         Id = local ?? "",

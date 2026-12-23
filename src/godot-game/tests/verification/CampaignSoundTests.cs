@@ -414,6 +414,7 @@ public sealed class CampaignSoundTests
         world["Hostiles"].ShouldNotBeNull().AsArray().Count.ShouldBe(expected: 2);
         world["Spits"] = new JsonArray(items: [new JsonObject(), new JsonObject()]);
         world["Impacts"] = new JsonArray(items: [new JsonObject()]);
+        world["Corpses"] = new JsonArray(items: [new JsonObject(), new JsonObject(), new JsonObject()]);
         world["Clock"].ShouldNotBeNull()["Night"] = true;
         world["Clock"].ShouldNotBeNull()["Day"] = 3;
         world["Elapsed"] = 1_234;
@@ -421,7 +422,7 @@ public sealed class CampaignSoundTests
         JsonElement me = known.GetProperty(propertyName: "Actors").EnumerateArray().Single(predicate: row =>
                 CampOrderTests.Text(row: row, name: "Id") is Me);
         string place = me.GetProperty(propertyName: "X").GetRawText();
-        const string Counts = "\"People\":8,\"Zombies\":130,\"Bodies\":40,\"Spits\":2,\"Impacts\":1}";
+        const string Counts = "\"People\":11,\"Zombies\":130,\"Bodies\":40,\"Spits\":2,\"Impacts\":1}";
         JsonSerializer.Serialize(value: FrameBrief.Of(world: known, local: Me)).ShouldBe(
                 expected: "{\"Elapsed\":1234,\"Day\":3,\"Night\":true,\"Survivor\":{\"Id\":\"" + Me
                         + "\",\"X\":" + place + "}," + Counts);
