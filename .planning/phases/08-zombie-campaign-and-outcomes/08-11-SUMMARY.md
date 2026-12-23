@@ -45,6 +45,7 @@ plan_head_after: 843ebcb2f460e1321692543b1b6f3424f07a7df0
 | `7eadc4ab` | Engagement ranges |
 | `77696812` | Cheap distance check before the search for the nearest hostile |
 | `843ebcb2` | Old setup again for two tests that U-23 does not name |
+| `135518ed` | Later correction: the short morning scene of `CampaignCostTests` runs 2 s. See "Correction: the short morning scene" |
 
 ## Signatures
 
@@ -111,10 +112,36 @@ Debug, one class after another. Each main rule was broken once and its test fail
 | `CampReservesTests`, `CampRefillTests` | `77696812` | 26 passed, 2 failed (see above) |
 | `CampEquipmentTests` | last commit | 12 passed, 2 failed (see above) |
 | 20 further camp and campaign classes | `7eadc4ab` | 316 passed |
-| `CampaignCostTests` | `77696812` | 36 passed |
+| `CampaignCostTests`, long form with a cost file | `77696812` | 36 passed |
+| `CampaignCostTests`, short form of Tier 1 | `831f5edd` to `2eeaa2bc` | **1 of 36 failed.** This plan did not run this form. Corrected in `135518ed` |
 | `basic.strict-build`, `basic.repository` | `7eadc4ab` | passed; run again on the commit of this summary |
 
 Not run, because the special condition forbids it: `check.cjs --pr`, groups, headless cases, `ArchitectureRuleTests`, `NamespaceRuleTests`. `RoleDuty` and `RunCampPolicy` now use `Core.Campaign.Army`, so the two rule classes must run before the pull request.
+
+## Correction: the short morning scene
+
+`CampaignCost_Scenes_StepWithoutError(name: "morning-small")` failed in the short form with "nobody hauls in the morning". The hosted check runs this form. The first version of this summary said only that the class passed, which was true for the long form alone.
+
+**The game rule works. Only the scene was too short.** A temporary trace wrote each change of each person, with the rules of before and with the new rules:
+
+| Scene | Old post at 0 | New post at 9 u |
+| --- | --- | --- |
+| Short scene, 12 survivors | `survivor-10` takes its gear at the stash after 0.3 s, is at the post after 0.7 s and starts to haul after 0.8 s | The same gear after 0.3 s, at the post after 1.1 s, starts to haul after 1.2 s. The scene ended after 1.0 s |
+| Short scene, continued to 90 s | 8 warriors make 14 trips | The same 8 warriors make 16 trips |
+| Long scene, 20 s | 8 warriors make 12 trips, the first starts after 0.3 s | The same 8 warriors make 12 trips, the first starts after 1.1 s |
+| Ordinary morning: 2 melee warriors, 2 archers, 1 gatherer, 2 without a role, real job changes, 48 stacks outside, no wall | All loot is in the stash after 100 to 105 s | After 95 to 100 s |
+| The same with walls at 25 u | After 110 to 115 s | After 95 to 100 s |
+| The same with walls at 75 u | 4 stacks are left after 180 s | 2 stacks are left after 180 s |
+
+- A warrior goes to its post first, hauls, brings the loot to the stash and goes back to its post. This is R14 and section 7.3 of the version specification: warriors defend before they haul. The rule "only from the post" is from Phase 7 and did not change.
+- People without a role haul as before. They have no post.
+- The short morning scene now has 20 steps instead of 10. The check and the long scenes are the same.
+- The check still proves the rule: when a guard at its post was never free, it failed again.
+
+Two older facts from the trace, the same with both rules:
+
+- In the ordinary morning the two melee warriors never haul. With the best gear of the starting stash they weigh 16.8 kg, and hauling stops at 16 kg.
+- In the scenes of `CampaignCostTests` the seven starting people get their role without a job change. They keep the walk to the fire from the opening, walk past it and come within 15 u of the zombies after about 17 s. In the game a job change ends this walk (read in `RoleDuty.Act`, not traced).
 
 ## New digests of CampaignCostTests
 
