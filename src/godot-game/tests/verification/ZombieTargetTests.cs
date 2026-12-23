@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Nodes;
 using KingdomZombies.Core;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Sites;
@@ -621,9 +622,98 @@ public sealed class ZombieTargetTests
         Health(session: session, id: RunCampSites.MainId).ShouldBe(expected: before - 8);
     }
 
+    /// <summary>
+    /// E026, held-out: people, towers and zombies stand at equal distances, and only the order in which the same rows
+    /// are presented differs, in the saved bytes and in the live state. Every target, every strike and every health of
+    /// the next five seconds is the same.
+    /// </summary>
+    [Fact]
+    public void Phase08_E026_ShuffledTargetsGiveTheSameRun()
+    {
+        FoundationSession session = Opened(people: 5);
+        (string id, decimal at)[] people = [(Person, 59_000), ("survivor-02", 61_000), ("survivor-03", 59_000),
+            ("survivor-04", 61_000), ("survivor-05", 59_000)];
+        foreach ((string id, decimal at) in people)
+        {
+            Place(session: session, id: id, at: at);
+        }
+
+        foreach (decimal at in Enumerable.Repeat(element: 60_000m, count: 8).Concat(second: Enumerable.Repeat(
+                element: 33_000m, count: 8)))
+        {
+            _ = ZombieArchetypeTests.Zombie(session: session, archetype: "shambler", x: Local(at: at));
+        }
+
+        Build(session: session, defenses: [Defense(id: Tower, at: 29_900, wall: false),
+            Defense(id: "right.tower.2", at: 36_100, wall: false)]);
+        byte[] state = session.CaptureRunSnapshot();
+        ImmutableArray<string> expected = FiveSeconds(state: state, turn: 0);
+        expected.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBeGreaterThan(expected: 10);
+        for (int turn = 1; turn <= 7; turn++)
+        {
+            FiveSeconds(state: state, turn: turn).ShouldBe(expected: expected, customMessage: "turn " + turn.ToString(
+                    provider: CultureInfo.InvariantCulture));
+        }
+    }
+
     private const string First = "zombie-000001";
     private const string Tower = "right.tower.1";
     private const string Person = "survivor-01";
+
+    /// <summary>
+    /// Restores the state with its rows in another order, puts the rows of the live state in another order too, and
+    /// lists after each step every target, every time of a strike and every health.
+    /// </summary>
+    private static ImmutableArray<string> FiveSeconds(byte[] state, int turn)
+    {
+        JsonObject json = JsonNode.Parse(utf8Json: state).ShouldNotBeNull().AsObject();
+        foreach ((string section, string name) in new[]
+        {
+            ("Population", "Survivors"), ("World", "Defenses"), ("World", "Hostiles"), ("Inventory", "Items"),
+        })
+        {
+            JsonObject owner = json[section].ShouldNotBeNull().AsObject();
+            JsonNode?[] rows = [.. owner[name].ShouldNotBeNull().AsArray().Select(selector: row => row?.DeepClone())];
+            owner[name] = new JsonArray(items: [.. Turned(rows: [.. rows], turn: turn)]);
+        }
+
+        FoundationSession session = Opened(people: 5);
+        session.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: json.ToJsonString()), error: out string? error)
+                .ShouldBeTrue(customMessage: error);
+        RunPublication root = CampSafetyTests.Root(session: session);
+        RunPopulation people = root.Population;
+        session.Publication = RunCampPolicy.Frame(root: root, bundle: new CampBundle(camp: root.Camp,
+                population: new RunPopulation(survivors: Turned(rows: people.Survivors, turn: turn),
+                        leases: people.Leases, issuedBindings: people.IssuedBindings,
+                        lastControlGeneration: people.LastControlGeneration), inventory: root.Inventory,
+                world: root.World.WithDefenses(defenses: Turned(rows: root.World.Defenses, turn: turn))
+                        .WithHostiles(hostiles: Turned(rows: root.World.Hostiles, turn: turn)), combat: root.Combat));
+        ImmutableArray<string>.Builder result = ImmutableArray.CreateBuilder<string>();
+        for (int step = 0; step < 50; step++)
+        {
+            session.Step(elapsedMilliseconds: 100);
+            root = CampSafetyTests.Root(session: session);
+            result.Add(item: string.Join(separator: ' ', values: root.Campaign.Zombies.Select(selector: row =>
+                    FormattableString.Invariant(formattable: $"{row.Id}>{row.TargetId}")).Concat(second:
+                            root.Population.Survivors.OrderBy(keySelector: row => row.Id,
+                                    comparer: StringComparer.Ordinal).Select(selector: row =>
+                                            FormattableString.Invariant(
+                                                    formattable: $"{row.Id}={row.Health:G29}@{row.StrikeAt:G29}")))
+                    .Concat(second: root.World.Defenses.OrderBy(keySelector: row => row.Id,
+                            comparer: StringComparer.Ordinal).Select(selector: row => FormattableString.Invariant(
+                                    formattable: $"{row.Id}={row.Health:G29}")))));
+        }
+
+        return result.ToImmutable();
+    }
+
+    /// <summary>Gives the rows in one of eight orders. Turn 0 keeps them.</summary>
+    private static ImmutableArray<T> Turned<T>(ImmutableArray<T> rows, int turn)
+    {
+        ImmutableArray<T> turned = turn >= 4 ? [.. rows.Reverse()] : rows;
+        int first = turned.IsEmpty ? 0 : turn % 4 * 2 % turned.Length;
+        return [.. turned.Skip(count: first), .. turned.Take(count: first)];
+    }
 
     /// <summary>Gives an authored run whose only survivor stands at the place under the control of the host.</summary>
     private static FoundationSession Field(decimal person = -30_000)
@@ -633,11 +723,11 @@ public sealed class ZombieTargetTests
         return session;
     }
 
-    private static FoundationSession Opened()
+    private static FoundationSession Opened(int people = 1)
     {
         return new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor",
-                world: CampOrderTests.Shifted(contactX: 0), definitions: CampSafetyTests.Small(count: 1).Definitions,
-                authoredCamp: true);
+                world: CampOrderTests.Shifted(contactX: 0),
+                definitions: CampSafetyTests.Small(count: people).Definitions, authoredCamp: true);
     }
 
     private static FoundationSession Loaded(byte[] data)
