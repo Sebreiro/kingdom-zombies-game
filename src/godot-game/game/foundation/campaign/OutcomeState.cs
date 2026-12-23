@@ -1,6 +1,9 @@
+using System;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Text.Json;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation.Campaign;
 
@@ -48,6 +51,31 @@ internal static class OutcomeState
             OutcomeButton.NewRun => CampaignRequest.NewRun,
             _ => CampaignRequest.None,
         };
+    }
+
+    /// <summary>
+    /// Gets the day of the defeat in the present world, or null while the run is not lost. Without a world the day
+    /// stays: a guest loses the world together with its host.
+    /// </summary>
+    internal static int? DefeatDay(FoundationRunReadback? readback, int? before)
+    {
+        return readback?.World is not { } root ? before : root.ValueKind is JsonValueKind.Object
+                && root.TryGetProperty(propertyName: "Outcome", value: out JsonElement outcome)
+                && outcome.ValueKind is JsonValueKind.Object
+                && outcome.TryGetProperty(propertyName: "DefeatDay", value: out JsonElement day)
+                && day.ValueKind is JsonValueKind.Number && day.TryGetInt32(value: out int number) ? number : null;
+    }
+
+    /// <summary>
+    /// Gets the menu text for a session that ended by itself. After a defeat a host that left first gives the day on
+    /// which the camp fell; every other end keeps its usual text.
+    /// </summary>
+    internal static string Farewell(string reason, int? defeatDay, FoundationCampCopy? copy)
+    {
+        return copy is not null && defeatDay is not null
+                && reason.StartsWith(value: "The host ended", comparisonType: StringComparison.Ordinal)
+                ? Dated(copy: copy, id: "campaign.defeat.host-left", day: defeatDay)
+                : FoundationCopy.Error(reason: reason);
     }
 
     /// <summary>Gets the text ID of a button.</summary>

@@ -61,6 +61,16 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
         return true;
     }
 
+    /// <summary>Opens the leave question alone, for a player who leaves from the victory card.</summary>
+    internal void OpenLeave()
+    {
+        _gateway.RequireThread();
+        if (_coordinator()?.Ready == true)
+        {
+            Begin(show: _model.ShowLeave);
+        }
+    }
+
     /// <summary>Opens the sound page over the start menu, whose music it changes at once.</summary>
     internal void OpenSound()
     {

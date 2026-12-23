@@ -4,6 +4,7 @@ using System.IO;
 using Godot;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Automation;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Campaign.Surfaces;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;
@@ -23,6 +24,7 @@ public sealed partial class FoundationRoot : Control
         _scene = new RootScene(root: this, gateway: _gateway, input: _input, coordinator: () => _coordinator,
                 workspace: () => WorkspaceInput, leave: ReturnToMenu, quit: Quit);
         WorkspaceInput = _scene.Workspace;
+        _choice = new OutcomeChoice(leave: ReturnToMenu, start: Enter);
     }
 
     /// <summary>Connects guarded callbacks and starts in the ordinary menu.</summary>
@@ -145,6 +147,8 @@ public sealed partial class FoundationRoot : Control
         _coordinator?.Update(elapsedMilliseconds: elapsed);
         _closing?.Update(elapsedMilliseconds: 0);
         _runtime.TickRetired();
+        _choice.Step(request: _scene.TakeRequest(), hosting: _runtime.Hosting, closed: _closing?.Closed != false,
+                busy: _coordinator is not null || GetNode<Control>(path: "Browser").Visible);
         if (_coordinator?.Finished == true)
         {
             string reason = _coordinator.Error;
@@ -156,7 +160,8 @@ public sealed partial class FoundationRoot : Control
             else
             {
                 ReturnToMenu();
-                GetNode<Label>(path: "Menu/Error").Text = FoundationCopy.Error(reason: reason);
+                GetNode<Label>(path: "Menu/Error").Text = OutcomeState.Farewell(reason: reason,
+                        defeatDay: _menu?.DefeatDay, copy: _scene.Copy);
                 GetNode<Control>(path: "Menu/Error").Visible = true;
             }
 
@@ -216,6 +221,7 @@ public sealed partial class FoundationRoot : Control
     private readonly MainThreadGateway _gateway = new();
     private readonly FoundationInput _input = new();
     private readonly RootScene _scene;
+    private readonly OutcomeChoice _choice;
     private FoundationCoordinator? _coordinator;
     private FoundationCoordinator? _closing;
     private readonly FoundationRuntimeState _runtime = new();
@@ -377,6 +383,11 @@ public sealed partial class FoundationRoot : Control
             AddChild(node: world);
             MoveChild(childNode: world, toIndex: 1);
             _scene.AttachWorld(world: world);
+        }
+
+        if (_menu is not null)
+        {
+            _menu.DefeatDay = OutcomeState.DefeatDay(readback: readback, before: _menu.DefeatDay);
         }
 
         (string survivorId, long generation, long deathGeneration)? control = _coordinator.LocalRunControl;

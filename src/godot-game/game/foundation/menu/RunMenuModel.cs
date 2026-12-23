@@ -65,6 +65,13 @@ internal sealed class RunMenuModel
         Go(page: RunMenuPage.Sound, focus: RunMenuEntry.Master);
     }
 
+    /// <summary>Opens only the leave question, from the victory card; staying closes the menu.</summary>
+    internal void ShowLeave()
+    {
+        _alone = true;
+        Go(page: RunMenuPage.Leave, focus: RunMenuEntry.Stay);
+    }
+
     internal void Close()
     {
         if (Open)
@@ -196,7 +203,7 @@ internal sealed class RunMenuModel
                 _sound.Save();
                 Go(page: RunMenuPage.Main, focus: RunMenuEntry.Sound);
                 break;
-            case RunMenuPage.Leave:
+            case RunMenuPage.Leave when !_alone:
                 Go(page: RunMenuPage.Main, focus: RunMenuEntry.Leave);
                 break;
             case RunMenuPage.Quit:

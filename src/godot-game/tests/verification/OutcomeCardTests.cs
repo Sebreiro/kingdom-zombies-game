@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
@@ -454,6 +456,116 @@ public sealed class OutcomeCardTests
             new InventoryModelRect(x: 24, y: 464, width: 544, height: 48)]);
     }
 
+    /// <summary>
+    /// New run leaves in the frame of the request and starts nothing in it. It starts once, in the same mode, when the
+    /// old session is closed, and never when the player began something else in between.
+    /// </summary>
+    [Fact]
+    public void Request_NewRun_StartsInTheSameModeAfterTheOldRunClosed()
+    {
+        foreach (bool hosting in new[] { false, true })
+        {
+            int left = 0;
+            List<bool> started = [];
+            var choice = new OutcomeChoice(leave: () => left++, start: started.Add);
+            choice.Step(request: CampaignRequest.NewRun, hosting: hosting, closed: true, busy: true);
+            (left, started.Count).ShouldBe(expected: (1, 0));
+            for (int frame = 0; frame < 5; frame++)
+            {
+                choice.Step(request: CampaignRequest.None, hosting: !hosting, closed: false, busy: false);
+            }
+
+            started.ShouldBeEmpty();
+            for (int frame = 0; frame < 5; frame++)
+            {
+                choice.Step(request: CampaignRequest.None, hosting: !hosting, closed: true, busy: false);
+            }
+
+            (left, started.ShouldHaveSingleItem()).ShouldBe(expected: (1, hosting));
+            choice.Step(request: CampaignRequest.NewRun, hosting: hosting, closed: true, busy: true);
+            choice.Step(request: CampaignRequest.None, hosting: hosting, closed: false, busy: false);
+            choice.Step(request: CampaignRequest.None, hosting: hosting, closed: true, busy: true);
+            choice.Step(request: CampaignRequest.None, hosting: hosting, closed: true, busy: false);
+            (left, started.Count).ShouldBe(expected: (2, 1));
+        }
+    }
+
+    /// <summary>Main menu leaves once and never starts a run; without a request nothing happens.</summary>
+    [Fact]
+    public void Request_MainMenu_LeavesOnceAndStartsNothing()
+    {
+        int left = 0;
+        int started = 0;
+        var choice = new OutcomeChoice(leave: () => left++, start: _ => started++);
+        choice.Step(request: CampaignRequest.None, hosting: true, closed: true, busy: true);
+        choice.Step(request: CampaignRequest.None, hosting: true, closed: true, busy: false);
+        (left, started).ShouldBe(expected: (0, 0));
+        choice.Step(request: CampaignRequest.MainMenu, hosting: true, closed: true, busy: true);
+        for (int frame = 0; frame < 100; frame++)
+        {
+            choice.Step(request: CampaignRequest.None, hosting: true, closed: true, busy: false);
+        }
+
+        (left, started).ShouldBe(expected: (1, 0));
+    }
+
+    /// <summary>Main menu on the card asks first, because play goes on. After a defeat nothing asks.</summary>
+    [Fact]
+    public void Request_MainMenu_AsksOnlyBeforeADefeat()
+    {
+        OutcomeChoice.AsksFirst(request: CampaignRequest.MainMenu, defeated: false).ShouldBeTrue();
+        OutcomeChoice.AsksFirst(request: CampaignRequest.MainMenu, defeated: true).ShouldBeFalse();
+        foreach (bool defeated in new[] { true, false })
+        {
+            OutcomeChoice.AsksFirst(request: CampaignRequest.NewRun, defeated: defeated).ShouldBeFalse();
+            OutcomeChoice.AsksFirst(request: CampaignRequest.None, defeated: defeated).ShouldBeFalse();
+        }
+    }
+
+    /// <summary>A guest whose host leaves first after a defeat reads in the menu when the camp fell.</summary>
+    [Fact]
+    public void HostLeft_AfterADefeat_NamesTheDay()
+    {
+        OutcomeState.Farewell(reason: HostEnded, defeatDay: 7, copy: _english).ShouldBe(
+                expected: "The camp fell on day 7. The host ended the session.");
+        CampVictoryTests.Ready().ShouldSatisfyAllConditions(session =>
+        {
+            CampDefeatTests.Batter(session: session, health: 0);
+            session.Step(elapsedMilliseconds: 50);
+            FoundationRunReadback lost = Public(session: session);
+            OutcomeState.DefeatDay(readback: lost, before: null).ShouldBe(expected: 1);
+            OutcomeState.DefeatDay(readback: null, before: 1).ShouldBe(expected: 1, customMessage: "host gone");
+        });
+    }
+
+    /// <summary>Without a defeat the delivered text stays, and so does the text of every other reason.</summary>
+    [Fact]
+    public void HostLeft_WithoutADefeat_KeepsTheDeliveredText()
+    {
+        OutcomeState.Farewell(reason: HostEnded, defeatDay: null, copy: null).ShouldBe(
+                expected: "The host ended the session. Choose Start, Host session or Join LAN to play again.");
+        foreach (string reason in new[] { "Connection lost.", "Join timed out.", "Full: no place.", "Something else" })
+        {
+            OutcomeState.Farewell(reason: reason, defeatDay: 7, copy: _english).ShouldBe(
+                    expected: FoundationCopy.Error(reason: reason));
+        }
+    }
+
+    /// <summary>The world of the next run has no defeat, so it empties the remembered day.</summary>
+    [Fact]
+    public void HostLeft_NewSession_ForgetsTheOldDay()
+    {
+        int? day = OutcomeState.DefeatDay(readback: Public(session: CampVictoryTests.Ready()), before: 7);
+        day.ShouldBeNull();
+        OutcomeState.Farewell(reason: HostEnded, defeatDay: day, copy: _english).ShouldBe(
+                expected: FoundationCopy.Error(reason: HostEnded));
+        using var broken = JsonDocument.Parse(json: """{"Outcome":{"DefeatDay":"7"}}""");
+        OutcomeState.DefeatDay(readback: new FoundationRunReadback(roster: Public(session: CampVictoryTests.Ready())
+                .Roster, world: broken.RootElement, views: [], feedback: null), before: 7).ShouldBeNull();
+    }
+
+    /// <summary>The reason a guest gets when its host closes the session.</summary>
+    private const string HostEnded = "The host ended the session. Host or join another session.";
     private const string Next = "Start a new run or return to the main menu.";
     private const string Warning = "Victory recorded. Living zombies can still threaten the camp.";
 
@@ -622,13 +734,18 @@ public sealed class OutcomeCardTests
                 binding: coordinator.BindingId)), copy: _english);
     }
 
+    /// <summary>Gives the public world of a session as its solo player reads it.</summary>
+    private static FoundationRunReadback Public(FoundationSession session)
+    {
+        (Core.Snapshot.FoundationSnapshot roster, JsonElement world) = session.ReadRunPublic().ShouldNotBeNull();
+        return new FoundationRunReadback(roster: roster, world: world, views: [], feedback: null);
+    }
+
     /// <summary>Gives what a solo player of a session sees now.</summary>
     private static OutcomeView Seen(FoundationSession session)
     {
-        (Core.Snapshot.FoundationSnapshot roster, System.Text.Json.JsonElement world) = session.ReadRunPublic()
-                .ShouldNotBeNull();
-        return OutcomeState.Of(frame: Solo(world: CampaignWorld.Read(readback: new FoundationRunReadback(
-                roster: roster, world: world, views: [], feedback: null), binding: "local")), copy: _english);
+        return OutcomeState.Of(frame: Solo(world: CampaignWorld.Read(readback: Public(session: session),
+                binding: "local")), copy: _english);
     }
 
     /// <summary>Stands in for the inventory: it only says whether it is open.</summary>

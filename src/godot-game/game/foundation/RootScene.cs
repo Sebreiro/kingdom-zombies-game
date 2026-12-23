@@ -82,6 +82,9 @@ internal sealed class RootScene : IDisposable
 
     internal IInputWorkspace Workspace => _runMenu;
 
+    /// <summary>Gets the texts of the camp and the campaign.</summary>
+    internal FoundationCampCopy Copy => _campaign.Copy;
+
     internal void AttachWorld(Node2D world)
     {
         _worldInput.AttachWorld(world: world);
@@ -186,6 +189,11 @@ internal sealed class RootScene : IDisposable
             Equipment = _appearance?.Drawn,
             PanelOpen = _runMenu.Open || _bag.CapturesWorld,
         }, world: world);
+        if (_runMenu.Open && _campaign.Workspace.Defeated)
+        {
+            _runMenu.Reset();
+        }
+
         FoundationView.ProjectRoster(world: world, snapshot: snapshot, bindingId: coordinator.BindingId,
                 gateway: _gateway, camera: _spectator.State.Camera, ownLiving: _spectator.State.CanDrive,
                 cameraPlaced: true, drawn: _appearance?.Drawn);
@@ -239,10 +247,20 @@ internal sealed class RootScene : IDisposable
                 && (_campaign.Route(input: input) || _camp.Input(input: input));
     }
 
-    /// <summary>Takes what a campaign screen asked for in the last frames.</summary>
+    /// <summary>
+    /// Takes what a campaign screen asked for in the last frames. Leaving a run that goes on asks first; the menu then
+    /// leaves by itself.
+    /// </summary>
     internal CampaignRequest TakeRequest()
     {
-        return _campaign.Workspace.TakeRequest();
+        CampaignRequest request = _campaign.Workspace.TakeRequest();
+        if (!OutcomeChoice.AsksFirst(request: request, defeated: _campaign.Workspace.Defeated))
+        {
+            return request;
+        }
+
+        _runMenu.OpenLeave();
+        return CampaignRequest.None;
     }
 
     private readonly MainThreadGateway _gateway;

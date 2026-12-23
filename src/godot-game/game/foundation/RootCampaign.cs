@@ -60,6 +60,9 @@ internal sealed class RootCampaign : IDisposable
 
     internal CampaignWorkspace Workspace { get; }
 
+    /// <summary>Gets the texts of the camp and the campaign.</summary>
+    internal FoundationCampCopy Copy => _context.Copy;
+
     /// <summary>Gets why the inventory cannot open while the map is open, or null.</summary>
     internal string? CaptureReason => Workspace.CaptureId is { } id ? _context.Copy.Text(id: id) : null;
 
