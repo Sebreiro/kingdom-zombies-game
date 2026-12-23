@@ -107,17 +107,17 @@ public sealed class RallyOrderTests
     }
 
     /// <summary>
-    /// The recall is known but does nothing yet: Unavailable at the rally and OutOfReach at the other one. Nothing
-    /// changes.
+    /// A recall needs the rally that the player stands at and the ID of its order: OutOfReach at the other rally,
+    /// InvalidAction for a name that is no rally, and SquadReturning for another order. Nothing changes.
     /// </summary>
     [Fact]
-    public void Recall_BeforeSquadsCanReturn_AnswersOnly()
+    public void Recall_WrongRallyOrOrder_ChangesNothing()
     {
         FoundationSession session = Ready();
         Send(session: session, sequence: 1).status.ShouldBe(expected: CampActionStatus.Accepted);
         RunPublication sent = Root(session: session);
-        Recall(session: session, sequence: 2, rally: "left.rally").ShouldBe(expected:
-                (CampActionStatus.Unavailable, false));
+        Recall(session: session, sequence: 2, rally: "left.rally", order: "assault.left.2").ShouldBe(expected:
+                (CampActionStatus.SquadReturning, false));
         Recall(session: session, sequence: 3, rally: "right.rally").ShouldBe(expected:
                 (CampActionStatus.OutOfReach, false));
         Recall(session: session, sequence: 4, rally: "main").ShouldBe(expected:
@@ -940,9 +940,9 @@ public sealed class RallyOrderTests
     {
         (FoundationSession session, _) = Pair(guestX: 9000);
         Rows(session: session, id: "survivor-02").ShouldBe(expected:
-                [("camp-assault", "right.rally", 25, "Accepted"), ("camp-recall", "right.rally", 0, "Unavailable")]);
+                [("camp-assault", "right.rally", 25, "Accepted"), ("camp-recall", "right.rally", 0, "SquadReturning")]);
         Rows(session: session, id: Player).ShouldBe(expected:
-                [("camp-assault", "left.rally", 25, "Accepted"), ("camp-recall", "left.rally", 0, "Unavailable")]);
+                [("camp-assault", "left.rally", 25, "Accepted"), ("camp-recall", "left.rally", 0, "SquadReturning")]);
         CampRecruitTests.Place(session: session, id: "survivor-02", position: 15_000);
         Rows(session: session, id: "survivor-02").ShouldBeEmpty();
     }
@@ -1033,13 +1033,13 @@ public sealed class RallyOrderTests
 
     /// <summary>Submits a recall of an order at a rally.</summary>
     internal static (CampActionStatus status, bool replayed) Recall(FoundationSession session, long sequence,
-            string rally, string order = "assault.left.1")
+            string rally = "left.rally", string order = "assault.left.1", ItemActionController? controller = null)
     {
         return Submit(session: session, sequence: sequence, kind: "camp-recall", request: new
         {
             Rally = rally,
             Order = order,
-        });
+        }, controller: controller);
     }
 
     /// <summary>Submits one camp action with any request.</summary>
@@ -1050,35 +1050,11 @@ public sealed class RallyOrderTests
                 sequence: sequence, kind: kind, request: JsonSerializer.SerializeToElement(value: request));
     }
 
-    private const string Player = SurvivorsMeleeTests.Owner;
-    private const string Melee = "melee-warrior";
-    private const string Archer = "warrior-archer";
-    private static readonly ImmutableArray<string> _hands = ["left-hand", "right-hand"];
-
-    private static (string owner, string item, string slot, int quantity)[] Gear(string id, bool archer)
-    {
-        return archer ? [(id, "IT-07", "left-hand", 1), (id, "IT-02", "right-hand", 30)]
-                : [(id, "IT-04", "left-hand", 1)];
-    }
-
-    /// <summary>Puts new items into the hands of their owners in one edit.</summary>
-    private static void Arm(FoundationSession session,
-            IEnumerable<(string owner, string item, string slot, int quantity)> gear)
-    {
-        long next = session.Inventory.NextItemId;
-        ImmutableArray<InventoryItem> items = [.. gear.Select(selector: row => new InventoryItem(id: next++,
-                definitionId: row.item, quantity: row.quantity,
-                condition: session.Definitions.Items[row.item].MaximumCondition,
-                location: new Equipment(survivorId: row.owner, slot: row.slot),
-                storageGrid: session.Definitions.Items[row.item].Storage))];
-        session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.AddRange(
-                items: items), nextItemId: next)).ShouldBeTrue();
-    }
     /// <summary>
     /// Starts a camp with these warriors of the left side at their places, a player at the rally and a paid order to
     /// the first left portal that has the first eight of them. The time and the items come before the order.
     /// </summary>
-    private static FoundationSession Marching((string id, bool archer, SiteSide side, long x)[] fighters,
+    internal static FoundationSession Marching((string id, bool archer, SiteSide side, long x)[] fighters,
             string[]? bare = null, long start = 1000, Action<FoundationSession>? prepare = null)
     {
         FoundationSession session = Muster(fighters: fighters, bare: bare);
@@ -1110,7 +1086,7 @@ public sealed class RallyOrderTests
     /// Starts a camp in which a guest is dead long enough for a respawn, and every free living survivor is a member of
     /// the left squad: eight of them, or only one.
     /// </summary>
-    private static FoundationSession Fallen(bool last)
+    internal static FoundationSession Fallen(bool last)
     {
         FoundationSession session = Muster(fighters: Mixed(first: 3, melee: 4, archers: 4, x: -50_000));
         _ = SurvivorsDeathTests.Join(session: session);
@@ -1124,6 +1100,68 @@ public sealed class RallyOrderTests
         session.Population.Candidates().Select(selector: row => row.Id).ShouldBe(expected: Root(session: session)
                 .Campaign.Orders.Single().Members);
         return session;
+    }
+
+    /// <summary>Lets a zombie kill each of these survivors, one after the other and alone.</summary>
+    internal static void Slay(FoundationSession session, string[] victims)
+    {
+        foreach (string victim in victims)
+        {
+            string enemy = "enemy-" + victim;
+            CampRecruitTests.Place(session: session, id: victim, position: -30_000);
+            session.TryUpdateVitals(survivorId: victim, health: 1, stamina: 100).ShouldBeTrue();
+            SurvivorsMeleeTests.Enemy(session: session, id: enemy, x: -29_500);
+            session.AttackUncontrolled(survivorId: enemy, sequence: 1).Hits.Single().Lethal.ShouldBeTrue();
+            Vanish(session: session, id: enemy);
+        }
+    }
+
+    /// <summary>Takes a zombie out of the sight of everybody.</summary>
+    internal static void Vanish(FoundationSession session, string id = "hostile-1")
+    {
+        CampSafetyTests.Seed(session: session, edit: root => CampSafetyTests.Move(root: root, id: id, x: 150_000));
+    }
+
+    /// <summary>Gives every fact of an order as text.</summary>
+    internal static string Fact(AssaultOrder order)
+    {
+        return JsonSerializer.Serialize(value: order);
+    }
+
+    internal static RallyOffer Offer(FoundationSession session, SiteSide side = SiteSide.Left)
+    {
+        return RallyOffer.For(root: Root(session: session), side: side).ShouldNotBeNull();
+    }
+
+    internal static string[] Ids(int first, int count)
+    {
+        return [.. Enumerable.Range(start: first, count: count).Select(selector: ordinal =>
+                RunPopulation.SurvivorId(ordinal: ordinal))];
+    }
+
+    private const string Player = SurvivorsMeleeTests.Owner;
+    private const string Melee = "melee-warrior";
+    private const string Archer = "warrior-archer";
+    private static readonly ImmutableArray<string> _hands = ["left-hand", "right-hand"];
+
+    private static (string owner, string item, string slot, int quantity)[] Gear(string id, bool archer)
+    {
+        return archer ? [(id, "IT-07", "left-hand", 1), (id, "IT-02", "right-hand", 30)]
+                : [(id, "IT-04", "left-hand", 1)];
+    }
+
+    /// <summary>Puts new items into the hands of their owners in one edit.</summary>
+    private static void Arm(FoundationSession session,
+            IEnumerable<(string owner, string item, string slot, int quantity)> gear)
+    {
+        long next = session.Inventory.NextItemId;
+        ImmutableArray<InventoryItem> items = [.. gear.Select(selector: row => new InventoryItem(id: next++,
+                definitionId: row.item, quantity: row.quantity,
+                condition: session.Definitions.Items[row.item].MaximumCondition,
+                location: new Equipment(survivorId: row.owner, slot: row.slot),
+                storageGrid: session.Definitions.Items[row.item].Storage))];
+        session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.AddRange(
+                items: items), nextItemId: next)).ShouldBeTrue();
     }
 
     /// <summary>
@@ -1151,20 +1189,6 @@ public sealed class RallyOrderTests
         });
     }
 
-    /// <summary>Lets a zombie kill each of these survivors, one after the other and alone.</summary>
-    private static void Slay(FoundationSession session, string[] victims)
-    {
-        foreach (string victim in victims)
-        {
-            string enemy = "enemy-" + victim;
-            CampRecruitTests.Place(session: session, id: victim, position: -30_000);
-            session.TryUpdateVitals(survivorId: victim, health: 1, stamina: 100).ShouldBeTrue();
-            SurvivorsMeleeTests.Enemy(session: session, id: enemy, x: -29_500);
-            session.AttackUncontrolled(survivorId: enemy, sequence: 1).Hits.Single().Lethal.ShouldBeTrue();
-            Vanish(session: session, id: enemy);
-        }
-    }
-
     /// <summary>Gets the rally rows of the private view of one survivor.</summary>
     private static (string? kind, string? target, int price, string? status)[] Rows(FoundationSession session,
             string id)
@@ -1176,12 +1200,6 @@ public sealed class RallyOrderTests
                                 row.GetProperty(propertyName: "TargetId").GetString(),
                                 row.GetProperty(propertyName: "Price").GetInt32(),
                                 row.GetProperty(propertyName: "Status").GetString()))];
-    }
-
-    /// <summary>Takes a zombie out of the sight of everybody.</summary>
-    private static void Vanish(FoundationSession session, string id = "hostile-1")
-    {
-        CampSafetyTests.Seed(session: session, edit: root => CampSafetyTests.Move(root: root, id: id, x: 150_000));
     }
 
     /// <summary>Checks that a survivor walks to the first left portal for its order.</summary>
@@ -1197,12 +1215,6 @@ public sealed class RallyOrderTests
     {
         return [.. Members(session: session).Select(selector: id => CampRolesTests.Activity(session: session, id: id)
                 .Kind).Distinct()];
-    }
-
-    /// <summary>Gives every fact of an order as text.</summary>
-    private static string Fact(AssaultOrder order)
-    {
-        return JsonSerializer.Serialize(value: order);
     }
 
     /// <summary>
@@ -1281,11 +1293,6 @@ public sealed class RallyOrderTests
         };
     }
 
-    private static RallyOffer Offer(FoundationSession session, SiteSide side = SiteSide.Left)
-    {
-        return RallyOffer.For(root: Root(session: session), side: side).ShouldNotBeNull();
-    }
-
     /// <summary>Starts a camp with these warriors and gives the squad of the left side with its make-up.</summary>
     private static (string squad, int melee, int archers, int unarmed) Chosen(
             (string id, bool archer, SiteSide side, long x)[] fighters)
@@ -1308,12 +1315,6 @@ public sealed class RallyOrderTests
     private static ImmutableArray<string> Members(FoundationSession session, SiteSide side = SiteSide.Left)
     {
         return Root(session: session).Campaign.Orders.Single(predicate: order => order.Side == side).Members;
-    }
-
-    private static string[] Ids(int first, int count)
-    {
-        return [.. Enumerable.Range(start: first, count: count).Select(selector: ordinal =>
-                RunPopulation.SurvivorId(ordinal: ordinal))];
     }
 
     private static long Stashed(FoundationSession session)
