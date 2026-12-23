@@ -635,3 +635,10 @@ The file names, line ranges, counts, sizes and layers that the six plans name we
 Every run used the commit `32d66d86`, and no check had to be repeated. Later commits change only documents.
 
 Not checked: every row with a game window, so nobody has seen the merged pictures or heard the blows on walls.
+
+## 12. Pull requests #41 and #42 (2026-12-23)
+
+- **#41** (`8493bbcb`, merged as `5468384e`) adds `.idea/` to `.gitignore`. Nothing for this phase.
+- **#42** (`1e9532ba`) draws walls and towers on the left side as the mirror image of the right ones, and the idle archers there look away from the camp. No text conflict. `CampArtCatalog.Portal` and the portals of `PortalView` are untouched by it: only `CampArtCatalog.Structure` and `Post` set `Mirrored`.
+- Checked after the merge: `basic.strict-build` and `basic.repository`; `WorldProportionTests`, `CampWorldCueTests`, `PortalStageTests`, `CampaignHudTests`, `CampaignWireTests`, `CampWireTests`, `CampaignSurfaceTests`, `EffectLedgerTests`, `CampFixtureTests` and `HostileRowsTests`, 265 of 265.
+- **08-42:** #42 was merged without a look at the picture. Look at the left wall, the left tower and its archer in the window run.
