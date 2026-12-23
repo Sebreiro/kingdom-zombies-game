@@ -178,10 +178,10 @@ public sealed class ZombieRetreatTests
     [InlineData(90_000, "right.portal.1", "right.portal.2")]
     [InlineData(-90_000, "left.portal.1,left.portal.2,left.portal.3", Near)]
     [InlineData(200_000, "right.portal.1,right.portal.2,right.portal.3", "left.portal.1")]
-    [InlineData(145_000, All, null)]
+    [InlineData(145_000, "all", null)]
     public void Phase08_E087_NearestLivingPortal_IsTheWayHome(long at, string destroyed, string? expected)
     {
-        FoundationSession session = Run(destroyed: destroyed);
+        FoundationSession session = Run(destroyed: destroyed is "all" ? All : destroyed);
         Add(session: session, archetype: "shambler", at: at, source: "right.portal.3");
         Reach(session: session, at: Dawn);
         ZombieRecord record = Record(session: session);
@@ -831,6 +831,7 @@ public sealed class ZombieRetreatTests
     /// <summary>All portals but the first of the right side.</summary>
     private const string Others = "left.portal.1,left.portal.2,left.portal.3,right.portal.2,right.portal.3";
 
+    /// <summary>All six portals. It is too long for a test argument, whose name must stay in ASCII.</summary>
     private const string All = Others + "," + Near;
 
     /// <summary>The dawn of day 2.</summary>
