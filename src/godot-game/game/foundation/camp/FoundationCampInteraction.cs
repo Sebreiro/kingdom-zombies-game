@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Text.Json;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation.Camp;
@@ -54,10 +55,10 @@ internal sealed class FoundationCampInteraction
 
     /// <summary>
     /// Gets the world hint reach row while every panel is closed: the main building first, then the nearest site in
-    /// reach (UA-3, UA-6).
+    /// reach (UA-3, UA-6). A rally that wins over the site has its own prompt, so the hint is silent.
     /// </summary>
-    internal string? ReachId => Open || Site is not null ? null : Current is { AtMainBuilding: true } ? HintCopy
-            : !Sites.IsEmpty ? SiteHintCopy : null;
+    internal string? ReachId => Open || Site is not null || Current?.Rally is not null ? null
+            : Current is { AtMainBuilding: true } ? HintCopy : !Sites.IsEmpty ? SiteHintCopy : null;
 
     /// <summary>Gets the action request lifetime: the request in flight and the last result of each tab.</summary>
     internal CampWindowRequests Requests { get; } = new();
@@ -83,8 +84,9 @@ internal sealed class FoundationCampInteraction
     /// <summary>
     /// Reads the main-building signal from the camp scope of the given living control epoch. A missing scope, a scope
     /// of another epoch or an AtMainBuilding value that is not a JSON boolean gives no signal (fail closed: T-07-65).
+    /// With the own survivor the signal also names the rally that E uses.
     /// </summary>
-    internal static CampWindowSignal? Read(FoundationRunReadback? readback, long epoch)
+    internal static CampWindowSignal? Read(FoundationRunReadback? readback, long epoch, string? survivor = null)
     {
         if (epoch <= 0 || readback is null || !readback.Views.TryGetValue(key: CampScope,
                 value: out FoundationRunView? view) || view.Epoch != epoch
@@ -95,7 +97,10 @@ internal sealed class FoundationCampInteraction
             return null;
         }
 
-        return new CampWindowSignal(epoch: epoch, atMainBuilding: at.ValueKind is JsonValueKind.True);
+        return new CampWindowSignal(epoch: epoch, atMainBuilding: at.ValueKind is JsonValueKind.True)
+        {
+            Rally = RallyReach.Winner(readback: readback, epoch: epoch, survivor: survivor),
+        };
     }
 
     /// <summary>
@@ -201,8 +206,8 @@ internal sealed class FoundationCampInteraction
     /// <summary>
     /// Routes E, I and Escape for the site panel before <see cref="Decide"/> (UA-3). Open, the panel answers every
     /// command: E is consumed, I closes and Escape steps. Closed, E opens it only away from the main building, with
-    /// the camp window and the own workspace closed and at least one site in reach; every other case gives None, so
-    /// the window's route (main building, then the Phase 6 nearby workspace) keeps the rest.
+    /// the camp window and the own workspace closed, at least one site in reach and no rally that wins over it; every
+    /// other case gives None, so the window's route (main building, then the Phase 6 nearby workspace) keeps the rest.
     /// </summary>
     internal CampWindowSiteRoute DecideSite(InputWorkspaceCommand command, bool workspaceOpen)
     {
@@ -217,7 +222,7 @@ internal sealed class FoundationCampInteraction
         }
 
         return command is InputWorkspaceCommand.Interact && !Open && !workspaceOpen
-                && Current is { AtMainBuilding: false } && !Sites.IsEmpty ? CampWindowSiteRoute.Open
+                && Current is { AtMainBuilding: false, Rally: null } && !Sites.IsEmpty ? CampWindowSiteRoute.Open
                 : CampWindowSiteRoute.None;
     }
 

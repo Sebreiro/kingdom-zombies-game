@@ -194,8 +194,8 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
         _readback = readback;
         _epoch = epoch;
         bool pending = _model.Pending;
-        CampWindowClosing closing = _model.Observe(signal: Model.Read(readback: readback, epoch: epoch), epoch: epoch,
-                connected: connected);
+        CampWindowClosing closing = _model.Observe(signal: Model.Read(readback: readback, epoch: epoch,
+                survivor: _coordinator()?.LocalRunControl?.survivorId), epoch: epoch, connected: connected);
         if (connected && _model.NeedsRequest(epoch: epoch, now: now)
                 && _coordinator()?.RequestRunCamp(open: true) == true)
         {
