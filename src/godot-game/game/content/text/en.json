@@ -746,10 +746,10 @@
     },
     {
       "id": "camp.clock.day",
-      "text": "Day {day} · Night in {remaining}",
+      "text": "Day {day} · Daylight · Stage {stage}",
       "placeholders": {
         "day": "integer",
-        "remaining": "countdown"
+        "stage": "integer"
       },
       "sources": [
         {
@@ -760,10 +760,10 @@
     },
     {
       "id": "camp.clock.night",
-      "text": "Day {day} · Dawn in {remaining}",
+      "text": "Day {day} · Night · Stage {stage}",
       "placeholders": {
         "day": "integer",
-        "remaining": "countdown"
+        "stage": "integer"
       },
       "sources": [
         {

@@ -263,7 +263,7 @@ internal sealed class FoundationDiagnostics
         {
             clock.Day,
             clock.Night,
-            clock.RemainingMilliseconds,
+            clock.Stage,
             clock.Warning,
             clock.Text
         };

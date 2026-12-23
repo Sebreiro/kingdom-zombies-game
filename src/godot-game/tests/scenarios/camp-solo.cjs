@@ -656,20 +656,22 @@ async function peopleOpening(state, peer) {
   return shown;
 }
 
-// AC-41: on People with the window open, the clock steps to PhaseEndsAt - 25 000; the night warning shows and the
-// clock stays visible, unclipped and uncovered; Open inventory is hidden with the rest of the action row (spec 17.6).
+// AC-41: on People with the window open, the clock steps to PhaseEndsAt - 25 000; the night warning shows with its
+// text and the clock stays visible, unclipped and uncovered; Open inventory is hidden with the rest of the action row
+// (spec 17.6).
 async function warnedOpen(state, peer) {
   const people = await selectTab(state, peer, 'People');
   const ends = people.input.survivors.World.Clock.PhaseEndsAt;
   if (!Number.isSafeInteger(ends)) throw new Error('CAMP_PRECONDITION daylight phase end');
   await stepTo(state, peer, ends - 25_000, [ends - 30_000, ends], {reason: 'night warning'});
-  const clockClear = draw => {
+  const clockClear = (row, draw) => {
     const clock = found(draw, 'RunHud/ClockBackplate/Clock');
     return !!clock && clock.clipped === false
+      && clock.text === run.copy('campaign.clock.night-close', {day: row.campClock.Day, stage: row.campClock.Stage})
       && !visible(draw).some(entry => panelLayers.test(entry.path) && crosses(edges(entry), edges(clock)));
   };
   const picture = await shot(state, peer, 'window-night-warning', (row, draw) => row.campWindow?.Open === true
-    && row.campClock?.Warning === true && clockClear(draw) && !openInventory(draw), people.drawFrame);
+    && row.campClock?.Warning === true && clockClear(row, draw) && !openInventory(draw), people.drawFrame);
   return {picture, clock: picture.draw.input.campClock, phaseEndsAt: ends};
 }
 

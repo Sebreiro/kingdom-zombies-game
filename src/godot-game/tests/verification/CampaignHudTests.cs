@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -12,6 +13,7 @@ using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
@@ -516,6 +518,41 @@ public sealed partial class CampaignHudTests
         }
 
         (none.Sites.IsEmpty, bare.Sites.IsEmpty).ShouldBe(expected: (true, true));
+    }
+
+    /// <summary>
+    /// The clock shows every stage as the host sends it, also one that the packaged data does not have, and in all
+    /// three texts. A header without a readable stage gives no clock.
+    /// </summary>
+    [Fact]
+    public void Clock_StageOfTheHost_IsShownAsSent()
+    {
+        FoundationCampCopy copy = English();
+        foreach (int stage in new[] { 0, 1, 4, 5, 12 })
+        {
+            string shown = " · Stage " + stage.ToString(provider: CultureInfo.InvariantCulture);
+            string field = ",\"Stage\":" + stage.ToString(provider: CultureInfo.InvariantCulture);
+            Shown(night: false, elapsed: 1_000, extra: field).ShouldNotBeNull().Text
+                    .ShouldBe(expected: "Day 3 · Daylight" + shown);
+            Shown(night: false, elapsed: 580_000, extra: field).ShouldNotBeNull().Text
+                    .ShouldBe(expected: "Day 3 · Night is close" + shown);
+            HudStateClockView dark = Shown(night: true, elapsed: 580_000, extra: field).ShouldNotBeNull();
+            (dark.Day, dark.Night, dark.Stage, dark.Warning, dark.Text).ShouldBe(
+                    expected: (3, true, stage, false, "Day 3 · Night" + shown));
+        }
+
+        foreach (string field in new[] { "", ",\"Stage\":null", ",\"Stage\":\"2\"", ",\"Stage\":1.5" })
+        {
+            Shown(night: false, elapsed: 1_000, extra: field).ShouldBeNull(customMessage: field);
+        }
+
+        HudStateClockView? Shown(bool night, long elapsed, string extra)
+        {
+            using var world = JsonDocument.Parse(json: "{\"Elapsed\":" + elapsed.ToString(
+                    provider: CultureInfo.InvariantCulture) + ",\"Clock\":{\"Day\":3,\"Night\":"
+                    + (night ? "true" : "false") + ",\"PhaseStartedAt\":0,\"PhaseEndsAt\":600000" + extra + "}}");
+            return FoundationHudState.ReadClock(world: world.RootElement, copy: copy);
+        }
     }
 
     /// <summary>The frame record has exactly eight parts with their fields, also while nothing is drawn.</summary>

@@ -10,6 +10,7 @@ const path = require('node:path');
 const network = require('../../tools/lan-checks/network.cjs');
 const {lines} = require('../../tools/lan-checks/rendered.cjs');
 const native = require('./survivors-headless.cjs');
+const {copy} = require('./survivors-rendered.cjs');
 
 const {key, current, actor, own, nearby, external, item, wait, observe, launch, seed, evidence, inject, receipt,
   framesAfter, begin, endRun} = native.helpers;
@@ -490,15 +491,20 @@ async function clock(state) {
   const dawnStock = new Map(config.map.plants.map(plant => [plant.id, plant.dawnStock]));
   assert.equal(openingWorld.Plants.length, config.map.plants.length);
   for (const plant of openingWorld.Plants) assert.equal(plant.Stock, dawnStock.get(plant.Id), plant.Id);
-  // The warning is a pure function of the committed clock, and it appears in the last 30 s of daylight.
-  let warned = 0;
+  // The text and the warning are pure functions of the committed clock: the warning appears in the last 30 s of
+  // daylight, and no text names a remaining time.
+  const remaining = row => row.Clock.PhaseEndsAt - row.Elapsed;
+  const shownTexts = new Set();
   for (const row of rows.filter(entry => entry.campClock)) {
-    const {Night, RemainingMilliseconds, Warning} = row.campClock;
-    assert.equal(Warning, !Night && RemainingMilliseconds > 0 && RemainingMilliseconds <= 30_000,
-      'warning at frame ' + row.frame);
-    if (Warning) warned++;
+    const {Day, Night, Stage} = row.Clock;
+    const warning = !Night && remaining(row) > 0 && remaining(row) <= 30_000;
+    const id = Night ? 'camp.clock.night' : warning ? 'campaign.clock.night-close' : 'camp.clock.day';
+    assert.deepEqual(row.campClock, {Day, Night, Stage, Warning: warning, Text: copy(id, {day: Day, stage: Stage})},
+      'clock at frame ' + row.frame);
+    shownTexts.add(id);
   }
-  assert(warned > 0, 'the night warning was shown');
+  assert.deepEqual([...shownTexts].sort(), ['camp.clock.day', 'camp.clock.night', 'campaign.clock.night-close'],
+    'daylight, the night warning and the night were shown');
   const events = [...ledger(rows).values()];
   const nightfalls = events.filter(event => event.Kind === 'Nightfall');
   const dawns = events.filter(event => event.Kind === 'Dawn');
@@ -521,7 +527,7 @@ async function clock(state) {
   assert.equal(last.Wildlife.length, config.run.livingWildlifeCap, 'wildlife raised to the living cap');
   for (const id of wildlifeIds) assert(last.Wildlife.includes(id), 'day-1 animal kept ' + id);
   for (const plant of last.Plants) assert.equal(plant.Stock, dawnStock.get(plant.Id), 'refilled ' + plant.Id);
-  const warning = rows.filter(row => row.campClock?.Warning).map(row => row.campClock.RemainingMilliseconds);
+  const warning = rows.filter(row => row.campClock?.Warning).map(remaining);
   return evidence(state, 'camp.headless.clock', [peer], {first, opening, warning: {frames: warning.length,
     first: warning[0], last: warning.at(-1)}, nightfall: nightfalls[0], dawn2: dawns[0], ledger: events, cues,
   wildlife: {day1: [...wildlifeIds], day2: last.Wildlife}, steps: state.steps});

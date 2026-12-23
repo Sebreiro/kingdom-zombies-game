@@ -711,7 +711,7 @@ test('BandsKept_FullScreenLayers_StayInTheirPanels', async t => {
   const stash = name => stashFamily + name;
   const screen = (extra = []) => ({input: {inventoryOpen: true, hud: {Health: 100}, campWindow: {Open: true,
     Tab: 'Stash'}}, controls: [...vitals(), ...headerOf(stashFamily),
-    placedAt('RunHud/ClockBackplate/Clock', 'Day 1 · Night in 9:53', 990, 662, 1252, 686),
+    placedAt('RunHud/ClockBackplate/Clock', 'Day 1 · Daylight · Stage 0', 990, 662, 1252, 686),
     placedAt(stash('EquipmentTitle'), 'Survivor', 40, 80, 152, 104),
     pressable(stash('equipment_belt'), '', 288, 318, 384, 382),
     placedAt(stash('equipment_belt/Label'), 'Belt', 294, 321, 378, 335),
@@ -821,7 +821,7 @@ test('HoverTooltip_PopupWindowCoordinates_NotJudgedAsLayout', async t => {
   const itemTip = (parent = '/@PopupPanel@386/Details/') => placedAt(tile + parent + '@Label@391', '10 / 10', 88, 52,
     228, 75);
   const night = extra => {
-    const draw = campDraw([placedAt('RunHud/ClockBackplate/Clock', 'Day 1 · Night in 0:25', 990, 662, 1252, 686),
+    const draw = campDraw([placedAt('RunHud/ClockBackplate/Clock', 'Day 1 · Night is close · Stage 0', 990, 662, 1252, 686),
       ...extra]);
     return [rendered.bandsKept(draw), clamped(draw), actionRowUncovered(draw), rendered.settledView(draw)];
   };
@@ -1024,8 +1024,9 @@ test('CampCopy_CatalogRows_Formatted', async t => {
     assert.equal(rendered.copy('camp.hint.site', {site: 'Left wall 1'}), 'Left wall 1 in reach (E).');
     assert.equal(rendered.copy('camp.site.health', {current: 62.5, maximum: 250}), 'Health 62.5 / 250');
     assert.equal(rendered.copy('camp.site.health', {current: 183.339, maximum: 0.29}), 'Health 183.33 / 0.29');
-    assert.equal(rendered.copy('camp.clock.day', {day: 1, remaining: 25_001}), 'Day 1 · Night in 0:26');
-    assert.equal(rendered.copy('camp.clock.day', {day: 2, remaining: 90_000}), 'Day 2 · Night in 1:30');
+    assert.equal(rendered.copy('camp.clock.day', {day: 1, stage: 0}), 'Day 1 · Daylight · Stage 0');
+    assert.equal(rendered.copy('campaign.clock.night-close', {day: 2, stage: 1}),
+      'Day 2 · Night is close · Stage 1');
     assert.equal(rendered.copy('camp.food.stale', {count: 7, food: 'Meat.'}), 'Sale not completed: the stash now has '
       + '7 × Meat. No food or money moved. Check the new quote and press Sell again.');
   });

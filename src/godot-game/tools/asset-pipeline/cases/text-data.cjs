@@ -98,7 +98,7 @@ const CAMP_COPY={
  'camp.side.left':'left','camp.side.right':'right',
  'camp.cue.building':'Building','camp.cue.upgrading':'Upgrading','camp.cue.rebuilding':'Rebuilding','camp.cue.clearing':'Clearing','camp.cue.repair':'Paid repair','camp.cue.waiting':'Waiting',
  'camp.cue.danger':'Danger','camp.cue.nightfall':'Nightfall',
- 'camp.clock.day':'Day {day} · Night in {remaining}','camp.clock.night':'Day {day} · Dawn in {remaining}','camp.hint.main':'Main building in reach (E).','camp.hint.site':'{site} in reach (E).',
+ 'camp.clock.day':'Day {day} · Daylight · Stage {stage}','camp.clock.night':'Day {day} · Night · Stage {stage}','camp.hint.main':'Main building in reach (E).','camp.hint.site':'{site} in reach (E).',
  'camp.hud.close-camp-first':'Close the camp first (I).','camp.hud.close-site-first':'Close the site first (I).',
  'camp.success.recruit':'{name} joined the camp.','camp.success.job':'{name}: job set to {role}.','camp.success.order':'Order placed. Unassigned workers start when it is safe.',
  'camp.success.tier':'{structure} tier {tier} complete. Full health restored.','camp.success.repair':'Repair complete. Full health.',
@@ -145,7 +145,7 @@ const CAMP_DERIVED=new Set(['camp.people.requirement-item.bow','camp.people.requ
 const TYPES={price:'integer',money:'integer',proceeds:'integer',limit:'integer',population:'integer',cap:'integer',fee:'integer',tier:'integer',old:'integer',archers:'integer',places:'integer',workers:'integer',maxWorkers:'integer',slot:'integer',suffix:'integer',number:'integer',result:'integer',
  stage:'integer',stationed:'integer',needed:'integer',melee:'integer',unarmed:'integer',portal:'text',
  current:'nonnegative-number',maximum:'nonnegative-number',done:'nonnegative-number',total:'nonnegative-number',
- food:'text',role:'text',structure:'text',site:'text',name:'text',group:'text',requirement:'text',tierName:'text',post:'text',side:'text',remaining:'countdown',
+ food:'text',role:'text',structure:'text',site:'text',name:'text',group:'text',requirement:'text',tierName:'text',post:'text',side:'text',
  ordinal:'integer',day:'integer',player:'player-id',item:'item-id',cost:'nonnegative-number',target:'content-id',count:'integer',completed:'integer',version:'integer',id:'content-id',path:'resource-path',file:'resource-path',field:'json-pointer',value:'display-value',reason:'text',action:'text',binding:'current-binding',warning:'text'};
 function placeholders(text){return [...new Set([...text.matchAll(/\{([a-zA-Z][a-zA-Z0-9]*)\}/g)].map(x=>x[1]))].sort();}
 function campaignRow([id,entry]){const {text,one}=typeof entry==='string'?{text:entry,one:entry}:entry,names=placeholders(text),counted=names.includes('count');

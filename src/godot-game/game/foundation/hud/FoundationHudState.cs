@@ -113,8 +113,8 @@ internal sealed class FoundationHudState
     }
 
     /// <summary>
-    /// Reads the public camp clock header and world time into the TXT-01 countdown, or null while no phase is
-    /// scheduled. The countdown rounds up to the whole second, and only daylight warns.
+    /// Reads the public camp clock header and world time into the clock text, or null while no phase is scheduled or
+    /// the header has no stage. The text names no remaining time; only the last stretch of daylight warns.
     /// </summary>
     internal static HudStateClockView? ReadClock(JsonElement? world, FoundationCampCopy copy)
     {
@@ -122,7 +122,9 @@ internal sealed class FoundationHudState
                 || !root.TryGetProperty(propertyName: "Clock", value: out JsonElement clock)
                 || clock.ValueKind != JsonValueKind.Object
                 || !clock.TryGetProperty(propertyName: "PhaseEndsAt", value: out JsonElement ends)
-                || ends.ValueKind != JsonValueKind.Number)
+                || ends.ValueKind != JsonValueKind.Number
+                || !clock.TryGetProperty(propertyName: "Stage", value: out JsonElement shown)
+                || shown.ValueKind != JsonValueKind.Number || !shown.TryGetInt32(value: out int stage))
         {
             return null;
         }
@@ -130,13 +132,12 @@ internal sealed class FoundationHudState
         int day = clock.GetProperty(propertyName: "Day").GetInt32();
         bool night = clock.GetProperty(propertyName: "Night").GetBoolean();
         long elapsed = root.GetProperty(propertyName: "Elapsed").GetInt64();
-        long remaining = Math.Max(val1: 0, val2: ends.GetInt64() - elapsed);
+        long remaining = ends.GetInt64() - elapsed;
         bool warning = !night && remaining is > 0 and <= NightWarningMilliseconds;
-        string text = copy.Format(id: night ? "camp.clock.night" : "camp.clock.day",
-                arguments: [CampCopyArgument.Integer(name: "day", value: day),
-                    CampCopyArgument.Countdown(name: "remaining", milliseconds: remaining)]);
-        return new HudStateClockView(day: day, night: night, remainingMilliseconds: remaining, warning: warning,
-                text: text);
+        string id = night ? "camp.clock.night" : warning ? "campaign.clock.night-close" : "camp.clock.day";
+        string text = copy.Format(id: id, arguments: [CampCopyArgument.Integer(name: "day", value: day),
+            CampCopyArgument.Integer(name: "stage", value: stage)]);
+        return new HudStateClockView(day: day, night: night, stage: stage, warning: warning, text: text);
     }
 
     internal static bool ShowsDamage(FoundationHudState? previous, FoundationHudState next)
