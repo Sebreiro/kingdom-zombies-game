@@ -346,6 +346,23 @@ public sealed class RigMotionTests
         }
     }
 
+    /// <summary>
+    /// A figure in a crowd moves in every second or third frame only. Its next turn gives the steps of the whole wait,
+    /// so nobody walks in silence and no step sounds twice.
+    /// </summary>
+    [Theory]
+    [InlineData("walk", 1.5)]
+    [InlineData("faster", 5)]
+    public void Steps_InTurns_AreAllHeard(string movement, double speed)
+    {
+        int[] steps = [.. new[] { 16L, 32, 48, 96 }.Select(selector: step => Play(motion: Motion(offset: 0.13), from: 0,
+                until: 4000, step: step, actor: time => Actor(movement: movement, x: speed * time)).Sum(selector:
+                        frame => frame.Beats.Count(predicate: beat => beat.Kind is RigBeatKind.StepWalk
+                                or RigBeatKind.StepRun)))];
+        steps[0].ShouldBeGreaterThan(expected: 5);
+        steps.ShouldAllBe(elementPredicate: count => Math.Abs(value: count - steps[0]) <= 1);
+    }
+
     private static RigFrame Work(string work, string movement)
     {
         return Motion().Advance(subject: Actor(movement: movement), elapsed: 1000, cursor: null, work: work);

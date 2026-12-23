@@ -543,6 +543,28 @@ test('SettledView_OverlappingOrPlaceholder_Rejected', async t => {
   });
 });
 
+// Only characters near the camera have a figure. The view ends 16 u from the camera, so a figure that is missing 27 u or
+// farther away is no flaw of a picture. A row without a place counts as near.
+test('SettledView_FarActor', async t => {
+  const cameraX = 0;
+  const draw = (kind, X) => ({...bowDraw(11, true), cameraX,
+    input: {inventoryOpen: false, survivors: {World: {OriginX: 5000, Actors: [], Corpses: [],
+      [kind]: [{Id: 'far', X: 5000 + X}]}}}});
+  await t.test('a missing figure 26.9 u from the camera is rejected', () => {
+    assert.equal(run.settledView(draw('Actors', 26_900)), false);
+    assert.equal(run.settledView(draw('Actors', -26_900)), false);
+  });
+  await t.test('a missing figure 27 u from the camera is accepted, wherever the camera is', () => {
+    assert.equal(run.settledView(draw('Actors', 27_000)), true);
+    assert.equal(run.settledView(draw('Actors', -27_000)), true);
+    assert.equal(run.settledView({...draw('Actors', 27_000), cameraX: 16}), false);
+  });
+  await t.test('the same holds for a corpse', () => {
+    assert.equal(run.settledView(draw('Corpses', 26_900)), false);
+    assert.equal(run.settledView(draw('Corpses', 27_000)), true);
+  });
+});
+
 // FoundationSpectatorPanel.Arrange at 1280×720. The theme gives 36 px follow and teammate rows, 8 px apart in the list,
 // and its follow buttons keep their least widths of 176 and 180 px, so the card is 24–424 wide. listHeight is the height
 // the layout gives the teammate list; each teammate row draws its full height whatever the list is given.

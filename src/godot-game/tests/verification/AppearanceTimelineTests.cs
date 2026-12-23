@@ -169,6 +169,26 @@ public sealed class AppearanceTimelineTests
                 tolerance: 0.001);
     }
 
+    /// <summary>
+    /// When many characters are gone in one state, every row after the first gap has another index. Those that stay are
+    /// still between their two places, and those that are gone stand where they were last.
+    /// </summary>
+    [Fact]
+    public void Next_ManyDeathsInOneState_KeepsEveryPlace()
+    {
+        EquipmentProjectionFrame shown = Settled(before: Crowd(elapsed: 1000, moved: 0, gaps: false),
+                after: Crowd(elapsed: 1100, moved: 400, gaps: true), elapsed: 1050);
+        double share = shown.Actors[0].At.x / 400;
+        share.ShouldBeInRange(from: 0.45, to: 0.6);
+        shown.Actors.Length.ShouldBe(expected: 300);
+        for (int index = 0; index < 300; index++)
+        {
+            shown.Actors[index].Id.ShouldBe(expected: "zombie-" + index);
+            shown.Actors[index].At.x.ShouldBe(expected: (index * 1000) + (index % 7 == 6 ? 0 : 400 * share),
+                    tolerance: 0.001, customMessage: "zombie-" + index);
+        }
+    }
+
     /// <summary>The name of a player goes with the figure, also while a guest draws the figure in the past.</summary>
     [Fact]
     public void Trail_FigureBehindItsActor_TakesTheNameAlong()
@@ -253,6 +273,15 @@ public sealed class AppearanceTimelineTests
         return new EquipmentProjectionFrame(revision: elapsed, elapsed: elapsed, origin: 0, ground: 0,
                 actors: [Subject(id: "a", x: x, movement: movement), Subject(id: "b", x: far, movement: movement)],
                 corpses: [], arrows: [.. arrows ?? []], impacts: [.. impacts ?? []]);
+    }
+
+    /// <summary>Gets 300 characters, or those that are left when every seventh is gone.</summary>
+    private static EquipmentProjectionFrame Crowd(long elapsed, double moved, bool gaps)
+    {
+        return new EquipmentProjectionFrame(revision: elapsed, elapsed: elapsed, origin: 0, ground: 0,
+                actors: [.. Enumerable.Range(start: 0, count: 300).Where(predicate: index => !gaps || index % 7 != 6)
+                        .Select(selector: index => Subject(id: "zombie-" + index, x: (index * 1000) + moved,
+                                movement: "walk"))], corpses: [], arrows: []);
     }
 
     private static EquipmentProjectionSubject Subject(string id, double x, string movement)
