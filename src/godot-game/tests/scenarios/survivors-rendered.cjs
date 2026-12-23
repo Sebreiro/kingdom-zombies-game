@@ -196,7 +196,8 @@ function apart(row) {
 // transfer message with its plate stays clear of the world help above it.
 function noticesKept(shown) {
   const [notice, hint] = ['ControlTransferred', 'Hint'].map(name => shown.find(entry => entry.path === name));
-  return apart(shown.filter(entry => entry.path.startsWith('SpectatorCard/') && drawnExtent(entry)))
+  const card = shown.filter(entry => entry.path.startsWith('SpectatorCard/') && !inTooltip(entry));
+  return apart(card.filter(entry => drawnExtent(entry)))
     && !(notice && hint && crossing(edges(notice), edges(hint)));
 }
 
