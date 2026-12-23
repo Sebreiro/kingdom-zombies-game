@@ -297,3 +297,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** keep the splash at the strike; let the test follow the flight
 - **Chosen:** The test follows the flight and stays exact: the release 48 to 66 ms after the strike, the splash in the frame of the impact and the cry right after it, each once.
 - **Follow-up:** 08-32
+
+## U-38: A table with a weapon factor that a restore would refuse
+- **Step:** execute (08-10)
+- **Kind:** design
+- **Question or problem:** The loader accepts a weapon factor of a zombie type up to 100, but the restore check refuses raw damage above 10,000. A changed table could write a save that cannot be loaded. The highest delivered value is 43.2.
+- **Options:** leave it; raise the restore limit; the loader refuses such a table
+- **Chosen:** The loader refuses a table in which the strongest weapon times the highest factor is above the restore limit, with a test. It is the same kind of gap as U-36 and is closed in the same plan.
+- **Follow-up:** 08-15
