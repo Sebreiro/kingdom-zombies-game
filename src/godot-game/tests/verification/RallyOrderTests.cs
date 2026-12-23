@@ -13,6 +13,7 @@ using KingdomZombies.Core.Campaign.Army;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Projections;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 using Shouldly;
@@ -853,6 +854,71 @@ public sealed class RallyOrderTests
     }
 
     /// <summary>
+    /// A run that is saved after the payment, or in the middle of the way with one member less, goes on in the restored
+    /// session with the same bytes in every step.
+    /// </summary>
+    [Fact]
+    public void Order_CapturedOnTheWay_ContinuesTheSame()
+    {
+        FoundationSession session = Marching(fighters: Mixed(first: 2, melee: 4, archers: 4, x: -85_000));
+        FoundationSession paid = PortalDefenseTests.Restored(session: session);
+        CampCoherenceTests.LockStep(first: session, second: paid, steps: [250, 1000, 750]);
+        CampRecruitTests.KillAlone(session: session, victim: "survivor-03");
+        Vanish(session: session, id: "enemy");
+        Members(session: session).Length.ShouldBe(expected: 7);
+        FoundationSession halfway = PortalDefenseTests.Restored(session: session);
+        CampSafetyTests.Position(session: halfway, id: "survivor-02").ShouldBeInRange(from: -98_000, to: -86_000);
+        CampCoherenceTests.LockStep(first: session, second: halfway, steps: [1000, 1000, 1000, 1000, 500]);
+        PortalDefenseTests.Portal(root: Root(session: halfway), id: "left.portal.1").Health.ShouldBeLessThan(
+                expected: 2500);
+        Fact(order: Root(session: halfway).Campaign.Orders.Single()).ShouldBe(expected: Fact(order: Root(
+                session: session).Campaign.Orders.Single()));
+    }
+
+    /// <summary>
+    /// Two squads are out. When every member of the left one is dead, only the left order ends. The right one keeps
+    /// every fact and walks on.
+    /// </summary>
+    [Fact]
+    public void Order_OfBothSides_StayApart()
+    {
+        FoundationSession session = Muster(fighters: [.. Mixed(first: 2, melee: 4, archers: 4, x: -50_000),
+            .. Mixed(first: 10, melee: 4, archers: 4, x: 50_000, side: SiteSide.Right)]);
+        _ = CampRecruitTests.Fund(session: session, amount: 50);
+        Send(session: session, sequence: 1).status.ShouldBe(expected: CampActionStatus.Accepted);
+        CampRecruitTests.Place(session: session, id: Player, position: 9000);
+        Send(session: session, sequence: 2, rally: "right.rally", target: "right.portal.1").status.ShouldBe(
+                expected: CampActionStatus.Accepted);
+        string right = Fact(order: Root(session: session).Campaign.Orders.Single(predicate: order =>
+                order.Side == SiteSide.Right));
+        Slay(session: session, victims: Ids(first: 2, count: 8));
+        Root(session: session).Campaign.Orders.Select(selector: Fact).ShouldBe(expected: [right]);
+        session.Step(elapsedMilliseconds: 500);
+        session.Step(elapsedMilliseconds: 500);
+        Root(session: session).Campaign.Orders.Select(selector: Fact).ShouldBe(expected: [right]);
+        CampRolesTests.Activity(session: session, id: "survivor-10").TargetId.ShouldBe(expected: "right.portal.1");
+        CampSafetyTests.Position(session: session, id: "survivor-10").ShouldBeGreaterThan(expected: 50_000);
+        (Offer(session: session).Order, Offer(session: session).Status).ShouldBe(expected:
+                (null, CampActionStatus.NotEnoughReady));
+    }
+
+    /// <summary>
+    /// A guest at a rally gets the send row with the price and the recall row in its own private view, and the host at
+    /// the other rally has the rows of that one. Two steps away the guest gets none.
+    /// </summary>
+    [Fact]
+    public void Rows_AtTheRally_ReachThePrivateScope()
+    {
+        (FoundationSession session, _) = Pair(guestX: 9000);
+        Rows(session: session, id: "survivor-02").ShouldBe(expected:
+                [("camp-assault", "right.rally", 25, "Accepted"), ("camp-recall", "right.rally", 0, "Unavailable")]);
+        Rows(session: session, id: Player).ShouldBe(expected:
+                [("camp-assault", "left.rally", 25, "Accepted"), ("camp-recall", "left.rally", 0, "Unavailable")]);
+        CampRecruitTests.Place(session: session, id: "survivor-02", position: 15_000);
+        Rows(session: session, id: "survivor-02").ShouldBeEmpty();
+    }
+
+    /// <summary>
     /// Lists warriors of one side with their gear at one place: first the melee warriors, then the archers, with
     /// survivor IDs from the first number on.
     /// </summary>
@@ -1025,16 +1091,7 @@ public sealed class RallyOrderTests
         CampRecruitTests.KillAlone(session: session, victim: "survivor-02");
         Vanish(session: session, id: "enemy");
         session.Step(elapsedMilliseconds: 1000);
-        foreach (string victim in last ? Ids(first: 4, count: 7) : [])
-        {
-            string enemy = "enemy-" + victim;
-            CampRecruitTests.Place(session: session, id: victim, position: -30_000);
-            session.TryUpdateVitals(survivorId: victim, health: 1, stamina: 100).ShouldBeTrue();
-            SurvivorsMeleeTests.Enemy(session: session, id: enemy, x: -29_500);
-            session.AttackUncontrolled(survivorId: enemy, sequence: 1).Hits.Single().Lethal.ShouldBeTrue();
-            Vanish(session: session, id: enemy);
-        }
-
+        Slay(session: session, victims: last ? Ids(first: 4, count: 7) : []);
         session.Population.Candidates().Select(selector: row => row.Id).ShouldBe(expected: Root(session: session)
                 .Campaign.Orders.Single().Members);
         return session;
@@ -1063,6 +1120,33 @@ public sealed class RallyOrderTests
                 ["Status"] = (int)SuccessionStatus.Waiting,
             });
         });
+    }
+
+    /// <summary>Lets a zombie kill each of these survivors, one after the other and alone.</summary>
+    private static void Slay(FoundationSession session, string[] victims)
+    {
+        foreach (string victim in victims)
+        {
+            string enemy = "enemy-" + victim;
+            CampRecruitTests.Place(session: session, id: victim, position: -30_000);
+            session.TryUpdateVitals(survivorId: victim, health: 1, stamina: 100).ShouldBeTrue();
+            SurvivorsMeleeTests.Enemy(session: session, id: enemy, x: -29_500);
+            session.AttackUncontrolled(survivorId: enemy, sequence: 1).Hits.Single().Lethal.ShouldBeTrue();
+            Vanish(session: session, id: enemy);
+        }
+    }
+
+    /// <summary>Gets the rally rows of the private view of one survivor.</summary>
+    private static (string? kind, string? target, int price, string? status)[] Rows(FoundationSession session,
+            string id)
+    {
+        return [.. CampProjections.CampView(root: Root(session: session), actor: SurvivorsMeleeTests.Survivor(
+                session: session, id: id), generation: 1).rows.Where(predicate: row => row.GetProperty(
+                        propertyName: "Kind").GetString() is "camp-assault" or "camp-recall").Select(selector: row => (
+                                row.GetProperty(propertyName: "Kind").GetString(),
+                                row.GetProperty(propertyName: "TargetId").GetString(),
+                                row.GetProperty(propertyName: "Price").GetInt32(),
+                                row.GetProperty(propertyName: "Status").GetString()))];
     }
 
     /// <summary>Takes a zombie out of the sight of everybody.</summary>
