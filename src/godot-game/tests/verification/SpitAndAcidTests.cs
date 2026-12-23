@@ -70,8 +70,8 @@ public sealed class SpitAndAcidTests
     }
 
     /// <summary>
-    /// The host and a guest never get a spit as an arrow, neither in the flight nor at its end. The arrow of a player
-    /// in the same root keeps both rows, and both worlds stay readable.
+    /// The host and a guest never get a spit as an arrow, neither in the flight nor at its end: its type names it.
+    /// The arrow of a player in the same root keeps both rows, and both worlds stay readable.
     /// </summary>
     [Fact]
     public void PublicWorld_Spit_IsNoArrow()
@@ -87,8 +87,8 @@ public sealed class SpitAndAcidTests
                 expected: [(spit, ProjectileType.Spit), (arrow, ProjectileType.Arrow)]);
         foreach (JsonElement world in Worlds(session: session))
         {
-            FoundationEquipmentProjection.Read(revision: 1, world: world).Arrows.Select(selector: row => row.Id)
-                    .ShouldBe(expected: [arrow]);
+            FoundationEquipmentProjection.Read(revision: 1, world: world).Arrows.Select(selector: row => (row.Id,
+                    row.Type)).ShouldBe(expected: [(arrow, "Arrow"), (spit, "Spit")]);
         }
 
         session.Step(elapsedMilliseconds: 1250);
