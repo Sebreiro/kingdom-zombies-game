@@ -348,7 +348,8 @@ public sealed partial class FoundationRoot : Control
     }
 
     /// <summary>
-    /// Projects the world, the panels and the HUD. The world cue overlay follows the appearance projection (UIC-11),
+    /// Projects the world, the panels and the HUD. A guest that waits for its first world keeps the join screen, so the
+    /// first picture of the world has its characters. The world cue overlay follows the appearance projection (UIC-11),
     /// then the committed work sounds and the camp window's interface requests play through the one camp player
     /// (A-15). Bars and markers need the local living survivor; interruption cues also show to spectators.
     /// </summary>
@@ -360,9 +361,15 @@ public sealed partial class FoundationRoot : Control
             return;
         }
 
+        FoundationRunReadback? readback = _coordinator.ReadRunRender();
         Node2D? world = GetNodeOrNull<Node2D>(path: "World");
         if (world is null)
         {
+            if (readback?.World is null)
+            {
+                return;
+            }
+
             using PackedScene fixture = GD.Load<PackedScene>(path: "res://foundation/FoundationWorld.tscn");
             world = fixture.Instantiate<Node2D>();
             world.Name = "World";
@@ -371,7 +378,6 @@ public sealed partial class FoundationRoot : Control
             _scene.AttachWorld(world: world);
         }
 
-        FoundationRunReadback? readback = _coordinator.ReadRunRender();
         (string survivorId, long generation, long deathGeneration)? control = _coordinator.LocalRunControl;
         _scene.ProjectWorld(world: world, coordinator: _coordinator, snapshot: snapshot, readback: readback,
                 control: control, now: _runtime.NowMilliseconds);

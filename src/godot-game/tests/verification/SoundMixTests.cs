@@ -212,8 +212,7 @@ public sealed class SoundMixTests
             Local = SoundStage.Me,
             Listener = (0, 0),
             Now = 0,
-            Terrain = new SoundTerrain(patches: [], structures: new Dictionary<string, string>(
-                    comparer: StringComparer.Ordinal), camp: (-70_000, -50_000), night: false),
+            Terrain = new SoundTerrain(patches: [], walls: [], camp: (-70_000, -50_000), night: false),
         }).ShouldBe(expected: danger);
     }
 

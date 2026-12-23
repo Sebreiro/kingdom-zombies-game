@@ -133,6 +133,46 @@ function snapMetal(rng) {
   return target;
 }
 
+// A wall of boards as wide as a room: every board answers low and loose, the nails work, and the wall next to the
+// blow rattles after it. A swing that lands takes a few splinters.
+const BOARDS = [
+  [84, 0.075, 0.7], [127, 0.065, 1], [193, 0.052, 0.95], [281, 0.04, 0.8], [422, 0.03, 0.8], [655, 0.02, 0.65],
+  [990, 0.013, 0.55], [1540, 0.008, 0.45], [2380, 0.005, 0.3],
+];
+function boards(rng) {
+  const target = blend(0.62, [
+    [level(ring(bump(0.0016), varied(rng, BOARDS, 0.09), 0.5), 1), 0, 0.85],
+    [level(thump(rng.range(112, 128), 58, 0.05, 0.002), 1), 0, 0.5],
+    [slap(rng, rng.range(1000, 1400), 0.009), 0, 0.5], [meat(rng, 600, 0.024), 0, 0.3],
+  ]);
+  const splinters = grit(rng, 0.12, (time) => 700 * strike(0.003, 0.025)(time), {low: 1100, high: 5200, short: 0.0003, long: 0.002});
+  place(target, level(splinters, 1), 0.003, 0.14);
+  let at = rng.range(0.055, 0.085);
+  for (const amount of [0.24, 0.15, 0.09]) {
+    place(target, level(ring(bump(0.001), varied(rng, BOARDS.slice(2), 0.14), 0.2), 1), at, amount * rng.vary(0.3));
+    at += rng.range(0.035, 0.06);
+  }
+  return target;
+}
+
+// A wall of steel sheets on posts: a deep boom with a long uneven ring, and the edges of the sheets buzz.
+const SHEETS = [
+  [71, 0.13, 0.75], [112, 0.14, 0.95], [168, 0.13, 0.9], [251, 0.12, 0.8], [377, 0.11, 0.8], [529, 0.095, 0.75],
+  [764, 0.08, 0.75], [1093, 0.065, 0.7], [1571, 0.05, 0.6], [2246, 0.04, 0.5], [3178, 0.028, 0.4], [4460, 0.018, 0.25],
+];
+function sheets(rng) {
+  const boom = level(ring(bump(0.0012), varied(rng, SHEETS, 0.07), 0.85), 1);
+  const target = blend(0.95, [
+    [boom, 0, 0.85], [level(ring(bump(0.0006), varied(rng, PLATE.slice(0, 8), 0.1), 0.3), 1), 0, 0.22],
+    [level(thump(rng.range(98, 112), 54, 0.045, 0.002), 1), 0, 0.4], [slap(rng, rng.range(1900, 2500), 0.005), 0, 0.35],
+  ]);
+  const buzz = jerks(rng, 0.3, (time) => 95 + 40 * smooth(time / 0.3), {jitter: 0.35, uneven: 0.9, width: 0.0006});
+  const tone = rng.range(1400, 1900);
+  const edge = shape(sweep(buzz, () => tone, () => 0.8, RATE), strike(0.02, 0.07));
+  place(target, level(edge, 1), rng.range(0.018, 0.03), 0.13);
+  return target;
+}
+
 // Cloth that tears: threads snap faster and faster.
 function tear(rng) {
   const seconds = rng.range(0.28, 0.36);
@@ -173,6 +213,14 @@ const cues = Object.keys(WEAPONS).flatMap((weapon) => ['right', 'left'].map((han
     use: 'A blow on improvised armor or a helmet', make: near(light),
   },
   {id: 'hit.armor.plate', count: 5, loudness: -15, gain: 0.78, pitch: 0.05, spread: 0.12, use: 'A blow on plated armor', make: near(plate)},
+  {
+    id: 'hit.wall.wood', count: 5, loudness: -14, gain: 0.85, pitch: 0.07, spread: 0.12,
+    use: 'A blow on a wooden wall, tower or building', make: (rng) => outdoors(rng, boards(rng), 0.1),
+  },
+  {
+    id: 'hit.wall.metal', count: 5, loudness: -14, gain: 0.8, pitch: 0.06, spread: 0.12,
+    use: 'A blow on a wall or tower of steel sheets', make: (rng) => outdoors(rng, sheets(rng), 0.12),
+  },
   {id: 'break.wood', count: 3, loudness: -15, gain: 0.85, pitch: 0.05, spread: 0.08, use: 'A club or bow breaks', make: near(snapWood)},
   {
     id: 'break.metal', count: 3, loudness: -15, gain: 0.8, pitch: 0.05, spread: 0.08,

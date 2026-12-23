@@ -170,18 +170,13 @@ internal sealed class RootScene : IDisposable
                 gateway: _gateway, camera: _spectator.State.Camera);
         if (readback is not null && (readback.World.HasValue || _appearance is not null))
         {
-            if (_appearance is null)
-            {
-                _appearance = new FoundationAppearance(world: world, gateway: _gateway);
-            }
-            else
-            {
-                _appearance.Project(readback: readback, local: coordinator.LocalRunControl?.survivorId, aim: aim);
-            }
+            _appearance ??= new FoundationAppearance(world: world, gateway: _gateway);
+            _appearance.Project(readback: readback, local: control?.survivorId, aim: aim);
         }
+
         FoundationView.ProjectRoster(world: world, snapshot: snapshot, bindingId: coordinator.BindingId,
                 gateway: _gateway, camera: _spectator.State.Camera, ownLiving: _spectator.State.CanDrive,
-                cameraPlaced: true);
+                cameraPlaced: true, drawn: _appearance?.Drawn);
         _spectator.Remember(world: world);
     }
 

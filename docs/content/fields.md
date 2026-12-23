@@ -5444,7 +5444,7 @@ Source SHA256: `375b8199b0b8b0ff168f6cb5894cf5139bcbdb97fc081c4bee0329bcfe948d05
 
 ### src/godot-game/content/audio/generated.json
 
-Source SHA256: `575efa0853c0952feef459a00b076c82bae46f48b0040d95b3469d3a1ae29388`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `cb90ef7c8d91aec34459e6389a0b14949f2cafe443d6d713132fb96da526fd68`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5454,8 +5454,8 @@ Source SHA256: `575efa0853c0952feef459a00b076c82bae46f48b0040d95b3469d3a1ae29388
 | `/version` | number | 1 |
 | `/bank` | object | complete children below |
 | `/bank/path` | string | "assets/audio/character.res" |
-| `/bank/bytes` | number | 2827654 |
-| `/bank/sha256` | string | "955de7e01617e96ceed0fe9b4da975195a898aa07843cd9a4a05828e20fcd783" |
+| `/bank/bytes` | number | 2948936 |
+| `/bank/sha256` | string | "ac88d22654b5887ce9cd63d6194e718505c7356423f22e3d26619255365f37c4" |
 | `/bank/format` | string | "qoa" |
 | `/bank/rate` | number | 44100 |
 | `/bank/channels` | number | 1 |
@@ -5469,7 +5469,7 @@ Source SHA256: `575efa0853c0952feef459a00b076c82bae46f48b0040d95b3469d3a1ae29388
 | `/cues/*/samples` | array | complete children below |
 | `/cues/*/samples/*` | object | complete children below |
 | `/cues/*/samples/*/id` | string | "step.ground.walk.1" |
-| `/cues/*/samples/*/offset` | number | 23591 |
+| `/cues/*/samples/*/offset` | number | 24251 |
 | `/cues/*/samples/*/length` | number | 6000 |
 | `/cues/*/samples/*/frames` | number | 14798 |
 | `/cues/*/samples/*/sha256` | string | "a8f40d678ec69b951945aa0d9d45d19794973437b83fb58010dc90299483c10a" |
@@ -8284,7 +8284,7 @@ Source SHA256: `e21c933b36bacd5f81206b33f7a9680bedd89bd5e580b12f5004ab212895d1f4
 
 ### src/godot-game/content/packs/ui-camp.json
 
-Source SHA256: `f9926ee4508971729c71f3fad6af36e2ac6cb115b897e9202a41a6e7b590c000`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `884ccb88b266cf3954c0a83ae030432b2b310d1c97ba591a88923de5fef8be62`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -8687,7 +8687,7 @@ Source SHA256: `d68fa18b4687f3cd7f12fe6e62960eb5aba665d36d3db46b7276881971be14df
 
 ### src/godot-game/content/packs/ui-map-warnings.json
 
-Source SHA256: `024a74175c687aedca308cbdf1d22ecd85e431483851c9f50e8414c64795863a`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `28b053481693dffc80dc1e601d7ddf9be0a4d6a4cfc1387ee9131e7ae84ffc15`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -9628,7 +9628,7 @@ Source SHA256: `8c2a51b0398edc691d071dfb11ed0f03adb30764938cc4f07eb6cfb956a1bd24
 
 ### src/godot-game/content/world/map.json
 
-Source SHA256: `18c0e87276b35c505be1d72a78ce3c40244008da91d399555725275d3724e70f`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `358ea6dbda046037a464e40bb995c0749e48135beae144616c23ef33d9d6a94c`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -9871,7 +9871,7 @@ Source SHA256: `18c0e87276b35c505be1d72a78ce3c40244008da91d399555725275d3724e70f
 
 ### src/godot-game/content/world/portal-assemblies.json
 
-Source SHA256: `23e2c46f92bc47c29e24b822e8ebfcd3113bbd056bec59ad1554c312efbe4de5`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `ae09b1b1090d12836dfff1f1c7821d4404566b315a648b0a28f35d89c0bc67a7`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |

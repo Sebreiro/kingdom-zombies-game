@@ -63,7 +63,12 @@ internal sealed class RigPreview
     private const string Library = "content/animation/locomotion-melee.json";
     private const string Bow = "content/animation/bow.json";
     private const double StepSeconds = 0.05;
-    private const float Zoom = 1;
+
+    /// <summary>
+    /// The size of every body on the page, so bodies and clips stay comparable. The highest reach of all, a brute that
+    /// swings a long weapon, is 436 pixels above the feet and still ends below the status line.
+    /// </summary>
+    private const float Zoom = 0.56f;
 
     private static readonly Vector2 _feet = new(x: 195, y: 272);
 
@@ -142,7 +147,13 @@ internal sealed class RigPreview
         }
 
         _panel.Build(root: _root, figure: Figure);
-        _root.AddChild(node: new Label { Name = "Status", Position = new Vector2(x: 4, y: 0) });
+        _root.AddChild(node: new Label
+        {
+            Name = "Status",
+            Position = new Vector2(x: 4, y: 0),
+            Size = new Vector2(x: RigPanel.Right - 4, y: RigPanel.Top),
+            ClipText = true,
+        });
         _root.SetMeta(name: "obligation", value: _id);
         _attached = true;
         Restore();

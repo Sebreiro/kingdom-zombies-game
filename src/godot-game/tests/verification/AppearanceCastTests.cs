@@ -64,7 +64,8 @@ public sealed class AppearanceCastTests
         cast.Find(subject: after.Corpses[0]).ShouldBeSameAs(expected: living[2]);
         cast.Find(subject: after.Corpses[1]).ShouldBeSameAs(expected: living[1]);
         cast.Find(subject: after.Corpses[2]).ShouldNotBeNull().Name.ShouldBe(expected: "corpse-stranger");
-        cast.Complete(frame: after).ShouldBeTrue();
+        after.Actors.Concat(second: after.Corpses).ShouldAllBe(elementPredicate: subject =>
+                cast.Find(subject: subject) != null);
         living.ShouldAllBe(elementPredicate: figure => !figure.Disposed);
     }
 
@@ -76,13 +77,11 @@ public sealed class AppearanceCastTests
         EquipmentProjectionFrame frame = Frame(elapsed: 0, living: ["a", "b"], bodies: ["c"]);
         for (int made = 1; made <= 3; made++)
         {
-            cast.Complete(frame: frame).ShouldBeFalse();
             cast.Follow(frame: frame);
             frame.Actors.Concat(second: frame.Corpses).Count(predicate: subject => cast.Find(subject: subject)
                     is not null).ShouldBe(expected: made);
         }
 
-        cast.Complete(frame: frame).ShouldBeTrue();
         Figure gone = cast.Find(subject: frame.Actors[1]).ShouldNotBeNull();
         cast.Follow(frame: Frame(elapsed: 1, living: ["a"], bodies: ["c"]));
         gone.Disposed.ShouldBeTrue();
@@ -90,6 +89,21 @@ public sealed class AppearanceCastTests
         Figure body = cast.Find(subject: frame.Corpses[0]).ShouldNotBeNull();
         cast.Clear();
         body.Disposed.ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// The player's own character has its figure after the first state, however many others the state names before it.
+    /// </summary>
+    [Fact]
+    public void Follow_FirstState_MakesTheOwnFigure()
+    {
+        AppearanceCast<Figure> cast = Cast();
+        EquipmentProjectionFrame frame = Frame(elapsed: 0, living: ["a", "b", "own", "c"], bodies: ["d"]);
+        cast.Follow(frame: frame, own: "own");
+        cast.Find(subject: frame.Actors[2]).ShouldNotBeNull().Name.ShouldBe(expected: "own");
+        cast.Find(subject: frame.Actors[0]).ShouldBeNull();
+        cast.Follow(frame: frame, own: "own");
+        cast.Find(subject: frame.Actors[0]).ShouldNotBeNull();
     }
 
     private static AppearanceCast<Figure> Cast()

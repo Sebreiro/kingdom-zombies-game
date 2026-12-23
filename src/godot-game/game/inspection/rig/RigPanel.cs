@@ -18,6 +18,12 @@ internal sealed class RigPanel
     internal const string Step = "Step";
     internal const string Reset = "Reset";
 
+    /// <summary>The upper edge of the column; the status line of the page has the room above it.</summary>
+    internal const int Top = 26;
+
+    /// <summary>The right edge of the column and of the page.</summary>
+    internal const int Right = Left + Width;
+
     internal RigPanel(MainThreadGateway gateway, Action changed, Action<string> pressed)
     {
         _gateway = gateway;
@@ -34,8 +40,8 @@ internal sealed class RigPanel
         var controls = new ScrollContainer
         {
             Name = "Controls",
-            Position = new Vector2(x: Left, y: 0),
-            Size = new Vector2(x: 260, y: 290),
+            Position = new Vector2(x: Left, y: Top),
+            Size = new Vector2(x: Width, y: 290 - Top),
             FollowFocus = true,
         };
         root.AddChild(node: controls);
@@ -151,7 +157,8 @@ internal sealed class RigPanel
         _buttons.Clear();
     }
 
-    private const float Left = 390;
+    private const int Left = 390;
+    private const int Width = 260;
     private const string Bow = "IT-07";
     private const string ArrowSuffix = "-arrow";
 

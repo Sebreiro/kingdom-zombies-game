@@ -113,14 +113,14 @@ internal static class FoundationEquipmentProjection
     {
         string id = Text(data: data, field: "Id");
         bool hostile = data.GetProperty(propertyName: "Hostile").GetBoolean();
-        JsonValueKind binding = data.GetProperty(propertyName: "BindingId").ValueKind;
+        JsonElement binding = data.GetProperty(propertyName: "BindingId");
         string movement = Text(data: data, field: "Movement");
         double? aimX = Number(data: data, field: "AimX");
         double? aimY = Number(data: data, field: "AimY");
         double? drawAt = Number(data: data, field: "DrawAt");
         double? drawUntil = Number(data: data, field: "DrawUntil");
         int fatigue = data.GetProperty(propertyName: "Fatigue").GetInt32();
-        if (binding is not (JsonValueKind.String or JsonValueKind.Null)
+        if (binding.ValueKind is not (JsonValueKind.String or JsonValueKind.Null)
                 || movement is not ("idle" or "walk" or "back" or "faster" or "jump") || aimX.HasValue != aimY.HasValue
                 || drawAt.HasValue != drawUntil.HasValue || drawAt.HasValue && (drawUntil <= drawAt || !aimX.HasValue)
                 || fatigue is not (0 or 50 or 60 or 70 or 80 or 90 or 100))
@@ -130,12 +130,13 @@ internal static class FoundationEquipmentProjection
 
         return new EquipmentProjectionSubject(id: id, body: RigBodies.For(id: id, hostile: hostile),
                 at: Contact(data: data), facing: Facing(data: data), layers: Layers(data: data),
-                crowned: binding is JsonValueKind.String && !hostile, hostile: hostile,
+                crowned: binding.ValueKind is JsonValueKind.String && !hostile, hostile: hostile,
                 movement: movement, strikeAt: Number(data: data, field: "StrikeAt"),
                 strikeUntil: Number(data: data, field: "StrikeUntil"), aim: aimX.HasValue && aimY.HasValue
                         ? (aimX.Value, aimY.Value) : null, flinchAt: Number(data: data, field: "FlinchAt"),
                 arrowReady: data.GetProperty(propertyName: "ArrowReady").GetBoolean())
         {
+            Binding = binding.GetString(),
             DrawAt = drawAt,
             DrawUntil = drawUntil,
             BagAt = Number(data: data, field: "BagAt"),

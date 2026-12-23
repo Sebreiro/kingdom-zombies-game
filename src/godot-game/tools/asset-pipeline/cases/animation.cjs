@@ -414,6 +414,27 @@ func drawable(rig: Node) -> Array:
       names.append(str(layer.name))
   return names
 
+# The highest drawn point of the figure on the page. Every point of a layer follows its bones by their weights.
+func top(rig: Node2D, held: bool) -> float:
+  var skeleton: Skeleton2D = rig.get_node("Skeleton")
+  var out := INF
+  for layer in rig.get_node("Art").get_children():
+    if not layer is Polygon2D or not (layer.visible or held and str(layer.name).begins_with("Held")):
+      continue
+    for index in layer.polygon.size():
+      var height := 0.0
+      var sum := 0.0
+      for bone in layer.get_bone_count():
+        var weight: float = layer.get_bone_weights(bone)[index]
+        if weight > 0:
+          var node: Bone2D = skeleton.get_node(layer.get_bone_path(bone))
+          height += weight * (node.global_transform * node.get_skeleton_rest().affine_inverse()
+            * layer.polygon[index]).y
+          sum += weight
+      if sum > 0:
+        out = minf(out, height / sum)
+  return snappedf(out - rig.get_parent().global_position.y, 0.1)
+
 func bones(rig: Node) -> Dictionary:
   var out := {"HipsY": snappedf(rig.get_node("Skeleton/Hips").position.y, 0.01)}
   for bone in rig.get_node("Skeleton").find_children("*", "Bone2D", true, false):
@@ -457,7 +478,12 @@ func snap(label: String, extra: Dictionary = {}) -> void:
       row[key] = character.get_meta(key) if character.has_meta(key) else null
     row["line"] = character.get_node("Status").text
     row["rig"] = {"body": rig.get_meta("body"), "clip": rig.get_meta("clip"), "time": rig.get_meta("time"),
-      "layers": rig.get_meta("layers"), "facing": rig.scale.x, "shown": shown(rig), "drawable": drawable(rig)}
+      "layers": rig.get_meta("layers"), "facing": signf(rig.scale.x), "shown": shown(rig), "drawable": drawable(rig), "top": top(rig, false)}
+    var line: Label = character.get_node("Status")
+    var column: Control = character.get_node("Controls")
+    row["layout"] = {"line": line.get_rect().end.y, "width": line.get_theme_font("font").get_string_size(line.text,
+      HORIZONTAL_ALIGNMENT_LEFT, -1, line.get_theme_font_size("font_size")).x, "room": line.size.x,
+      "column": column.position.y}
     row["selected"] = selections()
     row["stepDisabled"] = character.get_node("Controls/Slots/Step").disabled
     row["play"] = character.get_node("Controls/Slots/Play").text
@@ -623,6 +649,8 @@ function expectPage(d, row, expected) {
   const line = [expected.obligation, expected.body, expected.clip, row.time.toFixed(3) + ' s of '
     + clipSeconds(d, expected.clip).toFixed(3) + ' s'].join(' · ');
   if (row.line !== line) fail('status line');
+  if (row.layout.width > row.layout.room || row.layout.line > row.layout.column) fail('status line covers controls');
+  if (row.rig.top < row.layout.line) fail('figure above the page');
   if ((row.error ?? null) !== (expected.error ?? null)) fail('error');
 }
 
@@ -713,7 +741,21 @@ func run() -> void:
       clips[clip] = {"seconds": snappedf(animation.length, 0.0001),
         "loop": animation.loop_mode == Animation.LOOP_LINEAR}
     snap("body " + body, {"clips": clips})
+  # The page has room for the highest blow, leap and shot of every body with each weapon in its hands.
+  for body in BODIES:
+    pick("Body", body)
+    var reach := {}
+    for clip in ["strike_left_swing_b", "strike_right_swing_b", "jump", "bow_hold_back"]:
+      pick("Animation", clip)
+      var rig: Node2D = page().get_node("Rig")
+      var highest := INF
+      for index in 12:
+        highest = minf(highest, top(rig, true))
+        press("Step")
+      reach[clip] = highest
+    snap("reach " + body, {"reach": reach})
   pick("Body", "CH-01")
+  press("Reset")
   # Every hand combination poses its own strike clip with each item in its logical hand.
   for combo in COMBOS:
     press("Reset")
@@ -761,6 +803,9 @@ function meleeObservation(d, result) {
     expectPage(d, row, {...table['AN-06'], body});
     need(equal(Object.keys(row.clips).sort(), Object.keys(declared).sort())
       && Object.entries(row.clips).every(([name, clip]) => equal(clip, declared[name])), 'RIG_BODY_CLIPS', body);
+    const {reach, layout} = rowOf(result, 'reach ' + body);
+    need(Object.values(reach).every(highest => highest >= layout.line), 'RIG_PAGE_REACH', body + ' '
+      + JSON.stringify(reach));
   }
   const moved = (row, names) => names.some(name => Math.abs(row.windup[name] - row.rest[name]) > 0.05);
   let last;

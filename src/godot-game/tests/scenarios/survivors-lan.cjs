@@ -81,6 +81,26 @@ function spread(draw, count) {
     && bodies.every((x, index) => bodies.slice(index + 1).every(other => Math.abs(x - other) >= bodyWidth));
 }
 
+// How far each visible player's name is drawn from the middle of that player's own figure, in screen px. A guest draws
+// a walking figure a little behind the newest place of its actor (AppearanceTimeline), and the name goes with it. A
+// player without a drawn figure has no entry, and a draw that does not tell where the name is gives NaN.
+function nameGaps(draw) {
+  const survivors = draw?.input?.survivors?.World?.Actors ?? [];
+  return (draw?.actors ?? []).filter(entry => entry.visible).flatMap(entry => {
+    const id = survivors.find(row => row.BindingId === entry.bindingId)?.Id;
+    const figure = (draw.appearance ?? []).find(row => row.kind === 'Actors' && row.visible && row.id === id);
+    return figure ? [Math.abs(entry.nameX - figure.screenX)] : [];
+  });
+}
+
+// The names of one peer over a walk: how many draws were judged and
+// the widest gap. The names were right when every gap is under a pixel in enough draws of the walk.
+function namesOver(walk) {
+  const gaps = walk.map(nameGaps), all = gaps.flat();
+  return {draws: gaps.filter(row => row.length > 0).length, widest: all.length ? Math.max(...all) : NaN};
+}
+const namesKept = names => names.draws >= 10 && names.widest < 1;
+
 // Guest n walks right by at least 1.5 n u of its own position units; the host stays.
 const separation = [0, 1500, 3000, 4500];
 
@@ -91,13 +111,17 @@ async function population(state, id) {
     && draw.input.survivors.World.Actors.every(entry => !entry.Hostile)));
   const targets = roster.map((draw, index) => ({id: identities[index].actor,
     x: actor(draw.input).X + separation[index]}));
-  const movement = [];
+  const movement = [], names = [];
   for (const [index, mover] of guests.entries()) {
     const target = targets[index + 1];
     await run.focus(state, mover);
+    const walked = new Map(state.peers.map(peer => [peer, run.last(peer).drawFrame]));
     movement.push(await run.moveUntil(state, mover, key.right, row => actor(row)?.X >= target.x,
       mover.role + ' physically walks its survivor apart'));
+    names.push(...state.peers.map(peer => ({walker: mover.role, observer: peer.role,
+      ...namesOver(draws(peer).filter(draw => draw.drawFrame > walked.get(peer)))})));
   }
+  assert(names.every(namesKept), 'every name stays over its figure ' + JSON.stringify(names));
   const pictures = await allPictures(state, 'population', (row, draw) => formed(row, session, count)
     && targets.every(target => actor(row, target.id)?.X >= target.x)
     && actor(row, targets[0].id)?.X === actor(roster[0].input).X
@@ -106,7 +130,7 @@ async function population(state, id) {
     && draw.actors.some(entry => entry.local && entry.insideCamera)
     && spread(draw, count) && rosterMatches(draw, count) && profilesBound(draw, state.peers));
   assert.equal(host, state.peers[0]);
-  return run.finish(state, id, state.peers, start, {identities, targets, movement}, pictures);
+  return run.finish(state, id, state.peers, start, {identities, targets, movement, names}, pictures);
 }
 
 // Every receiver shows each player's own profile name on that player's participant.
@@ -437,6 +461,6 @@ const bodies = {population, conflicts, succession};
 module.exports = {open: context => run.open(context, rolesFor(context.selectedCases ?? [])), reset: run.reset,
   close: run.close, cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix => Object.entries(bodies)
     .map(([name, body]) => ['survivors.lan.' + name + suffix, state => body(state, 'survivors.lan.' + name + suffix)])))),
-  helpers: {rosterMatches, spread, cameraHold, respawnGate, handover, eligible, choicesMatch, rolesFor, othersUnchanged,
+  helpers: {rosterMatches, spread, nameGaps, namesOver, namesKept, cameraHold, respawnGate, handover, eligible, choicesMatch, rolesFor, othersUnchanged,
     awaitsFollow}};
 

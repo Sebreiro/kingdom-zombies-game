@@ -329,8 +329,10 @@ test('SettledView_PendingOrClipped_Rejected', async t => {
     const layered = () => ({input: {inventoryOpen: false}, controls: [...hud(),
       control('Hint', 'A/D move · Space jump · E interact · I inventory · Rest is unsafe with an enemy nearby'),
       control('Roster/Header', 'Connected · 4/4 players'), control('Roster/Player1', 'P1 (You) · Host'),
-      control('SpectatorCard/Heading', 'Spectating'), control('SpectatorCard/FollowStatus', 'Following P2 · Guest 1'),
-      control('SpectatorCard/Respawn', 'Respawn'), control('ControlTransferred', 'Control transferred · survivor.4')]});
+      control('SpectatorCard/Heading', 'Spectating', {y: 100}),
+      control('SpectatorCard/FollowStatus', 'Following P2 · Guest 1', {y: 200}),
+      control('SpectatorCard/Respawn', 'Respawn', {y: 300}),
+      control('ControlTransferred', 'Control transferred · survivor.4', {y: 400})]});
     assert.equal(run.settledView(layered()), true);
     for (const target of ['Hint', 'Roster/Header', 'Roster/Player1', 'SpectatorCard/FollowStatus',
       'SpectatorCard/Respawn', 'ControlTransferred']) {
@@ -471,8 +473,8 @@ const repairedFollow = () => [placed('SpectatorCard/Respawn', 'Respawn', 38, 446
   placed('SpectatorCard/NextTeammate', 'Next teammate', 281, 500, 471, 542, repairedCard)];
 const worldDraw = controls => ({input: {inventoryOpen: false}, controls: [...hud(), ...controls]});
 
-// Run 3 bow session: eleven world actors; the authored layer builds one subject per frame and stays hidden until all
-// eleven exist. combat-ready-14 (frame 396) had three built and combat-fired-15 (frame 400) seven.
+// Run 3 bow session: eleven world actors; the authored layer built one subject per frame and stayed hidden until all
+// eleven existed. combat-ready-14 (frame 396) had three built and combat-fired-15 (frame 400) seven.
 const bowActors = ['survivor-01', 'survivor-02', 'survivor-03', 'survivor-04', 'survivor-05', 'survivor-06',
   'survivor-07', 'survivor-08', 'fixture.melee-a', 'fixture.melee-b', 'fixture.bow'];
 function bowDraw(built, visible, corpses = []) {
@@ -566,6 +568,30 @@ function spectatorCard(listHeight, {row, separation, previous, next} = lastCampT
 // The 06-26 layout gave the list 98 px (three 30 px rows, 4 px apart); the repaired one gives it three real rows.
 const gapClosureList = 98;
 const repairedList = 3 * 36 + 2 * 8;
+
+// The status beside Respawn and the transfer message, as labels with the lines they really draw. Their rects may be
+// larger than their text, as the centred status is.
+const lettered = (pathName, text, left, top, right, bottom, drawn) => ({...placed(pathName, text, left, top, right,
+  bottom), interactive: false, bounds: null, drawn});
+const status = bottom => lettered('SpectatorCard/RespawnStatus', 'Respawn available shortly', 228, 446, 408, bottom,
+  {left: 228, top: 446, right: 408, bottom});
+const worldHelp = bottom => lettered('Hint', 'Move: A / D or Left / Right arrows.', 636, 36, 926, bottom,
+  {left: 640, top: 39, right: 922, bottom: bottom - 3});
+const transferred = top => lettered('ControlTransferred', 'Control transferred · survivor-04', 424, top, 856, top + 42,
+  {left: 424, top: top + 12, right: 856, bottom: top + 30});
+
+test('SettledView_CoveredNotice_Rejected', async t => {
+  await t.test('a respawn status whose second line is behind the follow buttons is rejected', () => {
+    assert.equal(run.settledView(worldDraw([...repairedFollow(), status(508)])), false);
+    assert.equal(run.settledView(worldDraw([...repairedFollow(), status(492)])), true);
+  });
+
+  await t.test('a transfer message over the world help is rejected, also when the help has grown', () => {
+    assert.equal(run.settledView(worldDraw([worldHelp(133), transferred(112)])), false);
+    assert.equal(run.settledView(worldDraw([worldHelp(133), transferred(141)])), true);
+    assert.equal(run.settledView(worldDraw([worldHelp(160), transferred(141)])), false);
+  });
+});
 
 test('SettledView_EscapingControl_Rejected', async t => {
   await t.test('the 06-26 spectator card with three teammates, its third row past the card and screen, is rejected',
@@ -1229,6 +1255,37 @@ test('Roster_DistinctNames_MatchSnapshotSlots', async t => {
     assert.equal(lan.spread(bodies([640, 679, 760, 820]), 4), false, 'under one body width (40 px)');
     assert.equal(lan.spread(bodies([640, 640, 760, 820]), 4), false);
     assert.equal(lan.spread(bodies([640, 700, 760]), 4), false);
+  });
+});
+
+test('Names_OfWalkingPlayers_StayOverTheirFigures', async t => {
+  // A guest's draw at 40 px per u: its own actor is at 652 px and its figure is still at 623 px.
+  const guest = (nameX, extra = {}) => ({input: {survivors: {World: {Actors: [{Id: 'survivor-01', BindingId: 'local'},
+    {Id: 'survivor-02', BindingId: 'b1'}, {Id: 'survivor-03', BindingId: null}]}}},
+    actors: [{bindingId: 'local', screenX: 510, nameX: 510, visible: true},
+      {bindingId: 'b1', screenX: 652, nameX, visible: true}],
+    appearance: [{id: 'survivor-01', kind: 'Actors', screenX: 510, visible: true},
+      {id: 'survivor-02', kind: 'Actors', screenX: 623, visible: true},
+      {id: 'survivor-03', kind: 'Actors', screenX: 672, visible: true}], ...extra});
+  const walk = nameX => Array.from({length: 12}, () => guest(nameX));
+  await t.test('a name over its figure is kept', () => {
+    assert.deepEqual(lan.nameGaps(guest(623)), [0, 0]);
+    assert.equal(lan.namesKept(lan.namesOver(walk(623.4))), true);
+  });
+  await t.test('a name that runs ahead with its actor is rejected', () => {
+    assert.deepEqual(lan.nameGaps(guest(652)), [0, 29]);
+    assert.equal(lan.namesKept(lan.namesOver(walk(652))), false);
+  });
+  await t.test('one draw with a name away from its figure is enough', () => {
+    assert.equal(lan.namesKept(lan.namesOver([...walk(623), guest(626)])), false);
+  });
+  await t.test('a draw that does not tell the place of the name is rejected', () => {
+    assert.equal(lan.namesKept(lan.namesOver(walk(undefined))), false);
+  });
+  await t.test('no draws, a few draws or draws without figures prove nothing', () => {
+    assert.equal(lan.namesKept(lan.namesOver([])), false);
+    assert.equal(lan.namesKept(lan.namesOver(walk(623).slice(0, 9))), false);
+    assert.equal(lan.namesKept(lan.namesOver(walk(623).map(draw => ({...draw, appearance: []})))), false);
   });
 });
 

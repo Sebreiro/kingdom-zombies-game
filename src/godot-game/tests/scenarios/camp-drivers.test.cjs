@@ -2519,6 +2519,16 @@ test('RouteSpaced_HeaderClick_WaitsTheRouteCooldown', async t => {
   });
 });
 
+// 261222-i0x window run: the last two sales were 98 ms apart, within the 100 ms cooldown of the sale cue.
+test('SaleSpaced_SecondSale_WaitsTheCueCooldown', () => {
+  const {routeCooldownMs, saleSpaced, Route} = solo.helpers;
+  const cooldown = routeCooldownMs(repository, Route.proceeds);
+  const shown = Elapsed => ({survivors: {World: {Elapsed}}});
+  assert.equal(saleSpaced(shown(5000), [], cooldown), true, 'the first sale does not wait');
+  assert.equal(saleSpaced(shown(5098), [{At: 1000}, {At: 5000}], cooldown), false, 'the failed run');
+  assert.equal(saleSpaced(shown(5000 + cooldown), [{At: 1000}, {At: 5000}], cooldown), true);
+});
+
 // 261219-m5e rendered run: the wait returned the frame of the death while the newest draw was still the one before
 // it, so a sixth aimed request was sent and waited 12 s for a survivor who no longer lived.
 test('ShootUntilFallen_NewestDrawBeforeTheDeath_StopsOnTheWaitedRow', async t => {
