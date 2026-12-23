@@ -30,7 +30,7 @@ const escapeKey = GODOT_KEYS.escape;
 const mapKey = 77;
 // The saved volumes the game starts with: one invalid value, which must fall back to its shipped default alone.
 const savedSound = { masterPercent: 90, effectsPercent: 40, ambiencePercent: 60, musicPercent: 'loud', muted: false };
-const instructions = 'Move: A / D or Left / Right arrows. Esc: Menu.';
+const instructions = 'Move: A / D or arrows. M: Map. Esc: Menu.';
 const fixtureInputs = {
   coordinateScale: '1000 subunits per world unit',
   origin: [0, 0], groundContact: 0, mainBuilding: [0, 0], refugeRange: 12000, dangerRange: 12000, stashRange: 4000,

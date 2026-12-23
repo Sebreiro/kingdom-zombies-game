@@ -1303,7 +1303,7 @@ test('GuestSiteHint_NearestSiteInReach_Named', async t => {
   const reach = ['left.tower.1', 'left.wall.1'];
   const hintDraw = text => ({input: {campWindow: {Open: false, Reach: reach}}, controls: [placedAt('Hint', text, 636,
     36, 926, 72)]});
-  const run2 = hintDraw('Move: A / D or Left / Right arrows. Esc: Menu.\nTower 1 (left) in reach (E).');
+  const run2 = hintDraw('Move: A / D or arrows. M: Map. Esc: Menu.\nTower 1 (left) in reach (E).');
   const seen = {reach, site: 'left.tower.1', title: 'Tower 1 (left)'};
   await t.test('the Run 2 guest hint names the tower E opened first and fits', () => {
     const expected = guestSiteHint(run2, seen);
