@@ -34,7 +34,7 @@ public sealed class RallyPromptTests
         RallyPrompt prompt = Prompt();
         RallyOfferView offer = Offer(coordinator: solo, epoch: epoch).ShouldNotBeNull();
         (offer.Row.Ready, offer.Money, offer.Row.State).ShouldBe(expected: (8, 25L, "None"));
-        prompt.Observe(offer: offer, now: 0);
+        prompt.Observe(offer: offer, control: Epoch, now: 0);
         CampWindowTerms terms = prompt.Press(now: 0).ShouldNotBeNull();
         terms.Kind.ShouldBe(expected: "camp-assault");
         terms.Request.GetRawText().ShouldBe(
@@ -147,7 +147,7 @@ public sealed class RallyPromptTests
             (view.Action, view.Reason, view.CanPress).ShouldBe(expected: (action, reason, sends), customMessage: name);
             (view.ReasonId is null).ShouldBe(expected: reason is null, customMessage: name);
             RallyPrompt prompt = Prompt();
-            prompt.Observe(offer: offer, now: 0);
+            prompt.Observe(offer: offer, control: Epoch, now: 0);
             (prompt.Press(now: 0) is not null).ShouldBe(expected: sends, customMessage: name);
         }
 
@@ -327,13 +327,323 @@ public sealed class RallyPromptTests
             RallyView view = View(offer: offer);
             (view.Action, view.Reason, view.CanPress).ShouldBe(expected: (action, null, false), customMessage: name);
             RallyPrompt prompt = Prompt();
-            prompt.Observe(offer: offer, now: 0);
+            prompt.Observe(offer: offer, control: Epoch, now: 0);
             prompt.Press(now: 0).ShouldBeNull(customMessage: name);
+        }
+    }
+
+    /// <summary>
+    /// The command carries exactly what the line shows: rally, price and target, or rally and order. A later world
+    /// does not change a command that was already taken.
+    /// </summary>
+    [Fact]
+    public void Press_ShownTerms_AreSentUnchanged()
+    {
+        RallyPrompt prompt = Prompt();
+        prompt.Observe(offer: Side(), control: Epoch, now: 0);
+        CampWindowTerms send = prompt.Press(now: 0).ShouldNotBeNull();
+        prompt.Observe(offer: Side(next: "left.portal.2") with { Price = 30, Money = 30 }, control: Epoch, now: 1);
+        (send.Kind, send.Request.GetRawText()).ShouldBe(expected:
+                ("camp-assault", """{"Rally":"left.rally","Price":25,"Target":"left.portal.1"}"""));
+        prompt.Press(now: 1).ShouldNotBeNull(customMessage: "a new price or target needs no wait").Request.GetRawText()
+                .ShouldBe(expected: """{"Rally":"left.rally","Price":30,"Target":"left.portal.2"}""");
+
+        prompt = Prompt();
+        prompt.Observe(offer: Away(order: "assault.left.7"), control: Epoch, now: 0);
+        CampWindowTerms recall = prompt.Press(now: 0).ShouldNotBeNull();
+        (recall.Kind, recall.Request.GetRawText()).ShouldBe(expected:
+                ("camp-recall", """{"Rally":"left.rally","Order":"assault.left.7"}"""));
+    }
+
+    /// <summary>
+    /// After a change of the offer the line shows no key and no reason for exactly one second. It is the same for each
+    /// change of the state or the order, and when the player steps away and back within that time.
+    /// </summary>
+    [Fact]
+    public void OfferChange_SendToRecall_WaitsOneSecond()
+    {
+        (string name, RallyOfferView before, RallyOfferView after, string waits, string kind)[] changes =
+        [
+            ("sent", Side(), Away(), "Recall squad · free", "camp-recall"),
+            ("came back", Away(), Side(), "Send squad · 25 money", "camp-assault"),
+            ("arrived", Back(count: 1), Side(), "Send squad · 25 money", "camp-assault"),
+            ("next order", Away(), Away(order: "assault.left.2"), "Recall squad · free", "camp-recall"),
+        ];
+        foreach ((string name, RallyOfferView before, RallyOfferView after, string waits, string kind) in changes)
+        {
+            foreach (bool left in new[] { false, true })
+            {
+                RallyPrompt prompt = Prompt();
+                prompt.Observe(offer: before, control: Epoch, now: 5000);
+                if (left)
+                {
+                    prompt.Observe(offer: null, control: Epoch, now: 5500);
+                }
+
+                prompt.Observe(offer: after, control: Epoch, now: 5900);
+                foreach (long now in new[] { 5900L, 6899L })
+                {
+                    prompt.Observe(offer: after, control: Epoch, now: now);
+                    RallyView view = prompt.Show(now: now).ShouldNotBeNull();
+                    (view.Action, view.Reason, view.CanPress).ShouldBe(expected: (waits, null, false),
+                            customMessage: name);
+                    prompt.Press(now: now).ShouldBeNull(customMessage: name);
+                }
+
+                prompt.Observe(offer: after, control: Epoch, now: 6900);
+                prompt.Show(now: 6900).ShouldNotBeNull().Action.ShouldBe(expected: "E: " + waits, customMessage: name);
+                prompt.Press(now: 6900).ShouldNotBeNull(customMessage: name).Kind.ShouldBe(expected: kind);
+            }
+        }
+
+        RallyPrompt blocked = Prompt();
+        blocked.Observe(offer: Away(), control: Epoch, now: 0);
+        RallyOfferView poor = Side(money: 0, send: "InsufficientMoney");
+        blocked.Observe(offer: poor, control: Epoch, now: 10);
+        blocked.Show(now: 1009).ShouldNotBeNull().Reason.ShouldBeNull();
+        blocked.Show(now: 1010).ShouldNotBeNull().ReasonId.ShouldBe(expected: "camp.money.need");
+    }
+
+    /// <summary>A rally that comes into reach can be used at once, and so can the other rally.</summary>
+    [Fact]
+    public void OfferChange_FirstSight_NeedsNoWait()
+    {
+        RallyPrompt prompt = Prompt();
+        prompt.Observe(offer: null, control: Epoch, now: 0);
+        prompt.Observe(offer: Away(), control: Epoch, now: 1);
+        prompt.Press(now: 1).ShouldNotBeNull().Kind.ShouldBe(expected: "camp-recall");
+        prompt.Observe(offer: Right(), control: Epoch, now: 2);
+        prompt.Press(now: 2).ShouldNotBeNull().Request.GetProperty(propertyName: "Rally").GetString()
+                .ShouldBe(expected: "right.rally");
+
+        prompt = Prompt();
+        prompt.Observe(offer: Side(), control: Epoch, now: 0);
+        prompt.Observe(offer: null, control: Epoch, now: 1);
+        prompt.Observe(offer: Away(), control: Epoch, now: 1000);
+        prompt.Press(now: 1000).ShouldNotBeNull(customMessage: "the player was away for a second");
+    }
+
+    /// <summary>
+    /// Ten presses while the host has not answered send one command. The line shows the command on its way, and the
+    /// other rally offers nothing until then. Without a receipt nothing was sent and the offer stays.
+    /// </summary>
+    [Fact]
+    public void Press_InFlight_SendsNothing()
+    {
+        RallyPrompt prompt = Prompt();
+        prompt.Observe(offer: Side(), control: Epoch, now: 0);
+        prompt.Track(terms: prompt.Press(now: 0).ShouldNotBeNull(), receipt: null, now: 0);
+        Send(prompt: prompt, now: 0);
+        for (int press = 0; press < 10; press++)
+        {
+            prompt.Observe(offer: Side(), control: Epoch, now: press * 1000L);
+            prompt.Resolve(feedback: (Sequence - 1, "Accepted", false), now: press * 1000L);
+            prompt.Press(now: press * 1000L).ShouldBeNull();
+        }
+
+        RallyView view = prompt.Show(now: 9000).ShouldNotBeNull();
+        (view.Action, view.Reason, view.CanPress).ShouldBe(expected: ("Sending squad…", null, false));
+        prompt.Observe(offer: Right(), control: Epoch, now: 9001);
+        (prompt.Show(now: 9001).ShouldNotBeNull().Action, prompt.Press(now: 9001)).ShouldBe(expected:
+                ("Send squad · 25 money", null));
+        prompt.Resolve(feedback: (Sequence + 1, "Accepted", false), now: 9002);
+        prompt.Press(now: 9002).ShouldNotBeNull(customMessage: "a newer answer replaced the lost one");
+    }
+
+    /// <summary>
+    /// After an accepted answer the line keeps its text until the first world that shows the result, at most one
+    /// second. It holds for a send, for a recall with a way home and for one without.
+    /// </summary>
+    [Fact]
+    public void Pending_AcceptedAnswer_StaysUntilTheWorldShowsIt()
+    {
+        (RallyOfferView before, RallyOfferView after, string pending, string message, string line)[] commands =
+        [
+            (Side(), Away(), "Sending squad…", "Squad sent to Portal 1 (left).", "Recall squad · free"),
+            (Away(), Back(count: 8), "Recalling squad…", "Squad recalled. 8 warriors are returning.",
+                "Returning · 8 warriors on the way"),
+            (Away(), Side(), "Recalling squad…", "Squad recalled. 0 warriors are returning.", "Send squad · 25 money"),
+        ];
+        foreach ((RallyOfferView before, RallyOfferView after, string pending, string message, string line) in commands)
+        {
+            RallyPrompt prompt = Prompt();
+            prompt.Observe(offer: before, control: Epoch, now: 0);
+            Send(prompt: prompt, now: 0);
+            prompt.Resolve(feedback: (Sequence, "Accepted", false), now: 100);
+            prompt.Observe(offer: before, control: Epoch, now: 1099);
+            (prompt.Show(now: 1099).ShouldNotBeNull().Action, prompt.Press(now: 1099)).ShouldBe(expected:
+                    (pending, null));
+            prompt.Observe(offer: after, control: Epoch, now: 1099);
+            RallyView view = prompt.Show(now: 1099).ShouldNotBeNull();
+            (view.Message, view.Refused, view.Action).ShouldBe(expected: (message, false, line));
+
+            RallyPrompt late = Prompt();
+            late.Observe(offer: before, control: Epoch, now: 0);
+            Send(prompt: late, now: 0);
+            late.Resolve(feedback: (Sequence, "Accepted", false), now: 100);
+            late.Observe(offer: before, control: Epoch, now: 1100);
+            late.Press(now: 1100).ShouldNotBeNull(customMessage: "the wait for the world ends");
+        }
+    }
+
+    /// <summary>A squad that is recalled inside the border is back at once, and the next send waits.</summary>
+    [Fact]
+    public void Recall_InsideTheBorder_GoesStraightToSend()
+    {
+        RallyPrompt prompt = Prompt();
+        prompt.Observe(offer: Away(), control: Epoch, now: 0);
+        Send(prompt: prompt, now: 0, status: "Accepted");
+        prompt.Observe(offer: Side(), control: Epoch, now: 20);
+        RallyView view = prompt.Show(now: 20).ShouldNotBeNull();
+        (view.Message, view.MessageId, view.Action, view.CanPress).ShouldBe(expected:
+                ("Squad recalled. 0 warriors are returning.", "campaign.rally.recalled", "Send squad · 25 money",
+                        false));
+        prompt.Press(now: 1019).ShouldBeNull();
+        prompt.Press(now: 1020).ShouldNotBeNull().Kind.ShouldBe(expected: "camp-assault");
+    }
+
+    /// <summary>A refused send tells its reason for six seconds over the current offer.</summary>
+    [Fact]
+    public void Rejection_Send_ShowsReasonForSixSeconds()
+    {
+        RallyPrompt prompt = Prompt();
+        prompt.Observe(offer: Side(), control: Epoch, now: 0);
+        Send(prompt: prompt, now: 0);
+        RallyOfferView poor = Side(money: 24, send: "InsufficientMoney");
+        prompt.Observe(offer: poor, control: Epoch, now: 100);
+        prompt.Resolve(feedback: (Sequence, "InsufficientMoney", false), now: 100);
+        RallyView view = prompt.Show(now: 6099).ShouldNotBeNull();
+        (view.Message, view.MessageId, view.Refused).ShouldBe(expected: ("Squad not sent: Need 25 carried money; "
+                + "you carry 24. No money was spent.", "campaign.rally.send-failed", true));
+        (view.Action, view.ReasonId).ShouldBe(expected: ("Send squad · 25 money", "camp.money.need"));
+        prompt.Show(now: 6100).ShouldNotBeNull().Message.ShouldBeNull();
+    }
+
+    /// <summary>A refused recall costs nothing, so its message says nothing about money.</summary>
+    [Fact]
+    public void Rejection_Recall_NeverMentionsMoney()
+    {
+        foreach (string status in new[] { "SquadReturning", "StaleQuote", "OutOfReach", "Unheard" })
+        {
+            RallyPrompt prompt = Prompt();
+            prompt.Observe(offer: Away(), control: Epoch, now: 0);
+            Send(prompt: prompt, now: 0, status: status);
+            RallyView view = prompt.Show(now: 0).ShouldNotBeNull();
+            view.MessageId.ShouldBe(expected: "campaign.rally.recall-failed", customMessage: status);
+            view.Message.ShouldNotBeNull().ShouldNotContain(expected: "money");
+            view.Message.ShouldNotContain(expected: "..");
+        }
+
+        RallyText.Refused(copy: _english.Value, kind: "camp-recall", status: "SquadReturning", offer: Back(count: 1))
+                .text.ShouldBe(expected: "Squad not recalled: The squad is already returning.");
+    }
+
+    /// <summary>A success shows for two seconds. A new command and the end of the prompt take a message away.</summary>
+    [Fact]
+    public void Success_Message_ShowsForTwoSeconds()
+    {
+        RallyPrompt prompt = Prompt();
+        prompt.Observe(offer: Side(), control: Epoch, now: 0);
+        Send(prompt: prompt, now: 0, status: "Accepted");
+        prompt.Observe(offer: Away(), control: Epoch, now: 10);
+        prompt.Show(now: 2009).ShouldNotBeNull().MessageId.ShouldBe(expected: "campaign.rally.sent");
+        prompt.Show(now: 2010).ShouldNotBeNull().Message.ShouldBeNull();
+
+        Send(prompt: prompt, now: 1500);
+        prompt.Show(now: 1500).ShouldNotBeNull().Message.ShouldBeNull(customMessage: "a new command");
+        prompt.Resolve(feedback: (Sequence, "OutOfReach", false), now: 1600);
+        prompt.Show(now: 1600).ShouldNotBeNull().Message.ShouldNotBeNull();
+        prompt.Observe(offer: null, control: Epoch, now: 1700);
+        prompt.Observe(offer: Away(), control: Epoch, now: 1710);
+        prompt.Show(now: 1710).ShouldNotBeNull().Message.ShouldBeNull(customMessage: "the end of the prompt");
+    }
+
+    /// <summary>
+    /// The prompt goes at once when the player leaves. Only a refusal of a command on its way still tells its reason,
+    /// for two seconds, and a new prompt takes that notice away.
+    /// </summary>
+    [Fact]
+    public void AccessLost_RejectedRequest_ShowsTheNotice()
+    {
+        const string Refused = "Squad not sent: You are out of reach. No money was spent.";
+        RallyPrompt prompt = Prompt();
+        prompt.Observe(offer: Side(), control: Epoch, now: 0);
+        Send(prompt: prompt, now: 0);
+        prompt.Observe(offer: null, control: Epoch, now: 50);
+        (prompt.Show(now: 50), prompt.Press(now: 50), prompt.Notice(now: 50)).ShouldBe(expected: (null, null, null));
+        prompt.Resolve(feedback: (Sequence, "OutOfReach", false), now: 100);
+        prompt.Notice(now: 2099).ShouldBe(expected: Refused);
+        prompt.Notice(now: 2100).ShouldBeNull();
+        prompt.Observe(offer: Right(), control: Epoch, now: 200);
+        (prompt.Notice(now: 200), prompt.Show(now: 200).ShouldNotBeNull().Message).ShouldBe(expected: (null, null));
+
+        foreach (string status in new[] { "Accepted", "" })
+        {
+            prompt = Prompt();
+            prompt.Observe(offer: Side(), control: Epoch, now: 0);
+            if (status.Length > 0)
+            {
+                Send(prompt: prompt, now: 0);
+            }
+
+            prompt.Observe(offer: null, control: Epoch, now: 50);
+            prompt.Resolve(feedback: (Sequence, status, false), now: 100);
+            prompt.Observe(offer: null, control: Epoch, now: 1100);
+            prompt.Notice(now: 1100).ShouldBeNull(customMessage: status);
+        }
+    }
+
+    /// <summary>
+    /// Two players press at once and the second is refused. It reads why, while its line already shows the recall of
+    /// the other squad without the key.
+    /// </summary>
+    [Fact]
+    public void TwoPlayers_SamePress_SecondReadsTheReason()
+    {
+        RallyPrompt prompt = Prompt();
+        prompt.Observe(offer: Side(), control: Epoch, now: 0);
+        Send(prompt: prompt, now: 0);
+        prompt.Observe(offer: Away(), control: Epoch, now: 100);
+        prompt.Resolve(feedback: (Sequence, "SquadOut", false), now: 100);
+        RallyView view = prompt.Show(now: 100).ShouldNotBeNull();
+        view.Message.ShouldBe(
+                expected: "Squad not sent: A squad is already out on this side. No money was spent.");
+        (view.Action, view.CanPress).ShouldBe(expected: ("Recall squad · free", false));
+        prompt.Press(now: 1099).ShouldBeNull();
+        prompt.Press(now: 1100).ShouldNotBeNull().Kind.ShouldBe(expected: "camp-recall");
+    }
+
+    /// <summary>A new control and a reset forget the request, the wait and every message.</summary>
+    [Fact]
+    public void NewControlOrReset_ForgetsEverything()
+    {
+        foreach (bool reset in new[] { true, false })
+        {
+            RallyPrompt prompt = Prompt();
+            prompt.Observe(offer: Away(), control: Epoch, now: 0);
+            prompt.Observe(offer: Side(), control: Epoch, now: 10);
+            prompt.Observe(offer: Side(), control: Epoch, now: 1010);
+            Send(prompt: prompt, now: 1010);
+            long control = Epoch + 1;
+            if (reset)
+            {
+                prompt.Reset();
+                (prompt.Show(now: 1020), prompt.Press(now: 1020)).ShouldBe(expected: (null, null));
+                control = Epoch;
+            }
+
+            prompt.Observe(offer: Away(), control: control, now: 1020);
+            prompt.Resolve(feedback: (Sequence, "NotEnoughReady", false), now: 1020);
+            RallyView view = prompt.Show(now: 1020).ShouldNotBeNull();
+            (view.Message, view.CanPress, prompt.Notice(now: 1020)).ShouldBe(expected: (null, true, null));
         }
     }
 
     private const string Owner = SurvivorsMeleeTests.Owner;
     private const long Epoch = 4;
+
+    /// <summary>The sequence of the command that a test sends.</summary>
+    private const long Sequence = 5;
 
     /// <summary>The roster of a plain run; no rule here reads it.</summary>
     private static readonly Lazy<FoundationSnapshot> _roster = new(valueFactory: () => SurvivorsMeleeTests.Start()
@@ -344,6 +654,12 @@ public sealed class RallyPromptTests
     private static RallyPrompt Prompt()
     {
         return new RallyPrompt(copy: _english.Value);
+    }
+
+    /// <summary>Presses E once and follows the command with this answer; a guest gets Pending first.</summary>
+    private static void Send(RallyPrompt prompt, long now, string status = "Pending")
+    {
+        prompt.Track(terms: prompt.Press(now: now).ShouldNotBeNull(), receipt: (Sequence, status), now: now);
     }
 
     private static RallyView View(RallyOfferView offer)
@@ -408,6 +724,13 @@ public sealed class RallyPromptTests
             Recall = "SquadReturning",
             Row = away.Row with { State = "Returning", Out = 0, OnTheWay = count, Next = "left.portal.2" },
         };
+    }
+
+    /// <summary>The right side, ready to send.</summary>
+    private static RallyOfferView Right()
+    {
+        RallyOfferView side = Side(next: "right.portal.1");
+        return side with { Row = side.Row with { Id = "right.rally", Side = "Right", X = 9000 } };
     }
 
     private static RallyOfferView Mix(int melee, int archers, int unarmed)

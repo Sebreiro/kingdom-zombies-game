@@ -78,6 +78,28 @@ internal static class RallyText
         });
     }
 
+    /// <summary>Gets the message of a refused command. Only a refused send says that no money was spent.</summary>
+    internal static (string id, string text) Refused(FoundationCampCopy copy, string kind, string status,
+            RallyOfferView offer)
+    {
+        string id = kind is RallyReach.RecallKind ? "campaign.rally.recall-failed" : "campaign.rally.send-failed";
+        return (id, copy.Format(id: id, arguments: [CampCopyArgument.Label(name: "reason", value: Reason(copy: copy,
+                kind: kind, status: status, offer: offer).text)]));
+    }
+
+    /// <summary>
+    /// Gets the message of a done command from its old offer and the shown one. A squad that was still inside the
+    /// border is back at once, so nobody is returning.
+    /// </summary>
+    internal static (string id, string text) Done(FoundationCampCopy copy, RallyOfferView sent, RallyOfferView offer)
+    {
+        const string Sent = "campaign.rally.sent";
+        const string Recalled = "campaign.rally.recalled";
+        return sent.Row.State is RallyOfferView.Out ? (Recalled, copy.Format(id: Recalled, arguments: [Whole(
+                name: "count", value: offer.Row.State is RallyOfferView.Out ? offer.Row.Out : offer.Row.OnTheWay)]))
+                : (Sent, Named(copy: copy, id: Sent, portal: sent.Row.Next ?? ""));
+    }
+
     /// <summary>
     /// Gets whether the messages of the host agree on a reason against a send. A status that the public numbers can
     /// explain must be the one that they give; any other status counts alone.

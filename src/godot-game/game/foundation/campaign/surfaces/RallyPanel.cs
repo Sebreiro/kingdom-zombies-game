@@ -4,6 +4,7 @@ using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 
 namespace KingdomZombies.Foundation.Campaign.Surfaces;
 
@@ -16,6 +17,8 @@ internal sealed class RallyPanel : IDisposable
     {
         _context.Gateway.RequireThread();
         _context.Workspace.Interact = null;
+        _layout.Retire(node: _notice);
+        _notice = null;
         _layout.Retire(node: _surface);
         _surface = null;
         _art?.Dispose();
@@ -42,9 +45,13 @@ internal sealed class RallyPanel : IDisposable
         _rally = frame is { Connected: true, Spectator: false, World.Defeated: false } ? RallyReach.Winner(
                 readback: frame.Readback, epoch: frame.Generation, survivor: frame.Survivor) : null;
         _prompt.Observe(offer: RallyOfferView.Read(world: frame.World, readback: frame.Readback,
-                epoch: frame.Generation, survivor: frame.Survivor, rally: _rally), now: _now);
+                epoch: frame.Generation, survivor: frame.Survivor, rally: _rally), control: frame.Generation,
+                now: _now);
+        _prompt.Resolve(feedback: _context.Coordinator()?.CampActionFeedback is { } answer
+                ? (answer.sequence, answer.status, answer.replayed) : null, now: _now);
         _shown = !frame.PanelOpen && !frame.MapOpen;
         Draw(view: _shown ? _prompt.Show(now: _now) : null);
+        DrawNotice();
     }
 
     /// <summary>Hides the prompt and forgets the run.</summary>
@@ -52,8 +59,9 @@ internal sealed class RallyPanel : IDisposable
     {
         _context.Gateway.RequireThread();
         _rally = null;
-        _prompt.Observe(offer: null, now: _now);
+        _prompt.Reset();
         Draw(view: null);
+        DrawNotice();
     }
 
     private readonly SurfaceContext _context;
@@ -62,6 +70,7 @@ internal sealed class RallyPanel : IDisposable
     private FoundationInventoryArt? _art;
     private Panel? _surface;
     private Label? _line;
+    private Label? _notice;
     private string? _rally;
     private bool _shown;
     private long _now;
@@ -80,7 +89,8 @@ internal sealed class RallyPanel : IDisposable
 
         if (_shown && _prompt.Press(now: _now) is { } terms)
         {
-            _ = _context.Coordinator()?.SubmitRunAction(kind: terms.Kind, request: terms.Request);
+            _prompt.Track(terms: terms, receipt: _context.Coordinator()?.SubmitRunAction(kind: terms.Kind,
+                    request: terms.Request), now: _now);
         }
 
         return true;
@@ -100,13 +110,49 @@ internal sealed class RallyPanel : IDisposable
         _line?.Text = view.Title + "\n" + view.Action + " " + view.Reason;
     }
 
+    /// <summary>
+    /// Shows a refusal that came after the player left the rally, in the notice slot of the camp window. A notice of
+    /// that window takes the slot over.
+    /// </summary>
+    private void DrawNotice()
+    {
+        _context.Gateway.RequireThread();
+        if (_context.Root.HasNode(path: "CampNotice"))
+        {
+            _prompt.DropNotice();
+        }
+
+        string? text = _prompt.Notice(now: _now);
+        if (_notice is not null && !StringComparer.Ordinal.Equals(x: _notice.Text, y: text))
+        {
+            _layout.Retire(node: _notice);
+            _notice = null;
+        }
+
+        if (_notice is null && text is not null)
+        {
+            _notice = _layout.LabelAt(parent: _context.Root, text: text, at: new InventoryModelRect(x: 24, y: 76,
+                    width: 580, height: 36));
+            StyleDecor.Notice(gateway: _context.Gateway, label: _notice, theme: Art().Theme);
+            _notice.Name = "RallyNotice";
+            _notice.ZIndex = 52;
+        }
+    }
+
+    /// <summary>Gets the pictures and the theme of the screens inside a run, loaded with the first use.</summary>
+    private FoundationInventoryArt Art()
+    {
+        _context.Gateway.RequireThread();
+        return _art ??= new FoundationInventoryArt(gateway: _context.Gateway);
+    }
+
     private Panel Build()
     {
         _context.Gateway.RequireThread();
-        _art = new FoundationInventoryArt(gateway: _context.Gateway);
+        Theme theme = Art().Theme;
         Panel panel = _layout.Surface(parent: _context.Root, name: "RallyPanel", frame: new InventoryModelRect(x: 320,
-                y: 544, width: 640, height: 96), opacity: 0.88f, theme: _art.Theme);
-        panel.Theme = _art.Theme;
+                y: 544, width: 640, height: 96), opacity: 0.88f, theme: theme);
+        panel.Theme = theme;
         panel.ZIndex = HudPaneCover.HudLayer;
         panel.MouseFilter = Control.MouseFilterEnum.Ignore;
         _line = _layout.LabelAt(parent: panel, text: "", at: new InventoryModelRect(x: 24, y: 60, width: 592,
