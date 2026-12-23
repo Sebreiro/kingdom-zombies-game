@@ -3,8 +3,12 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Camp.Audio;
 using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Sound.Library;
 using Shouldly;
 using Xunit;
 using CampAudio = KingdomZombies.Foundation.Camp.Audio.FoundationCampAudio;
@@ -146,7 +150,181 @@ public sealed class CampaignSoundTests
                 expected: ["10050:Campaign:outcome.defeat"]);
     }
 
+    /// <summary>
+    /// A real zombie at a wooden wall, at a metal wall and at the main building strikes four times in four seconds, and
+    /// each strike is one sound of the right material. Nobody who could fight is in the camp of the main building.
+    /// </summary>
+    [Theory]
+    [InlineData(1, "hit.wall.wood")]
+    [InlineData(3, "hit.wall.metal")]
+    [InlineData(0, "hit.wall.wood")]
+    public void Blow_OfARealZombie_IsHeardOnTheWall(int tier, string cue)
+    {
+        FoundationSession session = tier > 0 ? Siege(place: -60_000) : CampSafetyTests.Small(count: 1);
+        if (tier == 0)
+        {
+            CampOrderTests.Seed(session: session, edit: root => CampSafetyTests.Move(root: root, id: Me,
+                    x: CampOrderTests.Relative(session: session, x: -30_000)));
+        }
+
+        if (tier > 1)
+        {
+            decimal health = session.Definitions.Camp.Structures.Tier(kind: StructureKind.Wall, tier: tier)
+                    .MaximumHealth;
+            CampOrderTests.Seed(session: session, edit: root =>
+            {
+                JsonObject wall = Row(rows: CampSeamTests.Rows(root: root, section: "Sites", name: "Structures"));
+                wall["CompletedTier"] = tier;
+                wall["LastCompletedTier"] = tier;
+                JsonObject body = Row(rows: root["World"].ShouldNotBeNull()["Defenses"].ShouldNotBeNull().AsArray());
+                body["Health"] = health;
+                body["Maximum"] = health;
+            });
+        }
+
+        int at = tier > 0 ? 28_100 : 1_350;
+        string id = ZombieArchetypeTests.Zombie(session: session, archetype: "shambler",
+                x: CampOrderTests.Relative(session: session, x: at));
+        HostileRowsTests.Explore(session: session);
+        var ears = new CampaignEars(local: Me);
+        ears.Hear(session: session, middle: at);
+        for (int step = 0; step < 80; step++)
+        {
+            session.Step(elapsedMilliseconds: 50);
+            ears.Hear(session: session, middle: at);
+        }
+
+        SurvivorsMeleeTests.Survivor(session: session, id: id).Strikes.ShouldBe(expected: 4);
+        ears.Characters.Select(selector: heard => heard.Play.Cue).Where(predicate: heard => heard.StartsWith(
+                value: "hit.", comparisonType: StringComparison.Ordinal)).ShouldBe(expected: [cue, cue, cue, cue]);
+    }
+
+    /// <summary>
+    /// The answer of a portal comes without a warning. 60 u from it nothing is heard, shown or announced over 12 s: not
+    /// the hit, not the defenders, not the destruction and not the retaliation of both nearest portals. Only the
+    /// zombies themselves are heard, and the music follows only those that are near. 30 u from it the destruction is
+    /// heard once, and nothing else.
+    /// </summary>
+    [Theory]
+    [InlineData(40_000)]
+    [InlineData(70_000)]
+    public void Defenders_RetaliationAndDestruction_AreSilent(long place)
+    {
+        FoundationSession session = Siege(place: place);
+        var ears = new CampaignEars(local: Me);
+        ears.Hear(session: session);
+        for (int step = 1; step <= 120; step++)
+        {
+            if (step is 10 or 60)
+            {
+                Hit(session: session, damage: step == 10 ? 1 : 10_000, sequence: step);
+                ears.Hear(session: session);
+            }
+
+            session.Step(elapsedMilliseconds: 100);
+            ears.Hear(session: session);
+            bool near = ears.Zombies.Any(predicate: zombie => Math.Abs(value: zombie.At.x - ears.Middle) < 16_000
+                    || Math.Abs(value: zombie.At.x) < 29_000);
+            (ears.Danger && !near).ShouldBeFalse(customMessage: "danger music without a near zombie");
+        }
+
+        JsonElement audit = session.ReadCampaignAudit().ShouldNotBeNull();
+        audit.GetProperty(propertyName: "Zombies").EnumerateArray().Select(selector: row =>
+                CampOrderTests.Text(row: row, name: "SourceId")).Distinct(comparer: StringComparer.Ordinal)
+                .Order(comparer: StringComparer.Ordinal).ShouldBe(
+                        expected: ["left.portal.1", "right.portal.1", "right.portal.2"]);
+        CampClockTests.Events(session: session).ShouldBeEmpty();
+        ears.Cues.ShouldBeEmpty();
+        ears.Played.ShouldBe(expected: place == 40_000 ? [] : ["6900:portal.destroy.permanent-destruction"]);
+        if (place == 40_000)
+        {
+            ears.Characters.Where(predicate: heard => heard.Play.Source is not Me).Select(selector: heard =>
+                    heard.Play.Cue).Distinct(comparer: StringComparer.Ordinal).ShouldAllBe(elementPredicate: cue =>
+                            cue == "zombie.step" || cue == "zombie.moan");
+            ears.Characters.ShouldAllBe(elementPredicate: heard => Math.Abs(value: heard.Play.At.x - place) < 48_000);
+        }
+    }
+
+    /// <summary>The same ears hear a nightfall, so their silence means something.</summary>
+    [Fact]
+    public void Nightfall_InTheSameLoop_IsHeard()
+    {
+        FoundationSession session = Siege(place: 40_000);
+        ZombieRetreatTests.SetClock(session: session, at: 599_000);
+        var ears = new CampaignEars(local: Me);
+        for (int step = 0; step < 20; step++)
+        {
+            ears.Hear(session: session);
+            session.Step(elapsedMilliseconds: 100);
+        }
+
+        ears.Played.ShouldBe(expected: ["600000:warning.day-night-retaliation-assault.night"]);
+    }
+
+    /// <summary>
+    /// No cue names a route of a portal that works, of a retaliation, an assault or a recall, and none a sound that the
+    /// generated sounds play already.
+    /// </summary>
+    [Fact]
+    public void ForbiddenRoutes_AreNeverBound()
+    {
+        var cues = CampAudio.Cues.Concat(second: CampaignSounds.Cues).ToList();
+        cues.Select(selector: cue => cue.Key).ShouldBeUnique(comparer: StringComparer.Ordinal);
+        cues.Select(selector: cue => cue.RouteId).ShouldBeUnique(comparer: StringComparer.Ordinal);
+        cues.ShouldAllBe(elementPredicate: cue => cue.Category != "AU-08" && cue.Category != "AU-09"
+                && cue.Category != "AU-29");
+        string catalog = System.Text.Encoding.UTF8.GetString(bytes: Packaged(path: CampAudio.CatalogPath));
+        foreach (string route in new[]
+        {
+            "portal.active-spawn.active-loop", "portal.active-spawn.open", "portal.active-spawn.spawn",
+            "warning.day-night-retaliation-assault.retaliation", "warning.day-night-retaliation-assault.assault",
+            "warning.day-night-retaliation-assault.recall", "spit.release-impact.windup",
+        })
+        {
+            catalog.ShouldContain(expected: "\"" + route + "\"");
+            cues.ShouldNotContain(elementPredicate: cue => cue.RouteId == route, customMessage: route);
+        }
+
+        foreach (string word in new[] { "portal", "wave", "warning", "retaliation", "assault", "recall" })
+        {
+            SoundCues.All.ShouldNotContain(elementPredicate: cue => cue.Contains(value: word,
+                    comparisonType: StringComparison.OrdinalIgnoreCase), customMessage: word);
+        }
+    }
+
     private const string Me = "survivor-01";
+
+    /// <summary>
+    /// Starts a defended camp by day whose map is explored, so every portal and every zombie is public. The own
+    /// survivor stands at the place and the first second is over.
+    /// </summary>
+    private static FoundationSession Siege(long place)
+    {
+        var session = FoundationSession.CreateFromResources(sessionId: "scenario", playerId: "host",
+                actorId: "actor", read: SurvivorsLoadTests.Resource, fixture: "camp-siege");
+        session.Step(elapsedMilliseconds: 1_000);
+        CampOrderTests.Seed(session: session, edit: root => CampSafetyTests.Move(root: root, id: Me,
+                x: CampOrderTests.Relative(session: session, x: place)));
+        HostileRowsTests.Explore(session: session);
+        return session;
+    }
+
+    private static JsonObject Row(JsonArray rows)
+    {
+        return rows.Select(selector: row => row.ShouldNotBeNull().AsObject()).Single(predicate: row =>
+                row["Id"].ShouldNotBeNull().GetValue<string>() is "right.wall.1");
+    }
+
+    /// <summary>Damages the first right portal as a driver does it.</summary>
+    private static void Hit(FoundationSession session, int damage, long sequence)
+    {
+        session.DispatchRunAction(identity: (session.Snapshot.SessionId, "local", "host"), key: (Me, 1, sequence),
+                kind: "fixture-portal-attack", request: JsonSerializer.SerializeToElement(value: new
+                {
+                    Target = "right.portal.1",
+                    Damage = damage,
+                })).status.ShouldBe(expected: "Accepted");
+    }
 
     /// <summary>Gives the sounds of a session whose first world, without an event, has been heard.</summary>
     private static CampaignSounds Primed()
