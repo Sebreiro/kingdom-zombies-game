@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
@@ -487,6 +490,162 @@ public sealed class MapViewTests
         }
     }
 
+    /// <summary>A driver reads exactly the markers and spans that are drawn.</summary>
+    [Fact]
+    public void Report_ReadyMap_ListsTheDrawnMarkers()
+    {
+        MapContent content = Read(world: Known() with
+        {
+            Explored = [(-300_000, -10_000), (-9_000, 300_000)],
+            Players = [Person(slot: 1, x: 100, own: true), Person(slot: 2, x: 200)],
+        });
+        foreach (bool open in new[] { false, true })
+        {
+            MapReport report = MapModel.Report(content: content, open: open);
+            report.Open.ShouldBe(expected: open);
+            report.Explored.ShouldBe(expected: [-300_000, -10_000, -9_000, 300_000]);
+            report.Markers.Select(selector: marker => (marker.Kind, marker.Id, marker.X)).ShouldBe(expected:
+                    content.Markers.Select(selector: marker => (marker.Kind, marker.Id, marker.X)));
+            string text = JsonSerializer.Serialize(value: report);
+            text.ShouldContain(expected: "player-2");
+            text.ShouldNotContain(expected: "Name");
+        }
+    }
+
+    /// <summary>
+    /// Two of the six portals are known. Even when a host sends the rows of all six, no report, marker or text names
+    /// one of the other four, says how many there are or where they stand.
+    /// </summary>
+    [Fact]
+    public void Report_UnknownPortal_IsNowhere()
+    {
+        CampaignWorld whole = Known();
+        CampaignWorld filtered = whole with
+        {
+            Explored = [(-124_000, 124_000)],
+            Portals = [.. whole.Portals.Where(predicate: portal => Math.Abs(value: portal.X) == 100_000)],
+        };
+        filtered.Portals.Length.ShouldBe(expected: 2);
+        MapContent content = Read(world: filtered);
+        Read(world: filtered with { Portals = whole.Portals }).ShouldBe(expected: content);
+        foreach ((string file, string id) in new[] { ("en.json", "TXT-01"), ("expanded.json", "TXT-02") })
+        {
+            FoundationCampCopy copy = Copy(file: file, id: id);
+            string shown = string.Join(separator: "\n", values: Texts(copy: copy, content: content))
+                    + JsonSerializer.Serialize(value: MapModel.Report(content: content, open: true))
+                    + string.Join(separator: "\n", values: content.Markers);
+            shown.ShouldContain(expected: "Portal 1 (left");
+            shown.ShouldContain(expected: "right.portal.1");
+            foreach (PortalRow hidden in whole.Portals.Except(second: filtered.Portals))
+            {
+                shown.ShouldNotContain(expected: hidden.Id);
+                shown.ShouldNotContain(expected: MapModel.PortalName(copy: copy, portal: hidden.Id));
+                shown.ShouldNotContain(expected: hidden.X.ToString(provider: CultureInfo.InvariantCulture));
+            }
+
+            shown.ShouldNotContain(expected: "?");
+            Texts(copy: copy, content: content).Length.ShouldBe(expected: 2 + 9 + 1);
+        }
+    }
+
+    /// <summary>
+    /// A real camp with 40 zombies, corpses, animals, loot and a squad on its way has the same map as the same camp
+    /// without them.
+    /// </summary>
+    [Fact]
+    public void Content_ZombiesAndSquads_LeaveNoMark()
+    {
+        FoundationSession session = CampCoherenceTests.Populated(read: CampCoherenceTests.Packaged);
+        HostileRowsTests.Crowd(session: session, zombies: 40, corpses: 8, survivors: 100);
+        (FoundationSnapshot roster, JsonElement sent) = session.ReadRunPublic().ShouldNotBeNull();
+        JsonObject world = JsonNode.Parse(json: sent.GetRawText()).ShouldNotBeNull().AsObject();
+        JsonObject rally = Row(name: "Rallies");
+        rally[propertyName: "State"] = "Out";
+        rally[propertyName: "Order"] = "order-1";
+        rally[propertyName: "Out"] = 8;
+        Row(name: "Hostiles");
+        MapContent full = Content();
+        full.Markers.Length.ShouldBeGreaterThan(expected: 10);
+        full.Markers.ShouldAllBe(elementPredicate: marker => marker.Kind == "border" || marker.Kind == "camp"
+                || marker.Kind == "tower" || marker.Kind == "wall" || marker.Kind == "portal"
+                || marker.Kind == "ruin" || marker.Kind == "player");
+        foreach (string name in new[] { "Hostiles", "Bodies", "Loot", "Wildlife", "Rallies" })
+        {
+            world[propertyName: name].ShouldNotBeNull().AsArray().Count.ShouldBeGreaterThan(expected: 0,
+                    customMessage: name);
+        }
+
+        foreach (string name in new[] { "Hostiles", "Corpses", "Bodies", "Loot", "Wildlife", "Plants", "Rallies",
+            "Guards", "People", "Arrows", "Spits", "Impacts" })
+        {
+            world[propertyName: name] = new JsonArray();
+        }
+
+        Content().ShouldBe(expected: full);
+
+        JsonObject Row(string name)
+        {
+            return world[propertyName: name].ShouldNotBeNull().AsArray()[index: 0].ShouldNotBeNull().AsObject();
+        }
+
+        MapContent Content()
+        {
+            return Read(world: CampaignWorld.Read(readback: new FoundationRunReadback(roster: roster,
+                    world: JsonElement.Parse(json: world.ToJsonString()), views: [], feedback: null),
+                    binding: "local"));
+        }
+    }
+
+    /// <summary>A spectator has the content of a player; only the mark of the own token is missing.</summary>
+    [Fact]
+    public void Content_Spectator_EqualsAPlayer()
+    {
+        FoundationSession session = CampCoherenceTests.Populated(read: CampCoherenceTests.Packaged);
+        HostileRowsTests.Explore(session: session);
+        (FoundationSnapshot roster, JsonElement world) = session.ReadRunPublic().ShouldNotBeNull();
+        var readback = new FoundationRunReadback(roster: roster, world: world, views: [], feedback: null);
+        MapContent player = MapModel.Read(frame: new CampaignViewFrame
+        {
+            World = CampaignWorld.Read(readback: readback, binding: "local"),
+            Survivor = "survivor-01",
+            Generation = 1,
+        });
+        MapContent spectator = MapModel.Read(frame: new CampaignViewFrame
+        {
+            World = CampaignWorld.Read(readback: readback, binding: "somebody else"),
+            Spectator = true,
+            MapOpen = true,
+        });
+        player.Markers.Count(predicate: marker => marker.Own).ShouldBe(expected: 1);
+        spectator.ShouldBe(expected: player with
+        {
+            Markers = [.. player.Markers.Select(selector: marker => marker with { Own = false })],
+        });
+    }
+
+    /// <summary>A place outside the map, a number that is not finite and an unknown ID give no marker.</summary>
+    [Fact]
+    public void Markers_UnknownIdOrPlace_AreLeftOut()
+    {
+        double[] places = [320_001, -320_001, double.NaN, double.PositiveInfinity, double.NegativeInfinity];
+        string[] ids = ["", "portal", "left.portal", "left.portal.", "left.portal.x", "left.portal.0",
+            "left.portal.-1", "left.gate.1", "middle.portal.1", "left.portal.1.2", "left.portal.99999999999"];
+        MapContent content = Read(world: World(spans: [(-1e9, 1e9)]) with
+        {
+            Portals = [.. places.Select(selector: x => Portal(id: "left.portal.1", x: x)),
+                .. ids.Select(selector: id => Portal(id: id, x: 0)), Portal(id: "right.portal.3", x: 320_000)],
+            Sites = [.. places.Select(selector: x => Site(id: "left.wall.1", kind: "Wall", x: x)),
+                Site(id: "", kind: "Tower", x: 0), Site(id: "left.tower.1", kind: "Hut", x: 0)],
+            Players = [.. places.Select(selector: x => Person(slot: 1, x: x)), Person(slot: 0, x: 0),
+                Person(slot: 5, x: 0), Person(slot: 2, x: -320_000), Person(slot: 2, x: 5)],
+        });
+        content.State.ShouldBe(expected: MapState.Ready);
+        content.Markers.Where(predicate: marker => marker.Kind is not ("border" or "camp")).Select(selector: marker =>
+                (marker.Id, marker.X)).ShouldBe(expected: [("right.portal.3", 320_000), ("player-2", -320_000)]);
+        Read(world: World() with { Borders = (-330_000, 25_000) }).Markers.Select(selector: marker => marker.Id)
+                .ShouldBe(expected: ["border-right", "camp"]);
+    }
+
     private static MapContent Read(CampaignWorld world)
     {
         return MapModel.Read(frame: new CampaignViewFrame { World = world });
@@ -573,6 +732,19 @@ public sealed class MapViewTests
     {
         return FoundationCampCopy.Parse(catalog: File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
                 path2: "src/godot-game/game/content/text/" + file)), catalogId: id);
+    }
+
+    /// <summary>Gets every text below the header that the large map shows for a content.</summary>
+    private static string[] Texts(FoundationCampCopy copy, MapContent content)
+    {
+        return
+        [
+            .. content.Markers.Where(predicate: marker => marker.Kind is "portal" or "ruin").Select(selector: marker =>
+                    MapModel.PortalName(copy: copy, portal: marker.Id)),
+            .. MapModel.Lanes(content: content).Select(selector: lane => MapModel.LaneName(copy: copy, player: lane)),
+            .. MapModel.Legend.Select(selector: entry => copy.Text(id: entry.text)),
+            copy.Text(id: MapModel.Note(content: content)),
+        ];
     }
 
     /// <summary>The panels of a run in which no panel is open.</summary>
