@@ -27,6 +27,7 @@ internal sealed class RallyPanel : IDisposable
     {
         _context = context;
         _layout = new FoundationCampLayout(gateway: context.Gateway);
+        _prompt = new RallyPrompt(copy: context.Copy);
         context.Workspace.Interact = Press;
     }
 
@@ -43,7 +44,7 @@ internal sealed class RallyPanel : IDisposable
         _prompt.Observe(offer: RallyOfferView.Read(world: frame.World, readback: frame.Readback,
                 epoch: frame.Generation, survivor: frame.Survivor, rally: _rally), now: _now);
         _shown = !frame.PanelOpen && !frame.MapOpen;
-        Draw(offer: _shown ? _prompt.Offer : null);
+        Draw(view: _shown ? _prompt.Show(now: _now) : null);
     }
 
     /// <summary>Hides the prompt and forgets the run.</summary>
@@ -52,12 +53,12 @@ internal sealed class RallyPanel : IDisposable
         _context.Gateway.RequireThread();
         _rally = null;
         _prompt.Observe(offer: null, now: _now);
-        Draw(offer: null);
+        Draw(view: null);
     }
 
     private readonly SurfaceContext _context;
     private readonly FoundationCampLayout _layout;
-    private readonly RallyPrompt _prompt = new();
+    private readonly RallyPrompt _prompt;
     private FoundationInventoryArt? _art;
     private Panel? _surface;
     private Label? _line;
@@ -85,10 +86,10 @@ internal sealed class RallyPanel : IDisposable
         return true;
     }
 
-    private void Draw(RallyOfferView? offer)
+    private void Draw(RallyView? view)
     {
         _context.Gateway.RequireThread();
-        if (offer is null)
+        if (view is null)
         {
             _surface?.Hide();
             return;
@@ -96,8 +97,7 @@ internal sealed class RallyPanel : IDisposable
 
         _surface ??= Build();
         _surface.Show();
-        _line?.Text = _context.Copy.Format(id: offer.CanSend ? "campaign.rally.send" : "campaign.rally.send-blocked",
-                arguments: [CampCopyArgument.Integer(name: "price", value: offer.Price)]);
+        _line?.Text = view.Title + "\n" + view.Action + " " + view.Reason;
     }
 
     private Panel Build()
