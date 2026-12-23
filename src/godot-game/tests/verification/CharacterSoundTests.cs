@@ -186,17 +186,22 @@ public sealed class CharacterSoundTests
 
     /// <summary>
     /// A guest can miss the state in which a strike met a survivor, because the next one already shows the wound of
-    /// another zombie. The first strike stays with the survivor as well.
+    /// another zombie. The first strike stays with the survivor as well, also when the guest has drawn the time of
+    /// the strike before it hears of it.
     /// </summary>
-    [Fact]
-    public void Wall_AfterAWoundThatAGuestMissed_StaysSilent()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(SoundStage.FrameMilliseconds)]
+    [InlineData(3 * SoundStage.FrameMilliseconds)]
+    public void Wall_AfterAWoundThatAGuestMissed_StaysSilent(int late)
     {
         SoundStage stage = AtTheWall(tier: 1);
         double start = stage.Elapsed + 1;
+        _ = stage.Play(milliseconds: late);
+        double next = start + late + 8;
         Swing(stage: stage, start: start);
-        stage.Actors["far"] = SoundStage.Person(id: "far", x: -5_000, hostile: true, body: "CH-02",
-                strikeAt: start + 8);
-        stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, flinchAt: start + 8);
+        stage.Actors["far"] = SoundStage.Person(id: "far", x: -5_000, hostile: true, body: "CH-02", strikeAt: next);
+        stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, flinchAt: next);
         _ = stage.Play(milliseconds: 100);
         stage.Terrain = Walls(tier: 1, health: 180);
         _ = stage.Play(milliseconds: 600);

@@ -54,7 +54,7 @@ internal sealed class CharacterSounds
             }
         }
 
-        _walls.Hear(sheet: _sheet, primed: primed);
+        _walls.Hear(sheet: _sheet, before: _before, primed: primed);
         _bows.Fly(sheet: _sheet, primed: primed);
         Fall(frame: frame, primed: primed);
         if (running)

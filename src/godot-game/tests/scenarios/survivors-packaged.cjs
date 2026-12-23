@@ -356,8 +356,8 @@ function verifyArt(state, assets) {
     for (const rig of observed.rigs.slice(0, count)) rig.shown.push(face(item));
     return observed;
   };
-  exact(faced('blink', 1));
-  for (const wrong of [faced('blink', 8), faced('pain', 1)]) {
+  exact(faced('blink', 3));
+  for (const wrong of [faced('blink', 4), faced('pain', 1)]) {
     assert.throws(() => exact(wrong), {code: 'ERR_ASSERTION'});
   }
   const regions = expected.crowned[0].regions, [first] = Object.keys(regions);

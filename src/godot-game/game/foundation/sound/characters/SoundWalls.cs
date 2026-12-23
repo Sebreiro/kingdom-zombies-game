@@ -13,7 +13,11 @@ namespace KingdomZombies.Foundation.Sound.Characters;
 /// </summary>
 internal sealed class SoundWalls
 {
-    internal void Hear(SoundSheet sheet, bool primed)
+    /// <summary>Hears a frame.</summary>
+    /// <param name="sheet">The sounds of the frame.</param>
+    /// <param name="before">Everybody in the last heard frame by ID; nobody in a first frame.</param>
+    /// <param name="primed">Whether the last heard frame is a moment ago.</param>
+    internal void Hear(SoundSheet sheet, IReadOnlyDictionary<string, EquipmentProjectionSubject> before, bool primed)
     {
         EquipmentProjectionFrame frame = sheet.Scene.Frame;
         if (!ReferenceEquals(objA: sheet.Scene.Terrain, objB: _terrain))
@@ -23,7 +27,7 @@ internal sealed class SoundWalls
         }
 
         _ = _losses.RemoveAll(match: loss => frame.Elapsed - loss.At > WaitMilliseconds);
-        Wound(frame: frame);
+        Wound(frame: frame, before: before);
         foreach ((SoundWall wall, double at) in _losses)
         {
             foreach (EquipmentProjectionSubject actor in frame.Actors)
@@ -36,13 +40,10 @@ internal sealed class SoundWalls
                 }
             }
         }
-
-        _heardAt = frame.Elapsed;
     }
 
     internal void Clear()
     {
-        _heardAt = double.MaxValue;
         _terrain = null;
         _standing.Clear();
         _losses.Clear();
@@ -67,9 +68,6 @@ internal sealed class SoundWalls
     private readonly Dictionary<string, double> _landed = new(comparer: StringComparer.Ordinal);
     private SoundTerrain? _terrain;
 
-    /// <summary>The run time of the last heard frame, or the end of time before the first one.</summary>
-    private double _heardAt = double.MaxValue;
-
     private static bool Meets(EquipmentProjectionSubject actor, SoundWall wall, double at)
     {
         return actor is { Hostile: true, Aim: null, StrikeAt: { } strike }
@@ -77,8 +75,8 @@ internal sealed class SoundWalls
                 && Math.Abs(value: actor.At.x - wall.X) <= wall.HalfWidth + ArmReach;
     }
 
-    /// <summary>Gets whether a strike of a zombie met a survivor in its reach. When the strike is new, a later wound
-    /// counts as well: a guest can miss the state that showed the first one.</summary>
+    /// <summary>Gets whether a strike of a zombie met a survivor in its reach. In the frame that brings the strike, a
+    /// later wound counts as well: a guest can miss the state that showed the first one.</summary>
     private static bool Wounds(EquipmentProjectionFrame frame, EquipmentProjectionSubject zombie, double strike,
             bool fresh)
     {
@@ -108,7 +106,7 @@ internal sealed class SoundWalls
     /// Notes the strikes that met a survivor, in the frame that shows it: the next wound of the same survivor hides it.
     /// Forgets the strikes that are too old for any loss.
     /// </summary>
-    private void Wound(EquipmentProjectionFrame frame)
+    private void Wound(EquipmentProjectionFrame frame, IReadOnlyDictionary<string, EquipmentProjectionSubject> before)
     {
         foreach ((string id, double strike) in _landed)
         {
@@ -122,7 +120,9 @@ internal sealed class SoundWalls
         {
             if (actor is { Hostile: true, Aim: null, StrikeAt: { } strike }
                     && frame.Elapsed - strike <= 2 * WaitMilliseconds
-                    && Wounds(frame: frame, zombie: actor, strike: strike, fresh: strike > _heardAt))
+                    && Wounds(frame: frame, zombie: actor, strike: strike,
+                            fresh: before.TryGetValue(key: actor.Id, value: out EquipmentProjectionSubject? last)
+                                    && last.StrikeAt != strike))
             {
                 _landed[actor.Id] = strike;
             }
