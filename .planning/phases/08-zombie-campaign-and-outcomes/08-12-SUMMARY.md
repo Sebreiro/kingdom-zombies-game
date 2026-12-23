@@ -2,7 +2,7 @@
 phase: 08-zombie-campaign-and-outcomes
 plan: "12"
 subsystem: campaign-core
-status: partial
+status: complete
 tags: [exploration, map, portals, campaign]
 requires: ["08-04", "08-06"]
 provides: [ExploredGround.Reveal, ExploredGround.Contains, KnownPortals.Next, KnownPortal]
@@ -34,7 +34,7 @@ plan_head_after: 22d96adef4bc05440fdb63a69e39f30e9e333d12
 
 **Every living survivor explores the ground up to 24 u to each side, and the whole camp keeps it for good. The full map, the eight survivors and the one kit are proved for one and for four players.**
 
-The status is `partial` only because some final checks are still open. See "Open checks". The code and the tests of all three tasks are finished.
+The code and the tests of all three tasks are finished. The final checks passed on the hosted runners; see "Open checks" for what did not run on this PC.
 
 | Commit | Content |
 | --- | --- |
