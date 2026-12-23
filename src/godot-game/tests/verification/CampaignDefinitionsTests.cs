@@ -6,7 +6,10 @@ using System.Text;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Campaign.Definitions;
+using KingdomZombies.Core.Campaign.Waves;
+using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
 using Shouldly;
 using Xunit;
@@ -593,6 +596,125 @@ public sealed class CampaignDefinitionsTests
                 + "than 10000 damage, which a saved run cannot hold");
     }
 
+    /// <summary>
+    /// E054: a wave of day 3 that starts after the dawn of day 4 keeps the count, weights and quality of its trigger,
+    /// also when the table changed before a restore. The next nightfall reads the row of day 4. A quality that the
+    /// table no longer has is no fault: the zombies get the closest one.
+    /// </summary>
+    [Fact]
+    public void Phase08_E054_QueuedWaveKeepsItsInputs()
+    {
+        const long Dawn = 2_700_000;
+        const long Dusk = 3_300_000;
+        RunPublication start = ReleaseQueueTests.Settle(root: ReleaseQueueTests.With(
+                root: ReleaseQueueTests.Start(at: Dawn - 10_000), waves:
+                [
+                    ReleaseQueueTests.Wave(kind: WaveKind.Defense, trigger: 1, count: 6, window: 20_000,
+                            at: Dawn - 10_000),
+                    ReleaseQueueTests.Wave(kind: WaveKind.Retaliation, trigger: 2, count: 6, window: 60_000,
+                            at: Dawn - 8000),
+                ]), now: Dawn - 5000);
+        byte[] captured = ReleaseQueueTests.Bytes(root: start);
+        RunPublication control = ReleaseQueueTests.Settle(root: start, now: Dawn + 80_000);
+        RunDefinitions changed = Load(path: ProgressionPath, edit: root =>
+        {
+            Stage(root: root, index: 0)["variantWeights"] = new JsonArray(0, 0, 100, 0, 0, 0, 0);
+            Stage(root: root, index: 0)["regularPerPortal"] = 9;
+            Stage(root: root, index: 0)["retaliationPerPortal"] = 11;
+        });
+        RunDefinitions reduced = Edited(edits:
+        [
+            (LootPath, root => Rows(root: root, field: "qualities").RemoveAt(index: 0)),
+            (ProgressionPath, root => Stage(root: root, index: 0)["qualityRef"] = "Q1"),
+        ]);
+        foreach ((RunDefinitions table, string quality) in new[] { (changed, "Q0"), (reduced, "Q1") })
+        {
+            RunPublication run = ReleaseQueueTests.Restored(data: captured, definitions: table);
+            ReleaseQueueTests.Bytes(root: run).ShouldBe(expected: captured);
+            run = ReleaseQueueTests.Settle(root: run, now: Dawn + 15_000);
+            CampaignWave wave = run.Campaign.Waves.ShouldHaveSingleItem();
+            (wave.Id, wave.StartedAt).ShouldBe(expected: (ReleaseQueueTests.Retaliation, Dawn + 10_000));
+            (wave.Inputs.Stage, wave.Inputs.Count, wave.Inputs.Quality).ShouldBe(expected: (0, 6, "Q0"));
+            wave.Inputs.Weights.ShouldBe(expected: [75, 20, 0, 0, 0, 5, 0]);
+            run = ReleaseQueueTests.Settle(root: run, now: Dawn + 80_000);
+            run.Campaign.Zombies.ShouldBe(expected: control.Campaign.Zombies);
+            Rolls(run: run, wave: ReleaseQueueTests.Retaliation, count: 6, quality: quality,
+                    weights: Packaged.Stages[0].Weights);
+            run.Population.Survivors.ShouldBe(expected: control.Population.Survivors);
+            RunInventoryRules.IsValid(inventory: run.Inventory, definitions: table, population: run.Population)
+                    .ShouldBeTrue();
+            if (quality is "Q0")
+            {
+                ReleaseQueueTests.Same(first: run, second: control);
+            }
+        }
+
+        foreach (CampaignWave wave in ReleaseQueueTests.Settle(root: control, now: Dusk).Campaign.Waves)
+        {
+            (wave.TriggeredAt, wave.Inputs.Stage, wave.Inputs.Count, wave.Inputs.Quality).ShouldBe(
+                    expected: (Dusk, 1, 12, "Q1"));
+            wave.Inputs.Weights.ShouldBe(expected: [55, 20, 5, 5, 5, 8, 2]);
+        }
+    }
+
+    /// <summary>
+    /// AC-17: an added or edited row changes no zombie, item or wave that exists, also none that a queued wave still
+    /// has to send. From its first nightfall on, the new waves have the new values, and only those.
+    /// </summary>
+    [Fact]
+    public void Stages_AddedAndEditedRows_ChangeFutureWavesOnly()
+    {
+        const long Capture = 13_230_000;
+        const long Dusk = 14_100_000;
+        RunPublication start = ReleaseQueueTests.Settle(root: ReleaseQueueTests.Start(at: Capture - 30_001),
+                now: Capture - 30_000);
+        start = ReleaseQueueTests.With(root: start, waves:
+        [
+            .. start.Campaign.Waves, ReleaseQueueTests.Wave(kind: WaveKind.Retaliation, trigger: 3, count: 32,
+                    window: 60_000, ready: 29_000, at: Capture - 30_000),
+        ]);
+        start = ReleaseQueueTests.Settle(root: start, now: Capture);
+        start.Campaign.Waves.Select(selector: wave => (wave.Inputs.Count, wave.Released)).ShouldBe(expected:
+                [(50, 17), (50, 17), (32, 0)]);
+        byte[] captured = ReleaseQueueTests.Bytes(root: start);
+        RunPublication control = ReleaseQueueTests.Settle(root: start, now: Dusk - 1);
+        control.Campaign.LastZombie.ShouldBe(expected: 132);
+        ImmutableArray<int> packaged = Packaged.Stages[4].Weights.Weights;
+        ImmutableArray<int> mixed = [10, 10, 10, 10, 10, 10, 40];
+        foreach ((Action<JsonObject> edit, int stage, int count, ImmutableArray<int> weights, string quality) in
+                new (Action<JsonObject>, int, int, ImmutableArray<int>, string)[]
+                {
+                    (AddSixth, 5, 60, mixed, "Q4"),
+                    (root => Stage(root: root, index: 4)["regularPerPortal"] = 44, 4, 44, packaged, "Q4"),
+                    (root => Stage(root: root, index: 4)["variantWeights"] = Weights(values: mixed), 4, 50, mixed,
+                        "Q4"),
+                    (root => Stage(root: root, index: 4)["qualityRef"] = "Q3", 4, 50, packaged, "Q3"),
+                })
+        {
+            RunDefinitions table = Load(path: ProgressionPath, edit: edit);
+            RunPublication run = ReleaseQueueTests.Restored(data: captured, definitions: table);
+            ReleaseQueueTests.Bytes(root: run).ShouldBe(expected: captured);
+            foreach (long now in new[] { Capture + 60_000, 13_500_000, Dusk - 1 })
+            {
+                run = ReleaseQueueTests.Settle(root: run, now: now);
+            }
+
+            ReleaseQueueTests.Same(first: run, second: control);
+            run = ReleaseQueueTests.Settle(root: run, now: Dusk);
+            run.Campaign.Waves.Select(selector: wave => (wave.TriggeredAt, wave.Inputs.Stage, wave.Inputs.Count,
+                    wave.Inputs.WindowMs, wave.Inputs.Quality, Numbers(weights: wave.Inputs.Weights))).ShouldBe(
+                            expected: Enumerable.Repeat(element: (Dusk, stage, count, 90_000L, quality,
+                                    Numbers(weights: weights)), count: 2));
+            run = ReleaseQueueTests.Settle(root: run, now: Dusk + 90_000);
+            run.Campaign.Waves.ShouldBeEmpty();
+            foreach (string source in new[] { "left.portal.1", "right.portal.1" })
+            {
+                Rolls(run: run, wave: "wave.regular.16." + source, count: count, quality: quality,
+                        weights: new WeightTable(weights: weights));
+            }
+        }
+    }
+
     private const string RunPath = "content/config/run.json";
     private const string LootPath = "content/config/zombie-loot.json";
     private const string CombatPath = "content/config/combat.json";
@@ -627,6 +749,51 @@ public sealed class CampaignDefinitionsTests
             next["stageId"] = index;
             next["days"] = Days(first: 1 + index * 3, last: "onward");
             stages.Add(item: next);
+        }
+    }
+
+    /// <summary>Ends the last packaged row with day 15 and adds a larger one with other weights.</summary>
+    private static void AddSixth(JsonObject root)
+    {
+        AddStages(root: root, count: 1);
+        Stage(root: root, index: 5)["regularPerPortal"] = 60;
+        Stage(root: root, index: 5)["variantWeights"] = Weights(values: [10, 10, 10, 10, 10, 10, 40]);
+    }
+
+    private static JsonArray Weights(ImmutableArray<int> values)
+    {
+        return new JsonArray(items: [.. values.Select(selector: value => JsonValue.Create(value: value))]);
+    }
+
+    private static string Numbers(ImmutableArray<int> weights)
+    {
+        return string.Join(separator: ',', values: weights);
+    }
+
+    /// <summary>
+    /// Asserts that a wave sent its count, each zombie with the type of its first roll, and with the money and the
+    /// conditions of the quality.
+    /// </summary>
+    private static void Rolls(RunPublication run, string wave, int count, WeightTable weights, string quality)
+    {
+        ZombieRecord[] records = [.. run.Campaign.Zombies.Where(predicate: row => StringComparer.Ordinal.Equals(
+                x: row.WaveId, y: wave))];
+        records.Length.ShouldBe(expected: count);
+        QualitySettings row = run.Definitions.Campaign.Loot.Qualities[quality];
+        foreach ((int index, ZombieRecord record) in records.Index())
+        {
+            run.Population.Survivors.Single(predicate: body => StringComparer.Ordinal.Equals(x: body.Id,
+                    y: record.Id)).Role.ShouldBe(expected: RegularWaveTests.Drawn(root: run, record: record,
+                            index: index, weights: weights, quality: quality));
+            ImmutableArray<InventoryItem> items = run.Inventory.CarriedBy(survivorId: record.Id);
+            items.Where(predicate: item => item.DefinitionId is "IT-01").Sum(selector: item => item.Quantity)
+                    .ShouldBeInRange(from: row.Money.lowest, to: row.Money.highest);
+            foreach (InventoryItem item in items.Where(predicate: item => item.Condition is not null))
+            {
+                decimal highest = run.Definitions.Items[item.DefinitionId].MaximumCondition.ShouldNotBeNull();
+                item.Condition.ShouldNotBeNull().ShouldBeInRange(from: highest * row.MinimumConditionPercent / 100,
+                        to: highest);
+            }
         }
     }
 

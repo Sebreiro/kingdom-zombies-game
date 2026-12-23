@@ -4,6 +4,8 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using KingdomZombies.Core;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Campaign.Loadout;
 using KingdomZombies.Core.Combat;
@@ -547,6 +549,84 @@ public sealed class ZombieLoadoutTests
         }
     }
 
+    /// <summary>
+    /// E036: two zombies that come at the same instant from two portals own different items. The death of one, the same
+    /// death again, a restore and a looter leave every item once, with the same kind, quantity and condition.
+    /// </summary>
+    [Fact]
+    public void Phase08_E036_JointSpawnsOwnDisjointItems()
+    {
+        RunPublication root = ReleaseQueueTests.Settle(root: ReleaseQueueTests.Start(at: RegularWaveTests.Dusk - 1),
+                now: RegularWaveTests.Dusk);
+        ImmutableArray<InventoryItem> first = root.Inventory.CarriedBy(survivorId: "zombie-000001");
+        ImmutableArray<InventoryItem> second = root.Inventory.CarriedBy(survivorId: "zombie-000002");
+        (first.IsEmpty, second.IsEmpty).ShouldBe(expected: (false, false));
+        first.Select(selector: item => item.Id).Intersect(second: second.Select(selector: item => item.Id))
+                .ShouldBeEmpty();
+        string[] before = Goods(inventory: root.Inventory);
+        root.Inventory.Items.Select(selector: item => item.Id).ShouldBeUnique();
+        decimal health = root.Population.Survivors.Single(predicate: row => row.Id is "zombie-000001").Health;
+        var hit = new DamageHit(sourceId: "survivor-02", targetId: "zombie-000001", raw: health, damage: health,
+                healthBefore: health, healthAfter: 0, at: root.ElapsedMilliseconds);
+        RunPopulation people = root.Population;
+        var wounded = new RunPopulation(survivors: [.. people.Survivors.Select(selector: row =>
+                row.Id is "zombie-000001" ? row with { Health = 0 } : row)], leases: people.Leases,
+                issuedBindings: people.IssuedBindings, lastControlGeneration: people.LastControlGeneration);
+        LootFrame dead = RunDeathAndLoot.ApplyDeaths(world: root.World, population: wounded,
+                inventory: root.Inventory, state: root.Loot, hits: [hit]);
+        LootFrame again = RunDeathAndLoot.ApplyDeaths(world: dead.World, population: dead.Population,
+                inventory: dead.Inventory, state: dead.Loot, hits: [hit]);
+        again.Inventory.ShouldBeSameAs(expected: dead.Inventory);
+        Goods(inventory: dead.Inventory).ShouldBe(expected: before);
+        dead.Inventory.CarriedBy(survivorId: "zombie-000002").ShouldBe(expected: second);
+
+        CampaignFrame frame = new CampaignFrame(moment: ReleaseQueueTests.MomentOf(root: root,
+                now: root.ElapsedMilliseconds)).WithLoot(loot: again.Loot).WithCandidate(candidate: new CampBundle(
+                        camp: root.Camp, population: again.Population, inventory: again.Inventory, world: again.World,
+                        combat: root.Combat.WithHits(hits: [hit])));
+        RunPublication restored = ReleaseQueueTests.Restored(data: ReleaseQueueTests.Bytes(
+                root: ReleaseQueueTests.Publish(root: root, frame: frame, now: root.ElapsedMilliseconds)));
+        Goods(inventory: restored.Inventory).ShouldBe(expected: before);
+        string corpse = restored.Loot.Deaths["zombie-000001"].CorpseId;
+        InventoryItem money = restored.Inventory.LootOf(id: corpse).Single(predicate: item =>
+                item.DefinitionId is "IT-01");
+        RunInventory looted = RunItemTransfer.Move(inventory: restored.Inventory,
+                expected: restored.Inventory.PathTo(itemId: money.Id), destination: new Equipment(
+                        survivorId: "survivor-02", slot: "left-hand")).ShouldNotBeNull();
+        looted.CarriedBy(survivorId: "survivor-02").ShouldContain(elementPredicate: item => item.Id == money.Id);
+        looted.LootOf(id: corpse).ShouldNotContain(elementPredicate: item => item.Id == money.Id);
+        Goods(inventory: looted).ShouldBe(expected: before);
+    }
+
+    /// <summary>
+    /// The first twelve zombies of a run with the packaged seed. The draws of a zombie have a fixed order, so a change
+    /// of that order changes these rows, and an accepted run would get other zombies after a restore.
+    /// </summary>
+    [Fact]
+    public void Spawn_AcceptedRun_LocksGoldenZombies()
+    {
+        RunPublication root = ReleaseQueueTests.Settle(root: ReleaseQueueTests.Start(at: RegularWaveTests.Dusk - 1),
+                now: RegularWaveTests.Dusk + 75_000);
+        root.Campaign.Zombies.Select(selector: record => root.Population.Survivors.Single(predicate: row =>
+                StringComparer.Ordinal.Equals(x: row.Id, y: record.Id)).Role + ": " + string.Join(separator: ' ',
+                        values: root.Inventory.CarriedBy(survivorId: record.Id).OrderBy(keySelector: item => item.Id)
+                                .Select(selector: item => item.DefinitionId))).ShouldBe(expected:
+        [
+            "shambler: IT-12 IT-01 IT-11 IT-23 IT-02",
+            "shambler: IT-12 IT-01 IT-11 IT-02",
+            "shambler: IT-12 IT-01 IT-04 IT-19 IT-11 IT-17 IT-23 IT-02 IT-03",
+            "runner: IT-12 IT-01 IT-11",
+            "shambler: IT-12 IT-01 IT-11",
+            "shambler: IT-12 IT-01 IT-04 IT-11 IT-09",
+            "archer: IT-12 IT-01 IT-07 IT-02 IT-11",
+            "shambler: IT-12 IT-01 IT-07 IT-02 IT-11",
+            "shambler: IT-12 IT-01 IT-11",
+            "archer: IT-12 IT-01 IT-07 IT-02 IT-02 IT-11 IT-17 IT-15 IT-09",
+            "runner: IT-12 IT-01 IT-19 IT-11",
+            "runner: IT-12 IT-01 IT-11 IT-15",
+        ]);
+    }
+
     /// <summary>One key always gives the same belongings; another seed, wave or index gives another stream.</summary>
     [Fact]
     public void SpawnRandom_SameKey_GivesTheSameStream()
@@ -861,6 +941,14 @@ public sealed class ZombieLoadoutTests
         DamageHit hit = session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 1).Hits.Single();
         (hit.TargetId, hit.Lethal).ShouldBe(expected: (Zombie(number: 0), true));
         return hit;
+    }
+
+    /// <summary>Lists every item with its number, kind, quantity and condition, but not its place.</summary>
+    private static string[] Goods(RunInventory inventory)
+    {
+        return [.. inventory.Items.OrderBy(keySelector: item => item.Id).Select(selector: item =>
+                FormattableString.Invariant(
+                        formattable: $"{item.Id}|{item.DefinitionId}|{item.Quantity}|{item.Condition}"))];
     }
 
     private static InventoryItem[] Sorted(FoundationSession session)
