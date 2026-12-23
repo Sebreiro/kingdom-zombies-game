@@ -1,6 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.IO;
 using System.Linq;
+using System.Text.Json;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
 using Shouldly;
 using Xunit;
@@ -169,6 +173,206 @@ public sealed class MapViewTests
         MapModel.ShowsStrip(inventory: true, camp: true, defeated: true).ShouldBeFalse();
     }
 
+    /// <summary>With the usual text every row stands where the UI contract puts it.</summary>
+    [Fact]
+    public void Layout_UsualText_MeetsTheContractRows()
+    {
+        var places = MapLayout.Of(names: 24, lanes: 4, legend: 64, note: 24);
+        (places.Names.Y, places.Names.Height).ShouldBe(expected: (56, 24));
+        (places.Band.X, places.Band.Y, places.Band.Width, places.Band.Height).ShouldBe(expected: (8, 88, 1216, 128));
+        (places.Lanes.Y, places.Lanes.Height).ShouldBe(expected: (224, 128));
+        (places.Legend.Y, places.Legend.Height).ShouldBe(expected: (368, 64));
+        (places.Note.Y, places.Note.Height).ShouldBe(expected: (440, 24));
+        places.Scrolls.ShouldBeFalse();
+        MapLayout.Of(names: 0, lanes: 4, legend: 64, note: 24).ShouldBe(expected: places);
+        (places.Legend.X, places.Legend.Width).ShouldBe(expected: (24, (5 * MapLayout.LegendWidth)
+                + (4 * MapLayout.LegendGap)));
+    }
+
+    /// <summary>
+    /// Longer text takes height from the band down to 64 px. Only one pixel more makes the body scroll, and the header
+    /// stands above the body in every case.
+    /// </summary>
+    [Fact]
+    public void Layout_LongText_ShrinksTheBandFirst()
+    {
+        (int more, int band, bool scrolls)[] cases = [(0, 128, false), (48, 128, false), (60, 116, false),
+            (112, 64, false), (113, 64, true), (400, 64, true)];
+        foreach ((int more, int band, bool scrolls) in cases)
+        {
+            foreach ((int names, int legend, int note) in new[] { (more, 0, 0), (0, more, 0), (0, 0, more) })
+            {
+                var places = MapLayout.Of(names: 24 + names, lanes: 4, legend: 64 + legend, note: 24 + note);
+                (places.Band.Height, places.Scrolls).ShouldBe(expected: (band, scrolls));
+                places.Lanes.Y.ShouldBe(expected: places.Band.Y + band + 8);
+                places.Legend.Y.ShouldBe(expected: places.Lanes.Y + 128 + 16);
+                places.Note.Y.ShouldBe(expected: places.Legend.Y + 64 + legend + 8);
+                (places.BodyHeight > MapLayout.Body.Height).ShouldBe(expected: scrolls);
+            }
+        }
+
+        (MapLayout.HeaderTop, MapLayout.HeaderBottom).ShouldBe(expected: (4, 46));
+        (MapLayout.Body.Y, MapLayout.Body.Y + MapLayout.Body.Height).ShouldBe(expected: (46, 512));
+    }
+
+    /// <summary>Fewer players leave no empty rows behind.</summary>
+    [Fact]
+    public void Layout_OneAndTwoPlayers_MoveTheLegendUp()
+    {
+        MapLayout.Of(names: 24, lanes: 1, legend: 64, note: 24).Legend.Y.ShouldBe(expected: 272);
+        MapLayout.Of(names: 24, lanes: 2, legend: 64, note: 24).Legend.Y.ShouldBe(expected: 304);
+    }
+
+    /// <summary>Each living player has one row, by number, with the token at the true place.</summary>
+    [Fact]
+    public void Lanes_LivingPlayers_InSlotOrder()
+    {
+        MapContent content = Read(world: World() with
+        {
+            Players = [Person(slot: 3, x: 7_000), Person(slot: 1, x: 7_000, own: true)],
+        });
+        MapModel.Lanes(content: content).Select(selector: lane => (lane.Slot, lane.X)).ShouldBe(expected:
+                [(1, 7_000), (3, 7_000)]);
+        FoundationCampCopy copy = Copy(file: "en.json", id: "TXT-01");
+        MapModel.Lanes(content: content).Select(selector: lane => MapModel.LaneName(copy: copy, player: lane))
+                .ShouldBe(expected: ["P1 · You", "P3 · Name 3"]);
+        MapModel.LaneName(copy: copy, player: new MapMarker { Slot = 2, Name = "Élodie" })
+                .ShouldBe(expected: "P2 · Élodie");
+        MapModel.Lanes(content: Read(world: World())).ShouldBeEmpty();
+    }
+
+    /// <summary>A name beside a token near the right edge stands left of it, so it never leaves the frame.</summary>
+    [Fact]
+    public void LaneName_NearTheRightEdge_StandsLeftOfTheToken()
+    {
+        MapModel.NameLeft(tokenX: 616, width: 240).ShouldBe(expected: 636);
+        double token = MapModel.Window(units: 300);
+        MapModel.NameLeft(tokenX: token, width: 240).ShouldBe(expected: token - 20 - 240);
+        for (int units = -320; units <= 320; units++)
+        {
+            double at = MapModel.Window(units: units);
+            double left = MapModel.NameLeft(tokenX: at, width: 240);
+            left.ShouldBeGreaterThanOrEqualTo(expected: 0);
+            (left + 240).ShouldBeLessThanOrEqualTo(expected: 1224);
+            (left >= at + 12 || left + 240 <= at - 12).ShouldBeTrue();
+        }
+    }
+
+    /// <summary>The names of the six portals have columns of their own, and say the side and the number of the row.
+    /// </summary>
+    [Fact]
+    public void PortalNames_SixKnown_NeverOverlap()
+    {
+        MapContent content = Read(world: Known());
+        MapMarker[] portals = [.. content.Markers.Where(predicate: marker => marker.Kind is "portal")
+                .OrderBy(keySelector: marker => marker.X)];
+        FoundationCampCopy copy = Copy(file: "en.json", id: "TXT-01");
+        portals.Select(selector: portal => MapModel.PortalName(copy: copy, portal: portal.Id)).ShouldBe(expected:
+        [
+            "Portal 3 (left)", "Portal 2 (left)", "Portal 1 (left)", "Portal 1 (right)", "Portal 2 (right)",
+            "Portal 3 (right)",
+        ]);
+        double[] columns = [.. portals.Select(selector: portal => MapLayout.NameColumn(portalX: MapModel.Window(
+                units: portal.X / 1000)))];
+        columns[0].ShouldBe(expected: 8, tolerance: 1e-9);
+        for (int index = 1; index < columns.Length; index++)
+        {
+            (columns[index] - columns[index - 1] - 152).ShouldBeGreaterThanOrEqualTo(expected: 19 - 1e-9);
+        }
+
+        columns[^1].ShouldBe(expected: 1072, tolerance: 1e-9);
+        MapLayout.NameColumn(portalX: 1224).ShouldBe(expected: 1072);
+    }
+
+    /// <summary>A tower stands 4 u behind its wall and never touches it, on neither map.</summary>
+    [Fact]
+    public void Markers_WallAndTower_KeepTheirGap()
+    {
+        foreach ((MapSizes sizes, double gap) in new[] { (MapSizes.Strip, 2.6), (MapSizes.Band, 1.6) })
+        {
+            (MapModel.Window(units: -21) - (sizes.TowerWidth / 2.0) - MapModel.Window(units: -25)
+                    - (sizes.WallWidth / 2.0)).ShouldBe(expected: gap, tolerance: 1e-9);
+        }
+    }
+
+    /// <summary>
+    /// With every portal known and every wall and tower of the packaged map finished, no two fixed markers overlap. The
+    /// outer wall may lie over the camp border.
+    /// </summary>
+    [Fact]
+    public void Markers_WholeMapKnown_NeverOverlap()
+    {
+        MapContent content = Read(world: Known());
+        MapMarker[] markers = [.. content.Markers.Where(predicate: marker => marker.Kind is not "border")
+                .OrderBy(keySelector: marker => marker.X)];
+        markers.Length.ShouldBe(expected: 1 + 6 + 8 + 8);
+        foreach (MapSizes sizes in new[] { MapSizes.Strip, MapSizes.Band })
+        {
+            for (int index = 1; index < markers.Length; index++)
+            {
+                double free = MapModel.Window(units: markers[index].X / 1000) - MapModel.Window(
+                        units: markers[index - 1].X / 1000) - ((Width(marker: markers[index], sizes: sizes)
+                                + Width(marker: markers[index - 1], sizes: sizes)) / 2);
+                free.ShouldBeGreaterThanOrEqualTo(expected: 1.6 - 1e-9, customMessage: markers[index].Id);
+            }
+        }
+
+        static double Width(MapMarker marker, MapSizes sizes)
+        {
+            return marker.Kind switch
+            {
+                "wall" => sizes.WallWidth,
+                "tower" => sizes.TowerWidth,
+                "camp" => 13 * sizes.Picture,
+                _ => 15 * sizes.Picture,
+            };
+        }
+    }
+
+    /// <summary>
+    /// A step of a teammate, new ground, a finished wall and a destroyed portal need no new text. A new portal, a new
+    /// player, a new name and another state do.
+    /// </summary>
+    [Fact]
+    public void Rows_OnlyNewTexts_ChangeThem()
+    {
+        CampaignWorld world = World(spans: [(-150_000, 150_000)]) with
+        {
+            Portals = [Portal(id: "left.portal.1", x: -100_000)],
+            Players = [Person(slot: 1, x: 0, own: true), Person(slot: 2, x: 5_000)],
+        };
+        MapContent rows = Rows(shown: world);
+        CampaignWorld[] same =
+        [
+            world with { Players = [Person(slot: 1, x: 0, own: true), Person(slot: 2, x: 5_016)] },
+            world with { Explored = [(-150_000, 200_000)] },
+            world with { Sites = [Site(id: "left.wall.1", kind: "Wall", x: -25_000)] },
+            world with { Portals = [world.Portals[index: 0] with { Health = 0, DestroyedAt = 9 }] },
+        ];
+        foreach (CampaignWorld next in same)
+        {
+            Read(world: next).ShouldNotBe(expected: Read(world: world));
+            Rows(shown: next).ShouldBe(expected: rows);
+        }
+
+        CampaignWorld[] other =
+        [
+            world with { Portals = [.. world.Portals, Portal(id: "right.portal.1", x: 100_000)] },
+            world with { Players = [Person(slot: 1, x: 0, own: true)] },
+            world with { Players = [world.Players[index: 0], Person(slot: 2, x: 5_000) with { Name = "Other" }] },
+            world with { Borders = null }, new CampaignWorld(),
+        ];
+        foreach (CampaignWorld next in other)
+        {
+            Rows(shown: next).ShouldNotBe(expected: rows);
+        }
+
+        static MapContent Rows(CampaignWorld shown)
+        {
+            return MapModel.Rows(content: Read(world: shown));
+        }
+    }
+
     private static MapContent Read(CampaignWorld world)
     {
         return MapModel.Read(frame: new CampaignViewFrame { World = world });
@@ -222,5 +426,31 @@ public sealed class MapViewTests
         });
         return MapModel.Tokens(players: [.. content.Markers.Where(predicate: marker => marker.Kind is "player")],
                 left: 24, right: 1256);
+    }
+
+    /// <summary>Builds the packaged map with every portal known and every wall and tower finished.</summary>
+    private static CampaignWorld Known()
+    {
+        using var map = JsonDocument.Parse(utf8Json: File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/content/world/map.json")));
+        return World() with
+        {
+            Portals = [.. Places(name: "portals").Select(selector: place => Portal(id: place.id, x: place.x))],
+            Sites = [.. Places(name: "walls").Select(selector: place => Site(id: place.id, kind: "Wall", x: place.x)),
+                .. Places(name: "towers").Select(selector: place => Site(id: place.id, kind: "Tower", x: place.x))],
+        };
+
+        IEnumerable<(string id, double x)> Places(string name)
+        {
+            return map.RootElement.GetProperty(propertyName: name).EnumerateArray().Select(selector: row =>
+                    (row.GetProperty(propertyName: "id").GetString() ?? "",
+                        row.GetProperty(propertyName: "x").GetDouble() * 1000));
+        }
+    }
+
+    private static FoundationCampCopy Copy(string file, string id)
+    {
+        return FoundationCampCopy.Parse(catalog: File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/content/text/" + file)), catalogId: id);
     }
 }

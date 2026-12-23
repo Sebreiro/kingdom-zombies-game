@@ -132,6 +132,39 @@ internal sealed class MapPainter
         }
     }
 
+    /// <summary>
+    /// Draws the picture of a legend entry around the point, as large as in the band. The entry of the own player has
+    /// the own token, and the one of the teammates has the token of another number.
+    /// </summary>
+    internal void Sample(CanvasItem target, string kind, Vector2 center, int slot)
+    {
+        _context.Gateway.RequireThread();
+        MapSizes sizes = MapSizes.Band;
+        switch (kind)
+        {
+            case MapModel.You:
+                Token(target: target, center: center, slot: slot, own: true);
+                break;
+            case MapModel.Teammate:
+                Token(target: target, center: center, slot: slot is 2 ? 1 : 2, own: false);
+                break;
+            case MapModel.Border:
+                target.DrawRect(rect: new Rect2(x: center.X - (Line / 2), y: center.Y - (sizes.WallHeight / 2f),
+                        width: Line, height: sizes.WallHeight), color: StylePalette.Text);
+                break;
+            case MapModel.Unexplored:
+                var ground = new Rect2(x: center.X - sizes.TowerHeight, y: center.Y - (sizes.TowerHeight / 2f),
+                        width: 2 * sizes.TowerHeight, height: sizes.TowerHeight);
+                target.DrawRect(rect: ground, color: _unexplored);
+                target.DrawRect(rect: ground.Grow(by: -0.5f), color: StylePalette.PanelLine, filled: false, width: 1);
+                break;
+            default:
+                Mark(target: target, kind: kind, foot: center + new Vector2(x: 0, y: sizes.WallHeight / 2f),
+                        sizes: sizes);
+                break;
+        }
+    }
+
     /// <summary>Gets the colour of a player number.</summary>
     internal Color Colour(int slot)
     {

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
+using KingdomZombies.Foundation.Camp;
 
 namespace KingdomZombies.Foundation.Campaign;
 
@@ -24,6 +25,26 @@ internal static class MapModel
 
     /// <summary>The width of a player token, and so the smallest way between two of them.</summary>
     internal const double TokenWidth = 24;
+
+    /// <summary>The two entries of the legend that show a player token.</summary>
+    internal const string You = "you";
+    internal const string Teammate = "teammate";
+
+    /// <summary>The entry of the legend for the dark ground.</summary>
+    internal const string Unexplored = "unexplored";
+
+    /// <summary>
+    /// Gets the entries of the legend with their text IDs. They are always the same, so the legend tells nothing about
+    /// the places that nobody has seen.
+    /// </summary>
+    internal static ImmutableArray<(string kind, string text)> Legend { get; } =
+    [
+        (You, "campaign.map.legend.you"), (Teammate, "campaign.map.legend.teammate"),
+        (Camp, "campaign.map.legend.camp"), (Portal, "campaign.map.legend.portal"),
+        (Ruin, "campaign.map.legend.ruin"), (Wall, "campaign.map.legend.wall"),
+        (Tower, "campaign.map.legend.tower"), (Border, "campaign.map.legend.border"),
+        (Unexplored, "campaign.map.legend.unexplored"),
+    ];
 
     /// <summary>
     /// Reads the content of the newest public world. Without a world, and before the host has sent the ground, it is
@@ -140,12 +161,101 @@ internal static class MapModel
         }
     }
 
+    /// <summary>
+    /// Gets the players of the large map in the order of their numbers. Each has a row of its own, so nobody moves
+    /// aside.
+    /// </summary>
+    internal static ImmutableArray<MapMarker> Lanes(MapContent content)
+    {
+        return [.. content.Markers.Where(predicate: marker => marker.Kind is Player)
+                .OrderBy(keySelector: marker => marker.Slot)];
+    }
+
+    /// <summary>
+    /// Gets the X of a name beside a token: right of it, or left of it when the name would leave the frame.
+    /// </summary>
+    internal static double NameLeft(double tokenX, double width)
+    {
+        const double Gap = (TokenWidth / 2) + 8;
+        double right = tokenX + Gap;
+        return right + width <= NameEdge ? right : tokenX - Gap - width;
+    }
+
+    /// <summary>
+    /// Leaves out of a content what needs no new text: the ground, the defenses, the places of the players and whether
+    /// a portal is destroyed. Two contents with equal rows have the same labels.
+    /// </summary>
+    internal static MapContent Rows(MapContent content)
+    {
+        return content with
+        {
+            Spans = [],
+            Markers = [.. content.Markers.Where(predicate: marker => marker.Kind is Portal or Ruin or Player)
+                    .Select(selector: marker => marker.Kind is Player ? marker with { X = 0 }
+                            : marker with { Kind = Portal })],
+        };
+    }
+
+    /// <summary>Gets the text ID of the line below the legend.</summary>
+    internal static string Note(MapContent content)
+    {
+        return content.State switch
+        {
+            MapState.Ready => "campaign.map.note",
+            MapState.Loading => "campaign.map.loading",
+            _ => "campaign.map.unavailable",
+        };
+    }
+
+    /// <summary>Gets the name of a portal, for example "Portal 2 (left)", from the side and the number in its ID.
+    /// </summary>
+    internal static string PortalName(FoundationCampCopy copy, string portal)
+    {
+        return Address(portal: portal) is not { } known ? "" : copy.Format(id: "campaign.portal.name", arguments:
+        [
+            CampCopyArgument.Integer(name: "number", value: known.number),
+            CampCopyArgument.Label(name: "side", value: copy.Text(id: known.side is "left" ? "camp.side.left"
+                    : "camp.side.right")),
+        ]);
+    }
+
+    /// <summary>Gets the text beside the token of a player on the large map.</summary>
+    internal static string LaneName(FoundationCampCopy copy, MapMarker player)
+    {
+        var slot = CampCopyArgument.Integer(name: "slot", value: player.Slot);
+        return player.Own ? copy.Format(id: "campaign.map.you", arguments: [slot])
+                : copy.Format(id: "campaign.map.player", arguments:
+                        [slot, CampCopyArgument.Label(name: "name", value: player.Name)]);
+    }
+
+    /// <summary>
+    /// Gets the report of the maps from the drawn content. It has no name of a player, and while the large map is
+    /// closed it still says what the strip shows.
+    /// </summary>
+    internal static MapReport Report(MapContent content, bool open)
+    {
+        return new MapReport
+        {
+            Open = open,
+            Explored = [.. content.Spans.SelectMany(selector: span => new[] { span.from, span.to })],
+            Markers = [.. content.Markers.Select(selector: marker => new MapMarkerReport
+            {
+                Kind = marker.Kind,
+                Id = marker.Id,
+                X = marker.X,
+            })],
+        };
+    }
+
     private const double SubunitsPerUnit = 1000;
     private const double PixelsPerUnit = 1.9;
 
     /// <summary>How far the axis reaches to each side, in units.</summary>
     private const double HalfAxis = 320;
     private const int MostPlayers = 4;
+
+    /// <summary>The right end of the names inside the frame of the large map.</summary>
+    private const double NameEdge = 1224;
 
     /// <summary>Gets the finished walls or towers.</summary>
     private static IEnumerable<MapMarker> Defenses(CampaignWorld world, string kind, string marker)

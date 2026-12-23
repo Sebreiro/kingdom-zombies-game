@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using Godot;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Inventory;
@@ -7,42 +6,52 @@ using KingdomZombies.Foundation.Inventory;
 namespace KingdomZombies.Foundation.Campaign.Surfaces;
 
 /// <summary>
-/// Draws the large map in the frame of the camp window. The workspace opens and closes it; the window only follows.
+/// Draws the large map in its frame, with the HUD around it. The workspace opens and closes it; the window only
+/// follows. It shows the same content as the strip.
 /// </summary>
 internal sealed class MapWindow : IDisposable
 {
     public void Dispose()
     {
         _context.Gateway.RequireThread();
+        _body?.Dispose();
+        _body = null;
         _layout.Retire(node: _surface);
         _surface = null;
         _close = null;
+        _art?.Dispose();
+        _art = null;
     }
 
     internal MapWindow(SurfaceContext context)
     {
         _context = context;
         _layout = new FoundationCampLayout(gateway: context.Gateway, sounds: context.Sounds);
+        _painter = new MapPainter(context: context);
     }
 
-    internal MapReport Report => new() { Open = _context.Workspace.MapOpen };
+    /// <summary>Gets what both maps show, also while the large one is closed.</summary>
+    internal MapReport Report => MapModel.Report(content: _content, open: _context.Workspace.MapOpen);
 
     internal void Observe(CampaignViewFrame frame)
     {
         _context.Gateway.RequireThread();
+        _content = MapModel.Read(frame: frame);
         if (!frame.MapOpen)
         {
             Hide();
             return;
         }
 
-        if (_surface?.Visible == true)
+        bool opens = _surface?.Visible != true;
+        _surface ??= Build();
+        _body?.Show(content: _content, slot: frame.Slot);
+        if (opens)
         {
-            return;
+            _surface.Visible = true;
+            _body?.Rewind();
+            _close?.GrabFocus();
         }
-
-        (_surface ??= Build()).Visible = true;
-        _close?.GrabFocus();
     }
 
     /// <summary>
@@ -69,30 +78,36 @@ internal sealed class MapWindow : IDisposable
         return false;
     }
 
+    /// <summary>Closes the map and forgets the run.</summary>
     internal void Reset()
     {
         Hide();
+        _content = new MapContent();
     }
 
-    private const int HeaderTop = 4;
     private const int HeaderHeight = 40;
     private const int HeaderMargin = 8;
     private const int TitleLeft = 16;
 
     private readonly SurfaceContext _context;
     private readonly FoundationCampLayout _layout;
+    private readonly MapPainter _painter;
+    private FoundationInventoryArt? _art;
     private Panel? _surface;
+    private MapBody? _body;
     private Button? _close;
+    private MapContent _content = new();
 
     /// <summary>
-    /// Builds the frame with its title and the Close button. The button is its own neighbour, so Tab and the arrows
-    /// stay on it.
+    /// Builds the frame with its title, the Close button and the empty body, in the look of the screens inside a run.
+    /// The button is its own neighbour, so Tab and the arrows stay on it.
     /// </summary>
     private Panel Build()
     {
         _context.Gateway.RequireThread();
-        Theme theme = ResourceLoader.Load<Theme>(path: "res://assets/ui/InspectionTheme.tres")
-                ?? throw new InvalidDataException(message: "CAMPAIGN_MAP_THEME");
+        _art = new FoundationInventoryArt(gateway: _context.Gateway);
+        Theme theme = _art.Theme;
+        _painter.Digits = theme.GetFont(name: "font", themeType: "Heading");
         InventoryModelRect frame = _layout.Bounds(root: _context.Root);
         Panel panel = _layout.Surface(parent: _context.Root, name: "CampaignMap", frame: frame, opacity: 0.88f,
                 theme: theme);
@@ -101,10 +116,10 @@ internal sealed class MapWindow : IDisposable
         panel.TextureFilter = CanvasItem.TextureFilterEnum.Nearest;
         string text = _context.Copy.Text(id: "campaign.map.close");
         Button close = _layout.ButtonAt(parent: panel, name: "Close", text: text, at: new InventoryModelRect(x: 0,
-                y: HeaderTop, width: 0, height: HeaderHeight), action: Close);
+                y: MapLayout.HeaderTop, width: 0, height: HeaderHeight), action: Close);
         close.AccessibilityName = text;
         float left = frame.Width - HeaderMargin - _layout.Width(control: close);
-        _layout.Flow(left: left, top: HeaderTop, height: HeaderHeight, controls: [close]);
+        _layout.Flow(left: left, top: MapLayout.HeaderTop, height: HeaderHeight, controls: [close]);
         close.FocusNext = close.GetPath();
         close.FocusPrevious = close.GetPath();
         close.FocusNeighborLeft = close.GetPath();
@@ -112,7 +127,8 @@ internal sealed class MapWindow : IDisposable
         close.FocusNeighborTop = close.GetPath();
         close.FocusNeighborBottom = close.GetPath();
         _layout.BoundedHeading(parent: panel, text: _context.Copy.Text(id: "campaign.map.title"), left: TitleLeft,
-                top: HeaderTop, limit: left - HeaderMargin).Name = "Title";
+                top: MapLayout.HeaderTop, limit: left - HeaderMargin).Name = "Title";
+        _body = new MapBody(context: _context, layout: _layout, painter: _painter, frame: panel);
         _close = close;
         return panel;
     }
