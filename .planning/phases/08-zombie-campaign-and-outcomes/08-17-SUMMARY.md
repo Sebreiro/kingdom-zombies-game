@@ -33,7 +33,7 @@ plan_head_after: 28f203fd67f8628a0a13d34c3ed59198429b35c4
 
 **A damaged portal sends its own defenders two silent seconds later. A destroyed portal makes the nearest living portal of each side send a wave in the same publication. Both rules only add waves to the queue of 08-15, and the queue needed no change.**
 
-**One older test of this phase is red because of this plan and is not changed: `PortalBarrierTests.Phase08_E011_NoPortalNoBarrier`.** See "Red test".
+**One older test of this phase was red because of this plan: `PortalBarrierTests.Phase08_E011_NoPortalNoBarrier`. Its setup follows the new rule now (U-43).** See "Changed test".
 
 | Commit | Content |
 | --- | --- |
@@ -52,12 +52,12 @@ plan_head_after: 28f203fd67f8628a0a13d34c3ed59198429b35c4
 - **Silence:** no event, notice or public row. The comments of both classes say that this is intended.
 - An unknown portal in a hit is ignored. No ID is parsed.
 
-## Red test
+## Changed test
 
-`PortalBarrierTests.Phase08_E011_NoPortalNoBarrier` (from 08-14) lets `survivor-02` destroy six portals, one each second, and it stays at the place of the last blow. Now the destroyed portals call zombies. At the third portal a zombie comes near, the warrior defends itself, and its next blow answers `Cooldown`. A temporary probe showed this: after the third second the activity is `Defending` and the next attack is possible 700 ms later.
+`PortalBarrierTests.Phase08_E011_NoPortalNoBarrier` (from 08-14) let `survivor-02` destroy six portals, one each second, and it stayed at the place of the last blow. Now the destroyed portals call zombies. At the third portal a zombie comes near, the warrior defends itself, and its next blow answers `Cooldown`. A temporary probe showed this: after the third second the activity is `Defending` and the next attack is possible 700 ms later.
 
-- The rule is right, and only the setup of the test does not expect zombies. No decision covers the change, so the test stays as it is.
-- **Recommendation:** another survivor strikes each portal: `foreach ((int index, string id) in _all.Index())` with `Fell(session, id, "survivor-0" + (index + 2))`. Nothing else changes. Tried once and restored: all 48 tests of the class passed.
+- The rule is right, and only the setup of the test did not expect zombies. Decision U-43 allows the change.
+- **The change:** another survivor strikes each portal, `survivor-02` to `survivor-07`. Every check of the test is the same. It is in its own commit `test(08-17): let a different survivor strike each portal`, after the commits of the plan. All 48 tests of the class pass.
 
 ## Checks
 
@@ -67,8 +67,8 @@ Debug, on `28f203fd`.
 | --- | --- |
 | `PortalDefenseTests`, `RetaliationTests` | 17 and 11 passed |
 | `RegularWaveTests`, `ReleaseQueueTests`, `CampaignRootTests` | Passed, not edited |
-| `PortalBarrierTests` | 47 passed, 1 failed: the red test above |
-| 91 classes that use a session, a root or tables, in one process | 1,337 tests, 1,332 passed, **5 failed**: the four of U-40 and the red test above |
+| `PortalBarrierTests` | 47 passed, 1 failed; 48 passed after the change above |
+| 91 classes that use a session, a root or tables, in one process | 1,337 tests, 1,332 passed, **5 failed**: the four of U-40 and the test above, which passes since its change |
 | Digests of `CampaignCostTests`, full worlds | All 20 equal the list in `08-12-SUMMARY.md` |
 | `basic.strict-build` | Passed |
 | `basic.repository` | Passed, with this summary in the index |
