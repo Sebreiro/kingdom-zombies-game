@@ -638,7 +638,7 @@ public sealed class CampTabTests
             Text(activity: kind).ShouldBe(expected: copy.Text(id: ActivityRow(kind: kind)), customMessage: kind);
         }
 
-        FoundationCampProtocol.Activities.Length.ShouldBe(expected: 19);
+        FoundationCampProtocol.Activities.Length.ShouldBe(expected: 21);
         (string kind, string? target, string text)[] targets =
         [
             ("Gathering", "left.berry.1", "Gathering Berries"), ("Gathering", "IT-10", "Gathering Meat"),
@@ -1028,6 +1028,8 @@ public sealed class CampTabTests
             "Fleeing" => "fleeing",
             "Defending" => "defending",
             "Retreating" => "retreating",
+            "Assaulting" => "assaulting",
+            "AssaultReturning" => "assault-returning",
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(kind)),
         };
     }

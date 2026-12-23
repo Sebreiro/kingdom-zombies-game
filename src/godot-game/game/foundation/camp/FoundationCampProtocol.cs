@@ -40,7 +40,7 @@ internal static class FoundationCampProtocol
     internal static ImmutableArray<string> ActionKinds { get; } =
     [
         "camp-recruit", "camp-role", "camp-sell", "camp-build", "camp-upgrade", "camp-repair", "camp-rebuild",
-        "camp-clear",
+        "camp-clear", "camp-assault", "camp-recall",
     ];
     internal static ImmutableArray<string> SiteKinds { get; } = ["Main", "Wall", "Tower", "Clearing"];
     internal static ImmutableArray<string> Sides { get; } = ["Left", "Right", "Center"];
@@ -52,7 +52,7 @@ internal static class FoundationCampProtocol
     [
         "Idle", "Returning", "Depositing", "WaitingForEquipment", "CollectingEquipment", "RestockingFood",
         "RestockingArrows", "Eating", "Gathering", "Hunting", "Delivering", "Hauling", "Building", "Repairing",
-        "Clearing", "Guarding", "Fleeing", "Defending", "Retreating",
+        "Clearing", "Guarding", "Fleeing", "Defending", "Retreating", "Assaulting", "AssaultReturning",
     ];
     internal static ImmutableArray<string> Interruptions { get; } = ["Danger", "Nightfall"];
     internal static ImmutableArray<string> EventKinds { get; } =
@@ -65,7 +65,8 @@ internal static class FoundationCampProtocol
         "Accepted", "AccessLost", "StaleRequest", "InvalidAction", "Unavailable", "Rejected", "OutOfReach",
         "SurvivorGone", "InsufficientMoney", "FiresideFull", "PopulationLimit", "NotAtMainBuilding", "Controlled",
         "StaleQuote", "InvalidQuantity", "TierRequired", "TreesBlock", "PortalBlocks", "OrderInProgress",
-        "FullHealth", "HighestTier", "Destroyed", "NotEligible",
+        "FullHealth", "HighestTier", "Destroyed", "NotEligible", "SquadReturning", "SquadOut", "NoTarget",
+        "NotEnoughReady",
     ];
 
     internal static bool IsCollection(string name)

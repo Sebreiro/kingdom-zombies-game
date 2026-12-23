@@ -549,7 +549,7 @@ public sealed class CampSeamTests
         }
 
         session.Snapshot.Revision.ShouldBe(expected: before.Snapshot.Revision);
-        RunCamp.ActionKinds.Length.ShouldBe(expected: 8);
+        RunCamp.ActionKinds.Length.ShouldBe(expected: 10);
         RouteRequests();
     }
 
@@ -580,7 +580,7 @@ public sealed class CampSeamTests
     }
 
     /// <summary>
-    /// The eligibility rows name only the eight camp kinds and none reports Unavailable (07-29 1A-IN-03: the stub
+    /// The eligibility rows name only the ten camp kinds and none reports Unavailable (07-29 1A-IN-03: the stub
     /// rows are gone); every priced row carries a non-negative price.
     /// </summary>
     [Fact]
@@ -976,6 +976,10 @@ public sealed class CampSeamTests
             (main, "camp-repair", SiteRequest(site: RunCampSites.MainId), CampActionStatus.FullHealth),
             (ruin, "camp-rebuild", SiteRequest(site: CampRepairTests.Wall), CampActionStatus.StaleQuote),
             (main, "camp-clear", SiteRequest(site: "left.clearing.1"), CampActionStatus.OutOfReach),
+            (main, "camp-assault", """{"Rally":"left.rally","Price":0,"Target":"left.portal.1"}""",
+                    CampActionStatus.OutOfReach),
+            (main, "camp-recall", """{"Rally":"left.rally","Order":"assault.left.1"}""",
+                    CampActionStatus.OutOfReach),
         ];
         routes.Select(selector: route => route.kind).Order(comparer: StringComparer.Ordinal).ShouldBe(
                 expected: RunCamp.ActionKinds.Order(comparer: StringComparer.Ordinal));

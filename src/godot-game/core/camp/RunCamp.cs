@@ -25,7 +25,7 @@ internal sealed class RunCamp
     internal static ImmutableArray<string> ActionKinds { get; } =
     [
         "camp-recruit", "camp-role", "camp-sell", "camp-build", "camp-upgrade", "camp-repair", "camp-rebuild",
-        "camp-clear",
+        "camp-clear", "camp-assault", "camp-recall",
     ];
 
     internal ImmutableArray<CampEvent> Events { get; }
