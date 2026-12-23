@@ -277,7 +277,8 @@ internal sealed class FoundationSitePanel : IDisposable
 
     /// <summary>
     /// Gets or creates a wrapped label of the column (never clipped: it grows on its backplate). A quiet line explains;
-    /// a reason why a button is disabled is not quiet.
+    /// a reason why a button is disabled is not quiet. A heading gets its font only inside the column, because it is
+    /// made from the font of the theme.
     /// </summary>
     private Label Line(Controls controls, string name, string text, int size, bool quiet = false)
     {
@@ -292,12 +293,12 @@ internal sealed class FoundationSitePanel : IDisposable
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             };
             label.AddThemeFontSizeOverride(name: "font_size", fontSize: size);
+            controls.Column.AddChild(node: label);
             if (size >= 24)
             {
                 _layout.Heading(label: label);
             }
 
-            controls.Column.AddChild(node: label);
             controls.Rows[name] = label;
         }
 
