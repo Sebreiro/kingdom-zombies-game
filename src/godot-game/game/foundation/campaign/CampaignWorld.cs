@@ -15,6 +15,12 @@ internal sealed record CampaignWorld
     /// <summary>Gets the X of the world origin; every other X counts from the same zero.</summary>
     internal double Origin { get; init; }
 
+    /// <summary>Gets whether the run is lost. The campaign rows of the host will say it.</summary>
+    internal bool Defeated { get; init; }
+
+    /// <summary>Gets whether the victory card shows now.</summary>
+    internal bool VictoryShown { get; init; }
+
     /// <summary>Reads the newest public world of the readback.</summary>
     internal static CampaignWorld Read(FoundationRunReadback? readback)
     {

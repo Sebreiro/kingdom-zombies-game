@@ -59,6 +59,16 @@ internal sealed class MapWindow : IDisposable
         }
     }
 
+    /// <summary>
+    /// Takes a raw event before the panels. The map takes none: its keys come through the workspace, and its button
+    /// gets the mouse and Enter as a normal control.
+    /// </summary>
+    internal bool Route(InputEvent input)
+    {
+        _context.Gateway.RequireThread();
+        return false;
+    }
+
     internal void Reset()
     {
         Hide();

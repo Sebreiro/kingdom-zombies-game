@@ -29,6 +29,12 @@ internal sealed class FoundationSpectatorPanel : IDisposable
 
     internal FoundationSpectator State { get; } = new();
 
+    /// <summary>
+    /// Gets or sets whether a screen lies over the card. A covered card hides, keeps its state and comes back with
+    /// the same control focused.
+    /// </summary>
+    internal bool Covered { get; set; }
+
     internal void Observe(Node2D world, FoundationRunReadback? readback, FoundationCoordinator coordinator, long now)
     {
         _gateway.RequireThread();
@@ -74,6 +80,8 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     private Label? _transfer;
     private ImmutableArray<SpectatorTeammate> _displayed = [];
     private float _choiceHeight = 36;
+    private bool _entered;
+    private Control? _focused;
 
     private void Build()
     {
@@ -168,14 +176,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
             return;
         }
 
-        bool entering = State.Visible && !_card.Visible;
-        if (!State.Visible && _root.GetViewport().GuiGetFocusOwner() is { } focus
-                && (_card == focus || _card.IsAncestorOf(node: focus)))
-        {
-            focus.ReleaseFocus();
-        }
-
-        _card.Visible = State.Visible;
+        bool entering = Reveal(card: _card);
         _respawn.Disabled = !State.CanRespawn;
         _respawn.Modulate = State.CanRespawn ? new Color(r: 0.941f, g: 0.769f, b: 0.416f) : Colors.White;
         _status.Text = State.Status;
@@ -190,6 +191,40 @@ internal sealed class FoundationSpectatorPanel : IDisposable
             Control first = State.CanRespawn ? _respawn : State.Teammates.IsEmpty ? _card : _next;
             first.GrabFocus();
         }
+    }
+
+    /// <summary>
+    /// Shows the card, or hides it when nobody spectates or a screen covers it. Returns true when it shows for the
+    /// first time since the death; then the caller chooses the focus. After a cover, the control that had the focus
+    /// gets it back.
+    /// </summary>
+    private bool Reveal(Panel card)
+    {
+        _gateway.RequireThread();
+        bool shown = State.Visible && !Covered;
+        bool entering = shown && !_entered;
+        bool returning = _entered && shown && !card.Visible;
+        if (!shown && _root.GetViewport().GuiGetFocusOwner() is { } focus
+                && (card == focus || card.IsAncestorOf(node: focus)))
+        {
+            _focused = focus;
+            focus.ReleaseFocus();
+        }
+
+        _entered = State.Visible && (_entered || shown);
+        card.Visible = shown;
+        if (returning && _focused is { } last && GodotObject.IsInstanceValid(instance: last)
+                && last.IsVisibleInTree())
+        {
+            last.GrabFocus();
+        }
+
+        if (shown || !State.Visible)
+        {
+            _focused = null;
+        }
+
+        return entering;
     }
 
     private string FollowingText()

@@ -393,6 +393,15 @@ async function verifySuccession(peer, subject, deadline, awaitRow) {
     'elapsed time enables Respawn with the camera still held');
   assert.equal(ready.spectator.Camera, dead.spectator.Camera, 'DEATH_CAMERA_HELD');
   assert.equal(ready.spectator.generation, 0, 'TIME_ALONE_DOES_NOT_ASSIGN');
+  await key(peer, subject, deadline, mapKey, true);
+  await key(peer, subject, deadline, mapKey, false);
+  const map = await awaitRow(row => row.campaign.Map.Open && row.lastInput?.pressed === false,
+    'M opens the map for a spectator');
+  assert.equal(map.spectator.Visible, true, 'MAP_KEEPS_THE_SPECTATOR_STATE');
+  await key(peer, subject, deadline, mapKey, true);
+  await key(peer, subject, deadline, mapKey, false);
+  await awaitRow(row => !row.campaign.Map.Open && row.frame > map.frame && row.spectator?.CanRespawn,
+    'M closes the map and Respawn is ready as before');
   await activate(peer, subject, deadline, 'SpectatorCard/Respawn');
   const assigned = await awaitRow(row => !row.spectator?.Visible && row.hud?.Health > 0
       && row.spectator.TransferNotice.startsWith('Control transferred'),
@@ -402,7 +411,7 @@ async function verifySuccession(peer, subject, deadline, awaitRow) {
     'RESPAWN_PRESERVES_TRANSPORT_ACTOR');
   assert.notEqual(assigned.spectator.survivor, original.spectator.survivor, 'RESPAWN_RETURNS_DIFFERENT_SURVIVOR');
   assert.ok(assigned.spectator.generation > original.spectator.generation, 'RESPAWN_FRESH_CONTROL_GENERATION');
-  return {original, dead, held, ready, assigned};
+  return {original, dead, held, ready, map, assigned};
 }
 
 async function smoke(context, folder) {

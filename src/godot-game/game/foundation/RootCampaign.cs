@@ -4,6 +4,7 @@ using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Camp.Audio;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Campaign.Surfaces;
+using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 
@@ -23,6 +24,7 @@ internal sealed class RootCampaign : IDisposable
     {
         gateway.RequireThread();
         Workspace = workspace;
+        _gateway = gateway;
         _copy = copy;
         var context = new SurfaceContext(root: root, gateway: gateway, copy: copy, coordinator: coordinator,
                 workspace: workspace, sounds: sounds);
@@ -45,10 +47,35 @@ internal sealed class RootCampaign : IDisposable
 
     internal CampaignObservation Observation => new() { Map = _map.Report };
 
-    internal void Observe(CampaignViewFrame frame)
+    /// <summary>
+    /// Judges the state before the panels see it: a lost run closes them in the same frame, and the map closes when
+    /// its player lost the control.
+    /// </summary>
+    internal void Judge(CampaignViewFrame frame)
     {
-        CampaignViewFrame shown = frame with { MapOpen = Workspace.MapOpen };
+        Workspace.Observe(frame: frame);
+    }
+
+    /// <summary>Draws every view after the camera and the characters moved.</summary>
+    internal void Observe(CampaignViewFrame frame, Node2D world)
+    {
+        _gateway.RequireThread();
+        float width = world.GetViewportRect().Size.X;
+        CampaignViewFrame shown = frame with
+        {
+            Elapsed = frame.Equipment?.Elapsed ?? frame.World.Elapsed,
+            Camera = frame.World.Origin + WorldCamera.At(worldOffsetX: world.Position.X, viewportWidth: width)
+                    * 1_000 / FoundationSpectator.PixelsPerUnit,
+            ViewportWidth = width,
+            MapOpen = Workspace.MapOpen,
+        };
         _map.Observe(frame: shown);
+    }
+
+    /// <summary>Offers a raw event to the campaign screens before the panels get it.</summary>
+    internal bool Route(InputEvent input)
+    {
+        return _map.Route(input: input);
     }
 
     internal void Reset()
@@ -57,6 +84,7 @@ internal sealed class RootCampaign : IDisposable
         _map.Reset();
     }
 
+    private readonly MainThreadGateway _gateway;
     private readonly FoundationCampCopy _copy;
     private readonly MapWindow _map;
 }

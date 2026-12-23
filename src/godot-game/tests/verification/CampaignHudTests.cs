@@ -141,7 +141,7 @@ public sealed partial class CampaignHudTests
     public void Map_KeyM_OpensAndCloses()
     {
         var panels = new Panels();
-        var workspace = new CampaignWorkspace(panels: panels, interrupt: () => { });
+        CampaignWorkspace workspace = Workspace(panels: panels);
         workspace.Handle(command: Command.Map).ShouldBeTrue();
         (workspace.MapOpen, workspace.CapturesWorld).ShouldBe(expected: (true, true));
         workspace.Handle(command: Command.Interact).ShouldBeTrue();
@@ -170,7 +170,7 @@ public sealed partial class CampaignHudTests
         var panels = new Panels();
         var host = new List<bool>();
         var bag = new FoundationBagWorkspace(panels: panels, halt: () => 0, submit: host.Add);
-        var workspace = new CampaignWorkspace(panels: bag, interrupt: bag.Stop);
+        CampaignWorkspace workspace = Workspace(panels: bag, interrupt: bag.Stop);
         Watch(bag: bag, now: 1000).ShouldBeFalse();
         workspace.Handle(command: Command.Inventory).ShouldBeTrue();
         bag.Opening.ShouldBeTrue();
@@ -191,9 +191,310 @@ public sealed partial class CampaignHudTests
         host.ShouldBe(expected: [true, false]);
     }
 
+    /// <summary>
+    /// Each of the four keys has exactly one owner in each state of the UI contract. An unused Escape opens the in-run
+    /// menu, so it comes back unused while nothing or only the card is open. The open in-run menu is the eighth state:
+    /// its class needs the engine, so basic.headless proves it.
+    /// </summary>
+    [Fact]
+    public void Phase08_E144_PanelsCardsAndTargets_HaveOneOwner()
+    {
+        (string State, Command Command, bool ToPanels, bool Used, string After)[] cells =
+        [
+            ("nothing", Command.Escape, true, false, "nothing"),
+            ("nothing", Command.Map, false, true, "map"),
+            ("nothing", Command.Interact, true, true, "panel"),
+            ("nothing", Command.Inventory, true, true, "panel"),
+            ("card", Command.Escape, true, false, "card"),
+            ("card", Command.Map, false, true, "map+card"),
+            ("card", Command.Interact, true, true, "panel+card"),
+            ("card", Command.Inventory, true, true, "panel+card"),
+            ("map", Command.Escape, false, true, "nothing"),
+            ("map", Command.Map, false, true, "nothing"),
+            ("map", Command.Interact, false, true, "map"),
+            ("map", Command.Inventory, false, true, "map"),
+            ("map+card", Command.Escape, false, true, "card"),
+            ("map+card", Command.Map, false, true, "card"),
+            ("map+card", Command.Interact, false, true, "map+card"),
+            ("map+card", Command.Inventory, false, true, "map+card"),
+            ("panel", Command.Escape, true, true, "nothing"),
+            ("panel", Command.Map, false, true, "panel"),
+            ("panel", Command.Interact, true, true, "panel"),
+            ("panel", Command.Inventory, true, true, "nothing"),
+            ("panel+card", Command.Escape, true, true, "card"),
+            ("panel+card", Command.Map, false, true, "panel+card"),
+            ("panel+card", Command.Interact, true, true, "panel+card"),
+            ("panel+card", Command.Inventory, true, true, "card"),
+            ("defeat", Command.Escape, false, true, "defeat"),
+            ("defeat", Command.Map, false, true, "defeat"),
+            ("defeat", Command.Interact, false, true, "defeat"),
+            ("defeat", Command.Inventory, false, true, "defeat"),
+        ];
+        cells.Select(selector: cell => (cell.State, cell.Command)).Distinct().Count().ShouldBe(expected: 7 * 4);
+        foreach ((string state, Command command, bool toPanels, bool used, string after) in cells)
+        {
+            string cell = state + " " + command;
+            (CampaignWorkspace workspace, Panels panels) = InState(state: state);
+            Named(workspace: workspace, panels: panels).ShouldBe(expected: state, customMessage: cell);
+            workspace.CapturesWorld.ShouldBe(expected: state is not ("nothing" or "card"), customMessage: cell);
+            panels.Asked.Clear();
+            workspace.Handle(command: command).ShouldBe(expected: used, customMessage: cell);
+            panels.Asked.ShouldBe(expected: toPanels ? [command] : [], customMessage: cell);
+            Named(workspace: workspace, panels: panels).ShouldBe(expected: after, customMessage: cell);
+        }
+    }
+
+    /// <summary>
+    /// A rally point that uses E keeps the camp window closed and stops a bag that opens. One that declines leaves the
+    /// key to the panels, and an open map or panel never asks it.
+    /// </summary>
+    [Fact]
+    public void Interact_RallyHook_GetsTheKeyFirst()
+    {
+        var panels = new Panels();
+        var host = new List<bool>();
+        var bag = new FoundationBagWorkspace(panels: panels, halt: () => 0, submit: host.Add);
+        CampaignWorkspace workspace = Workspace(panels: bag, interrupt: bag.Stop);
+        bool accepts = true;
+        int asked = 0;
+        workspace.Interact = () =>
+        {
+            asked++;
+            return accepts;
+        };
+        _ = Watch(bag: bag, now: 1000);
+        workspace.Handle(command: Command.Interact).ShouldBeTrue();
+        (asked, panels.Asked.Count, host.Count).ShouldBe(expected: (1, 0, 0));
+        _ = workspace.Handle(command: Command.Inventory);
+        workspace.Handle(command: Command.Interact).ShouldBeTrue();
+        (asked, bag.Opening, panels.Asked.Count).ShouldBe(expected: (2, false, 0));
+        host.ShouldBe(expected: [true, false]);
+        _ = workspace.Handle(command: Command.Map);
+        workspace.Handle(command: Command.Interact).ShouldBeTrue();
+        asked.ShouldBe(expected: 2);
+        _ = workspace.Handle(command: Command.Map);
+
+        accepts = false;
+        _ = workspace.Handle(command: Command.Inventory);
+        workspace.Handle(command: Command.Interact).ShouldBeTrue();
+        (asked, bag.Opening).ShouldBe(expected: (3, false));
+        panels.Asked.ShouldBe(expected: [Command.Interact]);
+        host.ShouldBe(expected: [true, false, true, false]);
+        workspace.Handle(command: Command.Interact).ShouldBeTrue();
+        asked.ShouldBe(expected: 3);
+    }
+
+    /// <summary>While the map is open, the action row names the key that closes it, in both catalogs.</summary>
+    [Fact]
+    public void Map_Open_TellsWhyTheInventoryIsClosed()
+    {
+        CampaignWorkspace workspace = Workspace(panels: new Panels());
+        workspace.CaptureId.ShouldBeNull();
+        _ = workspace.Handle(command: Command.Map);
+        string id = workspace.CaptureId.ShouldNotBeNull();
+        English().Text(id: id).ShouldBe(expected: "Close the map first (M).");
+        Expanded().Text(id: id).ShouldStartWith(expected: "Close the map first (M).");
+        workspace.CloseMap();
+        workspace.CaptureId.ShouldBeNull();
+    }
+
+    /// <summary>Repeating a key, a frame, a close or a request changes nothing more.</summary>
+    [Fact]
+    public void Phase08_E150_RepeatedKeysAndFrames_ChangeNothingMore()
+    {
+        var panels = new Panels();
+        CampaignWorkspace workspace = Workspace(panels: panels);
+        int changes = 0;
+        workspace.Changed = () => changes++;
+        _ = workspace.Handle(command: Command.Map);
+        _ = workspace.Handle(command: Command.Map);
+        (workspace.MapOpen, changes).ShouldBe(expected: (false, 2));
+        workspace.CloseMap();
+        changes.ShouldBe(expected: 2);
+        _ = workspace.Handle(command: Command.Map);
+        changes.ShouldBe(expected: 3);
+        for (int repeat = 0; repeat < 100; repeat++)
+        {
+            workspace.Observe(frame: Frame());
+            workspace.MapOpen.ShouldBeTrue();
+            workspace.CaptureId.ShouldNotBeNull();
+        }
+
+        changes.ShouldBe(expected: 3);
+        workspace.TakeRequest().ShouldBe(expected: CampaignRequest.None);
+        workspace.Ask(request: CampaignRequest.NewRun);
+        workspace.Ask(request: CampaignRequest.NewRun);
+        workspace.TakeRequest().ShouldBe(expected: CampaignRequest.NewRun);
+        workspace.TakeRequest().ShouldBe(expected: CampaignRequest.None);
+
+        workspace.Observe(frame: Frame(world: _lost));
+        (workspace.MapOpen, changes).ShouldBe(expected: (false, 4));
+        foreach (Command first in Enum.GetValues<Command>())
+        {
+            foreach (Command second in Enum.GetValues<Command>())
+            {
+                workspace.Handle(command: first).ShouldBeTrue();
+                workspace.Handle(command: second).ShouldBeTrue();
+                workspace.Observe(frame: Frame(world: _lost));
+            }
+        }
+
+        (workspace.MapOpen, panels.CapturesWorld, changes).ShouldBe(expected: (false, false, 4));
+        panels.Asked.ShouldBeEmpty();
+        workspace.TakeRequest().ShouldBe(expected: CampaignRequest.None);
+    }
+
+    /// <summary>The map closes once and without a word when its player loses the control or the run.</summary>
+    [Fact]
+    public void Map_LostControl_ClosesSilently()
+    {
+        (string Cause, CampaignViewFrame Next)[] causes =
+        [
+            ("another survivor", Frame(survivor: "survivor-02")),
+            ("another control of the same survivor", Frame(generation: 8)),
+            ("no host", Frame(connected: false)),
+            ("death", Frame(survivor: null, generation: 0)),
+            ("defeat", Frame(world: _lost)),
+        ];
+        foreach ((string cause, CampaignViewFrame next) in causes)
+        {
+            CampaignWorkspace workspace = Workspace(panels: new Panels());
+            int changes = 0;
+            workspace.Changed = () => changes++;
+            _ = workspace.Handle(command: Command.Map);
+            workspace.Observe(frame: Frame());
+            (workspace.MapOpen, changes).ShouldBe(expected: (true, 1), customMessage: cause);
+            workspace.Observe(frame: next);
+            workspace.Observe(frame: next);
+            (workspace.MapOpen, changes).ShouldBe(expected: (false, 2), customMessage: cause);
+        }
+
+        CampaignWorkspace waiting = Workspace(panels: new Panels());
+        waiting.Observe(frame: Frame(connected: false));
+        waiting.Handle(command: Command.Map).ShouldBeFalse();
+        waiting.MapOpen.ShouldBeFalse();
+    }
+
+    /// <summary>A spectator looks at the map as long as he wants, wherever the camera goes.</summary>
+    [Fact]
+    public void Map_Spectator_OpensWithoutControl()
+    {
+        CampaignViewFrame spectator = Frame(survivor: null, generation: 0) with { Spectator = true };
+        CampaignWorkspace workspace = Workspace(panels: new Panels());
+        workspace.Observe(frame: spectator);
+        workspace.Handle(command: Command.Map).ShouldBeTrue();
+        for (int step = 0; step < 100; step++)
+        {
+            workspace.Observe(frame: spectator with { Camera = step * 1000, Now = step * 16 });
+        }
+
+        (workspace.MapOpen, workspace.Covers).ShouldBe(expected: (true, true));
+        workspace.Handle(command: Command.Map).ShouldBeTrue();
+        workspace.Covers.ShouldBeFalse();
+    }
+
+    /// <summary>
+    /// The panels lose their connection in a lost run. With it the camp window and the site panel close silently, E
+    /// does not open them again, and a bag that opens shows no window.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Defeat_OpenPanels_LoseTheirConnection(bool defeated)
+    {
+        CampaignWorld world = defeated ? _lost : new CampaignWorld { Exists = true };
+        CampaignWorkspace workspace = Workspace(panels: new Panels());
+        workspace.Observe(frame: Frame(world: world));
+        foreach ((bool drives, bool waits) in new[] { (false, false), (false, true), (true, true) })
+        {
+            workspace.PanelsConnected(canDrive: drives, waitingForHost: waits).ShouldBeFalse();
+        }
+
+        bool connected = workspace.PanelsConnected(canDrive: true, waitingForHost: false);
+        connected.ShouldBe(expected: !defeated);
+        CampWindowClosing expected = defeated ? CampWindowClosing.Silent : CampWindowClosing.None;
+
+        var signal = new CampWindowSignal(epoch: 7, atMainBuilding: true);
+        var window = new FoundationCampInteraction();
+        _ = window.Observe(signal: signal, epoch: 7, connected: true);
+        window.Show(epoch: 7);
+        window.Observe(signal: signal, epoch: 7, connected: connected).ShouldBe(expected: expected);
+        window.Close();
+        window.Decide(command: Command.Interact, workspaceOpen: false, worldAtMainBuilding: true)
+                .ShouldBe(expected: defeated ? CampWindowRoute.Delegate : CampWindowRoute.Open);
+
+        var away = new CampWindowSignal(epoch: 7, atMainBuilding: false);
+        var site = new FoundationCampInteraction();
+        _ = site.Observe(signal: away, epoch: 7, connected: true);
+        _ = site.SiteState.ObserveSites(sites: ["left.wall.1"], cleared: false, epoch: 7, connected: true);
+        site.SiteState.ShowSite(epoch: 7).ShouldBeTrue();
+        _ = site.Observe(signal: away, epoch: 7, connected: connected);
+        site.SiteState.ObserveSites(sites: ["left.wall.1"], cleared: false, epoch: 7, connected: connected)
+                .ShouldBe(expected: expected);
+        site.SiteState.CloseSite();
+        site.DecideSite(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: defeated
+                ? CampWindowSiteRoute.None : CampWindowSiteRoute.Open);
+
+        var panels = new Panels();
+        var bag = new FoundationBagWorkspace(panels: panels, halt: () => 0, submit: _ => { });
+        _ = Watch(bag: bag, now: 1000);
+        _ = bag.Handle(command: Command.Inventory);
+        _ = Watch(bag: bag, now: 1016, connected: connected);
+        bag.Opening.ShouldBe(expected: !defeated);
+        Watch(bag: bag, now: 3000, connected: connected).ShouldBe(expected: !defeated);
+        panels.CapturesWorld.ShouldBe(expected: !defeated);
+    }
+
+    private static readonly CampaignWorld _lost = new() { Exists = true, Defeated = true };
+
     [GeneratedRegex(pattern: @"retaliation|defender|\bcap\b", options: RegexOptions.IgnoreCase
             | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex RetiredIdea();
+
+    private static CampaignViewFrame Frame(string? survivor = "survivor-01", long generation = 7,
+            bool connected = true, CampaignWorld? world = null)
+    {
+        return new CampaignViewFrame
+        {
+            World = world ?? new CampaignWorld { Exists = true },
+            Survivor = survivor,
+            Generation = generation,
+            Connected = connected,
+        };
+    }
+
+    /// <summary>Gives the owner of the keys after one frame of a living player.</summary>
+    private static CampaignWorkspace Workspace(IInputWorkspace panels, Action? interrupt = null)
+    {
+        var workspace = new CampaignWorkspace(panels: panels, interrupt: interrupt ?? (() => { }));
+        workspace.Observe(frame: Frame());
+        return workspace;
+    }
+
+    private static (CampaignWorkspace workspace, Panels panels) InState(string state)
+    {
+        var panels = new Panels { CapturesWorld = state is "panel" or "panel+card" };
+        CampaignWorkspace workspace = Workspace(panels: panels);
+        workspace.Observe(frame: Frame(world: new CampaignWorld
+        {
+            Exists = true,
+            Defeated = state is "defeat",
+            VictoryShown = state is "card" or "map+card" or "panel+card",
+        }));
+        if (state is "map" or "map+card")
+        {
+            _ = workspace.Handle(command: Command.Map);
+        }
+
+        return (workspace, panels);
+    }
+
+    private static string Named(CampaignWorkspace workspace, Panels panels)
+    {
+        string open = workspace.MapOpen ? "map" : panels.CapturesWorld ? "panel" : "";
+        return workspace.Defeated ? "defeat" : !workspace.CardShown ? open.Length > 0 ? open : "nothing"
+                : open.Length > 0 ? open + "+card" : "card";
+    }
 
     /// <summary>Lets the bag see one frame of a driving player whose survivor row has not arrived.</summary>
     private static bool Watch(FoundationBagWorkspace bag, long now, bool connected = true)

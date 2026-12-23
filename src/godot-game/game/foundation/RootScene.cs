@@ -156,16 +156,19 @@ internal sealed class RootScene : IDisposable
             FoundationRunReadback? readback, (string survivorId, long generation, long deathGeneration)? control,
             long now)
     {
+        _spectator.Covered = _campaign.Workspace.Covers;
         _spectator.Observe(world: world, readback: readback, coordinator: coordinator, now: now);
+        CampaignViewFrame view = ViewFrame(coordinator: coordinator, readback: readback, control: control, now: now);
+        _campaign.Judge(frame: view);
+        bool connected = _campaign.Workspace.PanelsConnected(canDrive: _spectator.State.CanDrive,
+                waitingForHost: coordinator.WaitingForHost);
         _inventory.Observe(readback: readback, owner: control?.survivorId, epoch: control?.generation ?? 0,
-                connected: _spectator.State.CanDrive && !coordinator.WaitingForHost);
-        _camp.Observe(readback: readback, epoch: control?.generation ?? 0,
-                connected: _spectator.State.CanDrive && !coordinator.WaitingForHost, now: now);
+                connected: connected);
+        _camp.Observe(readback: readback, epoch: control?.generation ?? 0, connected: connected, now: now);
         _inventory.UpdateTargetMarker(world: world);
         (double x, double y)? aim = _worldInput.Point(readback: readback, frame: _appearance?.Frame);
-        if (_bag.Observe(control: (control?.generation ?? 0, _spectator.State.CanDrive
-                && !coordinator.WaitingForHost), actor: _worldInput.Actor, elapsed: _appearance?.Frame?.Elapsed ?? 0,
-                deeds: _worldInput.Deeds, now: now))
+        if (_bag.Observe(control: (control?.generation ?? 0, connected), actor: _worldInput.Actor,
+                elapsed: _appearance?.Frame?.Elapsed ?? 0, deeds: _worldInput.Deeds, now: now))
         {
             TakeInput();
         }
@@ -184,8 +187,11 @@ internal sealed class RootScene : IDisposable
             }
         }
 
-        _campaign.Observe(frame: ViewFrame(world: world, coordinator: coordinator, readback: readback,
-                control: control, now: now));
+        _campaign.Observe(frame: view with
+        {
+            Equipment = _appearance?.Drawn,
+            PanelOpen = _runMenu.Open || _bag.CapturesWorld,
+        }, world: world);
         FoundationView.ProjectRoster(world: world, snapshot: snapshot, bindingId: coordinator.BindingId,
                 gateway: _gateway, camera: _spectator.State.Camera, ownLiving: _spectator.State.CanDrive,
                 cameraPlaced: true);
@@ -235,7 +241,14 @@ internal sealed class RootScene : IDisposable
     internal bool Route(InputEvent input)
     {
         _worldInput.Notice(input: input);
-        return _runMenu.Route(input: input) || (!_runMenu.Open && _camp.Input(input: input));
+        return _runMenu.Route(input: input) || !_runMenu.Open
+                && (_campaign.Route(input: input) || _camp.Input(input: input));
+    }
+
+    /// <summary>Takes what a campaign screen asked for in the last frames.</summary>
+    internal CampaignRequest TakeRequest()
+    {
+        return _campaign.Workspace.TakeRequest();
     }
 
     private readonly MainThreadGateway _gateway;
@@ -263,22 +276,15 @@ internal sealed class RootScene : IDisposable
         _worldInput.Move();
     }
 
-    /// <summary>Collects what the campaign views may read; it runs after the camera and the characters moved.</summary>
-    private CampaignViewFrame ViewFrame(Node2D world, FoundationCoordinator coordinator,
-            FoundationRunReadback? readback, (string survivorId, long generation, long deathGeneration)? control,
-            long now)
+    /// <summary>Collects what is known before the camera and the characters move.</summary>
+    private CampaignViewFrame ViewFrame(FoundationCoordinator coordinator, FoundationRunReadback? readback,
+            (string survivorId, long generation, long deathGeneration)? control, long now)
     {
-        _gateway.RequireThread();
-        var state = CampaignWorld.Read(readback: readback);
-        EquipmentProjectionFrame? drawn = _appearance?.Drawn;
-        float width = world.GetViewportRect().Size.X;
         bool living = control is { generation: > 0 };
         return new CampaignViewFrame
         {
-            World = state,
-            Equipment = drawn,
+            World = CampaignWorld.Read(readback: readback),
             Readback = readback,
-            Elapsed = drawn?.Elapsed ?? state.Elapsed,
             Survivor = living ? control?.survivorId : null,
             Generation = living ? control?.generation ?? 0 : 0,
             Slot = readback?.Roster.Participants.FirstOrDefault(predicate: participant => StringComparer.Ordinal
@@ -287,11 +293,7 @@ internal sealed class RootScene : IDisposable
             Lan = coordinator.Link.Connection is not null,
             Spectator = _spectator.State.Visible,
             Connected = coordinator is { WaitingForHost: false },
-            Camera = state.Origin + WorldCamera.At(worldOffsetX: world.Position.X, viewportWidth: width)
-                    * 1_000 / FoundationSpectator.PixelsPerUnit,
-            ViewportWidth = width,
             Now = now,
-            PanelOpen = _runMenu.Open || _bag.CapturesWorld,
         };
     }
 }
