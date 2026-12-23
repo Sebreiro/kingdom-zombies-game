@@ -3,12 +3,16 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using KingdomZombies.Core;
 using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Territory;
 using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Campaign.Portals;
 using KingdomZombies.Core.Campaign.Waves;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;
@@ -360,6 +364,226 @@ public sealed class PortalBarrierTests
                 expected: _all.Remove(value: Nearest));
     }
 
+    /// <summary>
+    /// E009: a walk, a sprint and a running jump end exactly on the near face, from the camp side and from the far
+    /// side, on both sides of the camp.
+    /// </summary>
+    [Theory]
+    [InlineData(1, "walk")]
+    [InlineData(1, "sprint")]
+    [InlineData(1, "jump")]
+    [InlineData(-1, "walk")]
+    [InlineData(-1, "sprint")]
+    [InlineData(-1, "jump")]
+    public void Phase08_E009_FacesStopBothSides(int side, string way)
+    {
+        FoundationSession session = CampSafetyTests.Camp();
+        foreach ((int face, int direction) in new[] { (99_000 * side, side), (101_000 * side, -side) })
+        {
+            int start = face - (direction * (way is "jump" ? 1000 : 4000));
+            Put(session: session, id: CampSafetyTests.Owner, x: start);
+            Hold(session: session, direction: direction, sprint: way is not "walk", jump: way is "jump");
+            bool high = false;
+            for (int step = 0; step < 40; step++)
+            {
+                session.Step(elapsedMilliseconds: 50);
+                decimal x = At(session: session, id: CampSafetyTests.Owner);
+                (direction * (face - x)).ShouldBeGreaterThanOrEqualTo(expected: 0);
+                high |= x == face && SurvivorsMeleeTests.Survivor(session: session).HeightSubunits > 0;
+            }
+
+            At(session: session, id: CampSafetyTests.Owner).ShouldBe(expected: face);
+            high.ShouldBe(expected: way is "jump");
+        }
+    }
+
+    /// <summary>
+    /// E010: exactly on a face only the way back is free, and of two portals ahead the first one stops.
+    /// </summary>
+    [Theory]
+    [InlineData(99_000, 1)]
+    [InlineData(101_000, -1)]
+    [InlineData(-99_000, -1)]
+    [InlineData(-101_000, 1)]
+    public void Phase08_E010_OnTheFaceOnlyAwayWorks(int face, int toward)
+    {
+        FoundationSession session = CampSafetyTests.Camp();
+        Put(session: session, id: CampSafetyTests.Owner, x: face);
+        Hold(session: session, direction: toward);
+        session.Step(elapsedMilliseconds: 1000);
+        At(session: session, id: CampSafetyTests.Owner).ShouldBe(expected: face);
+        Hold(session: session, direction: -toward);
+        session.Step(elapsedMilliseconds: 1000);
+        At(session: session, id: CampSafetyTests.Owner).ShouldBe(expected: face - (toward * 3000));
+        RunPublication root = CampOrderTests.Root(session: session);
+        int side = Math.Sign(value: face);
+        Moved(root: root, from: 0, direction: side, milliseconds: 600_000).ShouldBe(expected: 99_000 * side);
+        Moved(root: root, from: 318_000 * side, direction: -side, milliseconds: 600_000).ShouldBe(
+                expected: 281_000 * side);
+        Moved(root: root, from: 275_000 * side, direction: -side, milliseconds: 600_000).ShouldBe(
+                expected: 191_000 * side);
+    }
+
+    /// <summary>
+    /// E011: six real destructions leave no barrier, and a player walks to both ends of the world. A run that starts
+    /// without portals has the same open way; there each portal has health 0 and the destruction time 0.
+    /// </summary>
+    [Fact]
+    public void Phase08_E011_NoPortalNoBarrier()
+    {
+        FoundationSession session = CampSafetyTests.Camp();
+        foreach (string id in _all)
+        {
+            Fell(session: session, portalId: id);
+            session.Step(elapsedMilliseconds: 1000);
+        }
+
+        FoundationSession fixture = CampSafetyTests.Camp(destroyedPortals: _all);
+        CampOrderTests.Root(session: fixture).Campaign.Portals.ShouldAllBe(elementPredicate: portal =>
+                portal.Health == 0 && portal.DestroyedAt == 0);
+        foreach (FoundationSession open in new[] { session, fixture })
+        {
+            Closed(session: open).ShouldBeEmpty();
+            CampOrderTests.Root(session: open).World.SurvivorBarriers.ShouldBeEmpty();
+            Put(session: open, id: CampSafetyTests.Owner, x: 0);
+            Hold(session: open, direction: 1);
+            open.Step(elapsedMilliseconds: 110_000);
+            At(session: open, id: CampSafetyTests.Owner).ShouldBe(expected: 320_000);
+            Hold(session: open, direction: -1);
+            open.Step(elapsedMilliseconds: 220_000);
+            At(session: open, id: CampSafetyTests.Owner).ShouldBe(expected: -320_000);
+        }
+    }
+
+    /// <summary>
+    /// E012: one real destruction opens one way. The five other portals still stop a survivor from both sides, also
+    /// after a restore, after a dawn and after more hits on the destroyed one.
+    /// </summary>
+    [Fact]
+    public void Phase08_E012_OnlyTheDestroyedPortalOpens()
+    {
+        FoundationSession session = CampSafetyTests.Camp();
+        CheckWays(root: CampOrderTests.Root(session: session), open: null);
+        Fell(session: session, portalId: Nearest);
+        string fallen = State(root: CampOrderTests.Root(session: session));
+        CheckWays(root: CampOrderTests.Root(session: session), open: Nearest);
+        CampOrderTests.RoundTrip(session: session);
+        CheckWays(root: CampOrderTests.Root(session: session), open: Nearest);
+        CampSafetyTests.StepTo(session: session, elapsed: 900_000);
+        CampOrderTests.Root(session: session).Camp.Clock.Day.ShouldBe(expected: 2);
+        CheckWays(root: CampOrderTests.Root(session: session), open: Nearest);
+        Strike(session: session, portalId: Nearest, id: "survivor-03");
+        CheckWays(root: CampOrderTests.Root(session: session), open: Nearest);
+        State(root: CampOrderTests.Root(session: session)).ShouldBe(expected: fallen);
+        Put(session: session, id: CampSafetyTests.Owner, x: 95_000);
+        Hold(session: session, direction: 1);
+        session.Step(elapsedMilliseconds: 40_000);
+        At(session: session, id: CampSafetyTests.Owner).ShouldBe(expected: 189_000);
+    }
+
+    /// <summary>
+    /// E013: one step of 900,000 ms, which is long enough to pass the portal many times, and 9,000 steps of 100 ms end
+    /// exactly on the same face.
+    /// </summary>
+    [Theory]
+    [InlineData(0, 1, 99_000)]
+    [InlineData(0, -1, -99_000)]
+    [InlineData(150_000, -1, 101_000)]
+    [InlineData(-150_000, 1, -101_000)]
+    public void Phase08_E013_LongStepEndsOnTheFace(int from, int direction, int face)
+    {
+        RunPublication root = CampOrderTests.Root(session: CampSafetyTests.Camp());
+        Moved(root: root, from: from, direction: direction, milliseconds: 900_000).ShouldBe(expected: face);
+        Moved(root: root, from: from, direction: direction, milliseconds: 900_000, step: 100).ShouldBe(
+                expected: face);
+    }
+
+    /// <summary>
+    /// A portal that an arrow destroys 100 ms before the dawn stays open with the same time after the dawn, after a
+    /// restore into another run and after one more arrow.
+    /// </summary>
+    [Fact]
+    public void DestroyedPortal_AcrossDawnAndRestore_StaysOpen()
+    {
+        FoundationSession session = CampaignRootTests.Authored();
+        session.Step(elapsedMilliseconds: 899_700);
+        Destroy(session: session);
+        string fallen = State(root: CampOrderTests.Root(session: session));
+        Portal(session: session, id: Nearest).DestroyedAt.ShouldBe(expected: 899_900);
+        CampSafetyTests.StepTo(session: session, elapsed: 900_000);
+        CampOrderTests.Root(session: session).Camp.Clock.Day.ShouldBe(expected: 2);
+        State(root: CampOrderTests.Root(session: session)).ShouldBe(expected: fallen);
+        FoundationSession restored = CampaignRootTests.Authored();
+        restored.TryRestoreRunSnapshot(data: session.CaptureRunSnapshot(), error: out string? error)
+                .ShouldBeTrue(customMessage: error);
+        State(root: CampOrderTests.Root(session: restored)).ShouldBe(expected: fallen);
+        Shoot(session: restored, x: 95_000, id: "survivor-03");
+        restored.Step(elapsedMilliseconds: 200);
+        State(root: CampOrderTests.Root(session: restored)).ShouldBe(expected: fallen);
+        CheckWays(root: CampOrderTests.Root(session: restored), open: Nearest);
+    }
+
+    /// <summary>
+    /// The wall and the tower behind the first portal of a side need its destruction and their cleared trees. Either
+    /// one alone leaves both locked, in both orders. Clearing adds no item and leaves the plants.
+    /// </summary>
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(1, false)]
+    [InlineData(-1, true)]
+    [InlineData(-1, false)]
+    public void PairedSites_NeedPortalAndTrees(int side, bool portalFirst)
+    {
+        string name = side > 0 ? "right" : "left";
+        FoundationSession session = CampaignRootTests.Authored();
+        _ = CampRecruitTests.Fund(session: session, amount: 40);
+        session.Step(elapsedMilliseconds: 0);
+        Pair(session: session, side: side).ShouldBe(expected: (CampActionStatus.TreesBlock,
+                CampActionStatus.TreesBlock));
+        if (portalFirst)
+        {
+            Fell(session: session, portalId: name + ".portal.1");
+            Pair(session: session, side: side).ShouldBe(expected: (CampActionStatus.TreesBlock,
+                    CampActionStatus.TreesBlock));
+            Clear(session: session, id: name + ".clearing.2", x: 125_000 * side);
+        }
+        else
+        {
+            Clear(session: session, id: name + ".clearing.2", x: 125_000 * side);
+            Pair(session: session, side: side).ShouldBe(expected: (CampActionStatus.PortalBlocks,
+                    CampActionStatus.PortalBlocks));
+            Fell(session: session, portalId: name + ".portal.1");
+        }
+
+        Pair(session: session, side: side).ShouldBe(expected: (CampActionStatus.Accepted,
+                CampActionStatus.Accepted));
+        CampClearingTests.BuildStatus(session: session, site: name + ".wall.4", contactX: 245_000 * side)
+                .ShouldBe(expected: CampActionStatus.TreesBlock);
+    }
+
+    /// <summary>
+    /// A gatherer beyond a living portal has no way to the plants and stays. When the portal falls the route is open
+    /// and the gatherer walks through.
+    /// </summary>
+    [Fact]
+    public void NpcRoute_AfterDestruction_Passes()
+    {
+        FoundationSession session = CampSafetyTests.Camp();
+        session.Step(elapsedMilliseconds: 0);
+        CampGatherTests.Gatherer(session: session, survivorId: Warrior, x: 110_000);
+        session.Step(elapsedMilliseconds: 5000);
+        At(session: session, id: Warrior).ShouldBe(expected: 110_000);
+        RunCampTerritory.Passable(world: CampOrderTests.Root(session: session).World, fromX: 90_000, toX: 110_000)
+                .ShouldBeFalse();
+        Fell(session: session, portalId: Nearest, id: "survivor-03");
+        RunCampTerritory.Passable(world: CampOrderTests.Root(session: session).World, fromX: 90_000, toX: 110_000)
+                .ShouldBeTrue();
+        session.Step(elapsedMilliseconds: 1000);
+        CampSafetyTests.Activity(session: session).Kind.ShouldBe(expected: CampActivityKind.Gathering);
+        session.Step(elapsedMilliseconds: 5000);
+        At(session: session, id: Warrior).ShouldBe(expected: 95_000);
+    }
+
     /// <summary>Sets the health of a living portal.</summary>
     internal static void Hurt(FoundationSession session, string portalId, decimal health)
     {
@@ -403,6 +627,96 @@ public sealed class PortalBarrierTests
         session.Step(elapsedMilliseconds: 200);
         Portal(session: session, id: Nearest).DestroyedAt.ShouldBe(
                 expected: CampOrderTests.Root(session: session).ElapsedMilliseconds);
+    }
+
+    /// <summary>Lets a survivor without a player strike once at the camp side face of a portal.</summary>
+    private static void Strike(FoundationSession session, string portalId, string id)
+    {
+        long x = CampOrderTests.Root(session: session).Camp.Territory.Portals.Single(predicate: portal =>
+                CampOrderTests.Same(left: portal.Id, right: portalId)).X;
+        int side = Math.Sign(value: x);
+        Put(session: session, id: id, x: x - (side * 1000), facing: side);
+        session.AttackUncontrolled(survivorId: id, sequence: CampOrderTests.Root(session: session).Snapshot.Revision
+                + 1).Status.ShouldBe(expected: CombatStatus.Accepted);
+    }
+
+    /// <summary>Brings a portal to 5 health and lets a real blow destroy it now.</summary>
+    private static void Fell(FoundationSession session, string portalId, string id = Warrior)
+    {
+        Hurt(session: session, portalId: portalId, health: 5);
+        Strike(session: session, portalId: portalId, id: id);
+        Portal(session: session, id: portalId).DestroyedAt.ShouldBe(
+                expected: CampOrderTests.Root(session: session).ElapsedMilliseconds);
+    }
+
+    /// <summary>Walks over every portal from both sides and checks where the walk ends.</summary>
+    private static void CheckWays(RunPublication root, string? open)
+    {
+        foreach (TerritoryPortal portal in root.Camp.Territory.Portals)
+        {
+            bool free = CampOrderTests.Same(left: portal.Id, right: open);
+            foreach (int direction in new[] { 1, -1 })
+            {
+                Moved(root: root, from: portal.X - (2000 * direction), direction: direction, milliseconds: 1000)
+                        .ShouldBe(expected: portal.X + ((free ? 1000 : -1000) * direction), customMessage: portal.Id);
+            }
+        }
+    }
+
+    /// <summary>Walks a survivor over the world of a root and gets its last world place.</summary>
+    private static decimal Moved(RunPublication root, decimal from, int direction, long milliseconds,
+            long? step = null)
+    {
+        var walker = new RunSurvivor(id: "walker", positionSubunits: 0, facing: 1, health: 100, stamina: 100,
+                role: "unassigned")
+        {
+            PositionSubunitsExact = from - root.World.Origin.X,
+        };
+        long length = step ?? milliseconds;
+        for (long at = 0; at < milliseconds; at += length)
+        {
+            walker = RunLocomotion.Advance(survivor: walker, definitions: root.Definitions,
+                    inventory: root.Inventory, world: root.World,
+                    intent: new FoundationHeldIntent(sequence: 1, direction: direction), generation: 0, previous: at,
+                    current: at + length);
+        }
+
+        return walker.PositionSubunitsExact + root.World.Origin.X;
+    }
+
+    private static void Hold(FoundationSession session, int direction, bool sprint = false, bool jump = false)
+    {
+        session.TryAcceptMotion(controller: CampSafetyTests.Control(),
+                sequence: CampOrderTests.Root(session: session).Snapshot.Revision + 1, input: new LocomotionInput(
+                        left: direction < 0, right: direction > 0, sprint: sprint, jump: jump)).accepted.ShouldBeTrue();
+    }
+
+    /// <summary>Reads what a player beside the third wall and the third tower of a side can build.</summary>
+    private static (CampActionStatus wall, CampActionStatus tower) Pair(FoundationSession session, int side)
+    {
+        string name = side > 0 ? "right" : "left";
+        return (CampClearingTests.BuildStatus(session: session, site: name + ".wall.3", contactX: 155_000 * side),
+                CampClearingTests.BuildStatus(session: session, site: name + ".tower.3", contactX: 151_000 * side));
+    }
+
+    /// <summary>Completes the paid clearing by real work; the items and the plants stay as they were.</summary>
+    private static void Clear(FoundationSession session, string id, long x)
+    {
+        CampClearingTests.SeedOrder(session: session, id: id, paid: 25, workTotal: 45, workDone: 0, tier: 2);
+        string goods = Goods(session: session);
+        CampClearingTests.Finish(session: session, clearings: [(id, x)]);
+        CampClearingTests.Clearing(session: session, id: id).Cleared.ShouldBeTrue();
+        Goods(session: session).ShouldBe(expected: goods);
+    }
+
+    /// <summary>Writes how many of each item the run has, and the public plants.</summary>
+    private static string Goods(FoundationSession session)
+    {
+        return string.Join(separator: ';', values: session.Inventory.Items.GroupBy(keySelector: item =>
+                item.DefinitionId, comparer: StringComparer.Ordinal).OrderBy(keySelector: group => group.Key,
+                        comparer: StringComparer.Ordinal).Select(selector: group => FormattableString.Invariant(
+                                formattable: $"{group.Key}={group.Sum(selector: item => item.Quantity)}")))
+                + session.ReadRunPublic().ShouldNotBeNull().world.GetProperty(propertyName: "Plants").GetRawText();
     }
 
     private static PortalHit Hit(string portal, string source, decimal damage)
