@@ -321,3 +321,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** change only the setup of the two shared helpers (`ArcherDropPersists`: a wall far out on the left, so that the archer takes the right side; `ManualChoiceIsReplaced`: the stash beside the new post) and keep every check; leave the tests red
 - **Chosen:** Open. The permission check of the session blocked the change of `CampRefillTests.cs`, so the creator decides. The recommendation is the first option. Until then the four tests stay red, and so does the hosted check.
 - **Follow-up:** the creator's answer; it must be settled before the pull request can be ready
+
+## U-41: Three tests of this phase that expect a zombie to stand still
+- **Step:** execute (08-16)
+- **Kind:** verification
+- **Question or problem:** Plans 08-10 and 08-15 wrote tests before zombies could walk. Three of them pin a zombie that stays at its place, or a record that does not depend on its weapon: `ZombieArchetypeTests.Archetype_Partition_GivesTheSamePositionAndStamina`, `RegularWaveTests.NightTwo_Tracer_ReleasesOneWavePerSide` and `CampaignDefinitionsTests.Phase08_E054_QueuedWaveKeepsItsInputs`. These tests were created on this branch; no test of `dev` is touched.
+- **Options:** make the zombie stand still in the tests; let the tests follow the rule
+- **Chosen:** The tests follow the rule and stay exact. The first expects the exact place of the walking brute after 1.5 s, the same for one step, small steps and a restore. The second checks the portal at the moment of the release, and later a place on the way to the camp. The third compares everything except the stop position when the quality of the weapon differs, and checks the stop position against the reach of the weapon.
+- **Follow-up:** none
