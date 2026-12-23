@@ -2,7 +2,7 @@
 phase: 08-zombie-campaign-and-outcomes
 plan: "11"
 subsystem: campaign-core
-status: partial
+status: complete
 tags: [warriors, guard, camp, combat]
 requires: ["08-06"]
 provides: [SideAllocation.Allot, SideAllocation.SideOf, SideAllocation.Post, SideAllocation.Stationed, SideAllocation.Reach, SideAllocation.Threat, RoleDuty.GuardPost]
@@ -20,6 +20,8 @@ key-files:
     - src/godot-game/tests/verification/CampRolesTests.cs
     - src/godot-game/tests/verification/CampHaulTests.cs
     - src/godot-game/tests/verification/CampEquipmentTests.cs
+    - src/godot-game/tests/verification/CampRefillTests.cs
+    - src/godot-game/tests/scenarios/camp-headless.cjs
 decisions: []
 requirements-completed: []
 metrics:
@@ -36,7 +38,7 @@ plan_head_after: 843ebcb2f460e1321692543b1b6f3424f07a7df0
 
 **Each living warrior has a side and guards the outermost wall of that side, or the refuge 9 u from the center. Every 20 seconds free warriors even out the sides. A warrior answers a hostile at 15 u, with a bow and arrows at 16 u.**
 
-**Four existing tests are red. R14 changes their setup, but no decision names them, so this plan left them as they are.** See "Red tests".
+**The five older tests that did not fit the new posts pass since the answer of the creator (U-46).** Their setup changed, no check did. One of them showed a mistake in the game, which is repaired. See "The five older tests".
 
 | Commit | Content |
 | --- | --- |
@@ -46,6 +48,12 @@ plan_head_after: 843ebcb2f460e1321692543b1b6f3424f07a7df0
 | `77696812` | Cheap distance check before the search for the nearest hostile |
 | `843ebcb2` | Old setup again for two tests that U-23 does not name |
 | `135518ed` | Later correction: the short morning scene of `CampaignCostTests` runs 2 s. See "Correction: the short morning scene" |
+| `1b58ae5e` | Repair: a warrior does not walk to a hostile out of its reach |
+| `dfdef960` | U-46: side of the archer that drops its bow |
+| `2d9cf367` | U-46: guard beside the stash |
+| `865779c5` | U-46: two warriors in `camp.headless.walls` |
+
+The numbers under `actuals` and the two `plan_head` lines cover the first part of the plan only.
 
 ## Signatures
 
@@ -61,19 +69,91 @@ All of `SideAllocation` is in `KingdomZombies.Core.Campaign.Army`.
 | `Threat(RunDefinitions definitions, CampBundle bundle, RunSurvivor survivor)` | `RunSurvivor?`, the nearest hostile in reach |
 | `RoleDuty.GuardPost(CampSitesState sites, RunWorld world, SiteSide side)` | `WarriorPost` with the wall ID or null |
 
-## Red tests
+## The five older tests
 
-| Test | Why |
+| Test | Change of the setup | Result |
+| --- | --- | --- |
+| `CampRefillTests.UpkeepAct_DefendingArcher_FallsBackAndPileIsAdopted`, `CampReservesTests.Phase07_E080_MealsRefillsAndDropsCommitOnce` | `ArcherDropPersists` writes the right side of the archer with `WarriorAllocationTests.Rows`, now internal | passed |
+| `CampEquipmentTests.Equipment_ManualChoice_CreatesNoLock`, `Phase07_E074_PlayerLeaseAndManualChangesConverge` | `ManualChoiceIsReplaced` starts with `GuardBesideStash` | passed |
+| `camp.headless.walls` | Two melee warriors; every check follows the second one. New check: the first one guards the right refuge | passed twice |
+
+### The archer: a mistake in the game
+
+The approved setup failed on the first run, at the same check as before. A trace of each step showed why:
+
+1. The archer killed the first zombie at 16 s. It stood at -2 u, 17 u from the second zombie.
+2. In the same step `RoleDuty.Engage` chose the nearest hostile at **any** distance and gave the archer a walk to it. The next step lasts 1 s, so the archer walked 3 u and stood 14 u from the second zombie.
+3. Now the zombie was within 15 u. The archer killed it at 34 s and hauled the bow away.
+
+`RunCampPolicy.DefenseSlot` has the limit of 15 u since this plan, `Engage` did not. `dev` has the same line. Now `Engage` uses `SideAllocation.Threat`, so both have one rule. In the game a step lasts one frame, so a warrior walked only a few hundredths of a unit too far. The new test `WarriorAllocationTests.Engagement_AfterAKill_GoesOnOnlyWithinReach` (15,000 and 15,001 subunits) failed before the repair.
+
+Places after the repair:
+
+| Time | Archer | What it does |
+| --- | --- | --- |
+| 2 s | -8 u | Drops the bow at -8 u, target is the first zombie |
+| 3 s | -5 u | Walks to the first zombie at -2 u |
+| 4 to 16 s | -2 u | Strikes it with fists until it is dead |
+| 17 to 22 s | -2 u | No target; tries to restock arrows at the stash |
+| 25 to 63 s | 7 u | Guards the right refuge |
+
+The second zombie keeps 100 health and is never the target. The bow stays in the pile for all 60 s.
+
+**The margin is 2 u, not 1 u as U-46 expected**, because the archer fights at -2 u and not at -3 u. Measured: with an answer distance of 16 u the test passes, with 17 u it fails. The second zombie can stand at -20,000 at most; at -20,001 the pile is safe and the bow is hauled. The comment of the helper gives these numbers.
+
+### The walls case
+
+Game time and money, the same in both runs within 0.1 s:
+
+| Game time | Money | Event |
+| --- | --- | --- |
+| 1.7 s | 500 | Withdrawn |
+| 9.2 s | 480 | Wall ordered |
+| 21.6 s | 480 | Wall completed |
+| 30.5 s | 453 | First recruit (12) becomes a warrior (15) and goes right |
+| 30.9 s | 426 | Second recruit (12) becomes a warrior (15) and goes to the wall |
+| 34.1 s | 426 | The first one stands at 6.6 u; its post is at 9 u |
+| 36.0 s | 426 | The second one stands at -19.0 u; its post is at -22 u |
+| 69.1 s | 426 | Wall destroyed by 12 arrows, border at -12 u |
+| 71.5 s | 426 | The second one stands at the left refuge, -11.8 u |
+| 73.0 s | 406 | Rebuild ordered |
+| 85.4 s | 406 | Wall rebuilt; the second one goes back to it |
+
+The runner reports 29.7 s of real time in both runs; the allowance of the case is 60 s. No later check had to change: the arrows, the fall back, the rebuild, the site list and the order of Escape pass under the new rules. The second warrior never fights the pair at -40 u.
+
+### Each thing broken once
+
+| Break | Failed |
 | --- | --- |
-| `CampRefillTests.UpkeepAct_DefendingArcher_FallsBackAndPileIsAdopted` | The bow must stay on the ground for 60 s. The second hostile at -19 u kept the camp unsafe. The guard now walks to -9 u, answers at 15 u and kills it. Then it hauls the bow to the stash, which is correct. A trace of each step showed this. |
-| `CampReservesTests.Phase07_E080_MealsRefillsAndDropsCommitOnce` | Same helper, `CampRefillTests.ArcherDropPersists` |
-| `CampEquipmentTests.Equipment_ManualChoice_CreatesNoLock` | The guard stood beside the stash at X 0 only because the post was there |
-| `CampEquipmentTests.Phase07_E074_PlayerLeaseAndManualChangesConverge` | Same helper, `ManualChoiceIsReplaced` |
+| `Engage` without the limit | `Engagement_AfterAKill_GoesOnOnlyWithinReach` with 15,001, and the archer test |
+| Archer on the left side | Both tests of `ArcherDropPersists` |
+| Warrior at X 0, not beside the stash | Both tests of `ManualChoiceIsReplaced` |
+| One fighter in `walls` | The wait "the warrior guards left.wall.1" |
+| First fighter expected at the left side | The new check "the first warrior guards the right refuge" |
 
-A decision that names these four is needed. Proposed changes, setup only:
+### Checks of this part
 
-- `ManualChoiceIsReplaced`: start with `GuardBesideStash`. Both tests passed with this setup before the last commit.
-- `ArcherDropPersists`: add a wall at -50 u, so that the archer takes the right side. **Not tried.**
+Commit `865779c5`, clean tree, Debug, Windows.
+
+| Check | Result |
+| --- | --- |
+| `basic.strict-build`, `basic.repository` | passed; `basic.repository` did not run on the commit of this summary, because a quiet time began |
+| `CampRefillTests`, `CampReservesTests`, `CampEquipmentTests`, `WarriorAllocationTests` | 10, 18, 14 and 23 passed |
+| `camp-drivers.test.cjs` | 362 passed |
+| `camp.headless.walls` | Passed twice: `b0b6f486` before the commit of the case with the same content, `f3e9dcf1` on the commit. The class runs above started while the second one was still going |
+| 37 Tier 1 classes with warriors or hostiles, after the repair and before the change of the walls case | all passed |
+| `CampaignCostTests`, long form | 41 passed |
+
+**Two of the 23 digests changed**, both in the scene with fights at dusk. With the old line all 23 equal the list of [08-23-SUMMARY.md](08-23-SUMMARY.md), so the repair is the only cause. 08-44 must compare with these:
+
+```text
+dusk-small 150 f46065761d5f517a26da28839e71b47dd13534bd727b3da89497ec31927b7651
+dusk-small 200 4a243f058edb670d83c939c0f98523ab44f7fbea516a7b1c12befb9c84e2c357
+```
+
+Not run: the other headless cases with the repaired game (`camp.headless.safety` and `camp.headless.guards` contain fights), `check.cjs --pr` and the rule classes.
+
+Open, from reading only: `CampActionPhase.Strike` also takes the nearest hostile at any distance. When somebody else kills the target of an archer in the same step, the archer may shoot one arrow at a hostile beyond 16 u. Not tested and not changed.
 
 ## Existing tests that changed
 
@@ -101,7 +181,7 @@ Only positions and setup changed.
 - **An extra commit for speed.** Every warrior searched all hostiles in each step. In Debug the camp tick of the night scene went from 3.8 to 5.8 ms; with the distance check it is 4.2 ms. The digests stayed the same.
 - **Test runs together.** Two early runs put 5 classes into one process and one put 12 into it, for 10 to 23 seconds each. The special condition allowed only one class after another. All later runs followed it.
 
-## Checks
+## Checks of the first part
 
 Debug, one class after another. Each main rule was broken once and its test failed.
 
@@ -109,8 +189,8 @@ Debug, one class after another. Each main rule was broken once and its test fail
 | --- | --- | --- |
 | `WarriorAllocationTests` | `77696812` | 21 passed, 4.1 s; slowest test E099 with 0.92 s |
 | `CampaignRootTests`, `CampRolesTests`, `CampHaulTests`, `CampSafetyTests`, `CampCoherenceTests`, `CampConvergenceTests`, `CampClearingTests`, `CampWorkerTests` | `77696812` | 158 passed |
-| `CampReservesTests`, `CampRefillTests` | `77696812` | 26 passed, 2 failed (see above) |
-| `CampEquipmentTests` | last commit | 12 passed, 2 failed (see above) |
+| `CampReservesTests`, `CampRefillTests` | `77696812` | 26 passed, 2 failed; they pass now (see above) |
+| `CampEquipmentTests` | `843ebcb2` | 12 passed, 2 failed; they pass now (see above) |
 | 20 further camp and campaign classes | `7eadc4ab` | 316 passed |
 | `CampaignCostTests`, long form with a cost file | `77696812` | 36 passed |
 | `CampaignCostTests`, short form of Tier 1 | `831f5edd` to `2eeaa2bc` | **1 of 36 failed.** This plan did not run this form. Corrected in `135518ed` |
@@ -145,7 +225,7 @@ Two older facts from the trace, the same with both rules:
 
 ## New digests of CampaignCostTests
 
-All 20 changed, because warriors now have side rows and new posts.
+This list is from the first part and is out of date; see [08-23-SUMMARY.md](08-23-SUMMARY.md) and "Checks of this part". All 20 changed, because warriors now have side rows and new posts.
 
 | Scene | Step | Digest |
 | --- | --- | --- |
