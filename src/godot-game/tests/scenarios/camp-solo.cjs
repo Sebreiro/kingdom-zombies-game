@@ -1426,9 +1426,15 @@ async function quantityStep(state, peer, control, expected, food, prices) {
     && quoteMatches(draw.input, draw, food, prices), control + ' to ' + expected, before.drawFrame);
 }
 
+// CampAudioLedger leaves out a repeat of a route within that route's cooldown of game time. Two sales 98 ms apart gave
+// one cue entry (261222-i0x window run), so a sale waits until the cooldown has passed since every earlier one. The next
+// sale is committed no earlier than the game time already shown.
+const saleSpaced = (row, proceeds, cooldown) => proceeds.every(event => elapsedOf(row) - event.At >= cooldown);
+
 async function sell(state, peer, rows, food, prices) {
+  const earlier = eventsSince(rows(), 0, 'SaleProceeds'), cooldown = routeCooldownMs(state.root, Route.proceeds);
   const quoted = await run.after(peer, draw => quoteMatches(draw.input, draw, food, prices)
-    && content(draw, 'SellButton')?.disabled === false, food + ' quoted');
+    && content(draw, 'SellButton')?.disabled === false && saleSpaced(draw.input, earlier, cooldown), food + ' quoted');
   const quantity = quoted.input.campWindow.Quantity;
   const stock = camp7.foodStock(quoted.input, food);
   await activate(state, peer, campContent + 'SellButton');
@@ -2191,7 +2197,7 @@ module.exports = {open: context => run.open(context, ['solo']), reset: run.reset
   helpers: {shot, actionRowUncovered, campHeader, sameHeader, stashLayout, clamped, hintFits, inside, emptyPoint,
     toMain, openCamp, selectTab, defenseBetween, dangerStand, repairWalking, dragPressed, dragShown, dragItem,
     requestPending, quickDenied, quickWithdraw, bagRows, fillBag, wholeDrawn, rowInView, routeCooldownMs, routeSpaced,
-    bowIntervalMs, uiPlays, allAimedAccepted, rosterTabLimit, rosterNamed, repairQuote, repairFee, tabMove, tabCycle,
+    saleSpaced, bowIntervalMs, uiPlays, allAimedAccepted, rosterTabLimit, rosterNamed, repairQuote, repairFee, tabMove, tabCycle,
     closeCamp, withdrawMoney, walkTo, walkDeadlineMs, uiSequence, openSite, structureAttack, aimedAttack, cueSpan,
     shootUntilFallen, followUntil, FollowSubunits, FollowNearSubunits,
     stepTo, restStepTo, stepAllowed, atRest, RestlessStepMs, NightLead, playsSince, playsFrom, spanCount, openLayers,
