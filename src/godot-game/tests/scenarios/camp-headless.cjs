@@ -1445,14 +1445,20 @@ async function walls(state) {
   assert.deepEqual([site(completed, wallId).Tier, site(completed, wallId).Health], [1, tier.maximumHealth]);
   const bordered = await waitCamp(state, peer, row => world(row).CampLeft === wall, 'border at the wall',
     {limitMs: 5000});
-  // The warrior: recruit and assign at the main building, then guard the completed wall.
+  // Two warriors, recruited and assigned at the main building. The post of the right refuge is nearer than the post at
+  // the wall, so the first one goes right; the second one goes to the side with fewer warriors and guards the wall.
   await closeSite(state, peer);
   await toMain(state, peer);
   await openCamp(state, peer);
+  const flank = await recruitAndJob(state, peer, 'melee-warrior');
   const warrior = await recruitAndJob(state, peer, 'melee-warrior');
   await closeCamp(state, peer);
   const guarding = await waitCamp(state, peer, row => person(row, warrior)?.Activity === 'Guarding'
     && person(row, warrior).TargetId === wallId, 'the warrior guards ' + wallId, {limitMs: 120_000});
+  // The post of a refuge is 3 u inside its edge, and a warrior stops within 3 u of its post.
+  const flanked = await waitCamp(state, peer, row => person(row, flank)?.Activity === 'Guarding'
+    && person(row, flank).TargetId === null && Math.abs(xOf(row, flank) - (refuge - 3000)) <= 3000
+    && actor(row, flank).Movement === 'idle', 'the first warrior guards the right refuge', {limitMs: 60_000});
   // The player waits east of the wall contact and within its reach for the shots and the rebuild.
   await standAt(state, peer, wall + 1500, wall + 2500, 'stand east of ' + wallId);
   const shots = await volley(state, peer, wallId, 20, allEast(wall), 'wall shots',
@@ -1517,7 +1523,8 @@ async function walls(state) {
   frames.stop();
   const evidenceRecord = {first, withdrawn, reach, build: {status: build.status, feedback: build.feedback,
     charged: build.charged}, frame: site(framed, wallId), completed: site(completed, wallId),
-  border: world(bordered).CampLeft, warrior, guarding: person(guarding, warrior), shots,
+  border: world(bordered).CampLeft, warrior, guarding: person(guarding, warrior),
+  flank: {...person(flanked, flank), X: xOf(flanked, flank)}, shots,
   destroyed: site(destroyed, wallId), fallen: {CampLeft: world(fallen).CampLeft, guard: person(fallen, warrior)},
   rebuild: {status: rebuild.status, charged: rebuild.charged, payments}, reframed: site(reframed, wallId),
   rebuilt: site(rebuilt, wallId), selector: {reach: both.campWindow.Reach, listed: listed.campWindow,
