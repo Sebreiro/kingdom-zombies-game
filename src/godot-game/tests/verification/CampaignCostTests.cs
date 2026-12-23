@@ -10,6 +10,12 @@ using KingdomZombies.Core;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Campaign;
+using KingdomZombies.Core.Campaign.Army;
+using KingdomZombies.Core.Campaign.Definitions;
+using KingdomZombies.Core.Campaign.Waves;
+using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -532,14 +538,37 @@ public sealed class CampaignCostTests
     }
 
     /// <summary>
+    /// A night step with 300 real zombies that strike and shoot, 30 warriors that fight, the archers of four towers and
+    /// 500 dead zombies with their items has the same limit.
+    /// </summary>
+    [Fact]
+    public void CampaignCost_SiegeNight_StaysFarBelowTheOldCost()
+    {
+        Cheap(name: SiegeNight);
+    }
+
+    /// <summary>
+    /// The morning after this night has the same limit: all zombies walk home, the first ones leave, people haul and a
+    /// defense wave comes out.
+    /// </summary>
+    [Fact]
+    public void CampaignCost_RetreatMorning_StaysFarBelowTheOldCost()
+    {
+        Cheap(name: RetreatMorning);
+    }
+
+    /// <summary>
     /// The measurement times 60 steps of 16 ms after 8 warm-up steps and writes the median and the worst step on
-    /// the clock, the processor time and the allocated memory of one step, and the cost of its parts. Without
-    /// <c>KZ_CAMPAIGN_COST</c> it does nothing.
+    /// the clock, the processor time and the allocated memory of one step, and the cost of its parts. The scenes with
+    /// real zombies also write one digest after the last step. Without <c>KZ_CAMPAIGN_COST</c> it does nothing.
     /// </summary>
     [Theory]
     [InlineData("night")]
     [InlineData("night-corpses")]
     [InlineData("morning")]
+    [InlineData(SiegeNight)]
+    [InlineData(RetreatMorning)]
+    [InlineData(SquadMorning)]
     public void CampaignCost_Steps_AreMeasured(string name)
     {
         if (CostFile is null)
@@ -549,13 +578,30 @@ public sealed class CampaignCostTests
 
         Scene scene = Timed(name: name);
         FoundationSession session = Build(scene: scene);
+        RunPublication start = Root(session: session);
         (double median, double worst, double processor, double megabytes) = Time(session: session, scene: scene,
                 warm: 8, count: 60);
         Report(line: FormattableString.Invariant(formattable:
                 $"COST step scene={name} median_ms={median:F2} worst_ms={worst:F2} cpu_ms={processor:F2} ")
                 + FormattableString.Invariant(formattable: $"allocated_mb={megabytes:F2}"));
+        if (Real(name: name))
+        {
+            byte[] capture = Fought(session: session, start: start, name: name);
+            Report(line: $"COST digest scene={name} step=68 sha="
+                    + Convert.ToHexStringLower(inArray: SHA256.HashData(source: capture)));
+        }
+
         Split(scene: scene, root: Root(session: session));
     }
+
+    private const string SiegeNight = "siege-night";
+    private const string RetreatMorning = "retreat-morning";
+
+    /// <summary>The morning of the retreat with one squad of eight on its way at each side.</summary>
+    private const string SquadMorning = "squad-morning";
+
+    /// <summary>The dawn after the first night.</summary>
+    private const long Dawn = 900_000;
 
     private const long Night = 600_000;
     private const long Morning = 1000;
@@ -593,8 +639,14 @@ public sealed class CampaignCostTests
     /// <summary>Gets a scene of the cost target: the largest world with steps of 16 ms.</summary>
     private static Scene Timed(string name)
     {
-        Scene scene = Digested(name: name is "morning" ? "night-corpses" : name) with { Milliseconds = 16 };
-        return name is "morning" ? scene with { Name = name, From = Morning, Walking = false } : scene;
+        bool real = Real(name: name);
+        Scene scene = Digested(name: name is "morning" || real ? "night-corpses" : name) with { Milliseconds = 16 };
+        return name is "morning" || real ? scene with
+        {
+            Name = name,
+            From = real ? name is SiegeNight ? Night + 60_000 : Dawn - 100 : Morning,
+            Walking = false,
+        } : scene;
     }
 
     /// <summary>
@@ -605,8 +657,15 @@ public sealed class CampaignCostTests
     private static void Cheap(string name)
     {
         Scene scene = Timed(name: name);
-        (double median, double worst, double processor, _) = Time(session: Build(scene: scene), scene: scene,
-                warm: 75, count: 15);
+        FoundationSession session = Build(scene: scene);
+        RunPublication start = Root(session: session);
+        (double median, double worst, double processor, _) = Time(session: session, scene: scene, warm: 75,
+                count: 15);
+        if (Real(name: name))
+        {
+            _ = Fought(session: session, start: start, name: name);
+        }
+
         TestContext.Current.TestOutputHelper?.WriteLine(message: FormattableString.Invariant(formattable:
                 $"scene={name} cpu_ms={processor:F2} median_ms={median:F2} worst_ms={worst:F2}"));
         processor.ShouldBeLessThanOrEqualTo(expected: 160d);
@@ -621,6 +680,10 @@ public sealed class CampaignCostTests
         long now = root.ElapsedMilliseconds + scene.Milliseconds;
         var interval = new CampInterval(previous: root.ElapsedMilliseconds, now: now, definitions: root.Definitions);
         RunInventory changed = root.Inventory.WithItems(items: root.Inventory.Items);
+        var frame = new CampaignFrame(moment: new CampaignMoment(previous: root, interval: new CampInterval(
+                previous: root.ElapsedMilliseconds, now: now, definitions: root.Definitions, campaign: root.Campaign),
+                campaign: root.Campaign, candidate: RunCampPolicy.Of(root: root), loot: root.Loot));
+        RunPublication acting = At(root: root, now: now);
         (string part, Action call)[] parts =
         [
             ("movement", () => Move(root: root, now: now)),
@@ -643,6 +706,12 @@ public sealed class CampaignCostTests
                 _ = fresh.CarriedBy(survivorId: "survivor-01");
                 _ = fresh.HasLoot(id: "run.corpse.1");
             }),
+            ("exit-and-rows", () => ZombieExit.Apply(frame: frame)),
+            ("queue", () => ReleaseQueue.Release(frame: frame, until: now, inclusive: true)),
+            ("choice", () => ZombieTargets.Choose(frame: frame)),
+            ("contacts", () => ContactSlots.Grant(root: root)),
+            ("strikes-and-shots", () => ZombieStrikes.Act(root: acting, interval: frame.Moment.Interval)),
+            ("settle", () => RunCampaign.Settle(moment: frame.Moment)),
         ];
         Report(line: $"COST split scene={scene.Name} " + string.Join(separator: " ", values: parts.Select(selector:
                 part => FormattableString.Invariant(formattable: $"{part.part}={Median(call: part.call):F2}"))));
@@ -663,9 +732,11 @@ public sealed class CampaignCostTests
     {
         foreach (RunSurvivor row in root.Population.Survivors.Where(predicate: row => row.Health > 0))
         {
+            (FoundationHeldIntent? intent, long generation, decimal? stopX) = ZombieMovement.Control(current: root,
+                    survivor: row);
             _ = RunLocomotion.Advance(survivor: row, definitions: root.Definitions, inventory: root.Inventory,
-                    world: root.World, intent: root.Camp.IntentFor(survivorId: row.Id), generation: 0,
-                    previous: root.ElapsedMilliseconds, current: now);
+                    world: root.World, intent: intent, generation: generation, previous: root.ElapsedMilliseconds,
+                    current: now, stopX: stopX);
         }
     }
 
@@ -716,6 +787,11 @@ public sealed class CampaignCostTests
     /// </summary>
     private static FoundationSession Build(Scene scene)
     {
+        if (Real(name: scene.Name))
+        {
+            return Siege(scene: scene);
+        }
+
         FoundationSession session = Opened();
         session.Step(elapsedMilliseconds: scene.From);
         RunPublication root = Root(session: session);
@@ -750,6 +826,302 @@ public sealed class CampaignCostTests
                 population: frame.Population, inventory: frame.Inventory, combat: root.Combat.WithHits(hits: hits),
                 loot: frame.Loot, camp: root.Camp.WithPeople(people: people)).ShouldBeTrue();
         return session;
+    }
+
+    /// <summary>Is true for the scenes whose zombies come from the spawner and follow the campaign.</summary>
+    private static bool Real(string name)
+    {
+        return name is SiegeNight or RetreatMorning or SquadMorning;
+    }
+
+    /// <summary>
+    /// Opens a camp with both inner walls and towers of each side and the siege around it: 500 dead and 294 living
+    /// zombies of the spawner in the mix and quality of the last stage. The six portals let the last six of 300 out in
+    /// the first step. The morning scenes go on over the dawn until 1 s after it. There a defense wave starts just
+    /// before the timed steps.
+    /// </summary>
+    private static FoundationSession Siege(Scene scene)
+    {
+        FoundationSession session = Opened();
+        session.Step(elapsedMilliseconds: scene.From);
+        RunPublication root = Root(session: session);
+        StageSettings stage = root.Definitions.Campaign.Progression.Stages[^1];
+        CampaignWave[] waves = [.. root.Campaign.Portals.Select(selector: (portal, index) => Wave(stage: stage,
+                source: portal.Id, trigger: index + 1, from: scene.From))];
+        DueSpawn[] due = [.. Enumerable.Range(start: 0, count: scene.Corpses + scene.Zombies - waves.Length).Select(
+                selector: index => new DueSpawn(wave: waves[index % waves.Length], index: index / waves.Length,
+                        at: scene.From))];
+        CampaignFrame spawned = ZombieSpawner.Spawn(frame: new CampaignFrame(moment: CampaignRootTests.Moment(
+                root: root, duration: 0)), due: due);
+        RunSurvivor[] zombies = [.. Placed(zombies: [.. spawned.Candidate.Population.Survivors.Where(predicate: row =>
+                row.Hostile)], corpses: scene.Corpses)];
+        RunSurvivor[] people = [.. Defenders(root: root, count: scene.Survivors)];
+        RunPopulation current = root.Population;
+        var population = new RunPopulation(survivors: [.. people.Concat(second: zombies).OrderBy(
+                keySelector: row => row.Id, comparer: StringComparer.Ordinal)], leases: current.Leases,
+                issuedBindings: current.IssuedBindings, lastControlGeneration: current.LastControlGeneration);
+        RunWorld world = root.World.WithHostiles(hostiles: [.. zombies.Where(predicate: row => row.Health > 0)
+                .Select(selector: row => new WorldHostile(id: row.Id, contact: root.World.ActorContact(
+                        survivor: row)))]).WithDefenses(defenses: [.. root.World.Defenses, .. Works(
+                                definitions: root.Definitions)]);
+        RunInventory inventory = Armed(inventory: spawned.Candidate.Inventory, definitions: root.Definitions,
+                people: people);
+        ImmutableArray<DamageHit> hits = [.. zombies.Where(predicate: row => row.Health == 0).Select(
+                selector: row => new DamageHit(sourceId: "survivor-02", targetId: row.Id, raw: 65, damage: 65,
+                        healthBefore: 65, healthAfter: 0, at: root.ElapsedMilliseconds))];
+        LootFrame frame = RunDeathAndLoot.ApplyDeaths(world: world, population: population, inventory: inventory,
+                state: root.Loot, hits: hits);
+        RunInventoryRules.IsValid(inventory: frame.Inventory, definitions: root.Definitions,
+                population: frame.Population).ShouldBeTrue();
+        RunCampaign campaign = spawned.Campaign.WithWaves(waves: scene.Name is SiegeNight ? [.. waves]
+                : [Defense(stage: stage)]).WithIssued(nextTrigger: waves.Length + 2,
+                        lastZombie: spawned.Campaign.LastZombie, lastOrder: 2);
+        session.Revisions.TryPublish(participants: root.Snapshot.Participants, world: frame.World,
+                population: frame.Population, inventory: frame.Inventory, combat: root.Combat.WithHits(hits: hits),
+                loot: frame.Loot, camp: Fortified(camp: root.Camp, survivors: scene.Survivors), campaign: scene.Name
+                        is SquadMorning ? Marching(campaign: campaign) : campaign).ShouldBeTrue();
+        if (scene.Name is not SiegeNight)
+        {
+            session.Step(elapsedMilliseconds: 100);
+            session.Step(elapsedMilliseconds: Morning);
+        }
+
+        return session;
+    }
+
+    /// <summary>Makes the regular wave of a portal that let 49 of 50 zombies out and has one left.</summary>
+    private static CampaignWave Wave(StageSettings stage, string source, int trigger, long from)
+    {
+        return new CampaignWave
+        {
+            Id = "wave.regular.1." + source,
+            Kind = WaveKind.Regular,
+            SourceId = source,
+            Trigger = trigger,
+            TriggeredAt = from - 49_000,
+            ReadyAt = from - 49_000,
+            Inputs = Inputs(stage: stage, count: 50, window: 50_000),
+            StartedAt = from - 49_000,
+            Released = 49,
+        };
+    }
+
+    /// <summary>Makes a defense wave that starts 900 ms after the dawn and lets one zombie out every 250 ms.</summary>
+    private static CampaignWave Defense(StageSettings stage)
+    {
+        return new CampaignWave
+        {
+            Id = "wave.defense.right.portal.1.1",
+            Kind = WaveKind.Defense,
+            SourceId = "right.portal.1",
+            Trigger = 7,
+            TriggeredAt = Dawn - 100,
+            ReadyAt = Dawn + 900,
+            Inputs = Inputs(stage: stage, count: 20, window: 5000),
+            StartedAt = null,
+            Released = 0,
+        };
+    }
+
+    private static WaveInputs Inputs(StageSettings stage, int count, long window)
+    {
+        return new WaveInputs
+        {
+            Stage = stage.Index,
+            Count = count,
+            WindowMs = window,
+            Weights = stage.Weights.Weights,
+            Quality = stage.Quality,
+        };
+    }
+
+    /// <summary>Gives both squads eight archers and sends them to the first portal of their side.</summary>
+    private static RunCampaign Marching(RunCampaign campaign)
+    {
+        AssaultOrder Order(SiteSide side, string name, int number, int first)
+        {
+            return new AssaultOrder
+            {
+                Id = $"assault.{name}.{number}",
+                Side = side,
+                PortalId = name + ".portal.1",
+                Phase = AssaultPhase.Outbound,
+                Members = [.. Enumerable.Range(start: 0, count: 8).Select(selector: index =>
+                        RunPopulation.SurvivorId(ordinal: first + (2 * index)))],
+                Payer = Carrier,
+                StartedAt = Dawn - 100,
+            };
+        }
+
+        return campaign.WithOrders(orders:
+        [
+            Order(side: SiteSide.Left, name: "left", number: 1, first: 16),
+            Order(side: SiteSide.Right, name: "right", number: 2, first: 17),
+        ]);
+    }
+
+    /// <summary>
+    /// Puts the dead between 2 and 140 u. Of the living, archers and spitters stand 10 u before a wall and the first
+    /// 150 others in the reach of a wall or a tower, all by turns on both sides. The rest is on its way from the
+    /// portals.
+    /// </summary>
+    private static IEnumerable<RunSurvivor> Placed(RunSurvivor[] zombies, int corpses)
+    {
+        long[] contacts = [28_050, 78_050, 68_950];
+        int near = 0;
+        int far = 0;
+        for (int index = 0; index < zombies.Length; index++)
+        {
+            RunSurvivor row = zombies[index];
+            if (index < corpses)
+            {
+                yield return row with
+                {
+                    PositionSubunitsExact = Spread(index: index, count: corpses, near: 2, far: 140),
+                    Health = 0,
+                };
+                continue;
+            }
+
+            long x = row.Role switch
+            {
+                "archer" or "spitter" => (index / 2 % 2 == 0 ? 37_000 : 87_000) + (index % 50 * 20),
+                _ when near < 150 => contacts[near++ / 2 % contacts.Length],
+                _ => Spread(index: 2 * far++, count: 300, near: 90, far: 260),
+            };
+            yield return row with
+            {
+                PositionSubunitsExact = index % 2 == 0 ? x : -x,
+                Facing = index % 2 == 0 ? -1 : 1,
+            };
+        }
+    }
+
+    /// <summary>
+    /// Lists the people: 14 melee warriors outside the first walls between the zombies, 16 archers behind these walls,
+    /// ten gatherers and hunters, and 60 without a role in the camp. The player stands at the main building.
+    /// </summary>
+    private static IEnumerable<RunSurvivor> Defenders(RunPublication root, int count)
+    {
+        foreach (RunSurvivor row in People(root: root, count: count))
+        {
+            int ordinal = int.Parse(s: row.Id.AsSpan(start: "survivor-".Length),
+                    provider: System.Globalization.CultureInfo.InvariantCulture);
+            int side = ordinal % 2 == 0 ? -1 : 1;
+            yield return ordinal switch
+            {
+                1 => row with { Role = "unassigned" },
+                <= 15 => row with { Role = "melee-warrior", PositionSubunitsExact = side * (28_000 + ordinal * 100) },
+                <= 31 => row with { Role = "warrior-archer", PositionSubunitsExact = side * (20_000 + ordinal * 50) },
+                <= 41 => row with { Role = ordinal % 3 == 0 ? "hunter" : "gatherer" },
+                _ => row with { Role = "unassigned" },
+            };
+        }
+    }
+
+    /// <summary>Gives everybody without clothes the outfit of <see cref="Outfitted"/>, and archers a bow.</summary>
+    private static RunInventory Armed(RunInventory inventory, RunDefinitions definitions, RunSurvivor[] people)
+    {
+        string[] dressed = [.. inventory.Items.Select(selector: item => item.Location).OfType<Equipment>().Select(
+                selector: place => place.SurvivorId).Distinct(comparer: StringComparer.Ordinal)];
+        RunInventory outfitted = Outfitted(inventory: inventory, definitions: definitions, owners: people.Where(
+                predicate: row => !dressed.Contains(value: row.Id, comparer: StringComparer.Ordinal)));
+        long next = outfitted.NextItemId;
+        var items = outfitted.Items.ToBuilder();
+        foreach (RunSurvivor archer in people.Where(predicate: row => row.Role is "warrior-archer"))
+        {
+            items.RemoveAll(match: item => item.Location is Equipment place && Same(left: place.SurvivorId,
+                    right: archer.Id) && place.Slot is "right-hand" or "left-hand");
+            items.Add(item: Item(definitions: definitions, id: next++, definitionId: "IT-07", quantity: 1,
+                    location: new Equipment(survivorId: archer.Id, slot: "right-hand")));
+            items.Add(item: Item(definitions: definitions, id: next++, definitionId: "IT-02", quantity: 30,
+                    location: new Equipment(survivorId: archer.Id, slot: "left-hand")));
+        }
+
+        return outfitted.WithItems(items: items.ToImmutable(), nextItemId: next);
+    }
+
+    /// <summary>Lists the first two walls and towers of each side as completed buildings.</summary>
+    private static IEnumerable<WorldDefense> Works(RunDefinitions definitions)
+    {
+        return definitions.Camp.Sites.Walls.Concat(second: definitions.Camp.Sites.Towers).Where(predicate: site =>
+                site.Ordinal <= 2).Select(selector: site => new WorldDefense(id: site.Id, contact: new WorldPoint(
+                        x: site.XSubunits, y: 0), completed: true, living: true, isWall: site.BlocksZombies,
+                        health: 2000, maximum: 2000));
+    }
+
+    /// <summary>Gives the sites of <see cref="Works"/> their third tier, with three archers on each tower.</summary>
+    private static RunCamp Fortified(RunCamp camp, int survivors)
+    {
+        CampPeopleState people = camp.People;
+        CampStructure[] structures = [.. camp.Sites.Structures.Select(selector: row =>
+        {
+            bool built = row.Kind is SiteKind.Wall or SiteKind.Tower && row.Id[^1] is '1' or '2';
+            return built ? new CampStructure(id: row.Id, kind: row.Kind, side: row.Side, x: row.X, completedTier: 3,
+                    lastCompletedTier: 3, order: null) : row;
+        })];
+        return camp.WithSites(sites: new CampSitesState(structures: [.. structures])).WithPeople(
+                people: new CampPeopleState(nextRecruitOrdinal: Math.Max(val1: people.NextRecruitOrdinal,
+                        val2: survivors + 1), activities: people.Activities, intents: people.Intents,
+                        reservations: people.Reservations, jobChanges: people.JobChanges));
+    }
+
+    /// <summary>
+    /// Checks that a scene with real zombies did what its name says, and that its last publication restores. Gives the
+    /// bytes of that publication.
+    /// </summary>
+    private static byte[] Fought(FoundationSession session, RunPublication start, string name)
+    {
+        RunPublication root = Root(session: session);
+        byte[] capture = session.CaptureRunSnapshot();
+        FoundationSession restored = Opened();
+        restored.TryRestoreRunSnapshot(data: capture, error: out string? error).ShouldBeTrue(customMessage: error);
+        restored.CaptureRunSnapshot().ShouldBe(expected: capture);
+        root.Campaign.Portals.ShouldAllBe(elementPredicate: portal => portal.DestroyedAt == null);
+        int living = root.Population.Survivors.Count(predicate: row => row.Hostile && row.Health > 0);
+        int left = start.Campaign.Zombies.Length + (int)(root.Campaign.LastZombie - start.Campaign.LastZombie)
+                - root.Campaign.Zombies.Length;
+        int hurt = root.Population.Survivors.Count(predicate: row => !row.Hostile
+                && row.Health < root.Definitions.MaximumHealth);
+        int hauling = root.Camp.People.Activities.Count(predicate: row => row.Kind == CampActivityKind.Hauling);
+        int shots = root.Combat.Arrows.Count(predicate: row => row.Hostile);
+        decimal broken = start.World.Defenses.Sum(selector: row => row.Health) - root.World.Defenses.Sum(
+                selector: row => row.Health);
+        Report(line: FormattableString.Invariant(formattable: $"COST fight scene={name} living={living} left={left} ")
+                + FormattableString.Invariant(formattable: $"dead={root.Loot.Deaths.Count} hurt={hurt} shots={shots} ")
+                + FormattableString.Invariant(formattable: $"broken={broken} hauling={hauling} ")
+                + FormattableString.Invariant(formattable: $"attackers={root.Camp.Guards.Attackers.Length} ")
+                + FormattableString.Invariant(formattable: $"arrows={root.Combat.LastArrowId} ")
+                + FormattableString.Invariant(formattable: $"items={root.Inventory.Items.Length}"));
+        living.ShouldBeGreaterThan(expected: 270);
+        if (name is SiegeNight)
+        {
+            root.Camp.Guards.Attackers.ShouldNotBeEmpty(customMessage: "nobody struck a tower");
+            (shots, hurt).ShouldSatisfyAllConditions(conditions:
+            [
+                pair => pair.shots.ShouldBeGreaterThan(expected: 0), pair => pair.hurt.ShouldBeGreaterThan(expected: 0),
+            ]);
+            root.Loot.Deaths.Count.ShouldBeGreaterThan(expected: start.Loot.Deaths.Count);
+            left.ShouldBe(expected: 0);
+        }
+        else
+        {
+            left.ShouldBeGreaterThan(expected: 0);
+            hauling.ShouldBeGreaterThan(expected: 0);
+            root.Campaign.Waves.ShouldHaveSingleItem().Released.ShouldBeGreaterThan(expected: 0);
+            root.Campaign.Orders.Length.ShouldBe(expected: name is SquadMorning ? 2 : 0);
+        }
+
+        return capture;
+    }
+
+    /// <summary>Gives the same root at a later instant, for the parts that act at the end of a step.</summary>
+    private static RunPublication At(RunPublication root, long now)
+    {
+        return new RunPublication(snapshot: root.Snapshot, world: root.World, elapsedMilliseconds: now,
+                definitions: root.Definitions, population: root.Population, inventory: root.Inventory,
+                combat: root.Combat, loot: root.Loot, succession: root.Succession, camp: root.Camp,
+                campaign: root.Campaign);
     }
 
     /// <summary>Spreads rows evenly between two distances from the main building, by turns on both sides.</summary>
