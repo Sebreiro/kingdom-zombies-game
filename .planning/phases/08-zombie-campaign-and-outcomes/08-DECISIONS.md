@@ -289,3 +289,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** raise the limit of the restore check; lower the limit of the loader
 - **Chosen:** The loader accepts at most 1,000, the same constant as the restore check, with a test. A run with more could not keep its speed anyway.
 - **Follow-up:** 08-15
+
+## U-37: The sound test of a spit that hits a survivor changes
+- **Step:** execute (plan correction)
+- **Kind:** verification
+- **Question or problem:** `CharacterSoundTests.Spit_AtASurvivor_LeavesTheMouthAndSplashes` of #36 expects the splash at the moment of the strike, because a spit had no flight then. With this phase a spit flies and lands later (R06, AC-15). U-24 does not list this test.
+- **Options:** keep the splash at the strike; let the test follow the flight
+- **Chosen:** The test follows the flight and stays exact: the release 48 to 66 ms after the strike, the splash in the frame of the impact and the cry right after it, each once.
+- **Follow-up:** 08-32

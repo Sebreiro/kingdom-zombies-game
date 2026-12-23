@@ -17,14 +17,14 @@ Sources, strongest first:
 
 1. [08-SPEC.md](08-SPEC.md): R14–R21 with AC-35 to AC-53. It is locked and wins over everything else.
 2. [08-CONTEXT.md](08-CONTEXT.md): creator decisions D-08 to D-12.
-3. [08-DECISIONS.md](08-DECISIONS.md): U-02, U-03, U-04, U-07, U-10, U-12, U-15, U-17 and U-18.
+3. [08-DECISIONS.md](08-DECISIONS.md): U-02, U-03, U-04, U-07, U-10, U-12, U-15, U-17, U-18 and U-34.
 4. [Game specification §§3.4 and 13](../../../specs/0.1/initial-spec.md) and the [asset plan](../../../specs/0.1/assets-and-resources.md).
 
 This contract extends the delivered Phase 6 and Phase 7 interface ([07-UI-SPEC.md](../07-camp-economy-and-development/07-UI-SPEC.md)). Where an older contract and the delivered code differ, the code governs.
 
 Not in this phase: saving, loading, late join and the complete settings and text catalog (Phase 9); four-player window runs (Phase 11).
 
-Draft pull request #36 is not part of this branch. It adds an in-run menu on Escape, bow draw and character sounds. This contract calls it "#36" and gives the rule before and after it lands. Nothing of #36 is built here (U-03).
+Pull request #36 is merged into this branch. It added an in-run menu on Escape, a bag that takes 0.55 s to open, the bow draw, the held attack and the character sounds. This contract calls it "#36". Its menu keeps its own look and texts; the rules here say how it works together with the campaign screens (U-34).
 
 **Never shown.** No notice, banner, sound, countdown or marker announces retaliation, portal defenders or a coming wave. A destroyed portal gives no message. The open, warning and spawning looks of a portal are never drawn.
 
@@ -139,7 +139,7 @@ Every string below is a row in [en.json](../../../src/godot-game/game/content/te
 | Empty state | Map with nothing explored: a dark strip with the legend and "Only explored places are shown. Zombies never appear on the map." Rally with no target: "Send squad · {price} money" with "No known portal on this side." beside it |
 | Loading state | **Loading the map…** |
 | Error state | **Map unavailable. Close it and press M to try again.** Rally rejection: **Squad not sent: {reason}. No money was spent.** |
-| Destructive confirmation | This phase adds none. Send is a priced direct action, like every purchase of Phase 7. Recall is free. Main menu on the victory card uses the existing leave path (UA-13) |
+| Destructive confirmation | This phase adds none. Send is a priced direct action, like every purchase of Phase 7. Recall is free. Main menu on the victory card opens the leave question of the in-run menu (UA-13) |
 
 ### Clock, hint and HUD
 
@@ -149,8 +149,7 @@ Every string below is a row in [en.json](../../../src/godot-game/game/content/te
 | `camp.clock.night` | Day {day} · Night · Stage {stage} | Changed |
 | `campaign.clock.night-close` | Day {day} · Night is close · Stage {stage} | New, last 30 s of daylight |
 | `campaign.hud.close-map-first` | Close the map first (M). | Tooltip and description of the disabled **Open inventory** |
-| in code | Move: A / D or arrows. M: Map. Esc: Main menu. | Solo and guest. Replaces the delivered line (UA-7) |
-| in code | Move: A / D or arrows. M: Map. Esc: End session and return to main menu. | Host. After #36 all roles read "… M: Map. Esc: Menu." |
+| in code | Move: A / D or arrows. M: Map. Esc: Menu. | One line for every role. Replaces the delivered line (UA-7) |
 
 ### Map
 
@@ -253,7 +252,7 @@ Warriors at a wall or at the main refuge keep the delivered "Guarding {post}".
 | **Rally prompt** | (320, 544, 640, 96); with a message (320, 520, 640, 120) | z 15 | new |
 | Action row | (24, 648, 1232, 48) | HUD | delivered |
 | **Minimap strip** | (24, 700, 1232, 16) | HUD | new |
-| In-run menu | full screen | z 57 | #36 |
+| In-run menu | full screen | z 57 | delivered (#36) |
 | Damage tint | 14 px screen edges | z 58 | delivered |
 | **Defeat screen** | full screen, card (344, 204, 592, up to 312) | z 59 | new |
 
@@ -275,7 +274,7 @@ Two things can lie under the victory card:
 - **Name labels.** Players less than 6 u apart get their labels raised by 28 px each. The first raised label (y 360) can reach 16 px into the LAN card, higher ones more. The players themselves stay free, and the maps show them.
 - **Bag windows** of the inventory. The player can place them there, and then their title row or close button may be covered. Escape still closes the last opened window, and closing the card frees the place. A guest cannot close the card, so a guest uses Escape.
 
-Godot sends the mouse to the control that comes last in the tree, whatever its z is. The victory card and the defeat screen must therefore be later children than every panel. The #36 menu moves itself to the front when it opens, so it stays above the card.
+Godot sends the mouse to the control that comes last in the tree, whatever its z is. The victory card and the defeat screen must therefore be later children than every panel. The in-run menu moves itself to the front in every frame while it is open, so it stays above the card.
 
 ### Visual anchors
 
@@ -339,7 +338,8 @@ Input:
 | M in play | Opens the map |
 | M, Escape or **Close map** | Closes the map. Escape does nothing else in that press |
 | E, I, 1–4, movement, jump, attack | Consumed. The world, zombies and other players go on |
-| M while inventory, camp window, site panel or #36 menu is open | Nothing. One panel at a time |
+| M while inventory, camp window, site panel or in-run menu is open | Nothing. One panel at a time |
+| M while the bag opens (0.55 s) | Ends the opening and opens the map. The inventory does not follow |
 | M in a text field | Goes to the field |
 | **Open inventory** in the action row | Disabled, with "Close the map first (M)." |
 | Held keys at open and close | Cleared. A key works again after a new press |
@@ -357,9 +357,9 @@ Focus: **Close map** gets focus on opening and is the only stop, so Tab stays on
 - The stage is the number of the campaign data: 0 to 4 today, higher when the data has more stages.
 - A longer text wraps. The plate grows by 24 px per line, and the hint moves down by the same amount.
 - Spectators see the clock. The defeat screen shows its own day.
-- The hint keeps its four lines. The new controls line plus the longest delivered second line measures four lines in every role, before and after #36.
+- The hint keeps its four lines. The new controls line plus the longest delivered second line measures four lines in every role.
 - When a rally is the E target, the hint names no site. The prompt says what E does.
-- Before #36, the hint leaves out its "Esc:" part while only the victory card is open, because Escape does nothing then.
+- The hint keeps "Esc: Menu." while only the victory card is open, because Escape opens the in-run menu then.
 
 ### Sky and backdrop (UA-8)
 
@@ -486,8 +486,8 @@ A `Surface` at (424, 160, 432, 192), with 16 px padding and 400 px of text width
 - **Dragging from a panel.** A release over the card cancels the drag, and the item stays where it was. While the pointer is over the card, no cell or slot is marked as a target. A bag window that is being moved stays at its last place. This needs an explicit check, because the inventory reads the release before the card does and would drop into the covered cell.
 - While the pointer is over the card, the aim cross is hidden and the normal pointer shows, also with a bow.
 - **Above a panel.** The open panel stays open and keeps its input and focus. The card covers part of its content but not its tabs or the panel's own Close button. A bag window can lie under it (see the bands above). On the map it covers the centre, so a guest may see the camp only on the strip until the host continues.
-- **Escape.** With a panel or the map open, Escape belongs to that panel. With only the card open, Escape does nothing before #36 and opens the in-run menu after it. It never closes the card and never leaves the run.
-- **Main menu.** Solo ends the run. Host ends the session. Guest leaves alone. Before #36 it acts at once, like Escape today. After #36 it opens that menu's leave question.
+- **Escape.** With a panel or the map open, Escape belongs to that panel. With only the card open, Escape opens the in-run menu. The card stays under it and is there again when the menu closes. Escape never closes the card and never leaves the run by itself.
+- **Main menu.** Solo ends the run. Host ends the session. Guest leaves alone. The button opens the leave question of the in-run menu. "Keep playing" and Escape there go back to the card, not to the first page of the menu.
 - With longer text the card grows downward and may widen to 560 px, centred on x 640. For a spectator it keeps its left edge at x 512, widens to the right, and starts 8 px below the roster when it gets under it. Buttons that no longer fit side by side stack.
 - If the hint is taller than normal, the card starts 8 px below it.
 
@@ -505,7 +505,8 @@ Order from the top: title (40), gap 8, day (24), one line per cause (24 each), g
 
 - Both causes show when both are true in the same resolved moment, main building first.
 - The day is the day of the defeat. A victory in the same moment is never mentioned, because it was not awarded.
-- The screen closes the inventory, camp window, site panel, map, #36 menu, victory card, prompt and spectator card. "Waiting for a survivor" never shows after a defeat.
+- The screen closes the inventory, camp window, site panel, map, in-run menu, victory card, prompt and spectator card. "Waiting for a survivor" never shows after a defeat.
+- The in-run menu closes also when it shows its sound page or its leave question (U-34). It cannot be opened again; the buttons of the screen are the only way on. **Main menu** on the defeat screen asks nothing.
 - It takes all input. Escape, E, I, M and 1–4 do nothing. The last state stays behind it and no later message brings play back.
 - Buttons accept input 500 ms after the screen appears, and only from a new press. Attack clicks or a held Enter cannot press them. They are drawn disabled until then.
 - Focus starts on the first button after the 500 ms. Tab, arrow keys and Shift+Tab move between the buttons and wrap. Enter and Space press.
@@ -518,11 +519,11 @@ Order from the top: title (40), gap 8, day (24), one line per cause (24 each), g
 
 | Open | Escape | M | E, I, 1–4, movement, attack |
 | --- | --- | --- | --- |
-| Nothing | Delivered rule; in-run menu after #36 | Opens the map | Play |
-| Victory card only | Nothing; in-run menu after #36 | Opens the map | Play, outside the card |
+| Nothing | Opens the in-run menu | Opens the map | Play |
+| Victory card only | Opens the in-run menu | Opens the map | Play, outside the card |
 | Map, with or without the card | Closes the map | Closes the map | Consumed |
 | Panel, with or without the card | That panel's step | Consumed | That panel's rules |
-| In-run menu (#36) | Its own step | Consumed | Consumed |
+| In-run menu, with or without the card | Its own step | Consumed | Consumed |
 | Defeat | Nothing | Nothing | Nothing |
 
 ### Spectators
@@ -584,7 +585,7 @@ There is no caption system in this phase. Every sound has something visible, so 
 | Defeat | Defeat screen |
 | Nightfall and dawn (delivered) | Clock text and sky |
 
-Never played: retaliation, assault, recall, portal open, portal spawn and portal loop. Zombie voices belong to #36.
+Never played: retaliation, assault, recall, portal open, portal spawn and portal loop. Zombie voices, the spit release and the bloater burst are sounds of #36. So is the impact sound for a blow that meets a wall, a building or a portal (U-35); its picture is the blow itself.
 
 ## UI Considerations
 
@@ -700,13 +701,13 @@ Made on 2026-12-22 in an unattended run. The creator has not answered them.
 | UA-4 | M does nothing while another panel is open; spectators may open the map, which hides their card | One panel at a time is the delivered rule, and a spectator still helps the team |
 | UA-5 | Maps show no squads, camp survivors, or unfinished or destroyed defenses | The specification names camp, portals, defenses and teammates; more would crowd the strip |
 | UA-6 | The clock shows the stage number of the data (0 to 4 today) and "Night is close" with "!" for 30 s | Same number as in the balance tables, and the delivered warning without its countdown |
-| UA-7 | A shorter controls line with "M: Map", still in code | The longer line would need five lines for a host; #36 changes the same line and Phase 9 owns the full catalog |
+| UA-7 | A shorter controls line with "M: Map", still in code | The hint has room for four lines; Phase 9 owns the full catalog |
 | UA-8 | Arc path of sun and moon, a sun drawn in code, labels not darkened | Left to right as decided, clear of the HUD at the top, and no sun picture exists |
 | UA-9 | Prompt at (320, 544, 640, 96), 24 px higher with a message, without buttons | Close to the player, on empty ground, never under the mouse in a fight |
 | UA-10 | "Ready" includes unarmed warriors; one reason at a time in a fixed order, beside the price; "Portal 1 (left)" with numbers counting outward from the camp | Matches the fill-in rule; the player gets one next step; the numbers follow the order in which players meet the portals |
 | UA-11 | E: main building, then the nearest of rally and site, then the nearby target. A press sends only the shown command, and a changed offer waits 1 s | Extends the delivered order; the prompt always names what E does, and nobody recalls a paid squad by accident |
 | UA-12 | Victory card at (424, 160, 432, 192), mouse only; at x 512 for spectators; a drag released on it is cancelled | Leaves tabs, panel Close buttons, notices and the spectator card free; focus would block movement; no item drops into a hidden cell |
-| UA-13 | Main menu on the victory card asks nothing before #36 and uses its question afterwards | D-12 keeps the existing leave behavior |
+| UA-13 | Main menu on the victory card uses the leave question of the in-run menu | One way out of a running game, and one wrong click ends nothing |
 | UA-14 | Full defeat screen with a 500 ms input guard and its own texts; `outcome.defeat` stays for Phase 9 | A fight ends with clicks in progress; the old text offers loading |
 | UA-15 | A guest whose host leaves after a defeat reads the result in the menu | Otherwise the guest never learns why the run ended |
 | UA-16 | Portal damage has two looks and a short flash, no bar or number | The authored steps are enough, and a bar would be a new combat display |
