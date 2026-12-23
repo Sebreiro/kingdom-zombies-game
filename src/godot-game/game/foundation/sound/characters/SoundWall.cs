@@ -10,7 +10,7 @@ internal sealed record SoundWall
     internal required double X { get; init; }
 
     /// <summary>Gets the distance from the middle to an outer face in subunits.</summary>
-    internal required double Reach { get; init; }
+    internal required double HalfWidth { get; init; }
 
     internal required string Surface { get; init; }
 

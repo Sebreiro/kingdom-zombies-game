@@ -45,10 +45,10 @@ internal sealed class SoundTerrain
         ImmutableArray<SoundWall>.Builder walls = ImmutableArray.CreateBuilder<SoundWall>();
         foreach (JsonElement site in Rows(world: world, name: "Sites"))
         {
-            if (Site(row: site) is { } found)
+            if (Site(row: site) is ({ } wall, double step))
             {
-                walls.Add(item: found);
-                patches.Add(item: (found.X - found.Reach, found.X + found.Reach, found.Surface));
+                walls.Add(item: wall);
+                patches.Add(item: (wall.X - step, wall.X + step, wall.Surface));
             }
         }
 
@@ -90,11 +90,16 @@ internal sealed class SoundTerrain
     private const double PortalReach = 3_000;
     private const double MainReach = 4_000;
     private const double DefenseReach = 900;
+
+    /// <summary>Half of the collision box of a wall and of a tower (<c>content/config/map-sites.json</c>).</summary>
+    private const double WallHalfWidth = 2_000;
+    private const double TowerHalfWidth = 1_000;
     private const int MetalTier = 3;
 
     private readonly ImmutableArray<(double From, double To, string Surface)> _patches;
 
-    private static SoundWall? Site(JsonElement row)
+    /// <summary>Gets a structure that stands, and how far from its middle a foot steps on it.</summary>
+    private static (SoundWall Wall, double Step)? Site(JsonElement row)
     {
         string kind = row.GetProperty(propertyName: "Kind").GetString() ?? "";
         int tier = row.GetProperty(propertyName: "Tier").GetInt32();
@@ -105,15 +110,15 @@ internal sealed class SoundTerrain
             return null;
         }
 
-        return new SoundWall
+        return (new SoundWall
         {
             Id = row.GetProperty(propertyName: "Id").GetString() ?? "",
             X = row.GetProperty(propertyName: "X").GetDouble(),
-            Reach = main ? MainReach : DefenseReach,
+            HalfWidth = main ? MainReach : kind is "Wall" ? WallHalfWidth : TowerHalfWidth,
             Surface = tier >= MetalTier && !main ? Metal : Wood,
             Health = row.TryGetProperty(propertyName: "Health", value: out JsonElement health)
                     && health.ValueKind is JsonValueKind.Number ? health.GetDouble() : 0,
-        };
+        }, main ? MainReach : DefenseReach);
     }
 
     private static IEnumerable<JsonElement> Rows(JsonElement world, string name)

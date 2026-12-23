@@ -108,23 +108,23 @@ public sealed class CharacterSoundTests
     /// also when the structure falls by it and when the news of the loss comes a little before or after the strike.
     /// </summary>
     [Theory]
-    [InlineData(1, "hit.wall.wood", 0, 180)]
-    [InlineData(3, "hit.wall.metal", 0, 180)]
-    [InlineData(1, "hit.wall.wood", 0, 0)]
-    [InlineData(1, "hit.wall.wood", -100, 180)]
-    [InlineData(3, "hit.wall.metal", 100, 180)]
-    public void Blow_OnAWall_SoundsLikeItsMaterial(int tier, string cue, int strikeAfter, int health)
+    [InlineData(1, "hit.wall.wood", 0, 180, 1_500)]
+    [InlineData(3, "hit.wall.metal", 0, 180, 3_600)]
+    [InlineData(1, "hit.wall.wood", 0, 0, -3_600)]
+    [InlineData(1, "hit.wall.wood", -100, 180, 3_100)]
+    [InlineData(3, "hit.wall.metal", 100, 180, 1_500)]
+    public void Blow_OnAWall_SoundsLikeItsMaterial(int tier, string cue, int strikeAfter, int health, double x)
     {
-        SoundStage stage = AtTheWall(tier: tier);
+        SoundStage stage = AtTheWall(tier: tier, x: x);
         double start = stage.Elapsed + 1 + strikeAfter;
         if (strikeAfter <= 0)
         {
-            Swing(stage: stage, start: start);
+            Swing(stage: stage, start: start, x: x);
         }
 
         stage.Terrain = Walls(tier: tier, health: health);
         _ = stage.Play(milliseconds: Math.Max(val1: 0, val2: strikeAfter));
-        Swing(stage: stage, start: start);
+        Swing(stage: stage, start: start, x: x);
         _ = stage.Play(milliseconds: 600);
         stage.Heard.Count(predicate: heard => string.Equals(a: heard.Play.Cue, b: cue,
                 comparisonType: StringComparison.Ordinal)).ShouldBe(expected: 1);
@@ -141,7 +141,7 @@ public sealed class CharacterSoundTests
     [InlineData(220, true, false, 1_500)]
     [InlineData(180, false, false, 1_500)]
     [InlineData(180, true, true, 1_500)]
-    [InlineData(180, true, false, 4_000)]
+    [InlineData(180, true, false, 4_500)]
     public void Wall_WithoutABlow_StaysSilent(int health, bool strikes, bool wounds, double x)
     {
         SoundStage stage = AtTheWall(tier: 1, x: x);
@@ -160,6 +160,43 @@ public sealed class CharacterSoundTests
         _ = stage.Play(milliseconds: 600);
         stage.Take().ShouldNotContain(elementPredicate: cue => cue.StartsWith(value: "hit.wall",
                 comparisonType: StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A strike that met a survivor stays with it: a wall that loses health right after is silent, also when another
+    /// zombie has wounded the same survivor in between.
+    /// </summary>
+    [Fact]
+    public void Wall_AfterAWoundThatAnotherHides_StaysSilent()
+    {
+        SoundStage stage = AtTheWall(tier: 1);
+        double start = stage.Elapsed + 1;
+        Swing(stage: stage, start: start);
+        stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, flinchAt: start);
+        _ = stage.Play(milliseconds: 100);
+        stage.Actors["far"] = SoundStage.Person(id: "far", x: -5_000, hostile: true, body: "CH-02",
+                strikeAt: stage.Elapsed + 1);
+        stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, flinchAt: stage.Elapsed + 1);
+        _ = stage.Play(milliseconds: 100);
+        stage.Terrain = Walls(tier: 1, health: 180);
+        _ = stage.Play(milliseconds: 600);
+        stage.Take().ShouldNotContain(elementPredicate: cue => cue.StartsWith(value: "hit.wall",
+                comparisonType: StringComparison.Ordinal));
+    }
+
+    /// <summary>One strike sounds once, also on a guest that hears of two losses around it.</summary>
+    [Fact]
+    public void Blow_BetweenTwoLosses_SoundsOnce()
+    {
+        SoundStage stage = AtTheWall(tier: 1);
+        stage.Terrain = Walls(tier: 1, health: 180);
+        _ = stage.Play(milliseconds: 100);
+        Swing(stage: stage, start: stage.Elapsed + 1);
+        _ = stage.Play(milliseconds: 330);
+        stage.Terrain = Walls(tier: 1, health: 160);
+        _ = stage.Play(milliseconds: 600);
+        stage.Take().Count(predicate: cue => string.Equals(a: cue, b: "hit.wall.wood",
+                comparisonType: StringComparison.Ordinal)).ShouldBe(expected: 1);
     }
 
     /// <summary>Two weapons strike in one motion, right then left; one weapon strikes with its own hand.</summary>
