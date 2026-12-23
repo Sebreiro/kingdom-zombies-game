@@ -5,6 +5,8 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Campaign.Surfaces;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Inventory.FoundationInventoryInteraction;
@@ -233,19 +235,32 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
             return Escape();
         }
 
+        Vector2 pointer = input is InputEventMouse mouse ? mouse.Position : _root.GetViewport().GetMousePosition();
+        (bool hold, bool outside) = OutcomePointer.Decide(covered: OutcomeCard.Covers(root: _root, point: pointer),
+                release: input is InputEventMouseButton, bag: PaneBags.Moving.HasValue);
+        pointer = outside ? OutcomeCard.Nowhere : pointer;
         if (input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.R } && _model.Rotate())
         {
-            PanePointer.PaintPreview(point: _root.GetViewport().GetMousePosition());
+            PanePointer.PaintPreview(point: pointer);
+            PanePointer.PaintSlots(item: outside ? null : _model.Drag?.Item);
             return true;
         }
-        if (input is InputEventMouseMotion motion)
+        if (input is InputEventMouseMotion)
         {
-            PanePointer.PointerMove(point: motion.Position);
+            if (!hold)
+            {
+                PanePointer.PointerMove(point: pointer);
+            }
+            if (outside)
+            {
+                PanePointer.PaintSlots(item: null);
+            }
+
             return _model.Drag is not null || PaneBags.Moving.HasValue;
         }
-        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } release)
+        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
         {
-            return PanePointer.PointerRelease(point: release.Position);
+            return PanePointer.PointerRelease(point: pointer);
         }
 
         return false;

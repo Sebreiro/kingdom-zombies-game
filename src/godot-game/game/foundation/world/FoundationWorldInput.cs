@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Campaign.Surfaces;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
@@ -220,7 +221,8 @@ internal sealed class FoundationWorldInput : IDisposable
         bool armed = _input.Gameplay && actor is not null && FoundationEquipmentProjection.HasBow(subject: actor);
         (double x, double y)? aim = armed && Aim() is { } point ? ((double)point.x, (double)point.y) : null;
         Draw = LocalDraw.Read(actor: actor, elapsed: frame?.Elapsed ?? 0, pointer: aim);
-        _crosshair?.Show(visible: aim.HasValue, draw: Draw, frame: frame);
+        _crosshair?.Show(visible: aim.HasValue && !OutcomeCard.Covers(root: _root,
+                point: _root.GetViewport().GetMousePosition()), draw: Draw, frame: frame);
         return aim;
     }
 

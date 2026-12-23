@@ -26,8 +26,22 @@ internal sealed class OutcomeCard : IDisposable
         _rows = new OutcomeRows(context: context, press: Press);
     }
 
+    /// <summary>A point outside every cell and slot. The inventory uses it for the mouse over the card.</summary>
+    internal static Vector2 Nowhere => new(x: -4096, y: -4096);
+
     /// <summary>Gets the shown outcome, for the card and for the defeat screen.</summary>
     internal OutcomeReport Report { get; private set; } = new();
+
+    /// <summary>
+    /// Gets whether the shown card covers a point of the window. The readers of the raw mouse ask it; they know only
+    /// the scene root, so the name of the node is the link.
+    /// </summary>
+    internal static bool Covers(Control root, Vector2 point)
+    {
+        return root.GetNodeOrNull<Control>(path: "OutcomeCard") is { Visible: true } card && OutcomePointer.Covers(
+                card: new InventoryModelRect(x: (int)card.Position.X, y: (int)card.Position.Y, width: (int)card.Size.X,
+                        height: (int)card.Size.Y), x: point.X, y: point.Y);
+    }
 
     /// <summary>Shows the card while the published outcome asks for it, over every panel and below the defeat screen.
     /// </summary>

@@ -4,6 +4,7 @@ using System.IO;
 using Godot;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Automation;
+using KingdomZombies.Foundation.Campaign.Surfaces;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
@@ -86,7 +87,7 @@ public sealed partial class FoundationRoot : Control
         _scene.Refresh(popup: popup);
         if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left } mouse)
         {
-            _input.Mouse(pressed: mouse.Pressed);
+            _input.Mouse(pressed: mouse.Pressed && !OutcomeCard.Covers(root: this, point: mouse.Position));
             return;
         }
         if (handled || popup || @event is not InputEventKey key)

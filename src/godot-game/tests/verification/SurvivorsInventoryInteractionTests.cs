@@ -281,6 +281,17 @@ public sealed class SurvivorsInventoryInteractionTests
                 .ShouldNotBeNull().CanWrite.ShouldBeFalse();
     }
 
+    internal static InventoryModelItem Read(FoundationSession session, long id, long? grid = null)
+    {
+        (_, ImmutableArray<(string scope, long generation, long token, JsonElement header,
+                ImmutableArray<JsonElement> rows)> views) = session.ReadRunViews(identity: Identity(session: session),
+                        ownGrid: grid)
+                        ?? throw new InvalidOperationException(message: "WORKSPACE");
+        JsonElement row = views.Single(predicate: view => view.scope is "own").rows.Single(
+                predicate: item => item.GetProperty(propertyName: "Id").GetInt64() == id);
+        return InventoryReadback.ReadItem(row: row);
+    }
+
     private static (string session, string binding, string player) Identity(FoundationSession session)
     {
         return (session.Snapshot.SessionId, "local", "host");
@@ -293,17 +304,6 @@ public sealed class SurvivorsInventoryInteractionTests
         return new InventoryModelItemPress(sequence: 1, item: 25, external: external, right: right, ctrlFlag: ctrlFlag,
                 ctrlHeld: ctrlHeld, shiftFlag: false, shiftHeld: shiftHeld, drawnToken: 4, externalToken: externalToken,
                 pending: pending, externalPending: false, externalKind: externalKind);
-    }
-
-    private static InventoryModelItem Read(FoundationSession session, long id, long? grid = null)
-    {
-        (_, ImmutableArray<(string scope, long generation, long token, JsonElement header,
-                ImmutableArray<JsonElement> rows)> views) = session.ReadRunViews(identity: Identity(session: session),
-                        ownGrid: grid)
-                        ?? throw new InvalidOperationException(message: "WORKSPACE");
-        JsonElement row = views.Single(predicate: view => view.scope is "own").rows.Single(
-                predicate: item => item.GetProperty(propertyName: "Id").GetInt64() == id);
-        return InventoryReadback.ReadItem(row: row);
     }
 
     private static (InventoryItem bag, InventoryItem food) WithFood(FoundationSession session)

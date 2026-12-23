@@ -1,11 +1,16 @@
 using System;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
+using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.World;
 using Shouldly;
 using Xunit;
 
@@ -111,12 +116,218 @@ public sealed class OutcomeCardTests
         (none.Card, none.Screen, none.Day, none.MayContinue).ShouldBe(expected: (false, false, null, false));
     }
 
+    /// <summary>With the usual texts the card has the rectangle of the contract for each role.</summary>
+    [Fact]
+    public void Layout_EachRole_MeetsTheContractRectangle()
+    {
+        (int lines, int buttons, bool spectator, InventoryModelRect frame)[] roles =
+        [
+            (3, 2, false, new InventoryModelRect(x: 424, y: 160, width: 432, height: 192)),
+            (4, 2, false, new InventoryModelRect(x: 424, y: 160, width: 432, height: 216)),
+            (4, 1, false, new InventoryModelRect(x: 424, y: 160, width: 432, height: 216)),
+            (4, 2, true, new InventoryModelRect(x: 512, y: 160, width: 416, height: 216)),
+            (4, 1, true, new InventoryModelRect(x: 512, y: 160, width: 416, height: 216)),
+        ];
+        foreach ((int lines, int buttons, bool spectator, InventoryModelRect frame) in roles)
+        {
+            OutcomeLayout card = Card(widths: [.. _widths.Take(count: lines)], lines: [.. _lines.Take(count: lines)],
+                    buttons: [.. Enumerable.Repeat(element: 104.0, count: buttons)], spectator: spectator);
+            card.Frame.ShouldBe(expected: frame);
+            card.Tops.ShouldBe(expected: [.. _tops.Take(count: lines)]);
+            int half = spectator ? 184 : 192;
+            card.Buttons.ShouldBe(expected: [.. Enumerable.Range(start: 0, count: buttons).Select(selector: index =>
+                    new InventoryModelRect(x: 16 + (index * (half + 16)), y: frame.Height - 64, width: half,
+                            height: 48))]);
+        }
+    }
+
+    /// <summary>
+    /// Longer texts first widen the card, around the middle or for a spectator to the right, and then make it higher.
+    /// Buttons that do not fit side by side stack. A higher hint or a roster over the card moves it down.
+    /// </summary>
+    [Fact]
+    public void Layout_LongText_GrowsAndStacks()
+    {
+        ImmutableArray<double> widths = [190, 440.5, 460, 330];
+        Card(widths: widths, lines: _lines, buttons: [104, 104], spectator: false).Frame.ShouldBe(
+                expected: new InventoryModelRect(x: 404, y: 160, width: 473, height: 216));
+        ImmutableArray<double> buttons = [390, 410];
+        OutcomeLayout wide = Card(widths: [500, 900, 1300, 1000], lines: [1, 2, 3, 2], buttons: buttons,
+                spectator: false);
+        wide.Frame.ShouldBe(expected: new InventoryModelRect(x: 360, y: 160, width: 560, height: 352));
+        wide.Tops.ShouldBe(expected: [16, 48, 96, 168]);
+        wide.Buttons.ShouldBe(expected: [new InventoryModelRect(x: 16, y: 224, width: 528, height: 48),
+            new InventoryModelRect(x: 16, y: 288, width: 528, height: 48)]);
+        OutcomeLayout watched = Card(widths: [500, 900, 1300, 1000], lines: [2, 2, 3, 2], buttons: buttons,
+                spectator: true);
+        watched.Frame.ShouldBe(expected: new InventoryModelRect(x: 512, y: 160, width: 560, height: 384));
+        Card(widths: _widths, lines: _lines, buttons: [193, 104], spectator: false).Frame.Width.ShouldBe(expected: 434);
+        OutcomeLayout.CardTop(right: 856, hint: 133, notice: null, roster: null).ShouldBe(expected: 160);
+        OutcomeLayout.CardTop(right: 856, hint: 157, notice: null, roster: null).ShouldBe(expected: 165);
+        OutcomeLayout.CardTop(right: 1072, hint: null, notice: null, roster: (932, 172)).ShouldBe(expected: 180);
+        OutcomeLayout.CardTop(right: 928, hint: null, notice: null, roster: (932, 172)).ShouldBe(expected: 160);
+    }
+
+    /// <summary>While the notice of a transferred control shows, the card starts 8 px below it and then goes back.
+    /// </summary>
+    [Fact]
+    public void Layout_TransferNotice_StaysReadable()
+    {
+        OutcomeLayout.CardTop(right: 856, hint: 133, notice: 183, roster: null).ShouldBe(expected: 191);
+        OutcomeLayout.CardTop(right: 856, hint: 133, notice: null, roster: null).ShouldBe(expected: 160);
+        OutcomeLayout.CardTop(right: 856, hint: 157, notice: 207, roster: null).ShouldBe(expected: 215);
+        OutcomeLayout.CardTop(right: 856, hint: null, notice: 183, roster: null).ShouldBe(expected: 191);
+    }
+
+    /// <summary>E149: each pixel at the edge of the card has one owner, and a hidden card has none.</summary>
+    [Fact]
+    public void Phase08_E149_CardEdge_BelongsToOneOwner()
+    {
+        InventoryModelRect card = Card(widths: [.. _widths.Take(count: 3)], lines: [.. _lines.Take(count: 3)],
+                buttons: [104, 104], spectator: false).Frame;
+        (double x, double y, bool covered)[] points =
+        [
+            (424, 160, true), (855, 351, true), (855.9, 351.9, true), (640, 250, true),
+            (423, 160, false), (424, 159, false), (856, 160, false), (424, 352, false), (423.9, 200, false),
+        ];
+        foreach ((double x, double y, bool covered) in points)
+        {
+            OutcomePointer.Covers(card: card, x: x, y: y).ShouldBe(expected: covered, customMessage: x + "," + y);
+        }
+
+        OutcomePointer.Covers(card: default, x: 0, y: 0).ShouldBeFalse(customMessage: "no card");
+    }
+
+    /// <summary>
+    /// Over the card a moved bag window holds its place, nothing is marked and a release has no target. The real drag
+    /// ends without a request and leaves the item alone.
+    /// </summary>
+    [Fact]
+    public void Pointer_DragOverTheCard_KeepsTheItem()
+    {
+        (bool covered, bool release, bool bag, bool hold, bool outside)[] cases =
+        [
+            (false, false, false, false, false), (false, false, true, false, false), (false, true, false, false, false),
+            (false, true, true, false, false), (true, false, false, false, true), (true, false, true, true, false),
+            (true, true, false, false, true), (true, true, true, false, true),
+        ];
+        foreach ((bool covered, bool release, bool bag, bool hold, bool outside) in cases)
+        {
+            OutcomePointer.Decide(covered: covered, release: release, bag: bag).ShouldBe(expected: (hold, outside),
+                    customMessage: covered + " " + release + " " + bag);
+        }
+
+        (FoundationSession session, FoundationInventoryInteraction inventory) = Dragging();
+        RunInventory before = session.Inventory;
+        inventory.Release(placement: new InventoryModelPlacement(reason: "Outside")).ShouldBeNull();
+        inventory.Drag.ShouldBeNull();
+        session.Inventory.ShouldBeSameAs(expected: before);
+    }
+
+    /// <summary>
+    /// E151: a victory, an open panel, a drag and the refusal of a squad come in one frame. The card shows, and the
+    /// panel, the drag and the message of the rally stay as they are.
+    /// </summary>
+    [Fact]
+    public void Phase08_E151_VictoryDuringADrag_ChangesNothingElse()
+    {
+        (_, FoundationInventoryInteraction inventory) = Dragging();
+        InventoryModelPreview drag = inventory.Drag.ShouldNotBeNull();
+        var panels = new Panels { CapturesWorld = true };
+        var workspace = new CampaignWorkspace(panels: panels, interrupt: () => { });
+        var prompt = new RallyPrompt(copy: _english);
+        workspace.Observe(frame: Solo(world: _open));
+        prompt.Observe(offer: _offer, control: 7, now: 0);
+        prompt.Track(terms: prompt.Press(now: 0).ShouldNotBeNull(), receipt: (5, "Pending"), now: 0);
+
+        CampaignViewFrame frame = Solo(world: _won) with { Now = 16, PanelOpen = true };
+        workspace.Observe(frame: frame);
+        prompt.Observe(offer: _offer, control: 7, now: 16);
+        prompt.Resolve(feedback: (5, "InsufficientMoney", false), now: 16);
+        OutcomeState.Of(frame: frame, copy: _english).Card.ShouldBeTrue();
+        (workspace.CardShown, workspace.Covers, workspace.MapOpen, panels.CapturesWorld).ShouldBe(
+                expected: (true, false, false, true));
+        workspace.PanelsConnected(canDrive: true, waitingForHost: false).ShouldBeTrue();
+        inventory.Drag.ShouldBeSameAs(expected: drag);
+        inventory.Open.ShouldBeTrue();
+        RallyView rally = prompt.Show(now: 16).ShouldNotBeNull();
+        rally.Refused.ShouldBeTrue();
+        rally.Message.ShouldNotBeNull().ShouldStartWith(expected: "Squad not sent: ");
+    }
+
+    /// <summary>
+    /// A press on the card gives no attack and no draw, also when the pointer leaves the card with the button down. A
+    /// press beside the card belongs to the world until its release, also while the pointer crosses the card.
+    /// </summary>
+    [Fact]
+    public void Press_OnTheCard_NeverFights()
+    {
+        foreach (string weapon in new[] { "IT-07", "IT-03" })
+        {
+            var input = new FoundationInput();
+            var attack = new FoundationAttackInput();
+            Press(input: input, x: 500, y: 200);
+            input.TakeClick(world: true).ShouldBeFalse(customMessage: weapon);
+            for (int frame = 0; frame < 30; frame++)
+            {
+                attack.Hold(held: input.MouseHeld, aim: (frame, 0), actor: Fighter(weapon: weapon),
+                        elapsed: frame * 16, now: frame * 16).ShouldBeNull(customMessage: weapon);
+            }
+
+            input.Mouse(pressed: false);
+            attack.Hold(held: input.MouseHeld, aim: (1, 2), actor: Fighter(weapon: weapon), elapsed: 500, now: 500)
+                    .ShouldBeNull(customMessage: weapon);
+            Press(input: input, x: 900, y: 200);
+            input.TakeClick(world: true).ShouldBeTrue(customMessage: weapon);
+            input.MouseHeld.ShouldBeTrue(customMessage: weapon);
+        }
+
+        var blade = new FoundationAttackInput();
+        blade.Press(aim: (1, 2), actor: Fighter(weapon: "IT-03"), now: 0).kind.ShouldBe(expected: "attack");
+        blade.Hold(held: true, aim: (3, 4), actor: Fighter(weapon: "IT-03", strike: (0, 600)), elapsed: 100, now: 100)
+                .ShouldBeNull();
+        blade.Hold(held: true, aim: (3, 4), actor: Fighter(weapon: "IT-03"), elapsed: 600, now: 600)
+                .ShouldBe(expected: ("attack", (3, 4)));
+        var bow = new FoundationAttackInput();
+        bow.Press(aim: (1, 2), actor: Fighter(weapon: "IT-07"), now: 0).kind.ShouldBe(expected: "draw");
+        bow.Hold(held: false, aim: (3, 4), actor: Fighter(weapon: "IT-07"), elapsed: 600, now: 600)
+                .ShouldBe(expected: ("attack", (3, 4)));
+    }
+
     private const string Warning = "Victory recorded. Living zombies can still threaten the camp.";
 
     /// <summary>The packaged English texts, read once for all tests.</summary>
     private static readonly FoundationCampCopy _english = FoundationCampCopy.Parse(catalog: File.ReadAllBytes(
             path: Path.Combine(path1: ProofProtocol.Root, path2: "src/godot-game/game/content/text/en.json")),
             catalogId: "TXT-01");
+
+    /// <summary>The widths of the usual card texts and their lines: title, day, warning and note.</summary>
+    private static readonly ImmutableArray<double> _widths = [82, 262, 454, 356];
+    private static readonly ImmutableArray<int> _lines = [1, 1, 2, 1];
+    private static readonly ImmutableArray<int> _tops = [16, 48, 72, 120];
+
+    private static readonly CampaignWorld _open = new() { Exists = true };
+
+    /// <summary>A squad that can leave now for 25 money.</summary>
+    private static readonly RallyOfferView _offer = new()
+    {
+        Row = new RallyRow
+        {
+            Id = "left.rally",
+            Side = "Left",
+            X = -9000,
+            Stationed = 8,
+            Ready = 8,
+            Needed = 8,
+            Melee = 8,
+            Next = "left.portal.1",
+            State = "None",
+        },
+        Price = 25,
+        Send = "Accepted",
+        Recall = "SquadReturning",
+        Money = 25,
+    };
 
     /// <summary>A run that was won on day 9 and goes on.</summary>
     private static readonly CampaignWorld _won = World(outcome: new OutcomeRow
@@ -135,6 +346,42 @@ public sealed class OutcomeCardTests
             Defeated = outcome.DefeatAt is not null,
             VictoryShown = outcome is { VictoryAt: not null, Dismissed: false, DefeatAt: null },
         };
+    }
+
+    /// <summary>Lays the card out as the view does, without anything above it.</summary>
+    private static OutcomeLayout Card(ImmutableArray<double> widths, ImmutableArray<int> lines,
+            ImmutableArray<double> buttons, bool spectator)
+    {
+        int width = OutcomeLayout.CardWidth(texts: widths, buttons: buttons, spectator: spectator);
+        return OutcomeLayout.Card(lines: lines, buttons: buttons, width: width, top: OutcomeLayout.CardTop(right: 0,
+                hint: 133, notice: null, roster: null), spectator: spectator);
+    }
+
+    /// <summary>Starts to drag an equipped knife in the open inventory of a real run.</summary>
+    private static (FoundationSession session, FoundationInventoryInteraction inventory) Dragging()
+    {
+        FoundationSession session = SurvivorsMeleeTests.Start();
+        InventoryItem knife = SurvivorsMeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
+        var inventory = new FoundationInventoryInteraction();
+        inventory.Show(external: false);
+        inventory.Begin(item: SurvivorsInventoryInteractionTests.Read(session: session, id: knife.Id), external: false,
+                token: 0, split: false).ShouldBeTrue();
+        return (session, inventory);
+    }
+
+    /// <summary>Presses the button at a point as the scene root does while the solo card shows.</summary>
+    private static void Press(FoundationInput input, double x, double y)
+    {
+        input.Mouse(pressed: !OutcomePointer.Covers(card: new InventoryModelRect(x: 424, y: 160, width: 432,
+                height: 192), x: x, y: y));
+    }
+
+    private static EquipmentProjectionSubject Fighter(string weapon, (double start, double end)? strike = null)
+    {
+        return new EquipmentProjectionSubject(id: "survivor-01", body: "CH-01", at: (0, 0), facing: 1,
+                layers: [new EquipmentProjectionLayer(slot: "left", item: weapon, broken: false)], crowned: false,
+                hostile: false, movement: "idle", strikeAt: strike?.start, strikeUntil: strike?.end,
+                arrowReady: weapon is "IT-07");
     }
 
     private static CampaignViewFrame Solo(CampaignWorld world)
@@ -201,5 +448,16 @@ public sealed class OutcomeCardTests
                 .ShouldNotBeNull();
         return OutcomeState.Of(frame: Solo(world: CampaignWorld.Read(readback: new FoundationRunReadback(
                 roster: roster, world: world, views: [], feedback: null), binding: "local")), copy: _english);
+    }
+
+    /// <summary>Stands in for the inventory: it only says whether it is open.</summary>
+    private sealed class Panels : IInputWorkspace
+    {
+        public bool CapturesWorld { get; internal init; }
+
+        public bool Handle(InputWorkspaceCommand command)
+        {
+            return CapturesWorld;
+        }
     }
 }
