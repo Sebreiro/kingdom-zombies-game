@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
@@ -280,10 +281,21 @@ internal sealed class FoundationCampWorld : IDisposable
                 provider: CultureInfo.InvariantCulture));
     }
 
-    /// <summary>Draws a standing portal's authored back and front, or the final frame of its destroying clip.</summary>
+    /// <summary>
+    /// Draws a standing portal's authored back and front, or the final frame of its destroying clip. While that clip
+    /// plays, the campaign view draws the portal alone.
+    /// </summary>
     private void ProjectPortal(JsonElement row, Art art, Scene scene)
     {
         _gateway.RequireThread();
+        if (PortalStage.Of(health: row.GetProperty(propertyName: "Health").GetDecimal(),
+                maximum: row.GetProperty(propertyName: "Maximum").GetDecimal(),
+                destroyedAt: row.GetProperty(propertyName: "DestroyedAt") is { ValueKind: JsonValueKind.Number } time
+                        ? time.GetInt64() : null, elapsed: scene.Elapsed) is { Stage: "Destroying" })
+        {
+            return;
+        }
+
         string id = row.GetProperty(propertyName: "Id").GetString() ?? "";
         CampPortalArt portal = art.Portal(row: row);
         string name = NodeName(prefix: "Portal", id: id);

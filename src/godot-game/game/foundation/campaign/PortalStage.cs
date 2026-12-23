@@ -13,21 +13,33 @@ internal static class PortalStage
     /// <summary>How long the loop of a living portal takes.</summary>
     internal const long LoopMilliseconds = 2000;
 
+    /// <summary>How long a destroyed portal breaks down until it is a ruin.</summary>
+    internal const long DestructionMilliseconds = 7571;
+
     /// <summary>How many pieces of debris a badly damaged portal has.</summary>
     internal const int MostDebris = 13;
 
     /// <summary>Gets the names of the clips that may be drawn.</summary>
-    internal static ImmutableArray<string> Clips { get; } = [Idle];
+    internal static ImmutableArray<string> Clips { get; } = [Idle, Destruction];
 
     /// <summary>
     /// Gets the look, or null for a maximum of 0 or below. <paramref name="elapsed"/> is the time of the public world,
-    /// not the one of the drawn characters. A product with a share below 1 cannot overflow, whatever a host sends.
+    /// not the one of the drawn characters. A time of destruction wins over every health. A product with a share below
+    /// 1 cannot overflow, whatever a host sends.
     /// </summary>
     internal static PortalLook? Of(decimal health, decimal maximum, long? destroyedAt, long elapsed)
     {
         if (maximum <= 0)
         {
             return null;
+        }
+
+        if (destroyedAt is { } since)
+        {
+            long age = Math.Max(val1: 0, val2: elapsed - since);
+            return age < DestructionMilliseconds
+                    ? new PortalLook { Stage = "Destroying", Clip = Destruction, Seconds = age / 1000.0 }
+                    : new PortalLook { Stage = "Ruin" };
         }
 
         var living = new PortalLook
@@ -67,6 +79,16 @@ internal static class PortalStage
         return picture;
     }
 
+    /// <summary>
+    /// Gets how far all pictures of a clip move, so that the last one stands on the ground. The packed places count
+    /// from a point below the ground. The last picture of the destruction is the ruin and also moves to the middle of
+    /// the portal, because the clip is as wide as its beam. A loop keeps its place beside the middle.
+    /// </summary>
+    internal static (double x, double y) Foot((double x, double y) last, (double width, double height) size, bool loop)
+    {
+        return (loop ? 0 : -last.x - (size.width / 2), -last.y - size.height);
+    }
+
     /// <summary>Gets a public number as an exact one. A number that is far too large must not stop a frame.</summary>
     internal static decimal Amount(double value)
     {
@@ -74,6 +96,7 @@ internal static class PortalStage
     }
 
     private const string Idle = "portal_idle";
+    private const string Destruction = "portal_permanent_destroy";
     private const decimal DamagedShare = 0.75m;
     private const decimal BadlyDamagedShare = 0.40m;
     private const long FlickerMilliseconds = 600;

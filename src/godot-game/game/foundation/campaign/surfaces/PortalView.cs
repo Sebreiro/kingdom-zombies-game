@@ -11,8 +11,8 @@ using KingdomZombies.Foundation.Hud;
 namespace KingdomZombies.Foundation.Campaign.Surfaces;
 
 /// <summary>
-/// Draws what changes at a portal: its loop and its debris. The standing rocks and the ruin belong to the camp layer,
-/// which asks the same <see cref="PortalStage"/>. This view shows no text and no number.
+/// Draws what changes at a portal: its loop, its debris and its destruction. The standing rocks and the
+/// ruin belong to the camp layer, which asks the same <see cref="PortalStage"/>. This view shows no text and no number.
 /// </summary>
 internal sealed class PortalView : IDisposable
 {
@@ -90,7 +90,7 @@ internal sealed class PortalView : IDisposable
     /// <summary>The loop lies between the authored back (1) and front (5) and behind every character.</summary>
     private const int LoopZ = 2;
 
-    /// <summary>The debris lies over the loop and still behind the front.</summary>
+    /// <summary>The debris and the destruction lie over the loop and still behind the front.</summary>
     private const int DebrisZ = 3;
 
     private readonly SurfaceContext _context;
@@ -101,7 +101,7 @@ internal sealed class PortalView : IDisposable
 
     /// <summary>
     /// Loads one clip. Every step has the same picture in all layers that have pictures, so the first layer is enough.
-    /// The packed places count from a point below the ground, so the whole clip moves down until it stands on it.
+    /// <see cref="PortalStage.Foot"/> says how far the whole clip moves.
     /// </summary>
     private PortalClip Clip(string name)
     {
@@ -116,7 +116,10 @@ internal sealed class PortalView : IDisposable
         ImmutableArray<Vector2> places = [.. sprites.Select(selector: sprite => _context.Art.Place(
                 pack: CampaignArt.Effects, key: sprite) ?? throw new InvalidDataException(
                         message: "CAMPAIGN_PORTAL_CLIP " + sprite))];
-        var foot = new Vector2(x: 0, y: -places[^1].Y - pictures[^1].GetHeight());
+        (double x, double y) = PortalStage.Foot(last: (places[^1].X, places[^1].Y),
+                size: (pictures[^1].GetWidth(), pictures[^1].GetHeight()),
+                loop: clip.GetProperty(propertyName: "loop").GetBoolean());
+        var foot = new Vector2(x: (float)x, y: (float)y);
         return new PortalClip
         {
             Times = [.. keys.Select(selector: key => key.GetProperty(propertyName: "time").GetDouble())],
@@ -192,7 +195,6 @@ internal sealed class PortalView : IDisposable
         var root = new Node2D { Name = id.Replace(oldChar: '.', newChar: '_') };
         Sprite2D moving = Sprite(place: Vector2.Zero);
         moving.Name = "Moving";
-        moving.ZIndex = LoopZ;
         root.AddChild(node: moving);
         var debris = new Node2D { Name = "Debris", ZIndex = DebrisZ };
         ImmutableArray<AtlasTexture> pieces = _debris.GetValueOrDefault(key: id, defaultValue: []);
@@ -239,6 +241,7 @@ internal sealed class PortalView : IDisposable
             float light = (float)brightness;
             nodes.Moving.Texture = clip.Pictures[index: picture];
             nodes.Moving.Position = clip.Places[index: picture] * FoundationSpectator.AuthoredArtScale;
+            nodes.Moving.ZIndex = look.Stage is "Destroying" ? DebrisZ : LoopZ;
             nodes.Moving.Modulate = new Color(r: light, g: light, b: light);
         }
 
