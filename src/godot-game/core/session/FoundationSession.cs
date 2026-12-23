@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using System.Threading;
 using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Campaign.Outcome;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -154,6 +155,14 @@ public sealed class FoundationSession
     public void Advance(FoundationMovementCommand command, long elapsedMilliseconds)
     {
         Revisions.Advance(command: command, elapsedMilliseconds: elapsedMilliseconds);
+    }
+
+    /// <summary>
+    /// Closes the shared victory card when the host's binding asks. It is true only when this call closed the card.
+    /// </summary>
+    public bool DismissVictory(string bindingId)
+    {
+        return VictoryDismissal.Submit(session: this, bindingId: bindingId);
     }
 
     /// <summary>Closes acceptance before transport and native scene teardown.</summary>

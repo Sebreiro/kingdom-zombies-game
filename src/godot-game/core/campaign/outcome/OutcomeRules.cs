@@ -33,6 +33,15 @@ internal static class OutcomeRules
                 NoSurvivors = deserted,
             };
         }
+        else if (outcome.VictoryAt is null
+                && frame.Campaign.Portals.All(predicate: portal => portal.DestroyedAt is not null))
+        {
+            outcome = outcome with
+            {
+                VictoryAt = frame.Moment.Interval.Now,
+                VictoryDay = candidate.Camp.Clock.Day,
+            };
+        }
 
         return frame.WithCampaign(campaign: frame.Campaign.WithOutcome(outcome: outcome));
     }
