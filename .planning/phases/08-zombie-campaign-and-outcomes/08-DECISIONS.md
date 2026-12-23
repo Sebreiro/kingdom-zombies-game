@@ -337,3 +337,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** recruit two warriors in the case and use the one of the left side, with all checks kept; leave the case red
 - **Chosen:** Open, together with U-40, because it is the same kind of change to an older test. The recommendation is the first option.
 - **Follow-up:** the creator's answer
+
+## U-43: Tests that this phase wrote itself may follow a later rule of this phase
+- **Step:** execute (08-17)
+- **Kind:** verification
+- **Question or problem:** Plans of this phase write tests before all rules exist, and a later plan can make their setup outdated. Now `PortalBarrierTests.Phase08_E011_NoPortalNoBarrier` (08-14) fails: one survivor destroys one portal each second, and since 08-17 the retaliation reaches this survivor at the third portal. U-41 was the same case. One entry for each such test stops the work without a gain.
+- **Options:** one entry for each test; one rule for all tests that were created on this branch
+- **Chosen:** One rule. A plan may change a test that was created on this branch by this phase when the new rule of the specification makes its setup outdated. The test keeps every check and stays exact, the change is in its own commit, and the summary of the plan names the test, the reason and the change. The review of the whole phase (08-40) looks at each of them. For `Phase08_E011_NoPortalNoBarrier` a different survivor strikes each portal. Tests that exist on `dev` are not covered: they still need their own entry.
+- **Follow-up:** 08-40 checks the list
