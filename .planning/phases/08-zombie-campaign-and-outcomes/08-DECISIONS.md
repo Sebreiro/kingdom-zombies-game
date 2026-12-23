@@ -313,3 +313,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** go on in the planned order and merge later; do the core plans first and the client plans after both pull requests are in `dev`; wait
 - **Chosen:** Core plans first: 08-11, 08-12, 08-15, 08-16, then 08-14 and the other core plans up to 08-23. 08-14 runs before 08-13; its two small client changes meet no open pull request. 08-13 starts when #40 is in `dev`, or when nothing else is left. The part "wall and building" of U-35 is left to #40, and 08-32 adds only the portal, with the way #40 uses.
 - **Follow-up:** merge `dev` when #38 and #40 land; correct 08-32
+
+## U-40: Four older tests whose setup does not fit the new guard posts (open)
+- **Step:** execute (08-11)
+- **Kind:** verification
+- **Question or problem:** R14 moves the post of a guard from the camp center to the wall or refuge of its side and lets it answer at 15 u. Four existing tests put a guard at the old post, and no entry names them: `CampRefillTests.UpkeepAct_DefendingArcher_FallsBackAndPileIsAdopted`, `CampReservesTests.Phase07_E080_MealsRefillsAndDropsCommitOnce`, `CampEquipmentTests.Equipment_ManualChoice_CreatesNoLock` and `CampEquipmentTests.Phase07_E074_PlayerLeaseAndManualChangesConverge`. They are red. A trace showed no bug in the game.
+- **Options:** change only the setup of the two shared helpers (`ArcherDropPersists`: a wall far out on the left, so that the archer takes the right side; `ManualChoiceIsReplaced`: the stash beside the new post) and keep every check; leave the tests red
+- **Chosen:** Open. The permission check of the session blocked the change of `CampRefillTests.cs`, so the creator decides. The recommendation is the first option. Until then the four tests stay red, and so does the hosted check.
+- **Follow-up:** the creator's answer; it must be settled before the pull request can be ready
