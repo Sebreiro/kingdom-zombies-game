@@ -6,19 +6,28 @@ using KingdomZombies.Foundation.Inventory;
 namespace KingdomZombies.Foundation.Campaign;
 
 /// <summary>
-/// Places the victory card from the measured texts. The card grows downward with more lines and may get wider for long
-/// texts. All places except <see cref="Frame"/> count from the upper left corner of the frame.
+/// Places the victory card and the defeat screen from their measured texts. The card grows downward with more lines and
+/// may get wider for long texts; the surface of the defeat keeps its width and its middle. All places except
+/// <see cref="Frame"/> count from the upper left corner of the frame.
 /// </summary>
 internal sealed record OutcomeLayout
 {
-    /// <summary>The height of one line of text and of the title of the card.</summary>
+    /// <summary>The height of one line of text below the title.</summary>
     internal const int TextLine = 24;
-    internal const int CardTitle = 32;
 
     /// <summary>The space between the edge of the card and its texts.</summary>
     internal const int CardPadding = 16;
 
+    /// <summary>The width of the texts and the buttons on the defeat screen.</summary>
+    internal const int DefeatInner = DefeatWidth - (2 * DefeatPadding);
+
     internal required InventoryModelRect Frame { get; init; }
+
+    /// <summary>Gets the left edge of the texts.</summary>
+    internal required int Left { get; init; }
+
+    /// <summary>Gets the height of one line of the title.</summary>
+    internal required int TitleLine { get; init; }
 
     /// <summary>Gets the top of each text, the title first and the note last.</summary>
     internal required ImmutableArray<int> Tops { get; init; }
@@ -64,9 +73,11 @@ internal sealed record OutcomeLayout
         }
 
         ImmutableArray<InventoryModelRect> row = Row(needs: buttons, left: CardPadding, top: next + BlockGap,
-                width: width - (2 * CardPadding));
+                width: width - (2 * CardPadding), wide: false);
         return new OutcomeLayout
         {
+            Left = CardPadding,
+            TitleLine = CardTitle,
             Frame = new InventoryModelRect(x: spectator ? SpectatorLeft : Middle - (width / 2), y: top, width: width,
                     height: row[^1].Y + ButtonHeight + CardPadding),
             Tops = tops.MoveToImmutable(),
@@ -74,6 +85,40 @@ internal sealed record OutcomeLayout
         };
     }
 
+    /// <summary>
+    /// Places the defeat for the line counts of its texts: the title, the day, the given number of causes, and what
+    /// follows them. A small gap stands below the title and below the causes.
+    /// </summary>
+    internal static OutcomeLayout Defeat(ImmutableArray<int> lines, int causes, ImmutableArray<double> buttons)
+    {
+        ImmutableArray<int>.Builder tops = ImmutableArray.CreateBuilder<int>(initialCapacity: lines.Length);
+        int next = DefeatPadding;
+        for (int index = 0; index < lines.Length; index++)
+        {
+            next += index == 1 || index == causes + 2 ? BlockGap : 0;
+            tops.Add(item: next);
+            next += lines[index: index] * (index == 0 ? DefeatTitle : TextLine);
+        }
+
+        ImmutableArray<InventoryModelRect> row = Row(needs: buttons, left: DefeatPadding, top: next + ButtonGap,
+                width: DefeatInner, wide: true);
+        int height = row[^1].Y + ButtonHeight + DefeatPadding;
+        return new OutcomeLayout
+        {
+            Left = DefeatPadding,
+            TitleLine = DefeatTitle,
+            Frame = new InventoryModelRect(x: Middle - (DefeatWidth / 2), y: (ScreenHeight - height) / 2,
+                    width: DefeatWidth, height: height),
+            Tops = tops.MoveToImmutable(),
+            Buttons = row,
+        };
+    }
+
+    private const int CardTitle = 32;
+    private const int DefeatTitle = 40;
+    private const int DefeatWidth = 592;
+    private const int DefeatPadding = 24;
+    private const int ScreenHeight = 720;
     private const int PlayerWidth = 432;
     private const int SpectatorWidth = 416;
     private const int WidestCard = 560;
@@ -89,13 +134,14 @@ internal sealed record OutcomeLayout
     private const int ButtonGap = 16;
 
     /// <summary>
-    /// Places the buttons side by side at half the width each, also a single one. If one of them needs more, they
-    /// stack at the full width.
+    /// Places the buttons side by side at half the width each. If one of them needs more, they stack at the full width.
+    /// With <paramref name="wide"/> a single button has the full width too.
     /// </summary>
-    private static ImmutableArray<InventoryModelRect> Row(ImmutableArray<double> needs, int left, int top, int width)
+    private static ImmutableArray<InventoryModelRect> Row(ImmutableArray<double> needs, int left, int top, int width,
+            bool wide)
     {
         int half = (width - ButtonGap) / 2;
-        bool beside = needs.All(predicate: need => need <= half);
+        bool beside = needs.All(predicate: need => need <= half) && !(wide && needs.Length == 1);
         return [.. needs.Select(selector: (_, index) => beside
                 ? new InventoryModelRect(x: left + (index * (half + ButtonGap)), y: top, width: half,
                         height: ButtonHeight)

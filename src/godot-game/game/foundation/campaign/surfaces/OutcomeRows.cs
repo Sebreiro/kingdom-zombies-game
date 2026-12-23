@@ -88,15 +88,15 @@ internal sealed class OutcomeRows
     /// <summary>
     /// Puts the texts and the buttons to their places, moved by an offset. The box of each text holds all its lines.
     /// </summary>
-    internal void Place(OutcomeLayout places, ImmutableArray<int> lines, int titleLine, Vector2I offset, int left)
+    internal void Place(OutcomeLayout places, ImmutableArray<int> lines, Vector2I offset)
     {
         _context.Gateway.RequireThread();
         for (int index = 0; index < _texts.Count; index++)
         {
             Label label = _texts[index: index];
-            label.Position = offset + new Vector2(x: left, y: places.Tops[index: index]);
+            label.Position = offset + new Vector2(x: places.Left, y: places.Tops[index: index]);
             label.Size = new Vector2(x: label.Size.X, y: lines[index: index]
-                    * (index == 0 ? titleLine : OutcomeLayout.TextLine));
+                    * (index == 0 ? places.TitleLine : OutcomeLayout.TextLine));
         }
 
         foreach ((Button button, InventoryModelRect at) in _buttons.Zip(second: places.Buttons))

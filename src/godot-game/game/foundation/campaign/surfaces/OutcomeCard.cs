@@ -100,7 +100,7 @@ internal sealed class OutcomeCard : IDisposable
     private readonly OutcomeRows _rows;
     private FoundationInventoryArt? _art;
     private Panel? _surface;
-    private OutcomeView? _drawn;
+    private OutcomeView _drawn = new();
     private bool _spectator;
 
     private Panel Build()
@@ -125,8 +125,7 @@ internal sealed class OutcomeCard : IDisposable
         var places = OutcomeLayout.Card(lines: lines, buttons: buttons, width: width, top: 0, spectator: _spectator);
         _rows.Layout.Put(control: panel, frame: places.Frame);
         panel.GetNode<Control>(path: "PanelBacking").Size = panel.Size;
-        _rows.Place(places: places, lines: lines, titleLine: OutcomeLayout.CardTitle, offset: Vector2I.Zero,
-                left: OutcomeLayout.CardPadding);
+        _rows.Place(places: places, lines: lines, offset: Vector2I.Zero);
         foreach (Button button in _rows.Buttons)
         {
             button.FocusMode = Control.FocusModeEnum.None;
@@ -160,7 +159,7 @@ internal sealed class OutcomeCard : IDisposable
         }
         else
         {
-            _context.Workspace.Ask(request: CampaignRequest.MainMenu);
+            _context.Workspace.Ask(request: OutcomeState.Request(view: _drawn, button: button, open: true));
         }
     }
 }

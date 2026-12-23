@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+using System.Linq;
 using KingdomZombies.Foundation.Camp;
 
 namespace KingdomZombies.Foundation.Campaign;
@@ -8,10 +10,44 @@ namespace KingdomZombies.Foundation.Campaign;
 /// </summary>
 internal static class OutcomeState
 {
+    /// <summary>
+    /// Gets the view of a frame. A defeat takes the place of the card, also when both are recorded. A frame without an
+    /// end of the run gives an empty view.
+    /// </summary>
     internal static OutcomeView Of(CampaignViewFrame frame, FoundationCampCopy copy)
     {
-        return frame.World is { VictoryShown: true, Outcome: { } victory }
-                ? Victory(outcome: victory, frame: frame, copy: copy) : new OutcomeView();
+        return frame.World switch
+        {
+            { Defeated: true, Outcome: { } defeat } => Defeat(outcome: defeat, frame: frame, copy: copy),
+            { VictoryShown: true, Outcome: { } victory } => Victory(outcome: victory, frame: frame, copy: copy),
+            _ => new OutcomeView(),
+        };
+    }
+
+    /// <summary>
+    /// Follows the wait of the defeat screen. This client keeps the time at which it first saw the defeat; its buttons
+    /// open 500 ms later. In the frame that opens them the first one gets the focus. A later world starts no new wait;
+    /// only an empty start value does.
+    /// </summary>
+    internal static (long? seen, bool open, bool focus) Guard((long? seen, bool open) before, bool screen, long now)
+    {
+        long? seen = before.seen ?? (screen ? now : null);
+        bool open = before.open || now - seen >= GuardTime;
+        return (seen, open, open && !before.open);
+    }
+
+    /// <summary>
+    /// Gets what a press asks the scene root for. A button that the view does not have, a closed guard and Continue,
+    /// which goes to the host instead, ask for nothing.
+    /// </summary>
+    internal static CampaignRequest Request(OutcomeView view, OutcomeButton button, bool open)
+    {
+        return !open || !view.Buttons.Contains(item: button) ? CampaignRequest.None : button switch
+        {
+            OutcomeButton.MainMenu => CampaignRequest.MainMenu,
+            OutcomeButton.NewRun => CampaignRequest.NewRun,
+            _ => CampaignRequest.None,
+        };
     }
 
     /// <summary>Gets the text ID of a button.</summary>
@@ -22,6 +58,38 @@ internal static class OutcomeState
             OutcomeButton.Continue => "outcome.continue",
             OutcomeButton.NewRun => "outcome.new",
             _ => "outcome.main-menu",
+        };
+    }
+
+    /// <summary>How long the buttons of the defeat screen wait.</summary>
+    private const long GuardTime = 500;
+
+    /// <summary>The screen names each true cause and an earlier victory. A guest cannot start a new run.</summary>
+    private static OutcomeView Defeat(OutcomeRow outcome, CampaignViewFrame frame, FoundationCampCopy copy)
+    {
+        (bool real, string name, string text)[] causes =
+        [
+            .. new[]
+            {
+                (real: outcome.MainDestroyed, name: "MainDestroyed", text: "campaign.defeat.main"),
+                (real: outcome.NoSurvivors, name: "NoSurvivors", text: "campaign.defeat.survivors"),
+            }.Where(predicate: cause => cause.real),
+        ];
+        ImmutableArray<string> earlier = outcome.VictoryAt is null ? [] : [Dated(copy: copy,
+                id: "campaign.defeat.earlier-victory", day: outcome.VictoryDay)];
+        ImmutableArray<string> next = frame.Hosting ? [copy.Text(id: "campaign.defeat.next")] : [];
+        return new OutcomeView
+        {
+            Screen = true,
+            Title = copy.Text(id: "campaign.defeat.title"),
+            Lines = [Dated(copy: copy, id: "campaign.defeat.day", day: outcome.DefeatDay),
+                .. causes.Select(selector: cause => copy.Text(id: cause.text)), .. earlier, .. next],
+            Note = !frame.Lan ? null : copy.Text(id: frame.Hosting ? "campaign.defeat.host-note"
+                    : "campaign.defeat.guest-note"),
+            Buttons = frame.Hosting ? [OutcomeButton.NewRun, OutcomeButton.MainMenu] : [OutcomeButton.MainMenu],
+            Day = outcome.DefeatDay,
+            Causes = [.. causes.Select(selector: cause => cause.name)],
+            EarlierVictoryDay = outcome.VictoryAt is null ? null : outcome.VictoryDay,
         };
     }
 

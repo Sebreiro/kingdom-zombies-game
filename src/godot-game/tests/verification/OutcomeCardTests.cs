@@ -294,6 +294,167 @@ public sealed class OutcomeCardTests
                 .ShouldBe(expected: ("attack", (3, 4)));
     }
 
+    /// <summary>Each true cause has its line, the main building first, and the day is the day of the defeat.</summary>
+    [Fact]
+    public void Defeat_EachCause_HasItsLine()
+    {
+        const string Main = "The main building was destroyed.";
+        const string People = "No living survivors are left.";
+        (bool main, bool people, string[] lines, string[] names)[] causes =
+        [
+            (true, false, [Main], ["MainDestroyed"]),
+            (false, true, [People], ["NoSurvivors"]),
+            (true, true, [Main, People], ["MainDestroyed", "NoSurvivors"]),
+        ];
+        foreach ((bool main, bool people, string[] lines, string[] names) in causes)
+        {
+            OutcomeView screen = OutcomeState.Of(frame: Solo(world: Lost(main: main, people: people)), copy: _english);
+            (screen.Screen, screen.Card, screen.Title, screen.Note, screen.Day, screen.EarlierVictoryDay).ShouldBe(
+                    expected: (true, false, "The camp has fallen", null, 12, null));
+            screen.Lines.ShouldBe(expected: ["Day 12", .. lines, Next]);
+            screen.Report.Causes.ShouldBe(expected: names);
+            (screen.Report.Screen, screen.Report.Day, screen.Report.MayContinue).ShouldBe(expected: (true, 12, false));
+        }
+    }
+
+    /// <summary>A victory before the defeat keeps its line with its own day; without one there is no such line.
+    /// </summary>
+    [Fact]
+    public void Defeat_EarlierVictory_IsNamed()
+    {
+        OutcomeView screen = OutcomeState.Of(frame: Solo(world: Lost(main: true, people: false, victory: 9)),
+                copy: _english);
+        screen.Lines.ShouldBe(expected: ["Day 12", "The main building was destroyed.",
+            "Victory on day 9 stays recorded.", Next]);
+        (screen.Report.Day, screen.Report.EarlierVictoryDay).ShouldBe(expected: (12, 9));
+        OutcomeState.Of(frame: Solo(world: Lost(main: true, people: false)), copy: _english).Lines.ShouldBe(
+                expected: ["Day 12", "The main building was destroyed.", Next]);
+    }
+
+    /// <summary>
+    /// E148: in each state every role gets exactly one surface with its own buttons. Continue and New run are only for
+    /// the player who owns the session, and a panel or the map changes nothing on the card.
+    /// </summary>
+    [Fact]
+    public void Phase08_E148_EachRoleAndState_HasItsActions()
+    {
+        (string role, bool owner, Func<CampaignWorld, CampaignViewFrame> frame)[] roles =
+        [
+            ("solo", true, Solo),
+            ("host", true, world => Lan(world: world, hosting: true)),
+            ("guest", false, world => Lan(world: world, hosting: false)),
+            ("watching host", true, world => Watching(frame: Lan(world: world, hosting: true))),
+            ("watching guest", false, world => Watching(frame: Lan(world: world, hosting: false))),
+        ];
+        foreach ((string role, bool owner, Func<CampaignWorld, CampaignViewFrame> frame) in roles)
+        {
+            foreach (string state in new[] { "card", "card and panel", "card and map" })
+            {
+                CampaignWorkspace workspace = Workspace(panel: state is "card and panel");
+                workspace.Observe(frame: frame(arg: _open));
+                workspace.Observe(frame: frame(arg: _open));
+                bool map = state is "card and map" && workspace.Handle(command: InputWorkspaceCommand.Map);
+                CampaignViewFrame won = frame(arg: _won) with { MapOpen = map, PanelOpen = state is "card and panel" };
+                workspace.Observe(frame: won);
+                OutcomeView card = OutcomeState.Of(frame: won, copy: _english);
+                (card.Card, card.Screen, workspace.CardShown, workspace.MapOpen).ShouldBe(
+                        expected: (true, false, true, state is "card and map"), customMessage: role + ", " + state);
+                card.Buttons.ShouldBe(expected: owner ? [OutcomeButton.Continue, OutcomeButton.MainMenu]
+                        : [OutcomeButton.MainMenu], customMessage: role + ", " + state);
+                workspace.Observe(frame: frame(arg: Lost(main: true, people: false, victory: 9)));
+                (workspace.CardShown, workspace.MapOpen, workspace.Covers).ShouldBe(expected: (false, false, true),
+                        customMessage: role + ", " + state);
+            }
+
+            OutcomeView lost = OutcomeState.Of(frame: frame(arg: Lost(main: true, people: false)), copy: _english);
+            (lost.Card, lost.Screen).ShouldBe(expected: (false, true), customMessage: role);
+            lost.Buttons.ShouldBe(expected: owner ? [OutcomeButton.NewRun, OutcomeButton.MainMenu]
+                    : [OutcomeButton.MainMenu], customMessage: role);
+            lost.Note.ShouldBe(expected: role is "solo" ? null : owner
+                    ? "Both choices end this session for every player." : "Only the host can start a new run.",
+                    customMessage: role);
+            lost.Lines.Contains(value: Next, comparer: StringComparer.Ordinal).ShouldBe(expected: owner,
+                    customMessage: role);
+        }
+    }
+
+    /// <summary>
+    /// E151: a defeat wins over a victory, whether the card is open, closed, or closed too late. In a real run the
+    /// late Continue is refused and only the defeat shows, also after a restore.
+    /// </summary>
+    [Fact]
+    public void Phase08_E151_DefeatWithVictoryOrContinue_ShowsOnlyTheDefeat()
+    {
+        foreach (bool dismissed in new[] { true, false })
+        {
+            CampaignWorld world = Lost(main: true, people: true, victory: 9, dismissed: dismissed);
+            OutcomeView both = OutcomeState.Of(frame: Solo(world: world with { VictoryShown = true }), copy: _english);
+            (both.Card, both.Screen, both.Day).ShouldBe(expected: (false, true, 12));
+        }
+
+        FoundationSession session = CampVictoryTests.Ready();
+        CampVictoryTests.Destroy(session: session);
+        Seen(session: session).Card.ShouldBeTrue();
+        CampDefeatTests.Batter(session: session, health: 0);
+        session.Step(elapsedMilliseconds: 50);
+        session.DismissVictory(bindingId: "local").ShouldBeFalse();
+        OutcomeView lost = Seen(session: session);
+        (lost.Card, lost.Screen, lost.EarlierVictoryDay).ShouldBe(expected: (false, true, 1));
+        lost.Causes.ShouldBe(expected: ["MainDestroyed"]);
+        Seen(session: PortalDefenseTests.Restored(session: session)).ShouldBe(expected: lost);
+    }
+
+    /// <summary>
+    /// The buttons of the defeat open 500 ms after this client first saw it, and the first one gets the focus in that
+    /// frame only. Later worlds do not start the wait again; an empty start value, as after a reset, does.
+    /// </summary>
+    [Fact]
+    public void Defeat_Guard_OpensAfterHalfASecond()
+    {
+        OutcomeView screen = OutcomeState.Of(frame: Solo(world: Lost(main: true, people: false)), copy: _english);
+        OutcomeState.Guard(before: default, screen: false, now: 9000).ShouldBe(expected: (null, false, false));
+        (long? seen, bool open, bool focus) guard = OutcomeState.Guard(before: default, screen: true, now: 1000);
+        guard.ShouldBe(expected: (1000, false, false));
+        guard = OutcomeState.Guard(before: (guard.seen, guard.open), screen: true, now: 1499);
+        guard.ShouldBe(expected: (1000, false, false));
+        OutcomeState.Request(view: screen, button: OutcomeButton.NewRun, open: guard.open).ShouldBe(
+                expected: CampaignRequest.None);
+        guard = OutcomeState.Guard(before: (guard.seen, guard.open), screen: true, now: 1500);
+        guard.ShouldBe(expected: (1000, true, true));
+        OutcomeState.Request(view: screen, button: OutcomeButton.NewRun, open: guard.open).ShouldBe(
+                expected: CampaignRequest.NewRun);
+        OutcomeState.Request(view: screen, button: OutcomeButton.MainMenu, open: guard.open).ShouldBe(
+                expected: CampaignRequest.MainMenu);
+        OutcomeState.Request(view: screen, button: OutcomeButton.Continue, open: guard.open).ShouldBe(
+                expected: CampaignRequest.None);
+        OutcomeState.Guard(before: (guard.seen, guard.open), screen: true, now: 1516).ShouldBe(
+                expected: (1000, true, false));
+        OutcomeState.Guard(before: default, screen: true, now: 1516).ShouldBe(expected: (1516, false, false));
+    }
+
+    /// <summary>
+    /// The defeat stays in the middle of the screen. A guest has one wide button; two buttons share the width and stack
+    /// when one of them needs more.
+    /// </summary>
+    [Fact]
+    public void Layout_Defeat_StaysCentred()
+    {
+        var tallest = OutcomeLayout.Defeat(lines: [1, 1, 1, 1, 1, 1, 1], causes: 2, buttons: [104, 104]);
+        tallest.Frame.ShouldBe(expected: new InventoryModelRect(x: 344, y: 204, width: 592, height: 312));
+        tallest.Tops.ShouldBe(expected: [24, 72, 96, 120, 152, 176, 200]);
+        tallest.Buttons.ShouldBe(expected: [new InventoryModelRect(x: 24, y: 240, width: 264, height: 48),
+            new InventoryModelRect(x: 304, y: 240, width: 264, height: 48)]);
+        var guest = OutcomeLayout.Defeat(lines: [1, 1, 1, 1], causes: 1, buttons: [104]);
+        guest.Frame.ShouldBe(expected: new InventoryModelRect(x: 344, y: 240, width: 592, height: 240));
+        guest.Tops.ShouldBe(expected: [24, 72, 96, 128]);
+        guest.Buttons.ShouldBe(expected: [new InventoryModelRect(x: 24, y: 168, width: 544, height: 48)]);
+        var stacked = OutcomeLayout.Defeat(lines: [2, 1, 2, 2, 2, 2, 2], causes: 2, buttons: [265, 104]);
+        stacked.Frame.ShouldBe(expected: new InventoryModelRect(x: 344, y: 92, width: 592, height: 536));
+        stacked.Buttons.ShouldBe(expected: [new InventoryModelRect(x: 24, y: 400, width: 544, height: 48),
+            new InventoryModelRect(x: 24, y: 464, width: 544, height: 48)]);
+    }
+
+    private const string Next = "Start a new run or return to the main menu.";
     private const string Warning = "Victory recorded. Living zombies can still threaten the camp.";
 
     /// <summary>The packaged English texts, read once for all tests.</summary>
@@ -346,6 +507,26 @@ public sealed class OutcomeCardTests
             Defeated = outcome.DefeatAt is not null,
             VictoryShown = outcome is { VictoryAt: not null, Dismissed: false, DefeatAt: null },
         };
+    }
+
+    /// <summary>Gives a run that was lost on day 12, with a victory on an earlier day if one is given.</summary>
+    private static CampaignWorld Lost(bool main, bool people, int? victory = null, bool dismissed = false)
+    {
+        return World(outcome: new OutcomeRow
+        {
+            VictoryAt = victory is null ? null : 7_000_000,
+            VictoryDay = victory,
+            Dismissed = dismissed,
+            DefeatAt = 9_000_000,
+            DefeatDay = 12,
+            MainDestroyed = main,
+            NoSurvivors = people,
+        });
+    }
+
+    private static CampaignWorkspace Workspace(bool panel)
+    {
+        return new CampaignWorkspace(panels: new Panels { CapturesWorld = panel }, interrupt: () => { });
     }
 
     /// <summary>Lays the card out as the view does, without anything above it.</summary>
