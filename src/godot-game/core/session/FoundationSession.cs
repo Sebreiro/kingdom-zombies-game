@@ -185,6 +185,16 @@ public sealed class FoundationSession
     {
         return SessionOpening.CreateObserved(sessionId: sessionId, playerId: playerId, actorId: actorId);
     }
+
+    /// <summary>
+    /// Reads the hidden campaign facts of the run for a test driver of the process that owns this session, or null when
+    /// the session is closed. No player and no guest may see them, so they never go into a view or a message.
+    /// </summary>
+    public JsonElement? ReadCampaignAudit()
+    {
+        return Authority.UnderInventoryAuthority(action: root => root is null ? (JsonElement?)null
+                : Projections.CampaignAudit.Read(root: root));
+    }
 #endif
 
     internal FoundationSession(string sessionId, string playerId, string actorId, RunWorld world,

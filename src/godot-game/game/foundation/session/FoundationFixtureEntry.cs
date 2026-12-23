@@ -35,6 +35,11 @@ internal static class FoundationFixtureEntry
                         request: JsonSerializer.SerializeToElement(value: new object())).status is "Applied";
     }
 
+    /// <summary>
+    /// Runs one fixture request for the local survivor. False means that the driver asked for something impossible,
+    /// and its request fails. A portal hit is different: a driver may want to see its refusal, so each of its answers
+    /// counts as delivered and stands in the run action feedback.
+    /// </summary>
     internal static bool FixtureAction(this FoundationCoordinator coordinator, string action, JsonElement request)
     {
         if (coordinator.FixtureName is null || coordinator.Session is not { } session)
@@ -63,7 +68,7 @@ internal static class FoundationFixtureEntry
         (string status, bool replayed, _) = coordinator.Access.DispatchBoundRunAction(sender: 0,
                 key: (owner.survivorId, owner.generation, sequence), kind: action, request: request);
         coordinator.Requests.RunActionFeedback = (sequence, action, status, replayed);
-        return status is not ("AccessLost" or "InvalidAction");
+        return action is "fixture-portal-attack" || status is not ("AccessLost" or "InvalidAction");
     }
 #endif
 }

@@ -183,8 +183,8 @@ internal static class FoundationAutomation
             return true;
         }
 
-        if (action is "fixture-attack" or "fixture-step" or "fixture-structure-attack" && FixtureOwned()
-                && coordinator?.FixtureAction(action: action, request: request) == true)
+        if (action is "fixture-attack" or "fixture-step" or "fixture-structure-attack" or "fixture-portal-attack"
+                && FixtureOwned() && coordinator?.FixtureAction(action: action, request: request) == true)
         {
             return true;
         }

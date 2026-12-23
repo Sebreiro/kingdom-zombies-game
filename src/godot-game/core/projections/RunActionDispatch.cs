@@ -53,6 +53,8 @@ internal static class RunActionDispatch
                         controller: controller, sequence: sequence, request: request),
                 "fixture-structure-attack" => CampCombatFixture.TriggerStructure(session: session, root: root,
                         controller: controller, sequence: sequence, request: request),
+                "fixture-portal-attack" => CampCombatFixture.TriggerPortal(session: session, root: root,
+                        controller: controller, sequence: sequence, request: request),
 #endif
                 _ => ItemAction(session: session, controller: controller, sequence: sequence,
                         input: ReadItemAction(root: root, kind: kind, request: request)),
