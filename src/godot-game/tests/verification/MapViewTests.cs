@@ -4,8 +4,10 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 
@@ -373,6 +375,118 @@ public sealed class MapViewTests
         }
     }
 
+    /// <summary>Before the first world, and before the host sent the ground, nothing is on the map.</summary>
+    [Fact]
+    public void Content_BeforeTheFirstState_IsLoading()
+    {
+        foreach (CampaignWorld world in new[] { new CampaignWorld(), Known() with { Explored = null },
+            Known() with { Exists = false } })
+        {
+            MapContent content = Read(world: world);
+            content.State.ShouldBe(expected: MapState.Loading);
+            (content.Spans.IsEmpty, content.Markers.IsEmpty).ShouldBe(expected: (true, true));
+            content.ShouldBe(expected: new MapContent());
+        }
+    }
+
+    /// <summary>The content holds nothing of an earlier world, so a new run starts with a dark map.</summary>
+    [Fact]
+    public void Content_AfterReset_ForgetsTheOldRun()
+    {
+        Read(world: Known()).Markers.Length.ShouldBeGreaterThan(expected: 20);
+        Read(world: new CampaignWorld()).ShouldBe(expected: new MapContent());
+        MapModel.Report(content: Read(world: new CampaignWorld()), open: false).ShouldSatisfyAllConditions(
+                report => report.Open.ShouldBeFalse(), report => report.Explored.ShouldBeEmpty(),
+                report => report.Markers.ShouldBeEmpty());
+    }
+
+    /// <summary>
+    /// A world that cannot be drawn makes the map unavailable, without a marker and without an error, and the next good
+    /// one is shown again. A guest already refuses an odd number of span ends, so the reader never hands one over.
+    /// </summary>
+    [Fact]
+    public void Content_BrokenSpansOrBorders_IsUnavailable()
+    {
+        CampaignWorld good = Known();
+        CampaignWorld[] broken =
+        [
+            good with { Explored = [(-5_000, 5_000), (9_000, 8_999)] },
+            good with { Explored = [(double.NaN, 5_000)] },
+            good with { Explored = [(0, double.PositiveInfinity)] },
+            good with { Borders = null },
+            good with { Borders = (double.NegativeInfinity, 25_000) },
+            good with { Borders = (-25_000, double.NaN) },
+        ];
+        foreach (CampaignWorld world in broken)
+        {
+            Read(world: world).ShouldBe(expected: new MapContent { State = MapState.Unavailable });
+            Read(world: good).State.ShouldBe(expected: MapState.Ready);
+        }
+
+        Read(world: good with { Explored = null }).State.ShouldBe(expected: MapState.Loading);
+        const string Odd = "{\"Id\":\"explored\",\"Spans\":[-5000,5000,9000]}";
+        Should.Throw<InvalidDataException>(actual: () => CampaignProtocol.ValidateRow(collection: "Explored",
+                row: JsonElement.Parse(json: Odd))).Message.ShouldBe(expected: "WIRE_CAMPAIGN_EXPLORED");
+        Seen(json: "{\"CampLeft\":-25000,\"CampRight\":25000,\"Explored\":[" + Odd + "]}").Explored
+                .ShouldNotBeNull().ShouldBe(expected: [(-5_000, 5_000)]);
+    }
+
+    /// <summary>The line below the legend says what the map can show now.</summary>
+    [Fact]
+    public void Note_EachState_HasItsText()
+    {
+        (MapState state, string id, string text)[] notes =
+        [
+            (MapState.Loading, "campaign.map.loading", "Loading the map…"),
+            (MapState.Unavailable, "campaign.map.unavailable", "Map unavailable. Close it and press M to try again."),
+            (MapState.Ready, "campaign.map.note", "Only explored places are shown. Zombies never appear on the map."),
+        ];
+        FoundationCampCopy copy = Copy(file: "en.json", id: "TXT-01");
+        foreach ((MapState state, string id, string text) in notes)
+        {
+            MapModel.Note(content: new MapContent { State = state }).ShouldBe(expected: id);
+            copy.Text(id: id).ShouldBe(expected: text);
+        }
+    }
+
+    /// <summary>What happened while the map was closed is on it when it opens again.</summary>
+    [Fact]
+    public void Content_MapOpensAgain_ShowsTheCurrentWorld()
+    {
+        CampaignWorld before = World(spans: [(-30_000, 110_000)]) with
+        {
+            Portals = [Portal(id: "right.portal.1", x: 100_000)],
+        };
+        CampaignWorld after = before with
+        {
+            Explored = [(-120_000, 110_000)],
+            Portals = [Portal(id: "left.portal.1", x: -100_000), before.Portals[index: 0] with { DestroyedAt = 7 }],
+        };
+        var workspace = new CampaignWorkspace(panels: new NoPanels(), interrupt: () => { });
+        MapContent opened = Frame(world: before);
+        MapContent closed = Frame(world: before);
+        MapContent again = Frame(world: after);
+        workspace.MapOpen.ShouldBeTrue();
+        opened.ShouldBe(expected: closed);
+        again.ShouldBe(expected: Read(world: after));
+        again.Markers.Where(predicate: marker => marker.Kind is "portal" or "ruin").Select(selector: marker =>
+                (marker.Kind, marker.Id)).ShouldBe(expected: [("portal", "left.portal.1"), ("ruin", "right.portal.1")]);
+
+        MapContent Frame(CampaignWorld world)
+        {
+            var frame = new CampaignViewFrame
+            {
+                World = world,
+                Survivor = "survivor-01",
+                Generation = 7,
+                Connected = true,
+            };
+            workspace.Observe(frame: frame);
+            workspace.Handle(command: KingdomZombies.Foundation.InputWorkspaceCommand.Map).ShouldBeTrue();
+            return MapModel.Read(frame: frame with { MapOpen = workspace.MapOpen });
+        }
+    }
+
     private static MapContent Read(CampaignWorld world)
     {
         return MapModel.Read(frame: new CampaignViewFrame { World = world });
@@ -448,9 +562,27 @@ public sealed class MapViewTests
         }
     }
 
+    private static CampaignWorld Seen(string json)
+    {
+        FoundationSnapshot roster = SurvivorsMeleeTests.Start().ReadRunPublic().ShouldNotBeNull().roster;
+        return CampaignWorld.Read(readback: new FoundationRunReadback(roster: roster, world: JsonElement.Parse(
+                json: json), views: [], feedback: null), binding: "local");
+    }
+
     private static FoundationCampCopy Copy(string file, string id)
     {
         return FoundationCampCopy.Parse(catalog: File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
                 path2: "src/godot-game/game/content/text/" + file)), catalogId: id);
+    }
+
+    /// <summary>The panels of a run in which no panel is open.</summary>
+    private sealed class NoPanels : KingdomZombies.Foundation.IInputWorkspace
+    {
+        public bool CapturesWorld => false;
+
+        public bool Handle(KingdomZombies.Foundation.InputWorkspaceCommand command)
+        {
+            return false;
+        }
     }
 }
