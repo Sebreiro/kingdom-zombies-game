@@ -120,7 +120,7 @@ internal static class CampaignChecks
                 {
                     WaveKind.Regular => Numbered(id: wave.Id, prefix: "wave.regular.", suffix: "." + source,
                             maximum: int.MaxValue),
-                    WaveKind.Defense => Numbered(id: wave.Id, prefix: "wave.defense." + source + ".",
+                    WaveKind.Defense => Numbered(id: wave.Id, prefix: PortalDefenders.WavePrefix + source + ".",
                             maximum: int.MaxValue),
                     WaveKind.Retaliation => campaign.Portals.Any(predicate: portal =>
                             !StringComparer.Ordinal.Equals(x: portal.Id, y: source) && StringComparer.Ordinal.Equals(

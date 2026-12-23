@@ -5,6 +5,7 @@ using System.Linq;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.World;
@@ -38,20 +39,7 @@ internal sealed class NearThreats
     internal ZombieGoal? Nearest(decimal x, decimal y)
     {
         decimal range = _definitions.Campaign.Zombies.ThreatRange;
-        (decimal square, ZombieGoal? goal) best = (range * range, null);
-        int ahead = FirstFrom(x: x);
-        int right = ahead;
-        while (right < _people.Length && Closer(index: right, x: x, y: y, best: ref best))
-        {
-            right++;
-        }
-
-        int left = ahead - 1;
-        while (left >= 0 && Closer(index: left, x: x, y: y, best: ref best))
-        {
-            left--;
-        }
-
+        (decimal square, ZombieGoal? goal) best = NearestPerson(x: x, y: y, range: range);
         bool person = best.goal is not null;
         foreach (ZombieGoal tower in _towers)
         {
@@ -64,6 +52,30 @@ internal sealed class NearThreats
                 best = (square, tower);
                 person = false;
             }
+        }
+
+        return best.goal;
+    }
+
+    /// <summary>
+    /// Finds the person that a defender of the portal at the place goes for: at or within the DT-15 range of the
+    /// portal on the ground, or at or within the one of the zombie. The nearest to the zombie comes first, then the
+    /// lower ID.
+    /// </summary>
+    internal ZombieGoal? NearestAttacker(decimal x, decimal y, long portalX)
+    {
+        PortalSettings portals = _definitions.Campaign.Portals;
+        (decimal square, ZombieGoal? goal) best = NearestPerson(x: x, y: y, range: portals.ThreatenedDefenderRange);
+        if (best.goal is not null)
+        {
+            return best.goal;
+        }
+
+        best = (decimal.MaxValue, null);
+        for (int index = FirstFrom(x: portalX - portals.ThreatenedPortalRange); index < _people.Length
+                && _people[index].x <= portalX + portals.ThreatenedPortalRange; index++)
+        {
+            _ = Closer(index: index, x: x, y: y, best: ref best);
         }
 
         return best.goal;
@@ -131,6 +143,29 @@ internal sealed class NearThreats
                 yield return Box(definitions: definitions, defense: tower);
             }
         }
+    }
+
+    /// <summary>
+    /// Finds the nearest person at or within the range and the square of its distance. Without one the square is that
+    /// of the range.
+    /// </summary>
+    private (decimal square, ZombieGoal? goal) NearestPerson(decimal x, decimal y, decimal range)
+    {
+        (decimal square, ZombieGoal? goal) best = (range * range, null);
+        int ahead = FirstFrom(x: x);
+        int right = ahead;
+        while (right < _people.Length && Closer(index: right, x: x, y: y, best: ref best))
+        {
+            right++;
+        }
+
+        int left = ahead - 1;
+        while (left >= 0 && Closer(index: left, x: x, y: y, best: ref best))
+        {
+            left--;
+        }
+
+        return best;
     }
 
     /// <summary>Finds the first person at or right of the place.</summary>

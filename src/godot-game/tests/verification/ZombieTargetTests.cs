@@ -990,6 +990,149 @@ public sealed class ZombieTargetTests
         Strikes(session: session, ids: [First, "stand-in"]).ShouldBe(expected: [0, 0]);
     }
 
+    /// <summary>
+    /// A zombie that defends its living portal goes for a person within 16 u of the portal or within 12 u of itself,
+    /// both inclusive, although a tower is nearer. A zombie of a regular wave takes the nearer one.
+    /// </summary>
+    [Theory]
+    [InlineData(98_000, 84_000, true)]
+    [InlineData(98_000, 83_999, false)]
+    [InlineData(98_000, 116_000, true)]
+    [InlineData(98_000, 116_001, false)]
+    [InlineData(60_000, 72_000, true)]
+    [InlineData(60_000, 72_001, false)]
+    [InlineData(60_000, 48_000, true)]
+    [InlineData(60_000, 47_999, false)]
+    public void Defender_PortalThreatened_GoesForThePerson(int zombie, int person, bool threat)
+    {
+        foreach (bool defends in new[] { true, false })
+        {
+            FoundationSession session = Field(person: person);
+            Defender(session: session, at: zombie, wave: defends ? DefenseWave : null);
+            Build(session: session, defenses: [Defense(id: Tower, at: zombie - 7000, wall: false)]);
+            Choice(session: session).target.ShouldBe(expected: defends && threat ? Person : Tower);
+        }
+    }
+
+    /// <summary>
+    /// Among several attackers the one nearest to the zombie comes first, then the lower ID, and a wall between still
+    /// is the target.
+    /// </summary>
+    [Fact]
+    public void Defender_SeveralAttackers_TakesTheNearest()
+    {
+        FoundationSession session = Opened(people: 4);
+        Defender(session: session, at: 72_000, wave: DefenseWave);
+        foreach (((decimal first, decimal second, decimal third, decimal fourth) places, string target) in new[]
+        {
+            ((90_000m, 88_000m, -30_000m, -30_000m), "survivor-02"), ((88_000, 90_000, -30_000, -30_000), Person),
+            ((115_000, -30_000, 100_000, 100_000), "survivor-03"), ((88_000, 90_000, -30_000, 61_000), "survivor-04"),
+            ((-30_000, -30_000, 82_000, 62_000), "survivor-03"), ((88_000, -30_000, 83_000, 60_000), "survivor-03"),
+        })
+        {
+            Place(session: session, id: Person, at: places.first);
+            Place(session: session, id: "survivor-02", at: places.second);
+            Place(session: session, id: "survivor-03", at: places.third);
+            Place(session: session, id: "survivor-04", at: places.fourth);
+            session.Step(elapsedMilliseconds: 0);
+            Choice(session: session).target.ShouldBe(expected: target);
+        }
+
+        Build(session: session, defenses: [Defense(id: "right.wall.2", at: 78_000, wall: true)]);
+        Choice(session: session).ShouldBe(expected: ("right.wall.2", 1, 74_900));
+
+        FoundationSession beyond = Opened(people: 2);
+        Place(session: beyond, id: Person, at: 100_000);
+        Place(session: beyond, id: "survivor-02", at: 105_000);
+        Defender(session: beyond, at: 130_000, wave: DefenseWave);
+        beyond.Step(elapsedMilliseconds: 0);
+        Choice(session: beyond).ShouldBe(expected: ("survivor-02", -1, 106_100));
+    }
+
+    /// <summary>
+    /// The blow that destroys the portal ends the rule in the same publication: the zombie turns from the attacker at
+    /// the portal to the camp and joins the attack.
+    /// </summary>
+    [Fact]
+    public void Defender_PortalDestroyed_JoinsTheAttack()
+    {
+        FoundationSession session = Opened(people: 2);
+        Place(session: session, id: Person, at: -30_000);
+        Place(session: session, id: "survivor-02", at: 98_500);
+        Defender(session: session, at: 70_000, wave: DefenseWave);
+        PortalBarrierTests.Hurt(session: session, portalId: "right.portal.1", health: 5);
+        CampOrderTests.Seed(session: session, edit: root =>
+                CampSafetyTests.Survivor(root: root, id: "survivor-02")["Facing"] = 1);
+        session.Step(elapsedMilliseconds: 0);
+        Choice(session: session).ShouldBe(expected: ("survivor-02", 1, 97_400));
+        session.AttackUncontrolled(survivorId: "survivor-02", sequence: 1).Status.ShouldBe(
+                expected: CombatStatus.Accepted);
+        CampSafetyTests.Root(session: session).Campaign.Portals.Single(predicate: portal =>
+                portal.Id is "right.portal.1").DestroyedAt.ShouldBe(expected: 0);
+        Choice(session: session).ShouldBe(expected: (RunCampSites.MainId, -1, 1350));
+    }
+
+    /// <summary>Without a person near the portal or the zombie a defender walks to the main building.</summary>
+    [Fact]
+    public void Defender_NoThreat_WalksToTheCamp()
+    {
+        FoundationSession session = Field(person: 30_000);
+        Defender(session: session, at: 98_000, wave: DefenseWave);
+        session.Step(elapsedMilliseconds: 0);
+        Choice(session: session).ShouldBe(expected: (RunCampSites.MainId, -1, 1350));
+    }
+
+    /// <summary>
+    /// A tower between two hostiles at the same distance aims at the lower ID. When the other one strikes the tower,
+    /// it aims at that one from the next step on. A nearer hostile stays its first target, and a tower that fell
+    /// remembers nobody.
+    /// </summary>
+    [Fact]
+    public void Tower_StruckByAZombie_AnswersNextStep()
+    {
+        FoundationSession session = Guarded(other: 18_900);
+        session.Step(elapsedMilliseconds: 16);
+        Health(session: session, id: Tower).ShouldBe(expected: 242);
+        CampGuardTests.Slots(session: session).ShouldHaveSingleItem().TargetId.ShouldBe(expected: "stand-in");
+        Attackers(session: session).ShouldBe(expected: [(Tower, First, 16)]);
+        CampOrderTests.RoundTrip(session: session);
+        session.Step(elapsedMilliseconds: 16);
+        CampGuardTests.Slots(session: session).ShouldHaveSingleItem().TargetId.ShouldBe(expected: First);
+        session.Step(elapsedMilliseconds: 1184);
+        Attackers(session: session).ShouldBe(expected: [(Tower, First, 1216)]);
+
+        FoundationSession nearer = Guarded(other: 19_000);
+        nearer.Step(elapsedMilliseconds: 16);
+        nearer.Step(elapsedMilliseconds: 16);
+        Attackers(session: nearer).ShouldBe(expected: [(Tower, First, 16)]);
+        CampGuardTests.Slots(session: nearer).ShouldHaveSingleItem().TargetId.ShouldBe(expected: "stand-in");
+
+        FoundationSession fallen = Guarded(other: 18_900, health: 8);
+        fallen.Step(elapsedMilliseconds: 16);
+        Health(session: fallen, id: Tower).ShouldBe(expected: 0);
+        Attackers(session: fallen).ShouldBeEmpty();
+        CampOrderTests.RoundTrip(session: fallen);
+    }
+
+    /// <summary>The main building remembers who struck it, and a wall has no archers and remembers nobody.</summary>
+    [Fact]
+    public void Memory_MainBuildingAndWall_Differ()
+    {
+        FoundationSession main = Field();
+        Zombie(session: main, at: 1350);
+        main.Step(elapsedMilliseconds: 16);
+        Attackers(session: main).ShouldBe(expected: [(RunCampSites.MainId, First, 16)]);
+        CampOrderTests.RoundTrip(session: main);
+        FoundationSession wall = Field();
+        Zombie(session: wall, at: 28_100);
+        Build(session: wall, defenses: [Built(side: 1)]);
+        wall.Step(elapsedMilliseconds: 16);
+        Health(session: wall, id: Wall(side: 1)).ShouldBe(expected: 242);
+        Attackers(session: wall).ShouldBeEmpty();
+        CampOrderTests.RoundTrip(session: wall);
+    }
+
+    private const string DefenseWave = "wave.defense.right.portal.1.1";
     private const string First = "zombie-000001";
     private const string Tower = "right.tower.1";
     private const string Person = "survivor-01";
@@ -1202,6 +1345,37 @@ public sealed class ZombieTargetTests
                 elapsedMilliseconds: root.ElapsedMilliseconds, definitions: definitions ?? root.Definitions,
                 population: population ?? root.Population, inventory: root.Inventory, combat: root.Combat,
                 loot: root.Loot, succession: root.Succession, camp: root.Camp, campaign: root.Campaign));
+    }
+
+    /// <summary>Adds the first zombie from the first right portal, in a regular wave when no wave is given.</summary>
+    private static void Defender(FoundationSession session, decimal at, string? wave)
+    {
+        ZombieArchetypeTests.Zombie(session: session, archetype: "shambler", x: Local(at: at), wave: wave,
+                source: "right.portal.1").ShouldBe(expected: First);
+    }
+
+    /// <summary>
+    /// Gives a run with a guarded tower at 21,000, a zombie in contact with its right side and a stand-in at the other
+    /// place.
+    /// </summary>
+    private static FoundationSession Guarded(decimal other, decimal health = 250)
+    {
+        FoundationSession session = Field();
+        Zombie(session: session, at: 23_100);
+        CampSafetyTests.Threat(session: session, id: "stand-in", x: Local(at: other));
+        Build(session: session, defenses: [Defense(id: Tower, at: 21_000, wall: false) with { Health = health }]);
+        CampOrderTests.EditStructure(session: session, id: Tower, edit: row =>
+        {
+            row["CompletedTier"] = 1;
+            row["LastCompletedTier"] = 1;
+        });
+        return session;
+    }
+
+    private static (string structure, string attacker, decimal at)[] Attackers(FoundationSession session)
+    {
+        return [.. CampSafetyTests.Root(session: session).Camp.Guards.Attackers.Select(selector: pair =>
+                (pair.StructureId, pair.SurvivorId, pair.At))];
     }
 
     private static decimal HealthOf(RunPopulation population, string id)

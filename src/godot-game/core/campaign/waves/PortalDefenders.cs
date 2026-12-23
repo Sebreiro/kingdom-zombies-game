@@ -16,6 +16,11 @@ namespace KingdomZombies.Core.Campaign.Waves;
 internal static class PortalDefenders
 {
     /// <summary>
+    /// The start of the ID of every defense wave. A zombie keeps the ID, so it still says that it is a defender.
+    /// </summary>
+    internal const string WavePrefix = "wave.defense.";
+
+    /// <summary>
     /// Runs fourth, after the clock. A portal that lost health in this moment, still lives and is outside its cooldown
     /// gets one defense wave with the values of the present stage or of its own lowest stage. The delay counts from
     /// the end of the moment. Neither the distance of a person nor the number of living defenders has a part in it.
@@ -47,7 +52,7 @@ internal static class PortalDefenders
             portals[index] = portal;
             waves.Add(item: new CampaignWave
             {
-                Id = FormattableString.Invariant(formattable: $"wave.defense.{portal.Id}.{portal.Defenses}"),
+                Id = FormattableString.Invariant(formattable: $"{WavePrefix}{portal.Id}.{portal.Defenses}"),
                 Kind = WaveKind.Defense,
                 SourceId = portal.Id,
                 Trigger = trigger,

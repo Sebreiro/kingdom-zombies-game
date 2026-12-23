@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Guards;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Population;
@@ -36,7 +37,8 @@ internal static class ZombieStrikes
 
     /// <summary>
     /// Lets one zombie strike its target. The same frame comes back while it cools down, has too little stamina or
-    /// cannot strike, and when the target died in this step.
+    /// cannot strike, and when the target died in this step. The archers of a struck tower or main building remember
+    /// who struck it.
     /// </summary>
     private static RunPublication Strike(RunPublication frame, string zombieId, string targetId)
     {
@@ -49,9 +51,21 @@ internal static class ZombieStrikes
 
         (_, CombatCandidate? struck, decimal damage) = RunCombat.StrikeAt(current: frame, attacker: zombie,
                 targetId: targetId);
-        return struck is null ? frame : RunCampPolicy.Frame(root: frame, bundle: new CampBundle(camp: frame.Camp,
-                population: struck.Population, inventory: struck.Inventory, world: Damaged(world: frame.World,
-                        id: targetId, damage: damage), combat: struck.Combat));
+        if (struck is null)
+        {
+            return frame;
+        }
+
+        RunCamp camp = frame.Camp;
+        if (damage > 0 && RunCampGuards.Defended(sites: camp.Sites, id: targetId))
+        {
+            camp = camp.WithGuards(guards: RunCampGuards.Struck(state: camp.Guards, structureId: targetId,
+                    survivorId: zombieId, at: frame.ElapsedMilliseconds));
+        }
+
+        return RunCampPolicy.Frame(root: frame, bundle: new CampBundle(camp: camp, population: struck.Population,
+                inventory: struck.Inventory, world: Damaged(world: frame.World, id: targetId, damage: damage),
+                combat: struck.Combat));
     }
 
     /// <summary>Takes the raw damage from a structure, as a hostile arrow does.</summary>

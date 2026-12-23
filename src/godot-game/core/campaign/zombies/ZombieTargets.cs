@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Campaign.Waves;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
@@ -12,9 +14,10 @@ namespace KingdomZombies.Core.Campaign.Zombies;
 
 /// <summary>
 /// Chooses what each zombie goes for: the nearest person or exposed tower within the threat range, otherwise the
-/// main building, and always the first completed wall that stands before it. Three rules have no place here yet: the
-/// limit of zombies at one target with the first aim of portal defenders, the distance of a shooter, and the way of a
-/// retreat.
+/// main building, and always the first completed wall that stands before it. A defender of a living portal first goes
+/// for people that threaten the portal or the defender. The choice does not know how many zombies can strike one
+/// target; <see cref="ContactSlots"/> does. Two rules have no place here yet: the distance of a shooter and the way of
+/// a retreat.
 /// </summary>
 internal static class ZombieTargets
 {
@@ -42,6 +45,7 @@ internal static class ZombieTargets
         var threats = new NearThreats(candidate: candidate, definitions: definitions);
         var bodies = candidate.Population.Survivors.Where(predicate: row => row.Hostile && row.Health > 0)
                 .ToDictionary(keySelector: row => row.Id, comparer: StringComparer.Ordinal);
+        Dictionary<string, long> portals = LivingPortals(frame: frame);
         ImmutableArray<ZombieRecord>.Builder? changed = null;
         for (int index = 0; index < records.Length; index++)
         {
@@ -53,7 +57,8 @@ internal static class ZombieTargets
 
             (string? targetId, int direction, decimal? stopX) = bodies.TryGetValue(key: record.Id,
                     value: out RunSurvivor? body) ? Decide(candidate: candidate, definitions: definitions,
-                            threats: threats, body: body) : (null, 0, null);
+                            threats: threats, body: body, defended: Defended(record: record, portals: portals))
+                    : (null, 0, null);
             if (record.Direction == direction && record.StopX == stopX
                     && StringComparer.Ordinal.Equals(x: record.TargetId, y: targetId))
             {
@@ -68,17 +73,38 @@ internal static class ZombieTargets
                 zombies: changed.ToImmutable()));
     }
 
+    /// <summary>Gives the world place of each portal that lives at the end of the moment.</summary>
+    private static Dictionary<string, long> LivingPortals(CampaignFrame frame)
+    {
+        var living = frame.Campaign.Portals.Where(predicate: portal => portal.DestroyedAt is null)
+                .Select(selector: portal => portal.Id).ToHashSet(comparer: StringComparer.Ordinal);
+        return frame.Candidate.Camp.Territory.Portals.Where(predicate: portal => living.Contains(item: portal.Id))
+                .ToDictionary(keySelector: portal => portal.Id, elementSelector: portal => portal.X,
+                        comparer: StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// Gets the place of the living portal that the zombie defends, or null. Only the ID of its wave says that it was
+    /// sent as a defender, because the wave itself is gone after its last release.
+    /// </summary>
+    private static long? Defended(ZombieRecord record, Dictionary<string, long> portals)
+    {
+        return record.WaveId.StartsWith(value: PortalDefenders.WavePrefix, comparisonType: StringComparison.Ordinal)
+                && portals.TryGetValue(key: record.SourceId, value: out long place) ? place : null;
+    }
+
     /// <summary>
     /// Decides for one living zombie. A zombie that is at its reach or nearer stands still without a stop position;
     /// it never steps back.
     /// </summary>
     private static (string? targetId, int direction, decimal? stopX) Decide(CampBundle candidate,
-            RunDefinitions definitions, NearThreats threats, RunSurvivor body)
+            RunDefinitions definitions, NearThreats threats, RunSurvivor body, long? defended)
     {
         RunWorld world = candidate.World;
         (decimal x, decimal y) = RunCombat.Contact(world: world, survivor: body);
         long main = world.MainBuilding.X;
-        ZombieGoal goal = threats.Nearest(x: x, y: y) ?? new ZombieGoal(id: RunCampSites.MainId,
+        ZombieGoal? attacker = defended is { } portal ? threats.NearestAttacker(x: x, y: y, portalX: portal) : null;
+        ZombieGoal goal = attacker ?? threats.Nearest(x: x, y: y) ?? new ZombieGoal(id: RunCampSites.MainId,
                 left: main - MainHalfWidth, right: main + MainHalfWidth);
         goal = threats.WallBefore(goal: goal, x: x) ?? goal;
         int direction = goal.DirectionFrom(x: x);
