@@ -151,6 +151,33 @@ public sealed class BowSoundTests
         stage.Take().ShouldBe(expected: type is "Spit" ? [] : ["bow.release.full", "arrow.pass", "arrow.hit.ground"]);
     }
 
+    /// <summary>
+    /// A spit splashes once at the place where it ends, whatever it met, and makes no sound of an arrow. One that is
+    /// 600 ms old stays silent, and so does one of the first frame.
+    /// </summary>
+    [Theory]
+    [InlineData("Survivor", SoundStage.Me)]
+    [InlineData("Defense", "left.wall.1")]
+    [InlineData("Terrain", "ground")]
+    public void Spit_ThatEnds_SplashesOnce(string kind, string target)
+    {
+        var stage = new SoundStage();
+        stage.Impacts.Add(item: Splash(id: 1, kind: kind, target: target, time: stage.Elapsed + 1));
+        stage.Play(milliseconds: 100).Take().ShouldBeEmpty();
+        stage.Impacts.Add(item: Splash(id: 2, kind: kind, target: target, time: stage.Elapsed + 1));
+        _ = stage.Play();
+        SoundPlay play = stage.Heard.ShouldHaveSingleItem().Play;
+        (play.Cue, play.At, play.Follows, play.Own).ShouldBe(expected: ("spit.hit", (500, 900), false, false));
+        _ = stage.Take();
+        stage.Play(milliseconds: 900).Take().ShouldBeEmpty();
+        stage.Impacts.Add(item: Splash(id: 3, kind: kind, target: target, time: stage.Elapsed
+                + SoundStage.FrameMilliseconds - 600));
+        stage.Play(milliseconds: 100).Take().ShouldBeEmpty();
+        stage.Impacts.Add(item: Splash(id: 4, kind: kind, target: target, time: stage.Elapsed
+                + SoundStage.FrameMilliseconds - 599));
+        stage.Play(milliseconds: 100).Take().ShouldBe(expected: ["spit.hit"]);
+    }
+
     /// <summary>Only the local survivor's breath is heard: with the steps in a run, hard and fast when tired.</summary>
     [Fact]
     public void Breath_OfTheLocalSurvivor_FollowsTheEffort()
@@ -195,6 +222,15 @@ public sealed class BowSoundTests
         horde.ShouldBeGreaterThan(expected: alone * 3);
         horde.ShouldBeLessThanOrEqualTo(expected: 60_000 / (int)SoundMoans.ShortestMilliseconds);
         Moans(zombies: 0).ShouldBe(expected: 0);
+    }
+
+    private static EquipmentProjectionImpact Splash(long id, string kind, string target, double time)
+    {
+        return new EquipmentProjectionImpact(id: id, at: (500, 900), velocity: (-8, -1), kind: kind, target: target,
+                time: time)
+        {
+            Type = "Spit",
+        };
     }
 
     private static int Moans(int zombies)

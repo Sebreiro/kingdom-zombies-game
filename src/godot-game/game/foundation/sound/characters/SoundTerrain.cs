@@ -35,7 +35,9 @@ internal sealed class SoundTerrain
 
     internal bool Night { get; }
 
-    /// <summary>Gets the walls, towers and the main building that stand, with the unfinished frames.</summary>
+    /// <summary>
+    /// Gets the walls, towers and the main building that stand, with the unfinished frames, and the known portals.
+    /// </summary>
     internal ImmutableArray<SoundWall> Walls { get; }
 
     internal static SoundTerrain Read(JsonElement world)
@@ -61,6 +63,10 @@ internal sealed class SoundTerrain
         {
             double x = portal.GetProperty(propertyName: "X").GetDouble();
             patches.Add(item: (x - PortalReach, x + PortalReach, Stone));
+            if (Standing(row: portal, x: x) is { } wall)
+            {
+                walls.Add(item: wall);
+            }
         }
 
         bool camp = world.TryGetProperty(propertyName: "CampLeft", value: out JsonElement left)
@@ -88,8 +94,8 @@ internal sealed class SoundTerrain
     /// <summary>Gets what the structure of an ID is made of; an unknown one is wood.</summary>
     internal string Structure(string id)
     {
-        return Walls.FirstOrDefault(predicate: wall => StringComparer.Ordinal.Equals(x: wall.Id, y: id))?.Surface
-                ?? Wood;
+        return Walls.FirstOrDefault(predicate: wall => !wall.Portal && StringComparer.Ordinal.Equals(x: wall.Id,
+                y: id))?.Surface ?? Wood;
     }
 
     private const double PortalReach = 3_000;
@@ -99,6 +105,7 @@ internal sealed class SoundTerrain
     /// <summary>Half of the collision box of a wall and of a tower (<c>content/config/map-sites.json</c>).</summary>
     private const double WallHalfWidth = 2_000;
     private const double TowerHalfWidth = 1_000;
+    private const double PortalHalfWidth = 1_000;
     private const int MetalTier = 3;
 
     /// <summary>The first tier of the main building that has a floor.</summary>
@@ -131,6 +138,21 @@ internal sealed class SoundTerrain
             Health = row.TryGetProperty(propertyName: "Health", value: out JsonElement health)
                     && health.ValueKind is JsonValueKind.Number ? health.GetDouble() : 0,
         }, frame || (main && tier < FloorTier) ? null : main ? MainReach : DefenseReach);
+    }
+
+    /// <summary>Gets a portal as a blow meets it, or null when it is destroyed.</summary>
+    private static SoundWall? Standing(JsonElement row, double x)
+    {
+        return row.TryGetProperty(propertyName: "DestroyedAt", value: out JsonElement destroyed)
+                && destroyed.ValueKind is JsonValueKind.Null ? new SoundWall
+                {
+                    Id = row.GetProperty(propertyName: "Id").GetString() ?? "",
+                    X = x,
+                    HalfWidth = PortalHalfWidth,
+                    Surface = Metal,
+                    Health = row.GetProperty(propertyName: "Health").GetDouble(),
+                    Portal = true,
+                } : null;
     }
 
     private static IEnumerable<JsonElement> Rows(JsonElement world, string name)

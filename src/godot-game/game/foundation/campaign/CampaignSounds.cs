@@ -10,8 +10,9 @@ namespace KingdomZombies.Foundation.Campaign;
 
 /// <summary>
 /// The sounds of the campaign that the packaged catalog plays, each once and only while it is fresh. A portal is heard
-/// falling only within the range of its route from the own survivor. The first world of a session is history, so it
-/// plays nothing. No other row has a sound here: defenders and a retaliation come without a warning.
+/// falling only within the range of its route from the own survivor; everybody hears the victory and the defeat. The
+/// first world of a session is history, so it plays nothing. No other row has a sound here: defenders and a retaliation
+/// come without a warning.
 /// </summary>
 internal sealed class CampaignSounds
 {
@@ -24,8 +25,8 @@ internal sealed class CampaignSounds
     internal static ImmutableArray<CampAudioCue> Cues { get; } =
     [
         new CampAudioCue(key: Destroyed, category: "AU-22", routeId: "portal.destroy.permanent-destruction"),
-        new CampAudioCue(key: "victory", category: "AU-23", routeId: "outcome.victory"),
-        new CampAudioCue(key: "defeat", category: "AU-23", routeId: "outcome.defeat"),
+        new CampAudioCue(key: Victory, category: "AU-23", routeId: "outcome.victory"),
+        new CampAudioCue(key: Defeat, category: "AU-23", routeId: "outcome.defeat"),
     ];
 
     /// <summary>Takes the sounds of a public world.</summary>
@@ -49,7 +50,8 @@ internal sealed class CampaignSounds
 
         long elapsed = now.GetInt64();
         ImmutableArray<CampAudioPlay>.Builder plays = ImmutableArray.CreateBuilder<CampAudioPlay>();
-        foreach ((string key, string subject, long at, bool audible) in Destructions(world: world, local: local))
+        foreach ((string key, string subject, long at, bool audible) in Destructions(world: world, local: local)
+                .Concat(second: Ends(world: world)))
         {
             if (Handle(entry: (key, subject, at)) && !first && audible
                     && FoundationCampCueState.Fresh(elapsed: elapsed, at: at) && Play(key: key, at: at) is { } play)
@@ -70,6 +72,8 @@ internal sealed class CampaignSounds
     }
 
     private const string Destroyed = "portal-destroyed";
+    private const string Victory = "victory";
+    private const string Defeat = "defeat";
     private const double SubunitsPerUnit = 1_000;
 
     private readonly ImmutableDictionary<string, CampAudioRoute> _routes;
@@ -103,6 +107,31 @@ internal sealed class CampaignSounds
                         place is { } x && Math.Abs(value: row.GetProperty(propertyName: "X").GetDouble() - x)
                                 <= range);
             }
+        }
+    }
+
+    /// <summary>
+    /// Gets the victory and the defeat of the run. Each belongs to its picture, so a victory whose card does not show,
+    /// because it is closed or a defeat came with it, is not heard.
+    /// </summary>
+    private static IEnumerable<(string key, string subject, long at, bool audible)> Ends(JsonElement world)
+    {
+        if (!world.TryGetProperty(propertyName: "Outcome", value: out JsonElement outcome)
+                || outcome.ValueKind is not JsonValueKind.Object)
+        {
+            yield break;
+        }
+
+        JsonElement defeat = outcome.GetProperty(propertyName: "DefeatAt");
+        if (outcome.GetProperty(propertyName: "VictoryAt") is { ValueKind: JsonValueKind.Number } victory)
+        {
+            yield return (Victory, "", victory.GetInt64(), defeat.ValueKind is not JsonValueKind.Number
+                    && !outcome.GetProperty(propertyName: "Dismissed").GetBoolean());
+        }
+
+        if (defeat.ValueKind is JsonValueKind.Number)
+        {
+            yield return (Defeat, "", defeat.GetInt64(), true);
         }
     }
 

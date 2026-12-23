@@ -105,6 +105,47 @@ public sealed class CampaignSoundTests
         Take(sounds: sounds, elapsed: 12_200, at: 60_000, destroyed: 12_150).ShouldBeEmpty();
     }
 
+    /// <summary>
+    /// The victory and the defeat are heard once each, everywhere and also by a spectator, also when the defeat comes
+    /// five minutes after the victory. A closed card, a repeated world and a guest that joins play nothing.
+    /// </summary>
+    [Theory]
+    [InlineData(Me)]
+    [InlineData(null)]
+    public void Outcome_EachEnd_PlaysOnce(string? local)
+    {
+        CampaignSounds sounds = Primed();
+        Hear(sounds: sounds, elapsed: 10_100, outcome: Ends(victory: 10_050), local: local).ShouldBe(
+                expected: ["10050:Campaign:outcome.victory"]);
+        Hear(sounds: sounds, elapsed: 10_100, outcome: Ends(victory: 10_050), local: local).ShouldBeEmpty();
+        Hear(sounds: sounds, elapsed: 10_300, outcome: Ends(victory: 10_050, dismissed: true), local: local)
+                .ShouldBeEmpty();
+        var joined = new CampaignSounds(routes: Catalog().Routes);
+        Hear(sounds: joined, elapsed: 10_400, outcome: Ends(victory: 10_050), local: local).ShouldBeEmpty();
+        foreach (CampaignSounds hearer in new[] { sounds, joined })
+        {
+            Hear(sounds: hearer, elapsed: 310_100, outcome: Ends(victory: 10_050, defeat: 310_050, dismissed: true),
+                    local: local).ShouldBe(expected: ["310050:Campaign:outcome.defeat"]);
+            Hear(sounds: hearer, elapsed: 310_200, outcome: Ends(victory: 10_050, defeat: 310_050, dismissed: true),
+                    local: local).ShouldBeEmpty();
+        }
+
+        Hear(sounds: Primed(), elapsed: 12_050, outcome: Ends(victory: 10_050), local: local).ShouldBeEmpty();
+        Hear(sounds: Primed(), elapsed: 12_050, outcome: Ends(defeat: 10_050), local: local).ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// A sound belongs to its picture: a victory whose card was closed before anybody saw it is silent, and of a
+    /// victory and a defeat in one moment only the defeat shows and is heard.
+    /// </summary>
+    [Fact]
+    public void Victory_WithoutItsCard_IsSilent()
+    {
+        Hear(sounds: Primed(), elapsed: 10_100, outcome: Ends(victory: 10_050, dismissed: true)).ShouldBeEmpty();
+        Hear(sounds: Primed(), elapsed: 10_100, outcome: Ends(victory: 10_050, defeat: 10_050)).ShouldBe(
+                expected: ["10050:Campaign:outcome.defeat"]);
+    }
+
     private const string Me = "survivor-01";
 
     /// <summary>Gives the sounds of a session whose first world, without an event, has been heard.</summary>
@@ -122,6 +163,14 @@ public sealed class CampaignSoundTests
     {
         return sounds.Take(world: World(elapsed: elapsed, at: at, outcome: null, portals: (100_000, destroyed)),
                 sessionId: "run", local: local);
+    }
+
+    /// <summary>Hears a world with an end of the run, and gives the plays as the frame record writes them.</summary>
+    private static string[] Hear(CampaignSounds sounds, long elapsed, object? outcome, string? local = Me)
+    {
+        return [.. sounds.Take(world: World(elapsed: elapsed, at: 60_000, outcome: outcome), sessionId: "run",
+                local: local).Select(selector: play => FormattableString.Invariant(
+                        formattable: $"{play.EventId}:{play.Kind}:{play.RouteId}"))];
     }
 
     private static JsonElement World(long elapsed, double at, object? outcome,

@@ -6,9 +6,9 @@ using KingdomZombies.Foundation.Inventory;
 namespace KingdomZombies.Foundation.Sound.Characters;
 
 /// <summary>
-/// Bows and arrows. A public draw creaks from its start until the arrow leaves or the string is let down. An archer
-/// without one, such as another survivor, is heard at the release. Every arrow makes one sound where it ends, and one
-/// that flies close by the local survivor is heard to pass.
+/// Bows, arrows and spit in flight. A public draw creaks from its start until the arrow leaves or the string is let
+/// down. An archer without one, such as another survivor, is heard at the release. Every arrow makes one sound where it
+/// ends, and one that flies close by the local survivor is heard to pass. A spit splashes where it ends.
 /// </summary>
 internal sealed class SoundBows
 {
@@ -62,7 +62,7 @@ internal sealed class SoundBows
         }
     }
 
-    /// <summary>Hears the arrows after all actors of the frame. A spit is no arrow and has no sound here.</summary>
+    /// <summary>Hears the arrows after all actors of the frame. A spit makes no sound in the air.</summary>
     internal void Fly(SoundSheet sheet, bool primed)
     {
         EquipmentProjectionFrame frame = sheet.Scene.Frame;
@@ -80,13 +80,12 @@ internal sealed class SoundBows
             }
         }
 
-        foreach (EquipmentProjectionImpact impact in frame.Impacts.Where(predicate: impact =>
-                impact.Type is not "Spit"))
+        foreach (EquipmentProjectionImpact impact in frame.Impacts)
         {
             if (_ended.Add(item: impact.Id) && primed && frame.Elapsed - impact.Time < SoundSheet.FreshMilliseconds)
             {
-                sheet.Put(source: Name(id: impact.Id), at: impact.At, cue: "arrow.hit." + Surface(sheet: sheet,
-                        impact: impact));
+                sheet.Put(source: Name(id: impact.Id), at: impact.At, cue: impact.Type is "Spit" ? "spit.hit"
+                        : "arrow.hit." + Surface(sheet: sheet, impact: impact));
             }
         }
 
