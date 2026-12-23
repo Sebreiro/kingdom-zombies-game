@@ -28,7 +28,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _root = root;
         _gateway = gateway;
         _authority = authority;
-        _cover = new SpectatorCardCover(gateway: gateway);
+        _cover = new SpectatorCardCover(root: root, gateway: gateway);
     }
 
     internal FoundationSpectator State { get; } = new();
