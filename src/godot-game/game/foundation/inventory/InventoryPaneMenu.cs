@@ -89,10 +89,14 @@ internal sealed class InventoryPaneMenu
         _amountField.SelectAll();
     }
 
+    /// <summary>
+    /// Closes the open menu and gives the focus back to its item. Without an open menu the focus stays where it is: the
+    /// opener can be an item that the player left long ago.
+    /// </summary>
     internal void RemovePopup()
     {
         _gateway.RequireThread();
-        Control? previous = _opener;
+        Control? previous = _popup.Menu is null ? null : _opener;
         _layout.Retire(node: _popup.Menu);
         _popup.Menu = null;
         _amountField = null;
