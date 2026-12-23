@@ -222,16 +222,20 @@ public sealed class CampaignFixtureTests
         }
     }
 
-    /// <summary>The stash can arm ten more warriors of each kind and pay for them and their squads.</summary>
+    /// <summary>
+    /// The stash has ten more clubs, bows, full arrow stacks and full money stacks than a usual start. It can arm ten
+    /// more warriors of each kind and pay for them and for squads.
+    /// </summary>
     [Fact]
     public void Siege_Stash_ArmsTenMoreWarriors()
     {
         FoundationSession session = Start(mode: "camp-siege");
         RunInventory inventory = Root(session: session).Inventory;
-        foreach ((string id, int least) in new[] { ("IT-04", 10), ("IT-07", 10), ("IT-02", 300), ("IT-01", 5000) })
+        RunInventory usual = Root(session: Start(mode: "camp")).Inventory;
+        foreach ((string id, int more) in new[] { ("IT-04", 10), ("IT-07", 10), ("IT-02", 300), ("IT-01", 5000) })
         {
-            RunStash.StashQuantity(inventory: inventory, definitionId: id).ShouldBeGreaterThanOrEqualTo(expected: least,
-                    customMessage: id);
+            RunStash.StashQuantity(inventory: inventory, definitionId: id).ShouldBe(expected: more
+                    + RunStash.StashQuantity(inventory: usual, definitionId: id), customMessage: id);
         }
 
         RunInventoryRules.IsValid(inventory: inventory, definitions: session.Definitions,
@@ -520,6 +524,26 @@ public sealed class CampaignFixtureTests
         morning.GetProperty(propertyName: "LastZombie").GetInt64().ShouldBeGreaterThan(expected: 1);
         Json(audit: morning, name: "Zombies").ShouldNotContain(expected: "zombie-000001");
         Root(session: session).Loot.Deaths.ShouldBeEmpty();
+    }
+
+    /// <summary>A dead zombie keeps its record while its corpse lies there. The audit does not name it.</summary>
+    [Fact]
+    public void Audit_DeadZombie_HasNoRow()
+    {
+        FoundationSession session = BeforeDawn();
+        const string Id = "zombie-000001";
+        decimal place = Root(session: session).Population.Survivors.Single(predicate: row => CampOrderTests.Same(
+                left: row.Id, right: Id)).PositionSubunitsExact;
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            CampSafetyTests.Move(root: root, id: "survivor-03", x: place - 500);
+            CampSafetyTests.Survivor(root: root, id: "survivor-03")["Facing"] = 1;
+        });
+        session.TryUpdateVitals(survivorId: Id, health: 1, stamina: 100).ShouldBeTrue();
+        session.AttackUncontrolled(survivorId: "survivor-03", sequence: 1).Hits.ShouldHaveSingleItem().Lethal
+                .ShouldBeTrue();
+        Root(session: session).Campaign.Zombies.ShouldHaveSingleItem().Id.ShouldBe(expected: Id);
+        Count(audit: Audit(session: session), name: "Zombies").ShouldBe(expected: 0);
     }
 
     /// <summary>
