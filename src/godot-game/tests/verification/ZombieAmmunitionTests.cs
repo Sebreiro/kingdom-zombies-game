@@ -163,6 +163,7 @@ public sealed class ZombieAmmunitionTests
         FoundationSession broken = Archer(at: 30_000, hand: 5, person: 20_000, condition: 0);
         RunCombat.Prepare(current: CampOrderTests.Root(session: broken), attacker: SpitAndAcidTests.Body(
                 session: broken), aim: good).ShouldBe(expected: (CombatStatus.BrokenWeapon, null));
+        SpitAndAcidTests.Choice(session: broken).stop.ShouldBe(expected: 21_100);
         broken.Step(elapsedMilliseconds: 3000);
         broken.Step(elapsedMilliseconds: 3000);
         (Carried(session: broken), Combat(session: broken).LastArrowId).ShouldBe(expected: (5, 0));

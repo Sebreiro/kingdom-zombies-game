@@ -501,6 +501,42 @@ public sealed class SpitAndAcidTests
     }
 
     /// <summary>
+    /// A spitter that defends its portal stops 12 u before the person that threatens it. With a wall between them it
+    /// stops 16 u before the wall.
+    /// </summary>
+    [Fact]
+    public void Spitter_DefendsAPortal_KeepsBothRanges()
+    {
+        FoundationSession session = Field(person: 90_000);
+        ZombieArchetypeTests.Zombie(session: session, archetype: "spitter", x: Local(at: 60_000),
+                wave: "wave.defense.right.portal.1.1", source: "right.portal.1").ShouldBe(expected: First);
+        session.Step(elapsedMilliseconds: 0);
+        Choice(session: session).ShouldBe(expected: (Person, 1, 78_000));
+        Build(session: session, defenses: [new WorldDefense(id: "right.wall.2", contact: new WorldPoint(
+                x: 80_000, y: 0), completed: true, living: true, isWall: true, health: 250, maximum: 250)]);
+        session.Step(elapsedMilliseconds: 0);
+        Choice(session: session).ShouldBe(expected: ("right.wall.2", 1, 62_000));
+    }
+
+    /// <summary>A target that died or fell earlier in the same step, or that never was there, takes no spit.</summary>
+    [Fact]
+    public void Spit_TargetGone_IsNotReleased()
+    {
+        FoundationSession session = Facing(spitter: 15_000, person: 5000);
+        RunPublication root = CampOrderTests.Root(session: session);
+        RunPublication gone = RunCampPolicy.Frame(root: root, bundle: new CampBundle(camp: root.Camp,
+                population: CampDefeatTests.Dead(population: root.Population), inventory: root.Inventory,
+                world: CampDefeatTests.WithMain(world: root.World, health: 0), combat: root.Combat));
+        foreach (string target in new[] { Person, RunCampSites.MainId })
+        {
+            ZombieShots.Act(frame: root, body: Body(session: session), targetId: target).Combat.Arrows
+                    .ShouldHaveSingleItem();
+            ZombieShots.Act(frame: gone, body: Body(session: session), targetId: target).ShouldBeSameAs(
+                    expected: gone);
+        }
+    }
+
+    /// <summary>
     /// AC-16: a bloater dies beside a survivor, another zombie and a wall. 21 s later all of them, and what they carry,
     /// are as they are beside a shambler with the same health and the same hits.
     /// </summary>
