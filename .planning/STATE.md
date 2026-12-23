@@ -6,7 +6,7 @@ current_phase: 08
 current_phase_name: Zombie campaign and outcomes
 current_plan: 15
 status: executing
-stopped_at: Completed 08-01 to 08-10, 08-12, 08-15, 08-16 and 08-43; 08-11 waits for U-40; executing 08-14
+stopped_at: Completed 08-01 to 08-10, 08-12, 08-15, 08-16 and 08-43; 08-11 waits for U-40 and U-42; executing 08-14
 last_updated: "2026-12-21T17:44:07.514Z"
 last_activity: 2026-12-22
 last_activity_desc: Completed quick task 261222-q4v (living characters, falling arrows, sound, in-run menu)
@@ -418,7 +418,7 @@ Phase 1 is closed under its explicit [exception](phases/01-code-rules-and-docume
 ## Session Continuity
 
 Last session: 2026-12-22T12:00:00.000Z
-Stopped at: Completed 08-01 to 08-10, 08-12, 08-15, 08-16 and 08-43; 08-11 waits for U-40; executing 08-14
+Stopped at: Completed 08-01 to 08-10, 08-12, 08-15, 08-16 and 08-43; 08-11 waits for U-40 and U-42; executing 08-14
 Resume file: None
 
 Phase 8 works on branch `feature/08-zombie-campaign-and-outcomes` in the worktree `D:/GitWorktrees/KingdomZombies/kz-08-zombie-campaign`, created from `origin/dev` at `4ddfe37e`. Its draft pull request to `dev` is [PR #37](https://github.com/Sebreiro/kingdom-zombies-game/pull/37). The run is unattended; its choices are in the [decisions record](phases/08-zombie-campaign-and-outcomes/08-DECISIONS.md).

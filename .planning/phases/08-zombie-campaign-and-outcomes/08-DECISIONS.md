@@ -329,3 +329,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** make the zombie stand still in the tests; let the tests follow the rule
 - **Chosen:** The tests follow the rule and stay exact. The first expects the exact place of the walking brute after 1.5 s, the same for one step, small steps and a restore. The second checks the portal at the moment of the release, and later a place on the way to the camp. The third compares everything except the stop position when the quality of the weapon differs, and checks the stop position against the reach of the weapon.
 - **Follow-up:** none
+
+## U-42: The headless case `camp.headless.walls` waits for a guard at the wrong side (open)
+- **Step:** execute (long checks after 08-16)
+- **Kind:** verification
+- **Question or problem:** The case builds only the left wall and waits until its single warrior guards it. Under R14 the first warrior goes to the side with the shorter way, here the right refuge, and a single warrior is not moved to the other side. The case fails at this wait, so its later steps (arrows on the wall, fall back, rebuild) do not run. The game follows the specification (AC-35, E094).
+- **Options:** recruit two warriors in the case and use the one of the left side, with all checks kept; leave the case red
+- **Chosen:** Open, together with U-40, because it is the same kind of change to an older test. The recommendation is the first option.
+- **Follow-up:** the creator's answer
