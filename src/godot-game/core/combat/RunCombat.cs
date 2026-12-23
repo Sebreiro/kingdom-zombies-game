@@ -2,6 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Campaign.Portals;
 using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Content;
@@ -42,6 +43,42 @@ internal static class RunCombat
         RunSurvivor turned = aim is null ? paid : TurnToAim(world: current.World, survivor: paid, aim: aim);
         return (CombatStatus.Accepted, StrikeTargets(current: current, original: attacker, attacker: turned,
                 strikes: strikes));
+    }
+
+    /// <summary>
+    /// Prepares one spit at the aim. It needs no hand and no item, wears nothing and has no weapon factor. The attacker
+    /// pays stamina and time for it and turns to the aim. A refused spit costs nothing.
+    /// </summary>
+    internal static (CombatStatus status, CombatCandidate? candidate) PrepareSpit(RunPublication current,
+            RunSurvivor attacker, CombatAim aim)
+    {
+        if (!aim.Valid)
+        {
+            return (CombatStatus.InvalidAim, null);
+        }
+
+        if (CoolingDown(current: current, attacker: attacker))
+        {
+            return (CombatStatus.Cooldown, null);
+        }
+
+        if (current.Combat.LastArrowId == long.MaxValue)
+        {
+            return (CombatStatus.Rejected, null);
+        }
+
+        if (RunProjectiles.LaunchSpit(current: current, shooter: attacker, aim: aim) is not { } spit)
+        {
+            return (CombatStatus.InvalidAim, null);
+        }
+
+        SpitSettings rule = current.Definitions.Campaign.Zombies.Spit;
+        return Pay(current: current, attacker: attacker, cost: rule.Stamina, interval: rule.Interval, aim: aim)
+                is not { } paid ? (CombatStatus.InsufficientStamina, null) : (CombatStatus.Accepted,
+                        new CombatCandidate(population: current.Population.Replace(previous: attacker,
+                                current: TurnToAim(world: current.World, survivor: paid, aim: aim)),
+                                inventory: current.Inventory, state: current.Combat.WithArrow(arrow: spit), hits: [],
+                                arrowId: spit.Id));
     }
 
     /// <summary>
@@ -129,6 +166,12 @@ internal static class RunCombat
                 .Min(selector: strike => strike.Rule.Reach);
     }
 
+    /// <summary>Is true while the last attack of the survivor still keeps it from the next one.</summary>
+    internal static bool CoolingDown(RunPublication current, RunSurvivor attacker)
+    {
+        return attacker.AttackAvailableAt is { } ready && current.ElapsedMilliseconds < ready;
+    }
+
     /// <summary>Is true when terrain between two contacts stops a strike from one to the other.</summary>
     internal static bool Obstructed(RunWorld world, (decimal x, decimal y) from, (decimal x, decimal y) to)
     {
@@ -190,11 +233,6 @@ internal static class RunCombat
                         survivor: paid, aim: aim)),
                 inventory: RunDamage.Wear(inventory: spent, item: bow, amount: current.Definitions.Combat.BowWear),
                 state: current.Combat.WithArrow(arrow: arrow), hits: [], arrowId: arrow.Id));
-    }
-
-    private static bool CoolingDown(RunPublication current, RunSurvivor attacker)
-    {
-        return attacker.AttackAvailableAt is { } ready && current.ElapsedMilliseconds < ready;
     }
 
     /// <summary>

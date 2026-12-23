@@ -79,6 +79,7 @@ internal static class SnapshotHistoryValidation
         {
             Require(valid: arrow.Id > 0 && arrow.Id <= combat.LastArrowId && ids.Add(item: arrow.Id)
                     && ValidArrowSource(arrow: arrow, root: root, survivors: survivors)
+                    && ValidType(type: arrow.Type, sourceKind: arrow.SourceKind, hostile: arrow.Hostile)
                     && ValidFlight(arrow: arrow, now: root.ElapsedMilliseconds), problem: "ARROW");
         }
 
@@ -212,6 +213,13 @@ internal static class SnapshotHistoryValidation
         };
     }
 
+    /// <summary>Checks that type and kind of source are known and that only a hostile survivor spits.</summary>
+    private static bool ValidType(ProjectileType type, DamageSourceKind sourceKind, bool hostile)
+    {
+        return Enum.IsDefined(value: type) && Enum.IsDefined(value: sourceKind)
+                && (type != ProjectileType.Spit || hostile && sourceKind == DamageSourceKind.Survivor);
+    }
+
     /// <summary>Checks an arrow's damage, times, launch, aim and a gravity that pulls down within its bound.</summary>
     private static bool ValidFlight(ProjectileArrow arrow, long now)
     {
@@ -229,14 +237,15 @@ internal static class SnapshotHistoryValidation
     private static bool ValidImpact(ProjectileImpact impact, RunPublication root,
             Dictionary<string, RunSurvivor> survivors)
     {
-        if (!ValidId(id: impact.SourceId) || !Enum.IsDefined(value: impact.SourceKind))
+        bool survivor = impact.SourceKind == DamageSourceKind.Survivor;
+        bool hostile = survivors.TryGetValue(key: impact.SourceId, value: out RunSurvivor? source)
+                && source.Hostile;
+        if (!ValidId(id: impact.SourceId) || !ValidType(type: impact.Type, sourceKind: impact.SourceKind,
+                hostile: hostile))
         {
             return false;
         }
 
-        bool survivor = impact.SourceKind == DamageSourceKind.Survivor;
-        bool hostile = survivors.TryGetValue(key: impact.SourceId, value: out RunSurvivor? source)
-                && source.Hostile;
         return impact.Kind switch
         {
             ProjectileKind.Survivor => impact.Hit is { } hit && hit.At == impact.At

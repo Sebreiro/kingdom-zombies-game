@@ -10,26 +10,36 @@ using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Campaign.Zombies;
 
-/// <summary>Lets the zombies strike.</summary>
+/// <summary>Lets the zombies strike, and lets those without a contact attack from a distance.</summary>
 internal static class ZombieStrikes
 {
     /// <summary>
     /// Runs in each step after the people of the camp acted and before deaths apply, so a kill of this rule counts in
-    /// the same step. The root holds the state after the acts of the people. Each zombie with a contact strikes at
-    /// most once, in ordinal ID order, and a later one sees what the earlier ones did. An empty interval gives no
-    /// strike.
+    /// the same step. The root holds the state after the acts of the people. Each zombie attacks at most once, in
+    /// ordinal ID order, and a later one sees what the earlier ones did. No zombie changes another one, so their bodies
+    /// in the root stay the present ones. A zombie with a contact strikes, and every other one may shoot. An empty
+    /// interval gives no attack.
     /// </summary>
     internal static CampBundle Act(RunPublication root, CampInterval interval)
     {
-        if (interval.Now <= interval.Previous || root.Campaign.Ended)
+        if (interval.Now <= interval.Previous || root.Campaign.Ended || root.Campaign.Zombies.IsEmpty)
         {
             return RunCampPolicy.Of(root: root);
         }
 
+        var contacts = ContactSlots.Grant(root: root).ToDictionary(keySelector: pair => pair.zombieId,
+                elementSelector: pair => pair.targetId, comparer: StringComparer.Ordinal);
+        var bodies = root.Population.Survivors.Where(predicate: row => row.Hostile && row.Health > 0)
+                .ToDictionary(keySelector: row => row.Id, comparer: StringComparer.Ordinal);
         RunPublication frame = root;
-        foreach ((string zombieId, string targetId) in ContactSlots.Grant(root: root))
+        foreach (ZombieRecord record in root.Campaign.Zombies)
         {
-            frame = Strike(frame: frame, zombieId: zombieId, targetId: targetId);
+            if (bodies.TryGetValue(key: record.Id, value: out RunSurvivor? body))
+            {
+                frame = contacts.TryGetValue(key: record.Id, value: out string? targetId)
+                        ? Strike(frame: frame, zombie: body, targetId: targetId)
+                        : ZombieShots.Act(frame: frame, body: body, targetId: record.TargetId);
+            }
         }
 
         return RunCampPolicy.Of(root: frame);
@@ -40,15 +50,8 @@ internal static class ZombieStrikes
     /// cannot strike, and when the target died in this step. The archers of a struck tower or main building remember
     /// who struck it.
     /// </summary>
-    private static RunPublication Strike(RunPublication frame, string zombieId, string targetId)
+    private static RunPublication Strike(RunPublication frame, RunSurvivor zombie, string targetId)
     {
-        RunSurvivor? zombie = frame.Population.Survivors.FirstOrDefault(predicate: row => row.Health > 0
-                && StringComparer.Ordinal.Equals(x: row.Id, y: zombieId));
-        if (zombie is null)
-        {
-            return frame;
-        }
-
         (_, CombatCandidate? struck, decimal damage) = RunCombat.StrikeAt(current: frame, attacker: zombie,
                 targetId: targetId);
         if (struck is null)
@@ -60,7 +63,7 @@ internal static class ZombieStrikes
         if (damage > 0 && RunCampGuards.Defended(sites: camp.Sites, id: targetId))
         {
             camp = camp.WithGuards(guards: RunCampGuards.Struck(state: camp.Guards, structureId: targetId,
-                    survivorId: zombieId, at: frame.ElapsedMilliseconds));
+                    survivorId: zombie.Id, at: frame.ElapsedMilliseconds));
         }
 
         return RunCampPolicy.Frame(root: frame, bundle: new CampBundle(camp: camp, population: struck.Population,

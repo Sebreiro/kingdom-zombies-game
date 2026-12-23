@@ -36,6 +36,10 @@ internal static class RunProjections
         return (view?.SurvivorId ?? "", view?.Generation ?? 0, view?.DeathGeneration ?? 0);
     }
 
+    /// <summary>
+    /// Builds the world that everybody may see. A client draws and plays each row of the arrows and their ends as an
+    /// arrow, so spit stays out of both until it has rows of its own.
+    /// </summary>
     internal static (FoundationSnapshot roster, JsonElement world)? Public(RunPublication? root)
     {
         if (root is null)
@@ -84,8 +88,10 @@ internal static class RunProjections
                         anchor.Contact.Y,
                         Kind = anchor.Kind.ToString(),
                     }),
-            Arrows = root.Combat.Arrows.Select(selector: arrow => Arrow(arrow: arrow, now: root.ElapsedMilliseconds)),
-            Impacts = root.Combat.Marks.Select(selector: Impact),
+            Arrows = root.Combat.Arrows.Where(predicate: arrow => arrow.Type != ProjectileType.Spit)
+                    .Select(selector: arrow => Arrow(arrow: arrow, now: root.ElapsedMilliseconds)),
+            Impacts = root.Combat.Marks.Where(predicate: mark => mark.Type != ProjectileType.Spit)
+                    .Select(selector: Impact),
             Sites = CampSites(root: root),
             Portals = CampPortals(root: root),
             Plants = CampPlants(root: root),

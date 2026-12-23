@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp.Resources;
+using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Campaign.Portals;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -12,7 +13,7 @@ using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Combat;
 
-/// <summary>Sweeps spent arrows through the committed elapsed interval in first-contact order.</summary>
+/// <summary>Sweeps spent arrows and spit through the committed elapsed interval in first-contact order.</summary>
 internal static class RunProjectiles
 {
     /// <summary>
@@ -21,6 +22,9 @@ internal static class RunProjectiles
     /// value, and a camp archer releases at it above its own post.
     /// </summary>
     internal const long ReleaseHeightSubunits = 1600;
+
+    /// <summary>The height of the hit box of a structure above its contact: 2.5 u.</summary>
+    internal const long DefenseHeightSubunits = 2500;
 
     /// <summary>The target of a terrain impact on the open ground, which has no blocker of its own.</summary>
     internal const string GroundId = "ground";
@@ -48,6 +52,21 @@ internal static class RunProjectiles
                 hostile: shooter.Hostile, damage: damage, launchedAt: current.ElapsedMilliseconds,
                 expiresAt: current.ElapsedMilliseconds + rule.Lifetime, position: origin, velocity: velocity, aim: aim,
                 gravity: rule.Gravity);
+    }
+
+    /// <summary>
+    /// Builds the spit of a zombie. It leaves from the release point straight to the aim and does not fall. The result
+    /// is null when the aim is the release point.
+    /// </summary>
+    internal static ProjectileArrow? LaunchSpit(RunPublication current, RunSurvivor shooter, CombatAim aim)
+    {
+        (decimal x, decimal y) origin = Release(world: current.World, shooter: shooter);
+        SpitSettings rule = current.Definitions.Campaign.Zombies.Spit;
+        return ArrowLaunch.Straight(origin: origin, aim: Point(aim: aim), speed: rule.Speed) is not { } velocity
+                ? null : new ProjectileArrow(id: checked(current.Combat.LastArrowId + 1), sourceId: shooter.Id,
+                        hostile: shooter.Hostile, damage: rule.Damage, launchedAt: current.ElapsedMilliseconds,
+                        expiresAt: current.ElapsedMilliseconds + rule.Lifetime, position: origin, velocity: velocity,
+                        aim: aim, type: ProjectileType.Spit);
     }
 
     /// <summary>
@@ -302,7 +321,7 @@ internal static class RunProjectiles
             if (arrow.Hostile && defense.Living)
             {
                 yield return (defense.Id, ProjectileKind.Defense, (defense.Contact.X - 250, defense.Contact.Y,
-                        defense.Contact.X + 250, defense.Contact.Y + 2500));
+                        defense.Contact.X + 250, defense.Contact.Y + DefenseHeightSubunits));
             }
         }
 

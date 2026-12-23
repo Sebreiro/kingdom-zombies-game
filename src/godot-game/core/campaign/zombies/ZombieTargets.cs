@@ -16,8 +16,8 @@ namespace KingdomZombies.Core.Campaign.Zombies;
 /// Chooses what each zombie goes for: the nearest person or exposed tower within the threat range, otherwise the
 /// main building, and always the first completed wall that stands before it. A defender of a living portal first goes
 /// for people that threaten the portal or the defender. The choice does not know how many zombies can strike one
-/// target; <see cref="ContactSlots"/> does. Two rules have no place here yet: the distance of a shooter and the way of
-/// a retreat.
+/// target; <see cref="ContactSlots"/> does. A zombie that can attack from a distance stops there. One rule has no place
+/// here yet: the way of a retreat.
 /// </summary>
 internal static class ZombieTargets
 {
@@ -104,12 +104,15 @@ internal static class ZombieTargets
         (decimal x, decimal y) = RunCombat.Contact(world: world, survivor: body);
         long main = world.MainBuilding.X;
         ZombieGoal? attacker = defended is { } portal ? threats.NearestAttacker(x: x, y: y, portalX: portal) : null;
-        ZombieGoal goal = attacker ?? threats.Nearest(x: x, y: y) ?? new ZombieGoal(id: RunCampSites.MainId,
-                left: main - MainHalfWidth, right: main + MainHalfWidth);
-        goal = threats.WallBefore(goal: goal, x: x) ?? goal;
+        ZombieGoal? threat = attacker ?? threats.Nearest(x: x, y: y);
+        ZombieGoal goal = threat ?? new ZombieGoal(id: RunCampSites.MainId, left: main - MainHalfWidth,
+                right: main + MainHalfWidth);
+        ZombieGoal? wall = threats.WallBefore(goal: goal, x: x);
+        goal = wall ?? goal;
         int direction = goal.DirectionFrom(x: x);
-        decimal reach = RunCombat.MeleeReach(definitions: definitions, inventory: candidate.Inventory,
-                survivor: body) ?? definitions.Campaign.Zombies.UnarmedReach;
+        decimal reach = ZombieShots.Range(definitions: definitions, body: body, threat: threat is not null
+                && wall is null) ?? RunCombat.MeleeReach(definitions: definitions, inventory: candidate.Inventory,
+                        survivor: body) ?? definitions.Campaign.Zombies.UnarmedReach;
         decimal stop = goal.FaceFrom(x: x) - direction * reach;
         return direction * (stop - x) > 0 ? (goal.Id, direction, stop - world.Origin.X) : (goal.Id, 0, null);
     }
