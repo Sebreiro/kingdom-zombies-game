@@ -137,7 +137,8 @@ func observe_gameplay_assets(scene: Node) -> bool:
         "theme": workspace.theme.resource_path, "icons": icons, "rigs": rigs, "crowned": crowned}))
     return true
 
-# The first picture of the world has the player's own figure in it, and nothing that stands in for one.
+# The first picture of the world has the player's own figure in it, which alone wears the crown, and nothing that
+# stands in for one.
 func first_picture(scene: Node) -> bool:
     for frame in range(60):
         var world := scene.get_node_or_null("World")
@@ -148,8 +149,10 @@ func first_picture(scene: Node) -> bool:
             var shapes := player.find_children("*", "Polygon2D", true, false).size()
             var figure := appearance.get_child(0) as Node2D if figures > 0 else null
             var apart := figure.global_position.distance_to(player.global_position) if figure else INF
-            print("PACKAGED_FIRST_PICTURE " + JSON.stringify({"figures": figures, "shapes": shapes, "apart": apart}))
-            return figure != null and shapes == 0 and apart < 1.0 and not observe_rig(figure).is_empty()
+            var crowned := figure != null and bool(observe_rig(figure).get("crowned", false))
+            print("PACKAGED_FIRST_PICTURE " + JSON.stringify({"figures": figures, "shapes": shapes, "apart": apart,
+                "crowned": crowned}))
+            return crowned and shapes == 0 and apart < 1.0
         await get_tree().process_frame
     return false
 
@@ -341,16 +344,22 @@ function verifyArt(state, assets) {
   const expected = expectedArt(state);
   const face = item => survivorDocument(state).layers
     .find(layer => layer.slot === 'expression' && layer.item === item).name;
-  const exact = observed => assert.deepEqual(ordered(observed, face('blink')), expected,
-    'exact generated live gameplay rigs');
+  // Four of eight survivors blink at once in one frame of 18000, so more shut eyes than that do not open again.
+  const exact = observed => {
+    const shut = observed.rigs.filter(rig => rig.shown.includes(face('blink'))).length;
+    assert(shut < 4, 'the eyes of ' + shut + ' survivors stay shut');
+    assert.deepEqual(ordered(observed, face('blink')), expected, 'exact generated live gameplay rigs');
+  };
   exact(assets);
-  const faced = item => {
-    const observed = structuredClone(assets);
-    observed.rigs.find(rig => !rig.shown.includes(face('blink'))).shown.push(face(item));
+  const faced = (item, count) => {
+    const observed = ordered(structuredClone(assets), face('blink'));
+    for (const rig of observed.rigs.slice(0, count)) rig.shown.push(face(item));
     return observed;
   };
-  exact(faced('blink'));
-  assert.throws(() => exact(faced('pain')), {code: 'ERR_ASSERTION'});
+  exact(faced('blink', 1));
+  for (const wrong of [faced('blink', 8), faced('pain', 1)]) {
+    assert.throws(() => exact(wrong), {code: 'ERR_ASSERTION'});
+  }
   const regions = expected.crowned[0].regions, [first] = Object.keys(regions);
   const second = Object.keys(regions).find(name => String(regions[name]) !== String(regions[first]));
   for (const change of [

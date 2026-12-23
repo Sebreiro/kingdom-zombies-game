@@ -36,10 +36,13 @@ internal sealed class SoundWalls
                 }
             }
         }
+
+        _heardAt = frame.Elapsed;
     }
 
     internal void Clear()
     {
+        _heardAt = double.MaxValue;
         _terrain = null;
         _standing.Clear();
         _losses.Clear();
@@ -49,8 +52,8 @@ internal sealed class SoundWalls
     /// <summary>How far the news of a loss and the drawn strike may lie apart.</summary>
     private const double WaitMilliseconds = 400;
 
-    /// <summary>How far in front of a structure a zombie can stand and still strike it, in subunits. The longest weapon
-    /// reaches 1.6 u.</summary>
+    /// <summary>How far a zombie can stand from what it strikes, in subunits. The longest weapon reaches 1.6 u.
+    /// </summary>
     private const double ArmReach = 2_000;
 
     /// <summary>A bare hand on boards is quieter than a club.</summary>
@@ -64,6 +67,9 @@ internal sealed class SoundWalls
     private readonly Dictionary<string, double> _landed = new(comparer: StringComparer.Ordinal);
     private SoundTerrain? _terrain;
 
+    /// <summary>The run time of the last heard frame, or the end of time before the first one.</summary>
+    private double _heardAt = double.MaxValue;
+
     private static bool Meets(EquipmentProjectionSubject actor, SoundWall wall, double at)
     {
         return actor is { Hostile: true, Aim: null, StrikeAt: { } strike }
@@ -71,11 +77,19 @@ internal sealed class SoundWalls
                 && Math.Abs(value: actor.At.x - wall.X) <= wall.HalfWidth + ArmReach;
     }
 
-    /// <summary>Gets whether a strike of a zombie at this time met a survivor instead.</summary>
-    private static bool Wounds(EquipmentProjectionFrame frame, double strike)
+    /// <summary>Gets whether a strike of a zombie met a survivor in its reach. When the strike is new, a later wound
+    /// counts as well: a guest can miss the state that showed the first one.</summary>
+    private static bool Wounds(EquipmentProjectionFrame frame, EquipmentProjectionSubject zombie, double strike,
+            bool fresh)
     {
-        return frame.Actors.Any(predicate: actor => !actor.Hostile && actor.FlinchAt == strike)
-                || frame.Corpses.Any(predicate: corpse => !corpse.Hostile && corpse.DiedAt == strike);
+        return frame.Actors.Any(predicate: actor => Met(victim: actor, at: actor.FlinchAt))
+                || frame.Corpses.Any(predicate: corpse => Met(victim: corpse, at: corpse.DiedAt));
+
+        bool Met(EquipmentProjectionSubject victim, double? at)
+        {
+            return !victim.Hostile && (at == strike || (fresh && at > strike))
+                    && Math.Abs(value: victim.At.x - zombie.At.x) <= ArmReach;
+        }
     }
 
     private static void Land(SoundSheet sheet, EquipmentProjectionSubject actor, SoundWall wall, double age)
@@ -107,7 +121,8 @@ internal sealed class SoundWalls
         foreach (EquipmentProjectionSubject actor in frame.Actors)
         {
             if (actor is { Hostile: true, Aim: null, StrikeAt: { } strike }
-                    && frame.Elapsed - strike <= 2 * WaitMilliseconds && Wounds(frame: frame, strike: strike))
+                    && frame.Elapsed - strike <= 2 * WaitMilliseconds
+                    && Wounds(frame: frame, zombie: actor, strike: strike, fresh: strike > _heardAt))
             {
                 _landed[actor.Id] = strike;
             }

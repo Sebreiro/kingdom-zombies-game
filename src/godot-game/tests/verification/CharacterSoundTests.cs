@@ -184,6 +184,79 @@ public sealed class CharacterSoundTests
                 comparisonType: StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// A guest can miss the state in which a strike met a survivor, because the next one already shows the wound of
+    /// another zombie. The first strike stays with the survivor as well.
+    /// </summary>
+    [Fact]
+    public void Wall_AfterAWoundThatAGuestMissed_StaysSilent()
+    {
+        SoundStage stage = AtTheWall(tier: 1);
+        double start = stage.Elapsed + 1;
+        Swing(stage: stage, start: start);
+        stage.Actors["far"] = SoundStage.Person(id: "far", x: -5_000, hostile: true, body: "CH-02",
+                strikeAt: start + 8);
+        stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, flinchAt: start + 8);
+        _ = stage.Play(milliseconds: 100);
+        stage.Terrain = Walls(tier: 1, health: 180);
+        _ = stage.Play(milliseconds: 600);
+        stage.Take().ShouldNotContain(elementPredicate: cue => cue.StartsWith(value: "hit.wall",
+                comparisonType: StringComparison.Ordinal));
+    }
+
+    /// <summary>A blow on a wall is heard although another zombie wounds a survivor elsewhere at the same time.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Blow_AtTheTimeOfAWoundElsewhere_StillSounds(bool deadly)
+    {
+        SoundStage stage = AtTheWall(tier: 1);
+        double start = stage.Elapsed + 1;
+        Swing(stage: stage, start: start);
+        stage.Actors["far"] = SoundStage.Person(id: "far", x: 51_000, hostile: true, body: "CH-02", strikeAt: start);
+        if (deadly)
+        {
+            stage.Corpses.Add(item: SoundStage.Person(id: "corpse", x: 50_000, diedAt: start));
+        }
+        else
+        {
+            stage.Actors["friend"] = SoundStage.Person(id: "friend", x: 50_000, flinchAt: start);
+        }
+
+        stage.Terrain = Walls(tier: 1, health: 180);
+        _ = stage.Play(milliseconds: 600);
+        stage.Take().Count(predicate: cue => string.Equals(a: cue, b: "hit.wall.wood",
+                comparisonType: StringComparison.Ordinal)).ShouldBe(expected: 1);
+    }
+
+    /// <summary>
+    /// The campfire and boxes of the first main building and an unfinished frame take blows on wood, but nobody
+    /// steps on their boards. A frame that is finished has not lost anything.
+    /// </summary>
+    [Theory]
+    [InlineData("Main", 1, "Completed")]
+    [InlineData("Wall", 0, "Frame")]
+    [InlineData("Tower", 3, "Frame")]
+    public void Blow_OnAStructureWithoutBoards_SoundsLikeWood(string kind, int tier, string state)
+    {
+        SoundStage stage = AtTheWall(tier: 1);
+        stage.Terrain = Walls(tier: tier, health: 200, kind: kind, state: state);
+        _ = stage.Play(milliseconds: 600);
+        stage.Terrain.Under(x: 0).ShouldBe(expected: "ground");
+        _ = stage.Take();
+        Swing(stage: stage, start: stage.Elapsed + 1);
+        stage.Terrain = Walls(tier: tier, health: 180, kind: kind, state: state);
+        _ = stage.Play(milliseconds: 600);
+        stage.Take().Count(predicate: cue => string.Equals(a: cue, b: "hit.wall.wood",
+                comparisonType: StringComparison.Ordinal)).ShouldBe(expected: 1);
+        Swing(stage: stage, start: stage.Elapsed + 1);
+        stage.Terrain = Walls(tier: 1, health: 800, kind: kind);
+        _ = stage.Play(milliseconds: 600);
+        stage.Take().ShouldNotContain(elementPredicate: cue => cue.StartsWith(value: "hit.wall",
+                comparisonType: StringComparison.Ordinal));
+    }
+
     /// <summary>One strike sounds once, also on a guest that hears of two losses around it.</summary>
     [Fact]
     public void Blow_BetweenTwoLosses_SoundsOnce()
@@ -583,7 +656,7 @@ public sealed class CharacterSoundTests
                 strikeAt: start, interval: 900);
     }
 
-    private static SoundTerrain Walls(int tier, int health)
+    private static SoundTerrain Walls(int tier, int health, string kind = "Wall", string state = "Completed")
     {
         using var world = JsonDocument.Parse(json: JsonSerializer.Serialize(value: new
         {
@@ -592,10 +665,10 @@ public sealed class CharacterSoundTests
                 new
                 {
                     Id = "wall",
-                    Kind = "Wall",
+                    Kind = kind,
                     X = 0,
                     Tier = tier,
-                    State = health > 0 ? "Completed" : "Destroyed",
+                    State = health > 0 ? state : "Destroyed",
                     Health = health,
                 },
             },

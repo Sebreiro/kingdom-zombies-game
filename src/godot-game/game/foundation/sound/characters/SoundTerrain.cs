@@ -35,7 +35,7 @@ internal sealed class SoundTerrain
 
     internal bool Night { get; }
 
-    /// <summary>Gets the walls, towers and the main building that stand.</summary>
+    /// <summary>Gets the walls, towers and the main building that stand, with the unfinished frames.</summary>
     internal ImmutableArray<SoundWall> Walls { get; }
 
     internal static SoundTerrain Read(JsonElement world)
@@ -45,10 +45,15 @@ internal sealed class SoundTerrain
         ImmutableArray<SoundWall>.Builder walls = ImmutableArray.CreateBuilder<SoundWall>();
         foreach (JsonElement site in Rows(world: world, name: "Sites"))
         {
-            if (Site(row: site) is ({ } wall, double step))
+            if (Site(row: site) is not { } standing)
             {
-                walls.Add(item: wall);
-                patches.Add(item: (wall.X - step, wall.X + step, wall.Surface));
+                continue;
+            }
+
+            walls.Add(item: standing.Wall);
+            if (standing.Step is { } step)
+            {
+                patches.Add(item: (standing.Wall.X - step, standing.Wall.X + step, standing.Wall.Surface));
             }
         }
 
@@ -96,16 +101,23 @@ internal sealed class SoundTerrain
     private const double TowerHalfWidth = 1_000;
     private const int MetalTier = 3;
 
+    /// <summary>The first tier of the main building that has a floor.</summary>
+    private const int FloorTier = 2;
+
     private readonly ImmutableArray<(double From, double To, string Surface)> _patches;
 
-    /// <summary>Gets a structure that stands, and how far from its middle a foot steps on it.</summary>
-    private static (SoundWall Wall, double Step)? Site(JsonElement row)
+    /// <summary>
+    /// Gets a structure that stands, and how far from its middle a foot steps on it. An unfinished frame and the
+    /// campfire with boxes of the first main building are wood to a blow and have no floor.
+    /// </summary>
+    private static (SoundWall Wall, double? Step)? Site(JsonElement row)
     {
         string kind = row.GetProperty(propertyName: "Kind").GetString() ?? "";
         int tier = row.GetProperty(propertyName: "Tier").GetInt32();
         bool main = kind is "Main";
-        if (row.GetProperty(propertyName: "State").GetString() is not "Completed" || tier < (main ? 2 : 1)
-                || !(main || kind is "Wall" or "Tower"))
+        string? state = row.GetProperty(propertyName: "State").GetString();
+        bool frame = state is "Frame";
+        if (!(frame || state is "Completed") || !(main || kind is "Wall" or "Tower"))
         {
             return null;
         }
@@ -115,10 +127,10 @@ internal sealed class SoundTerrain
             Id = row.GetProperty(propertyName: "Id").GetString() ?? "",
             X = row.GetProperty(propertyName: "X").GetDouble(),
             HalfWidth = main ? MainReach : kind is "Wall" ? WallHalfWidth : TowerHalfWidth,
-            Surface = tier >= MetalTier && !main ? Metal : Wood,
+            Surface = tier >= MetalTier && !main && !frame ? Metal : Wood,
             Health = row.TryGetProperty(propertyName: "Health", value: out JsonElement health)
                     && health.ValueKind is JsonValueKind.Number ? health.GetDouble() : 0,
-        }, main ? MainReach : DefenseReach);
+        }, frame || (main && tier < FloorTier) ? null : main ? MainReach : DefenseReach);
     }
 
     private static IEnumerable<JsonElement> Rows(JsonElement world, string name)
