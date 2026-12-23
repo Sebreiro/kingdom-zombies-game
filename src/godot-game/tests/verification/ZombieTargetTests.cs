@@ -131,9 +131,9 @@ public sealed class ZombieTargetTests
         Standing(session: session).ShouldBe(expected: 47_000);
     }
 
-    /// <summary>A dead zombie keeps its record without a target, and a retreating one keeps its own way.</summary>
+    /// <summary>A dead zombie keeps its record without a target. A retreating one goes only for its portal.</summary>
     [Fact]
-    public void Choice_DeadOrRetreating_IsNotMade()
+    public void Choice_DeadOrRetreating_HasNoTarget()
     {
         FoundationSession session = Marching(side: 1);
         string second = ZombieArchetypeTests.Zombie(session: session, archetype: "runner", x: Local(at: 80_000));
@@ -148,7 +148,11 @@ public sealed class ZombieTargetTests
                 current: body with { Health = 0 }));
         ZombieRecord dead = frame.Campaign.Zombies[0];
         (dead.TargetId, dead.Direction, dead.StopX).ShouldBe(expected: (null, 0, null));
-        frame.Campaign.Zombies[1].ShouldBeSameAs(expected: root.Campaign.Zombies[1]);
+        frame.Campaign.Zombies[1].ShouldBe(expected: root.Campaign.Zombies[1] with
+        {
+            Direction = 1,
+            StopX = Local(at: 100_000),
+        });
         frame.Campaign.Zombies[1].Id.ShouldBe(expected: second);
     }
 
