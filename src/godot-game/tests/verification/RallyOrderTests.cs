@@ -655,6 +655,30 @@ public sealed class RallyOrderTests
     }
 
     /// <summary>
+    /// An archer exactly 16,000 subunits from the near face stands and hits the portal from there. One subunit farther
+    /// away it does not shoot and walks on.
+    /// </summary>
+    [Fact]
+    public void Siege_ArcherAtFiringRange_HitsThePortal()
+    {
+        FoundationSession session = Marching(fighters: [.. Mixed(first: 2, melee: 0, archers: 1, x: -83_000),
+            .. Mixed(first: 3, melee: 0, archers: 1, x: -82_999), .. Mixed(first: 4, melee: 6, archers: 0,
+                    x: -50_000)]);
+        session.Step(elapsedMilliseconds: 1);
+        Root(session: session).Combat.Arrows.ShouldHaveSingleItem().SourceId.ShouldBe(expected: "survivor-02");
+        CampSafetyTests.Intent(session: session, id: "survivor-02").ShouldBe(expected: 0);
+        CampSafetyTests.Intent(session: session, id: "survivor-03").ShouldBe(expected: -1);
+        CampRecruitTests.Place(session: session, id: "survivor-03", position: -50_000);
+        for (int step = 0; step < 20 && !Root(session: session).Combat.Arrows.IsEmpty; step++)
+        {
+            session.Step(elapsedMilliseconds: 50);
+        }
+
+        PortalDefenseTests.Portal(root: Root(session: session), id: "left.portal.1").Health.ShouldBe(
+                expected: 2500 - 22);
+    }
+
+    /// <summary>
     /// An archer without arrows takes its carried club, walks to the portal and strikes. With nothing in the pack it
     /// strikes with its fists. No zombie is near, so only the order makes them change their weapon.
     /// </summary>
