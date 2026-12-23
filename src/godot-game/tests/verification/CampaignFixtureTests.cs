@@ -1,15 +1,22 @@
 using System;
+using System.Collections.Immutable;
+using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Campaign.Outcome;
 using KingdomZombies.Core.Campaign.Portals;
+using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 using KingdomZombies.Foundation.Session;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Shouldly;
 using Xunit;
 
@@ -329,12 +336,286 @@ public sealed class CampaignFixtureTests
         }
     }
 
+    /// <summary>
+    /// Each wrong request has its answer and changes nothing, neither the run nor its receipts. The same sequence is
+    /// free afterwards.
+    /// </summary>
+    [Theory]
+    [InlineData("ordinary", Good, "AccessLost")]
+    [InlineData("ordinary", "[]", "AccessLost")]
+    [InlineData("guest", Good, "AccessLost")]
+    [InlineData("zero", Good, "AccessLost")]
+    [InlineData("negative", Good, "AccessLost")]
+    [InlineData("life", Good, "Unavailable")]
+    [InlineData("life", "[]", "Unavailable")]
+    [InlineData("camp", "{}", "InvalidAction")]
+    [InlineData("camp", "[]", "InvalidAction")]
+    [InlineData("camp", """{"Damage":1}""", "InvalidAction")]
+    [InlineData("camp", """{"Target":"@","Target":"@","Damage":1}""", "InvalidAction")]
+    [InlineData("camp", """{"Target":7,"Damage":1}""", "InvalidAction")]
+    [InlineData("camp", """{"Target":null,"Damage":1}""", "InvalidAction")]
+    [InlineData("camp", """{"target":"@","Damage":1}""", "InvalidAction")]
+    [InlineData("camp", """{"Target":"@"}""", "InvalidAction")]
+    [InlineData("camp", """{"Target":"@","Damage":1,"Damage":1}""", "InvalidAction")]
+    [InlineData("camp", """{"Target":"@","Damage":"1"}""", "InvalidAction")]
+    [InlineData("camp", """{"Target":"@","Damage":0}""", "InvalidAction")]
+    [InlineData("camp", """{"Target":"@","Damage":-1}""", "InvalidAction")]
+    [InlineData("camp", """{"Target":"@","Damage":10001}""", "InvalidAction")]
+    [InlineData("camp", """{"Target":"@","Damage":10000.5}""", "InvalidAction")]
+    [InlineData("camp", """{"Target":"@","Damage":1e40}""", "InvalidAction")]
+    [InlineData("camp", """{"Target":"right.portal.4","Damage":1}""", "InvalidAction")]
+    [InlineData("camp", """{"Target":"main","Damage":1}""", "InvalidAction")]
+    [InlineData("camp", """{"Target":"right.portal.2","Damage":1}""", "InvalidAction")]
+    public void PortalAttack_Refused_ChangesNothing(string who, string text, string answer)
+    {
+        FoundationSession session = Start(mode: who switch
+        {
+            "ordinary" => null,
+            "life" => "life",
+            _ => "camp-last-portal",
+        });
+        (string binding, string survivor) = ("local", RunCombatFixture.Owner);
+        if (who is "guest")
+        {
+            session.AddParticipant(bindingId: "guest-2", playerId: "guest-2", actorId: "actor-2", label: "Guest")
+                    .ShouldBeTrue();
+            session.MarkReady(bindingId: "guest-2").ShouldBeTrue();
+            (binding, survivor) = ("guest-2", "survivor-02");
+        }
+
+        using var document = JsonDocument.Parse(json: text.Replace(oldValue: "@", newValue: Last,
+                comparisonType: StringComparison.Ordinal));
+        RunPublication before = Root(session: session);
+        byte[] saved = session.CaptureRunSnapshot();
+        if (who is "zero" or "negative")
+        {
+            CampCombatFixture.TriggerPortal(session: session, root: before, controller: SurvivorsMeleeTests.Control(),
+                    sequence: who is "zero" ? 0 : -1, request: document.RootElement).ShouldBe(
+                            expected: (answer, false));
+        }
+        else
+        {
+            long epoch = before.Population.FindLease(bindingId: binding).ShouldNotBeNull().Generation;
+            session.DispatchRunAction(identity: (session.Snapshot.SessionId, binding, who is "guest" ? "guest-2"
+                    : "host"), key: (survivor, epoch, 1), kind: Action, request: document.RootElement).ShouldBe(
+                            expected: (answer, false, before.Snapshot.Revision));
+        }
+
+        Root(session: session).ShouldBeSameAs(expected: before);
+        session.CaptureRunSnapshot().ShouldBe(expected: saved);
+        if (who is not ("ordinary" or "life"))
+        {
+            Hit(session: session, damage: 1).ShouldBe(expected: ("Accepted", false, before.Snapshot.Revision + 1));
+        }
+    }
+
+    /// <summary>The damage may be any decimal up to the limit. Other members of the request do not count.</summary>
+    [Fact]
+    public void PortalAttack_SmallPartOfDamage_IsExact()
+    {
+        FoundationSession session = Start(mode: "camp");
+        using var document = JsonDocument.Parse(json: """
+                {"action":"fixture-portal-attack","sequence":9,"Target":"right.portal.1","Damage":0.25,"nonce":"n"}
+                """);
+        Dispatch(session: session, request: document.RootElement, sequence: 1).status.ShouldBe(expected: "Accepted");
+        PortalDefenseTests.Portal(root: Root(session: session), id: Last).Health.ShouldBe(expected: 2499.75m);
+    }
+
+    /// <summary>A lost run takes no hit any more.</summary>
+    [Fact]
+    public void PortalAttack_EndedRun_IsRefused()
+    {
+        FoundationSession session = Start(mode: "camp-last-portal");
+        CampDefeatTests.Batter(session: session, health: 0);
+        RunPublication lost = Root(session: session);
+        lost.Campaign.Ended.ShouldBeTrue();
+        Hit(session: session, damage: 10_000).ShouldBe(expected: ("AccessLost", false, lost.Snapshot.Revision));
+        CampCombatFixture.TriggerPortal(session: session, root: lost, controller: SurvivorsMeleeTests.Control(),
+                sequence: 2, request: JsonSerializer.SerializeToElement(value: new { Target = Last, Damage = 1 }))
+                .ShouldBe(expected: ("AccessLost", false));
+        Root(session: session).ShouldBeSameAs(expected: lost);
+        Audit(session: session).GetProperty(propertyName: "Outcome").GetProperty(propertyName: "MainDestroyed")
+                .GetBoolean().ShouldBeTrue();
+    }
+
+    /// <summary>Two reads give the same text and keep the run as it is. A closed session gives nothing.</summary>
+    [Fact]
+    public void Audit_Read_ChangesNothing()
+    {
+        FoundationSession session = Start(mode: "camp-siege");
+        Hit(session: session, damage: 1).status.ShouldBe(expected: "Accepted");
+        session.Step(elapsedMilliseconds: 4000);
+        RunPublication before = Root(session: session);
+        byte[] saved = session.CaptureRunSnapshot();
+        string first = Audit(session: session).GetRawText();
+        Audit(session: session).GetRawText().ShouldBe(expected: first);
+        Root(session: session).ShouldBeSameAs(expected: before);
+        session.CaptureRunSnapshot().ShouldBe(expected: saved);
+        session.Close();
+        session.ReadCampaignAudit().ShouldBeNull();
+    }
+
+    /// <summary>
+    /// A run with one wave, one zombie and one order gives each value of the state under the names that the drivers
+    /// read.
+    /// </summary>
+    [Fact]
+    public void Audit_EachMember_MatchesTheState()
+    {
+        FoundationSession session = BeforeDawn();
+        RunPublication root = Root(session: session);
+        JsonElement audit = Audit(session: session);
+        Names(row: audit).ShouldBe(expected: "Elapsed Day Seed RuntimeContract NextTrigger LastZombie LastOrder"
+                + " LastMark Waves Zombies Portals PortalHits Explored Warriors Orders Outcome");
+        (audit.GetProperty(propertyName: "Elapsed").GetInt64(), audit.GetProperty(propertyName: "Day").GetInt32(),
+                audit.GetProperty(propertyName: "Seed").GetInt32(), Text(row: audit, name: "RuntimeContract"),
+                audit.GetProperty(propertyName: "NextTrigger").GetInt64(), audit.GetProperty(propertyName: "LastZombie")
+                        .GetInt64(), audit.GetProperty(propertyName: "LastOrder").GetInt64(),
+                audit.GetProperty(propertyName: "LastMark").GetInt64()).ShouldBe(expected: (898_500, 1,
+                        root.Campaign.Seed, root.Campaign.RuntimeContract, 2, 1, 1, 44));
+        Json(audit: audit, name: "Waves").ShouldBe(expected: """
+                [{"Id":"wave.defense.right.portal.1.1","Kind":"Defense","SourceId":"right.portal.1","Trigger":1,
+                "TriggeredAt":896500,"ReadyAt":898500,"StartedAt":898500,"Released":1,"Inputs":{"Stage":0,"Count":6,
+                "WindowMs":10000,"Weights":[75,20,0,0,0,5,0],"Quality":"Q0"}}]
+                """.ReplaceLineEndings(replacementText: ""));
+        Json(audit: audit, name: "Orders").ShouldBe(expected: """
+                [{"Id":"assault.left.1","Side":"Left","PortalId":"left.portal.1","Phase":"Outbound",
+                "Members":["survivor-02","survivor-04"],"Payer":"survivor-01","StartedAt":890000}]
+                """.ReplaceLineEndings(replacementText: ""));
+        Json(audit: audit, name: "Explored").ShouldBe(expected: """[{"From":-32000,"To":124000}]""");
+        Json(audit: audit, name: "Warriors").ShouldStartWith(expected: """
+                [{"SurvivorId":"survivor-02","Side":"Left"},{"SurvivorId":"survivor-03","Side":"Right"},
+                """);
+        Json(audit: audit, name: "PortalHits").ShouldBe(expected: "[]");
+        Json(audit: audit, name: "Outcome").ShouldBe(expected: """
+                {"VictoryAt":null,"VictoryDay":null,"Dismissed":false,"DefeatAt":null,"DefeatDay":null,
+                "MainDestroyed":false,"NoSurvivors":false}
+                """.ReplaceLineEndings(replacementText: ""));
+        audit.GetProperty(propertyName: "Portals").EnumerateArray().Select(selector: row => row.GetRawText()).ShouldBe(
+                expected:
+                [
+                    Whole(id: "left.portal.1", x: -100_000, health: 2500),
+                    Whole(id: "left.portal.2", x: -190_000, health: 5000),
+                    Whole(id: "left.portal.3", x: -280_000, health: 8000),
+                    PortalRow(id: Last, x: 100_000, health: 2499, maximum: 2500, defense: "896500", defenses: 1),
+                    Whole(id: "right.portal.2", x: 190_000, health: 5000),
+                    Whole(id: "right.portal.3", x: 280_000, health: 8000),
+                ]);
+        CheckZombie(root: root, row: audit.GetProperty(propertyName: "Zombies").EnumerateArray()
+                .ShouldHaveSingleItem());
+    }
+
+    /// <summary>At dawn a zombie turns back. Its row is gone when it has left, and that is no death.</summary>
+    [Fact]
+    public void Audit_ZombieThatLeft_HasNoRow()
+    {
+        FoundationSession session = BeforeDawn();
+        session.Step(elapsedMilliseconds: 1500);
+        JsonElement turned = Row(audit: Audit(session: session), name: "Zombies", id: "zombie-000001");
+        (Text(row: turned, name: "Mode"), Text(row: turned, name: "DestinationId")).ShouldBe(
+                expected: ("Retreat", Last));
+        Steps(session: session, count: 5, duration: 1000);
+        JsonElement morning = Audit(session: session);
+        morning.GetProperty(propertyName: "Day").GetInt32().ShouldBe(expected: 2);
+        morning.GetProperty(propertyName: "LastZombie").GetInt64().ShouldBeGreaterThan(expected: 1);
+        Json(audit: morning, name: "Zombies").ShouldNotContain(expected: "zombie-000001");
+        Root(session: session).Loot.Deaths.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// An arrow that meets a portal is listed in this publication only, with its source and the damage that the portal
+    /// lost: the last 5 health. A blow by hand is not listed.
+    /// </summary>
+    [Fact]
+    public void Audit_PortalArrow_IsListedInItsPublication()
+    {
+        FoundationSession session = CampVictoryTests.Ready();
+        CampVictoryTests.Shoot(session: session);
+        Json(audit: Audit(session: session), name: "PortalHits").ShouldBe(expected: "[]");
+        session.Step(elapsedMilliseconds: 200);
+        JsonElement hit = Audit(session: session).GetProperty(propertyName: "PortalHits").EnumerateArray()
+                .ShouldHaveSingleItem();
+        Names(row: hit).ShouldBe(expected: "SourceId TargetId At Damage");
+        (Text(row: hit, name: "SourceId"), Text(row: hit, name: "TargetId"), hit.GetProperty(propertyName: "Damage")
+                .GetDecimal()).ShouldBe(expected: ("survivor-02", Last, 5));
+        hit.GetProperty(propertyName: "At").GetDecimal().ShouldBeInRange(from: 1, to: 200);
+        session.Step(elapsedMilliseconds: 1);
+        Json(audit: Audit(session: session), name: "PortalHits").ShouldBe(expected: "[]");
+
+        FoundationSession blow = CampVictoryTests.Ready();
+        CampVictoryTests.Destroy(session: blow);
+        Json(audit: Audit(session: blow), name: "PortalHits").ShouldBe(expected: "[]");
+    }
+
+    /// <summary>
+    /// The host has every hidden fact in its audit. No packet to a guest and none of its views has one of them, also
+    /// not after the host used the fixture on portals that nobody has seen.
+    /// </summary>
+    [Fact]
+    public void Audit_Facts_NeverReachAGuest()
+    {
+        var room = new SurvivorsPublicationTests.Room(read: SurvivorsLoadTests.Resource, fixture: "camp-siege");
+        FoundationCoordinator guest = room.Join(sender: 2);
+        FoundationSession host = room.Host.Session.ShouldNotBeNull();
+        foreach (string portal in new[] { "left.portal.2", "right.portal.3" })
+        {
+            room.Host.FixtureAction(action: Action, request: JsonSerializer.SerializeToElement(value: new
+            {
+                Target = portal,
+                Damage = portal is "left.portal.2" ? 10_000 : 1,
+            })).ShouldBeTrue();
+            room.Host.RunActionFeedback.ShouldNotBeNull().status.ShouldBe(expected: "Accepted");
+        }
+
+        for (int pulse = 0; pulse < 8; pulse++)
+        {
+            guest.Update(elapsedMilliseconds: 500);
+            room.Exchange(sender: 2, guest: guest, elapsed: 500);
+        }
+
+        FoundationRunReadback view = guest.ReadRunRender().ShouldNotBeNull();
+        string sent = string.Join(separator: '\n', values: room.History.Select(selector: packet =>
+                Encoding.UTF8.GetString(bytes: packet.Payload)).Concat(second: view.Views.Values.SelectMany(
+                        selector: part => part.Rows.Append(element: part.Header)).Select(selector: row =>
+                                row.GetRawText())).Append(element: view.World.ShouldNotBeNull().GetRawText()));
+        sent.ShouldContain(expected: "\"Rallies\"");
+        string known = Audit(session: host).GetRawText();
+        foreach (string secret in new[] { "\"Seed\"", "\"Waves\"", "\"NextTrigger\"", "\"Warriors\"",
+                "zombie-000001", "wave.", "left.portal.1", "left.portal.2", "left.portal.3", "right.portal.1",
+                "right.portal.2", "right.portal.3" })
+        {
+            known.Contains(value: secret, comparisonType: StringComparison.Ordinal).ShouldBeTrue(customMessage: secret);
+            sent.Contains(value: secret, comparisonType: StringComparison.OrdinalIgnoreCase).ShouldBeFalse(
+                    customMessage: secret);
+        }
+    }
+
+    /// <summary>
+    /// A release build has no DEBUG symbol. Without it no token of the core and of the game names a fixture or the
+    /// audit. With it the same search finds each name, so the search can fail. Comments and disabled code are no
+    /// tokens.
+    /// </summary>
+    [Fact]
+    public void ReleaseBuild_HasNoFixtureAndNoAudit()
+    {
+        Named(debug: false).ShouldBeEmpty();
+        Named(debug: true).ShouldBe(expected: _testOnly, ignoreOrder: true);
+    }
+
     private const string Last = "right.portal.1";
     private const string Melee = "melee-warrior";
     private const string Archer = "warrior-archer";
     private const string Action = "fixture-portal-attack";
+    private const string Good = """{"Target":"@","Damage":1}""";
 
-    private static FoundationSession Start(string mode)
+    /// <summary>Everything that a release build must not contain. A new test-only name joins this list.</summary>
+    private static readonly string[] _testOnly =
+    [
+        "ReadCampaignAudit", "CampaignAudit", "fixture-portal-attack", "camp-last-portal", "camp-siege",
+        "RunCombatFixture", "CampCombatFixture",
+    ];
+
+    private static FoundationSession Start(string? mode)
     {
         return FoundationSession.CreateFromResources(sessionId: "scenario", playerId: "host", actorId: "actor",
                 read: SurvivorsLoadTests.Resource, fixture: mode);
@@ -371,6 +652,95 @@ public sealed class CampaignFixtureTests
         root.Campaign.Orders.ShouldBeEmpty();
         root.Campaign.Outcome.ShouldBe(expected: CampaignOutcome.Open);
         root.Camp.Events.ShouldBeEmpty();
+    }
+
+    /// <summary>Gives a siege 1,500 ms before the dawn, with an order, an explored part and one defender.</summary>
+    private static FoundationSession BeforeDawn()
+    {
+        FoundationSession session = Start(mode: "camp-siege");
+        ZombieRetreatTests.SetClock(session: session, at: 896_500);
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            JsonObject campaign = CampaignRootTests.Section(root: root);
+            campaign["LastOrder"] = 1;
+            campaign["LastMark"] = 44;
+            campaign["Explored"] = JsonNode.Parse(json: """[{"From":-32000,"To":124000}]""");
+            campaign["Orders"] = JsonNode.Parse(json: """
+                    [{"Id":"assault.left.1","Side":0,"PortalId":"left.portal.1","Phase":0,
+                    "Members":["survivor-02","survivor-04"],"Payer":"survivor-01","StartedAt":890000}]
+                    """);
+        });
+        Hit(session: session, damage: 1).status.ShouldBe(expected: "Accepted");
+        session.Step(elapsedMilliseconds: 2000);
+        return session;
+    }
+
+    /// <summary>
+    /// Lists the test-only names that are left in the code of a build with or without DEBUG. It parses only the files
+    /// that have one of the names in their text, because no other file can have it as a token.
+    /// </summary>
+    private static string[] Named(bool debug)
+    {
+        CSharpParseOptions options = CSharpParseOptions.Default.WithPreprocessorSymbols(
+                preprocessorSymbols: debug ? ImmutableArray.Create(item: "DEBUG") : []);
+        string[] texts = [.. RuntimeSources.Files(project: "core", folder: "").Concat(second: RuntimeSources.Files(
+                project: "game", folder: "")).Select(selector: file => File.ReadAllText(path: Path.Combine(
+                        path1: ProofProtocol.Root, path2: file))).Where(predicate: text => _testOnly.Any(
+                                predicate: text.Contains))];
+        var tokens = texts.SelectMany(selector: text => CSharpSyntaxTree.ParseText(text: text, options: options)
+                .GetRoot().DescendantTokens()).Select(selector: token => token.ValueText)
+                .ToHashSet(comparer: StringComparer.Ordinal);
+        return [.. _testOnly.Where(predicate: tokens.Contains)];
+    }
+
+    /// <summary>Compares the row of the only zombie with its record, its body and its items.</summary>
+    private static void CheckZombie(RunPublication root, JsonElement row)
+    {
+        ZombieRecord record = root.Campaign.Zombies.ShouldHaveSingleItem();
+        RunSurvivor body = root.Population.Survivors.Single(predicate: survivor => CampOrderTests.Same(
+                left: survivor.Id, right: record.Id));
+        Names(row: row).ShouldBe(expected: "Id Archetype WaveId SourceId Mode DestinationId TargetId X Health Maximum"
+                + " Items");
+        (Text(row: row, name: "Id"), Text(row: row, name: "Archetype"), Text(row: row, name: "WaveId"),
+                Text(row: row, name: "SourceId"), Text(row: row, name: "Mode"), Text(row: row, name: "TargetId"))
+                .ShouldBe(expected: ("zombie-000001", body.Role, "wave.defense.right.portal.1.1", Last, "Attack",
+                        record.TargetId));
+        row.GetProperty(propertyName: "DestinationId").ValueKind.ShouldBe(expected: JsonValueKind.Null);
+        decimal full = root.Definitions.Campaign.Zombies.Archetypes[key: body.Role].Health;
+        (row.GetProperty(propertyName: "X").GetDecimal(), row.GetProperty(propertyName: "Health").GetDecimal(),
+                row.GetProperty(propertyName: "Maximum").GetDecimal()).ShouldBe(expected: (root.World.Origin.X
+                        + body.PositionSubunitsExact, body.Health, full));
+        InventoryItem[] carried = [.. root.Inventory.CarriedBy(survivorId: body.Id)];
+        carried.ShouldContain(elementPredicate: item => item.Location is ContainerCell);
+        row.GetProperty(propertyName: "Items").EnumerateArray().Select(selector: item => (Names(row: item),
+                item.GetProperty(propertyName: "Id").GetInt64(), Text(row: item, name: "Definition"),
+                item.GetProperty(propertyName: "Quantity").GetInt32(), item.GetProperty(propertyName: "Durability")
+                        .GetRawText())).ShouldBe(expected: carried.Select(selector: item => (
+                                "Id Definition Quantity Durability", item.Id, (string?)item.DefinitionId, item.Quantity,
+                                JsonSerializer.Serialize(value: item.Condition))));
+    }
+
+    private static string Whole(string id, long x, int health)
+    {
+        return PortalRow(id: id, x: x, health: health, maximum: health, defense: "null", defenses: 0);
+    }
+
+    private static string PortalRow(string id, long x, int health, int maximum, string defense, int defenses)
+    {
+        return FormattableString.Invariant(formattable: $$"""
+                {"Id":"{{id}}","X":{{x}},"Health":{{health}},"Maximum":{{maximum}},"DestroyedAt":null,
+                "LastDefenseAt":{{defense}},"Defenses":{{defenses}}}
+                """).ReplaceLineEndings(replacementText: "");
+    }
+
+    private static string Names(JsonElement row)
+    {
+        return string.Join(separator: ' ', values: row.EnumerateObject().Select(selector: member => member.Name));
+    }
+
+    private static string Json(JsonElement audit, string name)
+    {
+        return audit.GetProperty(propertyName: name).GetRawText();
     }
 
     /// <summary>Gives quantity and kind of the item in a hand, or an empty text.</summary>
