@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -461,7 +462,8 @@ public sealed class CampWorldCueTests
 
     /// <summary>
     /// C-06: a tower slot posts at its art origin plus the DT-11 socket × 2, main attachments at main X ∓ 11 000;
-    /// a new arrow first seen within 2 000 subunits of a post's release point (6 850 high) starts one release.
+    /// a new arrow first seen within 2 000 subunits of a post's release point (6 850 high) starts one release. The
+    /// left tower's archer looks left, away from the camp.
     /// </summary>
     [Fact]
     public void WorldArt_Guards_PostsAndReleases()
@@ -472,7 +474,7 @@ public sealed class CampWorldCueTests
         ImmutableArray<CampCueSite> sites = State.Sites(world: World(sites: [tower, main], actorX: null));
         CampGuardPost post = art.Post(guard: Guard(id: Tower + ".guard-0", structure: Tower), sites: sites);
         (post.X, post.Height, post.Facing, post.IntervalMilliseconds).ShouldBe(
-                expected: (-21_000m, (48 - 6) * 2, 1, 1400L));
+                expected: (-21_000m, (48 - 6) * 2, -1, 1400L));
         art.Post(guard: Guard(id: "main.guard-left", structure: "main"), sites: sites).X.ShouldBe(expected: -11_000);
         art.Post(guard: Guard(id: "main.guard-right", structure: "main"), sites: sites).X.ShouldBe(expected: 11_000);
         art.Released(post: post, arrows: [(1, -21_500m, 6_850m)]).ShouldBeTrue();
@@ -482,6 +484,42 @@ public sealed class CampWorldCueTests
         art.Released(post: post, arrows: [(4, -21_000m, 1_600m)]).ShouldBeFalse();
         Reject(build: () => art.Post(guard: Guard(id: "left.tower.9.guard-0", structure: "left.tower.9"),
                 sites: sites));
+    }
+
+    /// <summary>
+    /// A left tower is the right tower's mirror image: every archer stands at the same height at the mirrored
+    /// distance from its tower and, without a target, looks the opposite way. The main building's left watch platform
+    /// is mirrored too, its right one is not.
+    /// </summary>
+    [Fact]
+    public void WorldArt_Guards_LeftTowerMirrorsTheRight()
+    {
+        Art art = Packaged();
+        const string Right = "right.tower.1";
+        foreach (int tier in new[] { 1, 2, 3 })
+        {
+            object left = Site(id: Tower, kind: "Tower", x: -21_000, tier: tier, health: 300, maximum: 300);
+            object right = Site(id: Right, kind: "Tower", side: "Right", x: 21_000, tier: tier, health: 300,
+                    maximum: 300);
+            ImmutableArray<CampCueSite> sites = State.Sites(world: World(sites: [left, right], actorX: null));
+            (decimal X, int Height, int Facing)[] authored = [.. Enumerable.Range(start: 0, count: tier).Select(
+                    selector: slot => art.Post(guard: Guard(id: Right + ".guard-" + slot.ToString(
+                            provider: CultureInfo.InvariantCulture), structure: Right), sites: sites))
+                    .Select(selector: post => (post.X - 21_000, post.Height, post.Facing))];
+            (decimal X, int Height, int Facing)[] mirrored = [.. Enumerable.Range(start: 0, count: tier).Select(
+                    selector: slot => art.Post(guard: Guard(id: Tower + ".guard-" + slot.ToString(
+                            provider: CultureInfo.InvariantCulture), structure: Tower), sites: sites))
+                    .Select(selector: post => (post.X + 21_000, post.Height, post.Facing))];
+            mirrored.Order().ShouldBe(expected: authored.Select(selector: post => (-post.X, post.Height,
+                    -post.Facing)).Order(), customMessage: tier.ToString(provider: CultureInfo.InvariantCulture));
+        }
+
+        object main = Site(id: "main", kind: "Main", side: "Center", x: 0, tier: 3, health: 3200, maximum: 3200);
+        ImmutableArray<CampCueSite> camp = State.Sites(world: World(sites: [main], actorX: null));
+        art.Post(guard: Guard(id: "main.guard-left", structure: "main"), sites: camp).Platform.ShouldNotBeNull()
+                .Mirrored.ShouldBeTrue();
+        art.Post(guard: Guard(id: "main.guard-right", structure: "main"), sites: camp).Platform.ShouldNotBeNull()
+                .Mirrored.ShouldBeFalse();
     }
 
     /// <summary>
@@ -869,9 +907,9 @@ public sealed class CampWorldCueTests
 
     private static CampCueSite FrameRow(string kind, int tier, double health)
     {
-        return new CampCueSite(id: "left." + kind.ToLowerInvariant() + ".1", kind: kind, x: -25_000, tier: 0,
-                state: "Frame", health: health, maximum: 1000, order: "Construction", orderTier: tier, workDone: 0,
-                workTotal: 20, workers: 0, waiting: "Worker");
+        return new CampCueSite(id: "left." + kind.ToLowerInvariant() + ".1", kind: kind, side: "Left",
+                x: -25_000, tier: 0, state: "Frame", health: health, maximum: 1000, order: "Construction",
+                orderTier: tier, workDone: 0, workTotal: 20, workers: 0, waiting: "Worker");
     }
 
     private static decimal ActorX(FoundationRunReadback readback)
@@ -1037,8 +1075,8 @@ public sealed class CampWorldCueTests
     private static CampCueSite Row(string kind, string state, int tier, double? health = null, string? order = null,
             int? orderTier = null, string id = Wall)
     {
-        return new CampCueSite(id: id, kind: kind, x: -25_000, tier: tier, state: state, health: health,
-                maximum: health is null ? null : 1000, order: order, orderTier: orderTier,
+        return new CampCueSite(id: id, kind: kind, side: "Left", x: -25_000, tier: tier, state: state,
+                health: health, maximum: health is null ? null : 1000, order: order, orderTier: orderTier,
                 workDone: order is null or "Repair" ? null : 0, workTotal: order is null or "Repair" ? null : 20,
                 workers: 0, waiting: null);
     }

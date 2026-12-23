@@ -145,6 +145,24 @@ internal sealed class CampArtModel
         return new CampArtPart(pack: pack, key: key, anchorX: x, anchorY: y, scaffold: scaffold);
     }
 
+    /// <summary>
+    /// Gets the way a tower archer looks without a target: its socket's authored facing, or on a mirrored (left)
+    /// tower the opposite of the facing authored for the socket across the anchor, so the left tower is the right
+    /// tower's mirror image. A mirrored socket with none across the anchor looks opposite to its own facing.
+    /// </summary>
+    internal int IdleFacing(string structure, (int X, int Y, int Facing) socket, int anchorX, bool mirrored)
+    {
+        if (!mirrored)
+        {
+            return socket.Facing;
+        }
+
+        int across = (2 * anchorX) - socket.X;
+        return -Sockets.Where(predicate: other => StringComparer.Ordinal.Equals(x: other.Key.Structure, y: structure)
+                && other.Value.X == across).Select(selector: other => other.Value.Facing)
+                .DefaultIfEmpty(defaultValue: socket.Facing).First();
+    }
+
     internal CampArtSprite CommonSprite(string id, bool flip, string? clip)
     {
         (double x, double y) = Registrations.GetValueOrDefault(key: id);

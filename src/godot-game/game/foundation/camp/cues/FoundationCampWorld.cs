@@ -150,7 +150,8 @@ internal sealed class FoundationCampWorld : IDisposable
 
     /// <summary>
     /// Draws a structure's produced part as its <see cref="CampArtLayout"/> layers about its DT-10 anchor (a composed
-    /// main building draws its hall, crates, fire and chest), its scaffold overlay, or a clearing.
+    /// main building draws its hall, crates, fire and chest; a left wall or tower is mirrored), its scaffold overlay,
+    /// or a clearing.
     /// </summary>
     private void ProjectSite(Site site, Art art, Scene scene)
     {
@@ -170,12 +171,7 @@ internal sealed class FoundationCampWorld : IDisposable
         int scale = FoundationSpectator.AuthoredArtScale;
         if (_groups.Group(name: NodeName(prefix: "Site", id: site.Id), key: part.Pack + "/" + part.Key) is { } group)
         {
-            foreach (CampArtLayer layer in CampArtLayout.Layers(model: art.Model, part: part))
-            {
-                _ = Sprite(parent: group, texture: _assets.Part(pack: layer.Pack, key: layer.Key),
-                        position: new Vector2(x: (float)layer.X, y: (float)layer.Y), facing: 1,
-                        scale: (float)layer.Scale);
-            }
+            DrawLayers(group: group, art: art, part: part);
         }
 
         _groups.Place(name: NodeName(prefix: "Site", id: site.Id), position: new Vector2(x: x, y: Scene.Ground));
@@ -363,8 +359,8 @@ internal sealed class FoundationCampWorld : IDisposable
     /// <summary>
     /// Draws an archer at its post as a survivor with a bow (<see cref="CampArcher"/>): it aims at its target
     /// actor when one resolves, and a new arrow first seen near the post plays the release. A main-building archer
-    /// stands on its watch platform, drawn at the post as the camp root's first child: behind every other camp
-    /// sprite, yet in front of the opaque sky that a negative z would put it behind.
+    /// stands on its watch platform (the left one mirrored), drawn at the post as the camp root's first child: behind
+    /// every other camp sprite, yet in front of the opaque sky that a negative z would put it behind.
     /// </summary>
     private void ProjectGuard(JsonElement row, Art art, Scene scene, ImmutableArray<Site> sites,
             ImmutableArray<(long Id, decimal X, decimal Height)> arrows,
@@ -378,12 +374,7 @@ internal sealed class FoundationCampWorld : IDisposable
             if (_groups.Group(name: stand, key: platform.Key) is { } under)
             {
                 _root.MoveChild(childNode: under, toIndex: 0);
-                foreach (CampArtLayer layer in CampArtLayout.Layers(model: art.Model, part: platform))
-                {
-                    _ = Sprite(parent: under, texture: _assets.Part(pack: layer.Pack, key: layer.Key),
-                            position: new Vector2(x: (float)layer.X, y: (float)layer.Y), facing: 1,
-                            scale: (float)layer.Scale);
-                }
+                DrawLayers(group: under, art: art, part: platform);
             }
 
             _groups.Place(name: stand, position: new Vector2(x: scene.Local(x: post.X), y: Scene.Ground));
@@ -397,6 +388,22 @@ internal sealed class FoundationCampWorld : IDisposable
                 at: new Vector2(x: scene.Local(x: post.X), y: Scene.Ground - post.Height)))
         {
             _drawn.Add(item: post.Slot + ":" + RigBodies.Survivor);
+        }
+    }
+
+    /// <summary>
+    /// Draws a part's <see cref="CampArtLayout.Layers"/> into a group. A mirrored layer is flipped inside its drawn
+    /// box: the sprite's origin moves to the box's right edge and its art runs leftward from there.
+    /// </summary>
+    private void DrawLayers(Node2D group, Art art, CampArtPart part)
+    {
+        _gateway.RequireThread();
+        foreach (CampArtLayer layer in CampArtLayout.Layers(model: art.Model, part: part))
+        {
+            double x = layer.Mirrored ? layer.X + layer.Width : layer.X;
+            _ = Sprite(parent: group, texture: _assets.Part(pack: layer.Pack, key: layer.Key),
+                    position: new Vector2(x: (float)x, y: (float)layer.Y), facing: layer.Mirrored ? -1 : 1,
+                    scale: (float)layer.Scale);
         }
     }
 

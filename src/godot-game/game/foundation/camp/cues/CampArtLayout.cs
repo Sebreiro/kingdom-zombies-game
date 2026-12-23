@@ -65,7 +65,9 @@ internal static class CampArtLayout
 
     /// <summary>
     /// Gets the drawn layers of a chosen part: the composition of a composed main-building state, otherwise one layer
-    /// at the part's factor with its ground anchor at the origin (factor 1 draws exactly the authored size).
+    /// at the part's factor with its ground anchor at the origin (factor 1 draws exactly the authored size). A
+    /// mirrored part's layer is flipped about the anchor: its box spans from the anchor as far left as the authored
+    /// box spans right.
     /// </summary>
     internal static ImmutableArray<CampArtLayer> Layers(CampArtModel model, CampArtPart part)
     {
@@ -77,8 +79,15 @@ internal static class CampArtLayout
 
         Rect rect = Region(model: model, pack: part.Pack, key: part.Key);
         double scale = CampArtScale.Pixels(factor: CampArtScale.Of(pack: part.Pack, key: part.Key));
-        return [new CampArtLayer(pack: part.Pack, key: part.Key, x: -part.AnchorX * scale, y: -part.AnchorY * scale,
-                scale: scale, width: rect.Width * scale, height: rect.Height * scale)];
+        int left = part.Mirrored ? part.AnchorX - rect.Width : -part.AnchorX;
+        return
+        [
+            new CampArtLayer(pack: part.Pack, key: part.Key, x: left * scale, y: -part.AnchorY * scale, scale: scale,
+                    width: rect.Width * scale, height: rect.Height * scale)
+            {
+                Mirrored = part.Mirrored,
+            },
+        ];
     }
 
     /// <summary>
