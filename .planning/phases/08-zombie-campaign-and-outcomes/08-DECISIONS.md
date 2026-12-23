@@ -385,3 +385,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** a different test setup; an issue on GitHub; repair it in this phase
 - **Chosen:** Repair it here (`1b58ae5e`) with a new unit test. R14 of this phase owns the rule which hostile a warrior answers, and 08-11 had given the limit to only one of its two places. The digests of `dusk-small` 150 and 200 change because of it; the new values are in `08-11-SUMMARY.md`. The measured margin in the archer test is 2 u (17 u to the second zombie, 15 u range), not 1 u as U-46 says: a range of 16 u still passes and 17 u fails.
 - **Follow-up:** 08-40 looks at `CampActionPhase.Strike`, which also has no distance limit
+
+## U-49: The campaign screens follow the redesign of pull request #38
+- **Step:** execute (merge of `dev` with #38)
+- **Kind:** scope
+- **Question or problem:** The UI contract was written before #38. Section 17.6 of the specification, requested by the creator, gives the screens inside a run a new look, lets the inventory and the camp window cover the whole screen, and hides the rest of the HUD under them. It does not name the campaign surfaces. UA-1 says that the minimap strip stays visible under panels, and the contract gives the expanded map the frame of the camp window, which that window does not use any more.
+- **Options:** keep the old look and rules of the contract; follow 17.6; make the expanded map a full screen too
+- **Chosen:** Follow 17.6. (1) Map, minimap strip, clock, squad panel, victory card and the defeat screen take the new look: theme of `FoundationInventoryArt`, colours of `StylePalette`. Player colours on the map stay. (2) The strip belongs to the HUD, so it is hidden while the inventory or the camp window is open, and it stays with the site panel. This changes the reason of UA-1, not the place of the strip. Night warning, damage flash, victory card and defeat screen still appear over a full screen. (3) The expanded map keeps its frame (24, 112, 1232, 528) and the HUD around it.
+- **Follow-up:** the open client plans and the UI contract are corrected after `08-MERGE-NOTES.md`, section 10
