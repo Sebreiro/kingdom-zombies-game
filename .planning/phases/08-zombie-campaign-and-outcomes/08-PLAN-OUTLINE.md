@@ -300,7 +300,7 @@ Other shared changes:
 | --- | --- | --- |
 | `RootCampaign` | `F/RootCampaign.cs` | Owned by `RootScene`. Holds and calls every view of wave 10. No later plan edits it |
 | `CampaignWorkspace` | `F/campaign/CampaignWorkspace.cs` | An `IInputWorkspace` between the in-run menu, which stays the outermost one, and the bag. Knows defeat, map, panel and card, in the order of the UI contract section "Order of input owners" |
-| `CampaignWorld` | `F/campaign/CampaignWorld.cs` | Typed reader of the campaign rows. Missing rows give empty values. 08-24 fills it |
+| `CampaignWorld` | `F/campaign/CampaignWorld.cs` | Typed reader of the public world, `Read(readback, binding)`. It gives the time, the world origin, the camp borders, the sites (`CampaignSite`) and the players with a living survivor (`CampaignPlayer`). Missing rows give empty values. 08-24 adds the campaign rows |
 | `CampaignViewFrame` | `F/campaign/CampaignViewFrame.cs` | What a view gets per frame: `Equipment` (the drawn state, `FoundationAppearance.Drawn`), `Elapsed` (its time), `World` (the newest state), local survivor and slot, host or guest, spectator, camera, viewport width |
 | `CampaignObservation` | `F/campaign/CampaignObservation.cs` | One object for the drivers, see below |
 | `CampaignArt` | `F/campaign/surfaces/CampaignArt.cs` | Loads the packed pictures |
@@ -314,7 +314,7 @@ Other shared changes:
 
 **Observation.** `FoundationDiagnostics.Observe` already has 25 parameters. 08-09 adds the property `FoundationDiagnostics.Campaign` and no parameter. The frame record gets one block `campaign`:
 
-Each part is a small record in its own file `F/campaign/<Part>Report.cs`. 08-09 writes all of them with all fields. A view returns its part from the property `Report`, so no view plan edits `CampaignObservation.cs`. 08-32 adds `Crowd` and `Wire`.
+Each part is a small record in its own file `F/campaign/<Part>Report.cs`. 08-09 writes all of them with all fields. A map marker has its own record `MapMarkerReport`. A view returns its part from the property `Report`, so no view plan edits `CampaignObservation.cs`. 08-32 adds `Crowd` and `Wire`.
 
 | Part | Fields | Filled by |
 | --- | --- | --- |
