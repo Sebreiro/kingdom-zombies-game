@@ -14,6 +14,8 @@ internal sealed class StyleTheme
     internal const string ThemeName = "LastCamp";
     /// <summary>The theme icon that holds the rust and blood sheet, stored under <see cref="ThemeName"/>.</summary>
     internal const string SheetIcon = "sheet";
+    /// <summary>The distance between the text on a tape and both ends of the tape.</summary>
+    internal const int TapeAcross = 10;
 
     internal static Theme Build(MainThreadGateway gateway, Font font, Texture2D? sheet)
     {
@@ -24,7 +26,7 @@ internal sealed class StyleTheme
         style.AddTabButton();
         style.AddSelectedButtons();
         style.AddAccentButton();
-        style.AddTapeButton();
+        style.AddTapeButtons();
         style.AddLabels();
         style.AddFields();
         style.AddPanels();
@@ -42,7 +44,6 @@ internal sealed class StyleTheme
     private const int TextSize = 16;
     private const int ButtonAcross = 14;
     private const int ButtonDown = 6;
-    private const int TapeAcross = 10;
 
     private readonly MainThreadGateway _gateway;
     private readonly Theme _theme;
@@ -146,31 +147,33 @@ internal sealed class StyleTheme
 
     /// <summary>
     /// A button with the text of a tape label. Its boxes are empty, because <see cref="StyleDecor.TapeButton"/> paints
-    /// the torn strip behind it.
+    /// the torn strip behind it. TapeListButton keeps the space of the list mark free after its text.
     /// </summary>
-    private void AddTapeButton()
+    private void AddTapeButtons()
     {
         _gateway.RequireThread();
-        const string Type = "TapeButton";
         const int Down = 2;
-        var empty = new StyleBoxEmpty
+        foreach ((string type, int mark) in new[] { ("TapeButton", 0), ("TapeListButton", StylePainter.ListMarkSpace) })
         {
-            ContentMarginLeft = TapeAcross,
-            ContentMarginRight = TapeAcross,
-            ContentMarginTop = Down,
-            ContentMarginBottom = Down,
-        };
-        _theme.SetTypeVariation(themeType: Type, baseType: "Button");
-        foreach (string state in (string[])["normal", "hover", "pressed", "hover_pressed", "disabled"])
-        {
-            _theme.SetStylebox(name: state, themeType: Type, texture: empty);
-        }
+            var empty = new StyleBoxEmpty
+            {
+                ContentMarginLeft = TapeAcross,
+                ContentMarginRight = TapeAcross + mark,
+                ContentMarginTop = Down,
+                ContentMarginBottom = Down,
+            };
+            _theme.SetTypeVariation(themeType: type, baseType: "Button");
+            foreach (string state in (string[])["normal", "hover", "pressed", "hover_pressed", "disabled"])
+            {
+                _theme.SetStylebox(name: state, themeType: type, texture: empty);
+            }
 
-        _theme.SetStylebox(name: "focus", themeType: Type,
-                texture: Ring(line: StylePalette.Accent, across: TapeAcross, down: Down));
-        _theme.SetFont(name: "font", themeType: Type, font: Bold(spacing: 1));
-        SetButtonText(type: Type, normal: StylePalette.OnTape, hover: StylePalette.OnTape,
-                pressed: StylePalette.OnTape, disabled: StylePalette.OnTape);
+            _theme.SetStylebox(name: "focus", themeType: type,
+                    texture: Ring(line: StylePalette.Accent, across: TapeAcross, down: Down));
+            _theme.SetFont(name: "font", themeType: type, font: Bold(spacing: 1));
+            SetButtonText(type: type, normal: StylePalette.OnTape, hover: StylePalette.OnTape,
+                    pressed: StylePalette.OnTape, disabled: StylePalette.OnTape);
+        }
     }
 
     private void AddLabels()

@@ -133,7 +133,7 @@ internal sealed class InventoryPaneNearby
         Button target = _layout.ButtonAt(parent: parent, name: "NearbyTarget", text: label.ToUpperInvariant(),
                 at: heading with { Width = 0 }, action: ToggleTargetList);
         target.AccessibilityName = label;
-        _owner.PaneScreen.TapeButton(button: target);
+        _owner.PaneScreen.TapeButton(button: target, opensList: true);
         float width = target.GetCombinedMinimumSize().X;
         if (width > limit)
         {

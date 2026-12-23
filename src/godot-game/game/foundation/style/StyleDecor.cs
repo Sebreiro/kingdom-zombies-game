@@ -104,14 +104,21 @@ internal sealed class StyleDecor
 
     /// <summary>
     /// Makes a button look like a heading on tape. The strip has the size of the button, so its press area does not
-    /// change. It is brighter while the pointer is on the button; the theme draws the focus ring over it.
+    /// change. It is brighter while the pointer is on the button; the theme draws the focus ring over it. A button that
+    /// opens a list has a list mark at its right end, which is pale while the button is disabled.
     /// </summary>
-    internal void TapeButton(Button button)
+    internal void TapeButton(Button button, bool opensList)
     {
         _gateway.RequireThread();
-        button.ThemeTypeVariation = "TapeButton";
+        button.ThemeTypeVariation = opensList ? "TapeListButton" : "TapeButton";
         Control tape = Strip(parent: button, hovered: () => button.GetDrawMode() is BaseButton.DrawMode.Hover
                 or BaseButton.DrawMode.HoverPressed);
+        if (opensList)
+        {
+            tape.Draw += () => _painter.ListMark(target: tape,
+                    rect: new Rect2(position: Vector2.Zero, size: tape.Size), enabled: !button.Disabled);
+        }
+
         button.Draw += tape.QueueRedraw;
     }
 

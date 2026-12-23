@@ -113,11 +113,11 @@ internal sealed class InventoryPaneScreen
         }
     }
 
-    /// <summary>Gives a button the look of a heading on tape.</summary>
-    internal void TapeButton(Button button)
+    /// <summary>Gives a button the look of a heading on tape, with a list mark if it opens a list.</summary>
+    internal void TapeButton(Button button, bool opensList = false)
     {
         _gateway.RequireThread();
-        _decor?.TapeButton(button: button);
+        _decor?.TapeButton(button: button, opensList: opensList);
     }
 
     /// <summary>

@@ -13,6 +13,9 @@ namespace KingdomZombies.Foundation.Style;
 /// </summary>
 internal sealed class StylePainter
 {
+    /// <summary>The space a list mark needs at the end of a tape, with its distance to the text.</summary>
+    internal const int ListMarkSpace = 16;
+
     internal StylePainter(MainThreadGateway gateway, Theme? theme)
     {
         gateway.RequireThread();
@@ -79,6 +82,22 @@ internal sealed class StylePainter
         target.DrawLine(from: new Vector2(x: rect.Position.X + _leftTear[^1], y: edge),
                 to: new Vector2(x: rect.End.X - _rightTear[^1], y: edge),
                 color: StylePalette.OnTape with { A = 0.3f }, width: 1);
+    }
+
+    /// <summary>
+    /// Draws the mark of a heading that opens a list: a small triangle that points down, inside the right end of the
+    /// tape. The theme keeps the text of such a heading out of <see cref="ListMarkSpace"/>.
+    /// </summary>
+    internal void ListMark(CanvasItem target, Rect2 rect, bool enabled)
+    {
+        _gateway.RequireThread();
+        const float Width = 10;
+        const float Height = 6;
+        var corner = new Vector2(x: rect.End.X - StyleTheme.TapeAcross - Width,
+                y: MathF.Round(x: rect.GetCenter().Y - (Height / 2)));
+        target.DrawColoredPolygon(points: [corner, corner + new Vector2(x: Width, y: 0),
+            corner + new Vector2(x: Width / 2, y: Height)],
+                color: enabled ? StylePalette.OnTape : StylePalette.OnTape with { A = 0.35f });
     }
 
     /// <summary>Draws slanted orange and dark stripes, cut straight at both ends of the rectangle.</summary>
