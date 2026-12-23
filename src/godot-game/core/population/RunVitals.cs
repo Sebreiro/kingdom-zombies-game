@@ -113,15 +113,23 @@ internal static class RunVitals
         return rested;
     }
 
+    /// <summary>
+    /// Adds the instants at which the way crosses the danger range of a hostile. At such an instant the hostile is at
+    /// most the range away from a point of the way, so a hostile outside the way widened by the range has none. The
+    /// band is rounded outward to whole numbers.
+    /// </summary>
     private static void AddDangerStops(SortedDictionary<decimal, bool> stops, RunWorld world, decimal start,
             decimal velocity, decimal duration)
     {
         long range = world.Settings.DangerUnits * RunWorld.SubunitsPerUnit;
         long ground = world.Origin.Y + world.GroundContactSubunits;
+        decimal end = start + velocity * duration;
+        long low = decimal.ToInt64(d: decimal.Floor(d: Math.Min(val1: start, val2: end))) - range;
+        long high = decimal.ToInt64(d: decimal.Ceiling(d: Math.Max(val1: start, val2: end))) + range;
         foreach (WorldHostile hostile in world.Hostiles)
         {
             long dy = hostile.Contact.Y - ground;
-            if (Math.Abs(value: dy) > range)
+            if (hostile.Contact.X < low || hostile.Contact.X > high || Math.Abs(value: dy) > range)
             {
                 continue;
             }
