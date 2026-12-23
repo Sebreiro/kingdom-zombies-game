@@ -10,11 +10,12 @@ namespace KingdomZombies.Foundation.Campaign.Surfaces;
 /// <summary>Gives every campaign view the same tools in one argument.</summary>
 internal sealed class SurfaceContext
 {
-    internal SurfaceContext(Control root, MainThreadGateway gateway, FoundationCampCopy copy,
+    internal SurfaceContext(Control root, MainThreadGateway gateway, CampaignArt art, FoundationCampCopy copy,
             Func<FoundationCoordinator?> coordinator, CampaignWorkspace workspace, CampAudioRequests sounds)
     {
         Root = root;
         Gateway = gateway;
+        Art = art;
         Copy = copy;
         Coordinator = coordinator;
         Workspace = workspace;
@@ -23,6 +24,7 @@ internal sealed class SurfaceContext
 
     internal Control Root { get; }
     internal MainThreadGateway Gateway { get; }
+    internal CampaignArt Art { get; }
     internal FoundationCampCopy Copy { get; }
     internal Func<FoundationCoordinator?> Coordinator { get; }
     internal CampaignWorkspace Workspace { get; }

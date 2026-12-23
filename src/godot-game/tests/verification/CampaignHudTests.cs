@@ -4,10 +4,16 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Camp.Territory;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 using Command = KingdomZombies.Foundation.InputWorkspaceCommand;
@@ -445,11 +451,140 @@ public sealed partial class CampaignHudTests
         panels.CapturesWorld.ShouldBe(expected: !defeated);
     }
 
+    /// <summary>
+    /// A full camp with two players gives the borders, every site and both players in the order of their numbers. A
+    /// player whose survivor died is not in the list, and his name moves to no other row.
+    /// </summary>
+    [Fact]
+    public void CampaignWorld_TodaysWorld_ReadsPlayersBordersAndSites()
+    {
+        FoundationSession session = CampCoherenceTests.Populated(read: CampCoherenceTests.Packaged);
+        ItemActionController guest = SurvivorsDeathTests.Join(session: session);
+        RunPublication root = CampCoherenceTests.Root(session: session);
+        CampaignWorld world = Seen(session: session, binding: guest.BindingId);
+        (world.Exists, world.Elapsed, world.Origin).ShouldBe(expected: (true, root.ElapsedMilliseconds,
+                root.World.Origin.X));
+        world.Borders.ShouldBe(expected: (root.World.CampBorders.left, root.World.CampBorders.right));
+        CampSiteRow[] sites = [.. CampSiteRecords.Rows(root: root), .. CampTerritoryRecords.ClearingRows(root: root)];
+        world.Sites.Length.ShouldBeGreaterThan(expected: 10);
+        world.Sites.OrderBy(keySelector: site => site.Id, comparer: StringComparer.Ordinal).ShouldBe(expected: sites
+                .OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal).Select(selector: row =>
+                        new CampaignSite
+                        {
+                            Id = row.Id,
+                            Kind = row.Kind.ToString(),
+                            Side = row.Side.ToString(),
+                            X = row.X,
+                            State = row.State.ToString(),
+                        }));
+        CampaignPlayer[] players = [.. root.Population.Leases.OrderBy(keySelector: lease => lease.Slot)
+                .Select(selector: lease => new CampaignPlayer
+                {
+                    Slot = lease.Slot,
+                    Name = root.Snapshot.Participants.Single(predicate: participant =>
+                            StringComparer.Ordinal.Equals(x: participant.BindingId, y: lease.BindingId)).Label,
+                    SurvivorId = lease.SurvivorId ?? "",
+                    X = (double)root.World.Origin.X + (double)SurvivorsMeleeTests.Survivor(session: session,
+                            id: lease.SurvivorId ?? "").PositionSubunitsExact,
+                    Own = StringComparer.Ordinal.Equals(x: lease.BindingId, y: guest.BindingId),
+                })];
+        players.Length.ShouldBe(expected: 2);
+        (players[0].Own, players[1].Own, players[1].Name).ShouldBe(expected: (false, true, "guest"));
+        world.Players.ShouldBe(expected: players);
+
+        CampRecruitTests.Kill(session: session, players[1].SurvivorId);
+        Seen(session: session, binding: guest.BindingId).Players.Select(selector: player => player.Slot)
+                .ShouldBe(expected: [players[0].Slot]);
+    }
+
+    /// <summary>No world and a world without rows give empty values. An unreadable row is left out.</summary>
+    [Fact]
+    public void CampaignWorld_MissingRows_GiveEmptyValues()
+    {
+        CampaignWorld none = Seen(json: null);
+        (none.Exists, none.Elapsed, none.Borders).ShouldBe(expected: (false, 0, null));
+        CampaignWorld bare = Seen(json: "{\"Elapsed\":1250,\"OriginX\":500,\"Actors\":[]}");
+        (bare.Exists, bare.Elapsed, bare.Origin, bare.Borders).ShouldBe(expected: (true, 1250, 500, null));
+        CampaignWorld broken = Seen(json: "{\"CampLeft\":\"x\",\"CampRight\":9,\"Sites\":[{\"Id\":\"a\"},7,"
+                + "{\"Id\":\"b\",\"Kind\":\"Wall\",\"Side\":\"Left\",\"X\":-9,\"State\":\"Frame\"}],\"Actors\":{}}");
+        broken.Borders.ShouldBeNull();
+        broken.Sites.ShouldHaveSingleItem().Id.ShouldBe(expected: "b");
+        foreach (CampaignWorld world in new[] { none, bare, broken })
+        {
+            world.Players.ShouldBeEmpty();
+            (world.Defeated, world.VictoryShown).ShouldBe(expected: (false, false));
+        }
+
+        (none.Sites.IsEmpty, bare.Sites.IsEmpty).ShouldBe(expected: (true, true));
+    }
+
+    /// <summary>The frame record has exactly eight parts with their fields, also while nothing is drawn.</summary>
+    [Fact]
+    public void CampaignObservation_Record_HasEveryPart()
+    {
+        JsonElement empty = JsonSerializer.SerializeToElement(value: new CampaignObservation());
+        Names(part: empty).ShouldBe(expected: ["Map", "Rally", "Outcome", "Sky", "Portal", "Effect", "Crowd", "Wire"]);
+        JsonElement full = JsonSerializer.SerializeToElement(value: new CampaignObservation
+        {
+            Map = new MapReport { Markers = [new MapMarkerReport()] },
+            Rally = new RallyReport(),
+            Portal = [new PortalReport()],
+        });
+        (string Part, string[] Fields)[] parts =
+        [
+            ("Map", ["Open", "Explored", "Markers"]),
+            ("Rally", ["Id", "Action", "State", "Stationed", "Ready", "Needed", "Melee", "Archers", "Unarmed", "Out",
+                "OnTheWay", "Price", "Next", "Order", "Target", "Reason", "Message"]),
+            ("Outcome", ["Card", "Screen", "Day", "Causes", "EarlierVictoryDay", "MayContinue"]),
+            ("Sky", ["Body", "X", "Y"]),
+            ("Effect", ["Spits", "Splashes", "Bursts", "Stains"]),
+            ("Crowd", ["Built", "Animated", "Settled", "Pooled"]),
+            ("Wire", ["Parts", "AgeMilliseconds"]),
+        ];
+        foreach ((string part, string[] fields) in parts)
+        {
+            Names(part: full.GetProperty(propertyName: part)).ShouldBe(expected: fields, customMessage: part);
+        }
+
+        Names(part: full.GetProperty(propertyName: "Map").GetProperty(propertyName: "Markers")[index: 0])
+                .ShouldBe(expected: ["Kind", "Id", "X"]);
+        Names(part: full.GetProperty(propertyName: "Portal")[index: 0]).ShouldBe(expected: ["Id", "Stage"]);
+        empty.GetProperty(propertyName: "Rally").ValueKind.ShouldBe(expected: JsonValueKind.Null);
+        empty.GetProperty(propertyName: "Portal").GetArrayLength().ShouldBe(expected: 0);
+        foreach (string counts in new[] { "Effect", "Crowd", "Wire" })
+        {
+            empty.GetProperty(propertyName: counts).EnumerateObject().ShouldAllBe(elementPredicate: count =>
+                    count.Value.GetInt64() == 0);
+        }
+    }
+
     private static readonly CampaignWorld _lost = new() { Exists = true, Defeated = true };
 
     [GeneratedRegex(pattern: @"retaliation|defender|\bcap\b", options: RegexOptions.IgnoreCase
             | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex RetiredIdea();
+
+    private static string[] Names(JsonElement part)
+    {
+        return [.. part.EnumerateObject().Select(selector: member => member.Name)];
+    }
+
+    /// <summary>Reads the public world of the session as the client with the binding does.</summary>
+    private static CampaignWorld Seen(FoundationSession session, string binding)
+    {
+        (FoundationSnapshot roster, JsonElement world) = session.ReadRunPublic().ShouldNotBeNull();
+        return CampaignWorld.Read(readback: new FoundationRunReadback(roster: roster, world: world,
+                views: [], feedback: null), binding: binding);
+    }
+
+    /// <summary>Reads a public world from its text, or a readback without a world.</summary>
+    private static CampaignWorld Seen(string? json)
+    {
+        JsonElement? world = json is null ? null : JsonElement.Parse(json: json);
+        FoundationSnapshot roster = SurvivorsMeleeTests.Start().ReadRunPublic().ShouldNotBeNull().roster;
+        return CampaignWorld.Read(readback: new FoundationRunReadback(roster: roster, world: world, views: [],
+                feedback: null), binding: "local");
+    }
 
     private static CampaignViewFrame Frame(string? survivor = "survivor-01", long generation = 7,
             bool connected = true, CampaignWorld? world = null)

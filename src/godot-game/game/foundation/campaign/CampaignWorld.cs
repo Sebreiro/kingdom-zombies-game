@@ -1,9 +1,17 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation.Campaign;
 
-/// <summary>Reads the public world typed for the campaign views. A row that is missing gives an empty value.</summary>
+/// <summary>
+/// Reads the public world typed for the campaign views. A row that is missing, or that has no readable value, gives an
+/// empty value: the protocol has already refused a wrong world, and a view must never stop a frame.
+/// </summary>
 internal sealed record CampaignWorld
 {
     /// <summary>Gets whether a public world has arrived.</summary>
@@ -15,14 +23,22 @@ internal sealed record CampaignWorld
     /// <summary>Gets the X of the world origin; every other X counts from the same zero.</summary>
     internal double Origin { get; init; }
 
-    /// <summary>Gets whether the run is lost. The campaign rows of the host will say it.</summary>
+    /// <summary>Gets the two camp borders, or null without them.</summary>
+    internal (double left, double right)? Borders { get; init; }
+
+    internal ImmutableArray<CampaignSite> Sites { get; init; } = [];
+
+    /// <summary>Gets the players with a living survivor by player number.</summary>
+    internal ImmutableArray<CampaignPlayer> Players { get; init; } = [];
+
+    /// <summary>Gets whether the run is lost.</summary>
     internal bool Defeated { get; init; }
 
     /// <summary>Gets whether the victory card shows now.</summary>
     internal bool VictoryShown { get; init; }
 
-    /// <summary>Reads the newest public world of the readback.</summary>
-    internal static CampaignWorld Read(FoundationRunReadback? readback)
+    /// <summary>Reads the newest public world of the readback for the player with the binding.</summary>
+    internal static CampaignWorld Read(FoundationRunReadback? readback, string binding)
     {
         if (readback?.World is not { ValueKind: JsonValueKind.Object } world)
         {
@@ -34,12 +50,67 @@ internal sealed record CampaignWorld
             Exists = true,
             Elapsed = (long)(Number(row: world, name: "Elapsed") ?? 0),
             Origin = Number(row: world, name: "OriginX") ?? 0,
+            Borders = Number(row: world, name: "CampLeft") is { } left
+                    && Number(row: world, name: "CampRight") is { } right ? (left, right) : null,
+            Sites = [.. Rows(world: world, name: "Sites").Select(selector: Site).OfType<CampaignSite>()],
+            Players = [.. PlayersOf(readback: readback, world: world, binding: binding)
+                    .OrderBy(keySelector: player => player.Slot)],
         };
+    }
+
+    private static CampaignSite? Site(JsonElement row)
+    {
+        return Text(row: row, name: "Id") is { } id && Text(row: row, name: "Kind") is { } kind
+                && Text(row: row, name: "Side") is { } side && Number(row: row, name: "X") is { } x
+                && Text(row: row, name: "State") is { } state
+                ? new CampaignSite { Id = id, Kind = kind, Side = side, X = x, State = state } : null;
+    }
+
+    /// <summary>
+    /// Gives a player for each living character that belongs to somebody in the roster. The dead have no such row.
+    /// </summary>
+    private static IEnumerable<CampaignPlayer> PlayersOf(FoundationRunReadback readback, JsonElement world,
+            string binding)
+    {
+        foreach (JsonElement row in Rows(world: world, name: "Actors"))
+        {
+            if (Text(row: row, name: "BindingId") is { } owner && Text(row: row, name: "Id") is { } id
+                    && Number(row: row, name: "X") is { } x
+                    && readback.Roster.Participants.FirstOrDefault(predicate: participant => Same(
+                            left: participant.BindingId, right: owner)) is FoundationParticipantState player)
+            {
+                yield return new CampaignPlayer
+                {
+                    Slot = player.Slot,
+                    Name = player.Label,
+                    SurvivorId = id,
+                    X = x,
+                    Own = Same(left: owner, right: binding),
+                };
+            }
+        }
+    }
+
+    private static JsonElement.ArrayEnumerator Rows(JsonElement world, string name)
+    {
+        return world.TryGetProperty(propertyName: name, value: out JsonElement rows)
+                && rows.ValueKind is JsonValueKind.Array ? rows.EnumerateArray() : default;
+    }
+
+    private static string? Text(JsonElement row, string name)
+    {
+        return row.ValueKind is JsonValueKind.Object && row.TryGetProperty(propertyName: name,
+                value: out JsonElement value) && value.ValueKind is JsonValueKind.String ? value.GetString() : null;
     }
 
     private static double? Number(JsonElement row, string name)
     {
         return row.ValueKind is JsonValueKind.Object && row.TryGetProperty(propertyName: name,
                 value: out JsonElement value) && value.ValueKind is JsonValueKind.Number ? value.GetDouble() : null;
+    }
+
+    private static bool Same(string left, string right)
+    {
+        return StringComparer.Ordinal.Equals(x: left, y: right);
     }
 }

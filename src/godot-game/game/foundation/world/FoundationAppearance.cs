@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Camp.Cues;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
 using KingdomZombies.Foundation.Session;
@@ -49,6 +50,9 @@ internal sealed class FoundationAppearance : IDisposable
 
     /// <summary>Gets the audible moments of the motion in the last projection, for the character sounds.</summary>
     internal RigBeats Beats { get; } = new();
+
+    /// <summary>Gets how many figures exist, move, lie still and wait for reuse, for the frame record.</summary>
+    internal CrowdReport Crowd { get; } = new();
 
     /// <summary>Gets the camp produced-art catalog once camp rows were projected, otherwise null.</summary>
     internal CampArtCatalog? Art => _campSeen ? _assets.CampArt() : null;

@@ -207,7 +207,7 @@ internal sealed class RootScene : IDisposable
             int direction, int nativeActors, bool polledRight, string feedback, long nowMilliseconds,
             FoundationServices? services)
     {
-        diagnostics.Campaign = _campaign.Observation;
+        diagnostics.Campaign = _campaign.Describe(crowd: _appearance?.Crowd);
         diagnostics.Observe(coordinator: coordinator, inputEvents: inputEvents, direction: direction,
                 nativeActors: nativeActors, polledRight: polledRight, feedback: feedback,
                 nowMilliseconds: nowMilliseconds, services: services, appearance: _appearance?.Frame,
@@ -283,7 +283,7 @@ internal sealed class RootScene : IDisposable
         bool living = control is { generation: > 0 };
         return new CampaignViewFrame
         {
-            World = CampaignWorld.Read(readback: readback),
+            World = CampaignWorld.Read(readback: readback, binding: coordinator.BindingId),
             Readback = readback,
             Survivor = living ? control?.survivorId : null,
             Generation = living ? control?.generation ?? 0 : 0,
