@@ -137,7 +137,7 @@ Commit `865779c5`, clean tree, Debug, Windows.
 
 | Check | Result |
 | --- | --- |
-| `basic.strict-build`, `basic.repository` | passed; `basic.repository` did not run on the commit of this summary, because a quiet time began |
+| `basic.strict-build`, `basic.repository` | passed; `basic.repository` again with this summary |
 | `CampRefillTests`, `CampReservesTests`, `CampEquipmentTests`, `WarriorAllocationTests` | 10, 18, 14 and 23 passed |
 | `camp-drivers.test.cjs` | 362 passed |
 | `camp.headless.walls` | Passed twice: `b0b6f486` before the commit of the case with the same content, `f3e9dcf1` on the commit. The class runs above started while the second one was still going |
