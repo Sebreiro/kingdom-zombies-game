@@ -192,6 +192,14 @@ function apart(row) {
     && !other.path.startsWith(one.path + '/') && crossing(drawnExtent(one), drawnExtent(other))));
 }
 
+// The respawn status and the other texts of the spectator card stay clear of its buttons and of each other, and the
+// transfer message with its plate stays clear of the world help above it.
+function noticesKept(shown) {
+  const [notice, hint] = ['ControlTransferred', 'Hint'].map(name => shown.find(entry => entry.path === name));
+  return apart(shown.filter(entry => entry.path.startsWith('SpectatorCard/') && drawnExtent(entry)))
+    && !(notice && hint && crossing(edges(notice), edges(hint)));
+}
+
 // Spec 17.6: every control of the inventory and the camp window draws inside its own band, the controls of the top row
 // and the vitals of the HUD stay apart, the quick slots, key hints and the clock stay apart, and Close inventory ends at
 // the right margin. The screens have no panel node that FoundationDrawObserver can report as `bounds`, so this rule
@@ -218,7 +226,8 @@ const vitalsKept = draw => ['RunHud/Health/Value', 'RunHud/Stamina/Value'].every
 
 // A picture may show only a settled view: no pending view copy, every observed run text (textLayers) unclipped and
 // reporting whether it is interactive (and an interactive one its bounds), no two overlapping interactive controls of
-// one parent, no interactive control outside its panel or the screen, a fully built authored appearance, and, while
+// one parent, no interactive control outside its panel or the screen, no text of the spectator card under a button and
+// no transfer message over the world help (noticesKept), a fully built authored appearance, and, while
 // the inventory is open, an installed grid for every carried storage item with each of its items wholly drawn. The
 // carried area scrolls when the worn storage is higher than it (spec 17.6); an item it cuts or hides is still visible to
 // Godot, so its drawn extent is judged, and a case must scroll it into view before it takes the picture.
@@ -228,7 +237,7 @@ function settledView(draw) {
   if (shown.some(entry => textLayers.test(entry.path)
     && (entry.clipped !== false || typeof entry.interactive !== 'boolean'
       || (entry.interactive && !boundsReported(entry))))) return false;
-  if (overlapping(shown) || escaping(shown, draw) || !builtAppearance(draw)) return false;
+  if (overlapping(shown) || escaping(shown, draw) || !noticesKept(shown) || !builtAppearance(draw)) return false;
   const row = draw?.input;
   if (!row?.inventoryOpen) return true;
   const views = row.survivors?.Views;

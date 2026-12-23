@@ -329,8 +329,10 @@ test('SettledView_PendingOrClipped_Rejected', async t => {
     const layered = () => ({input: {inventoryOpen: false}, controls: [...hud(),
       control('Hint', 'A/D move · Space jump · E interact · I inventory · Rest is unsafe with an enemy nearby'),
       control('Roster/Header', 'Connected · 4/4 players'), control('Roster/Player1', 'P1 (You) · Host'),
-      control('SpectatorCard/Heading', 'Spectating'), control('SpectatorCard/FollowStatus', 'Following P2 · Guest 1'),
-      control('SpectatorCard/Respawn', 'Respawn'), control('ControlTransferred', 'Control transferred · survivor.4')]});
+      control('SpectatorCard/Heading', 'Spectating', {y: 100}),
+      control('SpectatorCard/FollowStatus', 'Following P2 · Guest 1', {y: 200}),
+      control('SpectatorCard/Respawn', 'Respawn', {y: 300}),
+      control('ControlTransferred', 'Control transferred · survivor.4', {y: 400})]});
     assert.equal(run.settledView(layered()), true);
     for (const target of ['Hint', 'Roster/Header', 'Roster/Player1', 'SpectatorCard/FollowStatus',
       'SpectatorCard/Respawn', 'ControlTransferred']) {
@@ -566,6 +568,30 @@ function spectatorCard(listHeight, {row, separation, previous, next} = lastCampT
 // The 06-26 layout gave the list 98 px (three 30 px rows, 4 px apart); the repaired one gives it three real rows.
 const gapClosureList = 98;
 const repairedList = 3 * 36 + 2 * 8;
+
+// The status beside Respawn and the transfer message, as labels with the lines they really draw. Their rects may be
+// larger than their text, as the centred status is.
+const lettered = (pathName, text, left, top, right, bottom, drawn) => ({...placed(pathName, text, left, top, right,
+  bottom), interactive: false, bounds: null, drawn});
+const status = bottom => lettered('SpectatorCard/RespawnStatus', 'Respawn available shortly', 228, 446, 408, bottom,
+  {left: 228, top: 446, right: 408, bottom});
+const worldHelp = bottom => lettered('Hint', 'Move: A / D or Left / Right arrows.', 636, 36, 926, bottom,
+  {left: 640, top: 39, right: 922, bottom: bottom - 3});
+const transferred = top => lettered('ControlTransferred', 'Control transferred · survivor-04', 424, top, 856, top + 42,
+  {left: 424, top: top + 12, right: 856, bottom: top + 30});
+
+test('SettledView_CoveredNotice_Rejected', async t => {
+  await t.test('a respawn status whose second line is behind the follow buttons is rejected', () => {
+    assert.equal(run.settledView(worldDraw([...repairedFollow(), status(508)])), false);
+    assert.equal(run.settledView(worldDraw([...repairedFollow(), status(492)])), true);
+  });
+
+  await t.test('a transfer message over the world help is rejected, also when the help has grown', () => {
+    assert.equal(run.settledView(worldDraw([worldHelp(133), transferred(112)])), false);
+    assert.equal(run.settledView(worldDraw([worldHelp(133), transferred(141)])), true);
+    assert.equal(run.settledView(worldDraw([worldHelp(160), transferred(141)])), false);
+  });
+});
 
 test('SettledView_EscapingControl_Rejected', async t => {
   await t.test('the 06-26 spectator card with three teammates, its third row past the card and screen, is rejected',
