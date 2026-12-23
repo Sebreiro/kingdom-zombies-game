@@ -2,6 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Campaign.Zombies;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
@@ -79,6 +80,18 @@ internal static class RunCombat
     }
 
     /// <summary>
+    /// Gets the distance at which the survivor hits with every hand that would strike: the shortest reach among them.
+    /// Null means that no hand can strike.
+    /// </summary>
+    internal static decimal? MeleeReach(RunDefinitions definitions, RunInventory inventory, RunSurvivor survivor)
+    {
+        return Strikes(definitions: definitions.Combat, profile: ActorProfile.Of(definitions: definitions,
+                survivor: survivor), left: inventory.Equipped(survivorId: survivor.Id, slot: "left-hand"),
+                right: inventory.Equipped(survivorId: survivor.Id, slot: "right-hand"))
+                .Min(selector: strike => strike.Rule.Reach);
+    }
+
+    /// <summary>
     /// Prepares one shot. A survivor under player control shoots straight at the aim with the speed its own draw
     /// reached; every other survivor shoots at full draw along the arc that passes the aim.
     /// </summary>
@@ -111,7 +124,8 @@ internal static class RunCombat
                 ? RunBowDraw.SpeedShare(rule: current.Definitions.Combat.Draw, survivor: attacker,
                         now: current.ElapsedMilliseconds) : null;
         ProjectileArrow? arrow = RunProjectiles.Launch(current: current, shooter: attacker, aim: aim,
-                damage: rule.Damage, drawn: drawn);
+                damage: rule.Damage * ActorProfile.Of(definitions: current.Definitions, survivor: attacker)
+                        .WeaponFactor, drawn: drawn);
         if (arrow is null)
         {
             return (CombatStatus.InvalidAim, null);
@@ -165,13 +179,13 @@ internal static class RunCombat
             if (hand is { Condition: > 0 } && definitions.Weapons.TryGetValue(key: hand.DefinitionId,
                     value: out AttackDefinition? weapon) && weapon.Reach.HasValue)
             {
-                result.Add(item: new Strike(rule: weapon, item: hand));
+                result.Add(item: new Strike(rule: weapon, damage: weapon.Damage * profile.WeaponFactor, item: hand));
             }
         }
 
         if (result.Count == 0 && (left is null || right is null))
         {
-            result.Add(item: new Strike(rule: profile.Fists, item: null));
+            result.Add(item: new Strike(rule: profile.Fists, damage: profile.Fists.Damage, item: null));
         }
 
         return result.ToImmutable();
@@ -195,7 +209,7 @@ internal static class RunCombat
 
             (inventory, RunSurvivor wounded, DamageHit? receipt) = RunDamage.Apply(
                     inventory: inventory, definitions: rules, survivor: target, sourceId: attacker.Id,
-                    sourceHostile: attacker.Hostile, raw: strike.Rule.Damage, at: current.ElapsedMilliseconds);
+                    sourceHostile: attacker.Hostile, raw: strike.Damage, at: current.ElapsedMilliseconds);
             if (receipt is not null)
             {
                 population = population.Replace(previous: target, current: wounded);
@@ -235,13 +249,18 @@ internal static class RunCombat
 
     private sealed class Strike
     {
-        internal Strike(AttackDefinition rule, InventoryItem? item)
+        internal Strike(AttackDefinition rule, decimal damage, InventoryItem? item)
         {
             Rule = rule;
+            Damage = damage;
             Item = item;
         }
 
         internal AttackDefinition Rule { get; }
+
+        /// <summary>The raw damage: a held weapon acts with the factor of the body, fists do not.</summary>
+        internal decimal Damage { get; }
+
         internal InventoryItem? Item { get; }
     }
 }

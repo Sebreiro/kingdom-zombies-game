@@ -3,10 +3,12 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json.Nodes;
+using KingdomZombies.Core;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
@@ -89,6 +91,155 @@ public sealed class ZombieArchetypeTests
     }
 
     /// <summary>
+    /// Each type covers its own distance in a second, also when it is asked to sprint, and the traced motion ends at
+    /// the same place.
+    /// </summary>
+    [Theory]
+    [InlineData("shambler", 1500)]
+    [InlineData("runner", 2700)]
+    [InlineData("brute", 1000)]
+    [InlineData("armored", 1300)]
+    [InlineData("spitter", 1200)]
+    [InlineData("archer", 1400)]
+    [InlineData("bloater", 1000)]
+    public void Archetype_EachRow_WalksItsOwnSpeed(string archetype, int distance)
+    {
+        RunPublication root = CampSafetyTests.Root(session: CampaignRootTests.Authored());
+        RunSurvivor zombie = Walker(role: archetype);
+        Walk(root: root, walker: zombie, inventory: root.Inventory).ShouldBe(expected: distance);
+        Walk(root: root, walker: zombie, inventory: root.Inventory, sprint: true).ShouldBe(expected: distance);
+    }
+
+    /// <summary>The common load factor acts on the speed of the type.</summary>
+    [Fact]
+    public void Archetype_WithASevereLoad_IsSlowedLikeEverybody()
+    {
+        RunPublication root = CampSafetyTests.Root(session: CampaignRootTests.Authored());
+        RunInventory loaded = root.Inventory.WithItems(items: root.Inventory.Items.Add(item: new InventoryItem(
+                id: root.Inventory.NextItemId, definitionId: "IT-20", quantity: 5, condition: 200,
+                location: new Equipment(survivorId: "walker", slot: "body-armor"), storageGrid: null)));
+        Walk(root: root, walker: Walker(role: "runner"), inventory: loaded).ShouldBe(expected: 1485);
+    }
+
+    /// <summary>A person and a stand-in keep the common speeds, also when the role of a person names a type.</summary>
+    [Theory]
+    [InlineData("unassigned", false)]
+    [InlineData("brute", false)]
+    [InlineData("hostile", true)]
+    [InlineData("Brute", true)]
+    public void Profile_EverybodyElse_KeepsTheCommonNumbers(string role, bool hostile)
+    {
+        RunPublication root = CampSafetyTests.Root(session: CampaignRootTests.Authored());
+        RunSurvivor walker = Walker(role: role) with { Hostile = hostile };
+        Walk(root: root, walker: walker, inventory: root.Inventory).ShouldBe(expected: 3000);
+        Walk(root: root, walker: walker, inventory: root.Inventory, sprint: true).ShouldBe(expected: 5000);
+        ActorProfile.Of(definitions: root.Definitions, survivor: walker).ShouldBe(expected: new ActorProfile(
+                maximumHealth: 100, walkSpeed: 3, sprintSpeed: 5, maximumStamina: 100, staminaPerSecond: 14,
+                staminaDelay: 500, fists: root.Definitions.Combat.Fists, weaponFactor: 1));
+    }
+
+    /// <summary>
+    /// One long step, many short ones and a restore in between give the same place, stamina and contact. A zombie
+    /// gets 12 stamina in a second and a person 14, both from 500 ms after the last spend.
+    /// </summary>
+    [Fact]
+    public void Archetype_Partition_GivesTheSamePositionAndStamina()
+    {
+        FoundationSession whole = Tired();
+        whole.Step(elapsedMilliseconds: 1500);
+        FoundationSession sliced = Tired();
+        FoundationSession restored = Tired();
+        for (int step = 0; step < 15; step++)
+        {
+            if (step == 7)
+            {
+                restored = CampSeamTests.Load(data: restored.CaptureRunSnapshot());
+            }
+
+            sliced.Step(elapsedMilliseconds: 100);
+            restored.Step(elapsedMilliseconds: 100);
+        }
+
+        const string Brute = "zombie-000001";
+        foreach (FoundationSession session in new[] { whole, sliced, restored })
+        {
+            RunSurvivor body = Body(session: session, id: Brute);
+            (body.Stamina, body.PositionSubunitsExact).ShouldBe(expected: (62m, 100_000m));
+            ContactOf(session: session, id: Brute).ShouldBe(expected: new WorldPoint(x: 108_000, y: 0));
+            Body(session: session, id: Target).Stamina.ShouldBe(expected: 64);
+        }
+
+        RunPublication root = CampSafetyTests.Root(session: whole);
+        RunSurvivor walker = Walker(role: "runner") with { Stamina = 50, LastStaminaSpend = 0 };
+        RunSurvivor once = Advance(root: root, walker: walker, inventory: root.Inventory, from: 0, to: 1000);
+        for (int step = 0; step < 10; step++)
+        {
+            walker = Advance(root: root, walker: walker, inventory: root.Inventory, from: step * 100,
+                    to: (step + 1) * 100);
+        }
+
+        (walker.PositionSubunitsExact, walker.Stamina).ShouldBe(expected: (2700m, 56m));
+        (once.PositionSubunitsExact, once.Stamina).ShouldBe(expected: (2700m, 56m));
+    }
+
+    /// <summary>
+    /// The factor of a type acts exactly on the damage of its weapon and its arrow, and never on its own fists. The
+    /// armor rule gets the number without a rounding.
+    /// </summary>
+    [Fact]
+    public void Phase08_E027_MultipliersStayExact()
+    {
+        Strike(archetype: "runner", item: "IT-03").Raw.ShouldBe(expected: 9.0m);
+        Strike(archetype: "brute", item: "IT-05").Raw.ShouldBe(expected: 35.1m);
+        Strike(archetype: "brute", item: "IT-06").Raw.ShouldBe(expected: 43.2m);
+        Strike(archetype: "spitter", item: "IT-04").Raw.ShouldBe(expected: 15.3m);
+        string[] archetypes = ["shambler", "runner", "brute", "armored", "spitter", "archer", "bloater"];
+        archetypes.Select(selector: archetype => Strike(archetype: archetype).Raw)
+                .ShouldBe(expected: [8m, 6m, 22m, 10m, 6m, 6m, 12m]);
+
+        FoundationSession session = CampaignRootTests.Authored();
+        string spitter = Zombie(session: session, archetype: "spitter", x: 0);
+        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "right-hand", owner: spitter);
+        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-02", slot: "left-hand", owner: spitter);
+        session.AttackUncontrolled(survivorId: spitter, sequence: 1, aim: new CombatAim(x: 0, y: 1000)).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
+        CampSafetyTests.Root(session: session).Combat.Arrows.ShouldHaveSingleItem().Damage.ShouldBe(expected: 18.7m);
+
+        FoundationSession armored = CampaignRootTests.Authored();
+        InventoryItem vest = SurvivorsMeleeTests.Equip(session: armored, id: "IT-20", slot: "body-armor");
+        DamageHit hit = Strike(archetype: "spitter", item: "IT-04", session: armored);
+        (hit.TargetId, hit.Raw, hit.Damage).ShouldBe(expected: (SurvivorsMeleeTests.Owner, 15.3m, 9.18m));
+        armored.Inventory.Find(itemId: vest.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 196.94m);
+    }
+
+    /// <summary>The fists of a zombie reach 1,100 subunits and not one more.</summary>
+    [Fact]
+    public void Reach_OwnFists_IsInclusive()
+    {
+        FoundationSession near = CampaignRootTests.Authored();
+        string first = Zombie(session: near, archetype: "shambler", x: -6900);
+        near.AttackUncontrolled(survivorId: first, sequence: 1).Hits.ShouldHaveSingleItem();
+        FoundationSession far = CampaignRootTests.Authored();
+        string second = Zombie(session: far, archetype: "shambler", x: -6899);
+        CombatOutcome missed = far.AttackUncontrolled(survivorId: second, sequence: 1);
+        missed.Status.ShouldBe(expected: CombatStatus.Accepted);
+        missed.Hits.ShouldBeEmpty();
+    }
+
+    /// <summary>The standing distance is the shortest reach of the hands that would strike, or none.</summary>
+    [Fact]
+    public void MeleeReach_Hands_TellsTheStandingDistance()
+    {
+        Reach().ShouldBe(expected: 1100);
+        Reach(("IT-04", "right-hand", null)).ShouldBe(expected: 1400);
+        Reach(("IT-03", "left-hand", null), ("IT-04", "right-hand", null)).ShouldBe(expected: 1100);
+        Reach(("IT-04", "left-hand", null), ("IT-03", "right-hand", null)).ShouldBe(expected: 1100);
+        Reach(("IT-04", "left-hand", 0), ("IT-05", "right-hand", null)).ShouldBe(expected: 1500);
+        Reach(("IT-07", "left-hand", null), ("IT-02", "right-hand", null)).ShouldBeNull();
+        Reach(("IT-03", "left-hand", 0), ("IT-04", "right-hand", 0)).ShouldBeNull();
+    }
+
+    /// <summary>
     /// Puts one zombie of the type into an authored run: a body with full stamina and empty hands that looks at the
     /// camp, its contact and its campaign record. The place has the coordinates of the exact survivor position. The
     /// source is the nearest living portal of its side, and the wave is a regular one that is already gone. Items are
@@ -133,6 +284,83 @@ public sealed class ZombieArchetypeTests
     {
         return new CampBundle(camp: bundle.Camp, population: population, inventory: bundle.Inventory,
                 world: bundle.World.WithHostiles(hostiles: hostiles), combat: bundle.Combat);
+    }
+
+    /// <summary>Gives a run with a distant brute and a person that spent stamina at 0 ms and have 50 left.</summary>
+    private static FoundationSession Tired()
+    {
+        FoundationSession session = CampaignRootTests.Authored();
+        string brute = Zombie(session: session, archetype: "brute", x: 100_000);
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            foreach (string id in new[] { brute, Target })
+            {
+                JsonObject row = CampSafetyTests.Survivor(root: root, id: id);
+                row["Stamina"] = 50;
+                row["LastStaminaSpend"] = 0;
+            }
+        });
+        return session;
+    }
+
+    private static RunSurvivor Walker(string role)
+    {
+        return new RunSurvivor(id: "walker", positionSubunits: 0, facing: 1, health: 40, stamina: 100, role: role)
+        {
+            Hostile = true,
+        };
+    }
+
+    private static RunSurvivor Advance(RunPublication root, RunSurvivor walker, RunInventory inventory, decimal from,
+            decimal to, bool sprint = false)
+    {
+        return RunLocomotion.Advance(survivor: walker, definitions: root.Definitions, inventory: inventory,
+                world: root.World, intent: new FoundationHeldIntent(sequence: 1, direction: 1, sprint: sprint),
+                generation: 0, previous: from, current: to);
+    }
+
+    /// <summary>Walks from 0 for one second and gives the place. The traced slices must lead there in order.</summary>
+    private static decimal Walk(RunPublication root, RunSurvivor walker, RunInventory inventory, bool sprint = false)
+    {
+        decimal end = Advance(root: root, walker: walker, inventory: inventory, from: 0, to: 1000, sprint: sprint)
+                .PositionSubunitsExact;
+        decimal traced = 0;
+        foreach (LocomotionMotion slice in RunLocomotion.Trace(survivor: walker, definitions: root.Definitions,
+                inventory: inventory, intent: new FoundationHeldIntent(sequence: 1, direction: 1, sprint: sprint),
+                generation: 0, previous: 0, until: 1000, world: root.World))
+        {
+            slice.X.ShouldBe(expected: traced);
+            traced += slice.Velocity * (slice.To - slice.From);
+        }
+
+        traced.ShouldBe(expected: end);
+        return end;
+    }
+
+    /// <summary>Lets a new zombie hit the first survivor from 1,000 subunits, with an item or its own fists.</summary>
+    private static DamageHit Strike(string archetype, string? item = null, FoundationSession? session = null)
+    {
+        session ??= CampaignRootTests.Authored();
+        string id = Zombie(session: session, archetype: archetype, x: -7000);
+        if (item is not null)
+        {
+            _ = SurvivorsMeleeTests.Equip(session: session, id: item, slot: "right-hand", owner: id);
+        }
+
+        return session.AttackUncontrolled(survivorId: id, sequence: 1).Hits.ShouldHaveSingleItem();
+    }
+
+    private static decimal? Reach(params (string item, string slot, decimal? condition)[] hands)
+    {
+        FoundationSession session = CampaignRootTests.Authored();
+        string id = Zombie(session: session, archetype: "shambler", x: 100_000);
+        foreach ((string item, string slot, decimal? condition) in hands)
+        {
+            _ = SurvivorsMeleeTests.Equip(session: session, id: item, slot: slot, owner: id, condition: condition);
+        }
+
+        return RunCombat.MeleeReach(definitions: session.Definitions, inventory: session.Inventory,
+                survivor: Body(session: session, id: id));
     }
 
     private static RunSurvivor Body(FoundationSession session, string id)

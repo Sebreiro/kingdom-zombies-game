@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.World;
 
@@ -20,19 +21,19 @@ internal static class RunVitals
     internal static RunSurvivor RegenerateStamina(RunSurvivor survivor,
             RunDefinitions definitions, decimal previous, decimal current)
     {
-        VitalsSettings settings = definitions.Vitals;
+        var profile = ActorProfile.Of(definitions: definitions, survivor: survivor);
         decimal start = survivor.LastStaminaSpend is { } spent ? Math.Max(val1: previous,
-                val2: spent + settings.StaminaDelay) : previous;
+                val2: spent + profile.StaminaDelay) : previous;
         decimal elapsed = Math.Max(val1: 0, val2: current - start);
-        if (elapsed == 0 || survivor.Stamina >= definitions.MaximumStamina)
+        if (elapsed == 0 || survivor.Stamina >= profile.MaximumStamina)
         {
             return survivor;
         }
 
         return survivor with
         {
-            Stamina = Math.Min(val1: definitions.MaximumStamina,
-                    val2: survivor.Stamina + elapsed * settings.StaminaPerSecond / 1000),
+            Stamina = Math.Min(val1: profile.MaximumStamina,
+                    val2: survivor.Stamina + elapsed * profile.StaminaPerSecond / 1000),
         };
     }
 
