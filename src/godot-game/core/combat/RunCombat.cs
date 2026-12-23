@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
+using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
@@ -35,8 +36,8 @@ internal static class RunCombat
             return (CombatStatus.Cooldown, null);
         }
 
-        ImmutableArray<Strike> strikes = Strikes(definitions: current.Definitions.Combat, left: left,
-                right: right);
+        ImmutableArray<Strike> strikes = Strikes(definitions: current.Definitions.Combat, profile: ActorProfile.Of(
+                definitions: current.Definitions, survivor: attacker), left: left, right: right);
         if (strikes.IsEmpty)
         {
             return (left is { Condition: 0 } && right is { Condition: 0 }
@@ -155,8 +156,8 @@ internal static class RunCombat
         };
     }
 
-    private static ImmutableArray<Strike> Strikes(RunCombatDefinitions definitions, InventoryItem? left,
-            InventoryItem? right)
+    private static ImmutableArray<Strike> Strikes(RunCombatDefinitions definitions, ActorProfile profile,
+            InventoryItem? left, InventoryItem? right)
     {
         ImmutableArray<Strike>.Builder result = ImmutableArray.CreateBuilder<Strike>();
         foreach (InventoryItem? hand in new[] { left, right })
@@ -170,7 +171,7 @@ internal static class RunCombat
 
         if (result.Count == 0 && (left is null || right is null))
         {
-            result.Add(item: new Strike(rule: definitions.Fists, item: null));
+            result.Add(item: new Strike(rule: profile.Fists, item: null));
         }
 
         return result.ToImmutable();

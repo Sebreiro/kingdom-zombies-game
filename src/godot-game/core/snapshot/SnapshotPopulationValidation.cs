@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
@@ -119,8 +120,10 @@ internal static class SnapshotPopulationValidation
                 && survivor.PositionSubunitsExact >= -RunWorld.TravelLimitSubunits
                 && survivor.PositionSubunitsExact <= RunWorld.TravelLimitSubunits
                 && survivor.Facing is -1 or 1 && survivor.Health >= 0
-                && survivor.Health <= root.Definitions.MaximumHealth && survivor.Stamina >= 0
-                && survivor.Stamina <= root.Definitions.MaximumStamina && survivor.HeightSubunits >= 0
+                && survivor.Health <= ActorProfile.HealthLimit(definitions: root.Definitions, survivor: survivor)
+                && survivor.Stamina >= 0
+                && survivor.Stamina <= ActorProfile.StaminaLimit(definitions: root.Definitions, survivor: survivor)
+                && survivor.HeightSubunits >= 0
                 && survivor.HeightSubunits <= root.Definitions.Locomotion.JumpHeight * RunWorld.SubunitsPerUnit
                 && (survivor.JumpStartedAt.HasValue || survivor.HeightSubunits == 0);
     }

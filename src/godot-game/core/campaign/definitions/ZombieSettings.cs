@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Immutable;
+using KingdomZombies.Core.Combat;
 
 namespace KingdomZombies.Core.Campaign.Definitions;
 
@@ -18,6 +20,9 @@ internal sealed record ZombieSettings
         UnarmedReach = unarmedReach;
         ThreatRange = threatRange;
         Spit = spit;
+        Fists = archetypes.ToImmutableDictionary(keySelector: row => row.Key, elementSelector: row =>
+                new AttackDefinition(damage: row.Value.UnarmedDamage, interval: row.Value.UnarmedInterval,
+                        reach: unarmedReach, stamina: unarmedStamina), keyComparer: StringComparer.Ordinal);
     }
 
     internal ImmutableArray<string> Order { get; }
@@ -35,4 +40,7 @@ internal sealed record ZombieSettings
     /// <summary>Subunits to a survivor or an exposed tower that a zombie turns to.</summary>
     internal long ThreatRange { get; }
     internal SpitSettings Spit { get; }
+
+    /// <summary>The unarmed attack of each archetype.</summary>
+    internal ImmutableDictionary<string, AttackDefinition> Fists { get; }
 }

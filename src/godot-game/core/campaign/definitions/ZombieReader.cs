@@ -11,6 +11,8 @@ namespace KingdomZombies.Core.Campaign.Definitions;
 /// <summary>Reads the DT-12 archetypes, the values all zombies share and the fixed target rules.</summary>
 internal static class ZombieReader
 {
+    internal const int MaximumHealth = 1000000;
+
     internal static ZombieSettings ReadZombies(JsonElement root, ImmutableDictionary<string, ItemDefinition> items,
             SpitSettings spit)
     {
@@ -34,7 +36,6 @@ internal static class ZombieReader
         });
     }
 
-    private const int MaximumHealth = 1000000;
     private static readonly ImmutableArray<string> _bodies =
             ["CH-02", "CH-03", "CH-04", "CH-05", "CH-06", "CH-07", "CH-08"];
 
