@@ -47,6 +47,15 @@ internal static class RunSuccession
                 acknowledgments: acknowledgments);
     }
 
+    /// <summary>
+    /// Empties the waiting requests of a lost run. Its last players may still leave, and no freed survivor may go to
+    /// somebody who waits.
+    /// </summary>
+    internal static SuccessionState WhileOpen(SuccessionState state, bool ended)
+    {
+        return ended && !state.Waiting.IsEmpty ? state.WithWaiting(waiting: []) : state;
+    }
+
     internal static SuccessionFrame Settle(RunPopulation population,
             ImmutableArray<FoundationParticipantState> participants, LootState loot, SuccessionState state)
     {

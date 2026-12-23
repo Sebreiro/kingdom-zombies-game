@@ -374,6 +374,41 @@ public sealed class CampDefeatTests
     }
 
     /// <summary>
+    /// A dead player waits, because every living survivor belongs to a player. A guest leaves after the main building
+    /// fell: the freed survivor stays without a player and nobody waits any more. In a running game the same survivor
+    /// goes to the waiting player.
+    /// </summary>
+    [Fact]
+    public void AfterDefeat_WaitingRespawn_GetsNobody()
+    {
+        foreach (bool lost in new[] { true, false })
+        {
+            FoundationSession session = Away();
+            _ = SurvivorsDeathTests.Join(session: session);
+            _ = SurvivorsDeathTests.Join(session: session, binding: "third");
+            string freed = session.Population.FindLivingControl(bindingId: "guest").ShouldNotBeNull().SurvivorId;
+            Slay(session: session, victims: [.. People(session: session).Where(predicate: id =>
+                    id is not SurvivorsMeleeTests.Owner && !StringComparer.Ordinal.Equals(x: id, y: freed))]);
+            session.Step(elapsedMilliseconds: (long)session.Definitions.RespawnDelay);
+            Respawn(session: session, binding: "third").ShouldBe(expected: SuccessionStatus.Waiting);
+            Root(session: session).Succession.Waiting.ShouldHaveSingleItem().BindingId.ShouldBe(expected: "third");
+            if (lost)
+            {
+                Batter(session: session, health: 0);
+                Root(session: session).Campaign.Ended.ShouldBeTrue();
+            }
+
+            session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
+            Root(session: session).Succession.Waiting.ShouldBeEmpty();
+            session.Population.FindLivingControl(bindingId: "third")?.SurvivorId.ShouldBe(
+                    expected: lost ? null : freed);
+            session.Population.Leases.Any(predicate: lease => StringComparer.Ordinal.Equals(x: lease.SurvivorId,
+                    y: freed)).ShouldBe(expected: !lost);
+            People(session: session).ShouldContain(expected: freed, comparer: StringComparer.Ordinal);
+        }
+    }
+
+    /// <summary>
     /// The host goes on sending after the defeat: a guest who joined before gets the world without the main building,
     /// and its time stands still.
     /// </summary>

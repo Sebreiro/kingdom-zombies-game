@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Network;
@@ -174,8 +175,8 @@ internal sealed class FoundationHostAdmission
         if (Session?.AddParticipant(bindingId: binding, playerId: envelope.PlayerId, actorId: actor,
                 label: envelope.Label) != true)
         {
-            Refuse(sender: sender, hello: envelope,
-                    reason: "Full: this session already has four participants or reservations.");
+            Refuse(sender: sender, hello: envelope, reason: Lost() ? "Ended: the run of this session is lost."
+                    : "Full: this session already has four participants or reservations.");
             return;
         }
 
@@ -189,6 +190,16 @@ internal sealed class FoundationHostAdmission
         AdmissionHistory(sender: sender).Outcomes.Add(key: envelope.AttemptId, value: baseline);
         Link.Send(peer: sender, envelope: baseline);
         Link.RecordEvent(value: "baseline-offered:" + binding);
+    }
+
+    /// <summary>Gets whether the public world of the own session has a defeat; a lost run takes no player.</summary>
+    private bool Lost()
+    {
+        return Session?.ReadRunPublic() is { world: { ValueKind: JsonValueKind.Object } world }
+                && world.TryGetProperty(propertyName: "Outcome", value: out JsonElement outcome)
+                && outcome.ValueKind is JsonValueKind.Object
+                && outcome.TryGetProperty(propertyName: "DefeatAt", value: out JsonElement at)
+                && at.ValueKind is JsonValueKind.Number;
     }
 
     private void Refuse(int sender, FoundationEnvelope hello, string reason)

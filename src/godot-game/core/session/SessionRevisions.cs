@@ -103,7 +103,8 @@ internal sealed class SessionRevisions
             updated = ReferenceEquals(objA: settledWorld, objB: current.World) ? updated
                     : RefreshRest(population: updated, world: settledWorld);
             SuccessionFrame assigned = RunSuccession.Settle(population: updated, participants: [.. participants],
-                    loot: settledLoot, state: succession ?? current.Succession);
+                    loot: settledLoot, state: RunSuccession.WhileOpen(state: succession ?? current.Succession,
+                            ended: frame.Campaign.Ended));
             RunCampaign released = AssaultProgress.ReleaseControlled(campaign: frame.Campaign,
                     population: assigned.Population);
             RunPopulation settled = RunPosture.Settle(population: assigned.Population, inventory: items,
@@ -180,7 +181,8 @@ internal sealed class SessionRevisions
         RunPopulation population = ReferenceEquals(objA: world, objB: current.World) ? tick.Population
                 : RefreshRest(population: tick.Population, world: world);
         SuccessionFrame assigned = RunSuccession.Settle(population: population, participants: snapshot.Participants,
-                loot: loot, state: current.Succession);
+                loot: loot, state: RunSuccession.WhileOpen(state: current.Succession,
+                        ended: frame.Campaign.Ended));
         RunCampaign released = AssaultProgress.ReleaseControlled(campaign: frame.Campaign,
                 population: assigned.Population);
         if (assigned.Participants != snapshot.Participants)
