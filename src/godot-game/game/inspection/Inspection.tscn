@@ -25,7 +25,7 @@ theme_override_constants/separation = 4
 [node name="Title" type="Label" parent="Summary"]
 layout_mode = 2
 theme_type_variation = &"Display"
-text = "KingdomZombies — Resource inspection"
+text = "KingdomZombies - Resource inspection"
 
 [node name="ResourceId" type="Label" parent="Summary"]
 layout_mode = 2

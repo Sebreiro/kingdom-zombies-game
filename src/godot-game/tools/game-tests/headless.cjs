@@ -136,6 +136,17 @@ async function verifyStartSound(peer, subject, deadline, awaitRow) {
   return { opened, quieter, closed, back };
 }
 
+// Reads a file that the game may be replacing at this moment. Windows refuses to open it then, so a poll sees nothing yet
+// and asks again.
+function settled(read) {
+  try {
+    return read();
+  } catch (error) {
+    if (['EBUSY', 'EPERM', 'EACCES', 'ENOENT'].includes(error.code)) return null;
+    throw error;
+  }
+}
+
 // Escape opens the in-run menu over a running world; its sound page changes the buses and saves; Escape closes it.
 async function verifyRunMenu(peer, subject, deadline, awaitRow) {
   const tap = async name => {
@@ -187,7 +198,7 @@ async function verifyRunMenu(peer, subject, deadline, awaitRow) {
   await tap('left');
   const quieter = await shown('Sound', 'Effects', 'Left lowers only the focused volume', row => row.runMenu.Effects === 75);
   verifyBuses(quieter, 'KEYBOARD_VOLUME');
-  await waitFor([peer], deadline, () => saved().sound.effectsPercent === 75, 'the settled volume is saved');
+  await waitFor([peer], deadline, () => settled(saved)?.sound.effectsPercent === 75, 'the settled volume is saved');
   const [x, y, , height] = music.runMenu.Area;
   await click(x + 1, y + height / 2);
   const silent = await shown('Sound', 'Music', 'a click on the slider sets its volume', row => row.runMenu.Music === 0);

@@ -139,6 +139,25 @@ func observe_gameplay_assets(scene: Node) -> bool:
         "theme": workspace.theme.resource_name, "icons": icons, "rigs": rigs, "crowned": crowned}))
     return true
 
+# The first picture of the world has the player's own figure in it, which alone wears the crown, and nothing that
+# stands in for one.
+func first_picture(scene: Node) -> bool:
+    for frame in range(60):
+        var world := scene.get_node_or_null("World")
+        if world:
+            var appearance := world.get_node_or_null("RunAppearance") as Node2D
+            var figures := appearance.get_child_count() if appearance and appearance.is_visible_in_tree() else 0
+            var player := world.get_node("Player") as Node2D
+            var shapes := player.find_children("*", "Polygon2D", true, false).size()
+            var figure := appearance.get_child(0) as Node2D if figures > 0 else null
+            var apart := figure.global_position.distance_to(player.global_position) if figure else INF
+            var crowned := figure != null and bool(observe_rig(figure).get("crowned", false))
+            print("PACKAGED_FIRST_PICTURE " + JSON.stringify({"figures": figures, "shapes": shapes, "apart": apart,
+                "crowned": crowned}))
+            return crowned and shapes == 0 and apart < 1.0
+        await get_tree().process_frame
+    return false
+
 # The inventory window follows the opening of the pack, so its key press shows it after about half a second.
 func wait_for_inventory(scene: Node) -> void:
     var limit := Time.get_ticks_msec() + 3_000
@@ -167,6 +186,9 @@ func run_probe() -> void:
     var menu := scene.get_node("Menu")
     menu.get_node("Start").pressed.emit()
     if OS.get_environment("KZ_PACKAGE_VARIANT") in ["normal", "upper"]:
+        if not await first_picture(scene):
+            fail("first picture without the character")
+            return
         await tree.create_timer(0.25).timeout
         press(KEY_D, true)
         await tree.create_timer(0.40).timeout
@@ -276,11 +298,15 @@ function layerRegions(scene) {
   return regions;
 }
 
+const document = (state, name) => JSON.parse(fs.readFileSync(source(state, name)));
+const survivorDocument = state => bodyPacks.flatMap(name => document(state, name).bodies)
+  .find(row => row.id === survivorBody);
+
 // What the packaged game must show after Start: the starting outfit icons, and eight survivor rigs built from the
 // generated documents, each with its body layers and the layers of the starting outfit shown, the crown layer on the
 // controlled survivor alone, and that survivor's bones, layers, clips, sheet size and layer regions.
 function expectedArt(state) {
-  const read = name => JSON.parse(fs.readFileSync(source(state, name)));
+  const read = name => document(state, name);
   const fits = read(fitsPath);
   const starting = read(runPath).startingOutfit;
   const icons = {};
@@ -289,7 +315,7 @@ function expectedArt(state) {
       icons[slot] = {atlas: fits.icons.sheet.path, rect: fits.icons.items.find(icon => icon.id === id).rect};
     }
   }
-  const body = bodyPacks.flatMap(name => read(name).bodies).find(row => row.id === survivorBody);
+  const body = survivorDocument(state);
   const worn = new Set(starting.flatMap(id => fits.items.find(item => item.id === id).layers));
   const shown = crowned => body.layers.filter(layer => !layer.slot || worn.has(layer.name)
     || (crowned && layer.slot === 'crown')).map(layer => layer.name);
@@ -307,18 +333,35 @@ function expectedArt(state) {
 }
 
 // The observation in a fixed order: the crowned rig last, and the bone and clip names sorted. RESET is the rest pose
-// every generated clip library carries beside the documented clips.
-function ordered(assets) {
-  const crowned = rig => rig.shown.length;
-  return {...assets, rigs: [...assets.rigs].sort((a, b) => crowned(a) - crowned(b)),
+// every generated clip library carries beside the documented clips. The shut eyes are left out: a survivor blinks for a
+// tenth of a second every few seconds, so any of them may do it in the observed frame.
+function ordered(assets, blink) {
+  const rigs = assets.rigs.map(rig => ({...rig, shown: rig.shown.filter(name => name !== blink)}));
+  return {...assets, rigs: rigs.sort((a, b) => a.shown.length - b.shown.length),
     crowned: assets.crowned.map(rig => ({...rig, bones: [...rig.bones].sort(),
       clips: rig.clips.filter(name => name !== 'RESET').sort()}))};
 }
 
 function verifyArt(state, assets) {
   const expected = expectedArt(state);
-  const exact = observed => assert.deepEqual(ordered(observed), expected, 'exact generated live gameplay rigs');
+  const face = item => survivorDocument(state).layers
+    .find(layer => layer.slot === 'expression' && layer.item === item).name;
+  // Four of eight survivors blink at once in one frame of 18000, so more shut eyes than that do not open again.
+  const exact = observed => {
+    const shut = observed.rigs.filter(rig => rig.shown.includes(face('blink'))).length;
+    assert(shut < 4, 'the eyes of ' + shut + ' survivors stay shut');
+    assert.deepEqual(ordered(observed, face('blink')), expected, 'exact generated live gameplay rigs');
+  };
   exact(assets);
+  const faced = (item, count) => {
+    const observed = ordered(structuredClone(assets), face('blink'));
+    for (const rig of observed.rigs.slice(0, count)) rig.shown.push(face(item));
+    return observed;
+  };
+  exact(faced('blink', 3));
+  for (const wrong of [faced('blink', 4), faced('pain', 1)]) {
+    assert.throws(() => exact(wrong), {code: 'ERR_ASSERTION'});
+  }
   const regions = expected.crowned[0].regions, [first] = Object.keys(regions);
   const second = Object.keys(regions).find(name => String(regions[name]) !== String(regions[first]));
   for (const change of [
@@ -327,7 +370,7 @@ function verifyArt(state, assets) {
     unrelated => { unrelated.rigs[0].shown = unrelated.rigs[0].shown.slice(1); },
     unrelated => { unrelated.crowned[0].clips = unrelated.crowned[0].clips.slice(1); },
   ]) {
-    const unrelated = ordered(structuredClone(assets));
+    const unrelated = ordered(structuredClone(assets), face('blink'));
     change(unrelated);
     assert.throws(() => exact(unrelated), {code: 'ERR_ASSERTION'});
   }

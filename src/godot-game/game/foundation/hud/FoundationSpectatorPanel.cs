@@ -133,7 +133,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         };
         _card.AddChild(node: _choices);
         _transfer = Text(parent: _root, name: "ControlTransferred",
-                at: new Rect2(x: 424, y: 112, width: 432, height: 42));
+                at: new Rect2(x: 424, y: 141, width: 432, height: 42));
         _transfer.Theme = _art.Theme;
         _transfer.ZIndex = 53;
         _transfer.HorizontalAlignment = HorizontalAlignment.Center;
@@ -194,6 +194,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _previous.Disabled = State.Teammates.IsEmpty;
         _next.Disabled = State.Teammates.IsEmpty;
         _following.Text = FollowingText();
+        PlaceTransfer(notice: _transfer);
         _transfer.Text = State.TransferNotice;
         _transfer.Visible = State.TransferNotice.Length > 0;
         DrawChoices();
@@ -202,6 +203,15 @@ internal sealed class FoundationSpectatorPanel : IDisposable
             Control first = State.CanRespawn ? _respawn : State.Teammates.IsEmpty ? _card : _next;
             first.GrabFocus();
         }
+    }
+
+    /// <summary>Lays the transfer message under the hint, whose box can grow with its text.</summary>
+    private void PlaceTransfer(Label notice)
+    {
+        _gateway.RequireThread();
+        const float Gap = 8;
+        notice.Position = new Vector2(x: notice.Position.X,
+                y: _root.GetNode<Label>(path: "Hint").GetRect().End.Y + Gap);
     }
 
     private string FollowingText()

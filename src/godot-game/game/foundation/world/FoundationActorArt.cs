@@ -48,14 +48,15 @@ internal sealed class FoundationActorArt : IDisposable
     }
 
     /// <summary>
-    /// Shows the subject at a moment and a place. The cursor is the live pointer of the local actor, and the target is
-    /// what an archer without a public draw is about to shoot at.
+    /// Shows the subject at a moment, a place and a layer above its parent's. The cursor is the live pointer of the
+    /// local actor, and the target is what an archer without a public draw is about to shoot at.
     /// </summary>
     internal void Apply(EquipmentProjectionSubject subject, long elapsed, Vector2 at,
-            (double x, double y)? cursor, string? work = null, (double x, double y)? target = null)
+            (double x, double y)? cursor, string? work = null, (double x, double y)? target = null, int layer = 0)
     {
         _gateway.RequireThread();
         _root.Position = at;
+        _root.ZIndex = layer;
         if (_layers.IsDefault || _crowned != subject.Crowned
                 || !Enumerable.SequenceEqual(first: subject.Layers, second: _layers))
         {

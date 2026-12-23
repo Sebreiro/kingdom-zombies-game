@@ -1,0 +1,150 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using KingdomZombies.Foundation.Inventory;
+
+namespace KingdomZombies.Foundation.Sound.Characters;
+
+/// <summary>
+/// Blows on a wall, a tower or the main building. The public world shows only that a structure lost health, so the
+/// blow is the one of a zombie beside it that strikes at that moment and does not hit a character. An arrow has a
+/// sound of its own, and a loss without a blow stays silent. A guest can hear of the loss a moment before or after it
+/// sees the strike, so a loss waits for its blow. Every strike lands once, on a character or on a structure.
+/// </summary>
+internal sealed class SoundWalls
+{
+    /// <summary>Hears a frame.</summary>
+    /// <param name="sheet">The sounds of the frame.</param>
+    /// <param name="before">Everybody in the last heard frame by ID; nobody in a first frame.</param>
+    /// <param name="primed">Whether the last heard frame is a moment ago.</param>
+    internal void Hear(SoundSheet sheet, IReadOnlyDictionary<string, EquipmentProjectionSubject> before, bool primed)
+    {
+        EquipmentProjectionFrame frame = sheet.Scene.Frame;
+        if (!ReferenceEquals(objA: sheet.Scene.Terrain, objB: _terrain))
+        {
+            _terrain = sheet.Scene.Terrain;
+            Compare(primed: primed, elapsed: frame.Elapsed);
+        }
+
+        _ = _losses.RemoveAll(match: loss => frame.Elapsed - loss.At > WaitMilliseconds);
+        Wound(frame: frame, before: before);
+        foreach ((SoundWall wall, double at) in _losses)
+        {
+            foreach (EquipmentProjectionSubject actor in frame.Actors)
+            {
+                if (actor.StrikeAt is { } strike && Meets(actor: actor, wall: wall, at: at)
+                        && _landed.GetValueOrDefault(key: actor.Id, defaultValue: double.MinValue) < strike)
+                {
+                    _landed[actor.Id] = strike;
+                    Land(sheet: sheet, actor: actor, wall: wall, age: frame.Elapsed - strike);
+                }
+            }
+        }
+    }
+
+    internal void Clear()
+    {
+        _terrain = null;
+        _standing.Clear();
+        _losses.Clear();
+        _landed.Clear();
+    }
+
+    /// <summary>How far the news of a loss and the drawn strike may lie apart.</summary>
+    private const double WaitMilliseconds = 400;
+
+    /// <summary>How far a zombie can stand from what it strikes, in subunits. The longest weapon reaches 1.6 u.
+    /// </summary>
+    private const double ArmReach = 2_000;
+
+    /// <summary>A bare hand on boards is quieter than a club.</summary>
+    private const double FistGain = 0.7;
+    private const double BladeGain = 0.85;
+
+    private readonly Dictionary<string, SoundWall> _standing = new(comparer: StringComparer.Ordinal);
+    private readonly List<(SoundWall Wall, double At)> _losses = [];
+
+    /// <summary>The last strike of each zombie that has met something.</summary>
+    private readonly Dictionary<string, double> _landed = new(comparer: StringComparer.Ordinal);
+    private SoundTerrain? _terrain;
+
+    private static bool Meets(EquipmentProjectionSubject actor, SoundWall wall, double at)
+    {
+        return actor is { Hostile: true, Aim: null, StrikeAt: { } strike }
+                && Math.Abs(value: strike - at) <= WaitMilliseconds
+                && Math.Abs(value: actor.At.x - wall.X) <= wall.HalfWidth + ArmReach;
+    }
+
+    /// <summary>Gets whether a strike of a zombie met a survivor in its reach. In the frame that brings the strike, a
+    /// later wound counts as well: a guest can miss the state that showed the first one.</summary>
+    private static bool Wounds(EquipmentProjectionFrame frame, EquipmentProjectionSubject zombie, double strike,
+            bool fresh)
+    {
+        return frame.Actors.Any(predicate: actor => Met(victim: actor, at: actor.FlinchAt))
+                || frame.Corpses.Any(predicate: corpse => Met(victim: corpse, at: corpse.DiedAt));
+
+        bool Met(EquipmentProjectionSubject victim, double? at)
+        {
+            return !victim.Hostile && (at == strike || (fresh && at > strike))
+                    && Math.Abs(value: victim.At.x - zombie.At.x) <= ArmReach;
+        }
+    }
+
+    private static void Land(SoundSheet sheet, EquipmentProjectionSubject actor, SoundWall wall, double age)
+    {
+        double face = Math.Clamp(value: actor.At.x, min: wall.X - wall.HalfWidth,
+                max: wall.X + wall.HalfWidth);
+        foreach (SoundBlow blow in SoundHands.Blows(actor: actor))
+        {
+            sheet.Put(source: wall.Id, at: (face, actor.At.y), cue: "hit.wall." + wall.Surface,
+                    delay: Math.Max(val1: 0, val2: blow.Contact - Math.Max(val1: 0, val2: age)),
+                    gain: blow.Weapon is "fist" ? FistGain : blow.Weapon is "knife" or "machete" ? BladeGain : 1);
+        }
+    }
+
+    /// <summary>
+    /// Notes the strikes that met a survivor, in the frame that shows it: the next wound of the same survivor hides it.
+    /// Forgets the strikes that are too old for any loss.
+    /// </summary>
+    private void Wound(EquipmentProjectionFrame frame, IReadOnlyDictionary<string, EquipmentProjectionSubject> before)
+    {
+        foreach ((string id, double strike) in _landed)
+        {
+            if (frame.Elapsed - strike > 2 * WaitMilliseconds)
+            {
+                _ = _landed.Remove(key: id);
+            }
+        }
+
+        foreach (EquipmentProjectionSubject actor in frame.Actors)
+        {
+            if (actor is { Hostile: true, Aim: null, StrikeAt: { } strike }
+                    && frame.Elapsed - strike <= 2 * WaitMilliseconds
+                    && Wounds(frame: frame, zombie: actor, strike: strike,
+                            fresh: before.TryGetValue(key: actor.Id, value: out EquipmentProjectionSubject? last)
+                                    && last.StrikeAt != strike))
+            {
+                _landed[actor.Id] = strike;
+            }
+        }
+    }
+
+    /// <summary>Notes every structure that lost health since the last world; one that fell lost the rest.</summary>
+    private void Compare(bool primed, double elapsed)
+    {
+        Dictionary<string, SoundWall> now = _terrain?.Walls.ToDictionary(keySelector: wall => wall.Id,
+                comparer: StringComparer.Ordinal) ?? [];
+        if (primed)
+        {
+            _losses.AddRange(collection: _standing.Values.Where(predicate: wall =>
+                    (now.GetValueOrDefault(key: wall.Id)?.Health ?? 0) < wall.Health)
+                    .Select(selector: wall => (wall, elapsed)));
+        }
+
+        _standing.Clear();
+        foreach (SoundWall wall in now.Values)
+        {
+            _standing.Add(key: wall.Id, value: wall);
+        }
+    }
+}

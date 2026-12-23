@@ -10,7 +10,7 @@ namespace KingdomZombies.Foundation.World;
 /// Knows which figure shows which character or body of the drawn state. A character that dies hands its figure to its
 /// body, so the body falls out of the character's last pose. Only the drawn state counts: a guest draws a little behind
 /// the newest state, and its own character stands there until the drawn state has the body. At most one new figure is
-/// made in a frame, which leaves a network poll between two of them.
+/// made in a frame, which leaves a network poll between two of them. The player's own character comes first.
 /// </summary>
 internal sealed class AppearanceCast<TFigure>
         where TFigure : class, IDisposable
@@ -26,7 +26,7 @@ internal sealed class AppearanceCast<TFigure>
     /// Brings the figures in line with a state: hands over those of the dead, makes one that is missing, and drops the
     /// ones that are gone.
     /// </summary>
-    internal void Follow(EquipmentProjectionFrame frame)
+    internal void Follow(EquipmentProjectionFrame frame, string? own = null)
     {
         foreach (EquipmentProjectionSubject corpse in frame.Corpses)
         {
@@ -38,20 +38,14 @@ internal sealed class AppearanceCast<TFigure>
             }
         }
 
-        bool made = Keep(figures: _living, shown: frame.Actors, make: true);
-        _ = Keep(figures: _bodies, shown: frame.Corpses, make: !made);
+        bool made = Keep(figures: _living, shown: frame.Actors, make: true, own: own);
+        _ = Keep(figures: _bodies, shown: frame.Corpses, make: !made, own: null);
     }
 
     /// <summary>Gets the figure of a character or a body, or null while it still waits to be made.</summary>
     internal TFigure? Find(EquipmentProjectionSubject subject)
     {
         return (subject.DiedAt.HasValue ? _bodies : _living).GetValueOrDefault(key: subject.Id);
-    }
-
-    /// <summary>Gets whether every character and body of a state has its figure.</summary>
-    internal bool Complete(EquipmentProjectionFrame frame)
-    {
-        return _living.Count == frame.Actors.Length && _bodies.Count == frame.Corpses.Length;
     }
 
     internal void Clear()
@@ -71,10 +65,12 @@ internal sealed class AppearanceCast<TFigure>
     private readonly Dictionary<string, TFigure> _bodies = new(comparer: StringComparer.Ordinal);
 
     /// <summary>Gets whether a figure was made.</summary>
-    private bool Keep(Dictionary<string, TFigure> figures, ImmutableArray<EquipmentProjectionSubject> shown, bool make)
+    private bool Keep(Dictionary<string, TFigure> figures, ImmutableArray<EquipmentProjectionSubject> shown, bool make,
+            string? own)
     {
-        EquipmentProjectionSubject? missing = make ? shown.FirstOrDefault(predicate: subject =>
-                !figures.ContainsKey(key: subject.Id)) : null;
+        EquipmentProjectionSubject? missing = make ? shown.Where(predicate: subject =>
+                !figures.ContainsKey(key: subject.Id)).MinBy(keySelector: subject =>
+                        StringComparer.Ordinal.Equals(x: subject.Id, y: own) ? 0 : 1) : null;
         if (missing is not null)
         {
             figures.Add(key: missing.Id, value: _create(arg: missing));

@@ -7,6 +7,7 @@ using Godot;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
@@ -124,8 +125,43 @@ internal static class FoundationNativeRegression
                         y: "P" + actor.Slot + (own ? " · You" : "")), message: "WORLD_EDGE_MARKER_IDENTITY");
             }
         }
+
+        foreach (string binding in new[] { "local", "binding2" })
+        {
+            NamesOverFigures(world: world, gateway: gateway, binding: binding);
+        }
+
         root.RemoveChild(node: world);
         world.QueueFree();
+    }
+
+    /// <summary>
+    /// A guest draws moving figures behind the newest places of their actors, and every name stays with its figure.
+    /// </summary>
+    private static void NamesOverFigures(Node2D world, MainThreadGateway gateway, string binding)
+    {
+        const long Origin = 3000;
+        (FoundationParticipantState Actor, long At)[] figures = [
+            (Participant(id: "ahead", slot: 1, position: 4000), 3250),
+            (Participant(id: "behind", slot: 2, position: -2000), -1500)];
+        var snapshot = new FoundationSnapshot(sessionId: "native-regression", revision: 1,
+                participants: [.. figures.Select(selector: figure => figure.Actor)]);
+        var drawn = new EquipmentProjectionFrame(revision: 1, elapsed: 1, origin: Origin, ground: 0,
+                actors: [.. figures.Select(selector: figure => new EquipmentProjectionSubject(
+                        id: "survivor-0" + figure.Actor.Slot, body: "CH-01", at: (Origin + figure.At, 0), facing: 1,
+                        layers: [], crowned: true, hostile: false, movement: "walk")
+                { Binding = figure.Actor.BindingId })], corpses: [], arrows: []);
+        world.RemoveMeta(name: "projection_tick");
+        FoundationView.ProjectRoster(world: world, snapshot: snapshot, bindingId: binding, gateway: gateway,
+                drawn: drawn);
+        foreach ((FoundationParticipantState actor, long at) in figures)
+        {
+            Label marker = world.GetNode<Label>(path: (StringComparer.Ordinal.Equals(x: actor.BindingId, y: binding)
+                    ? "Player" : FoundationActorNode.Name(actorId: actor.Actor.ActorId)) + "/Marker");
+            float name = (marker.GetGlobalTransformWithCanvas() * (marker.Size / 2)).X;
+            float figure = (world.GetGlobalTransformWithCanvas() * new Vector2(x: at * 0.016f, y: 0)).X;
+            Require(value: Math.Abs(value: name - figure) < 0.5f, message: "NAME_AWAY_FROM_ITS_FIGURE");
+        }
     }
 
     private static void Observe(Control root, MainThreadGateway gateway, SessionAdvertisement[] rows,

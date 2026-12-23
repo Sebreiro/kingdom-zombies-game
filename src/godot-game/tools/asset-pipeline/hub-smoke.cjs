@@ -18,7 +18,7 @@ const RESOURCES = BROWSER + '/Resources';
 const DETAILS = WORKSPACE + '/Preview/Actions/Details';
 const METADATA = WORKSPACE + '/Preview/Metadata';
 const WORLD_SCROLL_BAR = WORKSPACE + '/Preview/Surface/Current/WorldItems/InspectorScroll/_v_scroll';
-const TITLE = 'KingdomZombies — Resource inspection';
+const TITLE = 'KingdomZombies - Resource inspection';
 const PARTIAL = 'Partial — validated bytes; native/visual/listening acceptance pending';
 const categories = [
   'Characters', 'Items', 'Buildings/world', 'UI', 'Data/text', 'Audio', 'Register', 'Known issues'
