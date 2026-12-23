@@ -276,6 +276,52 @@ public sealed class WarriorAllocationTests
         Sides(session: session).ShouldBe(expected: [(Second, SiteSide.Left), (Fourth, SiteSide.Right)]);
     }
 
+    /// <summary>
+    /// R14: a warrior answers a hostile up to 15 u away and closes in, with a usable bow and arrows up to 16 u, where
+    /// it stands. A bow without arrows and a broken bow count as no bow. A civilian still reacts at 12 u. Each border
+    /// is inclusive.
+    /// </summary>
+    [Theory]
+    [InlineData("melee", 15_000, true)]
+    [InlineData("melee", 15_001, false)]
+    [InlineData("bow", 16_000, true)]
+    [InlineData("bow", 16_001, false)]
+    [InlineData("no arrows", 15_000, true)]
+    [InlineData("no arrows", 15_001, false)]
+    [InlineData("broken bow", 15_000, true)]
+    [InlineData("broken bow", 15_001, false)]
+    [InlineData("civilian", 12_000, true)]
+    [InlineData("civilian", 12_001, false)]
+    public void Engagement_WarriorReach_IsInclusive(string kind, int distance, bool answers)
+    {
+        FoundationSession session = CampRolesTests.Camp();
+        Armed(session: session, kind: kind);
+        CampReservesTests.Place(session: session, survivorId: Third, x: CampRolesTests.RightRefuge);
+        CampSafetyTests.Threat(session: session, id: "hostile-1", x: CampRolesTests.RightRefuge + distance);
+        session.Step(elapsedMilliseconds: 16);
+        CampActivity activity = CampRolesTests.Activity(session: session, id: Third);
+        bool civilian = CampSafetyTests.Same(left: kind, right: "civilian");
+        (activity.Kind is CampActivityKind.Defending or CampActivityKind.Fleeing).ShouldBe(expected: answers);
+        if (!civilian)
+        {
+            CampSafetyTests.Same(left: activity.TargetId, right: "hostile-1").ShouldBe(expected: answers);
+        }
+
+        if (!answers || civilian)
+        {
+            return;
+        }
+
+        bool shoots = CampSafetyTests.Same(left: kind, right: "bow");
+        activity.Kind.ShouldBe(expected: CampActivityKind.Defending);
+        CampSafetyTests.Position(session: session, id: Third).ShouldBe(expected: CampRolesTests.RightRefuge);
+        Root(session: session).Combat.Arrows.Length.ShouldBe(expected: shoots ? 1 : 0);
+        if (shoots || CampSafetyTests.Same(left: kind, right: "melee"))
+        {
+            CampSafetyTests.Intent(session: session, id: Third).ShouldBe(expected: shoots ? 0 : 1);
+        }
+    }
+
     private const string Second = CampRolesTests.Second;
     private const string Third = CampRolesTests.Third;
     private const string Fourth = CampRolesTests.Fourth;
@@ -300,6 +346,31 @@ public sealed class WarriorAllocationTests
             _ = CampRolesTests.Warrior(session: session, id: id);
             CampReservesTests.Place(session: session, survivorId: id, x: x);
         }
+    }
+
+    /// <summary>Makes the third survivor a warrior with the named weapon, or a gatherer.</summary>
+    private static void Armed(FoundationSession session, string kind)
+    {
+        if (CampSafetyTests.Same(left: kind, right: "melee"))
+        {
+            _ = CampRolesTests.Warrior(session: session, id: Third);
+            return;
+        }
+
+        bool civilian = CampSafetyTests.Same(left: kind, right: "civilian");
+        if (!civilian)
+        {
+            _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand", owner: Third,
+                    condition: CampSafetyTests.Same(left: kind, right: "broken bow") ? 0 : null);
+        }
+
+        if (!civilian && !CampSafetyTests.Same(left: kind, right: "no arrows"))
+        {
+            _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand", owner: Third,
+                    quantity: 30);
+        }
+
+        CampRecruitTests.Assign(session: session, role: civilian ? "gatherer" : "warrior-archer", ids: Third);
     }
 
     /// <summary>

@@ -5,7 +5,10 @@ using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Campaign.Definitions;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 
 namespace KingdomZombies.Core.Campaign.Army;
@@ -110,6 +113,32 @@ internal static class SideAllocation
                 survivorId: row.SurvivorId)).Select(selector: row => row.SurvivorId)
                 .ToHashSet(comparer: StringComparer.Ordinal);
         return [.. candidate.Population.Ordinary().Where(predicate: survivor => members.Contains(item: survivor.Id))];
+    }
+
+    /// <summary>
+    /// Gets the distance in subunits at which a warrior answers a hostile: the firing range with a usable bow and
+    /// arrows, the engagement range with everything else.
+    /// </summary>
+    internal static long Reach(RunDefinitions definitions, RunInventory inventory, RunSurvivor survivor)
+    {
+        AssaultSettings assault = definitions.Campaign.Assault;
+        return RoleDuty.StrikeReach(inventory: inventory, definitions: definitions, survivor: survivor) is null
+                && RunCombatRefill.Ready(inventory: inventory, definitions: definitions, survivorId: survivor.Id)
+                ? assault.ArcherFiring : assault.ThreatEngagement;
+    }
+
+    /// <summary>Gets the nearest hostile when it is within the reach of the warrior, the border included.</summary>
+    internal static RunSurvivor? Threat(RunDefinitions definitions, CampBundle bundle, RunSurvivor survivor)
+    {
+        if (RunCampPolicy.NearestHostile(bundle: bundle, survivor: survivor) is not { } hostile)
+        {
+            return null;
+        }
+
+        (decimal x, decimal y) from = RunCombat.Contact(world: bundle.World, survivor: survivor);
+        (decimal x, decimal y) to = RunCombat.Contact(world: bundle.World, survivor: hostile);
+        decimal reach = Reach(definitions: definitions, inventory: bundle.Inventory, survivor: survivor);
+        return (to.x - from.x) * (to.x - from.x) + (to.y - from.y) * (to.y - from.y) <= reach * reach ? hostile : null;
     }
 
     /// <summary>
