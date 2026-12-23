@@ -353,3 +353,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** nearest first, as the specification says; the attacker always first, with a change of the specification and of a test of `dev`
 - **Chosen:** Nearest first. The specification wins over a plan, and no test of `dev` changes.
 - **Follow-up:** none
+
+## U-45: One more plan for the step cost of the morning with real zombies
+- **Step:** execute (08-23)
+- **Kind:** scope
+- **Question or problem:** With 300 real zombies, 100 survivors and 500 corpses the morning step needs a median of 17.2 to 18.3 ms in Release; the target of U-09 is 16 ms. The other scenes need 3.7 to 8.0 ms. The parts of 08-23 cost at most 1.0 ms together. The rest is the camp tick (about 7 ms) and the arrow flight with the movement of all bodies (about 6 ms). A trial that skips zombies too far away in `RunVitals.AddDangerStops` gave 14.7 to 15.7 ms with equal digests, so its room is only 0.35 ms, and the screens of this phase still add work to a step.
+- **Options:** accept 18 ms; take only the trial; one more plan with the trial and the camp tick
+- **Chosen:** One more plan, 08-44, right after 08-23 and before the client plans: the trial, proven with edge tests at the border of the danger range, and the dearest work of the camp tick. The target of 16 ms, the limit of 160 ms, the scenes and all digests stay. The aim is a median of at most 13 ms in the two dearest scenes, so that some room is left. The target counts as met when both are at most 16 ms in all Release runs of the plan. The phase now has 44 plans.
+- **Follow-up:** 08-42 measures the frame time of the crowd in a window
