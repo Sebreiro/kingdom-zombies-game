@@ -441,3 +441,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** paint its shape in the packed green with a small shader and turn the head into the flight; plain tint, as the inspection hub shows it; a new picture
 - **Chosen:** The shader and the turn. The picture and the packed colour stay as they are.
 - **Follow-up:** 08-42 looks at it in the window, also at night
+
+## U-56: The ruin stands at its portal, and the beam of the destruction keeps its direction
+- **Step:** execute (08-26)
+- **Kind:** behavior
+- **Question or problem:** (a) An older offset put the ruin of a portal 31 u beside its portal and 3.4 u above the ground; the plan would have placed the destruction clip with the same offset. (b) The packed clip has a beam 68 u long that goes to the right at all six portals: toward the camp on the left side and away from it on the right.
+- **Options:** (a) repair both places, or keep the offset; (b) keep the direction, or mirror clip and ruin by side
+- **Chosen:** (a) Clip and ruin stand at the portal, on the ground, with a test. (b) Keep the packed direction until somebody has seen it in the window.
+- **Follow-up:** 08-42 looks at the beam on both sides and mirrors it only if it looks wrong
