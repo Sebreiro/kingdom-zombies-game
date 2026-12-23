@@ -173,7 +173,7 @@ internal static class FoundationEquipmentProjection
     private static EquipmentProjectionImpact ImpactFrom(JsonElement data)
     {
         string kind = Text(data: data, field: "Kind");
-        if (kind is not ("Terrain" or "Defense" or "Survivor" or "Wildlife"))
+        if (kind is not ("Terrain" or "Defense" or "Survivor" or "Wildlife" or "Portal"))
         {
             throw new InvalidDataException(message: "RUN_APPEARANCE_IMPACT");
         }

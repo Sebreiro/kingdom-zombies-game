@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp.Resources;
+using KingdomZombies.Core.Campaign.Portals;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -109,12 +110,10 @@ internal static class RunProjectiles
         var spent = new HashSet<long>();
         ImmutableArray<ProjectileImpact>.Builder impacts = ImmutableArray.CreateBuilder<ProjectileImpact>();
         ImmutableArray<ProjectileMark>.Builder marks = ImmutableArray.CreateBuilder<ProjectileMark>();
-        var wildlife = current.Camp.Resources.Animals.ToDictionary(
-                keySelector: animal => animal.Id, elementSelector: animal => animal.Health,
-                comparer: StringComparer.Ordinal);
+        Dictionary<(ProjectileKind kind, string id), decimal> health = Health(current: current);
         foreach (ProjectileContact contact in Contacts(current: current, now: now, control: control))
         {
-            if (spent.Contains(item: contact.Arrow.Id) || !CanApply(frame: frame, contact: contact, wildlife: wildlife))
+            if (spent.Contains(item: contact.Arrow.Id) || !CanApply(frame: frame, contact: contact, health: health))
             {
                 continue;
             }
@@ -126,7 +125,7 @@ internal static class RunProjectiles
             }
 
             ProjectileImpact? applied = Apply(frame: frame, contact: contact, rules: current.Definitions.Combat,
-                    wildlife: wildlife);
+                    health: health);
             if (applied is { } impact)
             {
                 _ = spent.Add(item: contact.Arrow.Id);
@@ -144,15 +143,15 @@ internal static class RunProjectiles
             frame.Population = advance(arg1: frame, arg2: cursor, arg3: now);
         }
 
-        frame.Combat = current.Combat.WithFlight(arrows: [.. current.Combat.Arrows.Where(predicate: arrow =>
+        frame.Combat = frame.Combat.WithFlight(arrows: [.. current.Combat.Arrows.Where(predicate: arrow =>
                 !spent.Contains(item: arrow.Id) && now < arrow.ExpiresAt)], impacts: impacts.ToImmutable(),
                 marks: ProjectileMark.Follow(marks: current.Combat.Marks, added: marks.ToImmutable(), now: now));
         return frame;
     }
 
     /// <summary>
-    /// Gets whether an arrow can contact living wildlife; only non-hostile arrows released by a survivor can, so
-    /// tower and attachment arrows pass animals.
+    /// Gets whether an arrow can contact living wildlife and living portals; only non-hostile arrows released by a
+    /// survivor can, so tower and attachment arrows and the arrows of zombies pass both.
     /// </summary>
     internal static bool HitsWildlife(ProjectileArrow arrow)
     {
@@ -167,7 +166,25 @@ internal static class RunProjectiles
         return ((decimal)aim.X, (decimal)aim.Y);
     }
 
-    private static bool CanApply(ProjectileFrame frame, ProjectileContact contact, Dictionary<string, decimal> wildlife)
+    /// <summary>
+    /// Gets the health of every animal and living portal at the start of a step. The contacts of the step lower it, so
+    /// an arrow passes a target that an earlier one brought to 0.
+    /// </summary>
+    private static Dictionary<(ProjectileKind kind, string id), decimal> Health(RunPublication current)
+    {
+        var health = current.Camp.Resources.Animals.ToDictionary(
+                keySelector: animal => (ProjectileKind.Wildlife, animal.Id), elementSelector: animal => animal.Health);
+        foreach (CampaignPortal portal in current.Campaign.Portals.Where(predicate: portal =>
+                portal.DestroyedAt is null))
+        {
+            health.Add(key: (ProjectileKind.Portal, portal.Id), value: portal.Health);
+        }
+
+        return health;
+    }
+
+    private static bool CanApply(ProjectileFrame frame, ProjectileContact contact,
+            Dictionary<(ProjectileKind kind, string id), decimal> health)
     {
         return contact.Kind switch
         {
@@ -175,8 +192,8 @@ internal static class RunProjectiles
                     && StringComparer.Ordinal.Equals(x: defense.Id, y: contact.TargetId)),
             ProjectileKind.Survivor => frame.Population.Survivors.Any(predicate: survivor => survivor.Health > 0
                     && StringComparer.Ordinal.Equals(x: survivor.Id, y: contact.TargetId)),
-            ProjectileKind.Wildlife => wildlife.TryGetValue(key: contact.TargetId, value: out decimal health)
-                    && health > 0,
+            ProjectileKind.Wildlife or ProjectileKind.Portal => health.TryGetValue(
+                    key: (contact.Kind, contact.TargetId), value: out decimal remaining) && remaining > 0,
             _ => true,
         };
     }
@@ -202,8 +219,15 @@ internal static class RunProjectiles
 
         var motion = new Dictionary<string, LocomotionMotion[]>(comparer: StringComparer.Ordinal);
         decimal until = Math.Min(val1: now, val2: state.Arrows.Max(selector: active => active.ExpiresAt));
+        ImmutableArray<(string, ProjectileKind, (decimal, decimal, decimal, decimal))> open =
+        [
+            .. current.Camp.Resources.Animals.Select(selector: animal => (animal.Id, ProjectileKind.Wildlife,
+                    CampWildlifeResources.Box(world: current.World, animal: animal))),
+            .. PortalDamage.Boxes(current: current).Select(selector: portal => (portal.id, ProjectileKind.Portal,
+                    portal.bounds)),
+        ];
         return state.Arrows.SelectMany(selector: arrow => Trace(arrow: arrow, world: current.World,
-                population: current.Population, animals: current.Camp.Resources.Animals,
+                population: current.Population, open: open,
                 previous: current.ElapsedMilliseconds, now: now,
                 survivor: target =>
                 {
@@ -227,8 +251,8 @@ internal static class RunProjectiles
     }
 
     private static IEnumerable<ProjectileContact> Trace(ProjectileArrow arrow, RunWorld world, RunPopulation population,
-            ImmutableArray<CampAnimal> animals, long previous, long now,
-            Func<RunSurvivor, decimal?> survivor)
+            ImmutableArray<(string, ProjectileKind, (decimal, decimal, decimal, decimal))> open, long previous,
+            long now, Func<RunSurvivor, decimal?> survivor)
     {
         decimal from = Math.Max(val1: previous, val2: arrow.LaunchedAt);
         decimal to = Math.Min(val1: now, val2: arrow.ExpiresAt);
@@ -238,7 +262,7 @@ internal static class RunProjectiles
         }
 
         foreach ((string id, ProjectileKind kind, (decimal, decimal, decimal, decimal) bounds) in Boxes(arrow: arrow,
-                world: world, animals: animals))
+                world: world, open: open))
         {
             if (arrow.Path.Enters(bounds: bounds, from: from, to: to) is { } at)
             {
@@ -259,10 +283,11 @@ internal static class RunProjectiles
 
     /// <summary>
     /// Lists the standing boxes that stop an arrow: the open ground below the contact height, the terrain blockers,
-    /// living defenses for a hostile arrow, and animals for an arrow that can hit wildlife.
+    /// living defenses for a hostile arrow, and the animals and portals for an arrow that can hit them.
     /// </summary>
     private static IEnumerable<(string id, ProjectileKind kind, (decimal left, decimal bottom, decimal right,
-            decimal top) bounds)> Boxes(ProjectileArrow arrow, RunWorld world, ImmutableArray<CampAnimal> animals)
+            decimal top) bounds)> Boxes(ProjectileArrow arrow, RunWorld world,
+                    ImmutableArray<(string, ProjectileKind, (decimal, decimal, decimal, decimal))> open)
     {
         yield return (GroundId, ProjectileKind.Terrain, (-Unbounded, -Unbounded, Unbounded,
                 world.Origin.Y + world.GroundContactSubunits));
@@ -286,25 +311,32 @@ internal static class RunProjectiles
             yield break;
         }
 
-        foreach (CampAnimal animal in animals)
+        foreach ((string, ProjectileKind, (decimal, decimal, decimal, decimal)) target in open)
         {
-            yield return (animal.Id, ProjectileKind.Wildlife, CampWildlifeResources.Box(world: world, animal: animal));
+            yield return target;
         }
     }
 
     private static ProjectileImpact? Apply(ProjectileFrame frame, ProjectileContact contact, RunCombatDefinitions rules,
-            Dictionary<string, decimal> wildlife)
+            Dictionary<(ProjectileKind kind, string id), decimal> health)
     {
         if (contact.Kind == ProjectileKind.Terrain)
         {
             return new ProjectileImpact(contact: contact, damage: 0);
         }
 
-        if (contact.Kind == ProjectileKind.Wildlife)
+        if (contact.Kind is ProjectileKind.Wildlife or ProjectileKind.Portal)
         {
-            decimal remaining = wildlife[contact.TargetId];
+            decimal remaining = health[(contact.Kind, contact.TargetId)];
             decimal damage = Math.Min(val1: remaining, val2: contact.Arrow.Damage);
-            wildlife[contact.TargetId] = remaining - damage;
+            health[(contact.Kind, contact.TargetId)] = remaining - damage;
+            if (contact.Kind == ProjectileKind.Portal)
+            {
+                frame.Combat = frame.Combat.WithPortalHit(hit: new PortalHit(portalId: contact.TargetId,
+                        sourceId: contact.Arrow.SourceId, sourceKind: contact.Arrow.SourceKind,
+                        damage: contact.Arrow.Damage, at: contact.At));
+            }
+
             return new ProjectileImpact(contact: contact, damage: damage);
         }
 
@@ -317,10 +349,10 @@ internal static class RunProjectiles
                 return null;
             }
 
-            decimal health = Math.Max(val1: 0, val2: defense.Health - contact.Arrow.Damage);
+            decimal left = Math.Max(val1: 0, val2: defense.Health - contact.Arrow.Damage);
             frame.World = frame.World.WithDefenses(defenses: frame.World.Defenses.Replace(oldValue: defense,
-                    newValue: defense with { Health = health, Living = health > 0 }));
-            return new ProjectileImpact(contact: contact, damage: defense.Health - health);
+                    newValue: defense with { Health = left, Living = left > 0 }));
+            return new ProjectileImpact(contact: contact, damage: defense.Health - left);
         }
 
         RunSurvivor? target = frame.Population.Survivors.FirstOrDefault(predicate: item =>

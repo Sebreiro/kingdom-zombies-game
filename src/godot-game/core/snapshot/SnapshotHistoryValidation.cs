@@ -250,6 +250,10 @@ internal static class SnapshotHistoryValidation
                     and <= RunCombatDefinitions.MaximumDamage && survivor && hostile,
             ProjectileKind.Wildlife => impact.Hit is null && impact.Damage is >= 0
                     and <= RunCombatDefinitions.MaximumDamage && survivor && source is { Hostile: false },
+            ProjectileKind.Portal => impact.Hit is null && impact.Damage is >= 0
+                    and <= RunCombatDefinitions.MaximumDamage && survivor && source is { Hostile: false }
+                    && root.Camp.Territory.Portals.Any(predicate: portal => StringComparer.Ordinal.Equals(
+                            x: portal.Id, y: impact.TargetId)),
             _ => false,
         };
     }

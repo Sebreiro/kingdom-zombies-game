@@ -90,6 +90,7 @@ public sealed class BowSoundTests
     [InlineData("Survivor", "z", "arrow.hit.flesh")]
     [InlineData("Survivor", "plated", "arrow.hit.metal")]
     [InlineData("Wildlife", "deer", "arrow.hit.flesh")]
+    [InlineData("Portal", "right.portal.1", "arrow.hit.metal")]
     public void Arrow_ThatEnds_SoundsLikeItsTarget(string kind, string target, string cue)
     {
         var stage = new SoundStage();

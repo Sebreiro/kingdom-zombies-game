@@ -124,6 +124,24 @@ internal static class RunCampTerritory
         return derived;
     }
 
+    /// <summary>
+    /// Opens the way at destroyed portals for good: their rows are no longer active and their barriers are gone. No
+    /// other rule changes this flag.
+    /// </summary>
+    internal static CampBundle WithDestroyed(CampBundle candidate, SiteMap map, IReadOnlyCollection<string> portalIds)
+    {
+        ArgumentNullException.ThrowIfNull(argument: candidate);
+        ArgumentNullException.ThrowIfNull(argument: portalIds);
+        CampTerritoryState state = candidate.Camp.Territory;
+        var next = new CampTerritoryState(portals: [.. state.Portals.Select(selector: portal =>
+                portalIds.Contains(value: portal.Id, comparer: StringComparer.Ordinal)
+                        ? new TerritoryPortal(id: portal.Id, side: portal.Side, x: portal.X, active: false) : portal)],
+                clearings: state.Clearings);
+        return new CampBundle(camp: candidate.Camp.WithTerritory(territory: next), population: candidate.Population,
+                inventory: candidate.Inventory, world: WithBarriers(world: candidate.World, state: next, map: map),
+                combat: candidate.Combat);
+    }
+
     /// <summary>Finds the DT-09 clearing with the ordinal ID, or null.</summary>
     internal static MapClearing? Definition(RunDefinitions definitions, string id)
     {
