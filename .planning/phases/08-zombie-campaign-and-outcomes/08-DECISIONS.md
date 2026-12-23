@@ -345,3 +345,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** one entry for each test; one rule for all tests that were created on this branch
 - **Chosen:** One rule. A plan may change a test that was created on this branch by this phase when the new rule of the specification makes its setup outdated. The test keeps every check and stays exact, the change is in its own commit, and the summary of the plan names the test, the reason and the change. The review of the whole phase (08-40) looks at each of them. For `Phase08_E011_NoPortalNoBarrier` a different survivor strikes each portal. Tests that exist on `dev` are not covered: they still need their own entry.
 - **Follow-up:** 08-40 checks the list
+
+## U-44: A tower archer keeps shooting at the nearest zombie
+- **Step:** execute (08-18)
+- **Kind:** scope
+- **Question or problem:** Plan 08-18 lets a tower aim at a zombie that struck it, also when another one is nearer. Section 8.1 of the specification, AC-37 and the existing test `Phase07_E142` say that the nearest target comes first and that the attacker wins only at equal distance.
+- **Options:** nearest first, as the specification says; the attacker always first, with a change of the specification and of a test of `dev`
+- **Chosen:** Nearest first. The specification wins over a plan, and no test of `dev` changes.
+- **Follow-up:** none
