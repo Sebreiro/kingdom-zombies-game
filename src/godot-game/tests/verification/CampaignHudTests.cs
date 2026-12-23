@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -621,6 +622,157 @@ public sealed partial class CampaignHudTests
         }
     }
 
+    /// <summary>
+    /// In the daylight the sun goes from the left edge over the highest place to the right edge, and never back.
+    /// </summary>
+    [Fact]
+    public void Sky_Daylight_MovesTheSunFromLeftToRight()
+    {
+        (long at, double x, double y)[] places = [(0, 0, 440), (300_000, 640, 200), (599_999, 1280, 440)];
+        foreach ((long at, double x, double y) in places)
+        {
+            SkyLook look = Daylight(elapsed: at);
+            look.Body.ShouldBe(expected: "sun");
+            look.X.ShouldBe(expected: x, tolerance: 1);
+            look.Y.ShouldBe(expected: y, tolerance: 1);
+        }
+
+        double last = -1;
+        for (long at = 0; at < 600_000; at += 1_000)
+        {
+            double x = Daylight(elapsed: at).X;
+            x.ShouldBeGreaterThan(expected: last);
+            last = x;
+        }
+    }
+
+    /// <summary>Exactly one body shows at every change of the phase, and the new one starts at the left edge.</summary>
+    [Fact]
+    public void Sky_NightfallAndDawn_ShowExactlyOneBody()
+    {
+        SkyLook dusk = Daylight(elapsed: 599_999);
+        SkyLook nightfall = Night(elapsed: 600_000);
+        SkyLook lastNight = Night(elapsed: 899_999);
+        SkyLook dawn = Sky(night: false, started: 900_000, ends: 1_500_000, elapsed: 900_000);
+        new[] { dusk.Body, nightfall.Body, lastNight.Body, dawn.Body }
+                .ShouldBe(expected: ["sun", "moon", "moon", "sun"]);
+        (nightfall.X, dawn.X).ShouldBe(expected: (0, 0));
+        lastNight.X.ShouldBe(expected: 1280, tolerance: 1);
+    }
+
+    /// <summary>The way of a body takes the length that the host published, whatever it is.</summary>
+    [Fact]
+    public void Sky_ChangedLengths_UseThePublishedPhase()
+    {
+        foreach (bool night in new[] { false, true })
+        {
+            SkyLook half = Sky(night: night, started: 5_000, ends: 45_000, elapsed: 25_000);
+            (half.Body, half.X).ShouldBe(expected: (night ? "moon" : "sun", 640));
+            half.Y.ShouldBe(expected: 200, tolerance: 0.001);
+        }
+    }
+
+    /// <summary>
+    /// Without a phase, and with an empty or reversed one, the day look shows: the sun at 3/8 of its way in the light
+    /// of the key "day". A time outside the phase stops at its edge.
+    /// </summary>
+    [Fact]
+    public void Sky_MissingOrEmptyPhase_ShowsTheDayLook()
+    {
+        SkyKey day = Keys().Single(predicate: key => key.Time is 0.25);
+        foreach (long? ends in new long?[] { null, 5_000, 4_000 })
+        {
+            foreach (bool night in new[] { false, true })
+            {
+                SkyLook look = Sky(night: night, started: 5_000, ends: ends, elapsed: 9_000);
+                (look.Body, look.X).ShouldBe(expected: ("sun", 480));
+                Same(left: look.Sky, right: day.Sky, tolerance: 1e-9);
+                Same(left: look.Tint, right: day.Tint, tolerance: 1e-9);
+            }
+        }
+
+        Daylight(elapsed: -50).X.ShouldBe(expected: 0);
+        Daylight(elapsed: 700_000).X.ShouldBe(expected: 1280);
+        SkyLook unread = Look(json: null);
+        (unread.Body, unread.X).ShouldBe(expected: ("sun", 480));
+    }
+
+    /// <summary>
+    /// The colours equal the packaged keys at their places and blend between them. The change of the body changes no
+    /// colour with a jump.
+    /// </summary>
+    [Fact]
+    public void Sky_Colours_MeetTheAuthoredKeys()
+    {
+        ImmutableArray<SkyKey> keys = Keys();
+        keys.Select(selector: key => key.Time).ShouldBe(expected: [0, 0.25, 0.65, 0.8, 1]);
+        foreach (SkyKey key in keys[..^1])
+        {
+            SkyLook look = AtPlace(place: key.Time);
+            Same(left: look.Sky, right: key.Sky, tolerance: 1e-5);
+            Same(left: look.Tint, right: key.Tint, tolerance: 1e-5);
+        }
+
+        for (int index = 1; index < keys.Length; index++)
+        {
+            SkyKey left = keys[index: index - 1];
+            SkyKey right = keys[index: index];
+            SkyLook look = AtPlace(place: (left.Time + right.Time) / 2);
+            Same(left: look.Sky, right: Mean(left: left.Sky, right: right.Sky), tolerance: 1e-5);
+            Same(left: look.Tint, right: Mean(left: left.Tint, right: right.Tint), tolerance: 1e-5);
+        }
+
+        (SkyLook before, SkyLook after)[] changes = [(Daylight(elapsed: 599_999), Night(elapsed: 600_000)),
+            (Night(elapsed: 899_999), Daylight(elapsed: 0))];
+        foreach ((SkyLook before, SkyLook after) in changes)
+        {
+            Same(left: before.Sky, right: after.Sky, tolerance: 0.02);
+            Same(left: before.Tint, right: after.Tint, tolerance: 0.02);
+        }
+    }
+
+    /// <summary>
+    /// A run that jumps over three boundaries in one step has the sky of a run that saw each of them, and a reader
+    /// that arrives then sees the same.
+    /// </summary>
+    [Fact]
+    public void Sky_JumpOverBoundaries_EqualsAFreshObserver()
+    {
+        FoundationSession steps = SurvivorsInventoryTests.Start();
+        long at = 0;
+        foreach (long next in new long[] { 1_000, 600_000, 900_000, 1_500_000, 1_575_000 })
+        {
+            steps.Step(elapsedMilliseconds: next - at);
+            at = next;
+            _ = Look(world: Seen(session: steps, binding: "local"));
+        }
+
+        FoundationSession jump = SurvivorsInventoryTests.Start();
+        jump.Step(elapsedMilliseconds: 1_000);
+        jump.Step(elapsedMilliseconds: at - 1_000);
+        SkyLook seen = Look(world: Seen(session: jump, binding: "late"));
+        seen.ShouldBe(expected: Look(world: Seen(session: steps, binding: "local")));
+        (seen.Body, seen.X).ShouldBe(expected: ("moon", 320));
+        seen.ShouldBe(expected: Look(json: "{\"Elapsed\":1575000,\"Clock\":{\"Day\":2,\"Night\":true,"
+                + "\"PhaseStartedAt\":1500000,\"PhaseEndsAt\":1800000,\"Stage\":0}}"));
+    }
+
+    /// <summary>A map without a full, rising cycle of light keys stops the start and not a frame.</summary>
+    [Fact]
+    public void Sky_BrokenLightKeys_AreRefused()
+    {
+        const string Colours = ",\"sky\":[1,1,1,1],\"tint\":[1,1,1,1]}";
+        foreach (string times in new[] { "", "0", "0,0.5", "0.1,1", "0,0.6,0.4,1", "0,0.5,0.5,1" })
+        {
+            string keys = string.Join(separator: ",", values: times.Split(separator: ',',
+                    options: StringSplitOptions.RemoveEmptyEntries).Select(selector: time => "{\"time\":" + time
+                            + Colours));
+            using var map = JsonDocument.Parse(json: "{\"lighting\":[" + keys + "]}");
+            Should.Throw<InvalidDataException>(actual: () => SkyCycle.Keys(map: map.RootElement),
+                    customMessage: times);
+        }
+    }
+
     /// <summary>The frame record has exactly eight parts with their fields, also while nothing is drawn.</summary>
     [Fact]
     public void CampaignObservation_Record_HasEveryPart()
@@ -883,6 +1035,67 @@ public sealed partial class CampaignHudTests
     private static CampCopyArgument Label(string name, string value)
     {
         return CampCopyArgument.Label(name: name, value: value);
+    }
+
+    private static JsonDocument PackagedMap()
+    {
+        return JsonDocument.Parse(utf8Json: File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/content/world/map.json")));
+    }
+
+    private static ImmutableArray<SkyKey> Keys()
+    {
+        using JsonDocument map = PackagedMap();
+        return SkyCycle.Keys(map: map.RootElement);
+    }
+
+    private static SkyLook Sky(bool night, long started, long? ends, long elapsed)
+    {
+        return SkyCycle.At(night: night, started: started, ends: ends, elapsed: elapsed, width: 1280, keys: Keys());
+    }
+
+    private static SkyLook Daylight(long elapsed)
+    {
+        return Sky(night: false, started: 0, ends: 600_000, elapsed: elapsed);
+    }
+
+    private static SkyLook Night(long elapsed)
+    {
+        return Sky(night: true, started: 600_000, ends: 900_000, elapsed: elapsed);
+    }
+
+    /// <summary>The look at a place in the cycle: the daylight takes two thirds of it and the night the rest.</summary>
+    private static SkyLook AtPlace(double place)
+    {
+        const long Third = 3_000_000;
+        long elapsed = (long)Math.Round(a: place * 3 * Third);
+        return elapsed < 2 * Third ? Sky(night: false, started: 0, ends: 2 * Third, elapsed: elapsed)
+                : Sky(night: true, started: 2 * Third, ends: 3 * Third, elapsed: elapsed);
+    }
+
+    private static SkyLook Look(CampaignWorld world)
+    {
+        return Sky(night: world.Night, started: world.PhaseStartedAt, ends: world.PhaseEndsAt,
+                elapsed: world.Elapsed);
+    }
+
+    private static SkyLook Look(string? json)
+    {
+        return Look(world: Seen(json: json));
+    }
+
+    private static (double r, double g, double b) Mean((double r, double g, double b) left,
+            (double r, double g, double b) right)
+    {
+        return ((left.r + right.r) / 2, (left.g + right.g) / 2, (left.b + right.b) / 2);
+    }
+
+    private static void Same((double r, double g, double b) left, (double r, double g, double b) right,
+            double tolerance)
+    {
+        left.r.ShouldBe(expected: right.r, tolerance: tolerance);
+        left.g.ShouldBe(expected: right.g, tolerance: tolerance);
+        left.b.ShouldBe(expected: right.b, tolerance: tolerance);
     }
 
     private static string Id(JsonElement row)

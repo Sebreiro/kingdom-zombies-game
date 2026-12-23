@@ -26,6 +26,15 @@ internal sealed record CampaignWorld
     /// <summary>Gets the two camp borders, or null without them.</summary>
     internal (double left, double right)? Borders { get; init; }
 
+    /// <summary>Gets whether the published phase is the night.</summary>
+    internal bool Night { get; init; }
+
+    /// <summary>Gets the start of the published phase.</summary>
+    internal long PhaseStartedAt { get; init; }
+
+    /// <summary>Gets the end of the published phase, or null before the first step of the run.</summary>
+    internal long? PhaseEndsAt { get; init; }
+
     /// <summary>
     /// Gets the difficulty stage of the host from 0. It may be higher than the last stage of the own configuration.
     /// </summary>
@@ -72,6 +81,7 @@ internal sealed record CampaignWorld
         }
 
         OutcomeRow? outcome = OutcomeOf(world: world);
+        _ = world.TryGetProperty(propertyName: "Clock", value: out JsonElement clock);
         return new CampaignWorld
         {
             Exists = true,
@@ -79,7 +89,10 @@ internal sealed record CampaignWorld
             Origin = Number(row: world, name: "OriginX") ?? 0,
             Borders = Number(row: world, name: "CampLeft") is { } left
                     && Number(row: world, name: "CampRight") is { } right ? (left, right) : null,
-            Stage = (int)(Clock(world: world) is { } clock ? Number(row: clock, name: "Stage") ?? 0 : 0),
+            Night = clock is { ValueKind: JsonValueKind.Object } && Flag(row: clock, name: "Night"),
+            PhaseStartedAt = (long)(Number(row: clock, name: "PhaseStartedAt") ?? 0),
+            PhaseEndsAt = (long?)Number(row: clock, name: "PhaseEndsAt"),
+            Stage = Count(row: clock, name: "Stage"),
             Explored = Rows(world: world, name: "Explored").Select(selector: Spans).FirstOrDefault(),
             Portals = [.. Rows(world: world, name: "Portals").Select(selector: Portal).OfType<PortalRow>()],
             Rallies = [.. Rows(world: world, name: "Rallies").Select(selector: Rally).OfType<RallyRow>()],
@@ -90,11 +103,6 @@ internal sealed record CampaignWorld
             Players = [.. PlayersOf(readback: readback, world: world, binding: binding)
                     .OrderBy(keySelector: player => player.Slot)],
         };
-    }
-
-    private static JsonElement? Clock(JsonElement world)
-    {
-        return world.TryGetProperty(propertyName: "Clock", value: out JsonElement clock) ? clock : null;
     }
 
     private static ImmutableArray<(double from, double to)>? Spans(JsonElement row)
