@@ -1,8 +1,8 @@
 namespace KingdomZombies.Foundation.Camp.Cues;
 
 /// <summary>
-/// One drawn layer of a camp object: its pack and key, its top-left offset from the object's ground anchor, its
-/// scale (world pixels per art pixel) and its drawn size, all in world pixels.
+/// One drawn layer of a camp object: its pack and key, the top-left offset of its drawn box from the object's ground
+/// anchor, its scale (world pixels per art pixel) and its drawn size, all in world pixels.
 /// </summary>
 internal sealed record CampArtLayer
 {
@@ -30,4 +30,7 @@ internal sealed record CampArtLayer
 
     /// <summary>Gets the layer's draw order inside its group.</summary>
     internal int Z { get; init; }
+
+    /// <summary>Gets whether the art is flipped left to right inside the layer's drawn box.</summary>
+    internal bool Mirrored { get; init; }
 }

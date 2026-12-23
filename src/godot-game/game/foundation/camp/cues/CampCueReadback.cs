@@ -62,6 +62,7 @@ internal static class CampCueReadback
 
         var site = new CampCueSite(id: Text(row: row, name: "Id"),
                 kind: Name(row: row, name: "Kind", vocabulary: FoundationCampProtocol.SiteKinds) ?? "",
+                side: Name(row: row, name: "Side", vocabulary: FoundationCampProtocol.Sides) ?? "",
                 x: Whole(row: row, name: "X"), tier: (int)tier,
                 state: Name(row: row, name: "State", vocabulary: FoundationCampProtocol.SiteStates) ?? "",
                 health: Number(row: row, name: "Health"), maximum: Number(row: row, name: "Maximum"),
@@ -70,7 +71,6 @@ internal static class CampCueReadback
                 workTotal: Number(row: row, name: "WorkTotal"), workers: (int)workers,
                 waiting: Name(row: row, name: "Waiting", vocabulary: FoundationCampProtocol.WaitingReasons,
                         optional: true));
-        _ = Name(row: row, name: "Side", vocabulary: FoundationCampProtocol.Sides);
         return Check(site: site);
     }
 
