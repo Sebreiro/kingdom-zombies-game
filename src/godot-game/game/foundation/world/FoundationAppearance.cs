@@ -51,7 +51,7 @@ internal sealed class FoundationAppearance : IDisposable
     internal RigBeats Beats { get; } = new();
 
     /// <summary>Gets how many figures exist, move, lie still and wait for reuse, for the frame record.</summary>
-    internal CrowdReport Crowd { get; } = new();
+    internal CrowdReport Crowd => _crowd.Report;
 
     /// <summary>Gets the camp produced-art catalog once camp rows were projected, otherwise null.</summary>
     internal CampArtCatalog? Art => _campSeen ? _assets.CampArt() : null;
@@ -60,8 +60,8 @@ internal sealed class FoundationAppearance : IDisposable
     internal IReadOnlyList<string>? CampArt => _campSeen ? _camp.Drawn : null;
 
     /// <summary>
-    /// Applies current state. The local character has its figure from the first call on; the others follow one per
-    /// call, which leaves a network poll between them.
+    /// Applies current state. The local character has its figure from the first call on; the others near the camera
+    /// follow over the next calls, which leaves a network poll between them.
     /// </summary>
     internal void Project(FoundationRunReadback readback, string? local, (double x, double y)? aim)
     {
@@ -159,8 +159,8 @@ internal sealed class FoundationAppearance : IDisposable
             node.Rotation = (float)Math.Atan2(y: -arrow.Velocity.y, x: arrow.Velocity.x);
         }
 
-        foreach (long id in _arrows.Keys.Where(predicate: id => !frame.Arrows.Any(predicate: arrow =>
-                arrow.Id == id)).ToArray())
+        var flying = frame.Arrows.Select(selector: arrow => arrow.Id).ToHashSet();
+        foreach (long id in _arrows.Keys.Where(predicate: id => !flying.Contains(item: id)).ToArray())
         {
             Sprite2D node = _arrows[id];
             _root.RemoveChild(node: node);

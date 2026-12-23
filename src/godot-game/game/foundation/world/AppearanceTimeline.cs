@@ -245,17 +245,33 @@ internal sealed class AppearanceTimeline
                         time: time))], impacts: before.Impacts);
     }
 
+    /// <summary>
+    /// Finds every character in the later state, as a rule at the same index. The first one that is not there means
+    /// that rows came or went, and from then on a table answers, so many deaths in one state do not cost the square of
+    /// the crowd.
+    /// </summary>
     private static ImmutableArray<EquipmentProjectionSubject> Subjects(
             ImmutableArray<EquipmentProjectionSubject> before, ImmutableArray<EquipmentProjectionSubject> after,
             double share)
     {
         ImmutableArray<EquipmentProjectionSubject>.Builder subjects =
                 ImmutableArray.CreateBuilder<EquipmentProjectionSubject>(initialCapacity: before.Length);
+        Dictionary<string, EquipmentProjectionSubject>? found = null;
         for (int index = 0; index < before.Length; index++)
         {
             EquipmentProjectionSubject subject = before[index];
-            EquipmentProjectionSubject? later = index < after.Length && Same(first: after[index], second: subject)
-                    ? after[index] : after.FirstOrDefault(predicate: item => Same(first: item, second: subject));
+            EquipmentProjectionSubject? later = null;
+            if (found is null && index < after.Length && Same(first: after[index], second: subject))
+            {
+                later = after[index];
+            }
+            else
+            {
+                found ??= after.DistinctBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal)
+                        .ToDictionary(keySelector: item => item.Id, comparer: StringComparer.Ordinal);
+                later = found.GetValueOrDefault(key: subject.Id);
+            }
+
             subjects.Add(item: later is null || later.At == subject.At ? subject
                     : subject.Moved(at: Place(from: subject.At, to: later.At, share: share)));
         }

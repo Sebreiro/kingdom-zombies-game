@@ -12,6 +12,9 @@ namespace KingdomZombies.Foundation.Rig;
 /// </summary>
 internal sealed class RigMotion
 {
+    /// <summary>How long a hit shows.</summary>
+    internal const double FlinchMilliseconds = 300;
+
     internal RigMotion(RigFacts facts)
     {
         _facts = facts;
@@ -43,7 +46,6 @@ internal sealed class RigMotion
     private const double LongestStep = 0.25;
     private const double FlinchDelay = 20;
     private const double FlinchPeak = 70;
-    private const double FlinchMilliseconds = 300;
     private const double GuardMilliseconds = 4000;
     private const double SpentGuardMilliseconds = 1200;
     private const double FallBlend = 0.09;

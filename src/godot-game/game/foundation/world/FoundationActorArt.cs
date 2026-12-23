@@ -23,19 +23,32 @@ internal sealed class FoundationActorArt : IDisposable
         _root.QueueFree();
     }
 
+    /// <summary>Takes over a rig of the body that waits for a new actor, or builds one.</summary>
     internal FoundationActorArt(Node2D root, MainThreadGateway gateway, FoundationAppearanceAssets assets,
-            string body)
+            string body, RigActor? waiting = null)
     {
         gateway.RequireThread();
         _root = root;
         _gateway = gateway;
-        _rig = new RigActor(root: root, gateway: gateway, library: assets.Rigs, body: body);
+        waiting?.Enter(root: root);
+        _rig = waiting ?? new RigActor(root: root, gateway: gateway, library: assets.Rigs, body: body);
         _motion = new RigMotion(facts: _rig.Facts(offset: RigBodies.Hash(text: root.Name.ToString()) % 1000 / 1000.0,
                 collapseMilliseconds: assets.CollapseMilliseconds));
     }
 
-    /// <summary>Gets the audible moments of the motion in the last frame.</summary>
+    internal string Body => _rig.Body;
+
+    /// <summary>Gets the audible moments of the motion in the last frame; none without a turn in it.</summary>
     internal ImmutableArray<RigBeat> Beats { get; private set; } = [];
+
+    /// <summary>Gets the game time of the last turn, or none before the first one.</summary>
+    internal long? TurnedAt { get; private set; }
+
+    /// <summary>Gets whether this is or was the figure of a body.</summary>
+    internal bool Fallen { get; private set; }
+
+    /// <summary>Gets whether this is a fallen body in which nothing moves any more.</summary>
+    internal bool Rests { get; private set; }
 
     /// <summary>
     /// Goes on under another node name, so a body falls out of the last pose of its living character.
@@ -45,18 +58,40 @@ internal sealed class FoundationActorArt : IDisposable
         _gateway.RequireThread();
         _root.Name = name;
         _root.RemoveMeta(name: "bow_stage");
+        Fallen = true;
     }
 
     /// <summary>
-    /// Shows the subject at a moment, a place and a layer above its parent's. The cursor is the live pointer of the
-    /// local actor, and the target is what an archer without a public draw is about to shoot at.
+    /// Puts the figure at a place and on a layer above its parent's. Without a turn nothing else happens in a frame.
+    /// </summary>
+    internal void Place(Vector2 at, int layer)
+    {
+        _gateway.RequireThread();
+        _root.Position = at;
+        _root.ZIndex = layer;
+        Beats = [];
+    }
+
+    /// <summary>Takes the figure out of the world and gets its rig for another actor.</summary>
+    internal RigActor Release()
+    {
+        _gateway.RequireThread();
+        _rig.Leave();
+        _root.GetParent().RemoveChild(node: _root);
+        _root.QueueFree();
+        return _rig;
+    }
+
+    /// <summary>
+    /// Gives the figure its turn: it shows the subject at a moment, a place and a layer above its parent's. The cursor
+    /// is the live pointer of the local actor, and the target is what an archer without a public draw is about to shoot
+    /// at.
     /// </summary>
     internal void Apply(EquipmentProjectionSubject subject, long elapsed, Vector2 at,
             (double x, double y)? cursor, string? work = null, (double x, double y)? target = null, int layer = 0)
     {
         _gateway.RequireThread();
-        _root.Position = at;
-        _root.ZIndex = layer;
+        Place(at: at, layer: layer);
         if (_layers.IsDefault || _crowned != subject.Crowned
                 || !Enumerable.SequenceEqual(first: subject.Layers, second: _layers))
         {
@@ -67,7 +102,7 @@ internal sealed class FoundationActorArt : IDisposable
 
         RigFrame frame = _motion.Advance(subject: subject, elapsed: elapsed, cursor: cursor,
                 work: subject.DiedAt.HasValue ? null : work, target: target);
-        Beats = frame.Beats;
+        (Beats, Rests, TurnedAt, Fallen) = (frame.Beats, frame.Rests, elapsed, subject.DiedAt.HasValue);
         _rig.Show(frame: frame);
         if (!subject.DiedAt.HasValue)
         {

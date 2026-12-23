@@ -35,6 +35,43 @@ internal sealed class RigActor : IDisposable
         _layers = new RigLayers(rig: _rig, gateway: gateway);
         _tree.Active = true;
         _tree.Advance(delta: 0);
+        Body = body;
+    }
+
+    internal string Body { get; }
+
+    /// <summary>Takes the rig off its actor and out of the world, so that it can wait for another one.</summary>
+    internal void Leave()
+    {
+        _gateway.RequireThread();
+        _rig.Visible = false;
+        _rig.GetParent().RemoveChild(node: _rig);
+    }
+
+    /// <summary>
+    /// Gives a rig that has waited to another actor. Nothing of the last one stays: it wears nothing, and its tree
+    /// stands like that of a new rig. The step that ends a fade still shows the old pose, so an empty one follows.
+    /// </summary>
+    internal void Enter(Node2D root)
+    {
+        _gateway.RequireThread();
+        root.AddChild(node: _rig);
+        _rig.Visible = true;
+        _layers.Wear(layers: [], crowned: false);
+        _layers.Show(frame: new RigFrame());
+        _head.Scale = Vector2.One;
+        _headSide = 1;
+        _rested = 0;
+        _tree.Set(property: _locoRequest, value: RigNames.Idle);
+        for (int index = 0; index < _blends.Length; index++)
+        {
+            _shown[index] = 0;
+            _tree.Set(property: _blends[index], value: 0f);
+        }
+
+        _tree.Advance(delta: RestSeconds);
+        _tree.Advance(delta: 0);
+        (_loco, _fidget, _act, _full) = (null, null, null, null);
     }
 
     /// <summary>Reads the numbers the motion needs from the rig; the offset is the actor's own.</summary>
