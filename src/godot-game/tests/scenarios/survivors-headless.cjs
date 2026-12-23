@@ -609,13 +609,15 @@ async function lifecycle(state) {
   return evidence(state, 'survivors.headless.lifecycle', [peer], {first, dead, ready, successor, cleanup});
 }
 
-// The public World a role receives, with each Phase 7 camp site's structure Health left out: every peer sees a site's
-// health in the site panel (07-UI-SPEC), so that one member is public. Every other site member and every other World
-// collection is still scanned for the private field names.
+// The public World a role receives, with the Health of each camp site and of each known portal left out: every peer sees
+// both, so that one member is public. Every other member of these rows and every other World collection is still scanned
+// for the private field names.
 function publicWorld(row) {
-  const world = row.survivors.World;
-  if (!Array.isArray(world.Sites)) return world;
-  return {...world, Sites: world.Sites.map(({Health, ...site}) => site)};
+  const world = {...row.survivors.World};
+  for (const name of ['Sites', 'Portals']) {
+    if (Array.isArray(world[name])) world[name] = world[name].map(({Health, ...entry}) => entry);
+  }
+  return world;
 }
 
 // Every role's own view: four headless roles, or a rendered host and guest on the development PC (06-CONTEXT D-49).

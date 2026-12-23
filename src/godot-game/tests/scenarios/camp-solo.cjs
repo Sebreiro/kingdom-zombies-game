@@ -693,7 +693,9 @@ function slim() {
       campWorldCues: same('world', row.campWorldCues ?? null), campArt: same('art', row.campArt ?? []),
       campWindow: same('window', row.campWindow ?? null), money: camp7.money(row), x: actor(row)?.X ?? null,
       Sites: same('sites', shown.Sites ?? []), People: same('people', shown.People ?? []),
-      Guards: same('guards', shown.Guards ?? []), Loot: same('loot', (shown.Loot ?? []).map(({Id, X}) => ({Id, X}))),
+      Guards: same('guards', shown.Guards ?? []), Outcome: same('outcome', shown.Outcome ?? null),
+      Explored: same('explored', shown.Explored ?? []), Portals: same('portals', shown.Portals ?? []),
+      Rallies: same('rallies', shown.Rallies ?? []), Loot: same('loot', (shown.Loot ?? []).map(({Id, X}) => ({Id, X}))),
       CampLeft: shown.CampLeft, CampRight: shown.CampRight, hud: row.hud ? {Health: row.hud.Health} : null,
       spectator: row.spectator?.Visible === true};
   };
@@ -2062,11 +2064,15 @@ async function nightCase(state) {
   const animals = world(first.input).Wildlife.filter(entry => entry.X > mainX).map(entry => entry.Id);
   assert(rows().some(row => row.campArt.some(entry => animals.some(id => entry.startsWith(id + ':')))),
     'right-zone animals drawn');
-  const portalX = world(first.input).Portals.find(entry => entry.Id === 'right.portal.1')?.X;
+  // Nobody has seen the portal yet, so the public world has no row for it: its place comes from the map of the build.
+  const portalX = subunits(rules.map.portals.find(entry => entry.id === 'right.portal.1')?.x);
   if (!Number.isFinite(portalX)) throw new Error('CAMP_PRECONDITION right.portal.1');
+  const known = row => world(row).Portals.some(entry => entry.Id === 'right.portal.1');
+  assert.equal(known(run.last(peer).input), false, 'an unknown portal has no row');
   // East until the portal is in camera view, a few units inside the screen edge.
   await walkTo(state, peer, portalX, ViewSubunits - 3000);
-  const portal = await shot(state, peer, 'night-portal', row => (row.campArt ?? []).includes('right.portal.1:active'));
+  const portal = await shot(state, peer, 'night-portal', row => known(row)
+    && (row.campArt ?? []).includes('right.portal.1:active'));
   return run.finish(state, 'camp.solo.night', [peer], start, {hunter, carcass, ends, lead, hunterX, nightfall,
     nightCues, interrupted, span, dawn: dawn.length, steps: state.steps}, [carcassShot, cueShot, portal]);
 }

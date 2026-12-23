@@ -169,8 +169,8 @@ function summary(row) {
 
 const world = row => row.survivors.World;
 const camp = row => {
-  const {Clock, Sites, Portals, Plants, Wildlife, People, Guards, CampEvents} = world(row);
-  return {Clock, Sites, Portals, Plants, Wildlife, People, Guards, CampEvents};
+  const {Clock, Outcome, Explored, Portals, Rallies, Sites, Plants, Wildlife, People, Guards, CampEvents} = world(row);
+  return {Clock, Outcome, Explored, Portals, Rallies, Sites, Plants, Wildlife, People, Guards, CampEvents};
 };
 const person = (row, id) => world(row).People.find(entry => entry.Id === id);
 const site = (row, id) => world(row).Sites.find(entry => entry.Id === id);
@@ -203,10 +203,11 @@ function cueEntries(frames) {
   return entries;
 }
 
-const members = ['Clock', 'Sites', 'Portals', 'Plants', 'Wildlife', 'People', 'Guards'];
+const members = ['Clock', 'Outcome', 'Explored', 'Portals', 'Rallies', 'Sites', 'Plants', 'Wildlife', 'People',
+  'Guards'];
 
 // The newest host Elapsed that every role has a frame for, with the public camp collections compared there. The
-// CampEvents compare by Id. The first difference fails with CAMP_CONVERGENCE <member>.
+// CampEvents compare by Id. The first difference, or a member that no frame has, fails with CAMP_CONVERGENCE <member>.
 function convergence(framesByRole) {
   const roles = Object.keys(framesByRole);
   assert(roles.length >= 2, 'convergence needs at least two roles');
@@ -218,7 +219,9 @@ function convergence(framesByRole) {
   const rows = byElapsed.map(map => map.get(elapsed));
   for (const member of members) {
     const first = JSON.stringify(world(rows[0])[member]);
-    if (rows.some(row => JSON.stringify(world(row)[member]) !== first)) throw new Error('CAMP_CONVERGENCE ' + member);
+    if (first === undefined || rows.some(row => JSON.stringify(world(row)[member]) !== first)) {
+      throw new Error('CAMP_CONVERGENCE ' + member);
+    }
   }
   const events = row => JSON.stringify([...world(row).CampEvents].sort((a, b) => a.Id - b.Id));
   if (rows.some(row => events(row) !== events(rows[0]))) throw new Error('CAMP_CONVERGENCE CampEvents');
@@ -1947,8 +1950,8 @@ async function clearing(state) {
     'Clearing workers on ' + one);
   assert(rows.at(-1).Plants.some(entry => entry.Id === 'left.berry.2'), 'the clearing keeps its plant');
   const portals = world(current(peer)).Portals;
-  assert.equal(portals.find(entry => entry.Id === 'left.portal.1').Active, false);
-  assert.equal(portals.find(entry => entry.Id === 'left.portal.2').Active, true);
+  assert.equal(typeof portals.find(entry => entry.Id === 'left.portal.1').DestroyedAt, 'number');
+  assert.equal(portals.find(entry => entry.Id === 'left.portal.2').DestroyedAt, null);
   // The second clearing: started 2-10 s before nightfall, stopped by it with retained work, resumed after dawn.
   const lead = nightfall - elapsedOf(working2);
   assert(lead >= 2000 && lead <= 10_000, 'workers start 2-10 s before nightfall: ' + lead);

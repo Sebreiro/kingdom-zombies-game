@@ -97,9 +97,10 @@ async function startCamp(state, mode) {
 // The public camp collections of one frame, after the privacy check every judged frame passes.
 function publicRow(row) {
   campPrivacy([row]);
-  const {Elapsed, Clock, Sites, Portals, Plants, Wildlife, People, Guards, CampEvents} = row.survivors.World;
-  return {frame: row.frame, survivors: {World: {Elapsed, Clock, Sites, Portals, Plants, Wildlife, People, Guards,
-    CampEvents}}};
+  const {Elapsed, Clock, Outcome, Explored, Portals, Rallies, Sites, Plants, Wildlife, People, Guards,
+    CampEvents} = row.survivors.World;
+  return {frame: row.frame, survivors: {World: {Elapsed, Clock, Outcome, Explored, Portals, Rallies, Sites, Plants,
+    Wildlife, People, Guards, CampEvents}}};
 }
 
 // Waits (at least 10 000 ms, no latency bound) until every peer holds a frame at one common host Elapsed after now,

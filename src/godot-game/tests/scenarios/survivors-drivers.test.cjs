@@ -2146,6 +2146,20 @@ test('Privacy_PublicSiteHealth_OnlyMemberExcused', () => {
   assert.equal(scan({Actors: [], Loot: [{Health: 1}]}), true, 'a world without Sites is scanned whole');
 });
 
+// The health of a known portal is public in the same way: every peer sees its bar.
+test('Privacy_PublicPortalHealth_OnlyMemberExcused', () => {
+  const row = world => ({survivors: {World: world}});
+  const scan = world => /"(?:Stamp|Quantity|ItemId|RootTime|Quick|Health|Stamina)"/
+    .test(JSON.stringify(native.publicWorld(row(world))));
+  assert.equal(scan({Actors: [{Id: 'a'}], Sites: [], Portals: [{Id: 'left.portal.1', Health: 2500, Maximum: 2500}]}),
+    false);
+  assert.equal(scan({Actors: [{Id: 'a', Health: 100}], Sites: [], Portals: []}), true, 'actor health stays private');
+  assert.equal(scan({Actors: [], Sites: [], Portals: [{Id: 'left.portal.1', Health: 2500, Stamp: 3}]}), true,
+    'another private member inside a portal is still found');
+  assert.equal(scan({Actors: [], Sites: [], Loot: [{Health: 1}]}), true, 'a world without Portals is scanned whole');
+  assert.equal(scan({Actors: [], Portals: [{Id: 'left.portal.1', Health: 0}]}), false, 'Portals need no Sites');
+});
+
 // 07-31 Run 1 F24, F26: the guest's Phase 7 spawn (-4544) already lies east of the old absolute -7700 line, so
 // movement is judged from the guest's own position when the hold began.
 test('Tracer_GuestMovement_JudgedFromHoldStart', t => {

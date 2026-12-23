@@ -455,11 +455,14 @@ test('LanDriver_Cases_FollowCatalogOrder', () => {
 // `change` edits one role's copy of the camp collections.
 function peerFrames(change = () => {}) {
   const wall = {Id: 'right.wall.1', Kind: 'Wall', Health: 184, State: 'Completed'};
+  const portal = {Id: 'left.portal.1', X: -100000, Health: 2500, Maximum: 2500, DestroyedAt: null};
+  const rally = {Id: 'left.rally', Side: 'Left', Needed: 8, Next: 'left.portal.1', State: 'None'};
   const frames = {};
   for (const role of ['host', 'guest-1', 'guest-2', 'guest-3']) {
     frames[role] = [1000, 1100, 1200].map((elapsed, index) => {
-      const World = {Elapsed: elapsed, Clock: {Day: 1, Night: false}, Sites: [{...wall}], Portals: [], Plants: [],
-        Wildlife: [], People: [{Id: 'survivor-02', Role: 'unassigned'}], Guards: [],
+      const World = {Elapsed: elapsed, Clock: {Day: 1, Night: false}, Outcome: null,
+        Explored: [{Id: 'explored', Spans: [-120000, 24000]}], Portals: [{...portal}], Rallies: [{...rally}],
+        Sites: [{...wall}], Plants: [], Wildlife: [], People: [{Id: 'survivor-02', Role: 'unassigned'}], Guards: [],
         CampEvents: [{Id: 7, Kind: 'Payment', At: 900, Subject: 'survivor-04'}]};
       const row = {frame: index + 1, survivors: {World}};
       change(role, row);
@@ -486,6 +489,32 @@ test('Convergence_DifferentCampRows_FailClosed', () => {
   })), /CAMP_CONVERGENCE CampEvents/);
   assert.throws(() => convergence({host: peerFrames().host, 'guest-1': [{frame: 1, survivors: {World: {
     ...peerFrames().host[0].survivors.World, Elapsed: 5}}}]}), /CAMP_CONVERGENCE Elapsed/);
+});
+
+test('Convergence_CampaignRows_ComparedLikeTheCamp', () => {
+  const {convergence} = headless.helpers;
+  const change = edit => peerFrames((role, row) => {
+    if (role === 'guest-3' && row.survivors.World.Elapsed === 1200) edit(row.survivors.World);
+  });
+  const known = change(() => {});
+  assert.equal(known.host.at(-1).survivors.World.Portals.length, 1);
+  assert.equal(convergence(known).elapsed, 1200);
+  assert.throws(() => convergence(change(world => { world.Portals = []; })), /^Error: CAMP_CONVERGENCE Portals$/);
+  assert.throws(() => convergence(change(world => { world.Portals[0].DestroyedAt = 1100; })),
+    /^Error: CAMP_CONVERGENCE Portals$/);
+  assert.throws(() => convergence(change(world => { world.Explored[0].Spans = [-24000, 24000]; })),
+    /^Error: CAMP_CONVERGENCE Explored$/);
+  assert.throws(() => convergence(change(world => { world.Rallies[0].State = 'Out'; })),
+    /^Error: CAMP_CONVERGENCE Rallies$/);
+  assert.throws(() => convergence(change(world => { world.Outcome = {VictoryAt: 1100}; })),
+    /^Error: CAMP_CONVERGENCE Outcome$/);
+  // A reader that drops a collection for every role is no agreement.
+  assert.throws(() => convergence(peerFrames((role, row) => { delete row.survivors.World.Portals; })),
+    /^Error: CAMP_CONVERGENCE Portals$/);
+  // The readers of the LAN cases keep every compared member.
+  const row = known.host[0];
+  row.survivors.Views = {};
+  assert.deepEqual(lan.helpers.publicRow(row).survivors.World, row.survivors.World);
 });
 
 test('RaceJudge_OneWinnerOneCharge_Accepted', () => {
