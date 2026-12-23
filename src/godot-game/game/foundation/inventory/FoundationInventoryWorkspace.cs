@@ -427,10 +427,15 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         _ = _coordinator()?.RequestRunWorkspace(own: [], external: []);
     }
 
+    /// <summary>
+    /// Removes everything the workspace has drawn. The opener is forgotten first, so an item menu does not give the
+    /// focus back to an item of this layer: that would show the details of the item again.
+    /// </summary>
     private void RemoveLayer()
     {
         _gateway.RequireThread();
         _grid?.HideFocusDetails();
+        PaneMenu.Opener = null;
         PanePointer.CancelPreview();
         PaneMenu.RemovePopup();
         PaneLayout.Retire(node: _layer);
@@ -438,7 +443,6 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         _layer = null;
         _content = null;
         PaneSend.MessageLabel = null;
-        PaneMenu.Opener = null;
         PanePointer.Targets.Clear();
         PaneBags.Panels.Clear();
     }
