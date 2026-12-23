@@ -808,17 +808,28 @@ public sealed class CampaignDefinitionsTests
     }
 
     /// <summary>
-    /// Asserts that two runs have the same zombie records except for the stop positions, and that each zombie of the
-    /// first run walks to the main building and stops where its own hands reach the near side of it: the shortest
-    /// reach of the melee weapons that it holds, or that of its fists.
+    /// Asserts that two runs have the same zombie records except for the stop positions, and that each attacking zombie
+    /// of the first run walks to the main building and stops where its own hands reach the near side of it: the
+    /// shortest reach of the melee weapons that it holds, or that of its fists. A zombie that was out before the dawn
+    /// walks to exactly its portal, whatever it holds. Both kinds occur.
     /// </summary>
     private static void SameButStops(RunPublication run, RunPublication control)
     {
         run.Campaign.Zombies.Select(selector: row => row with { StopX = null }).ShouldBe(expected:
                 control.Campaign.Zombies.Select(selector: row => row with { StopX = null }));
         long main = run.World.MainBuilding.X;
+        run.Campaign.Zombies.Select(selector: row => row.Mode).Distinct().Count().ShouldBe(expected: 2);
         foreach (ZombieRecord record in run.Campaign.Zombies)
         {
+            if (record.Mode == ZombieMode.Retreat)
+            {
+                long home = run.Camp.Territory.Portals.Single(predicate: portal => StringComparer.Ordinal.Equals(
+                        x: portal.Id, y: record.DestinationId)).X;
+                (record.TargetId, Math.Abs(value: record.Direction)).ShouldBe(expected: (null, 1));
+                (run.World.Origin.X + record.StopX).ShouldBe(expected: home);
+                continue;
+            }
+
             InventoryItem?[] hands =
             [
                 run.Inventory.Equipped(survivorId: record.Id, slot: "left-hand"),
