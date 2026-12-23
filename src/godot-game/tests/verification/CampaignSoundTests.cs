@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Automation;
 using KingdomZombies.Foundation.Camp.Audio;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Sound.Library;
@@ -292,7 +293,106 @@ public sealed class CampaignSoundTests
         }
     }
 
+    /// <summary>
+    /// The audit file gets one row per change of the run. The time alone is no change, zombies that only walk give at
+    /// most one row per second, and a run that is younger than the last row gives a row.
+    /// </summary>
+    [Fact]
+    public void Audit_Changes_GiveOneRowEach()
+    {
+        InFolder(use: folder =>
+        {
+            var file = new CampaignAuditFile(directory: folder);
+            string[] waves = ["wave.1"];
+            foreach ((long elapsed, string[] known, int x, int health, int rows) in new[]
+            {
+                (5_000L, Array.Empty<string>(), 100, 40, 1), (5_000, [], 100, 40, 1), (5_100, waves, 100, 40, 2),
+                (9_000, waves, 100, 40, 2), (6_099, waves, 90, 40, 2), (6_100, waves, 90, 40, 3),
+                (6_200, waves, 90, 30, 4), (6_300, waves, 80, 30, 4), (6_199, waves, 90, 30, 5),
+            })
+            {
+                file.Write(audit: AuditOf(elapsed: elapsed, waves: known, x: x, health: health), ownsRun: true);
+                Rows(folder: folder).Length.ShouldBe(expected: rows,
+                        customMessage: FormattableString.Invariant(formattable: $"{elapsed} {x} {health}"));
+            }
+
+            Rows(folder: folder)[^1].GetProperty(propertyName: "Elapsed").GetInt64().ShouldBe(expected: 6_199);
+        });
+    }
+
+    /// <summary>
+    /// A guest never has the file. The owner of a real run gets one line per row, and every line parses.
+    /// </summary>
+    [Fact]
+    public void Audit_Guest_NeverCreatesTheFile()
+    {
+        InFolder(use: folder =>
+        {
+            var file = new CampaignAuditFile(directory: folder);
+            for (int step = 0; step < 10; step++)
+            {
+                file.Write(audit: AuditOf(elapsed: step, waves: [], x: 0, health: step), ownsRun: false);
+            }
+
+            file.Write(audit: null, ownsRun: true);
+            Directory.EnumerateFileSystemEntries(path: folder).ShouldBeEmpty();
+            FoundationSession session = Siege(place: 40_000);
+            Hit(session: session, damage: 1, sequence: 1);
+            for (int step = 0; step < 50; step++)
+            {
+                file.Write(audit: session.ReadCampaignAudit(), ownsRun: true);
+                session.Step(elapsedMilliseconds: 100);
+            }
+
+            Path.GetFileName(path: Directory.GetFiles(path: folder).ShouldHaveSingleItem()).ShouldBe(
+                    expected: "campaign-audit.ndjson");
+            JsonElement[] rows = Rows(folder: folder);
+            rows.Length.ShouldBeInRange(from: 3, to: 20);
+            rows[^1].GetProperty(propertyName: "Zombies").GetArrayLength().ShouldBeGreaterThan(expected: 0);
+        });
+    }
+
+    /// <summary>The audit is read every 100 ms, and at once when the time went back.</summary>
+    [Fact]
+    public void Audit_Due_IsEvery100Milliseconds()
+    {
+        var file = new CampaignAuditFile(directory: "");
+        long[] times = [0, 99, 100, 199, 50, 149, 150, 1_000];
+        times.Where(predicate: at => file.Due(nowMilliseconds: at)).ShouldBe(expected: [0, 100, 50, 150, 1_000]);
+    }
+
     private const string Me = "survivor-01";
+
+    private static JsonElement AuditOf(long elapsed, string[] waves, int x, int health)
+    {
+        return JsonSerializer.SerializeToElement(value: new
+        {
+            Elapsed = elapsed,
+            Seed = 7,
+            Waves = waves,
+            Zombies = new[] { new { Id = "zombie-000001", X = x, Health = health } },
+        });
+    }
+
+    private static JsonElement[] Rows(string folder)
+    {
+        return [.. File.ReadAllLines(path: Path.Combine(path1: folder, path2: CampaignAuditFile.Name)).Select(
+                selector: line => JsonSerializer.Deserialize<JsonElement>(json: line))];
+    }
+
+    /// <summary>Uses a folder of its own and deletes it.</summary>
+    private static void InFolder(Action<string> use)
+    {
+        string folder = Directory.CreateTempSubdirectory(prefix: "kz-audit-").FullName;
+        try
+        {
+            use(obj: folder);
+        }
+        finally
+        {
+            Directory.Delete(path: folder, recursive: true);
+        }
+    }
 
     /// <summary>
     /// Starts a defended camp by day whose map is explored, so every portal and every zombie is public. The own

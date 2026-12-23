@@ -13,6 +13,12 @@ namespace KingdomZombies.Foundation.Automation;
 /// <summary>Injects nonce-scoped synthetic native events, independently from read-only observations.</summary>
 internal static class FoundationAutomation
 {
+    /// <summary>
+    /// Gets the last answer to a request to close the victory card: its sequence, and whether the card was closed. Null
+    /// before the first request and always in a release build.
+    /// </summary>
+    internal static object? CampaignContinue { get; private set; }
+
     internal static int Port(int fallback)
     {
         string? value = System.Environment.GetEnvironmentVariable(variable: "KZ_LAN_PORT");
@@ -158,7 +164,8 @@ internal static class FoundationAutomation
             PointWorld(root: root, request: request, gateway: gateway, click: action is "click-world");
         }
 #if DEBUG
-        else if (DeliverFixture(action: action, request: request, coordinator: coordinator))
+        else if (DeliverFixture(action: action, request: request, coordinator: coordinator)
+                || DeliverCampaign(action: action, request: request, coordinator: coordinator))
         {
             return 0;
         }
@@ -190,6 +197,25 @@ internal static class FoundationAutomation
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Closes the victory card for the driver; false when the request is another one. It is delivered also when nothing
+    /// was closed, on a guest for example, and <see cref="CampaignContinue"/> says so.
+    /// </summary>
+    private static bool DeliverCampaign(string action, JsonElement request, FoundationCoordinator? coordinator)
+    {
+        if (action is not "campaign-continue" || !FixtureOwned() || DisplayServer.GetName() is not "headless")
+        {
+            return false;
+        }
+
+        CampaignContinue = new
+        {
+            sequence = request.GetProperty(propertyName: "sequence").GetInt64(),
+            closed = coordinator?.ContinueAfterVictory() == true,
+        };
+        return true;
     }
 
     /// <summary>Null when the request is not a survivors one or is refused; else 0 or the allocated sequence.</summary>

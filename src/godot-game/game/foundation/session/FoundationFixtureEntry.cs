@@ -35,6 +35,18 @@ internal static class FoundationFixtureEntry
                         request: JsonSerializer.SerializeToElement(value: new object())).status is "Applied";
     }
 
+    /// <summary>Gets the hidden facts of the run, or null when the run does not live here.</summary>
+    internal static JsonElement? ReadCampaignAudit(this FoundationCoordinator coordinator)
+    {
+        return coordinator.Session?.ReadCampaignAudit();
+    }
+
+    /// <summary>Closes the victory card like its button; false when nothing was closed.</summary>
+    internal static bool ContinueAfterVictory(this FoundationCoordinator coordinator)
+    {
+        return coordinator.DismissVictory();
+    }
+
     /// <summary>
     /// Runs one fixture request for the local survivor. False means that the driver asked for something impossible,
     /// and its request fails. A portal hit is different: a driver may want to see its refusal, so each of its answers

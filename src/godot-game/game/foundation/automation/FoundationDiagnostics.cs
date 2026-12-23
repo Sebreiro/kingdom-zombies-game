@@ -76,10 +76,7 @@ internal sealed class FoundationDiagnostics
     {
         string? output = FoundationObservationScope.Directory();
         string? nonce = Environment.GetEnvironmentVariable(variable: "KZ_LAN_NONCE");
-        if (output is null || nonce is null)
-        {
-            return;
-        }
+        if (output is null || nonce is null) { return; }
 
         string? local = LocalSurvivor(coordinator: coordinator);
         string record = JsonSerializer.Serialize(value: new
@@ -131,14 +128,31 @@ internal sealed class FoundationDiagnostics
             runMenu = runMenu?.Invoke(),
             sounds = sounds?.Invoke(),
             campaign = Campaign,
+            campaignContinue = FoundationAutomation.CampaignContinue,
         });
         WriteRecord(output: output, record: record);
+#if DEBUG
+        WriteAudit(output: output, coordinator: coordinator, nowMilliseconds: nowMilliseconds);
+#endif
     }
 
     private long _frame;
     private long _focusLosses;
     private object? _lastInput;
     private FoundationDrawObserver? _draw;
+#if DEBUG
+    private CampaignAuditFile? _audit;
+
+    /// <summary>Writes the hidden facts of the run for the driver, only where the run lives.</summary>
+    private void WriteAudit(string output, FoundationCoordinator? coordinator, long nowMilliseconds)
+    {
+        _audit ??= new CampaignAuditFile(directory: output);
+        if (_audit.Due(nowMilliseconds: nowMilliseconds) && FoundationAutomation.FixtureOwned())
+        {
+            _audit.Write(audit: coordinator?.ReadCampaignAudit(), ownsRun: coordinator?.Session is not null);
+        }
+    }
+#endif
 
     private void WriteRecord(string output, string record)
     {
