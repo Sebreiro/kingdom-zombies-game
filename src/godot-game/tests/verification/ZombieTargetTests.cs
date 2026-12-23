@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using System.Text;
@@ -298,7 +300,196 @@ public sealed class ZombieTargetTests
                 .ShouldBe(expected: 27_000);
     }
 
+    /// <summary>
+    /// A person and a tower face at exactly 12,000 subunits are a target and at 12,001 they are not. The height of a
+    /// person counts. Nobody goes for the dead, a frame or another hostile.
+    /// </summary>
+    [Fact]
+    public void Threat_TwelveUnits_IsInclusive()
+    {
+        foreach ((decimal at, bool seen) in new[]
+        {
+            (72_000m, true), (72_000.001m, false), (72_001, false), (48_000, true), (47_999, false),
+        })
+        {
+            FoundationSession session = Field(person: at);
+            Zombie(session: session, at: 60_000);
+            CampSafetyTests.Threat(session: session, id: "stand-in", x: Local(at: 61_000));
+            session.Step(elapsedMilliseconds: 0);
+            Choice(session: session).ShouldBe(expected: !seen ? (RunCampSites.MainId, -1, 1350)
+                    : at > 60_000 ? (Person, 1, at - 1100) : (Person, -1, at + 1100));
+            RunPublication root = CampSafetyTests.Root(session: session);
+            Chosen(root: root, population: Edited(root: root, id: Person, edit: row => row with { Health = 0 }))
+                    .Campaign.Zombies[0].TargetId.ShouldBe(expected: RunCampSites.MainId);
+        }
+
+        RunPublication near = CampSafetyTests.Root(session: Seen(zombie: 60_000, person: 72_000));
+        Chosen(root: near, population: Edited(root: near, id: Person, edit: row => row with { HeightSubunits = 1 }))
+                .Campaign.Zombies[0].TargetId.ShouldBe(expected: RunCampSites.MainId);
+
+        WorldDefense tower = Defense(id: Tower, at: 21_000, wall: false);
+        foreach ((decimal at, WorldDefense row, bool seen) in new[]
+        {
+            (34_000m, tower, true), (34_001, tower, false),
+            (34_000, tower with { Living = false, Health = 0 }, false),
+            (34_000, new WorldDefense(id: Tower, contact: tower.Contact, completed: false, living: true,
+                    isWall: false), false),
+        })
+        {
+            FoundationSession session = Field();
+            Zombie(session: session, at: at);
+            Build(session: session, defenses: [row]);
+            Choice(session: session).ShouldBe(expected: seen ? (Tower, -1, 23_100) : (RunCampSites.MainId, -1, 1350));
+        }
+    }
+
+    /// <summary>
+    /// A person behind a zombie turns it around, and the zombie goes back to its way when the person is out of the
+    /// range. A person inside its reach does not make it move.
+    /// </summary>
+    [Fact]
+    public void Threat_BehindTheZombie_TurnsItBack()
+    {
+        FoundationSession session = Seen(zombie: 60_000, person: 65_000);
+        Choice(session: session).ShouldBe(expected: (Person, 1, 63_900));
+        session.Step(elapsedMilliseconds: 10_000);
+        Standing(session: session).ShouldBe(expected: 63_900);
+        SurvivorsMeleeTests.Survivor(session: session, id: First).Facing.ShouldBe(expected: 1);
+        Choice(session: session).ShouldBe(expected: (Person, 0, null));
+
+        Place(session: session, id: Person, at: 63_500);
+        session.Step(elapsedMilliseconds: 1000);
+        session.Step(elapsedMilliseconds: 1000);
+        Standing(session: session).ShouldBe(expected: 63_900);
+        Choice(session: session).ShouldBe(expected: (Person, 0, null));
+
+        Place(session: session, id: Person, at: 80_000);
+        session.Step(elapsedMilliseconds: 0);
+        Choice(session: session).ShouldBe(expected: (RunCampSites.MainId, -1, 1350));
+        session.Step(elapsedMilliseconds: 1000);
+        Standing(session: session).ShouldBe(expected: 62_400);
+        SurvivorsMeleeTests.Survivor(session: session, id: First).Facing.ShouldBe(expected: -1);
+    }
+
+    /// <summary>
+    /// A tower behind its wall is safe: the wall is the target, and a person in the open wins although the tower is
+    /// nearer. After the wall the tower is the target, and after the tower the main building.
+    /// </summary>
+    [Fact]
+    public void Tower_BehindAWall_IsNotExposed()
+    {
+        WorldDefense tower = Defense(id: Tower, at: 21_000, wall: false);
+        FoundationSession session = Field();
+        Zombie(session: session, at: 28_100);
+        Build(session: session, defenses: [tower, Built(side: 1)]);
+        Choice(session: session).ShouldBe(expected: (Wall(side: 1), 0, null));
+        Place(session: session, id: Person, at: 36_000);
+        session.Step(elapsedMilliseconds: 0);
+        Choice(session: session).ShouldBe(expected: (Person, 1, 34_900));
+        Place(session: session, id: Person, at: -30_000);
+        Build(session: session, defenses: [tower, Built(side: 1) with { Living = false, Health = 0 }]);
+        Choice(session: session).ShouldBe(expected: (Tower, -1, 23_100));
+        session.Step(elapsedMilliseconds: 10_000);
+        Standing(session: session).ShouldBe(expected: 23_100);
+        Build(session: session, defenses: [tower with { Living = false, Health = 0 }]);
+        Choice(session: session).ShouldBe(expected: (RunCampSites.MainId, -1, 1350));
+    }
+
+    /// <summary>
+    /// A completed wall between a zombie and the person it goes for is the target. A person in front of the wall or
+    /// exactly on its face is a target itself.
+    /// </summary>
+    [Theory]
+    [InlineData(17_000, 28_500, "right.wall.1", 28_100)]
+    [InlineData(26_999, 35_000, "right.wall.1", 28_100)]
+    [InlineData(27_000, 35_000, Person, 28_100)]
+    [InlineData(30_000, 35_000, Person, 31_100)]
+    public void Threat_SurvivorBehindAWall_MakesTheWallTheTarget(int person, int zombie, string target, int stop)
+    {
+        FoundationSession session = Seen(zombie: zombie, person: person);
+        Build(session: session, defenses: [Built(side: 1)]);
+        Choice(session: session).ShouldBe(expected: (target, -1, stop));
+    }
+
+    /// <summary>
+    /// The nearest candidate wins, then a person before a tower, then the lower ID. The order of the people, of the
+    /// defenses and of the contacts in the world changes nothing.
+    /// </summary>
+    [Fact]
+    public void Choice_ShuffledRows_StaysTheSame()
+    {
+        FoundationSession session = Field(person: 46_000);
+        decimal[] places = [34_000, 40_000, 58_000, -34_000];
+        foreach (decimal at in places)
+        {
+            _ = ZombieArchetypeTests.Zombie(session: session, archetype: "runner", x: Local(at: at));
+        }
+
+        RunPublication root = CampSafetyTests.Root(session: session);
+        RunSurvivor person = SurvivorsMeleeTests.Survivor(session: session, id: Person);
+        RunPopulation population = root.Population;
+        foreach ((string id, decimal at) in new[] { ("survivor-09", 70_000m), ("survivor-08", 34_500) })
+        {
+            population = population.Add(survivor: person with { Id = id, PositionSubunitsExact = Local(at: at) });
+        }
+
+        RunWorld world = root.World.WithDefenses(defenses:
+        [
+            .. root.World.Defenses, Defense(id: "left.tower.2", at: -47_000, wall: false),
+            Defense(id: "left.tower.1", at: -21_000, wall: false), Defense(id: Tower, at: 40_000, wall: false),
+        ]);
+        string?[] expected = ["survivor-08", Tower, "survivor-01", "left.tower.1"];
+        for (int order = 0; order < 3; order++)
+        {
+            int turn = order;
+            CampaignFrame frame = Chosen(root: root, population: new RunPopulation(
+                    survivors: Shuffled(rows: population.Survivors, turn: turn), leases: population.Leases,
+                    issuedBindings: population.IssuedBindings,
+                    lastControlGeneration: population.LastControlGeneration),
+                    world: world.WithDefenses(defenses: Shuffled(rows: world.Defenses, turn: turn))
+                            .WithHostiles(hostiles: Shuffled(rows: world.Hostiles, turn: turn)));
+            frame.Campaign.Zombies.Select(selector: row => row.TargetId).ShouldBe(expected: expected);
+        }
+
+        RunWorld tied = root.World.WithDefenses(defenses:
+                [.. root.World.Defenses, Defense(id: Tower, at: 21_000, wall: false)]);
+        Chosen(root: root, world: tied).Campaign.Zombies[0].TargetId.ShouldBe(expected: Person);
+        RunSurvivor twin = person with { Id = "survivor-00", PositionSubunitsExact = Local(at: 22_000) };
+        Chosen(root: root, population: root.Population.Add(survivor: twin)).Campaign.Zombies[0].TargetId
+                .ShouldBe(expected: twin.Id);
+        Chosen(root: root, population: root.Population.Add(survivor: twin with { Id = "survivor-05" })).Campaign
+                .Zombies[0].TargetId.ShouldBe(expected: Person);
+    }
+
+    /// <summary>
+    /// With 300 zombies among 100 people every choice equals a plain search over all people, and a second choice with
+    /// nobody moved gives the same frame.
+    /// </summary>
+    [Fact]
+    public void Choice_ThreeHundredZombies_StaysCheap()
+    {
+        CampaignFrame frame = Crowd();
+        ImmutableArray<RunSurvivor> rows = frame.Candidate.Population.Survivors;
+        CampaignFrame chosen = ZombieTargets.Choose(frame: frame);
+        chosen.Campaign.Zombies.Length.ShouldBe(expected: 300);
+        foreach (ZombieRecord record in chosen.Campaign.Zombies)
+        {
+            decimal x = rows.Single(predicate: row => CampSafetyTests.Same(left: row.Id, right: record.Id))
+                    .PositionSubunitsExact;
+            RunSurvivor? nearest = rows.Where(predicate: row => !row.Hostile
+                    && Math.Abs(value: row.PositionSubunitsExact - x) <= 12_000)
+                    .OrderBy(keySelector: row => Math.Abs(value: row.PositionSubunitsExact - x))
+                    .ThenBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal).FirstOrDefault();
+            record.TargetId.ShouldBe(expected: nearest?.Id ?? RunCampSites.MainId);
+        }
+
+        chosen.Campaign.Zombies.Select(selector: row => row.TargetId).Distinct(comparer: StringComparer.Ordinal)
+                .Count().ShouldBeGreaterThan(expected: 50);
+        ZombieTargets.Choose(frame: chosen).ShouldBeSameAs(expected: chosen);
+    }
+
     private const string First = "zombie-000001";
+    private const string Tower = "right.tower.1";
     private const string Person = "survivor-01";
 
     /// <summary>Gives an authored run whose only survivor stands at the place under the control of the host.</summary>
@@ -411,6 +602,61 @@ public sealed class ZombieTargetTests
     {
         ZombieArchetypeTests.Zombie(session: session, archetype: "shambler", x: Local(at: at)).ShouldBe(
                 expected: First);
+    }
+
+    /// <summary>Gives a run with one zombie and one person that has its first choice.</summary>
+    private static FoundationSession Seen(decimal zombie, decimal person)
+    {
+        FoundationSession session = Field(person: person);
+        Zombie(session: session, at: zombie);
+        session.Step(elapsedMilliseconds: 0);
+        return session;
+    }
+
+    private static RunPopulation Edited(RunPublication root, string id, Func<RunSurvivor, RunSurvivor> edit)
+    {
+        RunSurvivor row = root.Population.Survivors.Single(predicate: item =>
+                CampSafetyTests.Same(left: item.Id, right: id));
+        return root.Population.Replace(previous: row, current: edit(arg: row));
+    }
+
+    /// <summary>Gives the rows as they are, from the end to the start, or with the middle first.</summary>
+    private static ImmutableArray<T> Shuffled<T>(ImmutableArray<T> rows, int turn)
+    {
+        return turn switch
+        {
+            0 => rows,
+            1 => [.. rows.Reverse()],
+            _ => [.. rows.Skip(count: rows.Length / 2), .. rows.Take(count: rows.Length / 2)],
+        };
+    }
+
+    /// <summary>Gives a moment with 300 zombies between -60,000 and 60,000 and 100 people among them.</summary>
+    private static CampaignFrame Crowd()
+    {
+        FoundationSession session = Seen(zombie: 60_000, person: 0);
+        RunPublication root = CampSafetyTests.Root(session: session);
+        RunSurvivor zombie = SurvivorsMeleeTests.Survivor(session: session, id: First);
+        RunSurvivor person = SurvivorsMeleeTests.Survivor(session: session, id: Person);
+        RunSurvivor[] zombies = [.. Enumerable.Range(start: 1, count: 300).Select(selector: index => zombie with
+        {
+            Id = FormattableString.Invariant(formattable: $"zombie-{index:D6}"),
+            PositionSubunitsExact = Local(at: index * 7919 % 120_000 - 60_000),
+        })];
+        IEnumerable<RunSurvivor> people = Enumerable.Range(start: 1, count: 100).Select(selector: index => person with
+        {
+            Id = RunPopulation.SurvivorId(ordinal: index),
+            PositionSubunitsExact = Local(at: index * 6101 % 80_000 - 40_000),
+        });
+        RunCampaign campaign = root.Campaign.WithZombies(zombies: [.. zombies.Select(selector: row =>
+                root.Campaign.Zombies[0] with { Id = row.Id })]);
+        CampBundle settled = RunCampPolicy.Of(root: root);
+        return new CampaignFrame(moment: CampaignRootTests.Moment(root: root, duration: 0, campaign: campaign,
+                candidate: new CampBundle(camp: settled.Camp, population: new RunPopulation(
+                        survivors: [.. people, .. zombies], leases: root.Population.Leases,
+                        issuedBindings: root.Population.IssuedBindings,
+                        lastControlGeneration: root.Population.LastControlGeneration), inventory: settled.Inventory,
+                        world: settled.World, combat: settled.Combat)));
     }
 
     /// <summary>Makes the choice once more over the root with other people or another world.</summary>

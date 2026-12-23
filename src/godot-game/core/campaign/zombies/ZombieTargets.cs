@@ -10,7 +10,12 @@ using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Campaign.Zombies;
 
-/// <summary>Chooses what each zombie goes for.</summary>
+/// <summary>
+/// Chooses what each zombie goes for: the nearest person or exposed tower within the threat range, otherwise the
+/// main building, and always the first completed wall that stands before it. Three rules have no place here yet: the
+/// limit of zombies at one target with the first aim of portal defenders, the distance of a shooter, and the way of a
+/// retreat.
+/// </summary>
 internal static class ZombieTargets
 {
     /// <summary>
@@ -34,6 +39,7 @@ internal static class ZombieTargets
 
         CampBundle candidate = frame.Candidate;
         RunDefinitions definitions = frame.Moment.Interval.Definitions;
+        var threats = new NearThreats(candidate: candidate, definitions: definitions);
         var bodies = candidate.Population.Survivors.Where(predicate: row => row.Hostile && row.Health > 0)
                 .ToDictionary(keySelector: row => row.Id, comparer: StringComparer.Ordinal);
         ImmutableArray<ZombieRecord>.Builder? changed = null;
@@ -46,8 +52,8 @@ internal static class ZombieTargets
             }
 
             (string? targetId, int direction, decimal? stopX) = bodies.TryGetValue(key: record.Id,
-                    value: out RunSurvivor? body) ? Decide(candidate: candidate, definitions: definitions, body: body)
-                    : (null, 0, null);
+                    value: out RunSurvivor? body) ? Decide(candidate: candidate, definitions: definitions,
+                            threats: threats, body: body) : (null, 0, null);
             if (record.Direction == direction && record.StopX == stopX
                     && StringComparer.Ordinal.Equals(x: record.TargetId, y: targetId))
             {
@@ -62,50 +68,23 @@ internal static class ZombieTargets
                 zombies: changed.ToImmutable()));
     }
 
+    /// <summary>
+    /// Decides for one living zombie. A zombie that is at its reach or nearer stands still without a stop position;
+    /// it never steps back.
+    /// </summary>
     private static (string? targetId, int direction, decimal? stopX) Decide(CampBundle candidate,
-            RunDefinitions definitions, RunSurvivor body)
+            RunDefinitions definitions, NearThreats threats, RunSurvivor body)
     {
         RunWorld world = candidate.World;
-        decimal x = RunCampSafety.ContactX(world: world, survivor: body);
+        (decimal x, decimal y) = RunCombat.Contact(world: world, survivor: body);
         long main = world.MainBuilding.X;
-        var goal = new Goal(id: RunCampSites.MainId, left: main - MainHalfWidth, right: main + MainHalfWidth);
+        ZombieGoal goal = threats.Nearest(x: x, y: y) ?? new ZombieGoal(id: RunCampSites.MainId,
+                left: main - MainHalfWidth, right: main + MainHalfWidth);
+        goal = threats.WallBefore(goal: goal, x: x) ?? goal;
         int direction = goal.DirectionFrom(x: x);
-        if (ZombieMovement.WallAhead(definitions: definitions, world: world, contactX: x, direction: direction)
-                is { } wall && direction * (goal.FaceFrom(x: x) - wall.face) > 0)
-        {
-            goal = new Goal(id: wall.id, left: wall.face, right: wall.face);
-        }
-
         decimal reach = RunCombat.MeleeReach(definitions: definitions, inventory: candidate.Inventory,
                 survivor: body) ?? definitions.Campaign.Zombies.UnarmedReach;
         decimal stop = goal.FaceFrom(x: x) - direction * reach;
         return direction * (stop - x) > 0 ? (goal.Id, direction, stop - world.Origin.X) : (goal.Id, 0, null);
-    }
-
-    /// <summary>What a zombie goes for: a building between its two sides, or a person at one place.</summary>
-    private readonly record struct Goal
-    {
-        internal Goal(string id, decimal left, decimal right)
-        {
-            Id = id;
-            Left = left;
-            Right = right;
-        }
-
-        internal string Id { get; }
-        internal decimal Left { get; }
-        internal decimal Right { get; }
-
-        /// <summary>Gets the way to the goal, or 0 for a place inside it.</summary>
-        internal int DirectionFrom(decimal x)
-        {
-            return x > Right ? -1 : x < Left ? 1 : 0;
-        }
-
-        /// <summary>Gets the point of the goal that is nearest to the place.</summary>
-        internal decimal FaceFrom(decimal x)
-        {
-            return Math.Clamp(value: x, min: Left, max: Right);
-        }
     }
 }

@@ -1,0 +1,146 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
+using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.World;
+
+namespace KingdomZombies.Core.Campaign.Zombies;
+
+/// <summary>
+/// The living people and the completed living towers of one moment, ready for one search per zombie. The order of
+/// the rows in the run has no effect.
+/// </summary>
+internal sealed class NearThreats
+{
+    internal NearThreats(CampBundle candidate, RunDefinitions definitions)
+    {
+        _world = candidate.World;
+        _definitions = definitions;
+        _people = [.. candidate.Population.Survivors.Where(predicate: row => !row.Hostile && row.Health > 0)
+                .Select(selector: row =>
+                {
+                    (decimal x, decimal y) = RunCombat.Contact(world: _world, survivor: row);
+                    return (row.Id, x, y);
+                }).OrderBy(keySelector: row => row.x)];
+        _towers = [.. Towers(world: _world, sites: definitions.Camp.Sites.Towers)];
+    }
+
+    /// <summary>
+    /// Finds the nearest person or exposed tower at or within the threat range of a zombie whose contact is at the
+    /// place, or null. The distance to a person is that of the two contacts, the distance to a tower the one on the
+    /// ground to its near side. A person comes before a tower at the same distance, and then the lower ID counts.
+    /// </summary>
+    internal ZombieGoal? Nearest(decimal x, decimal y)
+    {
+        decimal range = _definitions.Campaign.Zombies.ThreatRange;
+        (decimal square, ZombieGoal? goal) best = (range * range, null);
+        int ahead = FirstFrom(x: x);
+        int right = ahead;
+        while (right < _people.Length && Closer(index: right, x: x, y: y, best: ref best))
+        {
+            right++;
+        }
+
+        int left = ahead - 1;
+        while (left >= 0 && Closer(index: left, x: x, y: y, best: ref best))
+        {
+            left--;
+        }
+
+        bool person = best.goal is not null;
+        foreach (ZombieGoal tower in _towers)
+        {
+            decimal way = tower.FaceFrom(x: x) - x;
+            decimal square = way * way;
+            if ((square < best.square || (square == best.square && !person
+                    && (best.goal is not { } other || StringComparer.Ordinal.Compare(x: tower.Id, y: other.Id) < 0)))
+                    && WallBefore(goal: tower, x: x) is null)
+            {
+                best = (square, tower);
+                person = false;
+            }
+        }
+
+        return best.goal;
+    }
+
+    /// <summary>
+    /// Finds the completed living wall that stands between the place and the goal: its near face comes before the
+    /// near side of the goal. A person exactly on that face is in front of the wall.
+    /// </summary>
+    internal ZombieGoal? WallBefore(ZombieGoal goal, decimal x)
+    {
+        int direction = goal.DirectionFrom(x: x);
+        return direction != 0 && ZombieMovement.WallAhead(definitions: _definitions, world: _world, contactX: x,
+                direction: direction) is { } wall && direction * (goal.FaceFrom(x: x) - wall.face) > 0
+                ? new ZombieGoal(id: wall.id, left: wall.face, right: wall.face) : null;
+    }
+
+    private readonly RunWorld _world;
+    private readonly RunDefinitions _definitions;
+
+    /// <summary>The people from left to right.</summary>
+    private readonly ImmutableArray<(string id, decimal x, decimal y)> _people;
+    private readonly ImmutableArray<ZombieGoal> _towers;
+
+    private static IEnumerable<ZombieGoal> Towers(RunWorld world, ImmutableArray<StructureSite> sites)
+    {
+        foreach (StructureSite site in sites)
+        {
+            if (RunCampSites.DefenseOf(world: world, id: site.Id) is { Completed: true, Living: true } tower)
+            {
+                long left = checked(tower.Contact.X + site.Collision.X);
+                yield return new ZombieGoal(id: site.Id, left: left, right: checked(left + site.Collision.Width));
+            }
+        }
+    }
+
+    /// <summary>Finds the first person at or right of the place.</summary>
+    private int FirstFrom(decimal x)
+    {
+        int low = 0;
+        int high = _people.Length;
+        while (low < high)
+        {
+            int middle = (low + high) / 2;
+            if (_people[middle].x < x)
+            {
+                low = middle + 1;
+            }
+            else
+            {
+                high = middle;
+            }
+        }
+
+        return low;
+    }
+
+    /// <summary>
+    /// Takes the person when it is a better goal. It returns false when this person and everybody behind it are
+    /// farther away than the best goal so far.
+    /// </summary>
+    private bool Closer(int index, decimal x, decimal y, ref (decimal square, ZombieGoal? goal) best)
+    {
+        (string id, decimal contactX, decimal contactY) = _people[index];
+        decimal ground = (contactX - x) * (contactX - x);
+        if (ground > best.square)
+        {
+            return false;
+        }
+
+        decimal square = ground + (contactY - y) * (contactY - y);
+        if (square < best.square || (square == best.square && (best.goal is not { } other
+                || StringComparer.Ordinal.Compare(x: id, y: other.Id) < 0)))
+        {
+            best = (square, new ZombieGoal(id: id, left: contactX, right: contactX));
+        }
+
+        return true;
+    }
+}
