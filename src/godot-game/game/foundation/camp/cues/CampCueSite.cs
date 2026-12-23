@@ -1,13 +1,18 @@
 namespace KingdomZombies.Foundation.Camp.Cues;
 
-/// <summary>One public Sites row with 07-05's fields (enum names as strings).</summary>
+/// <summary>
+/// One public Sites row with 07-05's fields (enum names as strings). Side is Left, Right or Center: the side of the
+/// camp the site stands on.
+/// </summary>
 internal sealed record CampCueSite
 {
-    internal CampCueSite(string id, string kind, long x, int tier, string state, double? health, double? maximum,
-            string? order, int? orderTier, double? workDone, double? workTotal, int workers, string? waiting)
+    internal CampCueSite(string id, string kind, string side, long x, int tier, string state, double? health,
+            double? maximum, string? order, int? orderTier, double? workDone, double? workTotal, int workers,
+            string? waiting)
     {
         Id = id;
         Kind = kind;
+        Side = side;
         X = x;
         Tier = tier;
         State = state;
@@ -23,6 +28,7 @@ internal sealed record CampCueSite
 
     internal string Id { get; init; }
     internal string Kind { get; init; }
+    internal string Side { get; init; }
     internal long X { get; init; }
     internal int Tier { get; init; }
     internal string State { get; init; }

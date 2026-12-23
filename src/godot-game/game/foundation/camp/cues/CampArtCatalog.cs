@@ -41,7 +41,8 @@ internal sealed class CampArtCatalog
     /// <summary>
     /// Chooses the part a Sites row draws (B-11): a site marker while Unbuilt, the target tier's frame or its
     /// damaged frame below newFrameMaxHealthFraction, the tier part by health fraction with the scaffold during an
-    /// Upgrade or Repair, the ruin or defeated part of the reported tier, and the marker for a Destroyed Tier 0.
+    /// Upgrade or Repair, the ruin or defeated part of the reported tier, and the marker for a Destroyed Tier 0. A
+    /// wall or tower on the left side is mirrored in every state, so it looks away from the camp like the right one.
     /// </summary>
     internal CampArtPart? Structure(CampCueSite site)
     {
@@ -68,7 +69,7 @@ internal sealed class CampArtCatalog
         }
 
         string kind = site.Kind.ToLowerInvariant();
-        return site.State switch
+        CampArtPart? part = site.State switch
         {
             "Unbuilt" => Model.Marker(kind: kind),
             "Frame" => Model.Tiered(kind: kind, tier: target, state: frame, scaffold: false),
@@ -77,6 +78,7 @@ internal sealed class CampArtCatalog
             _ => site.Tier >= 1 ? Model.Tiered(kind: kind, tier: site.Tier, state: "destroyed", scaffold: false)
                     : Model.Marker(kind: kind),
         };
+        return part is null ? null : part with { Mirrored = site.Side is "Left" };
     }
 
     /// <summary>
@@ -298,7 +300,9 @@ internal sealed class CampArtCatalog
     /// <summary>
     /// Gets a Guards row's post (C-06): a tower slot stands at the tower art origin plus its DT-11 socket × 2, a main
     /// attachment at the main X minus or plus 11 000 subunits on a watch platform of the attackProfileTier tower,
-    /// at that tower's first socket height above its anchor (Core's GuardGeometry.MainMounts release basis).
+    /// at that tower's first socket height above its anchor (Core's GuardGeometry.MainMounts release basis). The
+    /// left watch platform and a left tower are mirrored, so their idle archers look the mirrored way
+    /// (<see cref="CampArtModel.IdleFacing"/>).
     /// </summary>
     internal CampGuardPost Post(JsonElement guard, ImmutableArray<CampCueSite> sites)
     {
@@ -322,7 +326,7 @@ internal sealed class CampArtCatalog
                     facing: left ? -1 : 1,
                     intervalMilliseconds: Interval(tier: Model.MainPlatformTier, slot: slot))
             {
-                Platform = stand,
+                Platform = stand with { Mirrored = left },
             };
         }
 
@@ -337,7 +341,8 @@ internal sealed class CampArtCatalog
         }
 
         return new CampGuardPost(slot: slot, x: site.X + ((at.X - anchor.X) * SubunitsPerArtPixel),
-                height: (anchor.Y - at.Y) * FoundationSpectator.AuthoredArtScale, facing: at.Facing,
+                height: (anchor.Y - at.Y) * FoundationSpectator.AuthoredArtScale,
+                facing: Model.IdleFacing(structure: tier, socket: at, anchorX: anchor.X, mirrored: site.Side is "Left"),
                 intervalMilliseconds: Interval(tier: Math.Max(val1: site.Tier, val2: 1), slot: slot));
     }
 

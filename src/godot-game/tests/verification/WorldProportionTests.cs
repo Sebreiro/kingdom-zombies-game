@@ -193,6 +193,45 @@ public sealed class WorldProportionTests
     }
 
     /// <summary>
+    /// The wall and tower art is authored for the right side of the camp, looking away from it. A left wall or tower
+    /// is the same part mirrored about its ground anchor in every state (marker, frame, tier and ruin), so it looks
+    /// away from the camp as well; a right one and the main building are drawn as authored.
+    /// </summary>
+    [Fact]
+    public void Structures_OnTheLeft_AreDrawnMirrored()
+    {
+        Art art = CampWorldCueTests.Packaged();
+        (int Tier, string State)[] states =
+        [
+            (0, "Unbuilt"), (0, "Frame"), (1, "Completed"), (2, "Completed"), (3, "Completed"), (2, "Destroyed"),
+        ];
+        foreach (string kind in new[] { "Wall", "Tower" })
+        {
+            foreach ((int tier, string state) in states)
+            {
+                CampArtPart right = art.Structure(site: Defense(kind: kind, side: "Right", tier: tier, state: state))
+                        .ShouldNotBeNull();
+                CampArtPart left = art.Structure(site: Defense(kind: kind, side: "Left", tier: tier, state: state))
+                        .ShouldNotBeNull();
+                string detail = kind + " " + state + " " + tier.ToString(provider: CultureInfo.InvariantCulture);
+                right.Mirrored.ShouldBeFalse(customMessage: detail);
+                (left.Key, left.AnchorX, left.AnchorY, left.Mirrored).ShouldBe(
+                        expected: (right.Key, right.AnchorX, right.AnchorY, true), customMessage: detail);
+                Layer authored = CampArtLayout.Layers(model: art.Model, part: right).ShouldHaveSingleItem();
+                Layer mirrored = CampArtLayout.Layers(model: art.Model, part: left).ShouldHaveSingleItem();
+                authored.Mirrored.ShouldBeFalse(customMessage: detail);
+                mirrored.Mirrored.ShouldBeTrue(customMessage: detail);
+                Near(actual: mirrored.X, expected: -(authored.X + authored.Width));
+                Near(actual: mirrored.Y, expected: authored.Y);
+                Near(actual: mirrored.Width, expected: authored.Width);
+                Near(actual: mirrored.Scale, expected: authored.Scale);
+            }
+        }
+
+        Layers(art: art, tier: 2).Any(predicate: layer => layer.Mirrored).ShouldBeFalse();
+    }
+
+    /// <summary>
     /// Destroyed tier 1 keeps its baked part key but draws its crates' rubble at the prop scale, centred where the
     /// intact crates stood and standing on the ground line, so the ruin does not jump when tier 1 falls.
     /// </summary>
@@ -467,9 +506,21 @@ public sealed class WorldProportionTests
 
     private static CampCueSite MainRow(int tier, string state, double health)
     {
-        return new CampCueSite(id: "main", kind: "Main", x: 0, tier: tier, state: state, health: health,
-                maximum: 1000, order: null, orderTier: null, workDone: null, workTotal: null, workers: 0,
-                waiting: null);
+        return new CampCueSite(id: "main", kind: "Main", side: "Center", x: 0, tier: tier, state: state,
+                health: health, maximum: 1000, order: null, orderTier: null, workDone: null, workTotal: null,
+                workers: 0, waiting: null);
+    }
+
+    /// <summary>A wall or tower row on one side of the camp, 25 u from the main building.</summary>
+    private static CampCueSite Defense(string kind, string side, int tier, string state)
+    {
+        return MainRow(tier: tier, state: state, health: state is "Destroyed" ? 0 : 1000) with
+        {
+            Kind = kind,
+            Id = side.ToLowerInvariant() + "." + kind.ToLowerInvariant() + ".1",
+            Side = side,
+            X = side is "Left" ? -25_000 : 25_000,
+        };
     }
 
     /// <summary>
