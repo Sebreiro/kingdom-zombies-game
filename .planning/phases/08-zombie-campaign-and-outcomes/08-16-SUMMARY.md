@@ -38,7 +38,7 @@ plan_head_after: 08412a57192c140f882643e13d3dd921b4567c58
 
 **Every zombie walks to the main building, turns to the nearest person or exposed tower within 12 u, and stops at the reach of its hands before its target or before the first completed wall in its way.**
 
-**Three older tests of this phase are red because of this plan, and I did not change them.** See "Red tests that need a decision".
+**Three older tests of this phase were red because of this plan. They follow the walking zombies now (U-41).** See "Red tests".
 
 | Commit | Content |
 | --- | --- |
@@ -46,6 +46,7 @@ plan_head_after: 08412a57192c140f882643e13d3dd921b4567c58
 | `bea2aabf` | Completed walls stop zombies |
 | `d311e1f3` | A cheaper check of safe ground |
 | `08412a57` | People and exposed towers within 12 u |
+| `23da1d6c` | Three tests follow walking zombies |
 
 ## Rules
 
@@ -68,15 +69,19 @@ plan_head_after: 08412a57192c140f882643e13d3dd921b4567c58
 - `NearThreats` has the people sorted by x for one moment. `ZombieGoal` is a goal with two sides.
 - `ZombieTargetTests` has `Field`, `Marching`, `Seen`, `Build`, `Built`, `Defense`, `Place`, `Choice`, `Standing` and `Crowd`. All places there are world places. A zombie of the helper `Zombie` has its first choice only after one moment, so the tests call `Step(0)`.
 
-## Red tests that need a decision
+## Red tests
 
-No entry of `08-DECISIONS.md` names them, and this plan expected that `ZombieArchetypeTests` passes without an edit. All three pin that a zombie stays at its portal. I see no bug behind them.
+Three tests of this phase pinned that a zombie stays at its portal, or that its record does not depend on its weapon. Decision U-41 lets them follow the rule. Commit `23da1d6c` changes only these tests and no code of the game. All three pass.
 
-| Test | Why it is red | Proposal, equally strict |
-| --- | --- | --- |
-| `ZombieArchetypeTests.Archetype_Partition_GivesTheSamePositionAndStamina` | The brute at 100,000 has a record without a choice. In one step of 1,500 ms it does not walk, in 15 steps it walks from the second one on | Take the record of the brute out in `Tired()`. A body without a record never moves, and stamina and contact stay checked |
-| `RegularWaveTests.NightTwo_Tracer_ReleasesOneWavePerSide` | 90 s after the dusk it expects all 12 zombies at 102,000 | Check the place only for the two zombies of the dusk step, and at the end that each zombie is between its portal and the main building |
-| `CampaignDefinitionsTests.Phase08_E054_QueuedWaveKeepsItsInputs` | It compares the records of a run with quality Q1 with those of Q0. Three of 12 zombies have a weapon with another reach, so only their `StopX` differs | For Q1 compare the records without `StopX` |
+| Test | What it checks now |
+| --- | --- |
+| `ZombieArchetypeTests.Archetype_Partition_GivesTheSamePositionAndStamina` | The brute walks 1 u in a second (DT-12) with empty pockets. After 1,500 ms it is at 98,500 and its contact at 106,500, the same for one step, 15 steps and a restore. The setup makes one step of 0 ms, so that the brute has its first choice, as every released zombie has |
+| `RegularWaveTests.NightTwo_Tracer_ReleasesOneWavePerSide` | The two zombies of the dusk step stand at 102,000. After 90 s all 12 are between their portal and the main building. All other checks are the same |
+| `CampaignDefinitionsTests.Phase08_E054_QueuedWaveKeepsItsInputs` | With quality Q1 the records are equal except for `StopX`, and each `StopX` is the near side of the main building minus the reach of the zombie's own hands. Q0 is unchanged |
+
+**Broken on purpose, then restored:** with nine tenths of the walking speed the first test failed (98,650 and not 98,500). With a reach that is 1 longer the third test failed. The second test was not broken on purpose.
+
+The four red tests of U-40 are still red and not changed.
 
 ## Cost
 
@@ -113,8 +118,9 @@ Debug, on `08412a57`, one class for each process.
 | `CampMovementTests`, `SurvivorsMovementTests`, `SurvivorsFacingTests`, `SurvivorsBowTests` | 12, 4, 6 and 16 passed, not edited |
 | `CampSafetyTests`, `CampCoherenceTests`, `CampaignRootTests`, `CampaignCostTests` (short form) | 22, 15, 39 and 36 passed |
 | `SurvivorsWorldTests` | 14 passed, 8 of them new |
-| `ZombieArchetypeTests` | 21 passed, **1 failed**, see above |
-| All 86 test classes that use a session, tables or a run root | 1,237 tests, 1,230 passed, **7 failed**: the four of U-40 and the three above |
+| `ZombieArchetypeTests` | 21 passed, 1 failed; 22 passed on `23da1d6c` |
+| `RegularWaveTests`, `CampaignDefinitionsTests`, `ZombieTargetTests`, `ReleaseQueueTests` on `23da1d6c` | 13, 25, 37 and 9 passed |
+| All 86 test classes that use a session, tables or a run root | 1,237 tests, 1,230 passed, **7 failed**: the four of U-40 and the three above, which pass since `23da1d6c` |
 | `CampArcherTests`, `CharacterSoundTests`, `BowSoundTests`, `StuckArrowsTests`, `RigMotionTests` and 4 more | 134 passed |
 | `basic.strict-build` | Passed |
 | `basic.repository` | Passed, with this summary in the index |
@@ -131,7 +137,7 @@ Debug, on `08412a57`, one class for each process.
 
 ## Open points
 
-- The three red tests above, and the four of U-40.
+- The four red tests of U-40.
 - `ArchitectureRuleTests` and `NamespaceRuleTests` did not run, because they start builds.
 - ZOMB-01 is not complete: 08-18 owns it.
 
