@@ -20,7 +20,7 @@ internal static class EquipmentProjectionZombies
     private static EquipmentProjectionSubject Zombie(HostileEntry entry)
     {
         return new EquipmentProjectionSubject(id: entry.Corpse ?? entry.Id,
-                body: RigBodies.For(id: entry.Id, hostile: true), at: entry.At, facing: entry.Facing,
+                body: RigBodies.For(archetype: entry.Archetype, hostile: true), at: entry.At, facing: entry.Facing,
                 layers: entry.Layers, crowned: false, hostile: true, movement: entry.Movement,
                 strikeAt: entry.Strike?.since, strikeUntil: entry.Strike?.until, aim: entry.Aim,
                 flinchAt: entry.FlinchAt, arrowReady: entry.ArrowReady, diedAt: entry.DiedAt)

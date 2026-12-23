@@ -130,7 +130,7 @@ internal static class FoundationEquipmentProjection
             throw new InvalidDataException(message: "RUN_APPEARANCE_ACTOR");
         }
 
-        return new EquipmentProjectionSubject(id: id, body: RigBodies.For(id: id, hostile: hostile),
+        return new EquipmentProjectionSubject(id: id, body: RigBodies.For(archetype: null, hostile: hostile),
                 at: Contact(data: data), facing: Facing(data: data), layers: Layers(data: data),
                 crowned: binding.ValueKind is JsonValueKind.String && !hostile, hostile: hostile,
                 movement: movement, strikeAt: Number(data: data, field: "StrikeAt"),
@@ -155,7 +155,7 @@ internal static class FoundationEquipmentProjection
         bool hostile = data.GetProperty(propertyName: "Hostile").GetBoolean();
         string survivor = Text(data: data, field: "SurvivorId");
         return new EquipmentProjectionSubject(id: Text(data: data, field: "Id"),
-                body: RigBodies.For(id: survivor, hostile: hostile),
+                body: RigBodies.For(archetype: null, hostile: hostile),
                 at: Contact(data: data),
                 facing: Facing(data: data), layers: Layers(data: data), crowned: false, hostile: hostile,
                 movement: "idle", diedAt: Finite(data: data, field: "At"))

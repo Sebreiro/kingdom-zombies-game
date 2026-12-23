@@ -21,7 +21,7 @@ internal sealed class FoundationAppearance : IDisposable
     public void Dispose()
     {
         _gateway.RequireThread();
-        _cast.Clear();
+        _crowd.Dispose();
         _arrows.Clear();
         _root.GetParent().RemoveChild(node: _root);
         _root.QueueFree();
@@ -38,8 +38,7 @@ internal sealed class FoundationAppearance : IDisposable
         _stuck = new FoundationStuckArrows(world: world, gateway: gateway);
         _root = new Node2D { Name = "RunAppearance", ZIndex = ActorsZ };
         world.AddChild(node: _root);
-        _cast = new AppearanceCast<FoundationActorArt>(create: Create, fall: (art, corpse) =>
-                art.Rename(name: FoundationActorNode.Name(actorId: corpse.Id)));
+        _crowd = new FoundationAppearanceCrowd(root: _root, gateway: gateway, assets: _assets, beats: Beats);
         _camp = new FoundationCampWorld(world: world, gateway: gateway, assets: _assets);
     }
 
@@ -90,13 +89,7 @@ internal sealed class FoundationAppearance : IDisposable
 
         EquipmentProjectionFrame frame = _timeline.Next(newest: newest, now: Time.GetTicksUsec() / 1000.0,
                 direct: _authority.Direct);
-        _cast.Follow(frame: frame, own: local);
-        foreach (EquipmentProjectionSubject subject in frame.Actors.Concat(second: frame.Corpses))
-        {
-            Show(subject: subject, frame: frame, cursor: StringComparer.Ordinal.Equals(x: subject.Id, y: local)
-                    ? aim : null);
-        }
-
+        _crowd.Project(frame: frame, own: local, aim: aim, works: _works, prey: _prey);
         ProjectArrows(frame: frame);
         _stuck.Project(frame: frame, world: readback.World);
     }
@@ -107,17 +100,11 @@ internal sealed class FoundationAppearance : IDisposable
     /// <summary>The layer of arrows in flight: in front of the characters and of the world.</summary>
     private const int ArrowsZ = 46;
 
-    /// <summary>
-    /// What a survivor adds to that layer. A survivor stands in front of the rocks of a portal, while a zombie
-    /// comes out from behind them.
-    /// </summary>
-    private const int SurvivorZ = 2;
-
     private readonly Node2D _root;
     private readonly MainThreadGateway _gateway;
     private readonly FoundationAppearanceAssets _assets;
     private readonly ActorNodeAppearanceCursor _cursor = new();
-    private readonly AppearanceCast<FoundationActorArt> _cast;
+    private readonly FoundationAppearanceCrowd _crowd;
     private readonly Dictionary<long, Sprite2D> _arrows = [];
     private readonly Dictionary<string, string> _works = new(comparer: StringComparer.Ordinal);
     private readonly FoundationCampWorld _camp;
@@ -126,14 +113,6 @@ internal sealed class FoundationAppearance : IDisposable
     private ImmutableDictionary<string, (double x, double y)> _prey = [];
     private bool _campSeen;
     private readonly AppearanceAuthority _authority = new();
-
-    private FoundationActorArt Create(EquipmentProjectionSubject subject)
-    {
-        _gateway.RequireThread();
-        var node = new Node2D { Name = FoundationActorNode.Name(actorId: subject.Id) };
-        _root.AddChild(node: node);
-        return new FoundationActorArt(root: node, gateway: _gateway, assets: _assets, body: subject.Body);
-    }
 
     /// <summary>Chooses each actor's work-special action (AN-11 to AN-13); malformed rows pose none.</summary>
     private void Works(JsonElement world)
@@ -157,26 +136,6 @@ internal sealed class FoundationAppearance : IDisposable
         }
     }
 
-    /// <summary>Shows a character or a body; the cursor is the live pointer of the local one.</summary>
-    private void Show(EquipmentProjectionSubject subject, EquipmentProjectionFrame frame,
-            (double x, double y)? cursor)
-    {
-        _gateway.RequireThread();
-        if (_cast.Find(subject: subject) is not { } art)
-        {
-            return;
-        }
-
-        art.Apply(subject: subject, elapsed: frame.Elapsed, at: Point(frame: frame, position: subject.At),
-                cursor: cursor, work: _works.GetValueOrDefault(key: subject.Id),
-                target: ArcherSight.For(archer: subject, frame: frame, prey: _prey),
-                layer: subject.Hostile ? 0 : SurvivorZ);
-        foreach (RigBeat beat in art.Beats)
-        {
-            Beats.Add(actor: subject, beat: beat);
-        }
-    }
-
     private void ProjectArrows(EquipmentProjectionFrame frame)
     {
         _gateway.RequireThread();
@@ -196,7 +155,7 @@ internal sealed class FoundationAppearance : IDisposable
                 _arrows.Add(key: arrow.Id, value: node);
             }
 
-            node.Position = Point(frame: frame, position: arrow.At);
+            node.Position = FoundationAppearanceCrowd.Point(frame: frame, position: arrow.At, gateway: _gateway);
             node.Rotation = (float)Math.Atan2(y: -arrow.Velocity.y, x: arrow.Velocity.x);
         }
 
@@ -208,12 +167,5 @@ internal sealed class FoundationAppearance : IDisposable
             node.QueueFree();
             _ = _arrows.Remove(key: id);
         }
-    }
-
-    private Vector2 Point(EquipmentProjectionFrame frame, (double x, double y) position)
-    {
-        _gateway.RequireThread();
-        return new Vector2(x: (float)((position.x - frame.Origin) * 16 / 1000),
-                y: 540 - (float)((position.y - frame.Ground) * 16 / 1000));
     }
 }

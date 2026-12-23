@@ -20,7 +20,6 @@ using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Network;
-using KingdomZombies.Foundation.Rig;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
@@ -77,7 +76,7 @@ public sealed class HostileRowsTests
         (alive.Archetype, alive.Survivor, alive.Hostile, alive.Facing, alive.Movement, alive.ArrowReady)
                 .ShouldBe(expected: ("spitter", null, true, -1, "faster", true));
         alive.At.ShouldBe(expected: (60_010d, 1200d));
-        alive.Body.ShouldBe(expected: RigBodies.For(id: "zombie-000001", hostile: true));
+        alive.Body.ShouldBe(expected: "CH-06");
         alive.Layers.Select(selector: layer => (layer.Slot, layer.Item, layer.Broken)).ShouldBe(expected:
                 [("torso", "IT-11", false), ("legs", "IT-12", false), ("boots", "IT-17", true),
                     ("left", "IT-07", false), ("right", "IT-02", false)]);
@@ -90,6 +89,7 @@ public sealed class HostileRowsTests
         LootDeath death = CampCoherenceTests.Root(session: host).Loot.Deaths["zombie-000002"];
         (dead.Id, dead.Archetype, dead.DiedAt, dead.At, dead.Facing, dead.Movement).ShouldBe(expected:
                 (death.CorpseId, "bloater", (double)now, (-70_010d, 0d), 1, "idle"));
+        dead.Body.ShouldBe(expected: "CH-08");
         dead.Layers.Select(selector: layer => layer.Item).ShouldBe(expected: ["IT-12"]);
         HostileRows.Place(world: guest.ReadRunRender().ShouldNotBeNull().World.ShouldNotBeNull(),
                 corpse: death.CorpseId).ShouldBe(expected: (-70_010d, 0d));
