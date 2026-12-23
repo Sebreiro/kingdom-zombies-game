@@ -481,3 +481,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** (a) let motion and releases through, or take everything; (b) take the keys, or let them act; (c) smaller text, or buttons under each other
 - **Chosen:** (a) Mouse motion and releases pass. A press never does. (b) The screen takes these keys until the 500 ms are over. (c) On both surfaces the buttons stand under each other at full width as soon as one needs more than half.
 - **Follow-up:** 08-42 looks at both surfaces; 08-40 looks at a guest whose connection drops after the defeat
+
+## U-61: How the portal setup for tests answers
+- **Step:** execute (08-31)
+- **Kind:** verification
+- **Question or problem:** (a) The test action `fixture-portal-attack` can be refused, and a refused test action was never acknowledged, so a scenario waited for ever. The plan wanted `FoundationFixtureEntry` untouched. (b) With the receipt key of the plan (`fixture.portal`) a run with such a hit could not be restored.
+- **Options:** (a) acknowledge the refusal, or let the scenarios avoid it; (b) a key that a restore accepts, or a wider check of the restore
+- **Chosen:** (a) A refused action is acknowledged, with its answer in `runAction.status`. (b) The receipt uses the ID of the survivor with generation 0; the check of the restore stays as strict as it was. Both exist only in builds for tests: a real release build has none of their names.
+- **Follow-up:** 08-34 has one sentence more
