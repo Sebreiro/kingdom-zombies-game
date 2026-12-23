@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Territory;
+using KingdomZombies.Core.Campaign.Army;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -26,7 +27,8 @@ internal static class UpkeepDuty
     /// TargetId the meal item ID, no target x), also while it waits for the cooldown between bites; a hungry
     /// survivor without carried food outside danger walks to stash food (RestockingFood), a meal trip (Stage 1)
     /// when it waits at the fire (<see cref="Waits"/>, D-26) and a reserve trip (Stage 0) otherwise; an Eating
-    /// survivor that is fed or out of food becomes Idle; otherwise null keeps the current activity.
+    /// survivor that is fed or out of food becomes Idle; otherwise null keeps the current activity. A member of a
+    /// squad order only eats what it carries; without a meal it gets null, so its order goes on at once.
     /// </summary>
     internal static CampPolicyOutcome? NecessaryFood(CampPolicyContext context,
             RunSurvivor survivor, CampActivity activity)
@@ -44,6 +46,11 @@ internal static class UpkeepDuty
         {
             return Become(bundle: bundle, activity: activity, kind: CampActivityKind.Eating,
                     targetId: meal.Id.ToString(provider: CultureInfo.InvariantCulture));
+        }
+
+        if (AssaultProgress.OrderOf(campaign: context.Interval.Campaign, survivorId: survivor.Id) is not null)
+        {
+            return null;
         }
 
         if (hungry && !RunCampSafety.Threatened(world: bundle.World, survivor: survivor)
@@ -64,7 +71,7 @@ internal static class UpkeepDuty
     /// hunger, with stash food, where a D-26 meal trip counts hunger only; arrows below the role's target, with
     /// stash arrows) and otherwise becomes Idle; a bow-role survivor outside
     /// danger that carries a usable bow but no arrows starts a RestockingArrows trip when the stash has arrows (a
-    /// missing bow stays with 07-14's Roles and the Equipment hook); otherwise null.
+    /// missing bow stays with 07-14's Roles and the Equipment hook); otherwise null, always for a member of a squad.
     /// </summary>
     internal static CampPolicyOutcome? EssentialRestocking(CampPolicyContext context,
             RunSurvivor survivor, CampActivity activity)
@@ -74,6 +81,11 @@ internal static class UpkeepDuty
         ArgumentNullException.ThrowIfNull(argument: activity);
         CampBundle bundle = context.Candidate;
         RunDefinitions definitions = context.Interval.Definitions;
+        if (AssaultProgress.OrderOf(campaign: context.Interval.Campaign, survivorId: survivor.Id) is not null)
+        {
+            return null;
+        }
+
         if (activity.Kind is CampActivityKind.RestockingFood
                 or CampActivityKind.RestockingArrows)
         {
@@ -204,9 +216,10 @@ internal static class UpkeepDuty
     }
 
     /// <summary>
-    /// Refills an empty arrow hand beside a held bow from carried reserves every Step, and in a fight (threatened
-    /// or Defending) falls back to a usable carried melee weapon or fists when the loadout cannot attack; cargo is
-    /// never used. A new drop pile becomes loot through FinishStep's reconcile; Act never edits loot state.
+    /// Refills an empty arrow hand beside a held bow from carried reserves every Step, and in a fight (threatened,
+    /// Defending or on a squad order) falls back to a usable carried melee weapon or fists when the loadout cannot
+    /// attack; cargo is never used. A new drop pile becomes loot through FinishStep's reconcile; Act never edits loot
+    /// state.
     /// </summary>
     private static RunPublication Arm(RunPublication frame, string survivorId)
     {
@@ -221,7 +234,8 @@ internal static class UpkeepDuty
 
         if (Find(frame: frame, survivorId: survivorId) is not { } survivor
                 || !RunCampSafety.Threatened(world: frame.World, survivor: survivor)
-                        && activity?.Kind != CampActivityKind.Defending)
+                        && activity?.Kind != CampActivityKind.Defending
+                        && AssaultProgress.OrderOf(campaign: frame.Campaign, survivorId: survivorId) is null)
         {
             return frame;
         }

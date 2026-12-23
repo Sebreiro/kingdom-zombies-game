@@ -121,8 +121,9 @@ internal static class RunCampPolicy
 
     /// <summary>
     /// Applies a duty outcome: its bundle and activity, plus a camp intent toward its target. A target outside
-    /// Guarding and Defending is gated by <see cref="RunCampSafety.Permit"/>: a refusal gives Idle with the outcome's
-    /// cargo, no intent and released reservations. Duties also call Permit before committing effects at a spot.
+    /// Guarding, Defending and a squad order is gated by <see cref="RunCampSafety.Permit"/>: a refusal gives Idle with
+    /// the outcome's cargo, no intent and released reservations. Duties also call Permit before committing effects at a
+    /// spot.
     /// </summary>
     internal static CampBundle Apply(CampPolicyContext context, RunSurvivor survivor,
             CampPolicyOutcome outcome)
@@ -134,8 +135,8 @@ internal static class RunCampPolicy
         if (outcome.TargetX is { } target)
         {
             decimal x = RunCampSafety.ContactX(world: bundle.World, survivor: survivor);
-            bool gated = activity.Kind is not (CampActivityKind.Guarding
-                    or CampActivityKind.Defending);
+            bool gated = activity.Kind is not (CampActivityKind.Guarding or CampActivityKind.Defending
+                    or CampActivityKind.Assaulting or CampActivityKind.AssaultReturning);
             if (gated && RunCampSafety.Permit(camp: bundle.Camp, world: bundle.World, fromX: x, toX: target)
                     is not null)
             {
@@ -237,6 +238,12 @@ internal static class RunCampPolicy
 
     private static Turn Duties(CampPolicyContext context, RunSurvivor survivor, Turn turn)
     {
+        if (!turn.Done)
+        {
+            turn = Hook(context: context, survivor: survivor, turn: turn, outcome: AssaultDuty.Decide(
+                    context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
+        }
+
         if (!turn.Done)
         {
             turn = Hook(context: context, survivor: survivor, turn: turn, outcome: RoleDuty.Decide(

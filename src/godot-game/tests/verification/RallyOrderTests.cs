@@ -10,9 +10,11 @@ using KingdomZombies.Core.Camp.Actions;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Campaign.Army;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 
@@ -550,6 +552,307 @@ public sealed class RallyOrderTests
     }
 
     /// <summary>
+    /// The squad walks to its portal and no faster than a survivor walks. The melee members stop at the near face, and
+    /// the archers stop as soon as it is in firing range.
+    /// </summary>
+    [Fact]
+    public void March_ToThePortal_UsesWalkSpeed()
+    {
+        FoundationSession session = Marching(fighters: [.. Mixed(first: 2, melee: 4, archers: 0, x: -94_500),
+            .. Mixed(first: 6, melee: 0, archers: 4, x: -78_000)]);
+        for (int step = 0; step < 4; step++)
+        {
+            RunPublication before = Root(session: session);
+            session.Step(elapsedMilliseconds: 750);
+            foreach (string member in Ids(first: 2, count: 8))
+            {
+                decimal speed = before.Definitions.Locomotion.WalkSpeed * RunLocomotion.Load(
+                        inventory: before.Inventory, definitions: before.Definitions, survivorId: member).Speed;
+                (CampSafetyTests.Find(root: before, id: member).PositionSubunitsExact - CampSafetyTests.Position(
+                        session: session, id: member)).ShouldBeInRange(from: 0, to: speed * 750);
+            }
+
+            Kinds(session: session).ShouldBe(expected: [CampActivityKind.Assaulting]);
+        }
+
+        Ids(first: 2, count: 4).Select(selector: member => CampSafetyTests.Position(session: session, id: member))
+                .Distinct().ShouldBe(expected: [-99_000m]);
+        foreach (string archer in Ids(first: 6, count: 4))
+        {
+            CampSafetyTests.Position(session: session, id: archer).ShouldBeInRange(from: -86_000, to: -83_000);
+            CampSafetyTests.Intent(session: session, id: archer).ShouldBe(expected: 0);
+        }
+    }
+
+    /// <summary>
+    /// A zombie at 15,000 subunits stops a member and one at 15,001 does not. When it is gone, the member walks on with
+    /// the next decision.
+    /// </summary>
+    [Fact]
+    public void March_HostileOnTheWay_ComesFirst()
+    {
+        FoundationSession session = Marching(fighters: Mixed(first: 2, melee: 8, archers: 0, x: -50_000));
+        CampSafetyTests.Threat(session: session, id: "hostile-1", x: -65_001);
+        session.Step(elapsedMilliseconds: 1);
+        Kinds(session: session).ShouldBe(expected: [CampActivityKind.Assaulting]);
+        CampSafetyTests.Seed(session: session, edit: root =>
+        {
+            CampSafetyTests.Move(root: root, id: "survivor-02", x: -50_001);
+            CampSafetyTests.Move(root: root, id: "hostile-1", x: -65_001);
+            foreach (string other in Ids(first: 3, count: 7))
+            {
+                CampSafetyTests.Move(root: root, id: other, x: -40_000);
+            }
+        });
+        session.Step(elapsedMilliseconds: 1);
+        CampRolesTests.Activity(session: session, id: "survivor-02").Kind.ShouldBe(expected:
+                CampActivityKind.Defending);
+        CampRolesTests.Activity(session: session, id: "survivor-03").Kind.ShouldBe(expected:
+                CampActivityKind.Assaulting);
+        Members(session: session).Length.ShouldBe(expected: 8);
+        Vanish(session: session);
+        session.Step(elapsedMilliseconds: 1);
+        Marches(session: session, id: "survivor-02");
+    }
+
+    /// <summary>Night does not stop a squad: activity, target and walk stay the same over the boundary.</summary>
+    [Fact]
+    public void March_Nightfall_GoesOn()
+    {
+        FoundationSession session = Marching(fighters: Mixed(first: 2, melee: 4, archers: 4, x: -50_000),
+                start: 599_000);
+        session.Step(elapsedMilliseconds: 500);
+        Ids(first: 2, count: 8).ToList().ForEach(action: member => Marches(session: session, id: member));
+        session.Step(elapsedMilliseconds: 1000);
+        Root(session: session).ElapsedMilliseconds.ShouldBe(expected: 600_500);
+        Ids(first: 2, count: 8).ToList().ForEach(action: member => Marches(session: session, id: member));
+        session.Step(elapsedMilliseconds: 1000);
+        Ids(first: 2, count: 8).Max(selector: member => CampSafetyTests.Position(session: session, id: member))
+                .ShouldBeLessThan(expected: -52_000);
+    }
+
+    /// <summary>
+    /// Four clubs take 18 each in the first step, and four arrows take 22 each when they arrive. A step of 0 ms takes
+    /// nothing.
+    /// </summary>
+    [Fact]
+    public void Siege_MeleeAndArchers_DamageThePortal()
+    {
+        FoundationSession session = Marching(fighters: [.. Mixed(first: 2, melee: 4, archers: 0, x: -99_000),
+            .. Mixed(first: 6, melee: 0, archers: 4, x: -90_000)]);
+        session.Step(elapsedMilliseconds: 0);
+        PortalDefenseTests.Portal(root: Root(session: session), id: "left.portal.1").Health.ShouldBe(expected: 2500);
+        Root(session: session).Combat.Arrows.ShouldBeEmpty();
+        session.Step(elapsedMilliseconds: 50);
+        PortalDefenseTests.Portal(root: Root(session: session), id: "left.portal.1").Health.ShouldBe(
+                expected: 2500 - (4 * 18));
+        Root(session: session).Combat.Arrows.Length.ShouldBe(expected: 4);
+        session.Step(elapsedMilliseconds: 400);
+        Root(session: session).Combat.Arrows.ShouldBeEmpty();
+        PortalDefenseTests.Portal(root: Root(session: session), id: "left.portal.1").Health.ShouldBe(
+                expected: 2500 - (4 * 18) - (4 * 22));
+    }
+
+    /// <summary>
+    /// An archer without arrows takes its carried club, walks to the portal and strikes. With nothing in the pack it
+    /// strikes with its fists. No zombie is near, so only the order makes them change their weapon.
+    /// </summary>
+    [Fact]
+    public void Siege_ArcherWithoutArrows_FightsOn()
+    {
+        string[] archers = Ids(first: 2, count: 2);
+        FoundationSession session = Marching(fighters: [.. Mixed(first: 2, melee: 0, archers: 2, x: -96_000),
+            .. Mixed(first: 4, melee: 6, archers: 0, x: -50_000)], bare: archers, prepare: camp =>
+            {
+                foreach (string archer in archers)
+                {
+                    _ = SurvivorsMeleeTests.Equip(session: camp, id: "IT-07", slot: "left-hand", owner: archer);
+                }
+
+                _ = CampReservesTests.Wear(session: camp, survivorId: "survivor-02", slot: "backpack",
+                        definitionId: "IT-23");
+                _ = CampSaleTests.Carry(session: camp, definitionId: "IT-04", quantity: 1, owner: "survivor-02",
+                        slot: "backpack");
+            });
+        for (int step = 0; step < 4; step++)
+        {
+            session.Step(elapsedMilliseconds: 500);
+            Root(session: session).Population.Survivors.ShouldAllBe(elementPredicate: row => !row.Hostile);
+        }
+
+        Kinds(session: session).ShouldBe(expected: [CampActivityKind.Assaulting]);
+        CampSafetyTests.Position(session: session, id: "survivor-02").ShouldBe(expected: -99_000);
+        CampSafetyTests.Position(session: session, id: "survivor-03").ShouldBe(expected: -99_000);
+        archers.SelectMany(selector: archer => _hands.Select(selector: slot =>
+                session.Inventory.Equipped(survivorId: archer, slot: slot)?.DefinitionId)).OfType<string>().ShouldBe(
+                        expected: ["IT-04"]);
+        PortalDefenseTests.Portal(root: Root(session: session), id: "left.portal.1").Health.ShouldBe(
+                expected: 2500 - 18 - 8);
+    }
+
+    /// <summary>
+    /// After a fight a member goes on at once, by day and by night: hungry without food, or an archer without arrows,
+    /// although the stash has both. It never makes a trip for supplies.
+    /// </summary>
+    [Theory]
+    [InlineData(1000)]
+    [InlineData(601_000)]
+    public void Member_AfterDefending_WalksOnAtOnce(long start)
+    {
+        FoundationSession session = Marching(fighters: Mixed(first: 2, melee: 4, archers: 4, x: -50_000),
+                bare: ["survivor-09"], start: start, prepare: camp =>
+                {
+                    _ = SurvivorsMeleeTests.Equip(session: camp, id: "IT-07", slot: "left-hand", owner: "survivor-09");
+                    _ = CampCoherenceTests.Store(session: camp, definitionId: "IT-08", quantity: 10);
+                    _ = CampCoherenceTests.Store(session: camp, definitionId: "IT-02", quantity: 30);
+                });
+        foreach (string member in new[] { "survivor-02", "survivor-09" })
+        {
+            session.TryUpdateVitals(survivorId: member, health: 100, stamina: 10).ShouldBeTrue();
+        }
+
+        CampSafetyTests.Threat(session: session, id: "hostile-1", x: -64_000);
+        session.Step(elapsedMilliseconds: 1);
+        Kinds(session: session).ShouldBe(expected: [CampActivityKind.Defending]);
+        Members(session: session).Length.ShouldBe(expected: 8);
+        Vanish(session: session);
+        for (int step = 0; step < 3; step++)
+        {
+            session.Step(elapsedMilliseconds: 100);
+            Ids(first: 2, count: 8).ToList().ForEach(action: member => Marches(session: session, id: member));
+        }
+    }
+
+    /// <summary>
+    /// A hungry member eats the one meal that it carries. It is still hungry then and the camp has food, but it walks
+    /// on with the next decision. Only the root of the bite can show it idle.
+    /// </summary>
+    [Fact]
+    public void Member_AfterEating_WalksOnAtOnce()
+    {
+        FoundationSession session = Marching(fighters: Mixed(first: 2, melee: 4, archers: 4, x: -50_000),
+                prepare: camp =>
+                {
+                    _ = CampCoherenceTests.Store(session: camp, definitionId: "IT-08", quantity: 10);
+                    _ = CampSaleTests.Carry(session: camp, definitionId: "IT-08", quantity: 1, owner: "survivor-02");
+                });
+        session.TryUpdateVitals(survivorId: "survivor-02", health: 100, stamina: 1).ShouldBeTrue();
+        session.Step(elapsedMilliseconds: 1);
+        CampRolesTests.Activity(session: session, id: "survivor-02").Kind.ShouldBeOneOf(expected:
+                [CampActivityKind.Eating, CampActivityKind.Idle]);
+        RunSurvivor fed = CampSafetyTests.Find(root: Root(session: session), id: "survivor-02");
+        fed.Stamina.ShouldBeGreaterThan(expected: 1);
+        RunCampSupplies.Hungry(survivor: fed, definitions: session.Definitions).ShouldBeTrue();
+        session.Step(elapsedMilliseconds: 1);
+        Marches(session: session, id: "survivor-02");
+        CampRolesTests.Moved(session: session, id: "survivor-02", milliseconds: 500);
+    }
+
+    /// <summary>
+    /// A member that dies or gets a player leaves the order with the same publication, also between two steps. Nobody
+    /// takes its place, although the camp has more ready warriors.
+    /// </summary>
+    [Fact]
+    public void Member_DeadOrControlled_LeavesWithoutReplacement()
+    {
+        FoundationSession session = Marching(fighters: [.. Mixed(first: 2, melee: 4, archers: 4, x: -40_000),
+            .. Mixed(first: 10, melee: 2, archers: 2, x: -100_000 + 180_000)]);
+        Members(session: session).ShouldBe(expected: Ids(first: 2, count: 8));
+        CampRecruitTests.KillAlone(session: session, victim: "survivor-05");
+        Members(session: session).ShouldBe(expected: Ids(first: 2, count: 8).Where(predicate: id =>
+                !CampOrderTests.Same(left: id, right: "survivor-05")));
+        _ = SurvivorsDeathTests.Join(session: session);
+        session.Population.Leased(survivorId: "survivor-02").ShouldBeTrue();
+        string[] left = ["survivor-03", "survivor-04", "survivor-06", "survivor-07", "survivor-08", "survivor-09"];
+        Members(session: session).ShouldBe(expected: left);
+        Vanish(session: session, id: "enemy");
+        for (int step = 0; step < 3; step++)
+        {
+            session.Step(elapsedMilliseconds: 500);
+            Members(session: session).ShouldBe(expected: left);
+        }
+
+        Root(session: session).Campaign.Warriors.Length.ShouldBeGreaterThanOrEqualTo(expected: 10);
+    }
+
+    /// <summary>
+    /// Every free survivor is a member, and a dead player gets one of them. The one new publication has the new lease
+    /// and the order without this member and with nothing else changed. The next step makes the survivor idle, and it
+    /// works again when the player leaves. When the last member goes, the order ends.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void Member_TakenOverByRespawn_LeavesInOnePublication(bool last, bool byStep)
+    {
+        FoundationSession session = Fallen(last: last);
+        AssaultOrder order = Root(session: session).Campaign.Orders.Single();
+        order.Members.Length.ShouldBe(expected: last ? 1 : 8);
+        long epoch = session.ReadSuccession(bindingId: "guest").ShouldNotBeNull().DeathGeneration.ShouldNotBeNull();
+        if (byStep)
+        {
+            Wait(session: session, epoch: epoch);
+        }
+
+        RunPublication before = Root(session: session);
+        if (byStep)
+        {
+            session.Step(elapsedMilliseconds: 1);
+        }
+        else
+        {
+            session.RequestRespawns(requests: [new SuccessionRequest(sessionId: "combat", bindingId: "guest",
+                    deathGeneration: epoch, sequence: 1)]).Single().Status.ShouldBe(expected:
+                            SuccessionStatus.Assigned);
+        }
+
+        RunPublication taken = Root(session: session);
+        taken.Snapshot.Revision.ShouldBe(expected: before.Snapshot.Revision + 1);
+        string survivor = taken.Population.FindLivingControl(bindingId: "guest").ShouldNotBeNull().SurvivorId;
+        order.Members.Contains(value: survivor, comparer: StringComparer.Ordinal).ShouldBeTrue();
+        AssaultOrder[] rest = last ? [] : [order with { Members = [.. order.Members.Where(
+                predicate: id => !CampOrderTests.Same(left: id, right: survivor))] }];
+        taken.Campaign.Orders.Select(selector: Fact).ShouldBe(expected: rest.Select(selector: Fact));
+        session.Step(elapsedMilliseconds: 1);
+        CampRolesTests.Activity(session: session, id: survivor).Kind.ShouldBe(expected: CampActivityKind.Idle);
+        CampSafetyTests.Intent(session: session, id: survivor).ShouldBe(expected: 0);
+        session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
+        session.Step(elapsedMilliseconds: 1);
+        session.Step(elapsedMilliseconds: 1);
+        CampRolesTests.Activity(session: session, id: survivor).Kind.ShouldBe(expected: CampActivityKind.Guarding);
+        Root(session: session).Campaign.Orders.Select(selector: Fact).ShouldBe(expected: rest.Select(selector: Fact));
+    }
+
+    /// <summary>Without a controlled member nothing is made new, with an order or without one.</summary>
+    [Fact]
+    public void ReleaseControlled_NobodyControlled_KeepsTheInstance()
+    {
+        FoundationSession session = Ready();
+        RunPublication root = Root(session: session);
+        AssaultProgress.ReleaseControlled(campaign: root.Campaign, population: root.Population).ShouldBeSameAs(
+                expected: root.Campaign);
+        Send(session: session, sequence: 1).status.ShouldBe(expected: CampActionStatus.Accepted);
+        root = Root(session: session);
+        AssaultProgress.ReleaseControlled(campaign: root.Campaign, population: root.Population).ShouldBeSameAs(
+                expected: root.Campaign);
+    }
+
+    /// <summary>A player strikes a portal with its own attack, without any order.</summary>
+    [Fact]
+    public void Portal_PlayerAttack_NeedsNoOrder()
+    {
+        FoundationSession session = Muster(fighters: []);
+        CampRecruitTests.Place(session: session, id: Player, position: -98_500);
+        session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 1, aim: new CombatAim(x: -100_000, y: 1000))
+                .Status.ShouldBe(expected: CombatStatus.Accepted);
+        RunPublication root = Root(session: session);
+        root.Campaign.Orders.ShouldBeEmpty();
+        PortalDefenseTests.Portal(root: root, id: "left.portal.1").Health.ShouldBe(expected: 2492);
+    }
+
+    /// <summary>
     /// Lists warriors of one side with their gear at one place: first the melee warriors, then the archers, with
     /// survivor IDs from the first number on.
     /// </summary>
@@ -655,6 +958,7 @@ public sealed class RallyOrderTests
     private const string Player = SurvivorsMeleeTests.Owner;
     private const string Melee = "melee-warrior";
     private const string Archer = "warrior-archer";
+    private static readonly ImmutableArray<string> _hands = ["left-hand", "right-hand"];
 
     private static (string owner, string item, string slot, int quantity)[] Gear(string id, bool archer)
     {
@@ -674,6 +978,118 @@ public sealed class RallyOrderTests
                 storageGrid: session.Definitions.Items[row.item].Storage))];
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.AddRange(
                 items: items), nextItemId: next)).ShouldBeTrue();
+    }
+    /// <summary>
+    /// Starts a camp with these warriors of the left side at their places, a player at the rally and a paid order to
+    /// the first left portal that has the first eight of them. The time and the items come before the order.
+    /// </summary>
+    private static FoundationSession Marching((string id, bool archer, SiteSide side, long x)[] fighters,
+            string[]? bare = null, long start = 1000, Action<FoundationSession>? prepare = null)
+    {
+        FoundationSession session = Muster(fighters: fighters, bare: bare);
+        if (start > 1000)
+        {
+            CampSafetyTests.StepTo(session: session, elapsed: start);
+        }
+
+        prepare?.Invoke(obj: session);
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            foreach (JsonNode? row in CampaignRootTests.Rows(root: root, name: "Warriors"))
+            {
+                row.ShouldNotBeNull()["Side"] = (int)SiteSide.Left;
+            }
+
+            CampSafetyTests.Move(root: root, id: Player, x: -9000);
+            foreach ((string id, _, _, long x) in fighters)
+            {
+                CampSafetyTests.Move(root: root, id: id, x: x);
+            }
+        });
+        _ = CampRecruitTests.Fund(session: session, amount: 25);
+        Send(session: session, sequence: 1).status.ShouldBe(expected: CampActionStatus.Accepted);
+        return session;
+    }
+
+    /// <summary>
+    /// Starts a camp in which a guest is dead long enough for a respawn, and every free living survivor is a member of
+    /// the left squad: eight of them, or only one.
+    /// </summary>
+    private static FoundationSession Fallen(bool last)
+    {
+        FoundationSession session = Muster(fighters: Mixed(first: 3, melee: 4, archers: 4, x: -50_000));
+        _ = SurvivorsDeathTests.Join(session: session);
+        session.Population.Leased(survivorId: "survivor-02").ShouldBeTrue();
+        _ = CampRecruitTests.Fund(session: session, amount: 25);
+        Send(session: session, sequence: 1).status.ShouldBe(expected: CampActionStatus.Accepted);
+        CampRecruitTests.KillAlone(session: session, victim: "survivor-02");
+        Vanish(session: session, id: "enemy");
+        session.Step(elapsedMilliseconds: 1000);
+        foreach (string victim in last ? Ids(first: 4, count: 7) : [])
+        {
+            string enemy = "enemy-" + victim;
+            CampRecruitTests.Place(session: session, id: victim, position: -30_000);
+            session.TryUpdateVitals(survivorId: victim, health: 1, stamina: 100).ShouldBeTrue();
+            SurvivorsMeleeTests.Enemy(session: session, id: enemy, x: -29_500);
+            session.AttackUncontrolled(survivorId: enemy, sequence: 1).Hits.Single().Lethal.ShouldBeTrue();
+            Vanish(session: session, id: enemy);
+        }
+
+        session.Population.Candidates().Select(selector: row => row.Id).ShouldBe(expected: Root(session: session)
+                .Campaign.Orders.Single().Members);
+        return session;
+    }
+
+    /// <summary>
+    /// Puts the guest into the respawn queue of the saved run. In play it would get a survivor at once, but a saved run
+    /// can have such a row, and then the next step gives it the survivor.
+    /// </summary>
+    private static void Wait(FoundationSession session, long epoch)
+    {
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            root["Succession"].ShouldNotBeNull()["Waiting"] = new JsonArray(new JsonObject
+            {
+                ["BindingId"] = "guest",
+                ["Epoch"] = epoch,
+                ["Slot"] = 2,
+                ["At"] = Root(session: session).ElapsedMilliseconds,
+            });
+            root["RespawnReceipts"] = new JsonArray(new JsonObject
+            {
+                ["BindingId"] = "guest",
+                ["Epoch"] = epoch,
+                ["Sequence"] = 1,
+                ["Status"] = (int)SuccessionStatus.Waiting,
+            });
+        });
+    }
+
+    /// <summary>Takes a zombie out of the sight of everybody.</summary>
+    private static void Vanish(FoundationSession session, string id = "hostile-1")
+    {
+        CampSafetyTests.Seed(session: session, edit: root => CampSafetyTests.Move(root: root, id: id, x: 150_000));
+    }
+
+    /// <summary>Checks that a survivor walks to the first left portal for its order.</summary>
+    private static void Marches(FoundationSession session, string id)
+    {
+        CampActivity activity = CampRolesTests.Activity(session: session, id: id);
+        (activity.Kind, activity.TargetId, CampSafetyTests.Intent(session: session, id: id)).ShouldBe(expected:
+                (CampActivityKind.Assaulting, "left.portal.1", -1), customMessage: id);
+    }
+
+    /// <summary>Gets the different activities of the members of the left squad.</summary>
+    private static CampActivityKind[] Kinds(FoundationSession session)
+    {
+        return [.. Members(session: session).Select(selector: id => CampRolesTests.Activity(session: session, id: id)
+                .Kind).Distinct()];
+    }
+
+    /// <summary>Gives every fact of an order as text.</summary>
+    private static string Fact(AssaultOrder order)
+    {
+        return JsonSerializer.Serialize(value: order);
     }
 
     /// <summary>

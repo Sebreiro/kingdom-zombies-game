@@ -3,6 +3,7 @@ using System.Linq;
 using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Territory;
+using KingdomZombies.Core.Campaign.Army;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
@@ -40,6 +41,7 @@ internal static class CampActionPhase
         }
 
         frame = Frame(root: frame, bundle: UpkeepDuty.Act(root: frame, interval: interval));
+        frame = Frame(root: frame, bundle: AssaultDuty.Act(root: frame, interval: interval));
         frame = Frame(root: frame, bundle: RoleDuty.Act(root: frame, interval: interval));
         frame = Frame(root: frame, bundle: GatherDuty.Act(root: frame, interval: interval));
         frame = Frame(root: frame, bundle: HuntDuty.Act(root: frame, interval: interval));
