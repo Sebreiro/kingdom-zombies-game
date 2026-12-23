@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Linq;
 using KingdomZombies.Core.Camp;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
@@ -158,13 +159,52 @@ public sealed class FarCrowdTests
     }
 
     /// <summary>
+    /// The first contact of an arrow with a body equals the plain rule with the full calculation for every slice.
+    /// A fixed seed gives 120 000 cases: standing, walking and jumping bodies, one and two slices, steps of 16 and
+    /// 1 000 ms, arrows with and without gravity, arrows that start or expire inside the step or are as fast as the
+    /// body, and arrows exactly 250, 251 or 252 subunits beside the body at the start or at the end of the step.
+    /// </summary>
+    [Fact]
+    public void FarCrowd_Arrow_EqualsThePlainRule()
+    {
+        var random = new Random(Seed: 44);
+        LocomotionSettings tuning = Definitions().Locomotion;
+        var world = new RunWorld(origin: new WorldPoint(x: 700, y: 40), groundContactSubunits: 60,
+                mainBuilding: default, ranges: RunWorld.DefaultRanges, defenses: [], blockers: [], hostiles: [],
+                anchors: []);
+        int hits = 0;
+        int borderHits = 0;
+        for (int index = 0; index < 120_000; index++)
+        {
+            (ProjectileArrow arrow, LocomotionMotion[] slices, long to, int? distance) = Shot(random: random,
+                    world: world);
+            decimal? first = RunTrajectoryContact.First(arrow: arrow, world: world, slices: slices, tuning: tuning,
+                    from: Start, to: to);
+            decimal? plain = PlainContact(arrow: arrow, world: world, slices: slices, tuning: tuning, to: to);
+            if (first != plain)
+            {
+                first.ShouldBe(expected: plain, customMessage: $"case {index}, distance {distance}: {arrow.Path}, "
+                        + string.Join(separator: ' ', values: slices));
+            }
+
+            hits += plain is null ? 0 : 1;
+            borderHits += plain is not null && distance is 250 or -250 ? 1 : 0;
+        }
+
+        TestContext.Current.TestOutputHelper?.WriteLine(message: $"hits={hits} at_250={borderHits}");
+        hits.ShouldBeGreaterThanOrEqualTo(expected: 10_000);
+        borderHits.ShouldBeGreaterThanOrEqualTo(expected: 1000);
+    }
+
+    /// <summary>
     /// A crowd out of reach costs at most a quarter of the same crowd in reach. Both crowds have 1 000 members and
-    /// change no result. The near one does not pass the skip, so it pays the exact calculation. The numbers are the
-    /// best of seven rounds by turns.
+    /// change no result. The near one does not pass the skip, so it pays the exact calculation. For the arrow it is one
+    /// body, far below the arrow or far beside it. The numbers are the best of seven rounds by turns.
     /// </summary>
     [Theory]
     [InlineData("rest", 200)]
     [InlineData("route", 200)]
+    [InlineData("arrow", 20_000)]
     public void FarCrowd_Rules_CostFarLessThanANearCrowd(string rule, int calls)
     {
         RunDefinitions definitions = Definitions();
@@ -172,6 +212,8 @@ public sealed class FarCrowdTests
         {
             "rest" => (Resting(definitions: definitions, x: 8001), Resting(definitions: definitions, x: 100_001)),
             "route" => (Crossing(x: 8001), Crossing(x: 100_001)),
+            "arrow" => (Overflown(tuning: definitions.Locomotion, x: 400),
+                    Overflown(tuning: definitions.Locomotion, x: 90_000)),
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(rule)),
         };
         double close = double.MaxValue;
@@ -189,6 +231,9 @@ public sealed class FarCrowdTests
 
     private const decimal Previous = 100_000;
     private const long Range = 12_000;
+
+    /// <summary>The start of the step in which the arrows of the comparison fly.</summary>
+    private const long Start = 10_000;
 
     private static readonly decimal[] _starts = [0, -7000, 1234 + (1m / 3), -0.123_456_789_123_456_789m];
     private static readonly long[] _heights = [0, 1, -1, 5000, 11_999, 12_000, 12_001, -12_000];
@@ -346,6 +391,81 @@ public sealed class FarCrowdTests
     }
 
     /// <summary>
+    /// Makes one arrow and one body. In half of the cases the arrow is 250, 251 or 252 subunits beside the body at the
+    /// start or at the end of the time that both share; the distance is then given with its sign.
+    /// </summary>
+    private static (ProjectileArrow arrow, LocomotionMotion[] slices, long to, int? distance) Shot(Random random,
+            RunWorld world)
+    {
+        T Pick<T>(params T[] values)
+        {
+            return values[random.Next(maxValue: values.Length)];
+        }
+
+        long to = Start + Pick(values: [16, 1000]);
+        LocomotionMotion[] slices = Slices(x: random.Next(minValue: -5000, maxValue: 5000), to: to,
+                turn: Pick<decimal?>(values: [null, Start + ((to - Start) / 3m)]),
+                velocities: (Pick(values: [0, 3, -3, 5, -1.65m]), Pick(values: [0, 0, 3])),
+                jump: Pick<long?>(values: [null, null, Start - random.Next(maxValue: 700)]));
+        decimal launched = Pick<decimal>(values: [Start - 400, Start - 0.5m, Start, Start + 5.25m]);
+        decimal expires = Pick<decimal>(values: [launched + 4000, to - 3.5m]);
+        bool ending = Pick(values: [false, true]);
+        LocomotionMotion slice = slices[ending ? ^1 : 0];
+        decimal speed = Pick(values: [25, -25, 12.5m, -40, slice.Velocity]);
+        decimal shared = ending ? Math.Min(val1: to, val2: expires) : Math.Max(val1: Start, val2: launched);
+        int? distance = Pick<int?>(values: [250, 251, 252, -250, -251, -252, null, null, null, null, null, null]);
+        decimal body = world.Origin.X + slice.X + ((shared - slice.From) * slice.Velocity);
+        decimal rise = Pick(values: [0, 0.5m, -0.5m]);
+        decimal height = 100 + random.Next(minValue: -300, maxValue: 2300) - (rise * (shared - launched));
+        var arrow = new ProjectileArrow(id: 1, sourceId: "survivor-01", hostile: false, damage: 1,
+                launchedAt: launched, expiresAt: expires, position: (body - (speed * (shared - launched))
+                        + (distance ?? random.Next(minValue: -4000, maxValue: 4000)), height),
+                velocity: (speed, rise), aim: new CombatAim(x: 9, y: 0), gravity: Pick(values: [0, 0.0112m]));
+        return (arrow, slices, to, distance);
+    }
+
+    /// <summary>Makes the motion of a body over the step, which can change its speed at one instant.</summary>
+    private static LocomotionMotion[] Slices(decimal x, long to, decimal? turn,
+            (decimal first, decimal second) velocities, long? jump)
+    {
+        if (turn is not { } at)
+        {
+            return [new LocomotionMotion(from: Start, to: to, x: x, velocity: velocities.first, jump: jump)];
+        }
+
+        return
+        [
+            new LocomotionMotion(from: Start, to: at, x: x, velocity: velocities.first, jump: jump),
+            new LocomotionMotion(from: at, to: to, x: x + ((at - Start) * velocities.first),
+                    velocity: velocities.second, jump: jump),
+        ];
+    }
+
+    /// <summary>The rule of <see cref="RunTrajectoryContact.First"/> as it was before any skip.</summary>
+    private static decimal? PlainContact(ProjectileArrow arrow, RunWorld world, LocomotionMotion[] slices,
+            LocomotionSettings tuning, long to)
+    {
+        decimal ground = world.Origin.Y + world.GroundContactSubunits;
+        decimal rise = 4 * tuning.JumpHeight * RunWorld.SubunitsPerUnit / tuning.JumpDuration;
+        foreach (LocomotionMotion slice in slices)
+        {
+            decimal began = slice.Jump ?? slice.From;
+            var feet = new Trajectory(start: began, position: (world.Origin.X + slice.X
+                    - ((slice.From - began) * slice.Velocity), ground), velocity: (slice.Velocity,
+                            slice.Jump is null ? 0 : rise),
+                    acceleration: slice.Jump is null ? 0 : -2 * rise / tuning.JumpDuration);
+            decimal from = Math.Max(val1: slice.From, val2: Math.Max(val1: Start, val2: arrow.LaunchedAt));
+            decimal until = Math.Min(val1: slice.To, val2: Math.Min(val1: to, val2: arrow.ExpiresAt));
+            if (arrow.Path.SeenFrom(body: feet).Enters(bounds: (-250, 0, 250, 2000), from: from, to: until) is { } at)
+            {
+                return at;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Gives a step of 16 ms beside a crowd at a height of 11 u. The half width of its range is less than 5 u there, so
     /// it never touches the way.
     /// </summary>
@@ -361,6 +481,17 @@ public sealed class FarCrowdTests
     {
         RunWorld world = Crowd(x: x);
         return () => RunCampSafety.RouteClear(world: world, from: 0, to: 2000);
+    }
+
+    /// <summary>Gives an arrow 5 u above the ground that flies from X 0 to 400, and a body that stands at X.</summary>
+    private static Func<bool> Overflown(LocomotionSettings tuning, long x)
+    {
+        var arrow = new ProjectileArrow(id: 1, sourceId: "survivor-01", hostile: false, damage: 1, launchedAt: 0,
+                expiresAt: 4000, position: (0, 5000), velocity: (25, 0), aim: new CombatAim(x: 9, y: 0),
+                gravity: 0.0112m);
+        LocomotionMotion[] slices = [new LocomotionMotion(from: 0, to: 16, x: x, velocity: 0, jump: null)];
+        return () => RunTrajectoryContact.First(arrow: arrow, world: RunWorld.Foundation, slices: slices,
+                tuning: tuning, from: 0, to: 16) is null;
     }
 
     private static RunWorld Crowd(long x)
