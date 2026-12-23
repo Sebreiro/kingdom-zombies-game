@@ -52,6 +52,19 @@ internal static class CampaignChecks
     }
 
     /// <summary>
+    /// Checks an ID with a number from 1 to the maximum. The number is written again and compared, so every number has
+    /// one form only.
+    /// </summary>
+    internal static bool Numbered(string id, string prefix, long maximum, string suffix = "", string format = "D")
+    {
+        int length = id.Length - prefix.Length - suffix.Length;
+        return length > 0 && long.TryParse(s: id.AsSpan(start: prefix.Length, length: length),
+                style: NumberStyles.None, provider: CultureInfo.InvariantCulture, result: out long number)
+                && number >= 1 && number <= maximum && StringComparer.Ordinal.Equals(x: id, y: prefix
+                        + number.ToString(format: format, provider: CultureInfo.InvariantCulture) + suffix);
+    }
+
+    /// <summary>
     /// Refuses another random contract, a counter below its first value, a day marker after the present day and a mark
     /// after the present time. An empty campaign has no entry and only zeros.
     /// </summary>
@@ -263,19 +276,6 @@ internal static class CampaignChecks
         }
 
         return true;
-    }
-
-    /// <summary>
-    /// Checks an ID with a number from 1 to the maximum. The number is written again and compared, so every number has
-    /// one form only.
-    /// </summary>
-    private static bool Numbered(string id, string prefix, long maximum, string suffix = "", string format = "D")
-    {
-        int length = id.Length - prefix.Length - suffix.Length;
-        return length > 0 && long.TryParse(s: id.AsSpan(start: prefix.Length, length: length),
-                style: NumberStyles.None, provider: CultureInfo.InvariantCulture, result: out long number)
-                && number >= 1 && number <= maximum && StringComparer.Ordinal.Equals(x: id, y: prefix
-                        + number.ToString(format: format, provider: CultureInfo.InvariantCulture) + suffix);
     }
 
     private static void Require(bool valid, string problem)

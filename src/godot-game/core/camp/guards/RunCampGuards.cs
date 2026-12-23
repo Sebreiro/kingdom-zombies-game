@@ -134,6 +134,22 @@ internal static class RunCampGuards
         return new CampGuardsState(slots: state.Slots, attackers: Ordered(pairs: pairs));
     }
 
+    /// <summary>
+    /// Clears the aim of each slot at one of the hostiles and every memory of them, for hostiles that leave the run.
+    /// The next guards slot of the camp tick looks for new targets. The same state comes back when nothing names them.
+    /// </summary>
+    internal static CampGuardsState Forget(CampGuardsState state, HashSet<string> survivorIds)
+    {
+        ArgumentNullException.ThrowIfNull(argument: state);
+        ArgumentNullException.ThrowIfNull(argument: survivorIds);
+        ImmutableArray<GuardSlot> slots = [.. state.Slots.Select(selector: slot => slot.TargetId is { } target
+                && survivorIds.Contains(item: target) ? Aimed(slot: slot, targetId: null) : slot)];
+        ImmutableArray<GuardAttacker> kept = state.Attackers.RemoveAll(match: pair =>
+                survivorIds.Contains(item: pair.SurvivorId));
+        return slots.SequenceEqual(second: state.Slots) && kept.Length == state.Attackers.Length ? state
+                : new CampGuardsState(slots: slots, attackers: kept);
+    }
+
     /// <summary>Is true when the ID names a camp structure that can host guards: a Tower or Main.</summary>
     internal static bool Defended(CampSitesState sites, string id)
     {

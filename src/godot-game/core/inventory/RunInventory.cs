@@ -118,6 +118,19 @@ internal sealed class RunInventory
     }
 
     /// <summary>
+    /// Takes every item out of the run that one of the survivors wears or carries at any depth. All other items keep
+    /// their instances and their order, and no ID is given out again. The same inventory comes back when they carry
+    /// nothing.
+    /// </summary>
+    internal RunInventory WithoutCarriedBy(IReadOnlyCollection<string> survivorIds)
+    {
+        ArgumentNullException.ThrowIfNull(argument: survivorIds);
+        var gone = survivorIds.SelectMany(selector: id => CarriedBy(survivorId: id)).Select(selector: item => item.Id)
+                .ToHashSet();
+        return gone.Count == 0 ? this : WithItems(items: Items.RemoveAll(match: item => gone.Contains(item: item.Id)));
+    }
+
+    /// <summary>
     /// Mints new items of one definition at one location that is not a grid cell: full stacks and a final remainder,
     /// numbered from <see cref="NextItemId"/>. It throws before building anything, so this instance never changes.
     /// </summary>

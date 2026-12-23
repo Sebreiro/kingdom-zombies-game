@@ -33,6 +33,20 @@ internal static class NearestPortals
                 .Where(predicate: portal => portal.Side == side), x: x).FirstOrDefault()?.Id;
     }
 
+    /// <summary>
+    /// Gets the living portal to which a zombie at a world x goes home: the closest of the side of the main building on
+    /// which it stands, or without one the closest anywhere. A zombie exactly at the main building belongs to the side
+    /// of its source. The result is null when no portal lives.
+    /// </summary>
+    internal static string? Home(RunCampaign campaign, CampTerritoryState territory, long mainX, decimal x,
+            string sourceId)
+    {
+        SiteSide side = x < mainX ? SiteSide.Left : x > mainX ? SiteSide.Right : territory.Portals.First(
+                predicate: portal => StringComparer.Ordinal.Equals(x: portal.Id, y: sourceId)).Side;
+        return On(campaign: campaign, territory: territory, side: side, x: x) ?? ByDistance(portals: Living(
+                campaign: campaign, territory: territory), x: x).FirstOrDefault()?.Id;
+    }
+
     private static IEnumerable<TerritoryPortal> Living(RunCampaign campaign, CampTerritoryState territory)
     {
         return territory.Portals.Where(predicate: portal => campaign.Portals.Any(predicate: row =>

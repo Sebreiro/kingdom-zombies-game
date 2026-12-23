@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Population;
@@ -78,6 +79,15 @@ internal static class SnapshotPopulationValidation
     internal static bool ValidId(string id)
     {
         return !string.IsNullOrWhiteSpace(value: id) && id.Length <= 128;
+    }
+
+    /// <summary>
+    /// Is true for the ID of a zombie that this run made at some time, in the one form in which it writes these IDs.
+    /// Such a zombie can be gone: it left through a portal, or its corpse was emptied. What it did before stays.
+    /// </summary>
+    internal static bool IssuedZombie(RunPublication root, string id)
+    {
+        return CampaignChecks.Numbered(id: id, prefix: "zombie-", maximum: root.Campaign.LastZombie, format: "D6");
     }
 
     internal static bool ValidPast(decimal? time, long now)

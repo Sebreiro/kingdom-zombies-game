@@ -16,8 +16,8 @@ namespace KingdomZombies.Core.Campaign.Zombies;
 /// Chooses what each zombie goes for: the nearest person or exposed tower within the threat range, otherwise the
 /// main building, and always the first completed wall that stands before it. A defender of a living portal first goes
 /// for people that threaten the portal or the defender. The choice does not know how many zombies can strike one
-/// target; <see cref="ContactSlots"/> does. A zombie that can attack from a distance stops there. One rule has no place
-/// here yet: the way of a retreat.
+/// target; <see cref="ContactSlots"/> does. A zombie that can attack from a distance stops there. A retreating
+/// zombie goes only for its portal and for a wall that was completed behind it.
 /// </summary>
 internal static class ZombieTargets
 {
@@ -29,8 +29,8 @@ internal static class ZombieTargets
 
     /// <summary>
     /// Runs last in a moment and only while the run is not lost, so it sees the final people, buildings and portals. It
-    /// writes target, direction and stop position for the next step. A dead zombie loses its choice, and a retreating
-    /// one keeps its own. The same frame comes back when no choice changes.
+    /// writes target, direction and stop position for the next step. A dead zombie loses its choice. The same frame
+    /// comes back when no choice changes.
     /// </summary>
     internal static CampaignFrame Choose(CampaignFrame frame)
     {
@@ -43,22 +43,23 @@ internal static class ZombieTargets
         CampBundle candidate = frame.Candidate;
         RunDefinitions definitions = frame.Moment.Interval.Definitions;
         var threats = new NearThreats(candidate: candidate, definitions: definitions);
-        var bodies = candidate.Population.Survivors.Where(predicate: row => row.Hostile && row.Health > 0)
-                .ToDictionary(keySelector: row => row.Id, comparer: StringComparer.Ordinal);
+        Dictionary<string, RunSurvivor> bodies = LivingBodies(population: candidate.Population);
         Dictionary<string, long> portals = LivingPortals(frame: frame);
         ImmutableArray<ZombieRecord>.Builder? changed = null;
         for (int index = 0; index < records.Length; index++)
         {
             ZombieRecord record = records[index];
-            if (record.Mode != ZombieMode.Attack)
+            (string? targetId, int direction, decimal? stopX) = (null, 0, null);
+            if (bodies.TryGetValue(key: record.Id, value: out RunSurvivor? body))
             {
-                continue;
+                (targetId, direction, stopX) = record.Mode == ZombieMode.Attack
+                        ? Decide(candidate: candidate, definitions: definitions, threats: threats, body: body,
+                                defended: Defended(record: record, portals: portals))
+                        : Return(candidate: candidate, definitions: definitions, threats: threats, body: body,
+                                home: record.DestinationId is { } id && portals.TryGetValue(key: id,
+                                        value: out long x) ? new ZombieGoal(id: id, left: x, right: x) : null);
             }
 
-            (string? targetId, int direction, decimal? stopX) = bodies.TryGetValue(key: record.Id,
-                    value: out RunSurvivor? body) ? Decide(candidate: candidate, definitions: definitions,
-                            threats: threats, body: body, defended: Defended(record: record, portals: portals))
-                    : (null, 0, null);
             if (record.Direction == direction && record.StopX == stopX
                     && StringComparer.Ordinal.Equals(x: record.TargetId, y: targetId))
             {
@@ -74,13 +75,20 @@ internal static class ZombieTargets
     }
 
     /// <summary>Gives the world place of each portal that lives at the end of the moment.</summary>
-    private static Dictionary<string, long> LivingPortals(CampaignFrame frame)
+    internal static Dictionary<string, long> LivingPortals(CampaignFrame frame)
     {
         var living = frame.Campaign.Portals.Where(predicate: portal => portal.DestroyedAt is null)
                 .Select(selector: portal => portal.Id).ToHashSet(comparer: StringComparer.Ordinal);
         return frame.Candidate.Camp.Territory.Portals.Where(predicate: portal => living.Contains(item: portal.Id))
                 .ToDictionary(keySelector: portal => portal.Id, elementSelector: portal => portal.X,
                         comparer: StringComparer.Ordinal);
+    }
+
+    /// <summary>Gives the living hostile bodies by ID.</summary>
+    internal static Dictionary<string, RunSurvivor> LivingBodies(RunPopulation population)
+    {
+        return population.Survivors.Where(predicate: row => row.Hostile && row.Health > 0).ToDictionary(
+                keySelector: row => row.Id, comparer: StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -93,10 +101,7 @@ internal static class ZombieTargets
                 && portals.TryGetValue(key: record.SourceId, value: out long place) ? place : null;
     }
 
-    /// <summary>
-    /// Decides for one living zombie. A zombie that is at its reach or nearer stands still without a stop position;
-    /// it never steps back.
-    /// </summary>
+    /// <summary>Decides for one living zombie that attacks.</summary>
     private static (string? targetId, int direction, decimal? stopX) Decide(CampBundle candidate,
             RunDefinitions definitions, NearThreats threats, RunSurvivor body, long? defended)
     {
@@ -108,13 +113,44 @@ internal static class ZombieTargets
         ZombieGoal goal = threat ?? new ZombieGoal(id: RunCampSites.MainId, left: main - MainHalfWidth,
                 right: main + MainHalfWidth);
         ZombieGoal? wall = threats.WallBefore(goal: goal, x: x);
-        goal = wall ?? goal;
+        return Approach(candidate: candidate, definitions: definitions, body: body, goal: wall ?? goal, x: x,
+                threat: threat is not null && wall is null);
+    }
+
+    /// <summary>
+    /// Leads a retreating zombie to exactly the x of its portal. It looks for nobody on its way. Only a completed wall
+    /// between them becomes its target. At its portal it stands still until the next step lets it leave.
+    /// </summary>
+    private static (string? targetId, int direction, decimal? stopX) Return(CampBundle candidate,
+            RunDefinitions definitions, NearThreats threats, RunSurvivor body, ZombieGoal? home)
+    {
+        if (home is not { } goal)
+        {
+            return (null, 0, null);
+        }
+
+        long origin = candidate.World.Origin.X;
+        decimal x = origin + body.PositionSubunitsExact;
+        int direction = goal.DirectionFrom(x: x);
+        return threats.WallBefore(goal: goal, x: x) is { } wall
+                ? Approach(candidate: candidate, definitions: definitions, body: body, goal: wall, x: x, threat: false)
+                : (null, direction, direction == 0 ? null : goal.Left - origin);
+    }
+
+    /// <summary>
+    /// Leads a zombie at the place to the distance from which it attacks the goal. A zombie that is there or nearer
+    /// stands still without a stop position; it never steps back.
+    /// </summary>
+    private static (string? targetId, int direction, decimal? stopX) Approach(CampBundle candidate,
+            RunDefinitions definitions, RunSurvivor body, ZombieGoal goal, decimal x, bool threat)
+    {
         int direction = goal.DirectionFrom(x: x);
         decimal? range = ZombieShots.Range(definitions: definitions, inventory: candidate.Inventory, body: body,
-                threat: threat is not null && wall is null);
+                threat: threat);
         decimal reach = range ?? RunCombat.MeleeReach(definitions: definitions, inventory: candidate.Inventory,
                 survivor: body) ?? definitions.Campaign.Zombies.UnarmedReach;
         decimal stop = goal.FaceFrom(x: x) - direction * reach;
-        return direction * (stop - x) > 0 ? (goal.Id, direction, stop - world.Origin.X) : (goal.Id, 0, null);
+        return direction * (stop - x) > 0 ? (goal.Id, direction, stop - candidate.World.Origin.X)
+                : (goal.Id, 0, null);
     }
 }
