@@ -2,8 +2,11 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Camp.Territory;
+using KingdomZombies.Core.Campaign.Army;
 using KingdomZombies.Core.Campaign.Discovery;
+using KingdomZombies.Core.Campaign.Outcome;
 using KingdomZombies.Core.Campaign.Portals;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Population;
@@ -74,6 +77,73 @@ internal static class CampaignProjections
                 .Where(predicate: row => Visible(root: root, x: row.X))
                 .OrderBy(keySelector: row => row.portal.Id, comparer: StringComparer.Ordinal)
                 .Select(selector: row => Portal(root: root, portal: row.portal, x: row.X))];
+    }
+
+    /// <summary>
+    /// Is true when everybody may see a shot in its flight. A spit or an arrow of a zombie would show where the zombie
+    /// stands, so it is public only on explored ground. Every other arrow is public everywhere.
+    /// </summary>
+    internal static bool Seen(RunPublication root, ProjectileArrow shot)
+    {
+        return !FromZombie(root: root, shot: shot)
+                || Visible(root: root, x: shot.At(now: root.ElapsedMilliseconds).x);
+    }
+
+    /// <summary>
+    /// Gets the row of the left and of the right rally, or no row for a run without a camp. The next portal is null
+    /// while it is unexplored and also when none is left, so the row never tells of an unknown portal.
+    /// </summary>
+    internal static ImmutableArray<JsonElement> Rallies(RunPublication root)
+    {
+        return [.. new[] { SiteSide.Left, SiteSide.Right }.Select(selector: side => RallyOffer.For(root: root,
+                side: side)).OfType<RallyOffer>().Select(selector: offer => JsonSerializer.SerializeToElement(value: new
+                {
+                    offer.Id,
+                    Side = offer.Side.ToString(),
+                    offer.X,
+                    offer.Stationed,
+                    offer.Ready,
+                    offer.Needed,
+                    offer.Melee,
+                    offer.Archers,
+                    offer.Unarmed,
+                    offer.Next,
+                    State = offer.State.ToString(),
+                    Order = offer.Order?.Id,
+                    offer.Target,
+                    offer.Out,
+                    offer.OnTheWay,
+                }))];
+    }
+
+    /// <summary>Gets the victory and the defeat of the run, or null while there was neither.</summary>
+    internal static JsonElement? Outcome(RunPublication root)
+    {
+        CampaignOutcome outcome = root.Campaign.Outcome;
+        return outcome.VictoryAt is null && outcome.DefeatAt is null ? null
+                : JsonSerializer.SerializeToElement(value: new
+                {
+                    outcome.VictoryAt,
+                    outcome.VictoryDay,
+                    outcome.Dismissed,
+                    outcome.DefeatAt,
+                    outcome.DefeatDay,
+                    outcome.MainDestroyed,
+                    outcome.NoSurvivors,
+                });
+    }
+
+    /// <summary>
+    /// Is true for a shot of a zombie, also when the zombie has died or left the run since. A test stand-in is no
+    /// zombie.
+    /// </summary>
+    private static bool FromZombie(RunPublication root, ProjectileArrow shot)
+    {
+        return shot.Type == ProjectileType.Spit || shot.Hostile
+                && (SnapshotPopulationValidation.IssuedZombie(root: root, id: shot.SourceId)
+                        || root.Population.Survivors.Any(predicate: survivor => StringComparer.Ordinal.Equals(
+                                x: survivor.Id, y: shot.SourceId) && HostileProjections.IsZombie(
+                                        definitions: root.Definitions, survivor: survivor)));
     }
 
     private static JsonElement Portal(RunPublication root, CampaignPortal portal, long x)

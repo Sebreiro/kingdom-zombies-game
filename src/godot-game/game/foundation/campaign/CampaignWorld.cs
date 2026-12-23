@@ -40,15 +40,27 @@ internal sealed record CampaignWorld
     /// <summary>Gets the portals that somebody has seen, in ordinal ID order.</summary>
     internal ImmutableArray<PortalRow> Portals { get; init; } = [];
 
+    /// <summary>
+    /// Gets the left and the right rally with the numbers that everybody may know, or no row in a run without a camp.
+    /// The price and the reason of a player are in its own camp scope.
+    /// </summary>
+    internal ImmutableArray<RallyRow> Rallies { get; init; } = [];
+
     internal ImmutableArray<CampaignSite> Sites { get; init; } = [];
 
     /// <summary>Gets the players with a living survivor by player number.</summary>
     internal ImmutableArray<CampaignPlayer> Players { get; init; } = [];
 
+    /// <summary>Gets the victory and the defeat of the run, or null while there was neither.</summary>
+    internal OutcomeRow? Outcome { get; init; }
+
     /// <summary>Gets whether the run is lost.</summary>
     internal bool Defeated { get; init; }
 
-    /// <summary>Gets whether the victory card shows now.</summary>
+    /// <summary>
+    /// Gets whether the victory card shows now: the run is won, the host has not closed the card and no defeat
+    /// followed. It can be true in the first world, because a run can start without a portal.
+    /// </summary>
     internal bool VictoryShown { get; init; }
 
     /// <summary>Reads the newest public world of the readback for the player with the binding.</summary>
@@ -59,6 +71,7 @@ internal sealed record CampaignWorld
             return new CampaignWorld();
         }
 
+        OutcomeRow? outcome = OutcomeOf(world: world);
         return new CampaignWorld
         {
             Exists = true,
@@ -69,6 +82,10 @@ internal sealed record CampaignWorld
             Stage = (int)(Clock(world: world) is { } clock ? Number(row: clock, name: "Stage") ?? 0 : 0),
             Explored = Rows(world: world, name: "Explored").Select(selector: Spans).FirstOrDefault(),
             Portals = [.. Rows(world: world, name: "Portals").Select(selector: Portal).OfType<PortalRow>()],
+            Rallies = [.. Rows(world: world, name: "Rallies").Select(selector: Rally).OfType<RallyRow>()],
+            Outcome = outcome,
+            Defeated = outcome is { DefeatAt: not null },
+            VictoryShown = outcome is { VictoryAt: not null, Dismissed: false, DefeatAt: null },
             Sites = [.. Rows(world: world, name: "Sites").Select(selector: Site).OfType<CampaignSite>()],
             Players = [.. PlayersOf(readback: readback, world: world, binding: binding)
                     .OrderBy(keySelector: player => player.Slot)],
@@ -105,6 +122,45 @@ internal sealed record CampaignWorld
                     Health = health,
                     Maximum = maximum,
                     DestroyedAt = (long?)Number(row: row, name: "DestroyedAt"),
+                } : null;
+    }
+
+    private static RallyRow? Rally(JsonElement row)
+    {
+        return Text(row: row, name: "Id") is { } id && Text(row: row, name: "Side") is { } side
+                && Number(row: row, name: "X") is { } x && Text(row: row, name: "State") is { } state
+                ? new RallyRow
+                {
+                    Id = id,
+                    Side = side,
+                    X = x,
+                    Stationed = Count(row: row, name: "Stationed"),
+                    Ready = Count(row: row, name: "Ready"),
+                    Needed = Count(row: row, name: "Needed"),
+                    Melee = Count(row: row, name: "Melee"),
+                    Archers = Count(row: row, name: "Archers"),
+                    Unarmed = Count(row: row, name: "Unarmed"),
+                    Next = Text(row: row, name: "Next"),
+                    State = state,
+                    Order = Text(row: row, name: "Order"),
+                    Target = Text(row: row, name: "Target"),
+                    Out = Count(row: row, name: "Out"),
+                    OnTheWay = Count(row: row, name: "OnTheWay"),
+                } : null;
+    }
+
+    private static OutcomeRow? OutcomeOf(JsonElement world)
+    {
+        return world.TryGetProperty(propertyName: nameof(Outcome), value: out JsonElement row)
+                && row.ValueKind is JsonValueKind.Object ? new OutcomeRow
+                {
+                    VictoryAt = (long?)Number(row: row, name: "VictoryAt"),
+                    VictoryDay = (int?)Number(row: row, name: "VictoryDay"),
+                    Dismissed = Flag(row: row, name: "Dismissed"),
+                    DefeatAt = (long?)Number(row: row, name: "DefeatAt"),
+                    DefeatDay = (int?)Number(row: row, name: "DefeatDay"),
+                    MainDestroyed = Flag(row: row, name: "MainDestroyed"),
+                    NoSurvivors = Flag(row: row, name: "NoSurvivors"),
                 } : null;
     }
 
@@ -157,6 +213,17 @@ internal sealed record CampaignWorld
     {
         return row.ValueKind is JsonValueKind.Object && row.TryGetProperty(propertyName: name,
                 value: out JsonElement value) && value.ValueKind is JsonValueKind.Number ? value.GetDouble() : null;
+    }
+
+    private static int Count(JsonElement row, string name)
+    {
+        return (int)(Number(row: row, name: name) ?? 0);
+    }
+
+    private static bool Flag(JsonElement row, string name)
+    {
+        return row.TryGetProperty(propertyName: name, value: out JsonElement value)
+                && value.ValueKind is JsonValueKind.True;
     }
 
     private static bool Same(string left, string right)

@@ -38,8 +38,8 @@ internal static class RunProjections
     }
 
     /// <summary>
-    /// Builds the world that everybody may see. A client draws and plays each row of the arrows and their ends as an
-    /// arrow, so spit stays out of both until it has rows of its own.
+    /// Builds the world that everybody may see. The campaign rows and what the explored ground hides come from
+    /// <see cref="CampaignProjections"/>.
     /// </summary>
     internal static (FoundationSnapshot roster, JsonElement world)? Public(RunPublication? root)
     {
@@ -62,6 +62,7 @@ internal static class RunProjections
             CampLeft = world.CampBorders.left,
             CampRight = world.CampBorders.right,
             Clock = CampClock(root: root),
+            Outcome = CampaignProjections.Outcome(root: root),
             Actors = root.Population.Survivors.Where(predicate: actor => actor.Health > 0
                     && !HostileProjections.IsZombie(definitions: root.Definitions, survivor: actor))
                     .Select(selector: actor => Actor(root: root, actor: actor, gear: [.. worn[key: actor.Id]])),
@@ -80,12 +81,13 @@ internal static class RunProjections
                 defense.IsWall,
             }),
             Loot = Loot(root: root, bodies: bodies),
-            Arrows = root.Combat.Arrows.Where(predicate: arrow => arrow.Type != ProjectileType.Spit)
-                    .Select(selector: arrow => Arrow(arrow: arrow, now: root.ElapsedMilliseconds)),
-            Impacts = root.Combat.Marks.Where(predicate: mark => mark.Type != ProjectileType.Spit)
-                    .Select(selector: Impact),
+            Arrows = Shots(root: root, type: ProjectileType.Arrow),
+            Spits = Shots(root: root, type: ProjectileType.Spit),
+            Impacts = root.Combat.Marks.Where(predicate: mark => CampaignProjections.Visible(root: root,
+                    x: mark.Position.x)).Select(selector: mark => Impact(root: root, mark: mark)),
             Explored = CampaignProjections.Explored(root: root),
             Portals = CampPortals(root: root),
+            Rallies = CampaignProjections.Rallies(root: root),
             Sites = CampSites(root: root),
             Plants = CampPlants(root: root),
             Wildlife = CampWildlife(root: root),
@@ -169,7 +171,15 @@ internal static class RunProjections
                 }))];
     }
 
-    /// <summary>Gets one flying arrow at a moment; its velocity then tilts the drawn arrow along its path.</summary>
+    /// <summary>Gets the flying arrows, or the flying spits, that everybody may see.</summary>
+    private static ImmutableArray<JsonElement> Shots(RunPublication root, ProjectileType type)
+    {
+        return [.. root.Combat.Arrows.Where(predicate: shot => shot.Type == type
+                && CampaignProjections.Seen(root: root, shot: shot))
+                .Select(selector: shot => Arrow(arrow: shot, now: root.ElapsedMilliseconds))];
+    }
+
+    /// <summary>Gets one flying arrow or spit at a moment; its velocity tilts the drawn arrow along its path.</summary>
     private static JsonElement Arrow(ProjectileArrow arrow, long now)
     {
         (decimal x, decimal y) = arrow.At(now: now);
@@ -184,8 +194,8 @@ internal static class RunProjections
         });
     }
 
-    /// <summary>Gets the end of one arrow: where, how fast, when, and what it met.</summary>
-    private static JsonElement Impact(ProjectileMark mark)
+    /// <summary>Gets the end of one arrow or spit: where, how fast, when, and what it met.</summary>
+    private static JsonElement Impact(RunPublication root, ProjectileMark mark)
     {
         return JsonSerializer.SerializeToElement(value: new
         {
@@ -195,8 +205,9 @@ internal static class RunProjections
             VelocityX = Short(value: mark.Velocity.x),
             VelocityY = Short(value: mark.Velocity.y),
             Kind = mark.Kind.ToString(),
-            mark.TargetId,
+            TargetId = CampaignProjections.Target(root: root, id: mark.TargetId),
             mark.At,
+            Type = mark.Type.ToString(),
         });
     }
 

@@ -906,7 +906,8 @@ public sealed class CampWireTests
         return
         [
             ("Explored", CampaignProjections.Explored(root: root)),
-            ("Portals", CampProjections.CampPortals(root: root)), ("Sites", CampProjections.CampSites(root: root)),
+            ("Portals", CampProjections.CampPortals(root: root)),
+            ("Rallies", CampaignProjections.Rallies(root: root)), ("Sites", CampProjections.CampSites(root: root)),
             ("Plants", CampProjections.CampPlants(root: root)), ("Wildlife", CampProjections.CampWildlife(root: root)),
             ("People", CampProjections.CampPeople(root: root)), ("Guards", CampProjections.CampGuards(root: root)),
             ("CampEvents", CampProjections.CampEvents(root: root)),

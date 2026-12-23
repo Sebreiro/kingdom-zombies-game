@@ -1,16 +1,21 @@
 using System;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Guards;
 using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Campaign.Discovery;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Projections;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
@@ -179,17 +184,460 @@ public sealed class CampaignWireTests
         Read(guest: guest).Stage.ShouldBe(expected: 40);
     }
 
+    /// <summary>
+    /// Both rallies have a row with the values of the offer. An accepted order shows as out with its target, a recalled
+    /// one as returning. While the next portal is unexplored, nothing in the row tells of a portal.
+    /// </summary>
+    [Fact]
+    public void Rallies_BothSides_CarryTheOffer()
+    {
+        FoundationSession session = RallyOrderTests.Ready();
+        CheckRallies(session: session);
+        RallyRow left = Rallies(session: session)[0];
+        (left.Id, left.Side, left.Stationed, left.Ready, left.Needed, left.Melee, left.Archers, left.Unarmed)
+                .ShouldBe(expected: ("left.rally", "Left", 8, 8, 8, 4, 4, 0));
+        Order(row: left).ShouldBe(expected: ("left.portal.1", "None", null, null, 0, 0));
+
+        RallyOrderTests.Send(session: session, sequence: 1).status.ShouldBe(expected: CampActionStatus.Accepted);
+        CheckRallies(session: session);
+        Order(row: Rallies(session: session)[0]).ShouldBe(expected: ("left.portal.1", "Out", "assault.left.1",
+                "left.portal.1", 8, 0));
+
+        FoundationSession marching = RallyOrderTests.Marching(fighters: RallyOrderTests.Mixed(first: 2, melee: 4,
+                archers: 4, x: -50_000));
+        RallyOrderTests.Recall(session: marching, sequence: 2).status.ShouldBe(expected: CampActionStatus.Accepted);
+        CheckRallies(session: marching);
+        Order(row: Rallies(session: marching)[0]).ShouldBe(expected: ("left.portal.1", "Returning", "assault.left.1",
+                "left.portal.1", 0, 8));
+
+        FoundationSession unknown = RallyOrderTests.Ready(known: false);
+        CheckRallies(session: unknown);
+        Order(row: Rallies(session: unknown)[0]).ShouldBe(expected: (null, "None", null, null, 0, 0));
+        World(root: Root(session: unknown)).GetProperty(propertyName: "Rallies").GetRawText().ShouldNotContain(
+                expected: "portal");
+    }
+
+    /// <summary>
+    /// Only the player at the left rally gets its two rows, with the price and the reason, also when the send is
+    /// blocked. A player elsewhere gets none.
+    /// </summary>
+    [Fact]
+    public void Offer_OnlyAtTheRally()
+    {
+        FoundationSession ready = RallyOrderTests.Ready();
+        Offers(session: ready).ShouldBe(expected: [("camp-assault", "left.rally", 25, "Accepted"),
+            ("camp-recall", "left.rally", 0, "SquadReturning")]);
+        FoundationSession blocked = RallyOrderTests.Ready(known: false);
+        Offers(session: blocked).ShouldBe(expected: [("camp-assault", "left.rally", 25, "NoTarget"),
+            ("camp-recall", "left.rally", 0, "SquadReturning")]);
+        Stand(session: ready, x: -40_000);
+        Offers(session: ready).ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// A squad that is still inside the border needs no way home: the publication of its recall has no order any more.
+    /// </summary>
+    [Fact]
+    public void Recall_InsideTheBorder_EndsTheOrder()
+    {
+        FoundationSession session = RallyOrderTests.Ready();
+        RallyOrderTests.Send(session: session, sequence: 1).status.ShouldBe(expected: CampActionStatus.Accepted);
+        Offers(session: session)[1].ShouldBe(expected: ("camp-recall", "left.rally", 0, "Accepted"));
+        long revision = Root(session: session).Snapshot.Revision;
+        RallyOrderTests.Recall(session: session, sequence: 2).status.ShouldBe(expected: CampActionStatus.Accepted);
+        Root(session: session).Snapshot.Revision.ShouldBe(expected: revision + 1);
+        Order(row: Rallies(session: session)[0]).ShouldBe(expected: ("left.portal.1", "None", null, null, 0, 0));
+        Offers(session: session)[1].ShouldBe(expected: ("camp-recall", "left.rally", 0, "SquadReturning"));
+    }
+
+    /// <summary>
+    /// A spit has its row among the spits, and its end has one with the type for 1,000 ms, or for 3,000 ms in terrain.
+    /// What a zombie shoots, and every end of a shot, has a row only on explored ground. The arrow of a survivor or of
+    /// a stand-in has one everywhere. The typed frame has both, each with its type.
+    /// </summary>
+    [Fact]
+    public void Spits_AndImpacts_AreSplitAndFiltered()
+    {
+        FoundationSession session = CampaignRootTests.Authored();
+        string zombie = ZombieArchetypeTests.Zombie(session: session, archetype: "archer",
+                x: CampOrderTests.Relative(session: session, x: 200_000));
+        RunPublication quiet = Root(session: session);
+        quiet.Campaign.Explored.ShouldBe(expected: [new ExploredSpan { From = -24_000, To = 24_000 }]);
+        ProjectileArrow[] shots =
+        [
+            Shot(id: 1, source: zombie, x: 24_000, spit: true), Shot(id: 2, source: zombie, x: 24_000.001m, spit: true),
+            Shot(id: 3, source: zombie, x: 24_000), Shot(id: 4, source: zombie, x: 30_000),
+            Shot(id: 5, source: "survivor-02", x: 30_000, hostile: false), Shot(id: 6, source: "stand-in", x: 30_000),
+        ];
+        RunPublication flying = With(root: quiet, combat: CombatState.Empty.WithFlight(arrows: [.. shots],
+                impacts: []));
+        Numbers(root: flying, collection: "Spits").ShouldBe(expected: [1]);
+        Numbers(root: flying, collection: "Arrows").ShouldBe(expected: [3, 5, 6]);
+        FoundationEquipmentProjection.Read(revision: 1, world: World(root: flying)).Arrows.Select(selector: row =>
+                (row.Id, row.Type)).ShouldBe(expected: [(3, "Arrow"), (5, "Arrow"), (6, "Arrow"), (1, "Spit")]);
+
+        ProjectileMark[] marks =
+        [
+            Mark(shot: shots[0], kind: ProjectileKind.Terrain, target: "ground"),
+            Mark(shot: shots[1], kind: ProjectileKind.Terrain, target: "ground"),
+            Mark(shot: shots[2], kind: ProjectileKind.Survivor, target: "survivor-02"),
+            Mark(shot: shots[4], kind: ProjectileKind.Survivor, target: zombie),
+            Mark(shot: Shot(id: 7, source: "survivor-02", x: 24_000, hostile: false), kind: ProjectileKind.Survivor,
+                    target: zombie),
+            Mark(shot: Shot(id: 8, source: "survivor-02", x: 100_000, hostile: false), kind: ProjectileKind.Portal,
+                    target: "right.portal.1"),
+        ];
+        RunPublication ended = With(root: quiet, combat: CombatState.Empty.WithFlight(arrows: [], impacts: [],
+                marks: [.. marks]));
+        FoundationEquipmentProjection.Read(revision: 1, world: World(root: ended)).Impacts.Select(selector: row =>
+                (row.Id, row.Type, row.Kind, row.Target)).ShouldBe(expected: [(1, "Spit", "Terrain", "ground"),
+                    (3, "Arrow", "Survivor", "survivor-02"), (7, "Arrow", "Survivor", "")]);
+        FoundationEquipmentProjection.Read(revision: 1, world: World(root: With(root: ended, campaign: ended.Campaign
+                .WithExplored(explored: [new ExploredSpan { From = 90_000, To = 100_000 }])))).Impacts
+                .Select(selector: row => (row.Id, row.Type, row.Kind, row.Target)).ShouldBe(
+                        expected: [(8, "Arrow", "Portal", "right.portal.1")]);
+
+        session.Revisions.TryPublish(participants: quiet.Snapshot.Participants, combat: CombatState.Empty.WithFlight(
+                arrows: [], impacts: [], marks: [marks[0], Mark(shot: Shot(id: 9, source: zombie, x: 0, spit: true),
+                        kind: ProjectileKind.Survivor, target: "survivor-02")])).ShouldBeTrue();
+        foreach ((long wait, long[] rows) in new (long, long[])[] { (0, [1, 9]), (999, [1, 9]), (1, [1]), (1999, [1]),
+            (1, []) })
+        {
+            session.Step(elapsedMilliseconds: wait);
+            Numbers(root: Root(session: session), collection: "Impacts").ShouldBe(expected: rows);
+        }
+    }
+
+    /// <summary>
+    /// The arrow of a zombie that has left through its portal is still the arrow of a zombie: it has a row on explored
+    /// ground and none elsewhere, and the missing shooter stops nothing.
+    /// </summary>
+    [Fact]
+    public void Shots_OfAZombieThatLeft_AreFiltered()
+    {
+        RunPublication root = Root(session: ZombieRetreatTests.Leaving());
+        ProjectileArrow arrow = root.Combat.Arrows.ShouldHaveSingleItem();
+        root.Population.Survivors.ShouldNotContain(elementPredicate: row => StringComparer.Ordinal.Equals(x: row.Id,
+                y: arrow.SourceId));
+        Numbers(root: root, collection: "Arrows").ShouldBe(expected: [arrow.Id]);
+        Numbers(root: With(root: root, campaign: root.Campaign.WithExplored(explored:
+                [new ExploredSpan { From = 0, To = 90_000 }])), collection: "Arrows").ShouldBeEmpty();
+    }
+
+    /// <summary>A run without a camp has no explored ground and hides nothing: every flight has a row.</summary>
+    [Fact]
+    public void Runs_WithoutACampaign_HideNothing()
+    {
+        FoundationSession session = CampOrderTests.Plain(contactX: 20_000);
+        CampGuardTests.Hostile(session: session, id: "hostile-a", contactX: 26_000, bow: true);
+        session.AttackUncontrolled(survivorId: "hostile-a", sequence: 1, aim: new CombatAim(x: 20_000, y: 1000)).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
+        Root(session: session).Campaign.IsEmpty.ShouldBeTrue();
+        Numbers(root: Root(session: session), collection: "Arrows").ShouldBe(expected: [1]);
+        session.Step(elapsedMilliseconds: 1000);
+        JsonElement world = World(root: Root(session: session));
+        Ids(world: world, collection: "Actors", column: null).ShouldContain(elementPredicate: id =>
+                StringComparer.Ordinal.Equals(x: id, y: "hostile-a"));
+        world.GetProperty(propertyName: "Impacts").EnumerateArray().Single().GetProperty(propertyName: "Id").GetInt64()
+                .ShouldBe(expected: 1);
+        world.GetProperty(propertyName: "Rallies").GetArrayLength().ShouldBe(expected: 0);
+    }
+
+    /// <summary>
+    /// The header is null in an open run. Without a portal the first publication has the victory, and a joining guest
+    /// sees the card in its first world. The host closes it. A later defeat keeps the victory beside both of its
+    /// causes. One message and the parts of a world carry the same value.
+    /// </summary>
+    [Fact]
+    public void Outcome_Header_FollowsTheRun()
+    {
+        RunPublication open = Root(session: CampaignRootTests.Authored());
+        CheckOutcome(root: open, text: "null", defeated: false, shown: false);
+
+        var room = new SurvivorsPublicationTests.Room(read: CampCoherenceTests.Packaged);
+        FoundationSession host = SurvivorsPublicationTests.Session(coordinator: room.Host);
+        CampOrderTests.Seed(session: host, edit: root =>
+        {
+            foreach (string id in CampVictoryTests.Five.Add(item: CampVictoryTests.Last))
+            {
+                Destroy(root: root, id: id, at: 0);
+            }
+        });
+        FoundationCoordinator guest = room.Join(sender: 2);
+        Read(guest: guest).VictoryShown.ShouldBeTrue();
+        CheckOutcome(root: Root(session: host), text: Text(at: 0, dismissed: false), defeated: false, shown: true);
+        room.Host.DismissVictory().ShouldBeTrue();
+        CheckOutcome(root: Root(session: host), text: Text(at: 0, dismissed: true), defeated: false, shown: false);
+        room.Exchange(sender: 2, guest: guest, elapsed: 500);
+        RunPublication last = Root(session: host);
+        host.Revisions.TryPublish(participants: last.Snapshot.Participants, world: CampDefeatTests.WithMain(
+                world: last.World, health: 0), population: CampDefeatTests.Dead(population: last.Population))
+                .ShouldBeTrue();
+        CheckOutcome(root: Root(session: host), text: Text(at: 0, dismissed: true, defeat: "500,\"DefeatDay\":1,"
+                + "\"MainDestroyed\":true,\"NoSurvivors\":true"), defeated: true, shown: false);
+        Publish(room: room, guest: guest);
+        OutcomeRow outcome = Read(guest: guest).Outcome.ShouldNotBeNull();
+        outcome.ShouldBe(expected: new OutcomeRow
+        {
+            VictoryAt = 0,
+            VictoryDay = 1,
+            Dismissed = true,
+            DefeatAt = 500,
+            DefeatDay = 1,
+            MainDestroyed = true,
+            NoSurvivors = true,
+        });
+        Read(guest: guest).Defeated.ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// Only the host closes the card, only once and only after a victory. The call of a guest sends no packet and
+    /// changes nothing. Host and guest get the closed card with the same revision.
+    /// </summary>
+    [Fact]
+    public void Continue_OnlyTheHost()
+    {
+        var room = new SurvivorsPublicationTests.Room(read: CampCoherenceTests.Packaged);
+        FoundationSession host = SurvivorsPublicationTests.Session(coordinator: room.Host);
+        FoundationCoordinator guest = room.Join(sender: 2);
+        Unchanged(room: room, call: room.Host.DismissVictory);
+        CampOrderTests.Seed(session: host, edit: root =>
+        {
+            foreach (string id in CampVictoryTests.Five.Add(item: CampVictoryTests.Last))
+            {
+                Destroy(root: root, id: id, at: 0);
+            }
+        });
+        Publish(room: room, guest: guest);
+        Read(guest: guest).VictoryShown.ShouldBeTrue();
+        Unchanged(room: room, call: guest.DismissVictory);
+        Publish(room: room, guest: guest);
+        Read(guest: guest).VictoryShown.ShouldBeTrue();
+
+        room.Host.DismissVictory().ShouldBeTrue();
+        room.Host.PendingPublication.ShouldBeTrue();
+        room.Exchange(sender: 2, guest: guest);
+        guest.ReadRunRender().ShouldNotBeNull().Roster.Revision.ShouldBe(
+                expected: Root(session: host).Snapshot.Revision);
+        SameWorld(guest: guest, host: host);
+        Read(guest: guest).Outcome.ShouldNotBeNull().Dismissed.ShouldBeTrue();
+        Read(guest: guest).VictoryShown.ShouldBeFalse();
+        Unchanged(room: room, call: room.Host.DismissVictory);
+        new FoundationCoordinator(playerId: "alone", label: "Alone").DismissVictory().ShouldBeFalse();
+    }
+
+    /// <summary>
+    /// A campaign row with a missing or an added member, a wrong type, a number that is not finite or a value out of
+    /// range is refused, in one message and in parts, and the guest keeps its last good world.
+    /// </summary>
+    [Fact]
+    public void Rows_Malformed_AreRefused()
+    {
+        var room = new SurvivorsPublicationTests.Room(read: CampCoherenceTests.Packaged);
+        FoundationSession host = SurvivorsPublicationTests.Session(coordinator: room.Host);
+        FoundationCoordinator guest = room.Join(sender: 2);
+        Stand(session: host, x: 76_000);
+        ProjectileArrow spit = Shot(id: 1, source: "zombie-000001", x: 0, spit: true);
+        host.Revisions.TryPublish(participants: Root(session: host).Snapshot.Participants, combat: CombatState.Empty
+                .WithFlight(arrows: [spit], impacts: [], marks: [Mark(shot: Shot(id: 2, source: "zombie-000001",
+                        x: 0, spit: true), kind: ProjectileKind.Terrain, target: "ground")])).ShouldBeTrue();
+        Publish(room: room, guest: guest);
+        Give(room: room, guest: guest, accepted: true, change: world => world["Outcome"] = JsonNode.Parse(
+                json: Text(at: 0, dismissed: false)));
+        string kept = World(guest: guest).GetRawText();
+        foreach ((string place, string value) in _malformed)
+        {
+            Give(room: room, guest: guest, accepted: false, change: world => Spoil(world: world, place: place,
+                    value: value), name: place + " " + value);
+            World(guest: guest).GetRawText().ShouldBe(expected: kept);
+        }
+
+        foreach (string collection in new[] { "Explored", "Portals", "Rallies", "Spits", "Impacts" })
+        {
+            Give(room: room, guest: guest, accepted: false, change: world => world[collection].ShouldNotBeNull()
+                    .AsArray().Add(item: world[collection].ShouldNotBeNull()[0].ShouldNotBeNull().DeepClone()),
+                    name: "two " + collection);
+            Give(room: room, guest: guest, accepted: false, change: world => world.Remove(propertyName: collection)
+                    .ShouldBeTrue(), name: "no " + collection);
+        }
+
+        Give(room: room, guest: guest, accepted: false, change: world => world.Remove(propertyName: "Outcome")
+                .ShouldBeTrue());
+        Give(room: room, guest: guest, accepted: true, change: _ => { });
+    }
+
+    /// <summary>
+    /// The place and the wrong JSON value of each refused world. An empty value removes the member.
+    /// </summary>
+    private static readonly (string place, string value)[] _malformed =
+    [
+        ("Explored/Spans", ""), ("Explored/Seen", "1"), ("Explored/Spans", "\"all\""), ("Explored/Spans", "[0,1e999]"),
+        ("Explored/Spans", "[5,4]"), ("Explored/Spans", "[5]"), ("Explored/Spans", "[]"),
+        ("Explored/Spans", "[0,10,10,20]"), ("Explored/Spans", "[0,1.5]"), ("Explored/Id", "\"other\""),
+        ("Portals/DestroyedAt", ""), ("Portals/Defenses", "1"), ("Portals/Health", "\"full\""),
+        ("Portals/Health", "1e999"), ("Portals/Health", "2501"), ("Portals/Health", "-1"), ("Portals/Maximum", "0"),
+        ("Portals/DestroyedAt", "5"), ("Portals/DestroyedAt", "-1"), ("Portals/Id", "\"\""),
+        ("Rallies/Next", ""), ("Rallies/Price", "25"), ("Rallies/Stationed", "\"8\""), ("Rallies/X", "1e999"),
+        ("Rallies/Ready", "-1"), ("Rallies/Needed", "8.5"), ("Rallies/State", "\"Gone\""),
+        ("Rallies/Side", "\"Center\""), ("Rallies/Target", "7"),
+        ("Spits/VelocityY", ""), ("Spits/Type", "\"Spit\""), ("Spits/X", "null"), ("Spits/VelocityX", "1e999"),
+        ("Spits/Y", "1e300"),
+        ("Impacts/Type", ""), ("Impacts/Damage", "12"), ("Impacts/Type", "5"), ("Impacts/X", "1e999"),
+        ("Impacts/Type", "\"Stone\""), ("Impacts/TargetId", "null"),
+        ("Outcome/Dismissed", ""), ("Outcome/Portals", "6"), ("Outcome/MainDestroyed", "1"),
+        ("Outcome/VictoryAt", "1e999"), ("Outcome/VictoryAt", "-1"), ("Outcome/VictoryDay", "0"),
+        ("Outcome/VictoryDay", "null"), ("Outcome/DefeatDay", "2"), ("Outcome", "\"won\""),
+        ("Outcome", "{\"VictoryAt\":null,\"VictoryDay\":null,\"Dismissed\":true,\"DefeatAt\":5,\"DefeatDay\":1,"
+                + "\"MainDestroyed\":true,\"NoSurvivors\":false}"),
+    ];
+
+    /// <summary>Writes a wrong value into the first row of a collection or into the outcome.</summary>
+    private static void Spoil(JsonObject world, string place, string value)
+    {
+        string[] steps = place.Split(separator: '/');
+        JsonObject target = steps.Length == 1 ? world : (world[steps[0]] is JsonArray rows ? rows[0] : world[steps[0]])
+                .ShouldNotBeNull().AsObject();
+        if (value.Length == 0)
+        {
+            target.Remove(propertyName: steps[^1]).ShouldBeTrue();
+            return;
+        }
+
+        target[steps[^1]] = JsonNode.Parse(json: value);
+    }
+
+    /// <summary>Calls Continue where it must do nothing: no answer, no packet and no new revision.</summary>
+    private static void Unchanged(SurvivorsPublicationTests.Room room, Func<bool> call)
+    {
+        FoundationSession host = SurvivorsPublicationTests.Session(coordinator: room.Host);
+        RunPublication before = Root(session: host);
+        (int, int) sent = (room.HostPort.Sent.Count, room.GuestPort(sender: 2).Sent.Count);
+        call().ShouldBeFalse();
+        Root(session: host).ShouldBeSameAs(expected: before);
+        (room.HostPort.Sent.Count, room.GuestPort(sender: 2).Sent.Count).ShouldBe(expected: sent);
+        room.Host.PendingPublication.ShouldBeFalse();
+    }
+
+    /// <summary>Gives the outcome header with a victory on day 1, and with the text of a defeat.</summary>
+    private static string Text(long at, bool dismissed, string defeat = "null,\"DefeatDay\":null,"
+            + "\"MainDestroyed\":false,\"NoSurvivors\":false")
+    {
+        return FormattableString.Invariant(formattable: $"{{\"VictoryAt\":{at},\"VictoryDay\":1,\"Dismissed\":")
+                + (dismissed ? "true" : "false") + ",\"DefeatAt\":" + defeat + "}";
+    }
+
+    /// <summary>
+    /// Checks the outcome in the world of the host, in one state message and in the parts of the world, and what a view
+    /// makes of it.
+    /// </summary>
+    private static void CheckOutcome(RunPublication root, string text, bool defeated, bool shown)
+    {
+        JsonElement world = World(root: root);
+        world.EnumerateObject().Select(selector: member => member.Name).Skip(count: 5).Take(count: 2).ShouldBe(
+                expected: ["Clock", "Outcome"]);
+        JsonElement? state = FoundationProtocol.Decode(bytes: FoundationPublicWorld.EncodeState(roster: root.Snapshot,
+                world: world).ShouldNotBeNull()).Game.ShouldNotBeNull().Body;
+        var assembler = new FoundationPublicWorld();
+        (FoundationSnapshot roster, JsonElement world)? received = null;
+        foreach (byte[] part in FoundationPublicWorld.Encode(roster: root.Snapshot, world: world))
+        {
+            received = assembler.Offer(envelope: FoundationProtocol.Decode(bytes: part));
+        }
+
+        foreach (JsonElement view in new[] { world, state.ShouldNotBeNull(), received.ShouldNotBeNull().world })
+        {
+            view.GetProperty(propertyName: "Outcome").GetRawText().ShouldBe(expected: text);
+            CampaignWorld read = Typed(root: root, world: view);
+            (read.Defeated, read.VictoryShown, read.Outcome is null).ShouldBe(expected:
+                    (defeated, shown, text is "null"));
+        }
+    }
+
+    private static CampaignWorld Typed(RunPublication root, JsonElement world)
+    {
+        return CampaignWorld.Read(readback: new FoundationRunReadback(roster: root.Snapshot, world: world,
+                views: [], feedback: null), binding: "local");
+    }
+
+    private static ImmutableArray<RallyRow> Rallies(FoundationSession session)
+    {
+        RunPublication root = Root(session: session);
+        return Typed(root: root, world: World(root: root)).Rallies;
+    }
+
+    /// <summary>Compares the typed rows of both sides with the offers of the core, member by member.</summary>
+    private static void CheckRallies(FoundationSession session)
+    {
+        FoundationProtocol.ValidateWorld(body: World(root: Root(session: session))).ShouldBeTrue();
+        Rallies(session: session).ShouldBe(expected: [.. new[] { SiteSide.Left, SiteSide.Right }.Select(
+                selector: side => RallyOrderTests.Offer(session: session, side: side)).Select(selector: offer =>
+                        new RallyRow
+                        {
+                            Id = offer.Id,
+                            Side = offer.Side.ToString(),
+                            X = offer.X,
+                            Stationed = offer.Stationed,
+                            Ready = offer.Ready,
+                            Needed = offer.Needed,
+                            Melee = offer.Melee,
+                            Archers = offer.Archers,
+                            Unarmed = offer.Unarmed,
+                            Next = offer.Next,
+                            State = offer.State.ToString(),
+                            Order = offer.Order?.Id,
+                            Target = offer.Target,
+                            Out = offer.Out,
+                            OnTheWay = offer.OnTheWay,
+                        })]);
+    }
+
+    private static (string? next, string state, string? order, string? target, int gone, int returning) Order(
+            RallyRow row)
+    {
+        return (row.Next, row.State, row.Order, row.Target, row.Out, row.OnTheWay);
+    }
+
+    /// <summary>Gets the rows of the two rally commands in the private camp scope of the host's player.</summary>
+    private static (string? kind, string? target, int price, string? status)[] Offers(FoundationSession session)
+    {
+        return [.. CampProjections.CampView(root: Root(session: session), actor: SurvivorsMeleeTests.Survivor(
+                session: session), generation: 1).rows.Where(predicate: row => Text(row: row, name: "Kind") is
+                        "camp-assault" or "camp-recall").Select(selector: row => (Text(row: row, name: "Kind"),
+                                Text(row: row, name: "TargetId"), row.GetProperty(propertyName: "Price").GetInt32(),
+                                Text(row: row, name: "Status")))];
+    }
+
+    /// <summary>Gives a shot that is at the place at the time 0 and does not move.</summary>
+    private static ProjectileArrow Shot(long id, string source, decimal x, bool spit = false, bool hostile = true)
+    {
+        return new ProjectileArrow(id: id, sourceId: source, hostile: hostile, damage: 10, launchedAt: 0,
+                expiresAt: 3000, position: (x, 1000), velocity: (0, 0), aim: new CombatAim(x: 0, y: 0),
+                type: spit ? ProjectileType.Spit : ProjectileType.Arrow);
+    }
+
+    private static ProjectileMark Mark(ProjectileArrow shot, ProjectileKind kind, string target)
+    {
+        return new ProjectileMark(contact: new ProjectileContact(arrow: shot, targetId: target, kind: kind, at: 0));
+    }
+
+    private static long[] Numbers(RunPublication root, string collection)
+    {
+        return [.. World(root: root).GetProperty(propertyName: collection).EnumerateArray().Select(selector: row =>
+                row.GetProperty(propertyName: "Id").GetInt64())];
+    }
+
     private static RunPublication Root(FoundationSession session)
     {
         return CampSeamTests.Root(session: session);
     }
 
     /// <summary>Gives the same root with another part. No rule and no check runs over it.</summary>
-    private static RunPublication With(RunPublication root, RunCamp? camp = null, RunCampaign? campaign = null)
+    private static RunPublication With(RunPublication root, RunCamp? camp = null, RunCampaign? campaign = null,
+            CombatState? combat = null)
     {
         return new RunPublication(snapshot: root.Snapshot, world: root.World,
                 elapsedMilliseconds: root.ElapsedMilliseconds, definitions: root.Definitions,
-                population: root.Population, inventory: root.Inventory, combat: root.Combat, loot: root.Loot,
+                population: root.Population, inventory: root.Inventory, combat: combat ?? root.Combat, loot: root.Loot,
                 succession: root.Succession, camp: camp ?? root.Camp, campaign: campaign ?? root.Campaign);
     }
 
@@ -280,10 +728,10 @@ public sealed class CampaignWireTests
 
     /// <summary>
     /// Gives the guest its own world again as the next revision, with a change. A refused one counts as a rejected
-    /// packet and leaves the old world.
+    /// packet and leaves the old world, and as parts the same world is refused as well.
     /// </summary>
     private static void Give(SurvivorsPublicationTests.Room room, FoundationCoordinator guest, bool accepted,
-            Action<JsonObject> change)
+            Action<JsonObject> change, string name = "")
     {
         FoundationRunReadback before = guest.ReadRunRender().ShouldNotBeNull();
         long rejected = guest.RejectedPackets;
@@ -291,9 +739,19 @@ public sealed class CampaignWireTests
         change(obj: world);
         var roster = new FoundationSnapshot(sessionId: before.Roster.SessionId, revision: before.Roster.Revision + 1,
                 participants: before.Roster.Participants);
-        room.ReceivePart(sender: 2, guest: guest, data: FoundationPublicWorld.EncodeState(roster: roster,
-                world: JsonSerializer.SerializeToElement(value: world)).ShouldNotBeNull());
+        JsonElement body = JsonSerializer.SerializeToElement(value: world);
+        room.ReceivePart(sender: 2, guest: guest, data: FoundationPublicWorld.EncodeState(roster: roster, world: body)
+                .ShouldNotBeNull());
+        Exception? failure = Record.Exception(testCode: () =>
+        {
+            var assembler = new FoundationPublicWorld();
+            foreach (byte[] part in FoundationPublicWorld.Encode(roster: roster, world: body))
+            {
+                _ = assembler.Offer(envelope: FoundationProtocol.Decode(bytes: part));
+            }
+        });
+        (failure is null).ShouldBe(expected: accepted, customMessage: name + " in parts");
         (guest.RejectedPackets, guest.ReadRunRender().ShouldNotBeNull().Roster.Revision).ShouldBe(expected:
-                (rejected + (accepted ? 0 : 1), before.Roster.Revision + (accepted ? 1 : 0)));
+                (rejected + (accepted ? 0 : 1), before.Roster.Revision + (accepted ? 1 : 0)), customMessage: name);
     }
 }

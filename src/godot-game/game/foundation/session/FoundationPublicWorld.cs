@@ -138,7 +138,7 @@ internal sealed class FoundationPublicWorld
     private const string Invalid = "PUBLIC_PART";
     private static readonly string[] _collections =
     [
-        "Actors", "Hostiles", "Corpses", "Bodies", "Defenses", "Loot", "Arrows", "Impacts",
+        "Actors", "Hostiles", "Corpses", "Bodies", "Defenses", "Loot", "Arrows", "Spits", "Impacts",
         .. FoundationCampProtocol.Collections,
     ];
     private FoundationSnapshot? _roster;
@@ -188,6 +188,7 @@ internal sealed class FoundationPublicWorld
             CampLeft = world.GetProperty(propertyName: "CampLeft"),
             CampRight = world.GetProperty(propertyName: "CampRight"),
             Clock = world.GetProperty(propertyName: "Clock"),
+            Outcome = world.GetProperty(propertyName: "Outcome"),
         });
     }
 

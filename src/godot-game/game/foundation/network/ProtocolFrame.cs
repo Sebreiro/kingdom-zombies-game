@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation.Network;
@@ -123,8 +124,9 @@ internal static class ProtocolFrame
         }
 
         FoundationProtocol.Shape(value: header, names: ["Elapsed", "OriginX", "Ground", "CampLeft", "CampRight",
-            "Clock"]);
+            "Clock", "Outcome"]);
         FoundationCampProtocol.ValidateClock(clock: header.GetProperty(propertyName: "Clock"));
+        CampaignProtocol.ValidateOutcome(outcome: header.GetProperty(propertyName: "Outcome"));
         foreach (JsonElement row in frame.Rows)
         {
             FoundationProtocol.Shape(value: row, names: ["Collection", "Row"]);

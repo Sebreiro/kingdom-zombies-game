@@ -8,6 +8,7 @@ using System.Text.Json.Serialization;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation.Network;
@@ -45,10 +46,11 @@ internal static class FoundationProtocol
 
     internal static bool ValidateWorld(JsonElement body)
     {
-        Shape(value: body, names: ["Elapsed", "OriginX", "Ground", "CampLeft", "CampRight", "Clock", "Actors",
-            "Defenses", "Loot", "Arrows", "Impacts", "Corpses", "Hostiles", "Bodies",
+        Shape(value: body, names: ["Elapsed", "OriginX", "Ground", "CampLeft", "CampRight", "Clock", "Outcome",
+            "Actors", "Defenses", "Loot", "Arrows", "Spits", "Impacts", "Corpses", "Hostiles", "Bodies",
             .. FoundationCampProtocol.Collections]);
         FoundationCampProtocol.ValidateClock(clock: body.GetProperty(propertyName: "Clock"));
+        CampaignProtocol.ValidateOutcome(outcome: body.GetProperty(propertyName: "Outcome"));
         foreach (string collection in _publicCollections)
         {
             foreach (JsonElement row in body.GetProperty(propertyName: collection).EnumerateArray())
@@ -210,8 +212,8 @@ internal static class FoundationProtocol
             "Corpses" => ["Id", "SurvivorId", "X", "Y", "Facing", "Hostile", "At", "Equipment"],
             "Defenses" => ["Id", "X", "Y", "Living", "Completed", "IsWall"],
             "Loot" => ["Id", "X", "Y", "Kind"],
-            "Arrows" => ["Id", "X", "Y", "VelocityX", "VelocityY"],
-            "Impacts" => ["Id", "X", "Y", "VelocityX", "VelocityY", "Kind", "TargetId", "At"],
+            "Arrows" or "Spits" => ["Id", "X", "Y", "VelocityX", "VelocityY"],
+            "Impacts" => ["Id", "X", "Y", "VelocityX", "VelocityY", "Kind", "TargetId", "At", "Type"],
             _ => throw new InvalidDataException(message: "WIRE_PUBLIC_COLLECTION"),
         };
         Shape(value: row, names: fields);
@@ -232,7 +234,7 @@ internal static class FoundationProtocol
     private static readonly string[] _contentFields = ["FixtureId", "GroundId", "BuildingId", "PlayerContentId"];
     private static readonly string[] _publicCollections =
     [
-        "Actors", "Hostiles", "Corpses", "Bodies", "Defenses", "Loot", "Arrows", "Impacts",
+        "Actors", "Hostiles", "Corpses", "Bodies", "Defenses", "Loot", "Arrows", "Spits", "Impacts",
         .. FoundationCampProtocol.Collections,
     ];
     private static readonly JsonSerializerOptions _gameOptions = new()

@@ -120,6 +120,37 @@ public sealed class BowSoundTests
         stage.Take().ShouldBe(expected: ["bow.release.full", "arrow.pass"]);
     }
 
+    /// <summary>
+    /// A spit that appears, passes close by and ends has no sound of a bow or an arrow. The arrow that does the same
+    /// beside it has all of its own.
+    /// </summary>
+    [Theory]
+    [InlineData("Spit")]
+    [InlineData("Arrow")]
+    public void Spit_IsNoArrow(string type)
+    {
+        var stage = new SoundStage();
+        _ = stage.Play();
+        for (double x = -20_000; x < 20_000; x += 480)
+        {
+            stage.Arrows.Clear();
+            stage.Arrows.Add(item: new EquipmentProjectionArrow(id: 9, at: (x, 2_000), velocity: (30, 0))
+            {
+                Type = type,
+            });
+            _ = stage.Play();
+        }
+
+        stage.Arrows.Clear();
+        stage.Impacts.Add(item: new EquipmentProjectionImpact(id: 9, at: (20_000, 0), velocity: (30, 0),
+                kind: "Terrain", target: "ground", time: stage.Elapsed + 1)
+        {
+            Type = type,
+        });
+        _ = stage.Play();
+        stage.Take().ShouldBe(expected: type is "Spit" ? [] : ["bow.release.full", "arrow.pass", "arrow.hit.ground"]);
+    }
+
     /// <summary>Only the local survivor's breath is heard: with the steps in a run, hard and fast when tired.</summary>
     [Fact]
     public void Breath_OfTheLocalSurvivor_FollowsTheEffort()

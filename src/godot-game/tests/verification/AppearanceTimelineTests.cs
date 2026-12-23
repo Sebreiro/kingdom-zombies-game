@@ -170,6 +170,29 @@ public sealed class AppearanceTimelineTests
     }
 
     /// <summary>
+    /// A spit is placed between two states like an arrow, and one that ended flies on to its impact. Both stay
+    /// a spit, and the arrow beside them stays an arrow.
+    /// </summary>
+    [Fact]
+    public void Next_FlyingSpit_KeepsItsType()
+    {
+        EquipmentProjectionArrow[] flying = [Arrow(id: 1, x: 100) with { Type = "Spit" }, Arrow(id: 2, x: 0) with
+        { Type = "Spit" }, Arrow(id: 3, x: 100)];
+        EquipmentProjectionArrow[] left = [Arrow(id: 1, x: 2100) with { Type = "Spit" }, Arrow(id: 3, x: 2100)];
+        var end = new EquipmentProjectionImpact(id: 2, at: (1000, 0), velocity: (20, 0), kind: "Terrain",
+                target: "ground", time: 1090)
+        {
+            Type = "Spit",
+        };
+        EquipmentProjectionFrame shown = Settled(before: Frame(elapsed: 1000, x: 0, arrows: flying),
+                after: Frame(elapsed: 1100, x: 400, arrows: left, impacts: [end]), elapsed: 1050);
+        shown.Arrows.Select(selector: arrow => arrow.Type).ShouldBe(expected: ["Spit", "Spit", "Arrow"]);
+        shown.Arrows[0].At.ShouldBe(expected: shown.Arrows[2].At);
+        shown.Arrows[0].At.x.ShouldBeInRange(from: 900, to: 1300);
+        shown.Arrows[1].At.x.ShouldBeInRange(from: 450, to: 700);
+    }
+
+    /// <summary>
     /// When many characters are gone in one state, every row after the first gap has another index. Those that stay are
     /// still between their two places, and those that are gone stand where they were last.
     /// </summary>

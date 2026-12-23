@@ -77,7 +77,8 @@ internal sealed class FoundationAppearance : IDisposable
                     && sites.ValueKind is JsonValueKind.Array)
             {
                 _campSeen = true;
-                _camp.Project(world: world, elapsed: world.GetProperty(propertyName: "Elapsed").GetInt64());
+                _camp.Project(world: world, elapsed: world.GetProperty(propertyName: "Elapsed").GetInt64(),
+                        newest: _cursor.Current);
                 Works(world: world);
             }
         }
@@ -139,7 +140,8 @@ internal sealed class FoundationAppearance : IDisposable
     private void ProjectArrows(EquipmentProjectionFrame frame)
     {
         _gateway.RequireThread();
-        foreach (EquipmentProjectionArrow arrow in frame.Arrows)
+        EquipmentProjectionArrow[] arrows = [.. frame.Arrows.Where(predicate: arrow => arrow.Type is not "Spit")];
+        foreach (EquipmentProjectionArrow arrow in arrows)
         {
             if (!_arrows.TryGetValue(key: arrow.Id, value: out Sprite2D? node))
             {
@@ -159,7 +161,7 @@ internal sealed class FoundationAppearance : IDisposable
             node.Rotation = (float)Math.Atan2(y: -arrow.Velocity.y, x: arrow.Velocity.x);
         }
 
-        var flying = frame.Arrows.Select(selector: arrow => arrow.Id).ToHashSet();
+        var flying = arrows.Select(selector: arrow => arrow.Id).ToHashSet();
         foreach (long id in _arrows.Keys.Where(predicate: id => !flying.Contains(item: id)).ToArray())
         {
             Sprite2D node = _arrows[id];

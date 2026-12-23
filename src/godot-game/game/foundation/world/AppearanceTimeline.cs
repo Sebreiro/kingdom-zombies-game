@@ -284,7 +284,7 @@ internal sealed class AppearanceTimeline
         return StringComparer.Ordinal.Equals(x: first.Id, y: second.Id);
     }
 
-    /// <summary>An arrow flies on to its next place, or to the place where it ended meanwhile.</summary>
+    /// <summary>An arrow or a spit flies on to its next place, or to the place where it ended meanwhile.</summary>
     private static EquipmentProjectionArrow Arrow(EquipmentProjectionArrow arrow, EquipmentProjectionFrame before,
             EquipmentProjectionFrame after, double time)
     {
@@ -292,13 +292,19 @@ internal sealed class AppearanceTimeline
         {
             double share = (time - before.Elapsed) / (after.Elapsed - before.Elapsed);
             return new EquipmentProjectionArrow(id: arrow.Id, at: Place(from: arrow.At, to: later.At, share: share),
-                    velocity: Place(from: arrow.Velocity, to: later.Velocity, share: share));
+                    velocity: Place(from: arrow.Velocity, to: later.Velocity, share: share))
+            {
+                Type = arrow.Type,
+            };
         }
 
         return after.Impacts.FirstOrDefault(predicate: item => item.Id == arrow.Id) is { } end
                 && end.Time > before.Elapsed ? new EquipmentProjectionArrow(id: arrow.Id,
                         at: Place(from: arrow.At, to: end.At, share: Math.Min(val1: 1, val2: (time - before.Elapsed)
-                                / (end.Time - before.Elapsed))), velocity: arrow.Velocity) : arrow;
+                                / (end.Time - before.Elapsed))), velocity: arrow.Velocity)
+                {
+                    Type = arrow.Type,
+                } : arrow;
     }
 
     private static (double x, double y) Place((double x, double y) from, (double x, double y) to, double share)

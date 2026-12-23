@@ -62,11 +62,11 @@ internal sealed class SoundBows
         }
     }
 
-    /// <summary>Hears the arrows after all actors of the frame.</summary>
+    /// <summary>Hears the arrows after all actors of the frame. A spit is no arrow and has no sound here.</summary>
     internal void Fly(SoundSheet sheet, bool primed)
     {
         EquipmentProjectionFrame frame = sheet.Scene.Frame;
-        foreach (EquipmentProjectionArrow arrow in frame.Arrows)
+        foreach (EquipmentProjectionArrow arrow in frame.Arrows.Where(predicate: arrow => arrow.Type is not "Spit"))
         {
             if (_arrows.Add(item: arrow.Id))
             {
@@ -80,7 +80,8 @@ internal sealed class SoundBows
             }
         }
 
-        foreach (EquipmentProjectionImpact impact in frame.Impacts)
+        foreach (EquipmentProjectionImpact impact in frame.Impacts.Where(predicate: impact =>
+                impact.Type is not "Spit"))
         {
             if (_ended.Add(item: impact.Id) && primed && frame.Elapsed - impact.Time < SoundSheet.FreshMilliseconds)
             {

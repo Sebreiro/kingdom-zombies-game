@@ -164,6 +164,21 @@ internal sealed class FoundationCoordinator
         Lifetime.BeginClose(drain: true);
     }
 
+    /// <summary>
+    /// Closes the victory card for every player. Only the host can: a guest has no session, so its call sends nothing.
+    /// It is true only when this call closed the card.
+    /// </summary>
+    internal bool DismissVictory()
+    {
+        if (_session is null || !_session.DismissVictory(bindingId: BindingId))
+        {
+            return false;
+        }
+
+        _pendingPublication = true;
+        return true;
+    }
+
     internal static bool UseObservedWorld(long generation)
     {
         return generation == 1 && FoundationFixtureEntry.HasObservedWorldProof();

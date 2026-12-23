@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
 using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
@@ -54,9 +55,10 @@ internal sealed class FoundationCampWorld : IDisposable
     /// <summary>
     /// Reconciles the camp art of one public world: creates missing nodes, updates present ones and frees absent
     /// ones. The placeholder Building polygon hides while a Main row is drawn. A malformed row or pack hides the camp
-    /// layer and records its code instead of throwing into the frame.
+    /// layer and records its code instead of throwing into the frame. The guards aim at the characters of the newest
+    /// typed frame, which has the zombies too.
     /// </summary>
-    internal void Project(JsonElement world, long elapsed)
+    internal void Project(JsonElement world, long elapsed, EquipmentProjectionFrame? newest)
     {
         _gateway.RequireThread();
         _drawn.Clear();
@@ -73,7 +75,7 @@ internal sealed class FoundationCampWorld : IDisposable
                 ProjectSite(site: site, art: art, scene: scene);
             }
 
-            ProjectRows(world: world, art: art, scene: scene, sites: sites);
+            ProjectRows(world: world, art: art, scene: scene, sites: sites, newest: newest);
             if (_world.GetNodeOrNull<Node2D>(path: "Building") is { } building)
             {
                 building.Visible = !sites.Any(predicate: site => site.Kind is "Main");
@@ -108,7 +110,8 @@ internal sealed class FoundationCampWorld : IDisposable
     }
 
     /// <summary>Draws the plants, portals, wildlife, carcass piles and archers of one world.</summary>
-    private void ProjectRows(JsonElement world, Art art, Scene scene, ImmutableArray<Site> sites)
+    private void ProjectRows(JsonElement world, Art art, Scene scene, ImmutableArray<Site> sites,
+            EquipmentProjectionFrame? newest)
     {
         _gateway.RequireThread();
         foreach (JsonElement row in Rows(world: world, name: "Plants"))
@@ -135,13 +138,8 @@ internal sealed class FoundationCampWorld : IDisposable
                 .Select(selector: row => (row.GetProperty(propertyName: "Id").GetInt64(),
                         row.GetProperty(propertyName: "X").GetDecimal(),
                         row.GetProperty(propertyName: "Y").GetDecimal() - scene.GroundY))];
-        var actors = new Dictionary<string, (double X, double Y)>(comparer: StringComparer.Ordinal);
-        foreach (JsonElement row in Rows(world: world, name: "Actors"))
-        {
-            _ = actors.TryAdd(key: row.GetProperty(propertyName: "Id").GetString() ?? "",
-                    value: (row.GetProperty(propertyName: "X").GetDouble(),
-                            row.GetProperty(propertyName: "Y").GetDouble()));
-        }
+        Dictionary<string, (double X, double Y)> actors = (newest?.Actors ?? []).ToDictionary(
+                keySelector: actor => actor.Id, elementSelector: actor => actor.At, comparer: StringComparer.Ordinal);
 
         foreach (JsonElement row in Rows(world: world, name: "Guards"))
         {

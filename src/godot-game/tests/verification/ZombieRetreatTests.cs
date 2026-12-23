@@ -821,6 +821,22 @@ public sealed class ZombieRetreatTests
         CampOrderTests.RoundTrip(session: session);
     }
 
+    /// <summary>
+    /// Gives a run in which an archer shot at the survivor at 80,000 and walked into its portal at 100,000. Its arrow
+    /// still flies.
+    /// </summary>
+    internal static FoundationSession Leaving()
+    {
+        FoundationSession session = Archer(at: 99_900);
+        SpitAndAcidTests.Place(session: session, id: Person, at: 80_000);
+        Reach(session: session, at: Dawn);
+        session.AttackUncontrolled(survivorId: First, sequence: 1, aim: new CombatAim(x: 80_000, y: 1000)).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
+        session.Step(elapsedMilliseconds: 100);
+        Gone(root: Root(session: session), id: First);
+        return session;
+    }
+
     private const string First = SpitAndAcidTests.First;
     private const string Second = "zombie-000002";
     private const string Third = "zombie-000003";

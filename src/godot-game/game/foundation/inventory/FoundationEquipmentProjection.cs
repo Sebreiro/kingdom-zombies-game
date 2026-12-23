@@ -26,7 +26,9 @@ internal static class FoundationEquipmentProjection
                 .EnumerateArray().Select(selector: Dead),
             .. EquipmentProjectionZombies.Read(world: world, collection: "Bodies")];
         ImmutableArray<EquipmentProjectionArrow> arrows = [.. world.GetProperty(propertyName: "Arrows").EnumerateArray()
-                .Select(selector: ArrowFrom)];
+                .Select(selector: ArrowFrom),
+            .. world.GetProperty(propertyName: "Spits").EnumerateArray().Select(selector: ArrowFrom)
+                    .Select(selector: spit => spit with { Type = "Spit" })];
         ImmutableArray<EquipmentProjectionImpact> impacts = [.. world.GetProperty(propertyName: "Impacts")
                 .EnumerateArray().Select(selector: ImpactFrom)];
         int actorCount = actors.Select(selector: actor => actor.Id).Distinct(comparer: StringComparer.Ordinal).Count();
@@ -174,7 +176,10 @@ internal static class FoundationEquipmentProjection
     private static EquipmentProjectionImpact ImpactFrom(JsonElement data)
     {
         string kind = Text(data: data, field: "Kind");
-        if (kind is not ("Terrain" or "Defense" or "Survivor" or "Wildlife" or "Portal"))
+        string type = Text(data: data, field: "Type");
+        bool nameless = data.GetProperty(propertyName: "TargetId").ValueKind == JsonValueKind.Null;
+        if (kind is not ("Terrain" or "Defense" or "Survivor" or "Wildlife" or "Portal")
+                || type is not ("Arrow" or "Spit") || nameless && kind is not "Survivor")
         {
             throw new InvalidDataException(message: "RUN_APPEARANCE_IMPACT");
         }
@@ -182,7 +187,11 @@ internal static class FoundationEquipmentProjection
         return new EquipmentProjectionImpact(id: data.GetProperty(propertyName: "Id").GetInt64(),
                 at: Contact(data: data),
                 velocity: (Finite(data: data, field: "VelocityX"), Finite(data: data, field: "VelocityY")),
-                kind: kind, target: Text(data: data, field: "TargetId"), time: Finite(data: data, field: "At"));
+                kind: kind, target: nameless ? "" : Text(data: data, field: "TargetId"),
+                time: Finite(data: data, field: "At"))
+        {
+            Type = type,
+        };
     }
 
     private static ImmutableArray<EquipmentProjectionLayer> Layers(JsonElement data)
