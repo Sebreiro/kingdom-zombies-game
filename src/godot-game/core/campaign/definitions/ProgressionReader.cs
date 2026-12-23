@@ -78,13 +78,17 @@ internal static class ProgressionReader
         Words(parent: parent, rules: [(field, Source)]);
     }
 
-    /// <summary>Reads the number of zombies in one wave.</summary>
+    /// <summary>Reads the number of zombies in one wave. A number that is too high is told why.</summary>
     internal static int ReadCount(JsonElement parent, string field)
     {
-        int count = Whole(parent: parent, field: field, minimum: 1, maximum: MaximumCount);
-        return count <= MaximumWaveCount ? count : throw Refuse(parent: parent, field: field,
-                reason: FormattableString.Invariant(formattable: $"must be at most {MaximumWaveCount}, ")
-                        + "the largest wave that a saved run can hold");
+        return parent.ValueKind is JsonValueKind.Object
+                && parent.TryGetProperty(propertyName: field, value: out JsonElement value)
+                && value.ValueKind == JsonValueKind.Number && value.TryGetInt32(value: out int count)
+                && count > MaximumWaveCount
+                ? throw Refuse(parent: parent, field: field, reason: FormattableString.Invariant(
+                        formattable: $"must be at most {MaximumWaveCount}, ")
+                        + "the largest wave that a saved run can hold")
+                : Whole(parent: parent, field: field, minimum: 1, maximum: MaximumWaveCount);
     }
 
     private const string Source = "nearest-surviving-portal-of-each-side";

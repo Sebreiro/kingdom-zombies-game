@@ -230,9 +230,9 @@ public sealed class CampaignDefinitionsTests
     {
         Refused(path: ProgressionPath, edit: root => Stage(root: root, index: 0).Remove(
                 propertyName: "regularPerPortal"),
-                expected: "stages.0.regularPerPortal, value missing, must be a whole number from 1 to 10000");
+                expected: "stages.0.regularPerPortal, value missing, must be a whole number from 1 to 1000");
         Refused(path: ProgressionPath, edit: root => Stage(root: root, index: 0)["retaliationPerPortal"] = -6,
-                expected: "stages.0.retaliationPerPortal, value -6, must be a whole number from 1 to 10000");
+                expected: "stages.0.retaliationPerPortal, value -6, must be a whole number from 1 to 1000");
         Refused(path: ProgressionPath, edit: root => Part(root: root, field: "regular")["releaseSeconds"] = -90,
                 expected: "regular.releaseSeconds, value -90, must be a number from 0.001 to 600");
         Refused(path: ProgressionPath, edit: root => root["intervalDays"] = 4,
