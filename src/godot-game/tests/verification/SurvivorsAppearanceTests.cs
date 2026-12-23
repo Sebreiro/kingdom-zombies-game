@@ -32,6 +32,7 @@ public sealed class SurvivorsAppearanceTests
                 actor.Id is "survivor-02");
         bound.Crowned.ShouldBeTrue();
         neighbor.Crowned.ShouldBeFalse();
+        (bound.Binding, neighbor.Binding).ShouldBe(expected: ("local", null));
         bound.Layers.Select(selector: layer => (layer.Slot, layer.Item, layer.Broken)).ShouldBe(expected:
                 [("headwear", "IT-18", true), ("torso", "IT-11", false), ("legs", "IT-12", false),
                     ("boots", "IT-17", false), ("left", "IT-03", false), ("right", "IT-03", true)]);

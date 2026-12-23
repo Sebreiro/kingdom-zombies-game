@@ -6,6 +6,7 @@ using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
 
@@ -34,9 +35,13 @@ internal static class FoundationView
         }
     }
 
-    /// <summary>Projects each ready actor while following only the locally assigned actor.</summary>
+    /// <summary>
+    /// Projects each ready actor while following only the locally assigned actor. The names go with the drawn
+    /// figures, which on a guest are a little behind the newest places.
+    /// </summary>
     internal static void ProjectRoster(Node2D world, FoundationSnapshot snapshot, string bindingId,
-            MainThreadGateway gateway, double? camera = null, bool ownLiving = true, bool cameraPlaced = false)
+            MainThreadGateway gateway, double? camera = null, bool ownLiving = true, bool cameraPlaced = false,
+            EquipmentProjectionFrame? drawn = null)
     {
         gateway.RequireThread();
         FoundationParticipantState local = FoundationPresentation.Local(snapshot: snapshot, bindingId: bindingId)
@@ -83,8 +88,10 @@ internal static class FoundationView
                     + (own ? " · You" : "");
             marker.Modulate = color;
             marker.Scale = new Vector2(x: 1 / Zoom, y: 1 / Zoom);
-            marker.Position = new Vector2(x: FoundationPresentation.MarkerOffset(
-                    actorScreenX: remote.GetGlobalTransformWithCanvas().Origin.X, markerWidth: marker.Size.X,
+            float trail = (float)(FoundationPresentation.Trail(drawn: drawn, participant: participant)
+                    * FoundationSpectator.PixelsPerUnit / 1000) * Zoom;
+            marker.Position = new Vector2(x: trail + FoundationPresentation.MarkerOffset(
+                    actorScreenX: remote.GetGlobalTransformWithCanvas().Origin.X + trail, markerWidth: marker.Size.X,
                     viewportWidth: world.GetViewportRect().Size.X), y: -MarkerTop - FoundationPresentation.LabelOffset(
                             snapshot: snapshot, participant: participant)) / Zoom;
         }

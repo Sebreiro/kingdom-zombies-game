@@ -166,6 +166,7 @@ internal sealed class FoundationDrawObserver
         Node2D world = _world ?? throw new InvalidDataException(message: "DRAW_WORLD");
         Node2D node = world.GetNode<Node2D>(path: local ? "Player" : FoundationActorNode.Name(actorId: actorId));
         Vector2 screen = node.GetGlobalTransformWithCanvas().Origin;
+        Label name = node.GetNode<Label>(path: "Marker");
         _actors.Add(item: new
         {
             actorId,
@@ -176,6 +177,7 @@ internal sealed class FoundationDrawObserver
             y = node.Position.Y,
             screenX = screen.X,
             screenY = screen.Y,
+            nameX = (name.GetGlobalTransformWithCanvas() * (name.Size / 2)).X,
             facing = node.GetMeta(name: "facing").AsInt32(),
             visible = node.IsVisibleInTree(),
             insideCamera = screen.X >= 16 && screen.X <= 1264 && screen.Y >= 112 && screen.Y <= 704

@@ -176,7 +176,7 @@ internal sealed class RootScene : IDisposable
 
         FoundationView.ProjectRoster(world: world, snapshot: snapshot, bindingId: coordinator.BindingId,
                 gateway: _gateway, camera: _spectator.State.Camera, ownLiving: _spectator.State.CanDrive,
-                cameraPlaced: true);
+                cameraPlaced: true, drawn: _appearance?.Drawn);
         _spectator.Remember(world: world);
     }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.World;
 using Shouldly;
@@ -168,6 +169,26 @@ public sealed class AppearanceTimelineTests
                 tolerance: 0.001);
     }
 
+    /// <summary>The name of a player goes with the figure, also while a guest draws the figure in the past.</summary>
+    [Fact]
+    public void Trail_FigureBehindItsActor_TakesTheNameAlong()
+    {
+        EquipmentProjectionFrame shown = Settled(before: Frame(elapsed: 1000, x: 0),
+                after: Frame(elapsed: 1100, x: 400), elapsed: 1050);
+        double at = shown.Actors[0].At.x;
+        at.ShouldBeInRange(from: 190, to: 230);
+        FoundationPresentation.Trail(drawn: shown, participant: Player(binding: "a", position: 400))
+                .ShouldBe(expected: at - 400, tolerance: 0.001);
+        FoundationPresentation.Trail(drawn: shown, participant: Player(binding: "dead", position: 400))
+                .ShouldBe(expected: 0, customMessage: "no figure to follow");
+        FoundationPresentation.Trail(drawn: null, participant: Player(binding: "a", position: 400))
+                .ShouldBe(expected: 0, customMessage: "nothing drawn yet");
+        var moved = new EquipmentProjectionFrame(revision: 1, elapsed: 1, origin: 5000, ground: 0,
+                actors: shown.Actors, corpses: [], arrows: []);
+        FoundationPresentation.Trail(drawn: moved, participant: Player(binding: "a", position: -5000))
+                .ShouldBe(expected: at, tolerance: 0.001, customMessage: "places of actors start at the origin");
+    }
+
     /// <summary>Runs a paused pair of states until the drawn time is at the moment.</summary>
     private static EquipmentProjectionFrame Settled(EquipmentProjectionFrame before, EquipmentProjectionFrame after,
             long elapsed)
@@ -237,7 +258,17 @@ public sealed class AppearanceTimelineTests
     private static EquipmentProjectionSubject Subject(string id, double x, string movement)
     {
         return new EquipmentProjectionSubject(id: id, body: "CH-01", at: (x, 0), facing: 1, layers: [],
-                crowned: true, hostile: false, movement: movement);
+                crowned: true, hostile: false, movement: movement)
+        {
+            Binding = id,
+        };
+    }
+
+    private static FoundationParticipantState Player(string binding, long position)
+    {
+        return new FoundationParticipantState(bindingId: binding, label: "Player", slot: 1, ready: true,
+                actor: new FoundationActorState(sessionId: "s", playerId: "player", actorId: "actor",
+                        positionSubunits: position, facing: 1, elapsedMilliseconds: 0));
     }
 
     private static EquipmentProjectionArrow Arrow(long id, double x)

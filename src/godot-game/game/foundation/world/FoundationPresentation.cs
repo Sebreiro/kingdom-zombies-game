@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation.Inventory;
 
 namespace KingdomZombies.Foundation.World;
 
@@ -57,6 +58,17 @@ internal static class FoundationPresentation
     {
         return snapshot.Participants.FirstOrDefault(predicate: p => p.Ready
                 && StringComparer.Ordinal.Equals(x: p.BindingId, y: bindingId));
+    }
+
+    /// <summary>
+    /// Gets how far in subunits the drawn figure of a player is from the newest place of the actor, none without a
+    /// figure. A guest draws a moving figure a little in the past, and the name belongs to the figure.
+    /// </summary>
+    internal static double Trail(EquipmentProjectionFrame? drawn, FoundationParticipantState participant)
+    {
+        return drawn?.Actors.FirstOrDefault(predicate: subject => StringComparer.Ordinal.Equals(x: subject.Binding,
+                y: participant.BindingId)) is { } figure
+                ? figure.At.x - drawn.Origin - participant.Actor.PositionSubunits : 0;
     }
 
     internal static int LabelOffset(FoundationSnapshot snapshot, FoundationParticipantState participant)

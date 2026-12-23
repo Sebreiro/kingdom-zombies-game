@@ -68,6 +68,9 @@ internal sealed class EquipmentProjectionSubject
     /// </summary>
     internal int Strike { get; init; }
 
+    /// <summary>Gets which player controls the character; none for everybody else and for a body.</summary>
+    internal string? Binding { get; init; }
+
     /// <summary>Gets who a body was; none for a living character.</summary>
     internal string? Survivor { get; init; }
 
@@ -87,6 +90,7 @@ internal sealed class EquipmentProjectionSubject
                 crowned: Crowned, hostile: Hostile, movement: Movement, strikeAt: StrikeAt, strikeUntil: StrikeUntil,
                 aim: Aim, flinchAt: FlinchAt, arrowReady: ArrowReady, diedAt: DiedAt)
         {
+            Binding = Binding,
             DrawAt = DrawAt,
             DrawUntil = DrawUntil,
             BagAt = BagAt,

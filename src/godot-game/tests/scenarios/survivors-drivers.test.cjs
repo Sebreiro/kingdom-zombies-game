@@ -1120,6 +1120,37 @@ test('Roster_DistinctNames_MatchSnapshotSlots', async t => {
   });
 });
 
+test('Names_OfWalkingPlayers_StayOverTheirFigures', async t => {
+  // A guest's draw at 40 px per u: its own actor is at 652 px and its figure is still at 623 px.
+  const guest = (nameX, extra = {}) => ({input: {survivors: {World: {Actors: [{Id: 'survivor-01', BindingId: 'local'},
+    {Id: 'survivor-02', BindingId: 'b1'}, {Id: 'survivor-03', BindingId: null}]}}},
+    actors: [{bindingId: 'local', screenX: 510, nameX: 510, visible: true},
+      {bindingId: 'b1', screenX: 652, nameX, visible: true}],
+    appearance: [{id: 'survivor-01', kind: 'Actors', screenX: 510, visible: true},
+      {id: 'survivor-02', kind: 'Actors', screenX: 623, visible: true},
+      {id: 'survivor-03', kind: 'Actors', screenX: 672, visible: true}], ...extra});
+  const walk = nameX => Array.from({length: 12}, () => guest(nameX));
+  await t.test('a name over its figure is kept', () => {
+    assert.deepEqual(lan.nameGaps(guest(623)), [0, 0]);
+    assert.equal(lan.namesKept(lan.namesOver(walk(623.4))), true);
+  });
+  await t.test('a name that runs ahead with its actor is rejected', () => {
+    assert.deepEqual(lan.nameGaps(guest(652)), [0, 29]);
+    assert.equal(lan.namesKept(lan.namesOver(walk(652))), false);
+  });
+  await t.test('one draw with a name away from its figure is enough', () => {
+    assert.equal(lan.namesKept(lan.namesOver([...walk(623), guest(626)])), false);
+  });
+  await t.test('a draw that does not tell the place of the name is rejected', () => {
+    assert.equal(lan.namesKept(lan.namesOver(walk(undefined))), false);
+  });
+  await t.test('no draws, a few draws or draws without figures prove nothing', () => {
+    assert.equal(lan.namesKept(lan.namesOver([])), false);
+    assert.equal(lan.namesKept(lan.namesOver(walk(623).slice(0, 9))), false);
+    assert.equal(lan.namesKept(lan.namesOver(walk(623).map(draw => ({...draw, appearance: []})))), false);
+  });
+});
+
 test('LanRoles_DevelopmentPcAndFourPlayerVariants_SelectHostAndGuestOrFourRoles', async t => {
   await t.test('the saved cases run a host and one guest', () => {
     assert.deepEqual(lan.rolesFor(['survivors.lan.population', 'survivors.lan.succession']), ['host', 'guest-1']);
