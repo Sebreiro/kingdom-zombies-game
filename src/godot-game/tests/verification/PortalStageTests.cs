@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Campaign;
 using Shouldly;
 using Xunit;
@@ -98,6 +99,30 @@ public sealed class PortalStageTests
         }
     }
 
+    /// <summary>
+    /// The ruin stands on the ground in the middle of its portal. Its packed place counts from the middle of a picture
+    /// 624 px wide, which put it 31 u beside the portal and above the ground.
+    /// </summary>
+    [Fact]
+    public void Ruin_OfAPortal_StandsOnItsFoot()
+    {
+        CampArtCatalog art = CampWorldCueTests.Packaged();
+        foreach (string id in new[] { "left.portal.1", "right.portal.3" })
+        {
+            CampArtSprite ruin = art.Portal(row: JsonSerializer.SerializeToElement(value: new
+            {
+                Id = id,
+                X = 100_000,
+                Health = 0,
+                Maximum = 2500,
+                DestroyedAt = 5000,
+            })).Ruin.ShouldNotBeNull();
+            JsonElement size = Part(key: ruin.Id).GetProperty(propertyName: "atlasRect");
+            (ruin.OffsetX, ruin.OffsetY, ruin.Flip).ShouldBe(expected: (-size[index: 2].GetInt32() / 2.0,
+                    -size[index: 3].GetInt32(), false));
+        }
+    }
+
     private static PortalLook Living(decimal health, decimal maximum, long elapsed = 0)
     {
         return PortalStage.Of(health: health, maximum: maximum, destroyedAt: null, elapsed: elapsed).ShouldNotBeNull();
@@ -113,6 +138,12 @@ public sealed class PortalStageTests
     {
         return Content(path: "packs/effects-portals.json").GetProperty(propertyName: "portalClips").EnumerateArray()
                 .Single(predicate: clip => clip.GetProperty(propertyName: "name").ValueEquals(text: name));
+    }
+
+    private static JsonElement Part(string key)
+    {
+        return Content(path: "packs/effects-portals.json").GetProperty(propertyName: "parts").EnumerateArray()
+                .Single(predicate: part => part.GetProperty(propertyName: "key").ValueEquals(text: key));
     }
 
     private static JsonElement Content(string path)
