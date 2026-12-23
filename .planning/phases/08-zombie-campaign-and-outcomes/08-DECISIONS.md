@@ -417,3 +417,19 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** leave it and look at it in the window run; load all bodies while the run is prepared; load them in the background
 - **Chosen:** Load all bodies while the run is prepared, before the first picture of the world, where a short wait is normal. 08-40 does it with its own test and commit, and writes down how much longer the start takes. If the start becomes longer than 1 s through this, 08-40 loads them in the background instead.
 - **Follow-up:** 08-40 does it; 08-42 looks at the first wave in the window
+
+## U-53: What the public world hides on unexplored ground, beyond the plan
+- **Step:** execute (08-24)
+- **Kind:** behavior
+- **Question or problem:** The plan names zombies, portals and shots as facts that no peer gets from unexplored ground. It does not name three cases that would still tell something. (a) A generated pile or corpse there. (b) The ID of a hidden zombie or pile as a target of a guard, a person or an impact. (c) A spit in the typed arrows, which an older test of this phase did not expect.
+- **Options:** (a, b) hide them too, or send them because no screen shows them; (c) adapt the test, or keep spit in a list of its own
+- **Chosen:** (a) No `Loot` row until its ground is explored. (b) The target becomes null; a null target of an impact is accepted only for a survivor. (c) Spit is part of the typed arrows with its type, as the plan says; `SpitAndAcidTests.PublicWorld_Spit_IsNoArrow` follows it (U-43). The driver check `convergence` now also fails when a compared member is missing.
+- **Follow-up:** 08-40 reviews it
+
+## U-54: The repair of U-51 comes earlier
+- **Step:** execute (between 08-24 and 08-25)
+- **Kind:** verification
+- **Question or problem:** The self-test of U-51 failed a second time on the hosted Windows machine, at `97bf8eae`. Until 08-40 every push could be red by chance, and a real failure could hide behind it.
+- **Options:** repair it now; repeat the hosted run each time and wait for 08-40
+- **Chosen:** Repair it now as U-51 says: 5,000 ms for this one peer, every check kept. With a timer of 700 ms the old budget fails with the message of the hosted run, and the new one passes.
+- **Follow-up:** none; 08-40 has nothing left to do for U-51

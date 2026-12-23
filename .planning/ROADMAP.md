@@ -590,7 +590,7 @@ Include the rendered case IDs assigned to Phase 8 in the [asset handoff](phases/
 4. Warriors defend allocated sides and fall back with borders; players pay a valid side rally squad to attack its next surviving portal, with invalid/duplicate requests uncharged. Free recall, success, or an obsolete target returns survivors without teleportation, refunds, or an automatic next assault.
 5. Either main destruction or loss of all living controlled/eligible survivors defeats the camp. Final-portal destruction immediately awards victory while zombies/possessions persist and further dawn retreat stops; simultaneous first victory/defeat resolves as defeat, and an earlier victory remains recorded after a later continuation defeat.
 
-**Plans:** 25/44 plans executed in 20 waves ([outline](phases/08-zombie-campaign-and-outcomes/08-PLAN-OUTLINE.md)); plan check in two rounds on 2026-12-22
+**Plans:** 26/44 plans executed in 20 waves ([outline](phases/08-zombie-campaign-and-outcomes/08-PLAN-OUTLINE.md)); plan check in two rounds on 2026-12-22
 
 Plans:
 **Wave 1**
@@ -634,7 +634,7 @@ Plans:
 
 **Wave 9** *(blocked on Wave 8 completion)*
 - [x] 08-23-PLAN.md — Dawn retreat and exit: Orders, exit with belongings, dusk
-- [ ] 08-24-PLAN.md — Campaign facts on the wire: The whole list "Values the host sends"
+- [x] 08-24-PLAN.md — Campaign facts on the wire: The whole list "Values the host sends"
 
 **Wave 10** *(blocked on Wave 9 completion; 08-44 needs only 08-23 and runs before 08-13, 08-24 and all other client plans)*
 - [x] 08-44-PLAN.md — Cheaper morning step with real zombies: Far hostiles, sources and bodies are skipped before the exact calculation
@@ -806,7 +806,7 @@ Execution order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11
 | 5. CI and repeatable game testing | 4/4 | Complete | 2026-11-24 |
 | 6. Survivors, inventory, and combat | 26/26 | Complete    | 2026-11-30 |
 | 7. Camp economy and development | 32/32 | Complete | 2026-12-07 |
-| 8. Zombie campaign and outcomes | 25/44 | In progress | - |
+| 8. Zombie campaign and outcomes | 26/44 | In progress | - |
 | 9. Persistence and complete player experience | 0/TBD | Not started | - |
 | 10. Release validation and balancing | 0/TBD | Not started | - |
 | 11. Nightly full regression testing | 0/TBD | Not started | - |
