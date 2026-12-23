@@ -225,8 +225,8 @@ Other shared changes:
 | `SpawnRandom.For(seed, contract, waveId, index)` | A new `ReplayRandom` for one zombie | 07 | 15, 33 | contract |
 | `ZombieBelongings.Generate(definitions, archetypeId, quality, random, zombieId)` | Items with locations; first the archetype and quality, then the items | 07 | 15 | contract |
 | `InventoryBatch.Insert(inventory, lots, definitions, population)` | One list of items per zombie; one check over the new items only | 07 | 15 | suggestion |
-| `ZombieSpawner.Spawn` | One zombie: row, record, contact, belongings | 15 | 17, 31 | suggestion |
-| `NearestPortals.Of(campaign, territory)` | Zero, one or two living portals, one per side, nearest first, ties by ID | 15 | 17, 23 | suggestion |
+| `ZombieSpawner.Spawn(frame, due)` | Every due zombie of one call, in the given order: row, record, contact, belongings | 15 | 17, 31 | suggestion |
+| `NearestPortals.Of(campaign, territory, mainX)`, `.On(campaign, territory, side, x)` | `Of`: zero, one or two living portals, one per side, nearest first, ties by ID. `On`: the closest one of a side to `x`, or null | 15 | 17, 23 | suggestion |
 | `KnownPortals.Next(campaign, territory, side)` | Next living portal of a side and whether it is explored | 12 | 19, 24 | suggestion |
 | `RallyOffer.For(root, side)` | Position, counts, squad, target, price, status. The eligibility row, the command and the public row all read it | 19 | 22, 24 | contract |
 | `ProjectileKind.Portal` | Appended last | 14 | 21, 24 | contract |
