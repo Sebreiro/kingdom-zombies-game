@@ -433,3 +433,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** repair it now; repeat the hosted run each time and wait for 08-40
 - **Chosen:** Repair it now as U-51 says: 5,000 ms for this one peer, every check kept. With a timer of 700 ms the old budget fails with the message of the hosted run, and the new one passes.
 - **Follow-up:** none; 08-40 has nothing left to do for U-51
+
+## U-55: The spit is painted green and flies head first
+- **Step:** execute (08-25)
+- **Kind:** behavior
+- **Question or problem:** The packed picture of the spit is purple, and its drop falls down. The UI contract asks for the packed green. A plain tint of purple with green gives a nearly black red that is hard to see at night, and the drop would fly sideways.
+- **Options:** paint its shape in the packed green with a small shader and turn the head into the flight; plain tint, as the inspection hub shows it; a new picture
+- **Chosen:** The shader and the turn. The picture and the packed colour stay as they are.
+- **Follow-up:** 08-42 looks at it in the window, also at night
