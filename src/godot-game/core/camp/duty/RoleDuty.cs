@@ -248,15 +248,16 @@ internal static class RoleDuty
 
     /// <summary>
     /// Writes each unleased Defending warrior's approach after 07-10's strike loop: toward the nearest living
-    /// Hostile survivor (contact distance, then ordinal ID) while outside its strike reach and on a passable
-    /// route; an archer (null reach) and every civilian stand. Wildlife, portals and structures are never
-    /// survivors and so never targets (Pitfall 9).
+    /// Hostile survivor (contact distance, then ordinal ID) that it answers (<see cref="SideAllocation.Threat"/>)
+    /// while outside its strike reach and on a passable route; an archer (null reach) and every civilian stand. A
+    /// warrior that has just killed its opponent does not walk toward one out of its reach. Wildlife, portals and
+    /// structures are never survivors and so never targets (Pitfall 9).
     /// </summary>
     private static CampBundle Engage(CampBundle bundle, RunDefinitions definitions,
             RunSurvivor survivor)
     {
         int direction = 0;
-        if (RunCampPolicy.NearestHostile(bundle: bundle, survivor: survivor) is { } target
+        if (SideAllocation.Threat(definitions: definitions, bundle: bundle, survivor: survivor) is { } target
                 && StrikeReach(inventory: bundle.Inventory, definitions: definitions, survivor: survivor)
                         is { } reach)
         {

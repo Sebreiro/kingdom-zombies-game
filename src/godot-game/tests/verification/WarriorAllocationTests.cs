@@ -322,6 +322,31 @@ public sealed class WarriorAllocationTests
         }
     }
 
+    /// <summary>
+    /// A warrior that has just killed its opponent walks on only to a hostile within its reach. A long step shows it: a
+    /// walk to a hostile farther away would bring the warrior near enough to fight it.
+    /// </summary>
+    [Theory]
+    [InlineData(15_000, true)]
+    [InlineData(15_001, false)]
+    public void Engagement_AfterAKill_GoesOnOnlyWithinReach(int distance, bool goesOn)
+    {
+        FoundationSession session = CampRolesTests.Camp();
+        Armed(session: session, kind: "melee");
+        CampReservesTests.Place(session: session, survivorId: Third, x: CampRolesTests.RightRefuge);
+        CampSafetyTests.Threat(session: session, id: "hostile-1", x: CampRolesTests.RightRefuge + 1000, health: 1);
+        CampSafetyTests.Threat(session: session, id: "hostile-2", x: CampRolesTests.RightRefuge + distance);
+        session.Step(elapsedMilliseconds: 16);
+        CampSafetyTests.Find(root: Root(session: session), id: "hostile-1").Health.ShouldBe(expected: 0);
+        CampSafetyTests.Intent(session: session, id: Third).ShouldBe(expected: goesOn ? 1 : 0);
+        CampRolesTests.Moved(session: session, id: Third, milliseconds: 1000);
+        CampActivity activity = CampRolesTests.Activity(session: session, id: Third);
+        activity.Kind.ShouldBe(expected: goesOn ? CampActivityKind.Defending : CampActivityKind.Guarding);
+        activity.TargetId.ShouldBe(expected: goesOn ? "hostile-2" : null);
+        (CampSafetyTests.Position(session: session, id: Third) > CampRolesTests.RightRefuge)
+                .ShouldBe(expected: goesOn);
+    }
+
     private const string Second = CampRolesTests.Second;
     private const string Third = CampRolesTests.Third;
     private const string Fourth = CampRolesTests.Fourth;
