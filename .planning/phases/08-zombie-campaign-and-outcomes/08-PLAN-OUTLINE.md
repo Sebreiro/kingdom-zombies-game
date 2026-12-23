@@ -2,7 +2,7 @@
 
 This page fixes everything that two plans could disagree about. The authors of `08-01-PLAN.md` to `08-42-PLAN.md` work in parallel from it. The detail of each piece is in the research; it is not repeated here.
 
-Inputs, strongest first: [08-SPEC.md](08-SPEC.md), [08-CONTEXT.md](08-CONTEXT.md), [08-DECISIONS.md](08-DECISIONS.md) (U-01 to U-35), [08-UI-SPEC.md](08-UI-SPEC.md), [08-RESEARCH.md](08-RESEARCH.md) with its [core](08-RESEARCH-CORE.md), [client](08-RESEARCH-CLIENT.md) and [test](08-RESEARCH-TESTS.md) appendices, [08-PATTERNS.md](08-PATTERNS.md), [08-VALIDATION.md](08-VALIDATION.md).
+Inputs, strongest first: [08-SPEC.md](08-SPEC.md), [08-CONTEXT.md](08-CONTEXT.md), [08-DECISIONS.md](08-DECISIONS.md) (U-01 to U-49 and later entries), [08-UI-SPEC.md](08-UI-SPEC.md), [08-RESEARCH.md](08-RESEARCH.md) with its [core](08-RESEARCH-CORE.md), [client](08-RESEARCH-CLIENT.md) and [test](08-RESEARCH-TESTS.md) appendices, [08-PATTERNS.md](08-PATTERNS.md), [08-VALIDATION.md](08-VALIDATION.md).
 
 **Phase story.** **As a** solo or LAN player, **I want to** defend the camp against the full zombie campaign and destroy the six portals myself or with paid warrior squads, **so that** the run ends in a clear shared victory, continued play or defeat.
 
@@ -68,7 +68,7 @@ A plan writes full paths in its front matter.
 | 08-27 | **Sky and clock.** Backdrop with parallax, sun, moon and light; clock text without a countdown, its two text rows and its pinned tests (U-02, U-15); clock and strip for spectators | 10 | 08-05, 08-09, 08-13, 08-24 | Helps WORLD-03 | AC-06, AC-52 | — |
 | 08-28 | **Maps.** Shared marker model, minimap strip, expanded map | 10 | 08-05, 08-09, 08-24 | Helps WORLD-01 | AC-26, AC-50, AC-51, AC-52 | — |
 | 08-29 | **Rally prompt.** Offer state and E order, panel and banner, send, recall and reasons | 10 | 08-05, 08-09, 08-24 | Helps ARMY-02, ARMY-03 | AC-37, AC-38, AC-43, AC-52 | E145, E146 |
-| 08-30 | **Outcome surfaces.** Victory card, defeat screen, new run, message for a guest whose host left; clicks and drags on the card never reach the world or a panel | 10 | 08-05, 08-09, 08-24 | Helps RUN-05, RUN-06, RUN-07 | AC-44, AC-46, AC-48, AC-49, AC-53 | E148, E149, E151 |
+| 08-30 | **Outcome surfaces.** Victory card, defeat screen, new run, message for a guest whose host left; clicks and drags on the card never reach the world or a panel; what still acts after a defeat | 10 | 08-05, 08-09, 08-24 | Helps RUN-05, RUN-06, RUN-07 | AC-44, AC-46, AC-48, AC-49, AC-53 | E148, E149, E151 |
 | 08-31 | **Fixtures and audit read.** Portal damage action, two start modes, host-only read of hidden facts; test zombies stay passive | 10 | 08-17, 08-20, 08-21, 08-22, 08-23, 08-24 | Helps ZOMB-05, ZOMB-06, RUN-06 | AC-56 | — |
 | 08-32 | **Sounds and observations.** Spit, burst, destruction, victory and defeat cues; forbidden sounds are tested to be absent; campaign block, smaller frame log, audit file, Continue request | 11 | 08-25, 08-26, 08-27, 08-28, 08-29, 08-30, 08-31 | Helps ZOMB-05, ZOMB-06, COMBAT-07, RUN-05, RUN-06 | AC-23, AC-25, AC-53 | — |
 | 08-33 | **Coherence and convergence.** All capture points, malformed sections, identities, four peers, edge census | 11 | 08-23, 08-24, 08-29, 08-30, 08-31 | Helps all | AC-54, AC-55, AC-56 | E152-E164 |
@@ -76,7 +76,7 @@ A plan writes full paths in its front matter.
 | 08-35 | **Headless scenarios 2.** `.archetypes`, `.belongings`, `.retreat`, `.barriers` | 13 | 08-34 | Helps WORLD-01, WORLD-02, ZOMB-01, ZOMB-02, ZOMB-08, COMBAT-04, COMBAT-07 | AC-02, AC-03, AC-04, AC-05, AC-09, AC-10, AC-11, AC-12, AC-13, AC-14, AC-15, AC-16, AC-30, AC-31, AC-32, AC-56 | — |
 | 08-36 | **Headless scenarios 3.** `.assault`, `.returns`, `.defeat`, `.victory`, `.exploration` | 14 | 08-35 | Helps ARMY-01, ARMY-02, ARMY-03, RUN-05, RUN-06, RUN-07 | AC-08, AC-35, AC-36, AC-37, AC-38, AC-39, AC-40, AC-41, AC-42, AC-43, AC-44, AC-45, AC-46, AC-47, AC-48, AC-50, AC-51, AC-56 | — |
 | 08-37 | **Headless LAN and prohibitions.** Five rows with a host and three guests; eight judges, 16 subjects, one target | 15 | 08-36 | Helps WORLD-01, ZOMB-02, ZOMB-03, ZOMB-05, ZOMB-06, ZOMB-07, ARMY-02, RUN-07, COMBAT-07 | AC-01, AC-18, AC-20, AC-25, AC-38, AC-41, AC-43, AC-46, AC-48, AC-49, AC-50, AC-51, AC-56 | — |
-| 08-38 | **Solo window drivers.** Six rows and their self-tests; no window is opened | 16 | 08-37 | Helps WORLD-03, ARMY-02, RUN-05, RUN-06 | AC-52, AC-53, AC-56 | — |
+| 08-38 | **Solo window drivers.** Seven rows and their self-tests; no window is opened | 16 | 08-37 | Helps WORLD-03, ARMY-02, RUN-05, RUN-06 | AC-52, AC-53, AC-56 | — |
 | 08-39 | **LAN window drivers.** Three rows, three planned four-player rows, self-tests; no window is opened | 17 | 08-38 | Helps ZOMB-04, ARMY-03, RUN-07 | AC-49, AC-50, AC-53, AC-56 | — |
 | 08-40 | **Whole-phase review.** New headless drivers and the older no-window suites once; measurements; review by a fresh agent; fixes; edge census; documentation pages | 18 | 08-33, 08-39 | Helps all | AC-57 | — |
 | 08-41 | **Bindings.** Merge of `dev`, content hash chain, bindings, hash cases | 19 | 08-40 | Helps all | AC-57 | — |
@@ -312,6 +312,8 @@ Other shared changes:
 - `FoundationSpectatorPanel.Covered` hides the spectator card while the map or the defeat screen is open. 08-09 adds it, so 08-28 and 08-30 do not edit that file.
 - The reason beside the disabled **Open inventory** goes through the existing `capture` argument of the HUD.
 - A view is a function of state and time. It keeps no history that a late guest would miss.
+- Look (U-49, section 17.6 of the specification): a surface takes `Theme` of a `FoundationInventoryArt` that it creates and frees itself, colours from `StylePalette` and decoration from `StyleDecor`. No campaign surface loads `InspectionTheme.tres`; `MapWindow` of 08-09 still does, and 08-28 changes it.
+- `CampaignViewFrame.PanelOpen` is true also while the inventory or the camp window covers the screen. The strip is hidden then (08-28), the prompt too (08-29).
 
 **Observation.** `FoundationDiagnostics.Observe` already has 25 parameters. 08-09 adds the property `FoundationDiagnostics.Campaign` and no parameter. The frame record gets one block `campaign`:
 
@@ -370,7 +372,7 @@ Mode names have at most 16 characters. Everything here is inside `#if DEBUG`.
 
 ### 2.10 Threat IDs
 
-Plan number `p` uses `T-08-(5p−4)` to `T-08-5p`: 08-01 has T-08-01 to T-08-05, 08-42 has T-08-206 to T-08-210. `T-08-SC` is reserved; the phase installs no package. The threats T1 to T11 of the research map to these plans:
+Plan number `p` uses `T-08-(5p−4)` to `T-08-5p`: 08-01 has T-08-01 to T-08-05, 08-42 has T-08-206 to T-08-210. Added later, outside this rule: T-08-211 in 08-42 and T-08-212 in 08-30. The next free ID is T-08-213. `T-08-SC` is reserved; the phase installs no package. The threats T1 to T11 of the research map to these plans:
 
 | Research threat | Plans | Research threat | Plans |
 | --- | --- | --- | --- |
@@ -402,7 +404,7 @@ The front matter of a written plan is newer than this table. Where they differ, 
 | 08-10 | `core/campaign/definitions/ZombieReader.cs`, `core/campaign/definitions/ZombieSettings.cs`, `core/world/RunLocomotion.cs`, `core/population/RunVitals.cs`, `core/combat/RunCombat.cs`, `core/session/SessionAuthority.cs`, `core/snapshot/SnapshotPopulationValidation.cs`, `core/snapshot/SnapshotHistoryValidation.cs`, `core/campaign/zombies/HostileContacts.cs` | `core/campaign/zombies/ActorProfile.cs`, `V/ZombieArchetypeTests.cs` |
 | 08-11 | `core/camp/duty/RoleDuty.cs`, `core/camp/RunCampPolicy.cs`, `core/campaign/army/SideAllocation.cs`, `V/CampRolesTests.cs`, `V/CampHaulTests.cs`, `V/CampEquipmentTests.cs` | `V/WarriorAllocationTests.cs` |
 | 08-12 | `core/campaign/discovery/ExploredGround.cs` | `core/campaign/discovery/KnownPortals.cs`, `core/campaign/discovery/KnownPortal.cs`, `V/CampaignMapTests.cs`, `V/ExplorationTests.cs` |
-| 08-13 | `F/world/FoundationAppearance.cs`, `F/world/FoundationActorArt.cs`, `F/rig/RigActor.cs`, `F/rig/RigBodies.cs`, `F/inventory/FoundationEquipmentProjection.cs`, `V/RigMotionTests.cs`, `F/world/AppearanceCast.cs`, `F/world/AppearanceTimeline.cs`, `V/AppearanceCastTests.cs`, `V/AppearanceTimelineTests.cs`, `V/HostileRowsTests.cs` | `F/world/FoundationAppearanceCrowd.cs`, `F/campaign/CrowdBudget.cs`, `V/CrowdBudgetTests.cs` |
+| 08-13 | `F/world/FoundationAppearance.cs`, `F/world/FoundationActorArt.cs`, `F/rig/RigActor.cs`, `F/rig/RigBodies.cs`, `F/inventory/FoundationEquipmentProjection.cs`, `V/RigMotionTests.cs`, `F/world/AppearanceCast.cs`, `F/world/AppearanceTimeline.cs`, `V/AppearanceCastTests.cs`, `V/AppearanceTimelineTests.cs`, `V/HostileRowsTests.cs`, `F/inventory/EquipmentProjectionZombies.cs`, `S/survivors-rendered.cjs`, `S/survivors-drivers.test.cjs` | `F/world/FoundationAppearanceCrowd.cs`, `F/campaign/CrowdBudget.cs`, `V/CrowdBudgetTests.cs` |
 | 08-14 | `core/combat/RunCombat.cs`, `core/combat/RunProjectiles.cs`, `core/combat/ProjectileKind.cs`, `core/snapshot/SnapshotHistoryValidation.cs`, `core/camp/territory/RunCampTerritory.cs`, `core/campaign/portals/PortalDamage.cs`, `F/inventory/FoundationEquipmentProjection.cs`, `F/sound/characters/SoundBows.cs`, `V/BowSoundTests.cs` | `V/PortalBarrierTests.cs` |
 | 08-15 | `core/campaign/waves/RegularWaves.cs`, `core/campaign/waves/ReleaseQueue.cs`, `V/ZombieLoadoutTests.cs`, `V/CampaignDefinitionsTests.cs` | `core/campaign/waves/ZombieSpawner.cs`, `core/campaign/waves/DueSpawn.cs`, `core/campaign/waves/NearestPortals.cs`, `V/RegularWaveTests.cs`, `V/ReleaseQueueTests.cs` |
 | 08-16 | `core/world/RunLocomotion.cs`, `core/camp/sites/RunCampSites.cs`, `core/campaign/zombies/ZombieMovement.cs`, `core/campaign/zombies/ZombieTargets.cs` | `core/campaign/zombies/NearThreats.cs`, `core/campaign/zombies/ZombieGoal.cs`, `V/ZombieTargetTests.cs` |
@@ -414,23 +416,23 @@ The front matter of a written plan is newer than this table. Where they differ, 
 | 08-22 | `core/campaign/army/RallyOffer.cs`, `core/campaign/army/RallyActions.cs`, `core/campaign/army/AssaultDuty.cs`, `core/campaign/army/AssaultProgress.cs` | `core/campaign/army/RallyState.cs`, `V/AssaultReturnTests.cs` |
 | 08-23 | `core/inventory/RunInventory.cs`, `core/camp/guards/RunCampGuards.cs`, `core/snapshot/SnapshotHistoryValidation.cs`, `core/snapshot/SnapshotPopulationValidation.cs`, `core/campaign/zombies/ZombieExit.cs`, `core/campaign/zombies/DawnRetreat.cs`, `core/campaign/zombies/ZombieTargets.cs`, `core/campaign/zombies/ContactSlots.cs`, `core/campaign/zombies/ZombieStrikes.cs`, `core/campaign/waves/NearestPortals.cs`, `core/campaign/CampaignChecks.cs`, `V/CampaignCostTests.cs`, `V/ZombieTargetTests.cs`, `V/CampaignDefinitionsTests.cs` | `core/campaign/zombies/FallenRows.cs`, `V/ZombieRetreatTests.cs` |
 | 08-44 | `core/population/RunVitals.cs`, `core/camp/RunCampLoot.cs`, `core/camp/duty/HaulDuty.cs`, `core/camp/RunCampSafety.cs`, `core/combat/RunTrajectoryContact.cs`, `V/CampaignCostTests.cs` | `V/FarCrowdTests.cs` |
-| 08-24 | `core/projections/CampProjections.cs`, `core/projections/RunProjections.cs`, `F/camp/FoundationCampProtocol.cs`, `F/network/FoundationProtocol.cs`, `F/network/ProtocolFrame.cs`, `F/session/FoundationPublicWorld.cs`, `F/session/FoundationCoordinator.cs`, `F/inventory/FoundationEquipmentProjection.cs`, `F/camp/cues/CampArtCatalog.cs`, `F/camp/cues/FoundationCampWorld.cs`, `F/campaign/CampaignWorld.cs`, `V/CampWireTests.cs`, `V/CampFixtureTests.cs`, `V/CampaignDefinitionsTests.cs`, `S/camp-headless.cjs`, `S/camp-headless-lan.cjs`, `S/camp-lan.cjs`, `S/camp-solo.cjs`, `core/projections/HostileProjections.cs`, `F/inventory/EquipmentProjectionArrow.cs`, `F/inventory/EquipmentProjectionImpact.cs`, `F/world/AppearanceTimeline.cs`, `F/world/StuckArrows.cs`, `F/world/FoundationAppearance.cs`, `F/sound/characters/SoundBows.cs`, `V/HostileRowsTests.cs`, `V/WorldProportionTests.cs`, `V/AppearanceTimelineTests.cs`, `V/StuckArrowsTests.cs`, `V/BowSoundTests.cs`, `S/camp-drivers.test.cjs`, `S/survivors-headless.cjs`, `S/survivors-drivers.test.cjs` | `core/projections/CampaignProjections.cs`, `F/campaign/CampaignProtocol.cs`, `V/CampaignWireTests.cs`, `F/campaign/PortalRow.cs`, `F/campaign/RallyRow.cs`, `F/campaign/OutcomeRow.cs` |
-| 08-25 | `core/campaign/definitions/ZombieSettings.cs`, `core/campaign/definitions/ZombieReader.cs`, `F/campaign/surfaces/SplashView.cs` | `F/campaign/EffectLedger.cs`, `V/EffectLedgerTests.cs` |
-| 08-26 | `F/campaign/surfaces/PortalView.cs`, `F/camp/cues/CampArtCatalog.cs`, `F/camp/cues/FoundationCampWorld.cs` | `F/campaign/PortalStage.cs`, `V/PortalStageTests.cs` |
-| 08-27 | `F/campaign/surfaces/BackdropView.cs`, `F/hud/FoundationHudState.cs`, `F/hud/HudStateClockView.cs`, `F/hud/HudPaneVitals.cs`, `F/hud/HudRunScene.cs`, `F/world/FoundationAppearance.cs`, `F/world/FoundationActorNode.cs`, `F/camp/cues/FoundationCampCues.cs`, `F/automation/FoundationDiagnostics.cs`, `T/asset-pipeline/cases/text-data.cjs`, `D/text/en.json`, `D/text/expanded.json`, `D/packs/text-data.json`, `D/packs/delivery.json`, `D/packs/compatibility.json`, `D/pack-index.json`, `docs/content/fields.md`, `V/CampaignHudTests.cs`, `V/CampClockTests.cs`, `V/CampCopyTests.cs`, `S/camp-headless.cjs`, `S/camp-solo.cjs`, `S/camp-drivers.test.cjs` | `F/campaign/SkyCycle.cs` |
-| 08-28 | `F/campaign/surfaces/MapStrip.cs`, `F/campaign/surfaces/MapWindow.cs` | `F/campaign/MapModel.cs`, `V/MapViewTests.cs` |
-| 08-29 | `F/camp/FoundationCampInteraction.cs`, `F/campaign/surfaces/RallyPanel.cs`, `F/campaign/surfaces/RallyBanner.cs` | `F/campaign/RallyPrompt.cs`, `V/RallyPromptTests.cs` |
-| 08-30 | `F/FoundationRoot.cs`, `F/menu/FoundationMenu.cs`, `F/world/FoundationWorldInput.cs`, `F/inventory/FoundationInventoryWorkspace.cs`, `F/campaign/surfaces/OutcomeCard.cs`, `F/campaign/surfaces/DefeatScreen.cs`, `F/RootScene.cs`, `F/menu/FoundationRunMenu.cs`, `F/menu/RunMenuModel.cs`, `V/RunMenuModelTests.cs` | `F/campaign/OutcomeState.cs`, `V/OutcomeCardTests.cs`, `F/campaign/OutcomeView.cs`, `F/campaign/OutcomeChoice.cs`, `F/campaign/OutcomeLayout.cs`, `F/campaign/OutcomePointer.cs` |
+| 08-24 | `core/projections/CampProjections.cs`, `core/projections/RunProjections.cs`, `F/camp/FoundationCampProtocol.cs`, `F/network/FoundationProtocol.cs`, `F/network/ProtocolFrame.cs`, `F/session/FoundationPublicWorld.cs`, `F/session/FoundationCoordinator.cs`, `F/inventory/FoundationEquipmentProjection.cs`, `F/camp/cues/CampArtCatalog.cs`, `F/camp/cues/FoundationCampWorld.cs`, `F/campaign/CampaignWorld.cs`, `V/CampWireTests.cs`, `V/CampFixtureTests.cs`, `V/CampaignDefinitionsTests.cs`, `S/camp-headless.cjs`, `S/camp-headless-lan.cjs`, `S/camp-lan.cjs`, `S/camp-solo.cjs`, `core/projections/HostileProjections.cs`, `F/inventory/EquipmentProjectionArrow.cs`, `F/inventory/EquipmentProjectionImpact.cs`, `F/world/AppearanceTimeline.cs`, `F/world/StuckArrows.cs`, `F/world/FoundationAppearance.cs`, `F/sound/characters/SoundBows.cs`, `V/HostileRowsTests.cs`, `V/WorldProportionTests.cs`, `V/AppearanceTimelineTests.cs`, `V/StuckArrowsTests.cs`, `V/BowSoundTests.cs`, `S/camp-drivers.test.cjs`, `S/survivors-headless.cjs`, `S/survivors-drivers.test.cjs`, `core/campaign/definitions/ProgressionReader.cs` | `core/projections/CampaignProjections.cs`, `F/campaign/CampaignProtocol.cs`, `V/CampaignWireTests.cs`, `F/campaign/PortalRow.cs`, `F/campaign/RallyRow.cs`, `F/campaign/OutcomeRow.cs` |
+| 08-25 | `core/campaign/definitions/ZombieReader.cs`, `F/campaign/surfaces/SplashView.cs` | `F/campaign/EffectLedger.cs`, `F/campaign/EffectKind.cs`, `F/campaign/EffectSource.cs`, `F/campaign/EffectPicture.cs`, `V/EffectLedgerTests.cs` |
+| 08-26 | `F/campaign/surfaces/PortalView.cs`, `F/camp/cues/FoundationCampWorld.cs` | `F/campaign/PortalStage.cs`, `F/campaign/PortalLook.cs`, `F/campaign/PortalFlash.cs`, `V/PortalStageTests.cs` |
+| 08-27 | `F/campaign/surfaces/BackdropView.cs`, `F/hud/FoundationHudState.cs`, `F/hud/HudStateClockView.cs`, `F/hud/HudPaneVitals.cs`, `F/hud/HudPaneCover.cs`, `F/hud/HudRunScene.cs`, `F/automation/FoundationDiagnostics.cs`, `T/asset-pipeline/cases/text-data.cjs`, `D/text/en.json`, `D/text/expanded.json`, `D/packs/text-data.json`, `D/packs/delivery.json`, `D/packs/compatibility.json`, `D/pack-index.json`, `docs/content/fields.md`, `V/CampaignHudTests.cs`, `V/CampClockTests.cs`, `V/CampCopyTests.cs`, `S/camp-headless.cjs`, `S/camp-solo.cjs`, `S/camp-drivers.test.cjs` | `F/campaign/SkyCycle.cs`, `F/campaign/SkyLook.cs` |
+| 08-28 | `F/campaign/surfaces/MapStrip.cs`, `F/campaign/surfaces/MapWindow.cs` | `F/campaign/MapModel.cs`, `F/campaign/MapContent.cs`, `F/campaign/MapMarker.cs`, `F/campaign/MapToken.cs`, `F/campaign/MapLayout.cs`, `V/MapViewTests.cs` |
+| 08-29 | `F/camp/FoundationCampInteraction.cs`, `F/camp/CampWindowSignal.cs`, `F/camp/tabs/FoundationCampWindow.cs`, `F/campaign/surfaces/RallyPanel.cs`, `F/campaign/surfaces/RallyBanner.cs` | `F/campaign/RallyPrompt.cs`, `F/campaign/RallyReach.cs`, `F/campaign/RallyOfferView.cs`, `F/campaign/RallyText.cs`, `F/campaign/RallyView.cs`, `V/RallyPromptTests.cs` |
+| 08-30 | `F/FoundationRoot.cs`, `F/menu/FoundationMenu.cs`, `F/world/FoundationWorldInput.cs`, `F/inventory/FoundationInventoryWorkspace.cs`, `F/campaign/surfaces/OutcomeCard.cs`, `F/campaign/surfaces/DefeatScreen.cs`, `F/RootScene.cs`, `F/menu/FoundationRunMenu.cs`, `F/menu/RunMenuModel.cs`, `V/RunMenuModelTests.cs`, `F/campaign/surfaces/CampaignArt.cs`, `F/session/FoundationHostAdmission.cs`, `F/FoundationCopy.cs`, `core/population/RunSuccession.cs`, `core/session/SessionRevisions.cs`, `V/CampDefeatTests.cs` | `F/campaign/OutcomeState.cs`, `V/OutcomeCardTests.cs`, `V/CampaignSurfaceTests.cs`, `F/campaign/OutcomeView.cs`, `F/campaign/OutcomeChoice.cs`, `F/campaign/OutcomeLayout.cs`, `F/campaign/OutcomePointer.cs` |
 | 08-31 | `core/session/FoundationSession.cs`, `core/projections/RunActionDispatch.cs`, `core/combat/RunCombatFixture.cs`, `core/combat/CampCombatFixture.cs`, `F/automation/FoundationAutomation.cs` | `core/projections/CampaignAudit.cs`, `V/CampaignFixtureTests.cs` |
-| 08-32 | `F/camp/audio/FoundationCampAudio.cs`, `F/camp/audio/CampAudioPlayer.cs`, `F/automation/FoundationAutomation.cs`, `F/automation/FoundationDiagnostics.cs`, `F/automation/FoundationDrawObserver.cs`, `F/campaign/CampaignObservation.cs`, `F/camp/audio/CampAudioRoute.cs`, `F/sound/characters/SoundBows.cs`, `F/sound/characters/SoundStrikes.cs`, `F/sound/characters/SoundTerrain.cs`, `F/network/HostileRows.cs`, `F/session/FoundationFixtureEntry.cs`, `V/CharacterSoundTests.cs`, `V/BowSoundTests.cs` | `F/campaign/CampaignSounds.cs`, `F/automation/CampaignAuditFile.cs`, `V/CampaignSoundTests.cs`, `F/campaign/WireReport.cs`, `F/automation/FrameLogRule.cs`, `F/automation/FrameBrief.cs`, `V/CampaignFixtureTests.cs` |
-| 08-33 | — | `V/CampaignCoherenceTests.cs`, `V/CampaignConvergenceTests.cs` |
+| 08-32 | `F/camp/audio/FoundationCampAudio.cs`, `F/camp/audio/CampAudioPlayer.cs`, `F/automation/FoundationAutomation.cs`, `F/automation/FoundationDiagnostics.cs`, `F/automation/FoundationDrawObserver.cs`, `F/campaign/CampaignObservation.cs`, `F/camp/audio/CampAudioRoute.cs`, `F/sound/characters/SoundBows.cs`, `F/sound/characters/SoundStrikes.cs`, `F/sound/characters/SoundTerrain.cs`, `F/network/HostileRows.cs`, `F/session/FoundationFixtureEntry.cs`, `F/sound/characters/SoundWall.cs`, `F/sound/characters/SoundWalls.cs`, `V/CharacterSoundTests.cs`, `V/BowSoundTests.cs` | `F/campaign/CampaignSounds.cs`, `F/automation/CampaignAuditFile.cs`, `V/CampaignSoundTests.cs`, `F/campaign/WireReport.cs`, `F/automation/FrameLogRule.cs`, `F/automation/FrameBrief.cs`, `V/CampaignFixtureTests.cs` |
+| 08-33 | `core/campaign/CampaignChecks.cs` | `V/CampaignCoherenceTests.cs`, `V/CampaignConvergenceTests.cs` |
 | 08-34 | `T/game-tests/catalog.json`, `T/game-tests/catalog.test.cjs`, `S/campaign-drivers.test.cjs` | `P8/08-SCENARIOS.md`, `S/campaign-headless.cjs` |
 | 08-35 | `T/game-tests/catalog.json`, `T/game-tests/catalog.test.cjs`, `S/campaign-drivers.test.cjs`, `S/campaign-headless.cjs`, `P8/08-SCENARIOS.md` | — |
 | 08-36 | `T/game-tests/catalog.json`, `T/game-tests/catalog.test.cjs`, `S/campaign-drivers.test.cjs`, `S/campaign-headless.cjs`, `P8/08-SCENARIOS.md` | — |
-| 08-37 | `T/game-tests/catalog.json`, `T/game-tests/catalog.test.cjs`, `T/game-tests/basic.cjs`, `S/campaign-drivers.test.cjs`, `S/campaign-headless.cjs`, `P8/08-SCENARIOS.md` | `S/campaign-headless-lan.cjs`, `S/campaign-prohibitions.cjs`, `S/campaign-prohibitions.test.cjs`, 16 subjects `S/campaign-prohibitions/<rule>.bad.json` and `<rule>.good.json` |
+| 08-37 | `T/game-tests/catalog.json`, `T/game-tests/catalog.test.cjs`, `T/game-tests/basic.cjs`, `S/campaign-drivers.test.cjs`, `S/campaign-headless.cjs`, `P8/08-SCENARIOS.md` | `S/campaign-headless-lan.cjs`, `S/campaign-prohibitions.cjs`, `S/campaign-prohibitions.test.cjs`, `S/campaign-prohibitions/acid-effect.bad.json`, `S/campaign-prohibitions/acid-effect.good.json`, `S/campaign-prohibitions/death-loot.bad.json`, `S/campaign-prohibitions/death-loot.good.json`, `S/campaign-prohibitions/defender-cue.bad.json`, `S/campaign-prohibitions/defender-cue.good.json`, `S/campaign-prohibitions/difficulty.bad.json`, `S/campaign-prohibitions/difficulty.good.json`, `S/campaign-prohibitions/hidden-place.bad.json`, `S/campaign-prohibitions/hidden-place.good.json`, `S/campaign-prohibitions/living-count.bad.json`, `S/campaign-prohibitions/living-count.good.json`, `S/campaign-prohibitions/rally-charge.bad.json`, `S/campaign-prohibitions/rally-charge.good.json`, `S/campaign-prohibitions/retaliation-notice.bad.json`, `S/campaign-prohibitions/retaliation-notice.good.json` |
 | 08-38 | `T/game-tests/catalog.json`, `T/game-tests/catalog.test.cjs`, `S/campaign-drivers.test.cjs`, `S/survivors-rendered.cjs`, `P8/08-SCENARIOS.md` | `S/campaign-solo.cjs` |
 | 08-39 | `T/game-tests/catalog.json`, `T/game-tests/catalog.test.cjs`, `S/campaign-drivers.test.cjs`, `P8/08-SCENARIOS.md` | `S/campaign-lan.cjs` |
-| 08-40 | `core/docs/README.md`, `src/godot-game/game/docs/README.md`, `V/docs/README.md`, `docs/workflow/local-testing.md`; fixes in any file | `P8/08-REVIEW.md` |
+| 08-40 | `core/docs/README.md`, `src/godot-game/game/docs/README.md`, `V/docs/README.md`, `docs/workflow/local-testing.md`, `core/camp/CampActionPhase.cs`, `V/WarriorAllocationTests.cs`, `V/ZombieTargetTests.cs`, `S/survivors-drivers.test.cjs`; fixes in any file | `P8/08-REVIEW.md` |
 | 08-41 | `P8/08-REVIEW.md`, `D/pack-index.json`, `D/packs/delivery.json`, `T/asset-pipeline/required-cases.json`; conflicts of the `dev` merge | — |
 | 08-42 | Repairs only | `P8/08-RENDERED-EVIDENCE.md` |
 
@@ -440,12 +442,13 @@ A file is written in this order. Every file with two or more writers is here, ex
 
 | File | Order |
 | --- | --- |
-| `core/session/SessionRevisions.cs` | 01 → 06 |
-| `core/session/SessionOpening.cs` | 06 → 31 |
+| `core/session/SessionRevisions.cs` | 01 → 06 → 30 |
 | `core/session/SessionCommands.cs` | 06 → 20 |
 | `core/session/SessionAuthority.cs` | 08 → 10 → 20 |
 | `core/session/FoundationSession.cs` | 20 → 31 |
 | `core/inventory/RunInventory.cs` | 01 → 43 → 23 |
+| `core/inventory/ItemIndex.cs`, `core/camp/RunCampEquipment.cs` | 01 → 43 |
+| `core/camp/CampActionPhase.cs` | 19 → 40 |
 | `V/CampaignCostTests.cs` | 01 → 43 → 23 → 44 |
 | `core/camp/RunCampLoot.cs`, `core/camp/duty/HaulDuty.cs` | 01 → 44 |
 | `core/content/CombatDefinitionsReader.cs` | 04 → 18 |
@@ -461,14 +464,14 @@ A file is written in this order. Every file with two or more writers is here, ex
 | `core/projections/RunProjections.cs` | 08 → 21 → 24 |
 | `core/projections/RunActionDispatch.cs` | 19 → 31 |
 | `F/network/FoundationProtocol.cs`, `F/network/ProtocolFrame.cs`, `F/session/FoundationPublicWorld.cs` | 08 → 24 |
-| `F/session/FoundationCoordinator.cs` | 08 → 24 |
+
 | `F/network/HostileRows.cs` | 08 → 32 |
 | `core/projections/HostileProjections.cs` | 08 → 24 |
 | `V/HostileRowsTests.cs` | 08 → 13 → 24 |
 | `F/camp/FoundationCampProtocol.cs` | 19 → 24 |
 | `F/inventory/FoundationEquipmentProjection.cs` | 08 → 13 → 14 → 24 |
 | `F/sound/characters/SoundBows.cs`, `V/BowSoundTests.cs` | 14 → 24 → 32 |
-| `F/camp/cues/CampArtCatalog.cs`, `F/camp/cues/FoundationCampWorld.cs` | 24 → 26 |
+| `F/camp/cues/FoundationCampWorld.cs` | 24 → 26 |
 | `F/world/FoundationAppearance.cs` | 09 → 13 → 24 |
 | `F/world/AppearanceTimeline.cs`, `V/AppearanceTimelineTests.cs` | 13 → 24 |
 | `F/RootScene.cs`, `F/world/FoundationWorldInput.cs` | 09 → 30 |
@@ -479,41 +482,53 @@ A file is written in this order. Every file with two or more writers is here, ex
 | `D/pack-index.json`, `D/packs/delivery.json` | 03 → 05 → 27 → 41 |
 | `V/CampWireTests.cs` | 08 → 19 → 24 |
 | `V/CampCopyTests.cs` | 05 → 27 |
+| `V/CampaignHudTests.cs` | 05 → 09 → 27 |
+| `V/CampaignDefinitionsTests.cs` | 04 → 15 → 24 |
+| `V/ZombieLoadoutTests.cs` | 07 → 15 |
+| `V/ZombieTargetTests.cs` | 16 → 18 → 40 |
+| `V/WarriorAllocationTests.cs` | 11 → 40 |
+| `V/CampDefeatTests.cs` | 20 → 30 |
+| `V/CampaignFixtureTests.cs` | 31 → 32 |
 | `S/camp-drivers.test.cjs` | 09 → 24 → 27 |
 | `S/camp-headless.cjs`, `S/camp-solo.cjs` | 24 → 27 |
+| `S/survivors-headless.cjs` | 08 → 24 |
+| `S/survivors-rendered.cjs` | 13 → 38 |
+| `S/survivors-drivers.test.cjs` | 13 → 24 → 40 |
+| `P8/08-REVIEW.md` | 40 → 41 |
 | `T/game-tests/catalog.test.cjs`, `S/campaign-drivers.test.cjs` | 02 → 34 → 35 → 36 → 37 → 38 → 39 |
 | `T/game-tests/catalog.json`, `P8/08-SCENARIOS.md` | 34 → 35 → 36 → 37 → 38 → 39 |
 | `S/campaign-headless.cjs` | 34 → 35 → 36 → 37 |
 
-One writer only: `RootCampaign`, `FoundationHud`, `FoundationSpectatorPanel` and the test project file (09); the HUD clock files (27); `FoundationInventoryWorkspace`, `FoundationMenu`, `FoundationRoot`, `FoundationRunMenu` and `RunMenuModel` (30); `FoundationCampInteraction` (29); `RunCampPayment`, `CampCandidate` and `CampInterval` (06).
+One writer only: `RootCampaign`, `FoundationHud`, `FoundationSpectatorPanel` and the test project file (09); the HUD clock files with `HudPaneCover` (27); `FoundationCoordinator` and `CampArtCatalog` (24); `FoundationCampWindow` (29); `SoundWall` and `SoundWalls` (32); `FoundationHostAdmission`, `FoundationCopy` and `RunSuccession` (30); `FoundationInventoryWorkspace`, `FoundationMenu`, `FoundationRoot`, `FoundationRunMenu` and `RunMenuModel` (30); `FoundationCampInteraction` (29); `RunCampPayment`, `CampCandidate` and `CampInterval` (06).
 
 Differences from the order table of the research:
 
 - `SessionCommands`, `CombatState` and `RunLocomotion` start with 08-06, because it writes `SessionRevisions` last and needs their new arguments.
-- `FoundationSession` stays 20 → 31. `FoundationCoordinator` is written by 08-08 and 08-24 only.
-- `FoundationWorldInput` and `RootScene` go to 08-30 after 08-09, for clicks and drags that start or end on the card. Only 08-30 writes `FoundationInventoryWorkspace`; it has 471 of 500 lines, so the rule "Dragging from a panel" lives in `OutcomeState` or `CampaignWorkspace` and the file gets one call.
+- `FoundationSession` stays 20 → 31. `FoundationCoordinator` is written by 08-24 only.
+- `FoundationWorldInput` and `RootScene` go to 08-30 after 08-09, for clicks and drags that start or end on the card. Only 08-30 writes `FoundationInventoryWorkspace`; it has 475 of 500 lines and no free method, so the rule "Dragging from a panel" lives in `OutcomePointer` and the file gets lines inside `Input` only.
 - `FoundationDiagnostics` has 08-27 between 08-09 and 08-32, because the clock record loses its remaining time.
 - The content files get 08-27 as a third writer, for the two clock rows.
 - `S/camp-drivers.test.cjs` goes 09 → 27, and the older camp drivers 24 → 27.
 
 ### 3.2 Types without room
 
-The limits are 500 lines and 20 methods per type. These types take one call to a new type and nothing more:
+The limits are 500 lines, 20 methods with constructors, and 15 fields per type. These types take one call to a new type and nothing more. The client numbers are those of the tree with #38 and #40:
 
 | Type | State today |
 | --- | --- |
-| `RunCamp`, `RunCampSupplies`, `CampEconomyActions`, `CampaignFields`, `FoundationEquipmentProjection`, `FoundationInventoryWorkspace`, `FoundationMenu`, `CampArtCatalog` | 20 of 20 methods |
+| `RunCamp`, `RunCampSupplies`, `CampEconomyActions`, `CampaignFields`, `FoundationInventoryWorkspace`, `FoundationMenu`, `CampArtCatalog` | 20 of 20 methods |
 | `FoundationWorldInput` | 20 of 20 methods and 15 of 15 fields |
-| `RunCampPolicy`, `UpkeepDuty`, `SessionCalls`, `JsonFields`, `CampPeopleTab`, `FoundationDrawObserver` | 19 methods |
-| `FoundationSession` | 18 methods; both free ones are taken (section 2.5) |
-| `CampPeopleTab`, `FoundationCampWindow`, `FoundationRoot`, `FoundationInventoryWorkspace` | 494, 483, 471 and 471 lines |
+| `FoundationSpectatorPanel`, `InventoryPanePointer`, `FoundationCampWindow` | 15 of 15 fields |
+| `RunCampPolicy`, `UpkeepDuty`, `SessionCalls`, `JsonFields`, `CampPeopleTab`, `FoundationDrawObserver`, `FoundationEquipmentProjection`, `HudRunScene`, `RootScene`, `CampaignChecks`, `FoundationCampProtocol` | 19 methods |
+| `FoundationSession` | 19 methods in a debug build |
+| `CampPeopleTab`, `FoundationCampWindow`, `FoundationRoot`, `FoundationInventoryWorkspace` | 499, 497, 477 and 475 lines |
 | `RunSnapshotCodec.Decode` | It uses 40 other types, which is the limit |
 
-[08-MERGE-NOTES.md](08-MERGE-NOTES.md), section 4, has the numbers of all types near a limit.
+[08-MERGE-NOTES.md](08-MERGE-NOTES.md), sections 4 and 10.4, has the numbers of all types near a limit.
 
-## 4. Pull request #36
+## 4. Pull requests #36, #38 and #40
 
-#36 is merged: `ef7ca704` of `dev` came into this branch with `b467f4b4`. [08-MERGE-NOTES.md](08-MERGE-NOTES.md) has the new names, the sizes and what changed for each plan. No plan waits for #36 any more. These facts stay important:
+#36 is merged: `ef7ca704` of `dev` came into this branch with `b467f4b4`. #38 (new look of the screens inside a run, `8c05fd5b` of `dev`) is merged too. #40 (visual fixes and wall sounds, `da159fd9` of `dev`) is merged after 08-44 and before the first client plan. [08-MERGE-NOTES.md](08-MERGE-NOTES.md) has the new names, the sizes and what changed for each plan; section 10 is about #38. No plan waits for a pull request any more. These facts stay important:
 
 | Fact | Plans |
 | --- | --- |
@@ -523,16 +538,20 @@ The limits are 500 lines and 20 methods per type. These types take one call to a
 | One controls line for all roles: `Move: A / D or arrows. M: Map. Esc: Menu.` | 09 |
 | Input owners from the outside: in-run menu, campaign, bag, camp window, inventory | 09, 28, 29, 30 |
 | With only the card open, Escape opens the in-run menu, and **Main menu** uses its question. An open menu closes on a defeat (U-34) | 30, 38 |
-| A blow at a wall, a building or a portal has no sound until 08-32 (U-35) | 18, 32 |
+| A blow at a wall or a building has its sound from #40; the portal gets it in 08-32 (U-35, U-39) | 18, 32 |
+| The inventory and the camp window cover the screen; the campaign surfaces take the new look, and the strip is hidden under these two (U-49) | 27 to 30, 38, 39 |
+| The world shows from the first public world with the own survivor on. Characters and corpses are children of `RunAppearance` on layer 5, survivors 2 above zombies; arrows in the ground are on layer 1 (#40) | 13, 25, 26, 27, 29 |
+| The notice "Control transferred" stands 8 px below the world hint (#40) | 27, 30, 39 |
+| `settled(read)` in `T/game-tests/headless.cjs` is the rule for reading a file that the game writes (#40) | 34 to 39 |
 | `resetRun` and the window drivers leave a run through the in-run menu (section 2.9) | 34 to 39 |
 | A saved run holds no end rows, no drawn bow and no open bag | 23, 33 |
 
-Rules for each later merge of `dev`; 08-41 plans the next one, with what `dev` got after `ef7ca704`:
+Rules for each later merge of `dev`; 08-41 plans the next one, with what `dev` got after `da159fd9`:
 
 1. Generated data files are never merged by hand. They are generated again after the merge.
 2. After the merge run the strict build, `basic.repository`, the coherence, wire and definitions classes, and the content gates if a content file changed.
 
-The task `feature/261222-i0x-inventory-redesign` changes `FoundationInventoryArt`, two style files, `S/survivors-packaged.cjs` and the test project file. It meets 08-04 and 08-09 there. Check it again before 08-30 and 08-38.
+The merge of #40 changes `F/RootScene.cs` and `F/inventory/EquipmentProjectionSubject.cs` on both sides, and all content hashes. So the hash chain and the bindings run again after it.
 
 ## 5. Authoring groups
 
@@ -550,11 +569,11 @@ Six authors write in parallel. Each reads this page, its plans' sections in the 
 Rules for all authors:
 
 - The UI contract is approved (`2be34239`). Refer to its sections by heading. Do not copy its coordinates or texts into a plan; the executor reads them there.
-- Every plan starts with a `type="tracer"` task that runs end to end. Two to four tasks.
+- Every plan starts with a `type="tracer"` task that runs end to end. Two to four tasks; 08-30 has five.
 - `must_haves` holds the plan's edges, its UI rows and, in 08-37, the eight prohibitions with check target and both subjects. Edges E026, E057, E099 and E161 are backstop truths; their tests are written from the specification text.
 - Every plan has the section "Artifacts this phase produces" and a threat table with the IDs of section 2.10.
 - Decisions are cited as D-01 to D-12 in the objective or a task.
-- A changed pin of an existing test names its decision: U-02, U-15, U-18, U-19, U-23 or U-24. No other pin changes.
+- A changed pin of a test of `dev` names its decision: U-02, U-15, U-18, U-19, U-23, U-24, U-37 or U-46, or a later entry of the same kind. No other pin changes. A test that this phase wrote itself follows U-43.
 
 ## 6. Checks of each plan
 
@@ -569,7 +588,7 @@ The creator's rule: build after every plan, all tests once at the end. The comma
 | 09, 24, 27 | Also `camp-drivers.test.cjs` and, for changed headless camp rows, those rows once |
 | 34, 35, 36, 37 | Also every new headless row once on the final code of the plan, `catalog.test.cjs`, the self-tests; 37 also the prohibition target with all subjects |
 | 38, 39 | Also the self-tests of the judges. No window opens |
-| 40 | Every new headless driver, `gameplay-checks` and `lan-checks` without a window, `verification.state`, all pure tests and the edge census, once |
+| 40 | Every new headless driver, `gameplay-checks` and `lan-checks` without a window, `survivors.packaged`, `verification.state`, all pure tests and the edge census, once |
 | 42 | The phase-end run |
 
 - No plan before 08-40 runs the full suite, a whole tier or a whole older group.
@@ -585,7 +604,7 @@ The creator's rule: build after every plan, all tests once at the end. The comma
 | 19 requirement IDs and R20 to R23 | Each has an owner in section 1 |
 | 57 acceptance checks, 164 edges | Checked with a script: each check at least once, each edge exactly once |
 | 8 prohibitions | 08-37, table in [08-VALIDATION.md](08-VALIDATION.md) |
-| D-01 to D-12, U-01 to U-19 | Tables in section 1. U-01 is this outline itself. U-20 to U-35 name their plans in [08-DECISIONS.md](08-DECISIONS.md) |
+| D-01 to D-12, U-01 to U-19 | Tables in section 1. U-01 is this outline itself. U-20 and all later entries name their plans in [08-DECISIONS.md](08-DECISIONS.md) |
 | Research seams S1 to S16, threats T1 to T11 | Sections 2 and 2.10 |
 | Left out on purpose | Durable saves, loading, late join, full settings and text catalog (Phase 9); four-player window runs (Phase 11); everything that #36 delivered |
 

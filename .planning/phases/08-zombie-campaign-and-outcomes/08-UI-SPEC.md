@@ -6,7 +6,7 @@ reviewed_at: 2026-12-22
 shadcn_initialized: false
 preset: none
 created: "2026-12-22"
-revised: "2026-12-22"
+revised: "2026-12-23"
 ---
 
 # Phase 08 — UI Design Contract
@@ -17,14 +17,16 @@ Sources, strongest first:
 
 1. [08-SPEC.md](08-SPEC.md): R14–R21 with AC-35 to AC-53. It is locked and wins over everything else.
 2. [08-CONTEXT.md](08-CONTEXT.md): creator decisions D-08 to D-12.
-3. [08-DECISIONS.md](08-DECISIONS.md): U-02, U-03, U-04, U-07, U-10, U-12, U-15, U-17, U-18 and U-34.
-4. [Game specification §§3.4 and 13](../../../specs/0.1/initial-spec.md) and the [asset plan](../../../specs/0.1/assets-and-resources.md).
+3. [08-DECISIONS.md](08-DECISIONS.md): U-02, U-03, U-04, U-07, U-10, U-12, U-15, U-17, U-18, U-34, U-35, U-39 and U-49.
+4. [Game specification §§3.4, 13 and 17.6](../../../specs/0.1/initial-spec.md) and the [asset plan](../../../specs/0.1/assets-and-resources.md).
 
 This contract extends the delivered Phase 6 and Phase 7 interface ([07-UI-SPEC.md](../07-camp-economy-and-development/07-UI-SPEC.md)). Where an older contract and the delivered code differ, the code governs.
 
 Not in this phase: saving, loading, late join and the complete settings and text catalog (Phase 9); four-player window runs (Phase 11).
 
 Pull request #36 is merged into this branch. It added an in-run menu on Escape, a bag that takes 0.55 s to open, the bow draw, the held attack and the character sounds. This contract calls it "#36". Its menu keeps its own look and texts; the rules here say how it works together with the campaign screens (U-34).
+
+Pull request #38 gave the screens inside a run a new look and lets the inventory and the camp window cover the whole screen (section 17.6 of the specification). The campaign surfaces follow it (U-49). This contract calls these two layers **full screens**. The construction site panel is no full screen. Pull request #40 placed the notice "Control transferred" below the world hint, draws characters and corpses in one own layer, and gave blows on walls and buildings a sound.
 
 **Never shown.** No notice, banner, sound, countdown or marker announces retaliation, portal defenders or a coming wave. A destroyed portal gives no message. The open, warning and spawning looks of a portal are never drawn.
 
@@ -42,12 +44,13 @@ All positions are calculated from the current layout code for a 1280×720 view. 
 | Preset | not applicable (native Godot 4.7.2 / C# project; no web UI) |
 | Component library | none; Godot Controls, the packaged Theme and the project's layout helpers |
 | Icon library | Markers and world parts in [world.json](../../../src/godot-game/game/content/packs/world.json): `portal-map`, `portal-map-ruin`, `camp-map`, `moon`, `cloud`, `banner-pole`, `banner-0` to `banner-5`. Player shapes and colours in [player-identities.json](../../../src/godot-game/game/content/packs/player-identities.json). Packaged `status.*` glyphs for warning and waiting |
-| Font | Liberation Sans, bold through the theme's `Bold` variation, glyph fallback `Fallback.ttf`. Perfect DOS VGA 437 for the 32 px Display role |
-| Theme | [InspectionTheme.tres](../../../src/godot-game/game/assets/ui/InspectionTheme.tres), loaded as the HUD and inventory do |
+| Font | The font of the theme, bold through its `Heading` variation, glyph fallback `Fallback.ttf`. The 32 px Display role is `Heading` with a font size override, as the heading of the spectator card. No surface of a run uses the DOS font any more |
+| Theme | `Theme` of `FoundationInventoryArt`, built by [StyleTheme.cs](../../../src/godot-game/game/foundation/style/StyleTheme.cs). The view that makes the art object also frees it. `InspectionTheme.tres` belongs to the start menu, the in-run menu and the inspection hub; no campaign surface loads it |
+| Colours | [StylePalette.cs](../../../src/godot-game/game/foundation/style/StylePalette.cs). Only the terrain, the players and the sky have colours of their own |
 
 There is no `components.json`, Tailwind or PostCSS configuration. The shadcn gate and the component inventory do not apply.
 
-Reuse these delivered helpers. The list is a guide, not a limit: `Surface`, `LabelAt`, `ButtonAt`, `Caption`, `BoundedHeading`, `Flow` and `Bounds` in [FoundationCampLayout.cs](../../../src/godot-game/game/foundation/camp/FoundationCampLayout.cs), and the camp and HUD notice slot. The inspection hub's map and outcome samples show the idea only; do not reuse or change those classes.
+Reuse these delivered helpers. The list is a guide, not a limit: `Surface` (it draws the rusted steel), `Heading`, `LabelAt`, `ButtonAt`, `Caption`, `BoundedHeading`, `Flow` and `Bounds` in [FoundationCampLayout.cs](../../../src/godot-game/game/foundation/camp/FoundationCampLayout.cs), `AddBackdrop`, `AddTape` and `Notice` in [StyleDecor.cs](../../../src/godot-game/game/foundation/style/StyleDecor.cs), and the camp and HUD notice slot. `Heading` needs a label that is already in the tree. The inspection hub's map and outcome samples show the idea only; do not reuse or change those classes.
 
 ## Spacing Scale
 
@@ -59,14 +62,15 @@ Unchanged. Every value is a multiple of 4.
 | sm | 8px | Prompt top and bottom padding, `Surface` backing inset, gap between rows of a group |
 | md | 16px | Card padding, prompt column gutter, gap between two buttons |
 | lg | 24px | One Body text line, defeat card padding |
-| xl | 32px | Player lane, legend row, rally action line, side padding of a button (16 + 16) |
+| xl | 32px | Player lane, legend row, rally action line |
 | 2xl | 48px | Map header row, card and defeat buttons |
 | 3xl | 64px | Sun diameter, smallest height of the terrain band |
 
 Exceptions:
 
-- The minimap strip ends 4 px above the screen edge, not 24 px (UA-1). It is the only free place that no panel covers.
-- **Close map** uses the delivered 40 px header slot at y 4 and draws 42 px tall, like **Close camp**.
+- The minimap strip ends 4 px above the screen edge, not 24 px (UA-1). In play this is the only free place that shows the whole axis.
+- Buttons have the margins of the theme: 14 px at each side, 6 px above and below.
+- **Close map** uses the 40 px header slot of the frame at y 4 and is about 100 px wide.
 - Marker sizes come from the art: portal 15×12, camp 13×11, moon 42×42. They are drawn at ×1 or ×2 without smoothing.
 
 ## Typography
@@ -74,51 +78,59 @@ Exceptions:
 | Role | Size | Weight | Line height | Phase 8 usage |
 | --- | --- | --- | --- | --- |
 | Body | 16px | 400 | 1.5 | Clock, hint, prompt text, map names and legend, card text, player digits (700) |
-| Label | 20px | 400 | 1.5 | Buttons, rally title |
-| Heading | 24px | 700 | 1.2 | Map title, victory title |
-| Display | 32px | 400 | 1.2 | Defeat title |
+| Button | 16px | 400 | theme | Every button |
+| Label | 20px | 400 | 1.5 | Rally title (`ControlLabel` of the theme) |
+| Heading | 24px | 700 | 1.2 | Map title, victory title (`Heading`) |
+| Display | 32px | 700 | 1.2 | Defeat title (`Heading` with a size override) |
 
 Sizes: 16, 20, 24 and 32. Weights: 400 and 700. No text is smaller than 16 px. Numbers show in full with invariant digits.
 
 ## Color
 
-The palette is unchanged. The 60/30/10 split applies to interface surfaces, not to the world, the map or the sky.
+The palette is that of the screens inside a run (U-49). Code uses the names of `StylePalette`; the values here are for the reader. The 60/30/10 split applies to interface surfaces, not to the world, the map or the sky.
 
-| Role | Value | Usage |
-| --- | --- | --- |
-| Dominant (60%) | `#18252B` | Map, prompt, victory and defeat surfaces at 88 %, clock and token plates |
-| Secondary (30%) | `#35433F` | Rally action line, map player lanes, button fills of the theme |
-| Accent (10%) | `#F0C46A` | Reserved list below |
-| Destructive | `#B84740` | Not used in this phase |
+| Role | Name | Value | Usage |
+| --- | --- | --- | --- |
+| Dominant (60%) | `Panel` | `#191613` | Map, prompt, victory and defeat surfaces, clock and token plates |
+| Secondary (30%) | `Button` | `#241E19` | Usable rally action line, map player lanes, button fills of the theme |
+| Accent (10%) | `Accent` | `#D8792B` | Reserved list below |
+| Destructive | `Bad` | `#B03A2A` | Not used in this phase |
 
-| Supporting role | Value | Usage |
+| Supporting role | Name | Value | Usage |
+| --- | --- | --- | --- |
+| Text and essential markers | `Text` | `#E6DCC8` | All text, camp border, walls, towers, position ticks, own-token outline. "Cream" below means this colour |
+| Disabled fill | `EmptySlot` | `#110F0D` | Action line when E does nothing |
+| Warning emphasis | `WarningTint` | `#FFB39E` | Clock in the last 30 s of daylight, reason in the rally prompt |
+| Cover of the defeat screen | `BackdropCentre`, `BackdropEdge` | `#100D0B` at 85 %, `#0A0807` at 97 % | `StyleDecor.AddBackdrop` |
+
+| Colour outside the palette | Value | Usage |
 | --- | --- | --- |
-| Text and essential markers | `#F4F2E8` | All text, camp border, walls, towers, position ticks, own-token outline |
-| Disabled fill | `#2F3331` | Action line when E does nothing |
-| Warning emphasis | `#FFB39E` | Clock in the last 30 s of daylight, reason in the rally prompt |
 | Map unexplored / explored | `#151C20` / `#59714C` | Terrain on both maps |
 | Players 1–4 | `#F0C46A` square, `#74BDE0` triangle, `#DB91B8` diamond, `#A3CC83` cross | Map tokens, always with a number |
 | Sun disc / rim | `#FFF3C4` / `#4A3218` | Sky only |
 
 Accent reserved for:
 
-1. The 4 px keyboard focus outline of the theme.
+1. The 2 px keyboard focus ring of the theme.
 2. The 4 px left edge of the rally action line, only while E sends a command.
+3. The first button of the victory card and of the defeat screen may use `AccentButton` with its dark text, as the spectator card does for **Respawn**.
 
-Player 1 has the same yellow as its identity colour. That is an identity, not an accent.
+The yellow of player 1 is an identity colour and no accent.
 
 Contrast, calculated from the values above:
 
 | Pair | Ratio | Need |
 | --- | --- | --- |
-| Text on dominant / on secondary | 13.98 / 9.24 | 4.5 |
-| Warning emphasis on dominant | 9.11 | 4.5 |
-| Text and markers on explored / unexplored | 4.81 / 15.35 | 4.5 |
+| Text on `Panel` / on `Button` / on `EmptySlot` | 13.24 / 12.11 / 14.06 | 4.5 |
+| Warning emphasis on `Panel` / on `EmptySlot` | 10.46 / 11.11 | 4.5 |
+| Dark text on an accent button | 6.00 | 4.5 |
+| Accent edge on `Panel` / on `Button` | 5.74 / 5.25 | 3.0 |
+| Cream markers on explored / unexplored | 3.97 / 12.66 | 3.0 |
 | Explored against unexplored | 3.19 | 3.0 |
-| Player colours on dominant | 6.54 to 9.57 | 3.0 |
+| Player colours on `Panel` | 7.51 to 10.99 | 3.0 |
 | Sun rim on day / dawn sky | 4.67 / 3.65 | 3.0 |
 
-Player colours do not reach enough contrast on explored ground (yellow 3.29, others less). For that reason every token sits on a dark plate. Colour is never the only signal: players have a shape and a number, a ruin has its own picture, a night warning has "!" and words, a blocked action has a reason and no "E:".
+No text stands directly on the terrain; markers there are graphics and need 3.0. Player colours do not reach enough contrast on explored ground (yellow 3.29, others less). For that reason every token sits on a dark plate. Colour is never the only signal: players have a shape and a number, a ruin has its own picture, a night warning has "!" and words, a blocked action has a reason and no "E:".
 
 ## Copywriting Contract
 
@@ -245,34 +257,40 @@ Warriors at a wall or at the main refuge keep the delivered "Guarding {post}".
 | World hint | (636, 36, 290, 97) | HUD | delivered, new text |
 | LAN roster | (936, 4, 320, up to about 166) | HUD | delivered |
 | Camp and HUD notice | (24, 76, 580, 36) | z 52 | delivered |
-| Control-transfer notice | (424, 112, 432, 42) | z 53 | delivered |
-| Panels: inventory, camp | (24, 112, 1232, 528) | z 50 | delivered |
+| Control-transfer notice | (424, 141, 432, 42), 8 px below the hint; it follows a taller hint | z 53 | delivered (#40) |
+| Full screens: inventory, camp window | full view with a dark backdrop; top row with tabs and **Close** y 16–50, panels (24, 68, 1232, 576), bottom row y 652–702 | z 50 | delivered (#38) |
+| HUD while a full screen is open | health, stamina and load in the top row; clock (966, 662, 290, 24) in the bottom row | z 51 | delivered (#38) |
+| Construction site panel | (808, 112, 448, 528) | z 50 | delivered |
 | **Expanded map** | (24, 112, 1232, 528) | z 50 | new |
 | **Victory card** | (424, 160, 432, 192), LAN 216 high; spectator (512, 160, 416, same height) | z 56 | new |
 | **Rally prompt** | (320, 544, 640, 96); with a message (320, 520, 640, 120) | z 15 | new |
 | Action row | (24, 648, 1232, 48) | HUD | delivered |
 | **Minimap strip** | (24, 700, 1232, 16) | HUD | new |
-| In-run menu | full screen | z 57 | delivered (#36) |
+| In-run menu | full view | z 57 | delivered (#36) |
 | Damage tint | 14 px screen edges | z 58 | delivered |
-| **Defeat screen** | full screen, card (344, 204, 592, up to 312) | z 59 | new |
+| **Defeat screen** | full view, card (344, 204, 592, up to 312) | z 59 | new |
+
+While a full screen is open, the action row, the money, the load text, the load effects and the movement notice of the HUD are hidden, and the hint and the roster are transparent. The minimap strip is hidden too (U-49). The map and the construction site panel change nothing at the HUD.
 
 Calculated separation:
 
 | New element | Nearest neighbours | Result |
 | --- | --- | --- |
-| Minimap y 700–716 | Action row ends y 696, spectator card ends y 696, panels end y 640 | 4 px clear. The damage tint covers y 706–720 for 250 ms |
+| Minimap y 700–716 | Action row ends y 696, spectator card ends y 696, map and site panel end y 640 | 4 px clear. The damage tint covers y 706–720 for 250 ms. Under a full screen the strip is hidden, because its first 2 px would meet the bottom row |
 | Prompt y 544–640, x 320–960 | Ground line y 540, action row starts y 648 | 4 px below the characters' feet, 8 px above the row. Hidden while a panel is open |
 | Prompt with a message, y 520–640 | Characters stand at y 460–540, victory card ends y 376 | Covers the feet by 20 px for 2 s or 6 s. Clear of the card and the row |
-| Victory card y 160–376, x 424–856 | Hint ends y 133, transfer notice ends y 154, panel header ends y 160, roster starts x 936, name labels start y 388 | Clear of these, and of the tabs, **Close camp**, **Close site** and **Close inventory**. Exceptions: raised name labels and bag windows, below |
+| Victory card y 160–376, x 424–856 | Hint ends y 133, tabs and **Close** of a full screen end y 50, header of the map and of the site panel ends y 160, roster starts x 936, name labels start y 388 | Clear of these, so of the tabs, **Close camp**, **Close site**, **Close inventory** and **Close map**. Exceptions: the transfer notice, raised name labels and bag windows, below |
 | Victory card for a spectator, x 512–928, y 160–376 | Spectator card ends about x 489 and starts about y 342; roster starts x 936 | About 23 px and 8 px clear at the sides, for any height |
-| Map | Same frame as the camp window; only one of them is open | No overlap with HUD, roster below y 112 excepted |
+| Map | Same height as the site panel; only one panel is open at a time | No overlap with HUD, roster below y 112 excepted |
+| Notice slot y 76–112, x 24–604 | Panels of a full screen start y 68 | It lies over their top and their headings for its short time. Delivered |
 
-The roster is the one delivered risk. Its labels take the 24 px theme font. With four players its last row may reach about y 170 and lie under a panel's header row. This exists today; the map inherits it.
+The roster is the one delivered risk. With four players its last row may reach about y 170 and lie under the header row of the site panel. This exists today; the map inherits it. Under a full screen the roster is transparent.
 
-Two things can lie under the victory card:
+Three things can meet the victory card:
 
+- **The transfer notice** shows for 2 s after a respawn, y 141–183. Meanwhile the card starts 8 px below it and then goes back to its place.
 - **Name labels.** Players less than 6 u apart get their labels raised by 28 px each. The first raised label (y 360) can reach 16 px into the LAN card, higher ones more. The players themselves stay free, and the maps show them.
-- **Bag windows** of the inventory. The player can place them there, and then their title row or close button may be covered. Escape still closes the last opened window, and closing the card frees the place. A guest cannot close the card, so a guest uses Escape.
+- **Bag windows** of the inventory. The player can place them anywhere in the panel area, y 68–644, and then their title row or close button may be covered. Escape still closes the last opened window, and closing the card frees the place. A guest cannot close the card, so a guest uses Escape.
 
 Godot sends the mouse to the control that comes last in the tree, whatever its z is. The victory card and the defeat screen must therefore be later children than every panel. The in-run menu moves itself to the front in every frame while it is open, so it stays above the card.
 
@@ -312,15 +330,15 @@ An explored place stays explored when players leave or switch survivors. Watchin
 - Markers have their original size. Wall 4×12, tower 6 wide and 8 high. A tower stands 4 u behind its wall, which is 7.6 px, so 2.6 px stay free between them. The outer wall stands on the border line and is drawn over it.
 - A player token is 24×16: a 12 px shape, then a 16 px bold digit, on a dark plate. The own token has a 1 px cream outline and is drawn last.
 - Tokens closer than 24 px move apart in slot order, centred on their mean position and kept inside the strip. A 2 px cream tick stays at each true position. Four tokens together are 96 px wide and may cover the camp; the expanded map shows them apart.
-- The strip shows in play, for spectators and under every panel. The defeat screen hides it. Before the first state it shows only unexplored ground.
+- The strip belongs to the HUD. It shows in play, for spectators, and with the site panel, the expanded map and the victory card. It is hidden while the inventory or the camp window is open, and on the defeat screen (U-49). Before the first state it shows only unexplored ground.
 
 ### Expanded map (UA-3, UA-4, UA-5)
 
-Frame: a `Surface` at (24, 112, 1232, 528). Positions below are inside this frame. The map x is `616 + 1.9 × u`.
+Frame: a `Surface` at (24, 112, 1232, 528), with the HUD and the strip around it. It is no full screen (U-49). Positions below are inside this frame. The map x is `616 + 1.9 × u`.
 
 | Part | y | Content |
 | --- | --- | --- |
-| Header | 4–46 | "Camp map" at x 16; **Close map** ends 8 px from the right edge, about 128 px wide |
+| Header | 4–46 | "Camp map" at x 16; **Close map** ends 8 px from the right edge, about 100 px wide |
 | Portal names | 56–80 | Name of each known portal, centred on it, in a 152 px column |
 | Terrain band | 88–216 | Same layers, markers higher but not much wider: portal 30×24, camp 26×22, wall 4×24, tower 8×16. The horizontal scale is the same as on the strip, so wall and tower are still 7.6 px apart and keep 1.6 px free |
 | Player lanes | 224–352 | One 32 px lane per player with a living survivor, in slot order: token at the true x, then "P2 · Name", and a 2 px line up to the band. No spreading is needed |
@@ -355,7 +373,8 @@ Focus: **Close map** gets focus on opening and is the only stop, so Tab stays on
 - The plate, the "!" place and the 24 px text offset stay as delivered. The longest text, "Day 1000 · Night is close · Stage 10", is 257 px and the text field is 262 px.
 - Daylight and night use cream text without "!". In the last 30 s of daylight the plate shows "!" and `campaign.clock.night-close` in `#FFB39E`. No number, bar or blinking.
 - The stage is the number of the campaign data: 0 to 4 today, higher when the data has more stages.
-- A longer text wraps. The plate grows by 24 px per line, and the hint moves down by the same amount.
+- A longer text wraps. The plate grows by 24 px per line, and the hint moves down by the same amount. The transfer notice follows the hint.
+- Under a full screen the clock stands in the bottom row, one line at y 662. A plate with more lines moves up only as far as it must to end 2 px above the screen edge: two lines start at y 662, three at y 646, below the panels (recommendation of plan 08-27; section 17.6 names no rule).
 - Spectators see the clock. The defeat screen shows its own day.
 - The hint keeps its four lines. The new controls line plus the longest delivered second line measures four lines in every role.
 - When a rally is the E target, the hint names no site. The prompt says what E does.
@@ -399,20 +418,22 @@ Only the winner shows a prompt or hint. A tower stands 1 u from the rally, so on
 - "Stationed" counts the warriors allocated to this side. "Ready" counts those who could join now, including unarmed ones.
 - The planned squad shows the warriors who would go now, at most the squad size. With nobody ready it reads "0 melee · 0 archers". The unarmed part appears only when it is above zero.
 - Longer text wraps. The panel then grows upward; its lower edge stays at y 640.
-- The prompt is shown while the rally is the E target and gameplay owns input. It stays with only the victory card open. It is hidden under every panel, the map, the in-run menu and the defeat screen, and for spectators.
+- The prompt is shown while the rally is the E target and gameplay owns input. It stays with only the victory card open. It is hidden while any panel, the map, the in-run menu or the defeat screen is open, and for spectators.
 
 **Action line.** It shows the current offer, the price, and the reason when the offer cannot be used.
 
 | State | Text | Look | E |
 | --- | --- | --- | --- |
-| Send ready | `campaign.rally.send` | Secondary fill, accent edge | Sends once |
+| Send ready | `campaign.rally.send` | `Button` fill, `Accent` edge | Sends once |
 | No known target: all destroyed, or the next one unexplored | `campaign.rally.send-blocked`, then `campaign.rally.blocked.target` | Disabled fill, offer in cream, reason in warning colour | Nothing is sent |
 | Too few ready | `campaign.rally.send-blocked`, then `.blocked.ready` or `.blocked.none` | Same | Nothing is sent |
 | Too little carried money | `campaign.rally.send-blocked`, then `camp.money.need` | Same | Nothing is sent |
-| Squad out | `campaign.rally.recall` | Secondary fill, accent edge | Recalls once, free |
+| Squad out | `campaign.rally.recall` | `Button` fill, `Accent` edge | Recalls once, free |
 | Squad returning | `campaign.rally.returning` | Disabled fill, cream text | Nothing is sent |
 | Request in flight | `campaign.rally.sending` / `.recalling` | Disabled fill, cream text | Nothing is sent |
 | First second after the offer changed between Send and Recall | `campaign.rally.send-blocked` or `.recall-wait`, without a reason | Disabled fill, cream text | Nothing is sent |
+
+"Disabled fill" is `EmptySlot`.
 
 - The offer stands at the left. The reason follows after 16 px on the same line. The longest usual pair, "Send squad · 25 money" and "No warriors are ready. A squad needs 8.", needs 473 of 592 px.
 - A longer reason wraps in the space beside the offer. If less than 200 px is left there, it goes below the offer.
@@ -439,7 +460,7 @@ Other rules:
 - One reason shows at a time, in this order: target, ready count, money. A squad that is out or returning shows its own state instead.
 - The reason for a missing target never tells whether an unknown portal exists.
 - The stash is not mentioned. Only the money the player carries counts.
-- "Returning" stays until every living member can be allocated again, even when other warriors are ready. If nobody is left, the line goes straight to the normal state.
+- "Returning" stays until every living member can be allocated again, even when other warriors are ready. If nobody is left, the line goes straight to the normal state. It does so too when a recall comes while all members are still inside the border: the order ends at once and the money stays spent.
 - **Access lost.** Walking away removes the prompt without a message. If a request was in flight and is rejected, the message appears in the notice slot (24, 76, 580, 36) for 2 s. The slot may grow to two lines, y 76–136, and to three with the expanded catalog. An accepted request needs no notice; the prompt shows it on return.
 - If the border moves, the prompt follows the new position and closes when it is out of reach.
 - If two players press at once, one order is accepted. The other player reads "Squad not sent: A squad is already out on this side. No money was spent." above the Recall offer.
@@ -485,15 +506,15 @@ A `Surface` at (424, 160, 432, 192), with 16 px padding and 400 px of text width
 - **Click-through.** The card takes every click on its surface. A button acts only when press and release are both on it. A press that starts on the card never attacks or draws a bow. A press that starts outside belongs to the world until its release.
 - **Dragging from a panel.** A release over the card cancels the drag, and the item stays where it was. While the pointer is over the card, no cell or slot is marked as a target. A bag window that is being moved stays at its last place. This needs an explicit check, because the inventory reads the release before the card does and would drop into the covered cell.
 - While the pointer is over the card, the aim cross is hidden and the normal pointer shows, also with a bow.
-- **Above a panel.** The open panel stays open and keeps its input and focus. The card covers part of its content but not its tabs or the panel's own Close button. A bag window can lie under it (see the bands above). On the map it covers the centre, so a guest may see the camp only on the strip until the host continues.
+- **Above a panel.** The open panel stays open and keeps its input and focus. The card covers part of its content but not its tabs or the panel's own Close button, also over a full screen, where the card lies on the middle of the panels. A bag window can lie under it (see the bands above). On the map it covers the centre, so a guest may see the camp only on the strip, which stays visible with the map, until the host continues.
 - **Escape.** With a panel or the map open, Escape belongs to that panel. With only the card open, Escape opens the in-run menu. The card stays under it and is there again when the menu closes. Escape never closes the card and never leaves the run by itself.
 - **Main menu.** Solo ends the run. Host ends the session. Guest leaves alone. The button opens the leave question of the in-run menu. "Keep playing" and Escape there go back to the card, not to the first page of the menu.
 - With longer text the card grows downward and may widen to 560 px, centred on x 640. For a spectator it keeps its left edge at x 512, widens to the right, and starts 8 px below the roster when it gets under it. Buttons that no longer fit side by side stack.
-- If the hint is taller than normal, the card starts 8 px below it.
+- If the hint is taller than normal, the card starts 8 px below it. While the transfer notice shows, the card starts 8 px below the notice.
 
 ### Defeat screen (UA-14, UA-15)
 
-A dark cover over the whole view (`#18252B` at 88 %) and a centred `Surface`, 592 px wide with 24 px padding.
+A dark cover over the whole view (`StyleDecor.AddBackdrop`, the same as under a full screen) and a centred `Surface`, 592 px wide with 24 px padding. It also covers an open full screen.
 
 Order from the top: title (40), gap 8, day (24), one line per cause (24 each), gap 8, earlier victory if there was one (24), next step (24), LAN note (24), gap 16, buttons (48). The tallest normal case is 312 px, y 204–516.
 
@@ -513,6 +534,7 @@ Order from the top: title (40), gap 8, day (24), one line per cause (24 each), g
 - The inner width is 592 − 2 × 24 = 544 px. Two buttons are 264×48 each with 16 px between them. One button is 544 px wide.
 - **New run** leaves the finished run and starts a new one in the same mode. A new host session needs the guests to join again.
 - If the host leaves first, the guest's menu shows `campaign.defeat.host-left` in its message line.
+- A player who tries to join a run that is lost reads "The camp has fallen. Only the host can start a new run." in the menu, and not that the session is full. It is a menu text in code, made of the words of `campaign.defeat.title` and `campaign.defeat.guest-note`.
 - Longer text wraps, buttons stack, and the card stays centred. The expanded catalog needs about 540 px of height.
 
 ### Order of input owners
@@ -530,7 +552,7 @@ Order from the top: title (40), gap 8, day (24), one line per cause (24 each), g
 
 | Element | Rule |
 | --- | --- |
-| Clock, minimap, sky | Shown and live |
+| Clock, minimap, sky | Shown and live. A spectator has no full screen, so nothing hides the strip |
 | Expanded map | M opens it; same content as for everyone |
 | Rally prompt, E actions | None. No spectator request is ever sent |
 | Victory card | Shown right of the spectator card; host may continue; Main menu follows the role |
@@ -585,7 +607,7 @@ There is no caption system in this phase. Every sound has something visible, so 
 | Defeat | Defeat screen |
 | Nightfall and dawn (delivered) | Clock text and sky |
 
-Never played: retaliation, assault, recall, portal open, portal spawn and portal loop. Zombie voices, the spit release and the bloater burst are sounds of #36. So is the impact sound for a blow that meets a wall, a building or a portal (U-35); its picture is the blow itself.
+Never played: retaliation, assault, recall, portal open, portal spawn and portal loop. Zombie voices, the spit release and the bloater burst are sounds of #36. The impact sound of a blow that meets a wall or a building comes from #40, and this phase adds the same for a portal (U-35, U-39); its picture is the blow itself.
 
 ## UI Considerations
 
@@ -605,7 +627,7 @@ Applicable state considerations resolved: 26 covered, 3 backstop, 0 unresolved. 
 | error | Offer changes just before a press | ✅ covered | The new offer cannot be used for 1 s, and the host refuses a command whose terms no longer fit. Send never becomes Recall |
 | error | Access lost during a request | ✅ covered | The prompt goes away and the rejection shows in the notice slot for 2 s |
 | error | Host leaves after a defeat | ✅ covered | The guest's menu names the day of the defeat and that the host ended the session |
-| populated | HUD, strip, prompt and card at 1280×720 | 🧪 backstop | Rendered run: no new element covers a delivered HUD element, a Close button or a tab |
+| populated | HUD, strip, prompt and card at 1280×720 | 🧪 backstop | Rendered run: no new element covers a delivered HUD element, a Close button or a tab, in play and over a full screen, and the strip is hidden there |
 | populated | Six known portals and all defenses on both maps | ✅ covered | No two fixed markers overlap: wall and tower keep 2.6 px on the strip and 1.6 px on the expanded map, and all others stand further apart. Portal names use 152 px columns and portals stand 171 px or more apart |
 | partial | Explored spans with gaps | ✅ covered | Each span is drawn on its own; the ground between stays unexplored |
 | partial | Assault while other warriors are ready | ✅ covered | The side shows Recall or Returning and does not offer a second squad |
@@ -642,14 +664,14 @@ Existing tests that pin a changed text change in the same plan as the text, to e
 
 No calculation can confirm these. Look at them in the window runs, solo and with a host and one guest:
 
-1. The 16 px strip: markers and digits readable, also during the damage tint.
-2. The real height of the roster with its 24 px font.
+1. The 16 px strip: markers and digits readable, also during the damage tint; hidden while the inventory or the camp window is open.
+2. The real height of the roster.
 3. The prompt on the ground below the characters, with loot and work cues near a rally, and its 120 px form over the feet.
 4. Night: zombies, arrows, spit and labels readable under the tint.
 5. The sun and moon near the edges, where hills and forest hide them, and the look of the sun rim.
 6. Parallax layers without a gap at both map ends.
 7. Real widths of bold and Display text. Widths here were summed from the regular font without kerning.
-8. The victory card above the inventory, camp window, site panel and map, with a bag window under it, with raised name labels, and beside the spectator card.
+8. The victory card above the inventory, camp window, site panel and map, with a bag window under it, with raised name labels, beside the spectator card, and below the transfer notice.
 9. The change between aim cross and pointer over the card, no attack from a click on it, and no move from a drag released on it.
 10. Damage looks of a portal, and the full destruction clip.
 11. The longest normal texts: a blocked Send with each reason, each rejection in the prompt and in the notice slot, and the clock in the last 30 s of daylight.
@@ -687,7 +709,7 @@ No point of this contract conflicts with 08-SPEC.md.
 - [x] Dimension 6 Registry Safety: PASS
 - [x] Dimension 7 Inventory Provenance: PASS
 
-**Approval:** approved on 2026-12-22 by the UI checker in its second round, at `c2c08a40`. Its three remarks are applied here.
+**Approval:** approved on 2026-12-22 by the UI checker in its second round, at `c2c08a40`. Its three remarks are applied here. On 2026-12-23 the look, the screen bands and the places over full screens were changed after U-49 and #40; no UI checker has read these changes yet.
 
 ## Assumptions
 
@@ -695,9 +717,9 @@ Made on 2026-12-22 in an unattended run. The creator has not answered them.
 
 | ID | Choice | Reason |
 | --- | --- | --- |
-| UA-1 | Minimap strip at (24, 700, 1232, 16), below the action row | The only free place that shows the whole axis and stays visible under panels |
+| UA-1 | Minimap strip at (24, 700, 1232, 16), below the action row; hidden under a full screen (U-49) | The only free place in play that shows the whole axis. The old second reason, that it stays visible under panels, holds only for the site panel and the map since #38 |
 | UA-2 | Player token = shape, colour and number, spread in 24 px steps with ticks | Names do not fit in 16 px, and four players often stand together |
-| UA-3 | Expanded map in the camp window frame, with the strip's scale | Things keep the same place on both maps; the gain is height for names and lanes |
+| UA-3 | Expanded map in the frame (24, 112, 1232, 528), with the strip's scale; no full screen (U-49) | Things keep the same place on both maps; the gain is height for names and lanes. The HUD and the strip stay visible |
 | UA-4 | M does nothing while another panel is open; spectators may open the map, which hides their card | One panel at a time is the delivered rule, and a spectator still helps the team |
 | UA-5 | Maps show no squads, camp survivors, or unfinished or destroyed defenses | The specification names camp, portals, defenses and teammates; more would crowd the strip |
 | UA-6 | The clock shows the stage number of the data (0 to 4 today) and "Night is close" with "!" for 30 s | Same number as in the balance tables, and the delivered warning without its countdown |
@@ -706,7 +728,7 @@ Made on 2026-12-22 in an unattended run. The creator has not answered them.
 | UA-9 | Prompt at (320, 544, 640, 96), 24 px higher with a message, without buttons | Close to the player, on empty ground, never under the mouse in a fight |
 | UA-10 | "Ready" includes unarmed warriors; one reason at a time in a fixed order, beside the price; "Portal 1 (left)" with numbers counting outward from the camp | Matches the fill-in rule; the player gets one next step; the numbers follow the order in which players meet the portals |
 | UA-11 | E: main building, then the nearest of rally and site, then the nearby target. A press sends only the shown command, and a changed offer waits 1 s | Extends the delivered order; the prompt always names what E does, and nobody recalls a paid squad by accident |
-| UA-12 | Victory card at (424, 160, 432, 192), mouse only; at x 512 for spectators; a drag released on it is cancelled | Leaves tabs, panel Close buttons, notices and the spectator card free; focus would block movement; no item drops into a hidden cell |
+| UA-12 | Victory card at (424, 160, 432, 192), mouse only; at x 512 for spectators; a drag released on it is cancelled | Leaves tabs, panel Close buttons and the spectator card free, and moves below the transfer notice; focus would block movement; no item drops into a hidden cell |
 | UA-13 | Main menu on the victory card uses the leave question of the in-run menu | One way out of a running game, and one wrong click ends nothing |
 | UA-14 | Full defeat screen with a 500 ms input guard and its own texts; `outcome.defeat` stays for Phase 9 | A fight ends with clicks in progress; the old text offers loading |
 | UA-15 | A guest whose host leaves after a defeat reads the result in the menu | Otherwise the guest never learns why the run ended |

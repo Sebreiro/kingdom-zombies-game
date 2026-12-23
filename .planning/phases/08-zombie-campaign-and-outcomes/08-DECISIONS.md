@@ -393,3 +393,19 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** keep the old look and rules of the contract; follow 17.6; make the expanded map a full screen too
 - **Chosen:** Follow 17.6. (1) Map, minimap strip, clock, squad panel, victory card and the defeat screen take the new look: theme of `FoundationInventoryArt`, colours of `StylePalette`. Player colours on the map stay. (2) The strip belongs to the HUD, so it is hidden while the inventory or the camp window is open, and it stays with the site panel. This changes the reason of UA-1, not the place of the strip. Night warning, damage flash, victory card and defeat screen still appear over a full screen. (3) The expanded map keeps its frame (24, 112, 1232, 528) and the HUD around it.
 - **Follow-up:** the open client plans and the UI contract are corrected after `08-MERGE-NOTES.md`, section 10
+
+## U-50: Open points of the corrected client plans
+- **Step:** plan (correction after #38 and #40)
+- **Kind:** scope
+- **Question or problem:** The correction of the 20 open plans left four choices. (a) 08-13 builds rigs only for figures near the camera, but the judge `builtAppearance` of the older window drivers waits until every figure has one, so each window case with a far gatherer or corpse would wait for ever. (b) The transfer notice (y 141 to 183) and the victory card (from y 160) overlap for 2 s. (c) A clock text of several lines needs a place in the HUD row under a full screen. (d) 08-30 has a fifth task: refused join of a lost run, end of the respawn queue, checks left open by 08-09.
+- **Options:** (a) skip figures 27 u or farther away, keep all rigs, or report figures in another way; (b) card below the notice, accept the overlap, or move the notice; (c) up to three lines between y 646 and 718, grow upward, or cut the text; (d) keep it in 08-30 or split it off
+- **Chosen:** (a) The judge skips figures at 27 u or farther and still asks for every nearer one, because far figures are outside the picture. (b) The card starts 8 px below the notice. (c) Up to three lines. (d) It stays in 08-30, in its own commits.
+- **Follow-up:** 08-42 looks at all four in the window
+
+## U-51: One self-test of the window drivers gets more time
+- **Step:** plan (08-40)
+- **Kind:** verification
+- **Question or problem:** `CampStash_MainBuildingReach_OpensCampOnStash` (from `dev`) switches its scene with a real timer of 300 ms inside a budget of 400 ms. It failed once on the hosted Windows machine and passed on the next commit.
+- **Options:** a larger budget for this one peer; leave it as it is
+- **Chosen:** A larger budget for this one peer, with every check kept. The budget there is only the longest wait for a scripted scene, not a property of the game.
+- **Follow-up:** 08-40 does it
