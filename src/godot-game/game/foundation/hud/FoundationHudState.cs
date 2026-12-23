@@ -55,6 +55,19 @@ internal sealed class FoundationHudState
         }
     }
 
+    /// <summary>
+    /// Gets the next limit the carried weight counts toward: the soft limit while the load is normal, otherwise the
+    /// severe one.
+    /// </summary>
+    internal decimal LoadLimit => Load is "Normal" ? Soft : Severe;
+
+    /// <summary>Gets the carried weight and its next limit, for example "11.4 / 20 kg".</summary>
+    internal string LoadText => WeightText + " / " + Number(value: LoadLimit) + " kg";
+
+    /// <summary>Gets how much of the next limit is used, from 0 to 1. An overloaded survivor always has 1.</summary>
+    internal decimal LoadFraction => Load is "Overloaded" ? 1
+            : LoadLimit > 0 ? Math.Clamp(value: Weight / LoadLimit, min: 0, max: 1) : 0;
+
     internal static FoundationHudState? Read(FoundationRunView view, string survivor, long generation)
     {
         JsonElement header = view.Header;
@@ -139,7 +152,7 @@ internal sealed class FoundationHudState
     /// input (<paramref name="capture"/> names the disable reason) it is not (07-CONTEXT D-38): Godot's Tab order runs
     /// through the whole scene tree and a disabled button keeps its focus mode, so Tab past the panel's last control
     /// would land on the button, whose focus the HUD releases, and keyboard focus would be lost (07-31 Run 5 F55).
-    /// Without a panel, including the Phase 6 own-inventory workspace, it keeps its delivered focus behaviour.
+    /// Without a panel it is one. In the own inventory the HUD hides the button, so it takes no focus there.
     /// </summary>
     internal static bool OpenFocusStop(bool browsing, string? capture)
     {

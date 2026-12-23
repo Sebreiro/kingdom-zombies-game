@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
@@ -71,6 +72,11 @@ internal sealed class CampMainTab
                         frame: Sites.MainEmpty), heading: false),
                 feedback: _layout.TextAt(content: content, name: "MainFeedback", at: In(column: orders,
                         frame: Sites.MainFeedback), heading: false));
+        foreach (Label quiet in _mainControls.Benefits.Append(element: _mainControls.Empty))
+        {
+            quiet.ThemeTypeVariation = "QuietLabel";
+        }
+
         UpdateMain();
     }
 
@@ -166,8 +172,9 @@ internal sealed class CampMainTab
 
     /// <summary>
     /// Writes the Orders column: one priced button per block from y 44 at a 112 px pitch (at most three), each with
-    /// its two-line note 4 px below, the empty-state body at the first block's position, and the feedback line.
-    /// Blocks beyond the view's count are retired.
+    /// its two-line note 4 px below (in the full text colour when it says why the button is off, else quiet), the
+    /// empty-state body at the first block's position, and the feedback line. Blocks beyond the view's count are
+    /// retired.
     /// </summary>
     private void ApplyMainOrders(MainControls controls, CampOrderView? view)
     {
@@ -196,6 +203,7 @@ internal sealed class CampMainTab
             row.Button.TooltipText = block.Note is null ? block.Text : block.Text + "\n" + block.Note;
             row.Button.Disabled = !block.Enabled;
             row.Note.Text = block.Note ?? "";
+            row.Note.ThemeTypeVariation = block.Enabled ? "QuietLabel" : "";
             _ = shown.Add(item: kind);
         }
 
@@ -210,14 +218,14 @@ internal sealed class CampMainTab
         controls.Feedback.Text = view?.Feedback ?? "";
     }
 
-    /// <summary>Builds a bar: a #35433F track and its fill child anchored to a fraction of its width.</summary>
+    /// <summary>Builds a bar: a dark track and its fill child anchored to a fraction of its width.</summary>
     private ColorRect MainBar(Control content, string name, Rect at)
     {
         _gateway.RequireThread();
         var track = new ColorRect
         {
             Name = name,
-            Color = new Color(r: 0.208f, g: 0.263f, b: 0.247f),
+            Color = StylePalette.EmptySlot,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         content.AddChild(node: track);
@@ -228,13 +236,12 @@ internal sealed class CampMainTab
         return track;
     }
 
-    /// <summary>Fills a bar from the committed fraction, clamped: #C86C64 for health, else #F4F2E8 (UA-13).</summary>
+    /// <summary>Fills a bar from the committed fraction, clamped: the health colour or the accent (UA-13).</summary>
     private void FillBar(ColorRect bar, double fraction, bool repair)
     {
         _gateway.RequireThread();
         ColorRect fill = bar.GetNode<ColorRect>(path: "Fill");
-        fill.Color = repair ? new Color(r: 0.784f, g: 0.424f, b: 0.392f) : new Color(r: 0.957f, g: 0.949f,
-                b: 0.910f);
+        fill.Color = repair ? StylePalette.Health : StylePalette.Accent;
         fill.AnchorRight = (float)Math.Clamp(value: fraction, min: 0, max: 1);
         fill.OffsetRight = 0;
     }

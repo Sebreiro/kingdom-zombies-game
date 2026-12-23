@@ -140,7 +140,7 @@ internal sealed class FoundationCampCues : IDisposable
     }
 
     /// <summary>
-    /// Gets a cue's controls, created when missing: an opaque #18252B backplate, the 16 px label and, for a work bar,
+    /// Gets a cue's controls, created when missing: an opaque dark backplate, the 16 px label and, for a work bar,
     /// the 80 × 8 track and fill; for a marker, the 16 px glyph.
     /// </summary>
     private Entry Controls(Control layer, Cue cue)
@@ -177,7 +177,7 @@ internal sealed class FoundationCampCues : IDisposable
         entry.Panel.Position = new Vector2(x: cue.Frame.X, y: cue.Frame.Y);
         entry.Panel.Size = new Vector2(x: cue.Frame.Width, y: cue.Frame.Height);
         entry.Label.Text = cue.Label;
-        entry.Label.Modulate = cue.Emphasis ? Color.FromHtml(rgba: CampCueStyle.Emphasis) : Colors.White;
+        entry.Label.Modulate = Color.FromHtml(rgba: cue.Emphasis ? CampCueStyle.Emphasis : CampCueStyle.Cream);
         if (entry.Glyph is { } glyph)
         {
             glyph.Text = cue.Glyph ?? "";

@@ -1,22 +1,17 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
-using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
 
 namespace KingdomZombies.Foundation.Camp;
 
 /// <summary>
-/// The camp window's fixed layout rules, which read no window state: the four tabs and their copy ids, the header row
-/// and tab strip placement, and the frames below the header row. The Godot presenter draws what these rules place.
+/// The camp window's fixed header rules, which read no window state: the four tabs and their copy ids, and the places
+/// of the tabs and Close camp in the top row. The Godot presenter draws what these rules place. The frames of the row,
+/// the panel and its content come from <see cref="Inventory.InventoryScreenFrames"/>.
 /// </summary>
 internal static class CampWindowChrome
 {
-    internal const int HeaderTop = 4;
-    internal const int HeaderSlot = 40;
-    internal const int HeaderRow = 48;
     internal const int Gap = 8;
-    internal const int CarriedLeft = 336;
-    internal const int Clearance = 16;
 
     /// <summary>Gets the four tabs in their fixed order (D-01).</summary>
     internal static ImmutableArray<CampWindowTab> Tabs { get; } = [CampWindowTab.Stash, CampWindowTab.People,
@@ -34,52 +29,58 @@ internal static class CampWindowChrome
         };
     }
 
-    /// <summary>Gets the camp Stash tab's bag window and item menu frame, from the header row to y 640.</summary>
-    internal static Rect StashLimit(Rect bounds)
-    {
-        return new Rect(x: bounds.X, y: bounds.Y + HeaderRow, width: bounds.Width, height: bounds.Height - HeaderRow);
-    }
-
-    /// <summary>Gets the window-local content frame of the People, Food sales and Main building tabs.</summary>
-    internal static Rect ContentFrame(Rect bounds)
-    {
-        return new Rect(x: 0, y: HeaderRow, width: bounds.Width, height: bounds.Height - HeaderRow);
-    }
-
     /// <summary>
-    /// Places Close camp right-aligned with an 8 px margin and the four measured tabs right-aligned 8 px before it,
-    /// with 8 px gaps (UA-2). The widths are the measured real sizes; nothing is hard-coded.
+    /// Places the four measured tabs from the left limit of the row, with 8 px gaps, and Close camp so that it ends at
+    /// the right limit. The widths are the measured real sizes; nothing is hard-coded. No tab passes
+    /// <paramref name="tabRight"/>, where the meters of the HUD begin: tabs that are too wide together are cut.
     /// </summary>
-    internal static CampWindowHeader Layout(float frameWidth, float closeWidth, ImmutableArray<float> tabWidths)
+    internal static CampWindowHeader Layout(float left, float tabRight, float right, float closeWidth,
+            ImmutableArray<float> tabWidths)
     {
-        if (!Valid(value: frameWidth) || !Valid(value: closeWidth) || tabWidths.IsDefault
-                || tabWidths.Length != Tabs.Length || !tabWidths.All(predicate: Valid))
+        if (!Valid(value: left) || !Valid(value: tabRight) || !Valid(value: right) || !Valid(value: closeWidth)
+                || tabWidths.IsDefault || tabWidths.Length != Tabs.Length || !tabWidths.All(predicate: Valid))
         {
             throw new ArgumentOutOfRangeException(paramName: nameof(tabWidths),
                     message: "CAMP_HEADER_WIDTH: four finite, non-negative widths are required.");
         }
 
-        float closeLeft = frameWidth - Gap - closeWidth;
-        float stripLeft = closeLeft - Gap - tabWidths.Sum() - (Tabs.Length - 1) * Gap;
-        ImmutableArray<float>.Builder lefts = ImmutableArray.CreateBuilder<float>(initialCapacity: tabWidths.Length);
-        float left = stripLeft;
-        foreach (float width in tabWidths)
+        ImmutableArray<float> shared = Share(available: tabRight - left - ((tabWidths.Length - 1) * Gap),
+                widths: tabWidths);
+        ImmutableArray<float>.Builder lefts = ImmutableArray.CreateBuilder<float>(initialCapacity: shared.Length);
+        float next = left;
+        foreach (float width in shared)
         {
-            lefts.Add(item: left);
-            left += width + Gap;
+            lefts.Add(item: next);
+            next += width + Gap;
         }
 
-        return new CampWindowHeader(closeLeft: closeLeft, stripLeft: stripLeft, tabLefts: lefts.MoveToImmutable());
-    }
-
-    /// <summary>Gets the right limit of the Carried storage heading: 16 px before the tab strip.</summary>
-    internal static float CarriedLimit(float stripLeft)
-    {
-        return stripLeft - Clearance;
+        return new CampWindowHeader(closeLeft: right - closeWidth, tabLefts: lefts.MoveToImmutable(),
+                tabWidths: shared);
     }
 
     internal static bool Valid(float value)
     {
         return float.IsFinite(f: value) && value >= 0;
+    }
+
+    /// <summary>
+    /// Shares the space between the tabs. A tab that needs no more than its equal part keeps its width, and the wider
+    /// ones share what is left in whole pixels. When all tabs fit, each keeps its width.
+    /// </summary>
+    private static ImmutableArray<float> Share(float available, ImmutableArray<float> widths)
+    {
+        float[] shared = [.. widths];
+        float rest = Math.Max(val1: available, val2: 0);
+        int open = shared.Length;
+        foreach (int index in Enumerable.Range(start: 0, count: shared.Length)
+                .OrderBy(keySelector: index => widths[index]))
+        {
+            float part = rest / open;
+            shared[index] = widths[index] <= part ? widths[index] : MathF.Floor(x: part);
+            rest -= shared[index];
+            open--;
+        }
+
+        return [.. shared];
     }
 }

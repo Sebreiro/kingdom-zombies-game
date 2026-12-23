@@ -1,0 +1,277 @@
+using System;
+using Godot;
+using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Style;
+using KingdomZombies.Proofs;
+using HudState = KingdomZombies.Foundation.Hud.FoundationHudState;
+
+namespace KingdomZombies.Foundation.Hud;
+
+/// <summary>
+/// The layout of the run HUD while the inventory or the camp window covers the screen: health, stamina, load and the
+/// clock lie above the dark backdrop, everything else is hidden. It moves the controls of the other panes and puts them
+/// back when the screen closes. The construction site panel does not cover the screen.
+/// </summary>
+internal sealed class HudPaneCover
+{
+    /// <summary>The layer of the ordinary HUD.</summary>
+    internal const int HudLayer = 15;
+
+    internal HudPaneCover(HudRunScene owner, MainThreadGateway gateway, Control root)
+    {
+        _owner = owner;
+        _gateway = gateway;
+        _root = root;
+    }
+
+    /// <summary>Gets whether a full-screen layer is open. The value of a meter then leaves out its name.</summary>
+    internal bool Covered => _frames is not null;
+
+    /// <summary>
+    /// Adds the parts that only this layout shows and notes where the shared ones lie. Call it once the other panes are
+    /// built.
+    /// </summary>
+    internal void BuildCover(Control panel, Theme theme)
+    {
+        _gateway.RequireThread();
+        _painter = new StylePainter(gateway: _gateway, theme: theme);
+        _health = AddMeter(box: panel.GetNode<Control>(path: "Health"), fill: StylePalette.Health);
+        _stamina = AddMeter(box: panel.GetNode<Control>(path: "Stamina"), fill: StylePalette.Stamina);
+        var load = new Control { Name = "Load", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+        panel.AddChild(node: load);
+        _ = _owner.Text(parent: load, name: "Value", at: default);
+        _load = AddMeter(box: load, fill: StylePalette.Load);
+        _clock = panel.GetNode<Control>(path: "ClockBackplate");
+        _clockHome = Frame(control: _clock);
+        if (_owner.RunTint is { } tint)
+        {
+            _pulse = tint.GetNode<Control>(path: "HealthPulse");
+            _pulseHome = Frame(control: _pulse);
+        }
+    }
+
+    /// <summary>
+    /// Looks whether a full-screen layer is open and changes the layout when the answer or the window size changed.
+    /// </summary>
+    internal void Follow()
+    {
+        _gateway.RequireThread();
+        InventoryScreenFrames? frames = null;
+        if (Shows(layer: "InventoryWorkspace") || Shows(layer: "CampWindow"))
+        {
+            Vector2 size = _root.GetViewportRect().Size;
+            frames = new InventoryScreenFrames(width: (int)size.X, height: (int)size.Y, external: false);
+        }
+
+        if (frames != _frames)
+        {
+            _frames = frames;
+            Arrange();
+        }
+    }
+
+    /// <summary>Puts every control back to its place in the ordinary HUD.</summary>
+    internal void Restore()
+    {
+        _gateway.RequireThread();
+        if (_frames is not null)
+        {
+            _frames = null;
+            Arrange();
+        }
+    }
+
+    /// <summary>
+    /// Fills the bars and the load meter, and gives each name and value the width of its text. Call it after the vitals
+    /// pane wrote the values. It does nothing while the screen is not covered.
+    /// </summary>
+    internal void UpdateCover(HudState state)
+    {
+        _gateway.RequireThread();
+        if (_frames is null || _load is null)
+        {
+            return;
+        }
+
+        _owner.SetText(label: _load.Title, value: "Load · " + state.Load);
+        _owner.SetText(label: _load.Value, value: state.LoadText);
+        _load.Fill = state.Load is "Overloaded" ? StylePalette.Health : StylePalette.Load;
+        Fit(meter: _health, fraction: Share(value: state.Health, maximum: state.MaximumHealth));
+        Fit(meter: _stamina, fraction: Share(value: state.Stamina, maximum: state.MaximumStamina));
+        Fit(meter: _load, fraction: (float)state.LoadFraction);
+    }
+
+    /// <summary>The layer above the full-screen layers (50) and below their notices (52).</summary>
+    private const int CoverLayer = 51;
+    private const float TextHeight = 22;
+    /// <summary>The top of a bar inside its meter, and its height.</summary>
+    private const float BarTop = 26;
+    private const float BarHeight = 6;
+    /// <summary>How far the damage flash passes the health meter on each side.</summary>
+    private const float PulseMargin = 2;
+
+    /// <summary>The parts of the HUD that a full-screen layer replaces or that say nothing while one is open.</summary>
+    private static readonly string[] _covered = ["RestState", "CarriedMoney", "CarriedLoad", "LoadModifiers",
+        "MovementNotice"];
+
+    private readonly HudRunScene _owner;
+    private readonly MainThreadGateway _gateway;
+    private readonly Control _root;
+    /// <summary>The places of the current full-screen layer, or null while none is open.</summary>
+    private InventoryScreenFrames? _frames;
+    private StylePainter? _painter;
+    private CoverMeter? _health;
+    private CoverMeter? _stamina;
+    private CoverMeter? _load;
+    private Control? _clock;
+    private Rect2 _clockHome;
+    private Control? _pulse;
+    private Rect2 _pulseHome;
+
+    private bool Shows(string layer)
+    {
+        _gateway.RequireThread();
+        return _root.GetNodeOrNull<Control>(path: layer) is { Visible: true } open && !open.IsQueuedForDeletion();
+    }
+
+    /// <summary>
+    /// Lays out the HUD for <see cref="_frames"/>. Every property set here has a value for both layouts. Other code
+    /// owns the visibility and the text of the root's hint and roster, so those two only become transparent.
+    /// </summary>
+    private void Arrange()
+    {
+        _gateway.RequireThread();
+        if (_owner.RunPanel is not { } panel || _load is null || _clock is null)
+        {
+            return;
+        }
+
+        panel.ZIndex = Covered ? CoverLayer : HudLayer;
+        Arrange(meter: _health, frame: _frames?.Health);
+        Arrange(meter: _stamina, frame: _frames?.Stamina);
+        Arrange(meter: _load, frame: _frames?.Load);
+        _load.Box.Visible = Covered;
+        _owner.Place(control: _clock, at: _frames is { } open ? Area(frame: open.Clock) : _clockHome);
+        if (_pulse is not null)
+        {
+            _owner.Place(control: _pulse, at: _frames is { } frames
+                    ? Area(frame: frames.Health).Grow(by: PulseMargin) : _pulseHome);
+        }
+
+        foreach (string name in _covered)
+        {
+            panel.GetNode<Control>(path: name).Visible = !Covered;
+        }
+
+        _owner.PaneActions.ShowRow(shown: !Covered);
+        foreach (string name in (string[])["Hint", "Roster"])
+        {
+            _root.GetNode<Control>(path: name).Modulate = Covered ? Colors.Transparent : Colors.White;
+        }
+    }
+
+    /// <summary>
+    /// Moves a meter to its place in the top row, or back home without one. In the top row only the old box behind it
+    /// becomes transparent, not the texts in it.
+    /// </summary>
+    private void Arrange(CoverMeter? meter, InventoryModelRect? frame)
+    {
+        _gateway.RequireThread();
+        if (meter is null)
+        {
+            return;
+        }
+
+        bool covered = frame is not null;
+        _owner.Place(control: meter.Box, at: frame is { } at ? Area(frame: at) : meter.Home);
+        meter.Box.SelfModulate = covered ? Colors.Transparent : Colors.White;
+        meter.Title.Visible = covered;
+        meter.Bar.Visible = covered;
+        _owner.Place(control: meter.Bar, at: new Rect2(x: 0, y: BarTop, width: meter.Box.Size.X, height: BarHeight));
+        if (meter.Box.GetNodeOrNull<Control>(path: "Fill") is { } fill)
+        {
+            fill.Visible = !covered;
+        }
+
+        if (!covered)
+        {
+            _owner.Place(control: meter.Value, at: meter.ValueHome);
+        }
+    }
+
+    /// <summary>Adds the name and the thin bar to a box that already holds the value.</summary>
+    private CoverMeter AddMeter(Control box, Color fill)
+    {
+        _gateway.RequireThread();
+        Label title = _owner.Text(parent: box, name: "Title", at: default);
+        title.ThemeTypeVariation = "QuietLabel";
+        title.Text = box.Name;
+        title.Visible = false;
+        var bar = new Control { Name = "Bar", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+        box.AddChild(node: bar);
+        Label value = box.GetNode<Label>(path: "Value");
+        var meter = new CoverMeter
+        {
+            Box = box,
+            Title = title,
+            Value = value,
+            Bar = bar,
+            Home = Frame(control: box),
+            ValueHome = Frame(control: value),
+            Fill = fill,
+        };
+        bar.Draw += () => _painter?.Meter(target: bar, rect: new Rect2(position: Vector2.Zero, size: bar.Size),
+                fraction: meter.Fraction, fill: meter.Fill);
+        return meter;
+    }
+
+    /// <summary>
+    /// Sets the bar and puts the name at the left and the value at the right end, each only as wide as its text.
+    /// </summary>
+    private void Fit(CoverMeter? meter, float fraction)
+    {
+        _gateway.RequireThread();
+        if (meter is null)
+        {
+            return;
+        }
+
+        _owner.Place(control: meter.Title, at: new Rect2(x: 0, y: 0,
+                width: meter.Title.GetCombinedMinimumSize().X, height: TextHeight));
+        float width = meter.Value.GetCombinedMinimumSize().X;
+        _owner.Place(control: meter.Value, at: new Rect2(x: meter.Box.Size.X - width, y: 0, width: width,
+                height: TextHeight));
+        meter.Fraction = fraction;
+        meter.Bar.QueueRedraw();
+    }
+
+    private Rect2 Frame(Control control)
+    {
+        _gateway.RequireThread();
+        return new Rect2(position: control.Position, size: control.Size);
+    }
+
+    private Rect2 Area(InventoryModelRect frame)
+    {
+        _gateway.RequireThread();
+        return new Rect2(x: frame.X, y: frame.Y, width: frame.Width, height: frame.Height);
+    }
+
+    private static float Share(decimal value, decimal maximum)
+    {
+        return maximum > 0 ? (float)Math.Clamp(value: value / maximum, min: 0, max: 1) : 0;
+    }
+
+    /// <summary>One meter of the covered HUD and the places its box and its value have in the ordinary HUD.</summary>
+    private sealed class CoverMeter
+    {
+        internal required Control Box { get; init; }
+        internal required Label Title { get; init; }
+        internal required Label Value { get; init; }
+        internal required Control Bar { get; init; }
+        internal Rect2 Home { get; init; }
+        internal Rect2 ValueHome { get; init; }
+        internal Color Fill { get; set; }
+        internal float Fraction { get; set; }
+    }
+}

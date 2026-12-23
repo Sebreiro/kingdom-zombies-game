@@ -5,6 +5,7 @@ using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
@@ -12,8 +13,8 @@ using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
 namespace KingdomZombies.Foundation.Camp.Tabs;
 
 /// <summary>
-/// Presents the camp window's tab layer: the transparent full-viewport capture layer of the People, Food sales and
-/// Main building tabs with its header row and content frame, and the three tabs it draws and updates. The window
+/// Presents the camp window's tab layer: the full-screen capture layer of the People, Food sales and Main building
+/// tabs with its backdrop, header row, steel panel and content, and the three tabs it draws and updates. The window
 /// keeps the header builder, the single submit and every closing rule, and this class builds, projects, updates and
 /// removes the layer.
 /// </summary>
@@ -54,6 +55,9 @@ internal sealed class CampTabLayer : IDisposable
     /// <summary>Gets whether a non-Stash tab has built the capture layer, which the window rebuilds if not.</summary>
     internal bool HasLayer => _layer is not null;
 
+    /// <summary>Gets whether the layer stands for another window size, so the window has to build it again.</summary>
+    internal bool Resized => _frames is not null && _frames != Measure();
+
     /// <summary>Gets or sets the active tab button of the last header, which Escape refocuses.</summary>
     internal Button? ActiveTabButton { get; set; }
 
@@ -92,6 +96,8 @@ internal sealed class CampTabLayer : IDisposable
         _layout.Retire(node: _layer);
         _layer = null;
         _panels = null;
+        _decor = null;
+        _frames = null;
         ActiveTabButton = null;
         _foodTab.ForgetControls();
         _peopleTab.ForgetControls();
@@ -130,10 +136,19 @@ internal sealed class CampTabLayer : IDisposable
     private readonly CampMainTab _mainTab;
     private Control? _layer;
     private Control? _panels;
+    private StyleDecor? _decor;
+    private InventoryScreenFrames? _frames;
+
+    private InventoryScreenFrames Measure()
+    {
+        _gateway.RequireThread();
+        Vector2 size = _root.GetViewportRect().Size;
+        return new InventoryScreenFrames(width: (int)size.X, height: (int)size.Y, external: false);
+    }
 
     /// <summary>
-    /// Builds the transparent full-viewport capture layer for the People, Food sales and Main building tabs, like the
-    /// delivered InventoryWorkspace layer. It draws nothing over the HUD action row, which stays visible (D-21).
+    /// Builds the full-screen capture layer for the People, Food sales and Main building tabs, like the
+    /// InventoryWorkspace layer: the backdrop, the hazard line and one steel panel. They stay while the tabs change.
     /// </summary>
     private void EnsureLayer()
     {
@@ -150,34 +165,43 @@ internal sealed class CampTabLayer : IDisposable
             ZIndex = 50,
             MouseFilter = Control.MouseFilterEnum.Stop,
             Theme = art.Theme,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            TextureFilter = CanvasItem.TextureFilterEnum.Linear,
         };
         _root.AddChild(node: _layer);
         _layer.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
         _layer.SetMeta(name: "capturing", value: true);
+        _frames = Measure();
+        _decor = new StyleDecor(painter: new StylePainter(gateway: _gateway, theme: art.Theme), gateway: _gateway);
+        _decor.AddBackdrop(parent: _layer);
+        Rect line = _frames.HazardLine;
+        _decor.AddHazard(parent: _layer, rect: new Rect2(x: line.X, y: line.Y, width: line.Width,
+                height: line.Height));
+        Rect panel = _frames.CampPanel;
+        _decor.AddSteel(parent: _layer, name: "CampSteel", rect: new Rect2(x: panel.X, y: panel.Y, width: panel.Width,
+                height: panel.Height), blood: false);
     }
 
     /// <summary>
-    /// Rebuilds a non-Stash tab: the delivered workspace frame at 0.88 (D-02), then the header row, then the content
-    /// frame. Focus returns to the active tab after each rebuild.
+    /// Rebuilds the controls of a non-Stash tab: the header row, the tab title on tape and the content. Focus returns
+    /// to the active tab after each rebuild.
     /// </summary>
     private void Draw()
     {
         _gateway.RequireThread();
-        if (_layer is null)
+        if (_layer is null || _decor is null || _frames is null)
         {
             return;
         }
 
         _layout.Retire(node: _panels);
-        Rect bounds = _layout.Bounds(root: _root);
-        _panels = _layout.Surface(parent: _layer, name: "CampPanels", frame: bounds, opacity: 0.88f,
-                theme: _owner.Art?.Theme);
-        (float _, Button active) = _owner.DrawHeader(parent: _panels);
-        Rect frame = CampWindowChrome.ContentFrame(bounds: bounds);
+        _panels = _decor.AddScreen(parent: _layer, name: "CampPanels");
+        Button active = _owner.DrawHeader(parent: _panels, frames: _frames);
+        Rect heading = InventoryScreenFrames.Heading(panel: _frames.CampPanel);
+        _decor.AddTape(parent: _panels, text: _copy.Text(id: CampWindowChrome.TabCopy(tab: _model.Active)),
+                left: heading.X, top: heading.Y, limit: heading.X + heading.Width).Name = "TabTitle";
         var content = new Control { Name = "CampContent", MouseFilter = Control.MouseFilterEnum.Pass };
         _panels.AddChild(node: content);
-        _layout.Put(control: content, frame: frame);
+        _layout.Put(control: content, frame: _frames.CampContent);
         DrawContent(content: content);
         active.GrabFocus();
     }

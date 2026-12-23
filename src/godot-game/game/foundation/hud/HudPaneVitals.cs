@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using Godot;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 using HudState = KingdomZombies.Foundation.Hud.FoundationHudState;
 
@@ -22,19 +23,21 @@ internal sealed class HudPaneVitals
     {
         _gateway.RequireThread();
         _health = AddMeter(parent: parent, name: "Health", at: new Rect2(x: 24, y: 24, width: 264, height: 26),
-                fill: new Color(r: 0.784f, g: 0.424f, b: 0.392f));
+                fill: StylePalette.Health);
         _stamina = AddMeter(parent: parent, name: "Stamina", at: new Rect2(x: 24, y: 56, width: 264, height: 26),
-                fill: new Color(r: 0.569f, g: 0.733f, b: 0.643f));
-        _rest = _owner.Text(parent: parent, name: "RestState", at: new Rect2(x: 304, y: 24, width: 138, height: 26));
-        _money = _owner.Text(parent: parent, name: "CarriedMoney",
+                fill: StylePalette.Stamina);
+        _rest = _owner.OpenText(parent: parent, name: "RestState",
+                at: new Rect2(x: 304, y: 24, width: 138, height: 26));
+        _money = _owner.OpenText(parent: parent, name: "CarriedMoney",
                 at: new Rect2(x: 452, y: 24, width: 176, height: 26));
-        _load = _owner.Text(parent: parent, name: "CarriedLoad", at: new Rect2(x: 304, y: 55, width: 324, height: 25));
-        _speed = _owner.Text(parent: parent, name: "LoadModifiers",
+        _load = _owner.OpenText(parent: parent, name: "CarriedLoad",
+                at: new Rect2(x: 304, y: 55, width: 324, height: 25));
+        _speed = _owner.OpenText(parent: parent, name: "LoadModifiers",
                 at: new Rect2(x: 304, y: 81, width: 324, height: 24));
-        _movementNotice = _owner.Text(parent: parent, name: "MovementNotice",
+        _movementNotice = _owner.OpenText(parent: parent, name: "MovementNotice",
                 at: new Rect2(x: 24, y: 84, width: 274, height: 26));
-        _clockBackplate = _owner.Fill(parent: parent, name: "ClockBackplate",
-                at: new Rect2(x: 636, y: 8, width: 290, height: 24), color: new Color(r: 0.094f, g: 0.145f, b: 0.169f));
+        _clockBackplate = _owner.Box(parent: parent, name: "ClockBackplate",
+                at: new Rect2(x: 636, y: 8, width: 290, height: 24));
         _clockWarning = _owner.Text(parent: _clockBackplate, name: "ClockWarning",
                 at: new Rect2(x: 4, y: 0, width: 16, height: 24));
         _clockWarning.AddThemeFontSizeOverride(name: "font_size", fontSize: 16);
@@ -96,14 +99,17 @@ internal sealed class HudPaneVitals
     private Meter? _health;
     private Meter? _stamina;
 
+    /// <summary>
+    /// Adds a bar with its text on it. The fill has half of the brightness of its colour, because the light text stands
+    /// on it.
+    /// </summary>
     private Meter AddMeter(Control parent, string name, Rect2 at, Color fill)
     {
         _gateway.RequireThread();
-        ColorRect backing = _owner.Fill(parent: parent, name: name, at: at,
-                color: new Color(r: 0.094f, g: 0.145f, b: 0.169f));
+        ColorRect backing = _owner.Box(parent: parent, name: name, at: at);
         var inner = new Rect2(x: 2, y: 2, width: at.Size.X - 4, height: at.Size.Y - 4);
         ColorRect foreground = _owner.Fill(parent: backing, name: "Fill", at: inner,
-                color: new Color(r: fill.R * 0.50f, g: fill.G * 0.50f, b: fill.B * 0.50f));
+                color: fill.Darkened(amount: 0.5f));
         Label label = _owner.Text(parent: backing, name: "Value", at: inner);
         label.HorizontalAlignment = HorizontalAlignment.Center;
         return new Meter(fill: foreground, label: label, width: inner.Size.X);
@@ -118,7 +124,8 @@ internal sealed class HudPaneVitals
         }
 
         meter.Fill.Size = new Vector2(x: meter.Width * (float)(value / maximum), y: meter.Fill.Size.Y);
-        meter.Label.Text = name + " " + HudState.Number(value: value) + " / " + HudState.Number(value: maximum);
+        string shown = HudState.Number(value: value) + " / " + HudState.Number(value: maximum);
+        meter.Label.Text = _owner.PaneCover.Covered ? shown : name + " " + shown;
     }
 
     private sealed record Meter

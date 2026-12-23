@@ -34,10 +34,13 @@ internal sealed class InventoryPaneBags
     /// <summary>Gets or sets the id and grab offset of the window being moved, or null while none is.</summary>
     internal (long id, Vector2 offset)? Moving { get => _movingBag; set => _movingBag = value; }
 
-    internal void OpenBag(Button button, InventoryModelItem item, bool external)
+    /// <summary>
+    /// Opens a bag window beside <paramref name="source"/>, the place of the item when its menu opened. The item can
+    /// have a new control by now.
+    /// </summary>
+    internal void OpenBag(Rect2 source, InventoryModelItem item, bool external)
     {
         _gateway.RequireThread();
-        Rect2 source = button.GetGlobalRect();
         long? parent = item.Location.Kind is "container" ? item.Location.GridId : null;
         _owner.PaneMenu.RemovePopup();
         ImmutableArray<long> requested = DesiredWindows(root: external ? _owner.External : _owner.Own,
@@ -49,7 +52,7 @@ internal sealed class InventoryPaneBags
         }
 
         if (_model.OpenBag(item: item, parent: parent, external: external, source: _layout.From(rect: source),
-                bounds: _layout.Bounds()) is not null)
+                bounds: _owner.PaneScreen.Frames.WindowLimit) is not null)
         {
             _owner.Dirty = true;
             RefreshWindows();
@@ -59,11 +62,29 @@ internal sealed class InventoryPaneBags
     internal void MoveBag(long id, Vector2 point)
     {
         _gateway.RequireThread();
-        InventoryModelRect bounds = _layout.Bounds();
-        if (_model.MoveBag(id: id, x: (int)point.X, y: (int)point.Y, bounds: bounds) is { } moved
+        if (_model.MoveBag(id: id, x: (int)point.X, y: (int)point.Y,
+                bounds: _owner.PaneScreen.Frames.WindowLimit) is { } moved
                 && _bagPanels.TryGetValue(key: id, value: out Control? panel))
         {
-            _layout.Put(control: panel, frame: InventoryPaneLayout.Local(frame: moved.Frame, origin: bounds));
+            _layout.Put(control: panel, frame: moved.Frame);
+        }
+    }
+
+    /// <summary>
+    /// Limits the bag windows and the item menu to an area. When the area changes with the window size, every open bag
+    /// window moves back inside it.
+    /// </summary>
+    internal void KeepInside(InventoryModelRect limit)
+    {
+        if (_model.Limit == limit)
+        {
+            return;
+        }
+
+        _model.Limit = limit;
+        foreach (InventoryModelWindow window in _model.Windows.ToArray())
+        {
+            _ = _model.MoveBag(id: window.Item.Id, x: window.Frame.X, y: window.Frame.Y, bounds: limit);
         }
     }
 
@@ -128,6 +149,10 @@ internal sealed class InventoryPaneBags
         _requestedExternal = [];
     }
 
+    /// <summary>The row of a bag window with the grip and Close bag.</summary>
+    private const int HeaderTop = 4;
+    private const int HeaderHeight = 38;
+
     private readonly FoundationInventoryWorkspace _owner;
     private readonly MainThreadGateway _gateway;
     private readonly FoundationInventoryInteraction _model;
@@ -160,34 +185,37 @@ internal sealed class InventoryPaneBags
             return;
         }
 
-        InventoryModelRect frame = InventoryPaneLayout.Local(frame: window.Frame, origin: _layout.Bounds());
+        InventoryModelRect frame = window.Frame;
         Control panel = _layout.Surface(parent: _owner.Content, name: "Bag_" + window.Item.Id.ToString(
-                provider: CultureInfo.InvariantCulture), frame: frame, opacity: 0.88f);
+                provider: CultureInfo.InvariantCulture), frame: frame, opacity: 1);
         panel.ZIndex = 2;
         _bagPanels[window.Item.Id] = panel;
         string title = _owner.Art?.Name(item: window.Item) ?? window.Item.Definition;
         var grip = new Button { Name = "MoveBag", Text = title, TooltipText = "Move " + title };
-        _layout.Put(control: grip, frame: new InventoryModelRect(x: 8, y: 4, width: frame.Width - 98, height: 38));
+        _owner.PaneScreen.TapeButton(button: grip);
         panel.AddChild(node: grip);
         grip.GuiInput += input => Grip(window: window, input: input);
         Button close = _layout.ButtonAt(parent: panel, name: "CloseBag_" + window.Item.Id.ToString(
                 provider: CultureInfo.InvariantCulture), text: "Close bag",
-                at: new InventoryModelRect(x: frame.Width - 88, y: 4, width: 82, height: 38),
+                at: new InventoryModelRect(x: 0, y: HeaderTop, width: 0, height: HeaderHeight),
                 action: () => CloseBag(id: window.Item.Id));
         float closeLeft = frame.Width - 8 - Math.Max(val1: close.Size.X, val2: close.GetCombinedMinimumSize().X);
-        grip.Size = new Vector2(x: closeLeft - InventoryPaneLayout.RowGap - 8, y: grip.Size.Y);
-        _layout.Flow(left: 8, top: 4, height: 40, controls: [grip]);
-        _layout.Flow(left: closeLeft, top: 4, height: 40, controls: [close]);
+        grip.Size = new Vector2(x: closeLeft - InventoryPaneLayout.RowGap - 8, y: HeaderHeight);
+        _layout.Flow(left: 8, top: HeaderTop, height: HeaderHeight, controls: [grip]);
+        _layout.Flow(left: closeLeft, top: HeaderTop, height: HeaderHeight, controls: [close]);
         ImmutableArray<long> ancestors = Ancestors(window: window);
-        _layout.LabelAt(parent: panel, text: (window.External ? "Nearby" : "Carried") + " / " + title + " · Depth "
+        string place = (window.External ? "Nearby" : "Carried") + " / " + title;
+        Label path = _layout.Message(parent: panel, text: place + " · Depth "
                 + ancestors.Length.ToString(provider: CultureInfo.InvariantCulture),
                 at: new InventoryModelRect(x: 12, y: 46, width: frame.Width - 24, height: 28));
+        path.ThemeTypeVariation = "QuietLabel";
         VBoxContainer content = _layout.ScrollFlow(parent: panel, name: "BagStorage",
                 at: new InventoryModelRect(x: 12, y: 76, width: frame.Width - 24, height: frame.Height - 88));
         if (WindowView(id: window.Item.Id, external: window.External) is { } view)
         {
             _owner.PaneStorage.AddBoard(parent: content, grid: InventoryPaneStorage.Board(view: view,
-                    container: window.Item, token: view.Token, ancestors: ancestors), external: window.External);
+                    container: window.Item, token: view.Token, ancestors: ancestors), external: window.External,
+                    clip: content.GetParent() as ScrollContainer);
             if (view.Rows.IsEmpty)
             {
                 _layout.TextLine(parent: content, text: "Empty container");

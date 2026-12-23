@@ -85,6 +85,27 @@ internal static class FoundationEquipmentProjection
         return JsonSerializer.SerializeToElement(value: map);
     }
 
+    /// <summary>
+    /// Maps the equipped items of the own inventory to the layers of the survivor figure, in drawing order. Items in
+    /// the hands have slots of their own and give no layer. An item that fits no layer is left out, not refused,
+    /// because the inventory must open even then.
+    /// </summary>
+    internal static ImmutableArray<EquipmentProjectionLayer> Worn(IEnumerable<InventoryModelItem> equipment)
+    {
+        var worn = new Dictionary<string, EquipmentProjectionLayer>(comparer: StringComparer.Ordinal);
+        foreach (InventoryModelItem item in equipment)
+        {
+            string slot = FitSlot(slot: item.Location.Slot ?? "");
+            if (slot is not ("left" or "right") && Allowed(slot: slot, item: item.Definition))
+            {
+                _ = worn.TryAdd(key: slot, value: new EquipmentProjectionLayer(slot: slot, item: item.Definition,
+                        broken: item.Condition <= 0));
+            }
+        }
+
+        return [.. _fittedOrder.Where(predicate: worn.ContainsKey).Select(selector: slot => worn[slot])];
+    }
+
     private static readonly string[] _fittedOrder =
             ["headwear", "face", "torso", "legs", "armor", "gloves", "boots", "backpack", "belt", "left", "right"];
 

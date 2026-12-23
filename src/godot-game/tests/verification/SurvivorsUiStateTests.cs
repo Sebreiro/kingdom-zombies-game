@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -115,6 +117,36 @@ public sealed class SurvivorsUiStateTests
         decimal shade = Live(session: session).FoodShade;
         shade.ShouldBeGreaterThan(expected: 0);
         shade.ShouldBeLessThan(expected: 1);
+    }
+
+    /// <summary>
+    /// The load counts toward the soft limit while normal and toward the severe one while heavy; overloaded shows a
+    /// full bar. Text and fraction use the same limit, and both limits come from the readback.
+    /// </summary>
+    [Theory]
+    [InlineData("Normal", "11.4", "20", "35", "20", "11.4 / 20 kg", "0.57")]
+    [InlineData("Normal", "0", "20", "35", "20", "0 / 20 kg", "0")]
+    [InlineData("Normal", "20", "20", "35", "20", "20 / 20 kg", "1")]
+    [InlineData("Heavy", "28", "20", "35", "35", "28 / 35 kg", "0.8")]
+    [InlineData("Heavy", "20.001", "20", "40", "40", "20.001 / 40 kg", "0.500025")]
+    [InlineData("Overloaded", "35", "20", "35", "35", "35 / 35 kg", "1")]
+    [InlineData("Overloaded", "134.95", "20", "35", "35", "134.95 / 35 kg", "1")]
+    [InlineData("Normal", "0", "0", "0", "0", "0 / 0 kg", "0")]
+    public void HudLoad_EachLevel_CountsTowardTheNextLimit(string load, string weight, string soft, string severe,
+            string limit, string text, string fraction)
+    {
+        FoundationRunView view = Scope(session: SurvivorsMeleeTests.Start(), scope: "status");
+        JsonNode header = JsonNode.Parse(json: view.Header.GetRawText()).ShouldNotBeNull();
+        JsonNode hud = header["Hud"].ShouldNotBeNull();
+        hud["Load"] = load;
+        hud["Weight"] = Exact(value: weight);
+        hud["Soft"] = Exact(value: soft);
+        hud["Severe"] = Exact(value: severe);
+        FoundationHudState state = FoundationHudState.Read(view: new FoundationRunView(revision: view.Revision,
+                epoch: view.Epoch, token: view.Token, header: JsonSerializer.SerializeToElement(value: header),
+                rows: view.Rows), survivor: SurvivorsMeleeTests.Owner, generation: 1).ShouldNotBeNull();
+        (state.LoadLimit, state.LoadText, state.LoadFraction).ShouldBe(expected: (Exact(value: limit), text,
+                Exact(value: fraction)));
     }
 
     /// <summary>Zero, one and several authorized peers preserve an explicit, stable follow choice.</summary>
@@ -289,6 +321,11 @@ public sealed class SurvivorsUiStateTests
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-04", slot: "left-hand", owner: "spectator-attacker");
         session.TryUpdateVitals(survivorId: SurvivorsMeleeTests.Owner, health: 1, stamina: 100).ShouldBeTrue();
         session.AttackUncontrolled(survivorId: "spectator-attacker", sequence: 1).Hits.Single().Lethal.ShouldBeTrue();
+    }
+
+    private static decimal Exact(string value)
+    {
+        return decimal.Parse(s: value, provider: CultureInfo.InvariantCulture);
     }
 
     private static FoundationHudState Live(FoundationSession session)

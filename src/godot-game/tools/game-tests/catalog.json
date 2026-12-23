@@ -72,9 +72,9 @@
       "driver": "src/godot-game/tests/scenarios/survivors-solo.cjs",
       "setup": "Field seed with actual carried load.",
       "actions": [
-        "Walk, hold Shift+D, jump, reverse in air, land, hold D and then Shift+D with the pointer on the left, open I and press Space."
+        "Walk, hold Shift+D, jump, reverse in air, land, hold D and then Shift+D with the pointer on the left, open I, press Space and close with I."
       ],
-      "expected": "Distinct walk, sprint, backward and airborne state, a sprint that turns the body, real stamina cost and no world jump while the panel owns input.",
+      "expected": "Distinct walk, sprint, backward and airborne state, a sprint that turns the body, real stamina cost and no world jump while the panel owns input. I closes the panel and gives back Open inventory and the health and stamina meters.",
       "reset": "Leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
@@ -110,7 +110,7 @@
         "A-43"
       ],
       "importance": "High",
-      "rationale": "Only actual native controls can prove physical inventory and preview behavior.",
+      "rationale": "Only actual native controls can prove physical inventory and preview behavior, and a full-screen inventory must not hide health and stamina.",
       "tags": [
         "survivors",
         "rendered"
@@ -121,7 +121,7 @@
       "actions": [
         "Open equipment and bags, assign a berry stack, split it, rotate arrows into an empty cell and use slot 1."
       ],
-      "expected": "Eleven slots, current nested identities, exact quantities, committed rotation and a visible cooldown.",
+      "expected": "Eleven slots, current nested identities, exact quantities, committed rotation and a visible cooldown. Every picture with the inventory open shows the current health and stamina in the top row and keeps every control in its panel or row.",
       "reset": "Leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
@@ -1696,7 +1696,7 @@
       "owner": 7,
       "tier": 3,
       "needsGameWindow": true,
-      "title": "Open the camp window at the main building and keep the HUD action row clear",
+      "title": "Open the camp window at the main building and keep the vitals and the clock in view",
       "requirements": [
         "ECON-01",
         "ECON-02",
@@ -1707,7 +1707,7 @@
         "A-29"
       ],
       "importance": "High",
-      "rationale": "A camp window that covers the HUD action row, leaks world input or loses bag state blocks play at the main building.",
+      "rationale": "A camp window that hides the vitals or the clock, draws outside its panels, leaks world input or loses bag state blocks play at the main building.",
       "tags": [
         "camp",
         "rendered",
@@ -1722,7 +1722,7 @@
         "Hold D for 500 ms, click an empty Surface point, tap 1 and E, then press Escape three times.",
         "Press E, activate People, Food sales, Main building and Stash, reopen the bag, step to 25 s before nightfall on People, press I and tap 1."
       ],
-      "expected": "The hint fits its 97 px budget; E opens on Stash with focus on the active tab; the header, Stash layout, clamps and capture follow UA-2, D-03 and D-04; Escape closes the item menu, the bag and the window without the menu; the night warning and clock stay visible; Open inventory shows the close-camp-first reason until I.",
+      "expected": "The hint fits its 97 px budget; E opens on Stash with focus on the active tab; the header, Stash layout, bands, bag limits and capture follow specification 17.6, D-03 and D-04; the window hides the HUD action row and keeps health and stamina in the top row; Escape closes the item menu, the bag and the window without the menu; the night warning and clock stay visible; Open inventory stays hidden until I closes the window.",
       "reset": "Use the ordinary Escape order and leave through the in-run menu in the same owned viewport. Quit normally after the group.",
       "roles": [
         "solo"
@@ -2400,10 +2400,10 @@
     }
   ],
   "impact": {
-    "survivors": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/assets/characters/rig/", "src/godot-game/tools/character-rig/", "src/godot-game/game/assets/audio/", "src/godot-game/game/content/audio/", "src/godot-game/tools/character-audio/", "src/godot-game/game/content/config/", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", "src/godot-game/game/export_presets.cfg", "src/godot-game/tools/asset-pipeline/export.cjs", "src/godot-game/tools/asset-pipeline/layout.cjs", "src/godot-game/tools/asset-pipeline/handoff.json", ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md"],
-    "camp": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/content/config/", "src/godot-game/game/content/text/", "src/godot-game/game/content/packs/text-data.json", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md"],
+    "survivors": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/assets/characters/rig/", "src/godot-game/tools/character-rig/", "src/godot-game/game/assets/ui/camp/", "src/godot-game/tools/interface-art/", "src/godot-game/game/assets/audio/", "src/godot-game/game/content/audio/", "src/godot-game/tools/character-audio/", "src/godot-game/game/content/config/", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", "src/godot-game/game/export_presets.cfg", "src/godot-game/tools/asset-pipeline/export.cjs", "src/godot-game/tools/asset-pipeline/layout.cjs", "src/godot-game/tools/asset-pipeline/handoff.json", ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md"],
+    "camp": ["src/godot-game/core/", "src/godot-game/game/foundation/", "src/godot-game/game/assets/ui/camp/", "src/godot-game/tools/interface-art/", "src/godot-game/game/content/config/", "src/godot-game/game/content/text/", "src/godot-game/game/content/packs/text-data.json", "src/godot-game/tests/scenarios/", "src/godot-game/tools/lan-checks/", ".planning/phases/07-camp-economy-and-development/07-SCENARIOS.md"],
     "pure": ["src/godot-game/core/", "src/godot-game/tests/verification/", "src/godot-game/multiplayer-abstractions/"],
-    "foundation": ["src/godot-game/game/foundation/", "src/godot-game/game/assets/characters/rig/", "src/godot-game/tools/character-rig/", "src/godot-game/game/assets/audio/", "src/godot-game/game/content/audio/", "src/godot-game/tools/character-audio/", "src/godot-game/game/project.godot", "src/godot-game/game/KingdomZombies.csproj", "src/godot-game/game/export_presets.cfg", "src/godot-game/game/.editorconfig", "src/godot-game/game/GeneratedReportAdapter.cs"],
+    "foundation": ["src/godot-game/game/foundation/", "src/godot-game/game/assets/characters/rig/", "src/godot-game/tools/character-rig/", "src/godot-game/game/assets/ui/camp/", "src/godot-game/tools/interface-art/", "src/godot-game/game/assets/audio/", "src/godot-game/game/content/audio/", "src/godot-game/tools/character-audio/", "src/godot-game/game/project.godot", "src/godot-game/game/KingdomZombies.csproj", "src/godot-game/game/export_presets.cfg", "src/godot-game/game/.editorconfig", "src/godot-game/game/GeneratedReportAdapter.cs"],
     "solo-proof": ["src/godot-game/tools/gameplay-checks/", "src/godot-game/tools/godot-engine.cjs"],
     "solo-rendered": ["src/godot-game/tools/gameplay-checks/", ".planning/phases/02-playable-foundation/02-SCENARIOS.md"],
     "lan": ["src/godot-game/multiplayer-abstractions/", "src/godot-game/tools/lan-checks/", ".planning/phases/03-four-player-lan-foundation/03-SCENARIOS.md"],

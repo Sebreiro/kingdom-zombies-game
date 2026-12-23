@@ -13,6 +13,9 @@ namespace KingdomZombies.Foundation.Rig;
 /// </summary>
 internal sealed class RigLayers
 {
+    /// <summary>The colour that darkens a worn layer whose item is broken.</summary>
+    internal static readonly Color BrokenTint = new(r: 0.55f, g: 0.5f, b: 0.5f);
+
     internal RigLayers(Node2D rig, MainThreadGateway gateway)
     {
         gateway.RequireThread();
@@ -55,7 +58,7 @@ internal sealed class RigLayers
             {
                 foreach (Polygon2D piece in group)
                 {
-                    piece.SelfModulate = layer.Broken ? _brokenTint : Colors.White;
+                    piece.SelfModulate = layer.Broken ? BrokenTint : Colors.White;
                 }
             }
         }
@@ -94,8 +97,6 @@ internal sealed class RigLayers
     private const string Arrow = "IT-02";
     private const string Expression = "expression";
     private const string PackFront = "backpack-front";
-
-    private static readonly Color _brokenTint = new(r: 0.55f, g: 0.5f, b: 0.5f);
 
     private readonly MainThreadGateway _gateway;
     private readonly RigDrops _drops;

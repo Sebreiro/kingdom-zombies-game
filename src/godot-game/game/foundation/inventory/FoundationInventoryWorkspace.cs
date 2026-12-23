@@ -61,9 +61,11 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         _root = root;
         _gateway = gateway;
         _coordinator = coordinator;
-        PaneLayout = new InventoryPaneLayout(owner: this, gateway: gateway, root: root);
-        PanePopup = new InventoryPanePopup(owner: this, gateway: gateway, root: root, model: _model,
+        PaneLayout = new InventoryPaneLayout(owner: this, gateway: gateway);
+        PaneScreen = new InventoryPaneScreen(owner: this, gateway: gateway, root: root, coordinator: coordinator,
                 layout: PaneLayout);
+        PaneScroll = new InventoryPaneScroll(owner: this, gateway: gateway, layout: PaneLayout);
+        PanePopup = new InventoryPanePopup(owner: this, gateway: gateway, root: root, layout: PaneLayout);
         PaneSend = new InventoryPaneSend(owner: this, gateway: gateway, coordinator: coordinator);
         PaneBags = new InventoryPaneBags(owner: this, gateway: gateway, model: _model, layout: PaneLayout,
                 send: PaneSend, coordinator: coordinator);
@@ -78,7 +80,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
                 layout: PaneLayout, popup: PanePopup, external: PaneExternal);
         PaneStash = new InventoryPaneStash(owner: this, gateway: gateway, coordinator: coordinator, layout: PaneLayout,
                 send: PaneSend, pointer: PanePointer, external: PaneExternal);
-        PaneStorage = new InventoryPaneStorage(owner: this, gateway: gateway, model: _model, layout: PaneLayout,
+        PaneStorage = new InventoryPaneStorage(owner: this, gateway: gateway, layout: PaneLayout,
                 pointer: PanePointer, bags: PaneBags);
     }
 
@@ -92,6 +94,8 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     internal Control? Layer => _layer;
     internal Control? Content => _content;
     internal InventoryPaneLayout PaneLayout { get; }
+    internal InventoryPaneScreen PaneScreen { get; }
+    internal InventoryPaneScroll PaneScroll { get; }
     internal InventoryPanePopup PanePopup { get; }
     internal InventoryPaneSend PaneSend { get; }
     internal InventoryPaneBags PaneBags { get; }
@@ -100,7 +104,6 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     internal bool Dirty { get => _dirty; set => _dirty = value; }
     internal string OwnerId => _owner;
     internal long Epoch => _epoch;
-    internal float CampStripLeft => _campStripLeft;
     internal FoundationRunView? Own => View(scope: "own");
     internal FoundationRunView? External => PaneExternal.AuthorizedExternal();
     internal FoundationInventoryGrid? Grid => _grid;
@@ -140,10 +143,18 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         PaneSend.UpdateFeedback();
         InspectSurfaces();
         PaneBags.RefreshWindows();
+        if (PaneScreen.Resized)
+        {
+            LoseFocus();
+            _dirty = true;
+        }
+
         if (_dirty || _model.Stale(version: InventoryReadback.Version(readback: _readback)))
         {
             Project();
         }
+
+        PaneStorage.UpdateQuick();
     }
 
     internal void Release()
@@ -162,10 +173,11 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     }
 
     /// <summary>
-    /// Opens the workspace as the camp window's Stash tab (D-01): the external pane with the shared stash preselected,
-    /// bag windows limited below the header row and the camp header drawn in place of Close inventory (UA-2).
+    /// Opens the workspace as the camp window's Stash tab (D-01): the external pane with the shared stash preselected
+    /// and the camp header drawn in the top row in place of the title and Close inventory (UA-2). The header gets the
+    /// parent and the places on the screen, and returns the active tab.
     /// </summary>
-    internal bool OpenCamp(Func<Control, (float stripLeft, Button active)> header)
+    internal bool OpenCamp(Func<Control, InventoryScreenFrames, Button> header)
     {
         _gateway.RequireThread();
         if (_epoch <= 0 || _model.Open)
@@ -174,7 +186,6 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         }
 
         _campHeader = header;
-        _model.Limit = CampWindowChrome.StashLimit(bounds: PaneLayout.Bounds());
         _model.Show(external: true);
         SelectStash();
         _dirty = true;
@@ -196,7 +207,6 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         }
 
         _campHeader = null;
-        _campStripLeft = 0;
         PanePopup.RemoveNotice();
     }
 
@@ -217,6 +227,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
             return false;
         }
 
+        PaneScroll.Prepare(input: input);
         if (input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape })
         {
             return Escape();
@@ -263,8 +274,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     private string _owner = "";
     private long _epoch;
     private bool _dirty;
-    private Func<Control, (float stripLeft, Button active)>? _campHeader;
-    private float _campStripLeft;
+    private Func<Control, InventoryScreenFrames, Button>? _campHeader;
 
     private void Project()
     {
@@ -297,7 +307,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
             ZIndex = 50,
             MouseFilter = Control.MouseFilterEnum.Stop,
             Theme = _art.Theme,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            TextureFilter = CanvasItem.TextureFilterEnum.Linear,
         };
         _root.AddChild(node: _layer);
         _layer.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
@@ -316,31 +326,20 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         using NodePath? focused = _content is not null && control is not null && _content.IsAncestorOf(node: control)
                 ? _content.GetPathTo(node: control) : null;
         _grid?.HideFocusDetails();
+        PaneScroll.Remember();
         PaneLayout.Retire(node: _content);
         PanePointer.Targets.Clear();
         PaneBags.Panels.Clear();
-        InventoryModelRect bounds = PaneLayout.Bounds();
-        _content = PaneLayout.Surface(parent: _layer, name: "InventoryPanels", frame: bounds, opacity: 0.88f);
-        Button close;
-        if (_campHeader is { } header)
-        {
-            (_campStripLeft, close) = header(arg: _content);
-        }
-        else
-        {
-            close = PaneLayout.ButtonAt(parent: _content, name: "CloseInventory", text: "Close inventory",
-                    at: new InventoryModelRect(x: bounds.Width - 166, y: 4, width: 156, height: 40), action: Close);
-            PaneLayout.Flow(
-                    left: bounds.Width - 8 - Math.Max(val1: close.Size.X, val2: close.GetCombinedMinimumSize().X),
-                    top: 4, height: 40, controls: [close]);
-        }
-
-        PaneSend.MessageLabel = PaneLayout.LabelAt(parent: _content, text: PaneSend.FeedbackText,
-                at: new InventoryModelRect(x: 336, y: 464,
-                        width: (_model.External ? InventoryPaneNearby.NearbyLeft : bounds.Width) - 352, height: 46));
+        _content = PaneScreen.Begin(layer: _layer, external: _model.External);
+        InventoryScreenFrames frames = PaneScreen.Frames;
+        PaneBags.KeepInside(limit: frames.WindowLimit);
+        Button close = _campHeader is { } header ? header(arg1: _content, arg2: frames)
+                : PaneScreen.DrawTop(parent: _content, action: Close);
+        PaneSend.MessageLabel = PaneLayout.Message(parent: _content, text: PaneSend.FeedbackText, at: frames.Feedback);
         Button? headwear = PaneStorage.DrawEquipment();
         PaneStorage.DrawStorage();
         PaneNearby.DrawExternal();
+        PaneScreen.DrawKeyHints(parent: _content);
         PaneBags.DrawBags();
         PanePointer.PaintSlots(item: _model.Drag?.Item);
         RestoreFocus(previous: focused?.ToString(),
@@ -428,17 +427,22 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         _ = _coordinator()?.RequestRunWorkspace(own: [], external: []);
     }
 
+    /// <summary>
+    /// Removes everything the workspace has drawn. The opener is forgotten first, so an item menu does not give the
+    /// focus back to an item of this layer: that would show the details of the item again.
+    /// </summary>
     private void RemoveLayer()
     {
         _gateway.RequireThread();
         _grid?.HideFocusDetails();
+        PaneMenu.Opener = null;
         PanePointer.CancelPreview();
         PaneMenu.RemovePopup();
         PaneLayout.Retire(node: _layer);
+        PaneScroll.Forget();
         _layer = null;
         _content = null;
         PaneSend.MessageLabel = null;
-        PaneMenu.Opener = null;
         PanePointer.Targets.Clear();
         PaneBags.Panels.Clear();
     }

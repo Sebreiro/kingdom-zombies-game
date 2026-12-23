@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Immutable;
-using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
@@ -13,9 +12,6 @@ namespace KingdomZombies.Foundation.Inventory;
 /// </summary>
 internal sealed class InventoryPaneNearby
 {
-    internal const int NearbyLeft = 784;
-    internal const int NearbyWidth = 414;
-
     internal InventoryPaneNearby(FoundationInventoryWorkspace owner, MainThreadGateway gateway,
             FoundationInventoryInteraction model, Func<FoundationCoordinator?> coordinator, InventoryPaneLayout layout,
             InventoryPanePopup popup, InventoryPaneExternal external)
@@ -45,31 +41,31 @@ internal sealed class InventoryPaneNearby
             _owner.PaneStash.DrawNearbyContents(view: view, parent: _owner.Content);
         }
 
-        _external.NearbyMessage = _layout.LabelAt(parent: _owner.Content, text: _external.NearbyStatus(),
-                at: new InventoryModelRect(x: NearbyLeft + 16, y: 460, width: 414, height: 49));
+        bool stash = !ShowingTargetList() && _owner.ExternalKind is "Stash";
+        _external.NearbyMessage = _layout.Message(parent: _owner.Content, text: _external.NearbyStatus(),
+                at: _owner.PaneScreen.Frames.NearbyFeedback(stash: stash));
         _external.NearbyMessage.Name = "NearbyFeedback";
     }
 
     internal void DrawListPages(Control parent, int page, int pages, bool items, Action<int> change)
     {
         _gateway.RequireThread();
-        const int Left = NearbyLeft + 16;
+        InventoryModelRect row = _owner.PaneScreen.Frames.Pager(stash: false);
+        InventoryModelRect start = row with { Width = 0, Height = 0 };
         string suffix = items ? "NearbyItemsPage" : "NearbyPage";
         Button back = _layout.ButtonAt(parent: parent, name: "Previous" + suffix, text: "Previous",
-                at: new InventoryModelRect(x: Left, y: 414, width: 95, height: 36),
-                action: () => change(obj: page - 1));
+                at: start, action: () => change(obj: page - 1));
         back.Disabled = page <= 1;
         Label count = _layout.Caption(parent: parent,
                 text: InventoryPaneTarget.Count(value: page) + " of " + InventoryPaneTarget.Count(value: pages),
-                height: 36);
+                height: row.Height);
+        count.Name = suffix + "Count";
         Button next = _layout.ButtonAt(parent: parent, name: "Next" + suffix, text: "Next",
-                at: new InventoryModelRect(x: Left, y: 414, width: 95, height: 36),
-                action: () => change(obj: page + 1));
+                at: start, action: () => change(obj: page + 1));
         next.Disabled = page >= pages;
-        _layout.Flow(left: Left, top: 414, height: 36, controls: [back, count]);
-        _layout.Flow(
-                left: Left + NearbyWidth - Math.Max(val1: next.Size.X, val2: next.GetCombinedMinimumSize().X),
-                top: 414, height: 36, controls: [next]);
+        _layout.Flow(left: row.X, top: row.Y, height: row.Height, controls: [back, count]);
+        _layout.Flow(left: row.X + row.Width - Math.Max(val1: next.Size.X, val2: next.GetCombinedMinimumSize().X),
+                top: row.Y, height: row.Height, controls: [next]);
     }
 
     internal bool LeaveTargetList()
@@ -83,8 +79,10 @@ internal sealed class InventoryPaneNearby
         return true;
     }
 
-    /// <summary>The nearby target button sits under Close inventory (y 4 to 44) and above the stash pager.</summary>
-    private const int TargetTop = 46;
+    /// <summary>The widest tape of the target button. A longer target name is cut.</summary>
+    private const float TargetLimit = 300;
+    /// <summary>The height of a row in the target list.</summary>
+    private const int ChoiceHeight = 44;
 
     private readonly FoundationInventoryWorkspace _owner;
     private readonly MainThreadGateway _gateway;
@@ -97,27 +95,23 @@ internal sealed class InventoryPaneNearby
     private void DrawNearbySelector(Control parent)
     {
         _gateway.RequireThread();
-        if (!_owner.CampMode)
-        {
-            _layout.LabelAt(parent: parent, text: "Nearby inventories",
-                    at: new InventoryModelRect(x: NearbyLeft + 16, y: 4, width: 235, height: 36), heading: true);
-        }
-
         if (ShowingTargetList())
         {
             DrawNearbyChoices(parent: parent, targets: _external.Nearby);
             return;
         }
 
+        InventoryModelRect heading = InventoryScreenFrames.Heading(panel: _owner.PaneScreen.Frames.Nearby);
+        string note = !_owner.CampMode ? "Nearby inventories" : _owner.ExternalKind is "Stash" ? "Shared" : "";
+        float limit = note.Length == 0 ? heading.X + heading.Width
+                : _owner.PaneScreen.Note(parent: parent, row: heading, name: "NearbyNote", text: note);
         if (_external.Selected is { } target && _owner.External is not null)
         {
-            Button current = _layout.ButtonAt(parent: parent, name: "NearbyTarget",
-                    text: InventoryPaneTarget.TargetLabel(target: target, distinguish: _external.NearbyCount > 1),
-                    at: new InventoryModelRect(x: NearbyLeft + 16, y: TargetTop, width: NearbyWidth, height: 40),
-                    action: ToggleTargetList);
-            current.Modulate = new Color(r: 0.941f, g: 0.769f, b: 0.416f);
+            string label = _owner.PaneTarget.TargetLabel(target: target);
+            Button current = DrawTarget(parent: parent, label: label, heading: heading,
+                    limit: Math.Min(val1: limit - heading.X, val2: TargetLimit));
             current.Disabled = _external.NearbyCount <= 1 || _external.ExternalPending;
-            current.TooltipText = current.Disabled ? current.Text : current.Text + ". Choose another inventory.";
+            current.TooltipText = current.Disabled ? label : label + ". Choose another inventory.";
             _external.NearbyFocus = current;
             return;
         }
@@ -125,19 +119,43 @@ internal sealed class InventoryPaneNearby
         string empty = _owner.Own is null ? "Opening inventories…" : _external.NearbyCount == 0
                 ? "No nearby inventories.\nMove closer to a reachable stash, survivor or loot."
                 : "Opening inventory…";
-        _layout.LabelAt(parent: parent, text: empty, at: new InventoryModelRect(x: NearbyLeft + 16, y: 95,
-                width: 414, height: 62));
+        _layout.Message(parent: parent, text: empty,
+                at: _owner.PaneScreen.Frames.NearbyArea(stash: false) with { Height = 62 }).Name = "NearbyEmpty";
+    }
+
+    /// <summary>
+    /// Draws the selected target as the tape heading of the pane. A button cannot draw its text in capitals by itself,
+    /// so the text is capital here and the normal wording is the accessible name.
+    /// </summary>
+    private Button DrawTarget(Control parent, string label, InventoryModelRect heading, float limit)
+    {
+        _gateway.RequireThread();
+        Button target = _layout.ButtonAt(parent: parent, name: "NearbyTarget", text: label.ToUpperInvariant(),
+                at: heading with { Width = 0 }, action: ToggleTargetList);
+        target.AccessibilityName = label;
+        _owner.PaneScreen.TapeButton(button: target, opensList: true);
+        float width = target.GetCombinedMinimumSize().X;
+        if (width > limit)
+        {
+            width = limit;
+            target.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        }
+
+        target.Size = new Vector2(x: width, y: heading.Height);
+        return target;
     }
 
     private void DrawNearbyChoices(Control parent, ImmutableArray<(string kind, string id)> targets)
     {
         _gateway.RequireThread();
-        _layout.LabelAt(parent: parent, text: "Choose a nearby inventory", at: new InventoryModelRect(
-                x: NearbyLeft + 16, y: _owner.CampMode ? TargetTop : 42, width: 414, height: 38));
+        InventoryScreenFrames frames = _owner.PaneScreen.Frames;
+        InventoryModelRect heading = InventoryScreenFrames.Heading(panel: frames.Nearby);
+        _owner.PaneScreen.Tape(parent: parent, name: "NearbyTitle", text: "Choose a nearby inventory",
+                left: heading.X, top: heading.Y, limit: heading.X + heading.Width);
         int pages = _external.NearbyPages;
         int page = _external.NearbyPage;
-        VBoxContainer rows = _layout.ScrollFlow(parent: parent, name: "NearbyChoices",
-                at: new InventoryModelRect(x: NearbyLeft + 16, y: 85, width: 414, height: pages > 1 ? 322 : 370));
+        VBoxContainer rows = _owner.PaneScroll.Add(parent: parent, name: "NearbyChoices",
+                at: frames.NearbyArea(stash: false), view: InventoryPaneTarget.Count(value: page));
         if (pages > 1)
         {
             DrawListPages(parent: parent, page: page, pages: pages, items: false, change: RequestNearbyPage);
@@ -146,20 +164,20 @@ internal sealed class InventoryPaneNearby
         for (int index = 0; index < targets.Length; index++)
         {
             (string kind, string id) target = targets[index];
-            bool duplicate = targets.Count(predicate: other =>
-                    StringComparer.Ordinal.Equals(x: other.kind, y: target.kind)) > 1;
-            Button choice = _popup.Option(parent: rows,
-                    text: InventoryPaneTarget.TargetLabel(target: target, distinguish: duplicate),
+            Button choice = _popup.Option(parent: rows, text: _owner.PaneTarget.TargetLabel(target: target),
                     action: () => _external.SelectNearby(target: target));
             choice.Name = InventoryPaneTarget.TargetControl(target: target);
             choice.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            choice.CustomMinimumSize = new Vector2(x: 0, y: ChoiceHeight);
             if (index == 0 || target == _external.Selected)
             {
                 _external.NearbyFocus = choice;
             }
             if (target == _external.Selected)
             {
-                choice.Modulate = new Color(r: 0.941f, g: 0.769f, b: 0.416f);
+                choice.ThemeTypeVariation = "SelectedButton";
+                choice.ToggleMode = true;
+                choice.SetPressedNoSignal(pressed: true);
             }
         }
     }

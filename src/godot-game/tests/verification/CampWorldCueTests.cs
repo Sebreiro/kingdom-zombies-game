@@ -69,7 +69,7 @@ public sealed class CampWorldCueTests
         CampCueSite row = Row(readback: working);
         Cue bar = Build(state: state, copy: copy, readback: working, art: art).ShouldHaveSingleItem();
         (bar.Kind, bar.Subject, bar.CopyId, bar.Label, bar.Fill).ShouldBe(
-                expected: (CueKind.Work, Tower, "camp.cue.building", "Building", "#F4F2E8"));
+                expected: (CueKind.Work, Tower, "camp.cue.building", "Building", "#E6DCC8"));
         bar.Fraction.ShouldBe(expected: row.WorkDone.ShouldNotBeNull() / row.WorkTotal.ShouldNotBeNull());
         (bar.Frame.Width, bar.Frame.Height).ShouldBe(expected: (96, 40));
         FoundationRunReadback away = Walk(coordinator: solo, direction: 1, until: distance => distance > 20_000);
@@ -147,7 +147,7 @@ public sealed class CampWorldCueTests
         foreach ((object row, string label) in cases)
         {
             Cue cue = Cues(copy: copy, art: art, world: World(sites: [row], actorX: -25_000)).ShouldHaveSingleItem();
-            (cue.Kind, cue.Label, cue.Fill, cue.Fraction).ShouldBe(expected: (CueKind.Work, label, "#F4F2E8", 0.5));
+            (cue.Kind, cue.Label, cue.Fill, cue.Fraction).ShouldBe(expected: (CueKind.Work, label, "#E6DCC8", 0.5));
             State.CopyIds.Contains(item: cue.CopyId, equalityComparer: StringComparer.Ordinal).ShouldBeTrue();
             copy.Text(id: cue.CopyId).ShouldBe(expected: label);
         }
@@ -165,7 +165,7 @@ public sealed class CampWorldCueTests
         Cue cue = Cues(copy: copy, art: art, world: World(sites: [Repairing(health: 1120)], actorX: -25_000))
                 .ShouldHaveSingleItem();
         (cue.Kind, cue.Label, cue.Fill, cue.CopyId).ShouldBe(
-                expected: (CueKind.Work, "Paid repair", "#C86C64", "camp.cue.repair"));
+                expected: (CueKind.Work, "Paid repair", "#A8301F", "camp.cue.repair"));
         cue.Fraction.ShouldNotBeNull().ShouldBe(expected: 0.8, tolerance: 1e-12);
         Math.Round(value: Cues(copy: copy, art: art, world: World(sites: [Repairing(health: 1000)], actorX: -25_000))
                 .ShouldHaveSingleItem().Fraction.ShouldNotBeNull(), digits: 3).ShouldBe(expected: 0.714);

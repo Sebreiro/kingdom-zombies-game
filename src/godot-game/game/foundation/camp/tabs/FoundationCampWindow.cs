@@ -213,6 +213,11 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
         else
         {
             CloseWhenStashClosed();
+            if (_tabLayer.Resized)
+            {
+                _tabLayer.RemoveLayer();
+            }
+
             if (_model.Open && _model.Active is not CampWindowTab.Stash
                     && (pending != _model.Pending || !_tabLayer.HasLayer))
             {
@@ -313,13 +318,16 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
     }
 
     /// <summary>
-    /// Builds the header row (UA-2): the four toggle tabs in one ButtonGroup with the SelectedButton variation, then
-    /// Close camp, so the default focus order is tabs, Close camp, content. Every position is measured at run time and
-    /// right-aligned: Close camp 8 px from the frame edge and the last tab 8 px before it.
+    /// Builds the header in the top row (UA-2): the four toggle tabs in one ButtonGroup with the TabButton variation,
+    /// then Close camp, so the default focus order is tabs, Close camp, content. Every width is measured at run time:
+    /// the tabs start at the left end of the row and Close camp ends at its right end. The tab texts are capital, like
+    /// the tape headings; tooltip and accessible name keep the normal wording, also when the texts are too wide for the
+    /// space before the meters of the HUD and are cut. Returns the active tab.
     /// </summary>
-    internal (float stripLeft, Button active) DrawHeader(Control parent)
+    internal Button DrawHeader(Control parent, InventoryScreenFrames frames)
     {
         _gateway.RequireThread();
+        Rect row = frames.TopRow;
         var group = new ButtonGroup();
         var tabs = new List<Button>();
         Button? active = null;
@@ -329,11 +337,12 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
             var button = new Button
             {
                 Name = "CampTab_" + tab.ToString(),
-                Text = text,
+                Text = text.ToUpperInvariant(),
                 TooltipText = text,
+                AccessibilityName = text,
                 ToggleMode = true,
                 ButtonGroup = group,
-                ThemeTypeVariation = "SelectedButton",
+                ThemeTypeVariation = "TabButton",
                 ButtonPressed = tab == _model.Active,
             };
             parent.AddChild(node: button);
@@ -345,26 +354,31 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
 
         string close = _copy.Text(id: Model.CloseCopy);
         Button closeCamp = _layout.ButtonAt(parent: parent, name: "CloseCamp", text: close,
-                at: new Rect(x: 0, y: CampWindowChrome.HeaderTop, width: 0, height: CampWindowChrome.HeaderSlot),
-                action: CloseFromHeader);
+                at: row with { Width = 0 }, action: CloseFromHeader);
         ImmutableArray<float>.Builder widths = ImmutableArray.CreateBuilder<float>(initialCapacity: tabs.Count);
         foreach (Button tab in tabs)
         {
             widths.Add(item: _layout.Width(control: tab));
         }
 
-        CampWindowHeader header = CampWindowChrome.Layout(frameWidth: parent.Size.X,
-                closeWidth: _layout.Width(control: closeCamp), tabWidths: widths.MoveToImmutable());
+        CampWindowHeader header = CampWindowChrome.Layout(left: row.X, tabRight: frames.Health.X - CampWindowChrome.Gap,
+                right: row.X + row.Width, closeWidth: _layout.Width(control: closeCamp),
+                tabWidths: widths.MoveToImmutable());
         for (int index = 0; index < tabs.Count; index++)
         {
-            _layout.Flow(left: header.TabLefts[index], top: CampWindowChrome.HeaderTop,
-                    height: CampWindowChrome.HeaderSlot, controls: [tabs[index]]);
+            Button tab = tabs[index];
+            if (header.TabWidths[index] < _layout.Width(control: tab))
+            {
+                tab.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+                tab.Size = tab.Size with { X = header.TabWidths[index] };
+            }
+
+            _layout.Flow(left: header.TabLefts[index], top: row.Y, height: row.Height, controls: [tab]);
         }
 
-        _layout.Flow(left: header.CloseLeft, top: CampWindowChrome.HeaderTop, height: CampWindowChrome.HeaderSlot,
-                controls: [closeCamp]);
+        _layout.Flow(left: header.CloseLeft, top: row.Y, height: row.Height, controls: [closeCamp]);
         _tabLayer.ActiveTabButton = active ?? throw new InvalidOperationException(message: "CAMP_ACTIVE_TAB");
-        return (header.StripLeft, _tabLayer.ActiveTabButton);
+        return _tabLayer.ActiveTabButton;
     }
 
     /// <summary>An accepted sale resets the quantity, so the stock drop it causes is not shown as a clamp.</summary>

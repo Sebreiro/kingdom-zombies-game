@@ -6,41 +6,19 @@ using KingdomZombies.Proofs;
 namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
-/// The widget helpers of the inventory workspace: its slot frames, and the surfaces, labels, headings, buttons and
-/// scroll flows it places through the camp layout this class owns, with the row flow and the removal of a node.
+/// The widget helpers of the inventory workspace: the surfaces, labels, buttons and scroll flows it places through the
+/// camp layout this class owns, with the row flow and the removal of a node. Where they go is decided by
+/// <see cref="InventoryScreenFrames"/>.
 /// </summary>
 internal sealed class InventoryPaneLayout
 {
-    internal const int EquipmentTop = 44;
-    internal const int EquipmentWidth = 96;
-    internal const int SlotFontSize = 16;
-    internal const int SlotIconRegion = 34;
     internal const int RowGap = FoundationCampLayout.RowGap;
 
-    internal InventoryPaneLayout(FoundationInventoryWorkspace owner, MainThreadGateway gateway, Control root)
+    internal InventoryPaneLayout(FoundationInventoryWorkspace owner, MainThreadGateway gateway)
     {
         _owner = owner;
         _gateway = gateway;
         _layout = new FoundationCampLayout(gateway: gateway);
-        _root = root;
-    }
-
-    /// <summary>
-    /// Places an own equipment slot in its column of the 320 px equipment column: 96 px slot columns at x 16 and 208
-    /// around the 80 px silhouette, with 8 px gaps. A slot is a label region over an icon region of
-    /// <see cref="SlotIconRegion"/> px (24 px icon, 4 px condition bar). A label that wraps gets one more 24 px body
-    /// line, so the wrapped label never reaches the icon region.
-    /// </summary>
-    internal static InventoryModelRect EquipmentFrame(int column, int top, bool wrapped)
-    {
-        return new InventoryModelRect(x: column == 0 ? 16 : 208, y: top, width: EquipmentWidth,
-                height: wrapped ? 84 : 60);
-    }
-
-    internal InventoryModelRect Bounds()
-    {
-        _gateway.RequireThread();
-        return _layout.Bounds(root: _root);
     }
 
     internal Panel Surface(Control parent, string name, InventoryModelRect frame, float opacity)
@@ -66,7 +44,7 @@ internal sealed class InventoryPaneLayout
         _layout.Flow(left: left, top: top, height: height, controls: controls);
     }
 
-    /// <summary>Gives a button of a compact row 8 px side padding instead of the theme's 16 px.</summary>
+    /// <summary>Gives a button of a compact row 8 px side padding instead of the wider one of the theme.</summary>
     internal void Compact(Button button)
     {
         _gateway.RequireThread();
@@ -92,10 +70,10 @@ internal sealed class InventoryPaneLayout
         return _layout.ButtonAt(parent: parent, name: name, text: text, at: at, action: action);
     }
 
-    internal Label LabelAt(Control parent, string text, InventoryModelRect at, bool heading = false)
+    internal Label LabelAt(Control parent, string text, InventoryModelRect at)
     {
         _gateway.RequireThread();
-        return _layout.LabelAt(parent: parent, text: text, at: at, heading: heading);
+        return _layout.LabelAt(parent: parent, text: text, at: at);
     }
 
     internal Label TextLine(Control parent, string text)
@@ -104,10 +82,16 @@ internal sealed class InventoryPaneLayout
         return _layout.TextLine(parent: parent, text: text);
     }
 
-    internal Label BoundedHeading(Control parent, string text, float left, float top, float limit)
+    /// <summary>
+    /// A wrapped text at a frame. The text is set after the label has its width: a label that enters the tree with its
+    /// text and no width keeps the height of one word per line.
+    /// </summary>
+    internal Label Message(Control parent, string text, InventoryModelRect at)
     {
         _gateway.RequireThread();
-        return _layout.BoundedHeading(parent: parent, text: text, left: left, top: top, limit: limit);
+        Label label = _layout.LabelAt(parent: parent, text: "", at: at);
+        label.Text = text;
+        return label;
     }
 
     internal void Retire(Control? node)
@@ -123,13 +107,7 @@ internal sealed class InventoryPaneLayout
                 width: (int)rect.Size.X, height: (int)rect.Size.Y);
     }
 
-    internal static InventoryModelRect Local(InventoryModelRect frame, InventoryModelRect origin)
-    {
-        return frame with { X = frame.X - origin.X, Y = frame.Y - origin.Y };
-    }
-
     private readonly FoundationInventoryWorkspace _owner;
     private readonly MainThreadGateway _gateway;
     private readonly FoundationCampLayout _layout;
-    private readonly Control _root;
 }

@@ -130,7 +130,7 @@ public sealed class SurvivorsInventoryInteractionTests
         };
         var workspace = new Model();
         workspace.Show(external: false);
-        var bounds = new InventoryModelRect(x: 24, y: 112, width: 1232, height: 528);
+        var bounds = new InventoryModelRect(x: 24, y: 68, width: 1232, height: 576);
         var origin = new InventoryModelRect(x: 384, y: 200, width: 128, height: 128);
         workspace.OpenBag(item: outer, parent: null, external: false, source: origin, bounds: bounds)
                 .ShouldNotBeNull();
@@ -138,7 +138,7 @@ public sealed class SurvivorsInventoryInteractionTests
                 .ShouldNotBeNull();
         InventoryModelRect moved = workspace.MoveBag(id: outer.Id, x: 5000, y: -10, bounds: bounds)
                 .ShouldNotBeNull().Frame;
-        moved.Y.ShouldBe(expected: 112);
+        moved.Y.ShouldBe(expected: 68);
         moved.X.ShouldBe(expected: bounds.X + bounds.Width - moved.Width);
         workspace.CloseBag(id: outer.Id);
         workspace.Windows.ShouldBeEmpty();
