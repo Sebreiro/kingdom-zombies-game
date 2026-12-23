@@ -409,3 +409,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** a larger budget for this one peer; leave it as it is
 - **Chosen:** A larger budget for this one peer, with every check kept. The budget there is only the longest wait for a scripted scene, not a property of the game.
 - **Follow-up:** 08-40 does it
+
+## U-52: The zombie bodies load before the first zombie appears
+- **Step:** execute (08-13)
+- **Kind:** scope
+- **Question or problem:** The first zombie of each of the seven bodies stops the game for 74 to 104 ms, because its scene is loaded at that moment (measured without a window). The stop is older than this phase, but until now a run showed few zombies. With the campaign it would come when the first wave arrives.
+- **Options:** leave it and look at it in the window run; load all bodies while the run is prepared; load them in the background
+- **Chosen:** Load all bodies while the run is prepared, before the first picture of the world, where a short wait is normal. 08-40 does it with its own test and commit, and writes down how much longer the start takes. If the start becomes longer than 1 s through this, 08-40 loads them in the background instead.
+- **Follow-up:** 08-40 does it; 08-42 looks at the first wave in the window
