@@ -51,7 +51,8 @@ internal static class RunLocomotion
         int direction = intent?.Direction ?? 0;
         LocomotionBurden load = direction == 0 ? LocomotionBurden.Unloaded
                 : Load(inventory: inventory, definitions: definitions, survivorId: survivor.Id);
-        decimal bound = Bound(survivor: survivor, world: world, direction: direction, stopX: stopX);
+        decimal bound = Bound(survivor: survivor, definitions: definitions, world: world, direction: direction,
+                stopX: stopX);
         decimal groundedFrom = previous;
         survivor = Turn(survivor: survivor, side: intent?.Facing ?? 0);
         if (survivor.JumpStartedAt is { } started)
@@ -101,7 +102,7 @@ internal static class RunLocomotion
     }
 
     /// <summary>
-    /// Traces the motion slices Advance would take; given the world, every slice stops at the same survivor barrier
+    /// Traces the motion slices Advance would take; given the world, every slice stops at the same barrier or wall
     /// face, and without it the delivered travel-limit motion is unchanged.
     /// </summary>
     internal static IEnumerable<LocomotionMotion> Trace(RunSurvivor survivor, RunDefinitions definitions,
@@ -112,7 +113,8 @@ internal static class RunLocomotion
         int direction = intent?.Direction ?? 0;
         LocomotionBurden load = direction == 0 ? LocomotionBurden.Unloaded
                 : Load(inventory: inventory, definitions: definitions, survivorId: survivor.Id);
-        decimal bound = Bound(survivor: survivor, world: world, direction: direction, stopX: stopX);
+        decimal bound = Bound(survivor: survivor, definitions: definitions, world: world, direction: direction,
+                stopX: stopX);
         LocomotionSettings tuning = definitions.Locomotion;
         decimal from = previous;
         decimal speed = WalkingSpeed(tuning: tuning, profile: profile, intent: intent) * load.Speed;
@@ -170,10 +172,12 @@ internal static class RunLocomotion
     }
 
     /// <summary>
-    /// Gets the place where a walk ends at the latest: the travel limit, a survivor barrier or the given stop,
-    /// whichever is nearer. A stop behind the body holds it where it is.
+    /// Gets the place where a walk ends at the latest: the travel limit, the given stop or the obstacle of the body,
+    /// whichever is nearer. Active portals hold people, and completed walls hold hostiles. A stop behind the body holds
+    /// it where it is.
     /// </summary>
-    private static decimal Bound(RunSurvivor survivor, RunWorld? world, int direction, decimal? stopX)
+    private static decimal Bound(RunSurvivor survivor, RunDefinitions definitions, RunWorld? world, int direction,
+            decimal? stopX)
     {
         decimal limit = direction < 0 ? -RunWorld.TravelLimitSubunits : RunWorld.TravelLimitSubunits;
         if (stopX is { } end)
@@ -183,15 +187,21 @@ internal static class RunLocomotion
             limit = direction < 0 ? Math.Max(val1: limit, val2: ahead) : Math.Min(val1: limit, val2: ahead);
         }
 
-        if (world is null || direction == 0 || survivor.Hostile || survivor.Health <= 0
-                || BarrierFace(barriers: world.SurvivorBarriers,
-                        contactX: world.Origin.X + survivor.PositionSubunitsExact,
-                        direction: direction) is not { } face)
+        if (world is null || direction == 0 || survivor.Health <= 0)
         {
             return limit;
         }
 
-        decimal stop = face - world.Origin.X;
+        decimal contactX = world.Origin.X + survivor.PositionSubunitsExact;
+        decimal? face = survivor.Hostile ? ZombieMovement.WallFace(definitions: definitions, world: world,
+                contactX: contactX, direction: direction)
+                : BarrierFace(barriers: world.SurvivorBarriers, contactX: contactX, direction: direction);
+        if (face is not { } blocked)
+        {
+            return limit;
+        }
+
+        decimal stop = blocked - world.Origin.X;
         return direction > 0 ? Math.Min(val1: limit, val2: stop) : Math.Max(val1: limit, val2: stop);
     }
 

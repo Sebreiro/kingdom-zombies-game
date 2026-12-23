@@ -70,6 +70,12 @@ internal static class ZombieTargets
         long main = world.MainBuilding.X;
         var goal = new Goal(id: RunCampSites.MainId, left: main - MainHalfWidth, right: main + MainHalfWidth);
         int direction = goal.DirectionFrom(x: x);
+        if (ZombieMovement.WallAhead(definitions: definitions, world: world, contactX: x, direction: direction)
+                is { } wall && direction * (goal.FaceFrom(x: x) - wall.face) > 0)
+        {
+            goal = new Goal(id: wall.id, left: wall.face, right: wall.face);
+        }
+
         decimal reach = RunCombat.MeleeReach(definitions: definitions, inventory: candidate.Inventory,
                 survivor: body) ?? definitions.Campaign.Zombies.UnarmedReach;
         decimal stop = goal.FaceFrom(x: x) - direction * reach;
