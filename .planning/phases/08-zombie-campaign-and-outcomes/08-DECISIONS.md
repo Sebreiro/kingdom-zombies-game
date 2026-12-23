@@ -457,3 +457,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** keep the light on every layer; leave sun and moon out of it
 - **Chosen:** Keep it on every layer, as the plan says, until somebody has seen it. New names: `SkyKey`, `SkyLayer`, the node `Sky/Backdrop`, and `Night`, `PhaseStartedAt` and `PhaseEndsAt` of `CampaignWorld`.
 - **Follow-up:** 08-42 looks at the moon at night; if it looks dull, it becomes an exception in `SkyCycle.Tinted`
+
+## U-58: Window tests find map markers in the picture
+- **Step:** execute (08-28), plans 08-32, 08-38 and 08-39
+- **Kind:** verification
+- **Question or problem:** Both maps draw their markers, tokens and ticks themselves. They are no controls, so the draw record of a window run has neither a marker nor the rectangle of the strip. Three judges of 08-38 and 08-39 expect them there, and no plan would have added them.
+- **Options:** record the rectangles and check the markers in the picture; one control for each marker, only for the tests
+- **Chosen:** Rectangles and picture. 08-32 adds six names to the draw record (strip, map, its picture, rally panel, victory card, defeat screen). `markersOf` and `tokensSpread` read the place from `campaign.Map` and look for the colour in the picture. This proves what a player sees, and the game gets no parts for tests only.
+- **Follow-up:** 08-32, 08-38 and 08-39 are corrected
