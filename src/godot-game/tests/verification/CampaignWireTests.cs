@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp;
@@ -9,6 +11,7 @@ using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Campaign.Discovery;
+using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Projections;
 using KingdomZombies.Core.Session;
@@ -467,6 +470,75 @@ public sealed class CampaignWireTests
     }
 
     /// <summary>
+    /// While a defender delay runs, one wave waits and two others send zombies, a guest gets every packet. None of
+    /// them, and none of its private views, has a word about the seed, a wave, a hidden portal or a hidden zombie. The
+    /// known portal and a zombie on explored ground are found by the same search.
+    /// </summary>
+    [Fact]
+    public void Hidden_Facts_AreInNoByte()
+    {
+        var room = new SurvivorsPublicationTests.Room(read: CampCoherenceTests.Packaged);
+        FoundationSession host = SurvivorsPublicationTests.Session(coordinator: room.Host);
+        FoundationCoordinator guest = room.Join(sender: 2);
+        CampOrderTests.Seed(session: host, edit: root =>
+        {
+            CampaignRootTests.Section(root: root)["Seed"] = Seed;
+            root["Inventory"].ShouldNotBeNull()["NextItemId"] = 770_000_000;
+        });
+        PortalDefenseTests.Blow(session: host, portal: "left.portal.1", id: "survivor-05");
+        CampVictoryTests.Destroy(session: host, portal: "right.portal.1", id: "survivor-06");
+        string[] waves = [.. Root(session: host).Campaign.Waves.Select(selector: wave => wave.Id)];
+        waves.ShouldBe(expected: ["wave.defense.left.portal.1.1", "wave.retaliation.right.portal.1.left.portal.1",
+            "wave.retaliation.right.portal.1.right.portal.2"]);
+        Publish(room: room, guest: guest);
+        for (int pulse = 0; pulse < 42; pulse++)
+        {
+            Root(session: host).Campaign.Waves.Select(selector: wave => wave.Id).ShouldBe(expected: waves);
+            guest.Update(elapsedMilliseconds: 500);
+            room.Exchange(sender: 2, guest: guest, elapsed: 500);
+        }
+
+        RunPublication root = Root(session: host);
+        ZombieRecord[] hidden = [.. root.Campaign.Zombies.Where(predicate: row => row.SourceId is "right.portal.2")];
+        hidden.Length.ShouldBe(expected: 3);
+        string[] items = [.. hidden.SelectMany(selector: row => root.Inventory.CarriedBy(survivorId: row.Id)).Select(
+                selector: item => FormattableString.Invariant(formattable: $"{item.Id}"))];
+        items.ShouldNotBeEmpty();
+        items.ShouldAllBe(elementPredicate: id => id.StartsWith(value: "77",
+                comparisonType: StringComparison.Ordinal));
+        root.Campaign.Zombies.Length.ShouldBe(expected: 6);
+        IEnumerable<string> views = guest.ReadRunRender().ShouldNotBeNull().Views.Values.SelectMany(selector: view =>
+                view.Rows.Append(element: view.Header)).Select(selector: row => row.GetRawText());
+        string sent = string.Join(separator: '\n', values: room.History.Select(selector: packet =>
+                Encoding.UTF8.GetString(bytes: packet.Payload)).Concat(second: views).Append(
+                        element: World(guest: guest).GetRawText()));
+        string seen = root.Campaign.Zombies.First(predicate: row => row.SourceId is "left.portal.1").Id;
+        foreach (string known in new[] { "\"right.portal.1\"", "\"left.portal.1\"", "\"" + seen + "\"" })
+        {
+            sent.Contains(value: known, comparisonType: StringComparison.Ordinal).ShouldBeTrue(customMessage: known);
+        }
+
+        foreach (string secret in _secrets.Concat(second: waves).Concat(second: items).Concat(
+                second: hidden.Select(selector: row => row.Id)))
+        {
+            sent.Contains(value: secret, comparisonType: StringComparison.OrdinalIgnoreCase).ShouldBeFalse(
+                    customMessage: secret);
+        }
+
+        CheckPortalRows(room: room);
+    }
+
+    private const int Seed = 1_873_124_990;
+
+    /// <summary>What no message may have, in any case of its letters: the members with their quotation marks.</summary>
+    private static readonly string[] _secrets =
+    [
+        "1873124990", "\"Seed\"", "\"Waves\"", "\"ReadyAt\"", "\"TriggeredAt\"", "\"Released\"",
+        "\"NextTrigger\"", "\"LastDefenseAt\"", "retaliation", "wave.", "left.portal.2", "left.portal.3",
+        "right.portal.2", "right.portal.3",
+    ];
+
+    /// <summary>
     /// The place and the wrong JSON value of each refused world. An empty value removes the member.
     /// </summary>
     private static readonly (string place, string value)[] _malformed =
@@ -490,6 +562,31 @@ public sealed class CampaignWireTests
         ("Outcome", "{\"VictoryAt\":null,\"VictoryDay\":null,\"Dismissed\":true,\"DefeatAt\":5,\"DefeatDay\":1,"
                 + "\"MainDestroyed\":true,\"NoSurvivors\":false}"),
     ];
+
+    /// <summary>
+    /// Asserts that each portal row in every packet has the five public members and no other one. The structures of the
+    /// camp have the same name as the count of defences, so the search in the text cannot tell them apart.
+    /// </summary>
+    private static void CheckPortalRows(SurvivorsPublicationTests.Room room)
+    {
+        FoundationRunFrame[] frames = [.. room.History.Select(selector: packet => FoundationProtocol.Decode(
+                bytes: packet.Payload).Game).OfType<FoundationRunFrame>()];
+        JsonElement[] rows =
+        [
+            .. frames.Where(predicate: frame => frame.Body?.TryGetProperty(propertyName: "Portals", value: out _)
+                    == true).SelectMany(selector: frame => frame.Body.ShouldNotBeNull().GetProperty(
+                            propertyName: "Portals").EnumerateArray()),
+            .. frames.SelectMany(selector: frame => frame.Rows).Where(predicate: row => row.TryGetProperty(
+                    propertyName: "Collection", value: out JsonElement name) && name.GetString() is "Portals").Select(
+                            selector: row => row.GetProperty(propertyName: "Row")),
+        ];
+        rows.Length.ShouldBeGreaterThan(expected: 8);
+        foreach (JsonElement row in rows)
+        {
+            row.EnumerateObject().Select(selector: member => member.Name).ShouldBe(
+                    expected: ["Id", "X", "Health", "Maximum", "DestroyedAt"]);
+        }
+    }
 
     /// <summary>Writes a wrong value into the first row of a collection or into the outcome.</summary>
     private static void Spoil(JsonObject world, string place, string value)

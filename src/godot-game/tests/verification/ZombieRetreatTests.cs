@@ -822,6 +822,30 @@ public sealed class ZombieRetreatTests
     }
 
     /// <summary>
+    /// Sets the time of a run, as if it had come there by play: every earlier dusk and dawn acted. At a dusk or dawn
+    /// itself, that one acted too.
+    /// </summary>
+    internal static void SetClock(FoundationSession session, long at)
+    {
+        long dawn = at / Dawn * Dawn;
+        bool night = at >= dawn + 600_000;
+        int day = (int)(at / Dawn) + 1;
+        CampOrderTests.Seed(session: session, edit: root =>
+        {
+            root["Elapsed"] = at;
+            JsonObject clock = CampSeamTests.Section(root: root, name: "Clock");
+            clock["Day"] = day;
+            clock["Night"] = night;
+            clock["PhaseStartedAt"] = night ? dawn + 600_000 : dawn;
+            clock["PhaseEndsAt"] = dawn + (night ? Dawn : 600_000);
+            clock["Processed"] = new JsonArray();
+            JsonObject campaign = CampaignRootTests.Section(root: root);
+            campaign["LastNightDay"] = night ? day : day - 1;
+            campaign["LastDawnDay"] = day;
+        });
+    }
+
+    /// <summary>
     /// Gives a run in which an archer shot at the survivor at 80,000 and walked into its portal at 100,000. Its arrow
     /// still flies.
     /// </summary>
@@ -994,30 +1018,6 @@ public sealed class ZombieRetreatTests
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "right-hand", owner: First);
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-02", slot: "left-hand", owner: First, quantity: 30);
         return session;
-    }
-
-    /// <summary>
-    /// Sets the time of a run, as if it had come there by play: every earlier dusk and dawn acted. At a dusk or dawn
-    /// itself, that one acted too.
-    /// </summary>
-    private static void SetClock(FoundationSession session, long at)
-    {
-        long dawn = at / Dawn * Dawn;
-        bool night = at >= dawn + 600_000;
-        int day = (int)(at / Dawn) + 1;
-        CampOrderTests.Seed(session: session, edit: root =>
-        {
-            root["Elapsed"] = at;
-            JsonObject clock = CampSeamTests.Section(root: root, name: "Clock");
-            clock["Day"] = day;
-            clock["Night"] = night;
-            clock["PhaseStartedAt"] = night ? dawn + 600_000 : dawn;
-            clock["PhaseEndsAt"] = dawn + (night ? Dawn : 600_000);
-            clock["Processed"] = new JsonArray();
-            JsonObject campaign = CampaignRootTests.Section(root: root);
-            campaign["LastNightDay"] = night ? day : day - 1;
-            campaign["LastDawnDay"] = day;
-        });
     }
 
     /// <summary>Lets the dawn act in a step of 1 ms that ends at it.</summary>

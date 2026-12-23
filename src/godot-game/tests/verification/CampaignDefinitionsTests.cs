@@ -13,6 +13,9 @@ using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 
@@ -725,7 +728,21 @@ public sealed class CampaignDefinitionsTests
         }
     }
 
-    /// <summary>Loads all tables with one edit of one table, written without spaces.</summary>
+    /// <summary>
+    /// E057: a guest that still holds the world of day 3 sends progression data of its own while the host reaches day 4
+    /// and a portal falls. Whether its packets come before or after the event, the waves are those of a host without a
+    /// guest and follow the table, and the guest shows the new stage.
+    /// </summary>
+    [Fact]
+    public void Phase08_E057_StaleGuestProgression_HostDataDecides()
+    {
+        string alone = Raced(joined: false, early: false);
+        alone.ShouldBe(expected: "wave.retaliation.right.portal.1.left.portal.1|1|10|60000|55,20,5,5,5,8,2|Q1;"
+                + "wave.retaliation.right.portal.1.right.portal.2|1|10|60000|55,20,5,5,5,8,2|Q1");
+        Raced(joined: true, early: true).ShouldBe(expected: alone);
+        Raced(joined: true, early: false).ShouldBe(expected: alone);
+    }
+
     /// <summary>Reads the packaged content with a sixth row in the stage table, from day 16 on.</summary>
     internal static byte[]? WithSixthStage(string path, int limit)
     {
@@ -905,6 +922,106 @@ public sealed class CampaignDefinitionsTests
         return shares;
     }
 
+    /// <summary>
+    /// Lets a host come from day 3 to day 4 and lose a portal, with the packets of a guest before or after that event,
+    /// and gives every value of its waves.
+    /// </summary>
+    private static string Raced(bool joined, bool early)
+    {
+        var room = new SurvivorsPublicationTests.Room(read: CampCoherenceTests.Packaged);
+        FoundationSession host = SurvivorsPublicationTests.Session(coordinator: room.Host);
+        FoundationCoordinator? guest = joined ? room.Join(sender: 2) : null;
+        ZombieRetreatTests.SetClock(session: host, at: (3 * 900_000) - 1);
+        byte[][] stale = guest is null ? [] : Stale(room: room, guest: guest);
+        if (early)
+        {
+            Send(room: room, packets: stale);
+        }
+
+        room.Host.Update(elapsedMilliseconds: 1);
+        CampVictoryTests.Destroy(session: host, portal: "right.portal.1", id: "survivor-06");
+        if (!early)
+        {
+            Send(room: room, packets: stale);
+        }
+
+        if (guest is not null)
+        {
+            long rejected = room.Host.RejectedPackets;
+            room.Host.PendingPublication = true;
+            room.Exchange(sender: 2, guest: guest);
+            (room.Host.RejectedPackets - rejected).ShouldBe(expected: early ? 0 : 4);
+            ShownStage(guest: guest).ShouldBe(expected: 1);
+        }
+
+        return string.Join(separator: ';', values: CampSeamTests.Root(session: host).Campaign.Waves.Select(
+                selector: wave => FormattableString.Invariant(
+                        formattable: $"{wave.Id}|{wave.Inputs.Stage}|{wave.Inputs.Count}|{wave.Inputs.WindowMs}|")
+                        + Numbers(weights: wave.Inputs.Weights) + "|" + wave.Inputs.Quality));
+    }
+
+    /// <summary>
+    /// Gives the packets of a guest that shows stage 0. It moves once for real. This action comes with a later number
+    /// and with progression data in each part of the message, then the world of the host comes back as it was and under
+    /// the name of the guest, and at last the action as it was.
+    /// </summary>
+    private static byte[][] Stale(SurvivorsPublicationTests.Room room, FoundationCoordinator guest)
+    {
+        guest.Submit(direction: 1).ShouldBeTrue();
+        byte[] action = room.GuestPort(sender: 2).WireSent[^1].Payload;
+        room.Host.PendingPublication = true;
+        room.Exchange(sender: 2, guest: guest);
+        ShownStage(guest: guest).ShouldBe(expected: 0);
+        byte[] world = room.History.Last(predicate: packet => FoundationProtocol.Decode(bytes: packet.Payload).Kind is
+                "state" or "world-part").Payload;
+        JsonObject own = Message(bytes: world);
+        foreach (string name in new[] { "PlayerId", "ActorId", "BindingId", "AttemptId" })
+        {
+            own[name] = Message(bytes: action)[name].ShouldNotBeNull().DeepClone();
+        }
+
+        return
+        [
+            Forged(action: action, number: 1, place: message => message),
+            Forged(action: action, number: 2, place: message => message["Game"].ShouldNotBeNull().AsObject()),
+            Forged(action: action, number: 3, place: message => message["Game"].ShouldNotBeNull()["Body"]
+                    .ShouldNotBeNull().AsObject()),
+            world, Encoding.UTF8.GetBytes(s: own.ToJsonString()), action,
+        ];
+    }
+
+    /// <summary>Writes the progression of the last stage into one part of a later action.</summary>
+    private static byte[] Forged(byte[] action, int number, Func<JsonObject, JsonObject> place)
+    {
+        JsonObject message = Message(bytes: action);
+        message["Sequence"] = message["Sequence"].ShouldNotBeNull().GetValue<long>() + number;
+        JsonObject part = place(arg: message);
+        part["Stage"] = 4;
+        part["Waves"] = JsonNode.Parse(json: """
+                [{"Id":"wave.regular.4.left.portal.1","Stage":4,"Count":50,"Quality":"Q4"}]
+                """);
+        return Encoding.UTF8.GetBytes(s: message.ToJsonString());
+    }
+
+    private static JsonObject Message(byte[] bytes)
+    {
+        return JsonNode.Parse(utf8Json: bytes).ShouldNotBeNull().AsObject();
+    }
+
+    private static void Send(SurvivorsPublicationTests.Room room, byte[][] packets)
+    {
+        foreach (byte[] packet in packets)
+        {
+            room.HostPort.Raw(sender: 2, payload: packet);
+        }
+    }
+
+    private static int ShownStage(FoundationCoordinator guest)
+    {
+        return CampaignWorld.Read(readback: guest.ReadRunRender(), binding: guest.BindingId).Stage;
+    }
+
+    /// <summary>Loads all tables with one edit of one table, written without spaces.</summary>
     private static RunDefinitions Load(string path, Action<JsonObject> edit)
     {
         JsonObject root = JsonNode.Parse(utf8Json: ReadFixture(path: path, limit: RunDefinitions
