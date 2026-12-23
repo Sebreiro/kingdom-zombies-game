@@ -5,6 +5,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Sound;
 using Json = KingdomZombies.Foundation.Camp.Audio.CampAudioJson;
 
@@ -123,7 +124,9 @@ internal static class FoundationCampAudio
         return Cues.Single(predicate: cue => StringComparer.Ordinal.Equals(x: cue.Key, y: key));
     }
 
-    /// <summary>Parses the sound catalog strictly and returns every table route and the play limit.</summary>
+    /// <summary>
+    /// Parses the sound catalog strictly and returns every route of the camp and the campaign and the play limit.
+    /// </summary>
     internal static CampAudioCatalog ParseCatalog(ReadOnlySpan<byte> catalog)
     {
         using JsonDocument document = Json.Open(bytes: catalog);
@@ -140,10 +143,11 @@ internal static class FoundationCampAudio
                 name: "gameplayConcurrentLimit", minimum: 1, maximum: 256, code: "CAMP_AUDIO_ROUTE"));
         JsonElement events = Json.Field(parent: root, name: "events", code: "CAMP_AUDIO_ROUTE");
         var routes = new Dictionary<string, CampAudioRoute>(comparer: StringComparer.Ordinal);
-        foreach (CampAudioCue cue in Cues)
+        foreach (CampAudioCue cue in Cues.Concat(second: CampaignSounds.Cues))
         {
             CampAudioRoute route = FindRoute(events: events, cue: cue);
-            if (BoundKeys.Contains(value: cue.Key, comparer: StringComparer.Ordinal) && route.Variants.Length != 1)
+            if (route.Variants.Length != 1 && (BoundKeys.Contains(value: cue.Key, comparer: StringComparer.Ordinal)
+                    || CampaignSounds.Cues.Contains(item: cue)))
             {
                 throw Json.Fail(code: "CAMP_AUDIO_VARIANT", detail: route.Id);
             }
@@ -322,6 +326,9 @@ internal static class FoundationCampAudio
                 cooldownMilliseconds: Json.Integer(parent: row, name: "cooldownMilliseconds", minimum: 0,
                         maximum: 60_000, code: "CAMP_AUDIO_ROUTE"),
                 maximumOverlap: (int)Json.Integer(parent: repetition, name: "maximumOverlap", minimum: 1, maximum: 64,
+                        code: "CAMP_AUDIO_ROUTE"),
+                maximumUnits: (int)Json.Integer(parent: Json.Field(parent: row, name: "attenuation",
+                        code: "CAMP_AUDIO_ROUTE"), name: "maximumDistanceUnits", minimum: 1, maximum: 1_000,
                         code: "CAMP_AUDIO_ROUTE"));
     }
 
