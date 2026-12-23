@@ -449,3 +449,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** (a) repair both places, or keep the offset; (b) keep the direction, or mirror clip and ruin by side
 - **Chosen:** (a) Clip and ruin stand at the portal, on the ground, with a test. (b) Keep the packed direction until somebody has seen it in the window.
 - **Follow-up:** 08-42 looks at the beam on both sides and mirrors it only if it looks wrong
+
+## U-57: Sun and moon get darker with the night light, and new names of the sky
+- **Step:** execute (08-27)
+- **Kind:** behavior
+- **Question or problem:** The plan darkens every layer of the world at night. That includes the sun and the moon, so the moon has about 60 to 75 % of its brightness. The plan also did not name some parts that the sky needs.
+- **Options:** keep the light on every layer; leave sun and moon out of it
+- **Chosen:** Keep it on every layer, as the plan says, until somebody has seen it. New names: `SkyKey`, `SkyLayer`, the node `Sky/Backdrop`, and `Night`, `PhaseStartedAt` and `PhaseEndsAt` of `CampaignWorld`.
+- **Follow-up:** 08-42 looks at the moon at night; if it looks dull, it becomes an exception in `SkyCycle.Tinted`

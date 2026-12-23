@@ -590,7 +590,7 @@ Include the rendered case IDs assigned to Phase 8 in the [asset handoff](phases/
 4. Warriors defend allocated sides and fall back with borders; players pay a valid side rally squad to attack its next surviving portal, with invalid/duplicate requests uncharged. Free recall, success, or an obsolete target returns survivors without teleportation, refunds, or an automatic next assault.
 5. Either main destruction or loss of all living controlled/eligible survivors defeats the camp. Final-portal destruction immediately awards victory while zombies/possessions persist and further dawn retreat stops; simultaneous first victory/defeat resolves as defeat, and an earlier victory remains recorded after a later continuation defeat.
 
-**Plans:** 28/44 plans executed in 20 waves ([outline](phases/08-zombie-campaign-and-outcomes/08-PLAN-OUTLINE.md)); plan check in two rounds on 2026-12-22
+**Plans:** 29/44 plans executed in 20 waves ([outline](phases/08-zombie-campaign-and-outcomes/08-PLAN-OUTLINE.md)); plan check in two rounds on 2026-12-22
 
 Plans:
 **Wave 1**
@@ -640,7 +640,7 @@ Plans:
 - [x] 08-44-PLAN.md — Cheaper morning step with real zombies: Far hostiles, sources and bodies are skipped before the exact calculation
 - [x] 08-25-PLAN.md — Spit and acid effects: Flight, splash once, burst and 20 s stain, limits
 - [x] 08-26-PLAN.md — Portal view: Damage steps, hit flash, destruction clip and ruin by time
-- [ ] 08-27-PLAN.md — Sky and clock: Backdrop with parallax, sun, moon and light
+- [x] 08-27-PLAN.md — Sky and clock: Backdrop with parallax, sun, moon and light
 - [ ] 08-28-PLAN.md — Maps: Shared marker model, minimap strip, expanded map
 - [ ] 08-29-PLAN.md — Rally prompt: Offer state and E order, panel and banner, send, recall and reasons
 - [ ] 08-30-PLAN.md — Outcome surfaces: Victory card, defeat screen, new run, message for a guest whose host left
@@ -806,7 +806,7 @@ Execution order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11
 | 5. CI and repeatable game testing | 4/4 | Complete | 2026-11-24 |
 | 6. Survivors, inventory, and combat | 26/26 | Complete    | 2026-11-30 |
 | 7. Camp economy and development | 32/32 | Complete | 2026-12-07 |
-| 8. Zombie campaign and outcomes | 28/44 | In progress | - |
+| 8. Zombie campaign and outcomes | 29/44 | In progress | - |
 | 9. Persistence and complete player experience | 0/TBD | Not started | - |
 | 10. Release validation and balancing | 0/TBD | Not started | - |
 | 11. Nightly full regression testing | 0/TBD | Not started | - |
