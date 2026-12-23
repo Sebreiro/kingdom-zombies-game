@@ -636,7 +636,8 @@ Plans:
 - [x] 08-23-PLAN.md — Dawn retreat and exit: Orders, exit with belongings, dusk
 - [ ] 08-24-PLAN.md — Campaign facts on the wire: The whole list "Values the host sends"
 
-**Wave 10** *(blocked on Wave 9 completion)*
+**Wave 10** *(blocked on Wave 9 completion; 08-44 needs only 08-23 and runs before 08-13, 08-24 and all other client plans)*
+- [ ] 08-44-PLAN.md — Cheaper morning step with real zombies: Far hostiles, sources and bodies are skipped before the exact calculation
 - [ ] 08-25-PLAN.md — Spit and acid effects: Flight, splash once, burst and 20 s stain, limits
 - [ ] 08-26-PLAN.md — Portal view: Damage steps, hit flash, destruction clip and ruin by time
 - [ ] 08-27-PLAN.md — Sky and clock: Backdrop with parallax, sun, moon and light

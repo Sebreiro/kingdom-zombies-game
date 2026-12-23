@@ -66,7 +66,7 @@ No command uses a watch mode.
 
 ## Per-Task Verification Map
 
-The 43 plans are written. The table has one row per task, with the ID `08-NN-MM` (plan and task). The commands come from the `<automated>` parts of the plans; when a plan and this table differ, the plan counts. 142 tasks have a command, 3 tasks are gates of the orchestrator.
+The 44 plans are written. The table has one row per task, with the ID `08-NN-MM` (plan and task). The commands come from the `<automated>` parts of the plans; when a plan and this table differ, the plan counts. 145 tasks have a command, 3 tasks are gates of the orchestrator.
 
 "Class" in the command column means the class command above, "Case" and "Group" mean `check.cjs --case` and `check.cjs --group`, "Self-tests" means `node --test`. "the 13 content cases" are those of the command table. ✅ in "File Exists" means that all named tests exist today; ❌ W0 means that this phase writes at least one of them.
 
@@ -149,6 +149,9 @@ Each plan also has the threat `T-08-SC`: it installs no package.
 | 08-23-02 | 08-23 | 9 | ZOMB-08 | T-08-111 to 115 | N/A | unit | Classes `ZombieRetreatTests`, `CampVictoryTests`, `RegularWaveTests`, `CampaignClockTests`, `CampaignRootTests` | ❌ W0 | ⬜ pending |
 | 08-23-03 | 08-23 | 9 | ZOMB-08 | T-08-111 to 115 | N/A | unit | Classes `ZombieRetreatTests`, `ZombieTargetTests`, `SpitAndAcidTests`, `ZombieAmmunitionTests`, `SurvivorsDeathTests`, `SurvivorsSuccessionTests`, `SurvivorsSnapshotTests`, `CampCoherenceTests`, `CampGuardTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
 | 08-23-04 | 08-23 | 9 | ZOMB-08 | T-08-111 to 115 | N/A | unit | Classes `CampaignCostTests`, `ZombieRetreatTests`; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
+| 08-44-01 | 08-44 | 10 | ZOMB-07 | T-08-44 | N/A | unit | Classes `FarCrowdTests`, `CampaignCostTests`, `SurvivorsRecoveryTests`, `CampSafetyTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-44-02 | 08-44 | 10 | ZOMB-07 | T-08-44 | N/A | unit | Classes `FarCrowdTests`, `CampaignCostTests`, `CampHaulTests`, `CampMovementTests`, `CampSafetyTests`, `CampGatherTests`, `CampRolesTests`, `CampCoherenceTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
+| 08-44-03 | 08-44 | 10 | ZOMB-07 | T-08-44 | N/A | unit | Classes `FarCrowdTests`, `CampaignCostTests`, `TrajectoryTests`, `ArrowPathTests`, `ArrowTrailTests`, `StuckArrowsTests`, `SurvivorsBowTests`, `SurvivorsPostureTests`, `ZombieAmmunitionTests`, `SpitAndAcidTests`, `CampaignRootTests`, ten runs of the first two; Cases `basic.strict-build`, `basic.repository` | ❌ W0 | ⬜ pending |
 | 08-24-01 | 08-24 | 9 | ZOMB-03, WORLD-01, ARMY-02, ARMY-03, RUN-07 | T-08-116 to 120 | Hidden portals, zombies, waves and the seed are never in a guest's bytes; guest progression data is refused | unit | Classes `CampaignWireTests`, `CampWireTests`, `CampFixtureTests`, `CampSeamTests`, `HostileRowsTests`, `WorldProportionTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
 | 08-24-02 | 08-24 | 9 | ZOMB-03, WORLD-01, ARMY-02, ARMY-03, RUN-07 | T-08-116 to 120 | as 08-24-01 | unit | Classes `CampaignWireTests`, `CampWireTests`, `CampWorldCueTests`, `FoundationLanProtocolTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
 | 08-24-03 | 08-24 | 9 | ZOMB-03, WORLD-01, ARMY-02, ARMY-03, RUN-07 | T-08-116 to 120 | as 08-24-01 | unit | Classes `CampaignWireTests`, `CampaignDefinitionsTests`; Case `basic.strict-build` | ❌ W0 | ⬜ pending |
@@ -297,7 +300,7 @@ E026, E057, E099 and E161 are held-out tests. Their authors write them from the 
 
 | What | Target | Plans |
 | --- | --- | --- |
-| One step with 300 zombies, 100 survivors and 500 corpses, at night and in the morning | Median at most 16 ms (U-09) | 08-01 and 08-43, repeated with real zombies by 08-23 |
+| One step with 300 zombies, 100 survivors and 500 corpses, at night and in the morning | Median at most 16 ms (U-09) | 08-01 and 08-43, repeated with real zombies by 08-23 and 08-44 (U-45: aim 13 ms) |
 | One public world build at the same size, at most one per revision | Median at most 8 ms (U-14) | 08-08 |
 | Frames with many rigs, wire parts and age | Recorded, no limit | 08-13, 08-40 |
 | Frames with a crowd in a window, and the pace of the legs at a high frame rate | Recorded, no limit. The place on the wire is rounded to 0.01 u, so slow zombies can step too fast above about 100 pictures per second | 08-42 with `frameTimes` and `legPace` of 08-38 |

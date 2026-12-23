@@ -8,7 +8,7 @@ Inputs, strongest first: [08-SPEC.md](08-SPEC.md), [08-CONTEXT.md](08-CONTEXT.md
 
 The ROADMAP goal is not written as a story. This one restates it and adds nothing. Every plan puts it at the top of its objective.
 
-**Shape: 43 plans in 20 waves.** 42 have the numbers of the research; 08-43 was added after 08-01 missed the morning target and runs right after it (U-26). The two pairs that could merge stay apart:
+**Shape: 44 plans in 20 waves.** 42 have the numbers of the research; 08-43 was added after 08-01 missed the morning target and runs right after it (U-26). 08-44 was added after 08-23 missed the target with real zombies (U-45). It runs right after 08-23 and before 08-13, 08-24 and all other client plans; its wave 10 follows only from the dependency. The two pairs that could merge stay apart:
 
 - 38 with 39 would be nine scenario rows in one plan. In Phase 7 the plan with the most rows was the worst one.
 - 25 with 26 would be seven pieces of work and two test classes.
@@ -61,6 +61,7 @@ A plan writes full paths in its front matter.
 | 08-21 | **Bows, refill and spit.** Zombie bows through the shared attack; refill and fallback; spit as a projectile type with ground contact and an end row (U-13) | 8 | 08-18 | Owns COMBAT-04, COMBAT-07 | AC-09, AC-13, AC-14, AC-15, AC-16 | E037-E050 |
 | 08-22 | **Rally: recall and return.** Recall, success and obsolete target; one return; slot reuse; loss of members | 8 | 08-19 | Owns ARMY-03 | AC-42, AC-43 | E108-E114 |
 | 08-23 | **Dawn retreat and exit.** Orders, exit with belongings, dusk; removal of leavers and of finished corpses (U-08); cost test with real zombies | 9 | 08-15, 08-18, 08-20, 08-21 | Owns ZOMB-08 | AC-07, AC-30, AC-31, AC-32, AC-33, AC-34 | E087-E093 |
+| 08-44 | **Cheaper morning step with real zombies.** Danger stops, routes, haul sources and arrows skip far things before the exact calculation; proofs at the borders; checks that fail when a cost comes back (U-45) | 10 | 08-23 | Helps ZOMB-07 | AC-28 | — |
 | 08-24 | **Campaign facts on the wire.** The whole list "Values the host sends"; portals and zombies filtered by explored ground; host-only Continue call; tests that read six public portals (U-15) | 9 | 08-08, 08-09, 08-12, 08-13, 08-17, 08-20, 08-21, 08-22 | Helps ZOMB-03, WORLD-01, ARMY-02, ARMY-03, RUN-07 | AC-18, AC-26, AC-49, AC-51 | E057 |
 | 08-25 | **Spit and acid effects.** Flight, splash once, burst and 20 s stain, limits | 10 | 08-09, 08-13, 08-24 | Helps COMBAT-07 | AC-15, AC-16 | — |
 | 08-26 | **Portal view.** Damage steps, hit flash, destruction clip and ruin by time; proof that no warning state is drawn | 10 | 08-09, 08-24 | Helps WORLD-02 | AC-05, AC-26 | — |
@@ -107,10 +108,10 @@ Notes:
 | U-06 ranges | 16, 18 | U-15 changed pins | 04, 11, 13, 19, 24, 27 |
 | U-07 after defeat | 20 | U-16 clean review | 40 |
 | U-08 dead zombies | 23 | U-17 UI choices | 09, 27 to 30 |
-| U-09 step cost | 01, 23 | U-18 changed pins | 05, 09 |
+| U-09 step cost | 01, 43, 23, 44 | U-18 changed pins | 05, 09 |
 | U-10 data shape | 03 | U-19 protocol pin | 08 |
 
-U-20 to U-35 came after this table. Each entry of [08-DECISIONS.md](08-DECISIONS.md) names its plans.
+U-20 and all later entries came after this table. Each entry of [08-DECISIONS.md](08-DECISIONS.md) names its plans.
 
 ### UI considerations and their plans
 
@@ -412,6 +413,7 @@ The front matter of a written plan is newer than this table. Where they differ, 
 | 08-21 | `core/combat/RunCombat.cs`, `core/combat/RunProjectiles.cs`, `core/combat/ProjectileArrow.cs`, `core/combat/ProjectileImpact.cs`, `core/combat/ProjectileMark.cs`, `core/combat/CombatState.cs`, `core/projections/RunProjections.cs`, `core/snapshot/SnapshotCombatRecords.cs`, `core/snapshot/SnapshotArrowData.cs`, `core/snapshot/SnapshotImpactData.cs`, `core/snapshot/SnapshotHistoryValidation.cs`, `core/campaign/zombies/ZombieStrikes.cs`, `core/campaign/zombies/ZombieTargets.cs` | `core/combat/ProjectileType.cs`, `core/campaign/zombies/ZombieShots.cs`, `V/ZombieAmmunitionTests.cs`, `V/SpitAndAcidTests.cs` |
 | 08-22 | `core/campaign/army/RallyOffer.cs`, `core/campaign/army/RallyActions.cs`, `core/campaign/army/AssaultDuty.cs`, `core/campaign/army/AssaultProgress.cs` | `core/campaign/army/RallyState.cs`, `V/AssaultReturnTests.cs` |
 | 08-23 | `core/inventory/RunInventory.cs`, `core/camp/guards/RunCampGuards.cs`, `core/snapshot/SnapshotHistoryValidation.cs`, `core/snapshot/SnapshotPopulationValidation.cs`, `core/campaign/zombies/ZombieExit.cs`, `core/campaign/zombies/DawnRetreat.cs`, `core/campaign/zombies/ZombieTargets.cs`, `core/campaign/zombies/ContactSlots.cs`, `core/campaign/zombies/ZombieStrikes.cs`, `core/campaign/waves/NearestPortals.cs`, `core/campaign/CampaignChecks.cs`, `V/CampaignCostTests.cs`, `V/ZombieTargetTests.cs`, `V/CampaignDefinitionsTests.cs` | `core/campaign/zombies/FallenRows.cs`, `V/ZombieRetreatTests.cs` |
+| 08-44 | `core/population/RunVitals.cs`, `core/camp/RunCampLoot.cs`, `core/camp/duty/HaulDuty.cs`, `core/camp/RunCampSafety.cs`, `core/combat/RunTrajectoryContact.cs`, `V/CampaignCostTests.cs` | `V/FarCrowdTests.cs` |
 | 08-24 | `core/projections/CampProjections.cs`, `core/projections/RunProjections.cs`, `F/camp/FoundationCampProtocol.cs`, `F/network/FoundationProtocol.cs`, `F/network/ProtocolFrame.cs`, `F/session/FoundationPublicWorld.cs`, `F/session/FoundationCoordinator.cs`, `F/inventory/FoundationEquipmentProjection.cs`, `F/camp/cues/CampArtCatalog.cs`, `F/camp/cues/FoundationCampWorld.cs`, `F/campaign/CampaignWorld.cs`, `V/CampWireTests.cs`, `V/CampFixtureTests.cs`, `V/CampaignDefinitionsTests.cs`, `S/camp-headless.cjs`, `S/camp-headless-lan.cjs`, `S/camp-lan.cjs`, `S/camp-solo.cjs`, `core/projections/HostileProjections.cs`, `F/inventory/EquipmentProjectionArrow.cs`, `F/inventory/EquipmentProjectionImpact.cs`, `F/world/AppearanceTimeline.cs`, `F/world/StuckArrows.cs`, `F/world/FoundationAppearance.cs`, `F/sound/characters/SoundBows.cs`, `V/HostileRowsTests.cs`, `V/WorldProportionTests.cs`, `V/AppearanceTimelineTests.cs`, `V/StuckArrowsTests.cs`, `V/BowSoundTests.cs`, `S/camp-drivers.test.cjs`, `S/survivors-headless.cjs`, `S/survivors-drivers.test.cjs` | `core/projections/CampaignProjections.cs`, `F/campaign/CampaignProtocol.cs`, `V/CampaignWireTests.cs`, `F/campaign/PortalRow.cs`, `F/campaign/RallyRow.cs`, `F/campaign/OutcomeRow.cs` |
 | 08-25 | `core/campaign/definitions/ZombieSettings.cs`, `core/campaign/definitions/ZombieReader.cs`, `F/campaign/surfaces/SplashView.cs` | `F/campaign/EffectLedger.cs`, `V/EffectLedgerTests.cs` |
 | 08-26 | `F/campaign/surfaces/PortalView.cs`, `F/camp/cues/CampArtCatalog.cs`, `F/camp/cues/FoundationCampWorld.cs` | `F/campaign/PortalStage.cs`, `V/PortalStageTests.cs` |
@@ -443,9 +445,11 @@ A file is written in this order. Every file with two or more writers is here, ex
 | `core/session/SessionCommands.cs` | 06 → 20 |
 | `core/session/SessionAuthority.cs` | 08 → 10 → 20 |
 | `core/session/FoundationSession.cs` | 20 → 31 |
-| `core/inventory/RunInventory.cs`, `V/CampaignCostTests.cs` | 01 → 43 → 23 |
+| `core/inventory/RunInventory.cs` | 01 → 43 → 23 |
+| `V/CampaignCostTests.cs` | 01 → 43 → 23 → 44 |
+| `core/camp/RunCampLoot.cs`, `core/camp/duty/HaulDuty.cs` | 01 → 44 |
 | `core/content/CombatDefinitionsReader.cs` | 04 → 18 |
-| `core/population/RunVitals.cs` | 01 → 10 |
+| `core/population/RunVitals.cs` | 01 → 10 → 44 |
 | `core/world/RunLocomotion.cs` | 06 → 10 → 16 |
 | `core/camp/RunCampPolicy.cs` | 01 → 06 → 11 → 19 |
 | `core/camp/guards/RunCampGuards.cs` | 18 → 23 |
@@ -559,7 +563,7 @@ The creator's rule: build after every plan, all tests once at the end. The comma
 | Plan | Checks |
 | --- | --- |
 | Every plan | Strict build; `basic.repository`; the plan's new and directly affected test classes |
-| 01, 08, 13, 15, 23 | Also the measurement named in the plan, in a Release build |
+| 01, 08, 13, 15, 23, 43, 44 | Also the measurement named in the plan, in a Release build |
 | 02 | Also its self-tests and `catalog.test.cjs`. The hub opens a window, so its rows run first in 08-42 |
 | 03, 05, 27, 41 | Also the bindings check and the 13 content cases |
 | 09, 24, 27 | Also `camp-drivers.test.cjs` and, for changed headless camp rows, those rows once |
