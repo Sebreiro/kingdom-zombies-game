@@ -517,15 +517,7 @@ public sealed class CampEquipmentTests
             CampGatherTests.Barren(session: session);
         }
 
-        if (CampSafetyTests.Same(left: role, right: Melee))
-        {
-            GuardBesideStash(session: session);
-        }
-        else
-        {
-            CampReservesTests.Place(session: session, survivorId: Worker, x: 0, role: role);
-        }
-
+        CampReservesTests.Place(session: session, survivorId: Worker, x: 0, role: role);
         return session;
     }
 
@@ -546,7 +538,8 @@ public sealed class CampEquipmentTests
     private static FoundationSession Warrior(ImmutableArray<StartingStack> stash, string? left,
             string? right)
     {
-        FoundationSession session = Role(role: Melee, stash: stash);
+        FoundationSession session = CampReservesTests.Start(stash: stash);
+        GuardBesideStash(session: session);
         Record(session: session, survivorId: Worker, kind: CampActivityKind.Guarding, decidedAt: null);
         foreach ((string slot, string? definition) in new[] { ("left-hand", left), ("right-hand", right) })
         {
