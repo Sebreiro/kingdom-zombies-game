@@ -699,7 +699,8 @@ public sealed class CampEquipmentTests
 
     private static void ManualChoiceIsReplaced()
     {
-        FoundationSession session = Role(role: Melee, stash: Stash(Bat, Club));
+        FoundationSession session = CampReservesTests.Start(stash: Stash(Bat, Club));
+        GuardBesideStash(session: session);
         long bat = CampReservesTests.Lowest(session: session, definitionId: Bat).Id;
         session.Step(elapsedMilliseconds: 1);
         long decided = CampReservesTests.Now(session: session);
