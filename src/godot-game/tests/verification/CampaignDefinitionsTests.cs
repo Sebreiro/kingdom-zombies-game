@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Campaign.Waves;
 using KingdomZombies.Core.Campaign.Zombies;
@@ -599,7 +601,7 @@ public sealed class CampaignDefinitionsTests
     /// <summary>
     /// E054: a wave of day 3 that starts after the dawn of day 4 keeps the count, weights and quality of its trigger,
     /// also when the table changed before a restore. The next nightfall reads the row of day 4. A quality that the
-    /// table no longer has is no fault: the zombies get the closest one.
+    /// table no longer has is no fault: the zombies get the closest one. Other weapons change only where they stop.
     /// </summary>
     [Fact]
     public void Phase08_E054_QueuedWaveKeepsItsInputs()
@@ -637,7 +639,15 @@ public sealed class CampaignDefinitionsTests
             (wave.Inputs.Stage, wave.Inputs.Count, wave.Inputs.Quality).ShouldBe(expected: (0, 6, "Q0"));
             wave.Inputs.Weights.ShouldBe(expected: [75, 20, 0, 0, 0, 5, 0]);
             run = ReleaseQueueTests.Settle(root: run, now: Dawn + 80_000);
-            run.Campaign.Zombies.ShouldBe(expected: control.Campaign.Zombies);
+            if (quality is "Q0")
+            {
+                run.Campaign.Zombies.ShouldBe(expected: control.Campaign.Zombies);
+            }
+            else
+            {
+                SameButStops(run: run, control: control);
+            }
+
             Rolls(run: run, wave: ReleaseQueueTests.Retaliation, count: 6, quality: quality,
                     weights: Packaged.Stages[0].Weights);
             run.Population.Survivors.ShouldBe(expected: control.Population.Survivors);
@@ -794,6 +804,31 @@ public sealed class CampaignDefinitionsTests
                 item.Condition.ShouldNotBeNull().ShouldBeInRange(from: highest * row.MinimumConditionPercent / 100,
                         to: highest);
             }
+        }
+    }
+
+    /// <summary>
+    /// Asserts that two runs have the same zombie records except for the stop positions, and that each zombie of the
+    /// first run walks to the main building and stops where its own hands reach the near side of it: the shortest
+    /// reach of the melee weapons that it holds, or that of its fists.
+    /// </summary>
+    private static void SameButStops(RunPublication run, RunPublication control)
+    {
+        run.Campaign.Zombies.Select(selector: row => row with { StopX = null }).ShouldBe(expected:
+                control.Campaign.Zombies.Select(selector: row => row with { StopX = null }));
+        long main = run.World.MainBuilding.X;
+        foreach (ZombieRecord record in run.Campaign.Zombies)
+        {
+            InventoryItem?[] hands =
+            [
+                run.Inventory.Equipped(survivorId: record.Id, slot: "left-hand"),
+                run.Inventory.Equipped(survivorId: record.Id, slot: "right-hand"),
+            ];
+            decimal reach = hands.Where(predicate: item => item is { Condition: > 0 }).Select(selector: item =>
+                    run.Definitions.Combat.Weapons.GetValueOrDefault(key: item.ShouldNotBeNull().DefinitionId)?.Reach)
+                    .Min() ?? 1100;
+            (record.TargetId, Math.Abs(value: record.Direction)).ShouldBe(expected: (RunCampSites.MainId, 1));
+            (run.World.Origin.X + record.StopX).ShouldBe(expected: main - record.Direction * (250 + reach));
         }
     }
 

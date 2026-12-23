@@ -139,8 +139,9 @@ public sealed class ZombieArchetypeTests
     }
 
     /// <summary>
-    /// One long step, many short ones and a restore in between give the same place, stamina and contact. A zombie
-    /// gets 12 stamina in a second and a person 14, both from 500 ms after the last spend.
+    /// One long step, many short ones and a restore in between give the same place, stamina and contact. A brute
+    /// walks 1 u in a second with empty pockets, so 1,500 ms bring it 1,500 subunits nearer to the camp on its left.
+    /// A zombie gets 12 stamina in a second and a person 14, both from 500 ms after the last spend.
     /// </summary>
     [Fact]
     public void Archetype_Partition_GivesTheSamePositionAndStamina()
@@ -164,8 +165,8 @@ public sealed class ZombieArchetypeTests
         foreach (FoundationSession session in new[] { whole, sliced, restored })
         {
             RunSurvivor body = Body(session: session, id: Brute);
-            (body.Stamina, body.PositionSubunitsExact).ShouldBe(expected: (62m, 100_000m));
-            ContactOf(session: session, id: Brute).ShouldBe(expected: new WorldPoint(x: 108_000, y: 0));
+            (body.Stamina, body.PositionSubunitsExact).ShouldBe(expected: (62m, 98_500m));
+            ContactOf(session: session, id: Brute).ShouldBe(expected: new WorldPoint(x: 106_500, y: 0));
             Body(session: session, id: Target).Stamina.ShouldBe(expected: 64);
         }
 
@@ -385,7 +386,10 @@ public sealed class ZombieArchetypeTests
                 world: bundle.World.WithHostiles(hostiles: hostiles), combat: bundle.Combat);
     }
 
-    /// <summary>Gives a run with a distant brute and a person that spent stamina at 0 ms and have 50 left.</summary>
+    /// <summary>
+    /// Gives a run with a distant brute and a person that spent stamina at 0 ms and have 50 left. The brute has made
+    /// its first choice, as every released zombie has, so it walks from the first millisecond of the next step.
+    /// </summary>
     private static FoundationSession Tired()
     {
         FoundationSession session = CampaignRootTests.Authored();
@@ -399,6 +403,7 @@ public sealed class ZombieArchetypeTests
                 row["LastStaminaSpend"] = 0;
             }
         });
+        session.Step(elapsedMilliseconds: 0);
         return session;
     }
 

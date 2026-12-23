@@ -46,7 +46,7 @@ public sealed class RegularWaveTests
                 [("zombie-000001", Left, "left.portal.1"), ("zombie-000002", Right, "right.portal.1")]);
         foreach (ZombieRecord record in root.Campaign.Zombies)
         {
-            Complete(root: root, record: record, index: 0);
+            Complete(root: root, record: record, index: 0, released: true);
         }
 
         Valid(root: root);
@@ -69,7 +69,7 @@ public sealed class RegularWaveTests
         root.Campaign.Zombies.Length.ShouldBe(expected: 12);
         foreach ((int index, ZombieRecord record) in root.Campaign.Zombies.Index())
         {
-            Complete(root: root, record: record, index: index / 2);
+            Complete(root: root, record: record, index: index / 2, released: false);
         }
 
         Valid(root: root);
@@ -462,9 +462,10 @@ public sealed class RegularWaveTests
 
     /// <summary>
     /// Checks one zombie of the played run: the first draw of its stream is the type, and the rest gives exactly its
-    /// belongings. It stands rested outside its portal, looks at the camp and attacks.
+    /// belongings. It is rested, looks at the camp and attacks. At its release it stands outside its portal, and later
+    /// it is on the way from there to the main building.
     /// </summary>
-    private static void Complete(RunPublication root, ZombieRecord record, int index)
+    private static void Complete(RunPublication root, ZombieRecord record, int index, bool released)
     {
         string archetype = Drawn(root: root, record: record, index: index, quality: "Q0",
                 weights: root.Definitions.Campaign.Progression.Stages[0].Weights);
@@ -472,7 +473,17 @@ public sealed class RegularWaveTests
         int side = record.WaveId is Left ? -1 : 1;
         (body.Role, body.Hostile, body.Facing, body.Health, body.Stamina, body.HeightSubunits).ShouldBe(expected:
                 (archetype, true, -side, root.Definitions.Campaign.Zombies.Archetypes[archetype].Health, 100, 0));
-        (root.World.Origin.X + body.PositionSubunitsExact).ShouldBe(expected: side * 102_000);
+        decimal away = side * (root.World.Origin.X + body.PositionSubunitsExact - root.World.MainBuilding.X);
+        if (released)
+        {
+            away.ShouldBe(expected: 102_000);
+        }
+        else
+        {
+            away.ShouldBeGreaterThan(expected: 0);
+            away.ShouldBeLessThan(expected: 102_000);
+        }
+
         root.World.Hostiles.Single(predicate: row => Equal(left: row.Id, right: record.Id)).Contact.ShouldBe(
                 expected: root.World.ActorContact(survivor: body));
         (record.Mode, record.DestinationId).ShouldBe(expected: (ZombieMode.Attack, null));
