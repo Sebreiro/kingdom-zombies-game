@@ -154,7 +154,8 @@ public sealed class CampaignMapTests
 
     /// <summary>
     /// E004: the order of the rows in the map file plays no part. A run from reversed rows has the same bytes, at its
-    /// start and after a step that places plants and animals.
+    /// start and after a step that places plants and animals. The live lists have the same order too, because a
+    /// snapshot sorts its rows.
     /// </summary>
     [Fact]
     public void Phase08_E004_ReorderedRows_GiveTheSameRun()
@@ -174,10 +175,12 @@ public sealed class CampaignMapTests
         CampSeamTests.Root(session: reversed).Definitions.Camp.Sites.Portals[0].Id.ShouldBe(
                 expected: "right.portal.3");
         reversed.CaptureRunSnapshot().ShouldBe(expected: packaged.CaptureRunSnapshot());
+        Sites(session: reversed).ShouldBe(expected: Sites(session: packaged));
         packaged.Step(elapsedMilliseconds: 1000);
         reversed.Step(elapsedMilliseconds: 1000);
         CampSeamTests.Root(session: packaged).Camp.Resources.Animals.ShouldNotBeEmpty();
         reversed.CaptureRunSnapshot().ShouldBe(expected: packaged.CaptureRunSnapshot());
+        Sites(session: reversed).ShouldBe(expected: Sites(session: packaged));
     }
 
     /// <summary>
@@ -347,6 +350,21 @@ public sealed class CampaignMapTests
     {
         return root.Camp.Sites.Structures.Where(predicate: row => row.Kind == kind).Select(selector: row =>
                 (row.Id, row.X));
+    }
+
+    /// <summary>Lists the IDs of all sites, barriers, plants and animals in the order of the running game.</summary>
+    private static string[] Sites(FoundationSession session)
+    {
+        RunPublication root = CampSeamTests.Root(session: session);
+        return
+        [
+            .. root.Camp.Territory.Portals.Select(selector: row => row.Id),
+            .. root.Camp.Territory.Clearings.Select(selector: row => row.Id),
+            .. root.Camp.Sites.Structures.Select(selector: row => row.Id),
+            .. root.World.SurvivorBarriers.Select(selector: row => row.Id),
+            .. root.Camp.Resources.Plants.Select(selector: row => row.Id),
+            .. root.Camp.Resources.Animals.Select(selector: row => row.Id),
+        ];
     }
 
     private static void Walk(FoundationSession session, int sign)
