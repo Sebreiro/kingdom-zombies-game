@@ -11,6 +11,8 @@ revised: "2026-11-30"
 
 # Phase 07 — UI Design Contract
 
+**Amended 2026-12-22 (quick 261222-i0x):** [specification 17.6](../../../specs/0.1/initial-spec.md#176-in-game-screens-in-the-last-camp-style-2026-12-22-quick-261222-i0x) replaces these parts of this contract for the screens inside a run: the frame of the camp window and its header row (now a full screen with the tabs at the top left), the 32 px cells (now 44 px), the wood look and the color table, and the 16 px minimum text size for item tiles, equipment slot labels and quick slot numbers. It also replaces the rule that the HUD action row stays visible while the camp window is open: the window now hides the row and keeps health, stamina, load and the clock in view. The site panel keeps its place and leaves the action row uncovered. The reason **Close the camp first (I).** is not shown while the button is hidden. [Specification 17.5](../../../specs/0.1/initial-spec.md#175-living-characters-falling-arrows-sound-and-an-in-run-menu-2026-12-22-quick-261222-q4v) changes how **I** opens the own inventory: it appears only after the survivor has opened the bag, moving, attacking or closing ends that, and **Open inventory** is disabled meanwhile. All other behavior and wording below stay in force.
+
 ## Authority and delivery boundary
 
 Use [07-SPEC.md](07-SPEC.md) R24 and AC-40/AC-41 with the transaction checks they depend on (AC-05–AC-07, AC-11–AC-15, AC-21–AC-24, AC-27–AC-36), the locked creator decisions D-01–D-18 in [07-CONTEXT.md](07-CONTEXT.md), [game specification §§3.2–3.3, 6.4, 7.1–7.3, 8 and 13](../../../specs/0.1/initial-spec.md), and the asset obligations UI-01, UI-04, UI-12, UI-16, UI-17, UI-18 and UI-26 in the [asset plan](../../../specs/0.1/assets-and-resources.md). Phase 8 owns the rally panel, minimap, retaliation warnings and defeat screen. Phase 9 owns saves and the complete settings experience. Phase 12 owns stash filtering; no filtering control is added here.
@@ -222,7 +224,7 @@ Content-local regions (content frame origin at screen (24, 160)):
 
 | Region | Frame | Contents |
 | --- | --- | --- |
-| Fixed header row | (16, 0, 1200, 48) | **Buy recruit · {price} money**, then `Flow`ed 20 px captions **Fireside {count} / {limit}**, **Population {total} / {cap}**, **Your money {money}** |
+| Fixed header row | (16, 0, 1200, 48) | **Buy recruit · {price} money**, then `Flow`ed 20 px captions, 24 px apart since quick 261222-i0x, **Fireside {count} / {limit}**, **Population {total} / {cap}**, **Your money {money}** |
 | Header reason line | (16, 56, 480, 48) | Two 24 px Body lines above the roster: the blocking reason, the recruit eligible note, or recruit feedback |
 | Roster | (16, 112, 480, 352) | `ScrollContainer` with `follow_focus`; grouped list |
 | Selected survivor | (512, 56, 704, 408) | `ScrollContainer` with the detail block |

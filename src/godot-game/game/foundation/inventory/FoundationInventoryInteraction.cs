@@ -20,9 +20,9 @@ internal sealed class FoundationInventoryInteraction
     internal IReadOnlyList<InventoryModelWindow> Windows => _windows;
 
     /// <summary>
-    /// Gets or sets the frame that bag windows clamp to instead of the caller's bounds. The camp Stash tab sets it
-    /// below its header row; closing or resetting the workspace clears it, while remembered positions keep their
-    /// delivered lifetime.
+    /// Gets or sets the frame that bag windows clamp to instead of the caller's bounds. The workspace sets it to
+    /// the panel area; closing or resetting the workspace clears it, while remembered positions keep their delivered
+    /// lifetime.
     /// </summary>
     internal InventoryModelRect? Limit { get; set; }
 
@@ -187,8 +187,10 @@ internal sealed class FoundationInventoryInteraction
             return null;
         }
 
-        int width = Math.Clamp(value: item.StorageWidth.Value * 32 + 28, min: MinimumBagWidth, max: 390);
-        int height = Math.Clamp(value: item.StorageHeight.Value * 32 + 92, min: 184, max: 392);
+        int width = Math.Clamp(value: item.StorageWidth.Value * InventoryScreenFrames.Pitch + 28,
+                min: MinimumBagWidth, max: 390);
+        int height = Math.Clamp(value: item.StorageHeight.Value * InventoryScreenFrames.Pitch + 92, min: 184,
+                max: 392);
         InventoryModelRect limit = Limit ?? bounds;
         int right = source.X + source.Width + 8;
         int x = right + width <= limit.X + limit.Width ? right : source.X - width - 8;

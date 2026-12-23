@@ -32,13 +32,12 @@ internal sealed class InventoryPaneStash
     internal void DrawNearbyContents(FoundationRunView view, Control parent)
     {
         string kind = InventoryReadback.ExternalTarget(header: view.Header).kind;
-        int top = kind is "Stash" ? 132 : 87;
         JsonElement itemCount = view.Header.GetProperty(propertyName: "ItemCount");
         int itemsCount = itemCount.ValueKind == JsonValueKind.Number ? itemCount.GetInt32() : 0;
         const int Size = FoundationSession.ExternalItemsPageSize;
         int pages = itemsCount == 0 ? 1 : 1 + (itemsCount - 1) / Size;
-        VBoxContainer rows = _layout.ScrollFlow(parent: parent, name: "NearbyStorage", at: new InventoryModelRect(
-                x: InventoryPaneNearby.NearbyLeft + 16, y: top, width: 414, height: (pages > 1 ? 407 : 458) - top));
+        VBoxContainer rows = _owner.PaneScroll.Add(parent: parent, name: "NearbyStorage",
+                at: _owner.PaneScreen.Frames.NearbyArea(stash: kind is "Stash"), view: ShownPage(view: view));
         if (kind is "Stash")
         {
             DrawPager(parent: parent, view: view);
@@ -70,8 +69,12 @@ internal sealed class InventoryPaneStash
         }
     }
 
-    private const int PagerTop = 90;
-    private const int PagerHeight = 40;
+    /// <summary>The slots of a nearby survivor or corpse: three in a row, also beside a scroll bar.</summary>
+    private const int SlotWidth = 138;
+    private const int SlotHeight = 64;
+    private const int SlotGap = 6;
+    private const int RowWidth = 424;
+    private const int RowHeight = 52;
 
     private readonly FoundationInventoryWorkspace _owner;
     private readonly MainThreadGateway _gateway;
@@ -80,6 +83,16 @@ internal sealed class InventoryPaneStash
     private readonly InventoryPaneSend _send;
     private readonly InventoryPanePointer _pointer;
     private readonly InventoryPaneExternal _external;
+
+    /// <summary>
+    /// Names the shown page of an external inventory. The token changes with every opening and every target.
+    /// </summary>
+    private static string ShownPage(FoundationRunView view)
+    {
+        return string.Join(separator: '/', view.Token.ToString(provider: CultureInfo.InvariantCulture),
+                view.Header.GetProperty(propertyName: "Page").GetRawText(),
+                view.Header.GetProperty(propertyName: "ItemPage").GetRawText());
+    }
 
     private void RequestExternalItemsPage(long token, int page)
     {
@@ -95,9 +108,10 @@ internal sealed class InventoryPaneStash
         _gateway.RequireThread();
         int page = view.Header.GetProperty(propertyName: "Page").GetInt32();
         int total = view.Header.GetProperty(propertyName: "PageCount").GetInt32();
-        const int Left = InventoryPaneNearby.NearbyLeft + 16;
+        InventoryModelRect row = _owner.PaneScreen.Frames.Pager(stash: true);
+        InventoryModelRect start = row with { Width = 0, Height = 0 };
         Button previous = _layout.ButtonAt(parent: parent, name: "PreviousStashPage", text: "Previous",
-                at: new InventoryModelRect(x: Left, y: PagerTop, width: 0, height: 0),
+                at: start,
                 action: () => Browse(text: InventoryPaneTarget.Count(value: page - 1), view: view));
         previous.Disabled = page <= 1 || _external.ExternalPending;
         var input = new LineEdit
@@ -113,13 +127,14 @@ internal sealed class InventoryPaneStash
         parent.AddChild(node: input);
         input.TextSubmitted += text => Browse(text: text, view: view);
         Label of = _layout.Caption(parent: parent, text: "of " + InventoryPaneTarget.Count(value: total),
-                height: PagerHeight);
+                height: row.Height);
+        of.Name = "StashPageCount";
         Button go = _layout.ButtonAt(parent: parent, name: "GoToStashPage", text: "Go to page",
-                at: new InventoryModelRect(x: Left, y: PagerTop, width: 0, height: 0),
+                at: start,
                 action: () => BrowseEntry(input: input, view: view));
         go.Disabled = _external.ExternalPending;
         Button next = _layout.ButtonAt(parent: parent, name: "NextStashPage", text: "Next",
-                at: new InventoryModelRect(x: Left, y: PagerTop, width: 0, height: 0),
+                at: start,
                 action: () => Browse(text: InventoryPaneTarget.Count(value: page + 1), view: view));
         next.Disabled = page >= total || _external.ExternalPending;
         foreach (Button button in new[] { previous, go, next })
@@ -127,10 +142,10 @@ internal sealed class InventoryPaneStash
             _layout.Compact(button: button);
         }
 
-        _layout.Flow(left: Left, top: PagerTop, height: PagerHeight, controls: [previous, input, of, go]);
-        _layout.Flow(left: Left + InventoryPaneNearby.NearbyWidth
+        _layout.Flow(left: row.X, top: row.Y, height: row.Height, controls: [previous, input, of, go]);
+        _layout.Flow(left: row.X + row.Width
                 - Math.Max(val1: next.Size.X, val2: next.GetCombinedMinimumSize().X),
-                top: PagerTop, height: PagerHeight, controls: [next]);
+                top: row.Y, height: row.Height, controls: [next]);
     }
 
     private void BrowseEntry(LineEdit input, FoundationRunView view)
@@ -141,19 +156,44 @@ internal sealed class InventoryPaneStash
 
     private void DrawStash(VBoxContainer rows, FoundationRunView view)
     {
-        _owner.PaneStorage.AddBoard(parent: rows, grid: InventoryPaneStorage.Board(view: view, container: null,
-                token: view.Token, ancestors: []), external: true, highlights: _external.Highlight?.cells ?? []);
-        if (view.Rows.IsEmpty)
+        _gateway.RequireThread();
+        Control? board = _owner.PaneStorage.AddBoard(parent: rows, grid: InventoryPaneStorage.Board(view: view,
+                container: null, token: view.Token, ancestors: []), external: true,
+                clip: rows.GetParent() as ScrollContainer, highlights: _external.Highlight?.cells ?? []);
+        if (board is not null && view.Rows.IsEmpty)
         {
-            _layout.TextLine(parent: rows, text: "Empty stash page");
+            AddEmptyPage(board: board);
         }
+    }
+
+    /// <summary>
+    /// Says in the middle of an empty stash grid that the page is empty. The text takes no mouse input, so an item can
+    /// still be dropped on the cells below it.
+    /// </summary>
+    private void AddEmptyPage(Control board)
+    {
+        _gateway.RequireThread();
+        Label empty = _layout.Caption(parent: board, text: "Empty stash page", height: 0);
+        empty.Name = "EmptyStashPage";
+        empty.ThemeTypeVariation = "QuietLabel";
+        empty.HorizontalAlignment = HorizontalAlignment.Center;
+        empty.FocusMode = Control.FocusModeEnum.None;
+        empty.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
     }
 
     private void DrawNearbyGear(VBoxContainer parent, FoundationRunView view, ImmutableArray<InventoryModelItem> items)
     {
         _gateway.RequireThread();
         (string kind, string id) target = InventoryReadback.ExternalTarget(header: view.Header);
-        var gear = new Control { Name = "NearbyEquipment", CustomMinimumSize = new Vector2(x: 392, y: 252) };
+        const int Columns = 3;
+        const int Across = SlotWidth + SlotGap;
+        const int Down = SlotHeight + SlotGap;
+        int lines = (FoundationInventoryInteraction.Slots.Length + Columns - 1) / Columns;
+        var gear = new Control
+        {
+            Name = "NearbyEquipment",
+            CustomMinimumSize = new Vector2(x: (Columns * Across) - SlotGap, y: (lines * Down) - SlotGap),
+        };
         parent.AddChild(node: gear);
         string kind = target.kind is "Corpse" ? "corpse" : "equipment";
         for (int index = 0; index < FoundationInventoryInteraction.Slots.Length; index++)
@@ -163,31 +203,31 @@ internal sealed class InventoryPaneStash
                     StringComparer.Ordinal.Equals(x: row.Location.Slot, y: slot));
             _owner.PaneStorage.DrawSlot(parent: gear, slot: slot, item: item, owner: target.id, kind: kind,
                     token: view.Token,
-                    frame: new InventoryModelRect(x: index % 3 * 132, y: index / 3 * 64, width: 124, height: 60),
+                    frame: new InventoryModelRect(x: index % Columns * Across, y: index / Columns * Down,
+                            width: SlotWidth, height: SlotHeight),
                     clip: parent.GetParent() as ScrollContainer);
         }
 
-        foreach (InventoryModelItem item in items.Where(predicate: row => row.StorageWidth.HasValue
-                && row.Location.Kind is "equipment" or "corpse"))
-        {
-            _owner.PaneStorage.AddStorage(parent: parent, item: item, external: true, token: view.Token);
-        }
+        _owner.PaneStorage.AddStorages(parent: parent, storages: [.. items.Where(predicate: row =>
+                row.StorageWidth.HasValue && row.Location.Kind is "equipment" or "corpse")], external: true,
+                token: view.Token);
     }
 
     private void DrawGroundItem(VBoxContainer parent, InventoryModelItem item, long token)
     {
         _gateway.RequireThread();
-        var row = new Button
+        var row = new InventoryPaneItemButton
         {
             Name = "NearbyItem_" + item.Id.ToString(provider: CultureInfo.InvariantCulture),
             Text = _owner.Art?.Name(item: item) ?? item.Definition,
-            Size = new Vector2(x: 390, y: 53),
-            CustomMinimumSize = new Vector2(x: 160, y: 53),
+            Size = new Vector2(x: RowWidth, y: RowHeight),
+            CustomMinimumSize = new Vector2(x: RowWidth, y: RowHeight),
+            SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
             Alignment = HorizontalAlignment.Left,
         };
         parent.AddChild(node: row);
-        _owner.Grid?.Decorate(button: row, item: item, equipment: true);
+        _owner.Grid?.FillRow(button: row, item: item);
         row.GuiInput += input => _pointer.ItemInput(button: row, item: item, external: true, token: token,
                 input: input);
     }

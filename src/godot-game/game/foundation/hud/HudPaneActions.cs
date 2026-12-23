@@ -1,6 +1,8 @@
 using System;
 using System.Globalization;
 using Godot;
+using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 using HudState = KingdomZombies.Foundation.Hud.FoundationHudState;
 
@@ -24,6 +26,7 @@ internal sealed class HudPaneActions
         _gateway.RequireThread();
         var row = new Control { Name = "Actions", MouseFilter = Control.MouseFilterEnum.Ignore };
         parent.AddChild(node: row);
+        _row = row;
         row.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.BottomWide);
         row.OffsetTop = -72;
         row.OffsetBottom = -24;
@@ -41,8 +44,23 @@ internal sealed class HudPaneActions
         _openFocus = _openButton.FocusMode;
         row.AddChild(node: _openButton);
         _openButton.Pressed += _open;
-        _actionNotice = _owner.Text(parent: row, name: "ActionNotice",
+        _actionNotice = _owner.OpenText(parent: row, name: "ActionNotice",
                 at: new Rect2(x: 842, y: 0, width: 414, height: 48));
+    }
+
+    /// <summary>Shows or hides the whole row. Open inventory gives up the focus before it disappears.</summary>
+    internal void ShowRow(bool shown)
+    {
+        _gateway.RequireThread();
+        if (!shown && _openButton?.HasFocus() == true)
+        {
+            _openButton.ReleaseFocus();
+        }
+
+        if (_row is not null)
+        {
+            _row.Visible = shown;
+        }
     }
 
     internal void UpdateActions(HudState state, string? note, bool browsing)
@@ -83,6 +101,7 @@ internal sealed class HudPaneActions
     private readonly HudRunScene _owner;
     private readonly MainThreadGateway _gateway;
     private readonly Action _open;
+    private Control? _row;
     private Label? _actionNotice;
     private Tile? _left;
     private Tile? _right;
@@ -94,9 +113,8 @@ internal sealed class HudPaneActions
     private Tile AddTile(Control parent, string label, int x, int width)
     {
         _gateway.RequireThread();
-        ColorRect box = _owner.Fill(parent: parent, name: label.Replace(oldValue: " ", newValue: "", comparisonType:
-                StringComparison.Ordinal), at: new Rect2(x: x, y: 0, width: width, height: 48),
-                color: new Color(r: 0.094f, g: 0.145f, b: 0.169f));
+        ColorRect box = _owner.Box(parent: parent, name: label.Replace(oldValue: " ", newValue: "", comparisonType:
+                StringComparison.Ordinal), at: new Rect2(x: x, y: 0, width: width, height: 48));
         var icon = new TextureRect
         {
             Name = "Icon",
@@ -109,12 +127,12 @@ internal sealed class HudPaneActions
         };
         box.AddChild(node: icon);
         ColorRect condition = _owner.Fill(parent: box, name: "Condition", at: new Rect2(x: 34, y: 43,
-                width: width - 39, height: 3), color: new Color(r: 0.569f, g: 0.733f, b: 0.643f));
+                width: width - 39, height: 3), color: StylePalette.Good);
         ColorRect shade = _owner.Fill(parent: box, name: "Cooldown",
                 at: new Rect2(x: 3, y: 19, width: width - 6, height: 26),
-                color: new Color(r: 0.04f, g: 0.05f, b: 0.07f, a: 0.66f));
+                color: StylePalette.EmptySlot with { A = 0.7f });
         Label title = _owner.Text(parent: box, name: "Title", at: new Rect2(x: 4, y: 2, width: width - 8, height: 19));
-        title.AddThemeFontSizeOverride(name: "font_size", fontSize: 16);
+        title.ThemeTypeVariation = "QuietLabel";
         title.Text = label;
         Label value = _owner.Text(parent: box, name: "Value",
                 at: new Rect2(x: 34, y: 21, width: width - 39, height: 22));
@@ -147,6 +165,8 @@ internal sealed class HudPaneActions
         if (item?.Maximum is > 0 && item.Condition is { } health)
         {
             tile.Condition.Size = new Vector2(x: (tile.Width - 39) * (float)(health / item.Maximum.Value), y: 3);
+            tile.Condition.Color = InventoryPaneTiles.BandColor(band: InventoryItemLabels.Band(condition: health,
+                    maximum: item.Maximum.Value));
         }
 
         tile.Shade.Visible = shade > 0;

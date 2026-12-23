@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Inventory;
@@ -55,14 +56,13 @@ internal sealed class InventoryPanePointer
             _previewGlyph = _layout.TextLine(parent: _preview, text: "");
             _previewGlyph.AddThemeFontSizeOverride(name: "font_size", fontSize: 22);
         }
-        int pitch = FoundationInventoryGrid.Pitch;
+        int pitch = InventoryScreenFrames.Pitch;
         InventoryModelRect area = placement.Area ?? new InventoryModelRect(x: 0, y: 0, width: drag.Width,
                 height: drag.Height);
         _preview.Position = origin + new Vector2(x: area.X * pitch, y: area.Y * pitch);
         _preview.Size = new Vector2(x: area.Width * pitch, y: area.Height * pitch);
         _previewLegal = placement.Action is not null;
-        _preview.Color = _previewLegal ? new Color(r: 0.63f, g: 0.83f, b: 0.70f, a: 0.55f)
-                : new Color(r: 0.72f, g: 0.28f, b: 0.25f, a: 0.55f);
+        _preview.Color = (_previewLegal ? StylePalette.Good : StylePalette.Bad) with { A = 0.45f };
         if (_previewGlyph is not null)
         {
             _previewGlyph.Text = _previewLegal ? "✓" : "×";
@@ -202,9 +202,18 @@ internal sealed class InventoryPanePointer
             }
 
             region.Control.Modulate = item is not null && InventoryInputRules.Compatible(item: item, slot: slot)
-                    ? region.Occupied is null ? Colors.PaleGreen : Colors.LightCoral : Colors.White;
+                    ? region.Occupied is null ? _fits : _fitsButOccupied : Colors.White;
         }
     }
+
+    private const float OutlineWidth = 2;
+
+    /// <summary>
+    /// The light on a slot the dragged item fits: green for a free slot, red for a taken one. Values above one make the
+    /// dark slot brighter; the bone text on it stays readable.
+    /// </summary>
+    private static readonly Color _fits = new(r: 0.85f, g: 1.5f, b: 0.8f);
+    private static readonly Color _fitsButOccupied = new(r: 1.6f, g: 0.85f, b: 0.8f);
 
     private readonly FoundationInventoryWorkspace _owner;
     private readonly MainThreadGateway _gateway;
@@ -249,8 +258,8 @@ internal sealed class InventoryPanePointer
         }
 
         Vector2 offset = point - box.Position;
-        int x = (int)(offset.X / FoundationInventoryGrid.Pitch);
-        int y = (int)(offset.Y / FoundationInventoryGrid.Pitch);
+        int x = (int)(offset.X / InventoryScreenFrames.Pitch);
+        int y = (int)(offset.Y / InventoryScreenFrames.Pitch);
         return (_model.CheckGrid(grid: grid, x: x, y: y), box.Position);
     }
 
@@ -272,17 +281,18 @@ internal sealed class InventoryPanePointer
         Vector2 size = preview.Size;
         if (_previewLegal)
         {
-            preview.DrawRect(rect: new Rect2(position: Vector2.Zero, size: size), color: Colors.PaleGreen,
-                    filled: false, width: 3);
+            preview.DrawRect(rect: new Rect2(position: Vector2.Zero, size: size).Grow(by: -OutlineWidth / 2),
+                    color: StylePalette.Good, filled: false, width: OutlineWidth);
             return;
         }
 
         var right = new Vector2(x: size.X, y: 0);
         var bottom = new Vector2(x: 0, y: size.Y);
-        preview.DrawDashedLine(from: Vector2.Zero, to: right, color: Colors.LightCoral, width: 3, dash: 6);
-        preview.DrawDashedLine(from: right, to: size, color: Colors.LightCoral, width: 3, dash: 6);
-        preview.DrawDashedLine(from: size, to: bottom, color: Colors.LightCoral, width: 3, dash: 6);
-        preview.DrawDashedLine(from: bottom, to: Vector2.Zero, color: Colors.LightCoral, width: 3, dash: 6);
+        foreach ((Vector2 from, Vector2 to) in ((Vector2, Vector2)[])[(Vector2.Zero, right), (right, size),
+            (size, bottom), (bottom, Vector2.Zero)])
+        {
+            preview.DrawDashedLine(from: from, to: to, color: StylePalette.Bad, width: OutlineWidth, dash: 6);
+        }
     }
 
     private ColorRect PreviewRect()

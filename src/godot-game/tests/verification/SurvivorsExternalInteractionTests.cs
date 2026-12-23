@@ -98,7 +98,7 @@ public sealed class SurvivorsExternalInteractionTests
                 .Select(selector: InventoryReadback.ReadItem).First(predicate: item => item.StorageWidth.HasValue);
         RunInventory before = session.Inventory;
         var workspace = new Model();
-        var bounds = new InventoryModelRect(x: 24, y: 112, width: 1232, height: 528);
+        var bounds = new InventoryModelRect(x: 24, y: 68, width: 1232, height: 576);
         workspace.Show(external: true);
         workspace.OpenBag(item: personal, parent: null, external: false, source: bounds, bounds: bounds)
                 .ShouldNotBeNull();
@@ -123,7 +123,7 @@ public sealed class SurvivorsExternalInteractionTests
         InventoryModelItem personal = Scope(session: session, scope: "own").rows
                 .Select(selector: InventoryReadback.ReadItem).Single(predicate: item => item.Id == bag.Id);
         var workspace = new Model();
-        var bounds = new InventoryModelRect(x: 24, y: 112, width: 1232, height: 528);
+        var bounds = new InventoryModelRect(x: 24, y: 68, width: 1232, height: 576);
         workspace.Show(external: true);
         int limit = FoundationProtocol.MaximumWindowSelectors;
         long[] ids = [.. Enumerable.Range(start: 1, count: limit).Select(selector: index => (long)index)];

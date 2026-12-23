@@ -2,12 +2,13 @@ using System;
 using Godot;
 using KingdomZombies.Foundation.Camp.Audio;
 using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Camp;
 
 /// <summary>
-/// Holds the one shared implementation of the workspace layout helpers: the delivered frame, wood surface, real-size
+/// Holds the one shared implementation of the workspace layout helpers: the delivered frame, steel surface, real-size
 /// row flow, unwrapped captions, headings, scrolling lists and buttons. The inventory workspace and the camp window
 /// (and the later camp tabs and site panel) place every control through it, so both surfaces measure alike.
 /// </summary>
@@ -30,27 +31,22 @@ internal sealed class FoundationCampLayout
                 height: Math.Max(val1: 240, val2: (int)size.Y - 192));
     }
 
-    /// <summary>Builds the wood panel with its #18252B backing inset 8 px at the given opacity.</summary>
+    /// <summary>
+    /// Builds a rusted steel panel: a panel without a drawing of its own, which holds the controls and stops the mouse,
+    /// over its steel at the given opacity.
+    /// </summary>
     internal Panel Surface(Control parent, string name, InventoryModelRect frame, float opacity, Theme? theme)
     {
         _gateway.RequireThread();
         var panel = new Panel { Name = name, MouseFilter = Control.MouseFilterEnum.Stop };
         Put(control: panel, frame: frame);
-        if (theme is not null)
-        {
-            panel.AddThemeStyleboxOverride(name: "panel", stylebox: theme.GetStylebox(name: "panel",
-                    themeType: "PanelContainer"));
-        }
+        panel.AddThemeStyleboxOverride(name: "panel", stylebox: new StyleBoxEmpty());
         parent.AddChild(node: panel);
-        var backing = new ColorRect
-        {
-            Name = "PanelBacking",
-            Color = new Color(r: 0.094f, g: 0.145f, b: 0.169f, a: opacity),
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Position = new Vector2(x: 8, y: 8),
-            Size = new Vector2(x: frame.Width - 16, y: frame.Height - 16),
-        };
-        panel.AddChild(node: backing);
+        var decor = new StyleDecor(painter: new StylePainter(gateway: _gateway, theme: theme), gateway: _gateway);
+        Control backing = decor.AddSteel(parent: panel, name: "PanelBacking",
+                rect: new Rect2(x: 0, y: 0, width: frame.Width, height: frame.Height),
+                blood: frame.Width >= BloodWidth);
+        backing.SelfModulate = new Color(r: 1, g: 1, b: 1, a: opacity);
         return panel;
     }
 
@@ -62,11 +58,11 @@ internal sealed class FoundationCampLayout
     }
 
     /// <summary>
-    /// Places controls left to right from <paramref name="left"/> with an 8 px gap. Godot never draws a control below
-    /// its themed minimum size, so each takes the larger of its current and its minimum size and the next one starts
-    /// after it.
+    /// Places controls left to right from <paramref name="left"/> with one gap, 8 px if not given. Godot never
+    /// draws a control below its themed minimum size, so each takes the larger of its current and its minimum size and
+    /// the next one starts after it.
     /// </summary>
-    internal void Flow(float left, float top, float height, Control[] controls)
+    internal void Flow(float left, float top, float height, Control[] controls, float gap = RowGap)
     {
         _gateway.RequireThread();
         float x = left;
@@ -76,7 +72,7 @@ internal sealed class FoundationCampLayout
             control.Position = new Vector2(x: x, y: top);
             control.Size = new Vector2(x: Math.Max(val1: control.Size.X, val2: minimum.X),
                     y: Math.Max(val1: height, val2: minimum.Y));
-            x += control.Size.X + RowGap;
+            x += control.Size.X + gap;
         }
     }
 
@@ -87,7 +83,10 @@ internal sealed class FoundationCampLayout
         return Math.Max(val1: control.Size.X, val2: control.GetCombinedMinimumSize().X);
     }
 
-    /// <summary>Gives a button of a compact row 8 px side padding instead of the theme's 16 px.</summary>
+    /// <summary>
+    /// Gives a button of a compact row the side padding <see cref="CompactPadding"/> instead of the wider one of the
+    /// theme.
+    /// </summary>
     internal void Compact(Button button)
     {
         _gateway.RequireThread();
@@ -242,6 +241,8 @@ internal sealed class FoundationCampLayout
     }
 
     private const int CompactPadding = 8;
+    /// <summary>The narrowest panel with a blood splash. Bag windows and the item menu are narrower.</summary>
+    private const int BloodWidth = 400;
 
     /// <summary>Every button state box Godot measures for a button's minimum size, mirrored forms included.</summary>
     private static readonly string[] _buttonBoxes = ["normal", "hover", "pressed", "disabled", "hover_pressed",

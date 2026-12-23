@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
 using Sites = KingdomZombies.Foundation.Camp.FoundationCampSites;
@@ -10,7 +11,7 @@ using Sites = KingdomZombies.Foundation.Camp.FoundationCampSites;
 namespace KingdomZombies.Foundation.Camp.Tabs;
 
 /// <summary>
-/// Presents the right-docked site panel (UA-4): one wood Surface at (808, 112, 448, 528) at 0.88 over a transparent
+/// Presents the right-docked site panel (UA-4): one steel Surface at (808, 112, 448, 528) at 0.88 over a transparent
 /// full-viewport capture layer, so the HUD action row stays visible and uncovered (D-21). It holds the bounded site
 /// title, Close site, the current-site selector and its list, the scrolling body (status lines, the paid-work block
 /// and the priced order blocks) and the feedback line. The engine-free <see cref="FoundationCampSites"/> decides every
@@ -52,7 +53,7 @@ internal sealed class FoundationSitePanel : IDisposable
             ZIndex = 50,
             MouseFilter = Control.MouseFilterEnum.Stop,
             Theme = theme,
-            TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
+            TextureFilter = CanvasItem.TextureFilterEnum.Linear,
         };
         _root.AddChild(node: _layer);
         _layer.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
@@ -156,8 +157,8 @@ internal sealed class FoundationSitePanel : IDisposable
     private Controls? _controls;
 
     /// <summary>
-    /// Shows the accent-modulated current-site button when several sites are in reach, and the list of their labels
-    /// while it is toggled open; otherwise both are retired.
+    /// Shows the current-site button with the look of a chosen row when several sites are in reach, and the list of
+    /// their labels while it is toggled open; otherwise both are retired.
     /// </summary>
     private void Selector(Controls controls, ImmutableArray<(string Id, string Label)> choices, bool list,
             string? site)
@@ -176,7 +177,7 @@ internal sealed class FoundationSitePanel : IDisposable
                     at: Sites.SiteSelector, action: _toggle);
             controls.Selector.Text = label;
             controls.Selector.TooltipText = label;
-            controls.Selector.Modulate = new Color(r: 0.941f, g: 0.769f, b: 0.416f);
+            controls.Selector.ThemeTypeVariation = "CurrentButton";
             controls.Selector.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         }
 
@@ -199,8 +200,7 @@ internal sealed class FoundationSitePanel : IDisposable
                         at: new Rect(x: 0, y: 0, width: 0, height: 48), action: () => _choose(obj: id));
                 choice.CustomMinimumSize = new Vector2(x: 0, y: 48);
                 choice.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-                choice.Modulate = StringComparer.Ordinal.Equals(x: id, y: site) ? new Color(r: 0.941f, g: 0.769f,
-                        b: 0.416f) : Colors.White;
+                choice.ThemeTypeVariation = StringComparer.Ordinal.Equals(x: id, y: site) ? "CurrentButton" : "";
             }
 
             controls.Choices = rows.GetParent<Control>();
@@ -234,7 +234,7 @@ internal sealed class FoundationSitePanel : IDisposable
         for (int index = 0; index < view.Benefits.Length; index++)
         {
             order.Add(item: Line(controls: controls, name: "SiteBenefit_" + index, text: view.Benefits[index],
-                    size: 16));
+                    size: 16, quiet: true));
         }
 
         order.Add(item: Line(controls: controls, name: "WorkHeading", text: _copy.Text(id: "camp.work.heading"),
@@ -262,20 +262,25 @@ internal sealed class FoundationSitePanel : IDisposable
             order.Add(item: OrderButton(controls: controls, block: block));
             if (block.Note is { } note)
             {
-                order.Add(item: Line(controls: controls, name: "OrderNote_" + block.Kind, text: note, size: 16));
+                order.Add(item: Line(controls: controls, name: "OrderNote_" + block.Kind, text: note, size: 16,
+                        quiet: block.Enabled));
             }
         }
 
         if (view.Empty is { } empty)
         {
-            order.Add(item: Line(controls: controls, name: "OrdersEmpty", text: empty, size: 16));
+            order.Add(item: Line(controls: controls, name: "OrdersEmpty", text: empty, size: 16, quiet: true));
         }
 
         return order;
     }
 
-    /// <summary>Gets or creates a wrapped label of the column (never clipped: it grows on its backplate).</summary>
-    private Label Line(Controls controls, string name, string text, int size)
+    /// <summary>
+    /// Gets or creates a wrapped label of the column (never clipped: it grows on its backplate). A quiet line explains;
+    /// a reason why a button is disabled is not quiet. A heading gets its font only inside the column, because it is
+    /// made from the font of the theme.
+    /// </summary>
+    private Label Line(Controls controls, string name, string text, int size, bool quiet = false)
     {
         _gateway.RequireThread();
         if (controls.Rows.GetValueOrDefault(key: name) is not Label label)
@@ -288,22 +293,23 @@ internal sealed class FoundationSitePanel : IDisposable
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
             };
             label.AddThemeFontSizeOverride(name: "font_size", fontSize: size);
+            controls.Column.AddChild(node: label);
             if (size >= 24)
             {
                 _layout.Heading(label: label);
             }
 
-            controls.Column.AddChild(node: label);
             controls.Rows[name] = label;
         }
 
+        label.ThemeTypeVariation = quiet ? "QuietLabel" : "";
         label.Text = text;
         return label;
     }
 
     /// <summary>
-    /// Gets or creates a 16 px bar: a #35433F track with a fill anchored to the committed fraction, #C86C64 for health
-    /// and a paid repair, otherwise #F4F2E8 (UA-13).
+    /// Gets or creates a 16 px bar: a dark track with a fill anchored to the committed fraction, the health colour for
+    /// health and a paid repair, otherwise the accent (UA-13).
     /// </summary>
     private ColorRect Bar(Controls controls, string name, double fraction, bool repair)
     {
@@ -313,7 +319,7 @@ internal sealed class FoundationSitePanel : IDisposable
             track = new ColorRect
             {
                 Name = name,
-                Color = new Color(r: 0.208f, g: 0.263f, b: 0.247f),
+                Color = StylePalette.EmptySlot,
                 CustomMinimumSize = new Vector2(x: 0, y: BarHeight),
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
@@ -326,8 +332,7 @@ internal sealed class FoundationSitePanel : IDisposable
         }
 
         ColorRect filled = track.GetNode<ColorRect>(path: "Fill");
-        filled.Color = repair ? new Color(r: 0.784f, g: 0.424f, b: 0.392f) : new Color(r: 0.957f, g: 0.949f,
-                b: 0.910f);
+        filled.Color = repair ? StylePalette.Health : StylePalette.Accent;
         filled.AnchorRight = (float)Math.Clamp(value: fraction, min: 0, max: 1);
         filled.OffsetRight = 0;
         return track;
