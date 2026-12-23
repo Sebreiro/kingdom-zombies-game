@@ -282,6 +282,23 @@ public sealed class CampDefeatTests
         session.ReadRunPublic().ShouldNotBeNull().roster.Revision.ShouldBe(expected: lost.Snapshot.Revision);
     }
 
+    /// <summary>
+    /// A run that was saved with a destroyed main building and without a result still loads. Loading decides nothing,
+    /// and the next step records the defeat with its own time.
+    /// </summary>
+    [Fact]
+    public void SavedRun_WithARuin_IsLostAtTheNextMoment()
+    {
+        FoundationSession session = Away();
+        session.Step(elapsedMilliseconds: 500);
+        Batter(session: session, health: 0);
+        CampOrderTests.Seed(session: session, edit: root => CampaignRootTests.Section(root: root)["Outcome"] =
+                JsonSerializer.SerializeToNode(value: CampaignOutcome.Open));
+        Root(session: session).Campaign.Outcome.ShouldBe(expected: CampaignOutcome.Open);
+        session.Step(elapsedMilliseconds: 100);
+        Root(session: session).Campaign.Outcome.ShouldBe(expected: Lost(at: 600, main: true, people: false));
+    }
+
     /// <summary>A player who still holds a direction after the defeat moves nobody.</summary>
     [Fact]
     public void AfterDefeat_HeldMovement_MovesNobody()
