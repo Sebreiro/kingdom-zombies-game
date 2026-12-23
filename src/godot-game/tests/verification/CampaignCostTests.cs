@@ -35,7 +35,8 @@ public sealed class CampaignCostTests
     /// <summary>
     /// Each fixed scene steps through its plan. Every sampled capture restores in a fresh session and gives the same
     /// bytes again; the measurement writes one digest line for each of the five samples. People haul
-    /// in the morning scene.
+    /// in the morning scene. Its short form runs for 2 s: there only warriors haul, a warrior hauls only from its guard
+    /// post, and the first one fetches its gear from the stash and stands at the post after 1.1 s.
     /// </summary>
     [Theory]
     [InlineData("night")]
@@ -48,7 +49,8 @@ public sealed class CampaignCostTests
         if (CostFile is null)
         {
             int corpses = Math.Min(val1: scene.Corpses, val2: 6);
-            scene = scene with { Survivors = 12, Zombies = 6, Corpses = corpses, Steps = 10 };
+            int steps = scene.Walking ? 10 : 20;
+            scene = scene with { Survivors = 12, Zombies = 6, Corpses = corpses, Steps = steps };
         }
 
         FoundationSession session = Build(scene: scene);
