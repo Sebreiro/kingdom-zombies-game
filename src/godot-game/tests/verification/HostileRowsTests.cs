@@ -10,6 +10,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Campaign.Definitions;
+using KingdomZombies.Core.Campaign.Discovery;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -46,6 +47,7 @@ public sealed class HostileRowsTests
         var room = new SurvivorsPublicationTests.Room(read: CampCoherenceTests.Packaged);
         FoundationSession host = SurvivorsPublicationTests.Session(coordinator: room.Host);
         host.Step(elapsedMilliseconds: 1000);
+        Explore(session: host);
         FoundationCoordinator guest = room.Join(sender: 2);
         long now = CampCoherenceTests.Elapsed(session: host);
         RunSurvivor spitter = Zombie(definitions: host.Definitions, id: "zombie-000001", role: "spitter", x: 60_006)
@@ -104,6 +106,7 @@ public sealed class HostileRowsTests
     {
         FoundationSession session = Opened();
         session.Step(elapsedMilliseconds: 1000);
+        Explore(session: session);
         session.TryAddHostile(id: "stand-in", position: 50_000, facing: -1, health: 40).ShouldBeTrue();
         RunSurvivor killed = CampCoherenceTests.Root(session: session).Population.Survivors.Single(predicate: row =>
                 row.Id is "survivor-08") with
@@ -549,7 +552,10 @@ public sealed class HostileRowsTests
         return session;
     }
 
-    /// <summary>Adds the same crowd to an open session. A camp keeps at least the survivors that it has.</summary>
+    /// <summary>
+    /// Adds the same crowd to an open session and explores the whole map, so every row of it is public. A camp keeps at
+    /// least the survivors that it has.
+    /// </summary>
     internal static void Crowd(FoundationSession session, int zombies, int corpses, int survivors)
     {
         RunPublication root = CampCoherenceTests.Root(session: session);
@@ -575,6 +581,7 @@ public sealed class HostileRowsTests
                 issuedBindings: current.IssuedBindings, lastControlGeneration: current.LastControlGeneration);
         session.Revisions.TryPublish(participants: root.Snapshot.Participants, population: population,
                 camp: root.Camp.WithPeople(people: people)).ShouldBeTrue();
+        Explore(session: session);
         Enter(session: session, arrivals:
         [
             .. Enumerable.Range(start: 0, count: zombies).Select(selector: index => (Zombie(
@@ -587,6 +594,57 @@ public sealed class HostileRowsTests
                     x: Spread(index: index, count: corpses, near: 20, far: 140)) with
             { Health = 0 }, _outfit)),
         ], money: 3);
+    }
+
+    internal static RunSurvivor Zombie(RunDefinitions definitions, string id, string role, long x)
+    {
+        return new RunSurvivor(id: id, positionSubunits: x, facing: x < 0 ? 1 : -1,
+                health: definitions.Campaign.Zombies.Archetypes[role].Health, stamina: definitions.MaximumStamina,
+                role: role) with
+        { Hostile = true };
+    }
+
+    /// <summary>
+    /// Publishes the given rows with their worn items; a row of a known ID replaces the old one. A row without health
+    /// dies now and leaves a corpse with its items. Money goes into the trousers of each new row.
+    /// </summary>
+    internal static void Enter(FoundationSession session, IReadOnlyCollection<(RunSurvivor row,
+            (string item, string slot, bool broken)[] outfit)> arrivals, int money = 0)
+    {
+        RunPublication root = CampCoherenceTests.Root(session: session);
+        var known = arrivals.Select(selector: arrival => arrival.row.Id).ToHashSet(comparer: StringComparer.Ordinal);
+        RunPopulation current = root.Population;
+        var population = new RunPopulation(survivors: [.. current.Survivors.Where(predicate: row =>
+                !known.Contains(item: row.Id)).Concat(second: arrivals.Select(selector: arrival => arrival.row))
+                .OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal)], leases: current.Leases,
+                issuedBindings: current.IssuedBindings, lastControlGeneration: current.LastControlGeneration);
+        long next = root.Inventory.NextItemId;
+        InventoryItem[] items = [.. arrivals.SelectMany(selector: arrival => arrival.outfit.Select(selector: worn =>
+                Worn(definitions: root.Definitions, id: next++, worn: worn, owner: arrival.row.Id)))];
+        ItemDefinition coins = root.Definitions.Items["IT-01"];
+        items = [.. items, .. items.Where(predicate: item => money > 0 && item.DefinitionId is "IT-12").ToArray()
+                .Select(selector: item => new InventoryItem(id: next++, definitionId: coins.Id, quantity: money,
+                        condition: null, location: RunItemTransfer.Container(definition: coins, containerId: item.Id,
+                                x: 0, y: 0), storageGrid: null))];
+        RunWorld world = root.World.WithHostiles(hostiles: [.. root.World.Hostiles, .. arrivals.Where(predicate:
+                arrival => arrival.row.Hostile && arrival.row.Health > 0).Select(selector: arrival => new WorldHostile(
+                        id: arrival.row.Id, contact: root.World.ActorContact(survivor: arrival.row)))]);
+        ImmutableArray<DamageHit> hits = [.. arrivals.Where(predicate: arrival => arrival.row.Health == 0)
+                .Select(selector: arrival => new DamageHit(sourceId: "survivor-02", targetId: arrival.row.Id, raw: 9,
+                        damage: 9, healthBefore: 9, healthAfter: 0, at: root.ElapsedMilliseconds))];
+        LootFrame frame = RunDeathAndLoot.ApplyDeaths(world: world, population: population,
+                inventory: root.Inventory.WithItems(items: [.. root.Inventory.Items, .. items], nextItemId: next),
+                state: root.Loot, hits: hits);
+        session.Revisions.TryPublish(participants: root.Snapshot.Participants, world: frame.World,
+                population: frame.Population, inventory: frame.Inventory, loot: frame.Loot).ShouldBeTrue();
+    }
+
+    /// <summary>Explores the whole map, so every zombie has a row.</summary>
+    internal static void Explore(FoundationSession session)
+    {
+        RunPublication root = CampCoherenceTests.Root(session: session);
+        session.Revisions.TryPublish(participants: root.Snapshot.Participants, campaign: root.Campaign.WithExplored(
+                explored: [new ExploredSpan { From = -320_000, To = 320_000 }])).ShouldBeTrue();
     }
 
     private static readonly (string item, string slot, bool broken)[] _outfit =
@@ -827,49 +885,6 @@ public sealed class HostileRowsTests
     {
         return new FoundationSession(sessionId: "crowd", playerId: "host", actorId: "actor",
                 world: RunWorld.Foundation, authoredCamp: true);
-    }
-
-    private static RunSurvivor Zombie(RunDefinitions definitions, string id, string role, long x)
-    {
-        return new RunSurvivor(id: id, positionSubunits: x, facing: x < 0 ? 1 : -1,
-                health: definitions.Campaign.Zombies.Archetypes[role].Health, stamina: definitions.MaximumStamina,
-                role: role) with
-        { Hostile = true };
-    }
-
-    /// <summary>
-    /// Publishes the given rows with their worn items; a row of a known ID replaces the old one. A row without health
-    /// dies now and leaves a corpse with its items. Money goes into the trousers of each new row.
-    /// </summary>
-    private static void Enter(FoundationSession session, IReadOnlyCollection<(RunSurvivor row,
-            (string item, string slot, bool broken)[] outfit)> arrivals, int money = 0)
-    {
-        RunPublication root = CampCoherenceTests.Root(session: session);
-        var known = arrivals.Select(selector: arrival => arrival.row.Id).ToHashSet(comparer: StringComparer.Ordinal);
-        RunPopulation current = root.Population;
-        var population = new RunPopulation(survivors: [.. current.Survivors.Where(predicate: row =>
-                !known.Contains(item: row.Id)).Concat(second: arrivals.Select(selector: arrival => arrival.row))
-                .OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal)], leases: current.Leases,
-                issuedBindings: current.IssuedBindings, lastControlGeneration: current.LastControlGeneration);
-        long next = root.Inventory.NextItemId;
-        InventoryItem[] items = [.. arrivals.SelectMany(selector: arrival => arrival.outfit.Select(selector: worn =>
-                Worn(definitions: root.Definitions, id: next++, worn: worn, owner: arrival.row.Id)))];
-        ItemDefinition coins = root.Definitions.Items["IT-01"];
-        items = [.. items, .. items.Where(predicate: item => money > 0 && item.DefinitionId is "IT-12").ToArray()
-                .Select(selector: item => new InventoryItem(id: next++, definitionId: coins.Id, quantity: money,
-                        condition: null, location: RunItemTransfer.Container(definition: coins, containerId: item.Id,
-                                x: 0, y: 0), storageGrid: null))];
-        RunWorld world = root.World.WithHostiles(hostiles: [.. root.World.Hostiles, .. arrivals.Where(predicate:
-                arrival => arrival.row.Hostile && arrival.row.Health > 0).Select(selector: arrival => new WorldHostile(
-                        id: arrival.row.Id, contact: root.World.ActorContact(survivor: arrival.row)))]);
-        ImmutableArray<DamageHit> hits = [.. arrivals.Where(predicate: arrival => arrival.row.Health == 0)
-                .Select(selector: arrival => new DamageHit(sourceId: "survivor-02", targetId: arrival.row.Id, raw: 9,
-                        damage: 9, healthBefore: 9, healthAfter: 0, at: root.ElapsedMilliseconds))];
-        LootFrame frame = RunDeathAndLoot.ApplyDeaths(world: world, population: population,
-                inventory: root.Inventory.WithItems(items: [.. root.Inventory.Items, .. items], nextItemId: next),
-                state: root.Loot, hits: hits);
-        session.Revisions.TryPublish(participants: root.Snapshot.Participants, world: frame.World,
-                population: frame.Population, inventory: frame.Inventory, loot: frame.Loot).ShouldBeTrue();
     }
 
     private static InventoryItem Worn(RunDefinitions definitions, long id, (string item, string slot, bool broken) worn,
