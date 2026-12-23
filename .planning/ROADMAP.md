@@ -590,7 +590,7 @@ Include the rendered case IDs assigned to Phase 8 in the [asset handoff](phases/
 4. Warriors defend allocated sides and fall back with borders; players pay a valid side rally squad to attack its next surviving portal, with invalid/duplicate requests uncharged. Free recall, success, or an obsolete target returns survivors without teleportation, refunds, or an automatic next assault.
 5. Either main destruction or loss of all living controlled/eligible survivors defeats the camp. Final-portal destruction immediately awards victory while zombies/possessions persist and further dawn retreat stops; simultaneous first victory/defeat resolves as defeat, and an earlier victory remains recorded after a later continuation defeat.
 
-**Plans:** 14/43 plans executed in 20 waves ([outline](phases/08-zombie-campaign-and-outcomes/08-PLAN-OUTLINE.md)); plan check in two rounds on 2026-12-22
+**Plans:** 15/43 plans executed in 20 waves ([outline](phases/08-zombie-campaign-and-outcomes/08-PLAN-OUTLINE.md)); plan check in two rounds on 2026-12-22
 
 Plans:
 **Wave 1**
@@ -618,7 +618,7 @@ Plans:
 - [ ] 08-13-PLAN.md — Many actors on screen: Body by archetype, spit pose
 
 **Wave 6** *(blocked on Wave 5 completion)*
-- [ ] 08-14-PLAN.md — Portals as targets: Arrow and melee hits
+- [x] 08-14-PLAN.md — Portals as targets: Arrow and melee hits
 - [x] 08-15-PLAN.md — Queue and regular waves: Release loop, priority, dawn expiry, source loss
 - [x] 08-16-PLAN.md — Zombie movement: Goal, wall blocking and stop position
 
@@ -803,7 +803,7 @@ Execution order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11
 | 5. CI and repeatable game testing | 4/4 | Complete | 2026-11-24 |
 | 6. Survivors, inventory, and combat | 26/26 | Complete    | 2026-11-30 |
 | 7. Camp economy and development | 32/32 | Complete | 2026-12-07 |
-| 8. Zombie campaign and outcomes | 14/43 | In progress | - |
+| 8. Zombie campaign and outcomes | 15/43 | In progress | - |
 | 9. Persistence and complete player experience | 0/TBD | Not started | - |
 | 10. Release validation and balancing | 0/TBD | Not started | - |
 | 11. Nightly full regression testing | 0/TBD | Not started | - |
