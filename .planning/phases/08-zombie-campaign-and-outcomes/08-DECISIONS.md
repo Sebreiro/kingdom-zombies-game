@@ -465,3 +465,11 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** record the rectangles and check the markers in the picture; one control for each marker, only for the tests
 - **Chosen:** Rectangles and picture. 08-32 adds six names to the draw record (strip, map, its picture, rally panel, victory card, defeat screen). `markersOf` and `tokensSpread` read the place from `campaign.Map` and look for the colour in the picture. This proves what a player sees, and the game gets no parts for tests only.
 - **Follow-up:** 08-32, 08-38 and 08-39 are corrected
+
+## U-59: Small choices of the rally panel
+- **Step:** execute (08-29)
+- **Kind:** behavior
+- **Question or problem:** The plan and the UI contract leave four cases of the rally panel open. (a) A refusal arrives, but the offer has changed since the press and its number fits no longer. (b) What the right column shows while a squad returns. (c) A player leaves the rally and comes back within one second, and the offer has changed. (d) What the frame record says about the action while a squad returns.
+- **Options:** (a) show the old number, or a general text; (b) empty, the old order, or the next portal; (c) act at once, or wait; (d) no action, or `Send`
+- **Chosen:** (a) "The offer changed." (b) The next portal and the planned squad, because the next order is what a player can prepare. (c) The full second of waiting counts again, so nobody pays for an offer that they have not read. (d) `Send`, blocked, with its reason.
+- **Follow-up:** 08-42 looks at the panel in all states
