@@ -7,7 +7,7 @@ This page tells what the merge of `origin/dev` (`ef7ca704`) into the phase branc
 | `b467f4b4` | Merge commit, parents `20dca37d` and `ef7ca704` |
 | `62758ee9` | New hashes of the bound sources, last step of the hash chain |
 
-The later merge of pull request #38 has its own section, [number 10](#10-merge-of-dev-with-pull-request-38). It also corrects what is out of date above it.
+The later merge of pull request #38 has its own section, [number 10](#10-merge-of-dev-with-pull-request-38). It also corrects what is out of date above it. The merge of pull request #40 is [number 11](#11-merge-of-dev-with-pull-request-40).
 
 Short names of paths: `core/` is `src/godot-game/core/`, `F/` is `src/godot-game/game/foundation/`, `V/` is `src/godot-game/tests/verification/`, `S/` is `src/godot-game/tests/scenarios/`, `T/` is `src/godot-game/tools/`.
 
@@ -548,3 +548,90 @@ None of them was decided here.
 The first push (`ee0452d8`) failed on the hosted machines: `basic.pure` because of the long test name from 08-23, and `basic.headless` because of the error at the exit. `b425e6ae` and `b8f8cac5` repair both.
 
 Not checked: every row with a game window, so nobody has looked at the merged screens yet, and the map window with its two looks was only opened without a window. The other rows of `survivors.headless`, `camp.headless` and `camp.headless.lan` did not run either.
+
+## 11. Merge of `dev` with pull request #40
+
+The merge of `origin/dev` (`da159fd9`) brought small visual repairs and the sound of blows on walls. What #40 did is in its [summary](../../quick/261223-0ji-visual-fixes/261223-0ji-SUMMARY.md). The plans 08-13, 08-24, 08-25, 08-26, 08-30 and 08-32 were corrected for it before the merge. This section says only what they do not say.
+
+| Commit | Content |
+| --- | --- |
+| `13eff00b` | Merge commit, parents `1459ec1f` and `da159fd9` |
+| `32d66d86` | New hashes of the bound sources, last step of the hash chain |
+
+#40 changed nothing under `core/`, no wire format and no text row.
+
+### 11.1 Conflicts
+
+| File | Solution |
+| --- | --- |
+| `.planning/STATE.md` | The position of this phase stays. The activity and the task row of #40 stand beside ours, and the row of #38 now says "Verified" |
+| `F/RootScene.cs`, `ProjectWorld` | First the appearance of #40, then our `_campaign.Observe(...)`, then the names over the drawn figures of #40 |
+| `F/inventory/EquipmentProjectionSubject.cs` | `Binding` of #40 and our `Archetype`; `Moved` copies both. The comment of `Survivor` is ours, because a zombie has a body too |
+| `schema/fields-foundation.json`, `schema/fields-items-combat.json` | `sourceSha256` is the hash of our specification (17.5, 17.6 and 17.7). #40 repaired this value on `dev` for the specification of `dev` |
+| `pack-index.json`, `packs/compatibility.json`, `packs/delivery.json`, `packs/text-data.json` | Version of `dev` taken, then the whole hash chain again |
+
+Nothing had to be repaired after the merge. These files changed on both sides without a text conflict and were read: `FoundationDrawObserver`, `FoundationSpectatorPanel`, `FoundationEquipmentProjection`, `FoundationAppearance`, `S/camp-drivers.test.cjs`, `S/survivors-packaged.cjs`, `T/asset-pipeline/cases/data-campaign.cjs` and `T/game-tests/headless.cjs`.
+
+### 11.2 Zombies of the campaign and the code of #40
+
+- **Layers.** Living and dead zombies have `Hostile: true`, so they are drawn at 5 and survivors at 7.
+- **First figure.** The own figure comes first, then one figure for each frame. So `Drawn` can name a zombie that has no figure yet. A view takes places from `Drawn`, never from the nodes under `RunAppearance`.
+- **Blows on walls.** A strike of 08-18 has a time and no aim, as `SoundWalls` expects. Spit and arrows have an aim and are left out. This was read, not heard and not tested with real zombies; 08-32 has the test.
+- **Zombies that left.** The figure goes away, `SoundWalls` forgets the strike after 800 ms, and no code looks up an ID that must exist.
+- **Cost.** `SoundWalls.Wound` looks through all characters and bodies for each zombie that struck in the last 800 ms. 08-32 measures it with 300 zombies.
+
+### 11.3 Facts for the client plans
+
+- `CampaignViewFrame.Equipment` is filled from the first frame with a world on. It was empty in that frame before.
+- `EquipmentProjectionSubject.Moved` copies every property by hand. A plan that adds a property must add it there too, or a character on a guest loses it between two states.
+- `FoundationView.ProjectRoster` takes `drawn:` and puts the names over the figures. The draw record has `nameX` and `facing` for each player.
+- Two runs of `check.cjs` at the same time that build the same folder break each other. Run them one after another. The runner also refuses a run when a tracked file changes while it works.
+
+### 11.4 Sizes near a limit
+
+Counted like section 4: lines / methods / fields.
+
+| Type | Now | Before the merge |
+| --- | --- | --- |
+| `FoundationRoot` | 477 / 18 / 14. 23 lines are free | 471 / 18 / 14 |
+| `FoundationSpectatorPanel` | 340 / 19 / 15, fields full, one method free | 330 / 18 / 15 |
+| `FoundationDrawObserver` | 446 / 19 / 13. The body of `ObserveControl` has 60 of 60 lines | 444 / 19 / 13 |
+| `RootScene` | 293 / 19 / 14 | 299 / 19 / 14 |
+| `FoundationNativeRegression` | 407 / 14 / 0 | 371 / 13 / 0 |
+| `FoundationAppearance` | 219 / 8 / 13 | 207 / 8 / 13 |
+| `SoundTerrain`, `SoundWalls` | 141 / 6 / 1 and 150 / 7 / 4 | 115 / 6 / 2 and new |
+
+### 11.5 The corrected plans against the merged code
+
+Corrected in the plans:
+
+| Plan | Correction |
+| --- | --- |
+| 08-13 | `probe` in `animation.cjs` is in the lines 559 to 583 |
+| 08-24 | `const portalX` is in line 2065. `FoundationProtocol` has no field that counts |
+| 08-30 | `RootScene` has exactly 293 lines. `CampaignArt` is 163 / 9 / 5 |
+| 08-32 | `HostileRows` is 328 / 18 / 0, `SoundTerrain` 141 / 6 / 1 and `SoundWalls` 150 / 7 / 4. #40 has seven wall tests, not six |
+
+The file names, line ranges, counts, sizes and layers that the six plans name were compared with the code. No other difference was found, so 08-25 and 08-26 needed no change. In 08-27 the table still gives `FoundationDiagnostics` 17 methods. It has 18. This one was not corrected.
+
+### 11.6 Checks of this merge
+
+| Check | Result |
+| --- | --- |
+| `check.cjs --pr` | 4 of 4 passed: strict build, repository, pure, headless |
+| 101 test classes of everything the merge touched, Debug | 1,551 passed, none failed |
+| `asset-bindings.cjs --check` | Passed, 180 bindings |
+| 13 content cases, with `data.foundation` and `data.items-combat` | 13 of 13 passed |
+| `CampaignCostTests`, short and long form | 43 passed in both. All 23 digests equal the list of [08-23-SUMMARY.md](08-23-SUMMARY.md) with the two new values of [08-11-SUMMARY.md](08-11-SUMMARY.md). The short form writes no digest of the fixed scenes in full size, so the long form was compared |
+| Self-tests of all drivers, the catalog, the runner, the sound generator and the drawing generator | 710 passed |
+| 12 cases of the asset pipeline for rigs, bodies, sounds and the hub, which #40 changed too | 12 of 12 passed |
+| `survivors.headless` | 7 of 7 passed |
+| `camp.headless`, which includes the three LAN cases | 15 of 15 passed, with `safety` and `guards` |
+| `camp.headless.lan` alone | 3 of 3 passed |
+| `survivors.packaged` | 1 of 1 passed |
+| `ArchitectureRuleTests` and `NamespaceRuleTests` alone | 18 passed |
+| Hosted "Basic game checks", Windows and Ubuntu | Passed |
+
+Every run used the commit `32d66d86`, and no check had to be repeated. Later commits change only documents.
+
+Not checked: every row with a game window, so nobody has seen the merged pictures or heard the blows on walls.
