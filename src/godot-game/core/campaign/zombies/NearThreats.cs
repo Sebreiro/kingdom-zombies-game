@@ -82,6 +82,24 @@ internal sealed class NearThreats
     }
 
     /// <summary>
+    /// Lists the living people whose contact is at or within the reach of the place and not behind terrain, with the
+    /// square of the way.
+    /// </summary>
+    internal IEnumerable<(string id, decimal square)> Within((decimal x, decimal y) place, decimal reach)
+    {
+        for (int index = FirstFrom(x: place.x - reach); index < _people.Length
+                && _people[index].x <= place.x + reach; index++)
+        {
+            (string id, decimal x, decimal y) = _people[index];
+            decimal square = (x - place.x) * (x - place.x) + (y - place.y) * (y - place.y);
+            if (square <= reach * reach && !RunCombat.Obstructed(world: _world, from: place, to: (x, y)))
+            {
+                yield return (id, square);
+            }
+        }
+    }
+
+    /// <summary>
     /// Gets the sides of a structure: its rectangle in the map table, or the box in which arrows hit it when the table
     /// has none, as for the main building.
     /// </summary>

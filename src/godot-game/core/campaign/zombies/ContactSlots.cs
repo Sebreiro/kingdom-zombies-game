@@ -1,50 +1,119 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
-using KingdomZombies.Core.Camp.Sites;
+using System.Runtime.InteropServices;
+using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 
 namespace KingdomZombies.Core.Campaign.Zombies;
 
-/// <summary>Says which zombie may strike which target in a step.</summary>
+/// <summary>
+/// Says which zombie may strike which target in a step: at most the DT-05 number of zombies at one structure and at
+/// one person. Nothing is stored. The answer follows from places and IDs, so a restore changes nothing.
+/// </summary>
 internal static class ContactSlots
 {
     /// <summary>
-    /// Gives each living zombie the target of its record when that target is in the reach of its hands, in ordinal ID
-    /// order.
+    /// Pairs zombies with living people and structures in the reach of their hands, at most one target for each, and
+    /// gives the pairs in ordinal zombie ID order. The target of the zombie's record comes first, then the shorter
+    /// way, the lower zombie ID, a person before a structure and the lower target ID. A zombie that cools down keeps
+    /// its place, because the limits count the bodies in contact.
     /// </summary>
     internal static ImmutableArray<(string zombieId, string targetId)> Grant(RunPublication root)
     {
-        return [.. root.Campaign.Zombies.Where(predicate: record => InReach(root: root, record: record))
-                .Select(selector: record => (record.Id, record.TargetId ?? string.Empty))];
-    }
-
-    private static bool InReach(RunPublication root, ZombieRecord record)
-    {
-        RunSurvivor? zombie = Living(root: root, id: record.Id);
-        if (zombie is null || RunCombat.MeleeReach(definitions: root.Definitions, inventory: root.Inventory,
-                survivor: zombie) is not { } reach)
+        List<Contact> contacts = Contacts(root: root);
+        contacts.Sort(comparison: Compare);
+        var free = new Dictionary<string, int>(comparer: StringComparer.Ordinal);
+        var granted = new SortedDictionary<string, string>(comparer: StringComparer.Ordinal);
+        foreach (Contact contact in contacts)
         {
-            return false;
+            int left = free.GetValueOrDefault(key: contact.TargetId, defaultValue: contact.Person
+                    ? root.Definitions.Combat.SurvivorContacts : root.Definitions.Combat.StructureContacts);
+            if (left > 0 && granted.TryAdd(key: contact.ZombieId, value: contact.TargetId))
+            {
+                free[contact.TargetId] = left - 1;
+            }
         }
 
-        (decimal x, decimal y) place = RunCombat.Contact(world: root.World, survivor: zombie);
-        if (Living(root: root, id: record.TargetId) is { } person)
-        {
-            (decimal x, decimal y) = RunCombat.Contact(world: root.World, survivor: person);
-            return (x - place.x) * (x - place.x) + (y - place.y) * (y - place.y) <= reach * reach;
-        }
-
-        return record.TargetId is { } id && RunCampSites.DefenseOf(world: root.World, id: id) is { Living: true }
-                defense && Math.Abs(value: NearThreats.Box(definitions: root.Definitions, defense: defense)
-                        .FaceFrom(x: place.x) - place.x) <= reach;
+        return [.. granted.Select(selector: pair => (pair.Key, pair.Value))];
     }
 
-    private static RunSurvivor? Living(RunPublication root, string? id)
+    /// <summary>
+    /// Lists every pair in reach. The way to a person is that between the two contacts, and terrain between them
+    /// stops the strike. The way to a structure is the one on the ground to its near side.
+    /// </summary>
+    private static List<Contact> Contacts(RunPublication root)
     {
-        return root.Population.Survivors.FirstOrDefault(predicate: row => row.Health > 0
-                && StringComparer.Ordinal.Equals(x: row.Id, y: id));
+        var contacts = new List<Contact>();
+        if (root.Campaign.Zombies.IsEmpty)
+        {
+            return contacts;
+        }
+
+        var people = new NearThreats(candidate: RunCampPolicy.Of(root: root), definitions: root.Definitions);
+        ImmutableArray<ZombieGoal> structures = [.. root.World.Defenses.Where(predicate: row => row.Living)
+                .Select(selector: row => NearThreats.Box(definitions: root.Definitions, defense: row))];
+        var bodies = root.Population.Survivors.Where(predicate: row => row.Hostile && row.Health > 0)
+                .ToDictionary(keySelector: row => row.Id, comparer: StringComparer.Ordinal);
+        foreach (ZombieRecord record in root.Campaign.Zombies)
+        {
+            if (!bodies.TryGetValue(key: record.Id, value: out RunSurvivor? body) || RunCombat.MeleeReach(
+                    definitions: root.Definitions, inventory: root.Inventory, survivor: body) is not { } reach)
+            {
+                continue;
+            }
+
+            (decimal x, decimal y) place = RunCombat.Contact(world: root.World, survivor: body);
+            foreach ((string id, decimal square) in people.Within(place: place, reach: reach))
+            {
+                contacts.Add(item: new Contact(record: record, targetId: id, person: true, square: square));
+            }
+
+            foreach (ZombieGoal structure in structures)
+            {
+                decimal way = structure.FaceFrom(x: place.x) - place.x;
+                if (Math.Abs(value: way) <= reach)
+                {
+                    contacts.Add(item: new Contact(record: record, targetId: structure.Id, person: false,
+                            square: way * way));
+                }
+            }
+        }
+
+        return contacts;
+    }
+
+    private static int Compare(Contact left, Contact right)
+    {
+        int order = right.Own.CompareTo(value: left.Own);
+        order = order != 0 ? order : left.Square.CompareTo(value: right.Square);
+        order = order != 0 ? order : StringComparer.Ordinal.Compare(x: left.ZombieId, y: right.ZombieId);
+        order = order != 0 ? order : right.Person.CompareTo(value: left.Person);
+        return order != 0 ? order : StringComparer.Ordinal.Compare(x: left.TargetId, y: right.TargetId);
+    }
+
+    /// <summary>One zombie with one target in its reach.</summary>
+    [StructLayout(layoutKind: LayoutKind.Auto)]
+    private readonly record struct Contact
+    {
+        internal Contact(ZombieRecord record, string targetId, bool person, decimal square)
+        {
+            ZombieId = record.Id;
+            TargetId = targetId;
+            Own = StringComparer.Ordinal.Equals(x: record.TargetId, y: targetId);
+            Person = person;
+            Square = square;
+        }
+
+        internal string ZombieId { get; }
+        internal string TargetId { get; }
+
+        /// <summary>Is true for the target that the zombie chose.</summary>
+        internal bool Own { get; }
+        internal bool Person { get; }
+        internal decimal Square { get; }
     }
 }

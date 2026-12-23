@@ -26,13 +26,16 @@ internal static class CombatDefinitionsReader
                 field: "projectiles"), field: "projectileId");
         JsonElement arrow = FieldFrom(rows: projectiles, id: "arrow");
         JsonElement wear = Field(parent: root, field: "durability");
+        JsonElement contacts = Field(parent: root, field: "contactLimits");
         CheckCombatPolicies(root: root, arrow: arrow, wear: wear);
         return new RunCombatDefinitions(fists: ReadAttack(row: fists, ranged: false),
                 weapons: ReadWeapons(rows: rows), armorByItem: ReadArmor(root: root, items: items),
                 arrow: ReadArrow(row: arrow), draw: ReadDraw(root: root),
                 armorCap: Number(parent: root, field: "maximumReductionFraction", minimum: 0, maximum: 1),
                 meleeWear: Number(parent: wear, field: "meleeLossPerSuccessfulStrike", minimum: 0, maximum: 10000),
-                bowWear: Number(parent: wear, field: "bowLossPerShot", minimum: 0, maximum: 10000));
+                bowWear: Number(parent: wear, field: "bowLossPerShot", minimum: 0, maximum: 10000),
+                structureContacts: Integer(parent: contacts, field: "structure", minimum: 1, maximum: 1000),
+                survivorContacts: Integer(parent: contacts, field: "survivor", minimum: 1, maximum: 1000));
     }
 
     /// <summary>Reads the natural attack of the spitter and the projectile it throws.</summary>
