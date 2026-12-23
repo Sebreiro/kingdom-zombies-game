@@ -12,6 +12,22 @@ namespace KingdomZombies.Verification.Tests;
 [Trait("Tier", "1")]
 public sealed class SurvivorsWorldTests
 {
+    /// <summary>A hostile at exactly 12 u on either side makes the ground unsafe, one subunit farther not.</summary>
+    [Theory]
+    [InlineData(0, 12_000, false)]
+    [InlineData(0, 12_001, true)]
+    [InlineData(0, -12_000, false)]
+    [InlineData(0, -12_001, true)]
+    [InlineData(0.5, 12_000, false)]
+    [InlineData(0.5, 12_001, true)]
+    [InlineData(0.5, -12_000, true)]
+    [InlineData(-0.5, -12_000, false)]
+    public void SafeGroundRest_BothSides_CountTheEdge(double x, long hostile, bool safe)
+    {
+        RunWorld.Foundation.WithHostiles(hostiles: [new WorldHostile(id: "near", contact: new WorldPoint(x: hostile,
+                y: 0))]).SafeGroundRest(x: (decimal)x).ShouldBe(expected: safe);
+    }
+
     /// <summary>Camp edges, danger distance, and interaction ranges include their exact boundaries.</summary>
     [Fact]
     public void Phase06_E001_InclusiveBordersDangerAndReachability()
