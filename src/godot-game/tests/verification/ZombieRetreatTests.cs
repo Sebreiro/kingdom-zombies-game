@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Text.Json.Nodes;
+using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Campaign.Waves;
 using KingdomZombies.Core.Campaign.Zombies;
@@ -617,6 +618,209 @@ public sealed class ZombieRetreatTests
         root.Inventory.Items.Take(count: left.Length).ShouldBe(expected: left);
     }
 
+    /// <summary>
+    /// A retreating zombie strikes a person in the reach of its hands and walks on in the same steps. It passes a
+    /// person at 5 u and an exposed tower without an attack and without a stop.
+    /// </summary>
+    [Fact]
+    public void Retreat_SurvivorInContact_IsStruckOnTheWay()
+    {
+        FoundationSession session = Shambler(at: 60_000);
+        Raise(session: session, at: 62_000);
+        CampOrderTests.EditStructure(session: session, id: Tower, edit: row => row["CompletedTier"] = 0);
+        Beside(session: session, at: 66_000);
+        Homeward(session: session, at: Dawn + 5000);
+        decimal tower = Health(session: session, id: Tower);
+        for (long passed = 16; passed <= 3200; passed += 16)
+        {
+            session.Step(elapsedMilliseconds: 16);
+            Standing(session: session).ShouldBe(expected: 60_000 + (1.5m * passed));
+        }
+
+        SpitAndAcidTests.Body(session: session, id: Person).Health.ShouldBe(expected: 100);
+        for (long passed = 3216; passed <= 6400; passed += 16)
+        {
+            session.Step(elapsedMilliseconds: 16);
+            Standing(session: session).ShouldBe(expected: 60_000 + (1.5m * passed));
+        }
+
+        SpitAndAcidTests.Body(session: session, id: Person).Health.ShouldBeInRange(from: 1, to: 99);
+        Health(session: session, id: Tower).ShouldBe(expected: tower);
+        decimal wounded = SpitAndAcidTests.Body(session: session, id: Person).Health;
+        session.Step(elapsedMilliseconds: 2000);
+        SpitAndAcidTests.Body(session: session, id: Person).Health.ShouldBe(expected: wounded);
+        Record(session: session).TargetId.ShouldBeNull();
+    }
+
+    /// <summary>
+    /// On its way home an archer shoots, and a spitter strikes, only a person in the reach of its hands. A person 1
+    /// subunit farther away and an exposed tower are safe, although both are in the range of an attack at night.
+    /// </summary>
+    [Theory]
+    [InlineData("archer", 1100, true)]
+    [InlineData("archer", 1101, false)]
+    [InlineData("spitter", 1100, true)]
+    [InlineData("spitter", 1101, false)]
+    public void Retreat_RangedZombie_AttacksOnlyInReach(string archetype, long way, bool attacks)
+    {
+        FoundationSession session = archetype is "archer" ? Archer(at: 60_000)
+                : Zombie(archetype: archetype, at: 60_000);
+        Raise(session: session, at: 64_000);
+        Beside(session: session, at: 60_000 + way);
+        Homeward(session: session, at: Dawn + 5000);
+        CampBundle acted = SpitAndAcidTests.Acted(session: session);
+        bool shot = !acted.Combat.Arrows.IsEmpty;
+        bool struck = acted.Population.Survivors.Single(predicate: row => !row.Hostile).Health < 100;
+        (shot, struck).ShouldBe(expected: (attacks && archetype is "archer", attacks && archetype is "spitter"));
+        SetClock(session: session, at: Dusk - 1);
+        session.Step(elapsedMilliseconds: 1);
+        CampBundle night = SpitAndAcidTests.Acted(session: session);
+        (!night.Combat.Arrows.IsEmpty || night.Population.Survivors.Single(predicate: row => !row.Hostile).Health
+                < 100).ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// A wall that was completed behind the zombies stops them on its inner side. A shambler strikes it and an archer
+    /// shoots at it from 12 u. When it falls, they go on to the portal.
+    /// </summary>
+    [Theory]
+    [InlineData("shambler")]
+    [InlineData("archer")]
+    public void Retreat_WallInTheWay_IsBroken(string archetype)
+    {
+        FoundationSession session = archetype is "archer" ? Archer(at: 10_000)
+                : Zombie(archetype: archetype, at: 10_000);
+        SpitAndAcidTests.Build(session: session, defenses: [SpitAndAcidTests.Wall() with { Health = 40 }]);
+        string wall = SpitAndAcidTests.Wall().Id;
+        decimal reach = archetype is "archer" ? 12_000 : 1100;
+        Homeward(session: session, at: Dawn + 5000);
+        decimal inner = NearThreats.Box(definitions: session.Definitions, defense: SpitAndAcidTests.Wall()).Left;
+        Ordered(session: session).ShouldBe(expected: (ZombieMode.Retreat, Near, wall, 1, inner - reach));
+        bool struck = false;
+        for (int step = 0; step < 400 && Health(session: session, id: wall) > 0; step++)
+        {
+            session.Step(elapsedMilliseconds: 100);
+            struck |= Health(session: session, id: wall) is > 0 and < 40;
+            Standing(session: session).ShouldBeLessThan(expected: inner);
+        }
+
+        struck.ShouldBeTrue();
+        Health(session: session, id: wall).ShouldBe(expected: 0);
+        Ordered(session: session).ShouldBe(expected: (ZombieMode.Retreat, Near, null, 1, 100_000));
+        decimal place = Standing(session: session);
+        session.Step(elapsedMilliseconds: 20_000);
+        Standing(session: session).ShouldBeGreaterThan(expected: inner + 4000);
+        Standing(session: session).ShouldBeGreaterThan(expected: place);
+    }
+
+    /// <summary>
+    /// U-08: a dead zombie keeps its row, record, death and fatal hit while its corpse has an item. After the corpse
+    /// was empty for its time and is gone, the next step removes all four. The person that this zombie killed keeps
+    /// its death with the same source. Every publication can be saved.
+    /// </summary>
+    [Fact]
+    public void FallenRow_CorpseGone_LeavesTheState()
+    {
+        FoundationSession session = Run(people: 2);
+        SpitAndAcidTests.Place(session: session, id: "survivor-02", at: 60_500);
+        session.TryUpdateVitals(survivorId: "survivor-02", health: 1, stamina: 100).ShouldBeTrue();
+        _ = Add(session: session, archetype: "shambler", at: 60_000, health: 65);
+        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-12", slot: "legs", owner: First);
+        SetClock(session: session, at: Dawn + 5000);
+        for (int step = 0; step < 20 && Root(session: session).Loot.Deaths.IsEmpty; step++)
+        {
+            session.Step(elapsedMilliseconds: 100);
+        }
+
+        Root(session: session).Loot.Deaths.Keys.ShouldHaveSingleItem().ShouldBe(expected: "survivor-02");
+        session.TryUpdateVitals(survivorId: First, health: 5, stamina: 100).ShouldBeTrue();
+        Kill(session: session, id: First);
+        string corpse = Root(session: session).Loot.Deaths[key: First].CorpseId;
+        session.Step(elapsedMilliseconds: 200_000);
+        Kept(session: session, id: First);
+        CampOrderTests.RoundTrip(session: session);
+
+        Empty(session: session, corpses: corpse);
+        session.Step(elapsedMilliseconds: 179_999);
+        Kept(session: session, id: First);
+        Root(session: session).Loot.Targets.ContainsKey(key: corpse).ShouldBeTrue();
+        session.Step(elapsedMilliseconds: 1);
+        Root(session: session).Loot.Targets.ContainsKey(key: corpse).ShouldBeFalse();
+        Kept(session: session, id: First);
+        CampOrderTests.RoundTrip(session: session);
+
+        session.Step(elapsedMilliseconds: 0);
+        Kept(session: session, id: First);
+        session.Step(elapsedMilliseconds: 1);
+        RunPublication root = Root(session: session);
+        Gone(root: root, id: First);
+        root.Campaign.LastZombie.ShouldBe(expected: 1);
+        root.Loot.Deaths.Keys.ShouldHaveSingleItem().ShouldBe(expected: "survivor-02");
+        DamageHit hit = root.Combat.FatalHits.ShouldHaveSingleItem();
+        (hit.SourceId, hit.TargetId).ShouldBe(expected: (First, "survivor-02"));
+        CampOrderTests.RoundTrip(session: session);
+    }
+
+    /// <summary>
+    /// A dead person and a dead body without a zombie record keep their rows, deaths and fatal hits after their corpses
+    /// are gone.
+    /// </summary>
+    [Fact]
+    public void FallenRow_PeopleAndStandIns_Stay()
+    {
+        FoundationSession session = CampaignRootTests.Authored();
+        session.Step(elapsedMilliseconds: 1);
+        CampDefeatTests.Slay(session: session, victims: "survivor-04");
+        SurvivorsMeleeTests.Enemy(session: session, id: "stand-in", x: -1000);
+        session.TryUpdateVitals(survivorId: "stand-in", health: 1, stamina: 100).ShouldBeTrue();
+        Kill(session: session, id: "stand-in");
+        string[] dead = ["stand-in", "survivor-04"];
+        Root(session: session).Loot.Deaths.Keys.Order(comparer: StringComparer.Ordinal).ShouldBe(expected: dead);
+        Empty(session: session, corpses: [.. Root(session: session).Loot.Deaths.Values.Select(selector: death =>
+                death.CorpseId)]);
+        session.Step(elapsedMilliseconds: 1);
+        session.Step(elapsedMilliseconds: 180_000);
+        session.Step(elapsedMilliseconds: 16);
+        session.Step(elapsedMilliseconds: 16);
+        RunPublication root = Root(session: session);
+        root.Loot.Targets.ShouldBeEmpty();
+        root.Loot.Deaths.Keys.Order(comparer: StringComparer.Ordinal).ShouldBe(expected: dead);
+        root.Combat.FatalHits.Select(selector: hit => hit.TargetId).Order(comparer: StringComparer.Ordinal)
+                .ShouldBe(expected: dead);
+        root.Population.Survivors.Count(predicate: row => row.Health == 0 && dead.Contains(value: row.Id,
+                comparer: StringComparer.Ordinal)).ShouldBe(expected: 2);
+        CampOrderTests.RoundTrip(session: session);
+    }
+
+    /// <summary>
+    /// Of 60 dead zombies 20 are looted. Only these 20 leave the state, and no item goes but the loot that was taken.
+    /// </summary>
+    [Fact]
+    public void FallenRow_ManyDead_KeepsEveryItem()
+    {
+        FoundationSession session = Fallen(count: 60);
+        RunPublication before = Root(session: session);
+        before.Loot.Targets.Count.ShouldBe(expected: 60);
+        string[] looted = [.. before.Campaign.Zombies.Select(selector: row => row.Id).Where(predicate: (_, index) =>
+                index % 3 == 1)];
+        int taken = Empty(session: session, corpses: [.. looted.Select(selector: id => before.Loot.Deaths[key: id]
+                .CorpseId)]);
+        taken.ShouldBe(expected: 20);
+        InventoryItem[] items = [.. Root(session: session).Inventory.Items];
+        items.Length.ShouldBe(expected: before.Inventory.Items.Length - taken);
+        session.Step(elapsedMilliseconds: 1);
+        session.Step(elapsedMilliseconds: 180_000);
+        session.Step(elapsedMilliseconds: 16);
+        RunPublication root = Root(session: session);
+        root.Campaign.Zombies.Select(selector: row => row.Id).ShouldBe(expected: before.Campaign.Zombies.Select(
+                selector: row => row.Id).Except(second: looted, comparer: StringComparer.Ordinal));
+        (root.Loot.Targets.Count, root.Loot.Deaths.Count, root.Combat.FatalHits.Length).ShouldBe(
+                expected: (40, 40, 40));
+        root.Population.Survivors.Count(predicate: row => row.Hostile).ShouldBe(expected: 40);
+        root.Inventory.Items.ShouldBe(expected: items);
+        CampOrderTests.RoundTrip(session: session);
+    }
+
     private const string First = SpitAndAcidTests.First;
     private const string Second = "zombie-000002";
     private const string Third = "zombie-000003";
@@ -689,12 +893,30 @@ public sealed class ZombieRetreatTests
         CampOrderTests.EditStructure(session: session, id: Tower, edit: row => row["X"] = at);
     }
 
-    /// <summary>Gives a run of 1 ms with one survivor on the left side and these destroyed portals.</summary>
-    private static FoundationSession Run(string destroyed = "")
+    /// <summary>
+    /// Gives a run with so many dead zombies in trousers, each killed by the survivor. Their corpses lie side by side.
+    /// </summary>
+    private static FoundationSession Fallen(int count)
+    {
+        FoundationSession session = Run();
+        SetClock(session: session, at: Dawn + 5000);
+        for (int number = 1; number <= count; number++)
+        {
+            string id = Add(session: session, archetype: "shambler", at: 140_000 + (number * 100), health: 5);
+            _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-12", slot: "legs", owner: id);
+            Kill(session: session, id: id, sequence: number);
+            session.Step(elapsedMilliseconds: 2000);
+        }
+
+        return session;
+    }
+
+    /// <summary>Gives a run of 1 ms with the survivor on the left side and these destroyed portals.</summary>
+    private static FoundationSession Run(string destroyed = "", int people = 1)
     {
         var session = new FoundationSession(sessionId: "combat", playerId: "host", actorId: "actor",
                 world: CampOrderTests.Shifted(contactX: 0),
-                definitions: CampSafetyTests.Small(count: 1).Definitions, authoredCamp: true,
+                definitions: CampSafetyTests.Small(count: people).Definitions, authoredCamp: true,
                 destroyedPortals: destroyed.Split(separator: ',', options: StringSplitOptions.RemoveEmptyEntries));
         SpitAndAcidTests.Place(session: session, id: Person, at: -30_000);
         session.Step(elapsedMilliseconds: 1);
@@ -804,6 +1026,40 @@ public sealed class ZombieRetreatTests
             }
         });
         session.Step(elapsedMilliseconds: 0);
+    }
+
+    /// <summary>Puts the survivor at a place.</summary>
+    private static void Beside(FoundationSession session, decimal at)
+    {
+        SpitAndAcidTests.Place(session: session, id: Person, at: at);
+    }
+
+    /// <summary>Asserts that a dead zombie still has its row, record, death and fatal hit.</summary>
+    private static void Kept(FoundationSession session, string id)
+    {
+        RunPublication root = Root(session: session);
+        root.Population.Survivors.Single(predicate: row => CampOrderTests.Same(left: row.Id, right: id)).Health
+                .ShouldBe(expected: 0);
+        _ = Record(session: session, id: id);
+        root.Loot.Deaths.ContainsKey(key: id).ShouldBeTrue();
+        root.Combat.FatalHits.Count(predicate: hit => CampOrderTests.Same(left: hit.TargetId, right: id)).ShouldBe(
+                expected: 1);
+    }
+
+    /// <summary>Takes everything out of the corpses and gives the number of the items.</summary>
+    private static int Empty(FoundationSession session, params string[] corpses)
+    {
+        int before = session.Inventory.Items.Length;
+        session.TryEditInventory(edit: (inventory, _, _) =>
+        {
+            InventoryItem[] roots = [.. inventory.Items.Where(predicate: item => item.Location is CorpseEquipment worn
+                    && corpses.Contains(value: worn.CorpseId, comparer: StringComparer.Ordinal))];
+            long[] taken = [.. roots.Select(selector: item => item.Id)];
+            return inventory.WithItems(items: inventory.Items.RemoveAll(match: item => taken.Contains(value: item.Id)
+                    || item.Location is ContainerCell inside && taken.Contains(value: inside.ContainerId)),
+                    nextItemId: inventory.NextItemId);
+        }).ShouldBeTrue();
+        return before - session.Inventory.Items.Length;
     }
 
     /// <summary>

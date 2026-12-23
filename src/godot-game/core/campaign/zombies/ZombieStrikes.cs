@@ -18,7 +18,8 @@ internal static class ZombieStrikes
     /// the same step. The root holds the state after the acts of the people. Each zombie attacks at most once, in
     /// ordinal ID order, and a later one sees what the earlier ones did. No zombie changes another one, so their bodies
     /// in the root stay the present ones. A zombie with a contact strikes or takes a better weapon, and every
-    /// other one may shoot. An empty interval gives no attack.
+    /// other one may shoot. On its way home a zombie shoots only at a person in the reach of its hands or at the wall
+    /// in its way. An empty interval gives no attack.
     /// </summary>
     internal static CampBundle Act(RunPublication root, CampInterval interval)
     {
@@ -31,19 +32,41 @@ internal static class ZombieStrikes
                 elementSelector: pair => pair.targetId, comparer: StringComparer.Ordinal);
         var bodies = root.Population.Survivors.Where(predicate: row => row.Hostile && row.Health > 0)
                 .ToDictionary(keySelector: row => row.Id, comparer: StringComparer.Ordinal);
+        NearThreats? near = root.Campaign.Zombies.Any(predicate: record => record.Mode == ZombieMode.Retreat)
+                ? new NearThreats(candidate: RunCampPolicy.Of(root: root), definitions: root.Definitions) : null;
         RunPublication frame = root;
         foreach (ZombieRecord record in root.Campaign.Zombies)
         {
-            if (bodies.TryGetValue(key: record.Id, value: out RunSurvivor? body))
+            if (!bodies.TryGetValue(key: record.Id, value: out RunSurvivor? body))
             {
-                frame = contacts.TryGetValue(key: record.Id, value: out string? targetId)
-                        ? ZombieShots.Switch(frame: frame, body: body)
-                                ?? Strike(frame: frame, zombie: body, targetId: targetId)
-                        : ZombieShots.Act(frame: frame, body: body, targetId: record.TargetId);
+                continue;
+            }
+
+            if (contacts.TryGetValue(key: record.Id, value: out string? targetId))
+            {
+                frame = ZombieShots.Switch(frame: frame, body: body)
+                        ?? Strike(frame: frame, zombie: body, targetId: targetId);
+            }
+            else if (record.Mode == ZombieMode.Attack)
+            {
+                frame = ZombieShots.Act(frame: frame, body: body, targetId: record.TargetId);
+            }
+            else if ((InTheWay(root: root, near: near, body: body) ?? record.TargetId) is { } found)
+            {
+                frame = ZombieShots.Act(frame: frame, body: body, targetId: found);
             }
         }
 
         return RunCampPolicy.Of(root: frame);
+    }
+
+    /// <summary>Finds the nearest person in the reach of the bare hands of a zombie, or null.</summary>
+    private static string? InTheWay(RunPublication root, NearThreats? near, RunSurvivor body)
+    {
+        return near?.Within(place: RunCombat.Contact(world: root.World, survivor: body),
+                reach: root.Definitions.Campaign.Zombies.UnarmedReach).OrderBy(keySelector: row => row.square)
+                .ThenBy(keySelector: row => row.id, comparer: StringComparer.Ordinal).Select(selector: row => row.id)
+                .FirstOrDefault();
     }
 
     /// <summary>

@@ -18,26 +18,14 @@ internal static class ZombieExit
     /// <summary>
     /// Runs second, after the destruction of portals and before the clock. Without a living portal every retreat ends.
     /// Otherwise a retreating zombie at its living portal leaves with its belongings, and then one whose portal is gone
-    /// gets the next one. Only time lets a zombie leave, so a command and a repeated settlement never do.
+    /// gets the next one. At the end the dead zombies without a corpse go. Only time lets a zombie leave, so a command
+    /// and a repeated settlement never do.
     /// </summary>
     internal static CampaignFrame Apply(CampaignFrame frame)
     {
-        if (!frame.Campaign.Zombies.Any(predicate: record => record.Mode == ZombieMode.Retreat))
-        {
-            return frame;
-        }
-
-        Dictionary<string, long> portals = ZombieTargets.LivingPortals(frame: frame);
-        if (portals.Count == 0)
-        {
-            return DawnRetreat.Stop(frame: frame);
-        }
-
-        HashSet<string> leavers = frame.Moment.Interval.Now > frame.Moment.Interval.Previous
-                ? Arrived(frame: frame, portals: portals) : [];
-        return DawnRetreat.Send(frame: leavers.Count == 0 ? frame : Leave(frame: frame, leavers: leavers),
-                chosen: record => record.Mode == ZombieMode.Retreat
-                        && (record.DestinationId is not { } portal || !portals.ContainsKey(key: portal)));
+        bool passes = frame.Moment.Interval.Now > frame.Moment.Interval.Previous;
+        frame = Homecoming(frame: frame, passes: passes);
+        return passes ? FallenRows.Apply(frame: frame) : frame;
     }
 
     /// <summary>
@@ -60,6 +48,26 @@ internal static class ZombieExit
                         : world.WithHostiles(hostiles: contacts), combat: combat))
                 .WithCampaign(campaign: frame.Campaign.WithZombies(zombies: frame.Campaign.Zombies.RemoveAll(
                         match: record => ids.Contains(item: record.Id))));
+    }
+
+    /// <summary>Ends every retreat without a living portal, or lets zombies leave or turn to the next one.</summary>
+    private static CampaignFrame Homecoming(CampaignFrame frame, bool passes)
+    {
+        if (!frame.Campaign.Zombies.Any(predicate: record => record.Mode == ZombieMode.Retreat))
+        {
+            return frame;
+        }
+
+        Dictionary<string, long> portals = ZombieTargets.LivingPortals(frame: frame);
+        if (portals.Count == 0)
+        {
+            return DawnRetreat.Stop(frame: frame);
+        }
+
+        HashSet<string> leavers = passes ? Arrived(frame: frame, portals: portals) : [];
+        return DawnRetreat.Send(frame: leavers.Count == 0 ? frame : Leave(frame: frame, leavers: leavers),
+                chosen: record => record.Mode == ZombieMode.Retreat
+                        && (record.DestinationId is not { } portal || !portals.ContainsKey(key: portal)));
     }
 
     /// <summary>

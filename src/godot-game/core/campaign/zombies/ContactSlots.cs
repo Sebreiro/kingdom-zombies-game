@@ -20,7 +20,8 @@ internal static class ContactSlots
     /// Pairs zombies with living people and structures in the reach of their hands, at most one target for each, and
     /// gives the pairs in ordinal zombie ID order. The target of the zombie's record comes first, then the shorter
     /// way, the lower zombie ID, a person before a structure and the lower target ID. A zombie that cools down keeps
-    /// its place, because the limits count the bodies in contact.
+    /// its place, because the limits count the bodies in contact. A retreating zombie strikes people, and of the
+    /// structures only the wall in its way.
     /// </summary>
     internal static ImmutableArray<(string zombieId, string targetId)> Grant(RunPublication root)
     {
@@ -75,7 +76,8 @@ internal static class ContactSlots
             foreach (ZombieGoal structure in structures)
             {
                 decimal way = structure.FaceFrom(x: place.x) - place.x;
-                if (Math.Abs(value: way) <= reach)
+                if (Math.Abs(value: way) <= reach && (record.Mode == ZombieMode.Attack
+                        || StringComparer.Ordinal.Equals(x: structure.Id, y: record.TargetId)))
                 {
                     contacts.Add(item: new Contact(record: record, targetId: structure.Id, person: false,
                             square: way * way));
