@@ -136,10 +136,8 @@ internal static class HaulDuty
 
             UsePeople(people: people);
             RunWorld world = _bundle.World;
-            if (RunCampLoot.Sources(world: world).Where(predicate: anchor => StringComparer.Ordinal.Equals(
-                    x: anchor.Id, y: source)).Cast<WorldAnchor?>().FirstOrDefault() is not { } found
-                    || mine.IsEmpty || RunCampLoot.Full(inventory: inventory, definitions: _definitions,
-                            survivorId: _survivor.Id))
+            if (RunCampLoot.SourceAt(world: world, sourceId: source) is not { } found || mine.IsEmpty
+                    || RunCampLoot.Full(inventory: inventory, definitions: _definitions, survivorId: _survivor.Id))
             {
                 return Carry(activity: activity);
             }

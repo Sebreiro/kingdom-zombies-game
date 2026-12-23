@@ -558,6 +558,73 @@ public sealed class CampaignCostTests
     }
 
     /// <summary>
+    /// One loot source by its ID equals the first match in the sorted list of all sources: for each anchor of the large
+    /// world, for an unknown ID, for an ID in capital letters and for the stash, which is no loot source.
+    /// </summary>
+    [Fact]
+    public void CampaignCost_LootSource_IsFoundById()
+    {
+        RunWorld world = Littered(root: Root(session: Build(scene: Timed(name: "morning")))).World;
+        ImmutableArray<WorldAnchor> sources = RunCampLoot.Sources(world: world);
+        int found = 0;
+        foreach (string id in world.Anchors.Select(selector: anchor => anchor.Id).Concat(second:
+                ["run.pile.none", "RUN.PILE.901", string.Empty]))
+        {
+            WorldAnchor? source = RunCampLoot.SourceAt(world: world, sourceId: id);
+            source.ShouldBe(expected: sources.Where(predicate: anchor => Same(left: anchor.Id, right: id))
+                    .Cast<WorldAnchor?>().FirstOrDefault(), customMessage: id);
+            found += source is null ? 0 : 1;
+        }
+
+        found.ShouldBe(expected: sources.Length);
+        found.ShouldBeGreaterThan(expected: 500);
+        world.Anchors.Length.ShouldBeGreaterThan(expected: found);
+        RunCampLoot.SourceAt(world: world, sourceId: RunWorld.StashId).ShouldBeNull();
+        RunCampLoot.SourceAt(world: world, sourceId: "run.pile.901").ShouldNotBeNull().Kind
+                .ShouldBe(expected: WorldAccess.Pile);
+        RunCampLoot.SourceAt(world: world, sourceId: "RUN.PILE.901").ShouldBeNull();
+    }
+
+    /// <summary>
+    /// The people decide with little memory while 4 000 empty piles lie far outside, although at least 40 people are on
+    /// the way to a source. One sorted list of all sources for each of them needs four times the limit. Memory does
+    /// not depend on the speed of the machine.
+    /// </summary>
+    [Fact]
+    public void CampaignCost_FarSources_StayCheap()
+    {
+        Scene scene = Timed(name: RetreatMorning);
+        FoundationSession session = Build(scene: scene);
+        for (int step = 0; step < 60; step++)
+        {
+            session.Step(elapsedMilliseconds: scene.Milliseconds);
+        }
+
+        RunPublication root = Root(session: session);
+        root.Camp.People.Activities.Count(predicate: row => row.Kind == CampActivityKind.Hauling && row.Stage == 0)
+                .ShouldBeGreaterThanOrEqualTo(expected: 40);
+        IEnumerable<WorldAnchor> piles = Enumerable.Range(start: 0, count: 4000).Select(selector: index =>
+                new WorldAnchor(id: $"run.pile.far.{index}", contact: new WorldPoint(x: 400_000 + index, y: 0),
+                        kind: WorldAccess.Pile));
+        CampBundle near = RunCampPolicy.Of(root: root);
+        var bundle = new CampBundle(camp: near.Camp, population: near.Population, inventory: near.Inventory,
+                world: near.World.WithAnchors(anchors: [.. near.World.Anchors, .. piles]), combat: near.Combat);
+        var interval = new CampInterval(previous: root.ElapsedMilliseconds,
+                now: root.ElapsedMilliseconds + scene.Milliseconds, definitions: root.Definitions);
+        long before = 0;
+        for (int call = 0; call < 12; call++)
+        {
+            before = call == 2 ? GC.GetAllocatedBytesForCurrentThread() : before;
+            _ = RunCampPolicy.Decide(candidate: bundle, interval: interval);
+        }
+
+        double megabytes = (GC.GetAllocatedBytesForCurrentThread() - before) / (1024d * 1024d * 10);
+        TestContext.Current.TestOutputHelper?.WriteLine(message: FormattableString.Invariant(formattable:
+                $"scene={scene.Name} decide_mb={megabytes:F2}"));
+        megabytes.ShouldBeLessThanOrEqualTo(expected: 4d);
+    }
+
+    /// <summary>
     /// The measurement times 60 steps of 16 ms after 8 warm-up steps and writes the median and the worst step on
     /// the clock, the processor time and the allocated memory of one step, and the cost of its parts. The scenes with
     /// real zombies also write one digest after the last step. Without <c>KZ_CAMPAIGN_COST</c> it does nothing.

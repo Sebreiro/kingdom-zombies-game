@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Camp.Territory;
@@ -50,7 +49,9 @@ internal static class RunCampSafety
 
     /// <summary>
     /// Is true when no hostile lies at or within the danger range of the ground segment between from and to. With
-    /// ahead ±1 only hostiles strictly ahead of from in that direction count.
+    /// ahead ±1 only hostiles strictly ahead of from in that direction count. Many people ask this in every step, so
+    /// the far hostiles are left out by whole numbers before the exact distance. Both ends lie within the coordinate
+    /// limit of the world: every caller in the game asks <see cref="RunCampTerritory.Passable"/> first.
     /// </summary>
     internal static bool RouteClear(RunWorld world, decimal from, decimal to, int ahead = 0)
     {
@@ -58,18 +59,26 @@ internal static class RunCampSafety
         decimal high = Math.Max(val1: from, val2: to);
         long ground = world.Origin.Y + world.GroundContactSubunits;
         decimal range = Range(world: world);
-        return !world.Hostiles.Any(predicate: hostile =>
+        long left = decimal.ToInt64(d: decimal.Floor(d: low - range));
+        long right = decimal.ToInt64(d: decimal.Ceiling(d: high + range));
+        foreach (WorldHostile hostile in world.Hostiles)
         {
-            if (ahead != 0 && ahead * (hostile.Contact.X - from) <= 0)
+            if (hostile.Contact.X < left || hostile.Contact.X > right
+                    || (ahead != 0 && ahead * (hostile.Contact.X - from) <= 0))
             {
-                return false;
+                continue;
             }
 
             decimal dx = hostile.Contact.X < low ? low - hostile.Contact.X
                     : hostile.Contact.X > high ? hostile.Contact.X - high : 0;
             decimal dy = ground - hostile.Contact.Y;
-            return dx * dx + dy * dy <= range * range;
-        });
+            if (dx * dx + dy * dy <= range * range)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>

@@ -56,6 +56,24 @@ internal static class RunCampLoot
     }
 
     /// <summary>
+    /// Gets the loot source with that ID (ordinal), or null. Anchor IDs are unique, so the first match is the only one
+    /// and a hauler that knows its source needs no sorted list.
+    /// </summary>
+    internal static WorldAnchor? SourceAt(RunWorld world, string sourceId)
+    {
+        foreach (WorldAnchor anchor in world.Anchors)
+        {
+            if (anchor.Kind is WorldAccess.Corpse or WorldAccess.Pile
+                    && StringComparer.Ordinal.Equals(x: anchor.Id, y: sourceId))
+            {
+                return anchor;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Gets the item's DT-07 hauling category from configuration, the first matching rule winning: broken gear at
     /// Condition 0, money, ammunition, usable combat gear (a weapon or armor), food, containers (a storage item worn on
     /// the belt or backpack slot or carried with no slot) and clothing otherwise.

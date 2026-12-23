@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Linq;
+using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
@@ -74,15 +75,13 @@ public sealed class FarCrowdTests
             Wall(id: "left", x: -90_000), Wall(id: "right", x: 90_000),
         ]);
         decimal[] speeds = [3, 1m / 3, 6.75m];
-        decimal[] starts = [0, -7000, 1234 + (1m / 3), -0.123_456_789_123_456_789m];
         decimal[] durations = [1, 16, 16 + (1m / 3), 250, 1000, 5000];
-        long[] heights = [0, 1, -1, 5000, 11_999, 12_000, 12_001, -12_000];
         var outcomes = new Dictionary<string, int>(comparer: StringComparer.Ordinal);
         foreach ((decimal speed, decimal start, decimal duration, long height) in
                 from speed in speeds
-                from start in starts
+                from start in _starts
                 from duration in durations
-                from height in heights
+                from height in _heights
                 select (speed, start, duration, height))
         {
             foreach (int direction in new[] { 1, -1 })
@@ -91,11 +90,7 @@ public sealed class FarCrowdTests
                 long[] places = Around(start: start, end: start + (velocity * duration), height: height);
                 for (int index = 0; index < places.Length; index++)
                 {
-                    long other = places[((index * 7) + 3) % places.Length];
-                    foreach ((long, long)[] contacts in new (long, long)[][]
-                    {
-                        [(places[index], height)], [(places[index], height), (other, 5000)],
-                    })
+                    foreach ((long, long)[] contacts in Pairs(places: places, index: index, height: height))
                     {
                         RunWorld world = Crowded(world: camp, contacts: contacts);
                         RunSurvivor walked = Walked(definitions: definitions, world: world, from: start,
@@ -121,18 +116,62 @@ public sealed class FarCrowdTests
     }
 
     /// <summary>
+    /// The question whether a route is free of danger equals the plain rule, which measures the distance to every
+    /// hostile: all hostiles or only those ahead, both directions, routes from a single point to 40 u, and one or two
+    /// hostiles from two subunits below to two above each end of the danger range.
+    /// </summary>
+    [Fact]
+    public void FarCrowd_Route_EqualsThePlainRule()
+    {
+        decimal[] lengths = [0, 0.25m, 48, 2000, 40_000];
+        var answers = new Dictionary<bool, int>();
+        foreach ((decimal start, decimal length, long height, int direction, int ahead) in
+                from start in _starts
+                from length in lengths
+                from height in _heights
+                from direction in new[] { 1, -1 }
+                from ahead in new[] { -1, 0, 1 }
+                select (start, length, height, direction, ahead))
+        {
+            decimal end = start + (direction * length);
+            long[] places = Around(start: start, end: end, height: height);
+            for (int index = 0; index < places.Length; index++)
+            {
+                foreach ((long, long)[] contacts in Pairs(places: places, index: index, height: height))
+                {
+                    RunWorld world = Crowded(world: RunWorld.Foundation, contacts: contacts);
+                    bool free = RunCampSafety.RouteClear(world: world, from: start, to: end, ahead: ahead);
+                    bool plain = PlainRoute(world: world, from: start, to: end, ahead: ahead);
+                    if (free != plain)
+                    {
+                        free.ShouldBe(expected: plain, customMessage: $"from {start} to {end} ahead {ahead}, hostiles "
+                                + string.Join(separator: ' ', values: contacts));
+                    }
+
+                    answers[plain] = answers.GetValueOrDefault(key: plain) + 1;
+                }
+            }
+        }
+
+        answers.Count.ShouldBe(expected: 2);
+        answers.Values.ShouldAllBe(elementPredicate: count => count > 1000);
+    }
+
+    /// <summary>
     /// A crowd out of reach costs at most a quarter of the same crowd in reach. Both crowds have 1 000 members and
     /// change no result. The near one does not pass the skip, so it pays the exact calculation. The numbers are the
     /// best of seven rounds by turns.
     /// </summary>
     [Theory]
     [InlineData("rest", 200)]
+    [InlineData("route", 200)]
     public void FarCrowd_Rules_CostFarLessThanANearCrowd(string rule, int calls)
     {
         RunDefinitions definitions = Definitions();
         (Func<bool> near, Func<bool> far) = rule switch
         {
             "rest" => (Resting(definitions: definitions, x: 8001), Resting(definitions: definitions, x: 100_001)),
+            "route" => (Crossing(x: 8001), Crossing(x: 100_001)),
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(rule)),
         };
         double close = double.MaxValue;
@@ -150,6 +189,9 @@ public sealed class FarCrowdTests
 
     private const decimal Previous = 100_000;
     private const long Range = 12_000;
+
+    private static readonly decimal[] _starts = [0, -7000, 1234 + (1m / 3), -0.123_456_789_123_456_789m];
+    private static readonly long[] _heights = [0, 1, -1, 5000, 11_999, 12_000, 12_001, -12_000];
 
     private static RunDefinitions Definitions()
     {
@@ -188,6 +230,16 @@ public sealed class FarCrowdTests
         ];
         return [.. borders.SelectMany(selector: border => Enumerable.Range(start: -2, count: 5).Select(
                 selector: offset => border + offset)).Distinct()];
+    }
+
+    /// <summary>Gives the hostile at one place alone, and with a second one at another place.</summary>
+    private static (long x, long y)[][] Pairs(long[] places, int index, long height)
+    {
+        return
+        [
+            [(places[index], height)],
+            [(places[index], height), (places[((index * 7) + 3) % places.Length], 5000)],
+        ];
     }
 
     private static RunSurvivor Moved(RunDefinitions definitions, decimal from, decimal velocity, decimal duration)
@@ -280,6 +332,19 @@ public sealed class FarCrowdTests
         };
     }
 
+    /// <summary>The rule of <see cref="RunCampSafety.RouteClear"/> as it was before any skip.</summary>
+    private static bool PlainRoute(RunWorld world, decimal from, decimal to, int ahead)
+    {
+        decimal low = Math.Min(val1: from, val2: to);
+        decimal high = Math.Max(val1: from, val2: to);
+        return world.Hostiles.Select(selector: hostile => hostile.Contact).All(predicate: contact =>
+        {
+            decimal dx = Math.Max(val1: 0, val2: Math.Max(val1: low - contact.X, val2: contact.X - high));
+            return (ahead != 0 && ahead * (contact.X - from) <= 0)
+                    || (dx * dx) + (contact.Y * contact.Y) > Range * Range;
+        });
+    }
+
     /// <summary>
     /// Gives a step of 16 ms beside a crowd at a height of 11 u. The half width of its range is less than 5 u there, so
     /// it never touches the way.
@@ -289,6 +354,13 @@ public sealed class FarCrowdTests
         RunWorld world = Crowd(x: x);
         return () => Walked(definitions: definitions, world: world, from: 0, velocity: 3, duration: 16).RestStartedAt
                 == Rested(definitions: definitions);
+    }
+
+    /// <summary>Gives a route of 2 u beside the same crowd.</summary>
+    private static Func<bool> Crossing(long x)
+    {
+        RunWorld world = Crowd(x: x);
+        return () => RunCampSafety.RouteClear(world: world, from: 0, to: 2000);
     }
 
     private static RunWorld Crowd(long x)
