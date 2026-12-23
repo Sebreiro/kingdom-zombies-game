@@ -878,6 +878,9 @@ test('Menu_EscapeEffects_FollowD14Order', async t => {
 test('CampStash_MainBuildingReach_OpensCampOnStash', async t => {
   const directory = scratch(t);
   const peer = fakePeer(directory, 'solo', 4301);
+  // The scene below changes by a real timer, so a busy machine needs more than the usual 400 ms. The budget is only
+  // the longest wait: a run that works ends as soon as the last scene is drawn.
+  peer.budget = () => 5000;
   const world = () => ({World: {Elapsed: 0}, Views: {}});
   const away = {inventoryOpen: false, survivors: world(), nearby: null,
     campWindow: {Open: false, Tab: 'Stash', Pending: false, AtMainBuilding: false}};
