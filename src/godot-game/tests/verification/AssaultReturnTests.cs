@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -11,6 +13,7 @@ using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Campaign.Army;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 using Shouldly;
@@ -59,6 +62,8 @@ public sealed class AssaultReturnTests
             offer = RallyOrderTests.Offer(session: session);
             (offer.State, offer.Out, offer.OnTheWay, offer.Target, offer.Status).ShouldBe(expected:
                     (RallyState.Returning, 0, 8, "left.portal.1", CampActionStatus.SquadReturning));
+            Rows(session: session).ShouldBe(expected: [("camp-assault", 25, CampActionStatus.SquadReturning),
+                ("camp-recall", 0, CampActionStatus.SquadReturning)]);
             session.Step(elapsedMilliseconds: 1000);
         }
 
@@ -159,6 +164,26 @@ public sealed class AssaultReturnTests
         }
 
         Root(session: session).Campaign.LastOrder.ShouldBe(expected: 1);
+    }
+
+    /// <summary>
+    /// Two squads are out and the portal of the right one falls. Only the right squad turns back.
+    /// </summary>
+    [Fact]
+    public void Return_PortalOfTheOtherSquad_ChangesNothing()
+    {
+        FoundationSession session = RallyOrderTests.Muster(fighters: [.. Squad(x: -50_000),
+            .. RallyOrderTests.Mixed(first: 10, melee: 4, archers: 4, x: 50_000, side: SiteSide.Right),
+            .. RallyOrderTests.Mixed(first: 18, melee: 1, archers: 0, x: 50_000, side: SiteSide.Right)]);
+        _ = CampRecruitTests.Fund(session: session, amount: 50);
+        RallyOrderTests.Send(session: session, sequence: 1).status.ShouldBe(expected: CampActionStatus.Accepted);
+        CampRecruitTests.Place(session: session, id: Player, position: 9000);
+        RallyOrderTests.Send(session: session, sequence: 2, rally: "right.rally", target: "right.portal.1").status
+                .ShouldBe(expected: CampActionStatus.Accepted);
+        ImmutableArray<AssaultOrder> sent = Root(session: session).Campaign.Orders;
+        CampVictoryTests.Destroy(session: session, portal: "right.portal.1", id: "survivor-18");
+        Root(session: session).Campaign.Orders.Select(selector: RallyOrderTests.Fact).ShouldBe(expected:
+                [RallyOrderTests.Fact(order: sent[0]), Returned(order: sent[1])]);
     }
 
     /// <summary>
@@ -335,7 +360,377 @@ public sealed class AssaultReturnTests
         ended.Orders.ShouldHaveSingleItem().ShouldBeSameAs(expected: root.Campaign.Orders.Single());
     }
 
+    /// <summary>
+    /// E108: seven members are back and wait at their post, and one is outside. In each root until its return the side
+    /// is busy: a send with eight other ready warriors is refused for free. In the root in which it is back the order
+    /// is gone, and the same send is accepted.
+    /// </summary>
+    [Fact]
+    public void Phase08_E108_LastMember_FreesTheSlot()
+    {
+        FoundationSession session = RallyOrderTests.Marching(fighters: [.. Squad(x: -40_000),
+            .. Squad(x: -40_000, first: 10)]);
+        _ = CampRecruitTests.Fund(session: session, amount: 25);
+        Order(session: session).ShouldNotBeNull().Members.ShouldBe(expected: RallyOrderTests.Ids(first: 2, count: 8));
+        Call(session: session);
+        Put(session: session, x: -9000, ids: RallyOrderTests.Ids(first: 10, count: 8));
+        string[] early = RallyOrderTests.Ids(first: 3, count: 7);
+        Put(session: session, x: -11_000, ids: early);
+        Put(session: session, x: -12_500, ids: "survivor-02");
+        long sequence = 3;
+        int waited = 0;
+        for (int step = 0; step < 10 && (step == 0 || Order(session: session) is not null); step++)
+        {
+            session.Step(elapsedMilliseconds: 50);
+            bool outside = CampSafetyTests.Position(session: session, id: "survivor-02") < -12_000;
+            (Order(session: session) is not null).ShouldBe(expected: outside);
+            if (!outside)
+            {
+                break;
+            }
+
+            waited++;
+            RallyOffer offer = RallyOrderTests.Offer(session: session);
+            (offer.Ready, offer.OnTheWay).ShouldBe(expected: (8, 8));
+            Kinds(session: session, ids: early).ShouldBe(expected: [CampActivityKind.AssaultReturning]);
+            early.Select(selector: id => CampSafetyTests.Position(session: session, id: id)).Distinct().ShouldBe(
+                    expected: [-11_000m]);
+            RunPublication before = Root(session: session);
+            RallyOrderTests.Send(session: session, sequence: sequence++).status.ShouldBe(expected:
+                    CampActionStatus.SquadReturning);
+            Root(session: session).ShouldBeSameAs(expected: before);
+        }
+
+        waited.ShouldBeGreaterThan(expected: 0);
+        RallyOrderTests.Offer(session: session).Stationed.ShouldBe(expected: 16);
+        RallyOrderTests.Send(session: session, sequence: sequence).status.ShouldBe(expected:
+                CampActionStatus.Accepted);
+        Order(session: session).ShouldNotBeNull().Id.ShouldBe(expected: "assault.left.2");
+    }
+
+    /// <summary>
+    /// E109: the present border counts. The outer wall falls while the squad walks, so its old place is not home any
+    /// more and the squad walks to the next wall. A new outer wall around the squad brings it home at once.
+    /// </summary>
+    [Fact]
+    public void Phase08_E109_CurrentBorder_CountsAsBack()
+    {
+        WorldDefense inner = CampRolesTests.Wall(id: "left.wall.1", x: -25_000);
+        WorldDefense outer = CampRolesTests.Wall(id: "left.wall.2", x: -75_000);
+        WorldDefense fallen = CampRolesTests.Wall(id: "left.wall.2", x: -75_000, living: false);
+        string[] squad = RallyOrderTests.Ids(first: 2, count: 8);
+        FoundationSession session = RallyOrderTests.Marching(fighters: Squad(x: -76_000));
+        CampRolesTests.Walls(session: session, defenses: [inner, outer]);
+        CampRecruitTests.Place(session: session, id: Player, position: -70_000);
+        Call(session: session);
+        session.Step(elapsedMilliseconds: 1);
+        CampRolesTests.Activity(session: session, id: "survivor-02").TargetId.ShouldBe(expected: "left.wall.2");
+        CampRolesTests.Walls(session: session, defenses: [inner, fallen]);
+        session.Step(elapsedMilliseconds: 750);
+        Outermost(session: session, ids: squad).ShouldBeGreaterThan(expected: -75_000);
+        CampRolesTests.Activity(session: session, id: "survivor-02").TargetId.ShouldBe(expected: "left.wall.1");
+        Order(session: session).ShouldNotBeNull();
+        CampRolesTests.Walls(session: session, defenses: [inner, outer]);
+        Order(session: session).ShouldBeNull();
+
+        FoundationSession walk = RallyOrderTests.Marching(fighters: Squad(x: -25_200));
+        CampRolesTests.Walls(session: walk, defenses: [inner, fallen]);
+        CampRecruitTests.Place(session: walk, id: Player, position: -20_000);
+        Call(session: walk);
+        for (int step = 0; step < 6; step++)
+        {
+            (Order(session: walk) is null).ShouldBe(expected: Outermost(session: walk, ids: squad) >= -25_000);
+            walk.Step(elapsedMilliseconds: 50);
+        }
+
+        Order(session: walk).ShouldBeNull();
+    }
+
+    /// <summary>
+    /// E109: a stand-in inside the border draws the members in. They are inside but in a fight, so the order stays. It
+    /// ends in the step in which the fight is over.
+    /// </summary>
+    [Fact]
+    public void Phase08_E109_FightInsideTheBorder_IsNotBack()
+    {
+        string[] squad = RallyOrderTests.Ids(first: 2, count: 8);
+        FoundationSession session = RallyOrderTests.Marching(fighters: RallyOrderTests.Mixed(first: 2, melee: 8,
+                archers: 0, x: -12_500));
+        Call(session: session);
+        CampSafetyTests.Threat(session: session, id: "hostile-1", x: 1000);
+        for (int step = 0; step < 4; step++)
+        {
+            session.Step(elapsedMilliseconds: 250);
+            Kinds(session: session, ids: squad).ShouldBe(expected: [CampActivityKind.Defending]);
+            Order(session: session).ShouldNotBeNull().Phase.ShouldBe(expected: AssaultPhase.Returning);
+        }
+
+        Outermost(session: session, ids: squad).ShouldBeGreaterThan(expected: -12_000);
+        RallyOrderTests.Vanish(session: session);
+        session.Step(elapsedMilliseconds: 1);
+        Order(session: session).ShouldBeNull();
+        Kinds(session: session, ids: squad).ShouldBe(expected: [CampActivityKind.Idle]);
+    }
+
+    /// <summary>
+    /// E110: when the last member dies, on the way out or on the way back, the order is gone in the root of its death.
+    /// No money comes back, and the side sends its other eight warriors at once.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Phase08_E110_NobodyLeft_ClosesWithoutRefund(bool returning)
+    {
+        FoundationSession session = RallyOrderTests.Marching(fighters: [.. Squad(x: -40_000),
+            .. Squad(x: -40_000, first: 10)]);
+        Put(session: session, x: -9000, ids: RallyOrderTests.Ids(first: 10, count: 8));
+        if (returning)
+        {
+            Call(session: session);
+        }
+
+        CampDefeatTests.Slay(session: session, victims: RallyOrderTests.Ids(first: 2, count: 7));
+        Order(session: session).ShouldNotBeNull().Members.ShouldBe(expected: ["survivor-09"]);
+        CampDefeatTests.Slay(session: session, victims: "survivor-09");
+        Root(session: session).Campaign.Orders.ShouldBeEmpty();
+        RallyOrderTests.Offer(session: session).State.ShouldBe(expected: RallyState.None);
+        CampPaymentTests.Carried(session: session).ShouldBe(expected: 0);
+        _ = CampRecruitTests.Fund(session: session, amount: 25);
+        RallyOrderTests.Send(session: session, sequence: 3).status.ShouldBe(expected: CampActionStatus.Accepted);
+        Order(session: session).ShouldNotBeNull().Members.ShouldBe(expected: RallyOrderTests.Ids(first: 10,
+                count: 8));
+    }
+
+    /// <summary>
+    /// E110: a dead player gets the last member. The order ends in the root of this respawn, on the way out and on the
+    /// way back.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Phase08_E110_LastMemberTakenOver_ClosesAtOnce(bool returning)
+    {
+        FoundationSession session = RallyOrderTests.Fallen(last: true);
+        if (returning)
+        {
+            Call(session: session);
+        }
+
+        Order(session: session).ShouldNotBeNull().Members.Length.ShouldBe(expected: 1);
+        long revision = Root(session: session).Snapshot.Revision;
+        session.RequestRespawns(requests: [new SuccessionRequest(sessionId: "combat", bindingId: "guest",
+                deathGeneration: session.ReadSuccession(bindingId: "guest").ShouldNotBeNull().DeathGeneration
+                        .ShouldNotBeNull(), sequence: 1)]).Single().Status.ShouldBe(expected:
+                                SuccessionStatus.Assigned);
+        Root(session: session).Snapshot.Revision.ShouldBe(expected: revision + 1);
+        Root(session: session).Campaign.Orders.ShouldBeEmpty();
+        CampPaymentTests.Carried(session: session).ShouldBe(expected: 0);
+    }
+
+    /// <summary>
+    /// E111: one member dies, one gets a player and the others arrive, in four orders. Each leaves the list once and
+    /// nobody joins it. The last part ends the order at once. In the end every run has the same people, sides and order
+    /// number, and the members that came home keep their items and their place.
+    /// </summary>
+    [Fact]
+    public void Phase08_E111_EachMember_LeavesOnce()
+    {
+        List<string> ends = [];
+        foreach (string plan in new[]
+        {
+            "death takeover arrival", "takeover death arrival", "arrival takeover death", "arrival death takeover",
+        })
+        {
+            FoundationSession session = RallyOrderTests.Marching(fighters: Squad(x: -40_000));
+            Call(session: session);
+            RunPublication before = Root(session: session);
+            string[] members = [.. Order(session: session).ShouldNotBeNull().Members];
+            foreach (string part in plan.Split(separator: ' '))
+            {
+                Happen(session: session, part: part);
+                string[] now = [.. Order(session: session)?.Members ?? []];
+                now.ShouldBe(expected: members.Where(predicate: id => now.Contains(value: id,
+                        comparer: StringComparer.Ordinal)));
+                members = now;
+            }
+
+            Order(session: session).ShouldBeNull(customMessage: plan);
+            session.Step(elapsedMilliseconds: 1);
+            RunPublication after = Root(session: session);
+            foreach (string id in _arriving)
+            {
+                CampSafetyTests.Find(root: after, id: id).PositionSubunitsExact.ShouldBe(expected: -11_000);
+                after.Inventory.CarriedBy(survivorId: id).Select(selector: item => item.Id).ShouldBe(
+                        expected: before.Inventory.CarriedBy(survivorId: id).Select(selector: item => item.Id));
+                CampRolesTests.Activity(session: session, id: id).Kind.ShouldBeOneOf(expected:
+                        [CampActivityKind.Idle, CampActivityKind.Guarding]);
+            }
+
+            ends.Add(item: string.Join(separator: ' ', values: after.Campaign.Warriors.Select(selector: row =>
+                    row.SurvivorId + row.Side)) + after.Campaign.LastOrder.ToString(
+                            provider: CultureInfo.InvariantCulture) + string.Join(separator: ' ',
+                                    values: CampDefeatTests.People(session: session)));
+        }
+
+        ends.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 1);
+        ends[0].ShouldNotContain(expected: "survivor-05", customMessage: ends[0]);
+    }
+
+    /// <summary>
+    /// E112: the border is home, for both sides: with the last member exactly on it the order ends in the root of the
+    /// recall, and one subunit outside it does not.
+    /// </summary>
+    [Theory]
+    [InlineData(-12_000, true)]
+    [InlineData(-12_001, false)]
+    [InlineData(12_000, true)]
+    [InlineData(12_001, false)]
+    public void Phase08_E112_Border_IsInclusive(long x, bool back)
+    {
+        int side = Math.Sign(value: x);
+        string name = side < 0 ? "left" : "right";
+        FoundationSession session = RallyOrderTests.Muster(fighters: RallyOrderTests.Mixed(first: 2, melee: 4,
+                archers: 4, x: side * 9000, side: side < 0 ? SiteSide.Left : SiteSide.Right));
+        _ = CampRecruitTests.Fund(session: session, amount: 25);
+        CampRecruitTests.Place(session: session, id: Player, position: side * 9000);
+        RallyOrderTests.Send(session: session, sequence: 1, rally: name + ".rally", target: name + ".portal.1")
+                .status.ShouldBe(expected: CampActionStatus.Accepted);
+        Put(session: session, x: side * 11_000, ids: RallyOrderTests.Ids(first: 3, count: 7));
+        Put(session: session, x: x, ids: "survivor-02");
+        RallyOrderTests.Recall(session: session, sequence: 2, rally: name + ".rally", order: "assault." + name + ".1")
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
+        Root(session: session).Campaign.Orders.IsEmpty.ShouldBe(expected: back);
+    }
+
+    /// <summary>
+    /// E112: a player 3,000 subunits from the rally can recall, and one at 3,001 gets OutOfReach on both sides of it.
+    /// </summary>
+    [Theory]
+    [InlineData(-12_000, true)]
+    [InlineData(-12_001, false)]
+    [InlineData(-6000, true)]
+    [InlineData(-5999, false)]
+    public void Phase08_E112_Reach_IsInclusive(long x, bool reaches)
+    {
+        FoundationSession session = RallyOrderTests.Marching(fighters: Squad(x: -40_000));
+        CampRecruitTests.Place(session: session, id: Player, position: x);
+        RallyOrderTests.Recall(session: session, sequence: 2).status.ShouldBe(expected: reaches
+                ? CampActionStatus.Accepted : CampActionStatus.OutOfReach);
+        Order(session: session).ShouldNotBeNull().Phase.ShouldBe(expected: reaches ? AssaultPhase.Returning
+                : AssaultPhase.Outbound);
+    }
+
+    /// <summary>
+    /// By day and by night a returning member fights first and walks on in the decision that ends the fight. A hungry
+    /// one and an archer without arrows make no trip to the full stash, and one with a meal eats it on the way. The
+    /// trips start when the order is over.
+    /// </summary>
+    [Theory]
+    [InlineData(1000)]
+    [InlineData(601_000)]
+    public void Return_AfterDefendingOrEating_WalksOn(long start)
+    {
+        string[] squad = RallyOrderTests.Ids(first: 2, count: 8);
+        FoundationSession session = RallyOrderTests.Marching(fighters: Squad(x: -20_000), bare: ["survivor-09"],
+                start: start, prepare: camp =>
+                {
+                    _ = SurvivorsMeleeTests.Equip(session: camp, id: "IT-07", slot: "left-hand", owner: "survivor-09");
+                    _ = CampReservesTests.Wear(session: camp, survivorId: "survivor-09", slot: "backpack",
+                            definitionId: "IT-23");
+                    _ = CampCoherenceTests.Store(session: camp, definitionId: "IT-08", quantity: 10);
+                    _ = CampCoherenceTests.Store(session: camp, definitionId: "IT-02", quantity: 30);
+                    _ = CampSaleTests.Carry(session: camp, definitionId: "IT-08", quantity: 1, owner: "survivor-03");
+                });
+        Call(session: session);
+        foreach (string hungry in new[] { "survivor-02", "survivor-03", "survivor-09" })
+        {
+            session.TryUpdateVitals(survivorId: hungry, health: 100, stamina: 1).ShouldBeTrue();
+        }
+
+        CampSafetyTests.Threat(session: session, id: "hostile-1", x: -34_000);
+        session.Step(elapsedMilliseconds: 1);
+        Kinds(session: session, ids: squad).ShouldBe(expected: [CampActivityKind.Defending]);
+        RallyOrderTests.Vanish(session: session);
+        session.Step(elapsedMilliseconds: 1);
+        squad.Where(predicate: id => !CampOrderTests.Same(left: id, right: "survivor-03")).ToList().ForEach(
+                action: id => WalksHome(session: session, id: id));
+        CampSafetyTests.Find(root: Root(session: session), id: "survivor-03").Stamina.ShouldBeGreaterThan(
+                expected: 1);
+        session.Step(elapsedMilliseconds: 1);
+        for (int step = 0; step < 20 && Order(session: session) is not null; step++)
+        {
+            Kinds(session: session, ids: squad).ShouldBe(expected: [CampActivityKind.AssaultReturning]);
+            session.TryUpdateVitals(survivorId: "survivor-02", health: 100, stamina: 1).ShouldBeTrue();
+            session.Step(elapsedMilliseconds: 250);
+        }
+
+        Order(session: session).ShouldBeNull();
+        session.Step(elapsedMilliseconds: 1);
+        Kinds(session: session, ids: ["survivor-02", "survivor-09"]).ShouldBe(expected:
+                [CampActivityKind.RestockingFood, CampActivityKind.RestockingArrows]);
+    }
+
+    /// <summary>
+    /// A zombie on the way that is out of reach does not stop a returning member. Other camp work would stop there.
+    /// </summary>
+    [Fact]
+    public void Return_FarHostileOnTheWay_WalksOn()
+    {
+        FoundationSession session = RallyOrderTests.Marching(fighters: RallyOrderTests.Mixed(first: 2, melee: 8,
+                archers: 0, x: -40_000));
+        Call(session: session);
+        CampSafetyTests.Threat(session: session, id: "hostile-1", x: -24_999);
+        session.Step(elapsedMilliseconds: 0);
+        RallyOrderTests.Ids(first: 2, count: 8).ToList().ForEach(action: id => WalksHome(session: session, id: id));
+    }
+
+    /// <summary>
+    /// A run that is saved on the way home goes on in the restored session with the same bytes, and the order ends in
+    /// the same step.
+    /// </summary>
+    [Fact]
+    public void Return_CapturedOnTheWay_ContinuesTheSame()
+    {
+        FoundationSession session = RallyOrderTests.Marching(fighters: Squad(x: -16_000));
+        Call(session: session);
+        session.Step(elapsedMilliseconds: 250);
+        FoundationSession restored = PortalDefenseTests.Restored(session: session);
+        Order(session: restored).ShouldNotBeNull().Phase.ShouldBe(expected: AssaultPhase.Returning);
+        CampCoherenceTests.LockStep(first: session, second: restored, steps: [250, 250, 500, 1000, 500]);
+        Order(session: restored).ShouldBeNull();
+    }
+
+    /// <summary>Until the order ends, no step moves a member away from the camp or faster than it walks.</summary>
+    [Fact]
+    public void Return_WalkSpeed_IsNeverExceeded()
+    {
+        FoundationSession session = RallyOrderTests.Marching(fighters: Squad(x: -16_000));
+        Call(session: session);
+        for (int step = 0; step < 12 && Order(session: session) is not null; step++)
+        {
+            RunPublication before = Root(session: session);
+            session.Step(elapsedMilliseconds: 250);
+            foreach (string member in RallyOrderTests.Ids(first: 2, count: 8))
+            {
+                decimal speed = before.Definitions.Locomotion.WalkSpeed * RunLocomotion.Load(
+                        inventory: before.Inventory, definitions: before.Definitions, survivorId: member).Speed;
+                (CampSafetyTests.Position(session: session, id: member) - CampSafetyTests.Find(root: before,
+                        id: member).PositionSubunitsExact).ShouldBeInRange(from: 0, to: speed * 250);
+            }
+        }
+
+        Order(session: session).ShouldBeNull();
+    }
+
     private const string Player = SurvivorsMeleeTests.Owner;
+
+    /// <summary>
+    /// The members that come home in E111. Of the others, survivor-02 gets a player and survivor-05 dies.
+    /// </summary>
+    private static readonly ImmutableArray<string> _arriving =
+    [
+        "survivor-03", "survivor-04", "survivor-06", "survivor-07", "survivor-08", "survivor-09",
+    ];
 
     /// <summary>Lists four melee warriors and four archers of the left side at one place.</summary>
     private static (string id, bool archer, SiteSide side, long x)[] Squad(long x, int first = 2)
@@ -416,6 +811,28 @@ public sealed class AssaultReturnTests
         {
             Order(session: session).ShouldNotBeNull().Phase.ShouldBe(expected: AssaultPhase.Outbound);
             session.Step(elapsedMilliseconds: 50);
+        }
+    }
+
+    /// <summary>
+    /// Makes one part of E111 happen: a real death, a new player who gets the first free survivor, or the way home of
+    /// everybody else.
+    /// </summary>
+    private static void Happen(FoundationSession session, string part)
+    {
+        switch (part)
+        {
+            case "death":
+                CampDefeatTests.Slay(session: session, victims: "survivor-05");
+                break;
+            case "takeover":
+                _ = SurvivorsDeathTests.Join(session: session);
+                session.Population.Leased(survivorId: "survivor-02").ShouldBeTrue();
+                break;
+            default:
+                Put(session: session, x: -11_000, ids: [.. _arriving]);
+                session.Step(elapsedMilliseconds: 1);
+                break;
         }
     }
 
