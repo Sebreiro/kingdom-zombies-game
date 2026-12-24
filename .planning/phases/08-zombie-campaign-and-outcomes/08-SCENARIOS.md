@@ -325,10 +325,10 @@ Real time of one row on the development machine, without the start of the proces
 | `campaign.headless.retaliation` | 24.9 s | 60 s |
 | `campaign.headless.archetypes` | 178.4 s | 250 s |
 | `campaign.headless.belongings` | 127.1 s | 180 s |
-| `campaign.headless.retreat` | 250.7 s | 360 s |
+| `campaign.headless.retreat` | 255.3 s | 360 s |
 | `campaign.headless.barriers` | 64.1 s | 90 s |
 | `campaign.headless.assault` | 96.9 s | 140 s |
-| `campaign.headless.returns` | 33.4 s | 60 s |
+| `campaign.headless.returns` | 36.0 s | 60 s |
 | `campaign.headless.defeat` | 28.2 s | 60 s |
 | `campaign.headless.victory` | 22.5 s | 60 s |
 | `campaign.headless.exploration` | 13.2 s | 60 s |
