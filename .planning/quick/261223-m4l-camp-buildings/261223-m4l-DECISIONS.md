@@ -113,3 +113,11 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** keep the list word for word, or end these two states when the new job is a guard job.
 - **Chosen:** End them when the new job is a guard job. For every other new job they stay, as the master plan says.
 - **Follow-up:** none.
+
+## U-15: A job row always shows its price
+- **Step:** plan 19
+- **Kind:** design
+- **Question or problem:** The first design of the job list put the sentence "Nobody is unemployed." on every job row when no unemployed person exists, and the price only into a tooltip. With eight jobs that is the same sentence eight times.
+- **Options:** keep it, or keep the price on every job row and say the sentence once.
+- **Chosen:** Every job row always shows its price. The sentence stands once, on the Unemployed row, and is the hint of the plus buttons that cannot work.
+- **Follow-up:** none.
