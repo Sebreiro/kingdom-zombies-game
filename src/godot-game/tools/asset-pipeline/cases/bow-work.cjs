@@ -481,7 +481,7 @@ runner.registerCase('animation.work-special', {
     + 'inspection hub in an owned headless copy of the game project',
   actions: ['Check the work document against its atlas pixels and the spit configuration',
     'Check the work clips, the tool layers and the work actions against the eight rig scenes, with negative controls',
-    'Open AN-10 to AN-16; swap the hammer for the axe; pose the ten work clips on every body',
+    'Open AN-10 to AN-16; swap the hammer for the axe; pose the nine work clips on every body',
     'Work over the walk cycle, sit and resume walking in the animation tree of every body',
     'Inject three faults in the owned copy and run the compiled work and death motion tests'],
   expected: 'Every body poses every work clip; work over the walk cycle leaves the legs to locomotion while '
