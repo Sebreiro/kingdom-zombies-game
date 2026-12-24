@@ -16,11 +16,17 @@ internal static class RunLocomotion
         decimal weight = inventory.CarriedBy(survivorId: survivorId).Sum(selector: item =>
                 definitions.Items[item.DefinitionId].WeightKilograms * item.Quantity);
         LocomotionLoadCurve curve = definitions.Locomotion.Load;
-        decimal fraction = Math.Clamp(value: (weight - curve.Soft) / (curve.Severe - curve.Soft), min: 0, max: 1);
+        decimal fraction = Fraction(curve: curve, weight: weight);
         LocomotionLoadLevel level = weight >= curve.Severe ? LocomotionLoadLevel.Overloaded : weight > curve.Soft
                 ? LocomotionLoadLevel.Heavy : LocomotionLoadLevel.Normal;
-        return new LocomotionBurden(weight: weight, level: level, speed: 1 - (1 - curve.MinimumSpeed) * fraction,
+        return new LocomotionBurden(weight: weight, level: level, speed: Speed(curve: curve, weight: weight),
                 actionCost: 1 + (curve.MaximumCost - 1) * fraction);
+    }
+
+    /// <summary>Gives the part of the full speed that a survivor keeps under this weight in kilograms.</summary>
+    internal static decimal Speed(LocomotionLoadCurve curve, decimal weight)
+    {
+        return 1 - (1 - curve.MinimumSpeed) * Fraction(curve: curve, weight: weight);
     }
 
     internal static (RunSurvivor? survivor, LocomotionBlock reason) Jump(RunSurvivor survivor,
@@ -156,6 +162,12 @@ internal static class RunLocomotion
     }
 
     /// <summary>Gets the unloaded speed of a step without sprint: slower against the faced side.</summary>
+    /// <summary>Gives how far the weight lies from the soft to the severe load, from 0 to 1.</summary>
+    private static decimal Fraction(LocomotionLoadCurve curve, decimal weight)
+    {
+        return Math.Clamp(value: (weight - curve.Soft) / (curve.Severe - curve.Soft), min: 0, max: 1);
+    }
+
     private static decimal WalkingSpeed(LocomotionSettings tuning, FoundationHeldIntent? intent)
     {
         return intent is { Backward: true } ? tuning.BackwardSpeed : tuning.WalkSpeed;
