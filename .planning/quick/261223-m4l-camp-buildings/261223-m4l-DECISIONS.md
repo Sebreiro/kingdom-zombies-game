@@ -241,3 +241,19 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** leave both, or fix them.
 - **Chosen:** The host sends the wood count of the stash with the workshop's row and the bench shows it beside the workshop's own wood. A ring that arrives while the alarm is already on is answered as done, without the "rejected" sound.
 - **Follow-up:** none.
+
+## U-31: A survivor that needs room for its work or for food makes room at the stash
+- **Step:** execution 18b
+- **Kind:** design
+- **Question or problem:** A workshop master with a pack full of other things stood at the bench and could neither take wood nor carry products. The same can happen to a lumberjack in the evening (no room for the sawmill's wood) and to a hungry survivor of any job (no room for food).
+- **Options:** let them stand and tell the player, or let them make room.
+- **Chosen:** A survivor that has no room for the goods of its job or for food first brings to the stash what is in the way (never its job tools, weapons, armor or reserve food), or takes clothes or a bag with more room. Nothing is lost: the things are in the stash. Only when nothing helps does the survivor wait, and the building's panel says why.
+- **Follow-up:** none.
+
+## U-32: The alarm notice follows the player, not the survivor
+- **Step:** execution 18b
+- **Kind:** design
+- **Question or problem:** The notices for the start and the end of an alarm did not reach a player without a survivor, and the start notice came again after a change of survivor.
+- **Options:** keep them tied to the survivor, or tie them to the player's connection.
+- **Chosen:** Every player gets one notice when an alarm starts and one when it ends. A player who joins during an alarm gets no old notice and sees the steady alarm sign instead.
+- **Follow-up:** none.
