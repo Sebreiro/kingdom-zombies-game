@@ -3759,6 +3759,156 @@
       ]
     },
     {
+      "id": "item.IT-25.description",
+      "text": "Hand tool for building work — Extended inspection label: Hand tool for building work",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/24/descriptionKey"
+        },
+        {
+          "file": "specs/0.1/initial-spec.md",
+          "path": "5.3/IT-25"
+        }
+      ]
+    },
+    {
+      "id": "item.IT-25.name",
+      "text": "Hammer — Extended inspection label: Hammer",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/24/nameKey"
+        },
+        {
+          "file": "specs/0.1/initial-spec.md",
+          "path": "5.3/IT-25"
+        }
+      ]
+    },
+    {
+      "id": "item.IT-26.description",
+      "text": "Hand tool for sawmill work — Extended inspection label: Hand tool for sawmill work",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/25/descriptionKey"
+        },
+        {
+          "file": "specs/0.1/initial-spec.md",
+          "path": "5.3/IT-26"
+        }
+      ]
+    },
+    {
+      "id": "item.IT-26.name",
+      "text": "Axe — Extended inspection label: Axe",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/25/nameKey"
+        },
+        {
+          "file": "specs/0.1/initial-spec.md",
+          "path": "5.3/IT-26"
+        }
+      ]
+    },
+    {
+      "id": "item.IT-27.description",
+      "text": "Material — Extended inspection label: Material",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/26/descriptionKey"
+        },
+        {
+          "file": "specs/0.1/initial-spec.md",
+          "path": "5.3/IT-27"
+        }
+      ]
+    },
+    {
+      "id": "item.IT-27.name",
+      "text": "Wood — Extended inspection label: Wood",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/26/nameKey"
+        },
+        {
+          "file": "specs/0.1/initial-spec.md",
+          "path": "5.3/IT-27"
+        }
+      ]
+    },
+    {
+      "id": "item.IT-28.description",
+      "text": "Food — Extended inspection label: Food",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/27/descriptionKey"
+        },
+        {
+          "file": "specs/0.1/initial-spec.md",
+          "path": "5.3/IT-28"
+        }
+      ]
+    },
+    {
+      "id": "item.IT-28.name",
+      "text": "Potatoes — Extended inspection label: Potatoes",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/27/nameKey"
+        },
+        {
+          "file": "specs/0.1/initial-spec.md",
+          "path": "5.3/IT-28"
+        }
+      ]
+    },
+    {
+      "id": "item.IT-29.description",
+      "text": "Material — Extended inspection label: Material",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/28/descriptionKey"
+        },
+        {
+          "file": "specs/0.1/initial-spec.md",
+          "path": "5.3/IT-29"
+        }
+      ]
+    },
+    {
+      "id": "item.IT-29.name",
+      "text": "Metal scraps — Extended inspection label: Metal scraps",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/28/nameKey"
+        },
+        {
+          "file": "specs/0.1/initial-spec.md",
+          "path": "5.3/IT-29"
+        }
+      ]
+    },
+    {
       "id": "layout.legacy",
       "text": "Saved layout differs from current rules. Existing contents are shown in their saved positions. — Extended inspection label: Saved layout differs from current rules. Existing contents are shown in their saved positions.",
       "placeholders": {},
@@ -9232,6 +9382,17 @@
       ]
     },
     {
+      "id": "source.731140284eac4aca18aa",
+      "text": "Wood — Extended inspection label: Wood",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/26/name"
+        }
+      ]
+    },
+    {
       "id": "source.73830a88157627227299",
       "text": "Inventory — partial — Extended inspection label: Inventory — partial",
       "placeholders": {},
@@ -12113,6 +12274,17 @@
       ]
     },
     {
+      "id": "source.97fdec9d0bd6629d4452",
+      "text": "Metal scraps — Extended inspection label: Metal scraps",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/28/name"
+        }
+      ]
+    },
+    {
       "id": "source.99a563ab2f6e21e96998",
       "text": "Ada — Extended inspection label: Ada",
       "placeholders": {},
@@ -12211,6 +12383,17 @@
         {
           "file": "src/godot-game/content/ui/session-save-outcomes.json",
           "path": "/samples/28/saves/0/runName"
+        }
+      ]
+    },
+    {
+      "id": "source.9e28648fe9d1916c3a92",
+      "text": "Axe — Extended inspection label: Axe",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/25/name"
         }
       ]
     },
@@ -15180,6 +15363,32 @@
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
           "path": "/samples/18/reason"
+        }
+      ]
+    },
+    {
+      "id": "source.c0db23fce130033e5459",
+      "text": "Potatoes — Extended inspection label: Potatoes",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/food-wildlife.json",
+          "path": "/food/3/name"
+        },
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/27/name"
+        }
+      ]
+    },
+    {
+      "id": "source.c157cbf647f56e730a08",
+      "text": "Hammer — Extended inspection label: Hammer",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/24/name"
         }
       ]
     },

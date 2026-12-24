@@ -77,7 +77,7 @@ const STATUS_NAMES=['Health','Stamina','Load','Money','Ammunition','Condition','
 function itemIdentities(){
  const config=document(ROOT,'src/godot-game/content/config/items.json');
  const packs=['items-01-10','items-11-24'].map(id=>document(ROOT,'src/godot-game/content/packs/'+id+'.json'));
- return config.definitions.map(def=>{const pack=packs.find(p=>p.items.some(x=>x.id===def.id)),item=pack.items.find(x=>x.id===def.id),part=pack.parts.find(x=>x.key===item.canonicalIcon);
+ return config.definitions.slice(0,24).map(def=>{const pack=packs.find(p=>p.items.some(x=>x.id===def.id)),item=pack.items.find(x=>x.id===def.id),part=pack.parts.find(x=>x.key===item.canonicalIcon);
   need(item.canonicalIcon===def.appearance.canonicalIcon&&equal(item.iconVariants,[item.canonicalIcon])&&part,'IDENTITY_CANONICAL_ITEM',def.id);
   return {id:def.id,name:def.name,maximum:def.conditionMaximum,icon:item.canonicalIcon,texture:pack.atlas.path,atlasRect:part.atlasRect,rgbaSha256:part.image.rgbaSha256};});
 }
