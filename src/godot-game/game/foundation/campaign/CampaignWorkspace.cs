@@ -79,6 +79,21 @@ internal sealed class CampaignWorkspace : IInputWorkspace
     internal Func<bool>? Interact { get; set; }
 
     /// <summary>
+    /// Gets the world that the campaign views may use. A guest loses the world together with its connection, up to ten
+    /// seconds before the game gives up the host. A defeat is final, so it stays known until the next world, and the
+    /// defeat screen does not open the empty game below it. Nothing else of the old world is kept.
+    /// </summary>
+    internal CampaignWorld Known(CampaignWorld world)
+    {
+        if (world.Exists)
+        {
+            _lost = world.Defeated ? new CampaignWorld { Defeated = true, Outcome = world.Outcome } : null;
+        }
+
+        return world.Exists ? world : _lost ?? world;
+    }
+
+    /// <summary>
     /// Follows the state of one frame. The map closes without a message when the player dies, gets another survivor,
     /// loses the host or loses the run. Losing the window focus is none of these.
     /// </summary>
@@ -141,12 +156,14 @@ internal sealed class CampaignWorkspace : IInputWorkspace
         _connected = false;
         _control = default;
         _request = CampaignRequest.None;
+        _lost = null;
     }
 
     private readonly IInputWorkspace _panels;
     private readonly Action _interrupt;
     private (string? survivor, long generation) _control;
     private bool _connected;
+    private CampaignWorld? _lost;
     private CampaignRequest _request;
 
     private bool OpenMap()

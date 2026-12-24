@@ -588,6 +588,37 @@ public sealed class OutcomeCardTests
                 .Roster, world: broken.RootElement, views: [], feedback: null), before: 7).ShouldBeNull();
     }
 
+    /// <summary>
+    /// A guest that loses its connection after the defeat has no world, but the defeat stays known, so the defeat
+    /// screen stays until the host is given up. The next run starts without it.
+    /// </summary>
+    [Fact]
+    public void AfterDefeat_ConnectionDrops_KeepsTheDefeat()
+    {
+        var room = new SurvivorsPublicationTests.Room(read: CampCoherenceTests.Packaged);
+        FoundationCoordinator guest = room.Join(sender: 2);
+        var workspace = new CampaignWorkspace(panels: new Panels(), interrupt: () => { });
+        Known(workspace: workspace, guest: guest).Defeated.ShouldBeFalse();
+        CampDefeatTests.Batter(session: room.Host.Session.ShouldNotBeNull(), health: 0);
+        for (int pulse = 0; pulse < 8; pulse++)
+        {
+            room.Exchange(sender: 2, guest: guest, elapsed: 250);
+        }
+
+        CampaignWorld shown = Known(workspace: workspace, guest: guest);
+        shown.Defeated.ShouldBeTrue();
+        guest.Link.Connection.ShouldNotBeNull().Close();
+        guest.Update(elapsedMilliseconds: 250);
+        guest.Error.ShouldBeEmpty();
+        guest.ReadRunRender().ShouldBeNull();
+        CampaignWorld kept = Known(workspace: workspace, guest: guest);
+        kept.Defeated.ShouldBeTrue();
+        kept.Outcome.ShouldBe(expected: shown.Outcome);
+        kept.Exists.ShouldBeFalse();
+        workspace.Reset();
+        Known(workspace: workspace, guest: guest).Defeated.ShouldBeFalse();
+    }
+
     /// <summary>The reason a guest gets when its host closes the session.</summary>
     private const string HostEnded = "The host ended the session. Host or join another session.";
     private const string Next = "Start a new run or return to the main menu.";
@@ -756,6 +787,12 @@ public sealed class OutcomeCardTests
     {
         return OutcomeState.Of(frame: Solo(world: CampaignWorld.Read(readback: coordinator.ReadRunRender(),
                 binding: coordinator.BindingId)), copy: _english);
+    }
+
+    /// <summary>Gives the world that the campaign views of a guest may use now.</summary>
+    private static CampaignWorld Known(CampaignWorkspace workspace, FoundationCoordinator guest)
+    {
+        return workspace.Known(world: CampaignWorld.Read(readback: guest.ReadRunRender(), binding: guest.BindingId));
     }
 
     /// <summary>Gives the public world of a session as its solo player reads it.</summary>

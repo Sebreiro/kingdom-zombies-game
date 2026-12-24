@@ -295,7 +295,8 @@ internal sealed class RootScene : IDisposable
         bool living = control is { generation: > 0 };
         return new CampaignViewFrame
         {
-            World = CampaignWorld.Read(readback: readback, binding: coordinator.BindingId),
+            World = _campaign.Workspace.Known(world: CampaignWorld.Read(readback: readback,
+                    binding: coordinator.BindingId)),
             Readback = readback,
             Survivor = living ? control?.survivorId : null,
             Generation = living ? control?.generation ?? 0 : 0,
