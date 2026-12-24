@@ -217,3 +217,19 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** plain list order, or an order a player would expect.
 - **Chosen:** The selected person moves first, then one who waits for a tool, then an idle one, then list order; never the survivor a player controls. No plus or minus works until the world shows the last accepted change.
 - **Follow-up:** none.
+
+## U-28: A job change names the job the player saw the person in
+- **Step:** review of execution 19
+- **Kind:** design
+- **Question or problem:** When two players press plus at the same moment, the second request takes the person the first player just hired, and the first player's money is lost.
+- **Options:** record it as a known limit, or make the request say which job the person was seen in.
+- **Chosen:** The job request names the job the client saw the person in. The host refuses the request when the person is no longer in that job, takes no money and says that the person was just given another job.
+- **Follow-up:** none.
+
+## U-29: Building panels say what a building is for and why an order waits
+- **Step:** execution 18
+- **Kind:** design
+- **Question or problem:** The first panel layout pushed the Repair button of a damaged sawmill below the first screen, a waiting order did not say why it waits, and an empty barracks at night or an unbuilt workshop said nothing useful.
+- **Options:** keep the planned layout, or change it.
+- **Chosen:** A barracks, sawmill or workshop without a paid order shows no "Paid work" block. A waiting order at any site says which case it is: nobody has the Worker job, the workers have no hammer, they are busy, or the alarm holds them. A barracks that is empty at night has its own line, and an unbuilt workshop says what it gives. Five text rows were added for this.
+- **Follow-up:** none.
