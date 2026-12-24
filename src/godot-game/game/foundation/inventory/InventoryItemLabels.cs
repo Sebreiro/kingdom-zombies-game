@@ -92,7 +92,7 @@ internal static class InventoryItemLabels
                 ["IT-25"] = ("Hammer", InventoryItemTint.Weapon),
                 ["IT-26"] = ("Axe", InventoryItemTint.Weapon),
                 ["IT-27"] = ("Wood", InventoryItemTint.Clothing),
-                ["IT-28"] = ("Potatoes", InventoryItemTint.Food),
+                ["IT-28"] = ("Potato", InventoryItemTint.Food),
                 ["IT-29"] = ("Scraps", InventoryItemTint.Clothing),
             }.ToImmutableDictionary(keyComparer: StringComparer.Ordinal);
 }

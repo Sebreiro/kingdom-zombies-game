@@ -21,10 +21,10 @@ public sealed class InventoryItemLabelsTests
     public void Table_PackagedItems_HasExactlyTheirIds()
     {
         string[] packaged = [.. Footprints().Keys.Order(comparer: StringComparer.Ordinal)];
-        packaged.Length.ShouldBe(expected: 24);
+        packaged.Length.ShouldBe(expected: 29);
         Labels.Definitions.Order(comparer: StringComparer.Ordinal).ShouldBe(expected: packaged);
         packaged.Select(selector: Labels.Short).Distinct(comparer: StringComparer.Ordinal).Count()
-                .ShouldBe(expected: 24);
+                .ShouldBe(expected: 29);
         packaged.Select(selector: Labels.Short).Intersect(second: packaged, comparer: StringComparer.Ordinal)
                 .ShouldBeEmpty();
     }
@@ -46,7 +46,8 @@ public sealed class InventoryItemLabelsTests
     {
         (string id, string name, Tint tint)[] expected = [("IT-01", "Money", Tint.Money), ("IT-02", "Arrows",
                 Tint.Arrows), ("IT-05", "Machete", Tint.Weapon), ("IT-10", "Meat", Tint.Food),
-            ("IT-15", "Mask", Tint.Clothing), ("IT-18", "Helmet", Tint.Armor), ("IT-24", "Field pack", Tint.Bags)];
+            ("IT-15", "Mask", Tint.Clothing), ("IT-18", "Helmet", Tint.Armor), ("IT-24", "Field pack", Tint.Bags),
+            ("IT-25", "Hammer", Tint.Weapon), ("IT-26", "Axe", Tint.Weapon), ("IT-28", "Potato", Tint.Food)];
         expected.Select(selector: row => (row.id, Labels.Short(definition: row.id), Labels.Tint(definition: row.id)))
                 .ShouldBe(expected: expected);
         Labels.Definitions.Select(selector: Labels.Tint).Distinct().Count().ShouldBe(expected: Enum
