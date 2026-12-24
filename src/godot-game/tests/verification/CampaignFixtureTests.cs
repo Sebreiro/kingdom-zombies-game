@@ -289,7 +289,8 @@ public sealed class CampaignFixtureTests
     public void StandIns_NightAndDawn_StayPassive()
     {
         FoundationSession session = Start(mode: "camp");
-        string before = StandIns(session: session);
+        ImmutableArray<object> before = StandIns(session: session);
+        before.Length.ShouldBeGreaterThan(expected: 5);
         Steps(session: session, count: 3, duration: 180_000);
         Steps(session: session, count: 1, duration: 50_000);
         Steps(session: session, count: 20, duration: 1000);
@@ -856,20 +857,22 @@ public sealed class CampaignFixtureTests
         return item is null ? "" : FormattableString.Invariant(formattable: $"{item.Quantity} {item.DefinitionId}");
     }
 
-    /// <summary>Writes everything about both stand-ins: the whole row, the contact and all their items.</summary>
-    private static string StandIns(FoundationSession session)
+    /// <summary>
+    /// Gets everything about both stand-ins: the whole row, the contact and all their items. The rows are compared as
+    /// values, because the text of a record shows only its public members and these have none.
+    /// </summary>
+    private static ImmutableArray<object> StandIns(FoundationSession session)
     {
         RunPublication root = Root(session: session);
         string[] ids = [RunCombatFixture.CampMelee, RunCombatFixture.CampRanged];
-        return string.Join(separator: '\n', values: ids.Select(selector: id =>
-        {
-            RunSurvivor body = root.Population.Survivors.Single(predicate: row => CampOrderTests.Same(left: row.Id,
-                    right: id));
-            WorldHostile contact = root.World.Hostiles.Single(predicate: row => CampOrderTests.Same(left: row.Id,
-                    right: id));
-            return body + " " + contact + " " + string.Join(separator: ' ', values: root.Inventory.CarriedBy(
-                    survivorId: id));
-        }));
+        return
+        [
+            .. ids.SelectMany(selector: id => new object[]
+            {
+                root.Population.Survivors.Single(predicate: row => CampOrderTests.Same(left: row.Id, right: id)),
+                root.World.Hostiles.Single(predicate: row => CampOrderTests.Same(left: row.Id, right: id)).Contact,
+            }.Concat(second: root.Inventory.CarriedBy(survivorId: id))),
+        ];
     }
 
     private static void Steps(FoundationSession session, int count, long duration)
