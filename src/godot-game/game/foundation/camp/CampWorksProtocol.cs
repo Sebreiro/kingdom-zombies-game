@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Text.Json;
@@ -12,27 +14,25 @@ namespace KingdomZombies.Foundation.Camp;
 /// </summary>
 internal static class CampWorksProtocol
 {
-    /// <summary>Gets the eleven members of a Works row in their fixed order.</summary>
+    /// <summary>Gets the twelve members of a Works row in their fixed order.</summary>
     internal static ImmutableArray<string> Fields { get; } =
     [
         "Id", "Inside", "Places", "Alarm", "Workers", "WorkerLimit", "Working", "Wood", "WoodLimit", "Queue",
-        "Products",
+        "Products", "Progress",
     ];
 
     /// <summary>
-    /// Validates one Works row or throws an InvalidDataException: exactly the eleven members (<c>WIRE_OBJECT</c>,
+    /// Validates one Works row or throws an InvalidDataException: exactly the twelve members (<c>WIRE_OBJECT</c>,
     /// <c>WIRE_SHAPE</c>), an id that is a text of 1 to 128 characters (<c>WIRE_CAMP_TEXT</c>), Inside, Places,
     /// Workers, WorkerLimit, Wood and WoodLimit each null or a whole number (<c>WIRE_CAMP_NUMBER</c>) from 0
-    /// (<c>WIRE_CAMP_WORKS</c>), Alarm and Working each null, true or false (<c>WIRE_CAMP_WORKS</c>), and null for
-    /// every member that no building fills yet (<c>WIRE_CAMP_WORKS</c>). No member is compared with another one.
+    /// (<c>WIRE_CAMP_WORKS</c>), Alarm and Working each null, true or false (<c>WIRE_CAMP_WORKS</c>), Queue and
+    /// Products each null or a list (<see cref="Queue"/>, <see cref="Products"/>), and Progress null or a whole
+    /// number from 0 to 100 (<c>WIRE_CAMP_WORKS</c>). No member is compared with another one.
     /// </summary>
     internal static void ValidateRow(JsonElement row)
     {
         FoundationProtocol.Shape(value: row, names: [.. Fields]);
-        Require(valid: row.GetProperty(propertyName: "Id").ValueKind == JsonValueKind.String,
-                code: "WIRE_CAMP_TEXT");
-        Require(valid: FoundationProtocol.Text(value: row, name: "Id").Length is >= 1 and <= MaximumText,
-                code: "WIRE_CAMP_TEXT");
+        _ = Id(value: row.GetProperty(propertyName: "Id"));
         Count(row: row, name: "Inside");
         Count(row: row, name: "Places");
         Flag(row: row, name: "Alarm");
@@ -41,23 +41,78 @@ internal static class CampWorksProtocol
         Flag(row: row, name: "Working");
         Count(row: row, name: "Wood");
         Count(row: row, name: "WoodLimit");
-        foreach (string name in _later)
-        {
-            Require(valid: row.GetProperty(propertyName: name).ValueKind == JsonValueKind.Null,
-                    code: "WIRE_CAMP_WORKS");
-        }
+        Queue(value: row.GetProperty(propertyName: "Queue"));
+        Products(value: row.GetProperty(propertyName: "Products"));
+        Count(row: row, name: "Progress", maximum: 100);
     }
 
     private const int MaximumText = 128;
 
-    /// <summary>
-    /// The members that must still be null, because no building fills them yet. The workshop takes its names out of
-    /// this list and adds the check of the type to <see cref="ValidateRow"/>, as the bell and the sawmill did.
-    /// </summary>
-    private static readonly ImmutableArray<string> _later = ["Queue", "Products"];
+    /// <summary>The most rows of a list: buildings.json allows no longer queue and no more recipes.</summary>
+    private const int MaximumList = 32;
 
-    /// <summary>Requires the member to be null or a whole number from 0 to the highest int.</summary>
-    private static void Count(JsonElement row, string name)
+    /// <summary>
+    /// Requires null or a list of at most 32 product ids (<c>WIRE_CAMP_WORKS</c>), each a text of 1 to 128 characters
+    /// (<c>WIRE_CAMP_TEXT</c>). The same id may wait twice.
+    /// </summary>
+    private static void Queue(JsonElement value)
+    {
+        if (!List(value: value))
+        {
+            return;
+        }
+
+        foreach (JsonElement product in value.EnumerateArray())
+        {
+            _ = Id(value: product);
+        }
+    }
+
+    /// <summary>
+    /// Requires null or a list of at most 32 objects (<c>WIRE_CAMP_WORKS</c>) with exactly a DefinitionId, a text of
+    /// 1 to 128 characters (<c>WIRE_CAMP_TEXT</c>) that is there once, and a Quantity, a whole number
+    /// (<c>WIRE_CAMP_NUMBER</c>) from 1 (<c>WIRE_CAMP_WORKS</c>).
+    /// </summary>
+    private static void Products(JsonElement value)
+    {
+        if (!List(value: value))
+        {
+            return;
+        }
+
+        var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
+        foreach (JsonElement product in value.EnumerateArray())
+        {
+            FoundationProtocol.Shape(value: product, names: ["DefinitionId", "Quantity"]);
+            string id = Id(value: product.GetProperty(propertyName: "DefinitionId"));
+            Require(valid: product.GetProperty(propertyName: "Quantity").ValueKind == JsonValueKind.Number,
+                    code: "WIRE_CAMP_NUMBER");
+            Count(row: product, name: "Quantity", minimum: 1);
+            Require(valid: seen.Add(item: id), code: "WIRE_CAMP_WORKS");
+        }
+    }
+
+    /// <summary>Is true for a list of at most 32 rows and false for null; every other value is refused.</summary>
+    private static bool List(JsonElement value)
+    {
+        Require(valid: value.ValueKind == JsonValueKind.Null
+                || value.ValueKind == JsonValueKind.Array && value.GetArrayLength() <= MaximumList,
+                code: "WIRE_CAMP_WORKS");
+        return value.ValueKind == JsonValueKind.Array;
+    }
+
+    /// <summary>Reads an id: a text of 1 to 128 characters.</summary>
+    private static string Id(JsonElement value)
+    {
+        string text = value.ValueKind == JsonValueKind.String ? value.GetString() ?? string.Empty : string.Empty;
+        Require(valid: text.Length is >= 1 and <= MaximumText, code: "WIRE_CAMP_TEXT");
+        return text;
+    }
+
+    /// <summary>
+    /// Requires the member to be null or a whole number in the range: from 0 to the highest int when none is given.
+    /// </summary>
+    private static void Count(JsonElement row, string name, int minimum = 0, int maximum = int.MaxValue)
     {
         JsonElement value = row.GetProperty(propertyName: name);
         if (value.ValueKind == JsonValueKind.Null)
@@ -65,10 +120,10 @@ internal static class CampWorksProtocol
             return;
         }
 
-        long number = -1;
+        long number = 0;
         Require(valid: value.ValueKind == JsonValueKind.Number && value.TryGetInt64(value: out number),
                 code: "WIRE_CAMP_NUMBER");
-        Require(valid: number is >= 0 and <= int.MaxValue, code: "WIRE_CAMP_WORKS");
+        Require(valid: number >= minimum && number <= maximum, code: "WIRE_CAMP_WORKS");
     }
 
     /// <summary>Requires the member to be null, true or false.</summary>

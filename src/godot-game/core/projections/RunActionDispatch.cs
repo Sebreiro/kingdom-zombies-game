@@ -45,6 +45,8 @@ internal static class RunActionDispatch
                         input: Read<FoodData>(request: request)),
                 "camp-recruit" or "camp-role" or "camp-sell" or "camp-build" or "camp-upgrade" or "camp-repair"
                         or "camp-bell"
+                        or "camp-craft"
+                        or "camp-uncraft"
                         or "camp-rebuild" or "camp-clear" => CampAction(session: session, controller: controller,
                                 sequence: sequence, kind: kind, request: request),
 #if DEBUG

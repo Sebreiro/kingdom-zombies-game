@@ -7,4 +7,5 @@ internal enum CampActionStatus
     TierRequired, TreesBlock, PortalBlocks, OrderInProgress, FullHealth, HighestTier, Destroyed, NotEligible,
     JobFull,
     AlarmActive,
+    QueueFull,
 }

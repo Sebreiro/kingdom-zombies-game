@@ -43,6 +43,8 @@ internal static class FoundationCampProtocol
         "camp-recruit", "camp-role", "camp-sell", "camp-build", "camp-upgrade", "camp-repair", "camp-rebuild",
         "camp-clear",
         "camp-bell",
+        "camp-craft",
+        "camp-uncraft",
     ];
     internal static ImmutableArray<string> SiteKinds { get; } =
             ["Main", "Wall", "Tower", "Clearing", "Barracks", "Sawmill", "Workshop"];
@@ -75,6 +77,7 @@ internal static class FoundationCampProtocol
         "FullHealth", "HighestTier", "Destroyed", "NotEligible",
         "JobFull",
         "AlarmActive",
+        "QueueFull",
     ];
 
     internal static bool IsCollection(string name)

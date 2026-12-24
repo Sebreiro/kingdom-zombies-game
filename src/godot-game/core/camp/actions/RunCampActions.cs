@@ -67,6 +67,8 @@ internal static class RunCampActions
             "camp-rebuild" => Rebuild(current: current, actor: actor, request: request),
             "camp-clear" => Clear(current: current, actor: actor, request: request),
             "camp-bell" => Bell(current: current, actor: actor, request: request),
+            "camp-craft" => Craft(current: current, actor: actor, request: request),
+            "camp-uncraft" => Uncraft(current: current, actor: actor, request: request),
             _ => new PreparedCampAction(status: CampActionStatus.InvalidAction, candidate: null),
         };
     }

@@ -4,13 +4,12 @@ namespace KingdomZombies.Core.Camp.Works;
 
 /// <summary>
 /// One row of the public collection Works: what a building holds and does (specification 17.9). Every row has the
-/// same eleven members; a member that a kind of building does not use is null.
+/// same twelve members; a member that a kind of building does not use is null.
 /// <para>
 /// The id is set on every row. Inside, the number of people inside, is set on the rows of the main building, a
 /// barracks and a sawmill. Places is set on the rows of the main building and a barracks. Alarm is set on the row
 /// of the main building, by the bell. Workers, WorkerLimit, Working, Wood and WoodLimit are set on the rows of a
-/// sawmill and a workshop, each by its building. Queue and Products are set on the row of a workshop. Until the
-/// bell, the sawmill and the workshop fill their members, these eight are null on every row.
+/// sawmill and a workshop, each by its building. Queue, Products and Progress are set on the row of a workshop.
 /// </para>
 /// </summary>
 internal sealed record WorksRow
@@ -53,4 +52,7 @@ internal sealed record WorksRow
 
     /// <summary>Gets the finished products that wait in the building, or null.</summary>
     internal ImmutableArray<(string DefinitionId, int Quantity)>? Products { get; init; }
+
+    /// <summary>Gets how much of the first product of the queue is done, from 0 to 100 percent, or null.</summary>
+    internal int? Progress { get; init; }
 }

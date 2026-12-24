@@ -17,7 +17,7 @@ internal static class RunCampWorks
 {
     internal static CampWorksState Initial()
     {
-        return new CampWorksState(alarm: null, borrowers: [], stores: []);
+        return new CampWorksState(alarm: null, borrowers: [], stores: [], benches: []);
     }
 
     /// <summary>
@@ -36,7 +36,8 @@ internal static class RunCampWorks
     /// <summary>
     /// Applies the publish-time pruning: the list of borrowers keeps only the ids of survivors that live and are not
     /// hostile, so a borrower that died leaves the list at that publication. The alarm and the stores of the
-    /// sawmills are not touched. The same state comes back when nothing changes.
+    /// sawmills are not touched, and neither is a bench, because it names no survivor and no item. The same state
+    /// comes back when nothing changes.
     /// </summary>
     internal static CampWorksState Reconcile(CampWorksState state, RunPopulation population, RunInventory inventory,
             RunWorld world)
@@ -60,6 +61,11 @@ internal static class RunCampWorks
             {
                 Id = row.Id, Wood = row.Wood, WorkMilliseconds = row.WorkMilliseconds,
             })],
+            Benches = [.. state.Benches.Select(selector: row => new WorkshopBenchData
+            {
+                SiteId = row.SiteId, Wood = row.Wood, Queue = [.. row.Queue], Work = row.Work,
+                Products = [.. row.Products],
+            })],
         };
     }
 
@@ -70,7 +76,9 @@ internal static class RunCampWorks
                         : new CampAlarm(rungAt: data.Alarm.RungAt, quietSince: data.Alarm.QuietSince),
                 borrowers: [.. data.Borrowers],
                 stores: [.. data.Stores.Select(selector: row => new SawmillStore(id: row.Id, wood: row.Wood,
-                        workMilliseconds: row.WorkMilliseconds))]);
+                        workMilliseconds: row.WorkMilliseconds))],
+                benches: [.. data.Benches.Select(selector: row => new WorkshopBench(siteId: row.SiteId,
+                        wood: row.Wood, queue: [.. row.Queue], work: row.Work, products: [.. row.Products]))]);
     }
 
     /// <summary>
@@ -78,7 +86,8 @@ internal static class RunCampWorks
     /// from 0 to the elapsed time of the run and the quiet time is null or lies from the ring to the elapsed time.
     /// Problem WORKS_BORROWER: every id of the list is a valid id, the ids are strictly ascending in ordinal
     /// order, so none is named twice, and each names a survivor of the run that lives and is not hostile.
-    /// Problem SAWMILL_STORE: see <see cref="CampSawmill.Validate"/>.
+    /// Problem SAWMILL_STORE: see <see cref="CampSawmill.Validate"/>. Problem WORKSHOP_BENCH: see
+    /// <see cref="BenchWork.Validate"/>.
     /// </summary>
     internal static void Validate(RunPublication root, CampWorksState state)
     {
@@ -94,6 +103,7 @@ internal static class RunCampWorks
                         && (index == 0 || string.CompareOrdinal(strA: ids[index - 1], strB: ids[index]) < 0)
                         && Lives(population: root.Population, id: ids[index])), problem: "WORKS_BORROWER");
         CampSawmill.Validate(root: root, state: state);
+        BenchWork.Validate(root: root, state: state);
     }
 
     private static bool Lives(RunPopulation population, string id)

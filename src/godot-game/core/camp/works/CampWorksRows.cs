@@ -6,6 +6,7 @@ using KingdomZombies.Core.Camp.Actions;
 using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Session;
 
 namespace KingdomZombies.Core.Camp.Works;
@@ -27,14 +28,14 @@ internal static class CampWorksRows
                 {
                     SiteKind.Barracks => Barracks(root: root, structure: structure),
                     SiteKind.Sawmill => Sawmill(root: root, structure: structure),
-                    _ => Workshop(structure: structure),
+                    _ => Workshop(root: root, structure: structure),
                 })
                 .Append(element: Main(root: root))
                 .OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal)];
     }
 
     /// <summary>
-    /// Writes every row as a JSON object with the eleven members in their fixed order. A member that is not set is
+    /// Writes every row as a JSON object with the twelve members in their fixed order. A member that is not set is
     /// written as null, and a product as an object with its definition id and its quantity.
     /// </summary>
     internal static ImmutableArray<JsonElement> Public(RunPublication root)
@@ -52,6 +53,7 @@ internal static class CampWorksRows
             row.WoodLimit,
             row.Queue,
             Products = row.Products?.Select(selector: product => new { product.DefinitionId, product.Quantity }),
+            row.Progress,
         }))];
     }
 
@@ -105,9 +107,37 @@ internal static class CampWorksRows
         };
     }
 
-    /// <summary>Gives the row of a workshop. Nobody goes inside it and it has no places.</summary>
-    private static WorksRow Workshop(CampStructure structure)
+    /// <summary>
+    /// Gives the row of a workshop: the survivors with its job and their limit, whether the product in work gets work
+    /// at this moment, the wood on the bench and its limit, the queue with the product in work first, the finished
+    /// products in items, and how much of the product in work is done. Each member is set on every row: a workshop
+    /// that does not stand has the limits 0 and an empty bench. Nobody goes inside it and it has no places.
+    /// </summary>
+    private static WorksRow Workshop(RunPublication root, CampStructure structure)
     {
-        return new WorksRow(id: structure.Id);
+        BuildingCapacity? level = CampBuildingSites.Capacity(world: root.World, definitions: root.Definitions,
+                structure: structure);
+        var bench = WorkshopBench.Of(state: level is null ? RunCampWorks.Initial() : root.Camp.Works,
+                siteId: structure.Id);
+        return new WorksRow(id: structure.Id)
+        {
+            Workers = CampJobLimits.Workers(root: root, kind: SiteKind.Workshop),
+            WorkerLimit = level?.Workers ?? 0,
+            Working = false,
+            Wood = bench.Wood,
+            WoodLimit = level?.WoodStore ?? 0,
+            Queue = bench.Queue,
+            Products = [.. bench.Products.GroupBy(keySelector: product => product, comparer: StringComparer.Ordinal)
+                    .OrderBy(keySelector: group => group.Key, comparer: StringComparer.Ordinal)
+                    .Select(selector: group => (group.Key, Items(definitions: root.Definitions, productId: group.Key,
+                            recipes: group.Count())))],
+            Progress = BenchWork.Progress(definitions: root.Definitions, bench: bench),
+        };
+    }
+
+    /// <summary>Gives the number of items that so many finished recipes of the product hold.</summary>
+    private static int Items(RunDefinitions definitions, string productId, int recipes)
+    {
+        return checked(recipes * (BenchWork.Recipe(definitions: definitions, productId: productId)?.Quantity ?? 0));
     }
 }
