@@ -66,6 +66,8 @@ One solo process runs the rows in their order. Every row starts a fresh run from
 | `campaign.headless.barriers`, 8 | Two runs, `short`, each ends before 590,000: `camp-last-portal` and `camp-siege` | AC-02 to AC-05, AC-56 | First run: walk to the open edge and to the last living portal. Hold the key against it, jump, sprint and send one step of 60,000 ms. Destroy it with the key still down. Second run: 16 warriors and two more survivors without a job. Ask for `left.clearing.2` at the barrier. Destroy `left.portal.1`, wait until no zombie lives, walk past the ruin to `left.wall.3`, order `left.clearing.2`, and hit the destroyed portal again | Every site, portal and plant stands at the place of the content files. The edges are at 320,000 subunits on both sides. No record shows the survivor beyond the face of the living portal, and the same key carries him to the other edge after its fall. The request at the barrier is `OutOfReach`. `left.wall.3` and `left.tower.3` say `TreesBlock` before the clearing and are accepted after it. The plants stay, and no new kind of item appears. The second hit is `InvalidAction` and changes nothing |
 | `campaign.headless.assault`, 9 | Two runs: `camp-siege`, `full`, ends before 760,000, and `camp`, `short`, ends before 400,000 | AC-35 to AC-40, AC-56 | First run: buy warriors until seven are ready on the left side. Ask for a squad at the left rally before `left.portal.1` is known, and again after a walk to -76.5 u. Buy the eighth warrior. Ask without carried money, from the right rally, and with the price 24. Hit `left.portal.1` once with 1 damage at 585,000. Send the squad with the key E at 590,000 and ask again at once. Second run: wound one survivor with an arrow. Make four archers and eleven melee warriors, and give the wounded one the job of an archer. Send the right side and recall it. Hit `right.portal.1` with 1 damage. Build `right.tower.1` and `left.wall.1`, shoot the wall down with twelve arrows and order the rebuild in the same moment | First run: the rally is 5 u inside the wall on both sides. The answers are `NoTarget`, `NotEnoughReady`, `InsufficientMoney` although the stash has more than 500, `OutOfReach`, `StaleQuote`, one `Accepted` and `SquadOut`. Only the accepted one costs money: 25 of the player, nothing from the stash. Eight warriors go, four of each role, and nobody else. The nightfall does not call them back. They hit a zombie before the portal, destroy it with their own hands, turn back and attack no other portal. Nobody replaces a dead member. After each mark of 20 s the sides differ by at most one warrior. Second run: the squad has seven healthy, armed warriors and the wounded one with bare fists, and costs 25 once. A melee guard answers the first zombie at 15 u, an archer at 16 u, and the archer does not walk to it. With the wall, border, post and rally are at 25, 22 and 20 u. In the record of its fall they are at 12, 9 and 9 u, and after the rebuild at 25, 22 and 20 u again. The side keeps its warriors and everybody walks. The tower alone moves nothing |
 | `campaign.headless.returns`, 10 | `camp-siege`, `short`, ends before 590,000 | AC-41 to AC-43, AC-56 | 24 warriors, twelve on each side. Walk to -76.5 u and back. Send a squad and call it back at once. Send another one and call it back with the key E 13 s later. Ask for a second recall, and for a new squad when eight others are ready. When the squad is home, send a third one and destroy `left.portal.1` 15 s later. Leave the run with the open inventory | The second squad and the third one turn back once, for the recall and for the destroyed portal. All members walk home at 3 u/s at most and nobody passes the ruin. While they walk the side is `Returning`, shows their number, and answers `SquadReturning` to both requests. When the last one is inside the border, the side is free. The first order is over in the moment of its recall and never returns. Each send costs 25, and nothing is given back. No squad gets a new member |
+| `campaign.headless.defeat`, 11 | Two runs: `camp` and `camp-breach`, `short`, each ends before 300,000 | AC-08, AC-44, AC-45, AC-56 | First run: stand behind the main building and let the bow stand-in shoot it down with 28 arrows. Second run: walk to the club stand-in, die by six blows of 18, take the next survivor with Respawn, and repeat it until all eight are dead. After each end ask for a job and for a squad while the player has a survivor, and press E, I, M and Escape. Leave both runs from the defeat screen | The first run ends with `MainDestroyed` alone while eight people live, the second one with `NoSurvivors` alone while the main building has its 600 health. Each end is on day 1 and has one cue. In more than 20 records after the end nobody moves, no health and no money changes, and host time stands still. The orders are not accepted, and no key opens a window, the map or the menu. While somebody lives, the second run goes on |
+| `campaign.headless.victory`, 12 | Two runs: `camp-last-portal`, `full`, ends before 1,100,000, and the same mode for a moment | AC-08, AC-46 to AC-48, AC-56 | First run: wait until 840,000, hit `right.portal.1` with 1 damage, wait for three zombies and destroy it. Walk, open the camp window and close it with one Escape. Continue twice. Go to -15 u and play over the dawn of day 2. Let zombies and stand-in arrows destroy the main building. Leave from the defeat screen. Second run: destroy the portal at once and leave from the open card | Five destroyed portals are no victory for 840,000 ms. The sixth one brings it on day 1 with one cue. The other three zombies of the wave never come, nobody retaliates, no notice names the destruction, and the living zombies keep their items. Host time runs on around the card. Continue closes it and changes nothing that the player owns. The second Continue is answered too and changes nothing. At the dawn all three zombies still attack, without a second cue. The defeat comes on day 2 and names the victory of day 1 |
 
 **Steps.** A quiet day goes in far steps. While a zombie lives or a wave is open the steps are near ones, so the fights are those of a real run. In `nights` a step is at most 150 ms while a zombie is within 45 u of the main building, because a warrior meets and kills a zombie within one longer step.
 
@@ -244,6 +246,27 @@ The audit writes a row only when a fact changes. A zombie that strikes a wall ch
 | Destruction of `left.portal.1` | 15,000 ms after the third send, always before 20,000 ms |
 | Third squad at home | About 15,000 ms later |
 
+**`campaign.headless.defeat`.** One arrow takes 22 of the 600 health of the main building, so 28 arrows are needed. The stand-in has 30. An arrow is low only in the first 1 u and in the last 2 u of its way. People at the fire stop about 4 u from the building, so they do not stand in the way. They walk there in steps of 250 ms, because one step of 1,000 ms would carry them 3 u further.
+
+| What | Host time |
+| --- | --- |
+| Main building destroyed, first run | At about 74,000 |
+| One life in the second run | About 12,600 ms: the way, six blows and the respawn delay |
+| Last death | At about 99,000 |
+
+**`campaign.headless.victory`.**
+
+| What | Host time |
+| --- | --- |
+| Hit with 1 damage | 840,000 |
+| Release begins | 2,000 ms later, six zombies in 10,000 ms |
+| Lethal hit | With three living zombies, at about 846,000 |
+| Dawn of day 2 | 900,000 |
+| First zombie at the main building | At about 900,500 |
+| Defeat | At about 915,000, with about eight stand-in arrows |
+
+**The four ways out.** `resetRun` meets every surface once in a running game: the open inventory at the end of `returns`, the defeat screen at the end of `defeat` and of the first run of `victory`, the victory card at the end of the second run of `victory`, and the map at the end of `exploration`. Each row first checks that this surface is shown, and then that the main menu is there.
+
 ### Measured seconds
 
 Real time of one row on the development machine, without the start of the process. An allowance is at least 1.4 times the slowest pass, rounded up to 10 s, and never below 60 s. The driver checks its limits against this table.
@@ -258,10 +281,12 @@ Real time of one row on the development machine, without the start of the proces
 | `campaign.headless.belongings` | 115.8 s | 170 s |
 | `campaign.headless.retreat` | 246.2 s | 350 s |
 | `campaign.headless.barriers` | 64.1 s | 90 s |
-| `campaign.headless.assault` | 92.0 s | 130 s |
+| `campaign.headless.assault` | 96.9 s | 140 s |
 | `campaign.headless.returns` | 33.4 s | 60 s |
+| `campaign.headless.defeat` | 28.1 s | 60 s |
+| `campaign.headless.victory` | 22.5 s | 60 s |
 
-The whole group has 60 s for the session, 20 s for each reset and these allowances, so 1,730 s. The runner allows at most 60 minutes.
+The whole group has 60 s for the session, 20 s for each reset and these allowances, so 1,900 s. The runner allows at most 60 minutes.
 
 ### What only a pure test proves
 
@@ -279,3 +304,5 @@ The whole group has 60 s for the session, 20 s for each reset and these allowanc
 - The fall of a second, inner wall, and a wall that is finished while the warriors still walk (AC-36): `Phase08_E095_WallLostAndRebuilt_MovesThePostAtOnce` in `WarriorAllocationTests`. The second wall needs a clearing 10 u from the stand-ins, so no worker goes there, and a wall needs longer to build than the warriors need for their way.
 - The choice of the squad when more than eight are ready (AC-40): `Offer_InjuredOrUnarmed_FillVacanciesOnly` in `RallyOrderTests`.
 - A member that is drawn after the death of a player (AC-41): `AssaultReturnTests`. The draw is random, so a row cannot ask for it.
+- Both causes of a defeat in one moment, and a defeat before a victory in one moment (AC-08, AC-45): `OutcomePrecedenceTests`. A driver cannot place two hits in one moment.
+- A Respawn request after the end (AC-44): `AfterDefeat_WaitingRespawn_GetsNobody` in `CampDefeatTests`. The defeat screen has no button for it, so a row can only see that Respawn is not offered.

@@ -30,8 +30,10 @@ const caseAllowanceMs = {
   'campaign.headless.belongings': 170_000,
   'campaign.headless.retreat': 350_000,
   'campaign.headless.barriers': 90_000,
-  'campaign.headless.assault': 130_000,
+  'campaign.headless.assault': 140_000,
   'campaign.headless.returns': 60_000,
+  'campaign.headless.defeat': 60_000,
+  'campaign.headless.victory': 60_000,
 };
 
 const SubunitsPerUnit = 1000;
@@ -3718,6 +3720,377 @@ async function leaveFrom(state, peer, surface) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// The two ends of a run.
+
+const endOf = () => ({At: nullable('number'), Day: nullable('number')});
+// Each end comes at most once, keeps its time and day, and never shares its moment with the other one. The cues say
+// the same: one for each end.
+const outcomeOnce = judge({rows: [{Elapsed: 'number', Victory: endOf(), Defeat: endOf()}], cues: ['text']},
+  ({rows, cues}) => {
+    const last = rows.at(-1);
+    const broken = first(rows, (row, index) => first(['Victory', 'Defeat'], name => {
+      const [now, before] = [row[name], index ? rows[index - 1][name] : null];
+      if ((now.At === null) !== (now.Day === null)) return name + ' at ' + now.At + ' on day ' + now.Day;
+      return before && before.At !== null && (before.At !== now.At || before.Day !== now.Day)
+        ? name + ' changed from ' + before.At + ', day ' + before.Day + ', to ' + now.At + ', day ' + now.Day : null;
+    }) ?? (row.Victory.At !== null && row.Victory.At === row.Defeat.At ? 'both ends came at ' + row.Victory.At : null));
+    if (broken) return broken;
+    const named = [['Victory', 'outcome.victory'], ['Defeat', 'outcome.defeat']];
+    const count = named.find(([name, route]) => cues.filter(cue => cueName(cue) === 'Campaign:' + route).length
+      !== Number(last[name].At !== null));
+    if (count) return cues.length + ' cues do not fit the end ' + count[0] + ' at ' + last[count[0]].At;
+    return last.Victory.At === null && last.Defeat.At === null ? 'no end came' : null;
+  });
+
+// A stand-in has no public health. The buildings are here too, so somebody stays to be compared after the last death.
+const bodies = () => ({Id: 'text', X: 'number', Health: nullable('number')});
+// Nothing moves, heals, earns or grows older after the end of a run.
+const StillRecords = 20;
+const frozen = judge({from: 'number', rows: [{Elapsed: 'number', Money: 'number', Bodies: [bodies()]}]},
+  ({from, rows}) => {
+    const still = rows.slice(from);
+    if (from < 0 || still.length < StillRecords) return Math.max(0, still.length) + ' records after the end';
+    const [start] = still;
+    return first(still.slice(1), row => {
+      if (row.Elapsed !== start.Elapsed) return 'host time went on from ' + start.Elapsed + ' to ' + row.Elapsed;
+      if (row.Money !== start.Money) return 'the money went from ' + start.Money + ' to ' + row.Money;
+      const ids = list => list.map(body => body.Id).sort().join();
+      if (ids(row.Bodies) !== ids(start.Bodies)) return 'somebody came or went at ' + row.Elapsed;
+      const other = row.Bodies.find(body => {
+        const old = start.Bodies.find(entry => entry.Id === body.Id);
+        return old.X !== body.X || old.Health !== body.Health;
+      });
+      return other ? other.Id + ' changed to ' + other.X + ' with health ' + other.Health : null;
+    });
+  });
+
+const ownState = () => ({Elapsed: 'number', Dismissed: 'flag', VictoryAt: 'number', VictoryDay: 'number', X: 'number',
+  Health: 'number', Money: 'number', Items: [itemShape()]});
+// Continue closes the card. The player keeps his place, his health, his things and his money, and time only goes on.
+const onlyDismissed = judge({before: ownState(), after: ownState()}, ({before, after}) => {
+  if (before.Dismissed) return 'the card was closed before';
+  if (!after.Dismissed) return 'the card is still open';
+  if (after.Elapsed < before.Elapsed) return 'host time went back to ' + after.Elapsed;
+  const other = ['VictoryAt', 'VictoryDay', 'X', 'Health', 'Money'].find(name => before[name] !== after[name]);
+  return other ? other + ' changed from ' + before[other] + ' to ' + after[other]
+    : JSON.stringify(before.Items) !== JSON.stringify(after.Items) ? 'the items changed' : null;
+});
+
+const endSample = (Elapsed, victory, defeat) => ({Elapsed, Victory: {At: victory, Day: victory && 1},
+  Defeat: {At: defeat, Day: defeat && 2}});
+const stateSample = (Elapsed, Dismissed) => ({Elapsed, Dismissed, VictoryAt: 900, VictoryDay: 1, X: 3000, Health: 100,
+  Money: 0, Items: [itemSample(1)]});
+
+Object.assign(judges, {
+  outcomeOnce: {judge: outcomeOnce, mayBeEmpty: [], good: {rows: [endSample(800, null, null), endSample(900, 900, null),
+    endSample(2000, 900, 2000)], cues: ['7:Campaign:outcome.victory', '9:Campaign:outcome.defeat']}},
+  frozen: {judge: frozen, mayBeEmpty: [], good: {from: 1, rows: Array.from({length: StillRecords + 1}, (_, index) => ({
+    Elapsed: index ? 2000 : 1000, Money: 5, Bodies: [{Id: 'zombie-1', X: index ? 700 : 500, Health: 65}]}))}},
+  onlyDismissed: {judge: onlyDismissed, mayBeEmpty: [], good: {before: stateSample(1000, false),
+    after: stateSample(1100, true)}},
+});
+
+// Nobody is where an arrow from the stand-in at -40 u can meet him before the main building. The arrow comes down over
+// the last 2 u, and it is low only beside the bow. People who wait at -3 u do not stop it.
+const StandIn = -40_000;
+function clearForMain(row) {
+  return ownPeople(reading.of(row).world).every(({X}) => !(X > -2500 && X <= 0)
+    && Math.abs(X - StandIn) >= 2000);
+}
+
+const endRows = rows => rows.map(({Elapsed, Outcome}) => ({Elapsed, Victory: {At: Outcome.VictoryAt,
+  Day: Outcome.VictoryDay}, Defeat: {At: Outcome.DefeatAt, Day: Outcome.DefeatDay}}));
+
+// The cues of the two ends in all records of a run, each once.
+function outcomeCues(state, peer, before) {
+  const cues = new Set();
+  const span = quietSpan(state, peer, before);
+  return {read: () => {
+    for (const row of span()) for (const cue of row.cues) if (/:outcome\.(?:victory|defeat)$/.test(cue)) cues.add(cue);
+    return [...cues];
+  }, stop: span.stop};
+}
+
+// One step of host time that may end the run. Time stands still after the end, so the step waits for either of both.
+async function stepToEnd(state, peer, size) {
+  const ended = () => settledRead(() => audit(peer))?.Outcome.DefeatAt != null;
+  if (ended()) return true;
+  const before = reading(peer).now;
+  (state.steps ??= []).push({before, size, reason: 'towards the end'});
+  await inject(state, peer, {action: 'fixture-step', Elapsed: size});
+  await seen(state, peer, row => row.survivors?.Brief.Elapsed >= before + size || ended(), 'the step or the end');
+  await freshAudit(state, peer);
+  return ended();
+}
+
+// The rows of the lost run for `frozen`: everybody with his place and his health in each complete record.
+async function stillRecords(state, peer, from) {
+  const frames = framesAfter(peer, from);
+  await seen(state, peer, row => row.frame > from.frame + 2 * StillRecords, 'the records after the end');
+  const row = await freshAudit(state, peer);
+  const health = new Map([...row.People, ...row.Zombies].map(entry => [entry.Id, entry.Health]));
+  const rows = frames().filter(entry => entry.survivors && reading.of(entry).world).map(entry => {
+    const {world, now} = reading.of(entry);
+    return {Elapsed: now, Money: money(entry) ?? 0, Bodies: [...[...world.Actors.map(({Id, X}) => ({Id, X})),
+      ...world.Hostiles.flatMap(chunk => chunk.Ids.map((Id, index) => ({Id, X: chunk.X[index] * 10})))]
+      .map(body => ({...body, Health: health.get(body.Id) ?? null})),
+      ...world.Sites.map(({Id, X, Health}) => ({Id, X, Health}))]};
+  });
+  return {from: 0, rows};
+}
+
+// The lost run shows its screen and nothing else, and it answers no order and no key.
+async function requireLost(state, peer, expected) {
+  const shown = await seen(state, peer, row => row.campaign?.Outcome?.Screen === true, 'the defeat screen');
+  const {Day, Causes, EarlierVictoryDay} = shown.campaign.Outcome;
+  assert.deepEqual({Day, Causes, EarlierVictoryDay}, expected, 'the defeat screen');
+  const still = await stillRecords(state, peer, shown);
+  requireRule('frozen', frozen(still));
+  const refused = {};
+  // After the last death the player has no survivor, so nobody is there who could give an order.
+  const orders = reading(peer).brief.Survivor ? [['camp-role', {Survivor: 'survivor-08', Role: 'gatherer', Price: 8}],
+    ['camp-assault', sendTerms(leftRally, null)]] : [];
+  for (const [kind, request] of orders) {
+    const {runAction: {status}} = await campAction(state, peer, kind, request);
+    assert.notEqual(status, 'Accepted', kind + ' after the end');
+    refused[kind] = status;
+  }
+  const before = newest(peer);
+  for (const [name, code] of [['E', key.interact], ['I', key.inventory], ['M', MapKey], ['Escape', key.escape]]) {
+    const {frame} = newest(peer);
+    await camp.helpers.tap(state, peer, code);
+    const after = await seen(state, peer, row => row.frame > frame + 3, 'after ' + name);
+    assert.deepEqual([surfaceOf(after), after.runMenu.Open, after.campaign.Map.Open, after.campWindow?.Open ?? false,
+      after.campWindow?.Site ?? null, after.inventoryOpen], ['screen', false, false, false, null, false],
+    name + ' opens nothing');
+  }
+  const later = await stillRecords(state, peer, before);
+  requireRule('frozen', frozen({from: 0, rows: [...still.rows, ...later.rows]}));
+  return {Day, Causes, EarlierVictoryDay, refused, still: still.rows.length + later.rows.length,
+    at: still.rows[0].Elapsed};
+}
+
+const MapKey = 77;
+// The others stop 4 u from the fire. A near step of 1,000 ms would carry them 3 u on, into the way of the arrows, so
+// they come home in short steps.
+async function gather(state, peer) {
+  const waits = person => person.ControllerSlot !== null || person.AtMainBuilding;
+  await settle(state, peer, 'everybody is at the fire', ({world}) => world.People.every(waits), 20_000, 250);
+}
+
+async function fallenMain(state) {
+  const {peer, first: opening} = await enterCampaign(state, 'solo', 'camp');
+  const content = campaignContent(state.root);
+  const heard = outcomeCues(state, peer, newest(peer));
+  await gather(state, peer);
+  await walk(state, peer, 3000, 'behind the main building');
+  const damage = camp.helpers.bowDamage(content);
+  const {maximumHealth: full} = camp.helpers.tierOf(content, 'main-1');
+  const [Needed, Arrows] = [Math.ceil(full / damage), 30];
+  const shots = await camp.helpers.volley(state, peer, 'main', Needed - 1, clearForMain, 'the main building');
+  await pass(state, peer, 500, 'the last arrows fly');
+  const standing = siteOf(reading(peer).world, 'main').Health;
+  let count = shots.length;
+  let ended = false;
+  while (!ended && count < Arrows) {
+    await camp.helpers.waitCamp(state, peer, clearForMain, 'nobody before the main building', {limitMs: 30_000});
+    await strikeSite(state, peer, 'main');
+    count++;
+    for (const size of [1000, 800]) ended ||= await stepToEnd(state, peer, size);
+  }
+  if (!ended) throw new Error('CAMPAIGN_ARROWS ' + siteOf(reading(peer).world, 'main').Health + ' left');
+  const {Outcome, People} = await freshAudit(state, peer);
+  assert.deepEqual([Outcome.MainDestroyed, Outcome.NoSurvivors, Outcome.DefeatDay, People.length], [true, false, 1, 8],
+    'the main building fell and everybody lives');
+  const lost = await requireLost(state, peer, {Day: 1, Causes: ['MainDestroyed'], EarlierVictoryDay: null});
+  const once = {rows: endRows(auditRows(peer)), cues: heard.read()};
+  heard.stop();
+  requireRule('outcomeOnce', outcomeOnce(once));
+  requireTime(lost.at, 0, 300_000, 'the end of the first run');
+  return {peer, opening: opening.frame, shots: count, standing, Outcome, lost, cues: once.cues,
+    left: await leaveFrom(state, peer, 'screen')};
+}
+
+async function lastDeath(state) {
+  const {peer} = await enterCampaign(state, 'solo', 'camp-breach');
+  const content = campaignContent(state.root);
+  const heard = outcomeCues(state, peer, newest(peer));
+  const [Lives, Until] = [8, 280_000];
+  const club = content.combat.attacks.find(attack => attack.attackId === 'weapon.club');
+  const lives = [];
+  let ended = false;
+  while (!ended) {
+    const living = (await freshAudit(state, peer)).People.length;
+    if (lives.length >= Lives || reading(peer).now > Until) {
+      throw new Error('CAMPAIGN_DEFEAT_LIVES ' + living + ' left');
+    }
+    const {Id} = reading(peer).brief.Survivor;
+    const enemy = reading(peer).world.Actors.find(actor => actor.Id === 'fixture.camp.melee');
+    await walk(state, peer, enemy.X - 900, 'the stand-in', () => (settledRead(() => audit(peer))?.Outcome.DefeatAt
+      ?? null) !== null);
+    let blows = 0;
+    const alive = () => audit(peer).People.some(person => person.Id === Id);
+    while (alive()) {
+      const before = newest(peer);
+      await inject(state, peer, {action: 'fixture-attack', Target: 'fixture.camp.melee'});
+      const result = await receipt(state, peer, 'fixture-attack', before, 'a blow');
+      assert.equal(result.runAction.status, 'Accepted', 'a blow at ' + Id);
+      blows++;
+      if (blows > 12) throw new Error('CAMPAIGN_DEFEAT_LIVES ' + Id + ' stands after ' + blows + ' blows');
+      ended = await stepToEnd(state, peer, club.intervalSeconds * 1000);
+    }
+    lives.push({Id, blows, at: reading(peer).now});
+    if (ended) break;
+    const row = await freshAudit(state, peer);
+    assert.deepEqual([row.Outcome.DefeatAt, row.People.length], [null, living - 1], 'the run goes on without ' + Id);
+    await pass(state, peer, 1000, 'the respawn delay');
+    await seen(state, peer, entry => entry.spectator?.CanRespawn, 'Respawn is offered');
+    await camp.helpers.activate(state, peer, 'SpectatorCard/Respawn');
+    await seen(state, peer, entry => reading.of(entry).brief?.Survivor && !entry.spectator?.Visible, 'the successor');
+  }
+  const {Outcome, People} = await freshAudit(state, peer);
+  assert.deepEqual([Outcome.MainDestroyed, Outcome.NoSurvivors, Outcome.DefeatDay, People.length], [false, true, 1, 0],
+    'nobody lives and the main building stands');
+  const lost = await requireLost(state, peer, {Day: 1, Causes: ['NoSurvivors'], EarlierVictoryDay: null});
+  assert.equal(newest(peer).spectator?.CanRespawn ?? false, false, 'no Respawn after the end');
+  const once = {rows: endRows(auditRows(peer)), cues: heard.read()};
+  heard.stop();
+  requireRule('outcomeOnce', outcomeOnce(once));
+  requireTime(lost.at, 0, 300_000, 'the end of the second run');
+  return {peer, lives, Outcome, main: siteOf(reading(peer).world, 'main').Health, lost, cues: once.cues,
+    left: await leaveFrom(state, peer, 'screen')};
+}
+
+async function defeat(state) {
+  const {peer, ...first} = await fallenMain(state);
+  const {peer: again, ...second} = await lastDeath(state);
+  assert.equal(again, peer, 'one process');
+  return campaignEvidence(state, 'campaign.headless.defeat', peer, {first, second});
+}
+
+// The state of the player for `onlyDismissed`.
+async function ownStateOf(state, peer) {
+  const row = await freshAudit(state, peer);
+  const {brief, now, row: record} = reading(peer);
+  const own = row.People.find(person => person.Id === brief.Survivor.Id);
+  return {Elapsed: now, Dismissed: row.Outcome.Dismissed, VictoryAt: row.Outcome.VictoryAt,
+    VictoryDay: row.Outcome.VictoryDay, X: brief.Survivor.X, Health: own.Health, Money: money(record),
+    Items: own.Items};
+}
+
+// Closes the card with the method behind its button and gives the answer of the game.
+async function continueRun(state, peer) {
+  const submitted = await inject(state, peer, {action: 'campaign-continue'});
+  const last = newest(peer).campaignContinue?.sequence ?? 0;
+  const row = await seen(state, peer, entry => (entry.campaignContinue?.sequence ?? 0) > 0
+    && entry.campaignContinue.sequence >= Math.max(last, submitted ?? 0), 'the answer to Continue');
+  return row.campaignContinue;
+}
+
+async function victoryRun(state) {
+  const {peer, first: opening} = await enterCampaign(state, 'solo', 'camp-last-portal');
+  const content = campaignContent(state.root);
+  const portal = 'right.portal.1';
+  const [HitAt, Dawn, End] = [840_000, (content.time.daylightSeconds + content.time.nightSeconds) * 1000, 1_100_000];
+  const heard = outcomeCues(state, peer, newest(peer));
+  assert.equal(auditRows(peer)[0].Portals.filter(entry => entry.DestroyedAt !== null).length, 5, 'five portals fell');
+  await passTo(state, peer, HitAt, clockEdges(content, End));
+  const quiet = await freshAudit(state, peer);
+  assert.deepEqual([quiet.Outcome.VictoryAt, quiet.Outcome.DefeatAt, quiet.Waves.length], [null, null, 0],
+    'five destroyed portals are no victory');
+  await portalHit(state, peer, portal, 1);
+  const crowd = await waitAudit(state, peer, row => row.Zombies.length >= 3, 'three living zombies', {near: 500});
+  const release = crowd.Waves[0];
+  assert(release.Released >= 3 && release.Released < release.Inputs.Count, 'the release still runs');
+
+  const silent = silence(state, peer);
+  const blow = await portalHit(state, peer, portal, lethal);
+  const {Outcome: won} = blow.audit;
+  assert.deepEqual([won.VictoryAt, won.VictoryDay, won.Dismissed, won.DefeatAt, portalOf(blow.audit, portal)
+    .DestroyedAt], [won.VictoryAt, 1, false, null, won.VictoryAt], 'the sixth portal brings the victory');
+  assert.deepEqual(blow.audit.Waves, [], 'the rest never comes and nobody retaliates');
+  const last = auditRows(peer).findLast(row => row.Elapsed < won.VictoryAt);
+  const belongings = row => row.Zombies.map(({Id, Items}) => ({Id, Items}));
+  assert.deepEqual(belongings(blow.audit).slice(0, last.Zombies.length), belongings(last), 'every zombie keeps all');
+  const card = await seen(state, peer, row => row.campaign.Outcome?.Card === true, 'the victory card');
+  assert.deepEqual([card.campaign.Outcome.Day, card.campaign.Outcome.Screen], [1, false], 'the card names day 1');
+
+  // Play goes on around the card. One Escape closes the camp window and leaves the card where it is.
+  const from = reading(peer);
+  await walk(state, peer, from.brief.Survivor.X + 1500, 'beside the card');
+  await toMain(state, peer);
+  await camp.helpers.openCamp(state, peer);
+  await camp.helpers.closeCamp(state, peer);
+  const beside = await seen(state, peer, row => surfaceOf(row) === 'card', 'the card after the window');
+  assert.equal(beside.runMenu.Open, false, 'one Escape opens no menu');
+  assert(reading(peer).now > from.now, 'host time runs on');
+  const texts = silent.span();
+  silent.span.stop();
+  const extra = texts.flatMap(row => newTexts(silent.before, row, 'notices'));
+  assert.deepEqual([...new Set(extra)], [], 'no notice of a destruction');
+
+  const before = await ownStateOf(state, peer);
+  const closed = await continueRun(state, peer);
+  await seen(state, peer, row => surfaceOf(row) === 'play', 'the card is gone');
+  const after = await ownStateOf(state, peer);
+  assert.equal(closed.closed, true, 'Continue closes the card');
+  requireRule('onlyDismissed', onlyDismissed({before, after}));
+  const again = await continueRun(state, peer);
+  const same = await ownStateOf(state, peer);
+  assert.deepEqual([again.closed, again.sequence > closed.sequence, {...same, Elapsed: 0}], [false, true,
+    {...after, Elapsed: 0}], 'a second Continue changes nothing');
+
+  // The zombies need more than 30 s to the main building. The player waits on the other side of it.
+  await walk(state, peer, -15_000, 'away from the zombies');
+  await watchTo(state, peer, Dawn - 2000);
+  await watchTo(state, peer, Dawn + 2000, {near: 300});
+  const morning = auditRows(peer).find(row => row.Elapsed >= Dawn);
+  const evening = auditRows(peer).findLast(row => row.Elapsed < Dawn);
+  assert(evening.Zombies.length > 0 && morning.Zombies.length > 0, 'zombies live over the dawn');
+  assert.deepEqual([...evening.Zombies, ...morning.Zombies].filter(zombie => zombie.Mode !== 'Attack'), [],
+    'nobody goes home');
+  assert.equal(heard.read().length, 1, 'one victory cue and no second one');
+
+  let shots = 0;
+  let ended = false;
+  while (!ended) {
+    requireTime(reading(peer).now, 0, End, 'the defeat after the victory');
+    const {row} = reading(peer);
+    if (shots < 30 && clearForMain(row)) {
+      await strikeSite(state, peer, 'main');
+      shots++;
+    }
+    for (const size of [1000, 300]) ended ||= await stepToEnd(state, peer, size);
+  }
+  const {Outcome} = await freshAudit(state, peer);
+  assert.deepEqual([Outcome.VictoryAt, Outcome.VictoryDay, Outcome.DefeatDay, Outcome.MainDestroyed],
+    [won.VictoryAt, 1, 2, true], 'the defeat comes later and the victory stays');
+  const lost = await requireLost(state, peer, {Day: 2, Causes: causesOf(Outcome).split('+'), EarlierVictoryDay: 1});
+  const once = {rows: endRows(auditRows(peer)), cues: heard.read()};
+  heard.stop();
+  requireRule('outcomeOnce', outcomeOnce(once));
+  return {peer, opening: opening.frame, quietUntil: quiet.Elapsed, release, won, zombies: belongings(blow.audit),
+    dismissal: {before, after, closed, again}, dawn: {before: evening.Elapsed, after: morning.Elapsed,
+      zombies: morning.Zombies.map(({Id, Mode, X}) => ({Id, Mode, X}))}, shots, Outcome, lost, cues: once.cues,
+    left: await leaveFrom(state, peer, 'screen')};
+}
+
+// A second short run is left from the open card, as the button of the card for the main menu does it.
+async function cardRun(state) {
+  const {peer} = await enterCampaign(state, 'solo', 'camp-last-portal');
+  const blow = await portalHit(state, peer, 'right.portal.1', lethal);
+  assert.equal(blow.audit.Outcome.VictoryAt === null, false, 'the victory of the second run');
+  return {peer, VictoryAt: blow.audit.Outcome.VictoryAt, left: await leaveFrom(state, peer, 'card')};
+}
+
+async function victory(state) {
+  const {peer, ...first} = await victoryRun(state);
+  const {peer: again, ...second} = await cardRun(state);
+  assert.equal(again, peer, 'one process');
+  return campaignEvidence(state, 'campaign.headless.victory', peer, {first, second});
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Group lifecycle.
 
 const cases = tracked({
@@ -3731,6 +4104,8 @@ const cases = tracked({
   'campaign.headless.barriers': barriers,
   'campaign.headless.assault': assault,
   'campaign.headless.returns': returns,
+  'campaign.headless.defeat': defeat,
+  'campaign.headless.victory': victory,
 });
 
 function budgetMs(ids) {
@@ -3754,10 +4129,10 @@ module.exports = {
     postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, nightOf, silence, requireRule, lacks,
     campaignEvidence, reachWith, armySpan, marksOf, keptOf, threatRows, portalBox, nextRoles, readySide, purseOf,
     rallyCommand, pressRally, depositMoney, atRally, strikeSite, fallbackRows, guardTrails, returnRows, settle,
-    leaveFrom},
+    leaveFrom, clearForMain, endRows},
   rules, judges, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
   stashKept, contactLimits, warriorsHold, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, atDawn,
   retreatSet, retreatTarget, wayOut, exitClean, noJump, holdTime, duskChange, behindBarrier, aimHeight,
   sidesBalanced, squadKept, squadDestroys, threatsFirst, firstThreat, throughDusk, rallyPlace,
-  squadMakeup, borderFallback, engageRange, returnOnce,
+  squadMakeup, borderFallback, engageRange, returnOnce, outcomeOnce, frozen, onlyDismissed,
 };

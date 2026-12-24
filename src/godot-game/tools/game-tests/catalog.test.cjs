@@ -707,6 +707,8 @@ const campaignContract = {
   barriers: [8, ['WORLD-01', 'WORLD-02'], ['A-17', 'A-33']],
   assault: [9, ['ARMY-01', 'ARMY-02'], ['A-37', 'A-16']],
   returns: [10, ['ARMY-03'], ['A-37']],
+  defeat: [11, ['RUN-05'], ['A-07']],
+  victory: [12, ['RUN-06', 'RUN-07'], ['A-08', 'A-09']],
 };
 const campaign = catalog => catalog.cases.filter(row => row.tags.includes('campaign'));
 
@@ -735,6 +737,13 @@ test('CampaignCatalog_HeadlessRows_MatchDriversAndContract', () => {
     const row = catalog.cases.find(entry => entry.id === 'campaign.headless.' + name);
     assert.deepEqual([row?.order, row?.requirements, row?.sourceIds], [order, requirements, sourceIds], name);
   }
+});
+
+test('CampaignCatalog_Requirements_CoverAllNineteen', () => {
+  const catalog = loadCatalog(root);
+  const owned = [...catalog.requirementOwners].filter(([, owner]) => owner === 8).map(([id]) => id).sort();
+  assert.equal(owned.length, 19);
+  assert.deepEqual([...new Set(campaign(catalog).flatMap(row => row.requirements))].sort(), owned);
 });
 
 test('CampaignCatalog_Impact_SelectsCampaignRows', () => {

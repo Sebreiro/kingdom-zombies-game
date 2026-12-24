@@ -1341,6 +1341,53 @@ test('ReturnOnce_SecondReturnOrBusySide_Violates', () => {
   refuses(returnOnce, ({returned}) => returned.pop(), /turned back: one,three, not one$/);
 });
 
+test('OutcomeOnce_ChangedOrDoubleEnd_Violates', () => {
+  const {outcomeOnce} = headless;
+  refuses(outcomeOnce, ({rows}) => { rows[2].Victory.Day = 2; }, /^Victory changed from 900, day 1, to 900, day 2/);
+  refuses(outcomeOnce, ({rows}) => { rows[2].Victory.At = 1500; }, /^Victory changed from 900/, 'a second victory');
+  refuses(outcomeOnce, ({rows}) => { rows[2].Defeat.At = 900; }, /^both ends came at 900/);
+  refuses(outcomeOnce, ({rows}) => { rows[1].Victory.Day = null; }, /^Victory at 900 on day null/);
+  refuses(outcomeOnce, ({cues}) => cues.pop(), /do not fit the end Defeat/);
+  refuses(outcomeOnce, ({cues}) => cues.push('11:Campaign:outcome.victory'), /do not fit the end Victory/);
+  refuses(outcomeOnce, ({rows}) => rows.splice(0, 3, {Elapsed: 5, Victory: {At: null, Day: null},
+    Defeat: {At: null, Day: null}}), /do not fit the end Victory/);
+});
+
+test('Frozen_MovingWorldOrFewRecords_Violates', () => {
+  const {frozen} = headless;
+  const last = ({rows}) => rows.at(-1);
+  refuses(frozen, sample => { last(sample).Bodies[0].X = 721; }, /^zombie-1 changed to 721/);
+  refuses(frozen, sample => { last(sample).Bodies[0].Health = 64; }, /with health 64$/);
+  refuses(frozen, sample => { last(sample).Elapsed = 2007; }, /^host time went on from 2000 to 2007/);
+  refuses(frozen, sample => { last(sample).Money = 6; }, /^the money went from 5 to 6/);
+  refuses(frozen, sample => { last(sample).Bodies[0].Id = 'zombie-2'; }, /^somebody came or went/);
+  refuses(frozen, ({rows}) => rows.pop(), /^19 records after the end/);
+  refuses(frozen, sample => { sample.from = 0; }, /^host time went on from 1000/, 'the end is one record later');
+});
+
+test('OnlyDismissed_OtherChange_Violates', () => {
+  const {onlyDismissed} = headless;
+  refuses(onlyDismissed, ({after}) => { after.X = 3021; }, /^X changed from 3000 to 3021/);
+  refuses(onlyDismissed, ({after}) => { after.Dismissed = false; }, /^the card is still open/);
+  refuses(onlyDismissed, ({before}) => { before.Dismissed = true; }, /^the card was closed before/);
+  refuses(onlyDismissed, ({after}) => { after.Money = 25; }, /^Money changed/);
+  refuses(onlyDismissed, ({after}) => { after.VictoryAt = 1100; }, /^VictoryAt changed/);
+  refuses(onlyDismissed, ({after}) => { after.Items[0].Quantity = 1; }, /^the items changed/);
+  refuses(onlyDismissed, ({after}) => { after.Elapsed = 900; }, /^host time went back/);
+});
+
+test('ClearForMain_Places_FollowTheFlight', () => {
+  const {clearForMain} = headless.helpers;
+  const clear = (...places) => clearForMain({survivors: {Brief: {Elapsed: 1}, World: {Elapsed: 1,
+    Actors: places.map((X, index) => ({Id: 'survivor-0' + (index + 1), X, Hostile: false})), People: [],
+    Hostiles: []}}});
+  assert.equal(clear(3000, -3000, -4000), true, 'people at the fire and behind the building are safe');
+  assert.equal(clear(3000, -2400), false, 'the arrow is low before the building');
+  assert.equal(clear(0), false);
+  assert.equal(clear(-39_000), false, 'the arrow is low at the bow');
+  assert.equal(clear(-20_000), true);
+});
+
 test('NextRoles_NewWarriors_EvenOutEachSide', () => {
   const [melee, archer] = ['melee-warrior', 'warrior-archer'];
   const roles = [['a', 'Left', melee], ['b', 'Left', melee], ['c', 'Left', archer], ['d', 'Right', melee],

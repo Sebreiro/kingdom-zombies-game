@@ -2126,6 +2126,95 @@
       "phaseEnd": true
     },
     {
+      "id": "campaign.headless.defeat",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 11,
+      "owner": 8,
+      "tier": 2,
+      "title": "Lose a run by the main building and by the last survivor",
+      "requirements": [
+        "RUN-05"
+      ],
+      "sourceIds": [
+        "A-07"
+      ],
+      "importance": "High",
+      "rationale": "A run that goes on after its defeat, or that ends while somebody can still play, would take the meaning from every other rule.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp with ordinary Start for the first run and camp-breach for the second run.",
+      "actions": [
+        "First run: let the bow stand-in shoot the main building down while everybody lives.",
+        "Buy a job, send a squad and press E, I, M and Escape on the defeat screen.",
+        "Leave through the defeat screen and start the second run.",
+        "Second run: walk to the club stand-in and die there, take the next survivor with Respawn, and repeat it until nobody lives."
+      ],
+      "expected": "The first run ends with the destroyed main building as its only cause, the second one with the last death. Each end comes once, on day 1, with one cue. Then nobody moves, nothing changes and host time stands still. No order is accepted and no key opens anything. While somebody lives, the second run goes on.",
+      "reset": "Leave each run from the defeat screen through resetRun in the same solo process.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.victory",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 12,
+      "owner": 8,
+      "tier": 2,
+      "title": "Win with the sixth portal, play on and lose later",
+      "requirements": [
+        "RUN-06",
+        "RUN-07"
+      ],
+      "sourceIds": [
+        "A-08",
+        "A-09"
+      ],
+      "importance": "High",
+      "rationale": "The victory is the aim of the whole game. It must come exactly with the last portal, must not stop the play around it, and must stay in the history of the run when the camp falls later.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-last-portal with ordinary Start. Five portals are destroyed.",
+      "actions": [
+        "Wait until 840,000 ms, hit the last portal once with 1 damage and wait for three zombies.",
+        "Destroy the portal in the middle of the release. Walk, open the camp window and close it while the card is open.",
+        "Close the card with Continue and ask for it a second time. Play over the dawn of day 2.",
+        "Let zombies and stand-in arrows destroy the main building.",
+        "Second run: destroy the last portal at once and leave the run from the open card."
+      ],
+      "expected": "Five destroyed portals bring no victory. The sixth one brings it on day 1 with one cue, without a retaliation wave and without a notice. The rest of the wave never comes, and living zombies keep their items and go on with their attack. Play goes on around the card. Continue closes the card and changes nothing else, and the second request changes nothing at all. The later defeat on day 2 names the earlier victory.",
+      "reset": "Leave the first run from the defeat screen and the second one from the victory card through resetRun.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
       "id": "camp.solo.window",
       "adapter": "scenario",
       "group": "camp.solo",
