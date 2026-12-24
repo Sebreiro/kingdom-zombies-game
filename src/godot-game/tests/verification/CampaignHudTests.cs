@@ -856,7 +856,7 @@ public sealed partial class CampaignHudTests
             ("Outcome", ["Card", "Screen", "Day", "Causes", "EarlierVictoryDay", "MayContinue"]),
             ("Sky", ["Body", "X", "Y"]),
             ("Effect", ["Spits", "Splashes", "Bursts", "Stains"]),
-            ("Crowd", ["Built", "Animated", "Settled", "Pooled"]),
+            ("Crowd", ["Built", "Animated", "Settled", "Pooled", "Elapsed"]),
             ("Wire", ["Parts", "AgeMilliseconds"]),
         ];
         foreach ((string part, string[] fields) in parts)

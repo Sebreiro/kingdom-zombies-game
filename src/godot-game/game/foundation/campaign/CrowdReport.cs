@@ -20,4 +20,10 @@ internal sealed record CrowdReport
     /// <summary>Gets how many figures wait for reuse.</summary>
     [JsonInclude]
     internal int Pooled { get; init; }
+
+    /// <summary>
+    /// Gets the host time that the figures show. A guest draws a little behind the newest state.
+    /// </summary>
+    [JsonInclude]
+    internal long Elapsed { get; init; }
 }
