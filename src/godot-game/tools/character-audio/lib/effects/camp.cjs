@@ -157,13 +157,14 @@ function dig(rng) {
   return outdoors(rng, blend(seconds + 0.3, parts), 0.05);
 }
 
+// The saw has more variants than the others, because it is heard most often: once in 0.8 s, all day.
 const cues = [
   {
     id: 'camp.bell', count: 3, loudness: -14, gain: 0.9, pitch: 0.01, spread: 0.05, finish: {fadeOut: 0.35},
     use: 'The alarm bell of the main building: three blows and the ring after them (about 3.5 s)', make: bell,
   },
   {
-    id: 'saw.stroke', count: 3, loudness: -21, gain: 0.6, pitch: 0.04, spread: 0.15,
+    id: 'saw.stroke', count: 5, loudness: -21, gain: 0.6, pitch: 0.04, spread: 0.15,
     use: 'One full movement of the saw in the sawmill: the cut down and the lighter way back up (under 0.77 s)', make: saw,
   },
   {

@@ -38,7 +38,7 @@ The `.res` files are Godot binary resources that hold `AudioStreamWAV` streams i
 `generated.json` has four parts.
 
 - `bank` gives the path, size and SHA-256 of the effects file, and the format, sample rate and channel count of all its samples.
-- `cues` lists the effects. A cue is one action, such as `step.wood.run`. Its `samples` are variants of the same sound. Play a random one, but not the same one twice in a row.
+- `cues` lists the effects. A cue is one action, such as `step.wood.run`. Its `samples` are variants of the same sound. Play a random one, but not the same one twice in a row. The work sounds of the camp (`saw.stroke`, `workshop.work`) follow the number of the stroke instead, so every player hears the same one (`SoundTurn`).
 - `music` lists the pieces.
 - `ambience` lists the outdoor beds, with the fields of a piece but without a key and a bar grid.
 
@@ -77,7 +77,7 @@ An effect is a small physical model, not a filtered noise burst. A footstep is a
 - **Bow.** `bow.draw` reaches full draw after 0.8 s and may be stopped at any moment with a fade of about 30 ms.
 - **Timing.** Most sounds begin with the contact. These do not: a backward step (`step.*.back`) drags for about 0.12 s before the contact, a `zombie.step` for about 0.23 s; the hand closes in `equip.weapon` after about 0.17 s; `arrow.pass` is loudest in the middle.
 - **Loudness.** All variants of a cue have the same loudness, measured over their loudest tenth of a second. The level between cues comes from `gain`.
-- **Camp.** `camp.bell` is one cast bell in every variant: the tones of a bell (hum, prime, minor third, fifth, octave), three blows, and a ring of three seconds. `saw.stroke` and `workshop.work` repeat for as long as the work lasts, so they are quiet, hold little hiss, and swell and end softly. `forage.dig` is a hand in soil: it has no knock.
+- **Camp.** `camp.bell` is one cast bell in every variant: the tones of a bell (hum, prime, minor third, fifth, octave), three blows, and a ring of three seconds. `saw.stroke` and `workshop.work` repeat for as long as the work lasts, so they are quiet, hold little hiss, and swell and end softly. The saw has five variants, because it moves every 0.8 s all day; an odd number of variants lets `SoundTurn` use each of them once in every round. `forage.dig` is a hand in soil: it has no knock.
 
 The three pieces share the notes of D minor and F major, so a cross-fade between them never clashes. `music.day` and `music.night` are sparse felt piano, plucked strings and slow string chords. `music.tension` holds a low D under half-step tensions, with a soft heartbeat drum.
 

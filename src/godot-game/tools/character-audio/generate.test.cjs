@@ -34,7 +34,7 @@ const NEEDED = {
   'pocket.close': 3, 'hand.grab': 3, 'equip.cloth': 3, 'equip.armor': 3, 'equip.weapon': 3, 'eat.bite': 3,
   'eat.chew': 3, 'eat.swallow': 3, 'zombie.step': 3, 'zombie.moan': 3, 'zombie.attack': 3, 'zombie.claw': 3,
   'zombie.hurt': 3, 'zombie.death': 3, 'zombie.burst': 3, 'spit.gather': 3, 'spit.release': 3, 'spit.hit': 3,
-  'camp.bell': 3, 'saw.stroke': 3, 'workshop.work': 3, 'forage.dig': 3,
+  'camp.bell': 3, 'saw.stroke': 5, 'workshop.work': 3, 'forage.dig': 3,
 };
 
 const document = JSON.parse(fs.readFileSync(path.join(GAME, DOCUMENT), 'utf8'));
@@ -141,7 +141,7 @@ test('the variants of a cue differ', () => {
 
 // The sounds of the camp at work. Nobody hears them before the creator does, so each one is measured here for what
 // makes it the sound it is named after.
-const campSounds = (id) => [1, 2, 3].map((variant) => [id + '.' + variant, sounds.get(id + '.' + variant)]);
+const campSounds = (id) => document.cues.find((cue) => cue.id === id).samples.map((sample) => [sample.id, sounds.get(sample.id)]);
 
 // The level of a stretch of a sound in decibels.
 const stretch = (signal, from, seconds) => {
