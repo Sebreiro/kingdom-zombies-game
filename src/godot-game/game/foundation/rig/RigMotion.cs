@@ -82,6 +82,7 @@ internal sealed class RigMotion
         _fatigue.Advance(stamina: subject.Stamina, hostile: subject.Hostile, delta: _last is null ? 60 : delta);
         RigAct? act = _hands.Choose(subject: subject, elapsed: elapsed, aim: aim, work: work);
         _mix.Advance(act: act, stands: stands, delta: delta, snap: _last is null);
+        Dig(act: act, steady: steady);
         double flinch = Flinch(subject: subject, elapsed: elapsed);
         bool guard = Guards(subject: subject, elapsed: elapsed, bow: aim.Raised);
         Stand(stands: stands, guard: guard, delta: delta);
@@ -119,6 +120,25 @@ internal sealed class RigMotion
             Delta = delta,
             Beats = [.. _beats],
         };
+    }
+
+    /// <summary>
+    /// Adds a beat when the near arm was stretched down farthest since the last frame, once a second while the whole
+    /// body shows the gathering. After the end of the clip the position counts on from its length.
+    /// </summary>
+    private void Dig(RigAct? act, bool steady)
+    {
+        if (!steady || act?.Clip is not RigNames.Gather || _mix.Full < 1 || _last?.Act is not RigNames.Gather)
+        {
+            return;
+        }
+
+        double before = _last.ActSeek;
+        double now = act.Seek < before ? act.Seek + RigNames.GatherSeconds : act.Seek;
+        if (Math.Floor(d: now - RigNames.GatherReachSeconds) > Math.Floor(d: before - RigNames.GatherReachSeconds))
+        {
+            _beats.Add(item: new RigBeat(kind: RigBeatKind.Gather, strength: 1));
+        }
     }
 
     /// <summary>

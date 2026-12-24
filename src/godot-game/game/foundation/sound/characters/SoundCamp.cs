@@ -1,13 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 using KingdomZombies.Foundation.Camp.Cues;
+using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Rig;
 using KingdomZombies.Foundation.Sound.Music;
 
 namespace KingdomZombies.Foundation.Sound.Characters;
 
 /// <summary>
-/// The sounds of the camp: the alarm bell, the saw of the sawmill and the bench of the workshop. The bell rings once
+/// The sounds of the camp: the alarm bell, the saw of the sawmill, the bench of the workshop and the hands of a
+/// forager, which sound with the beat of the drawn hand (<see cref="RigBeatKind.Gather"/>). The bell rings once
 /// for each ring that the world reports. The saw and the bench sound for as long as their building works, on the clock
 /// of the camp pictures and with the times of <c>content/config/buildings.json</c>: a stroke of the saw begins with
 /// the first picture of the moving saw. What began while nobody listened stays silent and is never made up for. Work
@@ -26,12 +30,14 @@ internal sealed class SoundCamp
                 time: (camp.SawCycle, 0));
         Work(sheet: sheet, primed: primed, cue: "workshop.work", sites: camp.Workshops,
                 time: (camp.WorkshopGap, WorkshopShift));
+        Dig(sheet: sheet);
     }
 
     internal void Clear()
     {
         _strokes = new CampSawStrokes();
         _begun.Clear();
+        _digging.Clear();
         _rung = 0;
     }
 
@@ -53,9 +59,13 @@ internal sealed class SoundCamp
     /// than the moan of a zombie 10 u away, and every blow on a wall in the view is louder than both.
     /// </summary>
     private const double DangerGain = 0.4;
+    private const string DigTag = "dig:";
 
     /// <summary>The last cycle that made its sound, by building.</summary>
     private readonly Dictionary<string, long> _begun = new(comparer: StringComparer.Ordinal);
+
+    /// <summary>The foragers whose dig may still sound.</summary>
+    private readonly HashSet<string> _digging = new(comparer: StringComparer.Ordinal);
     private CampSawStrokes _strokes = new();
 
     /// <summary>The newest ring that was seen. The host numbers the events upward from 1.</summary>
@@ -114,5 +124,36 @@ internal sealed class SoundCamp
                         gain: Loudness(scene: sheet.Scene), turn: turn);
             }
         }
+    }
+
+    /// <summary>
+    /// Digs once for each beat of a forager's hand. A survivor who picks a plant shows the same beat and does not dig.
+    /// A forager that gets up, flees or falls takes its last dig with it.
+    /// </summary>
+    private void Dig(SoundSheet sheet)
+    {
+        SoundScene scene = sheet.Scene;
+        foreach (string id in _digging.Where(predicate: id => !Searches(scene: scene, id: id)).ToArray())
+        {
+            sheet.Stop(tag: DigTag + id);
+            _ = _digging.Remove(item: id);
+        }
+
+        foreach ((EquipmentProjectionSubject actor, RigBeat beat) in scene.Beats)
+        {
+            if (beat.Kind is RigBeatKind.Gather && Searches(scene: scene, id: actor.Id))
+            {
+                _ = _digging.Add(item: actor.Id);
+                sheet.Say(actor: actor, cue: "forage.dig", gain: Loudness(scene: scene), tag: DigTag + actor.Id);
+            }
+        }
+    }
+
+    /// <summary>Gets whether a survivor forages and stands: a forager stands only while it searches.</summary>
+    private static bool Searches(SoundScene scene, string id)
+    {
+        return scene.Camp.Foragers.Contains(value: id, comparer: StringComparer.Ordinal)
+                && scene.Frame.Actors.Any(predicate: actor => StringComparer.Ordinal.Equals(x: actor.Id, y: id)
+                        && actor.Movement is "idle");
     }
 }

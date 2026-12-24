@@ -39,6 +39,13 @@ internal static class RigNames
     internal const double SkidSeconds = 0.3;
     internal const double CarrySeconds = 0.8;
     internal const double GatherSeconds = 2;
+
+    /// <summary>
+    /// The moment in every second of the clip <see cref="Gather"/> when the near arm is stretched down farthest and
+    /// begins to pull, as the rig generator draws it (<c>lib/actions.cjs</c>).
+    /// </summary>
+    internal const double GatherReachSeconds = 0.75;
+
     internal const double OpenSeconds = 0.55;
     internal const double SearchSeconds = 2;
     internal const double CloseSeconds = 0.4;

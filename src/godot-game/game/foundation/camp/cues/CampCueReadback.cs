@@ -49,6 +49,12 @@ internal static class CampCueReadback
         return null;
     }
 
+    /// <summary>Gets whether a place lies outside the borders of the camp.</summary>
+    internal static bool Outside(JsonElement world, decimal x)
+    {
+        return x < Decimal(row: world, name: "CampLeft") || x > Decimal(row: world, name: "CampRight");
+    }
+
     internal static CampCueSite ReadSite(JsonElement row)
     {
         long tier = Whole(row: row, name: "Tier");

@@ -10,4 +10,5 @@ internal enum RigBeatKind
     Land,
     Turn,
     Skid,
+    Gather,
 }
