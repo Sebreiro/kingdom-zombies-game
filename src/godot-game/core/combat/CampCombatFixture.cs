@@ -18,7 +18,8 @@ namespace KingdomZombies.Core.Combat;
 /// the threats on the left exterior with the right side clear; camp-breach places them inside the refuge; camp-portal
 /// destroys the first left portal, keeps the left side clear and mirrors the threats on the right. camp-works is the
 /// paid-works camp: every portal stays active, the threats stand at the camp-portal station beyond the right wall
-/// site and the stash holds extra money for purchases. All four keep every authored wall and tower site unbuilt.
+/// site and the stash holds extra money for purchases. camp-jobs is the full camp of <see cref="CampJobsFixture"/>
+/// with the threats of camp. All five keep every authored wall and tower site unbuilt.
 /// Structures come from production construction or a test-added WorldDefense, and fixture-structure-attack
 /// targets any living defense through a production hostile arrow.
 /// </summary>
@@ -84,6 +85,11 @@ internal static class CampCombatFixture
                     inventory: inventory, definitions: definitions)));
         }
 
+        if (mode is CampJobsFixture.Mode)
+        {
+            RunCombatFixture.Require(applied: CampJobsFixture.Fill(session: session));
+        }
+
         return session;
     }
 
@@ -94,12 +100,12 @@ internal static class CampCombatFixture
     private const int FundsStacks = 10;
 
     /// <summary>
-    /// Places the stand-in pair from packaged content. camp and camp-portal stand 1 u inside the tier-1 guard range of
-    /// the first tower on their side, beyond the 12 u danger reach of the first wall and tower sites and inside the
-    /// danger reach of the first clearing; camp-works uses the camp-portal station. camp-breach stands half a refuge
-    /// from the main building: already inside the refuge and within the 12 u danger reach of the main building and
-    /// stash, while the starting survivors stand 14 u away. A content change that pushes the pair beyond the travel
-    /// limit fails setup with FIXTURE_SETUP.
+    /// Places the stand-in pair from packaged content. camp, camp-jobs and camp-portal stand 1 u inside the tier-1
+    /// guard range of the first tower on their side, beyond the 12 u danger reach of the first wall and tower sites
+    /// and inside the danger reach of the first clearing; camp-works uses the camp-portal station. camp-breach stands
+    /// half a refuge from the main building: already inside the refuge and within the 12 u danger reach of the main
+    /// building and stash, while the starting survivors stand 14 u away. A content change that pushes the pair beyond
+    /// the travel limit fails setup with FIXTURE_SETUP.
     /// </summary>
     private static (long x, int facing) CampThreat(string mode, RunDefinitions definitions)
     {
