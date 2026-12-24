@@ -492,7 +492,7 @@ public sealed class CampClearingTests
 
     /// <summary>
     /// E107: clearing work accrues in exact decimal worker-seconds from the captured total, capped at three workers,
-    /// split at nightfall for an exterior clearing, and captured terms and integer prices survive restore.
+    /// split at nightfall outside and inside the camp borders, and captured terms and integer prices survive restore.
     /// </summary>
     [Fact]
     public void Phase07_E107_ClearingWorkAccruesExactly()
@@ -518,7 +518,7 @@ public sealed class CampClearingTests
         (counted.WorkDone, string.Join(separator: ',', values: counted.Contributors)).ShouldBe(
                 expected: (0.75m, "survivor-02,survivor-03,survivor-04"));
         Nightfall(wall: false).ShouldBe(expected: 0.5m);
-        Nightfall(wall: true).ShouldBe(expected: 1.0m);
+        Nightfall(wall: true).ShouldBe(expected: 0.5m);
         FoundationSession kept = Camp(contactX: -50_000);
         SeedOrder(session: kept, id: First, paid: 15, workTotal: 30, workDone: 12.345m, tier: 1);
         CampOrderTests.RoundTrip(session: kept);
@@ -966,8 +966,8 @@ public sealed class CampClearingTests
     }
 
     /// <summary>
-    /// Steps a left.clearing.1 order from 599 500 to 600 500 ms with one worker and returns the work done: exterior
-    /// work stops at nightfall, and a completed living wall at -75 u makes the clearing interior.
+    /// Steps a left.clearing.1 order from 599 500 to 600 500 ms with one worker and returns the work done: only
+    /// the daylight counts, also when a completed living wall at -75 u makes the clearing interior.
     /// </summary>
     private static decimal Nightfall(bool wall)
     {

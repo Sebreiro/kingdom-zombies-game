@@ -345,7 +345,7 @@ public sealed class CampWorldCueTests
             (0.76, ""), (0.75, "-damage-light"), (0.41, "-damage-light"), (0.4, "-damage-heavy"),
             (0.01, "-damage-heavy"),
         ];
-        foreach (string kind in new[] { "Wall", "Tower" })
+        foreach (string kind in new[] { "Wall", "Tower", "Barracks", "Sawmill", "Workshop" })
         {
             foreach ((double fraction, string suffix) in damage)
             {
@@ -360,6 +360,11 @@ public sealed class CampWorldCueTests
         }
 
         Key(art: art, site: Row(kind: "Wall", state: "Destroyed", tier: 2)).ShouldBe(expected: "wall-2-ruin");
+        Key(art: art, site: Row(kind: "Barracks", state: "Destroyed", tier: 2)).ShouldBe(
+                expected: "barracks-2-destroyed");
+        Key(art: art, site: FrameRow(kind: "Sawmill", tier: 3, health: 250)).ShouldBe(expected: "sawmill-3-frame");
+        Key(art: art, site: FrameRow(kind: "Sawmill", tier: 3, health: 249.9)).ShouldBe(
+                expected: "sawmill-3-frame-damaged");
         Key(art: art, site: Row(kind: "Main", state: "Destroyed", tier: 3)).ShouldBe(expected: "tier-3-defeated");
         Key(art: art, site: Row(kind: "Main", state: "Frame", tier: 0, orderTier: 1, order: "Construction"))
                 .ShouldBe(expected: "main-1-frame");
@@ -558,7 +563,7 @@ public sealed class CampWorldCueTests
     public void WorldArt_PackagedContent_ResolvesEveryKey()
     {
         Art art = Packaged();
-        foreach (string kind in new[] { "Wall", "Tower", "Main" })
+        foreach (string kind in new[] { "Wall", "Tower", "Main", "Barracks", "Sawmill", "Workshop" })
         {
             foreach (string state in new[] { "Unbuilt", "Frame", "Completed", "Destroyed" })
             {
@@ -573,7 +578,10 @@ public sealed class CampWorldCueTests
             }
         }
 
-        foreach (string pack in new[] { "defenses", "main-buildings", "world", "work-special", "common" })
+        foreach (string pack in new[]
+        {
+            "defenses", "main-buildings", "world", "work-special", "common", "camp-buildings",
+        })
         {
             art.Atlas(pack: pack).ShouldNotBeNull().ShouldStartWith(expected: "res://assets/");
         }
@@ -794,13 +802,16 @@ public sealed class CampWorldCueTests
     /// <summary>Parses the packaged camp art documents that FoundationAppearanceAssets.CampArt reads.</summary>
     internal static Art Packaged()
     {
-        return CampArtReader.Parse(defenses: Content(path: "packs/defenses.json"),
+        Art art = CampArtReader.Parse(defenses: Content(path: "packs/defenses.json"),
                 mainBuildings: Content(path: "packs/main-buildings.json"), world: Content(path: "packs/world.json"),
                 map: Content(path: "world/map.json"), corpses: Content(path: "packs/corpses-wildlife.json"),
                 common: Content(path: "packs/common.json"), portals: Content(path: "packs/effects-portals.json"),
                 assemblies: Content(path: "world/portal-assemblies.json"),
                 work: Content(path: "animation/work-special.json"), structures: Content(path: "config/structures.json"),
                 towers: Content(path: "config/towers.json"), inventory: Content(path: "config/inventory.json"));
+        art.Buildings = CampBuildingReader.Parse(pack: Content(path: "packs/camp-buildings.json"),
+                buildings: Content(path: "config/buildings.json"), model: art.Model);
+        return art;
     }
 
     private const string Owner = "survivor-01";
