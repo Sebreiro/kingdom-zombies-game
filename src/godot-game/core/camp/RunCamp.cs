@@ -8,6 +8,7 @@ using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Resources;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Camp.Territory;
+using KingdomZombies.Core.Camp.Works;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -36,18 +37,21 @@ internal sealed class RunCamp
     internal CampPeopleState People { get; }
     internal CampResourcesState Resources { get; }
     internal CampGuardsState Guards { get; }
+    internal CampWorksState Works { get; }
 
     internal static RunCamp Initial(RunDefinitions definitions, string sessionKey)
     {
         return new RunCamp(events: [], nextEventSequence: 1, clock: RunCampClock.Initial(definitions: definitions),
                 territory: RunCampTerritory.Initial(), sites: RunCampSites.Initial(),
                 people: RunCampPeople.Initial(definitions: definitions),
-                resources: RunCampResources.Initial(sessionKey: sessionKey), guards: RunCampGuards.Initial());
+                resources: RunCampResources.Initial(sessionKey: sessionKey), guards: RunCampGuards.Initial(),
+                works: RunCampWorks.Initial());
     }
 
     /// <summary>
     /// Prunes events older than the retention window, then runs the camp sections once in their fixed order. The
-    /// event cap is kept by <see cref="WithEvent"/> at every commit point (steps, the policy phase and commands).
+    /// works slot runs after the site orders and before the resources, the guards and the people. The event cap
+    /// is kept by <see cref="WithEvent"/> at every commit point (steps, the policy phase and commands).
     /// </summary>
     internal static CampBundle Advance(CampBundle candidate, CampInterval interval)
     {
@@ -55,7 +59,7 @@ internal sealed class RunCamp
         RunCamp camp = candidate.Camp;
         if (camp.Events.Any(predicate: item => item.At < expired))
         {
-            camp = camp.WithEvents(events: [.. camp.Events.Where(predicate: item => item.At >= expired)]);
+            camp = camp.Copy(events: [.. camp.Events.Where(predicate: item => item.At >= expired)]);
         }
 
         CampBundle result = ReferenceEquals(objA: candidate.Camp, objB: camp)
@@ -63,6 +67,7 @@ internal sealed class RunCamp
         result = RunCampClock.Advance(candidate: result, interval: interval);
         result = RunCampTerritory.Advance(candidate: result, interval: interval);
         result = CampSiteOrders.Advance(candidate: result, interval: interval);
+        result = RunCampWorks.Advance(candidate: result, interval: interval);
         result = RunCampResources.Advance(candidate: result, interval: interval);
         result = RunCampGuards.Advance(candidate: result, interval: interval);
         return RunCampPeople.Advance(candidate: result, interval: interval);
@@ -82,6 +87,8 @@ internal sealed class RunCamp
                 resources: RunCampResources.Reconcile(state: camp.Resources, population: population,
                         inventory: inventory, world: world),
                 guards: RunCampGuards.Reconcile(state: camp.Guards, population: population, inventory: inventory,
+                        world: world),
+                works: RunCampWorks.Reconcile(state: camp.Works, population: population, inventory: inventory,
                         world: world));
     }
 
@@ -101,6 +108,7 @@ internal sealed class RunCamp
             People = RunCampPeople.Capture(state: camp.People),
             Resources = RunCampResources.Capture(state: camp.Resources),
             Guards = RunCampGuards.Capture(state: camp.Guards),
+            Works = RunCampWorks.Capture(state: camp.Works),
         };
     }
 
@@ -113,7 +121,7 @@ internal sealed class RunCamp
                 territory: CampTerritoryRecords.Restore(data: data.Territory),
                 sites: CampSiteRecords.Restore(data: data.Sites), people: RunCampPeople.Restore(data: data.People),
                 resources: RunCampResources.Restore(data: data.Resources),
-                guards: RunCampGuards.Restore(data: data.Guards));
+                guards: RunCampGuards.Restore(data: data.Guards), works: RunCampWorks.Restore(data: data.Works));
     }
 
     internal static void Validate(RunPublication root)
@@ -135,6 +143,7 @@ internal sealed class RunCamp
         CampPeopleValidation.Validate(root: root, state: camp.People);
         RunCampResources.Validate(root: root, state: camp.Resources);
         RunCampGuards.Validate(root: root, state: camp.Guards);
+        RunCampWorks.Validate(root: root, state: camp.Works);
     }
 
     internal static void Require(bool valid, string problem)
@@ -171,7 +180,8 @@ internal sealed class RunCamp
         ImmutableArray<CampEvent> events = Events.Length < MaximumEvents ? Events.Add(item: item)
                 : [.. Events.Skip(count: Events.Length - MaximumEvents + 1), item];
         return new RunCamp(events: events, nextEventSequence: checked(NextEventSequence + 1),
-                clock: Clock, territory: Territory, sites: Sites, people: People, resources: Resources, guards: Guards);
+                clock: Clock, territory: Territory, sites: Sites, people: People, resources: Resources, guards: Guards,
+                works: Works);
     }
 
     internal RunCamp WithClock(CampClockState clock)
@@ -204,9 +214,14 @@ internal sealed class RunCamp
         return Copy(guards: guards);
     }
 
+    internal RunCamp WithWorks(CampWorksState works)
+    {
+        return Copy(works: works);
+    }
+
     private RunCamp(ImmutableArray<CampEvent> events, long nextEventSequence, CampClockState clock,
             CampTerritoryState territory, CampSitesState sites, CampPeopleState people,
-            CampResourcesState resources, CampGuardsState guards)
+            CampResourcesState resources, CampGuardsState guards, CampWorksState works)
     {
         Events = events;
         NextEventSequence = nextEventSequence;
@@ -216,17 +231,17 @@ internal sealed class RunCamp
         People = people;
         Resources = resources;
         Guards = guards;
+        Works = works;
     }
 
-    private RunCamp WithEvents(ImmutableArray<CampEvent> events)
-    {
-        return new RunCamp(events: events, nextEventSequence: NextEventSequence, clock: Clock, territory: Territory,
-                sites: Sites, people: People, resources: Resources, guards: Guards);
-    }
-
+    /// <summary>
+    /// Copies the camp with the given parts; a part that is not given stays. Without given events the same camp
+    /// comes back when every part is the same instance.
+    /// </summary>
     private RunCamp Copy(CampClockState? clock = null, CampTerritoryState? territory = null,
             CampSitesState? sites = null, CampPeopleState? people = null,
-            CampResourcesState? resources = null, CampGuardsState? guards = null)
+            CampResourcesState? resources = null, CampGuardsState? guards = null, CampWorksState? works = null,
+            ImmutableArray<CampEvent>? events = null)
     {
         clock ??= Clock;
         territory ??= Territory;
@@ -234,10 +249,14 @@ internal sealed class RunCamp
         people ??= People;
         resources ??= Resources;
         guards ??= Guards;
-        bool same = ReferenceEquals(objA: clock, objB: Clock) && ReferenceEquals(objA: territory, objB: Territory)
+        works ??= Works;
+        bool same = events is null
+                && ReferenceEquals(objA: clock, objB: Clock) && ReferenceEquals(objA: territory, objB: Territory)
                 && ReferenceEquals(objA: sites, objB: Sites) && ReferenceEquals(objA: people, objB: People)
-                && ReferenceEquals(objA: resources, objB: Resources) && ReferenceEquals(objA: guards, objB: Guards);
-        return same ? this : new RunCamp(events: Events, nextEventSequence: NextEventSequence, clock: clock,
-                territory: territory, sites: sites, people: people, resources: resources, guards: guards);
+                && ReferenceEquals(objA: resources, objB: Resources) && ReferenceEquals(objA: guards, objB: Guards)
+                && ReferenceEquals(objA: works, objB: Works);
+        return same ? this : new RunCamp(events: events ?? Events, nextEventSequence: NextEventSequence,
+                clock: clock, territory: territory, sites: sites, people: people, resources: resources,
+                guards: guards, works: works);
     }
 }

@@ -1,0 +1,94 @@
+using System;
+using System.Collections.Immutable;
+using System.Linq;
+using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
+
+namespace KingdomZombies.Core.Camp.Works;
+
+/// <summary>
+/// The works section of the camp: its first state, its slot in the camp step, its reconcile at every publication,
+/// its saved form and its restore check. The slot is a row of passes, one line each, and each pass takes the
+/// bundle and gives it back. Today the one pass is the bell.
+/// </summary>
+internal static class RunCampWorks
+{
+    internal static CampWorksState Initial()
+    {
+        return new CampWorksState(alarm: null, borrowers: []);
+    }
+
+    /// <summary>
+    /// Runs the works slot of the camp step, after the site orders and before the resources, the guards and the
+    /// people. The same bundle comes back when no pass changed anything.
+    /// </summary>
+    internal static CampBundle Advance(CampBundle candidate, CampInterval interval)
+    {
+        ArgumentNullException.ThrowIfNull(argument: candidate);
+        ArgumentNullException.ThrowIfNull(argument: interval);
+        return candidate;
+    }
+
+    /// <summary>
+    /// Applies the publish-time pruning: the list of borrowers keeps only the ids of survivors that live and are not
+    /// hostile, so a borrower that died leaves the list at that publication. The alarm is not touched. The same
+    /// state comes back when nothing changes.
+    /// </summary>
+    internal static CampWorksState Reconcile(CampWorksState state, RunPopulation population, RunInventory inventory,
+            RunWorld world)
+    {
+        ArgumentNullException.ThrowIfNull(argument: state);
+        ArgumentNullException.ThrowIfNull(argument: population);
+        ArgumentNullException.ThrowIfNull(argument: inventory);
+        ArgumentNullException.ThrowIfNull(argument: world);
+        return state.WithBorrowers(borrowers: [.. state.Borrowers.Where(predicate: id =>
+                Lives(population: population, id: id))]);
+    }
+
+    internal static CampWorksData Capture(CampWorksState state)
+    {
+        return new CampWorksData
+        {
+            Alarm = state.Alarm is null ? null
+                    : new CampAlarmData { RungAt = state.Alarm.RungAt, QuietSince = state.Alarm.QuietSince },
+            Borrowers = [.. state.Borrowers],
+        };
+    }
+
+    internal static CampWorksState Restore(CampWorksData data)
+    {
+        return new CampWorksState(
+                alarm: data.Alarm is null ? null
+                        : new CampAlarm(rungAt: data.Alarm.RungAt, quietSince: data.Alarm.QuietSince),
+                borrowers: [.. data.Borrowers]);
+    }
+
+    /// <summary>
+    /// Validates the restored works section. Problem WORKS_ALARM: there is no alarm, or the time of the ring lies
+    /// from 0 to the elapsed time of the run and the quiet time is null or lies from the ring to the elapsed time.
+    /// Problem WORKS_BORROWER: every id of the list is a valid id, the ids are strictly ascending in ordinal
+    /// order, so none is named twice, and each names a survivor of the run that lives and is not hostile.
+    /// </summary>
+    internal static void Validate(RunPublication root, CampWorksState state)
+    {
+        ArgumentNullException.ThrowIfNull(argument: root);
+        ArgumentNullException.ThrowIfNull(argument: state);
+        long elapsed = root.ElapsedMilliseconds;
+        RunCamp.Require(valid: state.Alarm is not { } alarm || (alarm.RungAt >= 0 && alarm.RungAt <= elapsed
+                && (alarm.QuietSince is not { } quiet || (quiet >= alarm.RungAt && quiet <= elapsed))),
+                problem: "WORKS_ALARM");
+        ImmutableArray<string> ids = state.Borrowers;
+        RunCamp.Require(valid: !ids.IsDefault && Enumerable.Range(start: 0, count: ids.Length).All(predicate: index =>
+                RunCamp.ValidId(id: ids[index])
+                        && (index == 0 || string.CompareOrdinal(strA: ids[index - 1], strB: ids[index]) < 0)
+                        && Lives(population: root.Population, id: ids[index])), problem: "WORKS_BORROWER");
+    }
+
+    private static bool Lives(RunPopulation population, string id)
+    {
+        return population.Survivors.Any(predicate: survivor => !survivor.Hostile && survivor.Health > 0
+                && StringComparer.Ordinal.Equals(x: survivor.Id, y: id));
+    }
+}
