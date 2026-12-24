@@ -64,6 +64,19 @@ public sealed class OutcomeCardTests
         (InventoryLayers.Workspace + InventoryLayers.ItemMenu).ShouldBeLessThan(expected: OutcomeLayout.CardLayer);
     }
 
+    /// <summary>
+    /// Nothing of the inventory is drawn over the card: not the details of a focused item, and not the outline of a
+    /// dragged item, which can lie in a bag window. Both still lie over what is around them.
+    /// </summary>
+    [Fact]
+    public void Card_DetailsAndPreview_LieUnderIt()
+    {
+        const int Below = OutcomeLayout.CardLayer - InventoryLayers.Workspace;
+        InventoryLayers.FocusDetails.ShouldBeInRange(from: InventoryLayers.ItemMenu + 1, to: Below - 1);
+        InventoryLayers.PlacementPreview.ShouldBeInRange(from: InventoryLayers.BagWindow + 1,
+                to: Below - InventoryLayers.BagWindow - 1);
+    }
+
     /// <summary>Everybody reads the same victory. Only a guest has no Continue, and its note says why.</summary>
     [Fact]
     public void Card_EachRole_HasItsButtonsAndNote()

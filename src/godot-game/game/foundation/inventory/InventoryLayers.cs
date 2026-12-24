@@ -14,4 +14,15 @@ internal static class InventoryLayers
     /// that is drawn over it would show options that no click can reach.
     /// </summary>
     internal const int ItemMenu = 4;
+
+    /// <summary>
+    /// The details of the item that has the focus lie over the menu, but under the victory card.
+    /// </summary>
+    internal const int FocusDetails = 5;
+
+    /// <summary>
+    /// The outline of a dragged item lies over the bag windows. Inside a bag window it counts from the layer of that
+    /// window, and there too it stays under the victory card.
+    /// </summary>
+    internal const int PlacementPreview = 3;
 }

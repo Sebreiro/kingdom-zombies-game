@@ -301,7 +301,7 @@ internal sealed class InventoryPanePointer
         return new ColorRect
         {
             Name = "PlacementPreview",
-            ZIndex = 12,
+            ZIndex = InventoryLayers.PlacementPreview,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
     }
