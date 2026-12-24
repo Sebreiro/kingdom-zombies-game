@@ -161,13 +161,13 @@ internal static class RunLocomotion
         }
     }
 
-    /// <summary>Gets the unloaded speed of a step without sprint: slower against the faced side.</summary>
     /// <summary>Gives how far the weight lies from the soft to the severe load, from 0 to 1.</summary>
     private static decimal Fraction(LocomotionLoadCurve curve, decimal weight)
     {
         return Math.Clamp(value: (weight - curve.Soft) / (curve.Severe - curve.Soft), min: 0, max: 1);
     }
 
+    /// <summary>Gets the unloaded speed of a step without sprint: slower against the faced side.</summary>
     private static decimal WalkingSpeed(LocomotionSettings tuning, FoundationHeldIntent? intent)
     {
         return intent is { Backward: true } ? tuning.BackwardSpeed : tuning.WalkSpeed;
