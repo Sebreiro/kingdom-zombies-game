@@ -57,7 +57,7 @@ internal sealed record CampJobBoard
             Labels = labels,
             Works = CampWorksReader.Read(world: context.World, items: null),
             Person = person,
-            Pending = Pending(context: context, people: people),
+            Moving = Moving(context: context, people: people),
             Away = Reader.Same(left: context.Scope.Recruit.status, right: "OutOfReach")
                     || context.Scope.Roles.Values.Any(predicate: quote =>
                             Reader.Same(left: quote.status, right: "OutOfReach")),
@@ -92,31 +92,28 @@ internal sealed record CampJobBoard
     }
 
     /// <summary>
-    /// Gets the pending line while an answer is on its way, and also while the world does not show the last accepted
-    /// job change yet. On a guest the answer comes before the world, so without this a second quick press would name
-    /// the same survivor again.
+    /// Gets the job change that the world does not show yet: the one in flight, or the last accepted one. On a guest
+    /// the answer comes before the world, so without this a second quick press would name the same survivor again.
+    /// <para>
+    /// An accepted change ends here when the survivor has the new job, when a JobAssigned event of the survivor after
+    /// the request says that a later change won, when the survivor is gone, and by
+    /// <see cref="FoundationCampRoster.ChangeWaitMilliseconds"/>. So nothing can lock the list for ever.
+    /// </para>
     /// </summary>
-    private static (string id, string text)? Pending(CampRosterContext context,
+    private static (string survivor, string role)? Moving(CampRosterContext context,
             ImmutableArray<CampRosterPerson> people)
     {
-        string? id = context.InFlight is { } sent ? Reader.Same(left: sent.Terms.Kind, right: Roster.RecruitKind)
-                ? "camp.pending.recruiting" : "camp.pending.job"
-                : Unseen(context: context, people: people) ? "camp.pending.job" : null;
-        return id is null ? null : (id, context.Copy.Text(id: id));
-    }
+        if (context.InFlight is { } sent)
+        {
+            return Target(terms: sent.Terms);
+        }
 
-    /// <summary>
-    /// Says whether the last job change was accepted while the world still shows the old job of a survivor and no
-    /// JobAssigned event of it after the request. With such an event another change came later, and the world is new.
-    /// </summary>
-    private static bool Unseen(CampRosterContext context, ImmutableArray<CampRosterPerson> people)
-    {
-        return context.Result is { Accepted: true } outcome && Target(terms: outcome.Submission.Terms) is { } change
+        return context.Changed is { } outcome && Target(terms: outcome.Submission.Terms) is { } change
                 && people.Any(predicate: person => Reader.Same(left: person.Id, right: change.survivor)
                         && !Reader.Same(left: person.Role, right: change.role))
                 && !Reader.Events(world: context.World).Any(predicate: item => item.Id > outcome.Submission.Watermark
                         && Reader.Same(left: item.Kind, right: "JobAssigned")
-                        && Reader.Same(left: item.Subject, right: change.survivor));
+                        && Reader.Same(left: item.Subject, right: change.survivor)) ? change : null;
     }
 
     /// <summary>Reads the survivor and the job of a job change, or null for every other request.</summary>
@@ -403,7 +400,21 @@ internal sealed record CampJobBoard
         internal required IReadOnlyDictionary<string, string> Labels { get; init; }
         internal required ImmutableArray<CampWorksRow> Works { get; init; }
         internal required string? Person { get; init; }
-        internal required (string id, string text)? Pending { get; init; }
+
+        /// <summary>Gets the job change that the world does not show yet, or null.</summary>
+        internal required (string survivor, string role)? Moving { get; init; }
+
+        /// <summary>Gets the line that turns every button off while an answer or its world is on the way.</summary>
+        internal (string id, string text)? Pending
+        {
+            get
+            {
+                string? id = Context.InFlight is { } sent && Reader.Same(left: sent.Terms.Kind,
+                        right: Roster.RecruitKind) ? "camp.pending.recruiting"
+                        : Context.InFlight is not null || Moving is not null ? "camp.pending.job" : null;
+                return id is null ? null : (id, Context.Copy.Text(id: id));
+            }
+        }
 
         /// <summary>Gets whether the acting player is out of reach of the main building.</summary>
         internal required bool Away { get; init; }
@@ -448,9 +459,9 @@ internal sealed record CampJobBoard
         internal required (string id, int price)? Minus { get; init; }
 
         /// <summary>
-        /// Gets whether the request in flight changes this row: it gives the job, or it takes it from a holder.
+        /// Gets whether the change on its way changes this row: it gives the job, or it takes it from a holder.
         /// </summary>
-        internal bool Changing => Camp.Context.InFlight is { } sent && Target(terms: sent.Terms) is { } change
+        internal bool Changing => Camp.Moving is { } change
                 && (Reader.Same(left: change.role, right: Role.Id)
                         || Reader.Same(left: change.role, right: Roster.Unemployed)
                                 && Holders.Any(predicate: person =>

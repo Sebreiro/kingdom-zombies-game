@@ -26,6 +26,12 @@ internal sealed class FoundationCampRoster
     internal const long RecruitWaitMilliseconds = 10_000;
 
     /// <summary>
+    /// How long the job list waits for the world to show an accepted job change. The host refuses a press on an old
+    /// picture anyway, so the end of the wait costs nobody money.
+    /// </summary>
+    internal const long ChangeWaitMilliseconds = 10_000;
+
+    /// <summary>
     /// Gets the configured jobs in authored order with their copy rows (UA-10: the player word is job).
     /// </summary>
     internal static ImmutableArray<CampRosterRole> Roles { get; } =
@@ -131,8 +137,17 @@ internal sealed class FoundationCampRoster
     /// scope's carried money (B-10), the groups, and the selected survivor's detail or the empty state. A missing
     /// count, tool list, money or camp-recruit row throws CAMP_ROSTER_SCOPE (UIC-09).
     /// </summary>
+    /// <param name="copy">The game texts.</param>
+    /// <param name="readback">The camp and the world of now.</param>
+    /// <param name="epoch">The control epoch whose camp scope counts.</param>
+    /// <param name="survivor">The survivor of the acting player.</param>
+    /// <param name="result">The answer that the People tab still shows, or null.</param>
+    /// <param name="inFlight">The request that waits for its answer, or null.</param>
+    /// <param name="now">The time of the window in milliseconds.</param>
+    /// <param name="changed">The last accepted job change (<see cref="CampWindowRequests.Accepted"/>); without one the
+    /// shown answer counts.</param>
     internal CampRosterView Build(FoundationCampCopy copy, FoundationRunReadback readback, long epoch, string survivor,
-            CampWindowOutcome? result, CampWindowSubmission? inFlight, long now)
+            CampWindowOutcome? result, CampWindowSubmission? inFlight, long now, CampWindowOutcome? changed = null)
     {
         JsonElement world = readback.World ?? throw Reader.Fail(code: "CAMP_ROSTER_SCOPE", detail: "World");
         CampRosterScope scope = Reader.ReadScope(readback: readback, epoch: epoch, survivor: survivor);
@@ -150,7 +165,11 @@ internal sealed class FoundationCampRoster
         _labels = _labels.SetItems(items: people.Select(selector: (person, index) =>
                 KeyValuePair.Create(key: person.Id, value: labels[index])));
         Highlight(world: world, now: now);
-        var context = new CampRosterContext(copy: copy, scope: scope, world: world, result: result, inFlight: inFlight);
+        CampWindowOutcome? last = changed ?? result;
+        var context = new CampRosterContext(copy: copy, scope: scope, world: world, result: result, inFlight: inFlight)
+        {
+            Changed = last is { Accepted: true } && now - last.At < ChangeWaitMilliseconds ? last : null,
+        };
         var board = CampJobBoard.Build(context: context, people: people, labels: _labels, row: Row, person: Selected,
                 highlighted: _seen.Where(predicate: pair => now < pair.Value + HighlightMilliseconds)
                         .Select(selector: pair => pair.Key).ToHashSet(comparer: StringComparer.Ordinal));

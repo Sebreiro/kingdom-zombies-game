@@ -84,7 +84,7 @@ internal sealed class CampPeopleTab
 
         CampRosterView view = _roster.Build(copy: _copy, readback: readback, epoch: Epoch, survivor: survivor,
                 result: _model.Requests.Result(tab: CampWindowTab.People, now: Now), inFlight: _model.InFlight,
-                now: Now);
+                now: Now, changed: _model.Requests.Accepted(kind: Roster.RoleKind));
         _peopleView = view;
         ApplyHeader(people: people, header: view.Header);
         ApplyRoster(people: people, view: view);
