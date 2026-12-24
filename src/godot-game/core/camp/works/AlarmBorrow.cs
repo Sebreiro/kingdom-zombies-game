@@ -36,7 +36,8 @@ internal static class AlarmBorrow
     /// Brings the strongest weapon the survivor can fight with into a hand, when it lies in the carried storage and
     /// does more damage than everything the hands can strike with. A weapon that finds no room for what the hands
     /// hold is passed over for the next strongest. A drawn bow gets carried arrows into the other hand. The same
-    /// instance comes back when nothing moves. Each draw raises the damage of the hands, so there is no loop.
+    /// instance comes back when nothing moves, also when the hands could not attack after the draw. Each draw raises
+    /// the damage of the hands, so there is no loop.
     /// </summary>
     internal static RunInventory Draw(RunInventory inventory, RunDefinitions definitions, RunPopulation population,
             RunSurvivor survivor, ImmutableHashSet<long> cargo)
@@ -52,8 +53,15 @@ internal static class AlarmBorrow
                 .Select(selector: item => Armed(inventory: inventory, definitions: definitions,
                         population: population, survivor: survivor, weapon: item, cargo: cargo))
                 .FirstOrDefault(predicate: armed => armed is not null);
-        return drawn is null ? inventory : RunCombatRefill.Refill(inventory: drawn, definitions: definitions,
+        if (drawn is null)
+        {
+            return inventory;
+        }
+
+        RunInventory loaded = RunCombatRefill.Refill(inventory: drawn, definitions: definitions,
                 population: population, survivorId: survivor.Id, excluded: cargo) ?? drawn;
+        return RunCombatRefill.Ready(inventory: loaded, definitions: definitions, survivorId: survivor.Id)
+                ? loaded : inventory;
     }
 
     /// <summary>
