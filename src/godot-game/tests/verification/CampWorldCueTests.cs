@@ -529,8 +529,8 @@ public sealed class CampWorldCueTests
 
     /// <summary>
     /// AN-11 to AN-13: Building and Repairing within 3 u, Clearing within the clearing extent and Gathering within the
-    /// plant radius pose with Build, Repair, Chop and Gather; Hauling and Delivering carry; others and a leased
-    /// survivor keep the delivered pose.
+    /// plant radius pose with Build, Repair, Chop and Gather; Hauling and Delivering carry; Foraging digs outside the
+    /// border of the camp only; others and a leased survivor keep the delivered pose.
     /// </summary>
     [Fact]
     public void WorldArt_WorkActions_FollowActivityAndReach()
@@ -553,6 +553,15 @@ public sealed class CampWorldCueTests
 
         State.WorkAction(world: Workers(activity: "Building", target: Wall, x: -25_000, slot: 2), survivorId: Second,
                 art: art).ShouldBeNull();
+        foreach ((decimal x, int? slot, string? action) in new (decimal, int?, string?)[]
+        {
+            (-30_001, null, "Forage"), (-30_000, null, null), (0, null, null), (30_000, null, null),
+            (30_001, null, "Forage"), (30_001, 2, null),
+        })
+        {
+            State.WorkAction(world: Workers(activity: "Foraging", target: null, x: x, slot: slot), survivorId: Second,
+                    art: art).ShouldBe(expected: action, customMessage: "Foraging " + x);
+        }
     }
 
     /// <summary>
@@ -1142,6 +1151,8 @@ public sealed class CampWorldCueTests
             Elapsed = 5000L,
             OriginX = 0L,
             Ground = 0L,
+            CampLeft = -30_000,
+            CampRight = 30_000,
             Actors = new[] { new { Id = Second, X = x, Y = 0m } },
             Sites = new[]
             {
