@@ -423,7 +423,8 @@ test('CampaignInspection_Budget_SumsSelectedCaseAllowances', () => {
 // ---------------------------------------------------------------------------------------------------------------
 // The solo headless driver of the campaign.
 
-const {reading, quietSpan, auditRows, audit, waitAudit, campaignEdges, resetRun, closeCampaign, walk} = headless.helpers;
+const {reading, quietSpan, auditRows, audit, waitAudit, campaignEdges, resetRun, closeCampaign,
+  walk} = headless.helpers;
 const waitLimitMs = 60;
 
 // A game process that only has a folder. `write` adds frame records, `record` audit rows.
@@ -534,7 +535,8 @@ test('CampaignReset_EachSurface_ReachesTheMenu', async () => {
   state.peers[2].exit = {code: 0};
   const io = fakeIo(Object.fromEntries(state.peers.map(peer => [peer.role, 'play'])));
   await resetRun(state, state.peers, io);
-  assert.deepEqual(io.calls, ['guest-3 leave', 'guest-1 leave', 'host leave'], 'guests first, the ended one is skipped');
+  assert.deepEqual(io.calls, ['guest-3 leave', 'guest-1 leave', 'host leave'],
+    'guests first, the ended one is skipped');
 });
 
 test('CampaignReset_DefeatWhileLeaving_UsesTheButton', async () => {
@@ -679,4 +681,127 @@ test('CampaignHeadless_Cases_FollowCatalogOrder', () => {
     .filter(row => row.runGroup === 'campaign.headless');
   assert.deepEqual(rows.map(row => row.id), Object.keys(headless.cases));
   assert.deepEqual(Object.keys(headless.caseAllowanceMs), Object.keys(headless.cases));
+});
+
+// Every list and every field of a sample: the path without indexes and a copy of the sample without its content.
+function damagedSamples(sample) {
+  const found = [];
+  const visit = (value, at, place) => {
+    if (value === null || typeof value !== 'object') return;
+    const change = edit => {
+      const copy = structuredClone(sample);
+      edit(place.reduce((inner, name) => inner[name], copy));
+      return copy;
+    };
+    if (Array.isArray(value)) {
+      found.push({at, kind: 'empty', copy: change(list => list.splice(0))});
+      value.forEach((entry, index) => visit(entry, at, [...place, index]));
+      return;
+    }
+    for (const [name, entry] of Object.entries(value)) {
+      const inner = [at, name].filter(Boolean).join('.');
+      found.push({at: inner, kind: 'missing', copy: change(record => { delete record[name]; })});
+      visit(entry, inner, [...place, name]);
+    }
+  };
+  visit(sample, '', []);
+  return found;
+}
+
+const {rules, judges} = headless;
+
+test('CampaignJudges_EmptyOrIncomplete_AreViolations', () => {
+  const registered = Object.values(judges).map(entry => entry.judge);
+  for (const [name, rule] of Object.entries(rules)) assert(registered.includes(rule), name + ' has no sample');
+  assert(registered.length >= Object.keys(rules).length + 2);
+  for (const [name, {judge, good, mayBeEmpty}] of Object.entries(judges)) {
+    assert.equal(judge(good), null, name + ' accepts its good sample');
+    for (const nothing of [undefined, null, {}, []]) assert(judge(nothing), name + ' refuses nothing at all');
+    const damaged = damagedSamples(good);
+    assert(damaged.length > 4, name);
+    for (const {at, kind, copy} of damaged) {
+      if (kind === 'empty' && mayBeEmpty.includes(at)) continue;
+      const violation = judge(copy);
+      assert(typeof violation === 'string' && violation.length > 0, name + ' accepts a sample with ' + kind + ' ' + at);
+    }
+    for (const at of mayBeEmpty) assert(damaged.some(entry => entry.at === at), name + ' has no list ' + at);
+  }
+});
+
+// A copy of the good sample of a judge after an edit, and what the judge says about it.
+const judged = (judge, edit) => {
+  const sample = structuredClone(Object.values(judges).find(entry => entry.judge === judge).good);
+  edit(sample);
+  return judge(sample);
+};
+const refuses = (judge, edit, violation, message) => assert.match(judged(judge, edit) ?? '', violation, message);
+
+test('DefenderCue_AnythingNewBeforeTheFirstSpawn_Violates', () => {
+  assert.equal(rules.defenderCue(judges.defenderCue.good), null, 'danger music after the first spawn is allowed');
+  const during = (index, more) => sample => Object.assign(sample.during[index], more);
+  refuses(rules.defenderCue, during(1, {cues: ['2000:Portal:portal.warning']}), /^cue .*portal\.warning at 2000$/);
+  refuses(rules.defenderCue, during(1, {notices: ['Work ends', 'Defenders!']}), /^text Defenders! at 2000$/);
+  refuses(rules.defenderCue, during(1, {hud: ['Day 1', 'warning']}), /^text warning at 2000$/);
+  refuses(rules.defenderCue, during(1, {music: 'music.tension'}), /^danger music at 2000$/);
+  assert.equal(judged(rules.defenderCue, during(1, {cues: ['9:Dawn:day']})), null,
+    'a sound that already ran is not new');
+  refuses(rules.defenderCue, sample => sample.during.splice(1), /^the records cover 1000 to 1000/);
+  refuses(rules.defenderCue, sample => { sample.before.Elapsed = 1500; }, /^the record before the hit is from 1500$/);
+  refuses(rules.defenderCue, sample => { sample.firstSpawnAt = 1000; }, /^the first defender came at 1000/);
+});
+
+test('RetaliationNotice_CueNoticeOrDelay_Violates', () => {
+  const sound = '1000:Campaign:portal.destroy.permanent-destruction';
+  assert.equal(judged(rules.retaliationNotice, sample => { sample.near = false; sample.during[1].cues = []; }), null);
+  refuses(rules.retaliationNotice, sample => { sample.near = false; }, /^cue 1000:Campaign:portal\.destroy/);
+  refuses(rules.retaliationNotice, sample => sample.during[1].cues.push('1900:Campaign:retaliation.warning'),
+    /^cue 1900:Campaign:retaliation\.warning/);
+  refuses(rules.retaliationNotice, sample => sample.during[1].cues.push(sound.replace('1000', '1900')),
+    /^the portal was heard 2 times$/);
+  refuses(rules.retaliationNotice, sample => sample.during[1].notices.push('They come'), /^text They come/);
+  refuses(rules.retaliationNotice, sample => sample.during[1].hud.push('Portal lost'), /^text Portal lost/);
+  refuses(rules.retaliationNotice, sample => { sample.waves[0].ReadyAt = 11_000; }, /is ready 10000 ms later$/);
+  refuses(rules.retaliationNotice, sample => { sample.waves[0].TriggeredAt = 900; }, /was triggered at 900/);
+  refuses(rules.retaliationNotice, sample => sample.during.forEach(row => { row.Elapsed += 5000; }),
+    /^the records start at 6000/);
+});
+
+test('LivingCount_DelayedOrMissingZombie_Violates', () => {
+  refuses(rules.livingCount, sample => { sample.releases[1].spawnAt[0] = 2500; }, /^spawn 1 of 2 came 2500 ms/);
+  refuses(rules.livingCount, sample => sample.releases[1].spawnAt.pop(), /^1 of 2 spawns with 4 living zombies$/);
+  refuses(rules.livingCount, sample => { sample.kept.after = []; }, /^zombie-1 is gone and did not die$/);
+  refuses(rules.livingCount, sample => { sample.kept.after[0].Items[0].Id = 9; }, /^zombie-1 has other items/);
+  refuses(rules.livingCount, sample => sample.kept.after[0].Items.push({Id: 5, Definition: 'IT-07', Quantity: 1,
+    Durability: 1}), /^zombie-1 has other items/);
+  refuses(rules.livingCount, sample => { sample.kept.after[0].Items[0].Quantity = 3; }, /is better than before$/);
+  refuses(rules.livingCount, sample => { sample.releases[1].living = 0; }, /^no two different living counts$/);
+});
+
+test('ReleaseSpan_WrongCountTimeOrSource_Violates', () => {
+  refuses(judges.releaseSpan.judge, sample => sample.spawns.pop(), /^wave\.a released 1 of 2$/);
+  refuses(judges.releaseSpan.judge, sample => { sample.spawns[1].At = 7100; }, /came from portal at 7100$/);
+  refuses(judges.releaseSpan.judge, sample => { sample.spawns[1].At = 2000; }, /due at 3000$/);
+  refuses(judges.releaseSpan.judge, sample => { sample.spawns[1].At = 6000; }, /due at 3000$/);
+  refuses(judges.releaseSpan.judge, sample => { sample.spawns[1].Id = 'zombie-1'; }, /one zombie twice$/);
+  refuses(judges.releaseSpan.judge, sample => { sample.spawns[1].SourceId = 'other'; }, /came from other/);
+  refuses(judges.releaseSpan.judge, sample => sample.spawns.push({Id: 'zombie-3', WaveId: 'wave.b', SourceId: 'portal',
+    At: 5000}), /^portal released wave\.b during wave\.a$/);
+});
+
+test('WaveOrder_FirstInQueueOrNoPriorityCase_Violates', () => {
+  // A plain first-in queue lets the retaliation go first, because it was ready earlier.
+  refuses(judges.waveOrder.judge, waves => { waves[2].StartedAt = 90; waves[1].StartedAt = 150; },
+    /^retaliation \(ready 20, started 90\) started before defense /);
+  assert.equal(judged(judges.waveOrder.judge, waves => { waves[1].ReadyAt = 10; }), 'no priority case');
+  assert.equal(judged(judges.waveOrder.judge, waves => { waves.pop(); }), 'no priority case');
+  refuses(judges.waveOrder.judge, waves => { waves[2].StartedAt = null; }, /StartedAt is missing$/);
+  refuses(judges.waveOrder.judge, waves => { waves[2].StartedAt = 130; }, /started not at 100$/);
+  refuses(judges.waveOrder.judge, waves => { waves[0].Kind = 'Other'; }, /has the unknown kind Other$/);
+  const second = {Id: 'b', Kind: 'Defense', SourceId: 'portal', Trigger: 5, ReadyAt: 40, StartedAt: 90, WindowMs: 10};
+  refuses(judges.waveOrder.judge, waves => {
+    waves[1].StartedAt = 100;
+    waves[2].StartedAt = 110;
+    waves.push(second);
+  },
+    /^b .* started before defense/, 'the lower trigger number goes first');
 });

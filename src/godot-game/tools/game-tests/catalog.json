@@ -1730,6 +1730,49 @@
       "phaseEnd": true
     },
     {
+      "id": "campaign.headless.retaliation",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 4,
+      "owner": 8,
+      "tier": 2,
+      "title": "Answer each destroyed portal at once from the nearest living portals",
+      "requirements": [
+        "ZOMB-06",
+        "ZOMB-07"
+      ],
+      "sourceIds": [
+        "A-34",
+        "A-35"
+      ],
+      "importance": "High",
+      "rationale": "A retaliation that waits, warns or comes from the wrong portal, or that overtakes a defense, changes what the destruction of a portal costs.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-siege with ordinary Start and buy warriors at the main fire until the camp has 16.",
+      "actions": [
+        "Destroy the first left portal, 10 s later the second one, and 20 s after the first one hit the first right portal.",
+        "Send the lethal hit on the first left portal again."
+      ],
+      "expected": "Each destruction commits one wave at the nearest living portal of each side, ready at once and without a cue or a notice. A busy source finishes first, and then the defense starts before the retaliation that was ready earlier. The rest of a destroyed source is cancelled. The repeated hit changes nothing. Living zombies change no release time.",
+      "reset": "Leave the run through resetRun in the same solo process and start another run.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
       "id": "camp.solo.window",
       "adapter": "scenario",
       "group": "camp.solo",

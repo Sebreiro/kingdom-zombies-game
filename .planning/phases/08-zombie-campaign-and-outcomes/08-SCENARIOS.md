@@ -54,6 +54,37 @@ The seed of a run comes from the name of its mode, so every run of one mode gets
 
 One solo process runs the rows in their order. Every row starts a fresh run from the ordinary menu. The driver is `src/godot-game/tests/scenarios/campaign-headless.cjs`.
 
-| ID and order | Mode and clock | Actions | Expected result |
-| --- | --- | --- | --- |
-| `campaign.headless.defenders`, 3 | `camp`, `short` | One hit of 10 damage on `right.portal.1` | The wave `wave.defense.right.portal.1.1` is committed |
+| ID and order | Mode and clock | Checks | Actions | Expected result |
+| --- | --- | --- | --- | --- |
+| `campaign.headless.defenders`, 3 | `camp`, `short`, ends before 120,000 | AC-19, AC-23, AC-24, AC-56 | Walk to +76 u, stay 5,000 ms, hit `right.portal.1` with 0 and with 10 damage. Walk home. Hit it again below and above 30 s after the first hit. Hit `left.portal.2` and `left.portal.3` with 1 damage | Nearness and the refused hit call nobody. The hit with 10 damage calls six defenders of stage 0, ready after 2,000 ms, without a cue, a notice, a warning or danger music before the first one. The hit below 30 s calls nobody, the later one calls wave 2. The farther portals call 10 defenders of stage 1 and 14 of stage 2 while `left.portal.1` lives |
+| `campaign.headless.retaliation`, 4 | `camp-siege`, `short`, ends before 400,000 | AC-25 to AC-28, AC-56 | 16 warriors. Destroy `left.portal.1`, 10 s later `left.portal.2`. Hit `right.portal.1` with 1 damage. Send the lethal hit on `left.portal.1` again | Each destruction commits one wave at the nearest living portal of each side, ready at once and silent. The rest of the destroyed source is cancelled. At `right.portal.1` the defense starts before the retaliation that was ready earlier, both after the running release. The repeated hit is refused and changes nothing. The second release has the same times as the first one, although many zombies live |
+
+**Evidence kept.** Every row keeps the judged samples, the waves with `ReadyAt` and `StartedAt`, each spawn with the host time at which the audit first showed it, and the steps of host time.
+
+### Times
+
+**`campaign.headless.defenders`.** T is the hit with 10 damage. This mode has no warriors, so the row ends before the zombies are at the camp.
+
+| What | Host time |
+| --- | --- |
+| Hit T | About 35,000: 28 s of walking, 5 s of waiting |
+| Six spawns | T + 2,000 to T + 10,333. The survivor walks away in front of them. A runner is slower than he is |
+| Hit within the cooldown | T + 20,000 to T + 28,000 |
+| Hit after the cooldown | T + 30,500 to T + 33,000 |
+| Hits on the farther left portals | Up to T + 36,000 |
+| Last check | Before T + 40,000, when the first runner can be at the main building |
+
+**`campaign.headless.retaliation`.** T0 is the first destruction.
+
+| What | Host time |
+| --- | --- |
+| Second destruction T1 | T0 + 10,000 to T0 + 15,000, in the middle of the release at `left.portal.2` |
+| Hit on `right.portal.1` | T0 + 20,000 to T0 + 40,000. Its defense is ready later than the waiting retaliation of T1 |
+| Free moments of `right.portal.1` | T0 + 60,000 for the defense, T0 + 70,000 for the retaliation |
+| Last check | T0 + 130,500, after the last spawn at T0 + 120,000 |
+
+### What only a pure test proves
+
+- A real hit that takes no health: `PortalDefenseTests`. The fixture refuses a damage of 0, so the row shows only that a refused hit changes nothing.
+- Two destructions in exactly one moment: `RetaliationTests`. Each request of a driver is a moment of its own.
+- The exact edges at 2,000 and 30,000 ms: `PortalDefenseTests`.
