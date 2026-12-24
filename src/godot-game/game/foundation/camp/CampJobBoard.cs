@@ -58,9 +58,6 @@ internal sealed record CampJobBoard
             Works = CampWorksReader.Read(world: context.World, items: null),
             Person = person,
             Moving = Moving(context: context, people: people),
-            Away = Reader.Same(left: context.Scope.Recruit.status, right: "OutOfReach")
-                    || context.Scope.Roles.Values.Any(predicate: quote =>
-                            Reader.Same(left: quote.status, right: "OutOfReach")),
         };
         ImmutableArray<Job> jobs = [.. Roster.Roles.Where(predicate: role =>
                 !Reader.Same(left: role.Id, right: Roster.Unemployed)).Select(selector: role =>
@@ -252,11 +249,6 @@ internal sealed record CampJobBoard
     {
         CampRosterContext context = job.Camp.Context;
         FoundationCampCopy copy = context.Copy;
-        if (job.Camp.Away)
-        {
-            return ("camp.access.main", copy.Text(id: "camp.access.main"), false);
-        }
-
         if (job.Full)
         {
             (string id, string text) = FullLine(job: job);
@@ -288,11 +280,6 @@ internal sealed record CampJobBoard
     /// <summary>Gives the first reason that turns minus off, a pending answer left aside, or null.</summary>
     private static (string id, string text)? MinusBlock(Job job)
     {
-        if (job.Camp.Away)
-        {
-            return ("camp.access.main", job.Camp.Context.Copy.Text(id: "camp.access.main"));
-        }
-
         if (job.Listed.IsEmpty)
         {
             return Nobody(job: job);
@@ -415,9 +402,6 @@ internal sealed record CampJobBoard
                 return id is null ? null : (id, Context.Copy.Text(id: id));
             }
         }
-
-        /// <summary>Gets whether the acting player is out of reach of the main building.</summary>
-        internal required bool Away { get; init; }
 
         /// <summary>Lists the people of a row: the players, or the holders of a job that no player controls.</summary>
         internal ImmutableArray<CampRosterPerson> Listed(string row)
