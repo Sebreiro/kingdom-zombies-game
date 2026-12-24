@@ -2,7 +2,6 @@ using System;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
-using KingdomZombies.Core.Camp.Clock;
 using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
@@ -279,19 +278,6 @@ internal static class RunCampSites
                         && !RunCampSafety.Threatened(world: world, survivor: survivor))
                 .Select(selector: survivor => survivor.Id).Order(comparer: StringComparer.Ordinal)
                 .Take(count: definitions.Camp.Jobs.Work.MaximumWorkers)];
-    }
-
-    /// <summary>
-    /// Gets the working milliseconds of the step at x: the summed clock segments, where night segments count only
-    /// inside the live camp borders, so exterior work stops at the nightfall instant (AC-22).
-    /// </summary>
-    internal static decimal WorkMilliseconds(CampBundle candidate, CampInterval interval, long x)
-    {
-        ArgumentNullException.ThrowIfNull(argument: candidate);
-        bool interior = RunCampSafety.Interior(world: candidate.World, x: x);
-        return RunCampClock.Segments(state: candidate.Camp.Clock, interval: interval)
-                .Where(predicate: segment => interior || !segment.Night)
-                .Sum(selector: segment => (decimal)(segment.To - segment.From));
     }
 
     internal static CampSitesState Reconcile(CampSitesState state, RunPopulation population, RunInventory inventory,

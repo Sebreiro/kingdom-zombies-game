@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
+using KingdomZombies.Core.Camp.Clock;
 using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
@@ -262,7 +263,7 @@ internal static class RunCampTerritory
                 definitions: interval.Definitions, targetId: id, kind: CampActivityKind.Clearing,
                 x: clearing.X, reachSubunits: ReachSubunits(site: site));
         decimal done = Math.Min(val1: total, val2: order.WorkDone + (workers.Length
-                * RunCampSites.WorkMilliseconds(candidate: candidate, interval: interval, x: clearing.X) / 1000));
+                * RunCampClock.Daylight(state: candidate.Camp.Clock, interval: interval) / 1000));
         if (done != total && done == order.WorkDone && workers.SequenceEqual(second: order.Contributors,
                 comparer: StringComparer.Ordinal))
         {
