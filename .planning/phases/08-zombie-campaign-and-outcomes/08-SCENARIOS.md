@@ -180,7 +180,7 @@ A host and three guests are four processes with four profiles on one loopback po
 | Death of the bloater | At about T + 272,000, and 20 s for its stain |
 | End | At about 527,000, always before 590,000 |
 
-**`campaign.headless.belongings`.** T is the first hit, at about 9,000. The clock starts at 0 in daylight, and helpers haul only in daylight.
+**`campaign.headless.belongings`.** The player waits at least 26 u from everybody who shoots. Zombie archers hit a wall from 14 u, where no warrior answers, and after its fall their arrows would meet him. T is the first hit, at about 9,000. The clock starts at 0 in daylight, and helpers haul only in daylight.
 
 | What | Host time |
 | --- | --- |
@@ -319,13 +319,13 @@ Real time of one row on the development machine, without the start of the proces
 
 | Row | Slowest measured pass | Allowance |
 | --- | --- | --- |
-| `campaign.headless.nights` | 120.7 s | 170 s |
+| `campaign.headless.nights` | 129.4 s | 190 s |
 | `campaign.headless.sources` | 86.0 s | 130 s |
 | `campaign.headless.defenders` | 15.1 s | 60 s |
 | `campaign.headless.retaliation` | 24.9 s | 60 s |
 | `campaign.headless.archetypes` | 178.4 s | 250 s |
-| `campaign.headless.belongings` | 115.8 s | 170 s |
-| `campaign.headless.retreat` | 246.2 s | 350 s |
+| `campaign.headless.belongings` | 127.1 s | 180 s |
+| `campaign.headless.retreat` | 250.7 s | 360 s |
 | `campaign.headless.barriers` | 64.1 s | 90 s |
 | `campaign.headless.assault` | 96.9 s | 140 s |
 | `campaign.headless.returns` | 33.4 s | 60 s |
@@ -338,7 +338,7 @@ Real time of one row on the development machine, without the start of the proces
 | `campaign.headless.lan.outcomes` | 34.6 s | 60 s |
 | `campaign.headless.lan.exploration` | 27.7 s | 60 s |
 
-The whole group has 60 s for the session, 20 s for each reset and these allowances, so 1,980 s. The LAN group has 120 s for the session, 40 s for each reset and its allowances, so 680 s. The runner allows at most 60 minutes for each group.
+The whole group has 60 s for the session, 20 s for each reset and these allowances, so 2,020 s. The LAN group has 120 s for the session, 40 s for each reset and its allowances, so 680 s. The runner allows at most 60 minutes for each group.
 
 ### Proofs of the eight prohibitions
 
