@@ -16,7 +16,7 @@
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch01.svg",
-        "sha256": "c0a97f2e26c9b4ea7d321c3933823498050cfc9bf13e7de4374a07c08768a8f1"
+        "sha256": "401dd7273b2f30eca3f3bacd616523c3a92ede2583b434be524921a0d1347e54"
       },
       "heightUnits": 2.008,
       "strideUnits": {
@@ -443,7 +443,7 @@
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch02.svg",
-        "sha256": "185fffa6fb2727452e96174fc7fa70b633650737b9a45e3f98345e3098ee8f96"
+        "sha256": "60cf59c8d489ac7b3a276779e61d8b876c8dd535d53cdc36cd5f62fe5b564486"
       },
       "heightUnits": 2.008,
       "strideUnits": {
@@ -870,7 +870,7 @@
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch03.svg",
-        "sha256": "ad5c0a37d4677558f7bc7a83f7ff717087122882b0c7983c093cf55390891d0c"
+        "sha256": "40b241991e912c67253b06ba5c118eb24e554dc6d7e3efff680225491845116b"
       },
       "heightUnits": 2.055,
       "strideUnits": {

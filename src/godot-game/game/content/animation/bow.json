@@ -105,15 +105,15 @@
     },
     {
       "path": "src/godot-game/content/packs/bodies-a.json",
-      "sha256": "0cd1dcf46260592002f4b0efc24a8f7f633799d5ac80f3df7c9022206f887462"
+      "sha256": "59764dfa538cef4a2a9d7898d2ffdbacfb491f41b3556b7ec2d36592bcd42ad7"
     },
     {
       "path": "src/godot-game/content/packs/bodies-b.json",
-      "sha256": "aecfab114c0f75a928937330bc9087f1783cb9fef7c2ab169453eaa598cb7f10"
+      "sha256": "1fac685879bdaa9660983c3fe626e8b6a9ca8743d2006e32ee5ce500983efbcd"
     },
     {
       "path": "src/godot-game/content/packs/bodies-c.json",
-      "sha256": "e06dd8b09a97db9439e21ddd00ff183d3b6490e9b1cb67e8a39fe22ecdad33e4"
+      "sha256": "a0d3ab43ec3f00a48ca914b62b2ca88f567fbb54c8778bd47cef4bc941774563"
     }
   ],
   "acceptance": {

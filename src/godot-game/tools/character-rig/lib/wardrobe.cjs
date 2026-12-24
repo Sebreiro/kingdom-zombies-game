@@ -243,7 +243,7 @@ function packFront(painter, spec, J, large) {
   bag += painter.shape([[w * 0.17, top], [w * 0.83, top - 0.8], [w * 0.84, top + 7], [w * 0.52, top + 11],
     [w * 0.18, top + 8]]
     .map(at), tones, {tension: 0.22, width: 0.8});
-  bag += painter.circle(...at([w * 0.52, top + 7.4]), 1.3 * s, CLOTH.steel.base, {stroke: tones.line, width: 0.5});
+  bag += painter.dot(at([w * 0.52, top + 7.4]), 1.3 * s, CLOTH.steel.base, {stroke: tones.line, width: 0.5});
   for (const fold of [[[5, h * 0.24], [8, h * 0.38], [7, h * 0.5]], [[w - 4, h * 0.22], [w - 7, h * 0.34],
     [w - 6, h * 0.44]],
     [[w * 0.42, h * 0.27], [w * 0.5, h * 0.36], [w * 0.62, h * 0.3]]]) {
@@ -383,7 +383,8 @@ function headArt(painter, spec, J) {
   art.cap = painter.shape([[-21, -18.5, 1], [-20.5, -27.5], [-12.5, -34], [-3, -36], [5.5, -34], [10.8, -28.5],
     [12.4, -23, 1], [22.5, -21.4], [23, -19.4, 1], [11.6, -19.6], [-4, -19.4]].map(at), CLOTH.cap, {tension: 0.42});
   art.cap += painter.line([[-20.6, -21.5], [-4, -22.4], [12, -22.6]].map(at), CLOTH.cap.line, {width: 0.9 * k});
-  art.cap += painter.circle(...at([-3.4, -36]), 1.3 * k, CLOTH.cap.dark);
+  // The button on top of the cap: it sits on the crown with its own rim.
+  art.cap += painter.dot(at([-3.4, -36.5]), 1.5 * k, CLOTH.cap.base, {stroke: CLOTH.cap.line, width: 0.8 * k});
   // The shell alone is the inventory icon; the worn helmet adds its chin strap.
   art.shell = painter.shape([[-23, -13.5, 1], [-23.4, -25], [-17.5, -33.5], [-7, -38], [3.4, -37.4], [11, -32.4],
     [14.6, -25], [15.6, -19, 1], [8, -19.4], [-4, -18.6], [-14, -14.4]].map(at), CLOTH.helmet, {tension: 0.42});
@@ -402,9 +403,11 @@ function headArt(painter, spec, J) {
   art.crown = painter.shape([[-14.5, -29.5], [-15.5, -41], [-10.4, -36], [-6, -43.5], [-1.6, -37], [3.2, -44],
     [6.8, -36.6], [11.6, -40.4], [10.8, -28.6]].map(at), CLOTH.gold, {sharp: true, width: 0.9});
   art.crown += painter.line([[-14.6, -31.6], [-2, -32.6], [10.8, -30.8]].map(at), CLOTH.gold.dark, {width: 1.1 * k});
-  art.crown += painter.circle(...at([-2, -34.6]), 1.5 * k, '#b6323a');
-  art.crown += painter.circle(...at([-9.6, -33.6]), 1.1 * k, '#3a7cc0');
-  art.crown += painter.circle(...at([5.6, -33.4]), 1.1 * k, '#3a7cc0');
+  // Three jewels over the band, each in a dark gold setting: a red one in the middle and a blue one at each side.
+  const setting = {stroke: CLOTH.gold.dark, width: 0.6 * k};
+  art.crown += painter.dot(at([-2, -34.6]), 1.5 * k, '#b6323a', setting);
+  art.crown += painter.dot(at([-9.6, -33.6]), 1.1 * k, '#3a7cc0', setting);
+  art.crown += painter.dot(at([5.6, -33.4]), 1.1 * k, '#3a7cc0', setting);
   return art;
 }
 

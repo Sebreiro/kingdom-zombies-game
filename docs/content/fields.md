@@ -5259,7 +5259,7 @@ Each row identifies a structural field in the actual support resource. Array ind
 
 ### src/godot-game/content/animation/bow.json
 
-Source SHA256: `ca803a98ece5f5de03ef1acebbc5dc41daf0273b1a264204cde27729f7110e4f`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `e12eaee74d02a6cc2e6052f8ba2b31ff38314e46b3fe07ac73ce0988db46020c`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5345,7 +5345,7 @@ Source SHA256: `ca803a98ece5f5de03ef1acebbc5dc41daf0273b1a264204cde27729f7110e4f
 
 ### src/godot-game/content/animation/fits-a.json
 
-Source SHA256: `7eef91aa19d20514b2e865edacd61a65c87126bcc8c8bb169e329203bad4e9bf`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `39cb6c4bac580c2bf45f867ee3fe89443285993dd601848c905159928dee3404`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5380,7 +5380,7 @@ Source SHA256: `7eef91aa19d20514b2e865edacd61a65c87126bcc8c8bb169e329203bad4e9bf
 | `/icons/pixelsPerCell` | number | 64 |
 | `/icons/sheet` | object | complete children below |
 | `/icons/sheet/path` | string | "res://assets/characters/rig/icons.svg" |
-| `/icons/sheet/sha256` | string | "b4b3457071277d97a5cf8e20c81f415117210c2b97514e0b4b58fbfb44cf4e17" |
+| `/icons/sheet/sha256` | string | "c1b6e46a3f087dc3a48825ddc4296b54d72dfba0d8e64b06ce4d54306e62db7b" |
 | `/icons/items` | array | complete children below |
 | `/icons/items/*` | object | complete children below |
 | `/icons/items/*/id` | string | "IT-01" |
@@ -5390,7 +5390,7 @@ Source SHA256: `7eef91aa19d20514b2e865edacd61a65c87126bcc8c8bb169e329203bad4e9bf
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/path` | string | "src/godot-game/content/packs/bodies-a.json" |
-| `/bindings/*/sha256` | string | "0cd1dcf46260592002f4b0efc24a8f7f633799d5ac80f3df7c9022206f887462" |
+| `/bindings/*/sha256` | string | "59764dfa538cef4a2a9d7898d2ffdbacfb491f41b3556b7ec2d36592bcd42ad7" |
 | `/acceptance` | object | complete children below |
 | `/acceptance/visual` | string | "pending" |
 | `/acceptance/humanApproval` | null | null |
@@ -5398,7 +5398,7 @@ Source SHA256: `7eef91aa19d20514b2e865edacd61a65c87126bcc8c8bb169e329203bad4e9bf
 
 ### src/godot-game/content/animation/locomotion-melee.json
 
-Source SHA256: `ff0f8c7c1dc67c26666c8d7dd2d273623dd6ecb10d736b1d8443f72a8bc6de3c`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `5cdc49c3dfa4b3302ea391719b92e3eb01b8edfda3815910000585f9d5c98ffb`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -6411,7 +6411,7 @@ Source SHA256: `2e107c4ef6eb57262a8f571a1226b694f552a15b806117bcb67e6be7ddfda069
 
 ### src/godot-game/content/packs/bodies-a.json
 
-Source SHA256: `0cd1dcf46260592002f4b0efc24a8f7f633799d5ac80f3df7c9022206f887462`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `59764dfa538cef4a2a9d7898d2ffdbacfb491f41b3556b7ec2d36592bcd42ad7`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -6432,7 +6432,7 @@ Source SHA256: `0cd1dcf46260592002f4b0efc24a8f7f633799d5ac80f3df7c9022206f887462
 | `/bodies/*/scene/sha256` | string | "865d34f92f0a7f6561e2da3f2e51a4bf8d6d4c6af7ff98cca137e667fb7fb497" |
 | `/bodies/*/sheet` | object | complete children below |
 | `/bodies/*/sheet/path` | string | "res://assets/characters/rig/ch01.svg" |
-| `/bodies/*/sheet/sha256` | string | "c0a97f2e26c9b4ea7d321c3933823498050cfc9bf13e7de4374a07c08768a8f1" |
+| `/bodies/*/sheet/sha256` | string | "401dd7273b2f30eca3f3bacd616523c3a92ede2583b434be524921a0d1347e54" |
 | `/bodies/*/heightUnits` | number | 2.008 |
 | `/bodies/*/strideUnits` | object | complete children below |
 | `/bodies/*/strideUnits/walk` | number | 1.617 |
@@ -6462,7 +6462,7 @@ Source SHA256: `0cd1dcf46260592002f4b0efc24a8f7f633799d5ac80f3df7c9022206f887462
 
 ### src/godot-game/content/packs/bodies-b.json
 
-Source SHA256: `aecfab114c0f75a928937330bc9087f1783cb9fef7c2ab169453eaa598cb7f10`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `1fac685879bdaa9660983c3fe626e8b6a9ca8743d2006e32ee5ce500983efbcd`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -6483,7 +6483,7 @@ Source SHA256: `aecfab114c0f75a928937330bc9087f1783cb9fef7c2ab169453eaa598cb7f10
 | `/bodies/*/scene/sha256` | string | "41240f07ed8001460f0853b5951b2c127482fa57d959c682a3030ee0151c0b6b" |
 | `/bodies/*/sheet` | object | complete children below |
 | `/bodies/*/sheet/path` | string | "res://assets/characters/rig/ch04.svg" |
-| `/bodies/*/sheet/sha256` | string | "641f0c01b888a2a72e10a8ebf2fefc0526a299338defbe4c6c1246b7dd685f74" |
+| `/bodies/*/sheet/sha256` | string | "193f38a0731aa47446e709379a2bf8479d0954efbabd96ffc319534785947d73" |
 | `/bodies/*/heightUnits` | number | 2.163 |
 | `/bodies/*/strideUnits` | object | complete children below |
 | `/bodies/*/strideUnits/walk` | number | 1.49 |
@@ -6513,7 +6513,7 @@ Source SHA256: `aecfab114c0f75a928937330bc9087f1783cb9fef7c2ab169453eaa598cb7f10
 
 ### src/godot-game/content/packs/bodies-c.json
 
-Source SHA256: `e06dd8b09a97db9439e21ddd00ff183d3b6490e9b1cb67e8a39fe22ecdad33e4`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `a0d3ab43ec3f00a48ca914b62b2ca88f567fbb54c8778bd47cef4bc941774563`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -6534,7 +6534,7 @@ Source SHA256: `e06dd8b09a97db9439e21ddd00ff183d3b6490e9b1cb67e8a39fe22ecdad33e4
 | `/bodies/*/scene/sha256` | string | "0c32fbf5f743ebd2592b7afa6d3daa55f99b1fc6be011e3e4f26a030bf20d9a1" |
 | `/bodies/*/sheet` | object | complete children below |
 | `/bodies/*/sheet/path` | string | "res://assets/characters/rig/ch06.svg" |
-| `/bodies/*/sheet/sha256` | string | "9fd99ffdb6c64e590e846912e9e7792f24405db6aad0efaef726c8e81615702a" |
+| `/bodies/*/sheet/sha256` | string | "50b2fccfb343e896534f350b17109000d8a9e16ba63d65abbcd6e194c71f1e0e" |
 | `/bodies/*/heightUnits` | number | 2.055 |
 | `/bodies/*/strideUnits` | object | complete children below |
 | `/bodies/*/strideUnits/walk` | number | 1.294 |
@@ -8213,7 +8213,7 @@ Source SHA256: `78761a40c0e0b7a22ef9885ee847338fd7315ce69014756608a0bc965fe0a826
 
 ### src/godot-game/content/packs/items-25-29.json
 
-Source SHA256: `a4b3dba43fbc8a11583c75aee9b4c91ea3735ff4e4a3cb05bdebaaf52cba318a`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `12e783eae3305a54e519a6097f438f241920baac0ba1ec1e28c7e857c01243cc`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -8228,7 +8228,7 @@ Source SHA256: `a4b3dba43fbc8a11583c75aee9b4c91ea3735ff4e4a3cb05bdebaaf52cba318a
 | `/atlas/path` | string | "assets/characters/rig/icons.svg" |
 | `/atlas/width` | number | 1024 |
 | `/atlas/height` | number | 592 |
-| `/atlas/sha256` | string | "b4b3457071277d97a5cf8e20c81f415117210c2b97514e0b4b58fbfb44cf4e17" |
+| `/atlas/sha256` | string | "c1b6e46a3f087dc3a48825ddc4296b54d72dfba0d8e64b06ce4d54306e62db7b" |
 | `/items` | array | complete children below |
 | `/items/*` | object | complete children below |
 | `/items/*/id` | string | "IT-25" |
