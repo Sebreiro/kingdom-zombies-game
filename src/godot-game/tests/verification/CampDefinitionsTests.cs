@@ -42,7 +42,7 @@ public sealed class CampDefinitionsTests
             "content/config/inventory.json", "content/config/survivors.json", "content/config/items.json",
             "content/config/run.json", "content/config/combat.json", "content/config/food-wildlife.json",
             "content/config/time.json", "content/config/jobs.json", "content/config/map-sites.json",
-            "content/config/structures.json", "content/config/towers.json",
+            "content/config/structures.json", "content/config/towers.json", "content/config/buildings.json",
         ]);
     }
 
@@ -75,7 +75,7 @@ public sealed class CampDefinitionsTests
                 changed: "\"initialSiteState\": \"built\"", field: "initialSiteState");
         RejectChange(path: run, original: "\"initialMainTier\": 1", changed: "\"initialMainTier\": 4",
                 field: "initialMainTier");
-        RejectChange(path: run, original: "\"recruitedSurvivorCap\": 100", changed: "\"recruitedSurvivorCap\": 7",
+        RejectChange(path: run, original: "\"recruitedSurvivorCap\": 100", changed: "\"recruitedSurvivorCap\": 5",
                 field: "recruitedSurvivorCap");
     }
 
@@ -87,21 +87,28 @@ public sealed class CampDefinitionsTests
         JobSettings jobs = definitions.Camp.Jobs;
         jobs.MoneyItemId.ShouldBe(expected: "IT-01");
         jobs.Recruitment.Price.ShouldBe(expected: 12);
-        jobs.Recruitment.PlacesByMainTier.ShouldBe(expected: [8, 12, 16]);
-        jobs.Recruitment.Places(completedMainTier: 2).ShouldBe(expected: 12);
+        jobs.Recruitment.PlacesByMainTier.ShouldBe(expected: [6, 8, 10]);
+        jobs.Recruitment.Places(completedMainTier: 2).ShouldBe(expected: 8);
         jobs.Roles.Select(selector: role => (role.Id, role.Price)).ShouldBe(expected:
         [
-            ("unassigned", 5), ("gatherer", 8), ("hunter", 15), ("melee-warrior", 15), ("warrior-archer", 15),
+            ("unassigned", 0), ("gatherer", 8), ("hunter", 15), ("melee-warrior", 15), ("warrior-archer", 15),
+            ("worker", 8), ("lumberjack", 10), ("workshop-master", 12),
         ]);
         jobs.TryGetRole(id: "hunter", role: out JobRole? hunter).ShouldBeTrue();
         hunter.ShouldNotBeNull().RequiredItems.ShouldBe(expected: ["IT-07", "IT-02"]);
         jobs.TryGetRole(id: "melee-warrior", role: out JobRole? melee).ShouldBeTrue();
-        melee.ShouldNotBeNull().RequiredItems.ShouldBe(expected: ["IT-03", "IT-04", "IT-05", "IT-06"]);
+        melee.ShouldNotBeNull().RequiredItems.ShouldBe(expected: ["IT-03", "IT-04", "IT-05", "IT-06", "IT-26"]);
         jobs.TryGetRole(id: "warrior-archer", role: out JobRole? archer).ShouldBeTrue();
         archer.ShouldNotBeNull().RequiredItems.ShouldBe(expected: ["IT-07", "IT-02"]);
+        jobs.TryGetRole(id: "worker", role: out JobRole? worker).ShouldBeTrue();
+        worker.ShouldNotBeNull().RequiredItems.ShouldBe(expected: ["IT-25"]);
+        jobs.TryGetRole(id: "lumberjack", role: out JobRole? lumberjack).ShouldBeTrue();
+        lumberjack.ShouldNotBeNull().RequiredItems.ShouldBe(expected: ["IT-26"]);
+        jobs.TryGetRole(id: "workshop-master", role: out JobRole? master).ShouldBeTrue();
+        master.ShouldNotBeNull().RequiredItems.ShouldBeEmpty();
         jobs.TryGetRole(id: "farmer", role: out _).ShouldBeFalse();
         jobs.Equipment.DecisionIntervalMilliseconds.ShouldBe(expected: 20000m);
-        jobs.Equipment.MeleePreference.ShouldBe(expected: ["IT-06", "IT-05", "IT-04", "IT-03"]);
+        jobs.Equipment.MeleePreference.ShouldBe(expected: ["IT-06", "IT-05", "IT-26", "IT-04", "IT-03"]);
         jobs.Equipment.BowPreference.ShouldBe(expected: ["IT-07"]);
         (jobs.Equipment.HunterArrowReserve, jobs.Equipment.ArcherArrowReserve).ShouldBe(expected: (30, 60));
         jobs.Equipment.RestockCalmMilliseconds.ShouldBe(expected: 5000m);
@@ -109,7 +116,7 @@ public sealed class CampDefinitionsTests
             "essential-restocking"]);
         jobs.Work.UnassignedPriority.ShouldBe(expected: ["paid-main-repair", "paid-outer-wall-repair",
             "other-paid-repair", "paid-construction-upgrade", "paid-clearing", "corpse-hauling", "fireside-idle"]);
-        (jobs.Work.MaximumWorkers, jobs.Work.WorkerRole).ShouldBe(expected: (3, "unassigned"));
+        (jobs.Work.MaximumWorkers, jobs.Work.WorkerRole).ShouldBe(expected: (3, "worker"));
         jobs.Hauling.ReturnKilograms.ShouldBe(expected: definitions.Locomotion.Load.Soft * 0.8m);
         jobs.Hauling.ReturnKilograms.ShouldBe(expected: 16m);
         jobs.Hauling.Priority.ShouldBe(expected: ["money", "ammunition", "usable-combat-gear", "food", "containers",
@@ -145,12 +152,19 @@ public sealed class CampDefinitionsTests
     public void CampDefinitions_InvalidJobValues_Reject()
     {
         string jobs = "content/config/jobs.json";
-        RejectChange(path: jobs, original: "\"price\": 12", changed: "\"price\": 0", field: "price");
-        RejectChange(path: jobs, original: "\"price\": 8", changed: "\"price\": 0", field: "price");
+        RejectChange(path: jobs, original: "\"price\": 12,\n    \"placesByMainTier\"",
+                changed: "\"price\": 0,\n    \"placesByMainTier\"", field: "price");
+        RejectChange(path: jobs, original: "\"roleId\": \"gatherer\",\n      \"price\": 8",
+                changed: "\"roleId\": \"gatherer\",\n      \"price\": 0", field: "roles.gatherer.price");
+        RejectChange(path: jobs, original: "\"price\": 0,", changed: "\"price\": 5,",
+                field: "roles.unassigned.price");
+        RejectChange(path: jobs, original: "\"price\": 0,", changed: "\"price\": -1,",
+                field: "roles.unassigned.price");
         RejectChange(path: jobs, original: "\"roleId\": \"gatherer\"", changed: "\"roleId\": \"farmer\"",
                 field: "roleId");
         RejectChange(path: jobs, original: "\"IT-03\",", changed: "\"IT-99\",", field: "requiredItems");
-        RejectChange(path: jobs, original: "\"IT-06\",", changed: "\"IT-07\",", field: "meleePreference");
+        RejectChange(path: jobs, original: "\"IT-06\",\n      \"IT-05\",",
+                changed: "\"IT-07\",\n      \"IT-05\",", field: "meleePreference");
         RejectChange(path: jobs, original: "\"fireside-idle\"", changed: "\"nap\"", field: "unassignedPriority");
         RejectChange(path: jobs, original: "\"maximumWorkers\": 3", changed: "\"maximumWorkers\": 0",
                 field: "maximumWorkers");
@@ -170,7 +184,7 @@ public sealed class CampDefinitionsTests
         FoodSettings food = definitions.Camp.Food;
         food.SalePrices.OrderBy(keySelector: pair => pair.Key, comparer: StringComparer.Ordinal)
                 .Select(selector: pair => (pair.Key, pair.Value))
-                .ShouldBe(expected: [("IT-08", 1), ("IT-09", 2), ("IT-10", 4)]);
+                .ShouldBe(expected: [("IT-08", 1), ("IT-09", 2), ("IT-10", 4), ("IT-28", 1)]);
         food.NpcReserveItems.ShouldBe(expected: 3);
         (food.NpcHealthThreshold, food.NpcStaminaThreshold).ShouldBe(expected: (0.6m, 0.3m));
         food.NpcCooldownMilliseconds.ShouldBe(expected: 6000m);
@@ -264,7 +278,7 @@ public sealed class CampDefinitionsTests
         RejectChange(path: map, original: "\"center\": -130", changed: "\"center\": -100", field: "center");
         RejectChange(path: map, original: "\"kind\": \"fruit\",\n      \"x\": -16,",
                 changed: "\"kind\": \"melon\",\n      \"x\": -16,", field: "kind");
-        RejectChange(path: food, original: "\"salePrice\": 1", changed: "\"salePrice\": 0", field: "salePrice");
+        RejectChange(path: food, original: "\"salePrice\": 2", changed: "\"salePrice\": 0", field: "salePrice");
         RejectChange(path: food, original: "\"cooldownSeconds\": 6", changed: "\"cooldownSeconds\": 0",
                 field: "cooldownSeconds");
         RejectChange(path: food, original: "\"meatItemRef\": \"IT-10\"", changed: "\"meatItemRef\": \"IT-09\"",
@@ -338,14 +352,14 @@ public sealed class CampDefinitionsTests
                 ]);
     }
 
-    /// <summary>Fireside capacity, worker limit, main attachments and tower sockets each have one authority.</summary>
+    /// <summary>The places of the main building, worker limit, attachments and sockets have one authority.</summary>
     [Fact]
     public void CampDefinitions_DuplicatedStructureValues_RequireEquality()
     {
         string structures = "content/config/structures.json";
         string towers = "content/config/towers.json";
-        RejectChange(path: structures, original: "\"firesideCapacity\": 8", changed: "\"firesideCapacity\": 9",
-                field: "main-1.firesideCapacity != content/config/jobs.json recruitment.unassignedCapByMainTier");
+        RejectChange(path: structures, original: "\"places\": 6", changed: "\"places\": 7",
+                field: "main-1.places != content/config/jobs.json recruitment.placesByMainTier");
         RejectChange(path: structures, original: "\"maximumWorkers\": 3", changed: "\"maximumWorkers\": 4",
                 field: "construction.maximumWorkers != content/config/jobs.json work.maximumWorkers");
         RejectChange(path: towers, original: "\"archersPerAttachment\": 1", changed: "\"archersPerAttachment\": 2",

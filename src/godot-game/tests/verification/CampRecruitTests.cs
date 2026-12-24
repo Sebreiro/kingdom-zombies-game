@@ -27,13 +27,13 @@ public sealed class CampRecruitTests
     [Fact]
     public void Recruit_VisiblePrice_CommitsOneBasicRecruitOnce()
     {
-        FoundationSession session = Start();
+        FoundationSession session = Roomy();
         _ = Fund(session: session, amount: 12);
         RunPublication before = Root(session: session);
         Recruit(session: session, sequence: 1).ShouldBe(expected: (CampActionStatus.Accepted, false));
         RunPublication after = Root(session: session);
         after.Snapshot.Revision.ShouldBe(expected: before.Snapshot.Revision + 1);
-        RunSurvivor recruit = SurvivorsMeleeTests.Survivor(session: session, id: "survivor-09");
+        RunSurvivor recruit = SurvivorsMeleeTests.Survivor(session: session, id: "survivor-07");
         WorldAnchor stash = after.World.Anchors.Single(predicate: anchor =>
                 StringComparer.Ordinal.Equals(x: anchor.Id, y: RunWorld.StashId));
         recruit.PositionSubunits.ShouldBe(expected: stash.Contact.X - after.World.Origin.X);
@@ -45,25 +45,25 @@ public sealed class CampRecruitTests
                 [("IT-11", "torso-clothing"), ("IT-12", "legs"), ("IT-17", "boots")], ignoreOrder: true);
         CampPaymentTests.Carried(session: session).ShouldBe(expected: 0);
         NewEvents(before: before, after: after).ShouldBe(expected:
-                [(CampEventKind.Recruited, "survivor-09"), (CampEventKind.Payment, SurvivorsMeleeTests.Owner)]);
-        People(session: session).NextRecruitOrdinal.ShouldBe(expected: 10);
+                [(CampEventKind.Recruited, "survivor-07"), (CampEventKind.Payment, SurvivorsMeleeTests.Owner)]);
+        People(session: session).NextRecruitOrdinal.ShouldBe(expected: 8);
     }
 
     /// <summary>Exactly twelve carried money buys one recruit; eleven buys nothing.</summary>
     [Fact]
     public void Phase07_E047_ExactMoneyBuysOneBasicRecruit()
     {
-        FoundationSession session = Start();
+        FoundationSession session = Roomy();
         _ = Fund(session: session, amount: 12);
         long next = session.Inventory.NextItemId;
         Recruit(session: session, sequence: 1).ShouldBe(expected: (CampActionStatus.Accepted, false));
         CampPaymentTests.Carried(session: session).ShouldBe(expected: 0);
         session.Inventory.NextItemId.ShouldBe(expected: next + 3);
-        InventoryItem[] owned = [.. session.Inventory.CarriedBy(survivorId: "survivor-09")];
+        InventoryItem[] owned = [.. session.Inventory.CarriedBy(survivorId: "survivor-07")];
         owned.Select(selector: item => item.DefinitionId).Order(comparer: StringComparer.Ordinal)
                 .ShouldBe(expected: ["IT-11", "IT-12", "IT-17"]);
         owned.All(predicate: item => item.Location is Equipment).ShouldBeTrue();
-        FoundationSession short11 = Start();
+        FoundationSession short11 = Roomy();
         _ = Fund(session: short11, amount: 11);
         RunPublication root = Root(session: short11);
         Recruit(session: short11, sequence: 1).ShouldBe(expected: (CampActionStatus.InsufficientMoney, false));
@@ -75,7 +75,7 @@ public sealed class CampRecruitTests
     [Fact]
     public void Phase07_E048_RecruitTouchesOnlyBuyerMoneyAndNewSurvivor()
     {
-        FoundationSession session = Start();
+        FoundationSession session = Roomy();
         InventoryItem money = Fund(session: session, amount: 12);
         _ = Fund(session: session, amount: 50, owner: "survivor-03");
         RunPublication before = Root(session: session);
@@ -83,20 +83,20 @@ public sealed class CampRecruitTests
         RunPublication after = Root(session: session);
         after.Inventory.Items.Where(predicate: item => item.Id < before.Inventory.NextItemId).ShouldBe(
                 expected: before.Inventory.Items.Where(predicate: item => item.Id != money.Id));
-        after.Population.Survivors.Where(predicate: survivor => survivor.Id is not "survivor-09")
+        after.Population.Survivors.Where(predicate: survivor => survivor.Id is not "survivor-07")
                 .ShouldBe(expected: Reaching(before: before));
         after.Population.Leases.ShouldBe(expected: before.Population.Leases);
         CampSaleTests.StashMoney(session: session).ShouldBe(expected: 2000);
         CampPaymentTests.Carried(session: session, survivorId: "survivor-03").ShouldBe(expected: 50);
         CampPeopleRow row = RunCampPeople.Rows(root: after).Single(predicate: item =>
-                item.SurvivorId is "survivor-09");
+                item.SurvivorId is "survivor-07");
         (row.AtMainBuilding, row.ControllerSlot).ShouldBe(expected: (true, (int?)null));
         foreach ((long offset, CampActionStatus status) in new[]
         {
             (4000L, CampActionStatus.Accepted), (4001L, CampActionStatus.OutOfReach),
         })
         {
-            FoundationSession edge = Start();
+            FoundationSession edge = Roomy();
             _ = Fund(session: edge, amount: 12);
             Stash(session: edge, offset: offset);
             RunPublication root = Root(session: edge);
@@ -113,7 +113,7 @@ public sealed class CampRecruitTests
     [Fact]
     public void Phase07_E049_EmptyFundsRequestOrControlBuyNothing()
     {
-        FoundationSession session = Start();
+        FoundationSession session = Roomy();
         RunPublication root = Root(session: session);
         Recruit(session: session, sequence: 1).ShouldBe(expected: (CampActionStatus.InsufficientMoney, false));
         using var empty = JsonDocument.Parse(json: "{}");
@@ -132,7 +132,7 @@ public sealed class CampRecruitTests
         Receipts(session: session).ShouldBe(expected: receipts);
         Recruit(session: session, sequence: 1, controller: guest)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        RunSurvivor recruit = SurvivorsMeleeTests.Survivor(session: session, id: "survivor-09");
+        RunSurvivor recruit = SurvivorsMeleeTests.Survivor(session: session, id: "survivor-07");
         Unleased(session: session, survivorId: recruit.Id);
         session.UnderInventoryAuthority(action: current => current?.Succession).ShouldNotBeNull().Waiting
                 .ShouldBeEmpty();
@@ -142,7 +142,7 @@ public sealed class CampRecruitTests
     [Fact]
     public void Phase07_E051_RecruitTermsAreExactIntegers()
     {
-        FoundationSession session = Start();
+        FoundationSession session = Roomy();
         _ = Fund(session: session, amount: 5);
         _ = Fund(session: session, amount: 7, x: 1);
         RunPublication root = Root(session: session);
@@ -169,10 +169,10 @@ public sealed class CampRecruitTests
         CampPaymentTests.Carried(session: session).ShouldBe(expected: 0);
         session.Inventory.CarriedBy(survivorId: SurvivorsMeleeTests.Owner).Any(predicate: item =>
                 item.DefinitionId is "IT-01").ShouldBeFalse();
-        RunSurvivor recruit = SurvivorsMeleeTests.Survivor(session: session, id: "survivor-09");
+        RunSurvivor recruit = SurvivorsMeleeTests.Survivor(session: session, id: "survivor-07");
         (recruit.Health, recruit.Stamina).ShouldBe(expected: (session.Definitions.MaximumHealth,
                 session.Definitions.MaximumStamina));
-        foreach (InventoryItem item in session.Inventory.CarriedBy(survivorId: "survivor-09"))
+        foreach (InventoryItem item in session.Inventory.CarriedBy(survivorId: "survivor-07"))
         {
             item.Condition.ShouldBe(expected: session.Definitions.Items[item.DefinitionId].MaximumCondition);
         }
@@ -182,8 +182,7 @@ public sealed class CampRecruitTests
     [Fact]
     public void Phase07_E052_RepeatedRecruitCommitsOnce()
     {
-        FoundationSession session = Start();
-        Assign(session: session, role: "gatherer", ids: "survivor-03");
+        FoundationSession session = Roomy();
         _ = Fund(session: session, amount: 24);
         Recruit(session: session, sequence: 1).ShouldBe(expected: (CampActionStatus.Accepted, false));
         RunPublication root = Root(session: session);
@@ -196,8 +195,8 @@ public sealed class CampRecruitTests
         session.CaptureRunSnapshot().ShouldBe(expected: data);
         CheckOneRecruit(session: session);
         Recruit(session: session, sequence: 2).ShouldBe(expected: (CampActionStatus.Accepted, false));
-        _ = SurvivorsMeleeTests.Survivor(session: session, id: "survivor-10");
-        People(session: session).NextRecruitOrdinal.ShouldBe(expected: 11);
+        _ = SurvivorsMeleeTests.Survivor(session: session, id: "survivor-08");
+        People(session: session).NextRecruitOrdinal.ShouldBe(expected: 9);
         CampPaymentTests.Carried(session: session).ShouldBe(expected: 0);
     }
 
@@ -205,26 +204,24 @@ public sealed class CampRecruitTests
     [Fact]
     public void Phase07_E050_RecruitIdsAndRespawnsFollowOneOrder()
     {
-        FoundationSession session = Start();
-        Assign(session: session, role: "gatherer", ids: ["survivor-03", "survivor-04", "survivor-05"]);
+        FoundationSession session = Roomy();
         _ = Fund(session: session, amount: 36);
         for (long sequence = 1; sequence <= 3; sequence++)
         {
             RunPublication before = Root(session: session);
             Recruit(session: session, sequence: sequence).ShouldBe(expected: (CampActionStatus.Accepted, false));
             NewEvents(before: before, after: Root(session: session))[0].ShouldBe(expected:
-                    (CampEventKind.Recruited, RunPopulation.SurvivorId(ordinal: 8 + sequence)));
+                    (CampEventKind.Recruited, RunPopulation.SurvivorId(ordinal: 6 + sequence)));
         }
 
-        FoundationSession seeded = Start();
+        FoundationSession seeded = Roomy();
         Edit(session: seeded, edit: root =>
                 CampSeamTests.Section(root: root, name: "People")["NextRecruitOrdinal"] = 99);
-        Assign(session: seeded, role: "gatherer", ids: ["survivor-03", "survivor-04"]);
         _ = Fund(session: seeded, amount: 24);
         Recruit(session: seeded, sequence: 1).ShouldBe(expected: (CampActionStatus.Accepted, false));
         Recruit(session: seeded, sequence: 2).ShouldBe(expected: (CampActionStatus.Accepted, false));
         string[] order = [.. seeded.Population.Survivors.Select(selector: survivor => survivor.Id)];
-        order[^3..].ShouldBe(expected: ["survivor-08", "survivor-100", "survivor-99"]);
+        order[^3..].ShouldBe(expected: ["survivor-06", "survivor-100", "survivor-99"]);
         byte[] data = seeded.CaptureRunSnapshot();
         FoundationSession restored = CampSeamTests.Load(data: data);
         restored.Population.Survivors.Select(selector: survivor => survivor.Id).ShouldBe(expected: order);
@@ -234,22 +231,32 @@ public sealed class CampRecruitTests
         CheckRespawnOrder();
     }
 
-    /// <summary>Host and guest racing for the last fireside or population place admit exactly one recruit.</summary>
+    /// <summary>Host and guest racing for the last place, or the last of the total cap, admit one recruit.</summary>
     [Fact]
     public async Task Phase07_E053_LastPlaceRaceAdmitsOneRecruit()
     {
-        FoundationSession fireside = Start();
-        Grow(session: fireside, count: 1, role: "unassigned");
-        await Race(session: fireside, blocked: CampOldFireside.Full);
-        FoundationSession population = Start();
-        Grow(session: population, count: 91, role: "gatherer");
-        await Race(session: population, blocked: CampActionStatus.PopulationLimit);
+        FoundationSession places = Start();
+        MainTier(session: places, tier: 2);
+        Grow(session: places, count: 1, role: "unassigned");
+        await Race(session: places);
+        FoundationSession cap = Capped(cap: 10);
+        CampCrew.Building(session: cap, kind: SiteKind.Barracks);
+        Grow(session: cap, count: 3, role: "unassigned");
+        await Race(session: cap);
     }
 
-    /// <summary>Starts a combat session with every starting survivor at the main building.</summary>
+    /// <summary>Starts a combat session with every starting survivor at the main building. The camp is full.</summary>
     internal static FoundationSession Start()
     {
         return CampSaleTests.Start();
+    }
+
+    /// <summary>Starts the same session with a main building of level 3, so four recruits find a place.</summary>
+    internal static FoundationSession Roomy()
+    {
+        FoundationSession session = Start();
+        MainTier(session: session, tier: 3);
+        return session;
     }
 
     /// <summary>Starts a combat session of the given survivor count with the initial role, at camp.</summary>
@@ -270,7 +277,10 @@ public sealed class CampRecruitTests
         return session;
     }
 
-    /// <summary>Starts a combat session from the packaged content with a lower population cap, at camp.</summary>
+    /// <summary>
+    /// Starts a combat session from the packaged content with a lower total cap, at camp. The cap is 10 or more: the
+    /// last level of the main building has 10 places, and the content refuses a lower cap.
+    /// </summary>
     internal static FoundationSession Capped(int cap)
     {
         string text = cap.ToString(provider: System.Globalization.CultureInfo.InvariantCulture);
@@ -486,9 +496,9 @@ public sealed class CampRecruitTests
 
     private static void CheckOneRecruit(FoundationSession session)
     {
-        session.Population.Survivors.Count(predicate: survivor => survivor.Id is "survivor-09" or "survivor-10")
+        session.Population.Survivors.Count(predicate: survivor => survivor.Id is "survivor-07" or "survivor-08")
                 .ShouldBe(expected: 1);
-        People(session: session).NextRecruitOrdinal.ShouldBe(expected: 10);
+        People(session: session).NextRecruitOrdinal.ShouldBe(expected: 8);
         CampSaleTests.Events(session: session).Select(selector: item => item.Kind).ShouldBe(expected:
                 [CampEventKind.Recruited, CampEventKind.Payment]);
         CampPaymentTests.Carried(session: session).ShouldBe(expected: 12);
@@ -533,7 +543,7 @@ public sealed class CampRecruitTests
                 deathGeneration: death, sequence: 1)]).Single();
     }
 
-    private static async Task Race(FoundationSession session, CampActionStatus blocked)
+    private static async Task Race(FoundationSession session)
     {
         ItemActionController guest = SurvivorsDeathTests.Join(session: session);
         _ = Fund(session: session, amount: 12);
@@ -544,8 +554,8 @@ public sealed class CampRecruitTests
         Task<(CampActionStatus, bool)> other = Task.Run(function: () => Recruit(session: session, sequence: 1,
                 controller: guest));
         (CampActionStatus, bool)[] results = await Task.WhenAll(tasks: [host, other]);
-        results.Select(selector: result => result.Item1).ShouldBe(expected: [CampActionStatus.Accepted, blocked],
-                ignoreOrder: true);
+        results.Select(selector: result => result.Item1).ShouldBe(expected:
+                [CampActionStatus.Accepted, CampActionStatus.PopulationLimit], ignoreOrder: true);
         bool hostWon = results[0].Item1 == CampActionStatus.Accepted;
         CampPaymentTests.Carried(session: session, survivorId: hostWon ? "survivor-02" : SurvivorsMeleeTests.Owner)
                 .ShouldBe(expected: 12);

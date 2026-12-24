@@ -96,7 +96,10 @@ public sealed class CampRolesTests
         CampSafetyTests.Intent(session: session, id: Third).ShouldBe(expected: 0);
     }
 
-    /// <summary>A change with no cargo and no role gear clears its marker in one Step and moves nothing.</summary>
+    /// <summary>
+    /// A change with no cargo and no role gear clears its marker in one Step, starts no way to the stash and moves no
+    /// item. The new gatherer is free at once, so its own work may start in the same Step.
+    /// </summary>
     [Fact]
     public void RolesTracer_NothingToDeposit_ClearsTheMarker()
     {
@@ -110,8 +113,10 @@ public sealed class CampRolesTests
         ImmutableArray<InventoryItem> items = session.Inventory.Items;
         session.Step(elapsedMilliseconds: 1000);
         Marked(session: session).ShouldBeEmpty();
-        Activity(session: session, id: Fourth).Kind.ShouldBe(expected: CampActivityKind.Idle);
-        Root(session: session).Camp.People.ActivityOf(survivorId: Fourth).ShouldBeNull();
+        CampActivity activity = Activity(session: session, id: Fourth);
+        activity.Kind.ShouldNotBe(expected: CampActivityKind.Returning);
+        activity.Kind.ShouldNotBe(expected: CampActivityKind.Depositing);
+        activity.Cargo.ShouldBeEmpty();
         session.Inventory.Items.ShouldBe(expected: items);
     }
 
@@ -192,9 +197,12 @@ public sealed class CampRolesTests
         FoundationSession session = Camp();
         RunDefinitions definitions = session.Definitions;
         Essentials(definitions: definitions, role: "melee-warrior")
-                .ShouldBe(expected: [["IT-03", "IT-04", "IT-05", "IT-06"]]);
+                .ShouldBe(expected: [["IT-03", "IT-04", "IT-05", "IT-06", "IT-26"]]);
         Essentials(definitions: definitions, role: "hunter").ShouldBe(expected: [["IT-07"], ["IT-02"]]);
         Essentials(definitions: definitions, role: "warrior-archer").ShouldBe(expected: [["IT-07"], ["IT-02"]]);
+        Essentials(definitions: definitions, role: "worker").ShouldBe(expected: [["IT-25"]]);
+        Essentials(definitions: definitions, role: "lumberjack").ShouldBe(expected: [["IT-26"]]);
+        Essentials(definitions: definitions, role: "workshop-master").ShouldBeEmpty();
         Essentials(definitions: definitions, role: "unassigned").ShouldBeEmpty();
         Essentials(definitions: definitions, role: "gatherer").ShouldBeEmpty();
         Essentials(definitions: definitions, role: "nobody").ShouldBeEmpty();
@@ -202,7 +210,8 @@ public sealed class CampRolesTests
         {
             Role = "melee-warrior",
         };
-        Missing(session: session, survivor: warrior).ShouldBe(expected: [["IT-03", "IT-04", "IT-05", "IT-06"]]);
+        Missing(session: session, survivor: warrior)
+                .ShouldBe(expected: [["IT-03", "IT-04", "IT-05", "IT-06", "IT-26"]]);
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-04", slot: "left-hand", owner: Third, condition: 0);
         Missing(session: session, survivor: warrior).Length.ShouldBe(expected: 1);
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-23", slot: "backpack", owner: Third);
@@ -248,14 +257,14 @@ public sealed class CampRolesTests
         session.Inventory.Items.Length.ShouldBe(expected: count);
         CampSaleTests.DirectStash(session: session, definitionId: "IT-02").ShouldBe(expected: stash);
         session.Inventory.CarriedBy(survivorId: Third).ShouldBe(expected: carried);
-        Withdraw(session: session, definitions: ["IT-03", "IT-04", "IT-05", "IT-06"]);
+        Withdraw(session: session, definitions: ["IT-03", "IT-04", "IT-05", "IT-06", "IT-26"]);
         _ = CampRecruitTests.Fund(session: session, amount: 15);
         Change(session: session, survivor: Fourth, role: "melee-warrior", price: 15, sequence: 2)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         session.Step(elapsedMilliseconds: 1000);
         ExpectWaiting(session: session, id: Fourth);
         Missing(session: session, survivor: SurvivorsMeleeTests.Survivor(session: session, id: Fourth))
-                .ShouldBe(expected: [["IT-03", "IT-04", "IT-05", "IT-06"]]);
+                .ShouldBe(expected: [["IT-03", "IT-04", "IT-05", "IT-06", "IT-26"]]);
     }
 
     /// <summary>When the stash holds a bow Roles yields the decision, and a waiting record then turns Idle.</summary>
@@ -430,7 +439,7 @@ public sealed class CampRolesTests
         Stashed(session: changed, itemId: club).ShouldBeTrue();
         Activity(session: changed, id: Third).Kind.ShouldBe(expected: CampActivityKind.Idle);
         changed.Step(elapsedMilliseconds: 1000);
-        Activity(session: changed, id: Third).Kind.ShouldBe(expected: CampActivityKind.Idle);
+        Activity(session: changed, id: Third).Kind.ShouldNotBe(expected: CampActivityKind.Guarding);
     }
 
     /// <summary>A melee warrior closes on a stand-in, kills it with its club in reach and returns to post.</summary>
@@ -510,7 +519,10 @@ public sealed class CampRolesTests
         }
     }
 
-    /// <summary>E061: presence, funds, deposit reach and the guard spot are inclusive at their exact limits.</summary>
+    /// <summary>
+    /// E061: a job changes at any distance from the main building; funds, deposit reach and the guard spot are
+    /// inclusive at their exact limits.
+    /// </summary>
     [Fact]
     public void Phase07_E061_PresenceDepositAndPostLimitsAreInclusive()
     {
@@ -521,12 +533,10 @@ public sealed class CampRolesTests
         CampRecruitTests.Place(session: presence, id: Fourth, position: anchor + 4001);
         Change(session: presence, survivor: Third, role: "hunter", price: 15, sequence: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        Marked(session: presence).ShouldBe(expected: [Third]);
-        RunPublication before = Root(session: presence);
         Change(session: presence, survivor: Fourth, role: "hunter", price: 15, sequence: 2)
-                .ShouldBe(expected: (CampOldPlace.Away, false));
-        Root(session: presence).ShouldBeSameAs(expected: before);
-        CampPaymentTests.Carried(session: presence).ShouldBe(expected: 15);
+                .ShouldBe(expected: (CampActionStatus.Accepted, false));
+        Marked(session: presence).ShouldBe(expected: [Third, Fourth]);
+        CampPaymentTests.Carried(session: presence).ShouldBe(expected: 0);
         FoundationSession exact = Camp();
         _ = CampRecruitTests.Fund(session: exact, amount: 15);
         Change(session: exact, survivor: Third, role: "hunter", price: 15, sequence: 1)
@@ -549,7 +559,7 @@ public sealed class CampRolesTests
         FoundationSession session = Camp();
         _ = CampRecruitTests.Fund(session: session, amount: 10);
         RunPublication before = Root(session: session);
-        Change(session: session, survivor: Third, role: "unassigned", price: 5, sequence: 1)
+        Change(session: session, survivor: Third, role: "unassigned", price: 0, sequence: 1)
                 .ShouldBe(expected: (CampActionStatus.NotEligible, false));
         Root(session: session).ShouldBeSameAs(expected: before);
         Marked(session: session).ShouldBeEmpty();
@@ -589,13 +599,14 @@ public sealed class CampRolesTests
                 item.Location is StashCell)];
         session.Step(elapsedMilliseconds: 1000);
         Marked(session: session).ShouldBeEmpty();
-        Root(session: session).Camp.People.ActivityOf(survivorId: Fourth).ShouldBeNull();
+        Activity(session: session, id: Fourth).Cargo.ShouldBeEmpty();
         session.Inventory.Items.Where(predicate: item => item.Location is StashCell).ToArray()
                 .ShouldBe(expected: stash);
         EmptyStashWaitsWithoutCreating(role: "hunter", essentials: ["IT-07"]);
-        EmptyStashWaitsWithoutCreating(role: "melee-warrior", essentials: ["IT-03", "IT-04", "IT-05", "IT-06"]);
+        EmptyStashWaitsWithoutCreating(role: "melee-warrior",
+                essentials: ["IT-03", "IT-04", "IT-05", "IT-06", "IT-26"]);
         FoundationSession quiet = Camp();
-        Withdraw(session: quiet, definitions: ["IT-02", "IT-03", "IT-04", "IT-05", "IT-06", "IT-07"]);
+        Withdraw(session: quiet, definitions: ["IT-02", "IT-03", "IT-04", "IT-05", "IT-06", "IT-07", "IT-26"]);
         CampRecruitTests.Assign(session: quiet, role: "gatherer", ids: Fourth);
         _ = Warrior(session: quiet, id: Third);
         RoleDuty.GuardPost(sites: Root(session: quiet).Camp.Sites, world: Root(session: quiet).World,
@@ -773,14 +784,17 @@ public sealed class CampRolesTests
         return session;
     }
 
-    /// <summary>Submits one job change with the given terms through the real camp command.</summary>
+    /// <summary>
+    /// Submits one job change with the given terms through the real camp command. Without a job in
+    /// <paramref name="from"/> the request names the job that the survivor has now.
+    /// </summary>
     internal static (CampActionStatus, bool) Change(FoundationSession session, string survivor, string role, int price,
-            long sequence, ItemActionController? controller = null)
+            long sequence, ItemActionController? controller = null, string? from = null)
     {
         JsonElement request = JsonSerializer.SerializeToElement(value: new
         {
             Survivor = survivor,
-            From = CampRoleChangeTests.Held(session: session, survivor: survivor),
+            From = from ?? CampRoleChangeTests.Held(session: session, survivor: survivor),
             Role = role,
             Price = price,
         });
@@ -1318,10 +1332,9 @@ public sealed class CampRolesTests
                 cargo: [third]);
         Seed(session: session, id: Fourth, role: "gatherer", kind: CampActivityKind.Gathering,
                 cargo: [fourth]);
-        _ = CampRecruitTests.Fund(session: session, amount: 10);
-        Change(session: session, survivor: Fourth, role: "unassigned", price: 5, sequence: 1)
+        Change(session: session, survivor: Fourth, role: "unassigned", price: 0, sequence: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        Change(session: session, survivor: Third, role: "unassigned", price: 5, sequence: 2)
+        Change(session: session, survivor: Third, role: "unassigned", price: 0, sequence: 2)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         Marked(session: session).ShouldBe(expected: [Third, Fourth]);
         session.Step(elapsedMilliseconds: 1000);
@@ -1381,7 +1394,10 @@ public sealed class CampRolesTests
         Marked(session: session).ShouldBe(expected: [Third]);
     }
 
-    /// <summary>E067: host and guest changing one survivor at once commit exactly one charge and one marker.</summary>
+    /// <summary>
+    /// E067: host and guest who saw the same job and change it at once commit exactly one charge and one marker; the
+    /// other one learns that the job changed.
+    /// </summary>
     private static void SameTargetRaceChargesOnce()
     {
         FoundationSession session = Camp();
@@ -1393,15 +1409,16 @@ public sealed class CampRolesTests
         CampActionStatus other = CampActionStatus.Rejected;
         SurvivorsInventoryTests.Race(first: () =>
         {
-            host = Change(session: session, survivor: Third, role: "hunter", price: 15, sequence: 1).Item1;
+            host = Change(session: session, survivor: Third, role: "hunter", price: 15, sequence: 1,
+                    from: "unassigned").Item1;
             return host == CampActionStatus.Accepted;
         }, second: () =>
         {
             other = Change(session: session, survivor: Third, role: "hunter", price: 15, sequence: 1,
-                    controller: guest).Item1;
+                    controller: guest, from: "unassigned").Item1;
             return other == CampActionStatus.Accepted;
         }).ShouldBe(expected: 1);
-        new[] { host, other }.Order().ShouldBe(expected: [CampActionStatus.Accepted, CampActionStatus.NotEligible]);
+        new[] { host, other }.Order().ShouldBe(expected: [CampActionStatus.Accepted, CampActionStatus.JobChanged]);
         (CampPaymentTests.Carried(session: session) + CampPaymentTests.Carried(session: session,
                 survivorId: Second)).ShouldBe(expected: 15);
         CampPaymentTests.Carried(session: session, survivorId: host == CampActionStatus.Accepted ? Second

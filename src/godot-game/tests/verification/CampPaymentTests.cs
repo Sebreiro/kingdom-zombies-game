@@ -66,7 +66,7 @@ public sealed class CampPaymentTests
                 .ShouldBe(expected: holdings);
     }
 
-    /// <summary>A payer without carried money or with a non-positive price is never charged.</summary>
+    /// <summary>A payer without carried money or with a negative price is never charged.</summary>
     [Fact]
     public void Phase07_E014_NoCarriedMoneyChargesNothing()
     {
@@ -76,11 +76,22 @@ public sealed class CampPaymentTests
         long revision = session.Snapshot.Revision;
         Carried(session: session).ShouldBe(expected: 0);
         Pay(session: session, sequence: 1, price: 1).ShouldBe(expected: (CampActionStatus.InsufficientMoney, false));
-        Pay(session: session, sequence: 2, price: 0).ShouldBe(expected: (CampActionStatus.InvalidAction, false));
-        Pay(session: session, sequence: 3, price: -5).ShouldBe(expected: (CampActionStatus.InvalidAction, false));
+        Pay(session: session, sequence: 2, price: -5).ShouldBe(expected: (CampActionStatus.InvalidAction, false));
         session.Inventory.ShouldBeSameAs(expected: inventory);
         CampSaleTests.Events(session: session).ShouldBe(expected: events);
         session.Snapshot.Revision.ShouldBe(expected: revision);
+    }
+
+    /// <summary>A price of 0, the price of unemployment, is accepted: it takes no money and adds no event.</summary>
+    [Fact]
+    public void Payment_PriceZero_IsAcceptedAndTakesNothing()
+    {
+        FoundationSession session = CampSaleTests.Start();
+        _ = CampSaleTests.Carry(session: session, definitionId: "IT-01", quantity: 12);
+        ImmutableArray<CampEvent> events = CampSaleTests.Events(session: session);
+        Pay(session: session, sequence: 1, price: 0).ShouldBe(expected: (CampActionStatus.Accepted, false));
+        Carried(session: session).ShouldBe(expected: 12);
+        CampSaleTests.Events(session: session).ShouldBe(expected: events);
     }
 
     /// <summary>Payment draws stacks in ID order whatever the enumeration order and leaves change in place.</summary>
