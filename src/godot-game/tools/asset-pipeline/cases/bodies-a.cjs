@@ -9,8 +9,8 @@ const rig = require('./animation.cjs');
 const {BODIES, CONTENT, ICONS} = rig;
 const SLOTS = ['headwear', 'face', 'torso', 'legs', 'armor', 'gloves', 'boots', 'backpack', 'belt', 'left', 'right'];
 const WORN_SLOTS = SLOTS.filter(slot => slot !== 'left' && slot !== 'right');
-// Items that are never worn or held: money and the pouch that only lives inside other storage.
-const UNFITTED = ['IT-01', 'IT-22'];
+// Items that are never worn or held: money, the pouch that only lives inside other storage, wood and metal scraps.
+const UNFITTED = ['IT-01', 'IT-22', 'IT-27', 'IT-29'];
 const CONFIG_SLOTS = {'either-logical-hand': 'hand', 'torso-clothing': 'torso', 'body-armor': 'armor'};
 const PROPS = {tool: ['hammer', 'axe'], crown: ['crown'], nockedArrow: 'IT-02', expression: ['blink', 'strain', 'pain'],
   backpackFront: 'shown instead of the backpack layers while a bag clip holds the pack in front of the body'};

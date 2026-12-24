@@ -22,7 +22,9 @@ const WORN = {
   headwear: ['IT-14', 'IT-18'], face: ['IT-15'], torso: ['IT-11', 'IT-13'], legs: ['IT-12'],
   armor: ['IT-19', 'IT-20'], gloves: ['IT-16'], boots: ['IT-17'], backpack: ['IT-23', 'IT-24'], belt: ['IT-21'],
 };
-const HELD = ['IT-02', 'IT-03', 'IT-04', 'IT-05', 'IT-06', 'IT-07', 'IT-08', 'IT-09', 'IT-10'];
+const HELD = [
+  'IT-02', 'IT-03', 'IT-04', 'IT-05', 'IT-06', 'IT-07', 'IT-08', 'IT-09', 'IT-10', 'IT-25', 'IT-26', 'IT-28',
+];
 const CLIPS = [
   'RESET', 'idle', 'idle_tired', 'idle_ready', 'fidget_a', 'fidget_b', 'fidget_c', 'walk', 'jog', 'run', 'back', 'turn',
   'skid', 'jump', 'land', 'bag_open', 'bag_search', 'bag_close', 'pocket_open', 'pocket_search', 'pocket_close',
@@ -419,5 +421,37 @@ test('the item pack names the icon sheet, its size and the icon of each of its i
     assert.deepEqual(atlasRect, icons.items.find((icon) => icon.id === item).rect, item + ' icon rectangle');
     const [x, y, w, h] = atlasRect;
     assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= width && y + h <= height, item + ' inside the atlas');
+  }
+});
+
+test('hammer and axe in a hand are the drawings of the work tools, and both strike with a swing', () => {
+  const crypto = require('node:crypto');
+  // One line of the node block of a layer: its mesh ('polygon') or its sheet cell ('uv').
+  const line = (scene, name, key) => {
+    const block = scene.split('\n\n').find((entry) => entry.startsWith('[node name="' + name + '" '));
+    assert.ok(block, 'layer ' + name);
+    return new RegExp('^' + key + ' = (.+)$', 'm').exec(block)[1];
+  };
+  for (const body of BODIES) {
+    const scene = built.files.get(body + '.tscn');
+    for (const [item, tool] of [['IT25', 'hammer'], ['IT26', 'axe']]) {
+      assert.equal(line(scene, 'HeldFront_' + item, 'polygon'), line(scene, 'Tool_' + tool, 'polygon'),
+        body + ' ' + item);
+      for (const side of ['Front', 'Back']) {
+        assert.equal(line(scene, 'Held' + side + '_' + item, 'uv'), line(scene, 'Tool_' + tool, 'uv'),
+          body + ' ' + side + ' ' + item);
+      }
+    }
+    const corners = line(scene, 'HeldFront_IT28', 'uv').match(/-?[0-9.]+/g).map(Number);
+    const [xs, ys] = [corners.filter((_, index) => index % 2 === 0), corners.filter((_, index) => index % 2 === 1)];
+    assert.ok(Math.max(...xs) - Math.min(...xs) >= 8 && Math.max(...ys) - Math.min(...ys) >= 8, body + ' potato cell');
+  }
+  const {strikeStyles, bindings} = JSON.parse(built.documents.get('content/animation/locomotion-melee.json'));
+  assert.deepEqual([strikeStyles['IT-25'], strikeStyles['IT-26']], ['swing', 'swing']);
+  for (const [index, name] of ['content/config/items.json', 'content/config/combat.json'].entries()) {
+    assert.deepEqual(bindings[index], {
+      path: 'src/godot-game/' + name,
+      sha256: crypto.createHash('sha256').update(fs.readFileSync(path.join(GAME, name))).digest('hex'),
+    });
   }
 });

@@ -477,9 +477,10 @@ function heldArt(painter) {
   items['IT-07'] = {svg: bow, box: [-BRACE - 4, -88, 6, 88], angle: 0, bow: true};
   items.arrow = {svg: arrowShape(painter, -BRACE, 0, ARROW), box: [-BRACE - 2, -7, -BRACE + ARROW + 4, 7], angle: 0};
   items.string = {svg: '<rect x="0" y="0" width="8" height="8" fill="#d8ceb4"/>', box: [0, 0, 8, 8], angle: 0};
-  // Three potatoes close together around the grip. They are painted last, so the art before them keeps its place.
-  const spuds = [[0.6, 3.4, 5.6, 4.3, -0.3, 0], [8, 0.4, 4.6, 3.7, 0.5, -0.07], [3.4, -5, 5, 3.6, 0.15, 0.07]];
-  items['IT-28'] = {svg: spuds.map((row) => potato(painter, ...row)).join(''), box: [-6, -10, 14, 10], angle: 80};
+  // Three potatoes close together around the grip; the one toward the tip shows in front of the closed hand.
+  // They are painted last, so the art before them keeps its place.
+  const spuds = [[1.5, 4.6, 6, 4.6, -0.3, 0], [9.5, 0.5, 5.4, 4.4, 0.5, -0.07], [4, -5.6, 5.6, 4, 0.15, 0.07]];
+  items['IT-28'] = {svg: spuds.map((row) => potato(painter, ...row)).join(''), box: [-6, -11, 16, 11], angle: 80};
   return items;
 }
 

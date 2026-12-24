@@ -415,7 +415,7 @@ const DRAWINGS = {
   'IT-25': held('hammer', -84),
   'IT-26': held('axe', -90),
   'IT-27': ({painter}) => wood(painter),
-  'IT-28': held('IT-28', 0, [-5.4, -9.1, 12.7, 8.3]),
+  'IT-28': held('IT-28', 0, [-4.9, -10.1, 15, 9.8]),
   'IT-29': ({painter}) => scraps(painter),
 };
 

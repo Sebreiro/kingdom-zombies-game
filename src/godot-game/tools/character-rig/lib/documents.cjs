@@ -23,7 +23,7 @@ const PACKS = {
 const ITEM_PACK = 'items-25-29';
 const ITEMS = [
   'IT-02', 'IT-03', 'IT-04', 'IT-05', 'IT-06', 'IT-07', 'IT-08', 'IT-09', 'IT-10', 'IT-11', 'IT-12', 'IT-13',
-  'IT-14', 'IT-15', 'IT-16', 'IT-17', 'IT-18', 'IT-19', 'IT-20', 'IT-21', 'IT-23', 'IT-24',
+  'IT-14', 'IT-15', 'IT-16', 'IT-17', 'IT-18', 'IT-19', 'IT-20', 'IT-21', 'IT-23', 'IT-24', 'IT-25', 'IT-26', 'IT-28',
 ];
 
 const sha = (text) => crypto.createHash('sha256').update(text).digest('hex');
@@ -195,7 +195,8 @@ function locomotion(game, built, bodyFiles) {
       additive: {lean: 'Lean', tired: 'Tired', flinch: 'Flinch'},
     },
     strikeStyles: {
-      'IT-03': 'thrust', 'IT-04': 'swing', 'IT-05': 'swing', 'IT-06': 'swing', empty: 'punch',
+      'IT-03': 'thrust', 'IT-04': 'swing', 'IT-05': 'swing', 'IT-06': 'swing', 'IT-25': 'swing', 'IT-26': 'swing',
+      empty: 'punch',
       clip: 'strike_<right|left>_<style>_<a|b>', both: 'strike_both_<right hand style>_<left hand style>',
       alternate: 'a and b take turns; the empty hand never joins an armed one',
     },

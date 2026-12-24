@@ -12,11 +12,11 @@
       "name": "Brute",
       "scene": {
         "path": "res://assets/characters/rig/ch04.tscn",
-        "sha256": "cae7a1815991d662bff172d6818d00adda80e43ceeac6345b569ae158110e095"
+        "sha256": "41240f07ed8001460f0853b5951b2c127482fa57d959c682a3030ee0151c0b6b"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch04.svg",
-        "sha256": "e38d5b120b9639016892159f7f3b433e63bf20fd1f2b18120ddd5cedfcc566c9"
+        "sha256": "641f0c01b888a2a72e10a8ebf2fefc0526a299338defbe4c6c1246b7dd685f74"
       },
       "heightUnits": 2.163,
       "strideUnits": {
@@ -115,6 +115,21 @@
           "item": "IT-10"
         },
         {
+          "name": "HeldBack_IT25",
+          "slot": "left",
+          "item": "IT-25"
+        },
+        {
+          "name": "HeldBack_IT26",
+          "slot": "left",
+          "item": "IT-26"
+        },
+        {
+          "name": "HeldBack_IT28",
+          "slot": "left",
+          "item": "IT-28"
+        },
+        {
           "name": "HeldBack_String",
           "slot": "left",
           "item": "IT-07"
@@ -315,6 +330,21 @@
           "item": "IT-10"
         },
         {
+          "name": "HeldFront_IT25",
+          "slot": "right",
+          "item": "IT-25"
+        },
+        {
+          "name": "HeldFront_IT26",
+          "slot": "right",
+          "item": "IT-26"
+        },
+        {
+          "name": "HeldFront_IT28",
+          "slot": "right",
+          "item": "IT-28"
+        },
+        {
           "name": "Tool_hammer",
           "slot": "tool",
           "item": "hammer"
@@ -409,11 +439,11 @@
       "name": "Armored zombie",
       "scene": {
         "path": "res://assets/characters/rig/ch05.tscn",
-        "sha256": "447cde33e34083350dcb7a338acdbd5fabe3645a08c10e8255b38b0e5f69ca31"
+        "sha256": "3a6d8c00722ffecfcb14ebf04d6ae2837fb68b131df3915d68fba05db92a34b5"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch05.svg",
-        "sha256": "981ef633faba4e110c13fd0f8f2e9a81552b166e3fea6a21ae1ea6b5b267f8f5"
+        "sha256": "41a9cbb28871c8859b6b7089e0e6c80a6401b5501d6a5a29ef2d26aad9480215"
       },
       "heightUnits": 2.008,
       "strideUnits": {
@@ -512,6 +542,21 @@
           "item": "IT-10"
         },
         {
+          "name": "HeldBack_IT25",
+          "slot": "left",
+          "item": "IT-25"
+        },
+        {
+          "name": "HeldBack_IT26",
+          "slot": "left",
+          "item": "IT-26"
+        },
+        {
+          "name": "HeldBack_IT28",
+          "slot": "left",
+          "item": "IT-28"
+        },
+        {
           "name": "HeldBack_String",
           "slot": "left",
           "item": "IT-07"
@@ -712,6 +757,21 @@
           "item": "IT-10"
         },
         {
+          "name": "HeldFront_IT25",
+          "slot": "right",
+          "item": "IT-25"
+        },
+        {
+          "name": "HeldFront_IT26",
+          "slot": "right",
+          "item": "IT-26"
+        },
+        {
+          "name": "HeldFront_IT28",
+          "slot": "right",
+          "item": "IT-28"
+        },
+        {
           "name": "Tool_hammer",
           "slot": "tool",
           "item": "hammer"
@@ -806,11 +866,11 @@
       "name": "Acid bloater",
       "scene": {
         "path": "res://assets/characters/rig/ch08.tscn",
-        "sha256": "e98fd537119b9bbbccd20f8a22cfb05cc8c6b9c3d946df4fcc519029c730e1ca"
+        "sha256": "95d7f8ea1b778527a4531356e1553e3c155f3d11ec2402cc861a3d4bfa521c60"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch08.svg",
-        "sha256": "90a0c78144c5ad1109398fb74aa9e9cf1b172d59a0a4682df85e9c3d95e5c82e"
+        "sha256": "21d1e3d47a2002fa23fa5a9c198d0d8e097d91f70216b503ab8d0012d1366cd6"
       },
       "heightUnits": 1.887,
       "strideUnits": {
@@ -909,6 +969,21 @@
           "item": "IT-10"
         },
         {
+          "name": "HeldBack_IT25",
+          "slot": "left",
+          "item": "IT-25"
+        },
+        {
+          "name": "HeldBack_IT26",
+          "slot": "left",
+          "item": "IT-26"
+        },
+        {
+          "name": "HeldBack_IT28",
+          "slot": "left",
+          "item": "IT-28"
+        },
+        {
           "name": "HeldBack_String",
           "slot": "left",
           "item": "IT-07"
@@ -1107,6 +1182,21 @@
           "name": "HeldFront_IT10",
           "slot": "right",
           "item": "IT-10"
+        },
+        {
+          "name": "HeldFront_IT25",
+          "slot": "right",
+          "item": "IT-25"
+        },
+        {
+          "name": "HeldFront_IT26",
+          "slot": "right",
+          "item": "IT-26"
+        },
+        {
+          "name": "HeldFront_IT28",
+          "slot": "right",
+          "item": "IT-28"
         },
         {
           "name": "Tool_hammer",

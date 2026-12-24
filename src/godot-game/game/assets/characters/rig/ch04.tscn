@@ -10322,7 +10322,7 @@ color = Color(0.78, 0.78, 0.78, 1)
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-12.5547, -125.3562, 69.013, -87.3205, 60.5606, -69.1944, -21.0071, -107.23)
-uv = PackedVector2Array(658, 334, 748, 334, 748, 354, 658, 354)
+uv = PackedVector2Array(684, 334, 774, 334, 774, 354, 684, 354)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "left"
@@ -10346,7 +10346,7 @@ color = Color(0.78, 0.78, 0.78, 1)
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-16.1189, -124.8114, 82.6686, -78.746, 75.9068, -64.2451, -22.8808, -110.3105)
-uv = PackedVector2Array(817, 334, 926, 334, 926, 350, 817, 350)
+uv = PackedVector2Array(819, 334, 928, 334, 928, 350, 819, 350)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "left"
@@ -10370,7 +10370,7 @@ color = Color(0.78, 0.78, 0.78, 1)
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-5.4676, -120.2475, 12.259, -117.1219, 8.4387, -95.4561, -9.2878, -98.5817)
-uv = PackedVector2Array(636, 334, 654, 334, 654, 356, 636, 356)
+uv = PackedVector2Array(662, 334, 680, 334, 680, 356, 662, 356)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "left"
@@ -10394,11 +10394,47 @@ color = Color(0.78, 0.78, 0.78, 1)
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-15.1766, -123.8028, 19.592, -111.148, 12.7516, -92.3542, -22.017, -105.0089)
-uv = PackedVector2Array(752, 334, 789, 334, 789, 354, 752, 354)
+uv = PackedVector2Array(778, 334, 815, 334, 815, 354, 778, 354)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "left"
 metadata/item = "IT-10"
+
+[node name="HeldBack_IT25" type="Polygon2D" parent="Art"]
+visible = false
+color = Color(0.78, 0.78, 0.78, 1)
+texture = ExtResource("1")
+skeleton = NodePath("../../Skeleton")
+polygon = PackedVector2Array(-9.8969, -126.3235, 49.9194, -98.4307, 39.7766, -76.6794, -20.0397, -104.5722)
+uv = PackedVector2Array(490, 334, 556, 334, 556, 358, 490, 358)
+polygons = [PackedInt32Array(0, 1, 2, 3)]
+bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(1, 1, 1, 1)]
+metadata/slot = "left"
+metadata/item = "IT-25"
+
+[node name="HeldBack_IT26" type="Polygon2D" parent="Art"]
+visible = false
+color = Color(0.78, 0.78, 0.78, 1)
+texture = ExtResource("1")
+skeleton = NodePath("../../Skeleton")
+polygon = PackedVector2Array(-13.8226, -122.6372, 60.4946, -87.9825, 48.6613, -62.6059, -25.6559, -97.2606)
+uv = PackedVector2Array(378, 334, 460, 334, 460, 362, 378, 362)
+polygons = [PackedInt32Array(0, 1, 2, 3)]
+bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(1, 1, 1, 1)]
+metadata/slot = "left"
+metadata/item = "IT-26"
+
+[node name="HeldBack_IT28" type="Polygon2D" parent="Art"]
+visible = false
+color = Color(0.78, 0.78, 0.78, 1)
+texture = ExtResource("1")
+skeleton = NodePath("../../Skeleton")
+polygon = PackedVector2Array(-6.2787, -121.406, 15.3871, -117.5857, 11.5668, -95.9199, -10.099, -99.7402)
+uv = PackedVector2Array(636, 334, 658, 334, 658, 356, 636, 356)
+polygons = [PackedInt32Array(0, 1, 2, 3)]
+bones = ["Hips/Spine/Chest/ArmBackUpper/ArmBackLower/HandBack", PackedFloat32Array(1, 1, 1, 1)]
+metadata/slot = "left"
+metadata/item = "IT-28"
 
 [node name="HeldBack_String" type="Polygon2D" parent="Art"]
 visible = false
@@ -10786,7 +10822,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-7.9947, -124.2162, 73.573, -86.1805, 65.1206, -68.0544, -16.4471, -106.09)
-uv = PackedVector2Array(658, 334, 748, 334, 748, 354, 658, 354)
+uv = PackedVector2Array(684, 334, 774, 334, 774, 354, 684, 354)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "right"
@@ -10808,7 +10844,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-11.5589, -123.6714, 87.2286, -77.606, 80.4668, -63.1051, -18.3208, -109.1705)
-uv = PackedVector2Array(817, 334, 926, 334, 926, 350, 817, 350)
+uv = PackedVector2Array(819, 334, 928, 334, 928, 350, 819, 350)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "right"
@@ -10830,7 +10866,7 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-0.9076, -119.1075, 16.819, -115.9819, 12.9987, -94.3161, -4.7278, -97.4417)
-uv = PackedVector2Array(636, 334, 654, 334, 654, 356, 636, 356)
+uv = PackedVector2Array(662, 334, 680, 334, 680, 356, 662, 356)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "right"
@@ -10852,11 +10888,44 @@ visible = false
 texture = ExtResource("1")
 skeleton = NodePath("../../Skeleton")
 polygon = PackedVector2Array(-10.6166, -122.6628, 24.152, -110.008, 17.3116, -91.2142, -17.457, -103.8689)
-uv = PackedVector2Array(752, 334, 789, 334, 789, 354, 752, 354)
+uv = PackedVector2Array(778, 334, 815, 334, 815, 354, 778, 354)
 polygons = [PackedInt32Array(0, 1, 2, 3)]
 bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
 metadata/slot = "right"
 metadata/item = "IT-10"
+
+[node name="HeldFront_IT25" type="Polygon2D" parent="Art"]
+visible = false
+texture = ExtResource("1")
+skeleton = NodePath("../../Skeleton")
+polygon = PackedVector2Array(-5.3369, -125.1835, 54.4794, -97.2907, 44.3366, -75.5394, -15.4797, -103.4322)
+uv = PackedVector2Array(490, 334, 556, 334, 556, 358, 490, 358)
+polygons = [PackedInt32Array(0, 1, 2, 3)]
+bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
+metadata/slot = "right"
+metadata/item = "IT-25"
+
+[node name="HeldFront_IT26" type="Polygon2D" parent="Art"]
+visible = false
+texture = ExtResource("1")
+skeleton = NodePath("../../Skeleton")
+polygon = PackedVector2Array(-9.2626, -121.4972, 65.0546, -86.8425, 53.2213, -61.4659, -21.0959, -96.1206)
+uv = PackedVector2Array(378, 334, 460, 334, 460, 362, 378, 362)
+polygons = [PackedInt32Array(0, 1, 2, 3)]
+bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
+metadata/slot = "right"
+metadata/item = "IT-26"
+
+[node name="HeldFront_IT28" type="Polygon2D" parent="Art"]
+visible = false
+texture = ExtResource("1")
+skeleton = NodePath("../../Skeleton")
+polygon = PackedVector2Array(-1.7187, -120.266, 19.9471, -116.4457, 16.1268, -94.7799, -5.539, -98.6002)
+uv = PackedVector2Array(636, 334, 658, 334, 658, 356, 636, 356)
+polygons = [PackedInt32Array(0, 1, 2, 3)]
+bones = ["Hips/Spine/Chest/ArmFrontUpper/ArmFrontLower/HandFront", PackedFloat32Array(1, 1, 1, 1)]
+metadata/slot = "right"
+metadata/item = "IT-28"
 
 [node name="Tool_hammer" type="Polygon2D" parent="Art"]
 visible = false
