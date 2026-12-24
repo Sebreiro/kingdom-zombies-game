@@ -2,6 +2,9 @@ namespace KingdomZombies.Core.Content;
 
 internal sealed record ItemDefinition
 {
+    /// <summary>The id of the wood item, which the sawmill makes and the workshop uses.</summary>
+    internal const string WoodId = "IT-27";
+
     internal ItemDefinition(string id, GridSize footprint, int maxStack, decimal weightKilograms, bool rotatable,
             string? slot, GridSize? storage, decimal? maximumCondition, ItemAppearance appearance)
     {

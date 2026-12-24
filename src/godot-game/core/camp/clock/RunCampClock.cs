@@ -52,6 +52,7 @@ internal static class RunCampClock
 
     /// <summary>
     /// Gets the daylight time of the step in milliseconds; a part of the step that lies in the night does not count.
+    /// Like <see cref="Segments"/> it takes the clock as it is after the clock slot of the step.
     /// </summary>
     internal static decimal Daylight(CampClockState state, CampInterval interval)
     {

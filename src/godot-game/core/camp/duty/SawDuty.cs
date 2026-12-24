@@ -8,6 +8,7 @@ using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Camp.Works;
 using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.World;
 
@@ -20,9 +21,16 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// sleeper, and it stays there until the evening. The bell, the night, a new job and the fall of the sawmill end the
 /// stay too. A lumberjack without a place keeps its job and hauls.
 /// <para>
-/// It decides Idle and Sawing records. It also owns a Sawing record of a survivor whose job does not saw, and makes
-/// it Idle. It never writes <see cref="RunSurvivor.InsideId"/>: <see cref="CampShelter.Settle"/> follows the record
-/// at the publication. It never edits the record of another survivor.
+/// In the evening, and at no other time, the lumberjacks bring the wood of the store to the stash. Each trip takes
+/// what fits into the pockets, at most the amount of one trip. The wood leaves the store in the same bundle that
+/// puts it as real items into the pockets. The way to the stash is a Delivering record. For a job that saws only
+/// this duty writes one, and only for wood of the store, so a player can tell it from a loot haul.
+/// </para>
+/// <para>
+/// It decides Idle and Sawing records, and the Delivering records of a job that saws. It also owns a Sawing record of
+/// a survivor whose job does not saw, and makes it Idle. It never writes <see cref="RunSurvivor.InsideId"/>:
+/// <see cref="CampShelter.Settle"/> follows the record at the publication. It never edits the record of another
+/// survivor.
 /// </para>
 /// </summary>
 internal static class SawDuty
@@ -36,7 +44,7 @@ internal static class SawDuty
         ArgumentNullException.ThrowIfNull(argument: context);
         ArgumentNullException.ThrowIfNull(argument: survivor);
         ArgumentNullException.ThrowIfNull(argument: activity);
-        if (activity.Kind is not (CampActivityKind.Idle or CampActivityKind.Sawing)
+        if (activity.Kind is not (CampActivityKind.Idle or CampActivityKind.Sawing or CampActivityKind.Delivering)
                 || context.Interval.Now <= context.Interval.Previous)
         {
             return null;
@@ -49,7 +57,9 @@ internal static class SawDuty
             return sawing ? shift.Idle(activity: activity) : null;
         }
 
-        return sawing ? shift.Continue(activity: activity) : shift.Start(activity: activity);
+        return activity.Kind == CampActivityKind.Delivering
+                ? StoreCarry.Carry(context: context, survivor: survivor, activity: activity)
+                : sawing ? shift.Continue(activity: activity) : shift.Start(activity: activity);
     }
 
     /// <summary>
@@ -91,38 +101,41 @@ internal static class SawDuty
         }
 
         /// <summary>
-        /// Continues a Sawing record. It ends at night, when the sawmill does not stand, in the evening, with goods
-        /// on the survivor and without a free place; else the lumberjack goes in or stays.
+        /// Continues a Sawing record. It ends at night and when the sawmill does not stand. In the evening the
+        /// lumberjack loads wood or walks to the sawmill for it, and ends when there is none to fetch. By day it goes
+        /// in or stays, and ends with goods on it or without a free place.
         /// </summary>
         internal CampPolicyOutcome Continue(CampActivity activity)
         {
-            return _context.Night || Standing(id: activity.TargetId) is not { } sawmill || Evening()
-                    || !activity.Cargo.IsEmpty || !Free(sawmill: sawmill)
-                    ? Idle(activity: activity) : Entry(activity: activity, sawmill: sawmill);
+            if (_context.Night || Standing(id: activity.TargetId) is not { } sawmill)
+            {
+                return Idle(activity: activity);
+            }
+
+            if (Evening())
+            {
+                return Load(activity: activity, sawmill: sawmill) ?? Idle(activity: activity);
+            }
+
+            return activity.Cargo.IsEmpty && Free(sawmill: sawmill) ? Entry(activity: activity, sawmill: sawmill)
+                    : Idle(activity: activity);
         }
 
         /// <summary>
-        /// Starts from an Idle record: the way into the first sawmill that has a free place and a store that is not
-        /// full. Null when it is night or evening, when the lumberjack carries goods or no usable axe, and when no
-        /// sawmill takes it.
+        /// Starts from an Idle record: by day the way into the first sawmill that has a free place and a store that
+        /// is not full, in the evening the first load of wood, for which no place is needed. Null when it is night,
+        /// when the lumberjack carries goods or no usable axe, and when no sawmill has work for it.
         /// </summary>
         internal CampPolicyOutcome? Start(CampActivity activity)
         {
-            if (_context.Night || Evening() || !activity.Cargo.IsEmpty || !RoleEssentials.Missing(
+            if (_context.Night || !activity.Cargo.IsEmpty || !RoleEssentials.Missing(
                     inventory: _bundle.Inventory, definitions: _definitions, survivor: _survivor).IsEmpty)
             {
                 return null;
             }
 
-            foreach (CampStructure sawmill in Open())
-            {
-                if (Free(sawmill: sawmill) && !Full(sawmill: sawmill))
-                {
-                    return Entry(activity: activity, sawmill: sawmill);
-                }
-            }
-
-            return null;
+            return Open().Select(selector: sawmill => Begin(activity: activity, sawmill: sawmill))
+                    .FirstOrDefault(predicate: outcome => outcome is not null);
         }
 
         /// <summary>Gives the Idle record with the goods of the old one, no walk and no reservation.</summary>
@@ -145,6 +158,18 @@ internal static class SawDuty
         {
             return RunCampClock.Evening(state: _bundle.Camp.Clock, definitions: _definitions,
                     now: _context.Interval.Now);
+        }
+
+        /// <summary>Gives the first step toward one sawmill; null when it has no work for the lumberjack now.</summary>
+        private CampPolicyOutcome? Begin(CampActivity activity, CampStructure sawmill)
+        {
+            if (Evening())
+            {
+                return Load(activity: activity, sawmill: sawmill);
+            }
+
+            return Free(sawmill: sawmill) && !Full(sawmill: sawmill) ? Entry(activity: activity, sawmill: sawmill)
+                    : null;
         }
 
         /// <summary>Finds the sawmill of a record when it stands: a completed, living level. Else null.</summary>
@@ -206,6 +231,43 @@ internal static class SawDuty
         {
             return RunCampSites.InReach(world: _bundle.World, definitions: _definitions, survivor: _survivor,
                     structure: sawmill);
+        }
+
+        /// <summary>
+        /// Gives the next part of a trip for wood: in reach of the sawmill the load, else the walk to it. The load
+        /// puts the wood into the pockets, takes the same amount out of the store and sends the lumberjack to the
+        /// stash. Null when it carries goods, when the store has no wood and when no wood fits into its pockets.
+        /// </summary>
+        private CampPolicyOutcome? Load(CampActivity activity, CampStructure sawmill)
+        {
+            CampWorksState works = _bundle.Camp.Works;
+            int wood = CampSawmill.Wood(state: works, id: sawmill.Id);
+            if (!activity.Cargo.IsEmpty || wood == 0)
+            {
+                return null;
+            }
+
+            (RunInventory inventory, ImmutableArray<long> cargo, int placed) = StoreCarry.Place(bundle: _bundle,
+                    definitions: _definitions, survivorId: _survivor.Id, definitionId: ItemDefinition.WoodId,
+                    quantity: Math.Min(val1: _definitions.Camp.Buildings.SawCarryPerTrip, val2: wood),
+                    cargo: activity.Cargo);
+            if (placed == 0)
+            {
+                return null;
+            }
+
+            if (!InReach(sawmill: sawmill))
+            {
+                return Entry(activity: activity, sawmill: sawmill);
+            }
+
+            RunCamp camp = _bundle.Camp.WithWorks(works: CampSawmill.Take(state: works, id: sawmill.Id,
+                    quantity: placed));
+            return new CampPolicyOutcome(candidate: _bundle.WithInventory(inventory: inventory).WithCamp(camp: camp),
+                    activity: Record(activity: activity, kind: CampActivityKind.Delivering,
+                            targetId: RunWorld.StashId, stage: 0, cargo: cargo),
+                    targetX: RunCampSupplies.StashX(world: _bundle.World),
+                    reachSubunits: RunCampSupplies.TripReach(world: _bundle.World));
         }
 
         private static CampActivity Record(CampActivity activity, CampActivityKind kind, string? targetId, int stage,
