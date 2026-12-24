@@ -430,6 +430,39 @@ public sealed class CampDefeatTests
         world.GetRawText().ShouldBe(expected: host.ReadRunPublic().ShouldNotBeNull().world.GetRawText());
     }
 
+    /// <summary>
+    /// After the defeat the public state no longer changes. The new views of the host keep a guest connected on his
+    /// defeat screen. An old state or an old view is no sign of life, and a silent host is lost after ten seconds.
+    /// </summary>
+    [Fact]
+    public void AfterDefeat_GuestStaysConnectedUntilTheHostIsSilent()
+    {
+        var room = new SurvivorsPublicationTests.Room(read: CampCoherenceTests.Packaged);
+        FoundationCoordinator guest = room.Join(sender: 2);
+        Batter(session: room.Host.Session.ShouldNotBeNull(), health: 0);
+        for (int pulse = 0; pulse < 80; pulse++)
+        {
+            room.Exchange(sender: 2, guest: guest, elapsed: 250);
+            guest.Update(elapsedMilliseconds: 250);
+        }
+
+        guest.Error.ShouldBeEmpty();
+        guest.Ready.ShouldBeTrue();
+        room.Host.Session.ShouldNotBeNull().Snapshot.Participants.Length.ShouldBe(expected: 2);
+        room.Time += 9_999;
+        guest.Update(elapsedMilliseconds: 0);
+        guest.Error.ShouldBeEmpty();
+        foreach ((_, byte[] old, _) in room.History)
+        {
+            room.ReceivePart(sender: 2, guest: guest, data: old);
+        }
+
+        guest.Error.ShouldBeEmpty();
+        room.Time++;
+        guest.Update(elapsedMilliseconds: 0);
+        guest.Error.ShouldContain(expected: "the host stopped responding");
+    }
+
     /// <summary>Gives the record of a defeat without an earlier victory.</summary>
     internal static CampaignOutcome Lost(long at, bool main, bool people, int day = 1)
     {

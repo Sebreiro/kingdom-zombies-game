@@ -191,6 +191,11 @@ internal sealed class FoundationGuestReplica
         Lifetime.Fail(reason: "The host ended the session. Host or join another session.");
     }
 
+    /// <summary>
+    /// Takes an answer or a view of the host. A view that the inbox accepts has a new number, so it is a response
+    /// of the host. After the end of a run it is the only one: the public state no longer changes, and a repeated state
+    /// is no response.
+    /// </summary>
     private void ReceiveGuestRun(FoundationEnvelope envelope)
     {
         if (Link.Connection?.Connected != true || !IsCurrentHostMessage(envelope: envelope)
@@ -214,7 +219,11 @@ internal sealed class FoundationGuestReplica
                 }
             }
         }
-        else if (!_runInbox.Offer(envelope: envelope, now: Link.Now()))
+        else if (_runInbox.Offer(envelope: envelope, now: Link.Now()))
+        {
+            Lifetime.LastResponse = Link.Now();
+        }
+        else
         {
             Link.RejectedPackets++;
         }
