@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.Resources;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Session;
@@ -9,7 +10,10 @@ using static KingdomZombies.Core.Camp.Sites.RunCampSites;
 
 namespace KingdomZombies.Core.Camp.Sites;
 
-/// <summary>Checks restored structure records and their paid orders against the run they join.</summary>
+/// <summary>
+/// Checks restored structure records and their paid orders against the run they join. A record never stands above
+/// the last level of its kind and no order aims above it, so the step never asks for a level that does not exist.
+/// </summary>
 internal static class CampSiteValidation
 {
     internal static void Validate(RunPublication root, CampSitesState state)
@@ -21,11 +25,14 @@ internal static class CampSiteValidation
                     && Enum.IsDefined(value: structure.Kind) && structure.Kind != SiteKind.Clearing
                     && Enum.IsDefined(value: structure.Side) && RunCamp.ValidX(x: structure.X)
                     && structure.CompletedTier >= 0 && structure.CompletedTier <= structure.LastCompletedTier
-                    && structure.LastCompletedTier <= HighestTier, problem: "STRUCTURE");
+                    && structure.LastCompletedTier <= CampBuildingSites.HighestTier(definitions: root.Definitions,
+                            kind: structure.Kind), problem: "STRUCTURE");
             if (structure.Order is { } order)
             {
                 ValidOrder(root: root, order: order);
-                RunCamp.Require(valid: ValidKind(structure: structure, order: order), problem: "ORDER_KIND");
+                RunCamp.Require(valid: ValidKind(structure: structure, order: order)
+                        && order.TargetTier <= CampBuildingSites.HighestTier(definitions: root.Definitions,
+                                kind: structure.Kind), problem: "ORDER_KIND");
             }
 
             RunCamp.Require(valid: !CampWildlifeResources.AuthoredMap(camp: root.Camp)
@@ -60,14 +67,24 @@ internal static class CampSiteValidation
     private const int MaximumContributors = 100;
 
     /// <summary>
-    /// Is true when a structure on the authored map is the main building or names a DT-09 wall or tower site,
-    /// compared ordinally, so a case, normalization, full-width or appended-character spelling of a site ID, or an
-    /// unknown site ID, never matches (E160, E163).
+    /// Is true when a structure on the authored map sits on a site of its own kind. A record with the ID of a
+    /// building site of buildings.json must have the kind of that site. Any other record must not have a building
+    /// kind, and must be the main building or name a DT-09 wall or tower site. IDs are compared ordinally, so a case,
+    /// normalization, full-width or appended-character spelling of a site ID, or an unknown site ID, never matches
+    /// (E160, E163). Later code finds a building by site ID and by kind, so the two must agree.
     /// </summary>
     private static bool Sited(RunDefinitions definitions, CampStructure structure)
     {
-        return StringComparer.Ordinal.Equals(x: structure.Id, y: MainId)
-                || SiteOf(definitions: definitions, id: structure.Id) is not null;
+        BuildingSettings buildings = definitions.Camp.Buildings;
+        if (buildings.SiteKinds.TryGetValue(key: structure.Id, value: out StructureKind kind))
+        {
+            return KindOf(kind: structure.Kind) == kind;
+        }
+
+        return (KindOf(kind: structure.Kind) is not { } own
+                || CampBuildingSites.Tier(buildings: buildings, kind: own, tier: 1) is null)
+                && (StringComparer.Ordinal.Equals(x: structure.Id, y: MainId)
+                        || SiteOf(definitions: definitions, id: structure.Id) is not null);
     }
 
     /// <summary>
