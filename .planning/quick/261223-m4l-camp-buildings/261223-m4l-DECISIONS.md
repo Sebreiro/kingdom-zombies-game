@@ -121,3 +121,35 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** keep it, or keep the price on every job row and say the sentence once.
 - **Chosen:** Every job row always shows its price. The sentence stands once, on the Unemployed row, and is the hint of the plus buttons that cannot work.
 - **Follow-up:** none.
+
+## U-16: A queued workshop product can be taken back
+- **Step:** plan 14
+- **Kind:** design
+- **Question or problem:** The request says a click adds a product to the queue. Nothing said whether a wrong click can be undone. Wood is scarce: a new camp has 5 wood and an axe costs 3.
+- **Options:** no way back, or a click on a queue entry removes it.
+- **Chosen:** A player at the workshop can remove a queued product by clicking it in the queue. An entry that was not begun costs nothing.
+- **Follow-up:** none.
+
+## U-17: The workshop master empties a full product store by day
+- **Step:** plan 14
+- **Kind:** design
+- **Question or problem:** The rules say finished products wait in the workshop until the evening. With a full product store the master would stand idle for the rest of the day.
+- **Options:** stop work until the evening, or carry the products to the stash when the store is full.
+- **Chosen:** When the product store is full by day, the master carries the products to the stash at once and then works on. The evening carry stays.
+- **Follow-up:** none.
+
+## U-18: After an alarm only the people who took a weapon bring one back
+- **Step:** plan 12
+- **Kind:** design
+- **Question or problem:** The master plan marked every civilian to return gear when the alarm ends. That sends people to the stash who took nothing, and a survivor could take two weapons or borrow again in a second alarm.
+- **Options:** mark every civilian, or keep a list of those who took a weapon.
+- **Chosen:** The camp keeps a list of the people who took a weapon from the stash for the alarm. Only they walk to the stash when the alarm ends.
+- **Follow-up:** none.
+
+## U-19: A job change during an alarm does not end the muster
+- **Step:** plan 12
+- **Kind:** design
+- **Question or problem:** The master plan ended a survivor's part in the alarm on a job change. The job change table in section 17.9 says the alarm goes on.
+- **Options:** follow the master plan, or follow section 17.9.
+- **Chosen:** Section 17.9 wins: a survivor whose job changes during an alarm keeps defending until the alarm ends, also when the new job is guard.
+- **Follow-up:** none.
