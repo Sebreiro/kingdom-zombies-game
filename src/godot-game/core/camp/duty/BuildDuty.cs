@@ -92,10 +92,14 @@ internal static class BuildDuty
     }
 
     /// <summary>
-    /// Clears stale work records in the post-tick action phase on an authored territory: an unleased survivor that
-    /// holds a Building, Repairing or Clearing record but does not have the worker job (after a job change)
-    /// becomes Idle with its cargo kept and its camp intent removed, so its new role's duty decides it next. A
-    /// leased survivor keeps its record for resumption. The same instances come back when nothing changes.
+    /// Clears stale records in the post-tick action phase on an authored territory, so that the duty of the
+    /// survivor's job decides it next. An unleased survivor that holds a Building, Repairing or Clearing record
+    /// but does not have the worker job (after a job change) becomes Idle with its cargo kept and its camp intent
+    /// removed. So does an unleased survivor that holds a Returning record that nobody ends: its job is not the
+    /// worker job (<see cref="Decide"/> owns that walk) and has no <c>idle-hauling</c> work
+    /// (<see cref="Fireside"/>), and no job change is marked (RoleDuty). The game writes no such record; it comes
+    /// from a saved run, and without this rule the survivor would walk on with the stored intent and never work.
+    /// A leased survivor keeps its record for resumption. The same instances come back when nothing changes.
     /// </summary>
     internal static CampBundle Act(RunPublication root, CampInterval interval)
     {
@@ -111,8 +115,16 @@ internal static class BuildDuty
         foreach (RunSurvivor survivor in root.Population.Ordinary())
         {
             if (root.Population.Leased(survivorId: survivor.Id)
-                    || Worker(definitions: root.Definitions, survivor: survivor)
-                    || people.ActivityOf(survivorId: survivor.Id) is not { } stale || !Work(kind: stale.Kind))
+                    || people.ActivityOf(survivorId: survivor.Id) is not { } stale)
+            {
+                continue;
+            }
+
+            bool worker = Worker(definitions: root.Definitions, survivor: survivor);
+            bool owned = Work(kind: stale.Kind) ? worker : stale.Kind != CampActivityKind.Returning || worker
+                    || Idles(definitions: root.Definitions, survivor: survivor)
+                    || RunCampPeople.Changing(state: people, survivorId: survivor.Id);
+            if (owned)
             {
                 continue;
             }
