@@ -705,6 +705,7 @@ const campaignContract = {
   belongings: [6, ['ZOMB-02', 'COMBAT-04'], ['A-14', 'A-26', 'A-32']],
   retreat: [7, ['ZOMB-08'], ['A-02', 'A-36']],
   barriers: [8, ['WORLD-01', 'WORLD-02'], ['A-17', 'A-33']],
+  assault: [9, ['ARMY-01', 'ARMY-02'], ['A-37', 'A-16']],
 };
 const campaign = catalog => catalog.cases.filter(row => row.tags.includes('campaign'));
 

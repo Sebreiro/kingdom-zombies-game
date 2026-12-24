@@ -1197,6 +1197,104 @@ test('BehindBarrier_OnePlaceBeyond_Violates', () => {
     positions: [98_000, -300_000]}), null);
 });
 
+test('RallyCharge_RefusedStashOrTwice_Violates', () => {
+  const {rallyCharge} = rules;
+  refuses(rallyCharge, ({orders}) => { orders[1].after.carried.solo = 475; }, /\(send, SquadOut\) took 25 from solo/);
+  refuses(rallyCharge, ({orders}) => { orders[0].after = {carried: {solo: 500}, stash: 875}; },
+    /took 25 from the stash/);
+  refuses(rallyCharge, ({orders}) => { orders[0].after.carried.solo = 450; }, /took 50 from solo, not 25/);
+  refuses(rallyCharge, ({orders}) => { orders[0].after.carried.solo = 500; }, /took 0 from solo, not 25/);
+  refuses(rallyCharge, ({orders}) => { orders[2].after.carried.solo = 525; },
+    /\(recall, Accepted\) took -25 from solo/);
+  refuses(rallyCharge, ({orders}) => {
+    orders[0].before.carried.client = 90;
+    orders[0].after.carried.client = 65;
+  }, /took 25 from client, not 0/, 'another player never pays');
+  refuses(rallyCharge, ({orders}) => orders.splice(1, 1), /no refused order of somebody who had the money/);
+});
+
+test('SidesBalanced_UnequalSidesAfterAMark_Violate', () => {
+  const {sidesBalanced} = headless;
+  const side = (Side, count, State = 'free') => Array.from({length: count}, (_, index) => ({Id: Side + State + index,
+    Side, State}));
+  const row = (...Warriors) => [{Elapsed: 20_100, Warriors: Warriors.flat()}];
+  assert.match(sidesBalanced(row(side('Left', 9), side('Right', 6))), /^9 left and 6 right/);
+  assert.equal(sidesBalanced(row(side('Left', 8), side('Right', 7))), null);
+  assert.equal(sidesBalanced(row(side('Left', 7), side('Left', 8, 'squad'), side('Right', 7))), null);
+  assert.equal(sidesBalanced(row(side('Left', 9, 'combat'), side('Right', 6))), null, 'fighters keep their side');
+  assert.match(sidesBalanced(row(side('Left', 8, 'combat'), side('Left', 1), side('Right', 6))), /^9 left/);
+});
+
+test('SquadKept_NewMemberOrWrongCount_Violates', () => {
+  const {squadKept} = headless;
+  refuses(squadKept, rows => { rows[1].Members.push('c'); }, /^c joined assault.left.1 at 2000/);
+  refuses(squadKept, rows => { rows[1].Shown = 2; }, /shows 2 of 1 living members/);
+  refuses(squadKept, rows => { rows[0].Living.shift(); }, /shows 2 of 1 living members/);
+});
+
+test('SquadDestroys_LossWithoutTheSquad_Violates', () => {
+  const {squadDestroys} = headless;
+  const away = person => { person.X = -60_000; };
+  refuses(squadDestroys, ({rows}) => rows.forEach(row => away(row.People[0])), /^a loss at 2000 with no member/);
+  refuses(squadDestroys, ({rows}) => { rows[1].People[1].X = -98_500; }, /^a loss at 2000 with b in reach/);
+  refuses(squadDestroys, ({rows}) => { rows[1].Phase = 'Returning'; }, /turned back at 2000 before the portal fell/);
+  refuses(squadDestroys, ({rows}) => rows.forEach(row => { row.Health = 20; row.Phase = 'Out'; }), /lost no health/);
+  refuses(squadDestroys, ({rows}) => { rows[2].Health = 1; rows[2].Phase = 'Out'; }, /stands with 1/);
+  refuses(squadDestroys, ({rows}) => { rows[2].Phase = 'Out'; }, /did not turn back/);
+  refuses(squadDestroys, ({rows}) => { rows[0].Elapsed = 0; rows[1].Elapsed = 9000; away(rows[1].People[0]);
+    away(rows[2].People[0]); }, /with no member in reach/, 'who was there long ago hit nothing');
+});
+
+test('ThreatsFirst_PortalFirstOrOtherHand_Violates', () => {
+  const {threatsFirst} = headless;
+  const hurt = (rows, index, health) => rows.slice(index).forEach(row => { row.Zombies[0].Health = health; });
+  refuses(threatsFirst, ({rows}) => { rows[1].Health = 2400; rows[2].Health = 2300; },
+    /at 2000, the first zombie at 2000/);
+  refuses(threatsFirst, ({rows}) => { hurt(rows, 1, 65); }, /no zombie was hit by the squad/);
+  refuses(threatsFirst, ({rows}) => { rows.forEach(row => { row.People[1].X = -60_500; }); }, /no zombie was hit/,
+    'another warrior could have hit it');
+  refuses(threatsFirst, ({rows}) => rows.forEach(row => {
+    row.Zombies[0].X = -40_000;
+    row.People[0].X = -39_500;
+  }), /no zombie was hit/, 'the tower could have hit it');
+  refuses(threatsFirst, ({rows}) => { rows[2].Health = 2500; }, /the portal lost no health/);
+  assert.equal(judged(threatsFirst, ({rows}) => { rows[1].Zombies = []; rows[2].Zombies = []; }), null,
+    'a zombie that dies is hit too');
+});
+
+test('ThroughDusk_LateSendOrRecall_Violates', () => {
+  const {throughDusk} = headless;
+  refuses(throughDusk, ({orders}) => orders.slice(0, 3).forEach(row => { row.Id = null; row.Phase = 'None'; }),
+    /squad null is None at 5000/);
+  refuses(throughDusk, ({orders}) => { orders[3].Phase = 'Returning'; }, /is Returning at 11000/);
+  refuses(throughDusk, ({orders}) => { orders[4].Id = 'assault.left.2'; }, /at 15000/);
+  refuses(throughDusk, ({orders}) => orders.splice(0, 2), /no record 5000 ms before nightfall/);
+  refuses(throughDusk, ({orders}) => orders.pop(), /no record 5000 ms after nightfall/);
+});
+
+test('RallyPlace_TowerOrFallenWall_Violates', () => {
+  const {rallyPlace} = headless;
+  refuses(rallyPlace, ({rallies}) => { rallies[0].X = -16_000; }, /left.rally is at -16000, not at -20000/);
+  refuses(rallyPlace, ({rallies}) => { rallies[0].X = -70_000; }, /not at -20000/, 'a fallen wall counts no more');
+  refuses(rallyPlace, ({rallies}) => { rallies[1].X = 16_000; }, /not at 9000/, 'a tower alone moves nothing');
+});
+
+test('NextRoles_NewWarriors_EvenOutEachSide', () => {
+  const [melee, archer] = ['melee-warrior', 'warrior-archer'];
+  const roles = [['a', 'Left', melee], ['b', 'Left', melee], ['c', 'Left', archer], ['d', 'Right', melee],
+    ['e', 'Right', archer], ['f', 'Right', archer]];
+  const view = {world: {People: roles.map(([Id, , Role]) => ({Id, Role}))}};
+  const warriors = roles.map(([SurvivorId, Side]) => ({SurvivorId, Side}));
+  assert.deepEqual(headless.helpers.nextRoles(view, warriors, 4), [archer, melee, melee, melee]);
+});
+
+test('ReachWith_HandsAndGear_GiveTheLongestReach', () => {
+  const content = headless.helpers.campaignContent(repository);
+  const reach = (...ids) => headless.helpers.reachWith(ids.map(DefinitionId => ({DefinitionId})), content);
+  assert.deepEqual([reach(), reach('IT-04'), reach('IT-03', 'IT-06'), reach('IT-07', 'IT-02'), reach('IT-07')],
+    [1000, 1400, 1600, 16_000, 1000]);
+});
+
 test('CampaignShot_Distances_AimAboveTheTarget', () => {
   const {combat} = headless.helpers.campaignContent(repository);
   const {speedUnitsPerSecond: speed, gravityUnitsPerSecondSquared: gravity} = combat.projectiles

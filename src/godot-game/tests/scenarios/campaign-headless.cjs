@@ -30,6 +30,7 @@ const caseAllowanceMs = {
   'campaign.headless.belongings': 170_000,
   'campaign.headless.retreat': 350_000,
   'campaign.headless.barriers': 90_000,
+  'campaign.headless.assault': 80_000,
 };
 
 const SubunitsPerUnit = 1000;
@@ -2807,6 +2808,469 @@ async function barriers(state) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Squads. A survivor of a sample has its place and the longest reach of the weapons in its hands.
+
+const RallyPrice = 25;
+const SquadSize = 8;
+const WallToRally = 5000;
+const RefugePost = 9000;
+const RefugeBorder = 12_000;
+const TowerRange = 41_000;
+const leftRally = 'left.rally';
+const rightRally = 'right.rally';
+const RebalanceMs = 20_000;
+// An arrow needs less than this from the bow to a target within 16 u, and its archer can have died or moved since.
+const FlightMs = 1000;
+
+const purse = () => ({carried: {}, stash: 'number'});
+const sumOf = carried => Object.values(carried).reduce((sum, value) => sum + value, 0);
+
+// Money moves only with an accepted send, only out of the hands of its payer, and only by the shown price.
+rules.rallyCharge = judge({orders: [{kind: 'text', status: 'text', price: 'number', payer: 'text', before: purse(),
+  after: purse()}]}, ({orders}) => first(orders, ({kind, status, price, payer, before, after}, index) => {
+  const what = 'order ' + (index + 1) + ' (' + kind + ', ' + status + ')';
+  const roles = Object.keys(before.carried);
+  if (!Number.isFinite(before.carried[payer])) return what + ' has no money of ' + payer;
+  if (roles.some(role => !Number.isFinite(after.carried[role]))) return what + ' lacks the money of somebody after it';
+  if (after.stash !== before.stash) return what + ' took ' + (before.stash - after.stash) + ' from the stash';
+  const paid = kind === 'send' && status === 'Accepted' ? price : 0;
+  const wrong = roles.find(role => before.carried[role] - after.carried[role] !== (role === payer ? paid : 0));
+  return wrong ? what + ' took ' + (before.carried[wrong] - after.carried[wrong]) + ' from ' + wrong + ', not '
+    + (wrong === payer ? paid : 0) : null;
+}) ?? (orders.some(order => order.status !== 'Accepted' && sumOf(order.before.carried) >= order.price)
+  ? null : 'no refused order of somebody who had the money'));
+
+// The first row at or after each mark: the sides differ by at most one, or the fuller one has nobody who is free.
+const sidesBalanced = judge([{Elapsed: 'number', Warriors: [{Id: 'text', Side: 'text', State: 'text'}]}], rows =>
+  first(rows, ({Elapsed, Warriors}) => {
+    const stationed = side => Warriors.filter(warrior => warrior.Side === side && warrior.State !== 'squad');
+    const [left, right] = [stationed('Left'), stationed('Right')];
+    const fuller = left.length > right.length ? left : right;
+    return Math.abs(left.length - right.length) <= 1 || fuller.every(warrior => warrior.State === 'combat') ? null
+      : left.length + ' left and ' + right.length + ' right after the mark before ' + Elapsed;
+  }));
+
+// Nobody joins a squad after its start, and the public count is the number of its living members.
+const squadKept = judge([{Elapsed: 'number', Id: 'text', Members: ['text'], Shown: 'number', Living: ['text']}],
+  rows => first(rows, ({Elapsed, Id, Members, Shown, Living}, index) => {
+    const last = rows.slice(0, index).findLast(row => row.Id === Id);
+    const added = last && Members.find(member => !last.Members.includes(member));
+    if (added) return added + ' joined ' + Id + ' at ' + Elapsed;
+    const alive = Members.filter(member => Living.includes(member)).length;
+    return Shown === alive ? null : Id + ' shows ' + Shown + ' of ' + alive + ' living members at ' + Elapsed;
+  }));
+
+const placed = () => [{Id: 'text', X: 'number', Reach: 'number'}];
+// Everybody who could have hit something between two rows, with a weapon in reach or an arrow that was in the air.
+const strikers = (rows, index, box) => new Set(rows.filter((row, at) => at <= index
+  && row.Elapsed >= rows[index - 1].Elapsed - FlightMs).flatMap(row => row.People)
+  .filter(person => wayTo(box, person.X) <= person.Reach + ReachSlack).map(person => person.Id));
+
+// The portal falls by the hands of the squad only, and the squad turns back after that and not before.
+const squadDestroys = judge({box: {left: 'number', right: 'number'}, members: ['text'], rows: [{Elapsed: 'number',
+  Health: 'number', Phase: 'text', People: placed()}]}, ({box, members, rows}) => {
+  let losses = 0;
+  for (let index = 1; index < rows.length; index++) {
+    const [last, row] = [rows[index - 1], rows[index]];
+    if (row.Phase !== 'Out' && row.Health > 0) return 'the squad turned back at ' + row.Elapsed
+      + ' before the portal fell';
+    if (row.Health >= last.Health) continue;
+    losses++;
+    const near = strikers(rows, index, box);
+    if (!members.some(id => near.has(id))) return 'a loss at ' + row.Elapsed + ' with no member in reach';
+    const other = [...near].find(id => !members.includes(id));
+    if (other) return 'a loss at ' + row.Elapsed + ' with ' + other + ' in reach';
+  }
+  if (!losses) return 'the portal lost no health';
+  if (rows.at(-1).Health > 0) return 'the portal stands with ' + rows.at(-1).Health;
+  return rows.at(-1).Phase === 'Out' ? 'the squad did not turn back' : null;
+});
+
+// The first zombie that only the squad can have hurt loses its health before the portal does.
+const threatsFirst = judge({members: ['text'], rows: [{Elapsed: 'number', Health: 'number', Zombies: maybeEmpty(
+  {Id: 'text', X: 'number', Health: 'number'}), People: placed()}]}, ({members, rows}) => {
+  const {portalAt, met} = firstThreat({members, rows});
+  if (!met) return 'no zombie was hit by the squad';
+  if (portalAt === null) return 'the portal lost no health';
+  return met.at < portalAt ? null : 'the portal lost health at ' + portalAt + ', the first zombie at ' + met.at;
+});
+
+function firstThreat({members, rows}) {
+  const portalAt = rows.find((row, index) => index > 0 && row.Health < rows[index - 1].Health)?.Elapsed ?? null;
+  for (let index = 1; index < rows.length; index++) {
+    for (const zombie of rows[index - 1].Zombies) {
+      const now = rows[index].Zombies.find(entry => entry.Id === zombie.Id);
+      if (now && now.Health >= zombie.Health || Math.abs(zombie.X) <= TowerRange) continue;
+      const box = {left: Math.min(zombie.X, now?.X ?? zombie.X), right: Math.max(zombie.X, now?.X ?? zombie.X)};
+      const near = [...strikers(rows, index, box)];
+      if (near.length && near.every(id => members.includes(id))) {
+        return {portalAt, met: {at: rows[index].Elapsed, Id: zombie.Id, X: zombie.X, by: near}};
+      }
+    }
+  }
+  return {portalAt, met: null};
+}
+
+// One order is on its way out from well before the nightfall to well after it.
+const AroundDuskMs = 5000;
+const throughDusk = judge({nightfall: 'number', orders: [{Elapsed: 'number', Id: nullable('text'), Phase: 'text'}]},
+  ({nightfall, orders}) => {
+    const from = orders.findLastIndex(row => row.Elapsed <= nightfall - AroundDuskMs);
+    const to = orders.findIndex(row => row.Elapsed >= nightfall + AroundDuskMs);
+    if (from < 0 || to < 0) return 'no record ' + AroundDuskMs + ' ms ' + (from < 0 ? 'before' : 'after')
+      + ' nightfall';
+    const {Id} = orders[from];
+    return first(orders.slice(from, to + 1), row => row.Id !== null && row.Id === Id && row.Phase === 'Out' ? null
+      : 'the squad ' + Id + ' is ' + row.Phase + ' at ' + row.Elapsed);
+  });
+
+// The outermost wall of a side that stands and is complete.
+const outerWall = (sites, side) => sites.filter(site => site.Kind === 'Wall' && site.Side === side
+  && site.State === 'Completed').toSorted((a, b) => Math.abs(b.X) - Math.abs(a.X))[0] ?? null;
+
+const rallyPlace = judge({rallies: [{Id: 'text', Side: 'text', X: 'number'}], sites: [{Id: 'text', Kind: 'text',
+  Side: 'text', X: 'number', State: 'text'}]}, ({rallies, sites}) => first(rallies, ({Id, Side, X}) => {
+  const outward = Side === 'Left' ? -1 : 1;
+  const wall = outerWall(sites, Side);
+  const expected = wall ? wall.X - outward * WallToRally : outward * RefugePost;
+  return X === expected ? null : Id + ' is at ' + X + ', not at ' + expected;
+}));
+
+const warriorSample = (Id, Side, State = 'free') => ({Id, Side, State});
+const personSample = (Id, X, Reach = 1400) => ({Id, X, Reach});
+const siteSample = (Id, X, more = {}) => ({Id, Kind: Id.includes('tower') ? 'Tower' : 'Wall',
+  Side: X < 0 ? 'Left' : 'Right', X, State: 'Completed', ...more});
+const orderSample = (more = {}) => ({kind: 'send', status: 'Accepted', price: 25, payer: 'solo',
+  before: {carried: {solo: 500}, stash: 900}, after: {carried: {solo: 475}, stash: 900}, ...more});
+
+Object.assign(judges, {
+  rallyCharge: {judge: rules.rallyCharge, mayBeEmpty: [], good: {orders: [orderSample(),
+    orderSample({status: 'SquadOut', after: {carried: {solo: 500}, stash: 900}}),
+    orderSample({kind: 'recall', price: 0, after: {carried: {solo: 500}, stash: 900}})]}},
+  sidesBalanced: {judge: sidesBalanced, mayBeEmpty: [], good: [{Elapsed: 20_100, Warriors: [
+    warriorSample('a', 'Left'), warriorSample('b', 'Left'), warriorSample('c', 'Right')]},
+  {Elapsed: 40_100, Warriors: [warriorSample('a', 'Left', 'combat'), warriorSample('b', 'Left', 'combat'),
+    warriorSample('c', 'Right', 'squad')]}]},
+  squadKept: {judge: squadKept, mayBeEmpty: [], good: [{Elapsed: 1000, Id: 'assault.left.1', Members: ['a', 'b'],
+    Shown: 2, Living: ['a', 'b', 'c']}, {Elapsed: 2000, Id: 'assault.left.1', Members: ['a'], Shown: 1,
+    Living: ['a', 'c']}]},
+  squadDestroys: {judge: squadDestroys, mayBeEmpty: [], good: {box: {left: -101_000, right: -99_000}, members: ['a'],
+    rows: [[1000, 20, 'Out'], [2000, 2, 'Out'], [2500, 0, 'Returning']].map(([Elapsed, Health, Phase]) => ({Elapsed,
+      Health, Phase, People: [personSample('a', -98_000), personSample('b', -20_000)]}))}},
+  threatsFirst: {judge: threatsFirst, mayBeEmpty: ['rows.Zombies'], good: {members: ['a'], rows: [[1000, 65, 2500],
+    [2000, 40, 2500], [3000, 40, 2482]].map(([Elapsed, health, Health]) => ({Elapsed, Health,
+    Zombies: [{Id: 'zombie-1', X: -60_000, Health: health}], People: [personSample('a', -59_000),
+      personSample('b', -20_000)]}))}},
+  throughDusk: {judge: throughDusk, mayBeEmpty: [], good: {nightfall: 10_000, orders: [1000, 5000, 9000, 11_000,
+    15_000].map(Elapsed => ({Elapsed, Id: 'assault.left.1', Phase: 'Out'}))}},
+  rallyPlace: {judge: rallyPlace, mayBeEmpty: [], good: {rallies: [{Id: leftRally, Side: 'Left', X: -20_000},
+    {Id: rightRally, Side: 'Right', X: 9000}], sites: [siteSample('left.wall.1', -25_000),
+    siteSample('left.wall.2', -75_000, {State: 'Destroyed'}), siteSample('left.tower.1', -21_000),
+    siteSample('right.tower.1', 21_000)]}},
+});
+
+// The longest way at which the weapons in the hands of a survivor hit.
+function reachWith(gear, content) {
+  const held = (gear ?? []).map(item => item.DefinitionId);
+  const {attacks} = content.combat;
+  if (held.includes(bow) && held.includes(arrows)) return content.portals.rally.archerFiringUnits * SubunitsPerUnit;
+  const blades = attacks.filter(attack => attack.itemRef && attack.projectile === null
+    && held.includes(attack.itemRef));
+  return Math.max(...(blades.length ? blades : attacks.filter(attack => attack.attackId === 'survivor.fists'))
+    .map(attack => attack.reachUnits)) * SubunitsPerUnit;
+}
+
+// What the complete records tell about the camp's own people, their orders and the borders, one row for each record in
+// which host time went on.
+function armySpan(state, peer, before, content) {
+  const rows = [];
+  const pull = camp.helpers.stream(state, peer, before, row => {
+    const {world, now} = reading.of(row);
+    if (now === rows.at(-1)?.Elapsed) rows.pop();
+    const roles = new Map(world.People.map(person => [person.Id, person]));
+    rows.push({Elapsed: now, Border: {Left: world.CampLeft, Right: world.CampRight},
+      People: world.Actors.filter(actor => !actor.Hostile).map(({Id, X, Equipment}) => ({Id, X,
+        Reach: reachWith(Equipment, content), Role: roles.get(Id)?.Role ?? null,
+        Activity: roles.get(Id)?.Activity ?? null, TargetId: roles.get(Id)?.TargetId ?? null})),
+      Zombies: world.Hostiles.flatMap(chunk => chunk.X.map(X => X * 10)),
+      Rallies: world.Rallies, Sites: world.Sites.filter(site => site.Kind === 'Wall' || site.Kind === 'Tower')
+        .map(({Id, Kind, Side, X, State, Health}) => ({Id, Kind, Side, X, State, Health})),
+      Portals: world.Portals.map(({Id, Health}) => ({Id, Health}))});
+    return undefined;
+  });
+  return {rows: () => { pull(); return rows; }, stop: pull.stop};
+}
+
+const rallyOf = (row, id) => row.Rallies.find(rally => rally.Id === id);
+const at = (rows, elapsed) => rows.findLast(row => row.Elapsed <= elapsed) ?? null;
+
+// The sample of each mark for `sidesBalanced`: the first audit row after it, unless the set of the warriors or of the
+// orders changed since the row before. Then nobody can say which came first, the mark or the change.
+function marksOf(rows, records) {
+  const marks = [];
+  const members = row => row.Orders.flatMap(order => order.Members);
+  const set = row => JSON.stringify([row.Warriors.map(warrior => warrior.SurvivorId).sort(), members(row)]);
+  for (let index = 1; index < rows.length; index++) {
+    const [last, row] = [rows[index - 1], rows[index]];
+    const record = at(records, row.Elapsed);
+    if (row.LastMark === last.LastMark || set(last) !== set(row) || !record) continue;
+    marks.push({Elapsed: row.Elapsed, Warriors: row.Warriors.map(({SurvivorId, Side}) => ({Id: SurvivorId, Side,
+      State: members(row).includes(SurvivorId) ? 'squad' : record.People.find(person => person.Id === SurvivorId)
+        ?.Activity === 'Defending' ? 'combat' : 'free'}))});
+  }
+  return marks;
+}
+
+// The rows of all orders for `squadKept`, where an audit row and a complete record are of the same moment.
+function keptOf(rows, records) {
+  const known = new Map(records.map(row => [row.Elapsed, row]));
+  return rows.flatMap(row => row.Orders.flatMap(({Id, Side, Members}) => {
+    const rally = known.get(row.Elapsed)?.Rallies.find(entry => entry.Side === Side && entry.Order === Id);
+    return rally ? [{Elapsed: row.Elapsed, Id, Members, Shown: rally.Out + rally.OnTheWay,
+      Living: row.People.map(person => person.Id)}] : [];
+  }));
+}
+
+// The audit rows from a moment on with the places of the people at that moment, for `threatsFirst`.
+function threatRows(rows, records, portal, from) {
+  return rows.filter(row => row.Elapsed >= from).flatMap(row => {
+    const record = at(records, row.Elapsed);
+    return record ? [{Elapsed: row.Elapsed, Health: portalOf(row, portal).Health, Zombies: row.Zombies
+      .map(({Id, X, Health}) => ({Id, X, Health})), People: record.People}] : [];
+  });
+}
+
+// The hit box of a portal, from the content files.
+function portalBox(content, id) {
+  const portal = content.map.portals.find(entry => entry.id === id);
+  const [left, , width] = portal.projectileRect;
+  return {left: (portal.x + left) * SubunitsPerUnit, right: (portal.x + left + width) * SubunitsPerUnit};
+}
+
+// The roles of the next warriors, so that each side gets as many archers as melee warriors. The rule of the camp gives
+// a new warrior to the side with fewer, and the left one comes first.
+function nextRoles(view, warriors, count) {
+  const roles = new Map(view.world.People.map(person => [person.Id, person.Role]));
+  const sides = {Left: [], Right: []};
+  for (const {SurvivorId, Side} of warriors) sides[Side].push(roles.get(SurvivorId));
+  return Array.from({length: count}, () => {
+    const side = sides.Left.length <= sides.Right.length ? sides.Left : sides.Right;
+    const archers = side.filter(role => role === archerRole).length;
+    side.push(archers * 2 < side.length ? archerRole : meleeRole);
+    return side.at(-1);
+  });
+}
+
+// Buys ordinary recruits and warrior jobs until a side has `count` warriors who can leave with a squad.
+const ReadyLimitMs = 300_000;
+async function readySide(state, peer, side, count) {
+  const content = campaignContent(state.root);
+  const id = side === 'Left' ? leftRally : rightRally;
+  const started = reading(peer).now;
+  const Shares = 2;
+  for (;;) {
+    const row = await freshAudit(state, peer);
+    const view = reading(peer);
+    const rally = rallyOf(view.world, id);
+    if (rally.Ready >= count) return {side, ready: rally.Ready, warriors: row.Warriors.length, at: view.now};
+    if (view.now - started > ReadyLimitMs) {
+      throw new Error('CAMPAIGN_READY ' + side + ' ' + rally.Ready + ' of ' + count);
+    }
+    const wanted = Math.max(row.Warriors.length, Shares * count - (side === 'Left' ? 1 : 0));
+    const target = wanted > row.Warriors.length ? wanted : rally.Stationed < count && !row.Orders.length
+      && Math.abs(rally.Stationed - (row.Warriors.length - rally.Stationed)) <= 1 ? wanted + 1 : wanted;
+    if (target > row.Warriors.length) {
+      await moreDefenders(state, peer, target, nextRoles(view, row.Warriors, target - row.Warriors.length));
+    } else {
+      await pass(state, peer, NearStepMs, 'the side gets ready');
+    }
+  }
+}
+
+// The money of the player and of the stash. Only the audit shows the stash away from the main building.
+async function purseOf(state, peer) {
+  const {StashFunds} = await freshAudit(state, peer);
+  return {carried: {[peer.role]: money(reading(peer).row)}, stash: StashFunds};
+}
+
+// One command of a rally with the money before and after it. `key` presses E at the rally, as a player does.
+const sendTerms = (Rally, Target, Price = RallyPrice) => ({Rally, Price, Target});
+async function rallyCommand(state, peer, orders, kind, request, expected, byKey = false) {
+  const before = await purseOf(state, peer);
+  const result = byKey ? await pressRally(state, peer, kind, request.Rally)
+    : await campAction(state, peer, kind, request, expected);
+  assert.equal(result.runAction.status, expected, kind + ' at ' + request.Rally);
+  const order = {kind: kind === 'camp-recall' ? 'recall' : 'send', status: expected, price: request.Price ?? 0,
+    payer: peer.role, before, after: await purseOf(state, peer), at: reading.of(result).now, byKey, request};
+  orders.push(order);
+  return order;
+}
+
+// The prompt of a rally takes no key for a second after its offer changed, so the shown line must stay for longer.
+const PromptWaitMs = 1100;
+async function pressRally(state, peer, kind, rally) {
+  const line = row => {
+    const shown = row.campaign.Rally;
+    return shown?.Id === rally && shown.Reason === null && shown.Action === (kind === 'camp-recall' ? 'Recall' : 'Send')
+      ? JSON.stringify([shown.Id, shown.Action, shown.State, shown.Order]) : null;
+  };
+  let since = null;
+  const ready = await seen(state, peer, row => {
+    const text = line(row);
+    if (text === null || text !== since?.text) since = text === null ? null : {text, at: row.nowMilliseconds};
+    return since !== null && row.nowMilliseconds - since.at >= PromptWaitMs;
+  }, 'the prompt of ' + rally);
+  await camp.helpers.tap(state, peer, key.interact);
+  return receipt(state, peer, kind, ready, 'E at ' + rally);
+}
+
+// Puts carried money back into the stash, whole stacks, until less than the given amount is left. Money lies in a
+// pocket, so the containers of the player are opened as the inventory window does it.
+async function depositMoney(state, peer, below) {
+  const {stash} = camp.helpers;
+  await toMain(state, peer);
+  await campAction(state, peer, 'select', stash, 'Ready');
+  const purses = row => Object.entries(row.survivors.Views).filter(([name]) => name === 'own'
+    || name.startsWith('own.')).flatMap(([, view]) => view.Rows).filter(item => item.DefinitionId === 'IT-01');
+  const shown = await sample(state, peer, row => row.survivors.Views.own
+    && row.survivors.Views.external?.Header.TargetId === stash.TargetId, 'the own inventory');
+  const pockets = shown.survivors.Views.own.Rows.filter(item => item.StorageWidth > 0).map(item => item.Id);
+  await inject(state, peer, {action: 'survivors-workspace', own: pockets, external: []});
+  for (;;) {
+    const carried = money(reading(peer).row);
+    if (carried < below) break;
+    const open = await sample(state, peer, row => purses(row).reduce((sum, item) => sum + item.Quantity, 0) === carried,
+      'the carried money');
+    const {Id, Stamp, Quantity} = purses(open)[0];
+    await campAction(state, peer, 'quick', {Item: {Id, Stamp}, Token: open.survivors.Views.external.Token,
+      Deposit: true}, 'Applied');
+    await sample(state, peer, row => money(row) === carried - Quantity, 'the money went into the stash');
+  }
+  await inject(state, peer, {action: 'survivors-workspace', own: [], external: []});
+  return money(reading(peer).row);
+}
+
+// Stands beside a rally, nearer to it than to every other place that answers E.
+const atRally = async (state, peer, id) => {
+  const {X} = rallyOf(reading(peer).world, id);
+  await walk(state, peer, X, id);
+  await camp.helpers.standAt(state, peer, X - 400, X + 400, id);
+  return X;
+};
+
+async function firstSquad(state) {
+  const {peer, first: opening} = await enterCampaign(state, 'solo', 'camp-siege');
+  const content = campaignContent(state.root);
+  const [portal, next] = ['left.portal.1', 'left.portal.2'];
+  const Nightfall = content.time.daylightSeconds * 1000;
+  const [HitAt, SendAt, TurnBy, End] = [585_000, 590_000, 720_000, 760_000];
+  const {world} = reading(peer);
+  const places = {rallies: world.Rallies.map(({Id, Side, X}) => ({Id, Side, X})), sites: world.Sites
+    .filter(site => site.Kind === 'Wall' || site.Kind === 'Tower').map(({Id, Kind, Side, X, State}) => ({Id, Kind,
+      Side, X, State}))};
+  requireRule('rallyPlace', rallyPlace(places));
+  const span = armySpan(state, peer, newest(peer), content);
+  const orders = [];
+  const command = (request, expected, byKey) => rallyCommand(state, peer, orders, 'camp-assault', request, expected,
+    byKey);
+
+  const seven = await readySide(state, peer, 'Left', SquadSize - 1);
+  assert.equal(rallyOf(reading(peer).world, leftRally).Ready, SquadSize - 1, 'exactly seven are ready');
+  await atRally(state, peer, leftRally);
+  await command(sendTerms(leftRally, null), 'NoTarget');
+  await walk(state, peer, -76_500, 'the first left portal');
+  await sample(state, peer, row => rallyOf(reading.of(row).world, leftRally).Next === portal, 'the portal is known');
+  await atRally(state, peer, leftRally);
+  assert.equal(rallyOf(reading(peer).world, leftRally).Ready, SquadSize - 1, 'still seven are ready');
+  await command(sendTerms(leftRally, portal), 'NotEnoughReady');
+
+  const eight = await readySide(state, peer, 'Left', SquadSize);
+  await depositMoney(state, peer, RallyPrice);
+  await atRally(state, peer, leftRally);
+  const poor = await command(sendTerms(leftRally, portal), 'InsufficientMoney');
+  assert(poor.before.carried.solo < RallyPrice && poor.before.stash > 500, 'the stash could pay');
+  await toMain(state, peer);
+  await withdraw(state, peer, 1);
+  await atRally(state, peer, rightRally);
+  await command(sendTerms(leftRally, portal), 'OutOfReach');
+  await atRally(state, peer, leftRally);
+  await command(sendTerms(leftRally, portal, RallyPrice - 1), 'StaleQuote');
+  requireTime(reading(peer).now, 0, 580_000, 'the squad is ready');
+
+  await passTo(state, peer, HitAt - 200, [HitAt]);
+  const {at: hitAt} = await portalHit(state, peer, portal, 1);
+  requireTime(hitAt, HitAt - 500, HitAt + 500, 'the only hit of the fixture');
+  await watchTo(state, peer, SendAt - 1500);
+  const before = reading(peer);
+  const stationed = rallyOf(before.world, leftRally);
+  const sent = await command(sendTerms(leftRally, portal), 'Accepted', true);
+  requireTime(sent.at, SendAt - 1000, SendAt + 1000, 'the send');
+  await command(sendTerms(leftRally, portal), 'SquadOut');
+  requireRule('rallyCharge', rules.rallyCharge({orders}));
+
+  const {Orders: [order]} = await freshAudit(state, peer);
+  assert.deepEqual([order.Side, order.PortalId, order.Phase, order.Members.length],
+    ['Left', portal, 'Outbound', SquadSize], 'the order');
+  const roleOf = id => before.world.People.find(person => person.Id === id).Role;
+  const planned = order.Members.map(roleOf);
+  const {preferredMelee, preferredArchers} = content.portals.rally;
+  assert.deepEqual([meleeRole, archerRole].map(role => planned.filter(name => name === role).length),
+    [preferredMelee, preferredArchers], 'four of each role');
+  const assaulting = reading(peer).world.People.filter(person => person.Activity === 'Assaulting').map(({Id}) => Id);
+  assert.deepEqual(assaulting.filter(id => !order.Members.includes(id)), [], 'nobody else goes');
+
+  const rally = () => rallyOf(reading(peer).world, leftRally);
+  await watchTo(state, peer, Nightfall + AroundDuskMs + 500, {near: 500});
+  for (;;) {
+    const now = reading(peer).now;
+    if (rally().State !== 'Out' && now >= Nightfall + AroundDuskMs) break;
+    requireTime(now, 0, TurnBy, 'the squad still fights');
+    await watchTo(state, peer, now + 300, {near: 300});
+  }
+  const turnedAt = reading(peer).now;
+  while (rally().State === 'Returning') {
+    requireTime(reading(peer).now, 0, End, 'the way home');
+    await watchTo(state, peer, reading(peer).now + 500, {near: 500});
+  }
+  const records = span.rows();
+  span.stop();
+  const rows = auditRows(peer);
+  const after = records.filter(row => row.Elapsed >= sent.at);
+  const dusk = {nightfall: Nightfall, orders: after.map(row => {
+    const {Order, State} = rallyOf(row, leftRally);
+    return {Elapsed: row.Elapsed, Id: Order, Phase: State};
+  })};
+  requireRule('throughDusk', throughDusk(dusk));
+  const last = after.findIndex(row => rallyOf(row, leftRally).State !== 'Out');
+  const assault = {box: portalBox(content, portal), members: order.Members, rows: after.slice(0, last + 1).map(row => ({
+    Elapsed: row.Elapsed, Health: row.Portals.find(entry => entry.Id === portal).Health,
+    Phase: rallyOf(row, leftRally).State, People: row.People}))};
+  requireRule('squadDestroys', squadDestroys(assault));
+  const threats = {members: order.Members, rows: threatRows(rows, records, portal, sent.at)};
+  requireRule('threatsFirst', threatsFirst(threats));
+  const marks = marksOf(rows, records);
+  requireRule('sidesBalanced', sidesBalanced(marks));
+  const kept = keptOf(rows, records);
+  requireRule('squadKept', squadKept(kept));
+  const final = await freshAudit(state, peer);
+  assert.equal(portalOf(final, next).Health, portalOf(final, next).Maximum, 'nobody attacks the next portal');
+  const {portalAt, met} = firstThreat(threats);
+  const arrowsOfMembers = rows.flatMap(row => row.PortalHits).filter(hit => hit.TargetId === portal
+    && order.Members.includes(hit.SourceId)).length;
+  return {peer, opening: opening.frame, places, seven, eight, hitAt, sent: sent.at, stationed, orders, order,
+    planned, dusk: [at(after, Nightfall - AroundDuskMs), at(after, Nightfall), at(after, Nightfall + AroundDuskMs)]
+      .map(row => ({Elapsed: row.Elapsed, ...rallyOf(row, leftRally)})), met, portalAt,
+    destroyedAt: portalOf(final, portal).DestroyedAt, turnedAt, arrowsOfMembers, marks: marks.length,
+    records: kept.length, lost: order.Members.filter(id => !final.People.some(person => person.Id === id)),
+    end: requireTime(reading(peer).now, 0, End, 'the end of the first run')};
+}
+
+async function assault(state) {
+  const {peer, ...first} = await firstSquad(state);
+  return campaignEvidence(state, 'campaign.headless.assault', peer, {first});
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Group lifecycle.
 
 const cases = tracked({
@@ -2818,6 +3282,7 @@ const cases = tracked({
   'campaign.headless.belongings': belongings,
   'campaign.headless.retreat': retreat,
   'campaign.headless.barriers': barriers,
+  'campaign.headless.assault': assault,
 });
 
 function budgetMs(ids) {
@@ -2839,8 +3304,10 @@ module.exports = {
     portalOf, waveOf, wavesOf, spawnsOf, endsOf, wentHome, standing, finishOff, fallenSpan, chronicle, remains,
     livesOf, combatSpan, mostAttackers, flownSpits, speedsAt, healedBy, acidSample, siegeFacts, boxOf, clearWay,
     postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, nightOf, silence, requireRule, lacks,
-    campaignEvidence},
+    campaignEvidence, reachWith, armySpan, marksOf, keptOf, threatRows, portalBox, nextRoles, readySide, purseOf,
+    rallyCommand, pressRally, depositMoney, atRally},
   rules, judges, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
   stashKept, contactLimits, warriorsHold, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, atDawn,
   retreatSet, retreatTarget, wayOut, exitClean, noJump, holdTime, duskChange, behindBarrier, aimHeight,
+  sidesBalanced, squadKept, squadDestroys, threatsFirst, firstThreat, throughDusk, rallyPlace,
 };

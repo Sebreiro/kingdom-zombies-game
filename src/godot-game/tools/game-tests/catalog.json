@@ -2038,6 +2038,51 @@
       "phaseEnd": true
     },
     {
+      "id": "campaign.headless.assault",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 9,
+      "owner": 8,
+      "tier": 2,
+      "title": "Build a squad with ordinary purchases and take a portal with it",
+      "requirements": [
+        "ARMY-01",
+        "ARMY-02"
+      ],
+      "sourceIds": [
+        "A-37",
+        "A-16"
+      ],
+      "importance": "High",
+      "rationale": "The squad is the only help that a player can buy against a portal. A wrong charge, an empty rally or a squad that turns back at nightfall would make the campaign unwinnable for a normal camp.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-siege with ordinary Start.",
+      "actions": [
+        "Buy warriors until seven are ready on the left side, ask for a squad before the portal is known and with seven warriors, then buy the eighth.",
+        "Ask with too little carried money, from the other rally and with an old price.",
+        "Hit the first left portal once with 1 damage and send the squad with the key E 10 s before nightfall.",
+        "Ask again at once, wait until the squad has destroyed the portal and is back."
+      ],
+      "expected": "Six wrong requests are refused and cost nothing. One accepted request takes exactly 25 of the carried money and nothing from the stash. Eight warriors leave, four of each role, stay on their way through the nightfall, hit zombies before the portal, destroy it with their own hands, turn back after that and attack no other portal. The sides stay balanced at each mark, and nobody replaces a dead member.",
+      "reset": "Leave the run through resetRun in the same solo process.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
       "id": "camp.solo.window",
       "adapter": "scenario",
       "group": "camp.solo",
