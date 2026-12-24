@@ -1279,6 +1279,68 @@ test('RallyPlace_TowerOrFallenWall_Violates', () => {
   refuses(rallyPlace, ({rallies}) => { rallies[1].X = 16_000; }, /not at 9000/, 'a tower alone moves nothing');
 });
 
+test('SquadMakeup_WrongMixOrIdleMember_Violates', () => {
+  const {squadMakeup} = headless;
+  refuses(squadMakeup, ({members}) => members.pop(), /^7 different members/);
+  refuses(squadMakeup, ({members}) => { members[7] = members[0]; }, /^7 different members/);
+  refuses(squadMakeup, ({people}) => { people[1].Reach = 16_000; }, /survivor-02 is wounded and has a weapon/);
+  refuses(squadMakeup, ({people}) => { people[1].Health = 100; }, /^0 wounded members/);
+  refuses(squadMakeup, ({people}) => { people[2].Health = 50; }, /^2 wounded members/);
+  refuses(squadMakeup, ({people}) => { people[2].Reach = 1000; }, /survivor-03 is healthy and has no weapon/);
+  refuses(squadMakeup, ({people}) => { people[4].Side = 'Left'; }, /survivor-05 belongs to the side Left/);
+  refuses(squadMakeup, ({people}) => { people[1].After = 9000; }, /survivor-02 did not leave/);
+  refuses(squadMakeup, ({people}) => people.pop(), /survivor-08 is unknown/);
+});
+
+test('BorderFallback_LateTowerOrOtherSide_Violates', () => {
+  const {borderFallback} = headless;
+  refuses(borderFallback, ({rows}) => { rows[1].Border = -25_000; }, /the border is at -25000 at 2000/,
+    'a record late');
+  refuses(borderFallback, ({rows}) => { rows[1].Rally = -20_000; }, /the rally is at -20000 at 2000/);
+  refuses(borderFallback, ({rows}) => { rows[2].Posts = [-22_000]; }, /a guard goes to -22000 at 4000/);
+  refuses(borderFallback, ({rows}) => { rows[3].Posts = []; }, /nobody guards the last post/);
+  refuses(borderFallback, ({rows}) => { rows[2].Warriors.push({Id: 'b', X: -9000}); }, /other warriors at 4000/);
+  refuses(borderFallback, ({rows}) => { rows[1].Warriors[0].X = 10_000; }, /a jumped to 10000 at 2000/);
+  refuses(borderFallback, ({rows}) => rows.pop(), /the walls were left.wall.1, refuge, not/);
+  const tower = (Elapsed, State, more = {}) => ({Elapsed, Border: 12_000, Rally: 9000, Posts: [9000],
+    Sites: [{Id: 'right.tower.1', Kind: 'Tower', Side: 'Right', X: 21_000, State}], Warriors: [{Id: 'a', X: 8000}],
+    ...more});
+  const alone = last => borderFallback({side: 'Right', states: ['refuge', 'refuge with a tower'],
+    rows: [tower(1000, 'Frame'), tower(2000, 'Completed'), tower(4000, 'Completed', last)]});
+  assert.equal(alone({}), null, 'a tower alone moves nothing');
+  assert.match(alone({Border: 21_000}), /the border is at 21000/);
+  assert.match(alone({Posts: [18_000]}), /a guard goes to 18000/);
+});
+
+test('EngageRange_WrongDistanceOrWalkingArcher_Violates', () => {
+  const {engageRange} = headless;
+  const melee = ({guards}) => guards[0].trail;
+  const archer = ({guards}) => guards[1].trail;
+  refuses(engageRange, sample => { melee(sample)[2].Nearest = 15_900; }, /^a answered at 15900, not at 15000/);
+  refuses(engageRange, sample => { melee(sample)[1].Nearest = 14_000; }, /^a did not answer at 14000/);
+  refuses(engageRange, sample => { archer(sample)[1].Nearest = 16_500; }, /^b answered at 16500, not at 16000/);
+  refuses(engageRange, sample => { archer(sample)[0].Nearest = 15_000; }, /^b did not answer at 15000/);
+  refuses(engageRange, sample => { archer(sample)[2].X = 9800; }, /the archer b walked from 9000 to 9800/);
+  refuses(engageRange, sample => { melee(sample)[1].Activity = 'Hauling'; }, /^a was Hauling before the fight/);
+  refuses(engageRange, sample => { melee(sample).pop(); }, /^answered: 0 melee warriors, 1 archers/);
+  assert.equal(judged(engageRange, sample => archer(sample).push({Elapsed: 1750, X: 9000, Activity: 'Hauling',
+    Nearest: null}, {Elapsed: 2000, X: 12_000, Activity: 'Hauling', Nearest: null})), null,
+  'after the fight an archer may walk');
+});
+
+test('ReturnOnce_SecondReturnOrBusySide_Violates', () => {
+  const {returnOnce} = headless;
+  const row = (index, more) => ({rows}) => Object.assign(rows[index], more);
+  refuses(returnOnce, ({rows}) => rows.splice(3, 0, {Elapsed: 2500, Order: 'one', State: 'Out', Away: 8}),
+    /^one left again at 2500/);
+  refuses(returnOnce, ({rows}) => rows.push({Elapsed: 9000, Order: 'one', State: 'Out', Away: 0},
+    {Elapsed: 9500, Order: 'one', State: 'Returning', Away: 0}), /^one turned back again at 9500/);
+  refuses(returnOnce, row(3, {Order: 'two', State: 'Out'}), /^two left while one was on its way home/);
+  refuses(returnOnce, row(3, {Away: 1}), /^one ended with 1 members away/);
+  refuses(returnOnce, row(5, {Order: 'two', State: 'Returning'}), /turned back: one,two,three, not one,three|two/);
+  refuses(returnOnce, ({returned}) => returned.pop(), /turned back: one,three, not one$/);
+});
+
 test('NextRoles_NewWarriors_EvenOutEachSide', () => {
   const [melee, archer] = ['melee-warrior', 'warrior-archer'];
   const roles = [['a', 'Left', melee], ['b', 'Left', melee], ['c', 'Left', archer], ['d', 'Right', melee],

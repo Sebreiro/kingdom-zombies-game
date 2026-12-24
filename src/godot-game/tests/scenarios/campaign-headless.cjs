@@ -30,7 +30,8 @@ const caseAllowanceMs = {
   'campaign.headless.belongings': 170_000,
   'campaign.headless.retreat': 350_000,
   'campaign.headless.barriers': 90_000,
-  'campaign.headless.assault': 80_000,
+  'campaign.headless.assault': 130_000,
+  'campaign.headless.returns': 60_000,
 };
 
 const SubunitsPerUnit = 1000;
@@ -3265,9 +3266,455 @@ async function firstSquad(state) {
     end: requireTime(reading(peer).now, 0, End, 'the end of the first run')};
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Fallback, mixed squads and returns.
+
+const FistsReach = 1000;
+// A squad of the only eight who could go: seven healthy ones with their weapons and one wounded one without a weapon.
+const squadMakeup = judge({side: 'text', members: ['text'], full: 'number', people: [{Id: 'text', Side: 'text',
+  Health: 'number', Reach: 'number', Before: 'number', After: 'number'}]}, ({side, members, full, people}) => {
+  if (new Set(members).size !== SquadSize) return new Set(members).size + ' different members';
+  const squad = members.map(id => people.find(person => person.Id === id));
+  const unknown = squad.findIndex(person => !person);
+  if (unknown >= 0) return members[unknown] + ' is unknown';
+  const stranger = squad.find(person => person.Side !== side);
+  if (stranger) return stranger.Id + ' belongs to the side ' + stranger.Side;
+  const hurt = squad.filter(person => person.Health < full);
+  if (hurt.length !== 1) return hurt.length + ' wounded members';
+  if (hurt[0].Reach > FistsReach) return hurt[0].Id + ' is wounded and has a weapon';
+  const bare = squad.find(person => person !== hurt[0] && person.Reach <= FistsReach);
+  if (bare) return bare.Id + ' is healthy and has no weapon';
+  const outward = side === 'Left' ? -1 : 1;
+  const idle = squad.find(person => outward * (person.After - person.Before) <= 0);
+  return idle ? idle.Id + ' did not leave' : null;
+});
+
+// The border, the post and the rally of a side follow its outermost standing wall. The public border and rally change
+// in the record of the change. The post is known by the places that the guards take, so it follows with their next
+// decision. `states` names the expected walls one after the other, 'refuge' for none.
+const PostToBorder = 3000;
+const PostWithinMs = 1000;
+const borderFallback = judge({side: 'text', states: ['text'], rows: [{Elapsed: 'number', Border: 'number',
+  Rally: 'number', Posts: maybeEmpty('number'), Sites: [{Id: 'text', Kind: 'text', Side: 'text', X: 'number',
+    State: 'text'}], Warriors: [{Id: 'text', X: 'number'}]}]}, ({side, states, rows}) => {
+  const outward = side === 'Left' ? -1 : 1;
+  const wallOf = row => outerWall(row.Sites, side);
+  const nameOf = row => (wallOf(row)?.Id ?? 'refuge') + (row.Sites.some(site => site.Kind === 'Tower'
+    && site.Side === side && site.State === 'Completed') ? ' with a tower' : '');
+  const passed = rows.map(nameOf).filter((name, index, all) => name !== all[index - 1]);
+  if (passed.join() !== states.join()) return 'the walls were ' + passed.join(', ') + ', not ' + states.join(', ');
+  const ids = row => row.Warriors.map(warrior => warrior.Id).sort().join();
+  let since = rows[0].Elapsed;
+  let guarded = null;
+  return first(rows, (row, index) => {
+    const wall = wallOf(row);
+    const border = wall ? Math.abs(wall.X) : RefugeBorder;
+    const rally = wall ? border - WallToRally : RefugePost;
+    const last = rows[index - 1];
+    if (Math.abs(row.Border) !== border) return 'the border is at ' + row.Border + ' at ' + row.Elapsed;
+    if (row.Rally !== outward * rally) return 'the rally is at ' + row.Rally + ' at ' + row.Elapsed;
+    if (last && wallOf(last)?.Id !== wall?.Id) since = row.Elapsed;
+    const post = outward * (border - PostToBorder);
+    const wrong = row.Posts.find(place => place !== post);
+    if (wrong !== undefined && row.Elapsed > since + PostWithinMs) return 'a guard goes to ' + wrong + ' at '
+      + row.Elapsed + ', the post is at ' + post;
+    guarded = row.Posts.includes(post) ? row.Elapsed : guarded;
+    if (!last) return null;
+    if (ids(last) !== ids(row)) return 'the side has other warriors at ' + row.Elapsed;
+    const jumped = row.Warriors.find(warrior => Math.abs(warrior.X - last.Warriors.find(entry => entry.Id
+      === warrior.Id).X) > WalkSpeed * (row.Elapsed - last.Elapsed) + PlaceSlack);
+    return jumped ? jumped.Id + ' jumped to ' + jumped.X + ' at ' + row.Elapsed : null;
+  }) ?? (guarded === null || guarded < since ? 'nobody guards the last post' : null);
+});
+
+// A guard answers a zombie in the step in which it comes within his reach. In one step of 250 ms with its real time the
+// fastest zombie walks less than 0.9 u, so 15 and 16 u can be told apart.
+const StepWay = 900;
+const engageRange = judge({melee: 'number', archer: 'number', guards: [{Id: 'text', Archer: 'flag', trail: [{
+  Elapsed: 'number', X: 'number', Activity: 'text', Nearest: nullable('number')}]}]}, ({melee, archer, guards}) => {
+  const answered = {true: 0, false: 0};
+  return first(guards, ({Id, Archer, trail}) => {
+    const range = Archer ? archer : melee;
+    const index = trail.findIndex((point, place) => place > 0 && point.Activity === 'Defending');
+    const seen = index < 0 ? trail : trail.slice(0, index);
+    const late = seen.find(point => point.Nearest !== null && point.Nearest <= range - StepWay);
+    if (late) return Id + ' did not answer at ' + late.Nearest + ' at ' + late.Elapsed;
+    if (index < 0) return null;
+    const [last, point] = [trail[index - 1], trail[index]];
+    if (last.Activity !== 'Guarding') return Id + ' was ' + last.Activity + ' before the fight';
+    if (point.Nearest === null || point.Nearest > range + PlaceSlack) return Id + ' answered at ' + point.Nearest
+      + ', not at ' + range;
+    answered[Archer]++;
+    if (!Archer) return null;
+    const over = trail.findIndex((entry, place) => place > index && entry.Activity !== 'Defending');
+    const closer = trail.slice(index, over < 0 ? trail.length : over)
+      .findLast(entry => Math.abs(entry.X - point.X) > PlaceSlack);
+    return closer ? 'the archer ' + Id + ' walked from ' + point.X + ' to ' + closer.X : null;
+  }) ?? (answered.true && answered.false ? null : 'answered: ' + answered.false + ' melee warriors, ' + answered.true
+    + ' archers');
+});
+
+// Each order turns back once, and its side takes no new squad until every living member can be allocated again. `Away`
+// counts the members who cannot. `returned` names the orders that turned back outside the border.
+const returnOnce = judge({returned: ['text'], rows: [{Elapsed: 'number', Order: nullable('text'), State: 'text',
+  Away: 'number'}]}, ({returned, rows}) => {
+  const turned = [];
+  return first(rows, (row, index) => {
+    const last = rows[index - 1];
+    if (!last || last.Order === row.Order && last.State === row.State) return null;
+    const what = ' at ' + row.Elapsed;
+    if (row.State === 'Returning') {
+      if (last.Order !== row.Order) return 'the unknown order ' + row.Order + ' returns' + what;
+      if (turned.includes(row.Order)) return row.Order + ' turned back again' + what;
+      turned.push(row.Order);
+      return null;
+    }
+    if (last.State !== 'Returning') return null;
+    if (row.Order !== null) return row.Order === last.Order ? row.Order + ' left again' + what
+      : row.Order + ' left while ' + last.Order + ' was on its way home' + what;
+    return row.Away > 0 ? last.Order + ' ended with ' + row.Away + ' members away' + what : null;
+  }) ?? (turned.join() === returned.join() ? null : 'turned back: ' + turned.join() + ', not ' + returned.join());
+});
+
+const memberOf = (Id, more = {}) => ({Id, Side: 'Right', Health: 100, Reach: 1400, Before: 9000, After: 15_000,
+  ...more});
+const crew = [1, 2, 3, 4, 5, 6, 7, 8].map(index => 'survivor-0' + index);
+const fallbackSample = (Elapsed, State, border, more = {}) => ({Elapsed, Border: -border, Rally: State === 'Completed'
+  ? 5000 - border : 3000 - border, Posts: [3000 - border], Sites: [siteSample('left.wall.1', -25_000, {State})],
+Warriors: [{Id: 'a', X: -10_000}], ...more});
+
+Object.assign(judges, {
+  squadMakeup: {judge: squadMakeup, mayBeEmpty: [], good: {side: 'Right', members: crew, full: 100, people:
+    crew.map(id => memberOf(id, id === 'survivor-02' ? {Health: 80, Reach: 1000} : {}))}},
+  borderFallback: {judge: borderFallback, mayBeEmpty: ['rows.Posts'], good: {side: 'Left', states: ['left.wall.1',
+    'refuge', 'left.wall.1'], rows: [fallbackSample(1000, 'Completed', 25_000), fallbackSample(2000, 'Destroyed',
+    12_000, {Posts: [-22_000]}), fallbackSample(4000, 'Frame', 12_000), fallbackSample(5000, 'Completed', 25_000)]}},
+  engageRange: {judge: engageRange, mayBeEmpty: [], good: {melee: 15_000, archer: 16_000, guards: [
+    {Id: 'a', Archer: false, trail: [[1000, 'Guarding', 15_600], [1250, 'Guarding', 15_050], [1500, 'Defending',
+      14_500]]}, {Id: 'b', Archer: true, trail: [[1000, 'Guarding', 16_300], [1250, 'Defending', 15_800],
+      [1500, 'Defending', 15_100]]}].map(guard => ({...guard, trail: guard.trail.map(([Elapsed, Activity,
+    Nearest]) => ({Elapsed, X: 9000, Activity, Nearest}))}))}},
+  returnOnce: {judge: returnOnce, mayBeEmpty: [], good: {returned: ['one', 'three'], rows: [[null, 'None', 0],
+    ['one', 'Out', 8], ['one', 'Returning', 8], [null, 'None', 0], ['two', 'Out', 0], [null, 'None', 0],
+    ['three', 'Out', 3], ['three', 'Returning', 3], [null, 'None', 0]].map(([Order, State, Away], index) => ({
+    Elapsed: index * 1000, Order, State, Away}))}},
+});
+
+// The rows of a side for `borderFallback`: its public border and rally, its warriors, and the posts that its guards
+// have taken. A guard names the wall of his post, and no wall for the refuge.
+function fallbackRows(rows, records, side, from, to) {
+  const outward = side === 'Left' ? -1 : 1;
+  const rally = side === 'Left' ? leftRally : rightRally;
+  return records.filter(row => row.Elapsed >= from && row.Elapsed <= to).map(row => {
+    const known = at(rows, row.Elapsed).Warriors.filter(warrior => warrior.Side === side).map(entry =>
+      entry.SurvivorId);
+    const own = row.People.filter(person => known.includes(person.Id));
+    const posts = own.filter(person => person.Activity === 'Guarding').map(person => person.TargetId === null
+      ? RefugeBorder : Math.abs(row.Sites.find(site => site.Id === person.TargetId).X));
+    return {Elapsed: row.Elapsed, Border: row.Border[side], Rally: rallyOf(row, rally).X, Posts: [...new Set(posts)]
+      .map(border => outward * (border - PostToBorder)), Sites: row.Sites, Warriors: own.map(({Id, X}) => ({Id, X}))};
+  });
+}
+
+// The way of each guard of a side with the distance of the nearest living zombie, for `engageRange`.
+function guardTrails(rows, records, side, from) {
+  const known = at(rows, from).Warriors.filter(warrior => warrior.Side === side).map(entry => entry.SurvivorId);
+  return known.map(Id => ({Id, Archer: at(records, from).People.find(person => person.Id === Id)?.Reach > 2000,
+    trail: records.filter(row => row.Elapsed >= from).flatMap(row => {
+      const own = row.People.find(person => person.Id === Id);
+      if (!own) return [];
+      const ways = row.Zombies.map(X => Math.abs(X - own.X));
+      return [{Elapsed: row.Elapsed, X: own.X, Activity: own.Activity, Nearest: ways.length ? Math.min(...ways)
+        : null}];
+    })}));
+}
+
+// The rows of a side for `returnOnce`. A member is away while he is outside the border or in a fight.
+function returnRows(rows, records, side) {
+  const outward = side === 'Left' ? -1 : 1;
+  const rally = side === 'Left' ? leftRally : rightRally;
+  const members = new Map(rows.flatMap(row => row.Orders.map(order => [order.Id, order.Members])));
+  let last = null;
+  return records.map(row => {
+    const {Order, State} = rallyOf(row, rally);
+    last = Order ?? last;
+    const away = row.People.filter(person => members.get(last)?.includes(person.Id)
+      && (outward * person.X > Math.abs(row.Border[side]) || person.Activity === 'Defending'));
+    return {Elapsed: row.Elapsed, Order, State, Away: away.length};
+  });
+}
+
+// One arrow of the stand-in at a site or at a person, without a step of host time.
+async function strikeSite(state, peer, target) {
+  const kind = 'fixture-structure-attack';
+  const before = newest(peer);
+  await inject(state, peer, {action: kind, Attacker: 'fixture.camp.ranged', Target: target});
+  const result = await receipt(state, peer, kind, before, 'arrow at ' + target);
+  assert.equal(result.runAction.status, 'Accepted', 'arrow at ' + target);
+  return result;
+}
+
+const siteOf = (world, id) => world.Sites.find(site => site.Id === id);
+const ownPeople = world => world.Actors.filter(actor => !actor.Hostile);
+const settle = async (state, peer, label, done, limitMs, near = NearStepMs) => {
+  const started = reading(peer).now;
+  for (;;) {
+    await freshAudit(state, peer);
+    const view = reading(peer);
+    if (done(view)) return view;
+    if (view.now - started > limitMs) throw new Error('CAMPAIGN_TIME ' + label + ' at ' + view.now);
+    await pass(state, peer, near, label);
+  }
+};
+
+// One arrow hurts one of the seven who wait at the fire. The others and nine recruits get their jobs and their
+// weapons, and the wounded one gets the job of an archer when no arrows are left.
+// The stash has 240 arrows and an archer takes 60. It has 20 melee weapons and a warrior takes two. So it arms four
+// archers and ten others. Each side gets seven of them, the 15th warrior goes left, and the wounded one goes right.
+const ArmedArchers = 4;
+const ArmedWarriors = 14;
+const HealedMs = 10_500;
+async function woundedSquad(state, peer, content, orders) {
+  const free = () => ownPeople(reading(peer).world).filter(({Id}) => Id !== reading(peer).brief.Survivor.Id);
+  const [lowest] = free().map(({Id}) => Id).sort();
+  await camp.helpers.shoot(state, peer, lowest);
+  const shotAt = reading(peer).now;
+  await pass(state, peer, NearStepMs, 'the arrow flies');
+  const healthOf = async () => (await freshAudit(state, peer)).People.filter(person => person.Health < 100);
+  let hurt = await healthOf();
+  while (!hurt.length) {
+    requireTime(reading(peer).now, shotAt, shotAt + 3000, 'the wound');
+    await pass(state, peer, 200, 'the arrow flies');
+    hurt = await healthOf();
+  }
+  // He has rested for a long time, so he heals from the first moment on and is healthy again after 11 s.
+  const [{Id: wounded, Health}] = hurt;
+  const H = reading(peer).world.Impacts.findLast(impact => impact.TargetId === wounded).At;
+  const wound = 100 - camp.helpers.bowDamage(content);
+  assert(hurt.length === 1 && Health >= wound && Health < wound + 5, 'one wound: ' + JSON.stringify(hurt));
+  const job = (id, role) => campAction(state, peer, 'camp-role', {Survivor: id, Role: role,
+    Price: rolePrice(content, role)}, 'Accepted');
+  const healthy = free().map(({Id}) => Id).filter(id => id !== wounded).sort();
+  for (const [index, id] of healthy.entries()) await job(id, index < ArmedArchers ? archerRole : meleeRole);
+  for (let index = 0; index < 9; index++) await job(await recruitOne(state, peer, content), meleeRole);
+  const fighters = () => reading(peer).world.People.filter(person => [meleeRole, archerRole].includes(person.Role));
+  await settle(state, peer, 'fourteen armed warriors', view => fighters().length === ArmedWarriors + 1
+    && fighters().filter(person => armed(view, person.Id, content)).length === ArmedWarriors, 8000, 300);
+  await job(wounded, archerRole);
+  await atRally(state, peer, rightRally);
+  const before = await freshAudit(state, peer);
+  const world = reading(peer).world;
+  const offer = rallyOf(world, rightRally);
+  assert.deepEqual([offer.Ready, offer.Unarmed], [SquadSize, 1], 'the offer names the one without a weapon');
+  const sent = await rallyCommand(state, peer, orders, 'camp-assault', sendTerms(rightRally, 'right.portal.1'),
+    'Accepted');
+  requireTime(sent.at, H, H + HealedMs, 'the send with the wound of ' + H);
+  const {Orders: [order]} = await freshAudit(state, peer);
+  const later = await settle(state, peer, 'the squad leaves', view => view.now >= sent.at + 3000, 4000, 500);
+  const makeup = {side: 'Right', members: order.Members, full: 100, people: before.People.flatMap(person => {
+    const [from, to] = [world, later.world].map(entry => entry.Actors.find(actor => actor.Id === person.Id));
+    const Side = before.Warriors.find(warrior => warrior.SurvivorId === person.Id)?.Side;
+    return Side && to ? [{Id: person.Id, Side, Health: person.Health, Reach: reachWith(from.Equipment, content),
+      Before: from.X, After: to.X, Items: person.Items.map(item => item.Definition)}] : [];
+  })};
+  requireRule('squadMakeup', squadMakeup(makeup));
+  const outside = ownPeople(later.world).some(({Id, X}) => order.Members.includes(Id) && X > later.world.CampRight);
+  await rallyCommand(state, peer, orders, 'camp-recall', {Rally: rightRally, Order: order.Id}, 'Accepted');
+  const turned = rallyOf(reading(peer).world, rightRally).State;
+  if (outside) assert.equal(turned, 'Returning', 'members outside the border walk home');
+  const home = await settle(state, peer, 'the squad is home', view => rallyOf(view.world, rightRally).State === 'None',
+    20_000);
+  return {wounded, H, sentAfter: sent.at - H, offer, makeup, outside, turned, homeAt: home.now};
+}
+
+// The second run: fallback and rebuild of the outer wall, the ranges of the guards and a squad with a wounded fighter.
+async function fallbackRun(state) {
+  const {peer} = await enterCampaign(state, 'solo', 'camp');
+  const content = campaignContent(state.root);
+  const [portal, wall, tower] = ['right.portal.1', 'left.wall.1', 'right.tower.1'];
+  const orders = [];
+  await toMain(state, peer);
+  await withdraw(state, peer, 2);
+  await walk(state, peer, 76_500, 'the first right portal');
+  await walk(state, peer, 3000, 'the fire');
+  const free = () => reading(peer).world.People.filter(person => !person.ControllerSlot);
+  await settle(state, peer, 'all seven wait at the fire', () => free().every(person => person.AtMainBuilding), 120_000);
+  const span = armySpan(state, peer, newest(peer), content);
+  const squad = await woundedSquad(state, peer, content, orders);
+  await toMain(state, peer);
+  await rallyCommand(state, peer, orders, 'camp-assault', sendTerms(rightRally, portal), 'OutOfReach');
+  requireRule('rallyCharge', rules.rallyCharge({orders}));
+
+  // Six zombies walk to the post of the right side, which has no wall.
+  const {at: hitAt} = await portalHit(state, peer, portal, 1);
+  const Near = 35_000;
+  await waitAudit(state, peer, row => row.Zombies.some(zombie => zombie.X < Near), 'the first zombie is near');
+  const watchedFrom = reading(peer).now;
+  await waitAudit(state, peer, row => row.Zombies.length === 0 && row.Waves.length === 0, 'the six zombies are dead',
+    {near: 250});
+  const ranges = {melee: content.portals.rally.threatEngagementUnits * SubunitsPerUnit,
+    archer: content.portals.rally.archerFiringUnits * SubunitsPerUnit, guards: guardTrails(auditRows(peer),
+      span.rows(), 'Right', watchedFrom)};
+  requireRule('engageRange', engageRange(ranges));
+  const answers = ranges.guards.flatMap(({Id, Archer, trail}) => {
+    const point = trail.find(entry => entry.Activity === 'Defending');
+    return point ? [{Id, Archer, at: point.Elapsed, distance: point.Nearest}] : [];
+  });
+
+  await toMain(state, peer);
+  for (let index = 0; index < 3; index++) await recruitOne(state, peer, content);
+  const towerFrom = reading(peer).now;
+  const raised = await orderSite(state, peer, content, tower, 'camp-build');
+  await waitWorks(state, peer, [raised], raised.at + 60_000);
+  await pass(state, peer, 1000, 'after the tower');
+  const towerRows = fallbackRows(auditRows(peer), span.rows(), 'Right', towerFrom, reading(peer).now);
+  requireRule('borderFallback', borderFallback({side: 'Right', states: ['refuge', 'refuge with a tower'],
+    rows: towerRows}));
+
+  const built = await orderSite(state, peer, content, wall, 'camp-build');
+  await waitWorks(state, peer, [built], built.at + 60_000);
+  const settled = () => settle(state, peer, 'the left warriors guard the wall', ({world}) => {
+    const own = audit(peer).Warriors.filter(warrior => warrior.Side === 'Left').map(entry => entry.SurvivorId);
+    return own.every(id => Math.abs(world.Actors.find(actor => actor.Id === id).X + 22_000) <= PostToBorder);
+  }, 40_000);
+  await settled();
+  const wallFrom = reading(peer).now;
+  // The whole flight to the wall is low, so nobody may stand between the stand-in and the outer face of the wall.
+  const clear = row => ownPeople(reading.of(row).world).every(actor => actor.X > -WallFace + 1000);
+  const shots = await camp.helpers.volley(state, peer, wall, 11, clear, 'the outer wall');
+  const damage = camp.helpers.bowDamage(content);
+  assert.equal(siteOf(reading(peer).world, wall).Health, 250 - 11 * damage, 'eleven arrows hit the wall');
+  await strikeSite(state, peer, wall);
+  const fallen = await settle(state, peer, 'the wall falls', view => siteOf(view.world, wall).State === 'Destroyed',
+    3000, 250);
+  const again = await campAction(state, peer, 'camp-rebuild', {Site: wall, Price: camp.helpers.tierOf(content, 'wall-1')
+    .rebuildPrice}, 'Accepted');
+  const orderedAt = reading.of(again).now;
+  await waitWorks(state, peer, [{Id: wall}], orderedAt + 60_000);
+  await settled();
+  const records = span.rows();
+  const fallback = fallbackRows(auditRows(peer), records, 'Left', wallFrom, reading(peer).now);
+  requireRule('borderFallback', borderFallback({side: 'Left', states: [wall, 'refuge', wall], rows: fallback}));
+  requireRule('squadKept', squadKept(keptOf(auditRows(peer), records)));
+  span.stop();
+  const brief = row => ({Elapsed: row.Elapsed, Border: row.Border, Rally: row.Rally, Posts: row.Posts});
+  const fell = fallback.findIndex(row => outerWall(row.Sites, 'Left') === null);
+  return {peer, squad, orders, hitAt, watchedFrom, answers, tower: {rows: towerRows.length, last: brief(
+    towerRows.at(-1))}, wall: {shots: shots.length + 1, fallenAt: fallen.now, orderedAt, before: brief(
+    fallback[fell - 1]), fall: brief(fallback[fell]), after: brief(fallback.at(-1)), rows: fallback.length},
+  end: requireTime(reading(peer).now, 0, 400_000, 'the end of the second run')};
+}
+
 async function assault(state) {
   const {peer, ...first} = await firstSquad(state);
-  return campaignEvidence(state, 'campaign.headless.assault', peer, {first});
+  await resetRun(state);
+  const {peer: again, ...second} = await fallbackRun(state);
+  assert.equal(again, peer, 'one process');
+  return campaignEvidence(state, 'campaign.headless.assault', peer, {first, second});
+}
+
+// The side can send another eight as soon as the free warriors are shared out again, so a refusal is not for want of
+// warriors.
+const DoubleCrew = 24;
+async function returns(state) {
+  const {peer, first: opening} = await enterCampaign(state, 'solo', 'camp-siege');
+  const content = campaignContent(state.root);
+  const [portal, next] = ['left.portal.1', 'left.portal.2'];
+  const orders = [];
+  const crewed = await moreDefenders(state, peer, DoubleCrew, nextRoles(reading(peer),
+    (await freshAudit(state, peer)).Warriors, DoubleCrew));
+  await withdraw(state, peer, 1);
+  await walk(state, peer, -76_500, 'the first left portal');
+  await sample(state, peer, row => rallyOf(reading.of(row).world, leftRally).Next === portal, 'the portal is known');
+  await atRally(state, peer, leftRally);
+  const ready = await readySide(state, peer, 'Left', SquadSize);
+  const span = armySpan(state, peer, newest(peer), content);
+  const rally = () => rallyOf(reading(peer).world, leftRally);
+  const send = (expected, byKey) => rallyCommand(state, peer, orders, 'camp-assault', sendTerms(leftRally, portal),
+    expected, byKey);
+  const recall = (Order, expected, byKey) => rallyCommand(state, peer, orders, 'camp-recall', {Rally: leftRally, Order},
+    expected, byKey);
+  const near = {near: 500};
+  const membersOf = () => {
+    const [{Members}] = audit(peer).Orders;
+    return ownPeople(reading(peer).world).filter(({Id}) => Members.includes(Id));
+  };
+  // This order comes before anybody was outside. An archer who comes home stops right beside the border, and a squad
+  // with him is outside after one step.
+  const early = await send('Accepted');
+  const short = rally().Order;
+  assert(membersOf().every(({X}) => X > reading(peer).world.CampLeft + 3000), 'the whole squad is well inside');
+  await recall(short, 'Accepted');
+  assert.deepEqual([rally().State, rally().Order], ['None', null], 'an order that ends inside the border is gone');
+
+  // The next share of the free warriors comes while the squad is on its way home.
+  const [HalfWay, HomeWay] = [13_000, 12_000];
+  const mark = () => RebalanceMs - reading(peer).now % RebalanceMs;
+  await watchTo(state, peer, reading(peer).now + (mark() + RebalanceMs - HalfWay - 3000) % RebalanceMs, near);
+
+  const one = await send('Accepted');
+  const Order = rally().Order;
+  await watchTo(state, peer, one.at + HalfWay, near);
+  assert(membersOf().every(({X}) => X < reading(peer).world.CampLeft), 'the whole squad is outside the border');
+  const back = await recall(Order, 'Accepted', true);
+  assert.deepEqual([rally().State, rally().OnTheWay], ['Returning', SquadSize], 'all eight are on their way home');
+  await recall(Order, 'SquadReturning');
+  await waitAudit(state, peer, () => rally().Ready >= SquadSize || rally().State === 'None', 'eight others are ready',
+    {near: 300, limitMs: HomeWay});
+  const others = rally();
+  assert.deepEqual([others.State, others.Ready >= SquadSize], ['Returning', true], 'eight others are ready');
+  await send('SquadReturning');
+  const home = await settle(state, peer, 'the squad is home', ({world}) => rallyOf(world, leftRally).State
+    === 'None', 25_000, 300);
+
+  const three = await send('Accepted');
+  const third = rally().Order;
+  await watchTo(state, peer, three.at + 15_000, near);
+  const blow = await portalHit(state, peer, portal, lethal);
+  const T0 = requireTime(portalOf(blow.audit, portal).DestroyedAt, three.at, three.at + 20_000, 'the destruction');
+  await recall(third, 'SquadReturning');
+  const free = await settle(state, peer, 'the third squad is home', ({world}) => rallyOf(world, leftRally).State
+    === 'None', 40_000, 500);
+  const records = span.rows();
+  span.stop();
+  const rows = auditRows(peer);
+  requireRule('rallyCharge', rules.rallyCharge({orders}));
+  const turns = {returned: [Order, third], rows: returnRows(rows, records, 'Left')};
+  requireRule('returnOnce', returnOnce(turns));
+  assert(!turns.rows.some(row => row.Order === short && row.State !== 'Out'), 'the short order never returned');
+  const kept = keptOf(rows, records);
+  assert.deepEqual([...new Set(kept.map(row => row.Id))], [short, Order, third], 'all three orders were judged');
+  requireRule('squadKept', squadKept(kept));
+  const members = new Set(rows.flatMap(row => row.Orders.flatMap(order => order.Members)));
+  for (const Id of members) {
+    requireRule('noJump', noJump({Id, speed: WalkSpeed, series: records.flatMap(({Elapsed, People}) => {
+      const person = People.find(entry => entry.Id === Id);
+      return person ? [{Elapsed, X: person.X}] : [];
+    })}));
+  }
+  const last = await freshAudit(state, peer);
+  assert.deepEqual([portalOf(last, next).Health, last.Orders], [portalOf(last, next).Maximum, []],
+    'nobody goes on to the next portal');
+  const farthest = Math.min(...records.filter(row => row.Elapsed >= T0).flatMap(row => row.People)
+    .filter(person => members.has(person.Id)).map(person => person.X));
+  assert(farthest > -100_000, 'nobody passes the ruin: ' + farthest);
+  // The run is left with the inventory open, so the way out through a panel is seen in the running game.
+  await camp.helpers.tap(state, peer, key.inventory);
+  const left = await leaveFrom(state, peer, 'panel');
+  return campaignEvidence(state, 'campaign.headless.returns', peer, {opening: opening.frame,
+    warriors: crewed.warriors.length, ready, orders, first: {Order: short, sentAt: early.at, reason:
+      'recall inside the border'}, second: {Order, sentAt: one.at, reason: 'recall', recalledAt: back.at, others,
+      freeAt: home.now},
+    third: {Order: third, sentAt: three.at, reason: 'the portal was destroyed', destroyedAt: T0, freeAt: free.now},
+    farthest, judged: kept.length, left, end: requireTime(last.Elapsed, 0, 590_000, 'the end')});
+}
+
+// Leaves a run from the surface that the row wants to prove. `resetRun` fails when it cannot leave.
+async function leaveFrom(state, peer, surface) {
+  await seen(state, peer, row => surfaceOf(row) === surface, 'the surface ' + surface);
+  await resetRun(state);
+  assert.equal(surfaceOf(newest(peer)), 'menu', 'the run was left from the ' + surface);
+  return surface;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -3283,6 +3730,7 @@ const cases = tracked({
   'campaign.headless.retreat': retreat,
   'campaign.headless.barriers': barriers,
   'campaign.headless.assault': assault,
+  'campaign.headless.returns': returns,
 });
 
 function budgetMs(ids) {
@@ -3305,9 +3753,11 @@ module.exports = {
     livesOf, combatSpan, mostAttackers, flownSpits, speedsAt, healedBy, acidSample, siegeFacts, boxOf, clearWay,
     postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, nightOf, silence, requireRule, lacks,
     campaignEvidence, reachWith, armySpan, marksOf, keptOf, threatRows, portalBox, nextRoles, readySide, purseOf,
-    rallyCommand, pressRally, depositMoney, atRally},
+    rallyCommand, pressRally, depositMoney, atRally, strikeSite, fallbackRows, guardTrails, returnRows, settle,
+    leaveFrom},
   rules, judges, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
   stashKept, contactLimits, warriorsHold, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, atDawn,
   retreatSet, retreatTarget, wayOut, exitClean, noJump, holdTime, duskChange, behindBarrier, aimHeight,
   sidesBalanced, squadKept, squadDestroys, threatsFirst, firstThreat, throughDusk, rallyPlace,
+  squadMakeup, borderFallback, engageRange, returnOnce,
 };

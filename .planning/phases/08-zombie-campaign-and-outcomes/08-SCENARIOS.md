@@ -64,7 +64,8 @@ One solo process runs the rows in their order. Every row starts a fresh run from
 | `campaign.headless.belongings`, 6 | `camp-siege`, `short`, ends before 590,000 | AC-11, AC-13, AC-14, AC-56 | 16 warriors. Read the whole stash. Hit `right.portal.1` and `right.portal.3` with 1 damage. As long as no archer that has shot was judged, hit `right.portal.3` again, at most five times, 30,500 ms apart, the last time before 330,000. Wait behind the warriors, walk to each corpse in reach before a helper takes anything, select it and open its containers. Read the stash again at the end | Every zombie has money, trousers and the promise of its type from its first row on. A corpse has the same items with the same IDs and counts, and none is new, repaired or filled up. Each shot of an archer costs one arrow, whatever it aimed at, and the total never rises. No zombie holds an item of the stash or gets one. What is new in the stash was on a zombie or a person, and what left it is with a person. At least three corpses are judged, one of them of an archer that has shot. Fewer fail with `CAMPAIGN_CORPSES`, no archer with `CAMPAIGN_NO_ARCHER` |
 | `campaign.headless.retreat`, 7 | Two runs, `full`: `camp-siege`, ends at about 990,000, and `camp-portal`, ends at about 1,801,000 | AC-30 to AC-32, AC-56 | First run: from D − 60,000 on destroy the three left portals, each one when two zombies of its successor live. Destroy `right.portal.1` after the first exit, while a zombie is still more than 40 u away from it. Second run: order main tier 3, `left.clearing.1`, `left.clearing.2`, `left.wall.3` up to tier 2, `left.wall.2` up to tier 3, `right.wall.1` and `right.tower.1`. Destroy `left.portal.2` at D − 85,000. Shoot the first zombie of the line with the bow as long as it cannot hold until dusk. When it is alone, destroy `left.portal.3`. Go outside behind it, wait for the dusk, lead it away to -315 u, walk past it and go home | Before D every zombie attacks. In the first row after it every older one retreats to the nearest living portal of its side, or of the other side if its own has none. A new destruction gives a new destination. No zombie jumps. Who arrives is gone, without a body, a corpse or an item, and its ID never comes back. Who came after the dawn attacks. The kept zombie attacks in the first row after dusk with the same ID, health and items, and goes home again after the next dawn. Night 2 comes only from the right |
 | `campaign.headless.barriers`, 8 | Two runs, `short`, each ends before 590,000: `camp-last-portal` and `camp-siege` | AC-02 to AC-05, AC-56 | First run: walk to the open edge and to the last living portal. Hold the key against it, jump, sprint and send one step of 60,000 ms. Destroy it with the key still down. Second run: 16 warriors and two more survivors without a job. Ask for `left.clearing.2` at the barrier. Destroy `left.portal.1`, wait until no zombie lives, walk past the ruin to `left.wall.3`, order `left.clearing.2`, and hit the destroyed portal again | Every site, portal and plant stands at the place of the content files. The edges are at 320,000 subunits on both sides. No record shows the survivor beyond the face of the living portal, and the same key carries him to the other edge after its fall. The request at the barrier is `OutOfReach`. `left.wall.3` and `left.tower.3` say `TreesBlock` before the clearing and are accepted after it. The plants stay, and no new kind of item appears. The second hit is `InvalidAction` and changes nothing |
-| `campaign.headless.assault`, 9 | `camp-siege`, `full`, ends before 760,000 | AC-35, AC-37 to AC-39, AC-56 | Buy warriors until seven are ready on the left side. Ask for a squad at the left rally before `left.portal.1` is known, and again after a walk to -76.5 u. Buy the eighth warrior. Ask without carried money, from the right rally, and with the price 24. Hit `left.portal.1` once with 1 damage at 585,000. Send the squad with the key E at 590,000 and ask again at once | The rally is 5 u inside the wall on both sides. The answers are `NoTarget`, `NotEnoughReady`, `InsufficientMoney` although the stash has more than 500, `OutOfReach`, `StaleQuote`, one `Accepted` and `SquadOut`. Only the accepted one costs money: 25 of the player, nothing from the stash. Eight warriors go, four of each role, and nobody else. The nightfall does not call them back. They hit a zombie before the portal, destroy it with their own hands, turn back and attack no other portal. Nobody replaces a dead member. After each mark of 20 s the sides differ by at most one warrior |
+| `campaign.headless.assault`, 9 | Two runs: `camp-siege`, `full`, ends before 760,000, and `camp`, `short`, ends before 400,000 | AC-35 to AC-40, AC-56 | First run: buy warriors until seven are ready on the left side. Ask for a squad at the left rally before `left.portal.1` is known, and again after a walk to -76.5 u. Buy the eighth warrior. Ask without carried money, from the right rally, and with the price 24. Hit `left.portal.1` once with 1 damage at 585,000. Send the squad with the key E at 590,000 and ask again at once. Second run: wound one survivor with an arrow. Make four archers and eleven melee warriors, and give the wounded one the job of an archer. Send the right side and recall it. Hit `right.portal.1` with 1 damage. Build `right.tower.1` and `left.wall.1`, shoot the wall down with twelve arrows and order the rebuild in the same moment | First run: the rally is 5 u inside the wall on both sides. The answers are `NoTarget`, `NotEnoughReady`, `InsufficientMoney` although the stash has more than 500, `OutOfReach`, `StaleQuote`, one `Accepted` and `SquadOut`. Only the accepted one costs money: 25 of the player, nothing from the stash. Eight warriors go, four of each role, and nobody else. The nightfall does not call them back. They hit a zombie before the portal, destroy it with their own hands, turn back and attack no other portal. Nobody replaces a dead member. After each mark of 20 s the sides differ by at most one warrior. Second run: the squad has seven healthy, armed warriors and the wounded one with bare fists, and costs 25 once. A melee guard answers the first zombie at 15 u, an archer at 16 u, and the archer does not walk to it. With the wall, border, post and rally are at 25, 22 and 20 u. In the record of its fall they are at 12, 9 and 9 u, and after the rebuild at 25, 22 and 20 u again. The side keeps its warriors and everybody walks. The tower alone moves nothing |
+| `campaign.headless.returns`, 10 | `camp-siege`, `short`, ends before 590,000 | AC-41 to AC-43, AC-56 | 24 warriors, twelve on each side. Walk to -76.5 u and back. Send a squad and call it back at once. Send another one and call it back with the key E 13 s later. Ask for a second recall, and for a new squad when eight others are ready. When the squad is home, send a third one and destroy `left.portal.1` 15 s later. Leave the run with the open inventory | The second squad and the third one turn back once, for the recall and for the destroyed portal. All members walk home at 3 u/s at most and nobody passes the ruin. While they walk the side is `Returning`, shows their number, and answers `SquadReturning` to both requests. When the last one is inside the border, the side is free. The first order is over in the moment of its recall and never returns. Each send costs 25, and nothing is given back. No squad gets a new member |
 
 **Steps.** A quiet day goes in far steps. While a zombie lives or a wave is open the steps are near ones, so the fights are those of a real run. In `nights` a step is at most 150 ms while a zombie is within 45 u of the main building, because a warrior meets and kills a zombie within one longer step.
 
@@ -87,6 +88,12 @@ One solo process runs the rows in their order. Every row starts a fresh run from
 **Fixture in `assault`.** One hit of 1 damage calls the six defenders before the squad leaves, so the squad meets zombies on its way. No fixture hit comes after the send. A loss of portal health counts for the squad only when a living member and no other survivor could reach the portal in that moment or up to 1,000 ms before it, the longest flight of an arrow over 16 u. The same holds for the first zombie, which must also stand farther than 41 u from the camp, out of reach of the tower.
 
 **Balance of the sides.** The camp shares its free warriors out at each mark. Who fights keeps his side, so a side may have more than one warrior more only when all of them fight. A mark is not judged when somebody died, was hired or came back between the two audit rows around it.
+
+**The wounded fighter in `assault`.** The stash of `camp` has 240 arrows and 20 melee weapons. An archer takes 60 arrows and a melee warrior two weapons, so it arms four archers and ten others. The next warrior finds nothing and goes to the left side. The wounded one goes to the right side as its eighth warrior. A survivor who rested before he was hit goes on resting: the specification counts only the place, the zombies near him and what he does. So he heals from the first moment on, from 78 to 100 health in 11 s, and the squad must leave before 10,500 ms have passed. One arrow may meet a neighbour of its target. The wounded one is who lost the health.
+
+**Post of the guards.** No public row names the post of a side. A guard names the wall that he guards, or none for the refuge. The row reads the post from that. The archers stop within 3 u of their post.
+
+**Key E.** The squad of the first run of `assault` leaves with the key E at the rally, and the second squad of `returns` is called back with it. The other orders use the action behind the key. The prompt takes no key for 1,000 ms after its offer changed, so the row waits until the same line has been shown for 1,100 ms.
 
 ### Times
 
@@ -208,6 +215,35 @@ The audit writes a row only when a fact changes. A zombie that strikes a wall ch
 | Portal destroyed | At about 635,000, always before 720,000 |
 | Squad at home | At about 655,000, always before 760,000 |
 
+**`campaign.headless.assault`, second run.** H is the arrow that wounds the survivor.
+
+| What | Host time |
+| --- | --- |
+| All seven at the fire | At about 53,000, after the walk to +76.5 u |
+| H | At about 55,000 |
+| Send | At about H + 3,600, always before H + 10,500 |
+| Recall | 3,000 ms after the send. Then the members are outside the border of 12 u |
+| Hit on `right.portal.1` | At about 67,500 |
+| First answer of a guard | At about 101,000 |
+| Tower complete | At about 150,000 |
+| Wall complete | At about 182,000 |
+| Wall destroyed and rebuild ordered | At about 214,000 |
+| Rebuild complete | At about 227,000 |
+| End | At about 230,000 |
+
+**`campaign.headless.returns`.**
+
+| What | Host time |
+| --- | --- |
+| First send and recall | At about 54,500, within 500 ms, before anybody was outside the border |
+| Second send S | At about 64,500, so that the next mark of 20 s falls into the way home |
+| Recall | S + 13,000 to S + 15,000, when all members are outside the border |
+| Eight others ready | At the next mark, about 1,500 ms after the recall |
+| Second squad at home | At about S + 28,000 |
+| Third send | Right after that |
+| Destruction of `left.portal.1` | 15,000 ms after the third send, always before 20,000 ms |
+| Third squad at home | About 15,000 ms later |
+
 ### Measured seconds
 
 Real time of one row on the development machine, without the start of the process. An allowance is at least 1.4 times the slowest pass, rounded up to 10 s, and never below 60 s. The driver checks its limits against this table.
@@ -222,9 +258,10 @@ Real time of one row on the development machine, without the start of the proces
 | `campaign.headless.belongings` | 115.8 s | 170 s |
 | `campaign.headless.retreat` | 246.2 s | 350 s |
 | `campaign.headless.barriers` | 64.1 s | 90 s |
-| `campaign.headless.assault` | 52.5 s | 80 s |
+| `campaign.headless.assault` | 92.0 s | 130 s |
+| `campaign.headless.returns` | 33.4 s | 60 s |
 
-The whole group has 60 s for the session, 20 s for each reset and these allowances, so 1,600 s. The runner allows at most 60 minutes.
+The whole group has 60 s for the session, 20 s for each reset and these allowances, so 1,730 s. The runner allows at most 60 minutes.
 
 ### What only a pure test proves
 
@@ -239,3 +276,6 @@ The whole group has 60 s for the session, 20 s for each reset and these allowanc
 - An arrival or a hit of a retreating zombie exactly at dusk or dawn (AC-33, AC-34): `ZombieRetreatTests`. A driver cannot place either of them exactly on the boundary.
 - A survivor who comes to a living portal from its far side (AC-04): `PortalBarrierTests`. The only way there leads through the same portal, its blocker is higher than every jump, a destroyed portal never comes back, recruits appear at the main fire, and no fixture places a survivor. Zombies cross a portal from its far side in every row.
 - A kept zombie that carries a weapon: the first zombie of the wave has none, so the shots that would look for another one are never fired here. `shootAt` was tried on its own at 17 to 27 u and hit.
+- The fall of a second, inner wall, and a wall that is finished while the warriors still walk (AC-36): `Phase08_E095_WallLostAndRebuilt_MovesThePostAtOnce` in `WarriorAllocationTests`. The second wall needs a clearing 10 u from the stand-ins, so no worker goes there, and a wall needs longer to build than the warriors need for their way.
+- The choice of the squad when more than eight are ready (AC-40): `Offer_InjuredOrUnarmed_FillVacanciesOnly` in `RallyOrderTests`.
+- A member that is drawn after the death of a player (AC-41): `AssaultReturnTests`. The draw is random, so a row cannot ask for it.

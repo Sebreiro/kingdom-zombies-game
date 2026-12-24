@@ -2045,7 +2045,7 @@
       "order": 9,
       "owner": 8,
       "tier": 2,
-      "title": "Build a squad with ordinary purchases and take a portal with it",
+      "title": "Build a squad with ordinary purchases, take a portal with it, and lose and rebuild the outer wall",
       "requirements": [
         "ARMY-01",
         "ARMY-02"
@@ -2062,15 +2062,58 @@
       ],
       "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
-      "setup": "Start camp-siege with ordinary Start.",
+      "setup": "Start camp-siege with ordinary Start for the first run and camp for the second run.",
       "actions": [
-        "Buy warriors until seven are ready on the left side, ask for a squad before the portal is known and with seven warriors, then buy the eighth.",
-        "Ask with too little carried money, from the other rally and with an old price.",
-        "Hit the first left portal once with 1 damage and send the squad with the key E 10 s before nightfall.",
-        "Ask again at once, wait until the squad has destroyed the portal and is back."
+        "First run: buy warriors until seven are ready on the left side, ask for a squad before the portal is known and with seven warriors, then buy the eighth. Ask with too little carried money, from the other rally and with an old price.",
+        "Hit the first left portal once with 1 damage and send the squad with the key E 10 s before nightfall. Ask again at once, wait until the squad has destroyed the portal and is back.",
+        "Second run: wound one survivor, give weapons to fourteen others, make the wounded one a warrior without a weapon, send the eight of the right side and call them back.",
+        "Hit the first right portal with 1 damage and let the guards meet the six zombies. Build the first right tower and the first left wall, destroy the wall and rebuild it at once."
       ],
-      "expected": "Six wrong requests are refused and cost nothing. One accepted request takes exactly 25 of the carried money and nothing from the stash. Eight warriors leave, four of each role, stay on their way through the nightfall, hit zombies before the portal, destroy it with their own hands, turn back after that and attack no other portal. The sides stay balanced at each mark, and nobody replaces a dead member.",
-      "reset": "Leave the run through resetRun in the same solo process.",
+      "expected": "Six wrong requests are refused and cost nothing. One accepted request takes exactly 25 of the carried money and nothing from the stash. Eight warriors leave, four of each role, stay on their way through the nightfall, hit zombies before the portal, destroy it with their own hands, turn back after that and attack no other portal. The sides stay balanced at each mark, and nobody replaces a dead member. A wounded warrior without a weapon fills the eighth place. Melee warriors answer a zombie at 15 units and archers at 16. Border, post and rally follow the fallen and the rebuilt wall at once, and a tower alone moves nothing.",
+      "reset": "Leave the run through resetRun in the same solo process and start another run.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.returns",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 10,
+      "owner": 8,
+      "tier": 2,
+      "title": "Call squads back and free the side after their way home",
+      "requirements": [
+        "ARMY-03"
+      ],
+      "sourceIds": [
+        "A-37"
+      ],
+      "importance": "High",
+      "rationale": "A squad that jumps home, comes back twice or leaves its side blocked would take the paid warriors away from the player, and a refund would make every attack free.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-siege with ordinary Start and buy warriors until the camp has 24.",
+      "actions": [
+        "Walk to the first left portal and back. Send eight warriors and call them back at once, inside the border.",
+        "Send a squad and call it back with the key E when it is half way.",
+        "Ask for a second recall and for a new squad while they walk home and eight others are ready.",
+        "Send a third squad and destroy its portal with a fixture hit while it walks."
+      ],
+      "expected": "Each order turns back once, for the recall or for the destroyed portal. The members walk home and nothing is refunded. While one of them is on the way, the side refuses a new squad and a second recall. Then it is free. An order that is called back inside the border is over at once and never returns. No squad gets a new member or goes on to the next portal.",
+      "reset": "Open the inventory and leave the run from it through resetRun in the same solo process.",
       "roles": [
         "solo"
       ],
