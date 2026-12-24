@@ -49,8 +49,8 @@ internal sealed class CampMainTab
         Label heading = _layout.TextAt(content: content, name: "MainHeading", at: In(column: status, y: 0, height: 36),
                 heading: true);
         heading.Text = _copy.Text(id: "camp.structure.main");
-        Label workHeading = _layout.TextAt(content: content, name: "MainWorkHeading", at: In(column: status, y: 196,
-                height: 32), heading: false);
+        Label workHeading = _layout.TextAt(content: content, name: "MainWorkHeading", at: In(column: status, y: 316,
+                height: 28), heading: false);
         workHeading.Text = _copy.Text(id: "camp.work.heading");
         workHeading.AddThemeFontSizeOverride(name: "font_size", fontSize: 20);
         Label ordersHeading = _layout.TextAt(content: content, name: "MainOrdersHeading", at: In(column: orders, y: 0,
@@ -63,10 +63,10 @@ internal sealed class CampMainTab
                         height: LineHeight), heading: false),
                 healthBar: MainBar(content: content, name: "MainHealthBar", at: In(column: status, y: 92,
                         height: BarHeight)),
-                benefits: [.. Enumerable.Range(start: 0, count: 3).Select(selector: index => _layout.TextAt(
+                benefits: [.. Enumerable.Range(start: 0, count: 4).Select(selector: index => _layout.TextAt(
                         content: content, name: "MainBenefit_" + index, at: In(column: status,
                                 y: 116 + (index * LineHeight), height: LineHeight), heading: false))],
-                line: _layout.TextAt(content: content, name: "MainWorkLine", at: In(column: status, y: 232,
+                line: _layout.TextAt(content: content, name: "MainWorkLine", at: In(column: status, y: 344,
                         height: LineHeight), heading: false),
                 empty: _layout.TextAt(content: content, name: "MainOrdersEmpty", at: In(column: orders,
                         frame: Sites.MainEmpty), heading: false),
@@ -155,7 +155,7 @@ internal sealed class CampMainTab
         if (work?.Fraction is { } fraction)
         {
             controls.WorkBar ??= MainBar(content: controls.Content, name: "MainWorkBar", at: In(column: status,
-                    y: 260, height: BarHeight));
+                    y: 372, height: BarHeight));
             FillBar(bar: controls.WorkBar, fraction: fraction, repair: work.Repair);
         }
         else
@@ -165,9 +165,9 @@ internal sealed class CampMainTab
         }
 
         controls.Workers = Optional(controls: controls, label: controls.Workers, name: "MainWorkers",
-                text: work?.Workers, at: In(column: status, y: 280, height: LineHeight));
+                text: work?.Workers, at: In(column: status, y: 392, height: LineHeight));
         controls.Waiting = Optional(controls: controls, label: controls.Waiting, name: "MainWaiting",
-                text: work?.Waiting, at: In(column: status, y: 308, height: 48));
+                text: work?.Waiting, at: In(column: status, y: 416, height: 48));
     }
 
     /// <summary>

@@ -118,7 +118,8 @@ internal static class CampOrderReader
 
     internal static bool Openable(CampOrderSite site, HashSet<string> targets)
     {
-        bool kind = site.Kind is "Wall" or "Tower" || site.Kind is "Clearing" && site.State is not "Completed";
+        bool kind = site.Kind is "Wall" or "Tower" || CampBuildingLines.Owns(kind: site.Kind)
+                || site.Kind is "Clearing" && site.State is not "Completed";
         return kind && targets.Contains(item: site.Id);
     }
 

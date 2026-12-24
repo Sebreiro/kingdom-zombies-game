@@ -25,9 +25,13 @@ internal sealed class FoundationCampQuote
         Views = new CampQuoteViews(owner: this);
     }
 
-    /// <summary>Gets the sale foods in their fixed order (Berries, Fruit, Meat) with their canonical icons.</summary>
+    /// <summary>
+    /// Gets the sale foods in their fixed order (Berries, Fruit, Meat, Potatoes) with their canonical icons.
+    /// </summary>
     internal static ImmutableArray<(string Food, string Icon)> Foods { get; } =
-            [("IT-08", "IT_08_master"), ("IT-09", "IT_09_master"), ("IT-10", "IT_10_master")];
+    [
+        ("IT-08", "IT_08_master"), ("IT-09", "IT_09_master"), ("IT-10", "IT_10_master"), ("IT-28", "IT_28_master"),
+    ];
 
     /// <summary>Gets every TXT-01 row the quote formats (D-23).</summary>
     internal static ImmutableArray<string> CopyIds { get; } =
@@ -38,7 +42,7 @@ internal sealed class FoundationCampQuote
         "camp.food.proceeds", "camp.food.after", SellCopy, "camp.pending.selling", "camp.food.note",
         "camp.food.empty.heading", "camp.food.empty.body", "camp.food.sold", "camp.food.stale", "camp.food.clamped",
         "camp.food.invalid", "camp.food.empty.selected", "camp.error.unavailable", "item.IT-08.name",
-        "item.IT-09.name", "item.IT-10.name",
+        "item.IT-09.name", "item.IT-10.name", "item.IT-28.name",
     ];
 
     /// <summary>Gets the selected food ID, or null before the first observation.</summary>

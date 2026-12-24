@@ -33,8 +33,9 @@ internal sealed class FoundationCampSites
     internal static ImmutableArray<string> CopyIds { get; } =
     [
         "camp.site.status", "camp.site.health", "camp.site.frame", "camp.site.archers", "camp.site.attached",
-        "camp.site.fireside", "camp.site.stash-pages", "camp.site.workers", "camp.site.close", "camp.site.name",
+        "camp.site.stash-pages", "camp.site.workers", "camp.site.close", "camp.site.name",
         "camp.structure.main", "camp.structure.wall", "camp.structure.tower", "camp.structure.clearing",
+        "camp.structure.barracks", "camp.structure.sawmill", "camp.structure.workshop",
         "camp.side.left", "camp.side.right", "camp.work.heading", "camp.orders.heading", "camp.work.construction",
         "camp.work.upgrade", "camp.work.rebuild", "camp.work.clearing", "camp.work.repair", "camp.work.none",
         "camp.orders.none", "camp.wait.worker", "camp.wait.danger", "camp.wait.night", "camp.wait.route",
@@ -67,6 +68,12 @@ internal sealed class FoundationCampSites
 
     /// <summary>Gets the Orders column's feedback line, column-local.</summary>
     internal static Rect MainFeedback { get; } = new(x: 0, y: 416, width: 600, height: 48);
+
+    /// <summary>Gets the bell button in the Status column, below the four benefit lines, column-local.</summary>
+    internal static Rect MainBell { get; } = new(x: 0, y: 216, width: 584, height: 48);
+
+    /// <summary>Gets the state line of the bell, two lines high; it ends above the paid work, column-local.</summary>
+    internal static Rect MainBellState { get; } = new(x: 0, y: 268, width: 584, height: 44);
 
     /// <summary>Reads the public Sites rows, failing closed on a wrong type, unknown name or duplicate ID.</summary>
     internal static ImmutableArray<CampOrderSite> Sites(JsonElement? world)
@@ -129,7 +136,8 @@ internal sealed class FoundationCampSites
     /// <summary>
     /// Gets the sites the local survivor can open, nearest first by |X - actor X|, then ordinal ID, or null without
     /// the camp scope of the epoch. A Wall, Tower or uncleared Clearing is in reach when an order row targets it
-    /// (07-05: OutOfReach rows never travel). A Wall or Tower frame, which has no purchase row, is in reach within
+    /// (07-05: OutOfReach rows never travel). A Barracks, Sawmill or Workshop counts like a Wall or Tower here and in
+    /// every rule below. A Wall or Tower frame, which has no purchase row, is in reach within
     /// <see cref="FrameReachSubunits"/> of (site X, Ground), inclusive, like the host's InReach; this display-only
     /// rule lets the panel open on a frame's paid progress (D-15). The main building's reach is AtMainBuilding.
     /// The <paramref name="open"/> site of the panel also stays in reach while it is a Wall or Tower within that
@@ -270,7 +278,7 @@ internal sealed class FoundationCampSites
         CampOrderSite row = Sites(world: world)
                 .FirstOrDefault(predicate: item => Reader.Same(left: item.Id, right: site))
                 ?? throw Reader.Fail(code: Reader.RowCode, detail: site);
-        FoundationRunView scope = Scope(readback: readback, epoch: epoch)
+        _ = Scope(readback: readback, epoch: epoch)
                 ?? throw Reader.Fail(code: Reader.ScopeCode, detail: Interaction.CampScope);
         ImmutableArray<CampOrderOffer> offers = Offers(readback: readback, epoch: epoch) ?? [];
         _watermark ??= CampRosterReader.LastEvent(world: world);
@@ -280,7 +288,9 @@ internal sealed class FoundationCampSites
         }
 
         var context = new CampOrderContext(copy: copy, readback: readback, world: world, site: row, survivor: survivor,
-                generation: generation, inFlight: inFlight);
+                generation: generation, inFlight: inFlight)
+        { Works = CampBuildingLines.Works(world: world) };
+        CampBuildingView? building = CampBuildingLines.Build(context: context);
         ImmutableArray<CampOrderBlock> blocks = Lines.Blocks(context: context, offers: offers);
         bool empty = Lines.Empty(site: row, blocks: blocks);
         (string? feedback, string? feedbackId) = Feedback(context: context, result: result, now: now);
@@ -289,13 +299,13 @@ internal sealed class FoundationCampSites
             Site = row.Id,
             Kind = row.Kind,
             Title = CampRosterWording.SiteLabel(copy: copy, world: world, siteId: row.Id),
-            TierLine = Lines.TierLine(context: context),
-            StateLine = Lines.StateLine(context: context),
+            TierLine = Lines.TierLine(context: context) ?? building?.TierLine,
+            StateLine = building?.StateLine ?? Lines.StateLine(context: context),
             HealthLine = row.Health is { } health && row.Maximum is { } maximum ? copy.Format(id: "camp.site.health",
                     arguments: [CampCopyArgument.Number(name: "current", value: health),
                         CampCopyArgument.Number(name: "maximum", value: maximum)]) : null,
             HealthFraction = Lines.Fraction(part: row.Health, whole: row.Maximum),
-            Benefits = Lines.Benefits(context: context, scope: scope),
+            Benefits = [.. building?.Benefits ?? [], .. Lines.Benefits(context: context)],
             Work = Lines.Progress(context: context),
             Orders = empty ? [] : blocks,
             Empty = empty ? copy.Text(id: "camp.orders.none") : null,
@@ -317,10 +327,13 @@ internal sealed class FoundationCampSites
                 && view.Header.ValueKind is JsonValueKind.Object ? view : null;
     }
 
-    /// <summary>Gets whether a Wall or Tower lies within <see cref="FrameReachSubunits"/> of the actor.</summary>
+    /// <summary>
+    /// Gets whether a Wall, Tower or camp building lies within <see cref="FrameReachSubunits"/> of the actor.
+    /// </summary>
     private static bool Near(CampOrderSite site, (decimal X, decimal Y)? actor, long? ground)
     {
-        if (site.Kind is not ("Wall" or "Tower") || actor is not { } at || ground is not { } floor)
+        if (site.Kind is not ("Wall" or "Tower") && !CampBuildingLines.Owns(kind: site.Kind)
+                || actor is not { } at || ground is not { } floor)
         {
             return false;
         }
