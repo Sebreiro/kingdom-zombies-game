@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Content;
@@ -18,10 +19,11 @@ namespace KingdomZombies.Core.Camp.Works;
 /// </para>
 /// <para>
 /// The end is one commit: every Mustering record becomes Idle with its cargo, also the record of a survivor that a
-/// player controls, the alarm is gone, and the event AlarmEnded is written. A Defending record is not touched
-/// here: the safety rules end it in the people slot of the same step. The end sets no mark and moves no item. The
-/// return pass runs after it, in that step and in every step without an alarm, as long as somebody is listed as a
-/// borrower.
+/// player controls, the alarm is gone, and the event AlarmEnded is written. A Defending record stays: the safety
+/// rules end it in the people slot of the same step. It only loses the note that its survivor answered the bell
+/// (<see cref="AlarmDuty.Answered"/>), so a survivor that a player controls does not take the note into the next
+/// alarm. The end sets no mark and moves no item. The return pass runs after it, in that step and in every step
+/// without an alarm, as long as somebody is listed as a borrower.
 /// </para>
 /// </summary>
 internal static class AlarmWatch
@@ -77,8 +79,8 @@ internal static class AlarmWatch
 
     /// <summary>
     /// Ends the alarm in one commit: every Mustering record becomes Idle with its cargo and its decision time and
-    /// loses its walk, the alarm is gone, the borrowers stay listed, and the event AlarmEnded is written at the end
-    /// of the step with the main building as its subject.
+    /// loses its walk, a Defending record loses the note of the bell, the alarm is gone, the borrowers stay listed,
+    /// and the event AlarmEnded is written at the end of the step with the main building as its subject.
     /// </summary>
     private static CampBundle Ended(CampBundle candidate, CampInterval interval)
     {
@@ -90,6 +92,14 @@ internal static class AlarmWatch
             people = people.WithActivity(activity: new CampActivity(survivorId: activity.SurvivorId,
                     kind: CampActivityKind.Idle, targetId: null, stage: 0, reason: null, cargo: activity.Cargo,
                     decidedAt: activity.DecidedAt)).WithIntent(survivorId: activity.SurvivorId, direction: 0);
+        }
+
+        foreach (CampActivity activity in people.Activities.Where(predicate: activity =>
+                activity is { Kind: CampActivityKind.Defending, Stage: AlarmDuty.Answered }))
+        {
+            people = people.WithActivity(activity: new CampActivity(survivorId: activity.SurvivorId,
+                    kind: activity.Kind, targetId: activity.TargetId, stage: 0, reason: activity.Reason,
+                    cargo: activity.Cargo, decidedAt: activity.DecidedAt));
         }
 
         return candidate.WithCamp(camp: candidate.Camp.WithPeople(people: people)

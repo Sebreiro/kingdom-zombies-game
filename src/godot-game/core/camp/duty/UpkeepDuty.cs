@@ -161,23 +161,24 @@ internal static class UpkeepDuty
     }
 
     /// <summary>
-    /// Is true when the survivor waits at the fire without paid work (creator decision D-26, bounding D-25's walk):
-    /// an unemployed survivor (the initial role) that is Idle, Returning, Eating or Hauling (its DT-07
-    /// idle-hauling, which starts and ends at the fire), or has no record; on its way to the night shelter or
-    /// asleep inside (Sheltering) it still waits in this sense. It takes no automatic stash upkeep (no
-    /// equipment decision or upgrade, no food or arrow top-up); it still eats when hungry, through a meal trip
-    /// that takes one food item at a time. Stash gear and food stay for the player and for survivors with a job.
-    /// A worker never waits in this sense, also while it stands idle at the fire: it is equipped and fed like
-    /// every other job, so it takes its hammer.
+    /// Is true when the survivor waits without paid work (creator decision D-26, bounding D-25's walk): an
+    /// unemployed survivor (the initial role), whatever its record is and also without one: at the fire, hauling,
+    /// in the night shelter, answering the bell, or putting down borrowed things or the gear of its last job. Only
+    /// an upkeep trip (RestockingFood, RestockingArrows, CollectingEquipment) is not waiting, because the trip has
+    /// its own end. So a new activity kind waits too, and no list has to name it. A survivor that waits takes no
+    /// automatic stash upkeep (no equipment decision or upgrade, no food or arrow top-up); it still eats when
+    /// hungry, through a meal trip that takes one food item at a time. Stash gear and food stay for the player and
+    /// for survivors with a job. A worker never waits in this sense, also while it stands idle at the fire: it is
+    /// equipped and fed like every other job, so it takes its hammer.
     /// </summary>
     internal static bool Waits(RunDefinitions definitions, RunSurvivor survivor,
             CampActivity? activity)
     {
         ArgumentNullException.ThrowIfNull(argument: definitions);
         ArgumentNullException.ThrowIfNull(argument: survivor);
-        return StringComparer.Ordinal.Equals(x: survivor.Role, y: definitions.InitialRole) && activity?.Kind is null
-                or CampActivityKind.Idle or CampActivityKind.Returning
-                or CampActivityKind.Eating or CampActivityKind.Hauling or CampActivityKind.Sheltering;
+        return StringComparer.Ordinal.Equals(x: survivor.Role, y: definitions.InitialRole)
+                && activity?.Kind is not (CampActivityKind.RestockingFood or CampActivityKind.RestockingArrows
+                        or CampActivityKind.CollectingEquipment);
     }
 
     /// <summary>
@@ -211,7 +212,8 @@ internal static class UpkeepDuty
     /// <summary>
     /// Refills an empty arrow hand beside a held bow from carried reserves every Step, and in a fight (threatened
     /// or Defending) falls back to a usable carried melee weapon or fists when the loadout cannot attack; cargo is
-    /// never used. A new drop pile becomes loot through FinishStep's reconcile; Act never edits loot state.
+    /// never used. A survivor inside a building is out of the fight, so it changes and drops nothing. A new drop pile
+    /// becomes loot through FinishStep's reconcile; Act never edits loot state.
     /// </summary>
     private static RunPublication Arm(RunPublication frame, string survivorId)
     {
@@ -224,7 +226,7 @@ internal static class UpkeepDuty
             frame = Update(frame: frame, inventory: refilled);
         }
 
-        if (Find(frame: frame, survivorId: survivorId) is not { } survivor
+        if (Find(frame: frame, survivorId: survivorId) is not { InsideId: null } survivor
                 || !RunCampSafety.Threatened(world: frame.World, survivor: survivor)
                         && activity?.Kind != CampActivityKind.Defending)
         {
@@ -302,8 +304,9 @@ internal static class UpkeepDuty
         }
 
         ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
-        RunInventory stocked = !Meal(activity: activity) ? RunCampSupplies.TopUp(inventory: frame.Inventory,
-                definitions: definitions, population: frame.Population, survivor: survivor, cargo: cargo)
+        RunInventory stocked = !Meal(definitions: definitions, survivor: survivor, activity: activity)
+                ? RunCampSupplies.TopUp(inventory: frame.Inventory, definitions: definitions,
+                        population: frame.Population, survivor: survivor, cargo: cargo)
                 : RunCampSupplies.Hungry(survivor: survivor, definitions: definitions)
                         && RunCampSupplies.MealItem(inventory: frame.Inventory, definitions: definitions,
                                 survivorId: survivorId, cargo: cargo) is null
@@ -341,7 +344,8 @@ internal static class UpkeepDuty
                 && !RunCampSafety.Threatened(world: frame.World, survivor: survivor);
         bool collect = activity.Kind == CampActivityKind.CollectingEquipment && (!stash || safe);
         bool restock = activity.Kind is CampActivityKind.RestockingFood
-                or CampActivityKind.RestockingArrows && safe && !Meal(activity: activity)
+                or CampActivityKind.RestockingArrows && safe
+                && !Meal(definitions: definitions, survivor: survivor, activity: activity)
                 && RunCampSupplies.Calm(survivor: survivor, definitions: definitions,
                         now: frame.ElapsedMilliseconds)
                 && Open(activity: activity, definitions: definitions, now: frame.ElapsedMilliseconds);
@@ -376,10 +380,14 @@ internal static class UpkeepDuty
                 cargo: RunCampSupplies.Cargo(activity: activity), atStash: stash), objB: bundle.Inventory);
     }
 
-    /// <summary>Is true for a D-26 meal trip: RestockingFood at Stage 1.</summary>
-    private static bool Meal(CampActivity? activity)
+    /// <summary>
+    /// Is true for a D-26 meal trip: RestockingFood at Stage 1, and every food trip of an unemployed survivor. So a
+    /// survivor that loses its job on a reserve trip takes one meal at most.
+    /// </summary>
+    private static bool Meal(RunDefinitions definitions, RunSurvivor survivor, CampActivity? activity)
     {
-        return activity is { Kind: CampActivityKind.RestockingFood, Stage: 1 };
+        return activity is { Kind: CampActivityKind.RestockingFood } && (activity.Stage == 1
+                || StringComparer.Ordinal.Equals(x: survivor.Role, y: definitions.InitialRole));
     }
 
     private static CampPolicyOutcome Collect(CampBundle bundle, CampActivity activity, bool here,
@@ -402,9 +410,9 @@ internal static class UpkeepDuty
     {
         ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
         return activity.Kind == CampActivityKind.RestockingFood
-                ? (!Meal(activity: activity) && RunCampSupplies.ReserveFood(inventory: bundle.Inventory,
-                        definitions: definitions, survivorId: survivor.Id, cargo: cargo)
-                        < definitions.Camp.Food.NpcReserveItems
+                ? (!Meal(definitions: definitions, survivor: survivor, activity: activity)
+                        && RunCampSupplies.ReserveFood(inventory: bundle.Inventory, definitions: definitions,
+                                survivorId: survivor.Id, cargo: cargo) < definitions.Camp.Food.NpcReserveItems
                         || RunCampSupplies.Hungry(survivor: survivor, definitions: definitions))
                         && RunCampSupplies.StashFood(inventory: bundle.Inventory, definitions: definitions) > 0
                 : RunCampSupplies.CarriedArrows(inventory: bundle.Inventory, survivorId: survivor.Id, cargo: cargo)

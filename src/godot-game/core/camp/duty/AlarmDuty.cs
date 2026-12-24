@@ -13,9 +13,10 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// <summary>
 /// The bell duty (specification 17.9, Bell). While the alarm is active it owns every survivor that no player
 /// controls and whose job is no guard job, and a survivor that answered the bell and then got a guard job: one
-/// with a Mustering record, or with the job change mark and a Defending record. It decides on every step, also on a
-/// step of no length, and it takes the place of the overrides and of the duties of the jobs, so such a survivor
-/// does not flee and nightfall does not send it inside.
+/// with a Mustering record, or with a Defending record at stage <see cref="Answered"/>. Only this duty writes these
+/// two, so a guard that got its job before the bell is never taken for one. It decides on every step, also on a step
+/// of no length, and it takes the place of the overrides and of the duties of the jobs, so such a survivor does not
+/// flee and nightfall does not send it inside.
 /// <para>
 /// It writes three records. Mustering: on the way to the stash to borrow a weapon when the target is the stash,
 /// else at or on the way to the guard post, with the wall as the target or none for the main building. Defending:
@@ -23,6 +24,10 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// food and is not in danger. Without an alarm it writes only the Idle record that ends a Mustering record that
 /// was left over. Every record keeps the cargo of the record before it: goods stay on the survivor during the
 /// alarm and go to the stash after it.
+/// </para>
+/// <para>
+/// A survivor fights with the strongest weapon it has: first the own one comes into its hand
+/// (<see cref="AlarmBorrow.Draw"/>), and only something stronger is borrowed.
 /// </para>
 /// <para>
 /// It never strikes and never applies damage. The strike of a Defending survivor is the one of the action phase,
@@ -33,11 +38,18 @@ namespace KingdomZombies.Core.Camp.Duty;
 internal static class AlarmDuty
 {
     /// <summary>
+    /// The stage of a Defending record that this duty wrote: its survivor answered the bell. The safety rules write
+    /// stage 0. The end of the alarm takes it back to 0.
+    /// </summary>
+    internal const int Answered = 1;
+
+    /// <summary>
     /// Decides the survivor during an alarm. Null means that the survivor is not owned and the policy goes on as
     /// before; a bundle is the finished decision of this step. The rules, in order: running work ends with its
-    /// reservations released and its cargo kept; in danger the survivor defends; hungry with food on it and out
-    /// of danger it eats; not yet listed as a borrower and with a better weapon free in the stash it walks to the
-    /// stash and takes it there, once; else it stands at the guard post nearest to the nearest hostile.
+    /// reservations released and its cargo kept; a stronger weapon of its own comes from the carried storage into a
+    /// hand, also in danger; in danger the survivor defends; hungry with food on it and out of danger it eats; not
+    /// yet listed as a borrower and with a better weapon free in the stash it walks to the stash and takes it there,
+    /// once; else it stands at the guard post nearest to the nearest hostile.
     /// </summary>
     internal static CampBundle? Decide(CampPolicyContext context, RunSurvivor survivor, CampActivity activity)
     {
@@ -52,6 +64,8 @@ internal static class AlarmDuty
 
         bundle = Called(bundle: bundle, survivor: survivor, activity: activity);
         CampActivity current = bundle.Camp.People.ActivityOf(survivorId: survivor.Id) ?? activity;
+        bundle = Drawn(bundle: bundle, definitions: context.Interval.Definitions, survivor: survivor,
+                activity: current);
         if (Defend(bundle: bundle, survivor: survivor, activity: current) is { } defended)
         {
             return defended;
@@ -69,9 +83,10 @@ internal static class AlarmDuty
     }
 
     /// <summary>
-    /// Is true while the alarm is active for a survivor with a civilian job, with a Mustering record, or with the
-    /// job change mark and a Defending record. The last two keep a survivor that answered the bell and then got a
-    /// guard job: the alarm goes on for it until it ends.
+    /// Is true while the alarm is active for a survivor with a civilian job, with a Mustering record, or with a
+    /// Defending record at stage <see cref="Answered"/>. The last two keep a survivor that answered the bell and then
+    /// got a guard job: the alarm goes on for it until it ends. A guard that defends by the safety rules is not owned,
+    /// also when it became a guard shortly before the bell.
     /// </summary>
     private static bool Owned(CampBundle bundle, RunDefinitions definitions, RunSurvivor survivor,
             CampActivity activity)
@@ -79,8 +94,19 @@ internal static class AlarmDuty
         return bundle.Camp.Works.Alarm is not null
                 && (RunCampSafety.IsCivilian(definitions: definitions, role: survivor.Role)
                         || activity.Kind == CampActivityKind.Mustering
-                        || (activity.Kind == CampActivityKind.Defending
-                                && RunCampPeople.Changing(state: bundle.Camp.People, survivorId: survivor.Id)));
+                        || activity is { Kind: CampActivityKind.Defending, Stage: Answered });
+    }
+
+    /// <summary>
+    /// Puts the strongest weapon that the survivor carries into its hand; the same bundle when it holds it already.
+    /// Nothing is borrowed, so the survivor is not listed and owes nothing.
+    /// </summary>
+    private static CampBundle Drawn(CampBundle bundle, RunDefinitions definitions, RunSurvivor survivor,
+            CampActivity activity)
+    {
+        RunInventory drawn = AlarmBorrow.Draw(inventory: bundle.Inventory, definitions: definitions,
+                population: bundle.Population, survivor: survivor, cargo: RunCampSupplies.Cargo(activity: activity));
+        return ReferenceEquals(objA: drawn, objB: bundle.Inventory) ? bundle : bundle.WithInventory(inventory: drawn);
     }
 
     /// <summary>
@@ -129,12 +155,12 @@ internal static class AlarmDuty
     }
 
     /// <summary>
-    /// Runs the borrowing of a survivor that is not listed yet and for which the stash has a better weapon. Away
-    /// from the stash it gives the Mustering record with the stash as its target and the walk of a stash trip,
-    /// and the flag says that the decision is finished. When the walk is not permitted or the way is blocked, it
-    /// gives the bundle as it is, so that nobody stands and waits. At the stash it takes the weapon and lists the
-    /// survivor, whether the take worked or not, so that nobody takes two weapons or comes twice; then the
-    /// survivor goes on to its post.
+    /// Runs the borrowing of a survivor that is not listed yet and for which the stash has a better weapon, or the
+    /// arrows that its own bow lacks. Away from the stash it gives the Mustering record with the stash as its target
+    /// and the walk of a stash trip, and the flag says that the decision is finished. When the walk is not permitted
+    /// or the way is blocked, it gives the bundle as it is, so that nobody stands and waits. At the stash it takes
+    /// the weapon and lists the survivor, whether the take worked or not, so that nobody takes two weapons or comes
+    /// twice; then the survivor goes on to its post.
     /// </summary>
     private static (CampBundle bundle, bool walking) Borrow(CampPolicyContext context, RunSurvivor survivor,
             CampActivity activity)
@@ -198,14 +224,16 @@ internal static class AlarmDuty
     }
 
     /// <summary>
-    /// Gives a record of the kind at stage 0 that keeps the cargo and the decision time of the record it takes the
-    /// place of, so that a record that does not change stays the same value.
+    /// Gives a record of the kind that keeps the cargo and the decision time of the record it takes the place of, so
+    /// that a record that does not change stays the same value. A Defending record gets the stage
+    /// <see cref="Answered"/>, every other one stage 0.
     /// </summary>
     private static CampActivity Record(CampActivity activity, CampActivityKind kind, string? targetId,
             CampInterruption? reason)
     {
-        return new CampActivity(survivorId: activity.SurvivorId, kind: kind, targetId: targetId, stage: 0,
-                reason: reason, cargo: activity.Cargo, decidedAt: activity.DecidedAt);
+        return new CampActivity(survivorId: activity.SurvivorId, kind: kind, targetId: targetId,
+                stage: kind == CampActivityKind.Defending ? Answered : 0, reason: reason,
+                cargo: activity.Cargo, decidedAt: activity.DecidedAt);
     }
 
     /// <summary>Writes the record and the walk of its survivor; the same bundle when nothing changes.</summary>

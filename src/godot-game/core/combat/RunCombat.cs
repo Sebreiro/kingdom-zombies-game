@@ -13,11 +13,17 @@ internal static class RunCombat
 {
     /// <summary>
     /// Prepares the attack of the held weapon. An aim turns the attacker to its side before the strike picks its
-    /// targets. An accepted attack ends a running draw and closes an open bag.
+    /// targets. An accepted attack ends a running draw and closes an open bag. A survivor inside a building is out of
+    /// the fight: it can be hit by nobody, and its own attack is rejected here at no cost.
     /// </summary>
     internal static (CombatStatus status, CombatCandidate? candidate) Prepare(RunPublication current,
             RunSurvivor attacker, CombatAim? aim)
     {
+        if (attacker.InsideId is not null)
+        {
+            return (CombatStatus.Rejected, null);
+        }
+
         if (RunBowDraw.Held(inventory: current.Inventory, survivorId: attacker.Id) is { } hands)
         {
             return PrepareBow(current: current, attacker: attacker, bow: hands.bow, ammo: hands.other, aim: aim);
