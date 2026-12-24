@@ -87,8 +87,8 @@ public sealed class CampDefinitionsTests
         JobSettings jobs = definitions.Camp.Jobs;
         jobs.MoneyItemId.ShouldBe(expected: "IT-01");
         jobs.Recruitment.Price.ShouldBe(expected: 12);
-        jobs.Recruitment.FiresideCapByMainTier.ShouldBe(expected: [8, 12, 16]);
-        jobs.Recruitment.FiresideCapacity(completedMainTier: 2).ShouldBe(expected: 12);
+        jobs.Recruitment.PlacesByMainTier.ShouldBe(expected: [8, 12, 16]);
+        jobs.Recruitment.Places(completedMainTier: 2).ShouldBe(expected: 12);
         jobs.Roles.Select(selector: role => (role.Id, role.Price)).ShouldBe(expected:
         [
             ("unassigned", 5), ("gatherer", 8), ("hunter", 15), ("melee-warrior", 15), ("warrior-archer", 15),

@@ -15,7 +15,10 @@ namespace KingdomZombies.Core.Camp.Definitions;
 internal static class CampJobsReader
 {
     internal static ImmutableArray<string> RoleIds { get; } =
-            ["unassigned", "gatherer", "hunter", "melee-warrior", "warrior-archer"];
+    [
+        "unassigned", "gatherer", "hunter", "melee-warrior", "warrior-archer",
+        "worker", "lumberjack", "workshop-master",
+    ];
     internal static ImmutableArray<string> OverridePriorities { get; } =
             ["safety-escape", "immediate-self-defense", "necessary-food", "essential-restocking"];
     internal static ImmutableArray<string> UnassignedPriorities { get; } =
@@ -72,11 +75,11 @@ internal static class CampJobsReader
     private static Recruitment ReadRecruitment(JsonElement value, OpeningSettings opening, StartSettings start)
     {
         int price = Integer(parent: value, field: "price", minimum: 1, maximum: 10000);
-        JsonElement caps = JsonFields.Array(parent: value, field: "unassignedCapByMainTier");
-        Require(condition: caps.GetArrayLength() == 3, field: "unassignedCapByMainTier");
-        ImmutableArray<int> fireside = [.. caps.EnumerateArray().Select(selector: cap => ReadInteger(value: cap,
-                field: "unassignedCapByMainTier", minimum: 1, maximum: opening.PopulationCap))];
-        Require(condition: fireside[0] < fireside[1] && fireside[1] < fireside[2], field: "unassignedCapByMainTier");
+        JsonElement rows = JsonFields.Array(parent: value, field: "placesByMainTier");
+        Require(condition: rows.GetArrayLength() == 3, field: "placesByMainTier");
+        ImmutableArray<int> places = [.. rows.EnumerateArray().Select(selector: row => ReadInteger(value: row,
+                field: "placesByMainTier", minimum: 1, maximum: opening.PopulationCap))];
+        Require(condition: places[0] < places[1] && places[1] < places[2], field: "placesByMainTier");
         RequireSame(condition: Integer(parent: value, field: "populationCap", minimum: 1, maximum: 10000)
                 == opening.PopulationCap, field: "recruitment.populationCap",
                 authority: "content/config/run.json recruitedSurvivorCap");
@@ -92,17 +95,13 @@ internal static class CampJobsReader
         RequireFlag(parent: value, field: "includesControlledSurvivors", expected: true);
         RequireFlag(parent: value, field: "towerGuardsCount", expected: false);
         RequireFlag(parent: value, field: "capacityRequiresCompletedTier", expected: true);
-        RequireFlag(parent: value, field: "voluntaryUnassignOverCap", expected: false);
         RequireFlag(parent: value, field: "newSupplies", expected: false);
-        RequireFlag(parent: value, field: "unassignedAwayCounts", expected: true);
-        RequireFlag(parent: value, field: "assignedWaitingCounts", expected: false);
-        RequireFlag(parent: value, field: "controlledFiresideCounts", expected: false);
-        return new Recruitment(price: price, firesideCapByMainTier: fireside);
+        return new Recruitment(price: price, placesByMainTier: places);
     }
 
     private static void ReadAssignment(JsonElement value)
     {
-        RequireFlag(parent: value, field: "remoteAssignment", expected: false);
+        RequireFlag(parent: value, field: "remoteAssignment", expected: true);
         RequireFlag(parent: value, field: "controlledAssignment", expected: false);
         RequireText(parent: value, field: "price", expected: "destination-role");
         _ = Integer(parent: value, field: "sameRoleCharge", minimum: 0, maximum: 0);
@@ -169,6 +168,9 @@ internal static class CampJobsReader
                         comparer: StringComparer.Ordinal),
                 "hunter" or "warrior-archer" => role.RequiredItems.SequenceEqual(second: ranged,
                         comparer: StringComparer.Ordinal),
+                "worker" => role.RequiredItems.SequenceEqual(second: ["IT-25"], comparer: StringComparer.Ordinal),
+                "lumberjack" => role.RequiredItems.SequenceEqual(second: ["IT-26"],
+                        comparer: StringComparer.Ordinal),
                 _ => role.RequiredItems.IsEmpty,
             }, field: "roles." + role.Id + ".requiredItems");
         }
@@ -184,7 +186,7 @@ internal static class CampJobsReader
         ImmutableArray<string> work = ReadOutfit(parent: row, field: "work");
         Require(condition: work.Length > 0, field: "work");
         return new JobRole(id: Text(parent: row, field: "roleId"),
-                price: Integer(parent: row, field: "price", minimum: 1, maximum: 10000), requiredItems: required,
+                price: Integer(parent: row, field: "price", minimum: 0, maximum: 10000), requiredItems: required,
                 work: work);
     }
 
@@ -213,7 +215,7 @@ internal static class CampJobsReader
         ImmutableArray<string> unassigned = ReadOutfit(parent: value, field: "unassignedPriority");
         Require(condition: unassigned.SequenceEqual(second: UnassignedPriorities, comparer: StringComparer.Ordinal),
                 field: "unassignedPriority");
-        RequireText(parent: value, field: "workerRole", expected: "unassigned");
+        RequireText(parent: value, field: "workerRole", expected: "worker");
         RequireText(parent: value, field: "tieBreak", expected: "nearest-reachable-eligible");
         RequireFlag(parent: value, field: "retainCompletedWork", expected: true);
         RequireFlag(parent: value, field: "retainItems", expected: true);

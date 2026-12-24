@@ -13,7 +13,7 @@ namespace KingdomZombies.Core.Camp.Definitions;
 
 /// <summary>
 /// Reads DT-10 structure tiers, clearing prices, construction and repair rules, and DT-11 guard profiles, tower
-/// sockets and main-building attachments. Fees, valuations, prerequisites, fireside capacities, worker limits and
+/// sockets and main-building attachments. Fees, valuations, prerequisites, places, worker limits and
 /// sockets are checked against their authorities at load.
 /// </summary>
 internal static class CampStructuresReader
@@ -34,7 +34,7 @@ internal static class CampStructuresReader
         Require(condition: indexed.Count == 9, field: "tiers");
         var typed = new Dictionary<string, StructureTier>(comparer: StringComparer.Ordinal);
         var rules = new TierRules(fraction: fraction, minimumFee: minimumFee, startingValuation: startingValuation,
-                fireside: jobs.Recruitment.FiresideCapByMainTier);
+                places: jobs.Recruitment.PlacesByMainTier);
         foreach (StructureKind kind in (ReadOnlySpan<StructureKind>)
                 [StructureKind.Main, StructureKind.Wall, StructureKind.Tower])
         {
@@ -134,9 +134,9 @@ internal static class CampStructuresReader
                 d: rules.Fraction * valuation)), field: "repairFee");
         ReadRebuild(row: row, main: main, valuation: valuation, work: work, price: out int? rebuildPrice,
                 rebuildWork: out decimal? rebuildWork);
-        RequireSame(condition: Integer(parent: row, field: "firesideCapacity", minimum: 0, maximum: 10000)
-                == (main ? rules.Fireside[tier - 1] : 0), field: "firesideCapacity",
-                authority: "content/config/jobs.json recruitment.unassignedCapByMainTier");
+        RequireSame(condition: Integer(parent: row, field: "places", minimum: 0, maximum: 10000)
+                == (main ? rules.Places[tier - 1] : 0), field: "places",
+                authority: "content/config/jobs.json recruitment.placesByMainTier");
         string guard = Text(parent: row, field: "guardProfileRef");
         return new StructureTier(id: id, kind: kind, tier: tier, maximumHealth: health, price: price,
                 workerMilliseconds: work, rebuildPrice: rebuildPrice, rebuildWorkerMilliseconds: rebuildWork,
@@ -386,17 +386,17 @@ internal static class CampStructuresReader
     [StructLayout(layoutKind: LayoutKind.Auto)]
     private readonly record struct TierRules
     {
-        internal TierRules(decimal fraction, int minimumFee, int startingValuation, ImmutableArray<int> fireside)
+        internal TierRules(decimal fraction, int minimumFee, int startingValuation, ImmutableArray<int> places)
         {
             Fraction = fraction;
             MinimumFee = minimumFee;
             StartingValuation = startingValuation;
-            Fireside = fireside;
+            Places = places;
         }
 
         internal decimal Fraction { get; }
         internal int MinimumFee { get; }
         internal int StartingValuation { get; }
-        internal ImmutableArray<int> Fireside { get; }
+        internal ImmutableArray<int> Places { get; }
     }
 }

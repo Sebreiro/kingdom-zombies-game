@@ -3,23 +3,23 @@ using System.Collections.Immutable;
 
 namespace KingdomZombies.Core.Camp.Definitions;
 
-/// <summary>The recruit price and the fireside capacity authority for each completed main tier.</summary>
+/// <summary>The recruit price and the default places of the main building for each completed main tier.</summary>
 internal sealed record Recruitment
 {
-    internal Recruitment(int price, ImmutableArray<int> firesideCapByMainTier)
+    internal Recruitment(int price, ImmutableArray<int> placesByMainTier)
     {
         Price = price;
-        FiresideCapByMainTier = firesideCapByMainTier;
+        PlacesByMainTier = placesByMainTier;
     }
 
     internal int Price { get; }
-    internal ImmutableArray<int> FiresideCapByMainTier { get; }
+    internal ImmutableArray<int> PlacesByMainTier { get; }
 
-    internal int FiresideCapacity(int completedMainTier)
+    internal int Places(int completedMainTier)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(value: completedMainTier, other: 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(value: completedMainTier,
-                other: FiresideCapByMainTier.Length);
-        return FiresideCapByMainTier[completedMainTier - 1];
+                other: PlacesByMainTier.Length);
+        return PlacesByMainTier[completedMainTier - 1];
     }
 }

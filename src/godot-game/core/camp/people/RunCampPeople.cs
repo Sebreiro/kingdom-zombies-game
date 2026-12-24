@@ -161,7 +161,7 @@ internal static class RunCampPeople
         int fireside = ordinary.Count(predicate: survivor => StringComparer.Ordinal.Equals(x: survivor.Role,
                 y: root.Definitions.InitialRole) && !root.Population.Leased(survivorId: survivor.Id));
         int tier = CompletedMainTier(root: root);
-        int limit = tier < 1 ? 0 : root.Definitions.Camp.Jobs.Recruitment.FiresideCapacity(completedMainTier: tier);
+        int limit = tier < 1 ? 0 : root.Definitions.Camp.Jobs.Recruitment.Places(completedMainTier: tier);
         return new CampPeopleLimits(fireside: fireside, firesideLimit: limit, population: ordinary.Length,
                 populationCap: root.Definitions.Camp.Opening.PopulationCap);
     }
