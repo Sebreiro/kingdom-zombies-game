@@ -79,8 +79,9 @@ internal static class RunCampPolicy
 
     /// <summary>
     /// Deposits the cargo the survivor still carries into the stash, stack-first, only within stash reach: items go
-    /// in ascending ID order, a deposited or no-longer-carried ID leaves the cargo and an unfit item stays carried
-    /// and listed. The same instances come back when nothing changes.
+    /// in ascending ID order, but what lies inside another cargo item goes before it. A deposited or no-longer-carried
+    /// ID leaves the cargo and an unfit item stays carried and listed. The same instances come back when nothing
+    /// changes.
     /// </summary>
     internal static (CampBundle candidate, CampActivity activity) Deposit(CampBundle candidate,
             RunDefinitions definitions, CampActivity activity)
@@ -94,7 +95,7 @@ internal static class RunCampPolicy
 
         RunInventory inventory = candidate.Inventory;
         ImmutableArray<long>.Builder kept = ImmutableArray.CreateBuilder<long>();
-        foreach (long id in activity.Cargo.Order())
+        foreach (long id in StoreCarry.InsideFirst(inventory: inventory, items: activity.Cargo))
         {
             ItemPath? path = inventory.PathTo(itemId: id);
             if (path is null || !path.IsCarriedBy(survivorId: survivor.Id))
@@ -115,7 +116,7 @@ internal static class RunCampPolicy
 
         CampActivity next = kept.Count == activity.Cargo.Length ? activity : new CampActivity(
                 survivorId: activity.SurvivorId, kind: activity.Kind, targetId: activity.TargetId,
-                stage: activity.Stage, reason: activity.Reason, cargo: kept.ToImmutable(),
+                stage: activity.Stage, reason: activity.Reason, cargo: [.. kept.Order()],
                 decidedAt: activity.DecidedAt);
         return (ReferenceEquals(objA: inventory, objB: candidate.Inventory) ? candidate
                 : candidate.WithInventory(inventory: inventory), next);

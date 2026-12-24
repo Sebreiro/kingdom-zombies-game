@@ -15,8 +15,13 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// <para>
 /// It never spares: what it wears; for each tool of its job the best usable one, and two weapons for a job that fights
 /// hand to hand; its strongest usable weapon; the arrows of its job, or as many as the bell gives for a bow that is its
-/// strongest weapon; armor in the pack that is better than what it wears; its food reserve; a bag that holds something
-/// or that gives more room than it takes. The goods on its record are not asked here, they go to the stash anyway.
+/// strongest weapon; armor in the pack that is better than what it wears; its food reserve; a bag that gives more room
+/// than it takes; clothes or a bag with one of these things inside. The goods on its record are not asked here, they go
+/// to the stash anyway.
+/// </para>
+/// <para>
+/// That holds for room in the pack. A hand that the goods of the job need gets free from everything but the tool of the
+/// job: <see cref="Held"/> lists what is in it.
 /// </para>
 /// <para>
 /// The stash gives a survivor only two things back into the pack: food up to the reserve and arrows up to the number of
@@ -29,7 +34,9 @@ internal static class PackSpares
     /// <summary>
     /// Gives three lists of item ids, each in ascending order, in the order in which they go: goods that serve nobody
     /// in a pack (money, wood, scraps, spare clothes, broken things), then spare gear (weapons, tools, arrows and armor
-    /// beyond what the survivor uses), then food above the reserve. An item lies in one list at most.
+    /// beyond what the survivor uses), then food above the reserve. An item lies in one list at most. Clothes or a bag
+    /// with something inside are spare when all of that is spare or goes with the record; they lie in the list of the
+    /// thing inside that goes last, so everything inside goes before them or with them.
     /// </summary>
     internal static ImmutableArray<ImmutableArray<long>> Of(RunInventory inventory, RunDefinitions definitions,
             RunSurvivor survivor, ImmutableHashSet<long> cargo)
@@ -39,14 +46,41 @@ internal static class PackSpares
                         && !path.Items.Any(predicate: step => cargo.Contains(item: step.Id)))];
         HashSet<long> kept = [.. Armed(definitions: definitions, survivor: survivor, carried: carried),
             .. Armor(definitions: definitions, carried: carried), .. Food(definitions: definitions, carried: carried)];
-        var filled = inventory.Items.Select(selector: item => item.Location).OfType<ContainerCell>()
-                .Select(selector: cell => cell.ContainerId).ToHashSet();
-        InventoryItem[] spare = [.. carried.Where(predicate: item => !kept.Contains(item: item.Id)
-                && (item.Location is ContainerCell || RunCombatRefill.InHand(item: item))
-                && !filled.Contains(item: item.Id) && !Roomy(definitions: definitions, item: item))];
-        return [.. Enumerable.Range(start: 0, count: 3).Select(selector: rank => spare.Where(predicate: item =>
-                Rank(definitions: definitions, item: item) == rank).Select(selector: item => item.Id).Order()
-                .ToImmutableArray())];
+        var ranks = new Dictionary<long, int>();
+        foreach (InventoryItem item in carried.OrderByDescending(keySelector: item => StoreCarry.Depth(
+                inventory: inventory, itemId: item.Id)))
+        {
+            long[] inside = [.. inventory.Items.Where(predicate: other => other.Location is ContainerCell cell
+                    && cell.ContainerId == item.Id && !cargo.Contains(item: other.Id))
+                    .Select(selector: other => other.Id)];
+            if (!kept.Contains(item: item.Id) && !Roomy(definitions: definitions, item: item)
+                    && (item.Location is ContainerCell || RunCombatRefill.InHand(item: item))
+                    && inside.All(predicate: ranks.ContainsKey))
+            {
+                ranks.Add(key: item.Id, value: inside.Select(selector: id => ranks[id]).Append(element: Rank(
+                        definitions: definitions, item: item)).Max());
+            }
+        }
+
+        return [.. Enumerable.Range(start: 0, count: 3).Select(selector: rank => ranks.Where(predicate: row =>
+                row.Value == rank).Select(selector: row => row.Key).Order().ToImmutableArray())];
+    }
+
+    /// <summary>
+    /// Lists what the hands hold beside the usable tools of the job and the goods of the record, the least useful in a
+    /// fight first: arrows and other things, then the weapon with less damage, ties by id.
+    /// </summary>
+    internal static ImmutableArray<long> Held(RunInventory inventory, RunDefinitions definitions, RunSurvivor survivor,
+            ImmutableHashSet<long> cargo)
+    {
+        ImmutableArray<ImmutableArray<string>> tools = RoleEssentials.Essentials(definitions: definitions,
+                role: survivor.Role);
+        return [.. RunCombatRefill.Hands.Select(selector: hand => inventory.Equipped(survivorId: survivor.Id,
+                slot: hand)).OfType<InventoryItem>().Where(predicate: item => !cargo.Contains(item: item.Id)
+                        && !(RunCombatRefill.Usable(item: item) && tools.Any(predicate: group => group.Contains(
+                                item: item.DefinitionId, equalityComparer: StringComparer.Ordinal))))
+                .OrderBy(keySelector: item => Damage(definitions: definitions, item: item))
+                .ThenBy(keySelector: item => item.Id).Select(selector: item => item.Id)];
     }
 
     /// <summary>Gets the place of a spare item in the order: 0 goods, 1 gear, 2 food.</summary>

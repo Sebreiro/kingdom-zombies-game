@@ -249,9 +249,11 @@ internal static class SawDuty
 
         /// <summary>
         /// Gives the next part of a trip for wood: in reach of the sawmill the load, else the walk to it. The load
-        /// puts the wood into the pockets, takes the same amount out of the store and sends the lumberjack to the
-        /// stash. The load is tried before the walk: when no wood fits, the lumberjack makes room, and without room
-        /// to make it waits at the sawmill. Null when it carries goods and when the store has no wood.
+        /// puts the wood into the pockets and bags, takes the same amount out of the store and sends the lumberjack to
+        /// the stash. Wood never goes into a hand, so the axe stays there. The load is tried before the walk: when no
+        /// wood fits, the lumberjack makes room (<see cref="PackRoom"/>), and without room to make it waits at the
+        /// sawmill. While the way to the stash is closed, the wood stays in the store, and the lumberjack stands Idle
+        /// at the sawmill. Null when it carries goods and when the store has no wood.
         /// </summary>
         private CampPolicyOutcome? Load(CampActivity activity, CampStructure sawmill)
         {
@@ -269,12 +271,13 @@ internal static class SawDuty
                                 val1: _definitions.Camp.Buildings.SawCarryPerTrip, val2: wood), cargo: []);
             }
 
-            (RunInventory inventory, ImmutableArray<long> cargo, int placed) = Loaded(bundle: _bundle);
-            if (placed == 0)
+            RoomPlan plan = PackRoom.Plan(context: _context, survivor: _survivor, activity: activity,
+                    goods: "wood of a sawmill", fits: freed => Loaded(bundle: _bundle.WithInventory(
+                            inventory: freed)).placed > 0);
+            if (!plan.Fits)
             {
-                return PackRoom.Make(bundle: _bundle, definitions: _definitions, survivor: _survivor,
-                        activity: activity, fits: freed => Loaded(bundle: _bundle.WithInventory(inventory: freed))
-                                .placed > 0) ?? Entry(activity: activity, sawmill: sawmill, stage: NoRoomStage);
+                return plan.Walk ?? (plan.Closed ? Idle(activity: activity)
+                        : Entry(activity: activity, sawmill: sawmill, stage: NoRoomStage));
             }
 
             if (!InReach(sawmill: sawmill))
@@ -282,6 +285,13 @@ internal static class SawDuty
                 return Entry(activity: activity, sawmill: sawmill);
             }
 
+            if (RunCampSafety.Permit(camp: _bundle.Camp, world: _bundle.World, fromX: _x,
+                    toX: RunCampSupplies.StashX(world: _bundle.World)) is not null)
+            {
+                return Idle(activity: activity);
+            }
+
+            (RunInventory inventory, ImmutableArray<long> cargo, int placed) = Loaded(bundle: _bundle);
             RunCamp camp = _bundle.Camp.WithWorks(works: CampSawmill.Take(state: works, id: sawmill.Id,
                     quantity: placed));
             return new CampPolicyOutcome(candidate: _bundle.WithInventory(inventory: inventory).WithCamp(camp: camp),

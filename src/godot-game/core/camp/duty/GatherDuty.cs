@@ -145,11 +145,12 @@ internal static class GatherDuty
         /// </summary>
         private CampPolicyOutcome? Room(CampActivity activity)
         {
-            return activity.Cargo.IsEmpty && Allowed(targetX: StashX())
+            return activity.Cargo.IsEmpty
                     && Open().FirstOrDefault(predicate: plant => Allowed(targetX: plant.X)) is { } wanted
-                    ? PackRoom.Make(bundle: _bundle, definitions: _context.Interval.Definitions,
-                            survivor: _survivor, activity: activity, fits: freed => Taken(
-                                    bundle: _bundle.WithInventory(inventory: freed), food: wanted.Food, cargo: []))
+                    ? PackRoom.Plan(context: _context with { Candidate = _bundle }, survivor: _survivor,
+                            activity: activity, goods: "food " + wanted.Food, fits: freed => Taken(
+                                    bundle: _bundle.WithInventory(inventory: freed), food: wanted.Food,
+                                    cargo: [])).Walk
                     : null;
         }
 

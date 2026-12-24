@@ -51,9 +51,7 @@ internal static class UpkeepDuty
         if (hungry && !RunCampSafety.Threatened(world: bundle.World, survivor: survivor)
                 && !ShelterDuty.StashClosed(context: context, survivor: survivor))
         {
-            if (!StashMeal.Fits(inventory: bundle.Inventory, definitions: definitions,
-                    population: bundle.Population, survivorId: survivor.Id,
-                    cargo: RunCampSupplies.Cargo(activity: activity)))
+            if (!StashMeal.Fits(context: context, survivor: survivor, activity: activity))
             {
                 return StashMeal.Room(context: context, survivor: survivor, activity: activity)
                         ?? Fed(bundle: bundle, activity: activity);

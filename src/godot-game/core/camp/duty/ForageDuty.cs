@@ -76,8 +76,9 @@ internal static class ForageDuty
 
         /// <summary>
         /// Starts a trip from an Idle record: the trip joins the works section and the draw counter grows by one.
-        /// Before it comes the walk that makes room when a find could be too large for the pack. Null when it is
-        /// night, when the survivor has goods, when no spot is open and when no find fits.
+        /// Before it comes the walk that makes room when a find at its highest amount could be too large for the pack;
+        /// when nothing helps or the way to the stash is closed, the trip starts with the room that there is. Null
+        /// when it is night, when the survivor has goods, when no spot is open and when no find fits.
         /// </summary>
         internal CampPolicyOutcome? Start(CampActivity activity)
         {
@@ -86,13 +87,17 @@ internal static class ForageDuty
                 return null;
             }
 
-            if (Room(activity: activity) is { } room)
+            RoomPlan plan = PackRoom.Plan(context: _context, survivor: _survivor, activity: activity,
+                    goods: "every find", fits: inventory => _settings.Finds.All(predicate: find => Fits(
+                            inventory: inventory, itemId: find.ItemId, quantity: find.Maximum)));
+            if (plan.Walk is { } room)
             {
                 return room;
             }
 
-            if (!_settings.Finds.Any(predicate: find => Fits(inventory: _bundle.Inventory, itemId: find.ItemId,
-                    quantity: 1)))
+            if (!plan.Fits && !_context.Interval.Trials.Ask(context: _context, survivor: _survivor,
+                    activity: activity, question: "any find", trial: () => _settings.Finds.Any(
+                            predicate: find => Fits(inventory: _bundle.Inventory, itemId: find.ItemId, quantity: 1))))
             {
                 return null;
             }
@@ -198,24 +203,6 @@ internal static class ForageDuty
             LocomotionSettings locomotion = _context.Interval.Definitions.Locomotion;
             return Math.Abs(value: to - from) * 1000 / (locomotion.WalkSpeed * RunLocomotion.Speed(
                     curve: locomotion.Load, weight: load) * RunWorld.SubunitsPerUnit);
-        }
-
-        /// <summary>
-        /// Gives the walk that makes room for every find at its highest amount. Null when each of them fits now, when
-        /// nothing helps and when the way to the stash is not permitted.
-        /// </summary>
-        private CampPolicyOutcome? Room(CampActivity activity)
-        {
-            bool Every(RunInventory inventory)
-            {
-                return _settings.Finds.All(predicate: find => Fits(inventory: inventory, itemId: find.ItemId,
-                        quantity: find.Maximum));
-            }
-
-            return Every(inventory: _bundle.Inventory) || RunCampSafety.Permit(camp: _bundle.Camp,
-                    world: _bundle.World, fromX: _x, toX: RunCampSupplies.StashX(world: _bundle.World)) is not null
-                    ? null : PackRoom.Make(bundle: _bundle, definitions: _context.Interval.Definitions,
-                            survivor: _survivor, activity: activity, fits: Every);
         }
 
         private bool Fits(RunInventory inventory, string itemId, int quantity)

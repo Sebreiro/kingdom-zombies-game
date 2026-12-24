@@ -137,6 +137,22 @@ internal static class StoreCarry
     }
 
     /// <summary>
+    /// Orders things for the way into the stash: what lies inside another one goes before it, else the lower id. So
+    /// clothes or a bag are empty when they go, and the stash counts what was in them.
+    /// </summary>
+    internal static ImmutableArray<long> InsideFirst(RunInventory inventory, ImmutableArray<long> items)
+    {
+        return [.. items.OrderByDescending(keySelector: id => Depth(inventory: inventory, itemId: id))
+                .ThenBy(keySelector: id => id)];
+    }
+
+    /// <summary>Gets in how many containers the item lies, plus one; 0 for an item that is gone.</summary>
+    internal static int Depth(RunInventory inventory, long itemId)
+    {
+        return inventory.PathTo(itemId: itemId)?.Items.Length ?? 0;
+    }
+
+    /// <summary>
     /// Tries to place exactly this amount in the carried storage, topping up only stacks of the cargo; null when it
     /// does not fit. A stack count or an item id that is too large to count does not fit either.
     /// </summary>

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Linq;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Content;
@@ -51,9 +52,6 @@ internal static class HaulDuty
         ArgumentNullException.ThrowIfNull(argument: interval);
         return RunCampPolicy.Of(root: root);
     }
-
-    /// <summary>The time between two trials of an idle hauler for more room, in milliseconds.</summary>
-    private const long TrialMilliseconds = 1000;
 
     /// <summary>One hauler's decision over the step candidate.</summary>
     private sealed class Trip
@@ -182,23 +180,25 @@ internal static class HaulDuty
         /// <summary>
         /// Gives the walk that makes room for loot when no source has any that the survivor can take. Only a job
         /// with the work <c>idle-hauling</c> does it, because for every other job hauling is extra. An item that
-        /// is too large for every pack can lie there for ever, so the trial runs once in a second. Null when nothing
-        /// helps.
+        /// is too large for every pack can lie there for ever; the trial runs again only when the loot, the things of
+        /// the survivor or the stash changed. Null when nothing helps and while the way is closed.
         /// </summary>
         private CampPolicyOutcome? Room(CampActivity activity,
                 ImmutableArray<ImmutableArray<InventoryItem>> sources)
         {
-            bool due = _context.Interval.Now / TrialMilliseconds != _context.Interval.Previous / TrialMilliseconds;
-            if (!due || sources.IsEmpty || !Allowed(targetX: StashX())
-                    || !BuildDuty.Idles(definitions: _definitions, survivor: _survivor))
+            if (sources.IsEmpty || !BuildDuty.Idles(definitions: _definitions, survivor: _survivor))
             {
                 return null;
             }
 
-            return PackRoom.Make(bundle: _bundle, definitions: _definitions, survivor: _survivor, activity: activity,
-                    fits: freed => sources.Any(predicate: available => !RunCampLoot.Plan(
-                            bundle: _bundle.WithInventory(inventory: freed), definitions: _definitions,
-                            survivorId: _survivor.Id, candidates: available, cargo: []).IsEmpty));
+            string goods = string.Join(separator: ' ', values: sources.SelectMany(selector: available => available)
+                    .OrderBy(keySelector: item => item.Id).Select(selector: item => string.Create(
+                            provider: CultureInfo.InvariantCulture, handler: $"{item.Id}*{item.Quantity}")));
+            return PackRoom.Plan(context: _context with { Candidate = _bundle }, survivor: _survivor,
+                    activity: activity, goods: "loot " + goods, fits: freed => sources.Any(
+                            predicate: available => !RunCampLoot.Plan(bundle: _bundle.WithInventory(
+                                    inventory: freed), definitions: _definitions, survivorId: _survivor.Id,
+                                    candidates: available, cargo: []).IsEmpty)).Walk;
         }
 
         /// <summary>

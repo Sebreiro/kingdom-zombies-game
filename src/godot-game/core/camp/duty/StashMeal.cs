@@ -8,17 +8,17 @@ namespace KingdomZombies.Core.Camp.Duty;
 
 /// <summary>
 /// Says whether a walk to the stash for food helps a survivor, and makes the room for it. The trial is the very call
-/// that takes the food at the stash, and its result is not kept. So nobody walks to food that its full pack cannot
-/// take, and nobody stands at the stash for it for ever.
+/// that takes the food at the stash, and only its answer is kept (<see cref="CampTrials"/>). So nobody walks to food
+/// that its full pack cannot take, and nobody stands at the stash for it for ever.
 /// </summary>
 internal static class StashMeal
 {
     /// <summary>Is true when the stash has food and the survivor has room for one item of it now.</summary>
-    internal static bool Fits(RunInventory inventory, RunDefinitions definitions, RunPopulation population,
-            string survivorId, ImmutableHashSet<long> cargo)
+    internal static bool Fits(CampPolicyContext context, RunSurvivor survivor, CampActivity activity)
     {
-        return RunCampSupplies.Withdraw(inventory: inventory, definitions: definitions, population: population,
-                survivorId: survivorId, definitionIds: [.. definitions.Food.Keys], quantity: 1, cargo: cargo).moved > 0;
+        return context.Interval.Trials.Ask(context: context, survivor: survivor, activity: activity,
+                question: "one meal", trial: () => Taken(context: context, inventory: context.Candidate.Inventory,
+                        survivorId: survivor.Id, cargo: RunCampSupplies.Cargo(activity: activity)));
     }
 
     /// <summary>
@@ -31,22 +31,29 @@ internal static class StashMeal
     {
         CampBundle bundle = context.Candidate;
         RunDefinitions definitions = context.Interval.Definitions;
-        if (RunCampSupplies.StashFood(inventory: bundle.Inventory, definitions: definitions) < 1
-                || RunCampSafety.Permit(camp: bundle.Camp, world: bundle.World, fromX: RunCampSafety.ContactX(
-                        world: bundle.World, survivor: survivor), toX: RunCampSupplies.StashX(world: bundle.World))
-                        is not null)
+        if (RunCampSupplies.StashFood(inventory: bundle.Inventory, definitions: definitions) < 1)
         {
             return null;
         }
 
-        CampPolicyOutcome? walk = PackRoom.Make(bundle: bundle, definitions: definitions, survivor: survivor,
-                activity: activity, fits: inventory => RunCampSupplies.MealItem(inventory: inventory,
-                        definitions: definitions, survivorId: survivor.Id, cargo: []) is not null
-                        || Fits(inventory: inventory, definitions: definitions, population: bundle.Population,
-                                survivorId: survivor.Id, cargo: []));
+        ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
+        CampPolicyOutcome? walk = PackRoom.Plan(context: context, survivor: survivor, activity: activity,
+                goods: "a meal", fits: inventory => RunCampSupplies.MealItem(inventory: inventory,
+                        definitions: definitions, survivorId: survivor.Id, cargo: cargo) is not null
+                        || Taken(context: context, inventory: inventory, survivorId: survivor.Id, cargo: cargo)).Walk;
         return walk is { Activity.Kind: CampActivityKind.Hauling }
                 && RunCampSupplies.AtStash(world: bundle.World, survivor: survivor)
                 ? StoreCarry.Carry(context: context with { Candidate = walk.Candidate }, survivor: survivor,
                         activity: walk.Activity) : walk;
+    }
+
+    /// <summary>Is true when one item of food moves from the stash into the pack on this inventory.</summary>
+    private static bool Taken(CampPolicyContext context, RunInventory inventory, string survivorId,
+            ImmutableHashSet<long> cargo)
+    {
+        RunDefinitions definitions = context.Interval.Definitions;
+        return RunCampSupplies.Withdraw(inventory: inventory, definitions: definitions,
+                population: context.Candidate.Population, survivorId: survivorId,
+                definitionIds: [.. definitions.Food.Keys], quantity: 1, cargo: cargo).moved > 0;
     }
 }

@@ -331,9 +331,10 @@ internal static class HuntDuty
                                     inventory: _bundle.Inventory, definitions: _definitions,
                                     people: _bundle.Camp.People, sourceId: anchor.Id).Any(predicate: item =>
                                             StringComparer.Ordinal.Equals(x: item.DefinitionId, y: meat)));
-            return !wanted || !activity.Cargo.IsEmpty || !Allowed(targetX: StashX())
-                    || Fits(inventory: _bundle.Inventory) ? null : PackRoom.Make(bundle: _bundle,
-                            definitions: _definitions, survivor: _survivor, activity: activity, fits: Fits);
+            return !wanted || !activity.Cargo.IsEmpty ? null : PackRoom.Plan(context: _context with
+            {
+                Candidate = _bundle,
+            }, survivor: _survivor, activity: activity, goods: "a stack of meat", fits: Fits).Walk;
         }
 
         private CampPolicyOutcome? Carcass(CampActivity activity)

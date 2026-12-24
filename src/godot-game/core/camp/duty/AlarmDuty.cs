@@ -64,8 +64,7 @@ internal static class AlarmDuty
 
         bundle = Called(bundle: bundle, survivor: survivor, activity: activity);
         CampActivity current = bundle.Camp.People.ActivityOf(survivorId: survivor.Id) ?? activity;
-        bundle = Drawn(bundle: bundle, definitions: context.Interval.Definitions, survivor: survivor,
-                activity: current);
+        bundle = Drawn(context: context with { Candidate = bundle }, survivor: survivor, activity: current);
         if (Defend(bundle: bundle, survivor: survivor, activity: current) is { } defended)
         {
             return defended;
@@ -99,14 +98,22 @@ internal static class AlarmDuty
 
     /// <summary>
     /// Puts the strongest weapon that the survivor carries into its hand; the same bundle when it holds it already.
-    /// Nothing is borrowed, so the survivor is not listed and owes nothing.
+    /// Nothing is borrowed, so the survivor is not listed and owes nothing. A weapon that cannot come into the hand is
+    /// tried again only when something changed (<see cref="CampTrials"/>).
     /// </summary>
-    private static CampBundle Drawn(CampBundle bundle, RunDefinitions definitions, RunSurvivor survivor,
-            CampActivity activity)
+    private static CampBundle Drawn(CampPolicyContext context, RunSurvivor survivor, CampActivity activity)
     {
-        RunInventory drawn = AlarmBorrow.Draw(inventory: bundle.Inventory, definitions: definitions,
-                population: bundle.Population, survivor: survivor, cargo: RunCampSupplies.Cargo(activity: activity));
-        return ReferenceEquals(objA: drawn, objB: bundle.Inventory) ? bundle : bundle.WithInventory(inventory: drawn);
+        CampBundle bundle = context.Candidate;
+        RunInventory Draw()
+        {
+            return AlarmBorrow.Draw(inventory: bundle.Inventory, definitions: context.Interval.Definitions,
+                    population: bundle.Population, survivor: survivor,
+                    cargo: RunCampSupplies.Cargo(activity: activity));
+        }
+
+        return context.Interval.Trials.Ask(context: context, survivor: survivor, activity: activity,
+                question: "draw a weapon", trial: () => !ReferenceEquals(objA: Draw(), objB: bundle.Inventory))
+                ? bundle.WithInventory(inventory: Draw()) : bundle;
     }
 
     /// <summary>
@@ -170,8 +177,11 @@ internal static class AlarmDuty
         ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
         ImmutableArray<string> listed = bundle.Camp.Works.Borrowers;
         if (listed.Contains(item: survivor.Id, equalityComparer: StringComparer.Ordinal)
-                || AlarmBorrow.Choose(inventory: bundle.Inventory, definitions: definitions,
-                        population: bundle.Population, survivor: survivor, cargo: cargo) is not { } weapon)
+                || bundle.Inventory.Find(itemId: context.Interval.Trials.Ask(context: context, survivor: survivor,
+                        activity: activity, question: "borrow a weapon", trial: () => AlarmBorrow.Choose(
+                                inventory: bundle.Inventory, definitions: definitions,
+                                population: bundle.Population, survivor: survivor, cargo: cargo)?.Id ?? -1))
+                        is not { } weapon)
         {
             return (bundle, false);
         }

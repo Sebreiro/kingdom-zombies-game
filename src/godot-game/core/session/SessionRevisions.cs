@@ -121,11 +121,14 @@ internal sealed class SessionRevisions
     }
 
     private readonly FoundationSession _owner;
+
+    /// <summary>The memory of the camp trials of this session. It changes no decision and is not saved.</summary>
+    private readonly CampTrials _trials = new();
     private Lock Gate => _owner.Gate;
     private Dictionary<string, (long generation, FoundationHeldIntent intent)> Intents => _owner.Intents;
     private RunPublication Publication { get => _owner.Publication; set => _owner.Publication = value; }
 
-    private static RunPublication FinishStep(RunPublication current, FoundationSnapshot snapshot,
+    private RunPublication FinishStep(RunPublication current, FoundationSnapshot snapshot,
             ProjectileFrame flight, long elapsed)
     {
         RunInventory inventory = flight.Inventory;
@@ -163,13 +166,13 @@ internal sealed class SessionRevisions
                 combat: tick.Combat, loot: loot, succession: assigned.State, camp: camp);
     }
 
-    private static (CampBundle tick, LootState loot) AdvanceCamp(RunPublication current,
+    private (CampBundle tick, LootState loot) AdvanceCamp(RunPublication current,
             FoundationSnapshot snapshot, ProjectileFrame flight, RunInventory inventory, long elapsed)
     {
         var candidate = new CampBundle(camp: current.Camp, population: flight.Population, inventory: inventory,
                 world: flight.World, combat: flight.Combat);
         var interval = new CampInterval(previous: current.ElapsedMilliseconds, now: elapsed,
-                definitions: current.Definitions);
+                definitions: current.Definitions, trials: _trials);
         (CampBundle tick, LootState loot) = ActCamp(current: current, snapshot: snapshot,
                 loot: flight.Loot, tick: RunCamp.Advance(candidate: candidate, interval: interval), interval: interval);
         if (!ReferenceEquals(objA: tick.Inventory, objB: candidate.Inventory))
