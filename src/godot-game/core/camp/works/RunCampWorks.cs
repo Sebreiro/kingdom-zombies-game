@@ -28,6 +28,7 @@ internal static class RunCampWorks
     {
         ArgumentNullException.ThrowIfNull(argument: candidate);
         ArgumentNullException.ThrowIfNull(argument: interval);
+        candidate = AlarmWatch.Advance(candidate: candidate, interval: interval);
         return candidate;
     }
 

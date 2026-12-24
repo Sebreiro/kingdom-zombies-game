@@ -54,8 +54,9 @@ internal static class CampWorksRows
     }
 
     /// <summary>
-    /// Gives the row of the main building: the people inside it and the places of its completed level, counted as
-    /// the places of the camp count them.
+    /// Gives the row of the main building: the people inside it, the places of its completed level, counted as
+    /// the places of the camp count them, and the flag of the bell: true from an accepted ring until the alarm
+    /// ends, else false.
     /// </summary>
     private static WorksRow Main(RunPublication root)
     {
@@ -64,6 +65,7 @@ internal static class CampWorksRows
         {
             Inside = CampShelter.Inside(population: root.Population, buildingId: RunCampSites.MainId),
             Places = tier < 1 ? 0 : root.Definitions.Camp.Jobs.Recruitment.Places(completedMainTier: tier),
+            Alarm = root.Camp.Works.Alarm is not null,
         };
     }
 

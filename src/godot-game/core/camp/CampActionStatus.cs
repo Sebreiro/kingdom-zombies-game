@@ -6,4 +6,5 @@ internal enum CampActionStatus
     InsufficientMoney, PopulationLimit, Controlled, StaleQuote, InvalidQuantity,
     TierRequired, TreesBlock, PortalBlocks, OrderInProgress, FullHealth, HighestTier, Destroyed, NotEligible,
     JobFull,
+    AlarmActive,
 }

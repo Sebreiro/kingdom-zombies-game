@@ -6,4 +6,5 @@ internal enum CampActivityKind
     Eating, Gathering, Hunting, Delivering, Hauling, Building, Repairing, Clearing, Guarding, Fleeing, Defending,
     Retreating,
     Sheltering,
+    Mustering,
 }

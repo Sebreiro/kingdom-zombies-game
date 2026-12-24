@@ -42,6 +42,7 @@ internal static class FoundationCampProtocol
     [
         "camp-recruit", "camp-role", "camp-sell", "camp-build", "camp-upgrade", "camp-repair", "camp-rebuild",
         "camp-clear",
+        "camp-bell",
     ];
     internal static ImmutableArray<string> SiteKinds { get; } =
             ["Main", "Wall", "Tower", "Clearing", "Barracks", "Sawmill", "Workshop"];
@@ -56,12 +57,14 @@ internal static class FoundationCampProtocol
         "RestockingArrows", "Eating", "Gathering", "Hunting", "Delivering", "Hauling", "Building", "Repairing",
         "Clearing", "Guarding", "Fleeing", "Defending", "Retreating",
         "Sheltering",
+        "Mustering",
     ];
     internal static ImmutableArray<string> Interruptions { get; } = ["Danger", "Nightfall"];
     internal static ImmutableArray<string> EventKinds { get; } =
     [
         "Dawn", "Nightfall", "Payment", "SaleProceeds", "Recruited", "JobAssigned", "OrderAccepted",
         "OrderCompleted", "OrderEnded", "InterruptedDanger", "InterruptedNightfall",
+        "AlarmRung", "AlarmEnded",
     ];
     internal static ImmutableArray<string> Statuses { get; } =
     [
@@ -70,6 +73,7 @@ internal static class FoundationCampProtocol
         "StaleQuote", "InvalidQuantity", "TierRequired", "TreesBlock", "PortalBlocks", "OrderInProgress",
         "FullHealth", "HighestTier", "Destroyed", "NotEligible",
         "JobFull",
+        "AlarmActive",
     ];
 
     internal static bool IsCollection(string name)

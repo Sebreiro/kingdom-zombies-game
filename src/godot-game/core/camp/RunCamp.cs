@@ -27,6 +27,7 @@ internal sealed class RunCamp
     [
         "camp-recruit", "camp-role", "camp-sell", "camp-build", "camp-upgrade", "camp-repair", "camp-rebuild",
         "camp-clear",
+        "camp-bell",
     ];
 
     internal ImmutableArray<CampEvent> Events { get; }

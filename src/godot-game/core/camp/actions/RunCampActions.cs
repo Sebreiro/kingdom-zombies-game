@@ -8,6 +8,7 @@ using KingdomZombies.Core.Session;
 using static KingdomZombies.Core.Camp.Actions.CampBuildActions;
 using static KingdomZombies.Core.Camp.Actions.CampClearActions;
 using static KingdomZombies.Core.Camp.Actions.CampEconomyActions;
+using static KingdomZombies.Core.Camp.Actions.CampWorkActions;
 
 namespace KingdomZombies.Core.Camp.Actions;
 
@@ -34,6 +35,7 @@ internal static class RunCampActions
         [
             .. EconomyEligibility(root: root, actor: actor), .. BuildEligibility(root: root, actor: actor),
             .. ClearEligibility(root: root, actor: actor),
+            .. WorkEligibility(root: root, actor: actor),
         ];
     }
 
@@ -64,6 +66,7 @@ internal static class RunCampActions
             "camp-repair" => Repair(current: current, actor: actor, request: request),
             "camp-rebuild" => Rebuild(current: current, actor: actor, request: request),
             "camp-clear" => Clear(current: current, actor: actor, request: request),
+            "camp-bell" => Bell(current: current, actor: actor, request: request),
             _ => new PreparedCampAction(status: CampActionStatus.InvalidAction, candidate: null),
         };
     }

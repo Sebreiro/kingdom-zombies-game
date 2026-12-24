@@ -22,8 +22,9 @@ internal static class CampWorksProtocol
     /// <summary>
     /// Validates one Works row or throws an InvalidDataException: exactly the eleven members (<c>WIRE_OBJECT</c>,
     /// <c>WIRE_SHAPE</c>), an id that is a text of 1 to 128 characters (<c>WIRE_CAMP_TEXT</c>), Inside and Places
-    /// each null or a whole number (<c>WIRE_CAMP_NUMBER</c>) from 0 (<c>WIRE_CAMP_WORKS</c>), and null for every
-    /// member that no building fills yet (<c>WIRE_CAMP_WORKS</c>).
+    /// each null or a whole number (<c>WIRE_CAMP_NUMBER</c>) from 0 (<c>WIRE_CAMP_WORKS</c>), Alarm null, true or
+    /// false on any row (<c>WIRE_CAMP_WORKS</c>), and null for every member that no building fills yet
+    /// (<c>WIRE_CAMP_WORKS</c>).
     /// </summary>
     internal static void ValidateRow(JsonElement row)
     {
@@ -34,6 +35,8 @@ internal static class CampWorksProtocol
                 code: "WIRE_CAMP_TEXT");
         Count(row: row, name: "Inside");
         Count(row: row, name: "Places");
+        Require(valid: row.GetProperty(propertyName: "Alarm").ValueKind is JsonValueKind.Null or JsonValueKind.True
+                or JsonValueKind.False, code: "WIRE_CAMP_WORKS");
         foreach (string name in _later)
         {
             Require(valid: row.GetProperty(propertyName: name).ValueKind == JsonValueKind.Null,
@@ -44,12 +47,12 @@ internal static class CampWorksProtocol
     private const int MaximumText = 128;
 
     /// <summary>
-    /// The members that must still be null, because no building fills them yet. The bell, the sawmill and the
-    /// workshop each take their names out of this list and add the check of the type to
-    /// <see cref="ValidateRow"/>.
+    /// The members that must still be null, because no building fills them yet. The sawmill and the workshop
+    /// each take their names out of this list and add the check of the type to <see cref="ValidateRow"/>, as the
+    /// bell did for Alarm.
     /// </summary>
     private static readonly ImmutableArray<string> _later =
-            ["Alarm", "Workers", "WorkerLimit", "Working", "Wood", "WoodLimit", "Queue", "Products"];
+            ["Workers", "WorkerLimit", "Working", "Wood", "WoodLimit", "Queue", "Products"];
 
     /// <summary>Requires the member to be null or a whole number from 0 to the highest int.</summary>
     private static void Count(JsonElement row, string name)
