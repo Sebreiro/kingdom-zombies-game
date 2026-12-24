@@ -140,8 +140,9 @@ internal sealed class CampArtCatalog
 
     /// <summary>
     /// Gets the host's work reach of a structure in subunits (RunCampSites.ReachSubunits): the inventory.json
-    /// mainBuildingUnits stash range for the main building, a wall's or tower's map.json interactionRadius, and
-    /// 3 u for a structure the parsed documents do not author.
+    /// mainBuildingUnits stash range for the main building, a wall's or tower's map.json interactionRadius, a
+    /// building site's buildings.json interactionRadius, and the local range (inventory.json npcUnits) for a
+    /// structure that no parsed document authors.
     /// </summary>
     internal long StructureReach(string? id, bool main)
     {
@@ -151,7 +152,7 @@ internal sealed class CampArtCatalog
         }
 
         return id is not null && StructureReaches.TryGetValue(key: id, value: out long reach) ? reach
-                : ReachSubunits;
+                : Model.LocalReach;
     }
 
     /// <summary>Gets a plant's interaction radius in subunits (map.json, default 3 u).</summary>

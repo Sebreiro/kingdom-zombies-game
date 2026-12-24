@@ -45,6 +45,12 @@ internal sealed class CampArtModel
     internal double FrameDamagedBelow { get; set; }
     internal long MainReach { get; set; } = ReachSubunits;
 
+    /// <summary>
+    /// Gets or sets the host's local range in subunits (inventory.json npcUnits): the work reach of a structure
+    /// that no document authors. A model that was parsed without inventory.json keeps the default.
+    /// </summary>
+    internal long LocalReach { get; set; } = ReachSubunits;
+
     /// <summary>Gets the tower tier whose platform each main-building archer stands on (attackProfileTier).</summary>
     internal int MainPlatformTier { get; set; }
 

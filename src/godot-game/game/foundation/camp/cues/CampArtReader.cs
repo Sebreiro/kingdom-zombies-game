@@ -388,11 +388,15 @@ internal sealed class CampArtReader
         _portalRuinClip = ArtText(parent: ArtField(parent: root, name: "clips"), name: "destroying");
     }
 
-    /// <summary>Reads the main building's work reach (inventory.json mainBuildingUnits) in subunits.</summary>
+    /// <summary>
+    /// Reads the main building's work reach (inventory.json mainBuildingUnits) and the local range (npcUnits), which
+    /// is the work reach of a structure that no document authors, both in subunits.
+    /// </summary>
     private void ReadInventory(JsonElement root)
     {
         JsonElement ranges = ArtField(parent: root, name: "ranges");
         _model.MainReach = (long)(ArtNumber(parent: ranges, name: "mainBuildingUnits") * 1000);
+        _model.LocalReach = (long)(ArtNumber(parent: ranges, name: "npcUnits") * 1000);
     }
 
     private void ReadPortalClips(JsonElement root)

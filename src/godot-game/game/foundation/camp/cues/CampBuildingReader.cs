@@ -12,8 +12,9 @@ using States = System.Collections.Generic.IReadOnlyDictionary<string, string>;
 namespace KingdomZombies.Foundation.Camp.Cues;
 
 /// <summary>
-/// Reads the pack camp-buildings.json and the presentation block of buildings.json strictly. A wrong document
-/// throws an InvalidDataException that starts with CAMP_CUE_ART and names the pack and the wrong field.
+/// Reads the pack camp-buildings.json strictly and, from buildings.json, the presentation block and the work reach
+/// of each building site. A wrong document throws an InvalidDataException that starts with CAMP_CUE_ART and names
+/// the pack and the wrong field.
 /// </summary>
 internal static class CampBuildingReader
 {
@@ -38,19 +39,36 @@ internal static class CampBuildingReader
     /// the header, the pixel density against the drawn scale of the pack, the sheet path and size, every part once
     /// and inside the sheet, and every key a level, a marker or a working list names. Only then the rectangles and
     /// the sheet path are added to the model under the pack id. A model that already holds the pack is refused.
+    /// The work reach of each building site (<see cref="Reaches"/>) is added to the reaches of the model too, so
+    /// the client finds a worker in reach of a building site by the same number as the host. A site ID that the
+    /// model already has a reach for is refused: a wall or a tower of the map owns it.
     /// </summary>
     internal static CampBuildingArt Parse(ReadOnlySpan<byte> pack, ReadOnlySpan<byte> buildings, CampArtModel model)
     {
         (long saw, long workshop) = Presentation(buildings: buildings);
+        Dictionary<string, long> reaches = Load(bytes: buildings, read: Reaches);
         Tables tables = Load(bytes: pack, read: Document);
         if (model.Atlases.ContainsKey(key: CampBuildingArt.Pack))
         {
             throw Wrong(field: "id");
         }
 
+        foreach (string id in reaches.Keys)
+        {
+            if (model.StructureReaches.ContainsKey(key: id))
+            {
+                throw Wrong(field: id);
+            }
+        }
+
         foreach ((string key, Rect rect) in tables.Rects)
         {
             model.Rects.Add(key: (CampBuildingArt.Pack, key), value: rect);
+        }
+
+        foreach ((string id, long reach) in reaches)
+        {
+            model.StructureReaches.Add(key: id, value: reach);
         }
 
         model.Atlases.Add(key: CampBuildingArt.Pack, value: ResourcePrefix + tables.Path);
@@ -68,6 +86,8 @@ internal static class CampBuildingReader
 
     private const int MaximumBytes = 2_097_152;
     private const int MaximumExtent = 16384;
+    private const int MaximumRadiusUnits = 1000;
+    private const long SubunitsPerUnit = 1000;
     private const string ResourcePrefix = "res://";
     private const string Named = CampArtCatalog.ArtCode + " " + CampBuildingArt.Pack + " ";
     private static readonly ImmutableArray<string> _states = ["intact", "damage-light", "damage-heavy", "destroyed"];
@@ -101,6 +121,26 @@ internal static class CampBuildingReader
                     ? error.Message[CampArtCatalog.ArtCode.Length..].TrimStart() : error.Message;
             throw new InvalidDataException(message: Named + field, innerException: error);
         }
+    }
+
+    /// <summary>
+    /// Reads the work reach of each site of buildings.json in subunits, by site ID: the interactionRadius, a whole
+    /// number of units from 1 to 1000 as the host reads it. The host counts a worker within this distance of the
+    /// site (RunCampSites.ReachSubunits). A site listed twice is refused.
+    /// </summary>
+    private static Dictionary<string, long> Reaches(JsonElement root)
+    {
+        var reaches = new Dictionary<string, long>(comparer: StringComparer.Ordinal);
+        foreach (JsonElement site in List(parent: root, name: "sites"))
+        {
+            if (!reaches.TryAdd(key: ArtText(parent: site, name: "id"), value: Whole(parent: site,
+                    name: "interactionRadius", lowest: 1, highest: MaximumRadiusUnits) * SubunitsPerUnit))
+            {
+                throw Wrong(field: "sites");
+            }
+        }
+
+        return reaches;
     }
 
     private static Tables Document(JsonElement root)
