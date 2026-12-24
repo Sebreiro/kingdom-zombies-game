@@ -54,6 +54,13 @@ internal sealed class FoundationInventoryArt : IDisposable
     /// <summary>Gets the builder of the survivor that wears the equipped items.</summary>
     internal InventoryPaneFigure Figure { get; }
 
+    /// <summary>
+    /// Gets the damage and the armor of the items. The combat document is read at the first use and not when the art is
+    /// created: the HUD, the camp window and the spectator panel create the art too, and they must start without that
+    /// document.
+    /// </summary>
+    internal InventoryItemFacts Facts => _facts ??= InventoryItemFacts.Read(combat: Read(path: CombatDocument));
+
     internal string Name(InventoryModelItem item)
     {
         return Name(definition: item.Definition);
@@ -66,13 +73,28 @@ internal sealed class FoundationInventoryArt : IDisposable
 
     /// <summary>
     /// Gets the details of an item as text: the full name, then one fact per line, with the damage of a weapon and the
-    /// armor of a protective piece. The combat document is read at the first call and not when the art is created: the
-    /// HUD, the camp window and the spectator panel create the art too, and they must start without that document.
+    /// armor of a protective piece.
     /// </summary>
     internal string Details(InventoryModelItem item)
     {
-        _facts ??= InventoryItemFacts.Read(combat: Read(path: CombatDocument));
-        return _facts.Details(name: Name(item: item), item: item);
+        return Facts.Details(name: Name(item: item), item: item);
+    }
+
+    /// <summary>
+    /// Gets the icon of an item by its id alone, or null for an id that the packaged definitions or the icon table do
+    /// not know.
+    /// </summary>
+    internal Texture2D? Picture(string definition)
+    {
+        _gateway.RequireThread();
+        if (_icons.TryGetValue(key: definition, value: out AtlasTexture? existing))
+        {
+            return existing;
+        }
+
+        return _names.ContainsKey(key: definition) && Row(definition: definition) is { } row
+                && row.GetProperty(propertyName: "key").GetString() is { } key
+                ? Icon(definition: definition, icon: key) : null;
     }
 
     /// <summary>
@@ -97,17 +119,13 @@ internal sealed class FoundationInventoryArt : IDisposable
             return existing;
         }
 
-        _iconTable ??= Read(path: "content/animation/fits-a.json").GetProperty(propertyName: "icons");
-        JsonElement row = _iconTable.Value.GetProperty(propertyName: "items").EnumerateArray().FirstOrDefault(
-                predicate: item => StringComparer.Ordinal.Equals(x: item.GetProperty(propertyName: "id").GetString(),
-                        y: definition));
-        if (row.ValueKind is not JsonValueKind.Object || !StringComparer.Ordinal.Equals(
+        if (Row(definition: definition) is not { } row || !StringComparer.Ordinal.Equals(
                 x: row.GetProperty(propertyName: "key").GetString(), y: icon))
         {
             throw new InvalidDataException(message: "INVENTORY_ICON_ID " + definition + " " + icon);
         }
 
-        AtlasTexture texture = Region(sheet: _iconTable.Value.GetProperty(propertyName: "sheet")
+        AtlasTexture texture = Region(sheet: IconTable.GetProperty(propertyName: "sheet")
                 .GetProperty(propertyName: "path").GetString(), layout: row.GetProperty(propertyName: "rect"));
         _icons.Add(key: definition, value: texture);
         return texture;
@@ -123,6 +141,18 @@ internal sealed class FoundationInventoryArt : IDisposable
     private readonly Dictionary<string, AtlasTexture> _icons = new(comparer: StringComparer.Ordinal);
     private JsonElement? _iconTable;
     private InventoryItemFacts? _facts;
+
+    private JsonElement IconTable => _iconTable ??= Read(path: "content/animation/fits-a.json")
+            .GetProperty(propertyName: "icons");
+
+    /// <summary>Gets the row of an item in the icon table, or null for an item without a picture.</summary>
+    private JsonElement? Row(string definition)
+    {
+        JsonElement row = IconTable.GetProperty(propertyName: "items").EnumerateArray().FirstOrDefault(
+                predicate: item => StringComparer.Ordinal.Equals(x: item.GetProperty(propertyName: "id").GetString(),
+                        y: definition));
+        return row.ValueKind is JsonValueKind.Object ? row : null;
+    }
 
     private AtlasTexture Region(string? sheet, JsonElement layout)
     {

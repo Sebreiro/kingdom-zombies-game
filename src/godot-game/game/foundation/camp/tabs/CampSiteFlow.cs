@@ -35,7 +35,8 @@ internal sealed class CampSiteFlow : IDisposable
         _model = model;
         _hudNotice = notice;
         _site = new FoundationSitePanel(root: root, gateway: gateway, layout: layout, copy: copy,
-                order: PlaceSiteOrder, choose: ChooseSite, toggle: ToggleSiteList, close: CloseFromSite);
+                order: PlaceSiteOrder, choose: ChooseSite, toggle: ToggleSiteList, close: CloseFromSite,
+                bench: PressBench, picture: id => owner.LoadedArt.Picture(definition: id));
     }
 
     /// <summary>Gets the site view of the last update, whose feedback ID the window observation records.</summary>
@@ -132,8 +133,8 @@ internal sealed class CampSiteFlow : IDisposable
 
     /// <summary>
     /// Builds the open site's view from the latest readback and applies it to the panel, with the in-reach sites as
-    /// selector choices. The first update reads the building facts. Without the scope, the survivor or the world, the
-    /// panel shows its opening line (UIC-04).
+    /// selector choices. The first update reads the building facts and the numbers of the products. Without the scope,
+    /// the survivor or the world, the panel shows its opening line (UIC-04).
     /// </summary>
     internal void UpdateSite()
     {
@@ -145,6 +146,7 @@ internal sealed class CampSiteFlow : IDisposable
         try
         {
             _sites.Facts ??= CampBuildingLoader.Load(gateway: _gateway);
+            _sites.ItemLines ??= id => _owner.LoadedArt.Facts.Lines(definition: id);
             _sites.Open(watermark: CampRosterReader.LastEvent(world: Readback?.World));
             CampOrderView? view = !_model.SitePending && Readback is { World: { } world } readback
                     && _coordinator()?.LocalRunControl?.survivorId is { } survivor ? _sites.Build(copy: _copy,
@@ -253,6 +255,14 @@ internal sealed class CampSiteFlow : IDisposable
         _sites.Dismiss();
         _model.SiteState.ToggleSiteList();
         UpdateSite();
+    }
+
+    /// <summary>Submits the terms of a tile of the workshop bench: one press, no money, no confirmation.</summary>
+    private void PressBench(CampWindowTerms terms)
+    {
+        _model.Requests.Dismiss(tab: CampWindowTab.Main);
+        _sites.Dismiss();
+        _owner.Submit(tab: CampWindowTab.Main, terms: terms);
     }
 
     /// <summary>Submits exactly the visible priced block of the open site (D-12: no confirmation).</summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -31,6 +32,21 @@ internal sealed class InventoryItemFacts
     }
 
     /// <summary>
+    /// Gets the number lines of an item id: Damage and then Armor, each only when the item has it.
+    /// </summary>
+    internal ImmutableArray<string> Lines(string definition)
+    {
+        ImmutableArray<string> lines = [];
+        if (_damage.TryGetValue(key: definition, value: out decimal damage))
+        {
+            lines = lines.Add(item: "Damage " + Exact(value: damage));
+        }
+
+        return _armor.TryGetValue(key: definition, value: out decimal armor)
+                ? lines.Add(item: "Armor " + Exact(value: armor) + "%") : lines;
+    }
+
+    /// <summary>
     /// Gets the details of an item as text, the given name first and then one fact per line: Damage, Armor, Weight,
     /// Quantity, Condition, Broken and Storage, each only when the item has it. Every line but Broken is one word, one
     /// space and the value. A broken item keeps its Damage or Armor line: the line is the number of the item, and the
@@ -38,17 +54,8 @@ internal sealed class InventoryItemFacts
     /// </summary>
     internal string Details(string name, InventoryModelItem item)
     {
-        string result = name;
-        if (_damage.TryGetValue(key: item.Definition, value: out decimal damage))
-        {
-            result += "\nDamage " + Exact(value: damage);
-        }
-
-        if (_armor.TryGetValue(key: item.Definition, value: out decimal armor))
-        {
-            result += "\nArmor " + Exact(value: armor) + "%";
-        }
-
+        string result = string.Join(separator: "\n", values: Lines(definition: item.Definition).Insert(index: 0,
+                item: name));
         result += "\nWeight " + Exact(value: item.Weight * item.Quantity) + " kg";
         if (item.MaxStack > 1)
         {

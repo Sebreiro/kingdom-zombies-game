@@ -185,7 +185,7 @@ internal sealed class CampMainTab
     /// Writes the Orders column: one priced button per block from y 44 at a 112 px pitch (at most three), each with
     /// its two-line note 4 px below (in the full text colour when it says why the button is off, else quiet), the
     /// empty-state body at the first block's position, and the feedback line. Blocks beyond the view's count are
-    /// retired.
+    /// retired; one that held the focus gives it to the tab button, where a second press buys nothing.
     /// </summary>
     private void ApplyMainOrders(MainControls controls, CampOrderView? view)
     {
@@ -220,6 +220,11 @@ internal sealed class CampMainTab
 
         foreach (string gone in controls.Orders.Keys.Where(predicate: kind => !shown.Contains(item: kind)).ToList())
         {
+            if (controls.Orders[gone].Button.HasFocus())
+            {
+                controls.Content.GetParent()?.GetNodeOrNull<Button>(path: "CampTab_" + CampWindowTab.Main)?.GrabFocus();
+            }
+
             _layout.Retire(node: controls.Orders[gone].Button);
             _layout.Retire(node: controls.Orders[gone].Note);
             _ = controls.Orders.Remove(key: gone);

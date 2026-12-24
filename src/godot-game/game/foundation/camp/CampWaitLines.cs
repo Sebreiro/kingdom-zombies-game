@@ -29,10 +29,18 @@ internal static class CampWaitLines
     /// <summary>Gets the people that hold one of the jobs and that no player controls.</summary>
     internal static ImmutableArray<CampRosterPerson> Holders(JsonElement world, Func<CampRosterRole, bool> job)
     {
-        var roles = FoundationCampRoster.Roles.Where(predicate: job).Select(selector: role => role.Id)
-                .ToImmutableHashSet(equalityComparer: StringComparer.Ordinal);
-        return [.. CampRosterReader.People(world: world).Where(predicate: person => person.ControllerSlot is null
-                && roles.Contains(item: person.Role))];
+        return Everyone(world: world, job: job).RemoveAll(match: person => person.ControllerSlot is not null);
+    }
+
+    /// <summary>
+    /// Gets whether players control everyone with the job of a kind of building: the job is taken, and still nobody
+    /// does it. False while nobody has the job.
+    /// </summary>
+    internal static bool Controlled(JsonElement world, string kind)
+    {
+        ImmutableArray<CampRosterPerson> people = Everyone(world: world,
+                job: role => Reader.Same(left: role.Site, right: kind));
+        return !people.IsEmpty && people.All(predicate: person => person.ControllerSlot is not null);
     }
 
     /// <summary>Gets whether the person waits at the stash for the tool of its job.</summary>
@@ -43,6 +51,14 @@ internal static class CampWaitLines
 
     /// <summary>The job that does paid work, as jobs.json names it.</summary>
     private const string WorkerRole = "worker";
+
+    private static ImmutableArray<CampRosterPerson> Everyone(JsonElement world, Func<CampRosterRole, bool> job)
+    {
+        var roles = FoundationCampRoster.Roles.Where(predicate: job).Select(selector: role => role.Id)
+                .ToImmutableHashSet(equalityComparer: StringComparer.Ordinal);
+        return [.. CampRosterReader.People(world: world).Where(predicate: person => roles
+                .Contains(item: person.Role))];
+    }
 
     private static string Worker(JsonElement world)
     {

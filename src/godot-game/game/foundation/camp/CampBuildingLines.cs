@@ -19,11 +19,11 @@ internal static class CampBuildingLines
     internal static ImmutableArray<string> CopyIds { get; } =
     [
         "camp.site.places", "camp.site.inside", "camp.site.lumberjacks", "camp.site.store",
-        "camp.site.status.building", "camp.site.frame.building", "camp.barracks.about", "camp.barracks.gives",
-        "camp.barracks.day", "camp.barracks.night", "camp.barracks.night-empty", "camp.barracks.alarm",
-        "camp.sawmill.about", "camp.sawmill.gives", "camp.sawmill.working", "camp.sawmill.none", "camp.sawmill.night",
-        "camp.sawmill.alarm", "camp.sawmill.full", "camp.sawmill.no-axe", "camp.sawmill.away", "camp.sawmill.lost",
-        "camp.workshop.about", "camp.workshop.gives", "camp.workshop.lost",
+        "camp.site.status.building", "camp.site.frame.building", "camp.site.controlled", "camp.barracks.about",
+        "camp.barracks.gives", "camp.barracks.day", "camp.barracks.night", "camp.barracks.night-empty",
+        "camp.barracks.alarm", "camp.sawmill.about", "camp.sawmill.gives", "camp.sawmill.working",
+        "camp.sawmill.none", "camp.sawmill.night", "camp.sawmill.alarm", "camp.sawmill.full", "camp.sawmill.no-axe",
+        "camp.sawmill.away", "camp.sawmill.lost", "camp.workshop.about", "camp.workshop.gives", "camp.workshop.lost",
     ];
 
     /// <summary>
@@ -135,6 +135,11 @@ internal static class CampBuildingLines
             return "camp.sawmill.none";
         }
 
+        if (CampWaitLines.Controlled(world: context.World, kind: context.Site.Kind))
+        {
+            return "camp.site.controlled";
+        }
+
         if (context.Alarm || night)
         {
             return context.Alarm ? "camp.sawmill.alarm" : "camp.sawmill.night";
@@ -208,7 +213,7 @@ internal static class CampBuildingLines
 
     /// <summary>
     /// Gets the number lines in their fixed order: places, lumberjacks, people inside, wood. A row holds only the
-    /// numbers its kind of building has.
+    /// numbers its kind of building has. The bench of the workshop shows the wood of the workshop.
     /// </summary>
     private static ImmutableArray<string> Numbers(FoundationCampCopy copy, CampWorksRow works)
     {
@@ -232,7 +237,7 @@ internal static class CampBuildingLines
                     arguments: [CampCopyArgument.Integer(name: "count", value: inside)]));
         }
 
-        if (works is { Wood: { } wood, WoodLimit: { } store })
+        if (works is { Kind: "Sawmill", Wood: { } wood, WoodLimit: { } store })
         {
             lines.Add(item: copy.Format(id: "camp.site.store",
                     arguments: [CampCopyArgument.Integer(name: "count", value: wood),

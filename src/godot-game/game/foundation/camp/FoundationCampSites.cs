@@ -83,6 +83,12 @@ internal sealed class FoundationCampSites
     /// </summary>
     internal CampBuildingFacts? Facts { get; set; }
 
+    /// <summary>
+    /// Gets or sets the function that gives the fact lines of an item id, the damage first, for the products of the
+    /// workshop. The presenter sets it once; null gives the products without facts.
+    /// </summary>
+    internal Func<string, ImmutableArray<string>>? ItemLines { get; set; }
+
     /// <summary>Reads the public Sites rows, failing closed on a wrong type, unknown name or duplicate ID.</summary>
     internal static ImmutableArray<CampOrderSite> Sites(JsonElement? world)
     {
@@ -286,7 +292,7 @@ internal sealed class FoundationCampSites
     /// Builds one site's view from the latest committed state: title, status lines, health, benefits, the paid-work
     /// block, the priced blocks in the fixed kind order and the feedback line. A missing world, site, camp scope or
     /// shown carried money throws CAMP_SITE_SCOPE or CAMP_SITE_ROW (UIC-09). A kind of building with one tier shows no
-    /// block for a next tier.
+    /// block for a next tier. The answer to a press at the bench of the workshop goes before the order feedback.
     /// </summary>
     internal CampOrderView Build(FoundationCampCopy copy, FoundationRunReadback readback, long epoch, string survivor,
             long generation, string site, CampWindowOutcome? result, CampWindowSubmission? inFlight, long now)
@@ -312,7 +318,11 @@ internal sealed class FoundationCampSites
         bool empty = Lines.Empty(site: row, blocks: blocks);
         ImmutableArray<CampOrderBlock> shown = empty ? [] : Facts?.Top(kind: row.Kind) is 1
                 ? blocks.RemoveAll(match: block => block.Status is "HighestTier") : blocks;
-        (string? feedback, string? feedbackId) = Feedback(context: context, result: result, now: now);
+        CampBenchView? bench = CampBenchLines.Build(context: context, building: building, facts: Facts,
+                rows: CampActionRows.Read(readback: readback, epoch: epoch), result: result, now: now,
+                items: ItemLines);
+        (string? feedback, string? feedbackId) = bench?.FeedbackId is { } answer ? (bench.Feedback, answer)
+                : Feedback(context: context, result: result, now: now);
         return new CampOrderView
         {
             Site = row.Id,
@@ -327,6 +337,7 @@ internal sealed class FoundationCampSites
             Benefits = [.. building?.Benefits ?? [], .. Lines.Benefits(context: context)],
             Work = Lines.Progress(context: context),
             HideWork = row.Order is null && CampBuildingLines.Owns(kind: row.Kind),
+            Bench = bench,
             Orders = shown,
             Empty = EmptyLine(copy: copy, site: row, empty: empty, shown: shown),
             Feedback = feedback,

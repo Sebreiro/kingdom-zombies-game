@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Godot;
-using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
 using Sites = KingdomZombies.Foundation.Camp.FoundationCampSites;
@@ -13,10 +12,10 @@ namespace KingdomZombies.Foundation.Camp.Tabs;
 /// <summary>
 /// Presents the right-docked site panel (UA-4): one steel Surface at (808, 112, 448, 528) at 0.88 over a transparent
 /// full-viewport capture layer, so the HUD action row stays visible and uncovered (D-21). It holds the bounded site
-/// title, Close site, the current-site selector and its list, the scrolling body (status lines, the paid-work block
-/// and the priced order blocks) and the feedback line. The engine-free <see cref="FoundationCampSites"/> decides every
-/// text and enabled flag; controls are persistent and updated in place, so focus and the body scroll survive live
-/// updates (UIC-18).
+/// title, Close site, the current-site selector and its list, the scrolling body (status lines, the bench of the
+/// workshop, the paid-work block and the priced order blocks) and the feedback line. The engine-free
+/// <see cref="FoundationCampSites"/> decides every text and enabled flag; <see cref="CampSiteRows"/> keeps the
+/// controls and updates them in place, so focus and the body scroll survive live updates (UIC-18).
 /// </summary>
 internal sealed class FoundationSitePanel : IDisposable
 {
@@ -27,7 +26,8 @@ internal sealed class FoundationSitePanel : IDisposable
     }
 
     internal FoundationSitePanel(Control root, MainThreadGateway gateway, FoundationCampLayout layout,
-            FoundationCampCopy copy, Action<string> order, Action<string> choose, Action toggle, Action close)
+            FoundationCampCopy copy, Action<string> order, Action<string> choose, Action toggle, Action close,
+            Action<CampWindowTerms> bench, Func<string, Texture2D?> picture)
     {
         _root = root;
         _gateway = gateway;
@@ -37,6 +37,8 @@ internal sealed class FoundationSitePanel : IDisposable
         _choose = choose;
         _toggle = toggle;
         _close = close;
+        _bench = bench;
+        _picture = picture;
     }
 
     /// <summary>
@@ -76,19 +78,21 @@ internal sealed class FoundationSitePanel : IDisposable
         };
         panel.AddChild(node: body);
         var column = new VBoxContainer { Name = "SiteColumn", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        column.AddThemeConstantOverride(name: "separation", constant: 4);
         body.AddChild(node: column);
         Label feedback = _layout.LabelAt(parent: panel, text: "", at: Sites.SiteFeedback);
         feedback.Name = "SiteFeedback";
         feedback.AddThemeFontSizeOverride(name: "font_size", fontSize: 16);
-        _controls = new Controls(panel: panel, close: closeSite, body: body, column: column, feedback: feedback,
-                titleLimit: titleLimit);
+        var rows = new CampSiteRows(column: column, layout: _layout, gateway: _gateway);
+        _controls = new Controls(panel: panel, close: closeSite, body: body, rows: rows, feedback: feedback,
+                bench: new CampWorkshopPanel(rows: rows, layout: _layout, gateway: _gateway, press: _bench,
+                        picture: _picture), titleLimit: titleLimit);
     }
 
     /// <summary>
     /// Writes one view into the persistent controls: the title (rebuilt only when its text changes), the selector and
     /// its list when several sites are in reach (UIC-19), the body, and the feedback line. While pending, or without
-    /// a view, the body shows only the opening line and reuses no earlier content (UIC-04).
+    /// a view, the body shows only the opening line and reuses no earlier content (UIC-04). The focus is never lost: a
+    /// control that leaves or a slot of the bench that empties hands it on.
     /// </summary>
     internal void Apply(CampOrderView? view, ImmutableArray<(string Id, string Label)> choices, bool list,
             bool pending)
@@ -114,22 +118,17 @@ internal sealed class FoundationSitePanel : IDisposable
         controls.Body.Visible = !(list && selector);
         if (pending || view is null)
         {
-            Arrange(controls: controls, order: [Line(controls: controls, name: "SitePending",
+            controls.Rows.Arrange(order: [controls.Rows.Line(name: "SitePending",
                     text: _copy.Text(id: FoundationCampInteraction.PendingCopy), size: 16)]);
             controls.Feedback.Text = "";
+            KeepFocus(controls: controls, next: null);
             return;
         }
 
-        Arrange(controls: controls, order: Body(controls: controls, view: view));
+        List<Control> order = Body(controls: controls, view: view, emptied: out bool emptied);
+        controls.Rows.Arrange(order: order);
         controls.Feedback.Text = view.Feedback ?? "";
-        if (!controls.Focused)
-        {
-            controls.Focused = true;
-            Control first = view.Orders.Where(predicate: block => block.Enabled)
-                    .Select(selector: block => controls.Rows.GetValueOrDefault(key: "Order_" + block.Kind))
-                    .FirstOrDefault(predicate: control => control is not null) ?? controls.Close;
-            first.GrabFocus();
-        }
+        KeepFocus(controls: controls, next: Next(controls: controls, view: view, emptied: emptied));
     }
 
     internal void Close()
@@ -144,7 +143,6 @@ internal sealed class FoundationSitePanel : IDisposable
         _controls = null;
     }
 
-    private const int BarHeight = 16;
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
     private readonly FoundationCampLayout _layout;
@@ -153,8 +151,47 @@ internal sealed class FoundationSitePanel : IDisposable
     private readonly Action<string> _choose;
     private readonly Action _toggle;
     private readonly Action _close;
+    private readonly Action<CampWindowTerms> _bench;
+    private readonly Func<string, Texture2D?> _picture;
     private Control? _layer;
     private Controls? _controls;
+
+    /// <summary>
+    /// Gets the control that the view gives the focus to, or null when the focus stays. The first view of an open panel
+    /// gives it to the first product of the bench, else to the first order that can be pressed, else to Close site. A
+    /// slot that emptied hands it to the last filled slot, else to the first product.
+    /// </summary>
+    private static Control? Next(Controls controls, CampOrderView view, bool emptied)
+    {
+        Control? product = view.Bench is null ? null : controls.Bench.FirstProduct();
+        if (controls.Focused)
+        {
+            return emptied ? controls.Bench.LastQueued() ?? product : null;
+        }
+
+        controls.Focused = true;
+        return product ?? view.Orders.Where(predicate: block => block.Enabled)
+                .Select(selector: block => controls.Rows.Find(name: "Order_" + block.Kind))
+                .FirstOrDefault(predicate: control => control is not null) ?? controls.Close;
+    }
+
+    /// <summary>
+    /// Gives the focus to the next control. Without one, a panel that had the focus and lost it with a control that
+    /// left gives it to Close site: a second press of the same key must not buy or queue anything (R18-17). A panel
+    /// that did not have the focus takes nothing from a menu above it.
+    /// </summary>
+    private void KeepFocus(Controls controls, Control? next)
+    {
+        _gateway.RequireThread();
+        Viewport viewport = controls.Panel.GetViewport();
+        if (next is null && controls.Held && viewport.GuiGetFocusOwner() is null)
+        {
+            next = controls.Close;
+        }
+
+        next?.GrabFocus();
+        controls.Held = viewport.GuiGetFocusOwner() is { } owner && controls.Panel.IsAncestorOf(node: owner);
+    }
 
     /// <summary>
     /// Shows the current-site button with the look of a chosen row when several sites are in reach, and the list of
@@ -209,12 +246,13 @@ internal sealed class FoundationSitePanel : IDisposable
     }
 
     /// <summary>
-    /// Lists the body controls in order: status lines and the health bar, benefits, the paid-work block (with no
-    /// order only the no-order line follows its title, UIC-03; a camp building without an order has no such block),
-    /// then the Orders heading with one priced button and its note per block, or the empty-state body at the first
-    /// block's position.
+    /// Lists the body controls in order: status lines and the health bar, benefits, the bench of a standing workshop
+    /// (<paramref name="emptied"/> says that its focused slot is empty now), the paid-work block (with no order only
+    /// the no-order line follows its title, UIC-03; a camp building without an order has no such block), then the
+    /// Orders heading with one priced button and its note per block, or the empty-state body at the first block's
+    /// position.
     /// </summary>
-    private List<Control> Body(Controls controls, CampOrderView view)
+    private List<Control> Body(Controls controls, CampOrderView view, out bool emptied)
     {
         _gateway.RequireThread();
         var order = new List<Control>();
@@ -223,41 +261,45 @@ internal sealed class FoundationSitePanel : IDisposable
         {
             if (text is not null)
             {
-                order.Add(item: Line(controls: controls, name: name, text: text, size: 16));
+                order.Add(item: controls.Rows.Line(name: name, text: text, size: 16));
             }
         }
 
         if (view.HealthFraction is { } health)
         {
-            order.Add(item: Bar(controls: controls, name: "SiteHealthBar", fraction: health, repair: true));
+            order.Add(item: controls.Rows.Bar(name: "SiteHealthBar", fraction: health, repair: true));
         }
 
         for (int index = 0; index < view.Benefits.Length; index++)
         {
-            order.Add(item: Line(controls: controls, name: "SiteBenefit_" + index, text: view.Benefits[index],
+            order.Add(item: controls.Rows.Line(name: "SiteBenefit_" + index, text: view.Benefits[index],
                     size: 16, quiet: true));
         }
 
+        emptied = view.Bench is { } bench && controls.Bench.Write(view: bench, order: order);
         if (!view.HideWork)
         {
             Work(controls: controls, view: view, order: order);
         }
 
-        order.Add(item: Line(controls: controls, name: "OrdersHeading", text: _copy.Text(id: "camp.orders.heading"),
+        order.Add(item: controls.Rows.Line(name: "OrdersHeading", text: _copy.Text(id: "camp.orders.heading"),
                 size: 24));
         foreach (CampOrderBlock block in view.Orders)
         {
-            order.Add(item: OrderButton(controls: controls, block: block));
+            string kind = block.Kind;
+            order.Add(item: controls.Rows.Button(name: "Order_" + kind, text: block.Text,
+                    tooltip: block.Note is null ? block.Text : block.Text + "\n" + block.Note,
+                    enabled: block.Enabled, press: () => _order(obj: kind)));
             if (block.Note is { } note)
             {
-                order.Add(item: Line(controls: controls, name: "OrderNote_" + block.Kind, text: note, size: 16,
+                order.Add(item: controls.Rows.Line(name: "OrderNote_" + block.Kind, text: note, size: 16,
                         quiet: block.Enabled));
             }
         }
 
         if (view.Empty is { } empty)
         {
-            order.Add(item: Line(controls: controls, name: "OrdersEmpty", text: empty, size: 16, quiet: true));
+            order.Add(item: controls.Rows.Line(name: "OrdersEmpty", text: empty, size: 16, quiet: true));
         }
 
         return order;
@@ -267,12 +309,12 @@ internal sealed class FoundationSitePanel : IDisposable
     private void Work(Controls controls, CampOrderView view, List<Control> order)
     {
         _gateway.RequireThread();
-        order.Add(item: Line(controls: controls, name: "WorkHeading", text: _copy.Text(id: "camp.work.heading"),
+        order.Add(item: controls.Rows.Line(name: "WorkHeading", text: _copy.Text(id: "camp.work.heading"),
                 size: 20));
-        order.Add(item: Line(controls: controls, name: "WorkLine", text: view.Work.Line, size: 16));
+        order.Add(item: controls.Rows.Line(name: "WorkLine", text: view.Work.Line, size: 16));
         if (view.Work.Fraction is { } work)
         {
-            order.Add(item: Bar(controls: controls, name: "WorkBar", fraction: work,
+            order.Add(item: controls.Rows.Bar(name: "WorkBar", fraction: work,
                     repair: view.Work.Repair));
         }
 
@@ -281,147 +323,43 @@ internal sealed class FoundationSitePanel : IDisposable
         {
             if (text is not null)
             {
-                order.Add(item: Line(controls: controls, name: name, text: text, size: 16));
+                order.Add(item: controls.Rows.Line(name: name, text: text, size: 16));
             }
-        }
-    }
-
-    /// <summary>
-    /// Gets or creates a wrapped label of the column (never clipped: it grows on its backplate). A quiet line explains;
-    /// a reason why a button is disabled is not quiet. A heading gets its font only inside the column, because it is
-    /// made from the font of the theme.
-    /// </summary>
-    private Label Line(Controls controls, string name, string text, int size, bool quiet = false)
-    {
-        _gateway.RequireThread();
-        if (controls.Rows.GetValueOrDefault(key: name) is not Label label)
-        {
-            label = new Label
-            {
-                Name = name,
-                AutowrapMode = TextServer.AutowrapMode.WordSmart,
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            };
-            label.AddThemeFontSizeOverride(name: "font_size", fontSize: size);
-            controls.Column.AddChild(node: label);
-            if (size >= 24)
-            {
-                _layout.Heading(label: label);
-            }
-
-            controls.Rows[name] = label;
-        }
-
-        label.ThemeTypeVariation = quiet ? "QuietLabel" : "";
-        label.Text = text;
-        return label;
-    }
-
-    /// <summary>
-    /// Gets or creates a 16 px bar: a dark track with a fill anchored to the committed fraction, the health colour for
-    /// health and a paid repair, otherwise the accent (UA-13).
-    /// </summary>
-    private ColorRect Bar(Controls controls, string name, double fraction, bool repair)
-    {
-        _gateway.RequireThread();
-        if (controls.Rows.GetValueOrDefault(key: name) is not ColorRect track)
-        {
-            track = new ColorRect
-            {
-                Name = name,
-                Color = StylePalette.EmptySlot,
-                CustomMinimumSize = new Vector2(x: 0, y: BarHeight),
-                MouseFilter = Control.MouseFilterEnum.Ignore,
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-            };
-            var bar = new ColorRect { Name = "Fill", MouseFilter = Control.MouseFilterEnum.Ignore };
-            track.AddChild(node: bar);
-            bar.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
-            controls.Column.AddChild(node: track);
-            controls.Rows[name] = track;
-        }
-
-        ColorRect filled = track.GetNode<ColorRect>(path: "Fill");
-        filled.Color = repair ? StylePalette.Health : StylePalette.Accent;
-        filled.AnchorRight = (float)Math.Clamp(value: fraction, min: 0, max: 1);
-        filled.OffsetRight = 0;
-        return track;
-    }
-
-    /// <summary>Gets or creates a full-width priced button (48 px at least, growing with wrapped text).</summary>
-    private Button OrderButton(Controls controls, CampOrderBlock block)
-    {
-        _gateway.RequireThread();
-        string name = "Order_" + block.Kind;
-        if (controls.Rows.GetValueOrDefault(key: name) is not Button button)
-        {
-            string kind = block.Kind;
-            button = new Button
-            {
-                Name = name,
-                CustomMinimumSize = new Vector2(x: 0, y: 48),
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
-                AutowrapMode = TextServer.AutowrapMode.WordSmart,
-            };
-            controls.Column.AddChild(node: button);
-            button.Pressed += () => _order(obj: kind);
-            _layout.Hovered(button: button);
-            controls.Rows[name] = button;
-        }
-
-        button.Text = block.Text;
-        button.TooltipText = block.Note is null ? block.Text : block.Text + "\n" + block.Note;
-        button.Disabled = !block.Enabled;
-        return button;
-    }
-
-    /// <summary>Moves the listed controls into column order and retires every other body control.</summary>
-    private void Arrange(Controls controls, List<Control> order)
-    {
-        _gateway.RequireThread();
-        var keep = new HashSet<Control>(collection: order);
-        foreach (string name in controls.Rows.Keys.ToList())
-        {
-            if (!keep.Contains(item: controls.Rows[name]))
-            {
-                _layout.Retire(node: controls.Rows[name]);
-                _ = controls.Rows.Remove(key: name);
-            }
-        }
-
-        for (int index = 0; index < order.Count; index++)
-        {
-            controls.Column.MoveChild(childNode: order[index], toIndex: index);
         }
     }
 
     /// <summary>Holds one open panel's persistent controls.</summary>
     private sealed class Controls
     {
-        internal Controls(Panel panel, Button close, ScrollContainer body, VBoxContainer column, Label feedback,
-                float titleLimit)
+        internal Controls(Panel panel, Button close, ScrollContainer body, CampSiteRows rows, Label feedback,
+                CampWorkshopPanel bench, float titleLimit)
         {
             Panel = panel;
             Close = close;
             Body = body;
-            Column = column;
+            Rows = rows;
             Feedback = feedback;
+            Bench = bench;
             TitleLimit = titleLimit;
         }
 
         internal Panel Panel { get; }
         internal Button Close { get; }
         internal ScrollContainer Body { get; }
-        internal VBoxContainer Column { get; }
+        internal CampSiteRows Rows { get; }
         internal Label Feedback { get; }
+        internal CampWorkshopPanel Bench { get; }
         internal float TitleLimit { get; }
-        internal Dictionary<string, Control> Rows { get; } = new(comparer: StringComparer.Ordinal);
         internal Label? Title { get; set; }
         internal string? TitleText { get; set; }
         internal Button? Selector { get; set; }
         internal Control? Choices { get; set; }
         internal string? ChoiceKey { get; set; }
+
+        /// <summary>Gets or sets whether the first view of the open panel gave the focus.</summary>
         internal bool Focused { get; set; }
+
+        /// <summary>Gets or sets whether a control of the panel had the focus after the last update.</summary>
+        internal bool Held { get; set; }
     }
 }

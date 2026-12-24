@@ -114,6 +114,7 @@ const BUILDINGS_COPY={
  'camp.wait.alarm':'Paused by the alarm. Work goes on when it is over.',
  'camp.wait.hammer':'The workers wait for a hammer. Put one in the stash; the workshop makes hammers.',
  'camp.wait.busy':'The workers are on their way or busy elsewhere.',
+ 'camp.site.controlled':'Everyone with this job is controlled by a player. Nobody works here now.',
 };
 function buildingRows(rows){const taken=new Set(rows.map(x=>x.id)),camp=new Set(['integer','nonnegative-number','text','countdown']);
  for(const [id,text]of Object.entries(BUILDINGS_COPY)){need(!taken.has(id),'TEXT_BUILDINGS_ID',id);const types=Object.fromEntries(placeholders(text).map(x=>[x,BUILDINGS_TYPES[x]??TYPES[x]]));

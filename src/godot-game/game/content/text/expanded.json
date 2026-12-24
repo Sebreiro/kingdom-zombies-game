@@ -2735,6 +2735,17 @@
       ]
     },
     {
+      "id": "camp.site.controlled",
+      "text": "Everyone with this job is controlled by a player. Nobody works here now. — Extended inspection label: Everyone with this job is controlled by a player. Nobody works here now.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.site.fireside",
       "text": "Fireside places {places} — Extended inspection label: Fireside places {places}",
       "placeholders": {

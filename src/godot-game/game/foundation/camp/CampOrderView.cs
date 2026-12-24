@@ -20,6 +20,9 @@ internal sealed record CampOrderView
     /// lines and the Repair button stand in the first screen.
     /// </summary>
     internal bool HideWork { get; init; }
+
+    /// <summary>Gets the bench of a standing workshop, or null for every other site.</summary>
+    internal CampBenchView? Bench { get; init; }
     internal required ImmutableArray<CampOrderBlock> Orders { get; init; }
     internal required string? Empty { get; init; }
     internal required string? Feedback { get; init; }
