@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Inventory;
 using Shouldly;
 using Xunit;
@@ -108,6 +109,24 @@ public sealed class HeldPressTests
             window.Frame();
             window.Shown.ShouldBe(expected: version);
         }
+    }
+
+    /// <summary>
+    /// The rows of the site list stay while a press is held and other sites or labels arrive. After the release, or
+    /// without a press, the list shows them.
+    /// </summary>
+    [Fact]
+    public void SiteList_PressHeld_KeepsItsRows()
+    {
+        var window = new Window();
+        window.Down(input: HeldPressInput.Mouse);
+        FoundationCampSites.KeepsChoices(drawn: "tower-1", shown: "tower-1\ntower-2",
+                held: window.Hold.Waits(dragging: false)).ShouldBeTrue();
+        window.Up(input: HeldPressInput.Mouse);
+        FoundationCampSites.KeepsChoices(drawn: "tower-1", shown: "tower-1\ntower-2",
+                held: window.Hold.Waits(dragging: false)).ShouldBeFalse();
+        FoundationCampSites.KeepsChoices(drawn: "tower-1", shown: "tower-1", held: false).ShouldBeTrue();
+        FoundationCampSites.KeepsChoices(drawn: null, shown: "tower-1", held: true).ShouldBeFalse();
     }
 
     /// <summary>A click while Enter is still down shows what the click did, without the release of Enter.</summary>

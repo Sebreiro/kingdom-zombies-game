@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
@@ -27,7 +28,8 @@ internal sealed class FoundationSitePanel : IDisposable
     }
 
     internal FoundationSitePanel(Control root, MainThreadGateway gateway, FoundationCampLayout layout,
-            FoundationCampCopy copy, Action<string> order, Action<string> choose, Action toggle, Action close)
+            FoundationCampCopy copy, Action<string> order, Action<string> choose, Action toggle, Action close,
+            InventoryPaneHold hold)
     {
         _root = root;
         _gateway = gateway;
@@ -37,6 +39,7 @@ internal sealed class FoundationSitePanel : IDisposable
         _choose = choose;
         _toggle = toggle;
         _close = close;
+        _hold = hold;
     }
 
     /// <summary>
@@ -153,12 +156,14 @@ internal sealed class FoundationSitePanel : IDisposable
     private readonly Action<string> _choose;
     private readonly Action _toggle;
     private readonly Action _close;
+    private readonly InventoryPaneHold _hold;
     private Control? _layer;
     private Controls? _controls;
 
     /// <summary>
     /// Shows the current-site button with the look of a chosen row when several sites are in reach, and the list of
-    /// their labels while it is toggled open; otherwise both are retired.
+    /// their labels while it is toggled open; otherwise both are retired. The list shows other sites or labels only
+    /// when the player holds no button, or the press on a row would be lost (U-63).
     /// </summary>
     private void Selector(Controls controls, ImmutableArray<(string Id, string Label)> choices, bool list,
             string? site)
@@ -183,7 +188,7 @@ internal sealed class FoundationSitePanel : IDisposable
 
         string key = string.Join(separator: "\n", values: choices.Select(selector: choice => choice.Id + "\t"
                 + choice.Label));
-        if (!list || !StringComparer.Ordinal.Equals(x: key, y: controls.ChoiceKey))
+        if (!list || !Sites.KeepsChoices(drawn: controls.ChoiceKey, shown: key, held: _hold.Waits(dragging: false)))
         {
             _layout.Retire(node: controls.Choices);
             controls.Choices = null;

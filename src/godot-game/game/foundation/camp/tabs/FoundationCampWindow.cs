@@ -88,7 +88,7 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
         _layout = new FoundationCampLayout(gateway: gateway, sounds: Sounds);
         _hudNotice = new CampNotice(owner: this, gateway: gateway, layout: _layout, root: root);
         _siteFlow = new CampSiteFlow(owner: this, root: root, gateway: gateway, coordinator: coordinator,
-                layout: _layout, copy: copy, model: _model, notice: _hudNotice);
+                layout: _layout, copy: copy, model: _model, notice: _hudNotice, hold: inventory.PaneHold);
         _tabLayer = new CampTabLayer(owner: this, root: root, gateway: gateway, coordinator: coordinator,
                 layout: _layout, copy: copy, model: _model, hold: inventory.PaneHold);
     }
@@ -157,6 +157,7 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
         _gateway.RequireThread();
         if (_model.Site is not null)
         {
+            _inventory.PaneHold.Notice(input: input);
             bool escape = input is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape };
             if (escape)
             {
