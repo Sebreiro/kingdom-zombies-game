@@ -46,10 +46,11 @@ internal static class CampEconomyActions
     }
 
     /// <summary>
-    /// Changes the job of a survivor who stands at the main building with the actor, charging the destination
-    /// role's price once; the current job is free and has no effect (AC-14, D-08, D-12). The accepted change also
-    /// marks the survivor's job change in the same commit, so that Roles deposits its cargo and obsolete role gear
-    /// before any new duty (AC-15).
+    /// Changes the job of a survivor wherever that survivor is (specification 17.9, Job change anywhere); only the
+    /// actor must stand at the main building. The price of the new job is charged once; the current job is free
+    /// and has no effect (AC-14, D-08, D-12). The accepted change marks the survivor's job change and ends the
+    /// running work of the old job through CampWorkStop in the same commit, so that Roles brings its cargo and
+    /// obsolete role gear to the stash before any new duty (AC-15). A refused or unpaid change changes nothing.
     /// </summary>
     internal static PreparedCampAction ChangeRole(RunPublication current,
             RunSurvivor actor, JsonElement request)
@@ -69,7 +70,10 @@ internal static class CampEconomyActions
 
         RunSurvivor target = current.Population.Survivors.First(predicate: survivor =>
                 StringComparer.Ordinal.Equals(x: survivor.Id, y: terms.Survivor));
-        CampPeopleState people = RunCampPeople.WithJobChange(state: current.Camp.People, survivorId: target.Id);
+        CampPeopleState people = CampWorkStop.End(
+                state: RunCampPeople.WithJobChange(state: current.Camp.People, survivorId: target.Id),
+                survivorId: target.Id,
+                civilian: RunCampSafety.IsCivilian(definitions: current.Definitions, role: role.Id));
         RunCamp camp = current.Camp.WithPeople(people: people).WithEvent(kind: CampEventKind.JobAssigned,
                 at: current.ElapsedMilliseconds, subject: target.Id);
         RunPopulation population = current.Population.Replace(previous: target, current: target with
@@ -202,8 +206,9 @@ internal static class CampEconomyActions
     }
 
     /// <summary>
-    /// Reports Controlled, NotAtMainBuilding, the free current job or a full job for one ordinary target, in this
-    /// order. A job that belongs to a building is full by <see cref="CampJobLimits.Vacancy"/>.
+    /// Reports Controlled, the free current job or a full job for one ordinary target, in this order. The place
+    /// of the target does not matter (specification 17.9, Job change anywhere). A job that belongs to a building
+    /// is full by <see cref="CampJobLimits.Vacancy"/>.
     /// </summary>
     private static CampActionStatus TargetStatus(RunPublication root, RunSurvivor target,
             JobRole role)
@@ -211,11 +216,6 @@ internal static class CampEconomyActions
         if (root.Population.Leased(survivorId: target.Id))
         {
             return CampActionStatus.Controlled;
-        }
-
-        if (!AtMainBuilding(root: root, survivor: target))
-        {
-            return CampActionStatus.NotAtMainBuilding;
         }
 
         return StringComparer.Ordinal.Equals(x: target.Role, y: role.Id)
