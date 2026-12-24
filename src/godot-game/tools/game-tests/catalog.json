@@ -1862,6 +1862,50 @@
       "phaseEnd": true
     },
     {
+      "id": "campaign.headless.archetypes",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 5,
+      "owner": 8,
+      "tier": 2,
+      "title": "Fight all seven kinds of zombie at a defended camp",
+      "requirements": [
+        "ZOMB-01",
+        "COMBAT-07"
+      ],
+      "sourceIds": [
+        "A-31",
+        "A-32"
+      ],
+      "importance": "High",
+      "rationale": "Wrong health or speed, too many attackers at one place, a spit that hits twice or acid that hurts would change the balance of every siege, and only a real fight shows them together.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-siege with ordinary Start, buy warriors at the main fire until the camp has 24, order main tier 3, wall tier 3 on both sides and the second left tower up to tier 2.",
+      "actions": [
+        "Hit the third left and the third right portal once each. Hit them again, at most six times, as long as one of the seven kinds is missing.",
+        "Hit the first left portal when the slow zombies come near the outer tower, and again, at most six times, until two zombies strike one structure at once.",
+        "Wait between both fights and walk through the stain of a dead bloater when the way is free."
+      ],
+      "expected": "All seven kinds come with the health and speed of their table. At most six zombies strike one structure and at most three strike one survivor. A spit ends at most once, at a survivor, a defense or the ground. A burst and its stain take no health, no speed and no condition from anybody. The drawn spits, splashes, bursts and stains fit the public rows.",
+      "reset": "Leave the run through resetRun in the same solo process and start another run.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
       "id": "campaign.headless.belongings",
       "adapter": "scenario",
       "group": "campaign.headless",

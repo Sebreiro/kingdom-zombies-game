@@ -701,6 +701,7 @@ const campaignProcedure = '.planning/phases/08-zombie-campaign-and-outcomes/08-S
 const campaignDrivers = {'campaign.headless': ['src/godot-game/tests/scenarios/campaign-headless.cjs', ['solo']]};
 // The place of a row in its group and what it proves.
 const campaignContract = {
+  archetypes: [5, ['ZOMB-01', 'COMBAT-07'], ['A-31', 'A-32']],
   belongings: [6, ['ZOMB-02', 'COMBAT-04'], ['A-14', 'A-26', 'A-32']],
 };
 const campaign = catalog => catalog.cases.filter(row => row.tags.includes('campaign'));

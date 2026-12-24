@@ -868,7 +868,8 @@ test('DeathLoot_AnythingNewMoreOrMissing_Violates', () => {
   assert.equal(judged(rules.deathLoot, sample => { own(sample, 'corpse')[0].Durability = 40; }), null, 'worn out');
   assert.equal(judged(rules.deathLoot, sample => { own(sample, 'corpse').splice(1); sample.arrows.shot = 32; }), null,
     'all arrows shot');
-  refuses(rules.deathLoot, sample => own(sample, 'corpse').push({...own(sample, 'corpse')[0], Id: 9}), /9 IT-01 is new/);
+  refuses(rules.deathLoot, sample => own(sample, 'corpse').push({...own(sample, 'corpse')[0], Id: 9}),
+    /9 IT-01 is new/);
   refuses(rules.deathLoot, sample => { own(sample, 'corpse')[0].Quantity = 3; }, /grew from 2 to 3/);
   refuses(rules.deathLoot, sample => { own(sample, 'corpse')[0].Quantity = 1; }, /lost 1/);
   refuses(rules.deathLoot, sample => { own(sample, 'corpse')[0].Durability = 101; }, /condition 101, not 100/);
@@ -882,7 +883,8 @@ test('DeathLoot_AnythingNewMoreOrMissing_Violates', () => {
 test('ArrowsFall_RiseOrFreeShot_Violates', () => {
   const {arrowsFall} = headless;
   refuses(arrowsFall, sample => { sample.rows[2].Arrows = 30; }, /got arrows at 3300/);
-  refuses(arrowsFall, sample => { sample.rows[1].Arrows = 30; }, /used 0 arrows for 1 shots until 2000.*right\.wall\.1/);
+  refuses(arrowsFall, sample => { sample.rows[1].Arrows = 30; },
+    /used 0 arrows for 1 shots until 2000.*right\.wall\.1/);
   refuses(arrowsFall, sample => { sample.rows[2].Arrows = 27; }, /used 3 arrows for 2 shots/);
   refuses(arrowsFall, sample => sample.rows.splice(1), /not seen after its first shot/);
 });
@@ -906,6 +908,230 @@ test('StashKept_ItemsMovedByAZombie_Violates', () => {
   refuses(stashKept, sample => { sample.zombies[1].first[0].Id = 2; }, /came with a zombie/);
   refuses(stashKept, sample => sample.after.push(99), /99 came into the stash from nowhere/);
   refuses(stashKept, sample => sample.after.shift(), /1 left the stash to nobody/);
+});
+
+test('ContactLimits_TooManyOrNoStrikers_Violates', () => {
+  const {contactLimits, shareOut} = headless;
+  const strikes = sample => sample[0].strikes;
+  const at = (index, ...Targets) => ({Id: 'zombie-' + index, Targets});
+  assert.deepEqual(shareOut(judges.contactLimits.good[0].strikes).counts, {'right.wall.1': 6, 'survivor-01': 3,
+    'survivor-02': 1});
+  assert.deepEqual(shareOut([at(1, 'survivor-01', 'main'), at(2, 'survivor-01'), at(3, 'survivor-01'),
+    at(4, 'survivor-01')]).counts, {'survivor-01': 3, main: 1}, 'the one with a choice makes room');
+  refuses(contactLimits, sample => strikes(sample).push(at(20, 'right.wall.1')), /11 strikes at 1000, and zombie-20/);
+  refuses(contactLimits, sample => strikes(sample).push(at(20, 'survivor-01'), at(21, 'survivor-01'),
+    at(22, 'survivor-01')), /too many at survivor-01/);
+  refuses(contactLimits, sample => { sample[0].strikes = [1, 2, 3, 4].map(index => at(index, 'survivor-01')); },
+    /too many at survivor-01/);
+  refuses(contactLimits, sample => { strikes(sample)[1].Id = 'zombie-1'; }, /strikes twice/);
+  refuses(contactLimits, sample => strikes(sample).splice(0, 5), /no structure had two attackers/);
+});
+
+test('OneHitPerSpit_SecondEndOrZombieHit_Violates', () => {
+  const {oneHitPerSpit} = headless;
+  const [first, second] = [0, 10];
+  assert.equal(judged(oneHitPerSpit, sample => sample.impacts.splice(second, 1)), null, 'spits without an impact');
+  refuses(oneHitPerSpit, sample => { sample.impacts[second].Id = 'a'; }, /spit a ended twice/);
+  refuses(oneHitPerSpit, sample => { sample.impacts[second].TargetId = 'zombie-2'; }, /ended at Terrain zombie-2/);
+  refuses(oneHitPerSpit, sample => { sample.impacts[second].Kind = 'Wildlife'; }, /ended at Wildlife/);
+  refuses(oneHitPerSpit, sample => { sample.impacts[second].Id = 'z'; }, /never flew/);
+  refuses(oneHitPerSpit, sample => sample.impacts.splice(first, 10), /no spit hit a survivor or a defense/);
+});
+
+test('AcidEffect_AnyLossWithoutAHit_Violates', () => {
+  const {acidEffect} = rules;
+  const after = sample => sample.exposed.after[0];
+  assert.equal(judged(acidEffect, sample => { Object.assign(after(sample), {Health: 0, Status: 'dead',
+    Collides: false}); sample.explained[0].Health = 90; }), null, 'killed by a blow');
+  refuses(acidEffect, sample => { after(sample).Health = 81; }, /exposed survivor-01 lost 9 health, explained 8/);
+  refuses(acidEffect, sample => { after(sample).Speed = 2.8; }, /walks at 2.8, not at 3/);
+  refuses(acidEffect, sample => { after(sample).Durability = 140; }, /lost 10 durability, explained 1/);
+  refuses(acidEffect, sample => { after(sample).Status = 'poisoned'; }, /became poisoned/);
+  refuses(acidEffect, sample => { after(sample).Collides = false; }, /collides false/);
+  refuses(acidEffect, sample => { sample.exposed.after.reverse().pop(); }, /survivor-01 has no row/);
+  refuses(acidEffect, sample => { sample.explained = []; }, /explained 0/);
+  refuses(acidEffect, sample => { sample.control.after[0].Health = 89; }, /control survivor-02 lost 1 health/);
+});
+
+test('AcidSample_LossInTheStain_IsExplainedByHitsOnly', () => {
+  const {acidSample, campaignContent} = headless.helpers;
+  const content = campaignContent(repository);
+  const person = (Id, Health, Durability) => ({Id, Health, Items: [itemOf(1, 'IT-04', Durability)]});
+  const zombie = {Id: 'zombie-1', Archetype: 'shambler', Items: [itemOf(2, 'IT-01', null)]};
+  const rows = [[0, 100, 50], [1000, 92, 49], [15_000, 92, 49]].map(([Elapsed, health, worn]) => ({Elapsed,
+    People: [person('survivor-01', health, worn), person('survivor-02', 80, 60)], Zombies: [zombie]}));
+  const told = {impacts: new Map(), strikes: new Map([['s', {Id: 'zombie-1', Since: 900, Targets: ['survivor-01']}]]),
+    places: rows.map(row => ({at: row.Elapsed, sites: [{Id: 'right.wall.1', Health: 250}], people: [
+      {Id: 'survivor-01', X: 30_000, Movement: 'idle', StrikeAt: row.Elapsed ? 800 : null},
+      {Id: 'survivor-02', X: 40_000, Movement: 'idle', StrikeAt: null}]}))};
+  const burst = {Id: 'zombie-9', X: 29_000, At: 500};
+  const sample = acidSample(content, rows, told, burst);
+  assert.deepEqual(sample.exposed.before.map(member => member.Id), ['survivor-01', 'right.wall.1']);
+  assert.deepEqual(sample.control.before.map(member => member.Id), ['survivor-02']);
+  assert.deepEqual(sample.explained, [{Id: 'survivor-01', Health: 8, Wear: 1}]);
+  assert.equal(rules.acidEffect(sample), null);
+  told.strikes.clear();
+  assert.match(rules.acidEffect(acidSample(content, rows, told, burst)), /survivor-01 lost 8 health, explained 0/);
+});
+
+const itemOf = (Id, Definition, Durability) => ({Id, Definition, Quantity: 1, Durability});
+
+test('EffectCounts_CountBesideTheRows_Violates', () => {
+  const {effectCounts} = headless;
+  refuses(effectCounts, sample => { sample.rows[0].Spits = 2; }, /1 spits are drawn at 1000, 2 fly/);
+  refuses(effectCounts, sample => { sample.rows[2].Effect.Bursts = 0; }, /0 Bursts at 3100, not 1/);
+  refuses(effectCounts, sample => { sample.rows[4].Effect.Stains = 1; }, /1 Stains at 23000, not 0/);
+  refuses(effectCounts, sample => sample.rows.splice(1, 1), /no Splashes were ever drawn/);
+  refuses(effectCounts, sample => sample.rows.pop(), /no stain was seen to its end/);
+  assert.equal(judged(effectCounts, sample => { sample.bursts = Array(5).fill(3000); for (const row of
+    sample.rows.slice(2, 4)) { row.Effect.Stains = 4; } sample.rows[2].Effect.Bursts = 4; }), null, 'at most four');
+});
+
+test('SpeedOf_LoadAndTableSpeed_MeasureOnlyLightZombies', () => {
+  const {speedOf, variantTraits} = headless;
+  const content = headless.helpers.campaignContent(repository);
+  const heaviest = content.items.definitions.reduce((a, b) => a.weightKilograms > b.weightKilograms ? a : b);
+  const rowsOf = (speed, Items) => [0, 1000, 11_000, 21_000].map(Elapsed => ({Elapsed, Zombies: [{Id: 'zombie-1',
+    X: 282_000 - speed * Elapsed, Items}]}));
+  const light = [{Id: 1, Definition: 'IT-01', Quantity: 3, Durability: null}];
+  const heavy = [{Id: 1, Definition: heaviest.id, Quantity: Math.ceil(25 / heaviest.weightKilograms),
+    Durability: null}];
+  assert.equal(speedOf(rowsOf(1.5, light), 'zombie-1', content).Speed, 1.5);
+  assert.equal(speedOf(rowsOf(1.2, heavy), 'zombie-1', content), null, 'too heavy to measure');
+  assert(speedOf(rowsOf(1.2, heavy), 'zombie-1', content, true).Kilograms > 20, 'unless asked for');
+  assert.equal(speedOf(rowsOf(1.5, light).slice(0, 2), 'zombie-1', content), null, 'too short');
+  refuses(variantTraits, sample => { sample.seen[0].Speed = 1.425; }, /walks at 1.425, not at 1.5/);
+  refuses(variantTraits, sample => { sample.seen[0].Maximum = 60; }, /has maximum health 60/);
+  refuses(variantTraits, sample => { sample.seen[0].Archetype = 'runner'; }, /shambler was never measured/);
+});
+
+test('ContactLimits_MostAttackers_CountPerKindOfTarget', () => {
+  const {mostAttackers} = headless.helpers;
+  const strikes = ['zombie-1', 'zombie-2', 'zombie-3'].map((Id, index) => ({Id,
+    Targets: [index < 2 ? 'left.wall.1' : 'survivor-01']}));
+  assert.deepEqual(mostAttackers([{Elapsed: 1, strikes}, {Elapsed: 2, strikes: []}]), {structure: 2, survivor: 1});
+});
+
+test('PlayerPost_ArchersAndArms_KeepTheirDistance', () => {
+  const {postBetween, boldWay} = headless.helpers;
+  const at = (...places) => ({Zombies: places.map(X => ({X, Archetype: 'brute', Items: []}))});
+  assert.equal(postBetween(at()), 20_000);
+  assert.equal(postBetween(at(40_000)), 14_000, 'farther away than a bow reaches');
+  assert.equal(postBetween(at(30_000, -20_000)), 5000, 'the middle, if both sides are near');
+  assert.equal(boldWay(at(16_000), 0, 10_000), true);
+  assert.equal(boldWay(at(14_000), 0, 10_000), false, 'an arm is near');
+  const archer = shots => ({Zombies: [{X: 16_000, Archetype: 'archer', Items: [itemOf(1, 'IT-07', 50),
+    {...itemOf(2, 'IT-02', null), Quantity: shots}]}]});
+  assert.equal(boldWay(archer(3), 0, 10_000), false, 'a bow is near');
+  assert.equal(boldWay(archer(0), 0, 10_000), true, 'a bow without arrows');
+});
+
+test('SpeedsAt_SlowerInTheStain_IsMeasured', () => {
+  const {speedsAt} = headless.helpers;
+  const places = [];
+  for (let [at, X] = [0, 0]; X <= 20_000; at += 100, X += X >= 7000 && X < 13_000 ? 150 : 300) {
+    places.push({at, people: [{Id: 'survivor-01', X, Movement: 'walk'}]});
+  }
+  const burst = {X: 10_000, At: 0};
+  const {before, after} = speedsAt({places}, 'survivor-01', burst, 0)['survivor-01'];
+  assert.deepEqual([before, Math.round(after * 10) / 10], [3, 1.5]);
+  assert.equal(speedsAt({places: places.slice(0, 3)}, 'survivor-01', burst, 0)['survivor-01'].after, null);
+});
+
+test('RetreatSet_OlderZombieStillAttacking_Violates', () => {
+  const {retreatSet, atDawn} = headless;
+  const after = sample => sample.rows[1];
+  assert.deepEqual(atDawn(judges.retreatSet.good.rows, 5000).younger.map(zombie => zombie.Id), ['zombie-2']);
+  refuses(retreatSet, sample => { after(sample).Zombies[0].Mode = 'Attack'; }, /zombie-1 has mode Attack after/);
+  refuses(retreatSet, sample => { sample.rows[0].Zombies[0].Mode = 'Retreat'; }, /mode Retreat before the dawn/);
+  refuses(retreatSet, sample => after(sample).Zombies.shift(), /no zombie lived over the dawn/);
+  refuses(retreatSet, sample => { after(sample).Elapsed = 7000; }, /first row after the dawn is from 7000/);
+  refuses(retreatSet, sample => sample.rows.pop(), /no rows on both sides/);
+});
+
+test('RetreatTarget_FartherOrDestroyedPortal_Violates', () => {
+  const {retreatTarget} = headless;
+  const goes = (X, DestinationId, destroyed = []) => sample => {
+    Object.assign(sample.zombie, {X, DestinationId});
+    for (const portal of sample.portals) if (destroyed.includes(portal.Id)) portal.DestroyedAt = 10;
+  };
+  assert.equal(judged(retreatTarget, goes(-60_000, 'right.portal.2', ['left.portal.1'])), null, 'the other side');
+  assert.equal(judged(retreatTarget, goes(235_000, 'right.portal.2')), null, 'equally far');
+  refuses(retreatTarget, goes(60_000, 'right.portal.3'), /goes to right.portal.3, not to right.portal.2/);
+  refuses(retreatTarget, goes(60_000, 'right.portal.1'), /goes to right.portal.1, not to right.portal.2/);
+  refuses(retreatTarget, goes(60_000, 'left.portal.1'), /not to right.portal.2/);
+  refuses(retreatTarget, goes(60_000, 'right.portal.2', ['left.portal.1', 'right.portal.2', 'right.portal.3']),
+    /no portal lives/);
+});
+
+test('ExitClean_AnythingLeft_Violates', () => {
+  const {exitClean} = headless;
+  refuses(exitClean, sample => sample.after.bodies.push('zombie-1'), /left a corpse/);
+  refuses(exitClean, sample => sample.after.living.push('zombie-1'), /still lives/);
+  refuses(exitClean, sample => sample.after.items.push(1), /item 1 of zombie-1 is still there/);
+  refuses(exitClean, sample => sample.before.living.shift(), /did not live before/);
+});
+
+test('NoJump_Teleport_Violates', () => {
+  const {noJump} = headless;
+  refuses(noJump, sample => { sample.series[1].X = 53_000; }, /moved 3000 in 1000 ms/);
+  refuses(noJump, sample => sample.series.pop(), /was seen once/);
+});
+
+test('HoldTime_FistsOrClub_CountsTheStrongestBlow', () => {
+  const content = headless.helpers.campaignContent(repository);
+  const hold = (health, ...items) => headless.holdTime({Archetype: 'shambler', Items: items}, [health], content);
+  const near = (actual, expected) => assert(Math.abs(actual - expected) < 2000, actual + ' is not ' + expected);
+  near(hold(900), 134_000);
+  near(hold(2200), 328_000);
+  const club = itemOf(1, 'IT-04', 80);
+  assert.equal(hold(900, club), 49 * 900, 'a club breaks the wall much earlier');
+  assert.equal(hold(900, {...club, Durability: 0}), hold(900), 'a broken club is no weapon');
+});
+
+test('DuskChange_NewZombieItemsOrMode_Violates', () => {
+  const {duskChange} = headless;
+  refuses(duskChange, sample => { sample.after.Id = 'zombie-2'; }, /became zombie-2/);
+  refuses(duskChange, sample => sample.after.Items.push(itemOf(9, 'IT-01', null)), /has other items/);
+  refuses(duskChange, sample => { sample.before.Mode = 'Attack'; }, /was in Attack/);
+  refuses(duskChange, sample => { sample.after.Mode = 'Retreat'; }, /is in Retreat/);
+  refuses(duskChange, sample => { sample.after.DestinationId = 'right.portal.1'; }, /to right.portal.1 after dusk/);
+  refuses(duskChange, sample => { sample.after.Health = 64; }, /has health 64/);
+  refuses(duskChange, sample => { sample.after.X = -70_000; }, /moved from/);
+  refuses(duskChange, sample => { sample.portals = [-78_000]; }, /stood in a portal/);
+  refuses(duskChange, sample => { sample.after.Elapsed = 4950; }, /the rows are from/);
+});
+
+test('BehindBarrier_OnePlaceBeyond_Violates', () => {
+  const {behindBarrier} = headless;
+  refuses(behindBarrier, sample => sample.positions.push(-99_500), /stood at -99500, beyond -99000/);
+  assert.equal(behindBarrier({portal: 'right.portal.1', portalX: 100_000, halfWidth: 1000,
+    positions: [98_000, -300_000]}), null);
+});
+
+test('CampaignShot_Distances_AimAboveTheTarget', () => {
+  const {combat} = headless.helpers.campaignContent(repository);
+  const {speedUnitsPerSecond: speed, gravityUnitsPerSecondSquared: gravity} = combat.projectiles
+    .find(entry => entry.projectileId === 'arrow');
+  // The height of an arrow above the target, flown in small steps towards the pointer.
+  const flown = (distance, pointer) => {
+    const length = Math.hypot(distance, pointer - 1.6);
+    let [x, y, up] = [0, 1.6, speed * (pointer - 1.6) / length];
+    for (const step = 1e-4; x < distance; x += speed * distance / length * step) {
+      y += up * step;
+      up -= gravity * step;
+    }
+    return y;
+  };
+  let last = 0;
+  for (const distance of [5, 12, 20, 30]) {
+    const pointer = headless.aimHeight(distance, 0.9, combat);
+    assert(Math.abs(flown(distance, pointer) - 0.9) < 0.02, distance + ' u: ' + flown(distance, pointer));
+    assert(pointer > 0.9 && pointer > last, 'the pointer rises above the target');
+    last = pointer;
+  }
+  for (const distance of [5, 12]) assert(flown(distance, 1.6) > 0.2, 'a level pointer hits a body at ' + distance);
+  assert.throws(() => headless.aimHeight(80, 0.9, combat), /CAMPAIGN_SHOT 80 u is out of range/);
 });
 
 test('CampaignHeadless_Budget_SumsSelectedCaseAllowances', () => {

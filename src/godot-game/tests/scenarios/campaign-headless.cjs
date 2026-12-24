@@ -26,6 +26,7 @@ const caseAllowanceMs = {
   'campaign.headless.sources': 130_000,
   'campaign.headless.defenders': 60_000,
   'campaign.headless.retaliation': 60_000,
+  'campaign.headless.archetypes': 300_000,
   'campaign.headless.belongings': 300_000,
 };
 
@@ -157,7 +158,8 @@ function campaignContent(root) {
   const read = name => JSON.parse(fs.readFileSync(path.join(root, 'src/godot-game/game/content/config', name),
     'utf8'));
   return {...camp.helpers.content(root), zombies: read('zombies.json'), loot: read('zombie-loot.json'),
-    progression: read('zombie-progression.json'), portals: read('portals-assaults.json')};
+    progression: read('zombie-progression.json'), portals: read('portals-assaults.json'),
+    items: read('items.json')};
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -402,11 +404,163 @@ const rules = {
         ? what + ' has condition ' + item.Durability + ', not ' + old.Durability : null;
     }) ?? first(living.Items, item => item.Definition === arrows || corpse.Items.some(entry => entry.Id === item.Id)
       ? null : living.Id + ' item ' + item.Id + ' ' + item.Definition + ' is missing')
-      ?? (new Set(corpse.Items.map(item => item.Id)).size < corpse.Items.length ? living.Id + ' has an item twice' : null)
+      ?? (new Set(corpse.Items.map(item => item.Id)).size < corpse.Items.length
+        ? living.Id + ' has an item twice' : null)
       ?? (start - shot === left ? null
         : living.Id + ' has ' + left + ' arrows left after ' + shot + ' shots with ' + start);
   }),
+
+  // The burst and the stain of a bloater change nothing. `explained` is what strikes and impacts took from a member of
+  // either group. After that the exposed group kept everything, as the control group did.
+  acidEffect: judge({exposed: groupShape(), control: groupShape(), explained: maybeEmpty({Id: 'text',
+    Health: 'number', Wear: 'number'})}, ({exposed, control, explained}) => {
+    const changed = (group, name) => first(group.before, before => {
+      const after = group.after.find(entry => entry.Id === before.Id);
+      const cause = explained.find(entry => entry.Id === before.Id) ?? {Health: 0, Wear: 0};
+      const what = name + ' ' + before.Id;
+      if (!after) return what + ' has no row after the burst';
+      const lost = before.Health - after.Health;
+      if (Math.abs(lost - cause.Health) > Rounding) return what + ' lost ' + lost + ' health, explained '
+        + cause.Health;
+      if (after.Status !== before.Status && !(after.Health <= 0 && cause.Health > 0)) return what + ' became '
+        + after.Status;
+      if (after.Collides !== before.Collides && after.Health > 0) return what + ' collides ' + after.Collides;
+      const worn = before.Durability - after.Durability;
+      if (Math.abs(worn - cause.Wear) > Rounding) return what + ' lost ' + worn + ' durability, explained '
+        + cause.Wear;
+      return after.Speed < before.Speed * 0.98 ? what + ' walks at ' + after.Speed + ', not at ' + before.Speed : null;
+    });
+    return changed(control, 'control') ?? changed(exposed, 'exposed');
+  }),
 };
+
+const Rounding = 0.001;
+
+// A speed is null for everybody who did not walk far enough to measure one, and for a structure.
+function groupShape() {
+  const member = {Id: 'text', Health: 'number', Status: 'text', X: 'number', Speed: nullable('number'),
+    Durability: 'number', Collides: 'flag'};
+  return {before: [member], after: [member]};
+}
+
+// At most six zombies strike one structure and three strike one survivor at the same time (specification section 8).
+// `Targets` names everything that a strike could reach, the chosen target of the zombie first. So a record breaks the
+// limit when its strikes cannot be shared out within it.
+const contactLimit = target => target.startsWith('survivor-') ? 3 : 6;
+
+// The strikes of a record shared out over their targets within the limits, or the strike that finds no place.
+function shareOut(strikes) {
+  const taken = new Map();
+  const place = (strike, tried) => strike.Targets.some(target => {
+    if (tried.has(target)) return false;
+    tried.add(target);
+    if (!taken.has(target)) taken.set(target, []);
+    const list = taken.get(target);
+    if (list.length < contactLimit(target)) return list.push(strike) > 0;
+    const moved = list.findIndex(other => place(other, tried));
+    if (moved < 0) return false;
+    list[moved] = strike;
+    return true;
+  });
+  const left = strikes.find(strike => !place(strike, new Set()));
+  return {left: left ?? null, counts: Object.fromEntries([...taken].map(([target, list]) => [target, list.length]))};
+}
+
+// The highest number of attackers that one structure and one survivor had at once.
+function mostAttackers(rows) {
+  const most = {structure: 0, survivor: 0};
+  for (const {strikes} of rows) {
+    for (const [target, attackers] of Object.entries(shareOut(strikes).counts)) {
+      const kind = contactLimit(target) === 3 ? 'survivor' : 'structure';
+      most[kind] = Math.max(most[kind], attackers);
+    }
+  }
+  return most;
+}
+
+const contactLimits = judge([{Elapsed: 'number', strikes: [{Id: 'text', Targets: ['text']}]}], rows => {
+  const broken = first(rows, ({Elapsed, strikes}) => {
+    if (new Set(strikes.map(strike => strike.Id)).size < strikes.length) return 'a zombie strikes twice at ' + Elapsed;
+    const {left} = shareOut(strikes);
+    return left && strikes.length + ' strikes at ' + Elapsed + ', and ' + left.Id + ' is one too many at '
+      + left.Targets.join(' or ');
+  });
+  return broken ?? (mostAttackers(rows).structure >= 2 ? null : 'no structure had two attackers at once');
+});
+
+// A spit ends at most once, at a survivor, a defense or terrain. It can also end in the air, so a missing impact is no
+// fault. An impact stays in many records; the same spit and time is one impact.
+const spitEnds = ['Survivor', 'Defense', 'Terrain'];
+const oneHitPerSpit = judge({spits: ['text'], impacts: [{Id: 'text', At: 'number', Type: 'text', Kind: 'text',
+  TargetId: 'text'}]}, ({spits, impacts}) => {
+  const ends = new Map();
+  for (const impact of impacts.filter(entry => entry.Type === 'Spit')) ends.set(impact.Id + ' ' + impact.At, impact);
+  const seen = new Set();
+  const wrong = first([...ends.values()], ({Id, Kind, TargetId}) => {
+    if (seen.has(Id)) return 'spit ' + Id + ' ended twice';
+    seen.add(Id);
+    if (!spits.includes(Id)) return 'spit ' + Id + ' ended and never flew';
+    return spitEnds.includes(Kind) && !TargetId.startsWith('zombie-') ? null
+      : 'spit ' + Id + ' ended at ' + Kind + ' ' + TargetId;
+  });
+  return wrong ?? ([...ends.values()].some(({Kind}) => Kind !== 'Terrain') ? null
+    : 'no spit hit a survivor or a defense');
+});
+
+// The counts of the drawn effects agree with the public rows in every record, and every kind was drawn. A splash is
+// drawn for 240 ms, a burst for 600 ms and a stain for 20,000 ms, and at most four of each.
+const effectLife = {Splashes: 240, Bursts: 600, Stains: 20_000};
+const effectCounts = judge({rows: [{Elapsed: 'number', Effect: {Spits: 'number', Splashes: 'number', Bursts: 'number',
+  Stains: 'number'}, Spits: 'number'}], splashes: ['number'], bursts: ['number']}, ({rows, splashes, bursts}) => {
+  const starts = {Splashes: splashes, Bursts: bursts, Stains: bursts};
+  const wrong = first(rows, ({Elapsed, Effect, Spits}) => {
+    if (Effect.Spits !== Spits) return Effect.Spits + ' spits are drawn at ' + Elapsed + ', ' + Spits + ' fly';
+    return first(Object.entries(effectLife), ([kind, life]) => {
+      const expected = Math.min(4, starts[kind].filter(at => at <= Elapsed && Elapsed < at + life).length);
+      return Effect[kind] === expected ? null : Effect[kind] + ' ' + kind + ' at ' + Elapsed + ', not ' + expected;
+    });
+  });
+  const idle = ['Spits', ...Object.keys(effectLife)].find(kind => !rows.some(row => row.Effect[kind] > 0));
+  return wrong ?? (idle ? 'no ' + idle + ' were ever drawn'
+    : rows.at(-1).Elapsed >= Math.min(...bursts) + effectLife.Stains ? null : 'no stain was seen to its end');
+});
+
+const kilogramsOf = (items, table) => items.reduce((total, item) => total + item.Quantity
+  * table.definitions.find(entry => entry.id === item.Definition).weightKilograms, 0);
+
+// The speed of a load above the soft limit falls in a line to the severe limit.
+function loadFactor(kilograms, load) {
+  const over = (kilograms - load.softKilograms) / (load.severeKilograms - load.softKilograms);
+  return 1 - (1 - load.minimumSpeedMultiplier) * Math.max(0, Math.min(1, over));
+}
+
+// The walk of a zombie on open ground, in units per second, from the audit rows. `content` holds the item and survivor
+// tables. A zombie above the soft load is slower by rule and gives null, unless `heavy` asks for it. Closer than 110 u
+// an archer stops for a shot at the tower of the second place.
+const OpenGround = 110_000;
+const LeastWalkMs = 10_000;
+function speedOf(rows, id, content, heavy = false) {
+  const places = rows.map(row => ({Elapsed: row.Elapsed, zombie: row.Zombies.find(entry => entry.Id === id)}))
+    .filter(({zombie}) => zombie && Math.abs(zombie.X) > OpenGround).slice(1);
+  if (!places.length) return null;
+  const Kilograms = kilogramsOf(places[0].zombie.Items, content.items);
+  if (!heavy && Kilograms > content.survivors.load.softKilograms) return null;
+  const Ms = places.at(-1).Elapsed - places[0].Elapsed;
+  if (Ms < LeastWalkMs) return null;
+  return {Kilograms, Ms, Speed: Math.abs(places.at(-1).zombie.X - places[0].zombie.X) / Ms};
+}
+
+// Each archetype was there with the maximum health and the walking speed of its table row, within 2 percent.
+const variantTraits = judge({table: [{archetypeId: 'text', health: 'number', walkSpeedUnitsPerSecond: 'number'}],
+  seen: [{Archetype: 'text', Id: 'text', WaveId: 'text', Maximum: 'number', Kilograms: 'number', Factor: 'number',
+    Speed: 'number'}]}, ({table, seen}) => first(table, ({archetypeId, health, walkSpeedUnitsPerSecond}) => {
+  const zombie = seen.find(entry => entry.Archetype === archetypeId);
+  if (!zombie) return archetypeId + ' was never measured';
+  if (zombie.Maximum !== health) return zombie.Id + ', ' + archetypeId + ', has maximum health ' + zombie.Maximum;
+  const speed = walkSpeedUnitsPerSecond * zombie.Factor;
+  return Math.abs(zombie.Speed - speed) <= speed * 0.02 ? null
+    : zombie.Id + ', ' + archetypeId + ', walks at ' + zombie.Speed + ', not at ' + speed;
+}));
 
 const arrowsIn = items => items.filter(item => item.Definition === arrows)
   .reduce((total, item) => total + item.Quantity, 0);
@@ -654,7 +808,154 @@ const judges = {
         .map(([Elapsed, X]) => ({Elapsed, X, Health: 65, Guard: null}))}], harm: [{Subject: 'zombie-1', At: 55_000}]}},
 };
 
+// The zombies that an audit row before the dawn already names must retreat in the first row at or after it. One that
+// came at the dawn itself keeps its attack until the next dawn, so it is not judged.
+function atDawn(rows, dawn) {
+  const known = new Map(rows.filter(row => row.Elapsed < dawn).flatMap(row => row.Zombies)
+    .map(zombie => [zombie.Id, zombie]));
+  const row = rows.find(entry => entry.Elapsed >= dawn);
+  return {row, older: row?.Zombies.filter(zombie => known.has(zombie.Id)) ?? [],
+    younger: row?.Zombies.filter(zombie => !known.has(zombie.Id)) ?? []};
+}
+
+const retreatSet = judge({dawn: 'number', rows: [{Elapsed: 'number', Zombies: maybeEmpty({Id: 'text',
+  Mode: 'text'})}]}, ({dawn, rows}) => {
+  const before = rows.findLast(row => row.Elapsed < dawn);
+  const {row, older} = atDawn(rows, dawn);
+  if (!before || !row) return 'no rows on both sides of the dawn at ' + dawn;
+  if (row.Elapsed > dawn + SeenWithinMs) return 'the first row after the dawn is from ' + row.Elapsed;
+  if (!older.length) return 'no zombie lived over the dawn';
+  const idle = before.Zombies.find(zombie => zombie.Mode !== 'Attack');
+  if (idle) return idle.Id + ' has mode ' + idle.Mode + ' before the dawn';
+  const still = older.find(zombie => zombie.Mode !== 'Retreat');
+  return still ? still.Id + ' has mode ' + still.Mode + ' after the dawn' : null;
+});
+
+// The way out of a retreating zombie: the nearest living portal of its side, else the nearest one at all. Two equally
+// far ones go by their ID.
+function wayOut({X}, portals) {
+  const living = portals.filter(portal => portal.DestroyedAt === null);
+  const own = living.filter(portal => Math.sign(portal.X) === Math.sign(X));
+  return (own.length ? own : living).toSorted((a, b) => Math.abs(a.X - X) - Math.abs(b.X - X)
+    || (a.Id < b.Id ? -1 : 1))[0]?.Id ?? null;
+}
+
+const retreatTarget = judge({zombie: {Id: 'text', X: 'number', DestinationId: 'text'}, portals: [{Id: 'text',
+  X: 'number', DestroyedAt: nullable('number')}]}, ({zombie, portals}) => {
+  const expected = wayOut(zombie, portals);
+  if (expected === null) return zombie.Id + ' goes to ' + zombie.DestinationId + ' and no portal lives';
+  return zombie.DestinationId === expected ? null : zombie.Id + ' goes to ' + zombie.DestinationId + ', not to '
+    + expected;
+});
+
+// A zombie that left through a portal is nowhere: no living row, no body, no corpse, and nobody holds its items.
+const exitClean = judge({zombie: {Id: 'text', Items: [itemShape()]}, before: {living: ['text']},
+  after: {living: maybeEmpty('text'), bodies: maybeEmpty('text'), items: ['number']}}, ({zombie, before, after}) => {
+  if (!before.living.includes(zombie.Id)) return zombie.Id + ' did not live before its exit';
+  if (after.living.includes(zombie.Id)) return zombie.Id + ' still lives';
+  if (after.bodies.includes(zombie.Id)) return zombie.Id + ' left a corpse';
+  const kept = zombie.Items.find(item => after.items.includes(item.Id));
+  return kept ? 'item ' + kept.Id + ' of ' + zombie.Id + ' is still there' : null;
+});
+
+const noJump = judge({Id: 'text', speed: 'number', series: [{Elapsed: 'number', X: 'number'}]},
+  ({Id, speed, series}) => series.length < 2 ? Id + ' was seen once' : first(series.slice(1), (point, index) => {
+    const last = series[index];
+    const way = Math.abs(point.X - last.X);
+    return way > speed * (point.Elapsed - last.Elapsed) + PlaceSlack ? Id + ' moved ' + way + ' in '
+      + (point.Elapsed - last.Elapsed) + ' ms' : null;
+  }));
+
+// The time that one zombie needs for the given walls, one after the other, with its strongest usable weapon. The way
+// between two walls and the wear of the weapon only add to it.
+function holdTime(zombie, walls, content) {
+  const kind = content.zombies.archetypes.find(entry => entry.archetypeId === zombie.Archetype);
+  const armed = content.combat.attacks.filter(attack => attack.itemRef && attack.projectile !== 'spit'
+    && zombie.Items.some(item => item.Definition === attack.itemRef && item.Durability !== 0));
+  const blows = [{damage: kind.unarmedDamage, seconds: kind.unarmedIntervalSeconds},
+    ...armed.map(attack => ({damage: attack.damage * kind.weaponDamageMultiplier, seconds: attack.intervalSeconds}))];
+  return Math.min(...blows.map(({damage, seconds}) => walls.reduce((total, health) => total
+    + (Math.ceil(health / damage) - 1) * seconds * 1000, 0)));
+}
+
+// At nightfall a zombie that is still on its way out attacks again from its place, with its health and its items.
+const duskChange = judge({dusk: 'number', speed: 'number', portals: ['number'], before: duskRow(), after: duskRow()},
+  ({dusk, speed, portals, before, after}) => {
+    const {Id} = before;
+    if (before.Elapsed >= dusk || after.Elapsed < dusk) return 'the rows are from ' + before.Elapsed + ' and '
+      + after.Elapsed;
+    if (after.Id !== Id) return Id + ' became ' + after.Id;
+    if (before.Mode !== 'Retreat' || before.DestinationId === null) return Id + ' was in ' + before.Mode + ' to '
+      + before.DestinationId + ' before dusk';
+    if (portals.some(x => Math.abs(before.X - x) <= SubunitsPerUnit)) return Id + ' stood in a portal';
+    if (after.Mode !== 'Attack' || after.DestinationId !== null) return Id + ' is in ' + after.Mode + ' to '
+      + after.DestinationId + ' after dusk';
+    if (after.Health !== before.Health) return Id + ' has health ' + after.Health + ', not ' + before.Health;
+    const names = row => row.Items.map(item => [item.Id, item.Definition, item.Quantity].join(' ')).sort().join();
+    if (names(before) !== names(after)) return Id + ' has other items: ' + names(after);
+    return Math.abs(after.X - before.X) <= speed * (after.Elapsed - before.Elapsed) + PlaceSlack ? null
+      : Id + ' moved from ' + before.X + ' to ' + after.X;
+  });
+
+function duskRow() {
+  return {Elapsed: 'number', Id: 'text', Mode: 'text', DestinationId: nullable('text'), X: 'number', Health: 'number',
+    Items: [itemShape()]};
+}
+
+// No place of a survivor lies in or beyond the blocker of a living portal.
+const behindBarrier = judge({portal: 'text', portalX: 'number', halfWidth: 'number', positions: ['number']},
+  ({portal, portalX, halfWidth, positions}) => {
+    const side = Math.sign(portalX);
+    const face = Math.abs(portalX) - halfWidth;
+    const past = positions.find(x => x * side > face);
+    return past === undefined ? null : 'a survivor stood at ' + past + ', beyond ' + face * side + ' at ' + portal;
+  });
+
+const memberSample = (Id, more = {}) => ({Id, Health: 90, Status: 'living', X: 24_000, Speed: 3, Durability: 150,
+  Collides: true, ...more});
+
+const duskSample = (Elapsed, more = {}) => ({Elapsed, Id: 'zombie-1', Mode: 'Attack', DestinationId: null,
+  X: -78_000, Health: 65, Items: [itemSample(1)], ...more});
+
 Object.assign(judges, {
+  retreatSet: {judge: retreatSet, mayBeEmpty: [],
+    good: {dawn: 5000, rows: [{Elapsed: 4900, Zombies: [{Id: 'zombie-1', Mode: 'Attack'}]},
+      {Elapsed: 5000, Zombies: [{Id: 'zombie-1', Mode: 'Retreat'}, {Id: 'zombie-2', Mode: 'Attack'}]}]}},
+  retreatTarget: {judge: retreatTarget, mayBeEmpty: [],
+    good: {zombie: {Id: 'zombie-1', X: 60_000, DestinationId: 'right.portal.2'}, portals: [
+      ['left.portal.1', -100_000, null], ['right.portal.1', 100_000, 10], ['right.portal.2', 190_000, null],
+      ['right.portal.3', 280_000, null]].map(([Id, X, DestroyedAt]) => ({Id, X, DestroyedAt}))}},
+  exitClean: {judge: exitClean, mayBeEmpty: ['after.living', 'after.bodies'],
+    good: {zombie: {Id: 'zombie-1', Items: [itemSample(1)]}, before: {living: ['zombie-1', 'zombie-2']},
+      after: {living: ['zombie-2'], bodies: ['zombie-3'], items: [2, 3]}}},
+  noJump: {judge: noJump, mayBeEmpty: [],
+    good: {Id: 'zombie-1', speed: 1.5, series: [{Elapsed: 1000, X: 50_000}, {Elapsed: 2000, X: 51_500}]}},
+  duskChange: {judge: duskChange, mayBeEmpty: [],
+    good: {dusk: 5000, speed: 1.5, portals: [100_000], before: duskSample(4900, {Mode: 'Retreat',
+      DestinationId: 'right.portal.1'}), after: duskSample(5000)}},
+  behindBarrier: {judge: behindBarrier, mayBeEmpty: [],
+    good: {portal: 'left.portal.1', portalX: -100_000, halfWidth: 1000, positions: [-50_000, -98_990]}},
+  contactLimits: {judge: contactLimits, mayBeEmpty: [],
+    good: [{Elapsed: 1000, strikes: [...[1, 2, 3, 4, 5, 6].map(index => ({Id: 'zombie-' + index,
+      Targets: ['right.wall.1']})), ...[7, 8, 9, 10].map(index => ({Id: 'zombie-' + index,
+      Targets: ['survivor-01', 'survivor-02']}))]}]},
+  oneHitPerSpit: {judge: oneHitPerSpit, mayBeEmpty: [],
+    good: {spits: ['a', 'b', 'c'], impacts: [...Array(10).fill({Id: 'a', At: 5000, Type: 'Spit', Kind: 'Defense',
+      TargetId: 'right.wall.1'}), {Id: 'b', At: 6000, Type: 'Spit', Kind: 'Terrain', TargetId: 'ground'},
+    {Id: 'd', At: 6000, Type: 'Arrow', Kind: 'Survivor', TargetId: 'zombie-1'}]}},
+  acidEffect: {judge: rules.acidEffect, mayBeEmpty: ['explained'],
+    good: {exposed: {before: [memberSample('survivor-01'), memberSample('right.wall.1', {Speed: null, Durability: 0})],
+      after: [memberSample('survivor-01', {Health: 82, Durability: 149}), memberSample('right.wall.1',
+        {Speed: null, Durability: 0})]},
+    control: {before: [memberSample('survivor-02')], after: [memberSample('survivor-02')]},
+    explained: [{Id: 'survivor-01', Health: 8, Wear: 1}]}},
+  effectCounts: {judge: effectCounts, mayBeEmpty: [],
+    good: {splashes: [2000], bursts: [3000], rows: [[1000, 1, 0, 0, 0], [2100, 0, 1, 0, 0], [3100, 0, 0, 1, 1],
+      [9000, 0, 0, 0, 1], [23_000, 0, 0, 0, 0]].map(([Elapsed, Spits, Splashes, Bursts, Stains]) => ({Elapsed, Spits,
+      Effect: {Spits, Splashes, Bursts, Stains}}))}},
+  variantTraits: {judge: variantTraits, mayBeEmpty: [],
+    good: {table: [{archetypeId: 'shambler', health: 65, walkSpeedUnitsPerSecond: 1.5}], seen: [{Archetype: 'shambler',
+      Id: 'zombie-1', WaveId: 'wave.a', Maximum: 65, Kilograms: 3, Factor: 1, Speed: 1.49}]}},
   deathLoot: {judge: rules.deathLoot, mayBeEmpty: [],
     good: {living: {Id: 'zombie-1', Items: [itemSample(1), itemSample(2, {Definition: arrows, Quantity: 30})]},
       corpse: {Id: 'zombie-1', Items: [itemSample(1), itemSample(2, {Definition: arrows, Quantity: 30})]},
@@ -807,6 +1108,44 @@ async function walk(state, peer, x, label, done = null, options = {}) {
   return reading(peer);
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// The shot of the player.
+
+const ReleaseHeight = 1.6;
+const BodyHeight = 0.9;
+const PixelsPerUnit = 8;
+const ReleasePixel = 476;
+
+// How high the pointer must be above the ground at the distance of a target, so that a full shot passes the target at
+// `height`. The arrow leaves at 1.6 u straight towards the pointer and falls on its way. The lower one of the two
+// possible arcs is taken.
+function aimHeight(distance, height, combat) {
+  const {speedUnitsPerSecond: speed, gravityUnitsPerSecondSquared: gravity} = combat.projectiles
+    .find(entry => entry.projectileId === 'arrow');
+  const fall = gravity * distance * distance / (2 * speed * speed);
+  const root = distance * distance - 4 * fall * (fall + height - ReleaseHeight);
+  if (root < 0) throw new Error('CAMPAIGN_SHOT ' + distance + ' u is out of range');
+  return ReleaseHeight + distance * (distance - Math.sqrt(root)) / (2 * fall);
+}
+
+// One full shot of the player's bow at a place: the button goes down over the aim, the draw runs to its end and the
+// button goes up. The game answers with the receipt `attack`. Own walls do not stop an own arrow.
+async function shootAt(state, peer, x, height = BodyHeight) {
+  const {combat} = campaignContent(state.root);
+  const from = reading(peer);
+  const own = from.brief.Survivor;
+  const distance = Math.abs(x - own.X) / SubunitsPerUnit;
+  const point = {x: 640 + (x - own.X) / SubunitsPerUnit * PixelsPerUnit,
+    y: ReleasePixel - (aimHeight(distance, height, combat) - ReleaseHeight) * PixelsPerUnit};
+  const mine = row => reading.of(row).world?.Actors.find(actor => actor.Id === own.Id);
+  await inject(state, peer, {action: 'click-world', ...point, pressed: true});
+  await seen(state, peer, row => mine(row)?.DrawUntil && reading.of(row).now >= mine(row).DrawUntil, 'the full draw');
+  const before = newest(peer);
+  await inject(state, peer, {action: 'click-world', ...point, pressed: false});
+  const result = await receipt(state, peer, 'attack', before, 'shot at ' + x);
+  return {status: result.runAction.status, at: reading.of(result).now, from: own.X, x};
+}
+
 // One hit of the fixture on a portal, with the answer of the game. `at` is the host time of the record that shows the
 // answer and `audit` the audit after it.
 async function portalHit(state, host, target, damage, expected = 'Accepted') {
@@ -869,6 +1208,40 @@ async function recruitOne(state, peer, content) {
   const result = await campAction(state, peer, 'camp-recruit', {Price: recruitPrice(content)}, 'Accepted');
   const added = row => reading.of(row).world.People.find(person => !known.has(person.Id));
   return added(await sample(state, peer, row => row.frame >= result.frame && added(row), 'the recruit appears')).Id;
+}
+
+// Walks to a site and gives one paid order with the ordinary panel. The panel closes again, because a held key would
+// else belong to it.
+async function orderSite(state, peer, content, id, kind) {
+  const X = camp.helpers.siteX(content, id);
+  const from = reading(peer).brief.Survivor.X;
+  await walk(state, peer, X - Math.sign(X - from) * SubunitsPerUnit, id);
+  await camp.helpers.openSite(state, peer, id);
+  const {result, charged} = await camp.helpers.siteOrder(state, peer, kind);
+  await camp.helpers.closeSite(state, peer);
+  return {Id: id, Kind: kind, at: reading.of(result).now, charged};
+}
+
+// Orders the next tier of the main building beside it.
+async function orderMain(state, peer, content, tier) {
+  await toMain(state, peer);
+  const Price = camp.helpers.tierOf(content, 'main-' + tier).price;
+  const result = await campAction(state, peer, 'camp-upgrade', {Site: 'main', Price}, 'Accepted');
+  return {Id: 'main', Kind: 'camp-upgrade', at: reading.of(result).now, charged: Price};
+}
+
+// Waits in host time until each of the ordered sites is finished.
+async function waitWorks(state, peer, orders, until, edges = []) {
+  for (;;) {
+    const {world, now} = reading(peer);
+    const open = orders.filter(order => {
+      const site = world.Sites.find(entry => entry.Id === order.Id);
+      return site.Order !== null || site.State !== 'Completed';
+    });
+    if (!open.length) return now;
+    if (now >= until) throw new Error('CAMPAIGN_WORKS ' + open.map(order => order.Id).join());
+    await pass(state, peer, nextStep(now, until, edges, {near: NearStepMs, far: NearStepMs}), 'works');
+  }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -990,6 +1363,190 @@ function remains(state, peer, before) {
     return undefined;
   });
   return {read: () => { pull(); return {bodies, shots, touched, count}; }, stop: pull.stop};
+}
+
+// The outer edges of a structure, from the content files.
+const MainHalfWidth = 250;
+function boxOf(content, id) {
+  const site = [...content.map.walls, ...content.map.towers].find(entry => entry.id === id);
+  if (!site) return {Id: id, left: -MainHalfWidth, right: MainHalfWidth};
+  const [left, , width] = site.collisionRect;
+  return {Id: id, left: (site.x + left) * SubunitsPerUnit, right: (site.x + left + width) * SubunitsPerUnit};
+}
+
+const wayTo = (box, x) => Math.max(box.left - x, 0, x - box.right);
+const splashReach = 3000;
+
+// What the complete records and the audit tell about a fight: the strikes in progress with everything they can reach,
+// the spits and impacts, the drawn effects, the bursts, and the places of all people. A strike without an aim is a
+// melee strike. A zombie that no longer reaches anybody does not strike any more.
+const ReachSlack = 300;
+function combatSpan(state, peer, before, content) {
+  const kinds = content.zombies.archetypes.map(entry => entry.archetypeId);
+  const blades = content.combat.attacks.filter(attack => attack.itemRef && attack.projectile === null);
+  const fists = content.zombies.common.unarmedReachUnits;
+  const told = {strikes: new Map(), contacts: [], spits: new Set(), impacts: new Map(), effects: [], bursts: [],
+    places: [], count: 0};
+  const known = new Map();
+  const dead = new Set();
+  let read = 0;
+  const learn = () => {
+    const rows = auditRows(peer);
+    for (; read < rows.length; read++) for (const zombie of rows[read].Zombies) known.set(zombie.Id, zombie);
+  };
+  const reachOf = id => Math.max(fists, ...blades.filter(blade => known.get(id)?.Items
+    .some(item => item.Definition === blade.itemRef)).map(blade => blade.reachUnits)) * SubunitsPerUnit + ReachSlack;
+  let shown = '';
+  const pull = camp.helpers.stream(state, peer, before, row => {
+    learn();
+    const {world, now} = reading.of(row);
+    told.count++;
+    const people = world.Actors.filter(actor => !actor.Hostile);
+    const boxes = world.Defenses.filter(defense => defense.Living).map(defense => boxOf(content, defense.Id));
+    const inReach = (x, reach) => [...people.map(actor => ({Id: actor.Id, way: Math.abs(actor.X - x)})),
+      ...boxes.map(box => ({Id: box.Id, way: wayTo(box, x)}))].filter(({way}) => way <= reach)
+      .sort((a, b) => a.way - b.way).map(entry => entry.Id);
+    const active = [];
+    for (const {Ids, X, Strikes} of world.Hostiles) {
+      for (const [index, since, until, aim] of Strikes) {
+        if (aim !== null) continue;
+        const Id = Ids[index];
+        const key = Id + ' ' + since;
+        const reached = inReach(X[index] * 10, reachOf(Id));
+        if (!told.strikes.has(key)) {
+          const own = known.get(Id)?.TargetId;
+          told.strikes.set(key, {Id, Since: since, Targets: reached.includes(own)
+            ? [own, ...reached.filter(target => target !== own)] : reached});
+        }
+        const Targets = told.strikes.get(key).Targets.filter(target => reached.includes(target));
+        if (now < until && Targets.length) active.push({Id, Targets});
+      }
+    }
+    const text = JSON.stringify(active);
+    if (active.length && text !== shown) told.contacts.push({Elapsed: now, strikes: active});
+    shown = text;
+    for (const spit of world.Spits) told.spits.add(String(spit.Id));
+    for (const {Id, At, Type, Kind, TargetId} of world.Impacts) {
+      told.impacts.set(Id + ' ' + At, {Id: String(Id), At, Type, Kind, TargetId: TargetId ?? Kind});
+    }
+    for (const {Ids, X, Bits, Died} of world.Bodies) {
+      Ids.forEach((id, index) => {
+        if (dead.has(id)) return;
+        dead.add(id);
+        if (kinds[Bits[index] >> 3 & 7] === 'bloater') told.bursts.push({Id: id, X: X[index] * 10, At: Died[index]});
+      });
+    }
+    told.effects.push({Elapsed: now, Effect: row.campaign.Effect, Spits: world.Spits.length});
+    told.places.push({at: now, people: people.map(({Id, X, Movement, StrikeAt}) => ({Id, X, Movement, StrikeAt})),
+      sites: world.Sites.filter(site => site.Health !== null).map(({Id, Health}) => ({Id, Health}))});
+    return undefined;
+  });
+  return {read: () => { pull(); return told; }, stop: pull.stop};
+}
+
+// The most that strikes and impacts can have taken from a target in a span of host time. A strike hits with the
+// weapons that the zombie carries, or with its fists. An arrow that hits a survivor comes from a zombie.
+function hitsOn(content, told, zombies, id, from, to) {
+  const {attacks} = content.combat;
+  const kindOf = zombie => content.zombies.archetypes.find(entry => entry.archetypeId === zombie.Archetype);
+  const strongest = Math.max(...content.zombies.archetypes.map(entry => entry.weaponDamageMultiplier));
+  const damageOf = item => attacks.find(attack => attack.itemRef === item)?.damage ?? 0;
+  const shots = [...told.impacts.values()].filter(entry => entry.TargetId === id && entry.At > from && entry.At <= to)
+    .reduce((sum, entry) => sum + (entry.Type === 'Spit' ? attacks.find(attack => attack.projectile === 'spit').damage
+      : damageOf(bow)) * strongest, 0);
+  return shots + [...told.strikes.values()].filter(entry => entry.Since > from && entry.Since <= to
+    && entry.Targets.includes(id)).reduce((sum, entry) => {
+    const zombie = zombies.get(entry.Id);
+    return sum + zombie.Items.reduce((all, item) => all + damageOf(item.Definition), kindOf(zombie).unarmedDamage)
+      * strongest;
+  }, 0);
+}
+
+// The two groups around a burst for `acidEffect`: from the last audit row before it to the last one of its stain. Who
+// was within 3 u of the burst at any time of the stain is exposed, everybody else is the control group. A loss counts
+// as explained only as far as a hit of the same moment can cause it: a blow, a spit or an arrow for health, a hit or
+// an own strike for the condition of an item. A gain is explained by rest or food. `speeds` gives the walking speed
+// before and in the stain, if measured.
+function acidSample(content, rows, told, burst, speeds = {}) {
+  const until = burst.At + effectLife.Stains;
+  const span = rows.filter((row, index) => row.Elapsed <= until && (rows[index + 1]?.Elapsed ?? Infinity) >= burst.At);
+  const places = told.places.filter(row => row.at >= span[0].Elapsed && row.at <= until);
+  const zombies = new Map(rows.flatMap(row => row.Zombies.map(zombie => [zombie.Id, zombie])));
+  const inside = new Set(places.filter(row => row.at >= burst.At).flatMap(row => row.people
+    .filter(person => Math.abs(person.X - burst.X) <= splashReach).map(person => person.Id)));
+  const placeOf = (id, at) => places.findLast(row => row.at <= at && row.people.some(person => person.Id === id))
+    ?.people.find(person => person.Id === id).X;
+  const series = new Map();
+  for (const {Id} of span[0].People) {
+    series.set(Id, span.map(row => ({at: row.Elapsed, row: row.People.find(person => person.Id === Id)}))
+      .map(({at, row}) => ({at, Health: row?.Health ?? 0, Items: row?.Items ?? [], X: placeOf(Id, at)})));
+  }
+  for (const {Id} of places[0].sites) {
+    const box = boxOf(content, Id);
+    if (wayTo(box, burst.X) <= splashReach) inside.add(Id);
+    series.set(Id, places.map(row => ({at: row.at, Health: row.sites.find(site => site.Id === Id)?.Health ?? 0,
+      Items: [], X: (box.left + box.right) / 2})));
+  }
+  const armor = new Map(content.combat.armor.map(piece => [piece.itemRef, piece.rawDamageWearFraction]));
+  const healing = new Map(content.food.food.map(food => [food.itemRef, food.health]));
+  const groups = {exposed: {before: [], after: []}, control: {before: [], after: []}};
+  const explained = [];
+  for (const [Id, points] of series) {
+    if (points[0].Health <= 0) continue;
+    const cause = {Id, Health: 0, Wear: 0};
+    const condition = points[0].Items.reduce((sum, item) => sum + (item.Durability ?? 0), 0);
+    let worn = 0;
+    for (const [index, point] of points.slice(1).entries()) {
+      const last = points[index];
+      const raw = hitsOn(content, told, zombies, Id, last.at, point.at);
+      const lostHealth = last.Health - point.Health;
+      // A survivor who rests in safety recovers, and one who eats does so at once.
+      const meals = last.Items.reduce((sum, item) => sum + (healing.get(item.Definition) ?? 0) * Math.max(0,
+        item.Quantity - (point.Items.find(entry => entry.Id === item.Id)?.Quantity ?? 0)), 0);
+      const rest = (point.at - last.at) / 1000 * content.survivors.safeHealthRegenerationPerSecond;
+      cause.Health += lostHealth > 0 ? Math.min(lostHealth, raw) : -Math.min(-lostHealth, meals + rest);
+      if (point.Health <= 0) break;
+      const lost = point.Items.reduce((sum, item) => sum + ((last.Items.find(entry => entry.Id === item.Id)
+        ?.Durability ?? item.Durability) - item.Durability), 0);
+      const strikes = new Set(places.filter(row => row.at >= last.at && row.at <= point.at).flatMap(row => row.people
+        .filter(person => person.Id === Id && person.StrikeAt > last.at).map(person => person.StrikeAt))).size;
+      worn += lost;
+      // Each piece of armor wears by its own share of the same hit.
+      const share = last.Items.reduce((sum, item) => sum + (armor.get(item.Definition) ?? 0), 0);
+      cause.Wear += Math.min(lost, strikes * 2 + raw * share);
+    }
+    const fell = points.findIndex(point => point.Health <= 0);
+    const end = points.at(fell);
+    const structure = !Id.startsWith('survivor-');
+    const member = (point, Durability, Speed) => ({Id, Health: point.Health, Status: point.Health <= 0 ? 'dead'
+      : structure ? 'standing' : 'living', X: point.X ?? points[0].X, Speed, Durability,
+      Collides: point.Health > 0});
+    const group = groups[inside.has(Id) ? 'exposed' : 'control'];
+    group.before.push(member(points[0], condition, speeds[Id]?.before ?? null));
+    group.after.push(member(end, condition - worn, speeds[Id]?.after ?? null));
+    if (cause.Health !== 0 || cause.Wear > 0) explained.push(cause);
+  }
+  return {...groups, explained};
+}
+
+// How fast the player walked beside a stain and in it, from the complete records of one walk through it.
+const LeastStainMs = 500;
+function speedsAt(told, id, burst, from) {
+  const walked = told.places.filter(row => row.at >= from && row.at <= burst.At + effectLife.Stains)
+    .map(row => ({at: row.at, ...row.people.find(person => person.Id === id)}));
+  const mean = inside => {
+    let [way, ms] = [0, 0];
+    for (const [index, point] of walked.slice(1).entries()) {
+      const last = walked[index];
+      const there = [last, point].every(({X, Movement}) => Movement !== 'idle' && Movement === point.Movement
+        && Math.abs(X - burst.X) <= splashReach === inside);
+      if (!there) continue;
+      way += Math.abs(point.X - last.X);
+      ms += point.at - last.at;
+    }
+    return ms < LeastStainMs ? null : way / ms;
+  };
+  return {[id]: {before: mean(false), after: mean(true)}};
 }
 
 // Host time up to a target. While a zombie lives, a wave is open or an edge is near, the time goes in near steps, so
@@ -1395,6 +1952,194 @@ function livesOf(rows, shots) {
   return lives;
 }
 
+// No living zombie stands within reach of the way between two places.
+function clearWay(row, from, to, keep = QuietSubunits) {
+  const [low, high] = [Math.min(from, to), Math.max(from, to)];
+  return row.Zombies.every(zombie => zombie.X < low - keep || zombie.X > high + keep);
+}
+
+// Where the player waits on the right side: behind the warriors, out of reach of the first zombie, and with the fight
+// when it goes away.
+function postBehind(row) {
+  const front = Math.min(...row.Zombies.filter(zombie => zombie.X > 0).map(zombie => zombie.X), 100_000);
+  return Math.max(4000, Math.min(22_000, front - QuietSubunits - 3000));
+}
+
+// The place between both fights where the player waits: out of the way of every arrow. A shot at the wall or at the
+// main building flies on, so he keeps farther away than the reach of a bow.
+const ArrowsEnd = 26_000;
+function postBetween(row) {
+  const places = row.Zombies.map(zombie => zombie.X);
+  const right = Math.min(...places.filter(x => x > 0), 100_000);
+  const left = Math.max(...places.filter(x => x <= 0), -100_000);
+  const post = Math.max(-15_000, Math.min(20_000, right - ArrowsEnd));
+  return Math.round(post - left >= ArrowsEnd ? post : (left + right) / 2);
+}
+
+// Nobody can shoot at the player on his way, and no other zombie is close enough to reach him.
+const ArmSubunits = 5000;
+function boldWay(row, from, to) {
+  const shoots = zombie => zombie.Archetype === 'spitter' || zombie.Items.some(item => item.Definition === bow)
+    && arrowsIn(zombie.Items) > 0;
+  return clearWay({Zombies: row.Zombies.filter(shoots)}, from, to)
+    && clearWay({Zombies: row.Zombies.filter(zombie => !shoots(zombie))}, from, to, ArmSubunits);
+}
+
+// Everything that `archetypes` proves, from the audit rows and the complete records of the fight.
+function siegeFacts(content, rows, told, {walked, outpost, player}) {
+  const table = content.zombies.archetypes;
+  const {contacts, spits, impacts, effects, bursts, count, strikes} = told;
+  const spawns = spawnsOf(rows);
+  const seenKinds = table.map(({archetypeId}) => {
+    const own = spawns.filter(spawn => spawn.Archetype === archetypeId);
+    const light = own.map(spawn => [spawn, speedOf(rows, spawn.Id, content)]).find(([, walkedAt]) => walkedAt);
+    const [spawn, measured] = light ?? own.map(entry => [entry, speedOf(rows, entry.Id, content, true)])
+      .find(([, walkedAt]) => walkedAt);
+    return {Archetype: archetypeId, Id: spawn.Id, WaveId: spawn.WaveId, Maximum: rows.flatMap(row => row.Zombies)
+      .find(zombie => zombie.Id === spawn.Id).Maximum, Factor: loadFactor(measured.Kilograms, content.survivors.load),
+      ...measured};
+  });
+  requireRule('variantTraits', variantTraits({table, seen: seenKinds}));
+  requireRule('contactLimits', contactLimits(contacts));
+  const ends = [...impacts.values()];
+  requireRule('oneHitPerSpit', oneHitPerSpit({spits: [...spits], impacts: ends}));
+  requireRule('effectCounts', effectCounts({rows: effects, bursts: bursts.map(burst => burst.At),
+    splashes: ends.filter(end => end.Type === 'Spit').map(end => end.At)}));
+  const judgedBursts = [];
+  for (const burst of bursts) {
+    const from = walked.get(burst.Id);
+    const sample = acidSample(content, rows, told, burst, from ? speedsAt(told, player, burst, from) : {});
+    if (!sample.exposed.before.some(member => member.Id.startsWith('survivor-'))) continue;
+    requireRule('acidEffect', rules.acidEffect(sample));
+    judgedBursts.push({burst, sample});
+  }
+  assert(judgedBursts.length > 0, 'a burst with a survivor beside it was judged: ' + JSON.stringify(bursts));
+  assert(judgedBursts.some(({sample}) => sample.exposed.after.some(member => member.Speed !== null)),
+    'the speed of a survivor in a stain was measured: ' + JSON.stringify([...walked]));
+  const fought = target => new Set([...[...strikes.values()].filter(strike => strike.Targets[0] === target)
+    .map(strike => strike.Id), ...ends.filter(end => end.TargetId === target).map(end => end.Id)]).size;
+  const hurt = {wall: fought('left.wall.1') + fought('right.wall.1'), tower: fought(outpost),
+    survivors: ends.filter(end => end.TargetId.startsWith('survivor-')).length};
+  for (const [what, times] of Object.entries(hurt)) assert(times > 0, 'the zombies fought a ' + what);
+  return {variants: seenKinds, waves: Object.fromEntries(wavesOf(rows).map(wave => [wave.Id, spawns
+    .filter(spawn => spawn.WaveId === wave.Id).map(spawn => spawn.Archetype)])), most: mostAttackers(contacts), hurt,
+  bursts: judgedBursts,
+  spits: {flown: spits.size, ended: ends.filter(entry => entry.Type === 'Spit').length, at: ends
+    .filter(entry => entry.Type === 'Spit').map(entry => entry.TargetId)}, records: count};
+}
+
+// In daylight the idle warriors of both sides go out together to carry the belongings of the dead home. For up to a
+// minute nobody guards the walls then, and a camp with a small main building falls. So the walls and the main building
+// get their highest tier. The second tier of the outpost keeps it standing until the slow zombies come, whatever a
+// runner with a bow does to it.
+async function stronghold(state, peer, content, outpost) {
+  await withdraw(state, peer, 3);
+  for (let index = 0; index < 6; index++) await recruitOne(state, peer, content);
+  const Until = 280_000;
+  const works = [await orderMain(state, peer, content, 2)];
+  const ready = () => waitWorks(state, peer, works, Until);
+  const order = async (id, kind) => { works.push(await orderSite(state, peer, content, id, kind)); };
+  await order('left.clearing.1', 'camp-clear');
+  await ready();
+  works.push(await orderMain(state, peer, content, 3));
+  await order(outpost, 'camp-build');
+  await waitWorks(state, peer, works.slice(-1), Until);
+  await order(outpost, 'camp-upgrade');
+  const walls = ['left.wall.1', 'right.wall.1'];
+  for (const wall of walls) await order(wall, 'camp-upgrade');
+  await ready();
+  for (const wall of walls.toReversed()) await order(wall, 'camp-upgrade');
+  await ready();
+  return works;
+}
+
+async function archetypes(state) {
+  const {peer, first: opening} = await enterCampaign(state, 'solo', 'camp-siege');
+  const content = campaignContent(state.root);
+  const table = content.zombies.archetypes;
+  const [left, right] = ['left.portal.3', 'right.portal.3'];
+  const [LastCall, Calls, Crowd, Cooldown, End] = [280_000, 6, 60, 30_500, 590_000];
+  // The warriors stand at the walls and meet nearly every zombie before it reaches one. The tower of the second place
+  // has no wall beside it, so nobody guards it, and the zombies strike it on their way.
+  const outpost = 'left.tower.2';
+  const camped = await moreDefenders(state, peer, 24);
+  const works = await stronghold(state, peer, content, outpost);
+  await walk(state, peer, 0, 'home');
+  const told = combatSpan(state, peer, newest(peer), content);
+  const calledAt = {};
+  const call = async id => { calledAt[id] = (await portalHit(state, peer, id, 1)).at; };
+  await call(left);
+  await call(right);
+  const T = calledAt[left];
+  // A shambler of the far portal needs 140 s to the tower, one of the near portal 20 s.
+  const [close, CrowdMs, LastCrowd, crowds] = ['left.portal.1', 118_000, 480_000, []];
+  calledAt[close] = T;
+  const me = () => {
+    const survivor = reading(peer).brief.Survivor;
+    if (!survivor) throw new Error('CAMPAIGN_PLAYER_DIED at ' + reading(peer).now);
+    return survivor.X;
+  };
+  const near = {near: 300, watch: true};
+  const missing = () => {
+    const kinds = new Set(spawnsOf(auditRows(peer)).map(spawn => spawn.Archetype));
+    return table.map(entry => entry.archetypeId).filter(id => !kinds.has(id));
+  };
+  let calls = 0;
+  let next = left;
+  const walked = new Map();
+  for (;;) {
+    const row = await freshAudit(state, peer);
+    const now = reading(peer).now;
+    const {bursts} = told.read();
+    const fresh = bursts.at(-1);
+    const quiet = !row.Zombies.length && !row.Waves.length;
+    if (quiet && !missing().length && now > (fresh?.At ?? 0) + effectLife.Stains) break;
+    if (now >= End) throw new Error(missing().length ? 'CAMPAIGN_ARCHETYPE_MISSING ' + missing().join()
+      : 'CAMPAIGN_TIME the fight goes on at ' + now);
+    if (missing().length > 0 && !row.Waves.length && calls < Calls && now >= calledAt[next] + Cooldown
+      && now <= LastCall && row.Zombies.length <= Crowd) {
+      await call(next);
+      calls++;
+      next = next === left ? right : left;
+      continue;
+    }
+    // The shamblers of the far portal come to the tower one by one. The defenders of the near portal come with them, so
+    // two strike it at once. While that did not happen, the portal is hit again.
+    if (now >= calledAt[close] + (calledAt[close] === T ? CrowdMs : Cooldown) && crowds.length < Calls
+      && now <= LastCrowd && row.Zombies.length <= Crowd && !row.Zombies.some(zombie => zombie.SourceId === close)
+      && reading(peer).world.Sites.find(site => site.Id === outpost).State === 'Completed'
+      && mostAttackers(told.read().contacts).structure < 2) {
+      await call(close);
+      crowds.push(calledAt[close]);
+      continue;
+    }
+    // The player walks through a stain, if no zombie is near his way, so his speed in it is measured.
+    if (fresh && !walked.has(fresh.Id)) {
+      const goal = fresh.X + Math.sign(fresh.X - me()) * (splashReach + 1000);
+      const time = Math.abs(goal - me()) / WalkSpeed;
+      if (now + time > fresh.At + effectLife.Stains) walked.set(fresh.Id, null);
+      else if (boldWay(row, me(), goal)) {
+        walked.set(fresh.Id, now);
+        await walk(state, peer, goal, 'through the stain', null, near);
+        continue;
+      }
+    }
+    const post = postBetween(row);
+    if (Math.abs(me() - post) > 2000) {
+      await walk(state, peer, post, 'behind the warriors', null, near);
+    } else {
+      await fightTo(state, peer, Math.min(End, now + 1000), [], {near: 1000, close: 300});
+    }
+  }
+
+  const facts = siegeFacts(content, auditRows(peer), told.read(), {walked, outpost,
+    player: reading(peer).brief.Survivor.Id});
+  told.stop();
+  const end = requireTime(reading(peer).now, T, End, 'the end');
+  return campaignEvidence(state, 'campaign.headless.archetypes', peer, {first: opening.frame, camped, works, T, calls,
+    crowds, ...facts, end});
+}
+
 async function belongings(state) {
   const {peer, first: opening} = await enterCampaign(state, 'solo', 'camp-siege');
   const content = campaignContent(state.root);
@@ -1411,13 +2156,13 @@ async function belongings(state) {
   const skipped = new Map();
   const isArcher = zombie => zombie.Archetype === 'archer';
   const shooter = () => judged.some(entry => isArcher(entry) && entry.shots > 0);
-  const me = () => reading(peer).brief.Survivor.X;
-  const near = {near: 300, watch: true};
-  // No living zombie stands within reach of the way between two places.
-  const clear = (row, x) => {
-    const [low, high] = [Math.min(me(), x), Math.max(me(), x)];
-    return row.Zombies.every(zombie => zombie.X < low - QuietSubunits || zombie.X > high + QuietSubunits);
+  const me = () => {
+    const survivor = reading(peer).brief.Survivor;
+    if (!survivor) throw new Error('CAMPAIGN_PLAYER_DIED at ' + reading(peer).now);
+    return survivor.X;
   };
+  const near = {near: 300, watch: true};
+  const clear = (row, x) => clearWay(row, me(), x);
   const open = (id, corpse) => !judged.some(entry => entry.Id === id) && !skipped.has(id)
     && !told.read().touched.has(corpse);
 
@@ -1448,7 +2193,8 @@ async function belongings(state) {
     const now = reading(peer).now;
     if (judged.length >= Needed && shooter()) break;
     if (now >= End) {
-      throw new Error(shooter() ? 'CAMPAIGN_CORPSES ' + judged.length + ' of ' + Needed : 'CAMPAIGN_NO_ARCHER ' + calls);
+      throw new Error(shooter() ? 'CAMPAIGN_CORPSES ' + judged.length + ' of ' + Needed
+        : 'CAMPAIGN_NO_ARCHER ' + calls);
     }
     const coming = row.Zombies.some(isArcher) || row.Waves.some(wave => wave.SourceId === three);
     if (!shooter() && !coming && calls < Calls && now >= called + 30_500 && now <= LastCall) {
@@ -1466,9 +2212,7 @@ async function belongings(state) {
       await loot(body);
       continue;
     }
-    // The player stays behind the warriors and out of reach, and goes along when the fight goes away.
-    const front = Math.min(...row.Zombies.map(zombie => zombie.X), 100_000);
-    const post = Math.max(4000, Math.min(22_000, front - QuietSubunits - 3000));
+    const post = postBehind(row);
     if (Math.abs(me() - post) > 2000) await walk(state, peer, post, 'behind the warriors', null, near);
     else await fightTo(state, peer, Math.min(End, now + 1000), [], {near: 1000, close: 300});
   }
@@ -1509,6 +2253,7 @@ const cases = tracked({
   'campaign.headless.sources': sources,
   'campaign.headless.defenders': defenders,
   'campaign.headless.retaliation': retaliation,
+  'campaign.headless.archetypes': archetypes,
   'campaign.headless.belongings': belongings,
 });
 
@@ -1527,8 +2272,11 @@ module.exports = {
   caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs,
   helpers: {reading, quietRow, quietSpan, auditRows, audit, freshAudit, seen, campaignContent, requireRunning, pass,
     passTo, watchTo, waitAudit, requireTime, clockEdges, campaignEdges, enterCampaign, surfaceOf, headlessIo,
-    resetRun, closeCampaign, walk, portalHit, armed, moreDefenders, portalOf, waveOf, wavesOf, spawnsOf, fallenSpan,
-    chronicle, remains, livesOf, fightTo, trailsOf, walkOf, nightOf, silence, requireRule, lacks, campaignEvidence},
+    resetRun, closeCampaign, walk, portalHit, armed, moreDefenders, orderSite, orderMain, waitWorks, shootAt,
+    portalOf, waveOf, wavesOf, spawnsOf, fallenSpan, chronicle, remains, livesOf, combatSpan, mostAttackers, speedsAt, acidSample, siegeFacts,
+    boxOf, clearWay, postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, nightOf, silence, requireRule,
+    lacks, campaignEvidence},
   rules, judges, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
-  stashKept,
+  stashKept, contactLimits, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, atDawn,
+  retreatSet, retreatTarget, wayOut, exitClean, noJump, holdTime, duskChange, behindBarrier, aimHeight,
 };
