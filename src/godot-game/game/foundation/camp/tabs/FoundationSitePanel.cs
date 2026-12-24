@@ -159,14 +159,15 @@ internal sealed class FoundationSitePanel : IDisposable
     /// <summary>
     /// Gets the control that the view gives the focus to, or null when the focus stays. The first view of an open panel
     /// gives it to the first product of the bench, else to the first order that can be pressed, else to Close site. A
-    /// slot that emptied hands it to the last filled slot, else to the first product.
+    /// slot that emptied hands it to the last filled slot, else to Close site: the next press of the same key must not
+    /// queue a product (R18-25).
     /// </summary>
     private static Control? Next(Controls controls, CampOrderView view, bool emptied)
     {
         Control? product = view.Bench is null ? null : controls.Bench.FirstProduct();
         if (controls.Focused)
         {
-            return emptied ? controls.Bench.LastQueued() ?? product : null;
+            return emptied ? controls.Bench.LastQueued() ?? controls.Close : null;
         }
 
         controls.Focused = true;
@@ -177,7 +178,7 @@ internal sealed class FoundationSitePanel : IDisposable
 
     /// <summary>
     /// Gives the focus to the next control. Without one, a panel that had the focus and lost it with a control that
-    /// left gives it to Close site: a second press of the same key must not buy or queue anything (R18-17). A panel
+    /// left gives it to Close site: a second press of the same key must not buy or queue anything (R18-25). A panel
     /// that did not have the focus takes nothing from a menu above it.
     /// </summary>
     private void KeepFocus(Controls controls, Control? next)
