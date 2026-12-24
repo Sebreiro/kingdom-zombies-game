@@ -315,7 +315,7 @@ The spectator view of a solo player stays where he died, because it follows only
 
 ### Measured seconds
 
-Real time of one row on the development machine, without the start of the process. An allowance is at least 1.4 times the slowest pass, rounded up to 10 s, and never below 60 s. The driver checks its limits against this table.
+Real time of one row on the development machine, without the start of the process. An allowance is at least 1.4 times the slowest pass, rounded up to 10 s, and never below 60 s. The driver checks its limits against this table. The seconds are from a machine that did nothing else. Beside ten busy threads on 16 logical processors all LAN rows pass too, and `start` takes 133 s.
 
 | Row | Slowest measured pass | Allowance |
 | --- | --- | --- |
@@ -332,13 +332,13 @@ Real time of one row on the development machine, without the start of the proces
 | `campaign.headless.defeat` | 28.2 s | 60 s |
 | `campaign.headless.victory` | 22.5 s | 60 s |
 | `campaign.headless.exploration` | 13.2 s | 60 s |
-| `campaign.headless.lan.start` | 83.9 s | 120 s |
+| `campaign.headless.lan.start` | 103.0 s | 150 s |
 | `campaign.headless.lan.waves` | 17.6 s | 60 s |
 | `campaign.headless.lan.orders` | 28.5 s | 60 s |
 | `campaign.headless.lan.outcomes` | 34.6 s | 60 s |
 | `campaign.headless.lan.exploration` | 27.7 s | 60 s |
 
-The whole group has 60 s for the session, 20 s for each reset and these allowances, so 2,020 s. The LAN group has 120 s for the session, 40 s for each reset and its allowances, so 680 s. The runner allows at most 60 minutes for each group.
+The whole group has 60 s for the session, 20 s for each reset and these allowances, so 2,020 s. The LAN group has 120 s for the session, 40 s for each reset and its allowances, so 710 s. The runner allows at most 60 minutes for each group.
 
 ### Proofs of the eight prohibitions
 
