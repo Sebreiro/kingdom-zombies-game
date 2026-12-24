@@ -5840,7 +5840,7 @@ Source SHA256: `375b8199b0b8b0ff168f6cb5894cf5139bcbdb97fc081c4bee0329bcfe948d05
 
 ### src/godot-game/content/audio/generated.json
 
-Source SHA256: `cb90ef7c8d91aec34459e6389a0b14949f2cafe443d6d713132fb96da526fd68`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `8c9e0652d8f4e0269b3c59e70db440ef8f9d46469bf90b754b3d5bd587ac4b0b`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -5850,8 +5850,8 @@ Source SHA256: `cb90ef7c8d91aec34459e6389a0b14949f2cafe443d6d713132fb96da526fd68
 | `/version` | number | 1 |
 | `/bank` | object | complete children below |
 | `/bank/path` | string | "assets/audio/character.res" |
-| `/bank/bytes` | number | 2948936 |
-| `/bank/sha256` | string | "ac88d22654b5887ce9cd63d6194e718505c7356423f22e3d26619255365f37c4" |
+| `/bank/bytes` | number | 3249004 |
+| `/bank/sha256` | string | "34af4df7ee27253c6ac996b49f8cda741dc02b749e014a74c852e590bc63e75f" |
 | `/bank/format` | string | "qoa" |
 | `/bank/rate` | number | 44100 |
 | `/bank/channels` | number | 1 |
@@ -5865,7 +5865,7 @@ Source SHA256: `cb90ef7c8d91aec34459e6389a0b14949f2cafe443d6d713132fb96da526fd68
 | `/cues/*/samples` | array | complete children below |
 | `/cues/*/samples/*` | object | complete children below |
 | `/cues/*/samples/*/id` | string | "step.ground.walk.1" |
-| `/cues/*/samples/*/offset` | number | 24251 |
+| `/cues/*/samples/*/offset` | number | 24971 |
 | `/cues/*/samples/*/length` | number | 6000 |
 | `/cues/*/samples/*/frames` | number | 14798 |
 | `/cues/*/samples/*/sha256` | string | "a8f40d678ec69b951945aa0d9d45d19794973437b83fb58010dc90299483c10a" |
