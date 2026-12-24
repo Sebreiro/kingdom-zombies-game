@@ -196,7 +196,10 @@ public sealed class CampClearingTests
         }
     }
 
-    /// <summary>Clearing rows report counted workers and why a paid clearing nobody works is waiting.</summary>
+    /// <summary>
+    /// Clearing rows report counted workers and why a paid clearing nobody works is waiting: by day it waits for a
+    /// worker, and at night for the day.
+    /// </summary>
     [Fact]
     public void ClearingRows_PaidOrder_ReportWorkersAndWaiting()
     {
@@ -699,7 +702,10 @@ public sealed class CampClearingTests
                                 total: workTotal, done: workDone, accepted: accepted)));
     }
 
-    /// <summary>Places a survivor at the world x with one uninterrupted Clearing record on the clearing.</summary>
+    /// <summary>
+    /// Makes a survivor a worker with a hammer at the world x with one Clearing record on the clearing, uninterrupted
+    /// when no reason is given.
+    /// </summary>
     internal static void Work(FoundationSession session, string survivorId, string clearingId, long x,
             CampInterruption? reason = null)
     {
@@ -791,8 +797,9 @@ public sealed class CampClearingTests
     }
 
     /// <summary>
-    /// Gets the seeded worker variants that never count for left.clearing.1: a record 6.001 u away, a survivor in a
-    /// non-initial role, the leased survivor-01, an interrupted record and a worker with a hostile within 12 u.
+    /// Gets the seeded survivors that never count for left.clearing.1: a worker 6.001 u away, a guard, an unemployed
+    /// survivor, a worker with a broken hammer, the leased survivor-01, a worker with an interrupted record and one
+    /// with a hostile within 12 u.
     /// </summary>
     private static ImmutableArray<Action<FoundationSession>> Idle { get; } =
     [
@@ -801,6 +808,16 @@ public sealed class CampClearingTests
         {
             Work(session: session, survivorId: "survivor-02", clearingId: First, x: -50_000);
             CampRecruitTests.Assign(session: session, role: "melee-warrior", ids: "survivor-02");
+        },
+        session =>
+        {
+            Work(session: session, survivorId: "survivor-02", clearingId: First, x: -50_000);
+            CampRecruitTests.Assign(session: session, role: "unassigned", ids: "survivor-02");
+        },
+        session =>
+        {
+            Work(session: session, survivorId: "survivor-02", clearingId: First, x: -50_000);
+            CampSafetyTests.Seed(session: session, edit: root => CampCrew.Break(root: root, id: "survivor-02"));
         },
         session => Work(session: session, survivorId: SurvivorsMeleeTests.Owner, clearingId: First, x: -50_000),
         session => Work(session: session, survivorId: "survivor-02", clearingId: First, x: -50_000,
