@@ -1,7 +1,7 @@
 {
   "id": "fields-items-combat",
   "schemaVersion": 1,
-  "sourceSha256": "eada17e6f50c39cb9ea509eeb32ddfe9eef5b336e3507f1de73f3817b2b9e807",
+  "sourceSha256": "7233dc864daf3f11d1c9f783fc73993b5188ebaf8513ed7af141a8c3851515e4",
   "sourceStatus": "Proposed balance, not playtested; confirmed defaults retain their source status",
   "files": [
     {
@@ -635,6 +635,131 @@
                   "canonicalIcon": "IT_24_master",
                   "fitFile": "content/animation/fits-a.json",
                   "fitItem": "IT-24"
+                },
+                "handlingSound": "AU-18",
+                "breakSound": null
+              },
+              {
+                "id": "IT-25",
+                "name": "Hammer",
+                "nameKey": "item.IT-25.name",
+                "descriptionKey": "item.IT-25.description",
+                "footprint": [
+                  1,
+                  2
+                ],
+                "maxStack": 1,
+                "weightKilograms": 0.8,
+                "rotatable": true,
+                "slot": "either-logical-hand",
+                "storage": null,
+                "conditionMaximum": 150,
+                "appearance": {
+                  "pack": "content/packs/items-25-29.json",
+                  "item": "IT-25",
+                  "canonicalIcon": "IT_25_master",
+                  "fitFile": "content/animation/fits-a.json",
+                  "fitItem": "IT-25"
+                },
+                "handlingSound": "AU-18",
+                "breakSound": "AU-05"
+              },
+              {
+                "id": "IT-26",
+                "name": "Axe",
+                "nameKey": "item.IT-26.name",
+                "descriptionKey": "item.IT-26.description",
+                "footprint": [
+                  1,
+                  3
+                ],
+                "maxStack": 1,
+                "weightKilograms": 1.4,
+                "rotatable": true,
+                "slot": "either-logical-hand",
+                "storage": null,
+                "conditionMaximum": 180,
+                "appearance": {
+                  "pack": "content/packs/items-25-29.json",
+                  "item": "IT-26",
+                  "canonicalIcon": "IT_26_master",
+                  "fitFile": "content/animation/fits-a.json",
+                  "fitItem": "IT-26"
+                },
+                "handlingSound": "AU-18",
+                "breakSound": "AU-05"
+              },
+              {
+                "id": "IT-27",
+                "name": "Wood",
+                "nameKey": "item.IT-27.name",
+                "descriptionKey": "item.IT-27.description",
+                "footprint": [
+                  1,
+                  2
+                ],
+                "maxStack": 10,
+                "weightKilograms": 1,
+                "rotatable": true,
+                "slot": null,
+                "storage": null,
+                "conditionMaximum": null,
+                "appearance": {
+                  "pack": "content/packs/items-25-29.json",
+                  "item": "IT-27",
+                  "canonicalIcon": "IT_27_master",
+                  "fitFile": null,
+                  "fitItem": null
+                },
+                "handlingSound": "AU-18",
+                "breakSound": null
+              },
+              {
+                "id": "IT-28",
+                "name": "Potatoes",
+                "nameKey": "item.IT-28.name",
+                "descriptionKey": "item.IT-28.description",
+                "footprint": [
+                  1,
+                  1
+                ],
+                "maxStack": 10,
+                "weightKilograms": 0.15,
+                "rotatable": true,
+                "slot": null,
+                "storage": null,
+                "conditionMaximum": null,
+                "appearance": {
+                  "pack": "content/packs/items-25-29.json",
+                  "item": "IT-28",
+                  "canonicalIcon": "IT_28_master",
+                  "fitFile": "content/animation/fits-a.json",
+                  "fitItem": "IT-28"
+                },
+                "handlingSound": "AU-18",
+                "breakSound": null
+              },
+              {
+                "id": "IT-29",
+                "name": "Metal scraps",
+                "nameKey": "item.IT-29.name",
+                "descriptionKey": "item.IT-29.description",
+                "footprint": [
+                  1,
+                  1
+                ],
+                "maxStack": 10,
+                "weightKilograms": 0.3,
+                "rotatable": true,
+                "slot": null,
+                "storage": null,
+                "conditionMaximum": null,
+                "appearance": {
+                  "pack": "content/packs/items-25-29.json",
+                  "item": "IT-29",
+                  "canonicalIcon": "IT_29_master",
+                  "fitFile": null,
+                  "fitItem": null
                 },
                 "handlingSound": "AU-18",
                 "breakSound": null
@@ -1325,11 +1450,136 @@
               },
               "handlingSound": "AU-18",
               "breakSound": null
+            },
+            {
+              "id": "IT-25",
+              "name": "Hammer",
+              "nameKey": "item.IT-25.name",
+              "descriptionKey": "item.IT-25.description",
+              "footprint": [
+                1,
+                2
+              ],
+              "maxStack": 1,
+              "weightKilograms": 0.8,
+              "rotatable": true,
+              "slot": "either-logical-hand",
+              "storage": null,
+              "conditionMaximum": 150,
+              "appearance": {
+                "pack": "content/packs/items-25-29.json",
+                "item": "IT-25",
+                "canonicalIcon": "IT_25_master",
+                "fitFile": "content/animation/fits-a.json",
+                "fitItem": "IT-25"
+              },
+              "handlingSound": "AU-18",
+              "breakSound": "AU-05"
+            },
+            {
+              "id": "IT-26",
+              "name": "Axe",
+              "nameKey": "item.IT-26.name",
+              "descriptionKey": "item.IT-26.description",
+              "footprint": [
+                1,
+                3
+              ],
+              "maxStack": 1,
+              "weightKilograms": 1.4,
+              "rotatable": true,
+              "slot": "either-logical-hand",
+              "storage": null,
+              "conditionMaximum": 180,
+              "appearance": {
+                "pack": "content/packs/items-25-29.json",
+                "item": "IT-26",
+                "canonicalIcon": "IT_26_master",
+                "fitFile": "content/animation/fits-a.json",
+                "fitItem": "IT-26"
+              },
+              "handlingSound": "AU-18",
+              "breakSound": "AU-05"
+            },
+            {
+              "id": "IT-27",
+              "name": "Wood",
+              "nameKey": "item.IT-27.name",
+              "descriptionKey": "item.IT-27.description",
+              "footprint": [
+                1,
+                2
+              ],
+              "maxStack": 10,
+              "weightKilograms": 1,
+              "rotatable": true,
+              "slot": null,
+              "storage": null,
+              "conditionMaximum": null,
+              "appearance": {
+                "pack": "content/packs/items-25-29.json",
+                "item": "IT-27",
+                "canonicalIcon": "IT_27_master",
+                "fitFile": null,
+                "fitItem": null
+              },
+              "handlingSound": "AU-18",
+              "breakSound": null
+            },
+            {
+              "id": "IT-28",
+              "name": "Potatoes",
+              "nameKey": "item.IT-28.name",
+              "descriptionKey": "item.IT-28.description",
+              "footprint": [
+                1,
+                1
+              ],
+              "maxStack": 10,
+              "weightKilograms": 0.15,
+              "rotatable": true,
+              "slot": null,
+              "storage": null,
+              "conditionMaximum": null,
+              "appearance": {
+                "pack": "content/packs/items-25-29.json",
+                "item": "IT-28",
+                "canonicalIcon": "IT_28_master",
+                "fitFile": "content/animation/fits-a.json",
+                "fitItem": "IT-28"
+              },
+              "handlingSound": "AU-18",
+              "breakSound": null
+            },
+            {
+              "id": "IT-29",
+              "name": "Metal scraps",
+              "nameKey": "item.IT-29.name",
+              "descriptionKey": "item.IT-29.description",
+              "footprint": [
+                1,
+                1
+              ],
+              "maxStack": 10,
+              "weightKilograms": 0.3,
+              "rotatable": true,
+              "slot": null,
+              "storage": null,
+              "conditionMaximum": null,
+              "appearance": {
+                "pack": "content/packs/items-25-29.json",
+                "item": "IT-29",
+                "canonicalIcon": "IT_29_master",
+                "fitFile": null,
+                "fitItem": null
+              },
+              "handlingSound": "AU-18",
+              "breakSound": null
             }
           ],
           "allowed": {
-            "minItems": 24,
-            "maxItems": 24
+            "minItems": 29,
+            "maxItems": 29
           },
           "dependencies": [
             "Source section 5.3"
@@ -12929,6 +13179,2348 @@
             "evidence": "| Field backpack | 3×4 | 1 | 1.8 kg | Backpack; 5×6 grid |"
           },
           "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.24",
+          "path": "/definitions/24",
+          "type": "object",
+          "meaning": "Complete canonical item definitions in source-table ordinal order (ordinal entry 24)",
+          "unit": "item-list",
+          "default": {
+            "id": "IT-25",
+            "name": "Hammer",
+            "nameKey": "item.IT-25.name",
+            "descriptionKey": "item.IT-25.description",
+            "footprint": [
+              1,
+              2
+            ],
+            "maxStack": 1,
+            "weightKilograms": 0.8,
+            "rotatable": true,
+            "slot": "either-logical-hand",
+            "storage": null,
+            "conditionMaximum": 150,
+            "appearance": {
+              "pack": "content/packs/items-25-29.json",
+              "item": "IT-25",
+              "canonicalIcon": "IT_25_master",
+              "fitFile": "content/animation/fits-a.json",
+              "fitItem": "IT-25"
+            },
+            "handlingSound": "AU-18",
+            "breakSound": "AU-05"
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.24.id",
+          "path": "/definitions/24/id",
+          "type": "string",
+          "meaning": "Stable data-domain or item identity",
+          "unit": "identity",
+          "default": "IT-25",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "items.definitions.24.name",
+          "path": "/definitions/24/name",
+          "type": "string",
+          "meaning": "Human-readable English baseline label",
+          "unit": "text",
+          "default": "Hammer",
+          "allowed": {
+            "choices": [
+              "Hammer"
+            ]
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.24.nameKey",
+          "path": "/definitions/24/nameKey",
+          "type": "string",
+          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
+          "unit": "text-key",
+          "default": "item.IT-25.name",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "text"
+        },
+        {
+          "id": "items.definitions.24.descriptionKey",
+          "path": "/definitions/24/descriptionKey",
+          "type": "string",
+          "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
+          "unit": "text-key",
+          "default": "item.IT-25.description",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "text"
+        },
+        {
+          "id": "items.definitions.24.footprint",
+          "path": "/definitions/24/footprint",
+          "type": "array",
+          "meaning": "Outer grid rectangle in width then height order",
+          "unit": "cells",
+          "default": [
+            1,
+            2
+          ],
+          "allowed": {
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.24.footprint.0",
+          "path": "/definitions/24/footprint/0",
+          "type": "number",
+          "meaning": "Outer grid rectangle in width then height order (ordinal entry 0)",
+          "unit": "cells",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.24.footprint.1",
+          "path": "/definitions/24/footprint/1",
+          "type": "number",
+          "meaning": "Outer grid rectangle in width then height order (ordinal entry 1)",
+          "unit": "cells",
+          "default": 2,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.24.maxStack",
+          "path": "/definitions/24/maxStack",
+          "type": "number",
+          "meaning": "Maximum individuals in a compatible same-state stack",
+          "unit": "items/stack",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.24.weightKilograms",
+          "path": "/definitions/24/weightKilograms",
+          "type": "number",
+          "meaning": "Weight per individual item without rounding",
+          "unit": "kg/item",
+          "default": 0.8,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.24.rotatable",
+          "path": "/definitions/24/rotatable",
+          "type": "boolean",
+          "meaning": "Outer footprint permits a quarter-turn rotation",
+          "unit": "boolean",
+          "default": true,
+          "allowed": {
+            "choices": [
+              true
+            ]
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.24.slot",
+          "path": "/definitions/24/slot",
+          "type": "string",
+          "meaning": "Compatible worn slot or either logical hand; null means stored only",
+          "unit": "slot",
+          "default": "either-logical-hand",
+          "allowed": {
+            "choices": [
+              "either-logical-hand"
+            ]
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.24.storage",
+          "path": "/definitions/24/storage",
+          "type": "null",
+          "meaning": "Internal grid width then height; null means no internal storage",
+          "unit": "cells",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.24.conditionMaximum",
+          "path": "/definitions/24/conditionMaximum",
+          "type": "number",
+          "meaning": "Maximum durability; null means item never wears out",
+          "unit": "durability",
+          "default": 150,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.24.appearance",
+          "path": "/definitions/24/appearance",
+          "type": "object",
+          "meaning": "Production survivor/body and outfit bindings",
+          "unit": "reference-group",
+          "default": {
+            "pack": "content/packs/items-25-29.json",
+            "item": "IT-25",
+            "canonicalIcon": "IT_25_master",
+            "fitFile": "content/animation/fits-a.json",
+            "fitItem": "IT-25"
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.24.appearance.pack",
+          "path": "/definitions/24/appearance/pack",
+          "type": "string",
+          "meaning": "Existing body production pack relative to Godot project",
+          "unit": "resource-path",
+          "default": "content/packs/items-25-29.json",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "resource"
+        },
+        {
+          "id": "items.definitions.24.appearance.item",
+          "path": "/definitions/24/appearance/item",
+          "type": "string",
+          "meaning": "Exact item definition reference",
+          "unit": "item-reference",
+          "default": "IT-25",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "items.definitions.24.appearance.canonicalIcon",
+          "path": "/definitions/24/appearance/canonicalIcon",
+          "type": "string",
+          "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
+          "unit": "image-part",
+          "default": "IT_25_master",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "image"
+        },
+        {
+          "id": "items.definitions.24.appearance.fitFile",
+          "path": "/definitions/24/appearance/fitFile",
+          "type": "string",
+          "meaning": "Existing fitting metadata resource or null for stored-only items",
+          "unit": "resource-path",
+          "default": "content/animation/fits-a.json",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "resource"
+        },
+        {
+          "id": "items.definitions.24.appearance.fitItem",
+          "path": "/definitions/24/appearance/fitItem",
+          "type": "string",
+          "meaning": "Actual fitting item identity within fitFile",
+          "unit": "item-reference",
+          "default": "IT-25",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "items.definitions.24.handlingSound",
+          "path": "/definitions/24/handlingSound",
+          "type": "string",
+          "meaning": "Required handling event obligation; not a produced audio claim",
+          "unit": "sound-obligation",
+          "default": "AU-18",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "sound-obligation"
+        },
+        {
+          "id": "items.definitions.24.breakSound",
+          "path": "/definitions/24/breakSound",
+          "type": "string",
+          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
+          "unit": "sound-obligation",
+          "default": "AU-05",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |"
+          },
+          "referenceKind": "sound-obligation"
+        },
+        {
+          "id": "items.definitions.25",
+          "path": "/definitions/25",
+          "type": "object",
+          "meaning": "Complete canonical item definitions in source-table ordinal order (ordinal entry 25)",
+          "unit": "item-list",
+          "default": {
+            "id": "IT-26",
+            "name": "Axe",
+            "nameKey": "item.IT-26.name",
+            "descriptionKey": "item.IT-26.description",
+            "footprint": [
+              1,
+              3
+            ],
+            "maxStack": 1,
+            "weightKilograms": 1.4,
+            "rotatable": true,
+            "slot": "either-logical-hand",
+            "storage": null,
+            "conditionMaximum": 180,
+            "appearance": {
+              "pack": "content/packs/items-25-29.json",
+              "item": "IT-26",
+              "canonicalIcon": "IT_26_master",
+              "fitFile": "content/animation/fits-a.json",
+              "fitItem": "IT-26"
+            },
+            "handlingSound": "AU-18",
+            "breakSound": "AU-05"
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.25.id",
+          "path": "/definitions/25/id",
+          "type": "string",
+          "meaning": "Stable data-domain or item identity",
+          "unit": "identity",
+          "default": "IT-26",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "items.definitions.25.name",
+          "path": "/definitions/25/name",
+          "type": "string",
+          "meaning": "Human-readable English baseline label",
+          "unit": "text",
+          "default": "Axe",
+          "allowed": {
+            "choices": [
+              "Axe"
+            ]
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.25.nameKey",
+          "path": "/definitions/25/nameKey",
+          "type": "string",
+          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
+          "unit": "text-key",
+          "default": "item.IT-26.name",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "text"
+        },
+        {
+          "id": "items.definitions.25.descriptionKey",
+          "path": "/definitions/25/descriptionKey",
+          "type": "string",
+          "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
+          "unit": "text-key",
+          "default": "item.IT-26.description",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "text"
+        },
+        {
+          "id": "items.definitions.25.footprint",
+          "path": "/definitions/25/footprint",
+          "type": "array",
+          "meaning": "Outer grid rectangle in width then height order",
+          "unit": "cells",
+          "default": [
+            1,
+            3
+          ],
+          "allowed": {
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.25.footprint.0",
+          "path": "/definitions/25/footprint/0",
+          "type": "number",
+          "meaning": "Outer grid rectangle in width then height order (ordinal entry 0)",
+          "unit": "cells",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.25.footprint.1",
+          "path": "/definitions/25/footprint/1",
+          "type": "number",
+          "meaning": "Outer grid rectangle in width then height order (ordinal entry 1)",
+          "unit": "cells",
+          "default": 3,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.25.maxStack",
+          "path": "/definitions/25/maxStack",
+          "type": "number",
+          "meaning": "Maximum individuals in a compatible same-state stack",
+          "unit": "items/stack",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.25.weightKilograms",
+          "path": "/definitions/25/weightKilograms",
+          "type": "number",
+          "meaning": "Weight per individual item without rounding",
+          "unit": "kg/item",
+          "default": 1.4,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.25.rotatable",
+          "path": "/definitions/25/rotatable",
+          "type": "boolean",
+          "meaning": "Outer footprint permits a quarter-turn rotation",
+          "unit": "boolean",
+          "default": true,
+          "allowed": {
+            "choices": [
+              true
+            ]
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.25.slot",
+          "path": "/definitions/25/slot",
+          "type": "string",
+          "meaning": "Compatible worn slot or either logical hand; null means stored only",
+          "unit": "slot",
+          "default": "either-logical-hand",
+          "allowed": {
+            "choices": [
+              "either-logical-hand"
+            ]
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.25.storage",
+          "path": "/definitions/25/storage",
+          "type": "null",
+          "meaning": "Internal grid width then height; null means no internal storage",
+          "unit": "cells",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.25.conditionMaximum",
+          "path": "/definitions/25/conditionMaximum",
+          "type": "number",
+          "meaning": "Maximum durability; null means item never wears out",
+          "unit": "durability",
+          "default": 180,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.25.appearance",
+          "path": "/definitions/25/appearance",
+          "type": "object",
+          "meaning": "Production survivor/body and outfit bindings",
+          "unit": "reference-group",
+          "default": {
+            "pack": "content/packs/items-25-29.json",
+            "item": "IT-26",
+            "canonicalIcon": "IT_26_master",
+            "fitFile": "content/animation/fits-a.json",
+            "fitItem": "IT-26"
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.25.appearance.pack",
+          "path": "/definitions/25/appearance/pack",
+          "type": "string",
+          "meaning": "Existing body production pack relative to Godot project",
+          "unit": "resource-path",
+          "default": "content/packs/items-25-29.json",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "resource"
+        },
+        {
+          "id": "items.definitions.25.appearance.item",
+          "path": "/definitions/25/appearance/item",
+          "type": "string",
+          "meaning": "Exact item definition reference",
+          "unit": "item-reference",
+          "default": "IT-26",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "items.definitions.25.appearance.canonicalIcon",
+          "path": "/definitions/25/appearance/canonicalIcon",
+          "type": "string",
+          "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
+          "unit": "image-part",
+          "default": "IT_26_master",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "image"
+        },
+        {
+          "id": "items.definitions.25.appearance.fitFile",
+          "path": "/definitions/25/appearance/fitFile",
+          "type": "string",
+          "meaning": "Existing fitting metadata resource or null for stored-only items",
+          "unit": "resource-path",
+          "default": "content/animation/fits-a.json",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "resource"
+        },
+        {
+          "id": "items.definitions.25.appearance.fitItem",
+          "path": "/definitions/25/appearance/fitItem",
+          "type": "string",
+          "meaning": "Actual fitting item identity within fitFile",
+          "unit": "item-reference",
+          "default": "IT-26",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "items.definitions.25.handlingSound",
+          "path": "/definitions/25/handlingSound",
+          "type": "string",
+          "meaning": "Required handling event obligation; not a produced audio claim",
+          "unit": "sound-obligation",
+          "default": "AU-18",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "sound-obligation"
+        },
+        {
+          "id": "items.definitions.25.breakSound",
+          "path": "/definitions/25/breakSound",
+          "type": "string",
+          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
+          "unit": "sound-obligation",
+          "default": "AU-05",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |"
+          },
+          "referenceKind": "sound-obligation"
+        },
+        {
+          "id": "items.definitions.26",
+          "path": "/definitions/26",
+          "type": "object",
+          "meaning": "Complete canonical item definitions in source-table ordinal order (ordinal entry 26)",
+          "unit": "item-list",
+          "default": {
+            "id": "IT-27",
+            "name": "Wood",
+            "nameKey": "item.IT-27.name",
+            "descriptionKey": "item.IT-27.description",
+            "footprint": [
+              1,
+              2
+            ],
+            "maxStack": 10,
+            "weightKilograms": 1,
+            "rotatable": true,
+            "slot": null,
+            "storage": null,
+            "conditionMaximum": null,
+            "appearance": {
+              "pack": "content/packs/items-25-29.json",
+              "item": "IT-27",
+              "canonicalIcon": "IT_27_master",
+              "fitFile": null,
+              "fitItem": null
+            },
+            "handlingSound": "AU-18",
+            "breakSound": null
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.26.id",
+          "path": "/definitions/26/id",
+          "type": "string",
+          "meaning": "Stable data-domain or item identity",
+          "unit": "identity",
+          "default": "IT-27",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "items.definitions.26.name",
+          "path": "/definitions/26/name",
+          "type": "string",
+          "meaning": "Human-readable English baseline label",
+          "unit": "text",
+          "default": "Wood",
+          "allowed": {
+            "choices": [
+              "Wood"
+            ]
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.26.nameKey",
+          "path": "/definitions/26/nameKey",
+          "type": "string",
+          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
+          "unit": "text-key",
+          "default": "item.IT-27.name",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "text"
+        },
+        {
+          "id": "items.definitions.26.descriptionKey",
+          "path": "/definitions/26/descriptionKey",
+          "type": "string",
+          "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
+          "unit": "text-key",
+          "default": "item.IT-27.description",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "text"
+        },
+        {
+          "id": "items.definitions.26.footprint",
+          "path": "/definitions/26/footprint",
+          "type": "array",
+          "meaning": "Outer grid rectangle in width then height order",
+          "unit": "cells",
+          "default": [
+            1,
+            2
+          ],
+          "allowed": {
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.26.footprint.0",
+          "path": "/definitions/26/footprint/0",
+          "type": "number",
+          "meaning": "Outer grid rectangle in width then height order (ordinal entry 0)",
+          "unit": "cells",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.26.footprint.1",
+          "path": "/definitions/26/footprint/1",
+          "type": "number",
+          "meaning": "Outer grid rectangle in width then height order (ordinal entry 1)",
+          "unit": "cells",
+          "default": 2,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.26.maxStack",
+          "path": "/definitions/26/maxStack",
+          "type": "number",
+          "meaning": "Maximum individuals in a compatible same-state stack",
+          "unit": "items/stack",
+          "default": 10,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.26.weightKilograms",
+          "path": "/definitions/26/weightKilograms",
+          "type": "number",
+          "meaning": "Weight per individual item without rounding",
+          "unit": "kg/item",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.26.rotatable",
+          "path": "/definitions/26/rotatable",
+          "type": "boolean",
+          "meaning": "Outer footprint permits a quarter-turn rotation",
+          "unit": "boolean",
+          "default": true,
+          "allowed": {
+            "choices": [
+              true
+            ]
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.26.slot",
+          "path": "/definitions/26/slot",
+          "type": "null",
+          "meaning": "Compatible worn slot or either logical hand; null means stored only",
+          "unit": "slot",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.26.storage",
+          "path": "/definitions/26/storage",
+          "type": "null",
+          "meaning": "Internal grid width then height; null means no internal storage",
+          "unit": "cells",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.26.conditionMaximum",
+          "path": "/definitions/26/conditionMaximum",
+          "type": "null",
+          "meaning": "Maximum durability; null means item never wears out",
+          "unit": "durability",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "Protection combines multiplicatively, capped at 60% total reduction. Armor wear is calculated from the same raw hit, without increasing the damage dealt. Zero-durability weapons cannot make weapon attacks; zero-durability armor provides no protection. Broken items remain real items. Ordinary clothes, bags, and belts do not wear out in this baseline, so losing durability cannot delete a storage grid. Equipment cannot be repaired."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.26.appearance",
+          "path": "/definitions/26/appearance",
+          "type": "object",
+          "meaning": "Production survivor/body and outfit bindings",
+          "unit": "reference-group",
+          "default": {
+            "pack": "content/packs/items-25-29.json",
+            "item": "IT-27",
+            "canonicalIcon": "IT_27_master",
+            "fitFile": null,
+            "fitItem": null
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.26.appearance.pack",
+          "path": "/definitions/26/appearance/pack",
+          "type": "string",
+          "meaning": "Existing body production pack relative to Godot project",
+          "unit": "resource-path",
+          "default": "content/packs/items-25-29.json",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "resource"
+        },
+        {
+          "id": "items.definitions.26.appearance.item",
+          "path": "/definitions/26/appearance/item",
+          "type": "string",
+          "meaning": "Exact item definition reference",
+          "unit": "item-reference",
+          "default": "IT-27",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "items.definitions.26.appearance.canonicalIcon",
+          "path": "/definitions/26/appearance/canonicalIcon",
+          "type": "string",
+          "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
+          "unit": "image-part",
+          "default": "IT_27_master",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "image"
+        },
+        {
+          "id": "items.definitions.26.appearance.fitFile",
+          "path": "/definitions/26/appearance/fitFile",
+          "type": "null",
+          "meaning": "Existing fitting metadata resource or null for stored-only items",
+          "unit": "resource-path",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.26.appearance.fitItem",
+          "path": "/definitions/26/appearance/fitItem",
+          "type": "null",
+          "meaning": "Actual fitting item identity within fitFile",
+          "unit": "item-reference",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.26.handlingSound",
+          "path": "/definitions/26/handlingSound",
+          "type": "string",
+          "meaning": "Required handling event obligation; not a produced audio claim",
+          "unit": "sound-obligation",
+          "default": "AU-18",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "sound-obligation"
+        },
+        {
+          "id": "items.definitions.26.breakSound",
+          "path": "/definitions/26/breakSound",
+          "type": "null",
+          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
+          "unit": "sound-obligation",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Wood | 1×2 | 10 | 1 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.27",
+          "path": "/definitions/27",
+          "type": "object",
+          "meaning": "Complete canonical item definitions in source-table ordinal order (ordinal entry 27)",
+          "unit": "item-list",
+          "default": {
+            "id": "IT-28",
+            "name": "Potatoes",
+            "nameKey": "item.IT-28.name",
+            "descriptionKey": "item.IT-28.description",
+            "footprint": [
+              1,
+              1
+            ],
+            "maxStack": 10,
+            "weightKilograms": 0.15,
+            "rotatable": true,
+            "slot": null,
+            "storage": null,
+            "conditionMaximum": null,
+            "appearance": {
+              "pack": "content/packs/items-25-29.json",
+              "item": "IT-28",
+              "canonicalIcon": "IT_28_master",
+              "fitFile": "content/animation/fits-a.json",
+              "fitItem": "IT-28"
+            },
+            "handlingSound": "AU-18",
+            "breakSound": null
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.27.id",
+          "path": "/definitions/27/id",
+          "type": "string",
+          "meaning": "Stable data-domain or item identity",
+          "unit": "identity",
+          "default": "IT-28",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "items.definitions.27.name",
+          "path": "/definitions/27/name",
+          "type": "string",
+          "meaning": "Human-readable English baseline label",
+          "unit": "text",
+          "default": "Potatoes",
+          "allowed": {
+            "choices": [
+              "Potatoes"
+            ]
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.27.nameKey",
+          "path": "/definitions/27/nameKey",
+          "type": "string",
+          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
+          "unit": "text-key",
+          "default": "item.IT-28.name",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "text"
+        },
+        {
+          "id": "items.definitions.27.descriptionKey",
+          "path": "/definitions/27/descriptionKey",
+          "type": "string",
+          "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
+          "unit": "text-key",
+          "default": "item.IT-28.description",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "text"
+        },
+        {
+          "id": "items.definitions.27.footprint",
+          "path": "/definitions/27/footprint",
+          "type": "array",
+          "meaning": "Outer grid rectangle in width then height order",
+          "unit": "cells",
+          "default": [
+            1,
+            1
+          ],
+          "allowed": {
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.27.footprint.0",
+          "path": "/definitions/27/footprint/0",
+          "type": "number",
+          "meaning": "Outer grid rectangle in width then height order (ordinal entry 0)",
+          "unit": "cells",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.27.footprint.1",
+          "path": "/definitions/27/footprint/1",
+          "type": "number",
+          "meaning": "Outer grid rectangle in width then height order (ordinal entry 1)",
+          "unit": "cells",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.27.maxStack",
+          "path": "/definitions/27/maxStack",
+          "type": "number",
+          "meaning": "Maximum individuals in a compatible same-state stack",
+          "unit": "items/stack",
+          "default": 10,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.27.weightKilograms",
+          "path": "/definitions/27/weightKilograms",
+          "type": "number",
+          "meaning": "Weight per individual item without rounding",
+          "unit": "kg/item",
+          "default": 0.15,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.27.rotatable",
+          "path": "/definitions/27/rotatable",
+          "type": "boolean",
+          "meaning": "Outer footprint permits a quarter-turn rotation",
+          "unit": "boolean",
+          "default": true,
+          "allowed": {
+            "choices": [
+              true
+            ]
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.27.slot",
+          "path": "/definitions/27/slot",
+          "type": "null",
+          "meaning": "Compatible worn slot or either logical hand; null means stored only",
+          "unit": "slot",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.27.storage",
+          "path": "/definitions/27/storage",
+          "type": "null",
+          "meaning": "Internal grid width then height; null means no internal storage",
+          "unit": "cells",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.27.conditionMaximum",
+          "path": "/definitions/27/conditionMaximum",
+          "type": "null",
+          "meaning": "Maximum durability; null means item never wears out",
+          "unit": "durability",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "Protection combines multiplicatively, capped at 60% total reduction. Armor wear is calculated from the same raw hit, without increasing the damage dealt. Zero-durability weapons cannot make weapon attacks; zero-durability armor provides no protection. Broken items remain real items. Ordinary clothes, bags, and belts do not wear out in this baseline, so losing durability cannot delete a storage grid. Equipment cannot be repaired."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.27.appearance",
+          "path": "/definitions/27/appearance",
+          "type": "object",
+          "meaning": "Production survivor/body and outfit bindings",
+          "unit": "reference-group",
+          "default": {
+            "pack": "content/packs/items-25-29.json",
+            "item": "IT-28",
+            "canonicalIcon": "IT_28_master",
+            "fitFile": "content/animation/fits-a.json",
+            "fitItem": "IT-28"
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.27.appearance.pack",
+          "path": "/definitions/27/appearance/pack",
+          "type": "string",
+          "meaning": "Existing body production pack relative to Godot project",
+          "unit": "resource-path",
+          "default": "content/packs/items-25-29.json",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "resource"
+        },
+        {
+          "id": "items.definitions.27.appearance.item",
+          "path": "/definitions/27/appearance/item",
+          "type": "string",
+          "meaning": "Exact item definition reference",
+          "unit": "item-reference",
+          "default": "IT-28",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "items.definitions.27.appearance.canonicalIcon",
+          "path": "/definitions/27/appearance/canonicalIcon",
+          "type": "string",
+          "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
+          "unit": "image-part",
+          "default": "IT_28_master",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "image"
+        },
+        {
+          "id": "items.definitions.27.appearance.fitFile",
+          "path": "/definitions/27/appearance/fitFile",
+          "type": "string",
+          "meaning": "Existing fitting metadata resource or null for stored-only items",
+          "unit": "resource-path",
+          "default": "content/animation/fits-a.json",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "resource"
+        },
+        {
+          "id": "items.definitions.27.appearance.fitItem",
+          "path": "/definitions/27/appearance/fitItem",
+          "type": "string",
+          "meaning": "Actual fitting item identity within fitFile",
+          "unit": "item-reference",
+          "default": "IT-28",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "items.definitions.27.handlingSound",
+          "path": "/definitions/27/handlingSound",
+          "type": "string",
+          "meaning": "Required handling event obligation; not a produced audio claim",
+          "unit": "sound-obligation",
+          "default": "AU-18",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "sound-obligation"
+        },
+        {
+          "id": "items.definitions.27.breakSound",
+          "path": "/definitions/27/breakSound",
+          "type": "null",
+          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
+          "unit": "sound-obligation",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Potatoes | 1×1 | 10 | 0.15 kg | Food |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.28",
+          "path": "/definitions/28",
+          "type": "object",
+          "meaning": "Complete canonical item definitions in source-table ordinal order (ordinal entry 28)",
+          "unit": "item-list",
+          "default": {
+            "id": "IT-29",
+            "name": "Metal scraps",
+            "nameKey": "item.IT-29.name",
+            "descriptionKey": "item.IT-29.description",
+            "footprint": [
+              1,
+              1
+            ],
+            "maxStack": 10,
+            "weightKilograms": 0.3,
+            "rotatable": true,
+            "slot": null,
+            "storage": null,
+            "conditionMaximum": null,
+            "appearance": {
+              "pack": "content/packs/items-25-29.json",
+              "item": "IT-29",
+              "canonicalIcon": "IT_29_master",
+              "fitFile": null,
+              "fitItem": null
+            },
+            "handlingSound": "AU-18",
+            "breakSound": null
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.28.id",
+          "path": "/definitions/28/id",
+          "type": "string",
+          "meaning": "Stable data-domain or item identity",
+          "unit": "identity",
+          "default": "IT-29",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "items.definitions.28.name",
+          "path": "/definitions/28/name",
+          "type": "string",
+          "meaning": "Human-readable English baseline label",
+          "unit": "text",
+          "default": "Metal scraps",
+          "allowed": {
+            "choices": [
+              "Metal scraps"
+            ]
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.28.nameKey",
+          "path": "/definitions/28/nameKey",
+          "type": "string",
+          "meaning": "Existing item-pack name key; final translation catalog owned TXT-01",
+          "unit": "text-key",
+          "default": "item.IT-29.name",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "text"
+        },
+        {
+          "id": "items.definitions.28.descriptionKey",
+          "path": "/definitions/28/descriptionKey",
+          "type": "string",
+          "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
+          "unit": "text-key",
+          "default": "item.IT-29.description",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "text"
+        },
+        {
+          "id": "items.definitions.28.footprint",
+          "path": "/definitions/28/footprint",
+          "type": "array",
+          "meaning": "Outer grid rectangle in width then height order",
+          "unit": "cells",
+          "default": [
+            1,
+            1
+          ],
+          "allowed": {
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.28.footprint.0",
+          "path": "/definitions/28/footprint/0",
+          "type": "number",
+          "meaning": "Outer grid rectangle in width then height order (ordinal entry 0)",
+          "unit": "cells",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.28.footprint.1",
+          "path": "/definitions/28/footprint/1",
+          "type": "number",
+          "meaning": "Outer grid rectangle in width then height order (ordinal entry 1)",
+          "unit": "cells",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.28.maxStack",
+          "path": "/definitions/28/maxStack",
+          "type": "number",
+          "meaning": "Maximum individuals in a compatible same-state stack",
+          "unit": "items/stack",
+          "default": 10,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.28.weightKilograms",
+          "path": "/definitions/28/weightKilograms",
+          "type": "number",
+          "meaning": "Weight per individual item without rounding",
+          "unit": "kg/item",
+          "default": 0.3,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.28.rotatable",
+          "path": "/definitions/28/rotatable",
+          "type": "boolean",
+          "meaning": "Outer footprint permits a quarter-turn rotation",
+          "unit": "boolean",
+          "default": true,
+          "allowed": {
+            "choices": [
+              true
+            ]
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.28.slot",
+          "path": "/definitions/28/slot",
+          "type": "null",
+          "meaning": "Compatible worn slot or either logical hand; null means stored only",
+          "unit": "slot",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.28.storage",
+          "path": "/definitions/28/storage",
+          "type": "null",
+          "meaning": "Internal grid width then height; null means no internal storage",
+          "unit": "cells",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.28.conditionMaximum",
+          "path": "/definitions/28/conditionMaximum",
+          "type": "null",
+          "meaning": "Maximum durability; null means item never wears out",
+          "unit": "durability",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "Protection combines multiplicatively, capped at 60% total reduction. Armor wear is calculated from the same raw hit, without increasing the damage dealt. Zero-durability weapons cannot make weapon attacks; zero-durability armor provides no protection. Broken items remain real items. Ordinary clothes, bags, and belts do not wear out in this baseline, so losing durability cannot delete a storage grid. Equipment cannot be repaired."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.28.appearance",
+          "path": "/definitions/28/appearance",
+          "type": "object",
+          "meaning": "Production survivor/body and outfit bindings",
+          "unit": "reference-group",
+          "default": {
+            "pack": "content/packs/items-25-29.json",
+            "item": "IT-29",
+            "canonicalIcon": "IT_29_master",
+            "fitFile": null,
+            "fitItem": null
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.28.appearance.pack",
+          "path": "/definitions/28/appearance/pack",
+          "type": "string",
+          "meaning": "Existing body production pack relative to Godot project",
+          "unit": "resource-path",
+          "default": "content/packs/items-25-29.json",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "resource"
+        },
+        {
+          "id": "items.definitions.28.appearance.item",
+          "path": "/definitions/28/appearance/item",
+          "type": "string",
+          "meaning": "Exact item definition reference",
+          "unit": "item-reference",
+          "default": "IT-29",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "items.definitions.28.appearance.canonicalIcon",
+          "path": "/definitions/28/appearance/canonicalIcon",
+          "type": "string",
+          "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
+          "unit": "image-part",
+          "default": "IT_29_master",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "image"
+        },
+        {
+          "id": "items.definitions.28.appearance.fitFile",
+          "path": "/definitions/28/appearance/fitFile",
+          "type": "null",
+          "meaning": "Existing fitting metadata resource or null for stored-only items",
+          "unit": "resource-path",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.28.appearance.fitItem",
+          "path": "/definitions/28/appearance/fitItem",
+          "type": "null",
+          "meaning": "Actual fitting item identity within fitFile",
+          "unit": "item-reference",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "items.definitions.28.handlingSound",
+          "path": "/definitions/28/handlingSound",
+          "type": "string",
+          "meaning": "Required handling event obligation; not a produced audio claim",
+          "unit": "sound-obligation",
+          "default": "AU-18",
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "sound-obligation"
+        },
+        {
+          "id": "items.definitions.28.breakSound",
+          "path": "/definitions/28/breakSound",
+          "type": "null",
+          "meaning": "Required zero-condition cue obligation or null for never-wearing items",
+          "unit": "sound-obligation",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 5.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "5.3",
+            "evidence": "| Metal scraps | 1×1 | 10 | 0.3 kg | Material |"
+          },
+          "referenceKind": "none"
         }
       ]
     },
@@ -13021,6 +15613,28 @@
                 "staminaCost": 6,
                 "projectile": "spit",
                 "releaseSound": "AU-08",
+                "impactSound": "AU-04"
+              },
+              {
+                "attackId": "weapon.hammer",
+                "itemRef": "IT-25",
+                "damage": 14,
+                "intervalSeconds": 0.8,
+                "reachUnits": 1.1,
+                "staminaCost": 5,
+                "projectile": null,
+                "releaseSound": "AU-03",
+                "impactSound": "AU-04"
+              },
+              {
+                "attackId": "weapon.axe",
+                "itemRef": "IT-26",
+                "damage": 22,
+                "intervalSeconds": 1,
+                "reachUnits": 1.4,
+                "staminaCost": 8,
+                "projectile": null,
+                "releaseSound": "AU-03",
                 "impactSound": "AU-04"
               }
             ],
@@ -13181,7 +15795,7 @@
           "id": "combat.attacks",
           "path": "/attacks",
           "type": "array",
-          "meaning": "Survivor fists five weapon profiles and spitter natural attack",
+          "meaning": "Survivor fists seven weapon profiles and spitter natural attack",
           "unit": "attack-list",
           "default": [
             {
@@ -13260,11 +15874,33 @@
               "projectile": "spit",
               "releaseSound": "AU-08",
               "impactSound": "AU-04"
+            },
+            {
+              "attackId": "weapon.hammer",
+              "itemRef": "IT-25",
+              "damage": 14,
+              "intervalSeconds": 0.8,
+              "reachUnits": 1.1,
+              "staminaCost": 5,
+              "projectile": null,
+              "releaseSound": "AU-03",
+              "impactSound": "AU-04"
+            },
+            {
+              "attackId": "weapon.axe",
+              "itemRef": "IT-26",
+              "damage": 22,
+              "intervalSeconds": 1,
+              "reachUnits": 1.4,
+              "staminaCost": 8,
+              "projectile": null,
+              "releaseSound": "AU-03",
+              "impactSound": "AU-04"
             }
           ],
           "allowed": {
-            "minItems": 7,
-            "maxItems": 7
+            "minItems": 9,
+            "maxItems": 9
           },
           "dependencies": [
             "Source section 4.3"
@@ -13280,7 +15916,7 @@
           "id": "combat.attacks.0",
           "path": "/attacks/0",
           "type": "object",
-          "meaning": "Survivor fists five weapon profiles and spitter natural attack (ordinal entry 0)",
+          "meaning": "Survivor fists seven weapon profiles and spitter natural attack (ordinal entry 0)",
           "unit": "attack-list",
           "default": {
             "attackId": "survivor.fists",
@@ -13488,7 +16124,7 @@
           "id": "combat.attacks.1",
           "path": "/attacks/1",
           "type": "object",
-          "meaning": "Survivor fists five weapon profiles and spitter natural attack (ordinal entry 1)",
+          "meaning": "Survivor fists seven weapon profiles and spitter natural attack (ordinal entry 1)",
           "unit": "attack-list",
           "default": {
             "attackId": "weapon.knife",
@@ -13697,7 +16333,7 @@
           "id": "combat.attacks.2",
           "path": "/attacks/2",
           "type": "object",
-          "meaning": "Survivor fists five weapon profiles and spitter natural attack (ordinal entry 2)",
+          "meaning": "Survivor fists seven weapon profiles and spitter natural attack (ordinal entry 2)",
           "unit": "attack-list",
           "default": {
             "attackId": "weapon.club",
@@ -13906,7 +16542,7 @@
           "id": "combat.attacks.3",
           "path": "/attacks/3",
           "type": "object",
-          "meaning": "Survivor fists five weapon profiles and spitter natural attack (ordinal entry 3)",
+          "meaning": "Survivor fists seven weapon profiles and spitter natural attack (ordinal entry 3)",
           "unit": "attack-list",
           "default": {
             "attackId": "weapon.machete",
@@ -14115,7 +16751,7 @@
           "id": "combat.attacks.4",
           "path": "/attacks/4",
           "type": "object",
-          "meaning": "Survivor fists five weapon profiles and spitter natural attack (ordinal entry 4)",
+          "meaning": "Survivor fists seven weapon profiles and spitter natural attack (ordinal entry 4)",
           "unit": "attack-list",
           "default": {
             "attackId": "weapon.bat",
@@ -14324,7 +16960,7 @@
           "id": "combat.attacks.5",
           "path": "/attacks/5",
           "type": "object",
-          "meaning": "Survivor fists five weapon profiles and spitter natural attack (ordinal entry 5)",
+          "meaning": "Survivor fists seven weapon profiles and spitter natural attack (ordinal entry 5)",
           "unit": "attack-list",
           "default": {
             "attackId": "weapon.bow",
@@ -14533,7 +17169,7 @@
           "id": "combat.attacks.6",
           "path": "/attacks/6",
           "type": "object",
-          "meaning": "Survivor fists five weapon profiles and spitter natural attack (ordinal entry 6)",
+          "meaning": "Survivor fists seven weapon profiles and spitter natural attack (ordinal entry 6)",
           "unit": "attack-list",
           "default": {
             "attackId": "spitter.spit",
@@ -14738,6 +17374,426 @@
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
             "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+          },
+          "referenceKind": "sound-obligation"
+        },
+        {
+          "id": "combat.attacks.7",
+          "path": "/attacks/7",
+          "type": "object",
+          "meaning": "Survivor fists seven weapon profiles and spitter natural attack (ordinal entry 7)",
+          "unit": "attack-list",
+          "default": {
+            "attackId": "weapon.hammer",
+            "itemRef": "IT-25",
+            "damage": 14,
+            "intervalSeconds": 0.8,
+            "reachUnits": 1.1,
+            "staminaCost": 5,
+            "projectile": null,
+            "releaseSound": "AU-03",
+            "impactSound": "AU-04"
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.7.attackId",
+          "path": "/attacks/7/attackId",
+          "type": "string",
+          "meaning": "Stable local attack profile identity",
+          "unit": "attack-identity",
+          "default": "weapon.hammer",
+          "allowed": {},
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.7.itemRef",
+          "path": "/attacks/7/itemRef",
+          "type": "string",
+          "meaning": "Weapon definition, null for natural attacks",
+          "unit": "item-reference",
+          "default": "IT-25",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "combat.attacks.7.damage",
+          "path": "/attacks/7/damage",
+          "type": "number",
+          "meaning": "Raw damage before per-hit armor reduction",
+          "unit": "health/hit",
+          "default": 14,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.7.intervalSeconds",
+          "path": "/attacks/7/intervalSeconds",
+          "type": "number",
+          "meaning": "Minimum time between attacks",
+          "unit": "seconds",
+          "default": 0.8,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.7.reachUnits",
+          "path": "/attacks/7/reachUnits",
+          "type": "number",
+          "meaning": "Maximum melee reach or spit targeting range; null for bow ballistic flight",
+          "unit": "u",
+          "default": 1.1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.7.staminaCost",
+          "path": "/attacks/7/staminaCost",
+          "type": "number",
+          "meaning": "Stamina spent for this attack",
+          "unit": "stamina/attack",
+          "default": 5,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.7.projectile",
+          "path": "/attacks/7/projectile",
+          "type": "null",
+          "meaning": "Projectile profile ID; null for melee",
+          "unit": "projectile-reference",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.7.releaseSound",
+          "path": "/attacks/7/releaseSound",
+          "type": "string",
+          "meaning": "Required attack/release event obligation",
+          "unit": "sound-obligation",
+          "default": "AU-03",
+          "allowed": {},
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+          },
+          "referenceKind": "sound-obligation"
+        },
+        {
+          "id": "combat.attacks.7.impactSound",
+          "path": "/attacks/7/impactSound",
+          "type": "string",
+          "meaning": "Required hit-event obligation",
+          "unit": "sound-obligation",
+          "default": "AU-04",
+          "allowed": {},
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+          },
+          "referenceKind": "sound-obligation"
+        },
+        {
+          "id": "combat.attacks.8",
+          "path": "/attacks/8",
+          "type": "object",
+          "meaning": "Survivor fists seven weapon profiles and spitter natural attack (ordinal entry 8)",
+          "unit": "attack-list",
+          "default": {
+            "attackId": "weapon.axe",
+            "itemRef": "IT-26",
+            "damage": 22,
+            "intervalSeconds": 1,
+            "reachUnits": 1.4,
+            "staminaCost": 8,
+            "projectile": null,
+            "releaseSound": "AU-03",
+            "impactSound": "AU-04"
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.8.attackId",
+          "path": "/attacks/8/attackId",
+          "type": "string",
+          "meaning": "Stable local attack profile identity",
+          "unit": "attack-identity",
+          "default": "weapon.axe",
+          "allowed": {},
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.8.itemRef",
+          "path": "/attacks/8/itemRef",
+          "type": "string",
+          "meaning": "Weapon definition, null for natural attacks",
+          "unit": "item-reference",
+          "default": "IT-26",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "combat.attacks.8.damage",
+          "path": "/attacks/8/damage",
+          "type": "number",
+          "meaning": "Raw damage before per-hit armor reduction",
+          "unit": "health/hit",
+          "default": 22,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.8.intervalSeconds",
+          "path": "/attacks/8/intervalSeconds",
+          "type": "number",
+          "meaning": "Minimum time between attacks",
+          "unit": "seconds",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.8.reachUnits",
+          "path": "/attacks/8/reachUnits",
+          "type": "number",
+          "meaning": "Maximum melee reach or spit targeting range; null for bow ballistic flight",
+          "unit": "u",
+          "default": 1.4,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.8.staminaCost",
+          "path": "/attacks/8/staminaCost",
+          "type": "number",
+          "meaning": "Stamina spent for this attack",
+          "unit": "stamina/attack",
+          "default": 8,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.8.projectile",
+          "path": "/attacks/8/projectile",
+          "type": "null",
+          "meaning": "Projectile profile ID; null for melee",
+          "unit": "projectile-reference",
+          "default": null,
+          "allowed": {},
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.8.releaseSound",
+          "path": "/attacks/8/releaseSound",
+          "type": "string",
+          "meaning": "Required attack/release event obligation",
+          "unit": "sound-obligation",
+          "default": "AU-03",
+          "allowed": {},
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
+          },
+          "referenceKind": "sound-obligation"
+        },
+        {
+          "id": "combat.attacks.8.impactSound",
+          "path": "/attacks/8/impactSound",
+          "type": "string",
+          "meaning": "Required hit-event obligation",
+          "unit": "sound-obligation",
+          "default": "AU-04",
+          "allowed": {},
+          "dependencies": [
+            "Source section 4.3"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
           },
           "referenceKind": "sound-obligation"
         },
