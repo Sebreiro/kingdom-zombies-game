@@ -3,8 +3,11 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp.People;
+using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Campaign.Army;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
+using KingdomZombies.Core.Population;
 using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Camp.Duty;
@@ -14,7 +17,8 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// category rank, worked out when the first person asks for it. A board lives for one
 /// <see cref="RunCampPolicy.Decide"/> call. It follows the changes that the people decided before make: another
 /// inventory or other anchors drop every answer, and another reservation list drops the answers of the sources whose
-/// items were reserved or released.
+/// items were reserved or released. It also knows once for all warriors which side of the camp is attacked, because no
+/// decision moves or kills a zombie.
 /// </summary>
 internal sealed class HaulBoard
 {
@@ -47,11 +51,24 @@ internal sealed class HaulBoard
         }
     }
 
+    /// <summary>
+    /// Is true for a warrior whose side is attacked (<see cref="SideAttacks"/>). Such a warrior carries no loot. People
+    /// of the other roles have no side.
+    /// </summary>
+    internal bool Attacked(CampPolicyContext context, RunSurvivor survivor)
+    {
+        _attacks ??= SideAttacks.Of(campaign: context.Interval.Campaign, candidate: context.Candidate);
+        return _attacks is (true, _) or (_, true) && SideAllocation.SideOf(definitions: context.Interval.Definitions,
+                campaign: context.Interval.Campaign, candidate: context.Candidate, survivorId: survivor.Id) is { } side
+                && (side == SiteSide.Left ? _attacks.Value.left : _attacks.Value.right);
+    }
+
     private readonly Dictionary<string, (ImmutableArray<InventoryItem> items, int rank)> _answers =
             new(comparer: StringComparer.Ordinal);
     private WorldAnchor[] _anchors = [];
     private CampBundle? _seen;
     private (HashSet<long> reserved, HashSet<long> holding)? _claims;
+    private (bool left, bool right)? _attacks;
 
     /// <summary>Counts the first steps for which the condition holds; it must fail for every step after one.</summary>
     private static int Prefix(int count, Func<int, bool> holds)

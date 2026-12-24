@@ -18,7 +18,8 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// category, then the nearer and the ordinally smaller one, reserves by ID exactly the items it can carry, walks
 /// there (Stage 0), picks them up within reach while its load is below the return threshold and carries the cargo
 /// to the stash (Stage 1, Hauling foundation.stash), where only cargo IDs are deposited. It keeps its role and
-/// personal stacks, decides only Idle, Hauling and Guarding records and never edits another survivor's record.
+/// personal stacks, decides only Idle, Hauling and Guarding records and never edits another survivor's record. A
+/// warrior whose side is attacked starts no trip, and its trip without cargo ends (specification 7.3).
 /// </summary>
 internal static class HaulDuty
 {
@@ -67,11 +68,12 @@ internal static class HaulDuty
 
         /// <summary>
         /// Starts a trip from an Idle or at-post record in daylight: held cargo goes to the stash first, a full
-        /// load starts nothing, otherwise the best source with a non-empty fit plan is reserved and approached.
+        /// load starts nothing, otherwise the best source with a non-empty fit plan is reserved and approached. A
+        /// warrior whose side is attacked stays at its post, also with cargo.
         /// </summary>
         internal CampPolicyOutcome? Start(CampActivity activity)
         {
-            if (_context.Night)
+            if (_context.Night || _context.Board.Attacked(context: _context, survivor: _survivor))
             {
                 return null;
             }
@@ -115,10 +117,16 @@ internal static class HaulDuty
         /// Continues Stage 0: reservations outside the source are released; with the source or its reserved items
         /// gone, or with a load already at the current return threshold (a threshold lowered under a restored trip,
         /// AC-44), the trip ends and any cargo heads to the stash; within reach the reserved items are picked in
-        /// (rank, ID) order up to the load threshold, the rest released, and the cargo heads to the stash.
+        /// (rank, ID) order up to the load threshold, the rest released, and the cargo heads to the stash. The trip of
+        /// a warrior whose side is attacked ends before all this: only cargo that it already holds goes to the stash.
         /// </summary>
         internal CampPolicyOutcome Fetch(CampActivity activity)
         {
+            if (_context.Board.Attacked(context: _context, survivor: _survivor))
+            {
+                return Carry(activity: activity);
+            }
+
             string source = activity.TargetId ?? string.Empty;
             RunInventory inventory = _bundle.Inventory;
             CampPeopleState people = _bundle.Camp.People;
