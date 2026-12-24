@@ -19,7 +19,7 @@ public sealed class CampLayoutTests
         Call(name: "SaleMoney", arguments: [0, 0, 4, 31, 99]).ShouldBe(expected: 31);
     }
 
-    /// <summary>A paid but unfinished upgrade leaves the old fireside capacity available.</summary>
+    /// <summary>A paid but unfinished upgrade leaves the places of the finished level.</summary>
     [Fact]
     public void Main_PendingUpgrade_KeepsCompletedCapacity()
     {
