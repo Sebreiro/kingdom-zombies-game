@@ -77,6 +77,8 @@ One solo process runs the rows in their order. Every row starts a fresh run from
 
 **Contact.** The strike rows of the public world name no target. The row takes every structure and survivor that the zombie can reach at that moment and looks for a way to share the strikes out within the limits. Only a fight without such a way is a violation.
 
+**Spits.** Every impact of a spit needs a spit that flew. One at a target close by starts and ends within one step, so no record shows it in the air. Then the row takes the shot of the spitter as its flight, if time and distance fit the speed of a spit.
+
 **Home at the dawn in `nights`.** A runner that came less than a second before the dawn of day 4 can be back in its portal before the next audit row. The row names it in `compared.home` and compares the others.
 
 **Evidence kept.** Every row keeps the judged samples, the waves with `ReadyAt` and `StartedAt`, each spawn with the host time at which the audit first showed it, and the steps of host time.
@@ -198,12 +200,12 @@ Real time of one row on the development machine, without the start of the proces
 | `campaign.headless.sources` | 86.0 s | 130 s |
 | `campaign.headless.defenders` | 15.1 s | 60 s |
 | `campaign.headless.retaliation` | 24.8 s | 60 s |
-| `campaign.headless.archetypes` | 178.4 s | 250 s |
+| `campaign.headless.archetypes` | 180.6 s | 260 s |
 | `campaign.headless.belongings` | 115.8 s | 170 s |
 | `campaign.headless.retreat` | 246.2 s | 350 s |
 | `campaign.headless.barriers` | 64.1 s | 90 s |
 
-The whole group has 60 s for the session, 20 s for each reset and these allowances, so 1,500 s. The runner allows at most 60 minutes.
+The whole group has 60 s for the session, 20 s for each reset and these allowances, so 1,510 s. The runner allows at most 60 minutes.
 
 ### What only a pure test proves
 

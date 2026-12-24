@@ -26,7 +26,7 @@ const caseAllowanceMs = {
   'campaign.headless.sources': 130_000,
   'campaign.headless.defenders': 60_000,
   'campaign.headless.retaliation': 60_000,
-  'campaign.headless.archetypes': 250_000,
+  'campaign.headless.archetypes': 260_000,
   'campaign.headless.belongings': 170_000,
   'campaign.headless.retreat': 350_000,
   'campaign.headless.barriers': 90_000,
@@ -1409,8 +1409,8 @@ function combatSpan(state, peer, before, content) {
   const kinds = content.zombies.archetypes.map(entry => entry.archetypeId);
   const blades = content.combat.attacks.filter(attack => attack.itemRef && attack.projectile === null);
   const fists = content.zombies.common.unarmedReachUnits;
-  const told = {strikes: new Map(), contacts: [], spits: new Set(), impacts: new Map(), effects: [], bursts: [],
-    places: [], count: 0};
+  const told = {strikes: new Map(), contacts: [], spits: new Set(), fired: new Map(), impacts: new Map(), effects: [],
+    bursts: [], places: [], count: 0};
   const known = new Map();
   const dead = new Set();
   let read = 0;
@@ -1431,11 +1431,14 @@ function combatSpan(state, peer, before, content) {
       ...boxes.map(box => ({Id: box.Id, way: wayTo(box, x)}))].filter(({way}) => way <= reach)
       .sort((a, b) => a.way - b.way).map(entry => entry.Id);
     const active = [];
-    for (const {Ids, X, Strikes} of world.Hostiles) {
+    for (const {Ids, X, Bits, Strikes} of world.Hostiles) {
       for (const [index, since, until, aim] of Strikes) {
-        if (aim !== null) continue;
         const Id = Ids[index];
         const key = Id + ' ' + since;
+        if (aim !== null) {
+          if (kinds[Bits[index] >> 3 & 7] === 'spitter') told.fired.set(key, {Since: since, X: X[index] * 10});
+          continue;
+        }
         const reached = inReach(X[index] * 10, reachOf(Id));
         if (!told.strikes.has(key)) {
           const own = known.get(Id)?.TargetId;
@@ -1450,8 +1453,8 @@ function combatSpan(state, peer, before, content) {
     if (active.length && text !== shown) told.contacts.push({Elapsed: now, strikes: active});
     shown = text;
     for (const spit of world.Spits) told.spits.add(String(spit.Id));
-    for (const {Id, At, Type, Kind, TargetId} of world.Impacts) {
-      told.impacts.set(Id + ' ' + At, {Id: String(Id), At, Type, Kind, TargetId: TargetId ?? Kind});
+    for (const {Id, X, At, Type, Kind, TargetId} of world.Impacts) {
+      told.impacts.set(Id + ' ' + At, {Id: String(Id), X, At, Type, Kind, TargetId: TargetId ?? Kind});
     }
     for (const {Ids, X, Bits, Died} of world.Bodies) {
       Ids.forEach((id, index) => {
@@ -1466,6 +1469,23 @@ function combatSpan(state, peer, before, content) {
     return undefined;
   });
   return {read: () => { pull(); return told; }, stop: pull.stop};
+}
+
+// The spits that flew. One at a target close by starts and ends within one step, so no record shows it in the air. Then
+// the shot of a spitter shows its flight: it began just before the impact, as far away as a spit gets in this time.
+function flownSpits({spits, fired, impacts}, content) {
+  const {speedUnitsPerSecond: speed} = content.combat.projectiles.find(entry => entry.projectileId === 'spit');
+  const flown = new Set(spits);
+  const shots = [...fired.values()];
+  for (const {Id, X, At, Type} of impacts.values()) {
+    if (Type !== 'Spit' || flown.has(Id)) continue;
+    const shot = shots.findIndex(({Since, X: from}) => At >= Since && At - Since <= NearStepMs
+      && Math.abs(Math.abs(X - from) - speed * (At - Since)) <= SubunitsPerUnit);
+    if (shot < 0) continue;
+    shots.splice(shot, 1);
+    flown.add(Id);
+  }
+  return [...flown];
 }
 
 // The most that strikes and impacts can have taken from a target in a span of host time. A strike hits with the
@@ -2036,7 +2056,7 @@ function boldWay(row, from, to) {
 // Everything that `archetypes` proves, from the audit rows and the complete records of the fight.
 function siegeFacts(content, rows, told, {walked, outpost, player}) {
   const table = content.zombies.archetypes;
-  const {contacts, spits, impacts, effects, bursts, count, strikes} = told;
+  const {contacts, impacts, effects, bursts, count, strikes} = told;
   const spawns = spawnsOf(rows);
   const seenKinds = table.map(({archetypeId}) => {
     const own = spawns.filter(spawn => spawn.Archetype === archetypeId);
@@ -2050,7 +2070,8 @@ function siegeFacts(content, rows, told, {walked, outpost, player}) {
   requireRule('variantTraits', variantTraits({table, seen: seenKinds}));
   requireRule('contactLimits', contactLimits(contacts));
   const ends = [...impacts.values()];
-  requireRule('oneHitPerSpit', oneHitPerSpit({spits: [...spits], impacts: ends}));
+  const flown = flownSpits(told, content);
+  requireRule('oneHitPerSpit', oneHitPerSpit({spits: flown, impacts: ends}));
   requireRule('effectCounts', effectCounts({rows: effects, bursts: bursts.map(burst => burst.At),
     splashes: ends.filter(end => end.Type === 'Spit').map(end => end.At)}));
   const judgedBursts = [];
@@ -2072,7 +2093,7 @@ function siegeFacts(content, rows, told, {walked, outpost, player}) {
   return {variants: seenKinds, waves: Object.fromEntries(wavesOf(rows).map(wave => [wave.Id, spawns
     .filter(spawn => spawn.WaveId === wave.Id).map(spawn => spawn.Archetype)])), most: mostAttackers(contacts), hurt,
   bursts: judgedBursts,
-  spits: {flown: spits.size, ended: ends.filter(entry => entry.Type === 'Spit').length, at: ends
+  spits: {flown: flown.length, ended: ends.filter(entry => entry.Type === 'Spit').length, at: ends
     .filter(entry => entry.Type === 'Spit').map(entry => entry.TargetId)}, records: count};
 }
 
@@ -2775,8 +2796,9 @@ module.exports = {
     passTo, watchTo, waitAudit, requireTime, clockEdges, campaignEdges, enterCampaign, surfaceOf, headlessIo,
     resetRun, closeCampaign, walk, portalHit, armed, moreDefenders, equip, orderSite, orderMain, waitWorks, shootAt,
     portalOf, waveOf, wavesOf, spawnsOf, endsOf, wentHome, standing, finishOff, fallenSpan, chronicle, remains,
-    livesOf, combatSpan, mostAttackers, speedsAt, healedBy, acidSample, siegeFacts, boxOf, clearWay, postBehind,
-    postBetween, boldWay, fightTo, trailsOf, walkOf, nightOf, silence, requireRule, lacks, campaignEvidence},
+    livesOf, combatSpan, mostAttackers, flownSpits, speedsAt, healedBy, acidSample, siegeFacts, boxOf, clearWay,
+    postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, nightOf, silence, requireRule, lacks,
+    campaignEvidence},
   rules, judges, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
   stashKept, contactLimits, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, atDawn,
   retreatSet, retreatTarget, wayOut, exitClean, noJump, holdTime, duskChange, behindBarrier, aimHeight,

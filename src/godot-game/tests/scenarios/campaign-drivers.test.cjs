@@ -1127,6 +1127,19 @@ test('Standing_OneZombieMoved_IsNoStandstill', () => {
   assert.equal(standing(rowsOf(39_000, 39_000, [{Id: 'wave-1'}]), 16_000).length, 0, 'more will come');
 });
 
+test('FlownSpits_ShotCloseBy_ShowsTheFlight', () => {
+  const {flownSpits, campaignContent} = headless.helpers;
+  const content = campaignContent(repository);
+  const flown = (impact, fired = [['a', {Since: 1000, X: 17_910}]]) => flownSpits({spits: new Set(['4']),
+    fired: new Map(fired), impacts: new Map([['x', {Id: '5', X: 15_950, At: 1250, Type: 'Spit', ...impact}]])},
+  content);
+  assert.deepEqual(flown({}), ['4', '5']);
+  assert.deepEqual(flown({}, []), ['4'], 'nobody spat');
+  assert.deepEqual(flown({At: 900}), ['4'], 'before the shot');
+  assert.deepEqual(flown({X: 10_000}), ['4'], 'too far for this time');
+  assert.deepEqual(flown({Type: 'Arrow'}), ['4']);
+});
+
 test('NoJump_Teleport_Violates', () => {
   const {noJump} = headless;
   refuses(noJump, sample => { sample.series[1].X = 53_000; }, /moved 3000 in 1000 ms/);
