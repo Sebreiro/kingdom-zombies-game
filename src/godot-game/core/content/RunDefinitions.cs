@@ -58,7 +58,7 @@ internal sealed class RunDefinitions
     internal static ImmutableArray<string> DocumentPaths { get; } =
     [
         InventoryPath, SurvivorsPath, ItemsPath, RunPath, CombatPath, FoodPath, TimePath, JobsPath, MapSitesPath,
-        StructuresPath, TowersPath,
+        StructuresPath, TowersPath, BuildingsPath,
     ];
     internal static RunDefinitions Default => _embedded.Value;
     internal int SurvivorCount { get; }
@@ -109,8 +109,11 @@ internal sealed class RunDefinitions
                         sites: sites));
         GuardSettings guards = Read(path: TowersPath, id: "DT-11", read: read,
                 parse: root => CampStructuresReader.ReadGuards(root: root, structures: structures));
+        BuildingSettings buildings = Read(path: BuildingsPath, id: "buildings", read: read,
+                parse: root => CampBuildingsReader.ReadBuildings(root: root, items: items, combat: combat,
+                        sites: sites, structures: structures));
         var camp = new RunCampDefinitions(opening: opening, time: time, jobs: jobs, food: campFood,
-                wildlife: wildlife, sites: sites, structures: structures, guards: guards);
+                wildlife: wildlife, sites: sites, structures: structures, guards: guards, buildings: buildings);
         return new RunDefinitions(start: start, survivors: survivors, inventory: inventory, items: items,
                 food: food, combat: combat, camp: camp);
     }
@@ -126,6 +129,7 @@ internal sealed class RunDefinitions
     private const string MapSitesPath = "content/config/map-sites.json";
     private const string StructuresPath = "content/config/structures.json";
     private const string TowersPath = "content/config/towers.json";
+    private const string BuildingsPath = "content/config/buildings.json";
     private static readonly Lazy<RunDefinitions> _embedded = new(valueFactory: () => Load(read: ReadEmbedded));
     private static readonly ImmutableArray<string> _outfit = ["IT-11", "IT-12", "IT-17"];
     private static readonly UTF8Encoding _utf8 = new(encoderShouldEmitUTF8Identifier: false,
