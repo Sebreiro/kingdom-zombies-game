@@ -11,7 +11,7 @@ namespace KingdomZombies.Core.Camp.Works;
 /// <summary>
 /// The works section of the camp: its first state, its slot in the camp step, its reconcile at every publication,
 /// its saved form and its restore check. The slot is a row of passes, one line each, and each pass takes the
-/// bundle and gives it back: the bell, then the sawmills, then the workshops.
+/// bundle and gives it back: the bell, then the sawmills, then the workshops, then the search of the foragers.
 /// </summary>
 internal static class RunCampWorks
 {
@@ -33,6 +33,7 @@ internal static class RunCampWorks
         candidate = AlarmWatch.Advance(candidate: candidate, interval: interval);
         candidate = CampSawmill.Advance(candidate: candidate, interval: interval);
         candidate = BenchWork.Advance(candidate: candidate, interval: interval);
+        candidate = ForageSearch.Advance(candidate: candidate, interval: interval);
         return candidate;
     }
 
