@@ -1892,7 +1892,7 @@
         "Hit the first left portal when the slow zombies come near the outer tower, and again, at most six times, until two zombies strike one structure at once.",
         "Wait between both fights and walk through the stain of a dead bloater when the way is free."
       ],
-      "expected": "All seven kinds come with the health and speed of their table. At most six zombies strike one structure and at most three strike one survivor. A spit ends at most once, at a survivor, a defense or the ground. A burst and its stain take no health, no speed and no condition from anybody. The drawn spits, splashes, bursts and stains fit the public rows.",
+      "expected": "All seven kinds come with the health and speed of their table. At most six zombies strike one structure and at most three strike one survivor. While a zombie attacks a side of the camp on explored ground, no warrior of this side walks to loot. A spit ends at most once, at a survivor, a defense or the ground. A burst and its stain take no health, no speed and no condition from anybody. The drawn spits, splashes, bursts and stains fit the public rows.",
       "reset": "Leave the run through resetRun in the same solo process and start another run.",
       "roles": [
         "solo"

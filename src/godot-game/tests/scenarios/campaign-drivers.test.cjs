@@ -927,6 +927,26 @@ test('ContactLimits_TooManyOrNoStrikers_Violates', () => {
   refuses(contactLimits, sample => strikes(sample).splice(0, 5), /no structure had two attackers/);
 });
 
+test('WarriorsHold_TripFromAnAttackedSide_Violates', () => {
+  const {warriorsHold} = headless;
+  const leaves = sample => sample.trips[1].Ids.push('survivor-02');
+  const zombie = more => sample => {
+    leaves(sample);
+    for (const row of sample.rows) Object.assign(row.Zombies[0], more);
+  };
+  refuses(warriorsHold, leaves, /^survivor-02 walks to loot at 1500 while its side Right is attacked$/);
+  refuses(warriorsHold, zombie({X: 0}), /^survivor-01 walks to loot/, 'the main building belongs to both sides');
+  for (const more of [{Mode: 'Retreat'}, {X: 90_001}]) {
+    refuses(warriorsHold, zombie(more), /^no side with a warrior was attacked$/, JSON.stringify(more));
+  }
+  refuses(warriorsHold, zombie({X: -60_000}), /^survivor-01 walks to loot at 1500 while its side Left/);
+  refuses(warriorsHold, sample => { leaves(sample); sample.rows[1].Zombies[0].Id = 'zombie-2'; },
+    /^no side with a warrior was attacked$/, 'the attack is not proven for the whole time');
+  refuses(warriorsHold, sample => { leaves(sample); sample.rows[0].Warriors[1].Side = 'Left'; },
+    /^no side with a warrior was attacked$/, 'a warrior that just changed its side');
+  refuses(warriorsHold, sample => { for (const trip of sample.trips) trip.Ids = []; }, /^nobody ever walked to loot$/);
+});
+
 test('OneHitPerSpit_SecondEndOrZombieHit_Violates', () => {
   const {oneHitPerSpit} = headless;
   const [first, second] = [0, 10];

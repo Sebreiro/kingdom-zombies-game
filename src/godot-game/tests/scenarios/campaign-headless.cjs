@@ -527,6 +527,39 @@ const effectCounts = judge({rows: [{Elapsed: 'number', Effect: {Spits: 'number',
     : rows.at(-1).Elapsed >= Math.min(...bursts) + effectLife.Stains ? null : 'no stain was seen to its end');
 });
 
+// While a living zombie attacks a side of the camp on explored ground, no warrior of this side is on its way to loot
+// (specification section 7.3). Only a warrior with cargo still walks, to the stash. The audit rows around a record tell
+// what its step knew: a zombie that attacks a side in the last row before it and in the first row at or after it did so
+// all the time. `trips` names in each complete record everybody who walks to a corpse or a pile.
+const attackersOf = row => row.Zombies.filter(({Mode, X}) => Mode === 'Attack'
+  && row.Explored.some(({From, To}) => X >= From && X <= To));
+const onSide = (x, side) => side === 'Left' ? x <= 0 : x >= 0;
+function heldSides(before, after) {
+  const still = new Map(attackersOf(after).map(zombie => [zombie.Id, zombie.X]));
+  return ['Left', 'Right'].filter(side => attackersOf(before).some(({Id, X}) => still.has(Id) && onSide(X, side)
+    && onSide(still.get(Id), side)));
+}
+const warriorsHold = judge({rows: [{Elapsed: 'number', Zombies: maybeEmpty({Id: 'text', Mode: 'text', X: 'number'}),
+  Explored: [{From: 'number', To: 'number'}], Warriors: [{SurvivorId: 'text', Side: 'text'}]}],
+trips: [{at: 'number', Ids: maybeEmpty('text')}]}, ({rows, trips}) => {
+  let after = 0;
+  let watched = 0;
+  const wrong = first(trips, ({at, Ids}) => {
+    while (after < rows.length && rows[after].Elapsed < at) after++;
+    if (after === 0 || after === rows.length) return null;
+    const [last, next] = [rows[after - 1], rows[after]];
+    const held = heldSides(last, next);
+    const guards = next.Warriors.filter(({SurvivorId, Side}) => held.includes(Side)
+      && last.Warriors.some(row => row.SurvivorId === SurvivorId && row.Side === Side));
+    watched += guards.length > 0;
+    const gone = guards.find(({SurvivorId}) => Ids.includes(SurvivorId));
+    return gone && gone.SurvivorId + ' walks to loot at ' + at + ' while its side ' + gone.Side + ' is attacked';
+  });
+  if (wrong) return wrong;
+  if (!watched) return 'no side with a warrior was attacked';
+  return trips.some(({Ids}) => Ids.length) ? null : 'nobody ever walked to loot';
+});
+
 const kilogramsOf = (items, table) => items.reduce((total, item) => total + item.Quantity
   * table.definitions.find(entry => entry.id === item.Definition).weightKilograms, 0);
 
@@ -951,6 +984,11 @@ Object.assign(judges, {
         {Speed: null, Durability: 0})]},
     control: {before: [memberSample('survivor-02')], after: [memberSample('survivor-02')]},
     explained: [{Id: 'survivor-01', Health: 8, Wear: 1}]}},
+  warriorsHold: {judge: warriorsHold, mayBeEmpty: ['rows.Zombies', 'trips.Ids'],
+    good: {rows: [1000, 2000].map(Elapsed => ({Elapsed, Explored: [{From: -90_000, To: 90_000}],
+      Zombies: [{Id: 'zombie-1', Mode: 'Attack', X: 60_000 - Elapsed}],
+      Warriors: [{SurvivorId: 'survivor-01', Side: 'Left'}, {SurvivorId: 'survivor-02', Side: 'Right'}]})),
+    trips: [{at: 1000, Ids: ['survivor-02']}, {at: 1500, Ids: ['survivor-01', 'survivor-03']}]}},
   effectCounts: {judge: effectCounts, mayBeEmpty: [],
     good: {splashes: [2000], bursts: [3000], rows: [[1000, 1, 0, 0, 0], [2100, 0, 1, 0, 0], [3100, 0, 0, 1, 1],
       [9000, 0, 0, 0, 1], [23_000, 0, 0, 0, 0]].map(([Elapsed, Spits, Splashes, Bursts, Stains]) => ({Elapsed, Spits,
@@ -1410,7 +1448,7 @@ function combatSpan(state, peer, before, content) {
   const blades = content.combat.attacks.filter(attack => attack.itemRef && attack.projectile === null);
   const fists = content.zombies.common.unarmedReachUnits;
   const told = {strikes: new Map(), contacts: [], spits: new Set(), fired: new Map(), impacts: new Map(), effects: [],
-    bursts: [], places: [], count: 0};
+    bursts: [], places: [], trips: [], count: 0};
   const known = new Map();
   const dead = new Set();
   let read = 0;
@@ -1466,6 +1504,8 @@ function combatSpan(state, peer, before, content) {
     told.effects.push({Elapsed: now, Effect: row.campaign.Effect, Spits: world.Spits.length});
     told.places.push({at: now, people: people.map(({Id, X, Movement, StrikeAt}) => ({Id, X, Movement, StrikeAt})),
       sites: world.Sites.filter(site => site.Health !== null).map(({Id, Health}) => ({Id, Health}))});
+    told.trips.push({at: now, Ids: world.People.filter(({Activity, TargetId}) => Activity === 'Hauling'
+      && TargetId !== 'foundation.stash').map(({Id}) => Id)});
     return undefined;
   });
   return {read: () => { pull(); return told; }, stop: pull.stop};
@@ -2069,6 +2109,7 @@ function siegeFacts(content, rows, told, {walked, outpost, player}) {
   });
   requireRule('variantTraits', variantTraits({table, seen: seenKinds}));
   requireRule('contactLimits', contactLimits(contacts));
+  requireRule('warriorsHold', warriorsHold({rows, trips: told.trips}));
   const ends = [...impacts.values()];
   const flown = flownSpits(told, content);
   requireRule('oneHitPerSpit', oneHitPerSpit({spits: flown, impacts: ends}));
@@ -2119,10 +2160,10 @@ async function finishOff(state, peer, target) {
   return {...shot, Id: target.Id};
 }
 
-// In daylight the idle warriors of both sides go out together to carry the belongings of the dead home. For up to a
-// minute nobody guards the walls then, and a camp with a small main building falls. So the walls and the main building
-// get their highest tier. The second tier of the outpost keeps it standing until the slow zombies come, whatever a
-// runner with a bow does to it.
+// In daylight the idle warriors of a side that nobody attacks go out together to carry the belongings of the dead home.
+// They turn back when a zombie comes to explored ground on their side, and until they are there nobody guards the wall.
+// So the walls and the main building get their highest tier. The second tier of the outpost keeps it standing until the
+// slow zombies come, whatever a runner with a bow does to it.
 async function stronghold(state, peer, content, outpost) {
   await withdraw(state, peer, 3);
   await equip(state, peer, bow, 'left-hand');
@@ -2800,6 +2841,6 @@ module.exports = {
     postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, nightOf, silence, requireRule, lacks,
     campaignEvidence},
   rules, judges, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
-  stashKept, contactLimits, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, atDawn,
+  stashKept, contactLimits, warriorsHold, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, atDawn,
   retreatSet, retreatTarget, wayOut, exitClean, noJump, holdTime, duskChange, behindBarrier, aimHeight,
 };
