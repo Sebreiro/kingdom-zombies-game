@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
@@ -626,6 +627,25 @@ public sealed class CampaignFixtureTests
         Named(debug: true).ShouldBe(expected: _testOnly, ignoreOrder: true);
     }
 
+    /// <summary>
+    /// The project leaves two files out of a release build. No other code of such a build names them, or it does not
+    /// compile.
+    /// </summary>
+    [Fact]
+    public void ReleaseBuild_NamesNoFileThatIsLeftOut()
+    {
+        string[] names = ["FoundationAutomation", "FoundationNativeRegression"];
+        string project = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/KingdomZombies.csproj"));
+        names.ShouldAllBe(elementPredicate: name => project.Contains(
+                value: "foundation/automation/" + name + ".cs", comparisonType: StringComparison.Ordinal));
+        string[] texts = [.. RuntimeSources.Files(project: "game", folder: "").Where(predicate: file => !names.Contains(
+                value: Path.GetFileNameWithoutExtension(path: file))).Select(selector: file => File.ReadAllText(
+                        path: Path.Combine(path1: ProofProtocol.Root, path2: file)))];
+        Tokens(texts: texts, debug: false).Intersect(second: names, comparer: StringComparer.Ordinal).ShouldBeEmpty();
+        Tokens(texts: texts, debug: true).Contains(item: names[0]).ShouldBeTrue();
+    }
+
     private const string Last = "right.portal.1";
     private const string Melee = "melee-warrior";
     private const string Archer = "warrior-archer";
@@ -706,16 +726,21 @@ public sealed class CampaignFixtureTests
     /// </summary>
     private static string[] Named(bool debug)
     {
-        CSharpParseOptions options = CSharpParseOptions.Default.WithPreprocessorSymbols(
-                preprocessorSymbols: debug ? ImmutableArray.Create(item: "DEBUG") : []);
         string[] texts = [.. RuntimeSources.Files(project: "core", folder: "").Concat(second: RuntimeSources.Files(
                 project: "game", folder: "")).Select(selector: file => File.ReadAllText(path: Path.Combine(
                         path1: ProofProtocol.Root, path2: file))).Where(predicate: text => _testOnly.Any(
                                 predicate: text.Contains))];
-        var tokens = texts.SelectMany(selector: text => CSharpSyntaxTree.ParseText(text: text, options: options)
+        HashSet<string> tokens = Tokens(texts: texts, debug: debug);
+        return [.. _testOnly.Where(predicate: tokens.Contains)];
+    }
+
+    private static HashSet<string> Tokens(string[] texts, bool debug)
+    {
+        CSharpParseOptions options = CSharpParseOptions.Default.WithPreprocessorSymbols(
+                preprocessorSymbols: debug ? ImmutableArray.Create(item: "DEBUG") : []);
+        return texts.SelectMany(selector: text => CSharpSyntaxTree.ParseText(text: text, options: options)
                 .GetRoot().DescendantTokens()).Select(selector: token => token.ValueText)
                 .ToHashSet(comparer: StringComparer.Ordinal);
-        return [.. _testOnly.Where(predicate: tokens.Contains)];
     }
 
     /// <summary>Compares the row of the only zombie with its record, its body and its items.</summary>

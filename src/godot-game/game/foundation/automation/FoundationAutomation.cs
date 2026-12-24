@@ -15,7 +15,7 @@ internal static class FoundationAutomation
 {
     /// <summary>
     /// Gets the last answer to a request to close the victory card: its sequence, and whether the card was closed. Null
-    /// before the first request and always in a release build.
+    /// before the first request.
     /// </summary>
     internal static object? CampaignContinue { get; private set; }
 

@@ -128,7 +128,7 @@ internal sealed class FoundationDiagnostics
             runMenu = runMenu?.Invoke(),
             sounds = sounds?.Invoke(),
             campaign = Campaign?.With(wire: WireReport.Of(coordinator: coordinator, nowMilliseconds: nowMilliseconds)),
-            campaignContinue = FoundationAutomation.CampaignContinue,
+            campaignContinue = Continued(),
         });
         WriteRecord(output: output, coordinator: coordinator, nowMilliseconds: nowMilliseconds, compose: compose);
     }
@@ -174,6 +174,16 @@ internal sealed class FoundationDiagnostics
         }
 #if DEBUG
         WriteAudit(output: output, coordinator: coordinator, nowMilliseconds: nowMilliseconds);
+#endif
+    }
+
+    /// <summary>Gets the last answer to a driver that closes the victory card. A release build has none.</summary>
+    private static object? Continued()
+    {
+#if DEBUG
+        return FoundationAutomation.CampaignContinue;
+#else
+        return null;
 #endif
     }
 
