@@ -33,3 +33,11 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** rename both now (readers, field tables, data cases, specification text and tests follow), or leave them.
 - **Chosen:** They stay. `work.workerRole` beside the key says which job does the work, no rule reads the words differently, and every rename in these pinned files adds a conflict with the Phase 8 branch, which pins the same files.
 - **Follow-up:** the creator may ask for the rename after Phase 8 is merged; it is named in the pull request.
+
+## U-05: Wood and metal scraps take the default tile colour; potatoes can be held
+- **Step:** plan 03
+- **Kind:** design
+- **Question or problem:** Section 17.6 gives an inventory tile a background colour by item kind. Wood and metal scraps fit no kind, and the code has no neutral colour: an item without a kind gets the colour of clothing. Also, potatoes get a held picture like the other foods, which brings the list of held items to its limit of 12.
+- **Options:** add a new kind and colour for materials (a change of section 17.6 and its checksums), or use the default; keep or strike the held potatoes.
+- **Chosen:** Wood and metal scraps use the default colour, the same as clothing. No new kind is added. Potatoes stay in the list of held items, because every other food is there.
+- **Follow-up:** a colour of their own for materials is a small later change; it is named in the pull request.
