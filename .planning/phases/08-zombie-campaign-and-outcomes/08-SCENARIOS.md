@@ -449,3 +449,28 @@ The limits are 240,000 ms for map, portal, victory, defeat and expanded, and 420
 - **Order.** Each control in a draw record has `z` and `layer`: what lies above what.
 - **Names on the map.** Only a player name may end in an ellipsis, and only at 240 px.
 - **Samples.** The self-tests use draws and rows that the real game recorded without a window (`campaign-window/draws.json` and `rows.json`). The pictures in them are painted by the test, because a game without a window has none.
+
+### From rendered check to row
+
+Each of the 13 rendered checks and 3 backstops of [08-UI-SPEC.md](08-UI-SPEC.md) belongs to a window row or to a test class. "Planned" names the plan that still writes the row.
+
+| Check of 08-UI-SPEC | Window row | How it is judged |
+| --- | --- | --- |
+| 1 strip readable, also under the damage tint | `campaign.solo.map`; tint in `campaign.solo.defeat` | geometry by judge, picture looked at |
+| 2 height of the roster with its 24 px font | `campaign.lan.night` (planned: 08-39) | measured, needs more than one player |
+| 3 prompt on the ground, with loot and work cues, 120 px form | `campaign.solo.rally` | judge `uncovered`, picture |
+| 4 night readable | `campaign.solo.night` | picture |
+| 5 sun and moon near the edges, sun rim | `campaign.solo.map` (sun), `campaign.solo.night` (moon) | position from `Sky`, picture |
+| 6 parallax without a gap at both map ends | `campaign.solo.victory`, after Continue | picture at both ends |
+| 7 real widths of bold and Display text | `campaign.solo.map`, `campaign.solo.victory`, `campaign.solo.defeat` | judge `textFits` |
+| 8 card above inventory, camp window, site panel and map, with a bag window under it; name labels; spectator card; transfer notice | `campaign.solo.victory`; labels, spectator card and transfer notice in `campaign.lan.outcomes` (planned: 08-39) | judge `cardAbove`, pictures |
+| 9 aim cross and pointer, no attack from a click, no move from a drag | `campaign.solo.victory` | item and stamina values, picture |
+| 10 damage looks and the full destruction clip | `campaign.solo.portal` | stage values, one picture per stage |
+| 11 longest normal texts: blocked Send with each reason, rejection, last 30 s of daylight | `campaign.solo.rally` (reasons), `campaign.lan.rally` (rejection in the prompt; planned: 08-39), `campaign.solo.night` (clock) | judge `textFits` |
+| 12 wall and tower side by side on both maps | `campaign.solo.map` | marker distance, picture |
+| 13 expanded catalog on every new surface | `campaign.solo.expanded` | judges `textFits`, `uncovered`, `reachable` |
+| Backstop: HUD, strip, prompt and card cover nothing | every campaign window row | judge `uncovered` on every picture |
+| Backstop: four tokens in 24 px steps | two tokens in `campaign.lan.night` (planned: 08-39); four by `MapViewTests` (08-28); four windows planned for Phase 11 (U-22) | tick and step values, picture |
+| Backstop: complete expanded catalog | `campaign.solo.expanded` | as check 13 |
+
+A rejection that arrives after the player walked away shows in the notice slot. A driver cannot place it reliably between press and answer. `RallyPromptTests` proves the rule. `campaign.solo.expanded` works out the most room that the longest of these texts can need at the slot width of 580 px: at most 8 lines, which end at y 280.

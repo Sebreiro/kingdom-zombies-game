@@ -793,6 +793,40 @@ test('CampaignCatalog_RenderedRows_MatchDriversAndContract', () => {
   }
 });
 
+// The table on the scenario page gives each rendered check of the UI contract to a window row or to a test class. A row
+// that is not written yet names its plan: "planned: 08-39".
+const checkNames = [...Array.from({length: 13}, (_, index) => String(index + 1)), 'Backstop', 'Backstop', 'Backstop'];
+function checkTable(page, rows, classes) {
+  const [, section = ''] = page.split('### From rendered check to row');
+  const lines = section.split(/\r?\n/).filter(line => /^\| (?:\d+ |Backstop:)/.test(line));
+  const names = lines.map(line => /^\| (\d+|Backstop)/.exec(line)[1]);
+  if (names.join() !== checkNames.join()) return 'the table lists the checks ' + names.join();
+  for (const line of lines) {
+    const [, check, places] = line.split('|').map(cell => cell.trim());
+    const named = [...places.matchAll(/`(campaign\.[a-z.-]+|[A-Z]\w+Tests)`(?: \(([^)]*)\))?/g)]
+      .map(([, name, note = '']) => ({name, planned: /planned: \d\d-\d\d/.test(note)}));
+    if (!named.length && places !== 'every campaign window row') return check + ' has no row';
+    const wrong = named.find(({name, planned}) => planned === (rows.includes(name) || classes.includes(name)));
+    if (wrong) return check + (wrong.planned ? ' still plans ' : ' names no existing ') + wrong.name;
+  }
+  return null;
+}
+
+test('CampaignChecks_EachRenderedCheck_HasARow', () => {
+  const page = fs.readFileSync(path.join(root, campaignProcedure), 'utf8');
+  const rows = ids(campaign(loadCatalog(root)).filter(row => row.tags.includes('rendered')));
+  const classes = fs.readdirSync(path.join(root, 'src/godot-game/tests/verification'))
+    .filter(name => name.endsWith('Tests.cs')).map(name => name.slice(0, -3));
+  assert.equal(checkTable(page, rows, classes), null);
+  assert(rows.length > 0, 'the word "every" needs rows');
+  assert.match(checkTable(page.replace(/^\| 9 .*\n/m, ''), rows, classes), /lists the checks/);
+  assert.match(checkTable('', rows, classes), /lists the checks/);
+  assert.match(checkTable(page, rows.filter(id => id !== 'campaign.solo.portal'), classes),
+    /names no existing campaign\.solo\.portal/);
+  assert.match(checkTable(page, rows, classes.filter(name => name !== 'MapViewTests')), /names no existing MapViewTests/);
+  assert.match(checkTable(page, [...rows, 'campaign.lan.night'], classes), /still plans campaign\.lan\.night/);
+});
+
 test('CampaignCatalog_Requirements_CoverAllNineteen', () => {
   const catalog = loadCatalog(root);
   const owned = [...catalog.requirementOwners].filter(([, owner]) => owner === 8).map(([id]) => id).sort();
