@@ -26,10 +26,10 @@ const caseAllowanceMs = {
   'campaign.headless.sources': 130_000,
   'campaign.headless.defenders': 60_000,
   'campaign.headless.retaliation': 60_000,
-  'campaign.headless.archetypes': 300_000,
-  'campaign.headless.belongings': 300_000,
-  'campaign.headless.retreat': 500_000,
-  'campaign.headless.barriers': 300_000,
+  'campaign.headless.archetypes': 250_000,
+  'campaign.headless.belongings': 170_000,
+  'campaign.headless.retreat': 350_000,
+  'campaign.headless.barriers': 90_000,
 };
 
 const SubunitsPerUnit = 1000;

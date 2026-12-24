@@ -194,12 +194,12 @@ Real time of one row on the development machine, without the start of the proces
 | `campaign.headless.sources` | 86.0 s | 130 s |
 | `campaign.headless.defenders` | 15.1 s | 60 s |
 | `campaign.headless.retaliation` | 24.8 s | 60 s |
-| `campaign.headless.archetypes` | 174.1 s | 300 s |
-| `campaign.headless.belongings` | 115.8 s | 300 s |
-| `campaign.headless.retreat` | 246.2 s | 500 s |
-| `campaign.headless.barriers` | 64.1 s | 300 s |
+| `campaign.headless.archetypes` | 176.2 s | 250 s |
+| `campaign.headless.belongings` | 115.8 s | 170 s |
+| `campaign.headless.retreat` | 246.2 s | 350 s |
+| `campaign.headless.barriers` | 64.1 s | 90 s |
 
-The whole group has 60 s for the session, 20 s for each reset and these allowances, so 2,040 s. The runner allows at most 60 minutes.
+The whole group has 60 s for the session, 20 s for each reset and these allowances, so 1,500 s. The runner allows at most 60 minutes.
 
 ### What only a pure test proves
 
