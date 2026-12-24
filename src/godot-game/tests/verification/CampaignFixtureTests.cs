@@ -471,7 +471,7 @@ public sealed class CampaignFixtureTests
         RunPublication root = Root(session: session);
         JsonElement audit = Audit(session: session);
         Names(row: audit).ShouldBe(expected: "Elapsed Day Seed RuntimeContract NextTrigger LastZombie LastOrder"
-                + " LastMark Waves Zombies People Portals PortalHits Explored Warriors Orders Outcome");
+                + " LastMark Waves Zombies People StashFunds Portals PortalHits Explored Warriors Orders Outcome");
         (audit.GetProperty(propertyName: "Elapsed").GetInt64(), audit.GetProperty(propertyName: "Day").GetInt32(),
                 audit.GetProperty(propertyName: "Seed").GetInt32(), Text(row: audit, name: "RuntimeContract"),
                 audit.GetProperty(propertyName: "NextTrigger").GetInt64(), audit.GetProperty(propertyName: "LastZombie")
@@ -509,6 +509,7 @@ public sealed class CampaignFixtureTests
         CheckZombie(root: root, row: audit.GetProperty(propertyName: "Zombies").EnumerateArray()
                 .ShouldHaveSingleItem());
         CheckPeople(root: root, rows: audit.GetProperty(propertyName: "People"));
+        audit.GetProperty(propertyName: "StashFunds").GetInt32().ShouldBe(expected: 7000);
     }
 
     /// <summary>At dawn a zombie turns back. Its row is gone when it has left, and that is no death.</summary>
@@ -658,7 +659,7 @@ public sealed class CampaignFixtureTests
     [
         "ReadCampaignAudit", "CampaignAudit", "fixture-portal-attack", "camp-last-portal", "camp-siege",
         "RunCombatFixture", "CampCombatFixture", "CampaignAuditFile", "campaign-continue", "ContinueAfterVictory",
-        "DeliverCampaign", "WriteAudit",
+        "DeliverCampaign", "WriteAudit", "StashFunds",
     ];
 
     private static FoundationSession Start(string? mode)

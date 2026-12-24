@@ -9,6 +9,7 @@ using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Campaign.Outcome;
 using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 
@@ -39,6 +40,8 @@ internal static class CampaignAudit
             Waves = Waves(campaign: campaign),
             Zombies = Zombies(root: root),
             People = People(root: root),
+            StashFunds = RunStash.StashQuantity(inventory: root.Inventory,
+                    definitionId: root.Definitions.Camp.Jobs.MoneyItemId),
             Portals = Portals(root: root),
             PortalHits = PortalHits(root: root),
             Explored = campaign.Explored.Select(selector: span => new { span.From, span.To }),
