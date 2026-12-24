@@ -166,7 +166,9 @@ internal static class SnapshotPopulationValidation
                 && ValidPast(time: survivor.EatAt, now: now)
                 && ValidPast(time: survivor.ReachAt, now: now)
                 && (survivor.StrikeAt is not { } strike || survivor.AttackAvailableAt > strike)
-                && (survivor.StrikeAim is null || survivor.StrikeAt.HasValue && survivor.StrikeAim.Valid);
+                && (survivor.StrikeAim is null || survivor.StrikeAt.HasValue && survivor.StrikeAim.Valid)
+                && (survivor.StruckId is null || survivor.StrikeAt.HasValue && survivor.StrikeAim is null
+                        && ValidId(id: survivor.StruckId));
     }
 
     private static bool ValidLease(RunPublication root, ControlLease lease)

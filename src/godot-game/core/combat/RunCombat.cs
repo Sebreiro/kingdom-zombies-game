@@ -108,8 +108,8 @@ internal static class RunCombat
 
         decimal place = body is null ? structure.GetValueOrDefault().Contact.X
                 : Contact(world: current.World, survivor: body).x;
-        RunSurvivor turned = RunLocomotion.Turn(survivor: paid, side: Math.Sign(value: place
-                - Contact(world: current.World, survivor: attacker).x));
+        RunSurvivor turned = RunLocomotion.Turn(survivor: paid with { StruckId = targetId },
+                side: Math.Sign(value: place - Contact(world: current.World, survivor: attacker).x));
         RunPopulation population = current.Population.Replace(previous: attacker, current: turned);
         RunInventory inventory = current.Inventory;
         ImmutableArray<DamageHit>.Builder hits = ImmutableArray.CreateBuilder<DamageHit>();
@@ -277,6 +277,7 @@ internal static class RunCombat
             AttackAvailableAt = current.ElapsedMilliseconds + interval,
             StrikeAt = current.ElapsedMilliseconds,
             StrikeAim = aim,
+            StruckId = null,
             Strikes = aim is null ? unchecked(attacker.Strikes + 1) : attacker.Strikes,
         };
     }

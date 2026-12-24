@@ -850,6 +850,101 @@ public sealed class ZombieTargetTests
         Strikes(session: session, ids: [.. zombies, nearer]).Sum().ShouldBe(expected: 2 * limit);
     }
 
+    /// <summary>
+    /// Three zombies strike one person and then turn to another one that comes nearer. Until they can strike again they
+    /// keep their places at the first person, so a fourth zombie waits there. They hold none at the second person, so
+    /// another zombie strikes that one at once.
+    /// </summary>
+    [Fact]
+    public void Slot_OfAZombieThatTurnsAway_StaysAtTheStruckPerson()
+    {
+        FoundationSession session = Opened(people: 2);
+        Place(session: session, id: Person, at: 27_000);
+        Place(session: session, id: "survivor-02", at: 40_000);
+        string[] zombies = Group(session: session, count: 3, at: 28_100);
+        session.Step(elapsedMilliseconds: 100);
+        Strikes(session: session, ids: zombies).ShouldBe(expected: [1, 1, 1]);
+        HealthOf(population: session.Population, id: Person).ShouldBe(expected: 100 - 3 * 8);
+        Place(session: session, id: "survivor-02", at: 29_000);
+        string first = Group(session: session, count: 1, at: 26_500)[0];
+        string second = Group(session: session, count: 1, at: 30_000)[0];
+        session.Step(elapsedMilliseconds: 0);
+        CampSafetyTests.Root(session: session).Campaign.Zombies.Where(predicate: row => zombies.Contains(value: row.Id,
+                comparer: StringComparer.Ordinal)).ShouldAllBe(elementPredicate: row => row.TargetId == "survivor-02");
+        session.Step(elapsedMilliseconds: 1);
+        CampOrderTests.RoundTrip(session: session);
+        for (int step = 1; step <= 11; step++)
+        {
+            session.Step(elapsedMilliseconds: 100);
+            Strikes(session: session, ids: [first, second]).ShouldBe(expected: [0, 1]);
+        }
+
+        session.Step(elapsedMilliseconds: 99);
+        Strikes(session: session, ids: [first]).ShouldBe(expected: [1]);
+    }
+
+    /// <summary>
+    /// A saved strike names its target. A save from before this member loads. One whose struck target has no strike,
+    /// belongs to a shot or is blank does not.
+    /// </summary>
+    [Fact]
+    public void Slot_StruckTargetInASave_IsChecked()
+    {
+        FoundationSession session = Field();
+        Zombie(session: session, at: 28_100);
+        Build(session: session, defenses: [Built(side: 1)]);
+        session.Step(elapsedMilliseconds: 16);
+        SurvivorsMeleeTests.Survivor(session: session, id: First).StruckId.ShouldBe(expected: Wall(side: 1));
+        CampOrderTests.RoundTrip(session: session);
+        byte[] state = session.CaptureRunSnapshot();
+        foreach ((Action<JsonObject> edit, bool loads) in new (Action<JsonObject>, bool)[]
+        {
+            (row => row.Remove(propertyName: "StruckId").ShouldBeTrue(), true),
+            (row => row["StruckId"] = " ", false), (row => row["StrikeAt"] = null, false),
+            (row => row["StrikeAim"] = new JsonObject { ["X"] = 1000, ["Y"] = 1000 }, false),
+        })
+        {
+            JsonObject root = JsonNode.Parse(utf8Json: state).ShouldNotBeNull().AsObject();
+            edit(obj: CampSafetyTests.Survivor(root: root, id: First));
+            Opened().TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: root.ToJsonString()), error: out _)
+                    .ShouldBe(expected: loads);
+        }
+    }
+
+    /// <summary>
+    /// Three people, a wall and a tower stand so near to each other that many zombies reach several of them. In no step
+    /// more zombies than the limit touch one of them within the interval of their strike at it. The last start broke
+    /// the limit of the wall when a zombie kept its place at a target that it chose after its strike.
+    /// </summary>
+    [Fact]
+    public void Slot_ManyTargetsTogether_KeepsEachLimit()
+    {
+        foreach (int start in new[] { 1, 2, 92 })
+        {
+            var random = new Random(Seed: start);
+            FoundationSession session = Opened(people: 3);
+            string[] people = [Person, "survivor-02", "survivor-03"];
+            foreach (string id in people)
+            {
+                Place(session: session, id: id, at: 26_000 + random.Next(maxValue: 4000));
+            }
+
+            string[] zombies = [.. Enumerable.Range(start: 0, count: 14).Select(selector: _ => Group(session: session,
+                    count: 1, at: 26_500 + random.Next(maxValue: 4000))[0])];
+            Build(session: session, defenses: [Built(side: 1), Defense(id: Tower, at: 29_900, wall: false)]);
+            for (int step = 1; step <= 80; step++)
+            {
+                Heal(session: session);
+                session.Step(elapsedMilliseconds: 16 + random.Next(maxValue: 100));
+                Busy(session: session).Where(predicate: pair => pair.count > (people.Contains(value: pair.targetId,
+                        comparer: StringComparer.Ordinal) ? 3 : 6)).ShouldBeEmpty(customMessage: "start "
+                                + start.ToString(provider: CultureInfo.InvariantCulture));
+            }
+
+            Strikes(session: session, ids: zombies).Sum().ShouldBeGreaterThan(expected: 30);
+        }
+    }
+
     /// <summary>The fourth zombie at a person strikes the wall that is also in its reach.</summary>
     [Fact]
     public void Slot_FullTarget_LeavesTheOthersFree()
@@ -1418,6 +1513,44 @@ public sealed class ZombieTargetTests
     private static decimal HealthOf(RunPopulation population, string id)
     {
         return population.Survivors.Single(predicate: row => CampSafetyTests.Same(left: row.Id, right: id)).Health;
+    }
+
+    /// <summary>
+    /// Counts for each struck target the living zombies that still reach it and cannot strike again yet.
+    /// </summary>
+    private static (string targetId, int count)[] Busy(FoundationSession session)
+    {
+        RunPublication root = CampSafetyTests.Root(session: session);
+        return [.. root.Population.Survivors.Where(predicate: row => row.Hostile && row.Health > 0
+                && row.StruckId is { } id && row.AttackAvailableAt > root.ElapsedMilliseconds
+                && Touches(root: root, zombie: row, id: id))
+                .GroupBy(keySelector: row => row.StruckId.ShouldNotBeNull(), comparer: StringComparer.Ordinal)
+                .Select(selector: group => (group.Key, group.Count()))];
+    }
+
+    private static bool Touches(RunPublication root, RunSurvivor zombie, string id)
+    {
+        decimal at = zombie.PositionSubunitsExact + root.World.Origin.X;
+        decimal face = RunCampSites.DefenseOf(world: root.World, id: id) is { } defense
+                ? NearThreats.Box(definitions: root.Definitions, defense: defense).FaceFrom(x: at)
+                : CampSafetyTests.Find(root: root, id: id).PositionSubunitsExact + root.World.Origin.X;
+        return Math.Abs(value: face - at) <= 1100;
+    }
+
+    /// <summary>Gives every person and every structure its full health back.</summary>
+    private static void Heal(FoundationSession session)
+    {
+        RunPublication root = CampSafetyTests.Root(session: session);
+        RunPopulation population = root.Population;
+        foreach (RunSurvivor row in root.Population.Survivors.Where(predicate: row => !row.Hostile))
+        {
+            population = population.Replace(previous: row, current: row with { Health = 100 });
+        }
+
+        session.Publication = RunCampPolicy.Frame(root: root, bundle: new CampBundle(camp: root.Camp,
+                population: population, inventory: root.Inventory, world: root.World.WithDefenses(defenses:
+                        [.. root.World.Defenses.Select(selector: row => row with
+                        { Health = row.Maximum ?? row.Health })]), combat: root.Combat));
     }
 
     private static int[] Strikes(FoundationSession session, string[] ids)

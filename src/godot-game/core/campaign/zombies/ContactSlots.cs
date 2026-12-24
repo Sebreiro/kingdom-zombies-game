@@ -12,16 +12,17 @@ namespace KingdomZombies.Core.Campaign.Zombies;
 
 /// <summary>
 /// Says which zombie may strike which target in a step: at most the DT-05 number of zombies at one structure and at
-/// one person. Nothing is stored. The answer follows from places and IDs, so a restore changes nothing.
+/// one person. The answer follows from places, IDs and the last strikes, so a restore changes nothing.
 /// </summary>
 internal static class ContactSlots
 {
     /// <summary>
     /// Pairs zombies with living people and structures in the reach of their hands, at most one target for each, and
     /// gives the pairs in ordinal zombie ID order. A zombie that cools down from a strike comes first and so keeps its
-    /// place, because the limits count everybody who strikes at the same time. Then come the target of the zombie's
-    /// record, the shorter way, the lower zombie ID, a person before a structure and the lower target ID. A retreating
-    /// zombie strikes people, and of the structures only the wall in its way.
+    /// place, because the limits count everybody who strikes at the same time. It keeps the place at what it struck,
+    /// also when it chose another target since. Then come the target of the zombie's record, the shorter way, the lower
+    /// zombie ID, a person before a structure and the lower target ID. A retreating zombie strikes people, and of the
+    /// structures only the wall in its way.
     /// </summary>
     internal static ImmutableArray<(string zombieId, string targetId)> Grant(RunPublication root)
     {
@@ -68,12 +69,10 @@ internal static class ContactSlots
             }
 
             (decimal x, decimal y) place = RunCombat.Contact(world: root.World, survivor: body);
-            bool struck = body.StrikeAt is not null && body.StrikeAim is null
-                    && RunCombat.CoolingDown(current: root, attacker: body);
+            int start = contacts.Count;
             foreach ((string id, decimal square) in people.Within(place: place, reach: reach))
             {
-                contacts.Add(item: new Contact(record: record, struck: struck, targetId: id, person: true,
-                        square: square));
+                contacts.Add(item: new Contact(record: record, targetId: id, person: true, square: square));
             }
 
             foreach (ZombieGoal structure in structures)
@@ -82,13 +81,33 @@ internal static class ContactSlots
                 if (Math.Abs(value: way) <= reach && (record.Mode == ZombieMode.Attack
                         || StringComparer.Ordinal.Equals(x: structure.Id, y: record.TargetId)))
                 {
-                    contacts.Add(item: new Contact(record: record, struck: struck, targetId: structure.Id,
-                            person: false, square: way * way));
+                    contacts.Add(item: new Contact(record: record, targetId: structure.Id, person: false,
+                            square: way * way));
                 }
+            }
+
+            if (RunCombat.CoolingDown(current: root, attacker: body))
+            {
+                KeepStruck(contacts: contacts, start: start, struckId: body.StruckId);
             }
         }
 
         return contacts;
+    }
+
+    /// <summary>
+    /// Leaves only the contact with the struck target of all contacts from the start on. While that target is out of
+    /// reach, all of them stay.
+    /// </summary>
+    private static void KeepStruck(List<Contact> contacts, int start, string? struckId)
+    {
+        int kept = struckId is null ? -1 : contacts.FindIndex(startIndex: start, match: contact =>
+                StringComparer.Ordinal.Equals(x: contact.TargetId, y: struckId));
+        if (kept >= 0)
+        {
+            contacts[start] = contacts[kept] with { Struck = true };
+            contacts.RemoveRange(index: start + 1, count: contacts.Count - start - 1);
+        }
     }
 
     private static int Compare(Contact left, Contact right)
@@ -105,9 +124,8 @@ internal static class ContactSlots
     [StructLayout(layoutKind: LayoutKind.Auto)]
     private readonly record struct Contact
     {
-        internal Contact(ZombieRecord record, bool struck, string targetId, bool person, decimal square)
+        internal Contact(ZombieRecord record, string targetId, bool person, decimal square)
         {
-            Struck = struck;
             ZombieId = record.Id;
             TargetId = targetId;
             Own = StringComparer.Ordinal.Equals(x: record.TargetId, y: targetId);
@@ -118,8 +136,8 @@ internal static class ContactSlots
         internal string ZombieId { get; }
         internal string TargetId { get; }
 
-        /// <summary>Is true while the last strike of the zombie keeps it from the next one.</summary>
-        internal bool Struck { get; }
+        /// <summary>Is true at the struck target, while that strike keeps the zombie from the next one.</summary>
+        internal bool Struck { get; init; }
 
         /// <summary>Is true for the target that the zombie chose.</summary>
         internal bool Own { get; }
