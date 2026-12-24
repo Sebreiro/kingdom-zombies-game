@@ -3848,9 +3848,10 @@ async function requireLost(state, peer, expected) {
   const still = await stillRecords(state, peer, shown);
   requireRule('frozen', frozen(still));
   const refused = {};
-  // After the last death the player has no survivor, so nobody is there who could give an order.
+  // After the last death the player has no survivor who could give an order. He can only ask for a new one.
   const orders = reading(peer).brief.Survivor ? [['camp-role', {Survivor: 'survivor-08', Role: 'gatherer', Price: 8}],
-    ['camp-assault', sendTerms(leftRally, null)]] : [];
+    ['camp-recruit', {Price: recruitPrice(campaignContent(state.root))}],
+    ['camp-assault', sendTerms(leftRally, null)]] : [['respawn', {}]];
   for (const [kind, request] of orders) {
     const {runAction: {status}} = await campAction(state, peer, kind, request);
     assert.notEqual(status, 'Accepted', kind + ' after the end');

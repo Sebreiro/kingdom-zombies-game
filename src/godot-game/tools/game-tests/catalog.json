@@ -2151,9 +2151,9 @@
       "setup": "Start camp with ordinary Start for the first run and camp-breach for the second run.",
       "actions": [
         "First run: let the bow stand-in shoot the main building down while everybody lives.",
-        "Buy a job, send a squad and press E, I, M and Escape on the defeat screen.",
+        "Ask for a job, a recruit and a squad, and press E, I, M and Escape on the defeat screen.",
         "Leave through the defeat screen and start the second run.",
-        "Second run: walk to the club stand-in and die there, take the next survivor with Respawn, and repeat it until nobody lives."
+        "Second run: walk to the club stand-in and die there, take the next survivor with Respawn, and repeat it until nobody lives. Then ask for a Respawn."
       ],
       "expected": "The first run ends with the destroyed main building as its only cause, the second one with the last death. Each end comes once, on day 1, with one cue. Then nobody moves, nothing changes and host time stands still. No order is accepted and no key opens anything. While somebody lives, the second run goes on.",
       "reset": "Leave each run from the defeat screen through resetRun in the same solo process.",

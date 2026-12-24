@@ -254,6 +254,7 @@ internal static class FoundationAutomation
 
         string? kind = request.GetProperty(propertyName: "kind").GetString();
         return kind is "select" or "browse" or "quick" or "place" or "merge" or "drop" or "assign" or "food" or "close"
+                or "respawn"
                 || kind is not null && FoundationCampProtocol.ActionKinds.Contains(item: kind,
                         equalityComparer: StringComparer.Ordinal)
                 ? coordinator.SubmitRunAction(kind: kind, request: request.GetProperty(propertyName: "request"))
