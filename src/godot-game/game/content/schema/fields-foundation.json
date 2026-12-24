@@ -1,7 +1,7 @@
 {
   "id": "fields-foundation",
   "schemaVersion": 1,
-  "sourceSha256": "eada17e6f50c39cb9ea509eeb32ddfe9eef5b336e3507f1de73f3817b2b9e807",
+  "sourceSha256": "7233dc864daf3f11d1c9f783fc73993b5188ebaf8513ed7af141a8c3851515e4",
   "sourceStatus": "Proposed balance, not playtested; confirmed defaults retain their source status",
   "files": [
     {
@@ -17,7 +17,7 @@
           "default": {
             "id": "DT-01",
             "version": 1,
-            "startingSurvivors": 8,
+            "startingSurvivors": 6,
             "playerLimit": 4,
             "recruitedSurvivorCap": 100,
             "activeZombieCap": 300,
@@ -229,6 +229,46 @@
                 "stacks": 5,
                 "condition": "not-applicable",
                 "contents": "empty"
+              },
+              {
+                "item": "IT-25",
+                "quantity": 10,
+                "stackQuantity": 1,
+                "stacks": 10,
+                "condition": "full",
+                "contents": "empty"
+              },
+              {
+                "item": "IT-26",
+                "quantity": 10,
+                "stackQuantity": 1,
+                "stacks": 10,
+                "condition": "full",
+                "contents": "empty"
+              },
+              {
+                "item": "IT-27",
+                "quantity": 5,
+                "stackQuantity": 5,
+                "stacks": 1,
+                "condition": "not-applicable",
+                "contents": "empty"
+              },
+              {
+                "item": "IT-28",
+                "quantity": 5,
+                "stackQuantity": 5,
+                "stacks": 1,
+                "condition": "not-applicable",
+                "contents": "empty"
+              },
+              {
+                "item": "IT-29",
+                "quantity": 5,
+                "stackQuantity": 5,
+                "stacks": 1,
+                "condition": "not-applicable",
+                "contents": "empty"
               }
             ],
             "succession": {
@@ -312,7 +352,7 @@
           "type": "number",
           "meaning": "Total starting recruited survivors independent of player count",
           "unit": "survivors",
-          "default": 8,
+          "default": 6,
           "allowed": {
             "minimum": 0.000001,
             "maximum": 1000000,
@@ -912,11 +952,51 @@
               "stacks": 5,
               "condition": "not-applicable",
               "contents": "empty"
+            },
+            {
+              "item": "IT-25",
+              "quantity": 10,
+              "stackQuantity": 1,
+              "stacks": 10,
+              "condition": "full",
+              "contents": "empty"
+            },
+            {
+              "item": "IT-26",
+              "quantity": 10,
+              "stackQuantity": 1,
+              "stacks": 10,
+              "condition": "full",
+              "contents": "empty"
+            },
+            {
+              "item": "IT-27",
+              "quantity": 5,
+              "stackQuantity": 5,
+              "stacks": 1,
+              "condition": "not-applicable",
+              "contents": "empty"
+            },
+            {
+              "item": "IT-28",
+              "quantity": 5,
+              "stackQuantity": 5,
+              "stacks": 1,
+              "condition": "not-applicable",
+              "contents": "empty"
+            },
+            {
+              "item": "IT-29",
+              "quantity": 5,
+              "stackQuantity": 5,
+              "stacks": 1,
+              "condition": "not-applicable",
+              "contents": "empty"
             }
           ],
           "allowed": {
-            "minItems": 24,
-            "maxItems": 24
+            "minItems": 29,
+            "maxItems": 29
           },
           "dependencies": [
             "Source section 2.1"
@@ -4673,6 +4753,791 @@
           "referenceKind": "none"
         },
         {
+          "id": "run.initialStash.24",
+          "path": "/initialStash/24",
+          "type": "object",
+          "meaning": "Initial shared supplies in legal stacks (ordinal entry 24)",
+          "unit": "stack-list",
+          "default": {
+            "item": "IT-25",
+            "quantity": 10,
+            "stackQuantity": 1,
+            "stacks": 10,
+            "condition": "full",
+            "contents": "empty"
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.24.item",
+          "path": "/initialStash/24/item",
+          "type": "string",
+          "meaning": "Exact item definition reference",
+          "unit": "item-reference",
+          "default": "IT-25",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "run.initialStash.24.quantity",
+          "path": "/initialStash/24/quantity",
+          "type": "number",
+          "meaning": "Total individual units of this supply",
+          "unit": "items",
+          "default": 10,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.24.stackQuantity",
+          "path": "/initialStash/24/stackQuantity",
+          "type": "number",
+          "meaning": "Individual units in each initial stack",
+          "unit": "items/stack",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.24.stacks",
+          "path": "/initialStash/24/stacks",
+          "type": "number",
+          "meaning": "Number of identical initial stacks",
+          "unit": "stacks",
+          "default": 10,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.24.condition",
+          "path": "/initialStash/24/condition",
+          "type": "string",
+          "meaning": "Initial condition policy; only durable items may be full",
+          "unit": "condition",
+          "default": "full",
+          "allowed": {
+            "choices": [
+              "full"
+            ]
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.24.contents",
+          "path": "/initialStash/24/contents",
+          "type": "string",
+          "meaning": "Initial containers contain no cargo",
+          "unit": "state",
+          "default": "empty",
+          "allowed": {
+            "choices": [
+              "empty"
+            ]
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.25",
+          "path": "/initialStash/25",
+          "type": "object",
+          "meaning": "Initial shared supplies in legal stacks (ordinal entry 25)",
+          "unit": "stack-list",
+          "default": {
+            "item": "IT-26",
+            "quantity": 10,
+            "stackQuantity": 1,
+            "stacks": 10,
+            "condition": "full",
+            "contents": "empty"
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.25.item",
+          "path": "/initialStash/25/item",
+          "type": "string",
+          "meaning": "Exact item definition reference",
+          "unit": "item-reference",
+          "default": "IT-26",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "run.initialStash.25.quantity",
+          "path": "/initialStash/25/quantity",
+          "type": "number",
+          "meaning": "Total individual units of this supply",
+          "unit": "items",
+          "default": 10,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.25.stackQuantity",
+          "path": "/initialStash/25/stackQuantity",
+          "type": "number",
+          "meaning": "Individual units in each initial stack",
+          "unit": "items/stack",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.25.stacks",
+          "path": "/initialStash/25/stacks",
+          "type": "number",
+          "meaning": "Number of identical initial stacks",
+          "unit": "stacks",
+          "default": 10,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.25.condition",
+          "path": "/initialStash/25/condition",
+          "type": "string",
+          "meaning": "Initial condition policy; only durable items may be full",
+          "unit": "condition",
+          "default": "full",
+          "allowed": {
+            "choices": [
+              "full"
+            ]
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.25.contents",
+          "path": "/initialStash/25/contents",
+          "type": "string",
+          "meaning": "Initial containers contain no cargo",
+          "unit": "state",
+          "default": "empty",
+          "allowed": {
+            "choices": [
+              "empty"
+            ]
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.26",
+          "path": "/initialStash/26",
+          "type": "object",
+          "meaning": "Initial shared supplies in legal stacks (ordinal entry 26)",
+          "unit": "stack-list",
+          "default": {
+            "item": "IT-27",
+            "quantity": 5,
+            "stackQuantity": 5,
+            "stacks": 1,
+            "condition": "not-applicable",
+            "contents": "empty"
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.26.item",
+          "path": "/initialStash/26/item",
+          "type": "string",
+          "meaning": "Exact item definition reference",
+          "unit": "item-reference",
+          "default": "IT-27",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "run.initialStash.26.quantity",
+          "path": "/initialStash/26/quantity",
+          "type": "number",
+          "meaning": "Total individual units of this supply",
+          "unit": "items",
+          "default": 5,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.26.stackQuantity",
+          "path": "/initialStash/26/stackQuantity",
+          "type": "number",
+          "meaning": "Individual units in each initial stack",
+          "unit": "items/stack",
+          "default": 5,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.26.stacks",
+          "path": "/initialStash/26/stacks",
+          "type": "number",
+          "meaning": "Number of identical initial stacks",
+          "unit": "stacks",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.26.condition",
+          "path": "/initialStash/26/condition",
+          "type": "string",
+          "meaning": "Initial condition policy; only durable items may be full",
+          "unit": "condition",
+          "default": "not-applicable",
+          "allowed": {
+            "choices": [
+              "not-applicable"
+            ]
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.26.contents",
+          "path": "/initialStash/26/contents",
+          "type": "string",
+          "meaning": "Initial containers contain no cargo",
+          "unit": "state",
+          "default": "empty",
+          "allowed": {
+            "choices": [
+              "empty"
+            ]
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.27",
+          "path": "/initialStash/27",
+          "type": "object",
+          "meaning": "Initial shared supplies in legal stacks (ordinal entry 27)",
+          "unit": "stack-list",
+          "default": {
+            "item": "IT-28",
+            "quantity": 5,
+            "stackQuantity": 5,
+            "stacks": 1,
+            "condition": "not-applicable",
+            "contents": "empty"
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.27.item",
+          "path": "/initialStash/27/item",
+          "type": "string",
+          "meaning": "Exact item definition reference",
+          "unit": "item-reference",
+          "default": "IT-28",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "run.initialStash.27.quantity",
+          "path": "/initialStash/27/quantity",
+          "type": "number",
+          "meaning": "Total individual units of this supply",
+          "unit": "items",
+          "default": 5,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.27.stackQuantity",
+          "path": "/initialStash/27/stackQuantity",
+          "type": "number",
+          "meaning": "Individual units in each initial stack",
+          "unit": "items/stack",
+          "default": 5,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.27.stacks",
+          "path": "/initialStash/27/stacks",
+          "type": "number",
+          "meaning": "Number of identical initial stacks",
+          "unit": "stacks",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.27.condition",
+          "path": "/initialStash/27/condition",
+          "type": "string",
+          "meaning": "Initial condition policy; only durable items may be full",
+          "unit": "condition",
+          "default": "not-applicable",
+          "allowed": {
+            "choices": [
+              "not-applicable"
+            ]
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.27.contents",
+          "path": "/initialStash/27/contents",
+          "type": "string",
+          "meaning": "Initial containers contain no cargo",
+          "unit": "state",
+          "default": "empty",
+          "allowed": {
+            "choices": [
+              "empty"
+            ]
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.28",
+          "path": "/initialStash/28",
+          "type": "object",
+          "meaning": "Initial shared supplies in legal stacks (ordinal entry 28)",
+          "unit": "stack-list",
+          "default": {
+            "item": "IT-29",
+            "quantity": 5,
+            "stackQuantity": 5,
+            "stacks": 1,
+            "condition": "not-applicable",
+            "contents": "empty"
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.28.item",
+          "path": "/initialStash/28/item",
+          "type": "string",
+          "meaning": "Exact item definition reference",
+          "unit": "item-reference",
+          "default": "IT-29",
+          "allowed": {},
+          "dependencies": [
+            "packs/items-01-10.json",
+            "packs/items-11-24.json",
+            "packs/items-25-29.json"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "run.initialStash.28.quantity",
+          "path": "/initialStash/28/quantity",
+          "type": "number",
+          "meaning": "Total individual units of this supply",
+          "unit": "items",
+          "default": 5,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.28.stackQuantity",
+          "path": "/initialStash/28/stackQuantity",
+          "type": "number",
+          "meaning": "Individual units in each initial stack",
+          "unit": "items/stack",
+          "default": 5,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.28.stacks",
+          "path": "/initialStash/28/stacks",
+          "type": "number",
+          "meaning": "Number of identical initial stacks",
+          "unit": "stacks",
+          "default": 1,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.28.condition",
+          "path": "/initialStash/28/condition",
+          "type": "string",
+          "meaning": "Initial condition policy; only durable items may be full",
+          "unit": "condition",
+          "default": "not-applicable",
+          "allowed": {
+            "choices": [
+              "not-applicable"
+            ]
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "run.initialStash.28.contents",
+          "path": "/initialStash/28/contents",
+          "type": "string",
+          "meaning": "Initial containers contain no cargo",
+          "unit": "state",
+          "default": "empty",
+          "allowed": {
+            "choices": [
+              "empty"
+            ]
+          },
+          "dependencies": [
+            "Source section 2.1"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "2.1",
+            "evidence": "### 2.1 Starting a run"
+          },
+          "referenceKind": "none"
+        },
+        {
           "id": "run.succession",
           "path": "/succession",
           "type": "object",
@@ -5030,6 +5895,7 @@
             "version": 1,
             "daylightSeconds": 600,
             "nightSeconds": 300,
+            "eveningLeadSeconds": 45,
             "openingWaveFreeDays": 1,
             "escalationIntervalDays": 3,
             "stageOriginDay": 1,
@@ -5150,6 +6016,28 @@
             "document": "specs/0.1/initial-spec.md",
             "section": "3.2",
             "evidence": "### 3.2 Time and daily events"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "time.eveningLeadSeconds",
+          "path": "/eveningLeadSeconds",
+          "type": "number",
+          "meaning": "Daylight left when the evening carry to the stash starts",
+          "unit": "seconds",
+          "default": 45,
+          "allowed": {
+            "minimum": 0.000001,
+            "maximum": 1000000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 3.2"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "3.2",
+            "evidence": "| Evening lead | 45 seconds |"
           },
           "referenceKind": "none"
         },

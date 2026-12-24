@@ -3,6 +3,7 @@
   "version": 1,
   "daylightSeconds": 600,
   "nightSeconds": 300,
+  "eveningLeadSeconds": 45,
   "openingWaveFreeDays": 1,
   "escalationIntervalDays": 3,
   "stageOriginDay": 1,
