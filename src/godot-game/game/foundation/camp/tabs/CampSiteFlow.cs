@@ -48,11 +48,10 @@ internal sealed class CampSiteFlow : IDisposable
     /// list (an open Wall, Tower or camp building stays while within 3 u) closes it with camp.access.site and its
     /// remembered label. While it stays open, a guest request resolves and the panel updates. A malformed scope closes
     /// it with the recoverable-failure line (UIC-09). It runs on every frame for every player, so it also announces the
-    /// alarm of the bell.
+    /// alarm of the bell: last, so no notice of a panel that closes in the same frame hides it.
     /// </summary>
     internal void ObserveSite(long epoch, bool connected)
     {
-        AnnounceAlarm(epoch: epoch, connected: connected);
         try
         {
             ImmutableArray<string>? sites = connected ? FoundationCampSites.InReach(readback: Readback,
@@ -86,6 +85,8 @@ internal sealed class CampSiteFlow : IDisposable
 
             _ = _model.SiteState.ObserveSites(sites: null, cleared: false, epoch: epoch, connected: false);
         }
+
+        AnnounceAlarm();
     }
 
     /// <summary>Opens the site panel on the nearest site in reach (UA-3) with a fresh event watermark.</summary>
@@ -199,17 +200,17 @@ internal sealed class CampSiteFlow : IDisposable
     private long Now => _owner.Now;
 
     /// <summary>
-    /// Shows the notice of an alarm that started or ended, with a panel open or closed. A malformed world announces
-    /// nothing here; the panels that read it close by their own rule. Without a camp scope the watch forgets what it
-    /// saw: a new run starts that way, and its control can have the number that the last run had.
+    /// Shows the notice of an alarm that started or ended, with a panel open or closed, also to a player without a
+    /// survivor. A malformed world announces nothing here; the panels that read it close by their own rule. The watch
+    /// follows the attempt id of the connection, which each run and each join gets anew, and forgets what it saw while
+    /// the host is away: the first world after that can hold an old change.
     /// </summary>
-    private void AnnounceAlarm(long epoch, bool connected)
+    private void AnnounceAlarm()
     {
         try
         {
-            bool known = connected && _model.Current is not null;
-            if (_alarm.Observe(alarm: known ? CampBellLines.Alarm(world: Readback?.World) : null,
-                    epoch: known ? epoch : 0) is { } news)
+            string? run = _coordinator() is { WaitingForHost: false } coordinator ? coordinator.Link.Attempt : null;
+            if (_alarm.Observe(alarm: CampBellLines.Alarm(world: Readback?.World), run: run) is { } news)
             {
                 _hudNotice.ShowNotice(text: _copy.Text(id: news), milliseconds: CampAlarmWatch.NoticeMilliseconds);
             }
