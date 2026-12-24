@@ -10,6 +10,7 @@ using KingdomZombies.Core.Camp.Clock;
 using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Resources;
+using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -28,7 +29,10 @@ namespace KingdomZombies.Verification.Tests;
 [Trait("Tier", "1")]
 public sealed class CampGatherTests
 {
-    /// <summary>One gatherer walks to a berry plant, works 3 s, receives a real berry and delivers it.</summary>
+    /// <summary>
+    /// One gatherer walks to a berry plant, works 3 s, receives a real berry and delivers it. No plant has food left
+    /// then, so its next work is foraging outside the nearer border.
+    /// </summary>
     [Fact]
     public void GatherTracer_OneGatherer_CollectsAndDeliversOneBerry()
     {
@@ -64,14 +68,14 @@ public sealed class CampGatherTests
         Stepped(session: session, elapsed: 1000);
         (CampSafetyTests.Position(session: session, id: Worker), StashStock(session: session, food: Berry))
                 .ShouldBe(expected: (4000m, stash + 1));
-        Stepped(session: session, elapsed: 1000);
-        CampSafetyTests.Position(session: session, id: Worker).ShouldBe(expected: 4000);
-        CampSafetyTests.Intent(session: session, id: Worker).ShouldBe(expected: 0);
-        StashStock(session: session, food: Berry).ShouldBe(expected: stash + 1);
         Carried(session: session, food: Berry).ShouldBe(expected: 0);
         CampSafetyTests.Activity(session: session).Cargo.ShouldBeEmpty();
-        CampSafetyTests.Person(session: session, id: Worker).GetProperty(propertyName: "Activity").GetString()
-                .ShouldBe(expected: "Idle");
+        ExpectActivity(session: session, kind: "Idle", target: null, intent: 0);
+        Stepped(session: session, elapsed: 1000);
+        CampSafetyTests.Position(session: session, id: Worker).ShouldBe(expected: 4000);
+        ExpectActivity(session: session, kind: "Foraging", target: null, intent: 1);
+        StashStock(session: session, food: Berry).ShouldBe(expected: stash + 1);
+        CampSafetyTests.Activity(session: session).Cargo.ShouldBeEmpty();
         Stock(session: session, plantId: RightBerry).ShouldBe(expected: 0);
     }
 
@@ -299,7 +303,7 @@ public sealed class CampGatherTests
         ExpectActivity(session: session, kind: "Gathering", target: RightFruit, intent: 1);
         EmptyPlantsEndTheTrip(cargo: true, kind: "Delivering");
         EmptyPlantsEndTheTrip(cargo: false, kind: "Idle");
-        NoRoomTargetsNothing();
+        NoRoomMakesRoomFirst();
         EmptyDeliveryKeepsTheStash();
         FoundationSession full = Opened();
         full.Step(elapsedMilliseconds: 899_000);
@@ -309,7 +313,10 @@ public sealed class CampGatherTests
         PlainSessionsGrowNothing();
     }
 
-    /// <summary>E029: the dawn refill precedes collection, which precedes decisions; ties and claims use IDs.</summary>
+    /// <summary>
+    /// E029: the dawn refill precedes collection, which precedes decisions; ties and claims use IDs. A gatherer that is
+    /// asked before dawn stops for the night with its berry, so it earns nothing from the time after it.
+    /// </summary>
     [Fact]
     public void Phase07_E029_RefillPrecedesCollectionAndTiesUseIds()
     {
@@ -332,9 +339,10 @@ public sealed class CampGatherTests
         early.Step(elapsedMilliseconds: 500);
         (Stock(session: early, plantId: RightBerry), Carried(session: early, food: Berry)).ShouldBe(expected: (2, 1));
         Resources(session: early).Harvests.ShouldBeEmpty();
+        ExpectActivity(session: early, kind: "Hauling", target: RunWorld.StashId, intent: -1);
         early.Step(elapsedMilliseconds: 1500);
         Stock(session: early, plantId: RightBerry).ShouldBe(expected: 8);
-        Resources(session: early).Harvests.Single().WorkMilliseconds.ShouldBe(expected: 1500m);
+        Resources(session: early).Harvests.ShouldBeEmpty();
         FoundationSession tie = Opened();
         Gatherer(session: tie, survivorId: Worker, x: 0);
         tie.Step(elapsedMilliseconds: 0);
@@ -386,7 +394,10 @@ public sealed class CampGatherTests
         LeaseRace(work: 2000, collected: 1);
     }
 
-    /// <summary>AC-04 for real gathering: danger near a target, the night rule and interior night work.</summary>
+    /// <summary>
+    /// AC-04 for real gathering: danger near a target and the night. At night a gatherer inside the camp takes the unit
+    /// that is ready, brings what it carries to the stash and sleeps in the main building; it gathers again after dawn.
+    /// </summary>
     [Fact]
     public void GatherPermit_RealGathering_FollowsNightAndDanger()
     {
@@ -410,26 +421,34 @@ public sealed class CampGatherTests
         long cargo = night.Inventory.NextItemId;
         Place(session: night, food: Berry, quantity: 2).ShouldBeTrue();
         Idle(session: night, cargo: cargo);
-        for (int step = 0; step < 3; step++)
-        {
-            night.Step(elapsedMilliseconds: 99_000);
-            CampActivity waiting = CampSafetyTests.Activity(session: night);
-            (waiting.Kind, waiting.Cargo.Single()).ShouldBe(expected: (CampActivityKind.Idle, cargo));
-        }
-
-        night.Step(elapsedMilliseconds: 3000);
+        int stash = StashStock(session: night, food: Berry);
+        night.Step(elapsedMilliseconds: 1000);
+        ExpectActivity(session: night, kind: "Hauling", target: RunWorld.StashId, intent: -1);
+        CampSafetyTests.Activity(session: night).Cargo.ToArray().ShouldBe(expected: [cargo]);
+        CampHuntTests.Until(session: night, done: () => Asleep(session: night), limit: 10);
+        (StashStock(session: night, food: Berry), Carried(session: night, food: Berry)).ShouldBe(
+                expected: (stash + 2, 0));
+        CampSafetyTests.StepTo(session: night, elapsed: 899_000);
+        Asleep(session: night).ShouldBeTrue();
+        night.Step(elapsedMilliseconds: 1000);
         CampSeamTests.Root(session: night).Camp.Clock.Night.ShouldBeFalse();
-        ExpectActivity(session: night, kind: "Delivering", target: RunWorld.StashId, intent: -1);
+        CampSafetyTests.Find(root: CampSeamTests.Root(session: night), id: Worker).InsideId.ShouldBeNull();
+        ExpectActivity(session: night, kind: "Idle", target: null, intent: 0);
+        night.Step(elapsedMilliseconds: 1000);
+        ExpectActivity(session: night, kind: "Gathering", target: RightBerry, intent: 1);
         FoundationSession interior = Opened();
         interior.Step(elapsedMilliseconds: 600_000);
         Gatherer(session: interior, survivorId: Worker, x: 10_000);
         Working(session: interior, survivorId: Worker, plantId: RightBerry, workMilliseconds: 0);
+        stash = StashStock(session: interior, food: Berry);
         interior.Step(elapsedMilliseconds: 3000);
-        interior.Step(elapsedMilliseconds: 3000);
-        CampSeamTests.Root(session: interior).Camp.Clock.Night.ShouldBeTrue();
         (Carried(session: interior, food: Berry), Stock(session: interior, plantId: RightBerry))
-                .ShouldBe(expected: (2, 6));
-        ExpectActivity(session: interior, kind: "Gathering", target: RightBerry, intent: 0);
+                .ShouldBe(expected: (1, 7));
+        ExpectActivity(session: interior, kind: "Hauling", target: RunWorld.StashId, intent: -1);
+        CampHuntTests.Until(session: interior, done: () => Asleep(session: interior), limit: 10);
+        CampSeamTests.Root(session: interior).Camp.Clock.Night.ShouldBeTrue();
+        (StashStock(session: interior, food: Berry), Stock(session: interior, plantId: RightBerry))
+                .ShouldBe(expected: (stash + 1, 7));
     }
 
     /// <summary>The gather duty never decides another duty's record and starts no new trip at night.</summary>
@@ -479,7 +498,8 @@ public sealed class CampGatherTests
 
     /// <summary>
     /// Empties every plant of an authored camp that already grew its plants, so a gatherer finds no open plant until
-    /// the next dawn: earlier-plan witnesses that seed a gatherer for another duty stay isolated from real gathering.
+    /// the next dawn. By day such a gatherer goes foraging, so a test that needs an NPC which stays where it is takes
+    /// the job of <see cref="CampEquipmentTests.Local"/> instead.
     /// </summary>
     internal static void Barren(FoundationSession session)
     {
@@ -520,6 +540,7 @@ public sealed class CampGatherTests
     private const string Berry = "IT-08";
     private const string Fruit = "IT-09";
     private const string Reserve = "IT-10";
+    private const string Gloves = "IT-16";
     private const string LeftBerry = "left.berry.1";
     private const string RightBerry = "right.berry.1";
     private const string RightFruit = "right.fruit.1";
@@ -621,7 +642,7 @@ public sealed class CampGatherTests
         long stack = session.Inventory.NextItemId;
         Place(session: session, food: Berry, quantity: 9).ShouldBeTrue();
         int fillers = 0;
-        while (Place(session: session, food: "IT-16", quantity: 1))
+        while (Place(session: session, food: Gloves, quantity: 1))
         {
             (++fillers).ShouldBeLessThan(expected: 64);
         }
@@ -640,7 +661,8 @@ public sealed class CampGatherTests
 
     /// <summary>
     /// E030: one Step from 599 000 to 601 000 credits an exterior gatherer only the 1 000 ms before nightfall and an
-    /// interior twin the full 2 000 ms; the exterior one retreats at 600 000 with its fruit.
+    /// interior twin the full 2 000 ms; the exterior one retreats at 600 000 with its fruit, and the interior one
+    /// brings its berry to the stash before it goes to sleep.
     /// </summary>
     private static void NightfallSplitsExteriorWork()
     {
@@ -664,8 +686,7 @@ public sealed class CampGatherTests
         session.Inventory.Find(itemId: next).ShouldNotBeNull().DefinitionId.ShouldBe(expected: Fruit);
         CampSafetyTests.ExpectInterruptions(session: session, kind: "InterruptedNightfall", at: 600_000,
                 subjects: [Worker]);
-        CampSafetyTests.Activity(session: session, id: Third).Kind
-                .ShouldBe(expected: CampActivityKind.Gathering);
+        ExpectActivity(session: session, kind: "Hauling", target: RunWorld.StashId, intent: -1, survivorId: Third);
         session.Inventory.Items.ShouldAllBe(elementPredicate: item =>
                 item.Quantity == decimal.Truncate(d: item.Quantity));
         Resources(session: session).Plants.Sum(selector: plant => plant.Stock)
@@ -778,7 +799,7 @@ public sealed class CampGatherTests
 
     /// <summary>
     /// E028: with every plant at 0 an exhausted gatherer delivers its cargo, or ends Idle holding none; nothing is
-    /// minted.
+    /// minted. The one without cargo goes foraging in the next Step.
     /// </summary>
     private static void EmptyPlantsEndTheTrip(bool cargo, string kind)
     {
@@ -799,24 +820,38 @@ public sealed class CampGatherTests
         ExpectActivity(session: session, kind: kind, target: cargo ? RunWorld.StashId : null,
                 intent: cargo ? -1 : 0);
         Plants(session: session).ShouldAllBe(elementPredicate: row => row.stock == 0);
+        if (!cargo)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            ExpectActivity(session: session, kind: "Foraging", target: null, intent: 1);
+        }
     }
 
-    /// <summary>E028: a gatherer with no carried room for plant food targets nothing, stock unchanged.</summary>
-    private static void NoRoomTargetsNothing()
+    /// <summary>
+    /// E028: a gatherer whose pack is full of spare gloves cannot take plant food. It brings the gloves to the stash
+    /// and gathers then; the plants keep their stock until it is there.
+    /// </summary>
+    private static void NoRoomMakesRoomFirst()
     {
         FoundationSession session = Opened();
         Gatherer(session: session, survivorId: Worker, x: 10_000);
-        while (Place(session: session, food: "IT-16", quantity: 1))
+        while (Place(session: session, food: Gloves, quantity: 1))
         {
             session.Inventory.CarriedBy(survivorId: Worker).Length.ShouldBeLessThan(expected: 64);
         }
 
-        for (int step = 0; step < 3; step++)
-        {
-            session.Step(elapsedMilliseconds: 3000);
-            CampSeamTests.Root(session: session).Camp.People.ActivityOf(survivorId: Worker).ShouldBeNull();
-            Plants(session: session).ShouldBe(expected: _opening);
-        }
+        long[] gloves = [.. session.Inventory.CarriedBy(survivorId: Worker).Where(predicate: item =>
+                CampSafetyTests.Same(left: item.DefinitionId, right: Gloves)).Select(selector: item => item.Id)
+                .Order()];
+        int stash = StashStock(session: session, food: Gloves);
+        session.Step(elapsedMilliseconds: 1000);
+        ExpectActivity(session: session, kind: "Hauling", target: RunWorld.StashId, intent: -1);
+        CampSafetyTests.Activity(session: session).Cargo.ToArray().ShouldBe(expected: gloves);
+        CampHuntTests.Until(session: session, done: () => CampSafetyTests.Activity(session: session).Kind
+                == CampActivityKind.Gathering, limit: 10);
+        StashStock(session: session, food: Gloves).ShouldBe(expected: stash + gloves.Length);
+        Carried(session: session, food: Gloves).ShouldBe(expected: 0);
+        Plants(session: session).ShouldBe(expected: _opening);
     }
 
     /// <summary>E028: a Delivering gatherer with empty cargo at the stash leaves the stash unchanged.</summary>
@@ -957,6 +992,16 @@ public sealed class CampGatherTests
             activities.Add(item: CampSafetyTests.ActivityRow(id: Worker, kind: CampActivityKind.Idle,
                     target: null, cargo: [cargo]));
         });
+    }
+
+    /// <summary>Is true while the worker sleeps inside the main building.</summary>
+    private static bool Asleep(FoundationSession session)
+    {
+        CampActivity activity = CampSafetyTests.Activity(session: session);
+        string? inside = CampSafetyTests.Find(root: CampSeamTests.Root(session: session), id: Worker).InsideId;
+        return activity is { Kind: CampActivityKind.Sheltering, Stage: 1 }
+                && CampSafetyTests.Same(left: activity.TargetId, right: RunCampSites.MainId)
+                && CampSafetyTests.Same(left: inside, right: RunCampSites.MainId);
     }
 
     /// <summary>Asserts that no item outside the gatherers' carried storage changed.</summary>

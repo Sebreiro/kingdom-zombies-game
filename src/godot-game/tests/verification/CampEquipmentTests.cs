@@ -33,7 +33,6 @@ public sealed class CampEquipmentTests
                 quantity: 2, slot: "backpack", x: 0);
         long field = CampReservesTests.Lowest(session: session, definitionId: Field).Id;
         long plated = CampReservesTests.Lowest(session: session, definitionId: Plated).Id;
-        CampGatherTests.Barren(session: session);
         CampReservesTests.Place(session: session, survivorId: Worker, x: 0, role: Local);
         session.Step(elapsedMilliseconds: 1000);
         long decided = CampReservesTests.Now(session: session);
@@ -60,7 +59,6 @@ public sealed class CampEquipmentTests
     {
         FoundationSession session = CampReservesTests.Start(stash: []);
         (long small, long field, long[] kept) = FullField(session: session);
-        CampGatherTests.Barren(session: session);
         CampReservesTests.Place(session: session, survivorId: Worker, x: 0, role: Local);
         RunInventory before = session.Inventory;
         session.Step(elapsedMilliseconds: 1000);
@@ -105,7 +103,7 @@ public sealed class CampEquipmentTests
 
         CampRefillTests.Hands(inventory: session.Inventory, id: Worker).ShouldBe(expected: [bats[0], bats[1]]);
         FoundationSession empty = CampReservesTests.Start();
-        CampRolesTests.Withdraw(session: empty, definitions: ["IT-03", Club, "IT-05", Bat]);
+        CampRolesTests.Withdraw(session: empty, definitions: empty.Definitions.Camp.Jobs.Equipment.MeleePreference);
         CampReservesTests.Place(session: empty, survivorId: Worker, x: 20_000, role: Melee);
         empty.Step(elapsedMilliseconds: 1000);
         CampReservesTests.Activity(session: empty, survivorId: Worker).Kind
@@ -174,7 +172,6 @@ public sealed class CampEquipmentTests
                 definitionId: Small);
         long club = Into(session: session, containerId: small, definitionId: Club, x: 0, y: 0, condition: 0);
         long armor = Into(session: session, containerId: small, definitionId: "IT-19", x: 1, y: 0, condition: 0);
-        CampGatherTests.Barren(session: session);
         CampReservesTests.Place(session: session, survivorId: Worker, x: 0, role: Local);
         session.Step(elapsedMilliseconds: 1000);
         foreach (long id in new[] { club, armor })
@@ -182,6 +179,31 @@ public sealed class CampEquipmentTests
             InventoryItem item = session.Inventory.Find(itemId: id).ShouldNotBeNull();
             item.Location.ShouldBeOfType<StashCell>();
             item.Condition.ShouldBe(expected: 0m);
+        }
+    }
+
+    /// <summary>
+    /// A worker and a lumberjack at the stash take one tool of their job into a hand and no second one. A guard weapon
+    /// and the tool of the other job stay in the stash, and a broken tool goes there when a new one comes.
+    /// </summary>
+    [Fact]
+    public void Equipment_ToolJobs_TakeOneToolAndNoWeapon()
+    {
+        foreach ((string role, string tool, string other) in new[] { ("worker", Hammer, Axe),
+                ("lumberjack", Axe, Hammer) })
+        {
+            FoundationSession session = Role(role: role, stash: Stash(Bat, tool, tool, other));
+            long taken = CampReservesTests.Lowest(session: session, definitionId: tool).Id;
+            session.Step(elapsedMilliseconds: 1);
+            CampRefillTests.Hands(inventory: session.Inventory, id: Worker).ShouldBe(expected: [taken, null],
+                    customMessage: role);
+            Unchanged(session: session).ShouldBeTrue(customMessage: role);
+            Condition(session: session, itemId: taken, condition: 0);
+            long spare = CampReservesTests.Lowest(session: session, definitionId: tool).Id;
+            session.Step(elapsedMilliseconds: 1);
+            CampRefillTests.Hands(inventory: session.Inventory, id: Worker).ShouldBe(expected: [spare, null],
+                    customMessage: role);
+            session.Inventory.Find(itemId: taken).ShouldNotBeNull().Location.ShouldBeOfType<StashCell>();
         }
     }
 
@@ -212,7 +234,10 @@ public sealed class CampEquipmentTests
         SevereRefused(money: 499).ShouldBeFalse();
     }
 
-    /// <summary>E069: neighbouring weapon ranks, roles, storage, protection and Condition ties split exactly.</summary>
+    /// <summary>
+    /// E069: neighbouring weapon ranks, roles, storage, protection and Condition ties split exactly. The axe stands
+    /// between the machete and the club.
+    /// </summary>
     [Fact]
     public void Phase07_E069_NeighbourRanksSplitExactly()
     {
@@ -227,6 +252,11 @@ public sealed class CampEquipmentTests
         knife.Step(elapsedMilliseconds: 1);
         knife.Inventory.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull().DefinitionId
                 .ShouldBe(expected: Club);
+        FoundationSession club = Warrior(stash: Stash(Axe), left: Bat, right: Club);
+        club.Step(elapsedMilliseconds: 1);
+        club.Inventory.Equipped(survivorId: Worker, slot: "right-hand").ShouldNotBeNull().DefinitionId
+                .ShouldBe(expected: Axe);
+        Unchanged(session: Warrior(stash: Stash(Axe), left: Bat, right: "IT-05")).ShouldBeTrue();
         FoundationSession brokenBat = Warrior(stash: Stash(Bat), left: Bat, right: "IT-03");
         Condition(session: brokenBat, itemId: CampReservesTests.Lowest(session: brokenBat, definitionId: Bat).Id,
                 condition: 0);
@@ -234,6 +264,7 @@ public sealed class CampEquipmentTests
         PlanOf(session: Role(role: "hunter", stash: Stash(Bat)), stash: true).ShouldBeEmpty();
         PlanOf(session: Role(role: Melee, stash: Stash(CampReservesTests.Bow)), stash: true).ShouldBeEmpty();
         PlanOf(session: Role(role: "unassigned", stash: Stash(Bat)), stash: true).ShouldBeEmpty();
+        ToolPerJob();
         FoundationSession storage = Role(role: "unassigned", stash: Stash(Field));
         _ = CampReservesTests.Wear(session: storage, survivorId: Worker, slot: "backpack", definitionId: Small);
         Slots(plan: PlanOf(session: storage, stash: true)).ShouldBe(expected: ["backpack"]);
@@ -323,7 +354,6 @@ public sealed class CampEquipmentTests
         FoundationSession late = CampReservesTests.Start(stash: Stash(Field));
         long now = CampReservesTests.Now(session: late);
         late.Step(elapsedMilliseconds: 18_500);
-        CampGatherTests.Barren(session: late);
         CampReservesTests.Place(session: late, survivorId: Worker, x: 0, role: Local);
         Record(session: late, survivorId: Worker, kind: CampActivityKind.Idle, decidedAt: now);
         late.Step(elapsedMilliseconds: 1500);
@@ -390,13 +420,16 @@ public sealed class CampEquipmentTests
     internal const string Melee = "melee-warrior";
 
     /// <summary>
-    /// The working local NPC's role: a gatherer in a barren camp has no gathering to do, so it stays where it is
-    /// placed while its equipment decisions run; an unassigned NPC idle at the fire takes no stash upkeep (D-26).
+    /// The role of a local NPC with a job but without work: a workshop master in a camp without a workshop stays where
+    /// it is placed while its equipment decisions run. It needs no tool. A gatherer would go foraging, a worker would
+    /// walk to the fire, and an unemployed NPC takes no stash upkeep (D-26).
     /// </summary>
-    internal const string Local = "gatherer";
+    internal const string Local = "workshop-master";
 
     internal const string Bat = "IT-06";
     internal const string Club = "IT-04";
+    internal const string Hammer = "IT-25";
+    internal const string Axe = "IT-26";
     internal const string Helmet = "IT-18";
     internal const string Plated = "IT-20";
     internal const string Small = "IT-23";
@@ -512,11 +545,6 @@ public sealed class CampEquipmentTests
     private static FoundationSession Role(string role, ImmutableArray<StartingStack> stash)
     {
         FoundationSession session = CampReservesTests.Start(stash: stash);
-        if (CampSafetyTests.Same(left: role, right: Local))
-        {
-            CampGatherTests.Barren(session: session);
-        }
-
         CampReservesTests.Place(session: session, survivorId: Worker, x: 0, role: role);
         return session;
     }
@@ -547,6 +575,22 @@ public sealed class CampEquipmentTests
         }
 
         return ReferenceEquals(objA: session.Inventory, objB: before);
+    }
+
+    /// <summary>
+    /// E069: a worker plans the hammer and a lumberjack the axe, each into the left hand and nothing else; a job
+    /// without a tool plans neither.
+    /// </summary>
+    private static void ToolPerJob()
+    {
+        foreach ((string role, string? tool) in new[] { ("worker", Hammer), ("lumberjack", Axe), (Local, null),
+                ("gatherer", (string?)null) })
+        {
+            FoundationSession session = Role(role: role, stash: Stash(Bat, Axe, Hammer));
+            PlanOf(session: session, stash: true).Select(selector: change => (change.Slot, session.Inventory.Find(
+                    itemId: change.ItemId)?.DefinitionId)).ShouldBe(expected: tool is null ? [] :
+                            [("left-hand", tool)], customMessage: role);
+        }
     }
 
     private static bool GuardSwapsAfter(long sinceDecision)
@@ -584,7 +628,6 @@ public sealed class CampEquipmentTests
     private static bool ReachSwaps(long x)
     {
         FoundationSession session = CampReservesTests.Start(stash: Stash(Field));
-        CampGatherTests.Barren(session: session);
         CampReservesTests.Place(session: session, survivorId: Worker, x: x, role: Local);
         session.Step(elapsedMilliseconds: 1);
         return Slot(session: session, slot: "backpack") is not null;

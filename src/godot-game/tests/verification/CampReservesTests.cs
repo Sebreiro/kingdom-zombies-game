@@ -376,8 +376,7 @@ public sealed class CampReservesTests
     public void Phase07_E077_EmptyFoodArrowsAndStorageStayValid()
     {
         FoundationSession session = Start(stash: []);
-        CampGatherTests.Barren(session: session);
-        Place(session: session, survivorId: Worker, x: Outside, role: "gatherer");
+        Place(session: session, survivorId: Worker, x: Outside, role: CampEquipmentTests.Local);
         session.TryUpdateVitals(survivorId: Worker, health: 10, stamina: 100).ShouldBeTrue();
         Place(session: session, survivorId: Third, x: 6000, role: "hunter");
         _ = Wear(session: session, survivorId: Third, slot: "left-hand", definitionId: Bow);
@@ -568,9 +567,10 @@ public sealed class CampReservesTests
     }
 
     /// <summary>
-    /// Removes the survivor's Returning record (or the Retreating record nightfall made of it) and its camp intent
-    /// from a captured snapshot, so a survivor moved or given a role there stops the D-25 walk to the fire that an
-    /// earlier Step started elsewhere.
+    /// Removes the survivor's Returning record (or the Retreating or Sheltering record that the night made of it) and
+    /// its camp intent from a captured snapshot, so a survivor moved or given a role there stops the D-25 walk to the
+    /// fire or the walk to its bed that an earlier Step started elsewhere. A survivor that slept is outside again,
+    /// because nobody is inside a building without a record that names it.
     /// </summary>
     internal static void DropWalk(JsonObject root, string survivorId)
     {
@@ -578,12 +578,13 @@ public sealed class CampReservesTests
         if (activities.FirstOrDefault(predicate: row => CampSafetyTests.Same(
                 left: row.ShouldNotBeNull()["SurvivorId"].ShouldNotBeNull().GetValue<string>(), right: survivorId)
                 && row["Kind"].ShouldNotBeNull().GetValue<int>() is (int)CampActivityKind.Returning
-                        or (int)CampActivityKind.Retreating) is not { } walk)
+                        or (int)CampActivityKind.Retreating or (int)CampActivityKind.Sheltering) is not { } walk)
         {
             return;
         }
 
         _ = activities.Remove(item: walk);
+        CampSafetyTests.Survivor(root: root, id: survivorId)["InsideId"] = null;
         JsonArray intents = CampSafetyTests.People(root: root, name: "Intents");
         foreach (JsonNode? intent in intents.Where(predicate: row => CampSafetyTests.Same(
                 left: row.ShouldNotBeNull()["SurvivorId"].ShouldNotBeNull().GetValue<string>(), right: survivorId))

@@ -413,6 +413,29 @@ public sealed class CampHaulTests
         (session.Inventory.NextItemId, session.Inventory.Items.Length).ShouldBe(expected: (next, count));
     }
 
+    /// <summary>
+    /// The walk to the fire ends: an unemployed survivor on its way there reaches it, becomes idle and hauls the next
+    /// pile to the stash.
+    /// </summary>
+    [Fact]
+    public void HaulAfterReturning_UnemployedSurvivor_HaulsAgain()
+    {
+        FoundationSession session = Started(x: 20_000);
+        CampHuntTests.Stepped(session: session);
+        CampHuntTests.Activity(session: session, survivorId: Worker).Kind
+                .ShouldBe(expected: CampActivityKind.Returning);
+        CampHuntTests.Until(session: session, done: () => CampHuntTests.Activity(session: session,
+                survivorId: Worker).Kind == CampActivityKind.Idle, limit: 10);
+        RunCampSupplies.AtStash(world: CampHuntTests.Root(session: session).World,
+                survivor: CampHuntTests.Survivor(session: session)).ShouldBeTrue();
+        _ = Pile(session: session, pileId: TestPile, x: 30_000, items: [(Money, 25)]);
+        int coins = Stored(session: session, definitionId: Money);
+        CampHuntTests.Stepped(session: session);
+        CampHuntTests.ExpectRow(session: session, kind: "Hauling", target: TestPile);
+        CampHuntTests.Until(session: session, done: () => Stored(session: session, definitionId: Money)
+                == coins + 25, limit: 60);
+    }
+
     internal const string Worker = CampSafetyTests.Worker;
     internal const string Third = "survivor-03";
     internal const string TestPile = "test.pile";
