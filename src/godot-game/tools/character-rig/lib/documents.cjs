@@ -1,7 +1,8 @@
 'use strict';
 
-// The content documents that deliver the rigs: the body packs, the item fits, the clip library and the bow.
-// They name the generated scenes and sheets by hash, so the content index can prove what the game ships.
+// The content documents that deliver the rigs: the body packs, the item fits, the clip library, the bow, and the
+// item pack of the items that have no pixel atlas. They name the generated scenes and sheets by hash, so the
+// content index can prove what the game ships.
 
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -18,6 +19,8 @@ const PACKS = {
   'bodies-b': ['CH-04', 'CH-05', 'CH-08'],
   'bodies-c': ['CH-06', 'CH-07'],
 };
+// The pack of the items whose only picture is their icon on the icon sheet.
+const ITEM_PACK = 'items-25-29';
 const ITEMS = [
   'IT-02', 'IT-03', 'IT-04', 'IT-05', 'IT-06', 'IT-07', 'IT-08', 'IT-09', 'IT-10', 'IT-11', 'IT-12', 'IT-13',
   'IT-14', 'IT-15', 'IT-16', 'IT-17', 'IT-18', 'IT-19', 'IT-20', 'IT-21', 'IT-23', 'IT-24',
@@ -113,6 +116,35 @@ function fits(built, bodyFiles, sheet, resourceDir) {
       items: sheet.icons,
     },
     bindings: bound(bodyFiles, [...bodyFiles.keys()]),
+    acceptance: pending(),
+  });
+}
+
+// The item pack: one row and one part for every item definition that names this pack, in the order of the file.
+// Its atlas is the icon sheet. A vector sheet has no pixel size of its own, so the pack names width and height.
+function itemPack(game, sheet, resourceDir) {
+  const file = 'content/packs/' + ITEM_PACK + '.json';
+  const {definitions} = JSON.parse(fs.readFileSync(path.join(game, 'content/config/items.json'), 'utf8'));
+  const own = definitions.filter(({appearance}) => appearance.pack === file);
+  if (own.length === 0) throw new Error('RIG_PACK_WITHOUT_ITEM ' + ITEM_PACK);
+  const parts = own.map(({id, appearance}) => {
+    const icon = sheet.icons.find((row) => row.id === id && row.key === appearance.canonicalIcon);
+    if (!icon) throw new Error('RIG_PACK_ICON_MISSING ' + id);
+    return {key: icon.key, item: id, atlasRect: icon.rect};
+  });
+  return text({
+    schemaVersion: 1,
+    id: ITEM_PACK,
+    version: 1,
+    kind: 'vector-item-icons',
+    generator: GENERATOR,
+    style: 'Code-drawn vector icons on the icon sheet of the rig generator. The two registered item packs are pixel'
+      + ' atlases.',
+    atlas: {path: resourceDir + '/icons.svg', width: sheet.width, height: sheet.height, sha256: sha(sheet.svg)},
+    items: own.map(({id, name, nameKey, descriptionKey, footprint, appearance}) => ({
+      id, name, nameKey, descriptionKey, inventoryFootprint: footprint, canonicalIcon: appearance.canonicalIcon,
+    })),
+    parts,
     acceptance: pending(),
   });
 }
@@ -217,6 +249,7 @@ function documents(built, sheet, resourceDir, game) {
   files.set('content/animation/fits-a.json', fits(built, bodyFiles, sheet, resourceDir));
   files.set('content/animation/locomotion-melee.json', locomotion(game, built, bodyFiles));
   files.set('content/animation/bow.json', bow(game, built, bodyFiles));
+  files.set('content/packs/' + ITEM_PACK + '.json', itemPack(game, sheet, resourceDir));
   return files;
 }
 

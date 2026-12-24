@@ -399,23 +399,23 @@
   "bindings": [
     {
       "path": "src/godot-game/content/config/items.json",
-      "sha256": "883cdb30c50c9cccef46c698f03c51eaea0b7ccf7f7c1d6e8e861b1d3c87a745"
+      "sha256": "86ea8a451d880f50fce5171d215fce39fa3f99ec0583fd730f885be1fcff5d12"
     },
     {
       "path": "src/godot-game/content/config/combat.json",
-      "sha256": "ae34c60bd0917d853a4ea308484cccc167a9ebd5edec2c9f2f34a09bc03fed5a"
+      "sha256": "ca1f580c698218da0467125b5760bf68df26174476fa54c2ec7e7788b377acb6"
     },
     {
       "path": "src/godot-game/content/packs/bodies-a.json",
-      "sha256": "551d84ac374fd46d12bfc40f548ec1efd7aa74b29250cf156b98a9cab804ca47"
+      "sha256": "fa21ee09adecc7d5830565ecd3e8d0d0677c66b0b42e26ae0239ca90ee436d21"
     },
     {
       "path": "src/godot-game/content/packs/bodies-b.json",
-      "sha256": "08aa2fd1c1e966a7533c357506677e5a9e1da1bbcfe4a73cafb7812ac7608dbb"
+      "sha256": "84505d5883e98de4a551c9839d6cf211e67da10ae7f4023bed3b383d2f7dd72b"
     },
     {
       "path": "src/godot-game/content/packs/bodies-c.json",
-      "sha256": "d63f2ddf483dc4ed4340972e36b3b7f902d13ccc375c8afea48b40f7f0110317"
+      "sha256": "6fd4f58dfd6dcff34088d85d2805b9e4a5609e2742652024d267f3892b4d62cd"
     }
   ],
   "acceptance": {

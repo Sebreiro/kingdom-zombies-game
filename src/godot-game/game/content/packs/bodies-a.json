@@ -12,11 +12,11 @@
       "name": "Survivor",
       "scene": {
         "path": "res://assets/characters/rig/ch01.tscn",
-        "sha256": "e128a548737655193ce9efa8a6b6a85a9a0bf60c0bc3828a7d72b9cd624dc147"
+        "sha256": "fd87ac3ba261e4088a4f98758203137f92489a13f4a3ff6578aaff64136f6bab"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch01.svg",
-        "sha256": "2f7e3662f61a928516dccbd13286b1c0aa1c79981174c1ed03a0ebcdc42e762d"
+        "sha256": "409141c997e91149732c16a67b0f430bddbc342110f2207da8c3492f5e025e3d"
       },
       "heightUnits": 2.008,
       "strideUnits": {
@@ -409,11 +409,11 @@
       "name": "Shambler",
       "scene": {
         "path": "res://assets/characters/rig/ch02.tscn",
-        "sha256": "851a4b5cdb84aef0280293dfda3a7be91991bfe039382faa40db1b93a5158033"
+        "sha256": "c2e0eb9b88df0570165ed3a65113b0b3559607be527b32895a82396940e8d5ef"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch02.svg",
-        "sha256": "92f11e2164f95b3bd024ca432afa3e5468acd8134ec91c9159e09d870ed2e8c3"
+        "sha256": "f733c2041850bce25d66be6e85cb9a96095b2980b5925cb65fd0401f27bd2204"
       },
       "heightUnits": 2.008,
       "strideUnits": {
@@ -806,11 +806,11 @@
       "name": "Runner",
       "scene": {
         "path": "res://assets/characters/rig/ch03.tscn",
-        "sha256": "aae9d7adb844b54c8320d40039e8cfc51f744d423ae632b1ad5c69c608b91096"
+        "sha256": "00bf1237e4df319a4e9fcbb12dd975a4b614619326d6ff0d8e7b7c363508abea"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch03.svg",
-        "sha256": "a4ab71c889de8b131f8a7fdbeb2235b2dcfb954cb6872afcb9a3dc5ee8e3f6e2"
+        "sha256": "7f2f8c4f88f42689ad865d8b09fcc1289ba95db01c0d2cd73583c75dc2a26e9c"
       },
       "heightUnits": 2.055,
       "strideUnits": {

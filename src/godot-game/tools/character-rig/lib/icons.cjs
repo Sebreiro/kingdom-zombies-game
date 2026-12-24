@@ -328,6 +328,52 @@ function fieldPack(painter) {
   return group(svg, 96, 0);
 }
 
+// A stack of three short logs, one above the other: brown bark with darker lines, and a pale cut end with a ring.
+function wood(painter) {
+  const end = palette('#d6bf93');
+  let svg = '';
+  for (const [top, dx, tone] of [[7, 1, 0.05], [46, -1, -0.06], [85, 0.5, 0]]) {
+    const bark = palette(shade(CLOTH.wood.base, tone));
+    const middle = top + 18;
+    let log = painter.shape([[15, top], [47.5, top, 1], [47.5, top + 36, 1], [15, top + 36], [8, top + 28],
+      [6.5, middle], [8, top + 8]], bark, {tension: 0.4, vertical: true, width: LINE});
+    for (const [x1, x2, y, bend] of [[12, 36, 8, 1.4], [18, 40, 17, -1.2], [11, 30, 25, 1], [22, 39, 31, -1]]) {
+      log += painter.line([[x1, top + y], [(x1 + x2) / 2, top + y + bend], [x2, top + y]], CLOTH.darkWood.base,
+        {width: 2, opacity: 0.85});
+    }
+    log += painter.shape(oval(47.5, middle, 9, 18), end, {width: LINE});
+    const ring = oval(47.5, middle, 5, 10.6);
+    log += painter.line([...ring, ring[0]], end.dark, {width: 1.6});
+    log += painter.circle(47.5, middle, 1.8, end.line);
+    svg += group(log, dx, 0);
+  }
+  return svg;
+}
+
+// A small heap of metal pieces: a bent grey plate behind, a nut, a short pipe, and a rust-brown shard in front.
+function scraps(painter) {
+  const {steel} = CLOTH;
+  const dull = palette(shade(steel.base, -0.24));
+  const rust = palette('#9a5230');
+  let svg = painter.shape([[9, 34], [24, 9], [33, 30], [20, 52]], steel, {sharp: true, width: LINE});
+  svg += painter.shape([[24, 9], [45, 7], [51, 24], [33, 30]], dull, {sharp: true, width: LINE});
+  svg += painter.line([[14, 33], [23, 17]], steel.light, {width: 2, opacity: 0.8});
+  svg += painter.circle(37, 14, 1.9, steel.line) + painter.circle(44, 20, 1.9, steel.line);
+  const nut = Array.from({length: 6}, (_, index) => [47 + 8.5 * Math.cos(index * Math.PI / 3),
+    34 + 8.5 * Math.sin(index * Math.PI / 3)]);
+  svg += painter.shape(nut, steel, {sharp: true, width: 1.8});
+  svg += painter.circle(47, 34, 3.4, dull.dark, {stroke: steel.line, width: 1.4});
+  svg += painter.shape([[31, 44], [53, 44, 1], [53, 58, 1], [31, 58], [28, 51]], dull, {tension: 0.4, vertical: true,
+    width: LINE});
+  svg += painter.line([[32, 47.6], [50, 47.6]], steel.light, {width: 1.6, opacity: 0.7});
+  svg += painter.shape(oval(53, 51, 4.5, 7), steel, {width: 1.8});
+  svg += painter.patch(oval(53, 51, 2.5, 4.4), steel.line);
+  svg += painter.shape([[6, 58], [11, 41], [22, 37], [31, 47], [35, 58]], rust, {sharp: true, width: LINE});
+  svg += painter.line([[13, 55], [18, 46], [25, 50]], rust.line, {width: 1.6});
+  svg += painter.circle(26, 54, 1.6, rust.light) + painter.circle(15, 44, 1.3, rust.light);
+  return svg;
+}
+
 // Each held thing runs along +x from grip to tip; the turn brings its tip up. A drawing much smaller than its hand
 // cell names its own area.
 function held(id, turn, area) {
@@ -365,10 +411,16 @@ const DRAWINGS = {
   'IT-22': ({painter}) => pouch(painter),
   'IT-23': ({painter}) => smallPack(painter),
   'IT-24': ({painter}) => fieldPack(painter),
+  // Hammer and axe are the drawings of the work tools. The axe stands straight, because its footprint is narrow.
+  'IT-25': held('hammer', -84),
+  'IT-26': held('axe', -90),
+  'IT-27': ({painter}) => wood(painter),
+  'IT-28': held('IT-28', 0, [-5.4, -9.1, 12.7, 8.3]),
+  'IT-29': ({painter}) => scraps(painter),
 };
 
-// The icon sheet of the item definitions (content/config/items.json), and each item's icon key and sheet rectangle
-// [x, y, width, height]. The footprint and the key come from the definition.
+// The icon sheet of the item definitions (content/config/items.json), its width and height, and each item's icon
+// key and sheet rectangle [x, y, width, height]. The footprint and the key come from the definition.
 function iconSheet(definitions) {
   const painter = new Painter('g');
   const [spec] = BODIES;
@@ -383,7 +435,7 @@ function iconSheet(definitions) {
     const {x, y} = sheet.cells.get(id);
     return {id, key: appearance.canonicalIcon, rect: [x, y, layers[index].box.x2, layers[index].box.y2]};
   });
-  return {svg: sheet.svg, icons};
+  return {svg: sheet.svg, width: sheet.width, height: sheet.height, icons};
 }
 
 module.exports = {CELL, iconSheet};
