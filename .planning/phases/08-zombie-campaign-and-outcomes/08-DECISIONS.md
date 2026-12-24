@@ -569,3 +569,19 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** add a ranged stand-in to `camp-siege`; take the picture in `campaign.solo.defeat`, whose mode has one
 - **Chosen:** The defeat row. It proves the same picture and changes no scenario mode. The other checks of the night stay in the night row.
 - **Follow-up:** none
+
+## U-72: A new view of the host keeps a guest connected after the end of a run
+- **Step:** execute (08-39)
+- **Kind:** bug
+- **Question or problem:** After a defeat the public state no longer changes. A guest counted only a newer public state as a response of the host, so each guest lost the connection ten seconds after every defeat. A test of `dev` says on purpose that a repeated state is no response.
+- **Options:** count a repeated state too, and change that test; count each view that the guest accepts
+- **Chosen:** Count each accepted view. Each view has a new number, and the host sends one every 100 ms, also after the end. The test of `dev` stays as it is. A silent host is still lost after exactly ten seconds.
+- **Follow-up:** own commit `d9c3a561` with a test that failed before; 08-40 reviews it
+
+## U-73: In the window row of the rally the host wins the race, and a relay delays the guest
+- **Step:** execute (08-39)
+- **Kind:** verification
+- **Question or problem:** The plan let the host lose the race for the last squad. That cannot happen: the host owns the state and never sees an old offer. And a guest presses at an old offer only if the message of the host is still on its way, which is luck on one PC.
+- **Options:** wait for luck; let the guest win; join the guest over a relay on this PC that holds the messages of the host for a short time
+- **Chosen:** The relay, with the host as winner and the guest as the one who reads the refusal. While the relay holds the messages, the figures of the guest are late, so the two pictures of the refusal do not check how old the figures are.
+- **Follow-up:** none
