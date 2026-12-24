@@ -272,7 +272,7 @@ The audit writes a row only when a fact changes. A zombie that strikes a wall ch
 | --- | --- |
 | Hunter stands before an animal | At about 15,500, at about 28 u |
 | Player at 77 u | At about 43,000 |
-| Death of the player | At about 80,500, after five or six arrows |
+| Death of the player | At about 81,000, after six arrows |
 | Known portal destroyed | At about 91,000 |
 | Unknown portal destroyed | About 2,300 ms later |
 | End | At about 104,000 |
@@ -297,7 +297,7 @@ Real time of one row on the development machine, without the start of the proces
 | `campaign.headless.barriers` | 64.1 s | 90 s |
 | `campaign.headless.assault` | 96.9 s | 140 s |
 | `campaign.headless.returns` | 33.4 s | 60 s |
-| `campaign.headless.defeat` | 28.1 s | 60 s |
+| `campaign.headless.defeat` | 28.2 s | 60 s |
 | `campaign.headless.victory` | 22.5 s | 60 s |
 | `campaign.headless.exploration` | 13.2 s | 60 s |
 
