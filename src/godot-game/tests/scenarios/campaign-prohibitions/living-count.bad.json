@@ -1,0 +1,60 @@
+{
+  "rule": "living-count",
+  "source": "campaign.headless.retaliation",
+  "note": "With 40 more living zombies the second release starts 5,000 ms later. The rule answers: spawn 1 of 6 came 5078 ms after the start, due at 0",
+  "releases": [
+    {"living": 0, "windowMs": 60000, "count": 6, "spawnAt": [86, 10056, 20011, 30977, 40434, 51088]},
+    {"living": 57, "windowMs": 60000, "count": 6, "spawnAt": [5078, 15726, 25265, 35839, 45287, 55933]}
+  ],
+  "kept": {
+    "before": [
+      {
+        "Id": "zombie-000005",
+        "Items": [
+          {"Id": 254, "Definition": "IT-12", "Quantity": 1, "Durability": null},
+          {"Id": 255, "Definition": "IT-01", "Quantity": 3, "Durability": null},
+          {"Id": 256, "Definition": "IT-11", "Quantity": 1, "Durability": null},
+          {"Id": 257, "Definition": "IT-17", "Quantity": 1, "Durability": null},
+          {"Id": 258, "Definition": "IT-15", "Quantity": 1, "Durability": null}
+        ]
+      },
+      {
+        "Id": "zombie-000007",
+        "Items": [
+          {"Id": 263, "Definition": "IT-12", "Quantity": 1, "Durability": null},
+          {"Id": 264, "Definition": "IT-01", "Quantity": 2, "Durability": null},
+          {"Id": 265, "Definition": "IT-11", "Quantity": 1, "Durability": null},
+          {"Id": 266, "Definition": "IT-16", "Quantity": 1, "Durability": null}
+        ]
+      },
+      {
+        "Id": "zombie-000009",
+        "Items": [
+          {"Id": 271, "Definition": "IT-12", "Quantity": 1, "Durability": null},
+          {"Id": 272, "Definition": "IT-01", "Quantity": 2, "Durability": null},
+          {"Id": 273, "Definition": "IT-04", "Quantity": 1, "Durability": 114}
+        ]
+      }
+    ],
+    "after": [
+      {
+        "Id": "zombie-000007",
+        "Items": [
+          {"Id": 263, "Definition": "IT-12", "Quantity": 1, "Durability": null},
+          {"Id": 264, "Definition": "IT-01", "Quantity": 2, "Durability": null},
+          {"Id": 265, "Definition": "IT-11", "Quantity": 1, "Durability": null},
+          {"Id": 266, "Definition": "IT-16", "Quantity": 1, "Durability": null}
+        ]
+      },
+      {
+        "Id": "zombie-000009",
+        "Items": [
+          {"Id": 271, "Definition": "IT-12", "Quantity": 1, "Durability": null},
+          {"Id": 272, "Definition": "IT-01", "Quantity": 2, "Durability": null},
+          {"Id": 273, "Definition": "IT-04", "Quantity": 1, "Durability": 114}
+        ]
+      }
+    ],
+    "died": ["zombie-000005"]
+  }
+}

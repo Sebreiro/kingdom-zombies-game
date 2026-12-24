@@ -1,0 +1,16 @@
+{
+  "rule": "defender-cue",
+  "source": "campaign.headless.defenders",
+  "note": "Two silent seconds between the hit on a portal and its first defender.",
+  "hitAt": 35115,
+  "firstSpawnAt": 37115,
+  "before": {"Elapsed": 35108, "cues": [], "music": "music.day", "notices": [], "hud": ["Day 1 · Daylight · Stage 0"]},
+  "during": [
+    {"Elapsed": 35115, "cues": [], "music": "music.day", "notices": [], "hud": ["Day 1 · Daylight · Stage 0"]},
+    {"Elapsed": 35615, "cues": [], "music": "music.day", "notices": [], "hud": ["Day 1 · Daylight · Stage 0"]},
+    {"Elapsed": 36113, "cues": [], "music": "music.day", "notices": [], "hud": ["Day 1 · Daylight · Stage 0"]},
+    {"Elapsed": 36154, "cues": [], "music": "music.day", "notices": [], "hud": ["Day 1 · Daylight · Stage 0"]},
+    {"Elapsed": 36835, "cues": [], "music": "music.day", "notices": [], "hud": ["Day 1 · Daylight · Stage 0"]},
+    {"Elapsed": 37508, "cues": [], "music": "music.day", "notices": [], "hud": ["Day 1 · Daylight · Stage 0"]}
+  ]
+}

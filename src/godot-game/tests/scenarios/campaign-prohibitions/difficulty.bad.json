@@ -1,0 +1,102 @@
+{
+  "rule": "difficulty",
+  "source": "campaign.headless.lan.start and campaign.headless.nights",
+  "note": "A wave of the four players has 8 zombies instead of 6. The rule answers: 4 players have other waves than 1 with seed 7",
+  "runs": [
+    {
+      "players": 1,
+      "seed": 7,
+      "waves": [
+        {"Id": "wave.regular.2.left.portal.1", "Count": 6, "Stage": 0, "Weights": [75, 20, 0, 0, 0, 5, 0], "Quality": "Q0"},
+        {"Id": "wave.regular.2.right.portal.1", "Count": 6, "Stage": 0, "Weights": [75, 20, 0, 0, 0, 5, 0], "Quality": "Q0"}
+      ]
+    },
+    {
+      "players": 4,
+      "seed": 7,
+      "waves": [
+        {"Id": "wave.regular.2.left.portal.1", "Count": 8, "Stage": 0, "Weights": [75, 20, 0, 0, 0, 5, 0], "Quality": "Q0"},
+        {"Id": "wave.regular.2.right.portal.1", "Count": 6, "Stage": 0, "Weights": [75, 20, 0, 0, 0, 5, 0], "Quality": "Q0"}
+      ]
+    }
+  ],
+  "stage": {
+    "from": 0,
+    "to": 1,
+    "before": [
+      {
+        "Id": "zombie-000045",
+        "Archetype": "shambler",
+        "Maximum": 65,
+        "Health": 65,
+        "Items": [
+          {"Id": 475, "Definition": "IT-12", "Quantity": 1, "Durability": null},
+          {"Id": 476, "Definition": "IT-01", "Quantity": 2, "Durability": null},
+          {"Id": 477, "Definition": "IT-21", "Quantity": 1, "Durability": null},
+          {"Id": 478, "Definition": "IT-19", "Quantity": 1, "Durability": 85}
+        ]
+      },
+      {
+        "Id": "zombie-000046",
+        "Archetype": "shambler",
+        "Maximum": 65,
+        "Health": 65,
+        "Items": [
+          {"Id": 479, "Definition": "IT-12", "Quantity": 1, "Durability": null},
+          {"Id": 480, "Definition": "IT-01", "Quantity": 2, "Durability": null},
+          {"Id": 481, "Definition": "IT-11", "Quantity": 1, "Durability": null},
+          {"Id": 482, "Definition": "IT-02", "Quantity": 17, "Durability": null}
+        ]
+      },
+      {
+        "Id": "zombie-000047",
+        "Archetype": "runner",
+        "Maximum": 45,
+        "Health": 45,
+        "Items": [
+          {"Id": 483, "Definition": "IT-12", "Quantity": 1, "Durability": null},
+          {"Id": 484, "Definition": "IT-01", "Quantity": 2, "Durability": null},
+          {"Id": 485, "Definition": "IT-11", "Quantity": 1, "Durability": null}
+        ]
+      }
+    ],
+    "after": [
+      {
+        "Id": "zombie-000045",
+        "Archetype": "shambler",
+        "Maximum": 65,
+        "Health": 65,
+        "Items": [
+          {"Id": 475, "Definition": "IT-12", "Quantity": 1, "Durability": null},
+          {"Id": 476, "Definition": "IT-01", "Quantity": 2, "Durability": null},
+          {"Id": 477, "Definition": "IT-21", "Quantity": 1, "Durability": null},
+          {"Id": 478, "Definition": "IT-19", "Quantity": 1, "Durability": 85}
+        ]
+      },
+      {
+        "Id": "zombie-000046",
+        "Archetype": "shambler",
+        "Maximum": 65,
+        "Health": 65,
+        "Items": [
+          {"Id": 479, "Definition": "IT-12", "Quantity": 1, "Durability": null},
+          {"Id": 480, "Definition": "IT-01", "Quantity": 2, "Durability": null},
+          {"Id": 481, "Definition": "IT-11", "Quantity": 1, "Durability": null},
+          {"Id": 482, "Definition": "IT-02", "Quantity": 17, "Durability": null}
+        ]
+      },
+      {
+        "Id": "zombie-000047",
+        "Archetype": "runner",
+        "Maximum": 45,
+        "Health": 45,
+        "Items": [
+          {"Id": 483, "Definition": "IT-12", "Quantity": 1, "Durability": null},
+          {"Id": 484, "Definition": "IT-01", "Quantity": 2, "Durability": null},
+          {"Id": 485, "Definition": "IT-11", "Quantity": 1, "Durability": null}
+        ]
+      }
+    ],
+    "damage": {}
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "rule": "death-loot",
+  "source": "campaign.headless.belongings",
+  "note": "The corpse has one arrow more than the archer had when it died. The rule answers: zombie-000006 item 266 IT-02 grew from 27 to 28",
+  "living": {
+    "Id": "zombie-000006",
+    "Items": [
+      {"Id": 263, "Definition": "IT-12", "Quantity": 1, "Durability": null},
+      {"Id": 264, "Definition": "IT-01", "Quantity": 5, "Durability": null},
+      {"Id": 265, "Definition": "IT-07", "Quantity": 1, "Durability": 123.4},
+      {"Id": 266, "Definition": "IT-02", "Quantity": 27, "Durability": null},
+      {"Id": 267, "Definition": "IT-02", "Quantity": 1, "Durability": null},
+      {"Id": 268, "Definition": "IT-18", "Quantity": 1, "Durability": 85.4},
+      {"Id": 269, "Definition": "IT-11", "Quantity": 1, "Durability": null},
+      {"Id": 270, "Definition": "IT-21", "Quantity": 1, "Durability": null},
+      {"Id": 271, "Definition": "IT-02", "Quantity": 9, "Durability": null}
+    ]
+  },
+  "corpse": {
+    "Id": "zombie-000006",
+    "Items": [
+      {"Id": 263, "Definition": "IT-12", "Quantity": 1, "Durability": null},
+      {"Id": 265, "Definition": "IT-07", "Quantity": 1, "Durability": 123.4},
+      {"Id": 266, "Definition": "IT-02", "Quantity": 28, "Durability": null},
+      {"Id": 268, "Definition": "IT-18", "Quantity": 1, "Durability": 83.2},
+      {"Id": 269, "Definition": "IT-11", "Quantity": 1, "Durability": null},
+      {"Id": 270, "Definition": "IT-21", "Quantity": 1, "Durability": null},
+      {"Id": 264, "Definition": "IT-01", "Quantity": 5, "Durability": null},
+      {"Id": 267, "Definition": "IT-02", "Quantity": 1, "Durability": null},
+      {"Id": 271, "Definition": "IT-02", "Quantity": 9, "Durability": null}
+    ]
+  },
+  "arrows": {"start": 40, "shot": 3}
+}

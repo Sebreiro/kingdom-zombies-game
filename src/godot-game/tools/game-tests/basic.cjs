@@ -13,8 +13,9 @@ const assemblyPath = 'src/godot-game/tests/verification/bin/Debug/net10.0/Kingdo
 const testOptions = ['--no-ansi', '--progress', 'off', '--parallel', 'none', '--timeout', '240s'];
 // The node tests that basic.repository runs in every pull request: the catalog and runner tests, the proofs of the
 // verification runner's discovery guards, the Godot locator tests, which need no Godot, the tests of the three
-// generators, which compare the committed character rigs, sounds and interface sheet with a new generation, and the
-// tests of what the network and survivors drivers decide without a game.
+// generators, which compare the committed character rigs, sounds and interface sheet with a new generation, the
+// tests of what the network and survivors drivers decide without a game, and the proof that each of the eight
+// prohibitions of the campaign finds a broken subject.
 const repositoryControls = [
   ...['basic.test.cjs', 'catalog.test.cjs', 'runner.test.cjs'].map(file => tools + '/game-tests/' + file),
   tools + '/verification/check.test.cjs',
@@ -25,6 +26,7 @@ const repositoryControls = [
   tools + '/lan-checks/navigation.test.cjs',
   tools + '/lan-checks/timing.test.cjs',
   'src/godot-game/tests/scenarios/survivors-drivers.test.cjs',
+  'src/godot-game/tests/scenarios/campaign-prohibitions.test.cjs',
 ];
 const operations = ['basic.strict-build', 'basic.repository', 'basic.pure', 'basic.headless'];
 

@@ -1,0 +1,1623 @@
+{
+  "rule": "hidden-place",
+  "source": "campaign.headless.exploration",
+  "note": "One record has a marker of the second right portal at 190 units, and the known ground ends before it. The rule answers: solo record 101 marks portal right.portal.2 at 190000",
+  "portals": [
+    {"Id": "left.portal.1", "X": -100000},
+    {"Id": "left.portal.2", "X": -190000},
+    {"Id": "left.portal.3", "X": -280000},
+    {"Id": "right.portal.1", "X": 100000},
+    {"Id": "right.portal.2", "X": 190000},
+    {"Id": "right.portal.3", "X": 280000}
+  ],
+  "frames": [
+    {
+      "role": "solo",
+      "explored": [-32000, 100042],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 76042}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 100123],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 76123}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 100207],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 76207}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 100309],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 76309}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 100393],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 76393}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 100474],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 76474}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 100558],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 76558}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 100639],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 76639}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 100723],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 76723}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 100828],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 76828}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 100909],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 76909}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 100993],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 76993}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 77074}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 77074}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 77074}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 77074}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 77074}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 77074}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 77074}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 77074}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 77074}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 77014}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 73930}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 70846}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 67765}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 64660}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 61579}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 58495}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 55414}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 55330}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 52246}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 49144}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 46060}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 42979}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 39895}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 36814}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 33730}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 30628}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 27544}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 24460}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 24379}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 21295}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 18193}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 15109}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 12028}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 8944}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 5860}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": 2779}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -326}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3407}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -6491}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-32000, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -6572}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-33104, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -9104}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-33206, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -9206}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-33290, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -9290}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-33374, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -9374}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-33455, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -9455}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-33539, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -9539}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-33620, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -9620}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-33725, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -9725}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-33806, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -9806}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-33890, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -9890}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-33974, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -9974}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34055, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10055}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10076}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10076}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10076}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10076}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10076}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10076}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10076}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10076}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10076}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10076}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10076}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10076}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10076}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10076}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10076}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10076}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10076}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10076}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -10076}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "portal", "Id": "right.portal.2", "X": 190000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "portal", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "right.portal.1"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    },
+    {
+      "role": "solo",
+      "explored": [-34076, 101074],
+      "markers": [{"Kind": "ruin", "Id": "right.portal.1", "X": 100000}, {"Kind": "player", "Id": "player-1", "X": -3971}],
+      "portals": [{"Id": "right.portal.1", "X": 100000}],
+      "hostiles": [],
+      "texts": ["record", "fixture-portal-attack"]
+    }
+  ]
+}

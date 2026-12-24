@@ -1,0 +1,62 @@
+{
+  "rule": "retaliation-notice",
+  "source": "campaign.headless.retaliation",
+  "note": "A notice tells the player of the destroyed portal. The rule answers: text A portal was destroyed at 7962",
+  "destroyedAt": 7962,
+  "near": false,
+  "waves": [
+    {"Id": "wave.retaliation.left.portal.1.left.portal.2", "TriggeredAt": 7962, "ReadyAt": 7962},
+    {"Id": "wave.retaliation.left.portal.1.right.portal.1", "TriggeredAt": 7962, "ReadyAt": 7962}
+  ],
+  "before": {
+    "Elapsed": 7955,
+    "cues": ["32:Payment:money.payment.accepted-payment", "33:JobAssigned:recruit.equip.job-assigned", "35:Recruited:recruit.equip.recruit-appears"],
+    "music": "music.day",
+    "notices": [],
+    "hud": ["Day 1 · Daylight · Stage 0"]
+  },
+  "during": [
+    {
+      "Elapsed": 7962,
+      "cues": ["32:Payment:money.payment.accepted-payment", "33:JobAssigned:recruit.equip.job-assigned", "35:Recruited:recruit.equip.recruit-appears"],
+      "music": "music.day",
+      "notices": ["A portal was destroyed"],
+      "hud": ["Day 1 · Daylight · Stage 0"]
+    },
+    {
+      "Elapsed": 10386,
+      "cues": ["32:Payment:money.payment.accepted-payment", "33:JobAssigned:recruit.equip.job-assigned", "35:Recruited:recruit.equip.recruit-appears"],
+      "music": "music.day",
+      "notices": [],
+      "hud": ["Day 1 · Daylight · Stage 0"]
+    },
+    {
+      "Elapsed": 12771,
+      "cues": ["32:Payment:money.payment.accepted-payment", "33:JobAssigned:recruit.equip.job-assigned", "35:Recruited:recruit.equip.recruit-appears"],
+      "music": "music.day",
+      "notices": [],
+      "hud": ["Day 1 · Daylight · Stage 0"]
+    },
+    {
+      "Elapsed": 15165,
+      "cues": ["32:Payment:money.payment.accepted-payment", "33:JobAssigned:recruit.equip.job-assigned", "35:Recruited:recruit.equip.recruit-appears"],
+      "music": "music.day",
+      "notices": [],
+      "hud": ["Day 1 · Daylight · Stage 0"]
+    },
+    {
+      "Elapsed": 17561,
+      "cues": ["32:Payment:money.payment.accepted-payment", "33:JobAssigned:recruit.equip.job-assigned", "35:Recruited:recruit.equip.recruit-appears"],
+      "music": "music.day",
+      "notices": [],
+      "hud": ["Day 1 · Daylight · Stage 0"]
+    },
+    {
+      "Elapsed": 18282,
+      "cues": ["32:Payment:money.payment.accepted-payment", "33:JobAssigned:recruit.equip.job-assigned", "35:Recruited:recruit.equip.recruit-appears"],
+      "music": "music.day",
+      "notices": [],
+      "hud": ["Day 1 · Daylight · Stage 0"]
+    }
+  ]
+}
