@@ -11,13 +11,13 @@ namespace KingdomZombies.Core.Camp.Works;
 /// <summary>
 /// The works section of the camp: its first state, its slot in the camp step, its reconcile at every publication,
 /// its saved form and its restore check. The slot is a row of passes, one line each, and each pass takes the
-/// bundle and gives it back. Today the one pass is the bell.
+/// bundle and gives it back: the bell, then the sawmills.
 /// </summary>
 internal static class RunCampWorks
 {
     internal static CampWorksState Initial()
     {
-        return new CampWorksState(alarm: null, borrowers: []);
+        return new CampWorksState(alarm: null, borrowers: [], stores: []);
     }
 
     /// <summary>
@@ -29,13 +29,14 @@ internal static class RunCampWorks
         ArgumentNullException.ThrowIfNull(argument: candidate);
         ArgumentNullException.ThrowIfNull(argument: interval);
         candidate = AlarmWatch.Advance(candidate: candidate, interval: interval);
+        candidate = CampSawmill.Advance(candidate: candidate, interval: interval);
         return candidate;
     }
 
     /// <summary>
     /// Applies the publish-time pruning: the list of borrowers keeps only the ids of survivors that live and are not
-    /// hostile, so a borrower that died leaves the list at that publication. The alarm is not touched. The same
-    /// state comes back when nothing changes.
+    /// hostile, so a borrower that died leaves the list at that publication. The alarm and the stores of the
+    /// sawmills are not touched. The same state comes back when nothing changes.
     /// </summary>
     internal static CampWorksState Reconcile(CampWorksState state, RunPopulation population, RunInventory inventory,
             RunWorld world)
@@ -55,6 +56,10 @@ internal static class RunCampWorks
             Alarm = state.Alarm is null ? null
                     : new CampAlarmData { RungAt = state.Alarm.RungAt, QuietSince = state.Alarm.QuietSince },
             Borrowers = [.. state.Borrowers],
+            Stores = [.. state.Stores.Select(selector: row => new SawmillStoreData
+            {
+                Id = row.Id, Wood = row.Wood, WorkMilliseconds = row.WorkMilliseconds,
+            })],
         };
     }
 
@@ -63,7 +68,9 @@ internal static class RunCampWorks
         return new CampWorksState(
                 alarm: data.Alarm is null ? null
                         : new CampAlarm(rungAt: data.Alarm.RungAt, quietSince: data.Alarm.QuietSince),
-                borrowers: [.. data.Borrowers]);
+                borrowers: [.. data.Borrowers],
+                stores: [.. data.Stores.Select(selector: row => new SawmillStore(id: row.Id, wood: row.Wood,
+                        workMilliseconds: row.WorkMilliseconds))]);
     }
 
     /// <summary>
@@ -71,6 +78,7 @@ internal static class RunCampWorks
     /// from 0 to the elapsed time of the run and the quiet time is null or lies from the ring to the elapsed time.
     /// Problem WORKS_BORROWER: every id of the list is a valid id, the ids are strictly ascending in ordinal
     /// order, so none is named twice, and each names a survivor of the run that lives and is not hostile.
+    /// Problem SAWMILL_STORE: see <see cref="CampSawmill.Validate"/>.
     /// </summary>
     internal static void Validate(RunPublication root, CampWorksState state)
     {
@@ -85,6 +93,7 @@ internal static class RunCampWorks
                 RunCamp.ValidId(id: ids[index])
                         && (index == 0 || string.CompareOrdinal(strA: ids[index - 1], strB: ids[index]) < 0)
                         && Lives(population: root.Population, id: ids[index])), problem: "WORKS_BORROWER");
+        CampSawmill.Validate(root: root, state: state);
     }
 
     private static bool Lives(RunPopulation population, string id)

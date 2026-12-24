@@ -6,21 +6,26 @@ namespace KingdomZombies.Core.Camp.Works;
 
 /// <summary>
 /// The works section of the camp state: what the buildings of the camp do beyond standing. Today it holds the bell
-/// of the main building. The sawmill, the workshop and the foraging trips add their stores, their bench and their
-/// trips here, each as one more member with its own copy method.
+/// of the main building and the wood stores of the sawmills. The workshop and the foraging trips add their bench and
+/// their trips here, each as one more member with its own copy method.
 /// <para>
 /// <see cref="Borrowers"/> lists the survivors that took a weapon from the stash on the bell and have not settled
 /// with the stash yet. A survivor whose try to take failed is listed too, so that it does not walk to the stash
 /// again. During an alarm nobody leaves the list but the dead. After the alarm a survivor stays in it as long as
 /// it carries something that is gear of another job and not of its own.
 /// </para>
+/// <para>
+/// <see cref="Stores"/> has one row for each sawmill with wood in its store or work toward the next wood. The state
+/// does not sort the rows: <see cref="CampSawmill"/> keeps them in order and drops the empty ones.
+/// </para>
 /// </summary>
 internal sealed record CampWorksState
 {
-    internal CampWorksState(CampAlarm? alarm, ImmutableArray<string> borrowers)
+    internal CampWorksState(CampAlarm? alarm, ImmutableArray<string> borrowers, ImmutableArray<SawmillStore> stores)
     {
         Alarm = alarm;
         Borrowers = borrowers.IsDefault ? [] : borrowers;
+        Stores = stores.IsDefault ? [] : stores;
     }
 
     /// <summary>Gets the running alarm, or null when no alarm is active.</summary>
@@ -28,6 +33,9 @@ internal sealed record CampWorksState
 
     /// <summary>Gets the ids of the borrowers in ordinal order, each once.</summary>
     internal ImmutableArray<string> Borrowers { get; init; }
+
+    /// <summary>Gets the stores of the sawmills in ordinal order of their ids, each once and none empty.</summary>
+    internal ImmutableArray<SawmillStore> Stores { get; init; }
 
     /// <summary>Gives the state with this alarm; the same instance when the alarm is equal.</summary>
     internal CampWorksState WithAlarm(CampAlarm? alarm)
@@ -40,5 +48,11 @@ internal sealed record CampWorksState
     {
         return Borrowers.SequenceEqual(second: borrowers, comparer: StringComparer.Ordinal)
                 ? this : this with { Borrowers = borrowers };
+    }
+
+    /// <summary>Gives the state with these stores; the same instance when the rows are equal in order.</summary>
+    internal CampWorksState WithStores(ImmutableArray<SawmillStore> stores)
+    {
+        return Stores.SequenceEqual(second: stores) ? this : this with { Stores = stores };
     }
 }

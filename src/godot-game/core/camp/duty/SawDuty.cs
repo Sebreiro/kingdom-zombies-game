@@ -15,10 +15,10 @@ namespace KingdomZombies.Core.Camp.Duty;
 
 /// <summary>
 /// The duty of the lumberjack (specification 17.9, Sawmill). By day, before the evening, an idle lumberjack that
-/// carries a usable axe and no goods walks into the nearest standing sawmill with a free place. Its Sawing record
-/// names the sawmill: stage 0 is the walk, stage 1 is inside. Inside it is like a sleeper, and it stays there until
-/// the evening. The bell, the night, a new job and the fall of the sawmill end the stay too. A lumberjack without a
-/// place keeps its job and hauls.
+/// carries a usable axe and no goods walks into the nearest standing sawmill with a free place and a store that is
+/// not full. Its Sawing record names the sawmill: stage 0 is the walk, stage 1 is inside. Inside it is like a
+/// sleeper, and it stays there until the evening. The bell, the night, a new job and the fall of the sawmill end the
+/// stay too. A lumberjack without a place keeps its job and hauls.
 /// <para>
 /// It decides Idle and Sawing records. It also owns a Sawing record of a survivor whose job does not saw, and makes
 /// it Idle. It never writes <see cref="RunSurvivor.InsideId"/>: <see cref="CampShelter.Settle"/> follows the record
@@ -102,8 +102,9 @@ internal static class SawDuty
         }
 
         /// <summary>
-        /// Starts from an Idle record: the way into the first sawmill that has a free place. Null when it is night
-        /// or evening, when the lumberjack carries goods or no usable axe, and when no sawmill takes it.
+        /// Starts from an Idle record: the way into the first sawmill that has a free place and a store that is not
+        /// full. Null when it is night or evening, when the lumberjack carries goods or no usable axe, and when no
+        /// sawmill takes it.
         /// </summary>
         internal CampPolicyOutcome? Start(CampActivity activity)
         {
@@ -115,7 +116,7 @@ internal static class SawDuty
 
             foreach (CampStructure sawmill in Open())
             {
-                if (Free(sawmill: sawmill))
+                if (Free(sawmill: sawmill) && !Full(sawmill: sawmill))
                 {
                     return Entry(activity: activity, sawmill: sawmill);
                 }
@@ -175,6 +176,16 @@ internal static class SawDuty
         {
             return CampShelter.Free(population: _bundle.Population, camp: _bundle.Camp, world: _bundle.World,
                     definitions: _definitions, structure: sawmill, survivorId: _survivor.Id);
+        }
+
+        /// <summary>
+        /// Is true when the store has no room. Only a lumberjack that is about to go to work asks it: one that is
+        /// inside a full sawmill, or on its way to it, waits there for the evening.
+        /// </summary>
+        private bool Full(CampStructure sawmill)
+        {
+            return CampBuildingSites.Capacity(world: _bundle.World, definitions: _definitions, structure: sawmill)
+                    is not { } level || CampSawmill.Wood(state: _bundle.Camp.Works, id: sawmill.Id) >= level.WoodStore;
         }
 
         /// <summary>

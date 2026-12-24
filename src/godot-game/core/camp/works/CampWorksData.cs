@@ -1,8 +1,12 @@
 namespace KingdomZombies.Core.Camp.Works;
 
-/// <summary>The saved form of the works section: the running alarm, or null, and the ids of the borrowers.</summary>
+/// <summary>
+/// The saved form of the works section: the running alarm, or null, the ids of the borrowers and the stores of the
+/// sawmills.
+/// </summary>
 internal sealed class CampWorksData
 {
     public required CampAlarmData? Alarm { get; init; }
     public required string[] Borrowers { get; init; }
+    public required SawmillStoreData[] Stores { get; init; }
 }

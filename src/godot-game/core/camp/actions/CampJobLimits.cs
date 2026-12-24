@@ -13,7 +13,8 @@ namespace KingdomZombies.Core.Camp.Actions;
 /// <summary>
 /// The limit of a job that belongs to a building. Such a job takes as many holders as the completed, living levels
 /// of its building give workers, so nobody can take it while the building does not stand. A job without a building
-/// has no limit here. The limit by places is not here. The type also counts the stash stock of the need of a job.
+/// has no limit here. The limit by places is not here. The type also counts the stash stock of the need of a job
+/// and the workers of a building kind for its public row.
 /// </summary>
 internal static class CampJobLimits
 {
@@ -62,6 +63,25 @@ internal static class CampJobLimits
         }
 
         return stock ?? 0;
+    }
+
+    /// <summary>
+    /// Counts the survivors that hold a job of the building kind. The public row of a building shows this number, and
+    /// it is the number that <see cref="Vacancy"/> compares with the limit: a survivor that a player controls counts.
+    /// </summary>
+    internal static int Workers(RunPublication root, SiteKind kind)
+    {
+        ArgumentNullException.ThrowIfNull(argument: root);
+        int workers = 0;
+        foreach (JobRole role in root.Definitions.Camp.Jobs.Roles)
+        {
+            if (Building(role: role) == kind)
+            {
+                workers = checked(workers + Holders(root: root, role: role));
+            }
+        }
+
+        return workers;
     }
 
     /// <summary>

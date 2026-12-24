@@ -2,6 +2,8 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Camp.Actions;
+using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Session;
@@ -83,12 +85,23 @@ internal static class CampWorksRows
         };
     }
 
-    /// <summary>Gives the row of a sawmill: the people inside it. It has no places.</summary>
+    /// <summary>
+    /// Gives the row of a sawmill: the people inside it, the survivors with a job of the sawmill and their limit,
+    /// whether it works at this moment, the wood in its store and the size of the store. Each member is set on every
+    /// row: a sawmill that does not stand has the limits and the wood 0 and does not work. It has no places.
+    /// </summary>
     private static WorksRow Sawmill(RunPublication root, CampStructure structure)
     {
+        BuildingCapacity? level = CampBuildingSites.Capacity(world: root.World, definitions: root.Definitions,
+                structure: structure);
         return new WorksRow(id: structure.Id)
         {
             Inside = CampShelter.Inside(population: root.Population, buildingId: structure.Id),
+            Workers = CampJobLimits.Workers(root: root, kind: SiteKind.Sawmill),
+            WorkerLimit = level?.Workers ?? 0,
+            Working = CampSawmill.Working(root: root, structure: structure),
+            Wood = level is null ? 0 : CampSawmill.Wood(state: root.Camp.Works, id: structure.Id),
+            WoodLimit = level?.WoodStore ?? 0,
         };
     }
 

@@ -20,6 +20,9 @@ namespace KingdomZombies.Core.Camp.Definitions;
 /// </summary>
 internal static class CampBuildingsReader
 {
+    /// <summary>The highest number of places, wood or products that one level of a building may have.</summary>
+    internal const int MaximumStore = 10000;
+
     internal static BuildingSettings ReadBuildings(JsonElement root,
             ImmutableDictionary<string, ItemDefinition> items, RunCombatDefinitions combat, SiteMap sites,
             StructureSettings structures)
@@ -76,7 +79,6 @@ internal static class CampBuildingsReader
     }
 
     private const int MaximumPrice = 100000;
-    private const int MaximumStore = 10000;
     private const int MaximumWorkers = 100;
     private static readonly ImmutableArray<string> _rootMembers =
     [
