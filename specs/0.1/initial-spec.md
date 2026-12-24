@@ -100,6 +100,11 @@ A new run starts at dawn on day 1 with the tier-1 main building, an empty constr
 | Plated body armor | 5 | Full durability. |
 | Small pouch | 5 | Empty. |
 | Field backpack | 5 | Empty. |
+| Hammer | 10 | Full durability. |
+| Axe | 10 | Full durability. |
+| Wood | 5 | One stack of 5. |
+| Potatoes | 5 | One stack of 5. |
+| Metal scraps | 5 | One stack of 5. |
 
 Starting survivors and purchased recruits wear a basic shirt, trousers, and boots. The shirt and trousers supply small pockets. They carry no personal money, food, weapon, ammunition, armor, or backpack unless equipped from the stash. Purchased recruits do not replenish the initial stash.
 
@@ -162,6 +167,7 @@ A portal is an uncrossable boundary for survivors while alive, regardless of jum
 | --- | ---: |
 | Daylight | 600 seconds |
 | Night | 300 seconds |
+| Evening lead | 45 seconds |
 | Opening scheduled-wave-free days | 1 |
 | Escalation interval | 3 days |
 | Regular waves | One per surviving portal per eligible night |
@@ -244,6 +250,8 @@ Weight includes equipped items and every nested item exactly once. Weight never 
 | Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 |
 | Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |
 | Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |
+| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |
+| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |
 
 Melee weapons lose one durability per successful weapon strike; bows lose one per shot. A dual attack wears each weapon that successfully hits. No critical hits, headshots, penetration, or bleeding are required in 0.1.
 
@@ -328,8 +336,13 @@ Dimensions are width×height in cells; weights are per individual item. Clothing
 | Small pouch | 1×2 | 1 | 0.15 kg | Portable container; 2×2 grid |
 | Small backpack | 2×3 | 1 | 0.8 kg | Backpack; 4×4 grid |
 | Field backpack | 3×4 | 1 | 1.8 kg | Backpack; 5×6 grid |
+| Hammer | 1×2 | 1 | 0.8 kg | Hand tool for building work |
+| Axe | 1×3 | 1 | 1.4 kg | Hand tool for sawmill work |
+| Wood | 1×2 | 10 | 1 kg | Material |
+| Potatoes | 1×1 | 10 | 0.15 kg | Food |
+| Metal scraps | 1×1 | 10 | 0.3 kg | Material |
 
-This is a 24-definition initial item set, plus unarmed attacks. Names, footprints, capacities, weights, appearance assignments, compatibility, and stats belong in configuration. No equipment-selling service is included; the sale menu accepts food only.
+This is a 29-definition initial item set, plus unarmed attacks. Names, footprints, capacities, weights, appearance assignments, compatibility, and stats belong in configuration. No equipment-selling service is included; the sale menu accepts food only.
 
 ### 5.4 Shared stash and access
 
@@ -400,6 +413,7 @@ Food restores both health and stamina and can be used through quick slots. There
 | Berries | 8 | 15 | 1 money |
 | Fruit | 15 | 25 | 2 money |
 | Meat | 30 | 40 | 4 money |
+| Potatoes | 8 | 15 | 1 money |
 
 The main building has a separate food-sale menu. Only food already in the shared stash can be sold; proceeds are deposited as physical money into that stash. Carried food must be deposited first. Selling does not automatically pay expenses or transfer cash to the seller.
 
@@ -446,11 +460,14 @@ Buying is blocked at either applicable limit, without charging. Only a completed
 
 | Role | Assignment price | Required equipment / primary work |
 | --- | ---: | --- |
-| Unassigned | 5 to change back from another role | No tool required; paid construction, repair, clearing, and idle hauling |
+| Unassigned | 0 to change back from another role | No tool required; idle hauling |
 | Gatherer | 8 | No tool required; gather reachable food and deliver it |
 | Hunter | 15 | Usable bow and arrows; hunt wildlife, collect meat, and deliver it |
-| Melee warrior | 15 | Usable one-handed melee weapon; defend and join assaults |
+| Melee warrior | 15 | Usable one-handed melee weapon: metal bat, machete, axe, wooden club or knife; defend and join assaults |
 | Warrior archer | 15 | Usable bow and arrows; defend and join assaults |
+| Worker | 8 | Usable hammer; paid construction, repair, clearing, and idle hauling |
+| Lumberjack | 10 | Usable axe; saw wood in the sawmill and deliver it |
+| Workshop master | 12 | No tool required; make the queued products in the workshop and deliver them |
 
 Recruitment initially grants the unassigned role without an additional job charge. Changing to a different role costs that role's configured price. Selecting the current role does nothing and costs nothing. No recurring wages are included.
 
