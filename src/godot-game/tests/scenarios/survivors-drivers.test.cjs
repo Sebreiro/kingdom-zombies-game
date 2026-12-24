@@ -17,6 +17,23 @@ const soloFile = path.join(__dirname, 'survivors-solo.cjs');
 const lanFile = path.join(__dirname, 'survivors-lan.cjs');
 const gameProject = path.resolve(__dirname, '../../game');
 
+// The shared line reader keeps only the newest 256 records. A driver that was away while more came still gets them all.
+test('FramesAfter_ManyRecordsAtOnce_AreAllRead', t => {
+  const peer = {directory: scratch(t)};
+  const file = path.join(peer.directory, 'frames.ndjson');
+  const write = (from, to) => fs.appendFileSync(file, Array.from({length: to - from + 1}, (_, index) =>
+    JSON.stringify({frame: from + index}) + '\n').join(''));
+  write(1, 5);
+  const frames = native.framesAfter(peer, {frame: 5});
+  assert.deepEqual(frames(), []);
+  write(6, 705);
+  assert.deepEqual(frames().map(row => row.frame), Array.from({length: 700}, (_, index) => index + 6));
+  fs.appendFileSync(file, '{"frame":706');
+  assert.equal(frames().length, 700, 'a line that is still written waits');
+  fs.appendFileSync(file, '}\n{"frame":708}\n');
+  assert.throws(frames, /FRAME_SPAN_GAP frame 707 missing before 708/);
+});
+
 // Reads the one runtime source with this exact file name anywhere under the game project (Godot and build output
 // skipped), so moving a file into a feature folder changes no assertion; an unknown or repeated name fails the test.
 function sourceFile(name) {

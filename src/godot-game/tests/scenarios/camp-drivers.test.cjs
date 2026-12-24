@@ -357,6 +357,25 @@ test('InspectionReset_AfterFailedFormsStep_ReleasesInputAndRestoresBaseline', as
 
 // Window-free self-tests of the Phase 7 headless drivers (07-27): catalog order, step bounds, event ledger and budget.
 const headless = require('./camp-headless.cjs');
+
+// The shared line reader keeps only the newest 256 records. An open stream reads all of them, also after a long pause.
+test('Stream_ManyRecordsAtOnce_AreAllRead', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-camp-drivers-'));
+  try {
+    const [state, peer] = [{nonce: 'n'}, {directory, pid: 7}];
+    const write = (from, to) => fs.appendFileSync(path.join(directory, 'frames.ndjson'), Array.from(
+      {length: to - from + 1}, (_, index) => JSON.stringify({frame: from + index, pid: 7, nonce: 'n',
+        provenance: 'read-only-state-observation', survivors: (from + index) % 7 ? {World: {}} : {}}) + '\n').join(''));
+    write(1, 5);
+    const pull = headless.helpers.stream(state, peer, {frame: 5}, row => row.frame);
+    write(6, 705);
+    assert.deepEqual(pull(), Array.from({length: 700}, (_, index) => index + 6).filter(frame => frame % 7));
+    write(707, 707);
+    assert.throws(pull, /FRAME_SPAN_GAP frame 706 missing before 707/);
+  } finally {
+    fs.rmSync(directory, {recursive: true, force: true});
+  }
+});
 const {maximumBudgetMs} = require('../../tools/game-tests/scenario-group.cjs');
 
 const runGroupIds = group => loadCatalog(repository).cases.filter(row => row.runGroup === group)

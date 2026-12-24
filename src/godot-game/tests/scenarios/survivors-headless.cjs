@@ -215,9 +215,72 @@ function contiguous(read, key, from) {
   };
 }
 
-// Every committed frame of a peer written after `before` (a frame record), collected without gaps.
-const framesAfter = (peer, before) => contiguous(() => lines(path.join(peer.directory, 'frames.ndjson')), 'frame',
-  (before?.frame ?? 0) + 1);
+// The place in the file of a peer at which the first record after `frame` begins. The search starts at the end.
+const SearchBytes = 8 * 1024 * 1024;
+function placeAfter(file, frame) {
+  if (!frame || !fs.existsSync(file)) return 0;
+  const size = fs.statSync(file).size;
+  const descriptor = fs.openSync(file, 'r');
+  try {
+    for (let back = SearchBytes; ; back *= 4) {
+      const from = Math.max(0, size - back);
+      const part = Buffer.alloc(size - from);
+      const text = part.subarray(0, fs.readSync(descriptor, part, 0, part.length, from));
+      let place = from ? text.indexOf(10) + 1 : 0;
+      for (let end = text.indexOf(10, place), first = true; end >= 0; end = text.indexOf(10, place), first = false) {
+        if (Number(/"frame":(\d+)/.exec(text.subarray(place, end).toString('utf8'))[1]) > frame) {
+          if (first && from) break;
+          return from + place;
+        }
+        place = end + 1;
+      }
+      if (text.indexOf(10, place) < 0) return from + place;
+    }
+  } finally {
+    fs.closeSync(descriptor);
+  }
+}
+
+// The records of a peer after `before` that came since the last call. The shared reader keeps only the newest 256
+// records, and a driver that reads four large files can be away for longer. This one reads on where it stopped. A
+// number that is missing in the file itself still fails.
+function recordsAfter(peer, before) {
+  const file = path.join(peer.directory, 'frames.ndjson');
+  let next = (before?.frame ?? 0) + 1;
+  let at = placeAfter(file, next - 1);
+  let carry = Buffer.alloc(0);
+  return () => {
+    const size = fs.existsSync(file) ? fs.statSync(file).size : 0;
+    if (size <= at) return [];
+    const added = Buffer.alloc(size - at);
+    const descriptor = fs.openSync(file, 'r');
+    try {
+      const read = fs.readSync(descriptor, added, 0, added.length, at);
+      at += read;
+      carry = Buffer.concat([carry, added.subarray(0, read)]);
+    } finally {
+      fs.closeSync(descriptor);
+    }
+    const end = carry.lastIndexOf(10) + 1;
+    const rows = carry.subarray(0, end).toString('utf8').split('\n').filter(Boolean).map(line => JSON.parse(line));
+    carry = carry.subarray(end);
+    for (const row of rows) {
+      if (row.frame !== next) throw new Error('FRAME_SPAN_GAP frame ' + next + ' missing before ' + row.frame);
+      next++;
+    }
+    return rows;
+  };
+}
+
+// Every record of a peer after `before`, collected over all calls.
+function framesAfter(peer, before) {
+  const read = recordsAfter(peer, before);
+  const rows = [];
+  return () => {
+    for (const row of read()) rows.push(row);
+    return [...rows];
+  };
+}
 
 // A receipt belongs to a submitted request only when its kind matches, it is not a replay and its sequence follows
 // the one observed before submission. When the driver knows the sequence the game allocated to the request (only a
@@ -854,6 +917,6 @@ module.exports = {open, reset, close: state => close(state), cases: tracked({
   'survivors.headless.bow-draw': bowDraw,
   'survivors.headless.lan-privacy': lanPrivacy,
 }), helpers: {open, close, ended, key, current, actor, own, nearby, external, item, wait, observe, launch, seed,
-  evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, soundsStarted, profileNames, receipt, receiptsAfter, contiguous, framesAfter,
+  evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, soundsStarted, profileNames, receipt, receiptsAfter, contiguous, recordsAfter, framesAfter,
   begin, tracked}};
 

@@ -13,7 +13,7 @@ const native = require('./survivors-headless.cjs');
 const {copy} = require('./survivors-rendered.cjs');
 
 const {key, current, actor, own, nearby, external, item, wait, observe, launch, seed, evidence, inject, receipt,
-  framesAfter, begin, endRun} = native.helpers;
+  recordsAfter, framesAfter, begin, endRun} = native.helpers;
 
 const NearStepMs = 1000;
 const MeleeStepMs = 300;
@@ -68,13 +68,10 @@ function nextStep(elapsed, target, edges = [], options = {}) {
 // Every committed frame of a peer after `before`, consumed in order and reduced as it arrives, so a long span keeps
 // only what its judge needs. A frame number missing between reads fails closed with FRAME_SPAN_GAP.
 function stream(state, peer, before, reduce = row => row) {
-  let next = (before?.frame ?? 0) + 1;
+  const read = recordsAfter(peer, before);
   const rows = [];
   const pull = () => {
-    for (const row of lines(path.join(peer.directory, 'frames.ndjson'))) {
-      if (row.frame < next) continue;
-      if (row.frame !== next) throw new Error('FRAME_SPAN_GAP frame ' + next + ' missing before ' + row.frame);
-      next += 1;
+    for (const row of read()) {
       if (!row.survivors?.World) continue;
       assert.equal(row.pid, peer.pid, 'frame pid');
       assert.equal(row.nonce, state.nonce, 'frame nonce');

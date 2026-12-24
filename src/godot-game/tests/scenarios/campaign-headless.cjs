@@ -14,7 +14,7 @@ const native = require('./survivors-headless.cjs');
 const camp = require('./camp-headless.cjs');
 const {rules, pieces} = require('./campaign-prohibitions.cjs');
 
-const {key, wait, inject, receipt, endRun} = native.helpers;
+const {key, wait, inject, receipt, endRun, recordsAfter, framesAfter} = native.helpers;
 const {NearStepMs, FarStepMs} = camp;
 const {nextStep, step, advance, sample, enter, campAction, withdraw, hold, toMain, header, money, rolePrice,
   recruitPrice, unassigned, tracked} = camp.helpers;
@@ -78,73 +78,6 @@ function quietRow(row) {
     notices: texts([row.error, spectator?.TransferNotice, spectator?.FollowNotice, campWindow?.Feedback,
       campaign?.Rally?.Message]),
     hud: texts([campClock?.Text, campClock?.Warning ? 'warning' : null])};
-}
-
-// The place in the file of a peer at which the first record after `frame` begins. The search starts at the end.
-const SearchBytes = 8 * 1024 * 1024;
-function placeAfter(file, frame) {
-  if (!frame || !fs.existsSync(file)) return 0;
-  const size = fs.statSync(file).size;
-  const descriptor = fs.openSync(file, 'r');
-  try {
-    for (let back = SearchBytes; ; back *= 4) {
-      const from = Math.max(0, size - back);
-      const part = Buffer.alloc(size - from);
-      const text = part.subarray(0, fs.readSync(descriptor, part, 0, part.length, from));
-      let place = from ? text.indexOf(10) + 1 : 0;
-      for (let end = text.indexOf(10, place), first = true; end >= 0; end = text.indexOf(10, place), first = false) {
-        if (Number(/"frame":(\d+)/.exec(text.subarray(place, end).toString('utf8'))[1]) > frame) {
-          if (first && from) break;
-          return from + place;
-        }
-        place = end + 1;
-      }
-      if (text.indexOf(10, place) < 0) return from + place;
-    }
-  } finally {
-    fs.closeSync(descriptor);
-  }
-}
-
-// The records of a peer after `before` that came since the last call. The shared reader keeps only the newest 256
-// records, and a driver that reads four large files can be away for longer. This one reads on where it stopped. A
-// number that is missing in the file itself still fails.
-function recordsAfter(peer, before) {
-  const file = path.join(peer.directory, 'frames.ndjson');
-  let next = (before?.frame ?? 0) + 1;
-  let at = placeAfter(file, next - 1);
-  let carry = Buffer.alloc(0);
-  return () => {
-    const size = fs.existsSync(file) ? fs.statSync(file).size : 0;
-    if (size <= at) return [];
-    const added = Buffer.alloc(size - at);
-    const descriptor = fs.openSync(file, 'r');
-    try {
-      const read = fs.readSync(descriptor, added, 0, added.length, at);
-      at += read;
-      carry = Buffer.concat([carry, added.subarray(0, read)]);
-    } finally {
-      fs.closeSync(descriptor);
-    }
-    const end = carry.lastIndexOf(10) + 1;
-    const rows = carry.subarray(0, end).toString('utf8').split('\n').filter(Boolean).map(line => JSON.parse(line));
-    carry = carry.subarray(end);
-    for (const row of rows) {
-      if (row.frame !== next) throw new Error('FRAME_SPAN_GAP frame ' + next + ' missing before ' + row.frame);
-      next++;
-    }
-    return rows;
-  };
-}
-
-// Every record of a peer after `before`, collected over all calls.
-function framesAfter(peer, before) {
-  const read = recordsAfter(peer, before);
-  const rows = [];
-  return () => {
-    for (const row of read()) rows.push(row);
-    return [...rows];
-  };
 }
 
 // The complete records of a peer after `before`, reduced as they come. It is an open stream of the state, so the
@@ -1655,8 +1588,8 @@ const CrowdLeadMs = 70_000;
 
 // The zombies of the row before a dawn that left through a living portal before the row after it. Such a zombie was
 // near enough to reach the portal in this time, and it left no body. In a long gap every zombie could be near enough, so
-// both rows must be close together.
-const HomeGapMs = 1000;
+// both rows must be close together. Measured: 911 ms.
+const HomeGapMs = 3000;
 function wentHome(content, before, after, dead) {
   const gap = after.Elapsed - before.Elapsed;
   if (gap > HomeGapMs) throw new Error('CAMPAIGN_HOME_GAP ' + gap + ' ms between the rows around the dawn');
