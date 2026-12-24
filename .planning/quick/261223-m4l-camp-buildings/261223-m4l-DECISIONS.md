@@ -209,3 +209,11 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** keep three variants and the normal loudness, or more variants and background rules.
 - **Chosen:** The saw has five variants and never plays the same one twice in a row. Saw, workshop and dig sounds have the lowest rank, at most two voices per sound, and play 8 dB quieter while the player is in danger. A saw stroke that is first seen more than 100 ms late stays silent, so there is no burst after a stall.
 - **Follow-up:** none.
+
+## U-27: Who a plus or a minus on a job row moves, and two quick presses
+- **Step:** execution 19
+- **Kind:** design
+- **Question or problem:** A plus or a minus on a job row must name one person, and two quick presses must not name the same person twice.
+- **Options:** plain list order, or an order a player would expect.
+- **Chosen:** The selected person moves first, then one who waits for a tool, then an idle one, then list order; never the survivor a player controls. No plus or minus works until the world shows the last accepted change.
+- **Follow-up:** none.
