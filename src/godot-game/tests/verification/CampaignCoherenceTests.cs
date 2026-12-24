@@ -2,17 +2,22 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using KingdomZombies.Core.Campaign;
 using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Campaign.Outcome;
 using KingdomZombies.Core.Campaign.Waves;
 using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
+using Change = System.Action<System.Text.Json.Nodes.JsonObject>;
 
 namespace KingdomZombies.Verification.Tests;
 
@@ -26,6 +31,9 @@ public sealed class CampaignCoherenceTests
     /// <summary>Lists every capture point with its instant or its time after the event.</summary>
     public static TheoryData<string, long> Points => [.. _points.Select(selector: row => (row.point, row.at))];
 
+    /// <summary>Lists the changes that make a part of the campaign impossible.</summary>
+    public static TheoryData<string> Malformed => [.. _malformed.Select(selector: row => row.name)];
+
     /// <summary>
     /// The run of the first scheduled night is captured in the publication of the dusk. A second session restores it
     /// and stays equal to the first one, which was never restored.
@@ -37,7 +45,7 @@ public sealed class CampaignCoherenceTests
         FoundationSession restored = Load(fresh: Empty, data: run.CaptureRunSnapshot());
         restored.CaptureRunSnapshot().ShouldBe(expected: run.CaptureRunSnapshot());
         Root(session: restored).Campaign.LastZombie.ShouldBe(expected: 2);
-        CampCoherenceTests.LockStep(first: run, second: restored, steps: [.. _later, 1000, 60_000]);
+        CampCoherenceTests.LockStep(first: run, second: restored, steps: [.. _later, 100, 250, 2000, 1000, 60_000]);
         Root(session: restored).Campaign.LastZombie.ShouldBe(expected: 12);
     }
 
@@ -184,9 +192,317 @@ public sealed class CampaignCoherenceTests
         Root(session: restored).Campaign.LastZombie.ShouldBeGreaterThan(expected: root.Campaign.LastZombie);
     }
 
+    /// <summary>
+    /// One wrong value in the campaign part of a real run refuses the whole snapshot, and the session keeps its root,
+    /// its bytes and its revision. The same bytes without the change restore.
+    /// </summary>
+    [Theory]
+    [MemberData(memberName: nameof(Malformed))]
+    public void Malformed_CampaignPart_IsRefusedWhole(string name)
+    {
+        (_, string source, string problem, Change edit) = _malformed.Single(predicate: row =>
+                CampOrderTests.Same(left: row.name, right: name));
+        byte[] valid = _sources.Value[key: source];
+        FoundationSession session = Load(fresh: Empty, data: valid);
+        long revision = session.Snapshot.Revision;
+        string error = CampCoherenceTests.Rejects(session: session, data: Edited(data: valid, edit: edit), label: name);
+        error.ShouldStartWith(expected: "RUN_SNAPSHOT_" + problem);
+        session.Snapshot.Revision.ShouldBe(expected: revision);
+    }
+
+    /// <summary>
+    /// A run without waves, orders and zombies restores: before its first step, after a step of 0 ms, and without a
+    /// camp, where the campaign has no entry at all.
+    /// </summary>
+    [Theory]
+    [InlineData("new")]
+    [InlineData("step of 0")]
+    [InlineData("no camp")]
+    public void Phase08_E154_EmptyCampaign_Restores(string state)
+    {
+        Func<FoundationSession> fresh = state is "no camp" ? () => SurvivorsMeleeTests.Start() : Siege;
+        FoundationSession run = fresh();
+        if (state is "step of 0")
+        {
+            run.Step(elapsedMilliseconds: 0);
+        }
+
+        RunCampaign campaign = Root(session: run).Campaign;
+        campaign.IsEmpty.ShouldBe(expected: state is "no camp");
+        (campaign.Waves.Length, campaign.Zombies.Length, campaign.Orders.Length).ShouldBe(expected: (0, 0, 0));
+        FoundationSession restored = Load(fresh: fresh, data: run.CaptureRunSnapshot());
+        restored.CaptureRunSnapshot().ShouldBe(expected: run.CaptureRunSnapshot());
+        CampCoherenceTests.LockStep(first: run, second: restored, steps: _later);
+        Root(session: restored).Campaign.IsEmpty.ShouldBe(expected: state is "no camp");
+    }
+
+    /// <summary>
+    /// A snapshot keeps every decimal: a place, health, the time of a hit, the health of a portal, and an arrow with
+    /// its place, speed and gravity. The restored run counts on with the same decimals.
+    /// </summary>
+    [Fact]
+    public void Phase08_E156_Fractions_StayExact()
+    {
+        FoundationSession run = Shots(after: 100);
+        CampOrderTests.Seed(session: run, edit: root =>
+        {
+            JsonObject person = CampSafetyTests.Survivor(root: root, id: "survivor-03");
+            person["Position"] = 12_345.678901m;
+            person["Health"] = 0.001m;
+            person["FlinchAt"] = 57.123456m;
+        });
+        RunPublication root = Root(session: run);
+        RunPublication copy = Root(session: Load(fresh: Empty, data: run.CaptureRunSnapshot()));
+        RunSurvivor hurt = copy.Population.Survivors.Single(predicate: row => row.Id is "survivor-03");
+        (hurt.PositionSubunitsExact, hurt.Health, hurt.FlinchAt).ShouldBe(expected: (12_345.678901m, 0.001m,
+                57.123456m));
+        copy.Campaign.Portals.Single(predicate: row => row.Id is Last).Health.ShouldBe(expected: 2499.5m);
+        copy.Combat.Arrows.Select(selector: Flight).ShouldBe(expected: root.Combat.Arrows.Select(selector: Flight));
+        copy.Combat.Arrows.Select(selector: arrow => arrow.Path.Acceleration).ShouldBe(expected: [-0.0112m, 0]);
+        copy.Combat.Arrows.ShouldAllBe(elementPredicate: arrow => arrow.Velocity.x % 0.000001m != 0);
+
+        FoundationSession shot = Shot();
+        RunPublication hit = Root(session: Load(fresh: Empty, data: shot.CaptureRunSnapshot()));
+        hit.Combat.Impacts.ShouldHaveSingleItem().At.ShouldBe(expected: 1160.161130m);
+        hit.Combat.Impacts.ShouldBe(expected: Root(session: shot).Combat.Impacts);
+        CampCoherenceTests.LockStep(first: run, second: Load(fresh: Empty, data: run.CaptureRunSnapshot()),
+                steps: [1, 98, 250, 1000]);
+    }
+
+    /// <summary>
+    /// A session restores the same bytes, goes on, restores them again and goes on again. Both times it is equal to
+    /// the run that was never restored, and nothing happens a second time: no wave, charge, event or award. One defense
+    /// and two retaliations have 18 zombies.
+    /// </summary>
+    [Theory]
+    [InlineData("destruction")]
+    [InlineData("squad paid")]
+    [InlineData("victory")]
+    public void Phase08_E157_RestoredTwice_RepeatsNothing(string point)
+    {
+        (FoundationSession run, Func<FoundationSession> fresh) = Reach(point: point, at: 0);
+        byte[] captured = run.CaptureRunSnapshot();
+        string before = Tally(run: run);
+        (long, long, long?) once = Once(run: run);
+        FoundationSession restored = fresh();
+        for (int round = 0; round < 2; round++)
+        {
+            restored.TryRestoreRunSnapshot(data: captured, error: out string? error).ShouldBeTrue(customMessage: error);
+            Tally(run: restored).ShouldBe(expected: before);
+            restored.Step(elapsedMilliseconds: 0);
+            Tally(run: restored).ShouldBe(expected: before);
+            if (round == 0)
+            {
+                restored.Step(elapsedMilliseconds: 5000);
+            }
+        }
+
+        run.Step(elapsedMilliseconds: 0);
+        CampCoherenceTests.LockStep(first: run, second: restored, steps: _later);
+        Once(run: restored).ShouldBe(expected: once);
+        Root(session: restored).Campaign.LastZombie.ShouldBe(expected: point is "destruction" ? 18 : 0);
+    }
+
+    /// <summary>
+    /// Four states are legal although they look wrong. A zombie without a record stays where it is. A record keeps
+    /// going when its wave is gone. A dead warrior leaves its side and its squad in the next step. A portal can live
+    /// while its place in the territory is not active.
+    /// </summary>
+    [Fact]
+    public void Accepted_States_AreRepairedOrKept()
+    {
+        FoundationSession lone = Load(fresh: Empty, data: Edited(data: _sources.Value[key: "defense"], edit: root =>
+        {
+            CampaignRootTests.Rows(root: root, name: "Zombies").RemoveAt(index: 3);
+            CampaignRootTests.Rows(root: root, name: "Waves").Clear();
+            Territory(root: root, id: "left.portal.3")["Active"] = false;
+        }));
+        RunPublication before = Root(session: lone);
+        lone.Step(elapsedMilliseconds: 1000);
+        RunPublication after = Root(session: lone);
+        after.Campaign.Zombies.Length.ShouldBe(expected: 3);
+        after.Campaign.LastZombie.ShouldBe(expected: 4);
+        foreach (RunSurvivor zombie in before.Population.Survivors.Where(predicate: row => row.Hostile))
+        {
+            decimal walked = after.Population.Survivors.Single(predicate: row => CampOrderTests.Same(left: row.Id,
+                    right: zombie.Id)).PositionSubunitsExact - zombie.PositionSubunitsExact;
+            (walked == 0).ShouldBe(expected: zombie.Id is "zombie-000004", customMessage: zombie.Id);
+        }
+
+        after.Campaign.Portals[2].Health.ShouldBe(expected: 8000);
+        after.Camp.Territory.Portals.Single(predicate: row => row.Id is "left.portal.3").Active.ShouldBeFalse();
+
+        FoundationSession squad = Sent(after: 0);
+        RallyOrderTests.Slay(session: squad, victims: ["survivor-02"]);
+        squad = Load(fresh: Empty, data: Edited(data: squad.CaptureRunSnapshot(), edit: root =>
+        {
+            CampaignRootTests.Rows(root: root, name: "Warriors").Insert(index: 0, item: new JsonObject
+            {
+                ["SurvivorId"] = "survivor-02",
+                ["Side"] = 0,
+            });
+            CampaignRootTests.Row(root: root, name: "Orders", index: 0)["Members"].ShouldNotBeNull().AsArray()
+                    .Insert(index: 0, item: "survivor-02");
+        }));
+        Named(run: squad, id: "survivor-02").ShouldBe(expected: (true, true));
+        squad.Step(elapsedMilliseconds: 1);
+        Named(run: squad, id: "survivor-02").ShouldBe(expected: (false, false));
+        Root(session: squad).Campaign.Orders.ShouldHaveSingleItem().Members.Length.ShouldBe(expected: 7);
+    }
+
+    /// <summary>
+    /// Three states come from no rule and are accepted all the same: a night wave of a later day, a retaliation for a
+    /// portal that lives, and a night that is already counted by day. Each one costs the run a wave when its time
+    /// comes. It never makes a wave twice, and the run can still be saved.
+    /// </summary>
+    [Fact]
+    public void Harmless_States_NeverMakeAWaveTwice()
+    {
+        const long Night = RegularWaveTests.Dusk;
+        const string Left = "left.portal.1";
+        RunPublication early = ReleaseQueueTests.With(root: ReleaseQueueTests.Start(at: Night - 1), waves:
+                [ReleaseQueueTests.Wave(kind: WaveKind.Regular, trigger: 1, count: 3, window: 9000, source: Left,
+                        at: Night - 1)]);
+        early = Saved(root: ReleaseQueueTests.Settle(root: Saved(root: early), now: Night));
+        early.Campaign.Waves.Select(selector: wave => (wave.Id, wave.Inputs.Count)).ShouldBe(expected:
+                [(RegularWaveTests.Left, 3), (RegularWaveTests.Right, 6)]);
+
+        RunPublication revenge = ReleaseQueueTests.With(root: ReleaseQueueTests.Start(at: Night - 10_000), waves:
+                [ReleaseQueueTests.Wave(kind: WaveKind.Retaliation, trigger: 1, count: 3, window: 9000,
+                        at: Night - 10_000)]);
+        revenge = Saved(root: PortalDefenseTests.Struck(root: Saved(root: revenge), now: Night - 9000,
+                PortalDefenseTests.Hit(portal: "right.portal.2", damage: 5000)));
+        revenge.Campaign.Portals.Count(predicate: row => row.DestroyedAt is null).ShouldBe(expected: 5);
+        revenge.Campaign.Waves.Select(selector: wave => (wave.SourceId, wave.Inputs.Count)).ShouldBe(expected:
+                [(Left, 6), (Last, 3)]);
+
+        RunPublication counted = ReleaseQueueTests.Start(at: Night - 1);
+        counted = ReleaseQueueTests.Restored(data: ReleaseQueueTests.Bytes(root: counted), edit: Set(value: 2,
+                path: ["LastNightDay"]));
+        counted = Saved(root: ReleaseQueueTests.Settle(root: counted, now: Night));
+        counted.Campaign.Waves.ShouldBeEmpty();
+        counted.Campaign.LastNightDay.ShouldBe(expected: 2);
+    }
+
+    /// <summary>
+    /// Every list of the campaign part has one order. The same rows in reverse are refused, or they restore to the
+    /// bytes of the right order. The weights of a wave are values with a fixed place and no rows, so they do not count
+    /// here.
+    /// </summary>
+    [Theory]
+    [InlineData("Portals", "destroyed")]
+    [InlineData("Waves", "destroyed")]
+    [InlineData("Zombies", "destroyed")]
+    [InlineData("Warriors", "destroyed")]
+    [InlineData("Explored", "portal shot")]
+    [InlineData("Orders", "order")]
+    [InlineData("Members", "order")]
+    public void ReorderedRows_EitherRefuseOrRestoreCanonical(string list, string source)
+    {
+        byte[] valid = _sources.Value[key: source];
+        if (list is "Orders")
+        {
+            valid = Edited(data: valid, edit: Second);
+        }
+
+        FoundationSession session = Load(fresh: Empty, data: valid);
+        byte[] reversed = Edited(data: valid, edit: root =>
+        {
+            JsonArray rows = list is "Members" ? CampaignRootTests.Row(root: root, name: "Orders", index: 0)[list]
+                    .ShouldNotBeNull().AsArray() : CampaignRootTests.Rows(root: root, name: list);
+            rows.Count.ShouldBeGreaterThan(expected: 1);
+            for (int index = 1; index < rows.Count; index++)
+            {
+                rows.Insert(index: 0, item: CampaignRootTests.Taken(rows: rows, index: index));
+            }
+        });
+        reversed.ShouldNotBe(expected: valid);
+        if (session.TryRestoreRunSnapshot(data: reversed, error: out _))
+        {
+            session.CaptureRunSnapshot().ShouldBe(expected: valid);
+        }
+        else
+        {
+            _ = CampCoherenceTests.Rejects(session: session, data: reversed, label: list);
+        }
+    }
+
+    /// <summary>
+    /// A wave that waits keeps its number of zombies, its weights and its quality when the run is restored with other
+    /// tables. The waves of the next night use the new numbers.
+    /// </summary>
+    [Fact]
+    public void ChangedTables_KeepWaitingWaves()
+    {
+        FoundationSession run = Load(fresh: Siege, data: _baselines.Value[1]);
+        Hit(run: run, portal: "left.portal.1", damage: 1);
+        byte[] captured = run.CaptureRunSnapshot();
+        CampaignWave old = Root(session: run).Campaign.Waves.ShouldHaveSingleItem();
+        old.StartedAt.ShouldBeNull();
+        var changed = RunDefinitions.Load(read: CampCoherenceTests.Reconfigured(
+                ("content/config/zombie-progression.json", "\"regularPerPortal\": 6,", "\"regularPerPortal\": 9,"),
+                ("content/config/portals-assaults.json", "\"defenders\": 6,", "\"defenders\": 8,")));
+        FoundationSession restored = Load(fresh: () => Empty(definitions: changed), data: captured);
+        restored.CaptureRunSnapshot().ShouldBe(expected: captured);
+        foreach (long step in new[] { 2000, 8000, 999 })
+        {
+            restored.Step(elapsedMilliseconds: step);
+        }
+
+        CampaignWave started = Root(session: restored).Campaign.Waves.ShouldHaveSingleItem();
+        started.StartedAt.ShouldBe(expected: 1_491_000);
+        started.Inputs.Weights.ShouldBe(expected: old.Inputs.Weights);
+        (started.Inputs with { Weights = old.Inputs.Weights }).ShouldBe(expected: old.Inputs);
+        started.Inputs.Count.ShouldBe(expected: 6);
+        restored.Step(elapsedMilliseconds: 1);
+        Root(session: restored).Campaign.Waves.Where(predicate: wave => wave.Kind == WaveKind.Regular)
+                .Select(selector: wave => wave.Inputs.Count).ShouldBe(expected: [9, 9]);
+    }
+
+    /// <summary>
+    /// The highest numbers that a snapshot may have still leave room: the next defense, zombie and order get the next
+    /// numbers, and nothing overflows. One more in the snapshot is refused.
+    /// </summary>
+    [Fact]
+    public void HighestNumbers_LeaveRoomForTheNext()
+    {
+        const long Limit = CampaignChecks.MaximumIssued;
+        void Raise(JsonObject root)
+        {
+            foreach (string counter in new[] { "NextTrigger", "LastZombie", "LastOrder" })
+            {
+                CampaignRootTests.Section(root: root)[counter] = Limit;
+            }
+
+            CampaignRootTests.Row(root: root, name: "Portals", index: 0)["Defenses"] = Limit - 1;
+        }
+
+        FoundationSession run = Load(fresh: Siege, data: Edited(data: _baselines.Value[0], edit: Raise));
+        Hit(run: run, portal: "left.portal.1", damage: 1);
+        run.Step(elapsedMilliseconds: 2000);
+        RunCampaign campaign = Root(session: run).Campaign;
+        campaign.Waves.ShouldHaveSingleItem().Id.ShouldBe(expected: "wave.defense.left.portal.1.1000000000");
+        campaign.Zombies.ShouldHaveSingleItem().Id.ShouldBe(expected: "zombie-1000000001");
+        campaign.NextTrigger.ShouldBe(expected: Limit + 1);
+
+        FoundationSession squad = Load(fresh: Empty, data: Edited(data: RallyOrderTests.Ready().CaptureRunSnapshot(),
+                edit: Raise));
+        Send(run: squad).ShouldBe(expected: "Accepted");
+        squad.Step(elapsedMilliseconds: 1000);
+        Root(session: squad).Campaign.Orders.ShouldHaveSingleItem().Id.ShouldBe(expected: "assault.left.1000000001");
+
+        foreach (string counter in new[] { "NextTrigger", "LastZombie", "LastOrder" })
+        {
+            CampCoherenceTests.Rejects(session: run, data: Edited(data: _baselines.Value[0], edit: Set(
+                    value: Limit + 1, path: [counter]))).ShouldBe(expected: "RUN_SNAPSHOT_CAMPAIGN_COUNTERS");
+        }
+    }
+
     private const string First = SpitAndAcidTests.First;
     private const string Player = SurvivorsMeleeTests.Owner;
     private const string Last = CampVictoryTests.Last;
+    private const string Nan = "@nan@";
+    private const string Huge = "@huge@";
     private const long Dawn = 900_000;
     private const long Dusk = 1_500_000;
 
@@ -194,10 +510,138 @@ public sealed class CampaignCoherenceTests
     private static readonly ImmutableArray<long> _starts = [889_000, 1_489_000, 1_790_000, 2_690_000];
 
     /// <summary>The steps after a capture: small ones first, one far step last.</summary>
-    private static readonly ImmutableArray<long> _later = [1, 1, 98, 100, 250, 250, 1000, 2000, 5000, 60_000];
+    private static readonly ImmutableArray<long> _later = [1, 1, 98, 250, 1000, 5000, 60_000];
 
     private static readonly Lazy<RunDefinitions> _definitions = new(valueFactory: () => RunDefinitions.Load(
             read: SurvivorsLoadTests.Resource));
+
+    /// <summary>
+    /// The wrong states: number and name, the run that the change starts from, the group of the refusal, and the
+    /// change.
+    /// </summary>
+    private static readonly ImmutableArray<(string name, string source, string problem, Change edit)> _malformed =
+    [
+        ("1 unknown portal", "defense", "CAMPAIGN_PORTALS", Set(value: "left.portal.0", path: ["Portals", 0, "Id"])),
+        ("2 a portal twice", "defense", "CAMPAIGN_PORTALS", root => Copy(root: root, list: "Portals", index: 0)),
+        ("3 a fallen portal with health", "destroyed", "CAMPAIGN_PORTALS",
+                Set(value: 1, path: ["Portals", 3, "Health"])),
+        ("4 a fallen portal in the territory", "destroyed", "CAMPAIGN_PORTALS",
+                root => Territory(root: root, id: Last)["Active"] = true),
+        ("5 health below 0", "defense", "CAMPAIGN_PORTALS", Set(value: -1, path: ["Portals", 0, "Health"])),
+        ("5 health above the limit", "defense", "CAMPAIGN_PORTALS",
+                Set(value: 1_000_001, path: ["Portals", 0, "Health"])),
+        ("6 a wave of a fallen portal", "defense", "CAMPAIGN_WAVES",
+                root =>
+                {
+                    JsonObject portal = CampaignRootTests.Row(root: root, name: "Portals", index: 0);
+                    portal["Health"] = 0;
+                    portal["DestroyedAt"] = 896_000;
+                    Territory(root: root, id: "left.portal.1")["Active"] = false;
+                }),
+        ("7 more zombies out than in the wave", "defense", "CAMPAIGN_WAVES",
+                Set(value: 7, path: ["Waves", 0, "Released"])),
+        ("8 weights below 100", "defense", "CAMPAIGN_WAVES",
+                Set(value: 74, path: ["Waves", 0, "Inputs", "Weights", 0])),
+        ("9 an ID of another kind", "defense", "CAMPAIGN_WAVES", Set(value: 2, path: ["Waves", 0, "Kind"])),
+        ("10 a trigger number that comes later", "defense", "CAMPAIGN_WAVES",
+                Set(value: 2, path: ["Waves", 0, "Trigger"])),
+        ("10 a shared trigger number", "destroyed", "CAMPAIGN_WAVES", Set(value: 1, path: ["Waves", 1, "Trigger"])),
+        ("11 a record without a body", "defense", "CAMPAIGN_ZOMBIES",
+                root =>
+                {
+                    Copy(root: root, list: "Zombies", index: 3)["Id"] = "zombie-000005";
+                    CampaignRootTests.Section(root: root)["LastZombie"] = 5;
+                }),
+        ("12 an arrow of a zombie that never was", "exit", "",
+                Arrow(value: "zombie-000002", index: 1, member: "SourceId")),
+        ("13 a zombie above the last number", "defense", "CAMPAIGN_ZOMBIES", Set(value: 3, path: ["LastZombie"])),
+        ("14 an unknown destination", "defense", "CAMPAIGN_ZOMBIES",
+                Set(value: "left.portal.9", path: ["Zombies", 0, "DestinationId"])),
+        ("15 two orders on one side", "order", "CAMPAIGN_ORDERS",
+                root =>
+                {
+                    JsonNode order = Copy(root: root, list: "Orders", index: 0);
+                    order["Id"] = "assault.left.2";
+                    order["Members"] = new JsonArray("survivor-01");
+                    CampaignRootTests.Section(root: root)["LastOrder"] = 2;
+                }),
+        ("16 one member in two orders", "order", "CAMPAIGN_ORDERS",
+                root =>
+                {
+                    Second(root: root);
+                    Set(value: "survivor-02", path: ["Orders", 1, "Members", 0])(obj: root);
+                }),
+        ("17 a member without a body", "order", "CAMPAIGN_ORDERS",
+                Set(value: "survivor-99", path: ["Orders", 0, "Members", 7])),
+        ("18 an order above the last number", "order", "CAMPAIGN_ORDERS", Set(value: 0, path: ["LastOrder"])),
+        ("19 spans that overlap", "defense", "CAMPAIGN_EXPLORED", Spans(spans: [(-44_000, 0), (0, 10)])),
+        ("20 spans out of order", "defense", "CAMPAIGN_EXPLORED", Spans(spans: [(5, 10), (-44_000, 0)])),
+        ("21 a span beyond the map", "defense", "CAMPAIGN_EXPLORED", Spans(spans: [(-44_000, 320_001)])),
+        ("22 a victory with a living portal", "defense", "CAMPAIGN_OUTCOME",
+                root =>
+                {
+                    Set(value: 896_000, path: ["Outcome", "VictoryAt"])(obj: root);
+                    Set(value: 1, path: ["Outcome", "VictoryDay"])(obj: root);
+                }),
+        ("23 a defeat without a cause", "defeat", "CAMPAIGN_OUTCOME",
+                Set(value: false, path: ["Outcome", "MainDestroyed"])),
+        ("24 a closed card without a victory", "defense", "CAMPAIGN_OUTCOME",
+                Set(value: true, path: ["Outcome", "Dismissed"])),
+        ("25 a side for nobody", "defense", "CAMPAIGN_WARRIORS",
+                Set(value: "survivor-99", path: ["Warriors", 5, "SurvivorId"])),
+        ("25 a warrior in the middle", "defense", "CAMPAIGN_WARRIORS", Set(value: 2, path: ["Warriors", 0, "Side"])),
+        ("26 health that is no number", "defense", "", Set(value: Nan, path: ["Portals", 0, "Health"])),
+        ("26 health that is too large to read", "defense", "", Set(value: Huge, path: ["Portals", 0, "Health"])),
+        ("27 an unknown projectile", "shots", "", Arrow(value: 9, index: 1, member: "Type")),
+        ("27 a spit of a friend", "shots", "",
+                root =>
+                {
+                    Arrow(value: false, index: 1, member: "Hostile")(obj: root);
+                    Arrow(value: Player, index: 1, member: "SourceId")(obj: root);
+                }),
+        ("28 a hit on an unknown portal", "portal shot", "",
+                root => root["Combat"].ShouldNotBeNull()["Impacts"].ShouldNotBeNull()[0]
+                        .ShouldNotBeNull()["TargetId"] = "right.portal.9"),
+        ("29 spans that touch", "defense", "CAMPAIGN_EXPLORED", Spans(spans: [(-44_000, 0), (1, 10)])),
+        ("30 a defense wave that is not counted", "defense", "CAMPAIGN_WAVES",
+                Set(value: "wave.defense.left.portal.1.2", path: ["Waves", 0, "Id"])),
+        ("31 more defenses than numbers", "defense", "CAMPAIGN_PORTALS",
+                Set(value: 2, path: ["Portals", 0, "Defenses"])),
+        ("31 numbers at the end of the range", "defense", "CAMPAIGN_COUNTERS",
+                root =>
+                {
+                    Set(value: long.MaxValue, path: ["NextTrigger"])(obj: root);
+                    Set(value: int.MaxValue, path: ["Portals", 0, "Defenses"])(obj: root);
+                }),
+        ("32 two started waves of one source", "destroyed", "CAMPAIGN_WAVES",
+                Set(value: 892_000, path: ["Waves", 1, "StartedAt"])),
+        ("33 members out of order", "order", "CAMPAIGN_ORDERS",
+                root =>
+                {
+                    JsonArray members = CampaignRootTests.Row(root: root, name: "Orders", index: 0)["Members"]
+                            .ShouldNotBeNull().AsArray();
+                    members.Insert(index: 0, item: CampaignRootTests.Taken(rows: members, index: 1));
+                }),
+        ("34 the last zombie number of the range", "defense", "CAMPAIGN_COUNTERS",
+                Set(value: long.MaxValue, path: ["LastZombie"])),
+        ("34 the last order number of the range", "order", "CAMPAIGN_COUNTERS",
+                Set(value: long.MaxValue, path: ["LastOrder"])),
+    ];
+
+    /// <summary>One real run for each kind of event. The edits start from its bytes.</summary>
+    private static readonly Lazy<Dictionary<string, byte[]>> _sources = new(valueFactory: () =>
+            new Dictionary<string, byte[]>(comparer: StringComparer.Ordinal)
+            {
+                ["defense"] = Provoked(after: 7000).CaptureRunSnapshot(),
+                ["night"] = At(instant: Dusk).CaptureRunSnapshot(),
+                ["destroyed"] = Destroyed(after: 0).CaptureRunSnapshot(),
+                ["order"] = Sent(after: 0).CaptureRunSnapshot(),
+                ["victory"] = Ended(how: "continue").CaptureRunSnapshot(),
+                ["defeat"] = Ended(how: "defeat").CaptureRunSnapshot(),
+                ["exit"] = Exit(after: 158).CaptureRunSnapshot(),
+                ["shots"] = Shots(after: 100).CaptureRunSnapshot(),
+                ["portal shot"] = Shot().CaptureRunSnapshot(),
+            });
 
     private static readonly Lazy<ImmutableArray<byte[]>> _baselines = new(valueFactory: Prepare);
 
@@ -263,8 +707,13 @@ public sealed class CampaignCoherenceTests
     /// <summary>Gives a new session without a test setup. It can load every run with the tables of the game.</summary>
     private static FoundationSession Empty()
     {
+        return Empty(definitions: _definitions.Value);
+    }
+
+    private static FoundationSession Empty(RunDefinitions definitions)
+    {
         return new FoundationSession(sessionId: "empty", playerId: "host", actorId: "actor",
-                world: RunWorld.Foundation, definitions: _definitions.Value, authoredCamp: true);
+                world: RunWorld.Foundation, definitions: definitions, authoredCamp: true);
     }
 
     private static FoundationSession LastPortal()
@@ -551,6 +1000,16 @@ public sealed class CampaignCoherenceTests
         return run;
     }
 
+    /// <summary>Lets the player hit the last portal with an arrow. Its end is still in the state.</summary>
+    private static FoundationSession Shot()
+    {
+        FoundationSession run = LastPortal();
+        run.Step(elapsedMilliseconds: 1000);
+        CampVictoryTests.Shoot(session: run);
+        run.Step(elapsedMilliseconds: 200);
+        return run;
+    }
+
     /// <summary>
     /// Gives a run one command before its effect, a way to load it, the command, its answer and the answer of a repeat.
     /// A dawn is no command, so nobody can repeat it.
@@ -593,6 +1052,122 @@ public sealed class CampaignCoherenceTests
             AimX = (double?)null,
             AimY = (double?)null,
         });
+    }
+
+    /// <summary>
+    /// Changes captured bytes. Two texts stand for numbers that no JSON writer makes: NaN, and one that is too large.
+    /// </summary>
+    private static byte[] Edited(byte[] data, Change edit)
+    {
+        JsonObject root = JsonNode.Parse(utf8Json: data).ShouldNotBeNull().AsObject();
+        edit(obj: root);
+        return Encoding.UTF8.GetBytes(s: root.ToJsonString().Replace(oldValue: "\"" + Nan + "\"", newValue: "NaN",
+                comparisonType: StringComparison.Ordinal).Replace(oldValue: "\"" + Huge + "\"", newValue: "1e400",
+                        comparisonType: StringComparison.Ordinal));
+    }
+
+    /// <summary>Writes one value of the campaign part. The path has names and row numbers.</summary>
+    private static Change Set(JsonNode? value, params object[] path)
+    {
+        return root =>
+        {
+            JsonNode place = CampaignRootTests.Section(root: root);
+            foreach (object step in path[..^1])
+            {
+                place = (step is int row ? place[index: row] : place[propertyName: (string)step]).ShouldNotBeNull();
+            }
+
+            if (path[^1] is int index)
+            {
+                place[index: index] = value?.DeepClone();
+            }
+            else
+            {
+                place[propertyName: (string)path[^1]] = value?.DeepClone();
+            }
+        };
+    }
+
+    private static Change Arrow(JsonNode value, int index, string member)
+    {
+        return root => root["Combat"].ShouldNotBeNull()["Arrows"].ShouldNotBeNull()[index].ShouldNotBeNull()[member]
+                = value.DeepClone();
+    }
+
+    private static Change Spans(params (int from, int to)[] spans)
+    {
+        return root => CampaignRootTests.Section(root: root)["Explored"] = new JsonArray(items: [.. spans.Select(
+                selector: span => new JsonObject
+                {
+                    ["From"] = span.from,
+                    ["To"] = span.to,
+                })]);
+    }
+
+    /// <summary>Puts a copy of a row behind it and gives the copy.</summary>
+    private static JsonNode Copy(JsonObject root, string list, int index)
+    {
+        JsonNode copy = CampaignRootTests.Row(root: root, name: list, index: index).DeepClone();
+        CampaignRootTests.Rows(root: root, name: list).Insert(index: index + 1, item: copy);
+        return copy;
+    }
+
+    /// <summary>Gives the last member of the left order an own order on the right side.</summary>
+    private static void Second(JsonObject root)
+    {
+        JsonNode order = Copy(root: root, list: "Orders", index: 0);
+        JsonArray left = CampaignRootTests.Row(root: root, name: "Orders", index: 0)["Members"].ShouldNotBeNull()
+                .AsArray();
+        order["Id"] = "assault.right.2";
+        order["Side"] = 1;
+        order["PortalId"] = Last;
+        order["Members"] = new JsonArray(CampaignRootTests.Taken(rows: left, index: left.Count - 1));
+        CampaignRootTests.Section(root: root)["LastOrder"] = 2;
+    }
+
+    private static JsonNode Territory(JsonObject root, string id)
+    {
+        return CampSeamTests.Rows(root: root, section: "Territory", name: "Portals").Single(predicate: row =>
+                CampOrderTests.Same(left: (string?)row.ShouldNotBeNull()["Id"], right: id)).ShouldNotBeNull();
+    }
+
+    /// <summary>Captures a hand-driven run and restores it, so it is one that a snapshot can hold.</summary>
+    private static RunPublication Saved(RunPublication root)
+    {
+        return ReleaseQueueTests.Restored(data: ReleaseQueueTests.Bytes(root: root));
+    }
+
+    /// <summary>Says if a survivor has a side and if it is in a squad.</summary>
+    private static (bool warrior, bool member) Named(FoundationSession run, string id)
+    {
+        RunCampaign campaign = Root(session: run).Campaign;
+        return (campaign.Warriors.Any(predicate: row => CampOrderTests.Same(left: row.SurvivorId, right: id)),
+                campaign.Orders.Any(predicate: row => row.Members.Contains(value: id,
+                        comparer: StringComparer.Ordinal)));
+    }
+
+    /// <summary>Writes how often things happened that must happen once: waves, orders, charges and events.</summary>
+    private static string Tally(FoundationSession run)
+    {
+        RunPublication root = Root(session: run);
+        return FormattableString.Invariant(formattable: $"""
+                {root.Campaign.NextTrigger} {root.Campaign.LastOrder} {CampPaymentTests.Carried(session: run)}
+                {string.Join(separator: ' ', values: root.Camp.Events.Select(selector: row => row.Sequence))}
+                {root.Campaign.Outcome.VictoryAt} {root.Campaign.Outcome.DefeatAt}
+                """);
+    }
+
+    /// <summary>Gives what stays as it is until the end: the orders, the money of the player and the victory.</summary>
+    private static (long orders, long money, long? victory) Once(FoundationSession run)
+    {
+        RunCampaign campaign = Root(session: run).Campaign;
+        return (campaign.LastOrder, CampPaymentTests.Carried(session: run), campaign.Outcome.VictoryAt);
+    }
+
+    private static (long, string, ProjectileType, (decimal, decimal), (decimal, decimal), decimal?) Flight(
+            ProjectileArrow arrow)
+    {
+        return (arrow.Id, arrow.SourceId, arrow.Type, arrow.Position, arrow.Velocity, arrow.Path.Acceleration);
     }
 
     /// <summary>Lists the records of the zombies that live.</summary>
