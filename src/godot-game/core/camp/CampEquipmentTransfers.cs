@@ -17,11 +17,28 @@ namespace KingdomZombies.Core.Camp;
 internal static class CampEquipmentTransfers
 {
     /// <summary>
+    /// Runs one equipment visit of the survivor: the changes of <see cref="RunCampEquipment.Plan"/> through
+    /// <see cref="Execute"/> and, at the stash, <see cref="DepositBroken"/>. The same instance comes back when
+    /// nothing moves. So a decision can try the visit first and start it only when it would change something, and
+    /// the action phase runs the very same visit.
+    /// </summary>
+    internal static RunInventory Fetch(RunInventory inventory, RunDefinitions definitions, RunPopulation population,
+            RunSurvivor survivor, ImmutableHashSet<long> cargo, bool atStash)
+    {
+        RunInventory fetched = Execute(inventory: inventory, definitions: definitions, population: population,
+                survivor: survivor, plan: RunCampEquipment.Plan(inventory: inventory, definitions: definitions,
+                        survivor: survivor, cargo: cargo, includeStash: atStash), cargo: cargo, atStash: atStash);
+        return atStash ? DepositBroken(inventory: fetched, definitions: definitions, population: population,
+                survivorId: survivor.Id, cargo: cargo) : fetched;
+    }
+
+    /// <summary>
     /// Applies each planned change atomically and skips one whose candidate is no longer valid: the slot's old item
-    /// (and a non-arrow item opposite a planned bow) goes to the stash when <paramref name="atStash"/>, otherwise
-    /// into carried storage; the new item moves in; the direct contents of an old container sent to the stash move
-    /// into the new carried storage in ascending ID or stay inside it; a protection or storage change is kept only
-    /// below the Severe load; a step that fails IsValid leaves the slot as it was.
+    /// goes to the stash when <paramref name="atStash"/>, otherwise into carried storage, and so does an item in the
+    /// other hand that the hand rule refuses beside the new one (<see cref="Clash"/>); the new item moves in; the
+    /// direct contents of an old container sent to the stash move into the new carried storage in ascending ID or
+    /// stay inside it; a protection or storage change is kept only below the Severe load; a step that fails IsValid
+    /// leaves the slot as it was.
     /// </summary>
     internal static RunInventory Execute(RunInventory inventory, RunDefinitions definitions, RunPopulation population,
             RunSurvivor survivor, ImmutableArray<EquipmentChange> plan, ImmutableHashSet<long> cargo,
@@ -40,18 +57,22 @@ internal static class CampEquipmentTransfers
         return inventory;
     }
 
-    /// <summary>Lists, in ascending ID, the broken items (Condition 0) in the survivor's carried storage.</summary>
+    /// <summary>
+    /// Lists, in ascending ID, the broken items (Condition 0) outside the cargo in the survivor's hands and in its
+    /// carried storage. A broken item in a hand is dead weight like one in a bag, so a second dead tool does not
+    /// stay in the hand for the rest of the run. Worn broken armor is not listed: only a better piece replaces it.
+    /// </summary>
     internal static ImmutableArray<long> Broken(RunInventory inventory, string survivorId,
             ImmutableHashSet<long> cargo)
     {
         return [.. inventory.CarriedBy(survivorId: survivorId).Where(predicate: item =>
-                item.Location is ContainerCell && item.Condition == 0 && !cargo.Contains(item: item.Id))
-                .Select(selector: item => item.Id).Order()];
+                (item.Location is ContainerCell || RunCombatRefill.InHand(item: item)) && item.Condition == 0
+                        && !cargo.Contains(item: item.Id)).Select(selector: item => item.Id).Order()];
     }
 
     /// <summary>
-    /// Deposits the broken items in the survivor's carried storage outside the cargo into the stash, in ascending ID;
-    /// an item that does not fit stays carried, so nothing is deleted.
+    /// Deposits the broken items of <see cref="Broken"/> into the stash, in ascending ID; an item that does not fit
+    /// stays where it is, so nothing is deleted.
     /// </summary>
     internal static RunInventory DepositBroken(RunInventory inventory, RunDefinitions definitions,
             RunPopulation population, string survivorId, ImmutableHashSet<long> cargo)
@@ -99,9 +120,8 @@ internal static class CampEquipmentTransfers
         string? opposite = hand ? RunCombatRefill.Hands.First(predicate: slot => !StringComparer.Ordinal.Equals(
                 x: slot, y: change.Slot)) : null;
         RunInventory? work = inventory;
-        if (opposite is not null && RunCombatRefill.IsBow(item: item)
-                && inventory.Equipped(survivorId: survivorId, slot: opposite) is { } other
-                && !RunCombatRefill.IsArrow(item: other) && other.Id != item.Id)
+        if (opposite is not null && inventory.Equipped(survivorId: survivorId, slot: opposite) is { } other
+                && other.Id != item.Id && Clash(item: item, other: other))
         {
             work = Remove(inventory: inventory, definitions: definitions, population: population,
                     survivorId: survivorId, itemId: other.Id, atStash: atStash);
@@ -130,6 +150,17 @@ internal static class CampEquipmentTransfers
 
         return hand || RunLocomotion.Load(inventory: work, definitions: definitions, survivorId: survivorId).Weight
                 < definitions.Locomotion.Load.Severe ? work : null;
+    }
+
+    /// <summary>
+    /// Is true when the hand rule of the inventory refuses the two items side by side: a bow may only be held beside
+    /// arrows. A planned bow sends away what is not arrows, and any other planned item but arrows sends a bow away,
+    /// so no planned hand change is refused for the pair.
+    /// </summary>
+    private static bool Clash(InventoryItem item, InventoryItem other)
+    {
+        return RunCombatRefill.IsBow(item: item) ? !RunCombatRefill.IsArrow(item: other)
+                : RunCombatRefill.IsBow(item: other) && !RunCombatRefill.IsArrow(item: item);
     }
 
     private static RunInventory? Remove(RunInventory inventory, RunDefinitions definitions, RunPopulation population,

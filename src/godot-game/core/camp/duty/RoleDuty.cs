@@ -28,7 +28,8 @@ internal static class RoleDuty
     /// the stash gives Depositing within stash reach or Returning toward the stash anchor through ordinary
     /// movement. Outside a pending change Roles claims only Idle, WaitingForEquipment and Guarding records:
     /// missing essentials the stash cannot supply give WaitingForEquipment, and when the stash can supply them
-    /// Roles yields to 07-15's Equipment hook. Every activity it writes carries TargetId null.
+    /// Roles yields to 07-15's Equipment hook. Both read <see cref="RunCampEquipment.StashSupplies"/>, so a survivor
+    /// at the stash that could take nothing there waits too. Every activity it writes carries TargetId null.
     /// </summary>
     internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunSurvivor survivor,
             CampActivity activity)
@@ -56,7 +57,8 @@ internal static class RoleDuty
         bool civilian = RunCampSafety.IsCivilian(definitions: definitions, role: survivor.Role);
         if (!missing.IsEmpty)
         {
-            if (!RoleEssentials.Supplies(inventory: bundle.Inventory, missing: missing))
+            if (!RunCampEquipment.StashSupplies(bundle: bundle, definitions: definitions, survivor: survivor,
+                    cargo: RunCampSupplies.Cargo(activity: activity), missing: missing))
             {
                 return Waiting(bundle: bundle, survivor: survivor, activity: activity);
             }

@@ -97,11 +97,13 @@ internal static class UpkeepDuty
     /// <summary>
     /// Decides equipment (AC-17) for an Idle, WaitingForEquipment, Guarding or CollectingEquipment survivor, after
     /// 07-14's Roles yields: a CollectingEquipment stash trip continues while the stash still supplies a missing
-    /// group or a stash plan exists, else becomes Idle; outside danger, missing essentials the stash supplies start
-    /// a trip at once (an acquisition, not delayed by the interval); with the 20 s upgrade gate open, a survivor
-    /// at the stash with a stash plan or carried broken gear decides there (Stage 0), and one away from it with a
-    /// plan over gear it already carries decides in place (Stage 1). Every decision stamps DecidedAt with Now.
-    /// A survivor that waits at the fire (<see cref="Waits"/>, D-26) gets no equipment decision.
+    /// group or a stash visit would change something, else becomes Idle; outside danger, missing essentials the
+    /// stash supplies (<see cref="RunCampEquipment.StashSupplies"/>) start a trip at once (an acquisition, not
+    /// delayed by the interval); with the 20 s upgrade gate open, a survivor at the stash decides there (Stage 0)
+    /// when a stash visit would change something (a planned change that the transfer accepts, or broken gear to
+    /// deposit), and one away from it decides in place (Stage 1) when a visit over the gear it already carries
+    /// would. A plan whose every change the transfer refuses starts nothing. Every decision stamps DecidedAt with
+    /// Now. A survivor that waits at the fire (<see cref="Waits"/>, D-26) gets no equipment decision.
     /// </summary>
     internal static CampPolicyOutcome? Equipment(CampPolicyContext context,
             RunSurvivor survivor, CampActivity activity)
@@ -121,8 +123,8 @@ internal static class UpkeepDuty
         bool here = RunCampSupplies.AtStash(world: bundle.World, survivor: survivor);
         ImmutableArray<ImmutableArray<string>> missing = RunCampEquipment.MissingEssentials(
                 inventory: bundle.Inventory, definitions: definitions, survivor: survivor);
-        bool supplies = !missing.IsEmpty && RunCampEquipment.StashSupplies(inventory: bundle.Inventory,
-                missing: missing);
+        bool supplies = !missing.IsEmpty && RunCampEquipment.StashSupplies(bundle: bundle, definitions: definitions,
+                survivor: survivor, cargo: RunCampSupplies.Cargo(activity: activity), missing: missing);
         if (activity.Kind == CampActivityKind.CollectingEquipment && activity.Stage == 0)
         {
             return supplies || Worth(bundle: bundle, definitions: definitions, survivor: survivor,
@@ -317,10 +319,11 @@ internal static class UpkeepDuty
     }
 
     /// <summary>
-    /// Executes equipment decisions (AC-17, AC-18): CollectingEquipment Stage 0 at the stash outside danger runs
-    /// the stash plan and deposits carried broken gear, Stage 1 runs the plan over carried gear in place, both end
-    /// Idle and standing; a restock trip ending calm at the stash with the upgrade gate open also runs the stash
-    /// plan and deposit, stamping DecidedAt when anything changed (07-15 interpretation).
+    /// Executes equipment decisions (AC-17, AC-18) through <see cref="CampEquipmentTransfers.Fetch"/>:
+    /// CollectingEquipment Stage 0 at the stash outside danger runs the stash plan and deposits broken gear from the
+    /// hands and the carried storage, Stage 1 runs the plan over carried gear in place, both end Idle and standing;
+    /// a restock trip ending calm at the stash with the upgrade gate open also runs the stash plan and deposit,
+    /// stamping DecidedAt when anything changed (07-15 interpretation).
     /// </summary>
     private static RunPublication Equip(RunPublication frame,
             string survivorId)
@@ -346,13 +349,9 @@ internal static class UpkeepDuty
             return frame;
         }
 
-        ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
-        RunInventory inventory = CampEquipmentTransfers.Execute(inventory: frame.Inventory, definitions: definitions,
-                population: frame.Population, survivor: survivor, plan: RunCampEquipment.Plan(
-                        inventory: frame.Inventory, definitions: definitions, survivor: survivor, cargo: cargo,
-                        includeStash: stash), cargo: cargo, atStash: stash);
-        inventory = stash ? CampEquipmentTransfers.DepositBroken(inventory: inventory, definitions: definitions,
-                population: frame.Population, survivorId: survivorId, cargo: cargo) : inventory;
+        RunInventory inventory = CampEquipmentTransfers.Fetch(inventory: frame.Inventory, definitions: definitions,
+                population: frame.Population, survivor: survivor, cargo: RunCampSupplies.Cargo(activity: activity),
+                atStash: stash);
         bool changed = !ReferenceEquals(objA: inventory, objB: frame.Inventory);
         CampPeopleState? people = collect ? frame.Camp.People.WithActivity(activity: Record(activity: activity,
                 kind: CampActivityKind.Idle, targetId: null, cargo: activity.Cargo))
@@ -363,13 +362,17 @@ internal static class UpkeepDuty
         return !changed && people is null ? frame : Update(frame: frame, inventory: inventory, people: people);
     }
 
+    /// <summary>
+    /// Is true when an equipment visit would change the inventory: the decision tries the visit that
+    /// <see cref="Equip"/> will run. A plan whose changes the transfer refuses is worth no decision, so nobody
+    /// starts a collection that moves nothing.
+    /// </summary>
     private static bool Worth(CampBundle bundle, RunDefinitions definitions, RunSurvivor survivor,
             CampActivity activity, bool stash)
     {
-        ImmutableHashSet<long> cargo = RunCampSupplies.Cargo(activity: activity);
-        return !RunCampEquipment.Plan(inventory: bundle.Inventory, definitions: definitions, survivor: survivor,
-                cargo: cargo, includeStash: stash).IsEmpty || stash && !CampEquipmentTransfers.Broken(
-                        inventory: bundle.Inventory, survivorId: survivor.Id, cargo: cargo).IsEmpty;
+        return !ReferenceEquals(objA: CampEquipmentTransfers.Fetch(inventory: bundle.Inventory,
+                definitions: definitions, population: bundle.Population, survivor: survivor,
+                cargo: RunCampSupplies.Cargo(activity: activity), atStash: stash), objB: bundle.Inventory);
     }
 
     /// <summary>Is true for a D-26 meal trip: RestockingFood at Stage 1.</summary>
