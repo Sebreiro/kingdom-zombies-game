@@ -56,11 +56,15 @@ internal static class RunCampSupplies
                         equalityComparer: StringComparer.Ordinal));
     }
 
-    /// <summary>Is true when the DT-07 role requires items and every one is in the melee preference.</summary>
+    /// <summary>
+    /// Is true when the DT-07 role defends, requires items and every one is in the melee preference. Only a role
+    /// whose work list has <c>defend</c> is armed like a guard. A job whose tool is also a melee weapon is not.
+    /// </summary>
     internal static bool MeleeRole(RunDefinitions definitions, string role)
     {
         EquipmentPolicy equipment = definitions.Camp.Jobs.Equipment;
-        return definitions.Camp.Jobs.TryGetRole(id: role, role: out JobRole? found)
+        return !RunCampSafety.IsCivilian(definitions: definitions, role: role)
+                && definitions.Camp.Jobs.TryGetRole(id: role, role: out JobRole? found)
                 && !found.RequiredItems.IsEmpty && found.RequiredItems.All(predicate: id =>
                         equipment.MeleePreference.Contains(item: id, equalityComparer: StringComparer.Ordinal));
     }

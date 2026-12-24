@@ -13,9 +13,9 @@ namespace KingdomZombies.Core.Camp;
 
 /// <summary>
 /// Pure NPC equipment rules (07-15, R11, NPC-04): the DT-07 ranking of hand weapons by role, protection by DT-05
-/// reduction and storage by grid area, and the planned changes of one decision. Their container-preserving
-/// execution lives in <see cref="CampEquipmentTransfers"/>; nothing here moves, creates, deletes or publishes an
-/// item.
+/// reduction and storage by grid area, and the planned changes of one decision. A role that needs a tool and is no
+/// guard gets one tool into a hand. Their container-preserving execution lives in
+/// <see cref="CampEquipmentTransfers"/>; nothing here moves, creates, deletes or publishes an item.
 /// </summary>
 internal static class RunCampEquipment
 {
@@ -24,7 +24,8 @@ internal static class RunCampEquipment
     /// <see cref="RunDefinitions.EquipmentSlots"/> order. Candidates are the survivor's equipped items, its carried
     /// storage items outside the cargo and, with <paramref name="includeStash"/>, items in direct stash cells (a stash
     /// container only while it holds nothing); a change is planned only when strictly better than the slot's item, and
-    /// a candidate used by an earlier change is not reused.
+    /// a candidate used by an earlier change is not reused. The hands of a bow role get a bow, those of a role that
+    /// defends get melee weapons, and every other role with required items gets one tool into a hand.
     /// </summary>
     internal static ImmutableArray<EquipmentChange> Plan(RunInventory inventory, RunDefinitions definitions,
             RunSurvivor survivor, ImmutableHashSet<long> cargo, bool includeStash)
@@ -96,7 +97,8 @@ internal static class RunCampEquipment
         return RunCampSupplies.MeleeRole(definitions: definitions, role: survivor.Role)
                 ? MeleeHands(inventory: inventory, definitions: definitions, survivorId: survivor.Id,
                         preference: equipment.MeleePreference, candidates: candidates, used: used)
-                : [];
+                : ToolHand(inventory: inventory, definitions: definitions, survivor: survivor,
+                        candidates: candidates, used: used);
     }
 
     private static IEnumerable<EquipmentChange> BowHand(RunInventory inventory, string survivorId,
@@ -156,6 +158,48 @@ internal static class RunCampEquipment
         }
 
         return changes;
+    }
+
+    /// <summary>
+    /// Plans one tool into a hand for a role that needs items and is neither a bow role nor a guard. The need is the
+    /// DT-07 required items of the survivor's role; a role without required items gets nothing. Nothing is planned
+    /// while a hand holds a usable item of the need, so a held tool is never changed for a better one. The tool is a
+    /// usable candidate of the need: a carried one before one in a stash cell, then the higher condition, then the
+    /// lower item ID. It goes into the first empty hand. With no empty hand it replaces the first hand item that is
+    /// not usable, else the item of the first hand; the transfer sends the old item to the stash or stows it.
+    /// </summary>
+    private static List<EquipmentChange> ToolHand(RunInventory inventory, RunDefinitions definitions,
+            RunSurvivor survivor, InventoryItem[] candidates, HashSet<long> used)
+    {
+        if (!definitions.Camp.Jobs.TryGetRole(id: survivor.Role, role: out JobRole? role)
+                || role.RequiredItems.IsEmpty)
+        {
+            return [];
+        }
+
+        ImmutableArray<string> need = role.RequiredItems;
+        InventoryItem?[] held = [.. RunCombatRefill.Hands.Select(selector: hand => inventory.Equipped(
+                survivorId: survivor.Id, slot: hand))];
+        InventoryItem? tool = candidates.Where(predicate: item => !used.Contains(item: item.Id)
+                && RunCombatRefill.Usable(item: item) && Ranks(preference: need, item: item))
+                .OrderBy(keySelector: item => item.Location is StashCell)
+                .ThenByDescending(keySelector: item => item.Condition ?? 0).ThenBy(keySelector: item => item.Id)
+                .FirstOrDefault();
+        if (tool is null || held.Any(predicate: item => item is not null && RunCombatRefill.Usable(item: item)
+                && Ranks(preference: need, item: item)))
+        {
+            return [];
+        }
+
+        int index = Array.FindIndex(array: held, match: item => item is null);
+        if (index < 0)
+        {
+            index = Math.Max(val1: 0, val2: Array.FindIndex(array: held, match: item =>
+                    !RunCombatRefill.Usable(item: item)));
+        }
+
+        used.Add(item: tool.Id);
+        return [new EquipmentChange(slot: RunCombatRefill.Hands[index], itemId: tool.Id)];
     }
 
     private static EquipmentChange? Body(RunInventory inventory, RunDefinitions definitions, string survivorId,

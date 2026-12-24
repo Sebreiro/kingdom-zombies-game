@@ -50,11 +50,20 @@ internal static class RunCampPayment
                         quantity: price);
     }
 
-    /// <summary>Charges the lease-resolved payer for an accepted preparation; anything else is never charged.</summary>
+    /// <summary>
+    /// Charges the lease-resolved payer for an accepted preparation; anything else is never charged. A price of 0
+    /// charges nothing: the accepted preparation comes back as it is, no money is taken and no Payment event is
+    /// added. Only a free job has this price. A negative price is invalid.
+    /// </summary>
     internal static PreparedCampAction Charge(RunPublication current, RunSurvivor payer,
             int price, PreparedCampAction prepared)
     {
         if (prepared.Status != CampActionStatus.Accepted || prepared.Candidate is not { } candidate)
+        {
+            return prepared;
+        }
+
+        if (price == 0)
         {
             return prepared;
         }
