@@ -905,10 +905,19 @@ function requireRule(name, violation) {
 // ---------------------------------------------------------------------------------------------------------------
 // Entering and leaving a run.
 
+// The people and the seven kinds of zombies each have a body. All are loaded with the first picture of a run, because the
+// load of one body stops the game for up to 0.1 s, and the first wave would bring several at once.
+const BodyCount = 8;
+function requireBodies(row) {
+  const loaded = row.campaign?.Crowd?.Bodies;
+  if (loaded !== BodyCount) throw new Error('CAMPAIGN_BODIES ' + loaded + ' of ' + BodyCount + ' loaded at the start');
+}
+
 async function enterCampaign(state, role, mode) {
   const known = state.peers.find(peer => peer.role === role);
   const before = known ? settledRead(() => auditLines(known))?.length ?? 0 : 0;
   const {peer, first} = await enter(state, role, mode);
+  requireBodies(first);
   peer.auditFrom = before;
   const row = await wait(state, () => settledRead(() => audit(peer)), role + ' first audit row');
   return {peer, first, audit: row};
@@ -4224,7 +4233,7 @@ module.exports = {
   open: native.open, reset: state => resetRun(state), close: state => closeCampaign(state), budgetMs, cases,
   caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs,
   helpers: {newest, reading, stream, framesAfter, gather, quietRow, quietSpan, auditRows, audit, freshAudit, seen, campaignContent, requireRunning, pass,
-    passTo, watchTo, waitAudit, requireTime, clockEdges, campaignEdges, enterCampaign, surfaceOf, headlessIo,
+    passTo, watchTo, waitAudit, requireTime, clockEdges, campaignEdges, requireBodies, enterCampaign, surfaceOf, headlessIo,
     resetRun, closeCampaign, walk, portalHit, armed, moreDefenders, equip, orderSite, orderMain, waitWorks, shootAt,
     portalOf, waveOf, wavesOf, spawnsOf, endsOf, wentHome, standing, finishOff, fallenSpan, chronicle, remains,
     livesOf, combatSpan, mostAttackers, flownSpits, speedsAt, healedBy, acidSample, siegeFacts, boxOf, clearWay,

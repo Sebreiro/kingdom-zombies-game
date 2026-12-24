@@ -53,6 +53,22 @@ internal sealed class RigLibrary : IDisposable
         }
     }
 
+    /// <summary>Gets how many bodies are loaded.</summary>
+    internal int Loaded => _scenes.Count;
+
+    /// <summary>
+    /// Loads every body. The load of one stops the game for up to 0.1 s, so all of them load while a run is prepared
+    /// and not when the first zombie of a kind comes near.
+    /// </summary>
+    internal void LoadAll()
+    {
+        _gateway.RequireThread();
+        foreach (string body in RigBodies.All)
+        {
+            Instantiate(body: body).Free();
+        }
+    }
+
     internal Node2D Instantiate(string body)
     {
         _gateway.RequireThread();

@@ -21,6 +21,10 @@ internal sealed record CrowdReport
     [JsonInclude]
     internal int Pooled { get; init; }
 
+    /// <summary>Gets how many bodies are loaded, whether somebody wears them or not.</summary>
+    [JsonInclude]
+    internal int Bodies { get; init; }
+
     /// <summary>
     /// Gets the host time that the figures show. A guest draws a little behind the newest state.
     /// </summary>

@@ -938,6 +938,14 @@ test('StashKept_ItemsMovedByAZombie_Violates', () => {
   refuses(stashKept, sample => sample.after.shift(), /1 left the stash to nobody/);
 });
 
+test('RequireBodies_BodyThatLoadsLater_Fails', () => {
+  const at = Bodies => ({campaign: {Crowd: {Bodies}}});
+  assert.doesNotThrow(() => headless.helpers.requireBodies(at(8)));
+  for (const row of [at(1), at(7), at(undefined), {campaign: null}, {}]) {
+    assert.throws(() => headless.helpers.requireBodies(row), /^Error: CAMPAIGN_BODIES (1|7|undefined) of 8 loaded/);
+  }
+});
+
 test('ContactLimits_TooManyOrNoStrikers_Violates', () => {
   const {contactLimits, shareOut} = headless;
   const strikes = sample => sample[0].strikes;

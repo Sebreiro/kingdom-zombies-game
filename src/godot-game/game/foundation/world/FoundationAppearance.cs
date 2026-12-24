@@ -35,6 +35,7 @@ internal sealed class FoundationAppearance : IDisposable
         gateway.RequireThread();
         _gateway = gateway;
         _assets = new FoundationAppearanceAssets(gateway: gateway);
+        _assets.Rigs.LoadAll();
         _stuck = new FoundationStuckArrows(world: world, gateway: gateway);
         _root = new Node2D { Name = "RunAppearance", ZIndex = ActorsZ };
         world.AddChild(node: _root);

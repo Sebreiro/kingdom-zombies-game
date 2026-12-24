@@ -97,6 +97,7 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
             Animated = turns.Count(predicate: turn => turn),
             Settled = settled.Count,
             Pooled = _pool.Values.Sum(selector: rigs => rigs.Count),
+            Bodies = _assets.Rigs.Loaded,
             Elapsed = frame.Elapsed,
         };
     }
