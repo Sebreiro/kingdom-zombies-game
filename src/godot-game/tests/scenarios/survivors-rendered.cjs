@@ -85,7 +85,7 @@ const pendingCopy = new Set(['Opening inventory…', 'Opening stash page…', co
 // Every observed run text (FoundationDrawObserver): the HUD, workspace, spectator card, transfer notice, camp window,
 // site panel and camp world cue layers, the world help and each roster row.
 const textLayers = new RegExp('^(?:(?:RunHud|InventoryWorkspace|SpectatorCard|ControlTransferred|CampWindow|SitePanel'
-  + '|CampCues)(?:/|$)|Hint$|Roster/[^/]+$)');
+  + '|CampCues|MapStrip|CampaignMap|RallyPanel|OutcomeCard|DefeatScreen)(?:/|$)|Hint$|Roster/[^/]+$)');
 // FoundationInventoryWorkspace.PointerMove starts a drag once the pointer is this far from the press.
 const dragStart = 4;
 
@@ -255,10 +255,11 @@ function settledView(draw) {
   });
 }
 
-async function open(context, roles) {
+async function open(context, roles, prepare = null) {
   assert.equal(process.platform, 'win32', 'saved physical procedure needs Windows');
   const state = await native.open(context, true);
   try {
+    await prepare?.(state);
     for (const role of roles) await native.launch(state, role);
     await render.until(state.peers, () => state.peers.every(peer => last(peer)?.drawn), 'current native root draws');
     state.input = render.driver(state, state.peers);

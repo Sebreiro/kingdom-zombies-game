@@ -379,3 +379,30 @@ GSD_PROHIB_SUBJECT=src/godot-game/tests/scenarios/campaign-prohibitions/rally-ch
 - A member that is drawn after the death of a player (AC-41): `AssaultReturnTests`. The draw is random, so a row cannot ask for it.
 - Both causes of a defeat in one moment, and a defeat before a victory in one moment (AC-08, AC-45): `OutcomePrecedenceTests`. A driver cannot place two hits in one moment.
 - The exact edge of the view, 23.999, 24.000 and 24.001 u (AC-26, AC-50): `ExplorationTests`.
+
+## Window group `campaign.solo`
+
+One player in one owned window of 1280 × 720. Every key and every click is a physical one. **These rows have not run in a window yet.** They run for the first time after the review of the phase. Until then their steps were tried in a real game without a window, where nothing is painted and the input is sent to the game itself.
+
+Run the group with `node src/godot-game/tools/game-tests/check.cjs --group campaign.solo`. It opens windows and takes the mouse and the keyboard, so nobody can use the PC meanwhile. The driver is `src/godot-game/tests/scenarios/campaign-solo.cjs`. The control names, the judges and the physical helpers are in `campaign-window.cjs` beside it.
+
+| ID and order | Mode and clock | Checks | Actions | Expected result |
+| --- | --- | --- | --- | --- |
+| `campaign.solo.map`, 1 | `camp-siege`, `short`, ends at about 560,000 | AC-50, AC-52, AC-53, AC-56 | Look at the HUD for three seconds. Put food into quick slot 1. Walk to 77 u and press M. With the open map hold D for 500 ms, click beside it, press 1 and E. Press Escape, M and M. Step to 60, 300 and 560 s | The clock text does not change from second to second. The strip and the map show every marker of the record at `640 + 1.9 × u`, and only `right.portal.1` has a name. Wall and tower stand apart. The four inputs change nothing. Escape and M close the map and nothing else. The sun never goes back and stands near the right edge at 560 s |
+
+### Pictures
+
+A picture is taken only when the older rules of a settled view hold and no campaign surface covers anything (`uncovered`).
+
+| Picture | What must be seen in it |
+| --- | --- |
+| `campaign-map-rest` | The clock plate with day, phase and stage, the sun, the strip below the action row |
+| `campaign-map-strip` | The strip with camp, portal, walls, tower, borders and the token of the player |
+| `campaign-map-open` | The large map with its names, legend and note. Wall and tower side by side on both maps |
+| `campaign-map-sun-60`, `-300`, `-560` | The sun low in the morning, high at noon and near the right edge in the evening, with its whole rim |
+
+### Rules for a picture
+
+- **Markers.** They are drawn and are no controls. `markersOf` looks for each one in the picture of the same draw, one pixel to the left or right is allowed. Where two of them overlap only the upper one counts.
+- **Order.** Each control in a draw record has `z` and `layer`: what lies above what.
+- **Samples.** The self-tests use draws that the real game recorded without a window (`campaign-window/draws.json`). The pictures in them are painted by the test, because a game without a window has none.

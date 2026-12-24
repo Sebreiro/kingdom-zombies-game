@@ -749,6 +749,44 @@ test('CampaignCatalog_HeadlessRows_MatchDriversAndContract', () => {
   }
 });
 
+// The rows with a window: the same page, no phaseEnd, and one owned viewport for each run group.
+const campaignRendered = {
+  'campaign.solo': ['src/godot-game/tests/scenarios/campaign-solo.cjs', ['solo']],
+};
+const campaignRenderedContract = {
+  'solo.map': [1, ['WORLD-01', 'WORLD-03'], ['A-17']],
+};
+
+test('CampaignCatalog_RenderedRows_MatchDriversAndContract', () => {
+  const catalog = loadCatalog(root);
+  const {groupLimit} = require('./scenario-group.cjs');
+  const owned = [...catalog.requirementOwners].filter(([, owner]) => owner === 8).map(([id]) => id);
+  const page = fs.readFileSync(path.join(root, campaignProcedure), 'utf8');
+  const rendered = campaign(catalog).filter(row => row.tags.includes('rendered'));
+  assert.deepEqual(ids(rendered).sort(), Object.keys(campaignRenderedContract).map(name => 'campaign.' + name).sort());
+  for (const [group, [file, roles]] of Object.entries(campaignRendered)) {
+    const driver = require(path.join(root, file));
+    const rows = select(catalog, {mode: 'group', value: group}).selected;
+    assert.deepEqual(ids(rows), Object.keys(driver.cases), group);
+    for (const row of rows) {
+      assert.deepEqual([row.owner, row.status, row.adapter, row.group, row.tier, row.needsGameWindow, row.importance,
+        row.phaseEnd], [8, 'required', 'scenario', group, 3, true, 'High', undefined], row.id);
+      assert.deepEqual(row.tags, ['campaign', 'rendered', 'solo-rendered', 'inspection'], row.id);
+      assert.deepEqual([row.procedure, row.driver, row.roles], [campaignProcedure, file, roles], row.id);
+      assert(row.freshProcessReason?.length > 20 && row.rationale?.length > 20, row.id);
+      assert(row.requirements.length > 0 && row.requirements.every(id => owned.includes(id)), row.id);
+      assert(row.sourceIds.length > 0 && row.sourceIds.every(id => catalog.sources.has(id)), row.id);
+      assert(page.includes('`' + row.id + '`'), row.id + ' stands on the scenario page');
+      const [order, requirements, sourceIds] = campaignRenderedContract[row.id.replace('campaign.', '')];
+      assert.deepEqual([row.order, row.requirements, row.sourceIds], [order, requirements, sourceIds], row.id);
+    }
+    for (const runGroup of new Set(rows.map(row => row.runGroup))) {
+      const chosen = ids(rows.filter(row => row.runGroup === runGroup));
+      assert.equal(groupLimit(driver, chosen), driver.budgetMs(chosen) + 5 * 60_000, runGroup);
+    }
+  }
+});
+
 test('CampaignCatalog_Requirements_CoverAllNineteen', () => {
   const catalog = loadCatalog(root);
   const owned = [...catalog.requirementOwners].filter(([, owner]) => owner === 8).map(([id]) => id).sort();

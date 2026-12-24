@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "groups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.packaged", "nightly.certification", "release.environments", "camp.headless", "camp.solo", "camp.lan", "campaign.headless"],
-  "runGroups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.lan.four-player", "survivors.packaged", "nightly.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "camp.headless", "camp.headless.lan", "camp.solo", "camp.lan", "camp.lan.four-player", "campaign.headless", "campaign.headless.lan"],
+  "groups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.packaged", "nightly.certification", "release.environments", "camp.headless", "camp.solo", "camp.lan", "campaign.headless", "campaign.solo"],
+  "runGroups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.lan.four-player", "survivors.packaged", "nightly.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "camp.headless", "camp.headless.lan", "camp.solo", "camp.lan", "camp.lan.four-player", "campaign.headless", "campaign.headless.lan", "campaign.solo"],
   "cases": [
     {
       "id": "survivors.solo.world",
@@ -2502,6 +2502,54 @@
         "owned process and terminal records"
       ],
       "phaseEnd": true
+    },
+    {
+      "id": "campaign.solo.map",
+      "adapter": "scenario",
+      "group": "campaign.solo",
+      "runGroup": "campaign.solo",
+      "order": 1,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Read the strip and the open map beside the HUD and follow the sun over one day",
+      "requirements": [
+        "WORLD-01",
+        "WORLD-03"
+      ],
+      "sourceIds": [
+        "A-17"
+      ],
+      "importance": "High",
+      "rationale": "A strip that hides the action row, a marker at the wrong place, an unknown portal on the map or world input behind the open map takes the overview away from the player.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-solo.cjs",
+      "setup": "Start the fixture camp-siege with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Look at the HUD at rest for three seconds, then put food from the stash into quick slot 1.",
+        "Walk with D to 77 u and press M.",
+        "With the open map hold D for 500 ms, click beside it, press 1 and E, then press Escape, M and M.",
+        "Step host time to 60, 300 and 560 s."
+      ],
+      "expected": "The clock text does not change from second to second; the strip and the map show every marker of the record at its place and only the portal that is known; wall and tower stand apart; all map texts fit; the four inputs change nothing; Escape and M close the map alone; the sun moves to the right and stands near the edge of the view at 560 s.",
+      "reset": "Close the map, leave through the in-run menu or by Main menu of the defeat screen in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
     },
     {
       "id": "camp.solo.window",
