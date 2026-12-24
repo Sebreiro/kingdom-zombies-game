@@ -12,6 +12,7 @@ using KingdomZombies.Core.Camp.Actions;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Resources;
 using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Camp.Works;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -30,7 +31,7 @@ using ViewScope = (string scope, long generation, long token, System.Text.Json.J
 
 namespace KingdomZombies.Verification.Tests;
 
-/// <summary>Proves the camp wire contract: commands, public camp world, private camp scope and protocol 3.</summary>
+/// <summary>Proves the camp wire contract: commands, public camp world, private camp scope and protocol 6.</summary>
 [Trait("Tier", "1")]
 public sealed class CampWireTests
 {
@@ -104,7 +105,7 @@ public sealed class CampWireTests
         session.Snapshot.Revision.ShouldBe(expected: dead);
     }
 
-    /// <summary>Every camp kind decodes as an action, an unknown kind rejects and version 2 is incompatible.</summary>
+    /// <summary>Every camp kind decodes as an action, an unknown kind rejects and version 5 is incompatible.</summary>
     [Fact]
     public void CampEnvelope_EachCampKind_DecodesAndUnknownKindRejects()
     {
@@ -121,21 +122,24 @@ public sealed class CampWireTests
                 .ShouldBe(expected: "InvalidAction");
         string hello = Encoding.UTF8.GetString(bytes: FoundationProtocol.Encode(envelope: new FoundationEnvelope(
                 kind: "hello", playerId: "peer", label: "Guest")));
-        hello.ShouldContain(expected: "\"ProtocolVersion\":4");
-        byte[] old = Encoding.UTF8.GetBytes(s: hello.Replace(oldValue: "\"ProtocolVersion\":4",
-                newValue: "\"ProtocolVersion\":3", comparisonType: StringComparison.Ordinal));
+        hello.ShouldContain(expected: "\"ProtocolVersion\":6");
+        byte[] old = Encoding.UTF8.GetBytes(s: hello.Replace(oldValue: "\"ProtocolVersion\":6",
+                newValue: "\"ProtocolVersion\":5", comparisonType: StringComparison.Ordinal));
         Should.Throw<InvalidDataException>(actual: () => FoundationProtocol.Decode(bytes: old)).Message
                 .ShouldBe(expected: "WIRE_INCOMPATIBLE");
     }
 
-    /// <summary>A fresh session projects eight people with ordinals, the opening clock and no camp rows.</summary>
+    /// <summary>
+    /// A fresh session projects six people with ordinals, the opening clock and no camp rows but the Works row of the
+    /// main building.
+    /// </summary>
     [Fact]
     public void CampPeople_FreshSession_ProjectsOrdinalsAndRoles()
     {
         RunPublication root = CampSeamTests.Root(session: SurvivorsMeleeTests.Start());
         ImmutableArray<JsonElement> people = CampProjections.CampPeople(root: root);
         people.Select(selector: row => (Text(row: row, name: "Id"), row.GetProperty(propertyName: "Ordinal")
-                .GetInt64())).ShouldBe(expected: [.. Enumerable.Range(start: 1, count: 8).Select(selector: ordinal =>
+                .GetInt64())).ShouldBe(expected: [.. Enumerable.Range(start: 1, count: 6).Select(selector: ordinal =>
                         (FormattableString.Invariant(formattable: $"survivor-{ordinal:D2}"), (long)ordinal))]);
         foreach (JsonElement row in people)
         {
@@ -153,8 +157,14 @@ public sealed class CampWireTests
                 expected: "{\"Day\":1,\"Night\":false,\"PhaseStartedAt\":0,\"PhaseEndsAt\":null}");
         foreach ((string name, ImmutableArray<JsonElement> rows) in CampCollections(root: root))
         {
-            rows.IsEmpty.ShouldBe(expected: name is not "People", customMessage: name);
+            rows.Length.ShouldBe(expected: name switch { "People" => 6, "Works" => 1, _ => 0 }, customMessage: name);
         }
+
+        JsonElement main = CampWorksRows.Public(root: root).Single();
+        Text(row: main, name: "Id").ShouldBe(expected: RunCampSites.MainId);
+        main.GetProperty(propertyName: "Inside").GetInt32().ShouldBe(expected: 0);
+        main.GetProperty(propertyName: "Places").GetInt32().ShouldBe(expected: 6);
+        main.GetProperty(propertyName: "Alarm").GetBoolean().ShouldBeFalse();
     }
 
     /// <summary>Only canonical survivor IDs derive an ordinal; every other form rejects.</summary>
@@ -207,17 +217,20 @@ public sealed class CampWireTests
                 row.GetRawText())).ShouldBe(expected: "{\"Id\":1,\"Kind\":\"Dawn\",\"At\":100,"
                         + "\"Subject\":\"dawn-001\"}|"
                         + "{\"Id\":2,\"Kind\":\"Payment\",\"At\":500,\"Subject\":\"survivor-01\"}");
-        CampProjections.CampPeople(root: root).Length.ShouldBe(expected: 8);
+        CampProjections.CampPeople(root: root).Length.ShouldBe(expected: 6);
     }
 
-    /// <summary>Stash money and direct food stock appear only while the actor reaches the stash.</summary>
+    /// <summary>
+    /// Stash money, the direct stock of the four foods and the free tools of each job with a tool appear only while
+    /// the actor reaches the stash.
+    /// </summary>
     [Fact]
     public void CampView_StashReach_GatesStashValues()
     {
         FoundationSession away = SurvivorsMeleeTests.Start();
         JsonElement far = View(session: away).header;
         far.GetProperty(propertyName: "AtMainBuilding").GetBoolean().ShouldBeFalse();
-        foreach (string name in new[] { "StashMoney", "Foods" })
+        foreach (string name in new[] { "StashMoney", "Foods", "Tools" })
         {
             far.GetProperty(propertyName: name).ValueKind.ShouldBe(expected: JsonValueKind.Null, customMessage: name);
         }
@@ -237,7 +250,14 @@ public sealed class CampWireTests
             ("IT-08", Direct(session: near, definitionId: "IT-08")),
             ("IT-09", Direct(session: near, definitionId: "IT-09")),
             ("IT-10", Direct(session: near, definitionId: "IT-10")),
+            ("IT-28", Direct(session: near, definitionId: "IT-28")),
         ]);
+        (string role, long stock)[] tools = Tools(header: header);
+        tools.Select(selector: row => row.role).ShouldBe(
+                expected: ["hunter", "melee-warrior", "warrior-archer", "worker", "lumberjack"]);
+        tools.ShouldContain(expected: ("worker", Direct(session: near, definitionId: "IT-25")));
+        tools.ShouldContain(expected: ("lumberjack", Direct(session: near, definitionId: "IT-26")));
+        tools.ShouldAllBe(elementPredicate: row => row.stock > 0);
         Foods(header: header)[0].stock.ShouldBe(expected: 20);
         InventoryItem bag = near.Inventory.Items.First(predicate: item => item.DefinitionId is "IT-23"
                 && item.Location is StashCell);
@@ -279,7 +299,10 @@ public sealed class CampWireTests
         }
     }
 
-    /// <summary>Each wire vocabulary equals the Core enum names in declaration order.</summary>
+    /// <summary>
+    /// Each wire vocabulary equals the Core enum names in declaration order, and the words of the camp buildings, the
+    /// alarm and the tool jobs stand at the end of their lists in this order.
+    /// </summary>
     [Fact]
     public void CampProtocol_Vocabularies_MatchCoreEnums()
     {
@@ -293,6 +316,18 @@ public sealed class CampWireTests
         Same(actual: FoundationCampProtocol.EventKinds, expected: Enum.GetNames<CampEventKind>());
         Same(actual: FoundationCampProtocol.Statuses, expected: Enum.GetNames<CampActionStatus>());
         Same(actual: FoundationCampProtocol.ActionKinds, expected: [.. RunCamp.ActionKinds]);
+        Same(actual: FoundationCampProtocol.SiteKinds, expected:
+                ["Main", "Wall", "Tower", "Clearing", "Barracks", "Sawmill", "Workshop"]);
+        Same(actual: [.. FoundationCampProtocol.Activities.TakeLast(count: 5)], expected:
+                ["Sheltering", "Mustering", "Sawing", "Crafting", "Foraging"]);
+        Same(actual: [.. FoundationCampProtocol.EventKinds.TakeLast(count: 2)], expected: ["AlarmRung", "AlarmEnded"]);
+        Same(actual: [.. FoundationCampProtocol.Statuses.TakeLast(count: 4)], expected:
+                ["JobFull", "AlarmActive", "QueueFull", "JobChanged"]);
+        Same(actual: [.. FoundationCampProtocol.ActionKinds.TakeLast(count: 3)], expected:
+                ["camp-bell", "camp-craft", "camp-uncraft"]);
+        Same(actual: FoundationCampProtocol.Collections, expected:
+                ["Sites", "Portals", "Plants", "Wildlife", "People", "Guards", "CampEvents", "Works"]);
+        FoundationCampProtocol.IsCollection(name: "Works").ShouldBeTrue();
         FoundationCampProtocol.IsCollection(name: "CampEvents").ShouldBeTrue();
         FoundationCampProtocol.IsCollection(name: "Actors").ShouldBeFalse();
     }
@@ -441,7 +476,7 @@ public sealed class CampWireTests
                 .Action.ShouldBe(expected: "camp-view");
     }
 
-    /// <summary>No public world part of a near-stash camp names stash money or food stock.</summary>
+    /// <summary>No public world part of a near-stash camp names stash money, food stock or free tools.</summary>
     [Fact]
     public void CampPrivacy_PublicBytes_CarryNoStashValues()
     {
@@ -453,6 +488,7 @@ public sealed class CampWireTests
             string text = Encoding.UTF8.GetString(bytes: part);
             text.ShouldNotContain(expected: "StashMoney");
             text.ShouldNotContain(expected: "\"Foods\"");
+            text.ShouldNotContain(expected: "\"Tools\"");
             text.ShouldNotContain(expected: "\"Quantity\"");
         }
     }
@@ -784,7 +820,15 @@ public sealed class CampWireTests
             Rows = [Edit(source: row, change: node => node["Kind"] = "camp-bogus")],
         }, body: near.header));
         Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: near),
-                body: Edit(source: near.header, change: node => node["Fireside"] = null)));
+                body: Edit(source: near.header, change: node => node["Population"] = null)));
+        Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: near),
+                body: Edit(source: near.header, change: node => node["Fireside"] = 0)));
+        Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: near),
+                body: Edit(source: near.header, change: node => node["Tools"] = null)));
+        Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: near),
+                body: Edit(source: near.header, change: node => First(node: node, name: "Tools")["Stock"] = -1)));
+        Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: away),
+                body: Edit(source: away.header, change: node => node["Tools"] = new JsonArray())));
         Rejects(check: () => FoundationCampProtocol.ValidCampScope(frame: Frame(view: near),
                 body: Edit(source: near.header, change: node => _ = node.Remove(propertyName: "Foods"))));
     }
@@ -864,7 +908,7 @@ public sealed class CampWireTests
             ("Sites", CampProjections.CampSites(root: root)), ("Portals", CampProjections.CampPortals(root: root)),
             ("Plants", CampProjections.CampPlants(root: root)), ("Wildlife", CampProjections.CampWildlife(root: root)),
             ("People", CampProjections.CampPeople(root: root)), ("Guards", CampProjections.CampGuards(root: root)),
-            ("CampEvents", CampProjections.CampEvents(root: root)),
+            ("CampEvents", CampProjections.CampEvents(root: root)), ("Works", CampWorksRows.Public(root: root)),
         ];
     }
 
@@ -893,6 +937,12 @@ public sealed class CampWireTests
     {
         return [.. header.GetProperty(propertyName: "Foods").EnumerateArray().Select(selector: row =>
                 (Text(row: row, name: "DefinitionId"), row.GetProperty(propertyName: "Stock").GetInt64()))];
+    }
+
+    private static (string role, long stock)[] Tools(JsonElement header)
+    {
+        return [.. header.GetProperty(propertyName: "Tools").EnumerateArray().Select(selector: row =>
+                (Text(row: row, name: "Role"), row.GetProperty(propertyName: "Stock").GetInt64()))];
     }
 
     private static (string kind, string? target, int? price, string status) Eligibility(JsonElement row)

@@ -206,8 +206,9 @@ public sealed class CampReviewTests
 
     /// <summary>
     /// 1B-IN-02 (O-04, AC-46, D-26): restore bounds every activity's stage to the stages the host writes for its kind
-    /// (Hunting 2; Hauling, Gathering, RestockingFood, CollectingEquipment and the three work kinds 1; every other
-    /// kind 0), so a restored stage never changes duty behavior; the host's own stages still restore.
+    /// (Crafting 3; Hunting and Sawing 2; Hauling, Gathering, RestockingFood, CollectingEquipment, the three work
+    /// kinds, Sheltering, Foraging and Defending 1; every other kind 0), so a restored stage never changes duty
+    /// behavior; the host's own stages still restore.
     /// </summary>
     [Fact]
     public void ActivityStage_BeyondTheKindsStages_RejectsAtomically()
@@ -222,9 +223,19 @@ public sealed class CampReviewTests
             (CampActivityKind.Gathering, 5, "PEOPLE_STAGE"),
             (CampActivityKind.Idle, 1, "PEOPLE_STAGE"),
             (CampActivityKind.Hunting, 3, "PEOPLE_HAUL_STAGE"),
+            (CampActivityKind.Sheltering, 2, "PEOPLE_STAGE"),
+            (CampActivityKind.Mustering, 1, "PEOPLE_STAGE"),
+            (CampActivityKind.Defending, 2, "PEOPLE_STAGE"),
+            (CampActivityKind.Sawing, 3, "PEOPLE_STAGE"),
+            (CampActivityKind.Crafting, 4, "PEOPLE_STAGE"),
+            (CampActivityKind.Foraging, 2, "PEOPLE_STAGE"),
             (CampActivityKind.Idle, 0, null),
             (CampActivityKind.RestockingFood, 1, null),
             (CampActivityKind.Hunting, 2, null),
+            (CampActivityKind.Sawing, 2, null),
+            (CampActivityKind.Crafting, 3, null),
+            (CampActivityKind.Defending, 1, null),
+            (CampActivityKind.Foraging, 1, null),
         ];
         foreach ((CampActivityKind kind, int stage, string? problem) in cases)
         {
@@ -543,10 +554,9 @@ public sealed class CampReviewTests
             AtMainBuilding = false,
             StashMoney = 0,
             Foods = Array.Empty<object>(),
-            Fireside = 1,
-            FiresideLimit = 8,
+            Tools = (object?)null,
             Population = 1,
-            PopulationCap = 100,
+            PopulationCap = 6,
         });
         var camp = new FoundationRunView(revision: scopeRevision, epoch: epoch, token: 0, header: header,
                 rows: []);

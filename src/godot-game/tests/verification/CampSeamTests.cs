@@ -46,6 +46,7 @@ public sealed class CampSeamTests
         camp.People.ShouldBeSameAs(expected: initial.People);
         camp.Resources.ShouldBeSameAs(expected: initial.Resources);
         camp.Guards.ShouldBeSameAs(expected: initial.Guards);
+        camp.Works.ShouldBeSameAs(expected: initial.Works);
         camp.Events.ShouldBeEmpty();
         camp.NextEventSequence.ShouldBe(expected: 1);
         RunCampClock.Header(camp: camp).ShouldBe(expected: new ClockHeaderRow(day: 1, night: false,
@@ -407,14 +408,17 @@ public sealed class CampSeamTests
         session.CaptureRunSnapshot().ShouldBe(expected: Load(data: session.CaptureRunSnapshot()).CaptureRunSnapshot());
     }
 
-    /// <summary>A fresh camp has the next recruit ordinal, empty people and resources, and its own seed.</summary>
+    /// <summary>
+    /// A fresh camp has six people in six places, the next recruit ordinal 7, empty people and resources, and its own
+    /// seed.
+    /// </summary>
     [Fact]
     public void CampSeam_FreshSession_HasEmptyPeopleAndResources()
     {
         RunPublication root = Root(session: SurvivorsMeleeTests.Start());
         RunCamp camp = root.Camp;
         camp.People.NextRecruitOrdinal.ShouldBe(expected: root.Definitions.SurvivorCount + 1);
-        camp.People.NextRecruitOrdinal.ShouldBe(expected: 9);
+        camp.People.NextRecruitOrdinal.ShouldBe(expected: 7);
         camp.People.Activities.ShouldBeEmpty();
         camp.People.Intents.ShouldBeEmpty();
         camp.People.Reservations.ShouldBeEmpty();
@@ -423,8 +427,8 @@ public sealed class CampSeamTests
         camp.Resources.WildlifeDraw.ShouldBe(expected: 0);
         camp.Resources.WildlifeSeed.ShouldNotBe(expected: root.Succession.Seed);
         camp.Guards.Slots.ShouldBeEmpty();
-        RunCampPeople.Capacity(root: root).ShouldBe(expected: new CampPeopleLimits(population: 8,
-                populationCap: 100));
+        RunCampPeople.Capacity(root: root).ShouldBe(expected: new CampPeopleLimits(population: 6,
+                populationCap: 6));
         RunCampResources.PlantRows(root: root).ShouldBeEmpty();
         RunCampResources.WildlifeRows(root: root).ShouldBeEmpty();
         RunCampGuards.Rows(root: root).ShouldBeEmpty();
@@ -463,7 +467,7 @@ public sealed class CampSeamTests
         session.TryAddHostile(id: "zombie-1", position: 30000, facing: -1, health: 50).ShouldBeTrue();
         RunPublication root = Root(session: session);
         ImmutableArray<CampPeopleRow> rows = RunCampPeople.Rows(root: root);
-        rows.Select(selector: row => row.SurvivorId).ShouldBe(expected: [.. Enumerable.Range(start: 1, count: 8)
+        rows.Select(selector: row => row.SurvivorId).ShouldBe(expected: [.. Enumerable.Range(start: 1, count: 6)
                 .Select(selector: ordinal => FormattableString.Invariant(formattable: $"survivor-{ordinal:D2}"))]);
         foreach (CampPeopleRow row in rows)
         {
@@ -476,8 +480,8 @@ public sealed class CampSeamTests
             row.Reason.ShouldBeNull();
         }
 
-        RunCampPeople.Capacity(root: root).ShouldBe(expected: new CampPeopleLimits(population: 8,
-                populationCap: 100));
+        RunCampPeople.Capacity(root: root).ShouldBe(expected: new CampPeopleLimits(population: 6,
+                populationCap: 6));
     }
 
     /// <summary>Malformed people, resource and guard data each reject atomically with their own rule's diagnostic.
@@ -506,7 +510,7 @@ public sealed class CampSeamTests
             ("RESERVATION", root => People(root: root, name: "Reservations")[0].ShouldNotBeNull()["Quantity"] = 1000),
             ("RESERVATION", root => People(root: root, name: "Reservations")[0].ShouldNotBeNull()["SurvivorId"] =
                     "ghost"),
-            ("RECRUIT_ORDINAL", root => Section(root: root, name: "People")["NextRecruitOrdinal"] = 8),
+            ("RECRUIT_ORDINAL", root => Section(root: root, name: "People")["NextRecruitOrdinal"] = 6),
             ("PLANT", root => Resource(root: root, name: "Plants").Add(item: Resource(root: root, name: "Plants")[0]
                     .ShouldNotBeNull().DeepClone())),
             ("PLANT", root => Resource(root: root, name: "Plants")[0].ShouldNotBeNull()["Stock"] = -1),
@@ -549,7 +553,11 @@ public sealed class CampSeamTests
         }
 
         session.Snapshot.Revision.ShouldBe(expected: before.Snapshot.Revision);
-        RunCamp.ActionKinds.Length.ShouldBe(expected: 8);
+        RunCamp.ActionKinds.ShouldBe(expected:
+        [
+            "camp-recruit", "camp-role", "camp-sell", "camp-build", "camp-upgrade", "camp-repair", "camp-rebuild",
+            "camp-clear", "camp-bell", "camp-craft", "camp-uncraft",
+        ]);
         RouteRequests();
     }
 
@@ -580,7 +588,7 @@ public sealed class CampSeamTests
     }
 
     /// <summary>
-    /// The eligibility rows name only the eight camp kinds and none reports Unavailable (07-29 1A-IN-03: the stub
+    /// The eligibility rows name only the eleven camp kinds and none reports Unavailable (07-29 1A-IN-03: the stub
     /// rows are gone); every priced row carries a non-negative price.
     /// </summary>
     [Fact]
@@ -976,6 +984,10 @@ public sealed class CampSeamTests
             (main, "camp-repair", SiteRequest(site: RunCampSites.MainId), CampActionStatus.FullHealth),
             (ruin, "camp-rebuild", SiteRequest(site: CampRepairTests.Wall), CampActionStatus.StaleQuote),
             (main, "camp-clear", SiteRequest(site: "left.clearing.1"), CampActionStatus.OutOfReach),
+            (wall, "camp-bell", "{}", CampActionStatus.OutOfReach),
+            (main, "camp-craft", """{"Site":"right.workshop.1","Product":"IT-26"}""", CampActionStatus.OutOfReach),
+            (main, "camp-uncraft", """{"Site":"right.sawmill.1","Position":0,"Product":"IT-26"}""",
+                    CampActionStatus.NotEligible),
         ];
         routes.Select(selector: route => route.kind).Order(comparer: StringComparer.Ordinal).ShouldBe(
                 expected: RunCamp.ActionKinds.Order(comparer: StringComparer.Ordinal));
