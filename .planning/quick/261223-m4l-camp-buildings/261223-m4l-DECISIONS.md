@@ -169,3 +169,11 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** let lumberjacks carry wood to the stash by day when the store is full; double the store sizes; or make one wood take 60 seconds.
 - **Chosen:** `sawmill.secondsPerWood` becomes 60. A full crew works the whole day and nearly fills the store by evening (about 18 / 37 / 55 wood a day). The store sizes 20 / 40 / 60 and the evening carry stay as requested. The number is in the config.
 - **Follow-up:** none.
+
+## U-22: Gear of another job leaves the workshop master's hands
+- **Step:** execution 14
+- **Kind:** design
+- **Question or problem:** A workshop master whose hands hold gear of another job (for example weapons a player gave it) has no room for wood or for an axe, a club or a bow, and could never carry them.
+- **Options:** leave the master stuck, or return that gear to the stash.
+- **Chosen:** When such gear leaves no room for wood or products, the master brings it to the stash first, by the same return pass the bell uses.
+- **Follow-up:** none.
