@@ -126,13 +126,8 @@ internal sealed class RigHands
                 HideLeft = true,
                 HideRight = true,
             },
-            "Gather" when still => Repeat(clip: RigNames.Gather, seconds: RigNames.GatherSeconds, elapsed: elapsed) with
-            {
-                Into = 0.3,
-                Out = 0.3,
-                HideLeft = true,
-                HideRight = true,
-            },
+            "Gather" when still => Kneel(clip: RigNames.Gather, seconds: RigNames.GatherSeconds, elapsed: elapsed),
+            "Forage" when still => Kneel(clip: RigNames.Forage, seconds: RigNames.ForageSeconds, elapsed: elapsed),
             _ => null,
         };
     }
@@ -143,6 +138,18 @@ internal sealed class RigHands
     private RigAct Repeat(string clip, double seconds, long elapsed)
     {
         return new RigAct(clip: clip, seek: ((elapsed / 1000.0) + (_facts.Offset * seconds)) % seconds);
+    }
+
+    /// <summary>Gets a work clip on one knee. The hands are needed, so what they held is put away.</summary>
+    private RigAct Kneel(string clip, double seconds, long elapsed)
+    {
+        return Repeat(clip: clip, seconds: seconds, elapsed: elapsed) with
+        {
+            Into = 0.3,
+            Out = 0.3,
+            HideLeft = true,
+            HideRight = true,
+        };
     }
 
     private static bool Showing(double at, long elapsed, double span)

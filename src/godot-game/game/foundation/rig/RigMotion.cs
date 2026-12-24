@@ -123,21 +123,26 @@ internal sealed class RigMotion
     }
 
     /// <summary>
-    /// Adds a beat when the near arm was stretched down farthest since the last frame, once a second while the whole
-    /// body shows the gathering. After the end of the clip the position counts on from its length.
+    /// Adds a beat a moment before the hand of a forager goes into the ground, while the whole body shows the clip.
+    /// The sound of the beat needs that moment to its hit. After the end of the clip the position counts on from its
+    /// length.
     /// </summary>
     private void Dig(RigAct? act, bool steady)
     {
-        if (!steady || act?.Clip is not RigNames.Gather || _mix.Full < 1 || _last?.Act is not RigNames.Gather)
+        if (!steady || act?.Clip is not RigNames.Forage || _mix.Full < 1 || _last?.Act is not RigNames.Forage)
         {
             return;
         }
 
         double before = _last.ActSeek;
-        double now = act.Seek < before ? act.Seek + RigNames.GatherSeconds : act.Seek;
-        if (Math.Floor(d: now - RigNames.GatherReachSeconds) > Math.Floor(d: before - RigNames.GatherReachSeconds))
+        double now = act.Seek < before ? act.Seek + RigNames.ForageSeconds : act.Seek;
+        foreach (double dig in _facts.Digs)
         {
-            _beats.Add(item: new RigBeat(kind: RigBeatKind.Gather, strength: 1));
+            double at = dig - RigNames.DigLeadSeconds;
+            if ((before < at && at <= now) || at + RigNames.ForageSeconds <= now)
+            {
+                _beats.Add(item: new RigBeat(kind: RigBeatKind.Dig, strength: 1));
+            }
         }
     }
 

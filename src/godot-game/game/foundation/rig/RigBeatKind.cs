@@ -10,5 +10,7 @@ internal enum RigBeatKind
     Land,
     Turn,
     Skid,
-    Gather,
+
+    /// <summary>The hand of a forager goes into the ground a moment later.</summary>
+    Dig,
 }

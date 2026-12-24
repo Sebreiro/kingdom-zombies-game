@@ -11,7 +11,7 @@ namespace KingdomZombies.Foundation.Sound.Characters;
 
 /// <summary>
 /// The sounds of the camp: the alarm bell, the saw of the sawmill, the bench of the workshop and the hands of a
-/// forager, which sound with the beat of the drawn hand (<see cref="RigBeatKind.Gather"/>). The bell rings once
+/// forager, which sound with the beat of the drawn hand (<see cref="RigBeatKind.Dig"/>). The bell rings once
 /// for each ring that the world reports. The saw and the bench sound for as long as their building works, on the clock
 /// of the camp pictures and with the times of <c>content/config/buildings.json</c>: a stroke of the saw begins with
 /// the first picture of the moving saw. What began while nobody listened stays silent and is never made up for. Work
@@ -127,8 +127,8 @@ internal sealed class SoundCamp
     }
 
     /// <summary>
-    /// Digs once for each beat of a forager's hand. A survivor who picks a plant shows the same beat and does not dig.
-    /// A forager that gets up, flees or falls takes its last dig with it.
+    /// Digs once for each beat of a forager's hand, which comes a moment before the drawn hand goes into the ground. A
+    /// forager that gets up, flees or falls takes its last dig with it.
     /// </summary>
     private void Dig(SoundSheet sheet)
     {
@@ -141,7 +141,7 @@ internal sealed class SoundCamp
 
         foreach ((EquipmentProjectionSubject actor, RigBeat beat) in scene.Beats)
         {
-            if (beat.Kind is RigBeatKind.Gather && Searches(scene: scene, id: actor.Id))
+            if (beat.Kind is RigBeatKind.Dig && Searches(scene: scene, id: actor.Id))
             {
                 _ = _digging.Add(item: actor.Id);
                 sheet.Say(actor: actor, cue: "forage.dig", gain: Loudness(scene: scene), tag: DigTag + actor.Id);

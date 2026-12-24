@@ -33,6 +33,7 @@ internal static class RigSamples
             Second = 0.49,
             PackFront = 0.2,
             PackBack = 0.24,
+            Digs = [0.5, 1.2],
             Offset = offset,
             CollapseMilliseconds = Collapse,
         };

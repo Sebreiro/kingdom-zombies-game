@@ -54,6 +54,7 @@ internal sealed class RigActor : IDisposable
             Second = Number(key: "contact_second"),
             PackFront = pack[0],
             PackBack = pack[1],
+            Digs = [.. _rig.GetMeta(name: "contact_forage").AsFloat32Array()],
             Offset = offset,
             CollapseMilliseconds = collapseMilliseconds,
         };
@@ -170,7 +171,7 @@ internal sealed class RigActor : IDisposable
 
     /// <summary>
     /// Positions the action on the upper body and on the whole body. The two inputs share most clips: carrying exists
-    /// only for the upper body, gathering and dying only for the whole one.
+    /// only for the upper body, gathering, foraging and dying only for the whole one.
     /// </summary>
     private void Act(RigFrame frame)
     {
@@ -179,7 +180,7 @@ internal sealed class RigActor : IDisposable
             return;
         }
 
-        if (frame.UpperMix > 0 && act is not (RigNames.Gather or RigNames.Death))
+        if (frame.UpperMix > 0 && act is not (RigNames.Gather or RigNames.Forage or RigNames.Death))
         {
             Request(node: _actRequest, input: act, current: ref _act);
             _tree.Set(property: _actSeek, value: (float)frame.ActSeek);

@@ -24,7 +24,7 @@ internal sealed class RigMix
         }
 
         double pace = act?.Into ?? _out;
-        double upper = act is null || act.Clip is RigNames.Gather ? 0 : 1;
+        double upper = act is null || act.Clip is RigNames.Gather or RigNames.Forage ? 0 : 1;
         double full = act is null || act.Clip is RigNames.Carry || !stands ? 0 : 1;
         Upper = Toward(current: Upper, target: upper, step: snap ? 1 : delta / pace);
         Full = Toward(current: Full, target: full, step: snap ? 1 : delta / (stands ? pace : FeetFreeSeconds));

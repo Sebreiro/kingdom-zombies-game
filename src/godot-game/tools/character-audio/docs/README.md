@@ -67,6 +67,7 @@ The game relies on these moments inside the samples. Change them together with t
 | `swing.*` | Loudest 0.08 to 0.16 s after the start | `SoundStrikes` meets the drawn contact with it |
 | `death.fall` | The body lands about 0.2 s after the start | `SoundStrikes` meets the drawn fall with it |
 | `arrow.pass` | Loudest in the middle, at about 0.19 s | `SoundBows` starts it before the arrow is nearest |
+| `forage.dig` | The hand meets the soil about 0.045 s after the start, then it pulls until about 0.3 s | `RigMotion` starts it 0.05 s (`DigLeadSeconds`) before the drawn hand is lowest |
 | `saw.stroke` | The saw cuts for the first 0.4 s, turns, and comes back lighter; it is over before 0.77 s | The saw picture of the sawmill: one cycle of 0.8 s (`sawCycleMilliseconds` in `buildings.json`), the saw at the top at the start and deepest at the half |
 
 ## Sound design

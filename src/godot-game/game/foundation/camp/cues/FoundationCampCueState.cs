@@ -123,9 +123,9 @@ internal sealed class FoundationCampCueState
     /// Chooses the work-special action a survivor poses with (AN-11 to AN-13): Build or Repair within the host's work
     /// reach of the target structure (<see cref="CampArtCatalog.StructureReach"/>: 4 u of the main building, a wall's
     /// or tower's DT-09 radius), Chop within the clearing's extent, Gather within its plant's radius, Carry while
-    /// hauling or delivering. A forager gathers outside the camp: it searches the ground there where it stands, and
-    /// the rig shows the clip only while it stands. Out of reach, other activities and a survivor controlled by a
-    /// player give null.
+    /// hauling or delivering. Forage outside the camp for a forager: it searches the ground there where it stands,
+    /// and the rig shows the clip only while it stands; the pack of the work-special actions has no row for it. Out
+    /// of reach, other activities and a survivor controlled by a player give null.
     /// </summary>
     internal static string? WorkAction(JsonElement world, string survivorId, CampArtCatalog art)
     {
@@ -151,7 +151,7 @@ internal sealed class FoundationCampCueState
                     reach: art.ClearingExtent(id: target)) => "Chop",
             "Gathering" when Near(x: actor.X, target: PlantX(world: world, id: target),
                     reach: art.PlantReach(id: target)) => "Gather",
-            "Foraging" when Outside(world: world, x: actor.X) => "Gather",
+            "Foraging" when Outside(world: world, x: actor.X) => "Forage",
             _ => null,
         };
     }
