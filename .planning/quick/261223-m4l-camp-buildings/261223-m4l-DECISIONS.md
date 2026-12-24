@@ -223,7 +223,7 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Kind:** design
 - **Question or problem:** When two players press plus at the same moment, the second request takes the person the first player just hired, and the first player's money is lost.
 - **Options:** record it as a known limit, or make the request say which job the person was seen in.
-- **Chosen:** The job request names the job the client saw the person in. The host refuses the request when the person is no longer in that job, takes no money and says that the person was just given another job.
+- **Chosen:** The job request names the job the client saw the person in. The host refuses the request when the person is no longer in that job, takes no money and says "The job of {name} changed a moment ago."
 - **Follow-up:** none.
 
 ## U-29: Building panels say what a building is for and why an order waits
