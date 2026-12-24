@@ -16,20 +16,36 @@ namespace KingdomZombies.Foundation.Camp.Tabs;
 /// (<see cref="CampJobList"/>) and the people of the selected row (<see cref="CampPersonList"/>). The engine-free
 /// <see cref="FoundationCampRoster"/> decides every text and enabled flag and <see cref="CampPeopleFrames"/> holds
 /// every frame. The controls are updated in place, so scroll position, selection and focus survive live updates
-/// (UIC-17), and nothing moves when a text changes.
+/// (UIC-17), and nothing moves when a text changes. Everything from outside comes through one
+/// <see cref="CampPeopleFeed"/>, so the inspection hub draws this tab without a window.
 /// </summary>
 internal sealed class CampPeopleTab
 {
     internal CampPeopleTab(FoundationCampWindow owner, MainThreadGateway gateway,
             Func<FoundationCoordinator?> coordinator, FoundationCampLayout layout, FoundationCampCopy copy,
             Model model)
+            : this(gateway: gateway, layout: layout, copy: copy, model: model, feed: new CampPeopleFeed(
+                    readback: () => owner.Readback, epoch: () => owner.Epoch, now: () => owner.Now,
+                    survivor: () => coordinator()?.LocalRunControl?.survivorId,
+                    confirm: () => owner.Sounds.Add(key: "ui-confirm"),
+                    submit: terms => owner.Submit(tab: CampWindowTab.People, terms: terms)))
     {
-        _owner = owner;
+    }
+
+    /// <summary>Makes the tab without a window.</summary>
+    /// <param name="gateway">The guard of the main thread.</param>
+    /// <param name="layout">The shared layout helper.</param>
+    /// <param name="copy">The game texts.</param>
+    /// <param name="model">Holds the request in flight and the answers of the host.</param>
+    /// <param name="feed">Everything else the tab reads and sends.</param>
+    internal CampPeopleTab(MainThreadGateway gateway, FoundationCampLayout layout, FoundationCampCopy copy,
+            Model model, CampPeopleFeed feed)
+    {
         _gateway = gateway;
-        _coordinator = coordinator;
         _layout = layout;
         _copy = copy;
         _model = model;
+        _feed = feed;
         _jobs = new CampJobList(gateway: gateway, layout: layout, select: SelectRow, change: ChangeJob);
         _persons = new CampPersonList(gateway: gateway, layout: layout, select: SelectSurvivor, leave: _jobs.Focus);
     }
@@ -72,16 +88,18 @@ internal sealed class CampPeopleTab
     /// </summary>
     internal void UpdatePeople()
     {
-        if (_header is not { } header || Readback is not { } readback
-                || Model.Read(readback: readback, epoch: Epoch) is not { AtMainBuilding: true }
-                || _coordinator()?.LocalRunControl?.survivorId is not { } survivor)
+        long epoch = _feed.Epoch;
+        long now = _feed.Now;
+        if (_header is not { } header || _feed.Readback is not { } readback
+                || Model.Read(readback: readback, epoch: epoch) is not { AtMainBuilding: true }
+                || _feed.Survivor is not { } survivor)
         {
             return;
         }
 
-        CampRosterView view = _roster.Build(copy: _copy, readback: readback, epoch: Epoch, survivor: survivor,
-                result: _model.Requests.Result(tab: CampWindowTab.People, now: Now), inFlight: _model.InFlight,
-                now: Now, changed: _model.Requests.Accepted(kind: Roster.RoleKind));
+        CampRosterView view = _roster.Build(copy: _copy, readback: readback, epoch: epoch, survivor: survivor,
+                result: _model.Requests.Result(tab: CampWindowTab.People, now: now), inFlight: _model.InFlight,
+                now: now, changed: _model.Requests.Accepted(kind: Roster.RoleKind));
         _peopleView = view;
         ApplyHeader(controls: header, view: view);
         _jobs.Apply(board: view.Board);
@@ -102,21 +120,16 @@ internal sealed class CampPeopleTab
         _persons.Forget();
     }
 
-    private readonly FoundationCampWindow _owner;
     private readonly MainThreadGateway _gateway;
-    private readonly Func<FoundationCoordinator?> _coordinator;
     private readonly FoundationCampLayout _layout;
     private readonly FoundationCampCopy _copy;
     private readonly Model _model;
+    private readonly CampPeopleFeed _feed;
     private readonly FoundationCampRoster _roster = new();
     private readonly CampJobList _jobs;
     private readonly CampPersonList _persons;
     private HeaderControls? _header;
     private CampRosterView? _peopleView;
-
-    private FoundationRunReadback? Readback => _owner.Readback;
-    private long Epoch => _owner.Epoch;
-    private long Now => _owner.Now;
 
     private Label HeaderCaption(Control content, string name)
     {
@@ -172,7 +185,7 @@ internal sealed class CampPeopleTab
     /// <summary>Plays the sound of a choice and takes the last answer away, as every new action does.</summary>
     private void Chosen()
     {
-        _owner.Sounds.Add(key: "ui-confirm");
+        _feed.Confirm();
         _model.Requests.Dismiss(tab: CampWindowTab.People);
     }
 
@@ -182,7 +195,7 @@ internal sealed class CampPeopleTab
         _model.Requests.Dismiss(tab: CampWindowTab.People);
         if (_peopleView is { } view)
         {
-            _owner.Submit(tab: CampWindowTab.People, terms: Roster.Recruit(view: view));
+            _feed.Submit(terms: Roster.Recruit(view: view));
         }
     }
 
@@ -195,7 +208,7 @@ internal sealed class CampPeopleTab
         _model.Requests.Dismiss(tab: CampWindowTab.People);
         if (_peopleView is { } view)
         {
-            _owner.Submit(tab: CampWindowTab.People, terms: Roster.Job(view: view, row: row, plus: plus));
+            _feed.Submit(terms: Roster.Job(view: view, row: row, plus: plus));
         }
     }
 

@@ -29,6 +29,11 @@ internal sealed class FoundationInventoryArt : IDisposable
         Figure.Dispose();
     }
 
+    /// <summary>
+    /// The rust and blood shapes of the "Last camp" theme. The inspection hub loads the same sheet for its own copy.
+    /// </summary>
+    internal const string InterfaceSheet = "res://assets/ui/camp/last-camp.svg";
+
     internal FoundationInventoryArt(MainThreadGateway gateway)
     {
         gateway.RequireThread();
@@ -132,7 +137,6 @@ internal sealed class FoundationInventoryArt : IDisposable
     }
 
     private const string IconSheet = "res://assets/characters/rig/icons.svg";
-    private const string InterfaceSheet = "res://assets/ui/camp/last-camp.svg";
     private const string ItemsDocument = "content/config/items.json";
     private const string CombatDocument = "content/config/combat.json";
 
