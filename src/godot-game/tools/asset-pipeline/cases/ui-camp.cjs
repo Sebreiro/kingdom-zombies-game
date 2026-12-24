@@ -187,8 +187,13 @@ function peopleRows(definitions,sample,text){
   add('Jobs','scrolled',order.indexOf(row)>=WHOLE_JOBS);
   if(list.length>0)add('JobPeople','scrolled',picked>=WHOLE_PEOPLE);
 
-  // The walk presses every row, so the real tab words every person once. A press would take an answer away.
-  if(answer===null)for(const id of order){add('JobRow_'+id,'press',true);listed(id);}
+  // The walk presses every row, so the real tab words every person once. The first press takes a refused answer away and
+  // leaves a request on its way alone.
+  for(const id of order){
+    add('JobRow_'+id,'press',true);listed(id);
+    if(answer&&id===order[0])add('RecruitReason','shows',status);
+    if(pending&&id===order[0])add('JobNote_'+answer.row,'shows',text('camp.pending.job'));
+  }
   return rows;
 }
 

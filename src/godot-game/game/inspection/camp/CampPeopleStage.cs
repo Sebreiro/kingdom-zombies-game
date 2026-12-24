@@ -207,13 +207,14 @@ internal sealed class CampPeopleStage
 
     /// <summary>
     /// Plays the host for the one press of a sample with an answer: the request is tracked as the camp window tracks
-    /// it. Every other press sends nothing. It runs inside a signal, where an error is lost, so it only notes the
-    /// success.
+    /// it. Every other press sends nothing and only takes an old answer away, so the tab is drawn again. This runs in
+    /// a signal, where an error is lost, so it only notes the success.
     /// </summary>
     private void Answer(FoundationCampInteraction model, CampWindowTerms? terms)
     {
         if (terms is null || _answered || _camp?.Answer is not { } answer)
         {
+            _tab?.UpdatePeople();
             return;
         }
 
