@@ -233,3 +233,11 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** keep the planned layout, or change it.
 - **Chosen:** A barracks, sawmill or workshop without a paid order shows no "Paid work" block. A waiting order at any site says which case it is: nobody has the Worker job, the workers have no hammer, they are busy, or the alarm holds them. A barracks that is empty at night has its own line, and an unbuilt workshop says what it gives. Five text rows were added for this.
 - **Follow-up:** none.
+
+## U-30: The bench shows the wood in the stash, and a second ring is no refusal
+- **Step:** execution 18
+- **Kind:** design
+- **Question or problem:** The workshop bench showed only the wood inside the workshop, so a player could not see that nothing is made because the stash has no wood. When two players ring the bell at the same moment, the second heard the "rejected" sound although the alarm he wanted is on.
+- **Options:** leave both, or fix them.
+- **Chosen:** The host sends the wood count of the stash with the workshop's row and the bench shows it beside the workshop's own wood. A ring that arrives while the alarm is already on is answered as done, without the "rejected" sound.
+- **Follow-up:** none.
