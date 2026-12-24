@@ -524,7 +524,7 @@ public sealed class CampRolesTests
         Marked(session: presence).ShouldBe(expected: [Third]);
         RunPublication before = Root(session: presence);
         Change(session: presence, survivor: Fourth, role: "hunter", price: 15, sequence: 2)
-                .ShouldBe(expected: (CampActionStatus.NotAtMainBuilding, false));
+                .ShouldBe(expected: (CampOldPlace.Away, false));
         Root(session: presence).ShouldBeSameAs(expected: before);
         CampPaymentTests.Carried(session: presence).ShouldBe(expected: 15);
         FoundationSession exact = Camp();

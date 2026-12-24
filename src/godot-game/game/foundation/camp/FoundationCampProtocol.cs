@@ -65,7 +65,7 @@ internal static class FoundationCampProtocol
     internal static ImmutableArray<string> Statuses { get; } =
     [
         "Accepted", "AccessLost", "StaleRequest", "InvalidAction", "Unavailable", "Rejected", "OutOfReach",
-        "SurvivorGone", "InsufficientMoney", "PopulationLimit", "NotAtMainBuilding", "Controlled",
+        "SurvivorGone", "InsufficientMoney", "PopulationLimit", "Controlled",
         "StaleQuote", "InvalidQuantity", "TierRequired", "TreesBlock", "PortalBlocks", "OrderInProgress",
         "FullHealth", "HighestTier", "Destroyed", "NotEligible",
         "JobFull",

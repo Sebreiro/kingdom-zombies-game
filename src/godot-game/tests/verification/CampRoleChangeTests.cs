@@ -94,7 +94,7 @@ public sealed class CampRoleChangeTests
         long sequence = 0;
         foreach ((string survivor, string role, CampActionStatus status) in new[]
         {
-            ("survivor-03", "gatherer", CampActionStatus.NotAtMainBuilding),
+            ("survivor-03", "gatherer", CampOldPlace.Away),
             ("survivor-02", "gatherer", CampActionStatus.Controlled),
             (SurvivorsMeleeTests.Owner, "gatherer", CampActionStatus.Controlled),
             ("survivor-06", "gatherer", CampActionStatus.SurvivorGone),
@@ -210,7 +210,7 @@ public sealed class CampRoleChangeTests
                 comparisonType: StringComparison.Ordinal) || id.StartsWith(value: "enemy/",
                         comparisonType: StringComparison.Ordinal))).ShouldBeFalse();
         Status(rows: rows, target: "survivor-02/gatherer").ShouldBe(expected: (8, CampActionStatus.Controlled));
-        Status(rows: rows, target: "survivor-03/hunter").ShouldBe(expected: (15, CampActionStatus.NotAtMainBuilding));
+        Status(rows: rows, target: "survivor-03/hunter").ShouldBe(expected: (15, CampOldPlace.Away));
         Status(rows: rows, target: "survivor-04/hunter").ShouldBe(expected: (0, CampActionStatus.NotEligible));
         Status(rows: rows, target: "survivor-04/unassigned").ShouldBe(expected: (5, CampOldFireside.Full));
         Status(rows: rows, target: "survivor-05/hunter").ShouldBe(expected: (15, CampActionStatus.InsufficientMoney));
