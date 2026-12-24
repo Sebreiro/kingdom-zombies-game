@@ -247,19 +247,19 @@ internal static class RunCampPolicy
                     context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
         }
 
-        if (!turn.Done && Works(context: context, survivor: survivor, work: "gather-food"))
+        if (!turn.Done && Works(context: context, survivor: survivor, work: JobWork.GatherFood))
         {
             turn = Hook(context: context, survivor: survivor, turn: turn, outcome: GatherDuty.Decide(
                     context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
         }
 
-        if (!turn.Done && Works(context: context, survivor: survivor, work: "hunt"))
+        if (!turn.Done && Works(context: context, survivor: survivor, work: JobWork.Hunt))
         {
             turn = Hook(context: context, survivor: survivor, turn: turn, outcome: HuntDuty.Decide(
                     context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
         }
 
-        if (!turn.Done && Works(context: context, survivor: survivor, work: "construction"))
+        if (!turn.Done && Works(context: context, survivor: survivor, work: JobWork.Construction))
         {
             turn = Hook(context: context, survivor: survivor, turn: turn, outcome: BuildDuty.Decide(
                     context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
@@ -271,7 +271,7 @@ internal static class RunCampPolicy
                     context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));
         }
 
-        if (!turn.Done && Works(context: context, survivor: survivor, work: "idle-hauling"))
+        if (!turn.Done && Works(context: context, survivor: survivor, work: JobWork.IdleHauling))
         {
             turn = Hook(context: context, survivor: survivor, turn: turn, outcome: BuildDuty.Fireside(
                     context: At(context: context, turn: turn), survivor: survivor, activity: turn.Activity));

@@ -10,7 +10,8 @@ namespace KingdomZombies.Core.Camp.Definitions;
 
 /// <summary>
 /// Reads DT-07 money, recruitment, roles, equipment, work and hauling. Each DT-07 copy of a DT-01, DT-03 or DT-06
-/// value is checked against its authority at load and is not exposed.
+/// value is checked against its authority at load and is not exposed. The work words and the price of every job
+/// are checked against what the code decides by them (<see cref="JobWork"/>).
 /// </summary>
 internal static class CampJobsReader
 {
@@ -49,9 +50,14 @@ internal static class CampJobsReader
         ImmutableArray<JobRole> roles = ReadRoles(rows: JsonFields.Array(parent: root, field: "roles"),
                 items: items, equipment: equipment);
         ReadSafety(value: Field(parent: root, field: "safety"), survivors: survivors);
+        WorkDispatch work = ReadWork(value: Field(parent: root, field: "work"));
+        foreach (JobRole role in roles)
+        {
+            RequireDuties(role: role, workerRole: work.WorkerRole, initialRole: start.Role);
+        }
+
         return new JobSettings(moneyItemId: money, recruitment: recruitment, roles: roles, equipment: equipment,
-                work: ReadWork(value: Field(parent: root, field: "work")),
-                hauling: ReadHauling(value: Field(parent: root, field: "hauling"), survivors: survivors,
+                work: work, hauling: ReadHauling(value: Field(parent: root, field: "hauling"), survivors: survivors,
                         inventory: inventory));
     }
 
@@ -188,6 +194,54 @@ internal static class CampJobsReader
         return new JobRole(id: Text(parent: row, field: "roleId"),
                 price: Integer(parent: row, field: "price", minimum: 0, maximum: 10000), requiredItems: required,
                 work: work);
+    }
+
+    /// <summary>
+    /// Checks the work list and the price of one job against what the code does by them (table 7.1 and section
+    /// 17.9 of the specification). Every word is a <see cref="JobWork"/> word and stands once. A word that decides
+    /// something is held by exactly the jobs of <see cref="Holders"/>. The configured worker job and the job of a
+    /// recruit also hold <see cref="JobWork.IdleHauling"/>, so both wait at the fire. Only the job of a recruit is
+    /// free: every other job costs money. A refusal names the job and the key, like <c>roles.worker.work</c> and
+    /// <c>roles.gatherer.price</c>.
+    /// </summary>
+    private static void RequireDuties(JobRole role, string workerRole, string initialRole)
+    {
+        string key = "roles." + role.Id + ".work";
+        bool initial = StringComparer.Ordinal.Equals(x: role.Id, y: initialRole);
+        Require(condition: role.Work.Distinct(comparer: StringComparer.Ordinal).Count() == role.Work.Length
+                && role.Work.All(predicate: word => JobWork.Words.Contains(item: word,
+                        equalityComparer: StringComparer.Ordinal)), field: key);
+        foreach (string word in JobWork.Words)
+        {
+            ImmutableArray<string> jobs = Holders(word: word, workerRole: workerRole);
+            Require(condition: jobs.IsEmpty || jobs.Contains(item: role.Id, equalityComparer: StringComparer.Ordinal)
+                    == role.Work.Contains(item: word, equalityComparer: StringComparer.Ordinal), field: key);
+        }
+
+        Require(condition: !initial && !StringComparer.Ordinal.Equals(x: role.Id, y: workerRole)
+                || role.Work.Contains(item: JobWork.IdleHauling, equalityComparer: StringComparer.Ordinal),
+                field: key);
+        Require(condition: initial ? role.Price == 0 : role.Price > 0, field: "roles." + role.Id + ".price");
+    }
+
+    /// <summary>
+    /// Gets the jobs that hold a work word by which the code decides; no other job may hold it. The paid work
+    /// (construction, repair and clearing) belongs to the configured worker job alone, so exactly that job builds.
+    /// A guard word belongs to the two guard jobs, and the word of a building to the job of that building. The
+    /// answer is empty for a word that any job may hold.
+    /// </summary>
+    private static ImmutableArray<string> Holders(string word, string workerRole)
+    {
+        return word switch
+        {
+            JobWork.Construction or JobWork.Repair or JobWork.Clearing => [workerRole],
+            JobWork.GatherFood => ["gatherer"],
+            JobWork.Hunt => ["hunter"],
+            JobWork.Defend => ["melee-warrior", "warrior-archer"],
+            JobWork.SawWood => ["lumberjack"],
+            JobWork.Craft => ["workshop-master"],
+            _ => [],
+        };
     }
 
     private static void ReadSafety(JsonElement value, SurvivorSettings survivors)

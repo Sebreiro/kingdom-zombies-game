@@ -228,7 +228,7 @@ internal static class BuildDuty
     private static bool Idles(RunDefinitions definitions, RunSurvivor survivor)
     {
         return definitions.Camp.Jobs.TryGetRole(id: survivor.Role, role: out JobRole? role)
-                && role.Work.Contains(item: "idle-hauling", equalityComparer: StringComparer.Ordinal);
+                && role.Work.Contains(item: JobWork.IdleHauling, equalityComparer: StringComparer.Ordinal);
     }
 
     private static PaidWork? Choose(CampBundle candidate, RunDefinitions definitions,

@@ -70,7 +70,7 @@ internal static class CampJobLimits
     /// </summary>
     private static readonly ImmutableArray<(string work, SiteKind kind)> _buildings =
     [
-        ("saw-wood", SiteKind.Sawmill), ("craft", SiteKind.Workshop),
+        (JobWork.SawWood, SiteKind.Sawmill), (JobWork.Craft, SiteKind.Workshop),
     ];
 
     /// <summary>Gets the building kind of a job from its work list, or null for a job without a building.</summary>

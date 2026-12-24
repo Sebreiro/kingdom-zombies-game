@@ -20,7 +20,7 @@ internal static class RunCampSafety
     internal static bool IsCivilian(RunDefinitions definitions, string role)
     {
         return !(definitions.Camp.Jobs.TryGetRole(id: role, role: out JobRole? found)
-                && found.Work.Contains(item: "defend", equalityComparer: StringComparer.Ordinal));
+                && found.Work.Contains(item: JobWork.Defend, equalityComparer: StringComparer.Ordinal));
     }
 
     /// <summary>Is true when a hostile lies at or within the danger range of the survivor's contact.</summary>
