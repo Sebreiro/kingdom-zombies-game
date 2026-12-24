@@ -249,7 +249,7 @@ function kindParts(kind) {
     const light = intact.clone(), breaks = lightDamage(light, facts, random);
     const heavy = light.clone();
     heavyDamage(heavy, facts, random, breaks);
-    if (facts.finish) facts.finish(heavy);
+    if (facts.finish) [light, heavy].forEach(facts.finish);
     if (facts.keep) {
       const {x, y, w, h} = facts.keep;
       light.copy(intact.crop(x, y, w, h), x, y, true);

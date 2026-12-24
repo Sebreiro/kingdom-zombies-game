@@ -54,24 +54,39 @@ function crack(canvas, glass) {
     P.glass);
 }
 
-// Light damage: broken planks, dark patches on the roof, one cracked window and boards at the foot. The breaks are
+// Light damage: broken planks, holes in the roof, a bite out of one roof end, the marks of claws, one cracked window
+// and boards at the foot. The breaks are
 // given back, so that heavy damage keeps them and adds to them.
 function lightDamage(canvas, facts, random) {
   const taken = shielded(facts), breaks = [];
   for (let made = 0; made < facts.breaks; made++) {
     const box = place(facts, random, [...taken, ...breaks],
-      (wall) => (wall.grain === 'h' ? [random.whole(6, 10), 2] : [2, random.whole(6, 10)]));
+      (wall) => (wall.grain === 'h' ? [random.whole(7, 10), 3] : [3, random.whole(8, 12)]));
     if (!box) break;
     canvas.rect(box.x, box.y, box.w, box.h, P.inside);
     canvas.set(box.x, box.y, P.woodShade);
     canvas.set(box.x + box.w - 1, box.y + box.h - 1, P.woodShade);
+    canvas.set(box.x + 1, box.y + box.h - 1, P.woodBright);
     breaks.push(box);
   }
-  for (let patch = 0; patch < 3; patch++) {
-    const x = random.whole(4, facts.width - 8), y = facts.top(x) + 2;
-    const box = {x, y, w: 3, h: 2};
-    if (facts.eave(x) - y < 3 || !clear(box, facts.roofAvoid, 1)) continue;
-    canvas.rect(x, y + random.whole(0, facts.eave(x) - y - 3), 3, 2, P.outline);
+  // Holes in the roof sheets, and a bite out of one end of the roof, so that the damage shows in the outline.
+  for (let patch = 0, tries = 0; patch < 3 && tries < 16; tries++) {
+    const x = random.whole(4, facts.width - 10), y = facts.top(x) + 2, tall = Math.min(3, facts.eave(x) - y);
+    if (tall < 2 || !clear({x, y, w: 5, h: tall}, facts.roofAvoid, 1)) continue;
+    const top = y + random.whole(0, facts.eave(x) - y - tall);
+    canvas.rect(x, top, 5, tall, P.outline);
+    canvas.rect(x + 1, top + 1, 3, tall - 1, P.inside);
+    patch++;
+  }
+  for (const from of [0, facts.width - 1]) {
+    const step = from === 0 ? 1 : -1, corner = {x: Math.min(from, from + step * 5), y: 0, w: 6, h: facts.height};
+    if (!clear(corner, facts.roofAvoid, 0)) continue;
+    for (let across = 0; across < 5; across++) {
+      const x = from + step * across;
+      canvas.clear(x, facts.top(x), 1, Math.min(5 - across, facts.eave(x) - facts.top(x) + 1));
+    }
+    canvas.rim(P.outline);
+    break;
   }
   // The marks of claws: three short slanted cuts beside each other.
   const claws = place(facts, random, [...taken, ...breaks], () => [8, 7]);

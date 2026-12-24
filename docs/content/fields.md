@@ -6610,7 +6610,7 @@ Source SHA256: `4c2c08f4475505b5d5e9dbd991a06930b28fd20538548ececf281020dec567b7
 
 ### src/godot-game/content/packs/camp-buildings.json
 
-Source SHA256: `f6f84fb088069e2b7172b0e589fe8ca2ef73e1361f1947df27722742e31fe8be`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `c7b68419681bfab0af279caa08a7ae34918928c6d2255c0aac1c4f746f72cc1a`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -6625,7 +6625,7 @@ Source SHA256: `f6f84fb088069e2b7172b0e589fe8ca2ef73e1361f1947df27722742e31fe8be
 | `/atlas/path` | string | "assets/buildings/camp-buildings.svg" |
 | `/atlas/width` | number | 512 |
 | `/atlas/height` | number | 420 |
-| `/atlas/sha256` | string | "57a61b6bf06e935dbe770478422737f540386aedbd3d7fbb16011df6ae456b83" |
+| `/atlas/sha256` | string | "6fed847abdb14abdfef7da6e4da5f33ce5996cff757ef76173c1f19c8e2216cc" |
 | `/tiers` | array | complete children below |
 | `/tiers/*` | object | complete children below |
 | `/tiers/*/id` | string | "barracks-1" |
