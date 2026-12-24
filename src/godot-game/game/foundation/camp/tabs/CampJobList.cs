@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Godot;
 using KingdomZombies.Proofs;
 using Reader = KingdomZombies.Foundation.Camp.CampRosterReader;
@@ -10,9 +9,9 @@ namespace KingdomZombies.Foundation.Camp.Tabs;
 
 /// <summary>
 /// Draws the scrolling job list of the People tab: one line for each row of <see cref="CampJobBoard"/> with the row
-/// itself, a minus and a plus. A line is made once for its row ID and then updated in place, so the scroll place, the
-/// focus and a held key or click survive live updates, and a second press lands on the same button. It knows no job
-/// and counts none.
+/// itself, a minus and a plus. The board always has the same rows in the same order, so a line is made once for its row
+/// ID and then only updated: the scroll place, the focus and a held key or click survive live updates, and a second
+/// press lands on the same button. It knows no job and counts none.
 /// </summary>
 internal sealed class CampJobList
 {
@@ -50,8 +49,8 @@ internal sealed class CampJobList
     }
 
     /// <summary>
-    /// Writes the rows into their lines, in the order of the rows. After a new build the selected row is scrolled
-    /// into view once.
+    /// Writes the rows into their lines. The first call after a build makes the lines in the order of the rows. After a
+    /// new build the selected row is scrolled into view once.
     /// </summary>
     internal void Apply(CampJobBoard board)
     {
@@ -61,7 +60,6 @@ internal sealed class CampJobList
             return;
         }
 
-        Drop(list: list, board: board);
         for (int index = 0; index < board.Rows.Length; index++)
         {
             CampJobRow row = board.Rows[index];
@@ -72,11 +70,6 @@ internal sealed class CampJobList
             }
 
             Write(line: line, row: row);
-            if (line.Root.GetIndex() != index)
-            {
-                list.Box.MoveChild(childNode: line.Root, toIndex: index);
-            }
-
             if (row.Selected && !list.Shown)
             {
                 list.Shown = Reveal(scroll: list.Scroll, index: index, rows: board.Rows.Length);
@@ -156,26 +149,6 @@ internal sealed class CampJobList
     private ListControls? _list;
 
     /// <summary>
-    /// Retires every line whose row is gone. The focus of such a line goes to the selected row first.
-    /// </summary>
-    private void Drop(ListControls list, CampJobBoard board)
-    {
-        _gateway.RequireThread();
-        foreach (string gone in list.Lines.Keys.Except(second: board.Rows.Select(selector: row => row.Id),
-                comparer: StringComparer.Ordinal).ToList())
-        {
-            JobLine line = list.Lines[gone];
-            if (line.Toggle.HasFocus() || line.Minus.HasFocus() || line.Plus.HasFocus())
-            {
-                Focus(id: board.Selected);
-            }
-
-            _layout.Retire(node: line.Root);
-            _ = list.Lines.Remove(key: gone);
-        }
-    }
-
-    /// <summary>
     /// Makes the line of one row: the row toggle with its two text lines, then minus and plus, which is also the order
     /// of the focus. All three act on the press, not on the release: a press gives the focus, the list follows the
     /// focus, and a row that showed only in part has moved away from the pointer before the release.
@@ -239,11 +212,6 @@ internal sealed class CampJobList
         line.Note.Text = row.Note;
         line.Note.ThemeTypeVariation = row.Buttons && !Reader.Same(left: row.Note, right: row.Terms) ? ""
                 : "QuietLabel";
-        if (!row.Buttons && (line.Minus.HasFocus() || line.Plus.HasFocus()))
-        {
-            line.Toggle.GrabFocus();
-        }
-
         foreach ((Button button, bool on, string? hint) in new[]
         {
             (line.Minus, row.MinusEnabled, row.MinusHint), (line.Plus, row.PlusEnabled, row.PlusHint),

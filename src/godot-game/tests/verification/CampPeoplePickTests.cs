@@ -17,9 +17,9 @@ namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves whom a plus and a minus of the job list take (U-27), why each of them is off and which reason comes first,
-/// the selection of a row and of a person, the words for the answer of the host, and the acting player away from the
-/// main building. The camps are hand-made and stand on the guard test in <see cref="CampPeopleTabTests"/>; one test
-/// looks at a real host.
+/// the selection of a row and of a person and when it ends, the words for the answer of the host, and the acting player
+/// away from the main building. The camps are hand-made and stand on the guard test in
+/// <see cref="CampPeopleTabTests"/>; one test looks at a real host.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed class CampPeoplePickTests
@@ -97,9 +97,9 @@ public sealed class CampPeoplePickTests
     }
 
     /// <summary>
-    /// A survivor that a player controls is never taken, not even when it is the selected one. As the only holder it
-    /// counts and fills its place, the list is empty, and the dead minus and the list name the player. With another
-    /// holder minus takes that one.
+    /// A survivor that a player controls is never taken, not even when it is selected in the row of the players. As the
+    /// only holder it counts and fills its place, the list is empty, and the dead minus and the list name the
+    /// player. With another holder minus takes that one.
     /// </summary>
     [Fact]
     public void PeoplePick_ControlledHolder_IsNeverTaken()
@@ -108,7 +108,6 @@ public sealed class CampPeoplePickTests
             Checks.Person(ordinal: 2, role: "lumberjack", slot: 3), Checks.Person(ordinal: 6)];
         var roster = new Roster();
         roster.SelectRow(id: "lumberjack");
-        roster.Select(id: "survivor-02");
         CampRosterView alone = Fixture.View(roster: roster, readback: Checks.Read(world: Checks.Camp(people: people,
                 buildings: ("Sawmill", 2, null))));
         Fixture.Row(view: alone, id: "lumberjack").Title.ShouldBe(expected: Checks.Title(row: "lumberjack", count: 1,
@@ -118,11 +117,13 @@ public sealed class CampPeoplePickTests
                 arguments: ("slot", 3));
         CampJobBoard board = alone.Board;
         board.Empty.ShouldBe(expected: Fixture.Line(id: "camp.people.job-blocked.controlled", arguments: ("slot", 3)));
+        roster.SelectRow(id: "controlled");
+        roster.Select(id: "survivor-02");
         CampRosterView two = Fixture.View(roster: roster, readback: Checks.Read(world: Checks.Camp(
                 people: people.Append(element: Checks.Person(ordinal: 7, role: "lumberjack")),
                 buildings: ("Sawmill", 3, null))));
+        roster.Selected.ShouldBe(expected: "survivor-02");
         Checks.On(view: two, row: "lumberjack", plus: false, survivor: "survivor-07");
-        roster.SelectRow(id: "controlled");
         roster.Select(id: "survivor-01");
         CampRosterView player = Fixture.View(roster: roster, readback: Checks.Read(world: Checks.Camp(people: people)));
         Checks.On(view: player, row: "gatherer", plus: true, survivor: "survivor-06");
@@ -244,6 +245,46 @@ public sealed class CampPeoplePickTests
         roster.Select(id: "survivor-02");
         roster.Reset();
         (roster.Row, roster.Selected).ShouldBe(expected: ("unassigned", null));
+    }
+
+    /// <summary>
+    /// U-27: only a selection that the player can see decides. The selected person leaves the shown list when it gets a
+    /// job, when a player takes it over and when it leaves the camp. Then nobody is selected, the line above the people
+    /// asks for a person again, minus on the new job takes the idle holder and not the one that was selected, and the
+    /// person who comes back to the list is not selected any more.
+    /// </summary>
+    [Fact]
+    public void PeopleSelect_PersonLeavesTheShownList_IsForgotten()
+    {
+        JsonElement[] others = [Checks.Person(ordinal: 2, role: "gatherer"), Checks.Person(ordinal: 3)];
+        FoundationRunReadback before = Checks.Read(world: Checks.Camp(people: [.. others, Checks.Person(ordinal: 4)]));
+        foreach (JsonElement[] now in new JsonElement[][]
+        {
+            [.. others, Checks.Person(ordinal: 4, role: "gatherer")],
+            [.. others, Checks.Person(ordinal: 4, slot: 2)], others,
+        })
+        {
+            var roster = new Roster();
+            roster.Select(id: "survivor-04");
+            CampRosterView shown = Fixture.View(roster: roster, readback: before);
+            Checks.On(view: shown, row: "gatherer", plus: true, survivor: "survivor-04");
+            shown.PickHint.ShouldBe(expected: Fixture.Line(id: "camp.people.pick.plus", arguments: ("name",
+                    Fixture.Name(ordinal: 4))));
+            CampRosterView left = Fixture.View(roster: roster, readback: Checks.Read(world: Checks.Camp(people: now)));
+            (roster.Row, roster.Selected).ShouldBe(expected: ("unassigned", null));
+            Checks.Listed(view: left).ShouldBe(expected: ["survivor-03"]);
+            left.Board.People.ShouldAllBe(elementPredicate: person => !person.Selected);
+            left.PickHint.ShouldBe(expected: Fixture.Line(id: "camp.people.pick-hint.plus"));
+            CampRosterView back = Fixture.View(roster: roster, readback: before);
+            Checks.On(view: back, row: "gatherer", plus: true, survivor: "survivor-03");
+        }
+
+        var last = new Roster();
+        last.Select(id: "survivor-04");
+        _ = Fixture.View(roster: last, readback: before);
+        CampRosterView working = Fixture.View(roster: last, readback: Checks.Read(world: Checks.Camp(people: [.. others,
+            Checks.Person(ordinal: 4, role: "gatherer", activity: "Eating")])));
+        Checks.On(view: working, row: "gatherer", plus: false, survivor: "survivor-02");
     }
 
     /// <summary>

@@ -45,7 +45,7 @@ internal sealed record CampJobBoard
     /// <param name="people">The public People rows.</param>
     /// <param name="labels">The label of every survivor seen since the last reset, by ID.</param>
     /// <param name="row">The ID of the selected row; an ID that is no row counts as the unemployed.</param>
-    /// <param name="person">The ID of the selected person, or null.</param>
+    /// <param name="person">The ID of the selected person, who stands in the list of the selected row, or null.</param>
     /// <param name="highlighted">The IDs whose recruit highlight still runs.</param>
     internal static CampJobBoard Build(CampRosterContext context, ImmutableArray<CampRosterPerson> people,
             IReadOnlyDictionary<string, string> labels, string row, string? person, IReadOnlySet<string> highlighted)
@@ -87,6 +87,15 @@ internal sealed record CampJobBoard
             Result = result,
             ResultId = resultId,
         };
+    }
+
+    /// <summary>
+    /// Tells whether the list of a row shows a person: the players, or the holders of a job that no player controls.
+    /// </summary>
+    internal static bool Lists(string row, CampRosterPerson person)
+    {
+        return Reader.Same(left: row, right: Roster.ControlledGroup) ? person.ControllerSlot is not null
+                : person.ControllerSlot is null && Reader.Same(left: person.Role, right: row);
     }
 
     /// <summary>
@@ -407,12 +416,10 @@ internal sealed record CampJobBoard
             }
         }
 
-        /// <summary>Lists the people of a row: the players, or the holders of a job that no player controls.</summary>
+        /// <summary>Lists the people of a row in list order.</summary>
         internal ImmutableArray<CampRosterPerson> Listed(string row)
         {
-            bool players = Reader.Same(left: row, right: Roster.ControlledGroup);
-            return [.. People.Where(predicate: person => players ? person.ControllerSlot is not null
-                    : person.ControllerSlot is null && Reader.Same(left: person.Role, right: row))];
+            return [.. People.Where(predicate: person => Lists(row: row, person: person))];
         }
 
         /// <summary>Gets the price and the status the host quotes for a survivor and a job.</summary>

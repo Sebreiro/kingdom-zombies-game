@@ -117,8 +117,9 @@ internal sealed class FoundationCampRoster
     /// <summary>
     /// Builds the People view from one readback: the D-09 header from the camp scope of the epoch and the status
     /// scope's carried money (B-10), the job list, and the hint of its people list. A missing count, tool
-    /// list, money or camp-recruit row throws CAMP_ROSTER_SCOPE (UIC-09). A selected survivor who left the camp is
-    /// not selected any more.
+    /// list, money or camp-recruit row throws CAMP_ROSTER_SCOPE (UIC-09). A survivor stays selected only while the list
+    /// of the selected row shows it: one who left the row or the camp is not selected any more, also when it comes
+    /// back. So a selection that nobody can see never decides who the next plus or minus takes (U-27).
     /// </summary>
     /// <param name="copy">The game texts.</param>
     /// <param name="readback">The camp and the world of now.</param>
@@ -137,7 +138,8 @@ internal sealed class FoundationCampRoster
         ImmutableArray<CampRosterPerson> people = Reader.People(world: world);
         ImmutableArray<string> labels = Wording.Labels(copy: copy, people: [.. people.Select(selector: person =>
                 (person.Id, copy.SurvivorName(ordinal: person.Ordinal)))]);
-        if (!people.Any(predicate: person => Reader.Same(left: person.Id, right: Selected)))
+        if (!people.Any(predicate: person => Reader.Same(left: person.Id, right: Selected)
+                && CampJobBoard.Lists(row: Row, person: person)))
         {
             Selected = null;
         }
