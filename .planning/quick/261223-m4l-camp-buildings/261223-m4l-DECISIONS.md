@@ -89,3 +89,11 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** make the worker fetch a real axe for clearing, or keep the drawn axe.
 - **Chosen:** Keep the drawn axe. The rules give a worker one tool, and the chop axe of the clearing animation was a drawn prop before this task too.
 - **Follow-up:** none.
+
+## U-12: Every player hears the bell
+- **Step:** plan 17
+- **Kind:** design
+- **Question or problem:** Sounds in the game carry a normal hearing distance. The bell is rung at the main building. A player far from the camp would not hear it and would not know why the camp musters.
+- **Options:** the normal hearing distance, or a bell that every player hears.
+- **Chosen:** Every player hears the bell wherever the player is: from the main building inside the normal distance, and quieter beyond it. The planner of row 17 chose how.
+- **Follow-up:** none.
