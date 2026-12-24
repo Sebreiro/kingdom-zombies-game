@@ -57,7 +57,7 @@ internal sealed class RigHands
         }
 
         return aim.Raised ? Bow(subject: subject, aim: aim)
-                : Work(work: work, still: subject.Movement is "idle", elapsed: elapsed);
+                : Work(work: work, left: subject.Left.Item, still: subject.Movement is "idle", elapsed: elapsed);
     }
 
     private const double EatMilliseconds = 1000;
@@ -67,6 +67,7 @@ internal sealed class RigHands
     private const double SpitContact = 0.6;
     private const double SpitMilliseconds = 700;
     private const string Fruit = "IT-09";
+    private const string HammerItem = "IT-25";
 
     private readonly RigFacts _facts;
     private readonly RigBag _bag;
@@ -99,7 +100,12 @@ internal sealed class RigHands
                 span: (subject.StrikeUntil ?? start) - start, facts: _facts);
     }
 
-    private RigAct? Work(string? work, bool still, long elapsed)
+    /// <summary>
+    /// Gets the clip of the camp work. While the tool of the work shows, no hand shows the same tool a second time:
+    /// hammering puts the right hand away and the left hand too when it holds a hammer, usable or broken; chopping
+    /// puts both hands away.
+    /// </summary>
+    private RigAct? Work(string? work, string left, bool still, long elapsed)
     {
         return work switch
         {
@@ -111,6 +117,7 @@ internal sealed class RigHands
             "Build" or "Repair" when still => Repeat(clip: RigNames.Hammer, seconds: 1, elapsed: elapsed) with
             {
                 Tool = RigNames.Hammer,
+                HideLeft = left is HammerItem,
                 HideRight = true,
             },
             "Chop" when still => Repeat(clip: RigNames.Chop, seconds: 1, elapsed: elapsed) with
@@ -145,7 +152,7 @@ internal sealed class RigHands
 
     private static string? Food(string item)
     {
-        return item is "IT-08" or "IT-09" or "IT-10" ? item : null;
+        return item is "IT-08" or "IT-09" or "IT-10" or "IT-28" ? item : null;
     }
 
     /// <summary>
