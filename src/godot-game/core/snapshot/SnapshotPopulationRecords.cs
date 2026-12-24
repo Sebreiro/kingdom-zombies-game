@@ -126,6 +126,7 @@ internal static class SnapshotPopulationRecords
             EatAt = row.EatAt,
             ReachAt = row.ReachAt,
             Hostile = row.Hostile,
+            InsideId = row.InsideId,
         };
     }
 
@@ -152,6 +153,7 @@ internal static class SnapshotPopulationRecords
             EatAt = row.EatAt,
             ReachAt = row.ReachAt,
             Hostile = row.Hostile,
+            InsideId = row.InsideId,
         };
     }
 

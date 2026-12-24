@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using KingdomZombies.Core.Camp.Resources;
+using KingdomZombies.Core.Camp.Works;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
@@ -11,7 +12,8 @@ namespace KingdomZombies.Core.Camp.People;
 
 /// <summary>
 /// Validates restored people state in a fixed order: hostile rows, job-change markers, roles and recruit ordinals,
-/// activities, intents and reservations, then the hunting and hauling claims.
+/// activities, intents and reservations, then the hunting and hauling claims, then the inside rule of the buildings
+/// (<see cref="CampShelter.Validate"/>, <c>INSIDE</c>).
 /// </summary>
 internal static class CampPeopleValidation
 {
@@ -27,6 +29,7 @@ internal static class CampPeopleValidation
         ValidateActivities(root: root, state: state, survivors: survivors);
         ValidateClaims(root: root, state: state, survivors: survivors);
         ValidateLoot(inventory: root.Inventory, state: state);
+        CampShelter.Validate(root: root);
     }
 
     /// <summary>

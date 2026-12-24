@@ -9,13 +9,14 @@ internal static class RunDamage
 {
     /// <summary>
     /// Applies one hit from the named source; <paramref name="sourceKind"/> tells a survivor source from an intrinsic
-    /// structural guard slot and is carried into the receipt for death attribution.
+    /// structural guard slot and is carried into the receipt for death attribution. A survivor that is inside a
+    /// building takes no hit and gives no receipt (specification 17.9: inside means not attackable).
     /// </summary>
     internal static (RunInventory inventory, RunSurvivor survivor, DamageHit? receipt) Apply(
             RunInventory inventory, RunCombatDefinitions definitions, RunSurvivor survivor, string sourceId,
             bool sourceHostile, decimal raw, decimal at, DamageSourceKind sourceKind = DamageSourceKind.Survivor)
     {
-        if (raw < 0 || survivor.Health <= 0 || survivor.Hostile == sourceHostile)
+        if (raw < 0 || survivor.Health <= 0 || survivor.Hostile == sourceHostile || survivor.InsideId is not null)
         {
             return (inventory, survivor, null);
         }

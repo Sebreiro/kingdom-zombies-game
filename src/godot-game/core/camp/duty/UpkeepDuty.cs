@@ -163,7 +163,8 @@ internal static class UpkeepDuty
     /// <summary>
     /// Is true when the survivor waits at the fire without paid work (creator decision D-26, bounding D-25's walk):
     /// an unemployed survivor (the initial role) that is Idle, Returning, Eating or Hauling (its DT-07
-    /// idle-hauling, which starts and ends at the fire), or has no record. It takes no automatic stash upkeep (no
+    /// idle-hauling, which starts and ends at the fire), or has no record; on its way to the night shelter or
+    /// asleep inside (Sheltering) it still waits in this sense. It takes no automatic stash upkeep (no
     /// equipment decision or upgrade, no food or arrow top-up); it still eats when hungry, through a meal trip
     /// that takes one food item at a time. Stash gear and food stay for the player and for survivors with a job.
     /// A worker never waits in this sense, also while it stands idle at the fire: it is equipped and fed like
@@ -176,7 +177,7 @@ internal static class UpkeepDuty
         ArgumentNullException.ThrowIfNull(argument: survivor);
         return StringComparer.Ordinal.Equals(x: survivor.Role, y: definitions.InitialRole) && activity?.Kind is null
                 or CampActivityKind.Idle or CampActivityKind.Returning
-                or CampActivityKind.Eating or CampActivityKind.Hauling;
+                or CampActivityKind.Eating or CampActivityKind.Hauling or CampActivityKind.Sheltering;
     }
 
     /// <summary>

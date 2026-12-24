@@ -6,6 +6,7 @@ using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Camp.Works;
@@ -89,6 +90,22 @@ internal static class CampShelter
         }
 
         return standing.FirstOrDefault(predicate: structure => structure.Kind == SiteKind.Main);
+    }
+
+    /// <summary>
+    /// Refuses a restored run that breaks the inside rule (<c>INSIDE</c>): a survivor that is inside without the
+    /// record, the standing building, the reach or the place for it, and a survivor that the rule puts inside
+    /// while the run says it is outside. It asks the rule that <see cref="Settle"/> writes, so a run that the
+    /// game saved always passes.
+    /// </summary>
+    internal static void Validate(RunPublication root)
+    {
+        foreach ((RunSurvivor survivor, string? inside) in Rule(population: root.Population, camp: root.Camp,
+                world: root.World, definitions: root.Definitions))
+        {
+            RunCamp.Require(valid: StringComparer.Ordinal.Equals(x: survivor.InsideId, y: inside),
+                    problem: "INSIDE");
+        }
     }
 
     /// <summary>

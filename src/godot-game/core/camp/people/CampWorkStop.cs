@@ -1,8 +1,9 @@
 namespace KingdomZombies.Core.Camp.People;
 
 /// <summary>
-/// The one place that ends the running work of a survivor (specification 17.9, Job change anywhere). A job change
-/// calls it in the commit that sets the new job, and nightfall will call it for the night shelter.
+/// The one place that ends the running work of a survivor (specification 17.9, Job change anywhere). It has two
+/// callers: a job change calls it in the commit that sets the new job, and the shelter duty calls it at night for a
+/// survivor that goes to sleep.
 /// <para>
 /// Work that ends: gathering, hunting, hauling, building, repairing, clearing, guarding, waiting for equipment,
 /// collecting equipment and restocking arrows. Every kind that is not named here is kept. An idle survivor has no
@@ -21,6 +22,13 @@ namespace KingdomZombies.Core.Camp.People;
 /// civilian job: the safety rules that end these two records act for civilian jobs only, so a new guard would
 /// walk home for ever and never guard.
 /// </para>
+/// <para>
+/// The night shelter: the walk to a building (a Sheltering record at stage 0) ends at a job change, whatever the
+/// new job is, so that the goods and the old gear go to the stash before sleep. The sleep (stage 1) never ends
+/// here. The shelter duty owns a Sheltering record: a sleeper with a new job that is no guard job sleeps on, and a
+/// sleeper with a new guard job is no longer held and gets an Idle record at the next step. The inside rule of the
+/// buildings then puts it outside at the publication of that step.
+/// </para>
 /// </summary>
 internal static class CampWorkStop
 {
@@ -29,12 +37,14 @@ internal static class CampWorkStop
     /// 0, no reason, the same cargo and decision time), the reservations of the survivor released and its intent
     /// removed. <paramref name="civilian"/> says whether the job the survivor has from now on is a civilian job.
     /// The same instance comes back when nothing ends: the survivor has no record, or the kind of its record is
-    /// kept. A survivor without a record gets none.
+    /// kept. A survivor without a record gets none. A Sheltering record ends at stage 0, the walk to a building,
+    /// and is kept at stage 1.
     /// </summary>
     internal static CampPeopleState End(CampPeopleState state, string survivorId, bool civilian)
     {
         CampActivity? running = state.ActivityOf(survivorId: survivorId);
-        if (running is null || !Ends(kind: running.Kind, civilian: civilian))
+        if (running is null || !(Ends(kind: running.Kind, civilian: civilian)
+                || running.Kind == CampActivityKind.Sheltering && running.Stage == 0))
         {
             return state;
         }

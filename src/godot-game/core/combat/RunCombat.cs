@@ -215,7 +215,8 @@ internal static class RunCombat
             RunSurvivor attacker, decimal reach)
     {
         (decimal x, decimal y) origin = Contact(world: world, survivor: attacker);
-        return population.Survivors.Where(predicate: target => target.Health > 0 && target.Hostile != attacker.Hostile)
+        return population.Survivors.Where(predicate: target => target.Health > 0 && target.InsideId is null
+                && target.Hostile != attacker.Hostile)
                 .Select(selector: target =>
                 {
                     (decimal x, decimal y) contact = Contact(world: world, survivor: target);
