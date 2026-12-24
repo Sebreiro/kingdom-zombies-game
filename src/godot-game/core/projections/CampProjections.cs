@@ -145,8 +145,6 @@ internal static class CampProjections
             StashMoney = atMain ? RunStash.StashQuantity(inventory: root.Inventory,
                     definitionId: root.Definitions.Camp.Jobs.MoneyItemId) : (int?)null,
             Foods = foods,
-            Fireside = limits?.Fireside,
-            FiresideLimit = limits?.FiresideLimit,
             Population = limits?.Population,
             PopulationCap = limits?.PopulationCap,
         });

@@ -366,14 +366,14 @@ public sealed class CampConvergenceTests
     /// <summary>Grows unassigned survivors until exactly one fireside place is left.</summary>
     private static void Fill(FoundationSession session)
     {
-        CampPeopleLimits limits = RunCampPeople.Capacity(root: Root(session: session)).ShouldNotBeNull();
+        CampOldFireside limits = CampOldFireside.Of(root: Root(session: session)).ShouldNotBeNull();
         int missing = limits.FiresideLimit - limits.Fireside - 1;
         if (missing > 0)
         {
             CampRecruitTests.Grow(session: session, count: missing, role: "unassigned");
         }
 
-        CampPeopleLimits left = RunCampPeople.Capacity(root: Root(session: session)).ShouldNotBeNull();
+        CampOldFireside left = CampOldFireside.Of(root: Root(session: session)).ShouldNotBeNull();
         (left.FiresideLimit - left.Fireside).ShouldBe(expected: 1);
     }
 

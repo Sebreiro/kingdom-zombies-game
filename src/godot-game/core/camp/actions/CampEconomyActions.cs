@@ -103,7 +103,9 @@ internal static class CampEconomyActions
         ];
     }
 
-    /// <summary>Checks reach, the visible price and both limits before any effect, so a block never charges.</summary>
+    /// <summary>
+    /// Checks reach, the visible price and the limit by places before any effect, so a block never charges.
+    /// </summary>
     private static CampActionStatus RecruitBlock(RunPublication current, RunSurvivor actor,
             int price)
     {
@@ -168,7 +170,7 @@ internal static class CampEconomyActions
                 health: definitions.MaximumHealth, stamina: definitions.MaximumStamina, role: definitions.InitialRole);
     }
 
-    /// <summary>Checks the job change in the handler's fixed order; the price is checked before the fireside.</summary>
+    /// <summary>Checks the job change in the handler's fixed order. The price is the last check.</summary>
     private static CampActionStatus RoleTerms(RunPublication current, RunSurvivor actor,
             RoleData terms)
     {
@@ -196,8 +198,7 @@ internal static class CampEconomyActions
             return status;
         }
 
-        return terms.Price != role.Price ? CampActionStatus.StaleQuote : Unassignment(definitions: current.Definitions,
-                role: role, counts: RunCampPeople.Counts(root: current));
+        return terms.Price != role.Price ? CampActionStatus.StaleQuote : CampActionStatus.Accepted;
     }
 
     /// <summary>
@@ -219,18 +220,6 @@ internal static class CampEconomyActions
 
         return StringComparer.Ordinal.Equals(x: target.Role, y: role.Id)
                 ? CampActionStatus.NotEligible : CampJobLimits.Vacancy(root: root, role: role);
-    }
-
-    /// <summary>A voluntary unassignment needs a free fireside place; any other job change is allowed.</summary>
-    private static CampActionStatus Unassignment(RunDefinitions definitions, JobRole role,
-            CampPeopleLimits counts)
-    {
-        if (!StringComparer.Ordinal.Equals(x: role.Id, y: definitions.InitialRole))
-        {
-            return CampActionStatus.Accepted;
-        }
-
-        return counts.Fireside >= counts.FiresideLimit ? CampActionStatus.FiresideFull : CampActionStatus.Accepted;
     }
 
     /// <summary>Checks submitted terms against current reach, configured price and stash stock (D-14).</summary>
@@ -285,8 +274,8 @@ internal static class CampEconomyActions
     }
 
     /// <summary>
-    /// Reports the recruit purchase in the handler's order: reach, population cap, fireside limit, then the actor's
-    /// carried money; it is the fixed People header's blocking reason (D-09).
+    /// Reports the recruit purchase in the handler's order: reach, the limit by places, then the actor's carried
+    /// money; it is the fixed People header's blocking reason (D-09).
     /// </summary>
     private static CampActionEligibility RecruitEligibility(RunPublication root,
             RunSurvivor actor)
@@ -313,26 +302,20 @@ internal static class CampEconomyActions
         bool near = AtMainBuilding(root: root, survivor: actor);
         long money = RunCampPayment.CarriedMoney(inventory: root.Inventory, definitions: root.Definitions,
                 survivorId: actor.Id);
-        CampPeopleLimits counts = RunCampPeople.Counts(root: root);
         return
         [
             .. root.Population.Ordinary().SelectMany(selector: survivor => root.Definitions.Camp.Jobs.Roles
                     .Select(selector: role => RoleRow(root: root, target: survivor, role: role,
-                            terms: (near, money, counts)))),
+                            terms: (near, money)))),
         ];
     }
 
     private static CampActionEligibility RoleRow(RunPublication root, RunSurvivor target,
-            JobRole role, (bool near, long money, CampPeopleLimits counts) terms)
+            JobRole role, (bool near, long money) terms)
     {
         int price = StringComparer.Ordinal.Equals(x: target.Role, y: role.Id) ? 0 : role.Price;
         CampActionStatus status = terms.near ? TargetStatus(root: root, target: target, role: role)
                 : CampActionStatus.OutOfReach;
-        if (status == CampActionStatus.Accepted)
-        {
-            status = Unassignment(definitions: root.Definitions, role: role, counts: terms.counts);
-        }
-
         if (status == CampActionStatus.Accepted && terms.money < price)
         {
             status = CampActionStatus.InsufficientMoney;

@@ -135,12 +135,12 @@ public sealed class CampUpgradeTests
         }
 
         CampRecruitTests.Grow(session: session, count: 8, role: session.Definitions.InitialRole);
-        RunCampPeople.Counts(root: CampOrderTests.Root(session: session)).Fireside.ShouldBe(expected: 15);
+        CampOldFireside.Of(root: CampOrderTests.Root(session: session)).Fireside.ShouldBe(expected: 15);
         _ = CampRecruitTests.Fund(session: session, amount: 24);
         CampRecruitTests.Recruit(session: session, sequence: 1000).ShouldBe(expected: (CampActionStatus.Accepted,
                 false));
         CampRecruitTests.Recruit(session: session, sequence: 1001).ShouldBe(
-                expected: (CampActionStatus.FiresideFull, false));
+                expected: (CampOldFireside.Full, false));
     }
 
     /// <summary>
@@ -413,6 +413,6 @@ public sealed class CampUpgradeTests
 
     private static int Limit(FoundationSession session)
     {
-        return RunCampPeople.Counts(root: CampOrderTests.Root(session: session)).FiresideLimit;
+        return CampOldFireside.Of(root: CampOrderTests.Root(session: session)).FiresideLimit;
     }
 }

@@ -240,7 +240,7 @@ public sealed class CampRecruitTests
     {
         FoundationSession fireside = Start();
         Grow(session: fireside, count: 1, role: "unassigned");
-        await Race(session: fireside, blocked: CampActionStatus.FiresideFull);
+        await Race(session: fireside, blocked: CampOldFireside.Full);
         FoundationSession population = Start();
         Grow(session: population, count: 91, role: "gatherer");
         await Race(session: population, blocked: CampActionStatus.PopulationLimit);

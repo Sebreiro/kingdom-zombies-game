@@ -27,7 +27,7 @@ public sealed class CampPopulationTests
     {
         FoundationSession session = CampRecruitTests.Start();
         RunPublication root = CampRecruitTests.Root(session: session);
-        var expected = new CampPeopleLimits(fireside: 7, firesideLimit: 8, population: 8, populationCap: 100);
+        var expected = new CampPeopleLimits(population: 8, populationCap: 100);
         RunCampPeople.Capacity(root: root).ShouldBe(expected: expected);
         JsonElement header = CampProjections.CampView(root: root, actor: SurvivorsMeleeTests.Survivor(session: session),
                 generation: 1).header;
@@ -56,7 +56,7 @@ public sealed class CampPopulationTests
                             provider: System.Globalization.CultureInfo.InvariantCulture));
             (Counts(session: session).Fireside, Counts(session: session).FiresideLimit)
                     .ShouldBe(expected: (limit, limit));
-            Blocked(session: session, sequence: 2, status: CampActionStatus.FiresideFull, carried: 12);
+            Blocked(session: session, sequence: 2, status: CampOldFireside.Full, carried: 12);
         }
 
         FoundationSession full = CampRecruitTests.Start();
@@ -81,7 +81,7 @@ public sealed class CampPopulationTests
         _ = SurvivorsDeathTests.Join(session: session);
         RunPublication root = CampRecruitTests.Root(session: session);
         (root.Camp.Resources.Animals.Length, root.Camp.Guards.Slots.Length).ShouldBe(expected: (1, 1));
-        CampPeopleLimits counts = Counts(session: session);
+        CampOldFireside counts = Counts(session: session);
         (counts.Fireside, counts.Population).ShouldBe(expected: (4, 7));
         RunCampPeople.Rows(root: root).Select(selector: row => row.SurvivorId).ShouldBe(expected:
                 ["survivor-01", "survivor-02", "survivor-03", "survivor-04", "survivor-05", "survivor-07",
@@ -117,7 +117,7 @@ public sealed class CampPopulationTests
         Counts(session: pending).FiresideLimit.ShouldBe(expected: 8);
         CampRecruitTests.Grow(session: pending, count: 1, role: "unassigned");
         _ = CampRecruitTests.Fund(session: pending, amount: 12);
-        Blocked(session: pending, sequence: 1, status: CampActionStatus.FiresideFull, carried: 12);
+        Blocked(session: pending, sequence: 1, status: CampOldFireside.Full, carried: 12);
     }
 
     /// <summary>Recruit reasons follow one fixed order, the eligibility row agrees, and commit order decides.</summary>
@@ -131,7 +131,7 @@ public sealed class CampPopulationTests
         Reason(session: Blockers(away: false, population: 100, fireside: true), price: 12,
                 status: CampActionStatus.PopulationLimit);
         Reason(session: Blockers(away: false, population: 99, fireside: true), price: 12,
-                status: CampActionStatus.FiresideFull);
+                status: CampOldFireside.Full);
         Reason(session: Blockers(away: false, population: 98, fireside: false), price: 12,
                 status: CampActionStatus.InsufficientMoney);
         FoundationSession first = CampRecruitTests.Start();
@@ -144,7 +144,7 @@ public sealed class CampPopulationTests
         CampRecruitTests.Grow(session: second, count: 1, role: "unassigned");
         _ = CampRecruitTests.Fund(session: second, amount: 20);
         CampRecruitTests.Recruit(session: second, sequence: 1)
-                .ShouldBe(expected: (CampActionStatus.FiresideFull, false));
+                .ShouldBe(expected: (CampOldFireside.Full, false));
         CampRoleChangeTests.Role(session: second, sequence: 2, survivor: "survivor-03", role: "gatherer", price: 8)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
     }
@@ -180,7 +180,7 @@ public sealed class CampPopulationTests
         Counts(session: overflow).Fireside.ShouldBe(expected: 8);
         overflow.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
         (Counts(session: overflow).Fireside, Counts(session: overflow).FiresideLimit).ShouldBe(expected: (9, 8));
-        RunCampPeople.Capacity(root: CampRecruitTests.Root(session: overflow)).ShouldNotBeNull().Fireside
+        CampOldFireside.Of(root: CampRecruitTests.Root(session: overflow)).ShouldNotBeNull().Fireside
                 .ShouldBe(expected: 9);
     }
 
@@ -196,15 +196,15 @@ public sealed class CampPopulationTests
         CampRecruitTests.Recruit(session: session, sequence: 1)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         CampRecruitTests.Recruit(session: session, sequence: 2)
-                .ShouldBe(expected: (CampActionStatus.FiresideFull, false));
+                .ShouldBe(expected: (CampOldFireside.Full, false));
         CampRoleChangeTests.Role(session: session, sequence: 1, survivor: "survivor-03", role: "gatherer", price: 8,
                 controller: guest).ShouldBe(expected: (CampActionStatus.Accepted, false));
         CampRecruitTests.Recruit(session: session, sequence: 2)
-                .ShouldBe(expected: (CampActionStatus.FiresideFull, true));
+                .ShouldBe(expected: (CampOldFireside.Full, true));
         CampPaymentTests.Carried(session: session).ShouldBe(expected: 18);
         CampRecruitTests.Recruit(session: session, sequence: 3)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        CampPeopleLimits counts = Counts(session: session);
+        CampOldFireside counts = Counts(session: session);
         byte[] data = session.CaptureRunSnapshot();
         FoundationSession restored = CampSeamTests.Load(data: data);
         restored.CaptureRunSnapshot().ShouldBe(expected: data);
@@ -237,7 +237,7 @@ public sealed class CampPopulationTests
         bool bought = status == CampActionStatus.Accepted;
         if (!bought)
         {
-            status.ShouldBe(expected: CampActionStatus.FiresideFull);
+            status.ShouldBe(expected: CampOldFireside.Full);
         }
 
         CampPaymentTests.Carried(session: session).ShouldBe(expected: bought ? 48 : 60);
@@ -248,9 +248,9 @@ public sealed class CampPopulationTests
         await Overflowed();
     }
 
-    private static CampPeopleLimits Counts(FoundationSession session)
+    private static CampOldFireside Counts(FoundationSession session)
     {
-        return RunCampPeople.Counts(root: CampRecruitTests.Root(session: session));
+        return CampOldFireside.Of(root: CampRecruitTests.Root(session: session));
     }
 
     private static void Blocked(FoundationSession session, long sequence, CampActionStatus status, long carried)
@@ -289,7 +289,7 @@ public sealed class CampPopulationTests
         int extra = fireside ? 1 : 0;
         CampRecruitTests.Grow(session: session, count: extra, role: "unassigned");
         CampRecruitTests.Grow(session: session, count: population - 8 - extra, role: "gatherer");
-        CampPeopleLimits counts = Counts(session: session);
+        CampOldFireside counts = Counts(session: session);
         (counts.Population, counts.Fireside).ShouldBe(expected: (population, fireside ? 8 : 7));
         if (away)
         {
@@ -347,10 +347,10 @@ public sealed class CampPopulationTests
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
         session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
         Counts(session: session).Fireside.ShouldBe(expected: 9);
-        Blocked(session: session, sequence: 2, status: CampActionStatus.FiresideFull, carried: 48);
+        Blocked(session: session, sequence: 2, status: CampOldFireside.Full, carried: 48);
         RunPublication root = CampRecruitTests.Root(session: session);
         CampRoleChangeTests.Role(session: session, sequence: 3, survivor: "survivor-08", role: "unassigned",
-                price: 5).ShouldBe(expected: (CampActionStatus.FiresideFull, false));
+                price: 5).ShouldBe(expected: (CampOldFireside.Full, false));
         CampRecruitTests.Root(session: session).ShouldBeSameAs(expected: root);
         CampRoleChangeTests.Role(session: session, sequence: 4, survivor: "survivor-03", role: "gatherer",
                 price: 8).ShouldBe(expected: (CampActionStatus.Accepted, false));
@@ -379,7 +379,7 @@ public sealed class CampPopulationTests
                 sequence: 1, survivor: "survivor-08", role: "unassigned", price: 5, controller: guest));
         (CampActionStatus, bool)[] results = await Task.WhenAll(tasks: [host, other]);
         results.Select(selector: result => result.Item1).ShouldBe(
-                expected: [CampActionStatus.Accepted, CampActionStatus.FiresideFull], ignoreOrder: true);
+                expected: [CampActionStatus.Accepted, CampOldFireside.Full], ignoreOrder: true);
         Counts(session: session).Fireside.ShouldBe(expected: 8);
         (CampPaymentTests.Carried(session: session)
                 + CampPaymentTests.Carried(session: session, survivorId: "survivor-02")).ShouldBe(expected: 5);

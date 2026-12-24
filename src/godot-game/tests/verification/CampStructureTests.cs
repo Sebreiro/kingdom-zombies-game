@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Actions;
 using KingdomZombies.Core.Camp.Definitions;
-using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
@@ -206,7 +205,7 @@ public sealed class CampStructureTests
         CampRecruitTests.Recruit(session: session, sequence: 1).ShouldBe(expected: (CampActionStatus.Accepted,
                 false));
         CampRecruitTests.Recruit(session: session, sequence: 2).ShouldBe(
-                expected: (CampActionStatus.FiresideFull, false));
+                expected: (CampOldFireside.Full, false));
         CampOrderTests.Seed(session: session, edit: root => MainRow(root: root)["Order"] = JsonNode.Parse(
                 json: CampOrderTests.OrderJson(kind: SiteOrderKind.Upgrade, tier: 3, paid: 500,
                         total: 150, done: 0)));
@@ -500,7 +499,7 @@ public sealed class CampStructureTests
         }
         else
         {
-            (status, replayed).ShouldBe(expected: (CampActionStatus.FiresideFull, false));
+            (status, replayed).ShouldBe(expected: (CampOldFireside.Full, false));
             paid.ShouldBe(expected: -1);
             CampPaymentTests.Carried(session: session).ShouldBe(expected: 12);
             Counts(session: session).Fireside.ShouldBe(expected: 8);
@@ -605,9 +604,9 @@ public sealed class CampStructureTests
         return RunCampSites.TierRequirement(root: CampOrderTests.Root(session: session), kind: kind, tier: tier);
     }
 
-    private static CampPeopleLimits Counts(FoundationSession session)
+    private static CampOldFireside Counts(FoundationSession session)
     {
-        return RunCampPeople.Counts(root: CampOrderTests.Root(session: session));
+        return CampOldFireside.Of(root: CampOrderTests.Root(session: session));
     }
 
     private static int Limit(FoundationSession session)

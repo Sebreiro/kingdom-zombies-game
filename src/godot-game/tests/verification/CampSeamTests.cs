@@ -423,8 +423,8 @@ public sealed class CampSeamTests
         camp.Resources.WildlifeDraw.ShouldBe(expected: 0);
         camp.Resources.WildlifeSeed.ShouldNotBe(expected: root.Succession.Seed);
         camp.Guards.Slots.ShouldBeEmpty();
-        RunCampPeople.Capacity(root: root).ShouldBe(expected: new CampPeopleLimits(fireside: 7, firesideLimit: 8,
-                population: 8, populationCap: 100));
+        RunCampPeople.Capacity(root: root).ShouldBe(expected: new CampPeopleLimits(population: 8,
+                populationCap: 100));
         RunCampResources.PlantRows(root: root).ShouldBeEmpty();
         RunCampResources.WildlifeRows(root: root).ShouldBeEmpty();
         RunCampGuards.Rows(root: root).ShouldBeEmpty();
@@ -476,8 +476,8 @@ public sealed class CampSeamTests
             row.Reason.ShouldBeNull();
         }
 
-        RunCampPeople.Capacity(root: root).ShouldBe(expected: new CampPeopleLimits(fireside: 7, firesideLimit: 8,
-                population: 8, populationCap: 100));
+        RunCampPeople.Capacity(root: root).ShouldBe(expected: new CampPeopleLimits(population: 8,
+                populationCap: 100));
     }
 
     /// <summary>Malformed people, resource and guard data each reject atomically with their own rule's diagnostic.

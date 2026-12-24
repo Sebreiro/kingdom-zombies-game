@@ -846,9 +846,7 @@ public sealed class CampWireTests
 
     private static CampPeopleLimits Counts(JsonElement header)
     {
-        return new CampPeopleLimits(fireside: header.GetProperty(propertyName: "Fireside").GetInt32(),
-                firesideLimit: header.GetProperty(propertyName: "FiresideLimit").GetInt32(),
-                population: header.GetProperty(propertyName: "Population").GetInt32(),
+        return new CampPeopleLimits(population: header.GetProperty(propertyName: "Population").GetInt32(),
                 populationCap: header.GetProperty(propertyName: "PopulationCap").GetInt32());
     }
 

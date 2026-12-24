@@ -33,7 +33,7 @@ internal static class FoundationCampProtocol
     internal static ImmutableArray<string> EventFields { get; } = ["Id", "Kind", "At", "Subject"];
     internal static ImmutableArray<string> CampScopeFields { get; } =
     [
-        "AtMainBuilding", "StashMoney", "Foods", "Fireside", "FiresideLimit", "Population", "PopulationCap",
+        "AtMainBuilding", "StashMoney", "Foods", "Population", "PopulationCap",
     ];
     internal static ImmutableArray<string> FoodFields { get; } = ["DefinitionId", "Stock"];
     internal static ImmutableArray<string> EligibilityFields { get; } = ["Kind", "TargetId", "Price", "Status"];
@@ -64,7 +64,7 @@ internal static class FoundationCampProtocol
     internal static ImmutableArray<string> Statuses { get; } =
     [
         "Accepted", "AccessLost", "StaleRequest", "InvalidAction", "Unavailable", "Rejected", "OutOfReach",
-        "SurvivorGone", "InsufficientMoney", "FiresideFull", "PopulationLimit", "NotAtMainBuilding", "Controlled",
+        "SurvivorGone", "InsufficientMoney", "PopulationLimit", "NotAtMainBuilding", "Controlled",
         "StaleQuote", "InvalidQuantity", "TierRequired", "TreesBlock", "PortalBlocks", "OrderInProgress",
         "FullHealth", "HighestTier", "Destroyed", "NotEligible",
         "JobFull",
@@ -221,7 +221,6 @@ internal static class FoundationCampProtocol
     {
         long?[] counts =
         [
-            OptionalInteger(value: body, name: "Fireside"), OptionalInteger(value: body, name: "FiresideLimit"),
             OptionalInteger(value: body, name: "Population"), OptionalInteger(value: body, name: "PopulationCap"),
         ];
         return counts.All(predicate: count => count is null) || counts.All(predicate: count => count is >= 0);

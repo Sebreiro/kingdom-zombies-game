@@ -3,7 +3,6 @@ using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Camp;
 using KingdomZombies.Core.Camp.Actions;
-using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
@@ -127,18 +126,18 @@ public sealed class CampRoleChangeTests
         CampRecruitTests.Assign(session: session, role: "gatherer", ids: "survivor-04");
         CampRecruitTests.Grow(session: session, count: 2, role: "unassigned");
         _ = CampRecruitTests.Fund(session: session, amount: 25);
-        RunCampPeople.Counts(root: CampRecruitTests.Root(session: session)).Fireside.ShouldBe(expected: 8);
+        CampOldFireside.Of(root: CampRecruitTests.Root(session: session)).Fireside.ShouldBe(expected: 8);
         RunPublication root = CampRecruitTests.Root(session: session);
         Role(session: session, sequence: 1, survivor: "survivor-04", role: "unassigned", price: 5)
-                .ShouldBe(expected: (CampActionStatus.FiresideFull, false));
+                .ShouldBe(expected: (CampOldFireside.Full, false));
         CampRecruitTests.Root(session: session).ShouldBeSameAs(expected: root);
         CampPaymentTests.Carried(session: session).ShouldBe(expected: 25);
         Role(session: session, sequence: 2, survivor: "survivor-03", role: "hunter", price: 15)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        RunCampPeople.Counts(root: CampRecruitTests.Root(session: session)).Fireside.ShouldBe(expected: 7);
+        CampOldFireside.Of(root: CampRecruitTests.Root(session: session)).Fireside.ShouldBe(expected: 7);
         Role(session: session, sequence: 3, survivor: "survivor-04", role: "unassigned", price: 5)
                 .ShouldBe(expected: (CampActionStatus.Accepted, false));
-        RunCampPeople.Counts(root: CampRecruitTests.Root(session: session)).Fireside.ShouldBe(expected: 8);
+        CampOldFireside.Of(root: CampRecruitTests.Root(session: session)).Fireside.ShouldBe(expected: 8);
         CampPaymentTests.Carried(session: session).ShouldBe(expected: 5);
     }
 
@@ -213,7 +212,7 @@ public sealed class CampRoleChangeTests
         Status(rows: rows, target: "survivor-02/gatherer").ShouldBe(expected: (8, CampActionStatus.Controlled));
         Status(rows: rows, target: "survivor-03/hunter").ShouldBe(expected: (15, CampActionStatus.NotAtMainBuilding));
         Status(rows: rows, target: "survivor-04/hunter").ShouldBe(expected: (0, CampActionStatus.NotEligible));
-        Status(rows: rows, target: "survivor-04/unassigned").ShouldBe(expected: (5, CampActionStatus.FiresideFull));
+        Status(rows: rows, target: "survivor-04/unassigned").ShouldBe(expected: (5, CampOldFireside.Full));
         Status(rows: rows, target: "survivor-05/hunter").ShouldBe(expected: (15, CampActionStatus.InsufficientMoney));
         Status(rows: rows, target: "survivor-05/gatherer").ShouldBe(expected: (8, CampActionStatus.Accepted));
         long sequence = 0;
@@ -267,7 +266,7 @@ public sealed class CampRoleChangeTests
         CampRecruitTests.Grow(session: session, count: 4, role: "unassigned");
         _ = SurvivorsDeathTests.Join(session: session);
         _ = CampRecruitTests.Fund(session: session, amount: 10);
-        CampPeopleLimits counts = RunCampPeople.Counts(root: CampRecruitTests.Root(session: session));
+        var counts = CampOldFireside.Of(root: CampRecruitTests.Root(session: session));
         (counts.Fireside, counts.FiresideLimit).ShouldBe(expected: (8, 8));
         return session;
     }
