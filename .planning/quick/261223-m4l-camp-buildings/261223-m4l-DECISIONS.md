@@ -257,3 +257,11 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** keep them tied to the survivor, or tie them to the player's connection.
 - **Chosen:** Every player gets one notice when an alarm starts and one when it ends. A player who joins during an alarm gets no old notice and sees the steady alarm sign instead.
 - **Follow-up:** none.
+
+## U-33: The People tab on screen: press, wording and honest lines
+- **Step:** execution 21
+- **Kind:** design
+- **Question or problem:** Three points came up while the job list was drawn: when a minus or plus acts, what a refusal for a person whose job cannot be changed says, and what the list says about a lumberjack or a workshop master that waits.
+- **Options:** as planned, or as below.
+- **Chosen:** Minus and plus act on the press, not on the release, because on a half-visible row the list scrolls at the press and the click would be lost. The refusal reads "The job of {name} cannot be changed now." A lumberjack or master that is stopped for lack of room or by a closed way reads so in the list. The requirement line of the old tab and its five text rows are removed.
+- **Follow-up:** none.
