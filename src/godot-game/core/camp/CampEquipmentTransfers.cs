@@ -33,6 +33,18 @@ internal static class CampEquipmentTransfers
     }
 
     /// <summary>
+    /// Is true when <see cref="Fetch"/> has something to try: a planned change or, at the stash, a broken item to
+    /// deposit. It moves nothing and checks no transfer, so it is cheap enough for every step.
+    /// </summary>
+    internal static bool Planned(RunInventory inventory, RunDefinitions definitions, RunSurvivor survivor,
+            ImmutableHashSet<long> cargo, bool atStash)
+    {
+        return !RunCampEquipment.Plan(inventory: inventory, definitions: definitions, survivor: survivor,
+                cargo: cargo, includeStash: atStash).IsEmpty || atStash && !Broken(inventory: inventory,
+                        survivorId: survivor.Id, cargo: cargo).IsEmpty;
+    }
+
+    /// <summary>
     /// Applies each planned change atomically and skips one whose candidate is no longer valid: the slot's old item
     /// goes to the stash when <paramref name="atStash"/>, otherwise into carried storage, and so does an item in the
     /// other hand that the hand rule refuses beside the new one (<see cref="Clash"/>); the new item moves in; the
@@ -108,6 +120,11 @@ internal static class CampEquipmentTransfers
                 other.Location is ContainerCell cell && cell.ContainerId == item.Id);
     }
 
+    /// <summary>
+    /// Tries one change and gives the inventory after it, or null when it is refused. Away from the stash a change
+    /// moves only carried items, so the carried weight stays the same: a protection or storage change of a survivor
+    /// at the Severe load is refused before anything is tried.
+    /// </summary>
     private static RunInventory? Apply(RunInventory inventory, RunDefinitions definitions, RunPopulation population,
             string survivorId, EquipmentChange change, bool atStash)
     {
@@ -117,6 +134,12 @@ internal static class CampEquipmentTransfers
         }
 
         bool hand = RunCombatRefill.Hands.Contains(item: change.Slot, equalityComparer: StringComparer.Ordinal);
+        if (!hand && !atStash && RunLocomotion.Load(inventory: inventory, definitions: definitions,
+                survivorId: survivorId).Weight >= definitions.Locomotion.Load.Severe)
+        {
+            return null;
+        }
+
         string? opposite = hand ? RunCombatRefill.Hands.First(predicate: slot => !StringComparer.Ordinal.Equals(
                 x: slot, y: change.Slot)) : null;
         RunInventory? work = inventory;

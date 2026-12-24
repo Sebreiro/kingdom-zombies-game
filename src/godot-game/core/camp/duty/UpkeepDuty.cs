@@ -110,8 +110,11 @@ internal static class UpkeepDuty
     /// delayed by the interval); with the 20 s upgrade gate open, a survivor at the stash decides there (Stage 0)
     /// when a stash visit would change something (a planned change that the transfer accepts, or broken gear to
     /// deposit), and one away from it decides in place (Stage 1) when a visit over the gear it already carries
-    /// would. A plan whose every change the transfer refuses starts nothing. Every decision stamps DecidedAt with
-    /// Now. A survivor that waits at the fire (<see cref="Waits"/>, D-26) gets no equipment decision.
+    /// would. A plan whose every change the transfer refuses starts nothing: at the stash the record stays and gets
+    /// the stamp, so the costly trial runs once in an interval and not on every step; away from the stash it gets no
+    /// stamp, so the next visit to the stash is not delayed. With nothing planned there is no stamp either, so a new
+    /// item is taken at once. Every decision stamps DecidedAt with Now. A survivor that waits at the fire
+    /// (<see cref="Waits"/>, D-26) gets no equipment decision.
     /// </summary>
     internal static CampPolicyOutcome? Equipment(CampPolicyContext context,
             RunSurvivor survivor, CampActivity activity)
@@ -152,20 +155,24 @@ internal static class UpkeepDuty
             return Collect(bundle: bundle, activity: activity, here: here, decidedAt: now);
         }
 
-        if (!Open(activity: activity, definitions: definitions, now: now))
+        if (!Open(activity: activity, definitions: definitions, now: now)
+                || !CampEquipmentTransfers.Planned(inventory: bundle.Inventory, definitions: definitions,
+                        survivor: survivor, cargo: RunCampSupplies.Cargo(activity: activity), atStash: here))
         {
             return null;
         }
 
-        if (Worth(bundle: bundle, definitions: definitions, survivor: survivor, activity: activity, stash: here))
+        bool worth = Worth(bundle: bundle, definitions: definitions, survivor: survivor, activity: activity,
+                stash: here);
+        if (here)
         {
-            return here ? Collect(bundle: bundle, activity: activity, here: true, decidedAt: now)
-                    : Become(bundle: bundle, activity: activity,
-                            kind: CampActivityKind.CollectingEquipment,
-                            targetId: null, stage: 1, decidedAt: now);
+            return worth ? Collect(bundle: bundle, activity: activity, here: true, decidedAt: now)
+                    : Become(bundle: bundle, activity: activity, kind: activity.Kind, targetId: activity.TargetId,
+                            stage: activity.Stage, decidedAt: now);
         }
 
-        return null;
+        return worth ? Become(bundle: bundle, activity: activity, kind: CampActivityKind.CollectingEquipment,
+                targetId: null, stage: 1, decidedAt: now) : null;
     }
 
     /// <summary>
