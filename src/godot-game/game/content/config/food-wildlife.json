@@ -22,6 +22,13 @@
       "health": 30,
       "stamina": 40,
       "salePrice": 4
+    },
+    {
+      "itemRef": "IT-28",
+      "name": "Potatoes",
+      "health": 8,
+      "stamina": 15,
+      "salePrice": 1
     }
   ],
   "consumption": {

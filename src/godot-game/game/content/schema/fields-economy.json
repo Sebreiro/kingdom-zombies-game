@@ -11,13 +11,13 @@
     },
     {
       "id": "6.4",
-      "sha256": "bb770386f09adf788e9fbba9dddf59022c5e75e5c0b5aa548004cff7345d436a",
-      "text": "### 6.4 Main-building recruitment\n\nSurvivors can only be bought through the main building. A successful purchase creates one unassigned recruit beside the fire with the basic outfit described in section 2. There are no external survivor camps.\n\nThe fireside limit counts **unassigned NPC survivors**, not the entire camp. An unassigned builder or hauler still counts while away working. Assigning a role frees a place even if the assigned NPC is waiting for equipment. Player-controlled survivors do not occupy NPC fireside places.\n\n| Setting | Proposed baseline |\n| --- | ---: |\n| Recruitment price | 12 money |\n| Unassigned capacity at main tier 1 / 2 / 3 | 8 / 12 / 16 |\n| Total recruited-survivor cap | 100, including player-controlled characters |\n| New-recruit creation | Immediately after the successful purchase |\n\nBuying is blocked at either applicable limit, without charging. Only a completed main-building upgrade increases fireside capacity. Built-in tower archers do not consume population.\n\n**Proposed supporting rules:** voluntarily changing an NPC to unassigned is blocked if it would exceed fireside capacity. An involuntary return to NPC control may temporarily exceed the unassigned limit; the survivor and belongings remain, and additional purchases/unassignments stay blocked until space exists. A waiting player may immediately receive a purchased recruit through normal succession.\n"
+      "sha256": "32ae55365d01cf2bdff6d58af19eacfaed1e1ef78e48de2a810b63fd61c3bd3e",
+      "text": "### 6.4 Main-building recruitment\n\nSurvivors can only be bought through the main building. A successful purchase creates one unassigned recruit beside the fire with the basic outfit described in section 2. There are no external survivor camps.\n\nThe fireside limit counts **unassigned NPC survivors**, not the entire camp. An unassigned builder or hauler still counts while away working. Assigning a role frees a place even if the assigned NPC is waiting for equipment. Player-controlled survivors do not occupy NPC fireside places.\n\n| Setting | Proposed baseline |\n| --- | ---: |\n| Recruitment price | 12 money |\n| Places at main tier 1 / 2 / 3 | 6 / 8 / 10 |\n| Total recruited-survivor cap | 100, including player-controlled characters |\n| New-recruit creation | Immediately after the successful purchase |\n\nBuying is blocked at either applicable limit, without charging. Only a completed main-building upgrade increases fireside capacity. Built-in tower archers do not consume population.\n\n**Proposed supporting rules:** voluntarily changing an NPC to unassigned is blocked if it would exceed fireside capacity. An involuntary return to NPC control may temporarily exceed the unassigned limit; the survivor and belongings remain, and additional purchases/unassignments stay blocked until space exists. A waiting player may immediately receive a purchased recruit through normal succession.\n"
     },
     {
       "id": "7.1",
-      "sha256": "db258e90f22871ba9c631499f9d3cba756ef01b3576ea31c51072f841d602c6d",
-      "text": "### 7.1 Roles — proposed baseline prices and equipment\n\n| Role | Assignment price | Required equipment / primary work |\n| --- | ---: | --- |\n| Unassigned | 5 to change back from another role | No tool required; paid construction, repair, clearing, and idle hauling |\n| Gatherer | 8 | No tool required; gather reachable food and deliver it |\n| Hunter | 15 | Usable bow and arrows; hunt wildlife, collect meat, and deliver it |\n| Melee warrior | 15 | Usable one-handed melee weapon; defend and join assaults |\n| Warrior archer | 15 | Usable bow and arrows; defend and join assaults |\n\nRecruitment initially grants the unassigned role without an additional job charge. Changing to a different role costs that role's configured price. Selecting the current role does nothing and costs nothing. No recurring wages are included.\n\nOnly living uncontrolled NPC recruits that have returned to the main-building/fireside area can be assigned through the local main-building people menu. A remote NPC cannot change role merely because the menu is open, and controlled survivors cannot be reassigned. Before beginning new duties, the NPC deposits collected cargo and returns obsolete role equipment to the stash, preserving personal equipment, applicable reserves, contents and condition. If essential equipment is missing, display Waiting for equipment rather than creating it. The role remains assigned.\n"
+      "sha256": "9fcbec61638e389d00b7d32e275f950011187b917cd16e96afb69d3ec1c0d229",
+      "text": "### 7.1 Roles — proposed baseline prices and equipment\n\n| Role | Assignment price | Required equipment / primary work |\n| --- | ---: | --- |\n| Unassigned | 0 to change back from another role | No tool required; idle hauling |\n| Gatherer | 8 | No tool required; gather reachable food and deliver it |\n| Hunter | 15 | Usable bow and arrows; hunt wildlife, collect meat, and deliver it |\n| Melee warrior | 15 | Usable one-handed melee weapon: metal bat, machete, axe, wooden club or knife; defend and join assaults |\n| Warrior archer | 15 | Usable bow and arrows; defend and join assaults |\n| Worker | 8 | Usable hammer; paid construction, repair, clearing, and idle hauling |\n| Lumberjack | 10 | Usable axe; saw wood in the sawmill and deliver it |\n| Workshop master | 12 | No tool required; make the queued products in the workshop and deliver them |\n\nRecruitment initially grants the unassigned role without an additional job charge. Changing to a different role costs that role's configured price. Selecting the current role does nothing and costs nothing. No recurring wages are included.\n\nOnly living uncontrolled NPC recruits that have returned to the main-building/fireside area can be assigned through the local main-building people menu. A remote NPC cannot change role merely because the menu is open, and controlled survivors cannot be reassigned. Before beginning new duties, the NPC deposits collected cargo and returns obsolete role equipment to the stash, preserving personal equipment, applicable reserves, contents and condition. If essential equipment is missing, display Waiting for equipment rather than creating it. The role remains assigned.\n"
     },
     {
       "id": "7.2",
@@ -46,8 +46,8 @@
     },
     {
       "id": "6.2",
-      "sha256": "db196b9bc34f9aacb321c61b9a0e1972392f6645a11c77b783e2f96dd426e139",
-      "text": "### 6.2 Food — proposed baseline\n\nFood restores both health and stamina and can be used through quick slots. There is no hunger or cooking requirement.\n\n| Food | Health restored | Stamina restored | Sale price each |\n| --- | ---: | ---: | ---: |\n| Berries | 8 | 15 | 1 money |\n| Fruit | 15 | 25 | 2 money |\n| Meat | 30 | 40 | 4 money |\n\nThe main building has a separate food-sale menu. Only food already in the shared stash can be sold; proceeds are deposited as physical money into that stash. Carried food must be deposited first. Selling does not automatically pay expenses or transfer cash to the seller.\n\n**Proposed supporting rules:** sell a selected quantity at the fixed configured price, with no daily quota. Food consumption, selling, and withdrawal compete for the same real items. NPCs keep three food items when available, eat when health is at or below 60% or stamina at or below 30%, and use a six-second personal eating cooldown. They replenish reserves only when safe. Lack of food causes no starvation damage.\n"
+      "sha256": "902d94e5fff65e64881cb6ed48cd27e6dcd584278aadac4ac05f8d3212a1f31d",
+      "text": "### 6.2 Food — proposed baseline\n\nFood restores both health and stamina and can be used through quick slots. There is no hunger or cooking requirement.\n\n| Food | Health restored | Stamina restored | Sale price each |\n| --- | ---: | ---: | ---: |\n| Berries | 8 | 15 | 1 money |\n| Fruit | 15 | 25 | 2 money |\n| Meat | 30 | 40 | 4 money |\n| Potatoes | 8 | 15 | 1 money |\n\nThe main building has a separate food-sale menu. Only food already in the shared stash can be sold; proceeds are deposited as physical money into that stash. Carried food must be deposited first. Selling does not automatically pay expenses or transfer cash to the seller.\n\n**Proposed supporting rules:** sell a selected quantity at the fixed configured price, with no daily quota. Food consumption, selling, and withdrawal compete for the same real items. NPCs keep three food items when available, eat when health is at or below 60% or stamina at or below 30%, and use a six-second personal eating cooldown. They replenish reserves only when safe. Lack of food causes no starvation damage.\n"
     },
     {
       "id": "6.3",
@@ -101,10 +101,10 @@
             },
             "recruitment": {
               "price": 12,
-              "unassignedCapByMainTier": [
+              "placesByMainTier": [
+                6,
                 8,
-                12,
-                16
+                10
               ],
               "populationCap": 100,
               "includesControlledSurvivors": true,
@@ -120,24 +120,17 @@
                 "IT-17"
               ],
               "newSupplies": false,
-              "unassignedAwayCounts": true,
-              "assignedWaitingCounts": false,
-              "controlledFiresideCounts": false,
               "limitFailureCharge": 0,
               "capacityRequiresCompletedTier": true,
-              "voluntaryUnassignOverCap": false,
-              "involuntaryOverCap": "preserve-survivor-and-belongings-block-purchases-and-unassignments",
+              "involuntaryOverCap": "preserve-survivor-and-belongings-block-purchases",
               "waitingPlayer": "normal-succession-may-immediately-control"
             },
             "roles": [
               {
                 "roleId": "unassigned",
-                "price": 5,
+                "price": 0,
                 "requiredItems": [],
                 "work": [
-                  "construction",
-                  "repair",
-                  "clearing",
                   "idle-hauling"
                 ]
               },
@@ -147,6 +140,7 @@
                 "requiredItems": [],
                 "work": [
                   "gather-food",
+                  "forage",
                   "deliver"
                 ]
               },
@@ -170,7 +164,8 @@
                   "IT-03",
                   "IT-04",
                   "IT-05",
-                  "IT-06"
+                  "IT-06",
+                  "IT-26"
                 ],
                 "work": [
                   "defend",
@@ -188,12 +183,45 @@
                   "defend",
                   "assault"
                 ]
+              },
+              {
+                "roleId": "worker",
+                "price": 8,
+                "requiredItems": [
+                  "IT-25"
+                ],
+                "work": [
+                  "construction",
+                  "repair",
+                  "clearing",
+                  "idle-hauling"
+                ]
+              },
+              {
+                "roleId": "lumberjack",
+                "price": 10,
+                "requiredItems": [
+                  "IT-26"
+                ],
+                "work": [
+                  "saw-wood",
+                  "deliver"
+                ]
+              },
+              {
+                "roleId": "workshop-master",
+                "price": 12,
+                "requiredItems": [],
+                "work": [
+                  "craft",
+                  "deliver"
+                ]
               }
             ],
             "assignment": {
-              "eligible": "living-uncontrolled-npc-recruit-returned-to-main-fireside",
+              "eligible": "living-uncontrolled-npc-recruit",
               "menu": "local-main-people",
-              "remoteAssignment": false,
+              "remoteAssignment": true,
               "controlledAssignment": false,
               "price": "destination-role",
               "sameRoleCharge": 0,
@@ -221,6 +249,7 @@
               "meleePreference": [
                 "IT-06",
                 "IT-05",
+                "IT-26",
                 "IT-04",
                 "IT-03"
               ],
@@ -303,7 +332,7 @@
               "idleSpecialistsBuild": false,
               "warriorPriority": "defense-or-current-assault-before-hauling",
               "maximumWorkers": 3,
-              "workerRole": "unassigned",
+              "workerRole": "worker",
               "dispatch": "automatic-shared-paid-orders-by-priority",
               "constructionClearingUnit": "worker-seconds",
               "repairUnit": "actual-health-restored",
@@ -1127,10 +1156,10 @@
           "unit": "record",
           "default": {
             "price": 12,
-            "unassignedCapByMainTier": [
+            "placesByMainTier": [
+              6,
               8,
-              12,
-              16
+              10
             ],
             "populationCap": 100,
             "includesControlledSurvivors": true,
@@ -1146,13 +1175,9 @@
               "IT-17"
             ],
             "newSupplies": false,
-            "unassignedAwayCounts": true,
-            "assignedWaitingCounts": false,
-            "controlledFiresideCounts": false,
             "limitFailureCharge": 0,
             "capacityRequiresCompletedTier": true,
-            "voluntaryUnassignOverCap": false,
-            "involuntaryOverCap": "preserve-survivor-and-belongings-block-purchases-and-unassignments",
+            "involuntaryOverCap": "preserve-survivor-and-belongings-block-purchases",
             "waitingPlayer": "normal-succession-may-immediately-control"
           },
           "allowed": {},
@@ -1191,15 +1216,15 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/recruitment/unassignedCapByMainTier",
-          "path": "/recruitment/unassignedCapByMainTier",
+          "id": "jobs:/recruitment/placesByMainTier",
+          "path": "/recruitment/placesByMainTier",
           "type": "array",
-          "meaning": "recruitment unassigned cap by main tier; complete ordered authored structure",
+          "meaning": "recruitment places by main tier; complete ordered authored structure",
           "unit": "ordered-list",
           "default": [
+            6,
             8,
-            12,
-            16
+            10
           ],
           "allowed": {
             "minItems": 3,
@@ -1217,10 +1242,33 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/recruitment/unassignedCapByMainTier/0",
-          "path": "/recruitment/unassignedCapByMainTier/0",
+          "id": "jobs:/recruitment/placesByMainTier/0",
+          "path": "/recruitment/placesByMainTier/0",
           "type": "number",
           "meaning": "recruitment 0; explicit designer baseline used by the named domain",
+          "unit": "count",
+          "default": 6,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#6.4",
+            "src/godot-game/content/config/jobs.json/recruitment"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "6.4",
+            "evidence": "Survivors can only be bought through the main building. A successful purchase creates one unassigned recruit beside the fire with the basic outfit described in section 2. There are no external survivor camps."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/recruitment/placesByMainTier/1",
+          "path": "/recruitment/placesByMainTier/1",
+          "type": "number",
+          "meaning": "recruitment 1; explicit designer baseline used by the named domain",
           "unit": "count",
           "default": 8,
           "allowed": {
@@ -1240,35 +1288,12 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/recruitment/unassignedCapByMainTier/1",
-          "path": "/recruitment/unassignedCapByMainTier/1",
-          "type": "number",
-          "meaning": "recruitment 1; explicit designer baseline used by the named domain",
-          "unit": "count",
-          "default": 12,
-          "allowed": {
-            "minimum": 0,
-            "maximum": 1000000,
-            "integer": true
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.4",
-            "src/godot-game/content/config/jobs.json/recruitment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.4",
-            "evidence": "Survivors can only be bought through the main building. A successful purchase creates one unassigned recruit beside the fire with the basic outfit described in section 2. There are no external survivor camps."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/recruitment/unassignedCapByMainTier/2",
-          "path": "/recruitment/unassignedCapByMainTier/2",
+          "id": "jobs:/recruitment/placesByMainTier/2",
+          "path": "/recruitment/placesByMainTier/2",
           "type": "number",
           "meaning": "recruitment 2; explicit designer baseline used by the named domain",
           "unit": "count",
-          "default": 16,
+          "default": 10,
           "allowed": {
             "minimum": 0,
             "maximum": 1000000,
@@ -1588,75 +1613,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/recruitment/unassignedAwayCounts",
-          "path": "/recruitment/unassignedAwayCounts",
-          "type": "boolean",
-          "meaning": "recruitment unassigned away counts; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.4",
-            "src/godot-game/content/config/jobs.json/recruitment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.4",
-            "evidence": "Survivors can only be bought through the main building. A successful purchase creates one unassigned recruit beside the fire with the basic outfit described in section 2. There are no external survivor camps."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/recruitment/assignedWaitingCounts",
-          "path": "/recruitment/assignedWaitingCounts",
-          "type": "boolean",
-          "meaning": "recruitment assigned waiting counts; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": false,
-          "allowed": {
-            "choices": [
-              false
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.4",
-            "src/godot-game/content/config/jobs.json/recruitment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.4",
-            "evidence": "Survivors can only be bought through the main building. A successful purchase creates one unassigned recruit beside the fire with the basic outfit described in section 2. There are no external survivor camps."
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/recruitment/controlledFiresideCounts",
-          "path": "/recruitment/controlledFiresideCounts",
-          "type": "boolean",
-          "meaning": "recruitment controlled fireside counts; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": false,
-          "allowed": {
-            "choices": [
-              false
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.4",
-            "src/godot-game/content/config/jobs.json/recruitment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.4",
-            "evidence": "Survivors can only be bought through the main building. A successful purchase creates one unassigned recruit beside the fire with the basic outfit described in section 2. There are no external survivor camps."
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "jobs:/recruitment/limitFailureCharge",
           "path": "/recruitment/limitFailureCharge",
           "type": "number",
@@ -1703,38 +1659,15 @@
           "referenceKind": "none"
         },
         {
-          "id": "jobs:/recruitment/voluntaryUnassignOverCap",
-          "path": "/recruitment/voluntaryUnassignOverCap",
-          "type": "boolean",
-          "meaning": "recruitment voluntary unassign over cap; explicit designer baseline used by the named domain",
-          "unit": "boolean",
-          "default": false,
-          "allowed": {
-            "choices": [
-              false
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#6.4",
-            "src/godot-game/content/config/jobs.json/recruitment"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "6.4",
-            "evidence": "Survivors can only be bought through the main building. A successful purchase creates one unassigned recruit beside the fire with the basic outfit described in section 2. There are no external survivor camps."
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "jobs:/recruitment/involuntaryOverCap",
           "path": "/recruitment/involuntaryOverCap",
           "type": "string",
           "meaning": "recruitment involuntary over cap; explicit designer baseline used by the named domain",
           "unit": "ordinal-policy-or-identity",
-          "default": "preserve-survivor-and-belongings-block-purchases-and-unassignments",
+          "default": "preserve-survivor-and-belongings-block-purchases",
           "allowed": {
             "choices": [
-              "preserve-survivor-and-belongings-block-purchases-and-unassignments"
+              "preserve-survivor-and-belongings-block-purchases"
             ]
           },
           "dependencies": [
@@ -1780,12 +1713,9 @@
           "default": [
             {
               "roleId": "unassigned",
-              "price": 5,
+              "price": 0,
               "requiredItems": [],
               "work": [
-                "construction",
-                "repair",
-                "clearing",
                 "idle-hauling"
               ]
             },
@@ -1795,6 +1725,7 @@
               "requiredItems": [],
               "work": [
                 "gather-food",
+                "forage",
                 "deliver"
               ]
             },
@@ -1818,7 +1749,8 @@
                 "IT-03",
                 "IT-04",
                 "IT-05",
-                "IT-06"
+                "IT-06",
+                "IT-26"
               ],
               "work": [
                 "defend",
@@ -1836,11 +1768,44 @@
                 "defend",
                 "assault"
               ]
+            },
+            {
+              "roleId": "worker",
+              "price": 8,
+              "requiredItems": [
+                "IT-25"
+              ],
+              "work": [
+                "construction",
+                "repair",
+                "clearing",
+                "idle-hauling"
+              ]
+            },
+            {
+              "roleId": "lumberjack",
+              "price": 10,
+              "requiredItems": [
+                "IT-26"
+              ],
+              "work": [
+                "saw-wood",
+                "deliver"
+              ]
+            },
+            {
+              "roleId": "workshop-master",
+              "price": 12,
+              "requiredItems": [],
+              "work": [
+                "craft",
+                "deliver"
+              ]
             }
           ],
           "allowed": {
-            "minItems": 5,
-            "maxItems": 5
+            "minItems": 8,
+            "maxItems": 8
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.1",
@@ -1861,12 +1826,9 @@
           "unit": "record",
           "default": {
             "roleId": "unassigned",
-            "price": 5,
+            "price": 0,
             "requiredItems": [],
             "work": [
-              "construction",
-              "repair",
-              "clearing",
               "idle-hauling"
             ]
           },
@@ -1911,7 +1873,7 @@
           "type": "number",
           "meaning": "roles price; explicit designer baseline used by the named domain",
           "unit": "money",
-          "default": 5,
+          "default": 0,
           "allowed": {
             "minimum": 0,
             "maximum": 1000000,
@@ -1957,14 +1919,11 @@
           "meaning": "roles work; complete ordered authored structure",
           "unit": "ordered-list",
           "default": [
-            "construction",
-            "repair",
-            "clearing",
             "idle-hauling"
           ],
           "allowed": {
-            "minItems": 4,
-            "maxItems": 4
+            "minItems": 1,
+            "maxItems": 1
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.1",
@@ -1982,75 +1941,6 @@
           "path": "/roles/0/work/0",
           "type": "string",
           "meaning": "roles 0; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "construction",
-          "allowed": {
-            "choices": [
-              "construction"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/roles"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.1",
-            "evidence": "| Role | Assignment price | Required equipment / primary work |"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/roles/0/work/1",
-          "path": "/roles/0/work/1",
-          "type": "string",
-          "meaning": "roles 1; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "repair",
-          "allowed": {
-            "choices": [
-              "repair"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/roles"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.1",
-            "evidence": "| Role | Assignment price | Required equipment / primary work |"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/roles/0/work/2",
-          "path": "/roles/0/work/2",
-          "type": "string",
-          "meaning": "roles 2; explicit designer baseline used by the named domain",
-          "unit": "ordinal-policy-or-identity",
-          "default": "clearing",
-          "allowed": {
-            "choices": [
-              "clearing"
-            ]
-          },
-          "dependencies": [
-            "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/roles"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "7.1",
-            "evidence": "| Role | Assignment price | Required equipment / primary work |"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "jobs:/roles/0/work/3",
-          "path": "/roles/0/work/3",
-          "type": "string",
-          "meaning": "roles 3; explicit designer baseline used by the named domain",
           "unit": "ordinal-policy-or-identity",
           "default": "idle-hauling",
           "allowed": {
@@ -2081,6 +1971,7 @@
             "requiredItems": [],
             "work": [
               "gather-food",
+              "forage",
               "deliver"
             ]
           },
@@ -2172,11 +2063,12 @@
           "unit": "ordered-list",
           "default": [
             "gather-food",
+            "forage",
             "deliver"
           ],
           "allowed": {
-            "minItems": 2,
-            "maxItems": 2
+            "minItems": 3,
+            "maxItems": 3
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.1",
@@ -2217,6 +2109,29 @@
           "path": "/roles/1/work/1",
           "type": "string",
           "meaning": "roles 1; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "forage",
+          "allowed": {
+            "choices": [
+              "forage"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/1/work/2",
+          "path": "/roles/1/work/2",
+          "type": "string",
+          "meaning": "roles 2; explicit designer baseline used by the named domain",
           "unit": "ordinal-policy-or-identity",
           "default": "deliver",
           "allowed": {
@@ -2491,7 +2406,8 @@
               "IT-03",
               "IT-04",
               "IT-05",
-              "IT-06"
+              "IT-06",
+              "IT-26"
             ],
             "work": [
               "defend",
@@ -2566,11 +2482,12 @@
             "IT-03",
             "IT-04",
             "IT-05",
-            "IT-06"
+            "IT-06",
+            "IT-26"
           ],
           "allowed": {
-            "minItems": 4,
-            "maxItems": 4
+            "minItems": 5,
+            "maxItems": 5
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.1",
@@ -2662,6 +2579,29 @@
           "allowed": {
             "choices": [
               "IT-06"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "jobs:/roles/3/requiredItems/4",
+          "path": "/roles/3/requiredItems/4",
+          "type": "string",
+          "meaning": "roles 4; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "IT-26",
+          "allowed": {
+            "choices": [
+              "IT-26"
             ]
           },
           "dependencies": [
@@ -2965,15 +2905,617 @@
           "referenceKind": "none"
         },
         {
+          "id": "jobs:/roles/5",
+          "path": "/roles/5",
+          "type": "object",
+          "meaning": "roles 5; complete ordered authored structure",
+          "unit": "record",
+          "default": {
+            "roleId": "worker",
+            "price": 8,
+            "requiredItems": [
+              "IT-25"
+            ],
+            "work": [
+              "construction",
+              "repair",
+              "clearing",
+              "idle-hauling"
+            ]
+          },
+          "allowed": {},
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/5/roleId",
+          "path": "/roles/5/roleId",
+          "type": "string",
+          "meaning": "roles role id; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "worker",
+          "allowed": {
+            "choices": [
+              "worker"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/5/price",
+          "path": "/roles/5/price",
+          "type": "number",
+          "meaning": "roles price; explicit designer baseline used by the named domain",
+          "unit": "money",
+          "default": 8,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/5/requiredItems",
+          "path": "/roles/5/requiredItems",
+          "type": "array",
+          "meaning": "roles required items; complete ordered authored structure",
+          "unit": "ordered-list",
+          "default": [
+            "IT-25"
+          ],
+          "allowed": {
+            "minItems": 1,
+            "maxItems": 1
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/5/requiredItems/0",
+          "path": "/roles/5/requiredItems/0",
+          "type": "string",
+          "meaning": "roles 0; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "IT-25",
+          "allowed": {
+            "choices": [
+              "IT-25"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "jobs:/roles/5/work",
+          "path": "/roles/5/work",
+          "type": "array",
+          "meaning": "roles work; complete ordered authored structure",
+          "unit": "ordered-list",
+          "default": [
+            "construction",
+            "repair",
+            "clearing",
+            "idle-hauling"
+          ],
+          "allowed": {
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/5/work/0",
+          "path": "/roles/5/work/0",
+          "type": "string",
+          "meaning": "roles 0; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "construction",
+          "allowed": {
+            "choices": [
+              "construction"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/5/work/1",
+          "path": "/roles/5/work/1",
+          "type": "string",
+          "meaning": "roles 1; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "repair",
+          "allowed": {
+            "choices": [
+              "repair"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/5/work/2",
+          "path": "/roles/5/work/2",
+          "type": "string",
+          "meaning": "roles 2; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "clearing",
+          "allowed": {
+            "choices": [
+              "clearing"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/5/work/3",
+          "path": "/roles/5/work/3",
+          "type": "string",
+          "meaning": "roles 3; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "idle-hauling",
+          "allowed": {
+            "choices": [
+              "idle-hauling"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/6",
+          "path": "/roles/6",
+          "type": "object",
+          "meaning": "roles 6; complete ordered authored structure",
+          "unit": "record",
+          "default": {
+            "roleId": "lumberjack",
+            "price": 10,
+            "requiredItems": [
+              "IT-26"
+            ],
+            "work": [
+              "saw-wood",
+              "deliver"
+            ]
+          },
+          "allowed": {},
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/6/roleId",
+          "path": "/roles/6/roleId",
+          "type": "string",
+          "meaning": "roles role id; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "lumberjack",
+          "allowed": {
+            "choices": [
+              "lumberjack"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/6/price",
+          "path": "/roles/6/price",
+          "type": "number",
+          "meaning": "roles price; explicit designer baseline used by the named domain",
+          "unit": "money",
+          "default": 10,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/6/requiredItems",
+          "path": "/roles/6/requiredItems",
+          "type": "array",
+          "meaning": "roles required items; complete ordered authored structure",
+          "unit": "ordered-list",
+          "default": [
+            "IT-26"
+          ],
+          "allowed": {
+            "minItems": 1,
+            "maxItems": 1
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/6/requiredItems/0",
+          "path": "/roles/6/requiredItems/0",
+          "type": "string",
+          "meaning": "roles 0; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "IT-26",
+          "allowed": {
+            "choices": [
+              "IT-26"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "jobs:/roles/6/work",
+          "path": "/roles/6/work",
+          "type": "array",
+          "meaning": "roles work; complete ordered authored structure",
+          "unit": "ordered-list",
+          "default": [
+            "saw-wood",
+            "deliver"
+          ],
+          "allowed": {
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/6/work/0",
+          "path": "/roles/6/work/0",
+          "type": "string",
+          "meaning": "roles 0; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "saw-wood",
+          "allowed": {
+            "choices": [
+              "saw-wood"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/6/work/1",
+          "path": "/roles/6/work/1",
+          "type": "string",
+          "meaning": "roles 1; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "deliver",
+          "allowed": {
+            "choices": [
+              "deliver"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/7",
+          "path": "/roles/7",
+          "type": "object",
+          "meaning": "roles 7; complete ordered authored structure",
+          "unit": "record",
+          "default": {
+            "roleId": "workshop-master",
+            "price": 12,
+            "requiredItems": [],
+            "work": [
+              "craft",
+              "deliver"
+            ]
+          },
+          "allowed": {},
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/7/roleId",
+          "path": "/roles/7/roleId",
+          "type": "string",
+          "meaning": "roles role id; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "workshop-master",
+          "allowed": {
+            "choices": [
+              "workshop-master"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/7/price",
+          "path": "/roles/7/price",
+          "type": "number",
+          "meaning": "roles price; explicit designer baseline used by the named domain",
+          "unit": "money",
+          "default": 12,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/7/requiredItems",
+          "path": "/roles/7/requiredItems",
+          "type": "array",
+          "meaning": "roles required items; complete ordered authored structure",
+          "unit": "ordered-list",
+          "default": [],
+          "allowed": {
+            "minItems": 0,
+            "maxItems": 0
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/7/work",
+          "path": "/roles/7/work",
+          "type": "array",
+          "meaning": "roles work; complete ordered authored structure",
+          "unit": "ordered-list",
+          "default": [
+            "craft",
+            "deliver"
+          ],
+          "allowed": {
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/7/work/0",
+          "path": "/roles/7/work/0",
+          "type": "string",
+          "meaning": "roles 0; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "craft",
+          "allowed": {
+            "choices": [
+              "craft"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "jobs:/roles/7/work/1",
+          "path": "/roles/7/work/1",
+          "type": "string",
+          "meaning": "roles 1; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "deliver",
+          "allowed": {
+            "choices": [
+              "deliver"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.1",
+            "src/godot-game/content/config/jobs.json/roles"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.1",
+            "evidence": "| Role | Assignment price | Required equipment / primary work |"
+          },
+          "referenceKind": "none"
+        },
+        {
           "id": "jobs:/assignment",
           "path": "/assignment",
           "type": "object",
           "meaning": "assignment assignment; complete ordered authored structure",
           "unit": "record",
           "default": {
-            "eligible": "living-uncontrolled-npc-recruit-returned-to-main-fireside",
+            "eligible": "living-uncontrolled-npc-recruit",
             "menu": "local-main-people",
-            "remoteAssignment": false,
+            "remoteAssignment": true,
             "controlledAssignment": false,
             "price": "destination-role",
             "sameRoleCharge": 0,
@@ -3010,10 +3552,10 @@
           "type": "string",
           "meaning": "assignment eligible; explicit designer baseline used by the named domain",
           "unit": "ordinal-policy-or-identity",
-          "default": "living-uncontrolled-npc-recruit-returned-to-main-fireside",
+          "default": "living-uncontrolled-npc-recruit",
           "allowed": {
             "choices": [
-              "living-uncontrolled-npc-recruit-returned-to-main-fireside"
+              "living-uncontrolled-npc-recruit"
             ]
           },
           "dependencies": [
@@ -3056,10 +3598,10 @@
           "type": "boolean",
           "meaning": "assignment remote assignment; explicit designer baseline used by the named domain",
           "unit": "boolean",
-          "default": false,
+          "default": true,
           "allowed": {
             "choices": [
-              false
+              true
             ]
           },
           "dependencies": [
@@ -3439,6 +3981,7 @@
             "meleePreference": [
               "IT-06",
               "IT-05",
+              "IT-26",
               "IT-04",
               "IT-03"
             ],
@@ -3604,12 +4147,13 @@
           "default": [
             "IT-06",
             "IT-05",
+            "IT-26",
             "IT-04",
             "IT-03"
           ],
           "allowed": {
-            "minItems": 4,
-            "maxItems": 4
+            "minItems": 5,
+            "maxItems": 5
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.2",
@@ -3674,10 +4218,10 @@
           "type": "string",
           "meaning": "equipment 2; explicit designer baseline used by the named domain",
           "unit": "ordinal-policy-or-identity",
-          "default": "IT-04",
+          "default": "IT-26",
           "allowed": {
             "choices": [
-              "IT-04"
+              "IT-26"
             ]
           },
           "dependencies": [
@@ -3696,6 +4240,29 @@
           "path": "/equipment/meleePreference/3",
           "type": "string",
           "meaning": "equipment 3; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "IT-04",
+          "allowed": {
+            "choices": [
+              "IT-04"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#7.2",
+            "src/godot-game/content/config/jobs.json/equipment"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "7.2",
+            "evidence": "NPCs automatically obtain suitable gear from the stash and switch to better suitable equipment whenever safe, even if the previous equipment was manually chosen by a player. There are no equipment locks in 0.1."
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "jobs:/equipment/meleePreference/4",
+          "path": "/equipment/meleePreference/4",
+          "type": "string",
+          "meaning": "equipment 4; explicit designer baseline used by the named domain",
           "unit": "ordinal-policy-or-identity",
           "default": "IT-03",
           "allowed": {
@@ -4948,7 +5515,7 @@
             "idleSpecialistsBuild": false,
             "warriorPriority": "defense-or-current-assault-before-hauling",
             "maximumWorkers": 3,
-            "workerRole": "unassigned",
+            "workerRole": "worker",
             "dispatch": "automatic-shared-paid-orders-by-priority",
             "constructionClearingUnit": "worker-seconds",
             "repairUnit": "actual-health-restored",
@@ -5470,10 +6037,10 @@
           "type": "string",
           "meaning": "work worker role; explicit designer baseline used by the named domain",
           "unit": "ordinal-policy-or-identity",
-          "default": "unassigned",
+          "default": "worker",
           "allowed": {
             "choices": [
-              "unassigned"
+              "worker"
             ]
           },
           "dependencies": [
@@ -7174,6 +7741,13 @@
                 "health": 30,
                 "stamina": 40,
                 "salePrice": 4
+              },
+              {
+                "itemRef": "IT-28",
+                "name": "Potatoes",
+                "health": 8,
+                "stamina": 15,
+                "salePrice": 1
               }
             ],
             "consumption": {
@@ -7342,11 +7916,18 @@
               "health": 30,
               "stamina": 40,
               "salePrice": 4
+            },
+            {
+              "itemRef": "IT-28",
+              "name": "Potatoes",
+              "health": 8,
+              "stamina": 15,
+              "salePrice": 1
             }
           ],
           "allowed": {
-            "minItems": 3,
-            "maxItems": 3
+            "minItems": 4,
+            "maxItems": 4
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.2",
@@ -7763,6 +8344,146 @@
           "meaning": "food sale price; explicit designer baseline used by the named domain",
           "unit": "money",
           "default": 4,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#6.2",
+            "src/godot-game/content/config/food-wildlife.json/food"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "6.2",
+            "evidence": "Food restores both health and stamina and can be used through quick slots. There is no hunger or cooking requirement."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "food-wildlife:/food/3",
+          "path": "/food/3",
+          "type": "object",
+          "meaning": "food 3; complete ordered authored structure",
+          "unit": "record",
+          "default": {
+            "itemRef": "IT-28",
+            "name": "Potatoes",
+            "health": 8,
+            "stamina": 15,
+            "salePrice": 1
+          },
+          "allowed": {},
+          "dependencies": [
+            "specs/0.1/initial-spec.md#6.2",
+            "src/godot-game/content/config/food-wildlife.json/food"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "6.2",
+            "evidence": "Food restores both health and stamina and can be used through quick slots. There is no hunger or cooking requirement."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "food-wildlife:/food/3/itemRef",
+          "path": "/food/3/itemRef",
+          "type": "string",
+          "meaning": "food item ref; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "IT-28",
+          "allowed": {
+            "choices": [
+              "IT-28"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#6.2",
+            "src/godot-game/content/config/food-wildlife.json/food"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "6.2",
+            "evidence": "Food restores both health and stamina and can be used through quick slots. There is no hunger or cooking requirement."
+          },
+          "referenceKind": "item"
+        },
+        {
+          "id": "food-wildlife:/food/3/name",
+          "path": "/food/3/name",
+          "type": "string",
+          "meaning": "food name; explicit designer baseline used by the named domain",
+          "unit": "ordinal-policy-or-identity",
+          "default": "Potatoes",
+          "allowed": {
+            "choices": [
+              "Potatoes"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#6.2",
+            "src/godot-game/content/config/food-wildlife.json/food"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "6.2",
+            "evidence": "Food restores both health and stamina and can be used through quick slots. There is no hunger or cooking requirement."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "food-wildlife:/food/3/health",
+          "path": "/food/3/health",
+          "type": "number",
+          "meaning": "food health; explicit designer baseline used by the named domain",
+          "unit": "health",
+          "default": 8,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#6.2",
+            "src/godot-game/content/config/food-wildlife.json/food"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "6.2",
+            "evidence": "Food restores both health and stamina and can be used through quick slots. There is no hunger or cooking requirement."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "food-wildlife:/food/3/stamina",
+          "path": "/food/3/stamina",
+          "type": "number",
+          "meaning": "food stamina; explicit designer baseline used by the named domain",
+          "unit": "stamina",
+          "default": 15,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1000000,
+            "integer": true
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#6.2",
+            "src/godot-game/content/config/food-wildlife.json/food"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "6.2",
+            "evidence": "Food restores both health and stamina and can be used through quick slots. There is no hunger or cooking requirement."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "food-wildlife:/food/3/salePrice",
+          "path": "/food/3/salePrice",
+          "type": "number",
+          "meaning": "food sale price; explicit designer baseline used by the named domain",
+          "unit": "money",
+          "default": 1,
           "allowed": {
             "minimum": 0,
             "maximum": 1000000,
