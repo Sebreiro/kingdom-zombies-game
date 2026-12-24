@@ -177,3 +177,11 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** leave the master stuck, or return that gear to the stash.
 - **Chosen:** When such gear leaves no room for wood or products, the master brings it to the stash first, by the same return pass the bell uses.
 - **Follow-up:** none.
+
+## U-23: Foraging brings less, so that it stays a small extra
+- **Step:** execution 15
+- **Kind:** design
+- **Question or problem:** With the first numbers one gatherer foraging all day brings about 6 wood, 11 potatoes, 7 arrows and 5 metal scraps. After U-21 a lumberjack makes about 9 wood a day, so a forager would bring about 70% of that with no sawmill, no axe and a cheaper job.
+- **Options:** leave the numbers, or lower them.
+- **Chosen:** The request says "in small amount". The forage numbers in the config are lowered so that one gatherer foraging a whole day brings about 3 wood, 6 potatoes, 4 arrows and 3 metal scraps. The numbers are in the config.
+- **Follow-up:** none.
