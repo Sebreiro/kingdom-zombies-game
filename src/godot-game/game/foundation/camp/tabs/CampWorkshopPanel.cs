@@ -81,7 +81,7 @@ internal sealed class CampWorkshopPanel
     private const int Gap = 4;
 
     /// <summary>The space between the three counts, which stand in one line of text.</summary>
-    private const int CountGap = 12;
+    private const int CountGap = 8;
     private static readonly Vector2 _readySize = new(x: 56, y: 32);
     private readonly CampSiteRows _rows;
     private readonly FoundationCampLayout _layout;
