@@ -218,8 +218,8 @@
       "id": "people.normal",
       "surface": "people",
       "state": "normal",
-      "name": "People and jobs",
-      "description": "A day in the middle of a run: workers build the main building, the sawmill is full, a gatherer searches the ground, there is no workshop yet, and no bow is left in the stash.",
+      "name": "People and jobs: a normal day",
+      "description": "Every job row shows people and limit, its price, or why it takes nobody. A level still being built gives no places yet.",
       "personalCash": 40,
       "completedTier": 1,
       "pendingTier": 2,
@@ -344,8 +344,8 @@
       "id": "people.start",
       "surface": "people",
       "state": "start",
-      "name": "People and jobs",
-      "description": "A new run: six people on six places, nobody has a job, the player carries no money and no building stands.",
+      "name": "People and jobs: a new run",
+      "description": "Six people on six places and nobody has a job. Without carried money and without buildings every plus is off.",
       "personalCash": 0,
       "completedTier": 1,
       "pendingTier": 0,
@@ -433,8 +433,8 @@
       "id": "people.cash",
       "surface": "people",
       "state": "cash",
-      "name": "People and jobs",
-      "description": "Nine carried money: enough for a gatherer or a worker, too little for a recruit and for the other jobs. A person is selected for the next job.",
+      "name": "People and jobs: too little money",
+      "description": "Nine money pays only the jobs for 8, and every dearer job says what is missing. The selected person gets the next job.",
       "personalCash": 9,
       "completedTier": 2,
       "pendingTier": 0,
@@ -543,8 +543,8 @@
       "id": "people.crowd",
       "surface": "people",
       "state": "crowd",
-      "name": "People and jobs",
-      "description": "The evening of a full camp: forty people in every job, with two players. The lumberjacks carry the wood of the day to the stash. Both lists are scrolled to the selected lumberjack.",
+      "name": "People and jobs: a full camp in the evening",
+      "description": "Forty people on forty places, some in every job: both lists scroll, and the lumberjacks carry the wood to the stash.",
       "personalCash": 37,
       "completedTier": 3,
       "pendingTier": 0,
@@ -920,143 +920,11 @@
       "answer": null
     },
     {
-      "id": "people.destroyed",
-      "surface": "people",
-      "state": "destroyed",
-      "name": "People and jobs",
-      "description": "The night after an attack destroyed the sawmill and the barracks: the two lumberjacks keep the job, the job takes nobody, the camp has more people than places, and everybody who is no guard shelters in the main building.",
-      "personalCash": 60,
-      "completedTier": 2,
-      "pendingTier": 0,
-      "time": "night",
-      "alarm": false,
-      "buildings": [
-        {
-          "id": "barracks",
-          "tier": 1,
-          "standing": false,
-          "waiting": null
-        },
-        {
-          "id": "sawmill",
-          "tier": 1,
-          "standing": false,
-          "waiting": null
-        },
-        {
-          "id": "workshop",
-          "tier": 1,
-          "standing": true,
-          "waiting": null
-        }
-      ],
-      "stock": [
-        {
-          "id": "hunter",
-          "quantity": 5
-        },
-        {
-          "id": "melee-warrior",
-          "quantity": 27
-        },
-        {
-          "id": "warrior-archer",
-          "quantity": 5
-        },
-        {
-          "id": "worker",
-          "quantity": 9
-        },
-        {
-          "id": "lumberjack",
-          "quantity": 8
-        }
-      ],
-      "player": "survivor-01",
-      "people": [
-        {
-          "id": "survivor-01",
-          "ordinal": 1,
-          "role": "unassigned",
-          "activity": "Idle",
-          "target": null,
-          "slot": 1
-        },
-        {
-          "id": "survivor-02",
-          "ordinal": 2,
-          "role": "lumberjack",
-          "activity": "Sheltering",
-          "target": "main",
-          "slot": null
-        },
-        {
-          "id": "survivor-04",
-          "ordinal": 4,
-          "role": "lumberjack",
-          "activity": "Sheltering",
-          "target": "main",
-          "slot": null
-        },
-        {
-          "id": "survivor-05",
-          "ordinal": 5,
-          "role": "workshop-master",
-          "activity": "Hauling",
-          "target": "foundation.stash",
-          "slot": null
-        },
-        {
-          "id": "survivor-06",
-          "ordinal": 6,
-          "role": "worker",
-          "activity": "Sheltering",
-          "target": "main",
-          "slot": null
-        },
-        {
-          "id": "survivor-07",
-          "ordinal": 7,
-          "role": "gatherer",
-          "activity": "Retreating",
-          "target": null,
-          "slot": null
-        },
-        {
-          "id": "survivor-08",
-          "ordinal": 8,
-          "role": "melee-warrior",
-          "activity": "Guarding",
-          "target": null,
-          "slot": null
-        },
-        {
-          "id": "survivor-09",
-          "ordinal": 9,
-          "role": "unassigned",
-          "activity": "Sheltering",
-          "target": "main",
-          "slot": null
-        },
-        {
-          "id": "survivor-11",
-          "ordinal": 11,
-          "role": "unassigned",
-          "activity": "Sheltering",
-          "target": "main",
-          "slot": null
-        }
-      ],
-      "row": "lumberjack",
-      "person": null,
-      "answer": null
-    },
-    {
       "id": "people.controlled",
       "surface": "people",
       "state": "controlled",
-      "name": "People and jobs",
-      "description": "Two players: their survivors stand in the Players row and their jobs cannot be changed. Everybody else has a job, so no plus can be pressed.",
+      "name": "People and jobs: two players",
+      "description": "Survivors of players stand in their own row and keep their jobs, but they count for the limit. Everybody else has a job.",
       "personalCash": 25,
       "completedTier": 2,
       "pendingTier": 0,
@@ -1167,8 +1035,8 @@
       "id": "people.pending",
       "surface": "people",
       "state": "pending",
-      "name": "People and jobs",
-      "description": "The plus of the worker job was pressed and the answer of the host is not there yet: every button waits. It is evening, and the two lumberjacks wait too: the stash has no room for their wood.",
+      "name": "People and jobs: waiting for the host",
+      "description": "Plus of the worker job was pressed: every button is off until the host answers. In the evening the stash has no room for the wood.",
       "personalCash": 40,
       "completedTier": 1,
       "pendingTier": 2,
@@ -1298,8 +1166,8 @@
       "id": "people.refused",
       "surface": "people",
       "state": "refused",
-      "name": "People and jobs",
-      "description": "The plus of the workshop master was pressed in the moment another player gave the same survivor a job: the host refused, the reason line names the survivor, and the selected job still has nobody.",
+      "name": "People and jobs: a refused change",
+      "description": "Another player gave Survivor 9 a job in the same moment: the host refuses, no money is spent, and the workshop still has no master.",
       "personalCash": 60,
       "completedTier": 2,
       "pendingTier": 0,
@@ -1439,11 +1307,143 @@
       }
     },
     {
+      "id": "people.destroyed",
+      "surface": "people",
+      "state": "destroyed",
+      "name": "People and jobs: the night after an attack",
+      "description": "The sawmill and the barracks fell: lumberjacks keep the job, but nobody new gets it, and there are too few places.",
+      "personalCash": 60,
+      "completedTier": 2,
+      "pendingTier": 0,
+      "time": "night",
+      "alarm": false,
+      "buildings": [
+        {
+          "id": "barracks",
+          "tier": 1,
+          "standing": false,
+          "waiting": null
+        },
+        {
+          "id": "sawmill",
+          "tier": 1,
+          "standing": false,
+          "waiting": null
+        },
+        {
+          "id": "workshop",
+          "tier": 1,
+          "standing": true,
+          "waiting": null
+        }
+      ],
+      "stock": [
+        {
+          "id": "hunter",
+          "quantity": 5
+        },
+        {
+          "id": "melee-warrior",
+          "quantity": 27
+        },
+        {
+          "id": "warrior-archer",
+          "quantity": 5
+        },
+        {
+          "id": "worker",
+          "quantity": 9
+        },
+        {
+          "id": "lumberjack",
+          "quantity": 8
+        }
+      ],
+      "player": "survivor-01",
+      "people": [
+        {
+          "id": "survivor-01",
+          "ordinal": 1,
+          "role": "unassigned",
+          "activity": "Idle",
+          "target": null,
+          "slot": 1
+        },
+        {
+          "id": "survivor-02",
+          "ordinal": 2,
+          "role": "lumberjack",
+          "activity": "Sheltering",
+          "target": "main",
+          "slot": null
+        },
+        {
+          "id": "survivor-04",
+          "ordinal": 4,
+          "role": "lumberjack",
+          "activity": "Sheltering",
+          "target": "main",
+          "slot": null
+        },
+        {
+          "id": "survivor-05",
+          "ordinal": 5,
+          "role": "workshop-master",
+          "activity": "Hauling",
+          "target": "foundation.stash",
+          "slot": null
+        },
+        {
+          "id": "survivor-06",
+          "ordinal": 6,
+          "role": "worker",
+          "activity": "Sheltering",
+          "target": "main",
+          "slot": null
+        },
+        {
+          "id": "survivor-07",
+          "ordinal": 7,
+          "role": "gatherer",
+          "activity": "Retreating",
+          "target": null,
+          "slot": null
+        },
+        {
+          "id": "survivor-08",
+          "ordinal": 8,
+          "role": "melee-warrior",
+          "activity": "Guarding",
+          "target": null,
+          "slot": null
+        },
+        {
+          "id": "survivor-09",
+          "ordinal": 9,
+          "role": "unassigned",
+          "activity": "Sheltering",
+          "target": "main",
+          "slot": null
+        },
+        {
+          "id": "survivor-11",
+          "ordinal": 11,
+          "role": "unassigned",
+          "activity": "Sheltering",
+          "target": "main",
+          "slot": null
+        }
+      ],
+      "row": "lumberjack",
+      "person": null,
+      "answer": null
+    },
+    {
       "id": "people.alarm",
       "surface": "people",
       "state": "alarm",
-      "name": "People and jobs",
-      "description": "Night. A player rang the bell: everybody who is no guard defends the camp, the guards keep their posts, and nobody sleeps or works until the alarm is over. A job can still be changed.",
+      "name": "People and jobs: the bell at night",
+      "description": "The alarm calls everybody who is no guard to defend the camp, and the guards keep their posts. Jobs can still change.",
       "personalCash": 30,
       "completedTier": 2,
       "pendingTier": 0,

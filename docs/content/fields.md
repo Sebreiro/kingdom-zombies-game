@@ -8767,7 +8767,7 @@ Source SHA256: `e21c933b36bacd5f81206b33f7a9680bedd89bd5e580b12f5004ab212895d1f4
 
 ### src/godot-game/content/packs/ui-camp.json
 
-Source SHA256: `177b4fc2d16beff0a43240040d3cab5f3c2f66bfe1e0f0ae9ab36bb01e8cbe09`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `065e6f410dc108131596267e504649716822216bd4987c7e292fbfcec27ded72`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -8784,7 +8784,7 @@ Source SHA256: `177b4fc2d16beff0a43240040d3cab5f3c2f66bfe1e0f0ae9ab36bb01e8cbe09
 | `/bindings` | array | complete children below |
 | `/bindings/*` | object | complete children below |
 | `/bindings/*/path` | string | "content/ui/camp-panels.json" |
-| `/bindings/*/sha256` | string | "dba40ee5780d5e5fba3b99de8ebc8959631dda65b60327c32ec60bfb63f24028" |
+| `/bindings/*/sha256` | string | "740bce6cd0cc8001822f1727d830b4996a69b845d894eacb80a2dc6af4e0628b" |
 | `/completedObligations` | array | complete children below |
 | `/visualReview` | null | null |
 
@@ -9302,7 +9302,7 @@ Source SHA256: `e53d88ea001b147df2655c502541bb9754cd8cab4bc10ebf66b4871272a9e426
 
 ### src/godot-game/content/ui/camp-panels.json
 
-Source SHA256: `dba40ee5780d5e5fba3b99de8ebc8959631dda65b60327c32ec60bfb63f24028`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+Source SHA256: `740bce6cd0cc8001822f1727d830b4996a69b845d894eacb80a2dc6af4e0628b`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
 
 | Field shape | Type | Default/example and allowed representation |
 | --- | --- | --- |
@@ -9359,8 +9359,8 @@ Source SHA256: `dba40ee5780d5e5fba3b99de8ebc8959631dda65b60327c32ec60bfb63f24028
 | `/samples/*/id` | string | "people.normal" |
 | `/samples/*/surface` | string | "people" |
 | `/samples/*/state` | string | "normal" |
-| `/samples/*/name` | string | "People and jobs" |
-| `/samples/*/description` | string | "A day in the middle of a run: workers build the main building, the sawmill is full, a gatherer searches the ground, there is no workshop yet, and no bow is left in the stash." |
+| `/samples/*/name` | string | "People and jobs: a normal day" |
+| `/samples/*/description` | string | "Every job row shows people and limit, its price, or why it takes nobody. A level still being built gives no places yet." |
 | `/samples/*/personalCash` | number | 40 |
 | `/samples/*/completedTier` | number | 1 |
 | `/samples/*/pendingTier` | number | 2 |

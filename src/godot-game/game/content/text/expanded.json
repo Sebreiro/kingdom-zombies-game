@@ -5362,6 +5362,17 @@
       ]
     },
     {
+      "id": "source.0a92ec8e4098b4e80be4",
+      "text": "People and jobs: two players — Extended inspection label: People and jobs: two players",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/4/name"
+        }
+      ]
+    },
+    {
       "id": "source.0aba7d204364e70c7bd5",
       "text": "Nightfall: civilians return to safe reachable camp work. — Extended inspection label: Nightfall: civilians return to safe reachable camp work.",
       "placeholders": {},
@@ -5840,6 +5851,17 @@
       ]
     },
     {
+      "id": "source.16a51a70a00209521647",
+      "text": "The sawmill and the barracks fell: lumberjacks keep the job, but nobody new gets it, and there are too few places. — Extended inspection label: The sawmill and the barracks fell: lumberjacks keep the job, but nobody new gets it, and there are too few places.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/7/description"
+        }
+      ]
+    },
+    {
       "id": "source.1904001d0f2afbd28ac9",
       "text": "Belt with pouches — Extended inspection label: Belt with pouches",
       "placeholders": {},
@@ -6259,17 +6281,6 @@
         {
           "file": "src/godot-game/content/ui/legacy-stash-targets.json",
           "path": "/samples/21/targets/2/gear/items/8/label"
-        }
-      ]
-    },
-    {
-      "id": "source.199dde35cebb494cd136",
-      "text": "Night. A player rang the bell: everybody who is no guard defends the camp, the guards keep their posts, and nobody sleeps or works until the alarm is over. A job can still be changed. — Extended inspection label: Night. A player rang the bell: everybody who is no guard defends the camp, the guards keep their posts, and nobody sleeps or works until the alarm is over. A job can still be changed.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/8/description"
         }
       ]
     },
@@ -6727,17 +6738,6 @@
         {
           "file": "src/godot-game/content/config/items.json",
           "path": "/definitions/12/name"
-        }
-      ]
-    },
-    {
-      "id": "source.1e3364df726c6fed1ca4",
-      "text": "Two players: their survivors stand in the Players row and their jobs cannot be changed. Everybody else has a job, so no plus can be pressed. — Extended inspection label: Two players: their survivors stand in the Players row and their jobs cannot be changed. Everybody else has a job, so no plus can be pressed.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/5/description"
         }
       ]
     },
@@ -7425,6 +7425,17 @@
       ]
     },
     {
+      "id": "source.33d9787637ea56be5214",
+      "text": "People and jobs: too little money — Extended inspection label: People and jobs: too little money",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/2/name"
+        }
+      ]
+    },
+    {
       "id": "source.3526a119fa57370354ac",
       "text": "Saved bounds exceed current destination; unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_ — Extended inspection label: Saved bounds exceed current destination; unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_unbroken_identity_",
       "placeholders": {},
@@ -7440,6 +7451,17 @@
         {
           "file": "src/godot-game/content/ui/settings-errors.json",
           "path": "/samples/10/diagnostics/6/reason"
+        }
+      ]
+    },
+    {
+      "id": "source.358c2ce520c3e0d79836",
+      "text": "Another player gave Survivor 9 a job in the same moment: the host refuses, no money is spent, and the workshop still has no master. — Extended inspection label: Another player gave Survivor 9 a job in the same moment: the host refuses, no money is spent, and the workshop still has no master.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/6/description"
         }
       ]
     },
@@ -7696,6 +7718,17 @@
         {
           "file": "src/godot-game/content/ui/inventory.json",
           "path": "/samples/12/name"
+        }
+      ]
+    },
+    {
+      "id": "source.40c380aa66c55f8e651f",
+      "text": "People and jobs: the bell at night — Extended inspection label: People and jobs: the bell at night",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/8/name"
         }
       ]
     },
@@ -8328,17 +8361,6 @@
       ]
     },
     {
-      "id": "source.426d5b9f13fc3e59f341",
-      "text": "A day in the middle of a run: workers build the main building, the sawmill is full, a gatherer searches the ground, there is no workshop yet, and no bow is left in the stash. — Extended inspection label: A day in the middle of a run: workers build the main building, the sawmill is full, a gatherer searches the ground, there is no workshop yet, and no bow is left in the stash.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/0/description"
-        }
-      ]
-    },
-    {
       "id": "source.432d6413ba0b0e50d92c",
       "text": "Inventory — empty — Extended inspection label: Inventory — empty",
       "placeholders": {},
@@ -8346,6 +8368,17 @@
         {
           "file": "src/godot-game/content/ui/inventory.json",
           "path": "/samples/1/name"
+        }
+      ]
+    },
+    {
+      "id": "source.454da70ee72d13137ac6",
+      "text": "Nine money pays only the jobs for 8, and every dearer job says what is missing. The selected person gets the next job. — Extended inspection label: Nine money pays only the jobs for 8, and every dearer job says what is missing. The selected person gets the next job.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/2/description"
         }
       ]
     },
@@ -8821,17 +8854,6 @@
       ]
     },
     {
-      "id": "source.4c02e59b3a0f7aa84785",
-      "text": "A new run: six people on six places, nobody has a job, the player carries no money and no building stands. — Extended inspection label: A new run: six people on six places, nobody has a job, the player carries no money and no building stands.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/1/description"
-        }
-      ]
-    },
-    {
       "id": "source.4c5880f9bf18e2b57b44",
       "text": "target.corpse — Extended inspection label: target.corpse",
       "placeholders": {},
@@ -9024,6 +9046,17 @@
       ]
     },
     {
+      "id": "source.5835c205f7df62d9de1a",
+      "text": "Forty people on forty places, some in every job: both lists scroll, and the lumberjacks carry the wood to the stash. — Extended inspection label: Forty people on forty places, some in every job: both lists scroll, and the lumberjacks carry the wood to the stash.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/3/description"
+        }
+      ]
+    },
+    {
       "id": "source.5a1f248aa5e847cbb834",
       "text": "Shared explored terrain; known objects only. — Extended inspection label: Shared explored terrain; known objects only.",
       "placeholders": {},
@@ -9143,6 +9176,17 @@
         {
           "file": "src/godot-game/content/ui/map-spectator-warnings.json",
           "path": "/samples/34/reason"
+        }
+      ]
+    },
+    {
+      "id": "source.5a2a4ee4dc38c8c7a4ff",
+      "text": "The alarm calls everybody who is no guard to defend the camp, and the guards keep their posts. Jobs can still change. — Extended inspection label: The alarm calls everybody who is no guard to defend the camp, and the guards keep their posts. Jobs can still change.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/8/description"
         }
       ]
     },
@@ -10333,28 +10377,6 @@
       ]
     },
     {
-      "id": "source.6d3fd038c85ef780de30",
-      "text": "The night after an attack destroyed the sawmill and the barracks: the two lumberjacks keep the job, the job takes nobody, the camp has more people than places, and everybody who is no guard shelters in the main building. — Extended inspection label: The night after an attack destroyed the sawmill and the barracks: the two lumberjacks keep the job, the job takes nobody, the camp has more people than places, and everybody who is no guard shelters in the main building.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/4/description"
-        }
-      ]
-    },
-    {
-      "id": "source.6e5331b2e90a2c48cc6d",
-      "text": "The evening of a full camp: forty people in every job, with two players. The lumberjacks carry the wood of the day to the stash. Both lists are scrolled to the selected lumberjack. — Extended inspection label: The evening of a full camp: forty people in every job, with two players. The lumberjacks carry the wood of the day to the stash. Both lists are scrolled to the selected lumberjack.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/3/description"
-        }
-      ]
-    },
-    {
       "id": "source.6ee6c3a2a53c42cf050a",
       "text": "Waiting for equipment: hunter needs a bow and arrows from the stash. — Extended inspection label: Waiting for equipment: hunter needs a bow and arrows from the stash.",
       "placeholders": {},
@@ -11002,6 +11024,17 @@
       ]
     },
     {
+      "id": "source.7fb9876d88f960709862",
+      "text": "People and jobs: a new run — Extended inspection label: People and jobs: a new run",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/1/name"
+        }
+      ]
+    },
+    {
       "id": "source.819103be7197399f91e0",
       "text": "Nothing to sell. Deposit carried food in the shared stash first. — Extended inspection label: Nothing to sell. Deposit carried food in the shared stash first.",
       "placeholders": {},
@@ -11031,17 +11064,6 @@
         {
           "file": "src/godot-game/content/ui/map-spectator-warnings.json",
           "path": "/definitions/notifications/4/text"
-        }
-      ]
-    },
-    {
-      "id": "source.8373d0bff8568b2e3b83",
-      "text": "The plus of the workshop master was pressed in the moment another player gave the same survivor a job: the host refused, the reason line names the survivor, and the selected job still has nobody. — Extended inspection label: The plus of the workshop master was pressed in the moment another player gave the same survivor a job: the host refused, the reason line names the survivor, and the selected job still has nobody.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/7/description"
         }
       ]
     },
@@ -13397,17 +13419,6 @@
       ]
     },
     {
-      "id": "source.95d42341d0ab08bb98ce",
-      "text": "The plus of the worker job was pressed and the answer of the host is not there yet: every button waits. It is evening, and the two lumberjacks wait too: the stash has no room for their wood. — Extended inspection label: The plus of the worker job was pressed and the answer of the host is not there yet: every button waits. It is evening, and the two lumberjacks wait too: the stash has no room for their wood.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/6/description"
-        }
-      ]
-    },
-    {
       "id": "source.97fdec9d0bd6629d4452",
       "text": "Metal scraps — Extended inspection label: Metal scraps",
       "placeholders": {},
@@ -15275,6 +15286,17 @@
       ]
     },
     {
+      "id": "source.a4759c19d6bbd536dc62",
+      "text": "People and jobs: a refused change — Extended inspection label: People and jobs: a refused change",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/6/name"
+        }
+      ]
+    },
+    {
       "id": "source.a6d95ac9933211ae4a84",
       "text": "saved-old — Extended inspection label: saved-old",
       "placeholders": {},
@@ -15450,6 +15472,17 @@
         {
           "file": "src/godot-game/content/ui/inventory.json",
           "path": "/samples/9/name"
+        }
+      ]
+    },
+    {
+      "id": "source.ad06af3cd1b7111050a5",
+      "text": "Survivors of players stand in their own row and keep their jobs, but they count for the limit. Everybody else has a job. — Extended inspection label: Survivors of players stand in their own row and keep their jobs, but they count for the limit. Everybody else has a job.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/4/description"
         }
       ]
     },
@@ -16433,6 +16466,17 @@
       ]
     },
     {
+      "id": "source.bd2bdb33e215d24ba669",
+      "text": "People and jobs: a normal day — Extended inspection label: People and jobs: a normal day",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/0/name"
+        }
+      ]
+    },
+    {
       "id": "source.be1f3dd6c12cfcb5090f",
       "text": "Rally assault — Extended inspection label: Rally assault",
       "placeholders": {},
@@ -16486,6 +16530,17 @@
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
           "path": "/samples/19/reason"
+        }
+      ]
+    },
+    {
+      "id": "source.be8ce120480b3189fbbb",
+      "text": "Every job row shows people and limit, its price, or why it takes nobody. A level still being built gives no places yet. — Extended inspection label: Every job row shows people and limit, its price, or why it takes nobody. A level still being built gives no places yet.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/0/description"
         }
       ]
     },
@@ -18963,17 +19018,6 @@
       ]
     },
     {
-      "id": "source.dbb343d7c69fb77c2649",
-      "text": "Nine carried money: enough for a gatherer or a worker, too little for a recruit and for the other jobs. A person is selected for the next job. — Extended inspection label: Nine carried money: enough for a gatherer or a worker, too little for a recruit and for the other jobs. A person is selected for the next job.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/2/description"
-        }
-      ]
-    },
-    {
       "id": "source.dcf9725666665d5375ca",
       "text": "Old completed tier1 stays functional with6 places until completion. Completion restores full1400 health at the original200 price and90 work. — Extended inspection label: Old completed tier1 stays functional with6 places until completion. Completion restores full1400 health at the original200 price and90 work.",
       "placeholders": {},
@@ -19047,6 +19091,17 @@
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
           "path": "/samples/24/name"
+        }
+      ]
+    },
+    {
+      "id": "source.e230406beabbc4f8bfc1",
+      "text": "People and jobs: the night after an attack — Extended inspection label: People and jobs: the night after an attack",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/7/name"
         }
       ]
     },
@@ -19167,6 +19222,17 @@
         {
           "file": "src/godot-game/content/ui/inventory.json",
           "path": "/samples/4/warning"
+        }
+      ]
+    },
+    {
+      "id": "source.ea6875f458d6fca97110",
+      "text": "People and jobs: a full camp in the evening — Extended inspection label: People and jobs: a full camp in the evening",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/3/name"
         }
       ]
     },
@@ -19605,49 +19671,6 @@
       ]
     },
     {
-      "id": "source.ec4d6992dfd76ae4a147",
-      "text": "People and jobs — Extended inspection label: People and jobs",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/0/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/1/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/2/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/3/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/4/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/5/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/6/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/7/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/samples/8/name"
-        }
-      ]
-    },
-    {
       "id": "source.ecf45966c69073aa59b0",
       "text": "Cai — Extended inspection label: Cai",
       "placeholders": {},
@@ -19696,6 +19719,17 @@
         {
           "file": "src/godot-game/content/ui/session-save-outcomes.json",
           "path": "/samples/17/message"
+        }
+      ]
+    },
+    {
+      "id": "source.f39d64281e8bcce1f100",
+      "text": "People and jobs: waiting for the host — Extended inspection label: People and jobs: waiting for the host",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/5/name"
         }
       ]
     },
@@ -20200,6 +20234,28 @@
         {
           "file": "src/godot-game/content/ui/map-spectator-warnings.json",
           "path": "/definitions/notifications/7/text"
+        }
+      ]
+    },
+    {
+      "id": "source.fe55b3101ac26e8b45aa",
+      "text": "Six people on six places and nobody has a job. Without carried money and without buildings every plus is off. — Extended inspection label: Six people on six places and nobody has a job. Without carried money and without buildings every plus is off.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/1/description"
+        }
+      ]
+    },
+    {
+      "id": "source.fe894ceb1744890ee51a",
+      "text": "Plus of the worker job was pressed: every button is off until the host answers. In the evening the stash has no room for the wood. — Extended inspection label: Plus of the worker job was pressed: every button is off until the host answers. In the evening the stash has no room for the wood.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/samples/5/description"
         }
       ]
     },

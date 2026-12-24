@@ -106,7 +106,10 @@ internal sealed class CampPeopleStage
                 ?? throw new InvalidDataException(message: "CAMP_PEOPLE_THEME");
     }
 
-    /// <summary>Makes the panel of the sample with the hub labels below the place of the tab.</summary>
+    /// <summary>
+    /// Makes the panel of the sample with the hub labels below the place of the tab. The three labels of 32 px stand
+    /// without a gap, so the title and the rule of the state show whole in the 96 px that the tab leaves.
+    /// </summary>
     private (Control panel, VBoxContainer about) Frame(JsonElement state)
     {
         _gateway.RequireThread();
@@ -128,6 +131,7 @@ internal sealed class CampPeopleStage
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
         };
         var about = new VBoxContainer { Name = "Content", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        about.AddThemeConstantOverride(name: "separation", constant: 0);
         panel.AddChild(node: scroll);
         scroll.AddChild(node: about);
         _widgets.AddLabel(parent: about, name: "Title", text: Text(value: state, key: "name"));
