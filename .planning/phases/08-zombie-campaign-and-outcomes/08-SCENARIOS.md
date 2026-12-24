@@ -332,13 +332,34 @@ Real time of one row on the development machine, without the start of the proces
 | `campaign.headless.defeat` | 28.2 s | 60 s |
 | `campaign.headless.victory` | 22.5 s | 60 s |
 | `campaign.headless.exploration` | 13.2 s | 60 s |
-| `campaign.headless.lan.start` | 80.6 s | 120 s |
+| `campaign.headless.lan.start` | 83.9 s | 120 s |
 | `campaign.headless.lan.waves` | 17.6 s | 60 s |
 | `campaign.headless.lan.orders` | 28.5 s | 60 s |
 | `campaign.headless.lan.outcomes` | 34.6 s | 60 s |
 | `campaign.headless.lan.exploration` | 27.7 s | 60 s |
 
-The whole group has 60 s for the session, 20 s for each reset and these allowances, so 1,980 s. The runner allows at most 60 minutes.
+The whole group has 60 s for the session, 20 s for each reset and these allowances, so 1,980 s. The LAN group has 120 s for the session, 40 s for each reset and its allowances, so 680 s. The runner allows at most 60 minutes for each group.
+
+### Proofs of the eight prohibitions
+
+The rules that say what must never happen are in `src/godot-game/tests/scenarios/campaign-prohibitions.cjs`. Each one judges live rows, and it has one good and one bad subject in the folder `campaign-prohibitions` beside it. Both come from recorded rows. The bad one is the good one with one change, which its `note` names together with the answer of the rule.
+
+| Rule | Checks | Live rows |
+| --- | --- | --- |
+| `death-loot` | AC-11, AC-12 | `campaign.headless.belongings` |
+| `acid-effect` | AC-16 | `campaign.headless.archetypes` |
+| `difficulty` | AC-17, AC-18 | `campaign.headless.nights`. `campaign.headless.lan.start` uses its part for the number of players, because no stage begins there |
+| `defender-cue` | AC-23 | `campaign.headless.defenders` |
+| `retaliation-notice` | AC-25, AC-26 | `campaign.headless.retaliation`, `campaign.headless.lan.waves` |
+| `living-count` | AC-28 | `campaign.headless.retaliation` |
+| `rally-charge` | AC-38 | `campaign.headless.assault`, `campaign.headless.lan.orders` |
+| `hidden-place` | AC-26, AC-51 | `campaign.headless.exploration` and all LAN rows |
+
+`basic.repository` runs the target with all subjects. This command tries one bad subject by hand and must fail with the text of its `note`:
+
+```bash
+GSD_PROHIB_SUBJECT=src/godot-game/tests/scenarios/campaign-prohibitions/rally-charge.bad.json node --test src/godot-game/tests/scenarios/campaign-prohibitions.test.cjs
+```
 
 ### What only a pure test proves
 

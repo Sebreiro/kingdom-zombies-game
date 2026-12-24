@@ -938,5 +938,6 @@ const judges = {
 module.exports = {
   open: native.open, reset: state => resetRun(state), close: state => closeCampaign(state), budgetMs, cases,
   caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs, roles, judges,
-  helpers: {session, identities, converge, agreement, publicRow, hiddenFacts, noGuestAudit, recordsFrom, finish},
+  helpers: {session, identities, converge, agreement, publicRow, hiddenFacts, noGuestAudit, recordsFrom,
+    searchRun, finish, caughtUp, purses, watchAll, heldTab, askToJoin, together, takenOver},
 };
