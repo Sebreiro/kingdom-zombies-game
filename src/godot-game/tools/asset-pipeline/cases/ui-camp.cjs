@@ -5,16 +5,197 @@ const workspace=require('../../workspace-paths.cjs');
 const PACK='src/godot-game/content/packs/ui-camp.json',DATA='src/godot-game/content/ui/camp-panels.json';
 const CODE='src/godot-game/inspection/CampLayouts.cs',TEST='src/godot-game/tests/verification/CampLayoutTests.cs';
 const PATHS=['content/ui/camp-panels.json','content/config/items.json','content/world/main-assemblies.json','content/world/defense-assemblies.json','content/world/map.json','content/packs/ui-identity.json','assets/ui/InspectionTheme.tres','assets/ui/LiberationSans.ttf','assets/ui/PerfectDOSVGA437.ttf','assets/ui/Fallback.ttf','assets/equipment/items-01-10.png','assets/equipment/items-11-24.png','assets/common/donor-kit.png'];
+// What the real People tab reads beside the pack: the game texts. The pack does not bind them.
+const EXTRA=['content/text/en.json'];
+// The game numbers that the definitions of the document repeat.
+const JOBS='src/godot-game/content/config/jobs.json',BUILDINGS='src/godot-game/content/config/buildings.json';
+const PEOPLE=['normal','start','cash','crowd','controlled','pending','refused','destroyed','alarm'].map(x=>'people.'+x);
 function isolated(){return {...workspace.isolationEnv(ROOT),KZ_PROOF_ROOT:ROOT};}
-function sourceInputs(){const files=[PACK,DATA,CODE,TEST,'tools/phase4/cases/ui-camp.cjs',...PATHS.map(x=>'src/godot-game/'+x)];for(const folder of ['src/godot-game/core','src/godot-game/game','src/godot-game/multiplayer-abstractions']){function walk(dir){for(const row of fs.readdirSync(inside(ROOT,dir),{withFileTypes:true})){if(row.isDirectory()&&!['obj','bin','.godot'].includes(row.name))walk(dir+'/'+row.name);else if(row.isFile()&&/\.(cs|csproj)$/.test(row.name))files.push(dir+'/'+row.name);}}walk(folder);}return [...new Set(files)].sort().map(file=>({file,sha256:hash(bytes(ROOT,file))}));}
+function sourceInputs(){const files=[PACK,DATA,CODE,TEST,'tools/phase4/cases/ui-camp.cjs',...[...PATHS,...EXTRA].map(x=>'src/godot-game/'+x),JOBS,BUILDINGS];for(const folder of ['src/godot-game/core','src/godot-game/game','src/godot-game/multiplayer-abstractions']){function walk(dir){for(const row of fs.readdirSync(inside(ROOT,dir),{withFileTypes:true})){if(row.isDirectory()&&!['obj','bin','.godot'].includes(row.name))walk(dir+'/'+row.name);else if(row.isFile()&&/\.(cs|csproj)$/.test(row.name))files.push(dir+'/'+row.name);}}walk(folder);}return [...new Set(files)].sort().map(file=>({file,sha256:hash(bytes(ROOT,file))}));}
 function validateSource(pack,data){
  need(pack.id==='ui-camp'&&pack.sampleDataOnly===true&&pack.gameplayTransactions===false&&pack.visualReview===null&&equal(pack.completedObligations,[])&&equal(pack.obligations,['UI-16','UI-17','UI-18','UI-19']),'CAMP_SCOPE');
  need(equal(pack.bindings.map(x=>x.path),PATHS),'CAMP_PATHS');for(const binding of pack.bindings)need(hash(bytes(ROOT,'src/godot-game/'+binding.path))===binding.sha256,'CAMP_HASH',binding.path);
- const expected={people:8,sale:4,site:12,rally:7};for(const [surface,count]of Object.entries(expected))need(data.samples.filter(x=>x.surface===surface).length===count,'CAMP_SAMPLE_ROSTER',surface);
- need(data.id==='camp-panels'&&data.sampleDataOnly===true&&data.gameplayTransactions===false&&new Set(data.samples.map(x=>x.id)).size===31,'CAMP_DATA_SCOPE');
+ const expected={people:9,sale:4,site:12,rally:7};for(const [surface,count]of Object.entries(expected))need(data.samples.filter(x=>x.surface===surface).length===count,'CAMP_SAMPLE_ROSTER',surface);
+ need(data.id==='camp-panels'&&data.sampleDataOnly===true&&data.gameplayTransactions===false&&new Set(data.samples.map(x=>x.id)).size===32,'CAMP_DATA_SCOPE');
  need(equal(data.definitions.foods.map(x=>[x.id,x.price]),[['IT-08',1],['IT-09',2],['IT-10',4]])&&equal(data.definitions.fireside,[8,12,16]),'CAMP_BASELINES');
+ validatePeople(data);
  const low=data.samples.find(x=>x.id==='site.repair-low'),high=data.samples.find(x=>x.id==='site.repair-high');need(low.health===90&&high.health===890&&low.structure==='wall-2'&&high.structure==='wall-2'&&data.definitions.structures.find(x=>x.id==='wall-2').repair===40,'CAMP_FIXED_REPAIR');
- return {samples:31,surfaces:4,obligations:pack.obligations,source:'Current creator spec baseline; later camp config not yet delivered'};
+ return {samples:32,surfaces:4,obligations:pack.obligations,source:'Current creator spec baseline; later camp config not yet delivered'};
+}
+/** Checks the definitions against the game config and every People sample against the rules of the camp. */
+function validatePeople(data){
+ const {definitions,samples}=data,people=samples.filter(x=>x.surface==='people'),jobs=document(ROOT,JOBS),built=document(ROOT,BUILDINGS);
+ need(equal(samples.slice(0,PEOPLE.length).map(x=>x.id),PEOPLE),'CAMP_PEOPLE_ROSTER');
+ for(const key of ['name','description'])need(new Set(people.map(x=>x[key])).size===people.length&&people.every(x=>x[key].length>0),'CAMP_PEOPLE_WORDS',key);
+ need(equal(definitions.places,jobs.recruitment.placesByMainTier)&&definitions.recruitPrice===jobs.recruitment.price&&definitions.totalCap===jobs.recruitment.populationCap,'CAMP_PEOPLE_NUMBERS');
+ need(equal(definitions.roles,jobs.roles.map(x=>({id:x.roleId,price:x.price,tool:x.requiredItems.length>0}))),'CAMP_PEOPLE_ROLES');
+ const sizes=(kind,key)=>built.tiers.filter(x=>x.kind===kind).sort((a,b)=>a.tier-b.tier).map(x=>x[key]);
+ need(equal(definitions.buildings.map(x=>[x.id,x.site,x.places??x.workers]),['barracks','sawmill','workshop'].map(kind=>[kind,built.sites.find(x=>x.kind===kind)?.id,sizes(kind,kind==='barracks'?'places':'workers')])),'CAMP_PEOPLE_BUILDINGS');
+ for(const sample of people){
+  const guard=x=>x.role==='melee-warrior'||x.role==='warrior-archer',building=id=>sample.buildings.find(x=>x.id===id),barracks=building('barracks');
+  need(sample.alarm===(sample.id==='people.alarm')&&(!sample.alarm||sample.people.every(x=>x.slot!==null||guard(x)||['Mustering','Defending'].includes(x.activity))),'CAMP_PEOPLE_ALARM',sample.id);
+  const places=definitions.places[sample.completedTier-1]+(barracks?.standing?definitions.buildings[0].places[barracks.tier-1]:0);
+  need(sample.people.length<=places||barracks?.standing===false,'CAMP_PEOPLE_PLACES',sample.id);
+  for(const row of definitions.buildings){const now=building(row.id);need(!now||now.tier<=sample.completedTier,'CAMP_PEOPLE_TIER',sample.id+' '+row.id);if(row.role)need(now&&!now.standing||sample.people.filter(x=>x.role===row.role).length<=(now?row.workers[now.tier-1]:0),'CAMP_PEOPLE_HOLDERS',sample.id+' '+row.role);}
+ }
+}
+// What the People tab must show for each People sample: a second reading of the rules of the model and the tab
+// (CampJobBoard, CampRosterWording, CampPeopleTab) from the sample alone. The harness compares it with the real tab, so
+// a rule that changes in the game must change here too, on purpose. An expected row is a control below CampContent with
+// one of six kinds: shows (the whole text), has (one line of the text), off (a button is off), rows (the visible
+// children), scrolled (a list was moved) and press (the harness presses the button; the rows after it are read against
+// the new selection). The text of a button is its own text and the texts of its labels, one line each.
+const STASH='foundation.stash',MAIN='main';
+const WHOLE_JOBS=6,WHOLE_PEOPLE=5; // The rows of each list that show whole without scrolling at 1232 x 480.
+const TOOLS={hunter:'bow','melee-warrior':'melee','warrior-archer':'bow',worker:'hammer',lumberjack:'axe'};
+const LINES={Idle:'idle',Returning:'returning',Depositing:'depositing',WaitingForEquipment:'waiting-equipment',
+  CollectingEquipment:'collecting-equipment',RestockingFood:'restocking-food',RestockingArrows:'restocking-arrows',
+  Eating:'eating',Hunting:'hunting',Delivering:'delivering',Hauling:'hauling',Clearing:'clearing',Sheltering:'sleeping',
+  Mustering:'alarm',Sawing:'sawing',Crafting:'crafting',Foraging:'foraging',Fleeing:'fleeing',Defending:'defending',
+  Retreating:'retreating'};
+
+/** Formats a row of the text catalog and refuses a missing row, a wrong argument and plural forms that differ. */
+function formatter(catalog){
+  const rows=new Map(catalog.map(row=>[row.id,row]));
+  return (id,values={})=>{
+    const row=rows.get(id);need(row,'PEOPLE_EXPECT_TEXT',id);
+    need(!row.plural||Object.values(row.plural).every(form=>form===row.text),'PEOPLE_EXPECT_PLURAL',id);
+    const types=row.placeholders??{};
+    need(equal(Object.keys(types).sort(),Object.keys(values).sort()),'PEOPLE_EXPECT_ARGUMENTS',id);
+    for(const [name,type] of Object.entries(types))
+      need((type==='integer')===Number.isInteger(values[name]),'PEOPLE_EXPECT_TYPE',id+' '+name);
+    return row.text.replace(/\{([a-z]+)\}/g,(_,name)=>String(values[name]));
+  };
+}
+
+/** Counts the camp of a sample: the people of each row in list order, the places and the limits. */
+function peopleCamp(definitions,sample){
+  const of=job=>definitions.buildings.find(row=>row.role===job),now=id=>sample.buildings.find(row=>row.id===id);
+  const list=keep=>sample.people.filter(keep).sort((a,b)=>a.ordinal-b.ordinal);
+  const lists=Object.fromEntries(definitions.roles.map(role=>[role.id,list(x=>x.slot===null&&x.role===role.id)]));
+  const barracks=now('barracks'),housing=definitions.buildings.find(row=>row.id==='barracks');
+  return {
+    lists:{...lists,controlled:list(x=>x.slot!==null)},
+    places:definitions.places[sample.completedTier-1]+(barracks?.standing?housing.places[barracks.tier-1]:0),
+    holders:job=>sample.people.filter(x=>x.role===job).length,
+    structure:job=>of(job).id,
+    // undefined: the job has no building; 0: its building was never built or fell.
+    limit:job=>{const row=of(job),built=row&&now(row.id);return row&&(built?.standing?row.workers[built.tier-1]:0);},
+    // The site of a building whose people cannot go on.
+    stopped:job=>{const row=of(job);return row&&now(row.id)?.waiting?row.site:null;}
+  };
+}
+
+/** Words the second line of a person, in the order of the rules of the model. */
+function peopleActivity(definitions,sample,camp,text,person){
+  const kind=person.activity,target=person.target,line=id=>text('camp.activity.'+id);
+  if(person.slot!==null){
+    const role=text(person.role==='unassigned'?'camp.people.unemployed':'camp.role.'+person.role);
+    return text('camp.people.person-controlled',{role,slot:person.slot});
+  }
+  if(kind==='Delivering'&&person.role==='lumberjack')return line('carrying-wood');
+  if(kind==='Hauling'&&target===STASH)return line('delivering');
+  const stopped=camp.stopped(person.role);
+  if(stopped&&kind==='Idle')return line('no-way');
+  if(stopped&&stopped===target&&(kind==='Sawing'||kind==='Crafting'))return line('no-room');
+  if(kind==='Defending'&&sample.alarm)return line('alarm');
+  if(kind==='Gathering')return text('camp.activity.gathering',{food:text('item.'+target+'.name')});
+  if(kind==='Building'||kind==='Repairing'){
+    const site=target===MAIN?MAIN:definitions.buildings.find(row=>row.site===target)?.id;
+    need(site===MAIN||sample.buildings.some(row=>row.id===site),'PEOPLE_EXPECT_SITE',sample.id+' '+target);
+    return text('camp.activity.'+kind.toLowerCase(),{site:text('camp.structure.'+site)});
+  }
+  if(kind==='Guarding'){
+    need(target===null||target===MAIN,'PEOPLE_EXPECT_POST',sample.id+' '+target);
+    return text('camp.activity.guarding',{post:text('camp.guard.refuge')});
+  }
+  need(Object.hasOwn(LINES,kind),'PEOPLE_EXPECT_ACTIVITY',sample.id+' '+kind);
+  return line(LINES[kind]);
+}
+
+/** Gives the expected rows of one sample: the header, the job list, the people of the selected row, then the walk. */
+function peopleRows(definitions,sample,text){
+  const answer=sample.answer,pending=answer?.status==='Pending',money=sample.personalCash,rows=[];
+  const camp=peopleCamp(definitions,sample),{lists,places}=camp,free=lists.unassigned.length;
+  const jobs=definitions.roles.filter(role=>role.id!=='unassigned'),order=['unassigned',...jobs.map(x=>x.id),'controlled'];
+  const name=person=>text('camp.survivor.name',{ordinal:person.ordinal});
+  const label=id=>text(id==='unassigned'?'camp.people.unemployed':id==='controlled'?'camp.people.players':'camp.role.'+id);
+  const counted=id=>text('camp.people.job-count',{role:label(id),count:lists[id].length});
+  const add=(control,kind,value)=>rows.push({control,[kind]:value});
+  const listed=id=>{
+    add('JobPeopleHeading','shows',counted(id));add('PeopleRows','rows',lists[id].length);
+    for(const person of lists[id]){
+      add('Survivor_'+person.id,'has',name(person));
+      add('Survivor_'+person.id,'has',peopleActivity(definitions,sample,camp,text,person));
+    }
+  };
+
+  // The header. The recruit asks for a place first, then for the money.
+  const price=definitions.recruitPrice,population=sample.people.length,crowded=population>=places;
+  const status=crowded?text('camp.people.recruit-blocked.population',{population,places})
+    :money<price?text('camp.people.recruit-blocked.money',{price,money}):text('camp.people.recruit-note');
+  let reason=status;
+  if(answer&&!pending){
+    // The press took the first idle person without a job in the camp of that moment.
+    need(answer.status==='JobChanged'&&answer.plus&&answer.before,'PEOPLE_EXPECT_ANSWER',sample.id);
+    const then=sample.people.map(x=>x.id===answer.before.id?answer.before:x);
+    const idle=peopleCamp(definitions,{...sample,people:then}).lists.unassigned,clause=line=>line.replace(/\.$/,'');
+    const why=text('camp.people.job-changed',{name:name(idle.find(x=>x.activity==='Idle')??idle[0])});
+    reason=text('camp.error.not-completed',{action:text('camp.action.job'),reason:clause(why)})+'\n'+status;
+  }
+  add('RecruitButton','shows',text('camp.people.recruit',{price}));
+  add('RecruitButton','off',pending||crowded||money<price);
+  add('PopulationCount','shows',text('camp.people.population',{population,places}));
+  add('UnemployedCount','shows',counted('unassigned'));
+  add('CarriedMoney','shows',text('camp.people.money',{money}));
+  add('RecruitReason','shows',reason);
+
+  // The job list. The building, the full job and the money take the place of the price; nobody to take does not.
+  add('JobRows','rows',order.length);
+  add('JobTitle_unassigned','shows',counted('unassigned'));
+  add('JobNote_unassigned','shows',text(free===0?'camp.people.plus-blocked.nobody':'camp.people.unemployed-note'));
+  for(const job of jobs){
+    const id=job.id,limit=camp.limit(id),count=camp.holders(id);let closed=true,note;
+    if(limit===0)note=text('camp.people.plus-blocked.building',{structure:text('camp.structure.'+camp.structure(id))});
+    else if(limit!==undefined&&count>=limit)note=text('camp.people.plus-blocked.full');
+    else if(free>0&&job.price>money)note=text('camp.people.plus-blocked.money',{price:job.price,money});
+    else{
+      const stock=sample.stock.find(row=>row.id===id)?.quantity;closed=free===0;
+      const requirement=job.tool&&text('camp.people.requirement-item.'+TOOLS[id]);
+      note=!job.tool?text('camp.people.job-note',{price:job.price})
+        :stock>0?text('camp.people.job-note.tool',{price:job.price,requirement,stock})
+          :text('camp.people.job-note.wait',{price:job.price,requirement});
+    }
+    add('JobTitle_'+id,'shows',limit===undefined?counted(id):text('camp.people.job-count-limit',{role:label(id),count,limit}));
+    add('JobNote_'+id,'shows',pending&&answer.row===id?text('camp.pending.job'):note);
+    add('JobPlus_'+id,'off',pending||closed);
+    add('JobMinus_'+id,'off',pending||lists[id].length===0);
+  }
+  add('JobTitle_controlled','shows',counted('controlled'));
+  add('JobNote_controlled','shows',text('camp.people.players-note'));
+
+  // The people of the selected row, and what the stage scrolled into view.
+  const row=sample.row,list=lists[row],picked=list.findIndex(x=>x.id===sample.person),side=row==='unassigned'?'plus':'minus';
+  listed(row);
+  if(list.length===0){
+    const player=lists.controlled.find(x=>x.role===row);
+    add('JobPeopleEmpty','shows',row==='unassigned'?text('camp.people.plus-blocked.nobody')
+      :row==='controlled'?text('camp.people.players-note')
+        :player?text('camp.people.job-blocked.controlled',{slot:player.slot}):text('camp.people.list-empty'));
+  }else if(row!=='controlled')add('JobPeopleHint','shows',picked<0?text('camp.people.pick-hint.'+side)
+    :text('camp.people.pick.'+side,{name:name(list[picked])}));
+  add('Jobs','scrolled',order.indexOf(row)>=WHOLE_JOBS);
+  if(list.length>0)add('JobPeople','scrolled',picked>=WHOLE_PEOPLE);
+
+  // The walk presses every row, so the real tab words every person once. A press would take an answer away.
+  if(answer===null)for(const id of order){add('JobRow_'+id,'press',true);listed(id);}
+  return rows;
+}
+
+/** Returns the expected rows of every People sample by its ID, formatted from the text catalog of the game. */
+function peopleExpect(data){
+  const text=formatter(document(ROOT,'src/godot-game/'+EXTRA[0]).rows);
+  return Object.fromEntries(data.samples.filter(x=>x.surface==='people').map(x=>[x.id,peopleRows(data.definitions,x,text)]));
 }
 async function compiled(context){
  const dll=inside(ROOT,'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll'),dir=inside(context.directory,'compiled');fs.mkdirSync(dir);
@@ -49,11 +230,13 @@ public sealed partial class InventoryHarness:Node{
  private object New(Control root,byte[]? pack=null,byte[][]? inputs=null)=>Activator.CreateInstance(_type,BindingFlags.Instance|BindingFlags.NonPublic,null,new object[]{root,Activator.CreateInstance(_gateway,true)!,pack??_pack,inputs??_inputs},null)!;
  private static string Label(Node root,string name)=>root.GetNode<Label>(name).Text;
  private static IEnumerable<Node> Nodes(Node root){foreach(var child in root.GetChildren()){yield return child;foreach(var nested in Nodes(child))yield return nested;}}
+ // A wrapper finalized during engine shutdown crashes the process: docs/workflow/engine-defects.md.
+ public override void _ExitTree(){GC.Collect();GC.WaitForPendingFinalizers();}
  public override async void _Ready(){try{await Run();}catch(Exception e){Check("fixture-exception",false,e.ToString());}var result=new{pid=OS.GetProcessId(),nonce=OS.GetEnvironment("INVENTORY_NONCE"),failed=_failed,outcomes=_outcomes,assemblySha256=Digest(Read("subjects/KingdomZombies.dll")),coreSha256=Digest(Read("subjects/KingdomZombies.Core.dll"))};System.IO.File.WriteAllText(ProjectSettings.GlobalizePath("res://inventory-results.json"),JsonSerializer.Serialize(result));GD.Print("INVENTORY_NATIVE_COMPLETE "+result.nonce+" "+(_failed?"FAIL":"PASS"));GetTree().Quit(_failed?1:0);}
  private async Task Run(){
   var alc=AssemblyLoadContext.GetLoadContext(GetType().Assembly)!;var core=alc.LoadFromAssemblyPath(ProjectSettings.GlobalizePath("res://subjects/KingdomZombies.Core.dll"));var game=alc.LoadFromAssemblyPath(ProjectSettings.GlobalizePath("res://subjects/KingdomZombies.dll"));_type=game.GetType("KingdomZombies.Inspection.CampLayouts",true)!;_gateway=game.GetType("KingdomZombies.Proofs.MainThreadGateway",true)!;
   Check("actual-production-alc",AssemblyLoadContext.GetLoadContext(core)==alc&&AssemblyLoadContext.GetLoadContext(game)==alc&&_type.IsSealed&&!_type.IsPublic&&!typeof(GodotObject).IsAssignableFrom(_type),game.FullName!);
-  _pack=Read("content/packs/ui-camp.json");using var pack=JsonDocument.Parse(_pack);_inputs=pack.RootElement.GetProperty("bindings").EnumerateArray().Select(x=>Read(x.GetProperty("path").GetString()!)).ToArray();using var data=JsonDocument.Parse(_inputs[0]);using var icons=JsonDocument.Parse(_inputs[5]);
+  _pack=Read("content/packs/ui-camp.json");using var pack=JsonDocument.Parse(_pack);_inputs=pack.RootElement.GetProperty("bindings").EnumerateArray().Select(x=>Read(x.GetProperty("path").GetString()!)).ToArray();using var data=JsonDocument.Parse(_inputs[0]);using var icons=JsonDocument.Parse(_inputs[5]);using var expected=JsonDocument.Parse(Convert.FromBase64String(PeopleExpect));
   ParserControls();
   var root=new Control{Name="CampRoot",Size=new Vector2(1280,720)};var neighbor=new Control{Name="Neighbor",Size=new Vector2(1280,720)};AddChild(root);AddChild(neighbor);var subject=New(root);var other=New(neighbor);
   try{
@@ -65,9 +248,9 @@ public sealed partial class InventoryHarness:Node{
     Check(id+"-identity",Eq(panel.GetMeta("resource_id").AsString(),id),panel.GetMeta("resource_id").AsString());
     Check(id+"-scope",Label(content,"Scope").Contains("world continues",StringComparison.Ordinal),Label(content,"Scope"));
     Check(id+"-local-scroll",panel.GetNode<ScrollContainer>("Scroll").HorizontalScrollMode==ScrollContainer.ScrollMode.Disabled&&panel.Position==new Vector2(24,112)&&panel.Size.X<=1232&&panel.Size.Y<=584,panel.Size.ToString());
-    Check(id+"-distinct-composition",content.HasNode(Eq(surface,"people")?"PeopleColumns/Roster":Eq(surface,"sale")?"StashLedger":Eq(surface,"site")?"SiteFacts":"Squad")&&content.HasNode(Eq(surface,"people")?"PeopleColumns/Jobs":Eq(surface,"sale")?"Quantity":Eq(surface,"site")?"Work":"Mix"),surface);
+    Check(id+"-distinct-composition",Eq(surface,"people")?panel.HasNode("CampContent/Jobs/JobRows")&&panel.HasNode("CampContent/JobPeople/PeopleRows"):content.HasNode(Eq(surface,"sale")?"StashLedger":Eq(surface,"site")?"SiteFacts":"Squad")&&content.HasNode(Eq(surface,"sale")?"Quantity":Eq(surface,"site")?"Work":"Mix"),surface);
     foreach(var label in Nodes(content).OfType<Label>()){Check(id+"-label-"+label.GetPath(),label.Visible&&label.AutowrapMode==TextServer.AutowrapMode.WordSmart&&label.GetThemeFontSize("font_size")>=16&&label.Text.Length>0,new{text=label.Text,width=label.Size.X,height=label.Size.Y,lines=label.GetLineCount()});}
-    if(Eq(surface,"people"))People(content,state);
+    if(Eq(surface,"people"))await People(panel,content,state,expected.RootElement.GetProperty(id));
     if(Eq(surface,"sale"))Sale(content,state,icons.RootElement);
     if(Eq(surface,"site"))Site(content,state);
     if(Eq(surface,"rally"))Rally(content,state);
@@ -79,15 +262,33 @@ public sealed partial class InventoryHarness:Node{
    var stale=Failure(()=>Invoke(subject,"Project",Encoding.UTF8.GetBytes(data.RootElement.GetProperty("samples")[0].GetRawText()),1L));Check("stale-generation",stale is InvalidOperationException&&Eq(stale.Message,"CAMP_NOT_ACTIVE")&&ReferenceEquals(before,root.GetNode("Camp")),stale?.Message??"accepted");
    var wrongThread=await Task.Run(()=>Failure(()=>Invoke(subject,"Open","people.normal")));Check("wrong-thread",wrongThread is InvalidOperationException&&Eq(wrongThread.Message,"THREAD_ACCESS"),wrongThread?.Message??"accepted");
    Invoke(subject,"Open","people.normal");Check("replaced-owner-retired",!GodotObject.IsInstanceValid(before)&&!GodotObject.IsInstanceValid(retiredTexture),"actual controls and owned atlas disposed");
-   Invoke(subject,"Close");var closed=Failure(()=>Invoke(subject,"Open","people.normal"));Check("closed-fence",closed is InvalidOperationException&&Eq(closed.Message,"CAMP_NOT_ACTIVE")&&root.GetChildCount()==0,closed?.Message??"accepted");Check("neighbor-preserved",neighbor.GetChildCount()==1&&neighbor.GetNode<Label>("Camp/Scroll/Content/Population").Visible,neighbor.GetChildCount());
+   Invoke(subject,"Close");var closed=Failure(()=>Invoke(subject,"Open","people.normal"));Check("closed-fence",closed is InvalidOperationException&&Eq(closed.Message,"CAMP_NOT_ACTIVE")&&root.GetChildCount()==0,closed?.Message??"accepted");Check("neighbor-preserved",neighbor.GetChildCount()==1&&neighbor.GetNode<Label>("Camp/CampContent/PopulationCount").Visible&&neighbor.GetNode("Camp/CampContent/Jobs/JobRows").GetChildCount()==9,neighbor.GetChildCount());
    var detached=new Control();try{var d=New(detached);var error=Failure(()=>Invoke(d,"Open","people.normal"));Check("detached-rejected",error is InvalidOperationException&&Eq(error.Message,"CAMP_NOT_ACTIVE")&&detached.GetChildCount()==0,error?.Message??"accepted");Invoke(d,"Close");}finally{detached.Free();}
   }finally{Invoke(subject,"Close");Invoke(other,"Close");root.Free();neighbor.Free();}
  }
- private void People(Node content,JsonElement state){
-  int capacity=state.GetProperty("completedTier").GetInt32()*4+4;string count=Label(content,"Population");Check(state.GetProperty("id")+"-population",count.Contains(" / "+capacity,StringComparison.Ordinal)&&count.Contains("Total "+state.GetProperty("total")+" /100",StringComparison.Ordinal),count);
-  foreach(var person in state.GetProperty("people").EnumerateArray()){var row=Nodes(content.GetNode("PeopleColumns/Roster")).OfType<Label>().Single(x=>Eq(x.GetMeta("resource_id").AsString(),person.GetProperty("id").GetString()));Check(state.GetProperty("id")+"-person-"+person.GetProperty("id"),row.Text.Contains(person.GetProperty("name").GetString()!,StringComparison.Ordinal)&&row.Text.Contains(person.GetProperty("activity").GetString()!,StringComparison.Ordinal),row.Text);}
-  Check(state.GetProperty("id")+"-prices",content.GetNode("PeopleColumns/Jobs").GetChildren().OfType<Label>().Count(x=>x.HasMeta("resource_id")&&!Eq(x.GetMeta("resource_id").AsString(),""))==5&&Label(content,"Funds").Contains("Buy recruit12",StringComparison.Ordinal),Label(content,"Funds"));
-  if(Eq(state.GetProperty("state").GetString(),"controlled"))Check("controlled-job-disabled",content.GetNode<Button>("PeopleColumns/Jobs/Assign").Disabled&&Label(content,"PeopleColumns/Jobs/AssignReason").Contains("uncontrolled",StringComparison.Ordinal),Label(content,"PeopleColumns/Jobs/AssignReason"));
+ private const string PeopleExpect="@PEOPLE_EXPECT@";
+ private static string Words(Node node){var lines=new List<string>();if(node is Button button)lines.Add(button.Text);if(node is Label own)lines.Add(own.Text);lines.AddRange(node.GetChildren().OfType<Label>().Select(x=>x.Text));return string.Join("\n",lines.Where(x=>x.Length>0));}
+ private async Task Frames(int count){for(int frame=0;frame<count;frame++)await ToSignal(GetTree(),SceneTree.SignalName.ProcessFrame);}
+ private async Task People(Control panel,Node about,JsonElement state,JsonElement expected){
+  string id=state.GetProperty("id").GetString()!;var tab=panel.GetNodeOrNull<Control>("CampContent");string? error=about.GetNodeOrNull<Label>("PeopleError")?.Text;
+  Check(id+"-opens",tab is not null&&error is null&&tab.Size==new Vector2(1232,480)&&Eq(tab.Theme?.ResourceName,"LastCamp"),error??tab?.Size.ToString()??"no CampContent");if(tab is null||error is not null)return;
+  Check(id+"-about",Eq(Label(about,"Title"),state.GetProperty("name").GetString())&&Eq(Label(about,"About"),state.GetProperty("description").GetString())&&about.GetChildCount()==3,Label(about,"About"));
+  // The stage scrolls to the selected row and person as soon as the lists are laid out, within ten frames.
+  await Frames(10);
+  int index=0;
+  foreach(var row in expected.EnumerateArray()){
+   string name=row.GetProperty("control").GetString()!;var node=tab.FindChild(name,true,false);string kind=row.EnumerateObject().Select(x=>x.Name).Single(x=>!Eq(x,"control"));var wanted=row.GetProperty(kind);bool pass=false;object observed="missing";
+   if(node is Control control){switch(kind){
+    case "shows":observed=Words(control);pass=control.IsVisibleInTree()&&Eq(Words(control),wanted.GetString());break;
+    case "has":observed=Words(control);pass=control.IsVisibleInTree()&&Words(control).Split('\n').Contains(wanted.GetString()!,StringComparer.Ordinal);break;
+    case "off":{bool off=control is not BaseButton button||button.Disabled;observed=off;pass=control is BaseButton&&control.IsVisibleInTree()&&off==wanted.GetBoolean();break;}
+    case "rows":{int rows=control.GetChildren().OfType<Control>().Count(x=>x.Visible);observed=rows;pass=rows==wanted.GetInt32();break;}
+    case "scrolled":{int offset=control is ScrollContainer list?list.ScrollVertical:-1;observed=offset;pass=offset>0==wanted.GetBoolean();break;}
+    case "press":{pass=control is Button{Disabled:false}&&control.IsVisibleInTree();observed=pass;if(pass){control.EmitSignal(BaseButton.SignalName.Pressed);await Frames(2);pass=((Button)control).ButtonPressed;}break;}
+    default:throw new InvalidDataException("PEOPLE_KIND "+kind);
+   }}
+   Check(id+"-"+index+"-"+name+"-"+kind,pass,new{wanted=wanted.ToString(),observed});index++;
+  }
  }
  private void Sale(Node content,JsonElement state,JsonElement icons){
   int quantity=state.GetProperty("selected").GetInt32(),balance=state.GetProperty("stashMoney").GetInt32();string food=state.GetProperty("food").GetString()!;int unit=Eq(food,"IT-08")?1:Eq(food,"IT-09")?2:4;bool current=state.GetProperty("stockRevision").GetInt32()==state.GetProperty("quotedRevision").GetInt32();
@@ -101,7 +302,7 @@ public sealed partial class InventoryHarness:Node{
   Check(id+"-progress",content.GetNode<ProgressBar>("Work").Value==state.GetProperty("progress").GetInt32()&&Label(content,"Workers").Contains("Completed work "+state.GetProperty("progress"),StringComparison.Ordinal),content.GetNode<ProgressBar>("Work").Value);
   Check(id+"-reason",Eq(Label(content,"PurchaseReason"),state.GetProperty("reason").GetString()),Label(content,"PurchaseReason"));
   if(id.StartsWith("site.repair-",StringComparison.Ordinal))Check(id+"-fixed-fee",Label(content,"SiteFacts/Cash").EndsWith("repair quote 40",StringComparison.Ordinal)&&Label(content,"Policy").Contains("additional damage until full health",StringComparison.Ordinal),Label(content,"SiteFacts/Cash"));
-  if(Eq(id,"site.upgrade"))Check("pending-main-capacity-work",Label(content,"PurchaseReason").Contains("capacity8",StringComparison.Ordinal)&&content.GetNode<ProgressBar>("Work").MaxValue==90&&content.GetNode<ProgressBar>("Work").Value==36&&Label(content,"SiteFacts/Cash").EndsWith("upgrade quote 200",StringComparison.Ordinal),Label(content,"PurchaseReason"));
+  if(Eq(id,"site.upgrade"))Check("pending-main-capacity-work",Label(content,"PurchaseReason").Contains("with6 places",StringComparison.Ordinal)&&content.GetNode<ProgressBar>("Work").MaxValue==90&&content.GetNode<ProgressBar>("Work").Value==36&&Label(content,"SiteFacts/Cash").EndsWith("upgrade quote 200",StringComparison.Ordinal),Label(content,"PurchaseReason"));
   if(Eq(id,"site.ruin"))Check("rebuild-previous-tier",!content.GetNode<Button>("Purchase").Disabled&&Label(content,"SiteFacts/Cash").EndsWith("rebuild quote 80",StringComparison.Ordinal),Label(content,"SiteFacts/Cash"));
  }
  private void Rally(Node content,JsonElement state){
@@ -134,16 +335,18 @@ public sealed partial class InventoryHarness:Node{
   foreach(int size in new[]{256,257}){var error=Failure(()=>method.Invoke(null,new object[]{Encoding.UTF8.GetBytes(Array(size).ToJsonString())}));Check("parser-generic"+size,size==256?error is null:error is InvalidDataException&&Eq(error.Message,"CAMP_ARRAY_COUNT"),error?.ToString()??"accepted");}
  }
  private void ConstructorControls(){
-  var mutations=new (string Id,string Code,Action<JsonNode> Mutate)[]{("food-price","CAMP_FOOD_BASELINE",x=>x["definitions"]!["foods"]![0]!["price"]=4),("repair-percent","CAMP_REPAIR_BASELINE",x=>x["definitions"]!["structures"]![4]!["repair"]=1),("negative-stock","CAMP_RANGE quantity",x=>x["samples"]![8]!["stock"]![0]!["quantity"]=-1),("too-many-workers","CAMP_RANGE workers",x=>x["samples"]![12]!["workers"]=4),("pending-tier","CAMP_TIER_DOMAIN",x=>x["samples"]![0]!["pendingTier"]=3),("duplicate-person","CAMP_DUPLICATE_ID",x=>x["samples"]![0]!["people"]![1]!["id"]="npc-elodie"),("bad-job","CAMP_REFERENCE absent",x=>x["samples"]![0]!["people"]![0]!["role"]="absent"),("ready-excess","CAMP_SQUAD",x=>x["samples"]![24]!["ready"]=99)};
+  var mutations=new (string Id,string Code,Action<JsonNode> Mutate)[]{("food-price","CAMP_FOOD_BASELINE",x=>x["definitions"]!["foods"]![0]!["price"]=4),("repair-percent","CAMP_REPAIR_BASELINE",x=>x["definitions"]!["structures"]![4]!["repair"]=1),("negative-stock","CAMP_RANGE quantity",x=>x["samples"]![9]!["stock"]![0]!["quantity"]=-1),("too-many-workers","CAMP_RANGE workers",x=>x["samples"]![13]!["workers"]=4),("pending-tier","CAMP_TIER_DOMAIN",x=>x["samples"]![0]!["pendingTier"]=3),("duplicate-person","CAMP_DUPLICATE_ID",x=>x["samples"]![0]!["people"]![1]!["id"]=x["samples"]![0]!["people"]![0]!["id"]!.GetValue<string>()),("bad-job","CAMP_REFERENCE absent",x=>x["samples"]![0]!["people"]![0]!["role"]="absent"),("ready-excess","CAMP_SQUAD",x=>x["samples"]![25]!["ready"]=99),("job-price","CAMP_ROLE_PRICE",x=>x["definitions"]!["roles"]![5]!["price"]=9),("building-workers","CAMP_BUILDING_BASELINE",x=>x["definitions"]!["buildings"]![1]!["workers"]![0]=3),("day-sleeper","CAMP_PEOPLE_SAMPLE people.normal time survivor-02",x=>x["samples"]![0]!["people"]![1]!["activity"]="Sheltering"),("lost-selection","CAMP_PEOPLE_SAMPLE people.cash person survivor-04",x=>x["samples"]![2]!["person"]="survivor-04")};
   foreach(var mutation in mutations){var inputs=_inputs.Select(x=>(byte[])x.Clone()).ToArray();var data=JsonNode.Parse(inputs[0])!;mutation.Mutate(data);inputs[0]=Encoding.UTF8.GetBytes(data.ToJsonString());var pack=JsonNode.Parse(_pack)!;pack["bindings"]![0]!["sha256"]=Digest(inputs[0]);var root=new Control();try{var error=Failure(()=>New(root,Encoding.UTF8.GetBytes(pack.ToJsonString()),inputs));Check("constructor-"+mutation.Id,error is InvalidDataException&&Eq(error.Message,mutation.Code)&&root.GetChildCount()==0,error?.Message??"accepted");}finally{root.Free();}}
   foreach(string mode in new[]{"hash","path"}){var pack=JsonNode.Parse(_pack)!;pack["bindings"]![0]![Eq(mode,"hash")?"sha256":"path"]=Eq(mode,"hash")?new string('0',64):"../camp.json";var root=new Control();try{var error=Failure(()=>New(root,Encoding.UTF8.GetBytes(pack.ToJsonString())));Check("independent-"+mode,error is InvalidDataException&&Eq(error.Message,"CAMP_BINDING_HASH content/ui/camp-panels.json")&&root.GetChildCount()==0,error?.Message??"accepted");}finally{root.Free();}}
-  var restored=new Control();AddChild(restored);try{var positive=New(restored);try{Invoke(positive,"Open","people.normal");Check("restored-positive",restored.GetChildCount()==1&&restored.GetNode("Camp/Scroll/Content/PeopleColumns/Roster").GetChildCount()==3,3);}finally{Invoke(positive,"Close");}}finally{restored.Free();}
+  var restored=new Control();AddChild(restored);try{var positive=New(restored);try{Invoke(positive,"Open","people.normal");Check("restored-positive",restored.GetChildCount()==1&&restored.GetNode("Camp/CampContent/Jobs/JobRows").GetChildCount()==9&&!restored.HasNode("Camp/Scroll/Content/PeopleError"),restored.GetNode("Camp/CampContent/Jobs/JobRows").GetChildCount());}finally{Invoke(positive,"Close");}}finally{restored.Free();}
  }
 }
 `;
-async function camp(context){const before=sourceInputs();write(context.directory,'camp-inputs.json',before);const source=validateSource(document(ROOT,PACK),document(ROOT,DATA));const build=await runner.command(context,'camp-strict-build','dotnet',['build',inside(ROOT,'src/godot-game/KingdomZombies.slnx'),'--no-restore','--disable-build-servers','-p:UseSharedCompilation=false','-nodeReuse:false','-p:NuGetAudit=false','-v:q'],{env:isolated()});need(/0 Warning\(s\)[\s\S]*0 Error\(s\)/.test(build.stdout),'CAMP_CLEAN_BUILD');const tests=await compiled(context);const native=await require('./ui-inventory.cjs').native(context,{pack:PACK,paths:PATHS,harness:HARNESS});need(equal(before,sourceInputs()),'CAMP_SOURCE_DRIFT');return {source,compiled:tests,native,scope:'Source/compiled/native headless only; current hub adoption/policy23,producer31 and actual acceptance32/33 pending'};}
+/** Gives the harness the expected table of the People samples. */
+function peopleHarness(data){return HARNESS.replace('@PEOPLE_EXPECT@',()=>Buffer.from(JSON.stringify(peopleExpect(data))).toString('base64'));}
+async function camp(context){const before=sourceInputs();write(context.directory,'camp-inputs.json',before);const source=validateSource(document(ROOT,PACK),document(ROOT,DATA));const build=await runner.command(context,'camp-strict-build','dotnet',['build',inside(ROOT,'src/godot-game/KingdomZombies.slnx'),'--no-restore','--disable-build-servers','-p:UseSharedCompilation=false','-nodeReuse:false','-p:NuGetAudit=false','-v:q'],{env:isolated()});need(/0 Warning\(s\)[\s\S]*0 Error\(s\)/.test(build.stdout),'CAMP_CLEAN_BUILD');const tests=await compiled(context);const native=await require('./ui-inventory.cjs').native(context,{pack:PACK,paths:[...PATHS,...EXTRA],harness:peopleHarness(document(ROOT,DATA))});need(equal(before,sourceInputs()),'CAMP_SOURCE_DRIFT');return {source,compiled:tests,native,scope:'Source/compiled/native headless only; current hub adoption/policy23,producer31 and actual acceptance32/33 pending'};}
 runner.registerCase('layouts.camp',{group:'layouts',title:'Distinct people stash-sale site-work and rally native layouts',importance:'High',rationale:'False money population or paid-work presentation misrepresents essential camp actions',needsGameWindow:false,runGroup:'G0',order:36,requirements:['ASSET-02','ASSET-04'],acceptance:['AC-10','AC-11','AC-19','AC-24'],setup:'Current creator-spec baselines, actual canonical definitions/theme/icons and internal compiled CampLayouts; no gameplay transactions',actions:['Authenticate exact bounded bindings and independent source values','Discover and run all actual compiled CampLayoutTests with zero skips','Project31 saved native states across four genuinely distinct compositions','Observe actual stash stock/proceeds, old completed capacity, fixed low/highHP repair quote and active paid progress','Observe distinct rally target/active/readiness/cash/recall reasons','Reject parent-rebound domain faults before native attachment; separate wrong hash/path and restored positive','Check synchronous thread, stale generation, detached/closed owner, replacement texture disposal and unaffected neighbor'],expected:'All source/compiled/native predicates pass; real input/readability/appearance and gameplay remain separate later evidence',reset:'Fresh authenticated headless process; replace owned tree per sample, revoke acceptance and free exact owned Controls/atlas views; preserve neighbor',evidence:['camp-inputs.json','camp-strict-build.command.json','camp-discovery.command.json','camp-compiled.command.json','inventory-engine.json','inventory-production-assemblies.json','inventory-native-observation.json','result.json']},camp);
-Object.assign(module.exports,{PACK,DATA,PATHS,HARNESS,sourceInputs,isolated,compiled,validateSource,camp});
+Object.assign(module.exports,{PACK,DATA,PATHS,EXTRA,HARNESS,peopleExpect,peopleHarness,sourceInputs,isolated,compiled,validateSource,camp});
 
 const MAP_PACK='src/godot-game/content/packs/ui-map-warnings.json',MAP_DATA='src/godot-game/content/ui/map-spectator-warnings.json';
 const MAP_PATHS=['content/ui/map-spectator-warnings.json','content/world/map.json','content/packs/ui-identity.json','assets/ui/InspectionTheme.tres','assets/ui/LiberationSans.ttf','assets/ui/PerfectDOSVGA437.ttf','assets/ui/Fallback.ttf','assets/common/donor-kit.png'];
