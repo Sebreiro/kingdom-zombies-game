@@ -1072,6 +1072,29 @@ test('ExitClean_AnythingLeft_Violates', () => {
   refuses(exitClean, sample => sample.before.living.shift(), /did not live before/);
 });
 
+test('EndsOf_ExitDeathOrReturn_AreToldApart', () => {
+  const {endsOf, campaignContent} = headless.helpers;
+  const content = campaignContent(repository);
+  const Portals = [{Id: 'left.portal.1', X: -100_000, DestroyedAt: null}];
+  const zombie = {Id: 'zombie-1', Archetype: 'shambler', Mode: 'Retreat', DestinationId: 'left.portal.1',
+    Items: [itemOf(7, 'IT-01', null)]};
+  const other = {...zombie, Id: 'zombie-2', X: -50_000, Items: []};
+  const helper = {Id: 'survivor-01', Items: [itemOf(8, 'IT-01', null)]};
+  const rowsOf = (...places) => places.map((X, index) => ({Elapsed: index * 1000, Portals, People: [helper],
+    Zombies: X === null ? [other] : [{...zombie, X}, other]}));
+  const told = (...bodies) => ({read: () => ({bodies: new Map(bodies.map(X => ['zombie-1', {X}]))})});
+  const end = (rows, ...bodies) => endsOf(content, rows, told(...bodies), [zombie])[0];
+  const home = rowsOf(-98_000, -99_500, null);
+  assert.deepEqual([end(home).end, end(home).through, end(home).side], ['left', 'left.portal.1', 'left']);
+  assert.equal(end(rowsOf(-98_000, -99_500)).end, 'alive');
+  assert.equal(end(rowsOf(-60_000, -61_500, null), -61_500).end, 'killed');
+  assert.throws(() => end(home, -99_800), /left a corpse/);
+  assert.throws(() => end(rowsOf(-60_000, -61_500, null)), /zombie-1 left 38500 before left.portal.1/);
+  assert.throws(() => end(rowsOf(-98_500, -99_500, null, -99_500, null)), /zombie-1 came back/);
+  home[2].People.push({Id: 'survivor-02', Items: [itemOf(7, 'IT-01', null)]});
+  assert.throws(() => end(home), /item 7 of zombie-1 is still there/);
+});
+
 test('NoJump_Teleport_Violates', () => {
   const {noJump} = headless;
   refuses(noJump, sample => { sample.series[1].X = 53_000; }, /moved 3000 in 1000 ms/);

@@ -28,6 +28,8 @@ const caseAllowanceMs = {
   'campaign.headless.retaliation': 60_000,
   'campaign.headless.archetypes': 300_000,
   'campaign.headless.belongings': 300_000,
+  'campaign.headless.retreat': 500_000,
+  'campaign.headless.barriers': 300_000,
 };
 
 const SubunitsPerUnit = 1000;
@@ -1222,6 +1224,27 @@ async function orderSite(state, peer, content, id, kind) {
   return {Id: id, Kind: kind, at: reading.of(result).now, charged};
 }
 
+// Takes an item out of the stash into a hand or a slot of the player, at the main building.
+async function equip(state, peer, definition, slot) {
+  const {stash} = camp.helpers;
+  const listed = row => {
+    const view = row.survivors.Views?.external;
+    return view?.Header.TargetId === stash.TargetId ? view : null;
+  };
+  await campAction(state, peer, 'select', stash, 'Ready');
+  let view = listed(await sample(state, peer, row => listed(row)?.Header.Page === 1, 'the stash'));
+  while (!view.Rows.some(entry => entry.DefinitionId === definition)) {
+    const {Page, PageCount} = view.Header;
+    assert(Page < PageCount, 'the stash holds ' + definition);
+    await campAction(state, peer, 'browse', {Token: view.Token, Page: Page + 1}, 'Ready');
+    view = listed(await sample(state, peer, row => listed(row)?.Header.Page === Page + 1, 'the next page'));
+  }
+  const {Id, Stamp} = view.Rows.find(entry => entry.DefinitionId === definition);
+  await campAction(state, peer, 'place', {Item: {Id, Stamp}, Token: view.Token, Container: null, Amount: null,
+    Destination: {Kind: 'equipment', TargetId: reading(peer).brief.Survivor.Id, Slot: slot, GridId: null, X: null,
+      Y: null, Rotated: null}}, 'Applied');
+}
+
 // Orders the next tier of the main building beside it.
 async function orderMain(state, peer, content, tier) {
   await toMain(state, peer);
@@ -2245,6 +2268,426 @@ async function belongings(state) {
       gone: before.filter(id => !after.includes(id))}, end});
 }
 
+// Where each retreating zombie ended, judged over the audit rows: it left through its portal without a trace, it was
+// killed, or it still lives. An ID that left never comes back.
+const AtGate = 3000;
+function endsOf(content, rows, told, older) {
+  const speeds = Object.fromEntries(content.zombies.archetypes.map(entry => [entry.archetypeId,
+    entry.walkSpeedUnitsPerSecond]));
+  const {bodies} = told.read();
+  return older.map(({Id}) => {
+    const lived = rows.flatMap((row, index) => row.Zombies.some(zombie => zombie.Id === Id) ? [index] : []);
+    const points = lived.map(index => ({Elapsed: rows[index].Elapsed,
+      ...rows[index].Zombies.find(zombie => zombie.Id === Id)}));
+    const last = points.at(-1);
+    const speed = speeds[last.Archetype];
+    requireRule('noJump', noJump({Id, speed, series: points.map(({Elapsed, X}) => ({Elapsed, X}))}));
+    const ways = [...new Set(points.filter(point => point.Mode === 'Retreat').map(point => point.DestinationId))];
+    const end = {Id, Archetype: last.Archetype, side: points[0].X < 0 ? 'left' : 'right', ways, at: last.Elapsed,
+      X: last.X};
+    const after = rows[lived.at(-1) + 1];
+    if (!after) return {...end, end: 'alive'};
+    // Nobody fights at a portal by day, so a body there would be one that an exit left behind.
+    const gateX = last.Mode === 'Retreat' ? portalOf(after, last.DestinationId).X : Infinity;
+    if (bodies.has(Id) && Math.abs(bodies.get(Id).X - gateX) > AtGate) return {...end, end: 'killed'};
+    assert.equal(lived.length, lived.at(-1) - lived[0] + 1, Id + ' came back');
+    requireRule('exitClean', exitClean({zombie: last, before: {living: rows[lived.at(-1)].Zombies
+      .map(zombie => zombie.Id)}, after: {living: rows.slice(lived.at(-1) + 1).flatMap(row => row.Zombies
+      .map(zombie => zombie.Id)), bodies: [...bodies.keys()], items: [...after.People, ...after.Zombies]
+      .flatMap(entry => entry.Items.map(item => item.Id))}}));
+    const portal = portalOf(after, last.DestinationId);
+    assert(portal.DestroyedAt === null && Math.abs(last.X - portal.X) <= speed * (after.Elapsed - last.Elapsed)
+      + SubunitsPerUnit * 2, Id + ' left ' + Math.abs(last.X - portal.X) + ' before ' + portal.Id);
+    return {...end, end: 'left', through: portal.Id};
+  });
+}
+
+const requireTargets = (row, zombies) => {
+  for (const {Id, X, DestinationId} of zombies) {
+    requireRule('retreatTarget', retreatTarget({zombie: {Id, X, DestinationId}, portals: row.Portals}));
+  }
+};
+
+const livingFrom = (row, source) => row.Zombies.filter(zombie => zombie.SourceId === source);
+
+// The dawn finds zombies on both sides, the left one without a living portal.
+async function dawnRun(state) {
+  const {peer} = await enterCampaign(state, 'solo', 'camp-siege');
+  const content = campaignContent(state.root);
+  const D = (content.time.daylightSeconds + content.time.nightSeconds) * 1000;
+  const edges = clockEdges(content, D + 1000);
+  const gate = 'right.portal.1';
+  await fightTo(state, peer, D - 60_000, edges);
+  const told = remains(state, peer, newest(peer));
+  await portalHit(state, peer, 'left.portal.1', lethal);
+  for (const id of ['left.portal.2', 'left.portal.3']) {
+    await waitAudit(state, peer, row => livingFrom(row, id).length >= 2, 'two zombies of ' + id, {limitMs: 20_000});
+    await portalHit(state, peer, id, lethal);
+  }
+  requireTime(reading(peer).now, D - 45_000, D - 5000, 'the last left portal');
+  await fightTo(state, peer, D - 1000, edges);
+  await watchTo(state, peer, D + 500, {near: 250});
+  const rows = () => auditRows(peer);
+  requireRule('retreatSet', retreatSet({dawn: D, rows: rows().filter(row => row.Elapsed > D - 60_000)}));
+  const {row: dawn, older, younger} = atDawn(rows(), D);
+  requireTargets(dawn, older);
+  for (const [side, sign] of [['left', -1], ['right', 1]]) {
+    assert(older.some(zombie => Math.sign(zombie.X) === sign), 'a zombie of the ' + side + ' side retreats');
+  }
+  assert(older.every(zombie => zombie.DestinationId === gate), 'everybody goes to ' + gate);
+  assert(younger.every(zombie => zombie.Mode === 'Attack'), 'who comes at the dawn attacks');
+  const left = (row, zombie) => !row.Zombies.some(entry => entry.Id === zombie.Id)
+    && !told.read().bodies.has(zombie.Id);
+  const gone = await waitAudit(state, peer, row => older.some(zombie => left(row, zombie)), 'an exit',
+    {near: 500, limitMs: 40_000});
+  const {X: gateX} = portalOf(gone, gate);
+  assert(gone.Zombies.some(zombie => zombie.Mode === 'Retreat' && Math.abs(zombie.X - gateX) > 40_000),
+    'a zombie is still more than 40 u away');
+  const blow = await portalHit(state, peer, gate, lethal);
+  const moved = blow.audit.Zombies.filter(zombie => zombie.Mode === 'Retreat');
+  assert(moved.length > 0 && moved.every(zombie => zombie.DestinationId === 'right.portal.2'),
+    'the way out is now right.portal.2: ' + JSON.stringify(moved.map(zombie => [zombie.Id, zombie.DestinationId])));
+  requireTargets(blow.audit, moved);
+  await fightTo(state, peer, D + 90_000, edges, {near: 1000});
+  const last = await freshAudit(state, peer);
+  const born = spawnsOf(rows()).filter(spawn => spawn.At > D);
+  const wrong = last.Zombies.find(zombie => zombie.Mode !== (born.some(spawn => spawn.Id === zombie.Id)
+    || younger.some(entry => entry.Id === zombie.Id) ? 'Attack' : 'Retreat'));
+  assert.equal(wrong, undefined, 'who came after the dawn attacks, the others go: ' + JSON.stringify(wrong));
+  const ends = endsOf(content, rows(), told, older);
+  told.stop();
+  assert(ends.some(entry => entry.end === 'left'), 'an exit was judged');
+  return {peer, D, younger: younger.map(zombie => zombie.Id), blowAt: blow.at, ends, born: born.length,
+    end: requireTime(reading(peer).now, D, D + 100_000, 'the end of the first run')};
+}
+
+// Everything that keeps one zombie outside until dusk: walls on the left without anybody behind them, and enough
+// towers on the right. The orders go along the way of the player.
+async function longWalls(state, peer, content) {
+  await toMain(state, peer);
+  await withdraw(state, peer, 3);
+  await equip(state, peer, bow, 'left-hand');
+  await equip(state, peer, arrows, 'right-hand');
+  const Until = 590_000;
+  const orders = [await orderMain(state, peer, content, 2)];
+  const order = async (id, kind) => { orders.push(await orderSite(state, peer, content, id, kind)); };
+  const ready = ids => waitWorks(state, peer, orders.filter(entry => ids.includes(entry.Id)), Until);
+  await order('right.wall.1', 'camp-build');
+  await order('right.tower.1', 'camp-build');
+  await order('left.clearing.1', 'camp-clear');
+  await order('left.clearing.2', 'camp-clear');
+  await ready(['left.clearing.2']);
+  await order('left.wall.3', 'camp-build');
+  await ready(['left.wall.3', 'main']);
+  await order('left.wall.3', 'camp-upgrade');
+  await ready(['left.clearing.1']);
+  await order('left.wall.2', 'camp-build');
+  await ready(['left.wall.2']);
+  await order('left.wall.2', 'camp-upgrade');
+  orders.push(await orderMain(state, peer, content, 3));
+  await ready(['main', 'left.wall.2']);
+  await order('left.wall.2', 'camp-upgrade');
+  const at = await ready(orders.map(entry => entry.Id));
+  const tiers = Object.fromEntries(reading(peer).world.Sites.map(site => [site.Id, site.Tier]));
+  assert.deepEqual(['main', 'left.wall.2', 'left.wall.3', 'right.wall.1', 'right.tower.1'].map(id => tiers[id]),
+    [3, 3, 2, 1, 1], 'the works');
+  return {at: requireTime(at, 0, Until, 'the works'), paid: orders.reduce((sum, entry) => sum + entry.charged, 0)};
+}
+
+const wallHealth = [900, 2200];
+const RetreatWaitMs = 700;
+// One step for each blow: a longer one would let a zombie strike less often than in a real run.
+const BlowMs = 1200;
+
+async function duskRun(state) {
+  const {peer} = await enterCampaign(state, 'solo', 'camp-portal');
+  const content = campaignContent(state.root);
+  const [Day, Cycle] = [content.time.daylightSeconds * 1000,
+    (content.time.daylightSeconds + content.time.nightSeconds) * 1000];
+  const [D, Dusk, Next] = [Cycle, Cycle + Day, 2 * Cycle];
+  const edges = clockEdges(content, Next);
+  const [near, far, gate] = ['left.portal.2', 'left.portal.3', 'right.portal.1'];
+  const works = await longWalls(state, peer, content);
+  await walk(state, peer, -145_000, 'behind the outer wall');
+  await passTo(state, peer, D - 85_000, edges);
+  const told = remains(state, peer, newest(peer));
+  const rows = () => auditRows(peer);
+  const T = (await portalHit(state, peer, near, lethal)).at;
+  requireTime(T, D - 85_000, D - 83_000, 'the destruction of ' + near);
+
+  // The first of the line reaches the wall just before the dawn. It must need longer than the day for both walls.
+  const walks = 152_000 + 53_000;
+  const fits = zombie => walks + holdTime(zombie, wallHealth, content) >= 630_000;
+  const line = row => livingFrom(row, far).toSorted((a, b) => b.X - a.X);
+  const shots = [];
+  await fightTo(state, peer, D - 30_000, edges);
+  for (;;) {
+    const row = await freshAudit(state, peer);
+    const own = line(row);
+    if (!own.some(fits)) {
+      throw new Error('CAMPAIGN_NO_LONG_RETREAT ' + spawnsOf(rows()).filter(spawn => spawn.SourceId === far)
+        .map(spawn => spawn.Id + ' ' + spawn.Archetype).join());
+    }
+    if (fits(own[0])) break;
+    const me = reading(peer).brief.Survivor.X;
+    if (Math.abs(own[0].X - me) > 25_000) await watchTo(state, peer, reading(peer).now + 1000);
+    else shots.push(await shootAt(state, peer, own[0].X));
+  }
+  await fightTo(state, peer, D - 1000, edges);
+  await watchTo(state, peer, D + 500, {near: 250});
+  requireRule('retreatSet', retreatSet({dawn: D, rows: rows().filter(row => row.Elapsed >= T)}));
+  const {row: dawn, older} = atDawn(rows(), D);
+  requireTargets(dawn, older);
+  const [first] = line(dawn);
+  const kept = {Id: first.Id, Archetype: first.Archetype, Items: first.Items,
+    holdsMs: holdTime(first, wallHealth, content)};
+  const find = row => {
+    const zombie = row.Zombies.find(entry => entry.Id === kept.Id);
+    if (!zombie) {
+      const last = rows().findLast(entry => entry.Zombies.some(other => other.Id === kept.Id));
+      throw new Error('CAMPAIGN_KEPT_ZOMBIE_DIED ' + last.Elapsed + ' ' + last.Zombies
+        .find(entry => entry.Id === kept.Id).X);
+    }
+    return zombie;
+  };
+  const watched = async predicate => {
+    for (;;) {
+      const row = await freshAudit(state, peer);
+      const zombie = find(row);
+      if (predicate(zombie, row)) return {at: row.Elapsed, X: zombie.X, row};
+      if (reading(peer).now > D + 700_000) throw new Error('CAMPAIGN_TIME the kept zombie at ' + zombie.X);
+      await pass(state, peer, BlowMs, 'the kept zombie');
+    }
+  };
+  const portals = Object.fromEntries(dawn.Portals.map(portal => [portal.Id, portal.X]));
+  const alone = await watched((zombie, row) => line(row).length === 1);
+  assert(alone.X - portals[far] >= SubunitsPerUnit, 'the kept zombie is still before its portal: ' + alone.X);
+  const turned = await portalHit(state, peer, far, lethal);
+  assert.equal(find(turned.audit).DestinationId, gate, 'the other side is the only way out');
+  requireTargets(turned.audit, turned.audit.Zombies.filter(zombie => zombie.Mode === 'Retreat'));
+
+  // The player goes out past the zombie while it works on the outer wall, because it strikes only who touches it.
+  const outer = await watched(zombie => zombie.X >= -158_500);
+  await walk(state, peer, -180_000, 'outside', null, {near: 300, watch: true});
+  const broken = await watched(zombie => zombie.X > -155_000);
+  const inner = await watched(zombie => zombie.X >= -78_500);
+  await walk(state, peer, -95_000, 'behind the kept zombie', null, {near: 1000});
+  // Time also goes on between two reads, so what is left is read once for each step.
+  const blows = async (until, reason) => {
+    for (;;) {
+      find(await freshAudit(state, peer));
+      const left = until - reading(peer).now;
+      if (left <= 0) return;
+      await pass(state, peer, Math.min(BlowMs, left), reason);
+    }
+  };
+  await blows(Dusk - 3000, 'the day');
+  await watchTo(state, peer, Dusk + 1000, {near: 250});
+  const point = row => {
+    const {Id, Mode, DestinationId, X, Health, Items} = find(row);
+    return {Elapsed: row.Elapsed, Id, Mode, DestinationId, X, Health, Items};
+  };
+  const speeds = Object.fromEntries(content.zombies.archetypes.map(entry => [entry.archetypeId,
+    entry.walkSpeedUnitsPerSecond]));
+  const dusk = {dusk: Dusk, speed: speeds[kept.Archetype], portals: Object.values(portals),
+    before: point(rows().findLast(row => row.Elapsed < Dusk)), after: point(rows().find(row => row.Elapsed >= Dusk))};
+  requireRule('duskChange', duskChange(dusk));
+  const wallAtDusk = reading(peer).world.Sites.find(site => site.Id === 'left.wall.2').Health;
+
+  // Nobody else is on this side, so it follows the player away from the wall, which would fall before the dawn.
+  await walk(state, peer, dusk.after.X - 9000, 'in sight of the kept zombie', null, {near: 300, watch: true});
+  for (;;) {
+    const zombie = find(await freshAudit(state, peer));
+    const me = reading(peer).brief.Survivor.X;
+    if (me <= -314_000) break;
+    requireTime(reading(peer).now, Dusk, Next - 100_000, 'the way out');
+    if (zombie.X - me > 6500) await pass(state, peer, RetreatWaitMs, 'it follows');
+    else await walk(state, peer, Math.max(-315_000, me - 5000), 'ahead of the kept zombie');
+  }
+  const farthest = {at: reading(peer).now, X: find(await freshAudit(state, peer)).X};
+  await walk(state, peer, -40_000, 'home past the kept zombie');
+  await blows(Next - 1000, 'the night');
+  await watchTo(state, peer, Next + 1000, {near: 250});
+  const morning = {before: point(rows().findLast(row => row.Elapsed < Next)), after: point(rows()
+    .find(row => row.Elapsed >= Next))};
+  assert.deepEqual([morning.before.Mode, morning.after.Mode, morning.after.DestinationId], ['Attack', 'Retreat', gate],
+    'the next dawn sends it away again');
+  assert.deepEqual(morning.after.Items.map(item => item.Id).sort(), kept.Items.map(item => item.Id).sort(),
+    'the same items');
+  const nightWave = wavesOf(rows()).filter(wave => wave.Kind === 'Regular');
+  assert.deepEqual(nightWave.map(wave => wave.SourceId), [gate], 'the second night comes from the right');
+  const ends = endsOf(content, rows(), told, older);
+  told.stop();
+  assert(ends.filter(entry => entry.side === 'left' && entry.end === 'left' && entry.through === far).length >= 1,
+    'an exit on the left was judged');
+  const from = (at, step) => ({at, afterDawn: at - D, calculated: step});
+  return {peer, works, shots, kept: {...kept, times: {turned: from(turned.at, 76_000), outer: from(outer.at, 152_000),
+    broken: from(broken.at, 287_000), inner: from(inner.at, 340_000)}, wallAtDusk, farthest}, dusk, morning, ends,
+    end: requireTime(reading(peer).now, Next, Next + 5000, 'the end of the second run')};
+}
+
+async function retreat(state) {
+  const {peer, ...first} = await dawnRun(state);
+  await resetRun(state);
+  const {peer: again, ...second} = await duskRun(state);
+  assert.equal(again, peer, 'one process');
+  return campaignEvidence(state, 'campaign.headless.retreat', peer, {first, second});
+}
+
+// Every place of the player in the complete records.
+function placesOf(state, peer, before) {
+  const id = reading(peer).brief.Survivor.Id;
+  return camp.helpers.stream(state, peer, before, row => reading.of(row).world.Actors
+    .find(actor => actor.Id === id)?.X);
+}
+
+// The key stays down against a portal. The survivor stands, jumps, sprints and takes one long step, and stays there.
+async function pushAgainst(state, peer, portal, action) {
+  const code = portal.x < 0 ? key.left : key.right;
+  await inject(state, peer, {action: 'point-world', x: portal.x < 0 ? 0 : 1279, y: 360});
+  await hold(state, peer, code, true);
+  try {
+    let still = 0;
+    let last = null;
+    const stopped = await seen(state, peer, row => {
+      const {X} = reading.of(row).brief.Survivor;
+      if (row.frame !== last?.frame) still = X === last?.X ? still + 1 : 0;
+      last = {frame: row.frame, X};
+      return still >= 10;
+    }, 'stopped at ' + portal.id);
+    const settledAt = async (frames, label) => {
+      const {frame} = newest(peer);
+      await seen(state, peer, row => row.frame >= frame + frames, label);
+    };
+    for (const pressed of [true, false]) await hold(state, peer, key.jump, pressed);
+    await settledAt(60, 'the jump is over');
+    await hold(state, peer, key.shift, true);
+    await settledAt(30, 'the sprint');
+    await hold(state, peer, key.shift, false);
+    await pass(state, peer, 60_000, 'one long step');
+    await settledAt(3, 'after the long step');
+    return await action(reading.of(stopped).brief.Survivor.X);
+  } finally {
+    await hold(state, peer, code, false);
+  }
+}
+
+async function axisRun(state) {
+  const {peer} = await enterCampaign(state, 'solo', 'camp-last-portal');
+  const content = campaignContent(state.root);
+  const {edges, portals, walls, towers, clearings, plants} = content.map;
+  const portal = portals.find(entry => entry.id === 'right.portal.1');
+  const [low, high] = edges.map(x => x * SubunitsPerUnit);
+  const {world} = reading(peer);
+  const places = list => Object.fromEntries(list.map(entry => [entry.Id ?? entry.id, entry.X
+    ?? entry.x * SubunitsPerUnit]).toSorted());
+  assert.deepEqual(places(world.Sites.filter(site => site.Id !== 'main')), places([...walls, ...towers, ...clearings]),
+    'every site stands at its place');
+  assert.deepEqual(places(world.Plants), places(plants), 'every plant');
+  const row = await freshAudit(state, peer);
+  assert.deepEqual(places(row.Portals), places(portals), 'every portal');
+  assert.deepEqual(row.Portals.filter(entry => entry.DestroyedAt === null).map(entry => entry.Id), [portal.id],
+    'one portal lives');
+  const positions = placesOf(state, peer, newest(peer));
+  await walk(state, peer, low, 'the open edge');
+  assert.equal(reading(peer).brief.Survivor.X, low, 'the open side reaches to its edge');
+  await walk(state, peer, portal.x * SubunitsPerUnit - 8000, 'the last living portal');
+  const halfWidth = portal.blocker.rect[2] / 2 * SubunitsPerUnit;
+  const barrier = {portal: portal.id, portalX: portal.x * SubunitsPerUnit, halfWidth};
+  const found = await pushAgainst(state, peer, portal, async stoppedAt => {
+    const before = [...positions()];
+    requireRule('behindBarrier', behindBarrier({...barrier, positions: before}));
+    const blow = await portalHit(state, peer, portal.id, lethal);
+    assert(blow.audit.Portals.every(entry => entry.DestroyedAt !== null), 'no portal lives');
+    // The key is still down, so nothing but the portal held the survivor.
+    while (reading(peer).brief.Survivor.X < high) {
+      requireTime(reading(peer).now, blow.at, blow.at + 100_000, 'the way to the other edge');
+      await pass(state, peer, NearStepMs, 'past the ruin');
+    }
+    return {stoppedAt, farthest: Math.max(...before), records: before.length, blowAt: blow.at};
+  });
+  const all = [...positions()];
+  positions.stop();
+  assert.deepEqual([Math.min(...all), Math.max(...all)], [low, high], 'the whole axis was walked');
+  return {peer, barrier, ...found, reached: Math.max(...all), end: requireTime(reading(peer).now, 0, 590_000,
+    'the end of the first run')};
+}
+
+async function siteRun(state) {
+  const {peer} = await enterCampaign(state, 'solo', 'camp-siege');
+  const content = campaignContent(state.root);
+  const [gate, clearing] = ['left.portal.1', 'left.clearing.2'];
+  const pair = ['left.wall.3', 'left.tower.3'];
+  const Price = content.structures.clearingPrices.find(entry => entry.structureId === clearing)?.price
+    ?? content.structures.clearingPrices[1].price;
+  const kinds = async () => new Set((await camp.helpers.stashIds(state, peer)).map(item => item.DefinitionId));
+  await toMain(state, peer);
+  const known = await kinds();
+  // Back to the first page, because the reader ends on the last one and a withdrawal only goes forward.
+  await campAction(state, peer, 'select', camp.helpers.stash, 'Ready');
+  await moreDefenders(state, peer, 16);
+  await withdraw(state, peer, 1);
+  for (let index = 0; index < 2; index++) await recruitOne(state, peer, content);
+  const berries = reading(peer).world.Plants.map(plant => plant.Id);
+  const positions = placesOf(state, peer, newest(peer));
+  await walk(state, peer, -98_000, 'the barrier');
+  const refused = await campAction(state, peer, 'camp-clear', {Site: clearing, Price}, 'OutOfReach');
+  const barrier = {portal: gate, portalX: -100_000, halfWidth: SubunitsPerUnit};
+  requireRule('behindBarrier', behindBarrier({...barrier, positions: [...positions()]}));
+  const blow = await portalHit(state, peer, gate, lethal);
+  const T0 = requireTime(portalOf(blow.audit, gate).DestroyedAt, 0, 140_000, 'the destruction of ' + gate);
+  await walk(state, peer, -5000, 'behind the warriors');
+  let quiet;
+  for (;;) {
+    quiet = await freshAudit(state, peer);
+    if (!quiet.Zombies.length && !quiet.Waves.length) break;
+    if (reading(peer).now > T0 + 240_000) {
+      throw new Error('CAMPAIGN_ROUTE_DANGER ' + quiet.Zombies.map(zombie => zombie.Id).join());
+    }
+    await fightTo(state, peer, reading(peer).now + 5000);
+  }
+  const offers = async status => {
+    const row = await sample(state, peer, entry => pair.every(id => camp.helpers.eligibility(entry, 'camp-build', id)
+      ?.Status === status), pair.join() + ' ' + status);
+    return Object.fromEntries(pair.map(id => [id, camp.helpers.eligibility(row, 'camp-build', id).Status]));
+  };
+  const between = -153_000;
+  await walk(state, peer, between, 'past the ruin');
+  const blocked = await offers('TreesBlock');
+  const order = await orderSite(state, peer, content, clearing, 'camp-clear');
+  const clearedAt = requireTime(await waitWorks(state, peer, [order], order.at + 150_000), T0, 580_000,
+    clearing + ' cleared');
+  await walk(state, peer, between, 'back at the second pair');
+  const open = await offers('Accepted');
+  assert.deepEqual(reading(peer).world.Plants.map(plant => plant.Id), berries, 'the plants stay');
+  await pass(state, peer, 10_000, 'one more step');
+  const again = await portalHit(state, peer, gate, lethal, 'InvalidAction');
+  const facts = row => [row.NextTrigger, row.Portals, row.Waves.map(wave => wave.Id)];
+  assert.deepEqual(facts(again.audit), facts(await freshAudit(state, peer)), 'the second blow changes nothing');
+  assert.equal(portalOf(again.audit, gate).DestroyedAt, T0, 'the portal stays destroyed');
+  await walk(state, peer, -500, 'home through the ruin');
+  await toMain(state, peer);
+  // The helpers also bring the belongings of the dead into the stash.
+  for (const row of auditRows(peer)) {
+    for (const item of [...row.Zombies, ...row.People].flatMap(entry => entry.Items)) known.add(item.Definition);
+  }
+  const added = [...await kinds()].filter(id => !known.has(id));
+  assert.deepEqual(added, [], 'a clearing gives no new kind of item');
+  const places = [...positions()];
+  positions.stop();
+  return {peer, refused: refused.runAction.status, T0, quietAt: quiet.Elapsed, blocked, order, clearedAt, open,
+    repeated: again.status, reached: Math.min(...places), end: requireTime(reading(peer).now, 0, 590_000,
+      'the end of the second run')};
+}
+
+async function barriers(state) {
+  const {peer, ...axis} = await axisRun(state);
+  await resetRun(state);
+  const {peer: again, ...sites} = await siteRun(state);
+  assert.equal(again, peer, 'one process');
+  return campaignEvidence(state, 'campaign.headless.barriers', peer, {axis, sites});
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Group lifecycle.
 
@@ -2255,6 +2698,8 @@ const cases = tracked({
   'campaign.headless.retaliation': retaliation,
   'campaign.headless.archetypes': archetypes,
   'campaign.headless.belongings': belongings,
+  'campaign.headless.retreat': retreat,
+  'campaign.headless.barriers': barriers,
 });
 
 function budgetMs(ids) {
@@ -2272,10 +2717,10 @@ module.exports = {
   caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs,
   helpers: {reading, quietRow, quietSpan, auditRows, audit, freshAudit, seen, campaignContent, requireRunning, pass,
     passTo, watchTo, waitAudit, requireTime, clockEdges, campaignEdges, enterCampaign, surfaceOf, headlessIo,
-    resetRun, closeCampaign, walk, portalHit, armed, moreDefenders, orderSite, orderMain, waitWorks, shootAt,
-    portalOf, waveOf, wavesOf, spawnsOf, fallenSpan, chronicle, remains, livesOf, combatSpan, mostAttackers, speedsAt, acidSample, siegeFacts,
-    boxOf, clearWay, postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, nightOf, silence, requireRule,
-    lacks, campaignEvidence},
+    resetRun, closeCampaign, walk, portalHit, armed, moreDefenders, equip, orderSite, orderMain, waitWorks, shootAt,
+    portalOf, waveOf, wavesOf, spawnsOf, endsOf, fallenSpan, chronicle, remains, livesOf, combatSpan, mostAttackers,
+    speedsAt, acidSample, siegeFacts, boxOf, clearWay, postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf,
+    nightOf, silence, requireRule, lacks, campaignEvidence},
   rules, judges, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,
   stashKept, contactLimits, oneHitPerSpit, effectCounts, variantTraits, speedOf, shareOut, atDawn,
   retreatSet, retreatTarget, wayOut, exitClean, noJump, holdTime, duskChange, behindBarrier, aimHeight,

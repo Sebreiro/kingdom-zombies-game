@@ -1951,6 +1951,93 @@
       "phaseEnd": true
     },
     {
+      "id": "campaign.headless.retreat",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 7,
+      "owner": 8,
+      "tier": 2,
+      "title": "Send the zombies home at dawn and back at dusk",
+      "requirements": [
+        "ZOMB-08"
+      ],
+      "sourceIds": [
+        "A-02",
+        "A-36"
+      ],
+      "importance": "High",
+      "rationale": "A zombie that stays after the dawn, leaves a body behind when it goes home or is replaced by another one at dusk would break the promise of the day, and only a run over two dawns shows one zombie through all of it.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-siege with ordinary Start for the first run. Start camp-portal for the second run and order the main building, two left clearings, two left walls, one right wall and one right tower.",
+      "actions": [
+        "First run: destroy the three left portals before the dawn of day 2 and the first right portal after the first zombie went home.",
+        "Second run: destroy the second left portal before the dawn, keep one zombie behind two long walls until dusk and destroy the last left portal.",
+        "Lead this zombie away from its wall in the night, go home and wait for the next dawn."
+      ],
+      "expected": "At dawn every older zombie goes to the nearest living portal of its side, or of the other side if its own has none. It leaves without a body, a corpse or an item. A zombie that comes later attacks. The kept zombie attacks again at dusk with the same ID, health and items, and goes home again at the next dawn.",
+      "reset": "Leave the run through resetRun in the same solo process and start another run.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "campaign.headless.barriers",
+      "adapter": "scenario",
+      "group": "campaign.headless",
+      "runGroup": "campaign.headless",
+      "order": 8,
+      "owner": 8,
+      "tier": 2,
+      "title": "Walk the whole map and pass a portal only after its fall",
+      "requirements": [
+        "WORLD-01",
+        "WORLD-02"
+      ],
+      "sourceIds": [
+        "A-17",
+        "A-33"
+      ],
+      "importance": "High",
+      "rationale": "A survivor who slips past a living portal, or who cannot pass a destroyed one, would break the order of the map and of the works outside.",
+      "tags": [
+        "campaign",
+        "headless"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-headless.cjs",
+      "setup": "Start camp-last-portal with ordinary Start for the first run and camp-siege with 16 warriors for the second run.",
+      "actions": [
+        "First run: walk to the open edge, push against the last living portal with a jump, a sprint and one long step, destroy it and walk on to the other edge.",
+        "Second run: ask for the second left clearing at the barrier, destroy the first left portal and wait until its zombies are dead.",
+        "Walk past the ruin, order the clearing and hit the ruin again."
+      ],
+      "expected": "Every site, portal and plant stands at its place, and the axis ends at 320 units on both sides. No survivor passes a living portal. A destroyed portal stays open and refuses another hit. Trees block the second wall and tower until the clearing is done, and the plants and the kinds of items stay the same.",
+      "reset": "Leave the run through resetRun in the same solo process and start another run.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "campaign audit rows",
+        "fixture-step log",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
       "id": "camp.solo.window",
       "adapter": "scenario",
       "group": "camp.solo",

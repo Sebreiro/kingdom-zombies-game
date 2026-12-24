@@ -62,6 +62,8 @@ One solo process runs the rows in their order. Every row starts a fresh run from
 | `campaign.headless.retaliation`, 4 | `camp-siege`, `short`, ends before 400,000 | AC-25 to AC-28, AC-56 | 16 warriors. Destroy `left.portal.1`, 10 s later `left.portal.2`. Hit `right.portal.1` with 1 damage. Send the lethal hit on `left.portal.1` again | Each destruction commits one wave at the nearest living portal of each side, ready at once and silent. The rest of the destroyed source is cancelled. At `right.portal.1` the defense starts before the retaliation that was ready earlier, both after the running release. The repeated hit is refused and changes nothing. The second release has the same times as the first one, although many zombies live |
 | `campaign.headless.archetypes`, 5 | `camp-siege`, `short`, ends before 590,000 | AC-09, AC-10, AC-15, AC-16, AC-56 | 24 warriors, twelve on each side, and six more survivors without a job. Order main tier 3, `left.clearing.1`, `left.tower.2` up to tier 2 and wall 1 of both sides up to tier 3. Hit `left.portal.3` and `right.portal.3` with 1 damage. As long as one of the seven kinds is missing, hit one of them again in turn, at most six times, 30,500 ms apart, the last time before 280,000 and only with at most 60 living zombies. Hit `left.portal.1` 118 s after the first hit, and again until two zombies strike one structure at once, at most six times. Wait between both fights, out of reach of every bow. Walk through the stain of a bloater when the way is free | All seven kinds come with the health and, within 2 percent, the speed of their table. At most six zombies strike one structure at once and at most three one survivor, and at least once two strike one structure. A spit ends at most once, at a survivor, a defense or the ground, and at least one hits a defense or a survivor. A burst and its stain take no health, no speed and no condition from anybody: what somebody within 3 u loses is explained by hits, as for everybody else. The drawn spits, splashes, bursts and stains fit the public rows, and a stain lasts 20,000 ms. A missing kind fails with `CAMPAIGN_ARCHETYPE_MISSING` |
 | `campaign.headless.belongings`, 6 | `camp-siege`, `short`, ends before 590,000 | AC-11, AC-13, AC-14, AC-56 | 16 warriors. Read the whole stash. Hit `right.portal.1` and `right.portal.3` with 1 damage. As long as no archer that has shot was judged, hit `right.portal.3` again, at most five times, 30,500 ms apart, the last time before 330,000. Wait behind the warriors, walk to each corpse in reach before a helper takes anything, select it and open its containers. Read the stash again at the end | Every zombie has money, trousers and the promise of its type from its first row on. A corpse has the same items with the same IDs and counts, and none is new, repaired or filled up. Each shot of an archer costs one arrow, whatever it aimed at, and the total never rises. No zombie holds an item of the stash or gets one. What is new in the stash was on a zombie or a person, and what left it is with a person. At least three corpses are judged, one of them of an archer that has shot. Fewer fail with `CAMPAIGN_CORPSES`, no archer with `CAMPAIGN_NO_ARCHER` |
+| `campaign.headless.retreat`, 7 | Two runs, `full`: `camp-siege`, ends at about 990,000, and `camp-portal`, ends at about 1,801,000 | AC-30 to AC-32, AC-56 | First run: from D − 60,000 on destroy the three left portals, each one when two zombies of its successor live. Destroy `right.portal.1` after the first exit, while a zombie is still more than 40 u away from it. Second run: order main tier 3, `left.clearing.1`, `left.clearing.2`, `left.wall.3` up to tier 2, `left.wall.2` up to tier 3, `right.wall.1` and `right.tower.1`. Destroy `left.portal.2` at D − 85,000. Shoot the first zombie of the line with the bow as long as it cannot hold until dusk. When it is alone, destroy `left.portal.3`. Go outside behind it, wait for the dusk, lead it away to -315 u, walk past it and go home | Before D every zombie attacks. In the first row after it every older one retreats to the nearest living portal of its side, or of the other side if its own has none. A new destruction gives a new destination. No zombie jumps. Who arrives is gone, without a body, a corpse or an item, and its ID never comes back. Who came after the dawn attacks. The kept zombie attacks in the first row after dusk with the same ID, health and items, and goes home again after the next dawn. Night 2 comes only from the right |
+| `campaign.headless.barriers`, 8 | Two runs, `short`, each ends before 590,000: `camp-last-portal` and `camp-siege` | AC-02 to AC-05, AC-56 | First run: walk to the open edge and to the last living portal. Hold the key against it, jump, sprint and send one step of 60,000 ms. Destroy it with the key still down. Second run: 16 warriors and two more survivors without a job. Ask for `left.clearing.2` at the barrier. Destroy `left.portal.1`, wait until no zombie lives, walk past the ruin to `left.wall.3`, order `left.clearing.2`, and hit the destroyed portal again | Every site, portal and plant stands at the place of the content files. The edges are at 320,000 subunits on both sides. No record shows the survivor beyond the face of the living portal, and the same key carries him to the other edge after its fall. The request at the barrier is `OutOfReach`. `left.wall.3` and `left.tower.3` say `TreesBlock` before the clearing and are accepted after it. The plants stay, and no new kind of item appears. The second hit is `InvalidAction` and changes nothing |
 
 **Steps.** A quiet day goes in far steps. While a zombie lives or a wave is open the steps are near ones, so the fights are those of a real run. In `nights` a step is at most 150 ms while a zombie is within 45 u of the main building, because a warrior meets and kills a zombie within one longer step.
 
@@ -143,6 +145,45 @@ One solo process runs the rows in their order. Every row starts a fresh run from
 | Last further hit | Before 330,000, so its archer arrives before 520,000 |
 | End | Before 590,000 |
 
+**`campaign.headless.retreat`, first run.** D = 900,000 is the dawn of day 2.
+
+| What | Host time |
+| --- | --- |
+| Destruction of the three left portals | From D − 60,000 on, each about 11 s after the one before. All three before D − 5,000 |
+| First exit | At about D + 8,000 through `right.portal.1`, by the youngest zombie of the right side |
+| Destruction of `right.portal.1` | Right after the first exit. The others then go to `right.portal.2` and leave there from about D + 77,000 on |
+| End | D + 90,000 |
+
+The zombies of the left side go through the camp to the right side. The warriors kill some of them on the way, and that is right.
+
+**`campaign.headless.retreat`, second run.** The dusk of day 2 is at 1,500,000 and the next dawn at 1,800,000. The kept zombie is `zombie-000001`, a shambler without a weapon and the first one of its wave. It fits, so the row shoots nobody. The calculated times are those of the plan.
+
+| What | Calculated | Measured |
+| --- | --- | --- |
+| All works complete | Before 590,000 | 336,000 |
+| Destruction of `left.portal.2` | D − 85,000 | D − 85,000 |
+| The kept zombie is alone, destruction of `left.portal.3` | D + 76,000 | D + 73,000 |
+| At `left.wall.3` | D + 152,000 | D + 147,000 |
+| `left.wall.3` is broken | D + 287,000 | D + 304,000 |
+| At `left.wall.2` | D + 340,000 | D + 354,000 |
+| Health of `left.wall.2` at dusk | 460 of 2,200 | 664 and 824 |
+| Farthest place of the way out | -315,000 | -307,000 at 1,656,000 |
+| At the next dawn | At the wall | On the way back, at about -99,000 |
+
+The audit writes a row only when a fact changes. A zombie that strikes a wall changes no fact of it, so the last row before dusk can be some seconds old.
+
+**`campaign.headless.barriers`.** T0 is the destruction of `left.portal.1` in the second run.
+
+| What | Host time |
+| --- | --- |
+| First run: destruction of `right.portal.1` | At about 306,000 |
+| First run: at the other edge | At about 382,000 |
+| Second run: T0 | At about 39,000, before 140,000 |
+| No zombie lives and no wave is open | At about T0 + 162,000, before T0 + 240,000 |
+| Order of the clearing | At about 263,000 |
+| Clearing done | At about 324,000, before 580,000 |
+| End | At about 395,000 |
+
 ### Measured seconds
 
 Real time of one row on the development machine, without the start of the process. An allowance is at least 1.4 times the slowest pass, rounded up to 10 s, and never below 60 s. The driver checks its limits against this table.
@@ -155,8 +196,10 @@ Real time of one row on the development machine, without the start of the proces
 | `campaign.headless.retaliation` | 24.8 s | 60 s |
 | `campaign.headless.archetypes` | 174.1 s | 300 s |
 | `campaign.headless.belongings` | 115.8 s | 300 s |
+| `campaign.headless.retreat` | 246.2 s | 500 s |
+| `campaign.headless.barriers` | 64.1 s | 300 s |
 
-The whole group has 60 s for the session, 20 s for each reset and these allowances, so 860 s. The runner allows at most 60 minutes.
+The whole group has 60 s for the session, 20 s for each reset and these allowances, so 2,040 s. The runner allows at most 60 minutes.
 
 ### What only a pure test proves
 
@@ -168,3 +211,6 @@ The whole group has 60 s for the session, 20 s for each reset and these allowanc
 - Exhausted reserves, a broken weapon and what happens without room (AC-13): `ZombieAmmunitionTests` and `ZombieLoadoutTests`. An archer dies long before it has shot 24 arrows.
 - Which visit of a camp survivor moved which item of the stash: the camp events name no such visit. The row checks where each item was instead.
 - An exact tie of two targets of a spit (AC-15): `SpitAndAcidTests`. A driver cannot place two targets at the same distance.
+- An arrival or a hit of a retreating zombie exactly at dusk or dawn (AC-33, AC-34): `ZombieRetreatTests`. A driver cannot place either of them exactly on the boundary.
+- A survivor who comes to a living portal from its far side (AC-04): `PortalBarrierTests`. The only way there leads through the same portal, its blocker is higher than every jump, a destroyed portal never comes back, recruits appear at the main fire, and no fixture places a survivor. Zombies cross a portal from its far side in every row.
+- A kept zombie that carries a weapon: the first zombie of the wave has none, so the shots that would look for another one are never fired here. `shootAt` was tried on its own at 11 to 27 u and hit.

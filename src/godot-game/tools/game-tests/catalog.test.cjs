@@ -703,6 +703,8 @@ const campaignDrivers = {'campaign.headless': ['src/godot-game/tests/scenarios/c
 const campaignContract = {
   archetypes: [5, ['ZOMB-01', 'COMBAT-07'], ['A-31', 'A-32']],
   belongings: [6, ['ZOMB-02', 'COMBAT-04'], ['A-14', 'A-26', 'A-32']],
+  retreat: [7, ['ZOMB-08'], ['A-02', 'A-36']],
+  barriers: [8, ['WORLD-01', 'WORLD-02'], ['A-17', 'A-33']],
 };
 const campaign = catalog => catalog.cases.filter(row => row.tags.includes('campaign'));
 
