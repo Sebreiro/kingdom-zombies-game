@@ -8,7 +8,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const {
-  AIM_LIMIT, BAG, BOW, BOW_POINTS, CONTACT, FIDGETS, FULL, PACK_SWITCH, SECOND_CONTACT, UPPER, WORK_CONTACT,
+  AIM_LIMIT, BAG, BOW, BOW_POINTS, CONTACT, DIGS, FIDGETS, FULL, PACK_SWITCH, SECOND_CONTACT, UPPER, WORK_CONTACT,
 } = require('./clips.cjs');
 const {CELL} = require('./icons.cjs');
 const {GAIT_POINTS, IDLE_POINTS, LOCO, LOCO_FADE} = require('./tree.cjs');
@@ -177,6 +177,7 @@ function locomotion(game, built, bodyFiles) {
       source: 'content/config/combat.json',
       contactFraction: {...CONTACT, second: SECOND_CONTACT},
       workContactSeconds: WORK_CONTACT,
+      forageDigSeconds: DIGS,
       packFrontSeconds: {bag_open: PACK_SWITCH[0], bag_close: PACK_SWITCH[1]},
       flinchSeconds: FLINCH,
       gait: 'the cycle turns with the distance covered; walk, jog and run blend by speed; phase 0: near foot down',

@@ -157,8 +157,9 @@ const real = (value) => {
   return /[.e]/.test(text) ? text : text + '.0';
 };
 
-// Drops keys a straight line between their neighbours already describes.
-function reduce(keys, tolerance) {
+// Drops keys a straight line between their neighbours already describes. A key at one of the marked times stays, so
+// that a pose the game times a sound by is exact.
+function reduce(keys, tolerance, marks = []) {
   if (keys.length <= 2) return keys;
   const distance = (a, b) => (Array.isArray(a) ? Math.hypot(a[0] - b[0], a[1] - b[1]) : Math.abs(a - b));
   const between = (a, b, time) => {
@@ -169,7 +170,7 @@ function reduce(keys, tolerance) {
   const kept = [keys[0]];
   let anchor = 0;
   for (let index = 2; index < keys.length; index++) {
-    let fits = true;
+    let fits = !marks.includes(keys[index - 1][0]);
     for (let inner = anchor + 1; inner < index && fits; inner++) {
       fits = distance(between(keys[anchor], keys[index], keys[inner][0]), keys[inner][1]) <= tolerance;
     }

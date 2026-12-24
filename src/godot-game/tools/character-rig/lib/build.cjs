@@ -48,14 +48,14 @@ function tracksOf(clip, bones, spec) {
       tracks.push({
         path: trackPath(bone, 'position'),
         keys: reduce(shifts.map(([t, [x, y]]) => [t, [bone.position[0] + x, bone.position[1] + y]]),
-          POSITION_TOLERANCE),
+          POSITION_TOLERANCE, clip.marks),
       });
     }
     const sign = SIGNS[bone.name];
     if (!sign) continue;
     const turns = clip.samples.map(({t, pose}) => [t, sign[1] * (pose[sign[0]] ?? 0) * RAD]);
     if (turns.some(([, turn]) => Math.abs(turn) > ROTATION_TOLERANCE)) {
-      tracks.push({path: trackPath(bone, 'rotation'), keys: reduce(turns, ROTATION_TOLERANCE)});
+      tracks.push({path: trackPath(bone, 'rotation'), keys: reduce(turns, ROTATION_TOLERANCE, clip.marks)});
     }
   }
   return tracks;

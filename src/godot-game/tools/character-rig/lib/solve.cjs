@@ -11,7 +11,11 @@
 //   aim                       true: the arm angles are measured in the world instead of from the leaning chest
 //   F@<spot>, B@<spot>        how far (0 to 1) a hand goes to a spot of the body, for example F@mouth
 //   whF, whB                  the world direction of the hand (0 down, 90 forward), instead of the wrist angle
+//   F@soil with soilFx, soilFy, whF (and the same for B)   the hand goes to this place over the ground: its middle
+//                             forward from the feet, its lowest drawn point up from the ground line, the hand held in
+//                             the world direction whF
 
+const {handPoints} = require('./figure.cjs');
 const {RAD, SIDES, ankleOf, footTilt, forward, reach, rotate} = require('./pose.cjs');
 
 // Where a held thing sits in the hand, in hand space of a scale-1 body.
@@ -32,6 +36,8 @@ function solver(spec, J, bones) {
   const upperArm = rest('ArmFrontLower');
   const legLength = (length(thigh) + length(shank)) * LONGEST;
   const wide = scale * spec.depth;
+  // The outline of the drawn hand, measured from the wrist. A dead hand is longer than a fist.
+  const hand = handPoints(spec, J, [0, 0]).map(([x, y]) => [x - J.wrist[0], y - J.wrist[1]]);
 
   // The spots a hand can reach for. Each gives the place of the palm in rig space.
   const spots = {
@@ -96,6 +102,20 @@ function solver(spec, J, bones) {
     return [-a / RAD, -b / RAD];
   }
 
+  // The arm angles that bring the hand to a place over the ground. The hand has its own direction in the world, so the
+  // hand of every body touches the ground at the same height, however long its arms, legs and fingers are.
+  function reachSoil(pose, world, side) {
+    const turned = (point) => rotate(point, -pose['wh' + side] * RAD);
+    const middle = turned([GRIP[0] * scale, GRIP[1] * scale])[0];
+    const lowest = Math.max(...hand.map((point) => turned(point)[1]));
+    const shoulder = world.get('Arm' + SIDES[side] + 'Upper');
+    const ground = side === 'B' ? J.back[1] : 0;
+    const wrist = [pose['soil' + side + 'x'] * leg - middle,
+      ground - pose['soil' + side + 'y'] * scale - lowest];
+    const [a, b] = reach(upperArm, forearm, [wrist[0] - shoulder.x, wrist[1] - shoulder.y], world.get('Chest').a, -1);
+    return [-a / RAD, -b / RAD];
+  }
+
   function solve(authored) {
     const pose = {...authored};
     if (pose.look !== undefined) {
@@ -128,7 +148,9 @@ function solver(spec, J, bones) {
       let total = 0;
       const mixed = [0, 0];
       for (const key of wants) {
-        const [shoulder, elbow] = reachTo(pose, world, side, spots[key.slice(2)](world, side));
+        const spot = key.slice(2);
+        const [shoulder, elbow] = spot === 'soil' ? reachSoil(pose, world, side)
+          : reachTo(pose, world, side, spots[spot](world, side));
         const near = shoulder + 360 * Math.round((free[0] - shoulder) / 360);
         mixed[0] += pose[key] * near;
         mixed[1] += pose[key] * elbow;

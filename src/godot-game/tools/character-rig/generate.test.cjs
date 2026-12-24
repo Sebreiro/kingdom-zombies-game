@@ -29,7 +29,7 @@ const CLIPS = [
   'RESET', 'idle', 'idle_tired', 'idle_ready', 'fidget_a', 'fidget_b', 'fidget_c', 'walk', 'jog', 'run', 'back', 'turn',
   'skid', 'jump', 'land', 'bag_open', 'bag_search', 'bag_close', 'pocket_open', 'pocket_search', 'pocket_close',
     'hammer',
-  'chop', 'carry', 'reach', 'eat', 'spit', 'sit', 'gather', 'death', 'flinch', 'tired', 'lean',
+  'chop', 'carry', 'reach', 'eat', 'spit', 'sit', 'gather', 'forage', 'death', 'flinch', 'tired', 'lean',
   ...['front', 'back'].flatMap((hand) => ['hold', 'draw_1', 'draw_2', 'draw_3', 'drawn'].map((stage) =>
     'bow_' + stage + '_' + hand)),
   ...['right', 'left'].flatMap((hand) => ['punch', 'thrust', 'swing'].flatMap((style) => ['a', 'b'].map((turn) =>

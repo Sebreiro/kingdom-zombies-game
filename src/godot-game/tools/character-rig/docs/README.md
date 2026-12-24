@@ -10,7 +10,7 @@ Run from the checkout root.
 node src/godot-game/tools/character-rig/generate.cjs --write
 node src/godot-game/tools/character-rig/generate.cjs --check
 node src/godot-game/tools/character-rig/generate.cjs --out <folder>
-node --test src/godot-game/tools/character-rig/generate.test.cjs
+node --test src/godot-game/tools/character-rig/generate.test.cjs src/godot-game/tools/character-rig/forage.test.cjs
 ```
 
 - `--write` writes every generated file into the game.
@@ -101,7 +101,8 @@ Every body has every clip. The length is in seconds; "loop" means the last pose 
 | `bag_open`, `bag_search`, `bag_close` | 0.55, 2 loop, 0.4 | The inventory of someone with a backpack |
 | `pocket_open`, `pocket_search`, `pocket_close` | 0.55, 2 loop, 0.4 | The inventory of someone without one |
 | `hammer`, `chop` | 1, loop | One blow |
-| `carry`, `sit`, `gather` | 0.8, 4 and 2, loop | Carrying a load, sitting, picking on the ground |
+| `carry`, `sit`, `gather` | 0.8, 4 and 2, loop | Carrying a load, sitting, picking in a plant on one knee |
+| `forage` | 3, loop | Searching the ground on one knee: the near hand digs twice and drags the soil to the body, then it comes up and the head looks at what it holds |
 | `bow_<hold\|draw_1\|draw_2\|draw_3\|drawn>_<front\|back>` | 1 | Aiming from straight down to straight up. The tree blends the five stages of the draw. The arrow line runs through the host's release point, 1.6 u above the feet |
 | `flinch`, `tired`, `lean` | 0.1 | Additive poses |
 
@@ -114,6 +115,7 @@ Every body has every clip. The length is in seconds; "loop" means the last pose 
 | `steps_<gait>` | Phases of [near foot down, near foot up, far foot down, far foot up]; the footstep sounds use the first and the third |
 | `contact_punch`, `contact_thrust`, `contact_swing`, `contact_second` | The moment a blow lands, as a fraction of the strike clip |
 | `contact_hammer`, `contact_chop` | The moment a work blow lands, in seconds |
+| `contact_forage` | The two seconds of `forage` in which the near hand is lowest, in the ground. The dig sound meets them |
 | `bag_front` | [seconds of `bag_open`, seconds of `bag_close`] when the pack changes between back and front |
 | `length_<clip>` | Length of the clip in seconds |
 
@@ -127,7 +129,7 @@ Every body has every clip. The length is in seconds; "loop" means the last pose 
 | `Gait/blend_position` | 0 walk, 1 jog, 2 run |
 | `Fidget/transition_request` | `fidget_a`, `fidget_b`, `fidget_c` |
 | `Act/transition_request`, `ActSeek/seek_request`, `UpperMix/blend_amount` | Upper-body action over the legs: any strike, bag, pocket or work clip, `carry`, `reach`, `eat`, `spit`, `bow_front`, `bow_back` |
-| `Full/transition_request`, `FullSeek/seek_request`, `FullMix/blend_amount` | Whole-body action: the same clips except `carry`, and `sit`, `gather`, `death` |
+| `Full/transition_request`, `FullSeek/seek_request`, `FullMix/blend_amount` | Whole-body action: the same clips except `carry`, and `sit`, `gather`, `forage`, `death` |
 | `BowFront`, `BowBack`, `FullBowFront`, `FullBowBack` `/blend_position` | How far the bow is drawn, 0 to 1 |
 | `Lean/add_amount` | -1 braking to 1 speeding up |
 | `Tired/add_amount`, `Flinch/add_amount` | 0 to 1 |

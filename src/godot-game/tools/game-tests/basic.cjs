@@ -20,6 +20,7 @@ const repositoryControls = [
   tools + '/verification/check.test.cjs',
   tools + '/godot-engine.test.cjs',
   tools + '/character-rig/generate.test.cjs',
+  tools + '/character-rig/forage.test.cjs',
   tools + '/character-audio/generate.test.cjs',
   tools + '/interface-art/generate.test.cjs',
   tools + '/building-art/generate.test.cjs',
