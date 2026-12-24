@@ -20,21 +20,26 @@ internal static class CampWorksProtocol
     /// </summary>
     internal const int MaximumCount = 100_000_000;
 
-    /// <summary>Gets the thirteen members of a Works row in their fixed order.</summary>
+    /// <summary>Gets the fourteen members of a Works row in their fixed order.</summary>
     internal static ImmutableArray<string> Fields { get; } =
     [
         "Id", "Inside", "Places", "Alarm", "Workers", "WorkerLimit", "Working", "Wood", "WoodLimit", "Queue",
-        "Products", "Progress", "StashWood",
+        "Products", "Progress", "StashWood", "Waiting",
     ];
 
     /// <summary>
-    /// Validates one Works row or throws an InvalidDataException: exactly the thirteen members (<c>WIRE_OBJECT</c>,
+    /// Gets the words for what stops the master of a workshop: no room for the goods, a zombie near, no free way.
+    /// </summary>
+    internal static ImmutableArray<string> Waitings { get; } = ["Room", "Danger", "Route"];
+
+    /// <summary>
+    /// Validates one Works row or throws an InvalidDataException: exactly the fourteen members (<c>WIRE_OBJECT</c>,
     /// <c>WIRE_SHAPE</c>), an id that is a text of 1 to 128 characters (<c>WIRE_CAMP_TEXT</c>), Inside, Places,
     /// Workers, WorkerLimit, Wood, WoodLimit and StashWood each null or a whole number (<c>WIRE_CAMP_NUMBER</c>)
     /// from 0 to <see cref="MaximumCount"/> (<c>WIRE_CAMP_WORKS</c>), Alarm and Working each null, true or false
     /// (<c>WIRE_CAMP_WORKS</c>), Queue and Products each null or a list (<see cref="Queue"/>, <see cref="Products"/>),
-    /// and Progress null or a whole number from 0 to 100 (<c>WIRE_CAMP_WORKS</c>). No member is compared with another
-    /// one.
+    /// Progress null or a whole number from 0 to 100 (<c>WIRE_CAMP_WORKS</c>), and Waiting null or one of
+    /// <see cref="Waitings"/> (<c>WIRE_CAMP_WORKS</c>). No member is compared with another one.
     /// </summary>
     internal static void ValidateRow(JsonElement row)
     {
@@ -52,6 +57,10 @@ internal static class CampWorksProtocol
         Products(value: row.GetProperty(propertyName: "Products"));
         Count(row: row, name: "Progress", maximum: 100);
         Count(row: row, name: "StashWood");
+        JsonElement waiting = row.GetProperty(propertyName: "Waiting");
+        Require(valid: waiting.ValueKind == JsonValueKind.Null || waiting.ValueKind == JsonValueKind.String
+                && Waitings.Contains(item: waiting.GetString() ?? "", equalityComparer: StringComparer.Ordinal),
+                code: "WIRE_CAMP_WORKS");
     }
 
     private const int MaximumText = 128;

@@ -11,8 +11,7 @@ namespace KingdomZombies.Core.Camp.Works;
 /// <see cref="Borrowers"/> lists the survivors that took a weapon from the stash on the bell and have not settled
 /// with the stash yet. A survivor whose try to take failed is listed too, so that it does not walk to the stash
 /// again. During an alarm nobody leaves the list but the dead. After the alarm a survivor stays in it as long as
-/// it carries something that is gear of another job and not of its own. A workshop master whose old gear leaves no
-/// room for the goods of the workshop joins the list too, so that the same pass brings that gear to the stash.
+/// it carries something that is gear of another job and not of its own.
 /// </para>
 /// <para>
 /// <see cref="Stores"/> has one row for each sawmill with wood in its store or work toward the next wood. The state

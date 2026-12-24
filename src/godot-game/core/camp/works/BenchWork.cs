@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using KingdomZombies.Core.Camp.Clock;
 using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Content;
@@ -68,6 +69,13 @@ internal static class BenchWork
                         siteId: structure.Id), capacity: level)
                 && Masters(world: root.World, definitions: root.Definitions, population: root.Population,
                         people: root.Camp.People, structure: structure) > 0;
+    }
+
+    /// <summary>Is true for a survivor whose job crafts.</summary>
+    internal static bool Crafts(RunDefinitions definitions, RunSurvivor survivor)
+    {
+        return definitions.Camp.Jobs.TryGetRole(id: survivor.Role, role: out JobRole? role)
+                && role.Work.Contains(item: JobWork.Craft, equalityComparer: StringComparer.Ordinal);
     }
 
     /// <summary>
@@ -158,17 +166,17 @@ internal static class BenchWork
 
     /// <summary>
     /// Counts the masters at the bench of the workshop: living survivors whose job crafts, that no player controls,
-    /// with a Crafting record at stage 2 that names the workshop, and that stand in reach of it.
+    /// with a Crafting record at the bench that names the workshop, and that stand in reach of it. A master that waits
+    /// for room there counts too: as soon as the product can be worked on, it works.
     /// </summary>
     private static int Masters(RunWorld world, RunDefinitions definitions, RunPopulation population,
             CampPeopleState people, CampStructure structure)
     {
         return population.Ordinary().Count(predicate: survivor => people.ActivityOf(survivorId: survivor.Id)
-                is { Kind: CampActivityKind.Crafting, Stage: 2 } activity
+                is { Kind: CampActivityKind.Crafting, Stage: >= CraftDuty.BenchStage } activity
                 && StringComparer.Ordinal.Equals(x: activity.TargetId, y: structure.Id)
                 && !population.Leased(survivorId: survivor.Id)
-                && definitions.Camp.Jobs.TryGetRole(id: survivor.Role, role: out JobRole? role)
-                && role.Work.Contains(item: JobWork.Craft, equalityComparer: StringComparer.Ordinal)
+                && Crafts(definitions: definitions, survivor: survivor)
                 && RunCampSites.InReach(world: world, definitions: definitions, survivor: survivor,
                         structure: structure));
     }

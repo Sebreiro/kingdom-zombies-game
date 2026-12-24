@@ -4,13 +4,13 @@ namespace KingdomZombies.Core.Camp.Works;
 
 /// <summary>
 /// One row of the public collection Works: what a building holds and does (specification 17.9). Every row has the
-/// same thirteen members; a member that a kind of building does not use is null.
+/// same fourteen members; a member that a kind of building does not use is null.
 /// <para>
 /// The id is set on every row. Inside, the number of people inside, is set on the rows of the main building, a
 /// barracks and a sawmill. Places is set on the rows of the main building and a barracks. Alarm is set on the row
 /// of the main building, by the bell. Workers, WorkerLimit, Working, Wood and WoodLimit are set on the rows of a
-/// sawmill and a workshop, each by its building. Queue, Products, Progress and StashWood are set on the row of a
-/// workshop.
+/// sawmill and a workshop, each by its building. Queue, Products, Progress, StashWood and Waiting are set on the row
+/// of a workshop; Waiting is null there too while nothing stops the master.
 /// </para>
 /// </summary>
 internal sealed record WorksRow
@@ -61,4 +61,7 @@ internal sealed record WorksRow
     /// Gets the wood that lies in the stash of the camp, where the workshop master fetches it, or null.
     /// </summary>
     internal int? StashWood { get; init; }
+
+    /// <summary>Gets what stops the master of the workshop, or null.</summary>
+    internal BenchWaiting? Waiting { get; init; }
 }

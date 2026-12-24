@@ -108,6 +108,7 @@ internal static class CampPeopleFixture
             Products = bench ? Array.Empty<string>() : null,
             Progress = bench ? 0 : (int?)null,
             StashWood = bench ? stashWood : (int?)null,
+            Waiting = (string?)null,
         });
     }
 

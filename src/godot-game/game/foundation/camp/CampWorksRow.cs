@@ -55,4 +55,9 @@ internal sealed record CampWorksRow
 
     /// <summary>Gets the wood in the stash of the camp, where the master fetches it (workshop).</summary>
     internal int? StashWood { get; init; }
+
+    /// <summary>
+    /// Gets what stops the master, one of <see cref="CampWorksProtocol.Waitings"/>, or null (workshop).
+    /// </summary>
+    internal string? Waiting { get; init; }
 }

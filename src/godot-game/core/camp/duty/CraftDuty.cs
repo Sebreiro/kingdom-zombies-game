@@ -18,7 +18,12 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// one stands: it brings finished products to the stash in the evening and as soon as the product store is full, it
 /// fetches wood from the stash when the next product lacks it, and else it stands at the bench. Its
 /// Crafting record names the workshop: stage 0 is the walk to the stash, stage 1 the way back with the wood, stage 2
-/// the place at the bench. <see cref="BenchWork"/> counts the work of a master at stage 2.
+/// the place at the bench, and stage 3 the same place for a master that has no room for the goods it must take.
+/// <see cref="BenchWork"/> counts the work of a master at the bench.
+/// <para>
+/// A master that cannot take wood, products or a meal makes room first (<see cref="CraftRoom"/>). Only when nothing
+/// helps, it waits at stage 3, and <see cref="BenchWait"/> tells the player.
+/// </para>
 /// <para>
 /// The wood travels as real items in the cargo of the record. It leaves the inventory in the same bundle that puts
 /// it on the bench, and a bench changes only through <see cref="WorkshopBench.Put"/>. Wood that finds no room on the
@@ -32,6 +37,12 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// </summary>
 internal static class CraftDuty
 {
+    /// <summary>The stage of a master at the bench.</summary>
+    internal const int BenchStage = 2;
+
+    /// <summary>The stage of a master at the bench that cannot go on, because the goods fit nowhere.</summary>
+    internal const int NoRoomStage = 3;
+
     /// <summary>
     /// Decides the master; null keeps the record for the hooks after it. A step of no length decides nothing. The
     /// caller asks whether the job of the survivor crafts.
@@ -143,43 +154,67 @@ internal static class CraftDuty
         }
 
         /// <summary>
-        /// Decides a master without goods: first the finished products, when they are due and at least one of them
-        /// fits, then the way for wood when the first product of the queue lacks it and wood can be had, else the
-        /// place at the bench, where the master works or waits. The products are due in the evening and as soon as
-        /// the product store is full, so that the work never waits for the evening. The load is tried before the walk
-        /// to the bench, so nobody walks for products that it cannot carry; when none fits, the master asks for room
-        /// (<see cref="Unburdened"/>) and goes on.
+        /// Decides a master without goods: first the room for a meal, then the finished products, when they are due and
+        /// at least one of them fits, then the way for wood when the first product of the queue lacks it and wood can
+        /// be had, else the place at the bench, where the master works or waits. The products are due in the evening
+        /// and as soon as the product store is full, so that the work never waits for the evening. The load is tried
+        /// before the walk to the bench, so nobody walks for products that it cannot carry; when none fits, the master
+        /// makes room (<see cref="CraftRoom"/>). When there is no room to make, it goes on with its work, and without
+        /// work it waits at the stage for no room.
         /// </summary>
         private CampPolicyOutcome Serve(CampBundle bundle, CampActivity activity, CampStructure workshop,
                 BuildingCapacity level)
         {
+            if (Unfed(bundle: bundle) && Room(bundle: bundle, activity: activity, fits: Fed) is { } meal)
+            {
+                return meal;
+            }
+
             var bench = WorkshopBench.Of(state: bundle.Camp.Works, siteId: workshop.Id);
+            int place = BenchStage;
             if (!bench.Products.IsEmpty && (bench.Products.Length >= level.ProductStore
                     || RunCampClock.Evening(state: bundle.Camp.Clock, definitions: _definitions,
                             now: _context.Interval.Now)))
             {
-                if (StoreCarry.Products(context: _context with { Candidate = bundle }, survivor: _survivor,
-                        activity: activity, workshop: workshop) is { } carry)
+                CampPolicyOutcome? Products(RunInventory inventory)
                 {
-                    return AtBench(workshop: workshop) ? carry : Bench(bundle: bundle, activity: activity,
-                            workshop: workshop, stage: 2, cargo: []);
+                    return StoreCarry.Products(context: _context with
+                    {
+                        Candidate = bundle.WithInventory(inventory: inventory),
+                    }, survivor: _survivor, activity: activity, workshop: workshop);
                 }
 
-                bundle = Unburdened(bundle: bundle, activity: activity);
+                if (Products(inventory: bundle.Inventory) is { } carry)
+                {
+                    return AtBench(workshop: workshop) ? carry : Bench(bundle: bundle, activity: activity,
+                            workshop: workshop, stage: BenchStage, cargo: []);
+                }
+
+                if (Room(bundle: bundle, activity: activity, fits: inventory => Products(inventory: inventory)
+                        is not null) is { } room)
+                {
+                    return room;
+                }
+
+                place = NoRoomStage;
             }
 
-            return (BenchWork.Workable(definitions: _definitions, bench: bench, capacity: level) ? null
-                    : Fetch(bundle: bundle, activity: activity, workshop: workshop, bench: bench, level: level))
-                    ?? Bench(bundle: bundle, activity: activity, workshop: workshop, stage: 2, cargo: []);
+            if (BenchWork.Workable(definitions: _definitions, bench: bench, capacity: level))
+            {
+                return Bench(bundle: bundle, activity: activity, workshop: workshop, stage: BenchStage, cargo: []);
+            }
+
+            return Fetch(bundle: bundle, activity: activity, workshop: workshop, bench: bench, level: level)
+                    ?? Bench(bundle: bundle, activity: activity, workshop: workshop, stage: place, cargo: []);
         }
 
         /// <summary>
         /// Gives the next part of a trip for wood: at the stash the load and the way back, else the walk to the
         /// stash. A load is the amount of one trip, or less when the store of the bench, the stash or the pack holds
         /// less. It is tried before the walk, so nobody walks for wood that it cannot carry: when no wood fits, the
-        /// master stays at the bench and asks for room (<see cref="Unburdened"/>). Null when the first product needs
-        /// no wood, when the store is full and when the stash has no wood. Wood that the survivor carries for itself
-        /// is never touched.
+        /// master makes room (<see cref="CraftRoom"/>), and without room to make it waits at the bench. Null when the
+        /// first product needs no wood, when the store is full and when the stash has no wood. Wood that the survivor
+        /// carries for itself never goes to the bench; when room is made, it can go to the stash.
         /// </summary>
         private CampPolicyOutcome? Fetch(CampBundle bundle, CampActivity activity, CampStructure workshop,
                 WorkshopBench bench, BuildingCapacity level)
@@ -194,14 +229,20 @@ internal static class CraftDuty
                 return null;
             }
 
-            ImmutableHashSet<long> own = Wood(inventory: bundle.Inventory);
-            (RunInventory loaded, int moved) = RunCampSupplies.Withdraw(inventory: bundle.Inventory,
-                    definitions: _definitions, population: bundle.Population, survivorId: _survivor.Id,
-                    definitionIds: [ItemDefinition.WoodId], quantity: amount, cargo: own);
+            (RunInventory inventory, int moved) Loaded(RunInventory inventory)
+            {
+                return RunCampSupplies.Withdraw(inventory: inventory, definitions: _definitions,
+                        population: bundle.Population, survivorId: _survivor.Id,
+                        definitionIds: [ItemDefinition.WoodId], quantity: amount, cargo: Wood(inventory: inventory));
+            }
+
+            (RunInventory loaded, int moved) = Loaded(inventory: bundle.Inventory);
             if (moved < 1)
             {
-                return Bench(bundle: Unburdened(bundle: bundle, activity: activity), activity: activity,
-                        workshop: workshop, stage: 2, cargo: []);
+                return Room(bundle: bundle, activity: activity,
+                        fits: inventory => Loaded(inventory: inventory).moved > 0)
+                        ?? Bench(bundle: bundle, activity: activity, workshop: workshop, stage: NoRoomStage,
+                                cargo: []);
             }
 
             if (!RunCampSupplies.AtStash(world: bundle.World, survivor: _survivor) || !Permitted())
@@ -213,7 +254,8 @@ internal static class CraftDuty
             }
 
             return Bench(bundle: bundle.WithInventory(inventory: loaded), activity: activity, workshop: workshop,
-                    stage: 1, cargo: [.. Wood(inventory: loaded).Except(other: own).Order()]);
+                    stage: 1, cargo: [.. Wood(inventory: loaded).Except(other: Wood(inventory: bundle.Inventory))
+                            .Order()]);
         }
 
         /// <summary>Gets the ids of all wood that the master carries.</summary>
@@ -224,20 +266,30 @@ internal static class CraftDuty
                     .Select(selector: item => item.Id)];
         }
 
-        /// <summary>
-        /// Asks for room when the goods of the workshop fit nowhere: a master that still carries gear of another job,
-        /// for example weapons that a player gave it, joins the list of the borrowers. The return pass of that list
-        /// (<see cref="AlarmReturn"/>) sends it to the stash with this gear as soon as the stash can take it, and
-        /// never lets it wait there. The same bundle comes back for a master without such gear or on the list.
-        /// </summary>
-        private CampBundle Unburdened(CampBundle bundle, CampActivity activity)
+        /// <summary>Gives the walk that makes room for what must fit, or null when nothing helps.</summary>
+        private CampPolicyOutcome? Room(CampBundle bundle, CampActivity activity, Func<RunInventory, bool> fits)
         {
-            CampWorksState works = bundle.Camp.Works;
-            return works.Borrowers.Contains(item: _survivor.Id, equalityComparer: StringComparer.Ordinal)
-                    || RoleDuty.Obsolete(inventory: bundle.Inventory, definitions: _definitions, survivor: _survivor,
-                            activity: activity).IsEmpty ? bundle
-                    : bundle.WithCamp(camp: bundle.Camp.WithWorks(works: works.WithBorrowers(borrowers: [.. works
-                            .Borrowers.Add(item: _survivor.Id).Order(comparer: StringComparer.Ordinal)])));
+            return CraftRoom.Make(bundle: bundle, definitions: _definitions, survivor: _survivor, activity: activity,
+                    fits: fits);
+        }
+
+        /// <summary>
+        /// Is true for a hungry master without food whose pack has no room for the food of the stash: the walk for a
+        /// meal (<see cref="UpkeepDuty.NecessaryFood"/>) does not start then.
+        /// </summary>
+        private bool Unfed(CampBundle bundle)
+        {
+            return RunCampSupplies.Hungry(survivor: _survivor, definitions: _definitions)
+                    && !Fed(inventory: bundle.Inventory)
+                    && RunCampSupplies.StashFood(inventory: bundle.Inventory, definitions: _definitions) > 0
+                    && !StashMeal.Fits(inventory: bundle.Inventory, definitions: _definitions,
+                            population: bundle.Population, survivorId: _survivor.Id, cargo: []);
+        }
+
+        private bool Fed(RunInventory inventory)
+        {
+            return RunCampSupplies.MealItem(inventory: inventory, definitions: _definitions,
+                    survivorId: _survivor.Id, cargo: []) is not null;
         }
 
         /// <summary>Is true in reach of the workshop at a spot where work is permitted now.</summary>

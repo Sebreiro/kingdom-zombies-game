@@ -123,7 +123,7 @@ internal static class CampPeopleValidation
 
     /// <summary>
     /// Gets the highest stage the host writes for an activity kind (07-29 1B-IN-02): a hunt's three stages, the way
-    /// for wood, the way back and the place at the bench of a workshop master, the
+    /// for wood, the way back, the place at the bench and the wait for room there of a workshop master, the
     /// walk-then-act stage of hauling, gathering, the D-26 meal trip, equipment collection and the three work kinds,
     /// the walk and then the stay inside of the night shelter and of the sawmill, the walk and then the search of a
     /// forager, a defender that answered the bell (<see cref="AlarmDuty.Answered"/>), and stage 0 for every other kind.
@@ -132,7 +132,8 @@ internal static class CampPeopleValidation
     {
         return kind switch
         {
-            CampActivityKind.Hunting or CampActivityKind.Crafting => 2,
+            CampActivityKind.Hunting => 2,
+            CampActivityKind.Crafting => CraftDuty.NoRoomStage,
             CampActivityKind.Hauling or CampActivityKind.Gathering or CampActivityKind.RestockingFood
                     or CampActivityKind.CollectingEquipment or CampActivityKind.Building or CampActivityKind.Repairing
                     or CampActivityKind.Clearing or CampActivityKind.Sheltering => 1,

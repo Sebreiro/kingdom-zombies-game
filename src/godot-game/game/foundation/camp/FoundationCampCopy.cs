@@ -50,7 +50,7 @@ internal sealed class FoundationCampCopy
         "camp.workshop.ready-note", "camp.workshop.removed", "camp.workshop.shelf.count", "camp.workshop.slot.empty",
         "camp.workshop.slot.percent", "camp.workshop.store-full", "camp.workshop.take", "camp.workshop.tile.wood",
         "camp.workshop.working", "item.IT-02.name", "item.IT-04.name", "item.IT-07.name", "item.IT-25.name",
-        "item.IT-26.name", "camp.people.job-changed", "camp.workshop.stash-wood",
+        "item.IT-26.name", "camp.people.job-changed", "camp.workshop.no-room", "camp.workshop.stash-wood",
         "camp.access.main", "camp.access.site", "camp.access.survivor", "camp.action.job", "camp.action.order",
         "camp.action.recruit", "camp.activity.building", "camp.activity.clearing", "camp.activity.collecting-equipment",
         "camp.activity.defending", "camp.activity.delivering", "camp.activity.depositing", "camp.activity.eating",

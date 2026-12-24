@@ -67,7 +67,7 @@ internal static class CampWorksReader
                 ["Barracks"] = ["Inside", "Places"],
                 ["Sawmill"] = ["Inside", "Workers", "WorkerLimit", "Working", "Wood", "WoodLimit"],
                 ["Workshop"] = ["Workers", "WorkerLimit", "Working", "Wood", "WoodLimit", "Queue", "Products",
-                    "Progress", "StashWood"],
+                    "Progress", "StashWood", "Waiting"],
             }.ToFrozenDictionary(comparer: StringComparer.Ordinal);
 
     /// <summary>Reads the kind of every Sites row by its id; an id that is there twice fails.</summary>
@@ -85,7 +85,7 @@ internal static class CampWorksReader
     }
 
     /// <summary>
-    /// Reads all thirteen members, whatever the kind is, so a malformed row never hides as an unfit one.
+    /// Reads all fourteen members, whatever the kind is, so a malformed row never hides as an unfit one.
     /// </summary>
     private static CampWorksRow Row(JsonElement work, string id, string kind)
     {
@@ -105,6 +105,7 @@ internal static class CampWorksReader
             Products = Products(row: work),
             Progress = Count(row: work, name: "Progress", maximum: 100),
             StashWood = Count(row: work, name: "StashWood"),
+            Waiting = Word(row: work, name: "Waiting"),
         };
     }
 
@@ -185,6 +186,16 @@ internal static class CampWorksReader
         Require(valid: value.ValueKind is JsonValueKind.Number && value.TryGetInt32(value: out number)
                 && number >= 0 && number <= maximum, detail: name);
         return number;
+    }
+
+    /// <summary>Reads null or a word for what stops the master.</summary>
+    private static string? Word(JsonElement row, string name)
+    {
+        JsonElement value = Field(row: row, name: name);
+        string? word = value.ValueKind is JsonValueKind.String ? value.GetString() : null;
+        Require(valid: value.ValueKind is JsonValueKind.Null || CampWorksProtocol.Waitings.Contains(item: word ?? "",
+                equalityComparer: StringComparer.Ordinal), detail: name);
+        return word;
     }
 
     /// <summary>Reads null, true or false.</summary>

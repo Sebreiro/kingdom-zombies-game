@@ -3423,7 +3423,7 @@
     },
     {
       "id": "camp.workshop.away",
-      "text": "The workshop master is on the way.",
+      "text": "The workshop master is on the way or busy with something else.",
       "placeholders": {},
       "sources": [
         {
@@ -3526,6 +3526,17 @@
     {
       "id": "camp.workshop.no-master",
       "text": "No workshop master. Give a survivor this job in the People tab.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.no-room",
+      "text": "The workshop master has no room for the goods. Put clothes with pockets or a backpack in the stash.",
       "placeholders": {},
       "sources": [
         {

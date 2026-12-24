@@ -26,6 +26,22 @@ internal static class CampWaitLines
         return context.Copy.Text(id: id);
     }
 
+    /// <summary>
+    /// Gets the text row for the word that stops the master of a workshop, or null without a word. Danger and a blocked
+    /// way read like the wait of a paid order.
+    /// </summary>
+    internal static string? Master(string? waiting)
+    {
+        return waiting switch
+        {
+            null => null,
+            "Room" => "camp.workshop.no-room",
+            "Danger" => "camp.wait.danger",
+            "Route" => "camp.wait.route",
+            _ => throw Reader.Fail(code: CampWorksReader.RowCode, detail: "Waiting"),
+        };
+    }
+
     /// <summary>Gets the people that hold one of the jobs and that no player controls.</summary>
     internal static ImmutableArray<CampRosterPerson> Holders(JsonElement world, Func<CampRosterRole, bool> job)
     {

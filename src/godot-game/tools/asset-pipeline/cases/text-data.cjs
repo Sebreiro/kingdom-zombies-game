@@ -87,7 +87,7 @@ const BUILDINGS_COPY={
  'camp.workshop.night':'Night. Work goes on in the morning.',
  'camp.workshop.alarm':'Alarm. The workshop master defends the camp.',
  'camp.workshop.store-full':'The product store is full. The master carries the products to the stash.',
- 'camp.workshop.away':'The workshop master is on the way.',
+ 'camp.workshop.away':'The workshop master is on the way or busy with something else.',
  'camp.workshop.lost':'Its wood, its queue and its finished products were lost.',
  'camp.workshop.queue.full':'Queue {count} / {limit} · Full',
  'camp.workshop.ready-note':'Finished products go to the stash in the evening, or sooner when the store is full.',
@@ -117,6 +117,7 @@ const BUILDINGS_COPY={
  'camp.site.controlled':'Everyone with this job is controlled by a player. Nobody works here now.',
  'camp.workshop.stash-wood':'Wood in the stash {stock}',
  'camp.people.job-changed':'The job of {name} changed a moment ago.',
+ 'camp.workshop.no-room':'The workshop master has no room for the goods. Put clothes with pockets or a backpack in the stash.',
 };
 function buildingRows(rows){const taken=new Set(rows.map(x=>x.id)),camp=new Set(['integer','nonnegative-number','text','countdown']);
  for(const [id,text]of Object.entries(BUILDINGS_COPY)){need(!taken.has(id),'TEXT_BUILDINGS_ID',id);const types=Object.fromEntries(placeholders(text).map(x=>[x,BUILDINGS_TYPES[x]??TYPES[x]]));

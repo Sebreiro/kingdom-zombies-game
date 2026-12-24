@@ -28,6 +28,7 @@ internal static class CampBenchLines
     [
         "camp.workshop.no-master", "camp.site.controlled", "camp.workshop.empty", "camp.workshop.ready-note",
         "camp.workshop.alarm", "camp.workshop.night", "camp.workshop.working", "camp.workshop.store-full",
+        "camp.workshop.no-room", "camp.wait.danger", "camp.wait.route",
         "camp.workshop.no-wood", "camp.workshop.away", "camp.workshop.queue", "camp.workshop.queue.full",
         "camp.site.store", "camp.workshop.stash-wood", "camp.workshop.slot.percent",
         "camp.workshop.slot.empty", "camp.workshop.take", "camp.workshop.tile.wood", "camp.workshop.add",
@@ -102,7 +103,9 @@ internal static class CampBenchLines
         private readonly bool _full;
 
         /// <summary>
-        /// Gets the first line that is true, from what the player must change to what passes by itself.
+        /// Gets the first line that is true, from what the player must change to what passes by itself. Finished
+        /// products that the master has no room for are told also with an empty queue; no other wait is, because then
+        /// there is nothing to make.
         /// </summary>
         private string State()
         {
@@ -116,9 +119,11 @@ internal static class CampBenchLines
                 return "camp.site.controlled";
             }
 
+            string? stopped = CampWaitLines.Master(waiting: _works.Waiting);
             if (_works.Queue.IsEmpty)
             {
-                return _works.Products.IsEmpty ? "camp.workshop.empty" : "camp.workshop.ready-note";
+                return _works.Products.IsEmpty ? "camp.workshop.empty"
+                        : _works.Waiting is "Room" && stopped is not null ? stopped : "camp.workshop.ready-note";
             }
 
             if (_building.Alarm || _building.Night)
@@ -131,8 +136,8 @@ internal static class CampBenchLines
                 return "camp.workshop.working";
             }
 
-            return StoreFull() ? "camp.workshop.store-full"
-                    : WoodMissing() ? "camp.workshop.no-wood" : "camp.workshop.away";
+            return stopped ?? (StoreFull() ? "camp.workshop.store-full"
+                    : WoodMissing() ? "camp.workshop.no-wood" : "camp.workshop.away");
         }
 
         /// <summary>
