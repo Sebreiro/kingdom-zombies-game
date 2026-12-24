@@ -489,3 +489,19 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** (a) acknowledge the refusal, or let the scenarios avoid it; (b) a key that a restore accepts, or a wider check of the restore
 - **Chosen:** (a) A refused action is acknowledged, with its answer in `runAction.status`. (b) The receipt uses the ID of the survivor with generation 0; the check of the restore stays as strict as it was. Both exist only in builds for tests: a real release build has none of their names.
 - **Follow-up:** 08-34 has one sentence more
+
+## U-62: Which campaign sounds a player does not hear
+- **Step:** execute (08-32)
+- **Kind:** behavior
+- **Question or problem:** The plan says that the victory is heard everywhere, and that a blow on a portal sounds. It leaves open (a) a victory whose card does not show, because it is already closed or because a defeat comes in the same moment, and (b) a survivor who strikes beside a portal but looks away from it, while another one hits it.
+- **Options:** (a) play the sound anyway, or only with its card; (b) count everybody in reach, or only who looks at the portal
+- **Chosen:** (a) The sound follows its card, so nobody hears a victory on the defeat screen. (b) Only a survivor who looks at the portal, because several stand at one portal and the blow would else sound at the wrong one.
+- **Follow-up:** 08-42 listens to all campaign sounds
+
+## U-63: A lost key press in the camp window is repaired in this phase
+- **Step:** execute (after 08-32)
+- **Kind:** bug
+- **Question or problem:** `camp.headless.lan.races` failed once in three runs with `SUBJECT_TIMEOUT camp tab People`. The test is right, the game is wrong: when the item pages of a guest arrive just after the window opened, `FoundationInventoryWorkspace.Draw` builds all buttons again. A key or mouse button that is held in that moment gets its release on a new button, so the press does nothing. In the kept run the key goes down in frame 418, the next frame needs 48 ms, and the release comes in frame 420. The code is older than Phase 8.
+- **Options:** file an issue and leave it; change the driver so that it waits; repair the game
+- **Chosen:** Repair the game now, with a test that fails before. The end of the phase needs this case to pass every time, a driver that waits would only hide the fault from the tests, and the scenarios of 08-34 to 08-39 use the same window. No issue, unless the repair turns out to be large.
+- **Follow-up:** own commits before 08-33
