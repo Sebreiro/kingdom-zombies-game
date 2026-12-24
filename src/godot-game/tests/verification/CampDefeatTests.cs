@@ -432,14 +432,25 @@ public sealed class CampDefeatTests
 
     /// <summary>
     /// After the defeat the public state no longer changes. The new views of the host keep a guest connected on his
-    /// defeat screen. An old state or an old view is no sign of life, and a silent host is lost after ten seconds.
+    /// defeat screen, also one who is dead and watches. An old state or an old view is no sign of life, and a silent
+    /// host is lost after ten seconds.
     /// </summary>
-    [Fact]
-    public void AfterDefeat_GuestStaysConnectedUntilTheHostIsSilent()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AfterDefeat_GuestStaysConnectedUntilTheHostIsSilent(bool watching)
     {
         var room = new SurvivorsPublicationTests.Room(read: CampCoherenceTests.Packaged);
         FoundationCoordinator guest = room.Join(sender: 2);
-        Batter(session: room.Host.Session.ShouldNotBeNull(), health: 0);
+        FoundationSession host = room.Host.Session.ShouldNotBeNull();
+        if (watching)
+        {
+            Slay(session: host, victims: [guest.LocalRunControl.ShouldNotBeNull().survivorId]);
+            room.Exchange(sender: 2, guest: guest, elapsed: 250);
+            host.Population.FindLivingControl(bindingId: guest.BindingId).ShouldBeNull();
+        }
+
+        Batter(session: host, health: 0);
         for (int pulse = 0; pulse < 80; pulse++)
         {
             room.Exchange(sender: 2, guest: guest, elapsed: 250);
@@ -448,7 +459,7 @@ public sealed class CampDefeatTests
 
         guest.Error.ShouldBeEmpty();
         guest.Ready.ShouldBeTrue();
-        room.Host.Session.ShouldNotBeNull().Snapshot.Participants.Length.ShouldBe(expected: 2);
+        host.Snapshot.Participants.Length.ShouldBe(expected: 2);
         room.Time += 9_999;
         guest.Update(elapsedMilliseconds: 0);
         guest.Error.ShouldBeEmpty();
