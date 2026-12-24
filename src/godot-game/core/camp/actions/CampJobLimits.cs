@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Immutable;
 using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Camp.Duty;
 using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 
@@ -10,7 +13,7 @@ namespace KingdomZombies.Core.Camp.Actions;
 /// <summary>
 /// The limit of a job that belongs to a building. Such a job takes as many holders as the completed, living levels
 /// of its building give workers, so nobody can take it while the building does not stand. A job without a building
-/// has no limit here. The limit by places is not here.
+/// has no limit here. The limit by places is not here. The type also counts the stash stock of the need of a job.
 /// </summary>
 internal static class CampJobLimits
 {
@@ -30,6 +33,35 @@ internal static class CampJobLimits
 
         return Holders(root: root, role: role) >= Limit(root: root, kind: kind)
                 ? CampActionStatus.JobFull : CampActionStatus.Accepted;
+    }
+
+    /// <summary>
+    /// Counts the stash stock of the need of a job: the usable items in direct stash cells, a stack by its
+    /// quantity. The need comes in groups (<see cref="RoleEssentials.Essentials"/>), and the answer is the
+    /// smallest count over the groups. It is 0 for a job that needs no item.
+    /// </summary>
+    internal static int ToolStock(RunPublication root, JobRole role)
+    {
+        ArgumentNullException.ThrowIfNull(argument: root);
+        ArgumentNullException.ThrowIfNull(argument: role);
+        int? stock = null;
+        foreach (ImmutableArray<string> group in RoleEssentials.Essentials(definitions: root.Definitions,
+                role: role.Id))
+        {
+            int count = 0;
+            foreach (InventoryItem item in root.Inventory.Items)
+            {
+                if (item.Location is StashCell && RunCombatRefill.Usable(item: item)
+                        && group.Contains(item: item.DefinitionId, equalityComparer: StringComparer.Ordinal))
+                {
+                    count = checked(count + item.Quantity);
+                }
+            }
+
+            stock = stock is { } least && least < count ? least : count;
+        }
+
+        return stock ?? 0;
     }
 
     /// <summary>
