@@ -11,16 +11,19 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const zlib = require('node:zlib');
+const dgram = require('node:dgram');
 const Module = require('node:module');
 const rendered = require('./survivors-rendered.cjs');
 const window = require('./campaign-window.cjs');
 const driver = require('./campaign-solo.cjs');
+const lan = require('./campaign-lan.cjs');
 const {loadCatalog, select} = require('../../tools/game-tests/catalog.cjs');
 const {groupLimit, limitMarginMs} = require('../../tools/game-tests/scenario-group.cjs');
 
 const repository = path.resolve(__dirname, '../../../..');
 const gameRoot = path.join(repository, 'src/godot-game/game');
 const soloFile = path.join(__dirname, 'campaign-solo.cjs');
+const lanFile = path.join(__dirname, 'campaign-lan.cjs');
 const windowFile = path.join(__dirname, 'campaign-window.cjs');
 const recorded = JSON.parse(fs.readFileSync(path.join(__dirname, 'campaign-window/draws.json'), 'utf8'));
 const spans = JSON.parse(fs.readFileSync(path.join(__dirname, 'campaign-window/rows.json'), 'utf8'));
@@ -55,7 +58,7 @@ const sourceFile = name => {
 
 test('CampaignPaths_EachName_ExistsInItsViewSource', () => {
   // Also the paths that a driver writes into its code or builds while it runs.
-  const written = [soloFile, windowFile].flatMap(file => [...fs.readFileSync(file, 'utf8')
+  const written = [soloFile, windowFile, lanFile].flatMap(file => [...fs.readFileSync(file, 'utf8')
     .matchAll(/'((?:MapStrip|CampaignMap|RallyPanel|RallyNotice|OutcomeCard|DefeatScreen)(?:\/[\w/]+)?)'/g)]
     .map(match => match[1]));
   const used = new Set();
@@ -657,6 +660,156 @@ test('WindowReset_EachSurface_ReachesTheMenu', async () => {
 });
 
 // ---------------------------------------------------------------------------------------------------------------
+// What only two players show.
+
+test('Shot_FiguresOfThePast_AreNoPicture', () => {
+  const draw = Elapsed => ({input: {survivors: {Brief: {Elapsed: 5000}, World: {Elapsed: 5000}}, campaign: {Crowd:
+    {Elapsed}}}});
+  assert.equal(window.behind(draw(4950)), 50);
+  assert(window.behind(draw(4000)) > window.PresentMs);
+  assert.equal(window.behind(draw(undefined)), Infinity, 'a record without the time of the figures');
+  assert.equal(window.behind({input: {survivors: null}}), Infinity, 'a record without a run');
+});
+
+test('TokensSpread_TokensAtOnePlace_StandSideBySide', async t => {
+  const real = recorded.lanGuestCard;
+  const at = xs => changed('lanGuestCard', ({input}) => {
+    input.campaign.Map.Markers = xs.map((X, index) => ({Kind: 'player', Id: 'player-' + (index + 1), X}));
+  });
+  const marks = draw => window.stripMarks(draw, draw.input.campaign.Map);
+  const judge = (draw, list = marks(draw)) => window.tokensSpread(draw, painted(list), window.playersOf(draw,
+    draw.input.campaign.Map));
+  const token = (list, id) => list.findIndex(mark => mark.id === id);
+  const place = (list, id, x) => list.map((mark, index) => index === token(list, id) ? shifted(mark, x) : mark);
+  await t.test('two recorded players at one place', () => {
+    const players = window.playersOf(real, real.input.campaign.Map);
+    assert.equal(players.length, 2);
+    const [one, two] = window.tokenPlaces(players).map(({x}) => x).sort((a, b) => a - b);
+    assert.equal(two - one, 24);
+    assert.equal(judge(real), null);
+    assert.match(judge(real, place(marks(real), 'player-2', -24)), /no token of|stands at/, 'both at one place');
+    assert.match(judge(real, place(marks(real), 'player-2', 3)), /player-2 stands at/);
+    const near = at([-1000, 4000]);
+    assert.equal(judge(near), null, 'two players 5 u from each other');
+    assert.match(judge(near, place(marks(near), 'player-2 tick', 24)), /no tick shows the place of player-2/);
+    assert.match(judge(real, marks(real).filter(({id}) => id !== 'player-1')), /no token of player-1/);
+  });
+  await t.test('four calculated players for the planned rows', () => {
+    const four = at([-1000, -1000, -1000, -1000]);
+    const xs = window.tokenPlaces(window.playersOf(four, four.input.campaign.Map)).map(({x}) => x).sort((a, b) => a - b);
+    assert.deepEqual(xs.map(x => Math.round(x - xs[0])), [0, 24, 48, 72], '96 px with the width of one token');
+    assert.equal(judge(four), null);
+    assert.match(judge(four, place(marks(four), 'player-3', 24)), /player-3|player-4/);
+    assert.equal(judge(at([-60_000, 60_000])), null, 'two players far from each other');
+  });
+  assert.match(judge(at([0])), /the record has 1 players/);
+  assert.match(window.tokensSpread(real, painted([]), undefined), /the record has 0 players/);
+  const {input: {campaign: {Map: map}}} = real;
+  assert.match(window.tokensSpread(changed('lanGuestCard', draw => {
+    draw.controls = draw.controls.filter(entry => entry.path !== paths.strip);
+  }), painted([]), window.playersOf(real, map)), /strip has no rectangle/);
+});
+
+test('RosterFits_MissingRowOrOpenInventory_IsAViolation', () => {
+  const fits = (change, count = 2) => window.rosterFits(changed('lanGuestCard', change), count);
+  const row = at => at('Roster/Player2');
+  assert.equal(window.rosterFits(recorded.lanGuestCard, 2), null);
+  assert(window.rosterBottom(recorded.lanGuestCard) <= 88, 'three lines of 24 px');
+  assert.match(fits(draw => { draw.controls = draw.controls.filter(entry => entry.path !== 'Roster/Player2'); }),
+    /has no Player2/);
+  assert.match(fits(() => {}, 3), /has no Player3/);
+  assert.match(fits(() => {}, 1), /2 rows for 1 players/);
+  assert.match(fits(draw => { draw.input.inventoryOpen = true; }), /full screen/);
+  assert.match(fits((draw, at) => { row(at).clipped = true; }), /Player2 is cut/);
+  assert.match(fits((draw, at) => { move(row(at), 0, -24); }), /crosses a row/);
+  assert.match(fits((draw, at) => { move(row(at), -700, 60); }), /slot of the notices/);
+  assert.match(fits((draw, at) => { move(row(at), -400, 500); }), /place of the prompt/);
+  assert.match(fits((draw, at) => { move(row(at), 200, 0); }), /leaves the view/);
+});
+
+test('MapKept_ClosedMapOrNoLostFocus_IsAViolation', () => {
+  const rows = (...states) => states.map(([Focused, Open], index) => ({Draw: index, Focused, Open}));
+  const [front, away] = [[true, true], [false, true]];
+  assert.equal(window.mapKept(rows(front, away, away, front)), null);
+  assert.match(window.mapKept(rows(front, away, [false, false], front)), /closed at 2/);
+  assert.match(window.mapKept(rows(front, front)), /no draw without the focus/);
+  assert.match(window.mapKept(rows(front, away)), /begin and end/);
+  assert.match(window.mapKept(rows(front, away, front, away, front)), /a second time/);
+  assert(window.mapKept([]), 'no draws');
+  const row = window.mapRow({...recorded.map, focused: false});
+  assert.deepEqual([row.Focused, row.Open], [false, true], 'the row comes from the record');
+  assert.equal(window.mapRow({...recorded.strip, focused: true}).Open, false);
+});
+
+test('RefusedInPrompt_NoWordOrLessMoney_IsAViolation', () => {
+  const reason = 'campaign.rally.blocked.out';
+  const [before, told] = [recorded.lanOffer, recorded.lanRefused];
+  const judge = (change = () => {}) => window.refusedInPrompt([before, changed('lanRefused', change)], reason);
+  assert.equal(judge(), null);
+  assert.match(judge((draw, at) => { at(paths.rallyMessage).text = ''; }), /no draw says/);
+  assert.match(judge(draw => { draw.input.survivors.Views.status.Header.Hud.Money -= 25; }), /the money goes from/);
+  assert.match(judge((draw, at) => { at(paths.rallyMessage).height = 72; }), /two lines/);
+  assert.match(judge((draw, at) => { at(paths.rallyMessage).clipped = true; }), /two lines/);
+  assert.match(judge((draw, at) => { move(at(paths.rallyMessage), 0, 200); }), /leaves its panel/);
+  assert.match(window.refusedInPrompt([told, told], reason), /before the key/);
+  assert.match(window.refusedInPrompt([told], reason), /do not span/);
+  assert.match(window.refusedInPrompt([before, told], 'campaign.rally.blocked.returning'), /no draw says/, 'another reason');
+});
+
+test('GuestCard_ContinueButton_IsAViolation', () => {
+  const judge = change => window.guestCard(changed('lanGuestCard', change));
+  assert.equal(window.guestCard(recorded.lanGuestCard), null);
+  assert.match(window.guestCard(recorded.card), /has a Continue button/, 'the card of a host');
+  assert.match(judge((draw, at) => { draw.controls.push({...at(paths.cardMenu), path: paths.cardContinue}); }),
+    /has a Continue button/);
+  const note = rendered.copy('campaign.victory.guest-note');
+  assert.match(judge(draw => { draw.controls = draw.controls.filter(({text}) => text !== note); }), /no note/);
+  assert.match(judge(draw => { draw.controls = draw.controls.filter(({path: name}) => name !== paths.cardMenu); }),
+    /does not show/);
+  assert.match(judge(draw => { draw.controls = []; }), /card does not show/);
+});
+
+test('CardBesideSpectator_Overlap_IsAViolation', () => {
+  const judge = change => window.cardBesideSpectator(changed('lanWatching', change));
+  const {lanWatching: real} = recorded;
+  assert.deepEqual([window.cardBesideSpectator(real), uncovered(real)], [null, null], 'a dead player has no HUD');
+  const parts = real.controls.filter(entry => entry.path.startsWith('SpectatorCard/'));
+  const right = Math.max(...parts.map(entry => entry.x + entry.width / 2));
+  const card = real.controls.find(entry => entry.path === paths.card);
+  assert.match(judge((draw, at) => { move(at(paths.card), right - (card.x - card.width / 2) - 8, 200); }),
+    /card covers SpectatorCard/, '8 px over it');
+  assert.match(judge(draw => { draw.controls = draw.controls.filter(entry => !entry.path.startsWith('SpectatorCard/')); }),
+    /spectator does not show/);
+  assert.match(judge(draw => { draw.controls = []; }), /card does not show/);
+});
+
+test('CardBelowNotice_CardAtItsUsualPlace_IsAViolation', () => {
+  const judge = change => window.cardBelowNotice(changed('lanTransfer', change));
+  assert.equal(window.cardBelowNotice(recorded.lanTransfer), null);
+  assert.match(judge((draw, at) => { move(at(paths.card), 0, -31); }), /begins at y 160 and not at y 191/);
+  assert.match(judge(draw => { draw.controls = draw.controls.filter(entry => entry.path !== 'ControlTransferred'); }),
+    /no transfer notice/);
+  assert.match(window.cardBelowNotice(recorded.card), /no transfer notice/);
+  assert.match(judge(draw => { draw.controls = []; }), /card does not show/);
+});
+
+test('SpectatorFocus_LostFocus_IsAViolation', () => {
+  const {lanWatching: real} = recorded;
+  assert.equal(window.spectatorChoice(real), 'SpectatorCard/NextTeammate');
+  assert.equal(window.spectatorFocus(real, structuredClone(real)), null);
+  const without = changed('lanWatching', (draw, at) => { delete at('SpectatorCard/NextTeammate').focused; });
+  assert.match(window.spectatorFocus(real, without), /to null/);
+  assert.match(window.spectatorFocus(without, real), /had the focus/);
+  const other = changed('lanWatching', (draw, at) => {
+    delete at('SpectatorCard/NextTeammate').focused;
+    at('SpectatorCard/Respawn').focused = true;
+  });
+  assert.match(window.spectatorFocus(real, other), /to SpectatorCard\/Respawn/);
+  const open = changed('lanWatching', (draw, at) => { draw.controls.push({...at(paths.card), path: paths.map}); });
+  assert.match(window.spectatorFocus(real, open), /map still shows/);
+});
+
+// ---------------------------------------------------------------------------------------------------------------
 // The rows.
 
 const groupRows = () => select(loadCatalog(repository), {mode: 'group', value: 'campaign.solo'}).selected;
@@ -719,4 +872,177 @@ test('CampaignSolo_AllCases_ReferenceDefinedHelpers', async t => {
         error => error === stop, id);
     }
   });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The rows for two players.
+
+const lanRows = () => loadCatalog(repository).cases.filter(row => row.group === 'campaign.lan');
+
+test('CampaignLan_CasesAndVariants_FollowCatalogOrder', () => {
+  assert.deepEqual(Object.keys(lan.cases), lanRows().map(row => row.id));
+  for (const name of ['open', 'reset', 'close', 'budgetMs']) assert.equal(typeof lan[name], 'function', name);
+  const {caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs, rolesFor} = lan.helpers;
+  assert.deepEqual(Object.keys(caseAllowanceMs), Object.keys(lan.cases));
+  assert.deepEqual([sessionAllowanceMs, resetAllowanceMs], [180_000, 30_000]);
+  for (const runGroup of ['campaign.lan', 'campaign.lan.four-player']) {
+    const rows = lanRows().filter(row => row.runGroup === runGroup);
+    const ids = rows.map(row => row.id);
+    assert.equal(ids.length, 3);
+    assert.deepEqual(rolesFor(ids), rows[0].roles, runGroup);
+    assert.equal(lan.budgetMs(ids), 180_000 + 3 * (30_000 + (runGroup === 'campaign.lan' ? 360_000 : 480_000)));
+    assert.equal(groupLimit(lan, ids), lan.budgetMs(ids) + limitMarginMs);
+  }
+  assert.throws(() => rolesFor(lanRows().map(row => row.id)), 'no mix of two and four windows');
+  assert.throws(() => lan.budgetMs([]), /CAMPAIGN_BUDGET_SELECTION/);
+  assert.throws(() => lan.budgetMs(['campaign.lan.unknown']), /CAMPAIGN_BUDGET_CASE/);
+});
+
+test('CampaignLan_AllCases_ReferenceDefinedHelpers', async t => {
+  const code = fs.readFileSync(lanFile, 'utf8').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '');
+  const exports = {run: rendered, window: driver.helpers, camp: require('./camp-solo.cjs').helpers,
+    base: require('./campaign-headless.cjs').helpers, lan: require('./campaign-headless-lan.cjs').helpers,
+    native: require('./survivors-headless.cjs').helpers};
+  await t.test('it uses only what the modules export', () => {
+    for (const [name, members] of Object.entries(exports)) {
+      const used = [...code.matchAll(new RegExp('(?<![\\w$.\\/-])' + name + '\\.(?!cjs)([A-Za-z_$][\\w$]*)', 'g'))]
+        .map(match => match[1]);
+      const unpacked = [...code.matchAll(new RegExp('const\\s*\\{([^}]*)\\}\\s*=\\s*' + name + ';', 'g'))]
+        .flatMap(([, list]) => list.split(',').map(entry => entry.trim().split(':')[0]).filter(Boolean));
+      assert(used.length + unpacked.length > 0, name + ' is used');
+      assert.deepEqual([...used, ...unpacked].filter(entry => !(entry in members)), [], name);
+    }
+  });
+  await t.test('it takes pictures only through the wrapper', () => {
+    assert.equal(code.match(/run\.picture\(|camp\.shot\(|render\.capture/g), null);
+  });
+  await t.test('every row stops at its first step', async () => {
+    const stop = new Error('STUB_STEP');
+    const stub = {...rendered, enter: () => Promise.reject(stop), focus: () => Promise.reject(stop)};
+    const helpers = {...driver.helpers, enter: () => Promise.reject(stop), drawMark: () => 0};
+    const {cases} = loadWith(lanFile, {'./survivors-rendered.cjs': stub, './campaign-solo.cjs': {helpers}});
+    for (const [id, invoke] of Object.entries(cases)) {
+      const peers = [{role: 'host'}, {role: 'guest-1'}];
+      await assert.rejects(invoke({root: repository, peers, port: 9, input: {records: []}}, {}), error => error === stop,
+        id);
+    }
+  });
+});
+
+// A host and a guest at one rally. Both windows show an order in the next draw, but the guest sees nothing new while the
+// road is held.
+function contestWorld({leaks = false, hostStatus = 'Accepted', guestStatus = 'SquadOut', limit = false} = {}) {
+  const world = {frame: 0, held: false, orderedAt: null, front: null, calls: [], pressed: {}};
+  const shows = role => {
+    if (world.orderedAt === null) return 'None';
+    if (role === 'host') return 'Out';
+    return !world.held && world.frame > world.orderedAt ? 'Out' : 'None';
+  };
+  const draw = ({role}) => ({drawFrame: world.frame, focused: world.front === role, input: {campaign: {Rally:
+    {State: shows(role), Price: 25}}, survivors: {Views: {status: {Header: {Hud: {Money: 100}}}}}}});
+  const until = async (peer, rule, label) => {
+    for (let count = 0; count < 50; count++) {
+      world.frame++;
+      const now = draw(peer);
+      if (rule(now.input, now)) return now;
+    }
+    throw new Error('RENDERED_DEADLINE ' + peer.role + ' ' + label);
+  };
+  const stub = {...rendered, last: draw,
+    async focus(state, peer) { world.front = peer.role; world.calls.push('focus ' + peer.role); return draw(peer); },
+    async tap(state, peer) {
+      assert.equal(world.front, peer.role, 'only the window in front takes a key');
+      world.calls.push('press ' + peer.role + ' at ' + shows(peer.role) + ', host ' + shows('host'));
+      world.pressed[peer.role] = true;
+      if (peer.role === 'host' && hostStatus === 'Accepted') world.orderedAt = world.frame;
+    }};
+  const headless = require('./survivors-headless.cjs');
+  const receipt = async (state, {role}) => {
+    if (!world.pressed[role]) throw new Error('no press of ' + role);
+    if (role === 'guest-1') assert.equal(world.held, false, 'the answer of the host waits on the road');
+    return {runAction: {status: role === 'host' ? hostStatus : guestStatus}};
+  };
+  const {helpers} = loadWith(lanFile, {'./survivors-rendered.cjs': stub,
+    './survivors-headless.cjs': {...headless, helpers: {...headless.helpers, receipt: async (...values) => {
+      await new Promise(resolve => setImmediate(resolve));
+      while (values[1].role === 'guest-1' && world.held) await new Promise(resolve => setImmediate(resolve));
+      return receipt(...values);
+    }}},
+    './campaign-solo.cjs': {helpers: {...driver.helpers, after: until, present: async () => {}, drawMark: () => 0,
+      takesKey: now => now.input.campaign.Rally.State !== 'Returning'}}});
+  const road = {hold() { world.held = !leaks; world.calls.push('hold'); }, release() {
+    if (world.held && limit) { world.held = false; throw new Error('CAMPAIGN_ROAD held for 9000 ms'); }
+    world.held = false;
+    world.calls.push('release');
+    return 400;
+  }};
+  return {world, contest: () => helpers.contestedSend({}, {role: 'host'}, {role: 'guest-1'}, road)};
+}
+
+test('ContestedSend_TwoPlayers_PressInAFixedOrder', async t => {
+  await t.test('the guest presses after the draws of the host show the squad, at his own old offer', async () => {
+    const {world, contest} = contestWorld();
+    const {won, lost} = await contest();
+    assert.deepEqual(world.calls.filter(call => !call.startsWith('focus')), ['hold', 'press host at None, host None',
+      'press guest-1 at None, host Out', 'release', 'release']);
+    assert.deepEqual([won.status, lost.status, won.heldMs], ['Accepted', 'SquadOut', 400]);
+    assert(won.shown > won.drawFrame && lost.drawFrame > won.shown, 'the draws are in this order too');
+  });
+  await t.test('a guest who already sees the squad presses nothing', async () => {
+    const {world, contest} = contestWorld({leaks: true});
+    await assert.rejects(contest(), /CAMPAIGN_CONTEST guest-1 sees Out before camp-assault/);
+    assert(!world.pressed['guest-1'] && world.calls.at(-1) === 'release');
+  });
+  await t.test('a refused host ends the race before the guest presses', async () => {
+    const {world, contest} = contestWorld({hostStatus: 'SquadOut'});
+    await assert.rejects(contest(), /CAMPAIGN_CONTEST host SquadOut/);
+    assert(!world.pressed['guest-1'] && !world.held, 'the road is open again');
+  });
+  await t.test('a second squad fails', async () => {
+    await assert.rejects(contestWorld({guestStatus: 'Accepted'}).contest(), /CAMPAIGN_CONTEST guest Accepted/);
+  });
+  await t.test('a road that was held too long fails', async () => {
+    await assert.rejects(contestWorld({limit: true}).contest(), /CAMPAIGN_ROAD held/);
+  });
+});
+
+test('OpenRoad_WhileHeld_KeepsTheOrder', async t => {
+  const socket = () => new Promise((resolve, reject) => {
+    const made = dgram.createSocket('udp4');
+    t.after(() => made.close());
+    made.once('error', reject);
+    made.bind(0, '127.0.0.1', () => resolve(made));
+  });
+  const [host, guest] = [await socket(), await socket()];
+  const [toHost, toGuest] = [[], []];
+  host.on('message', (bytes, from) => { toHost.push(bytes.toString()); host.send('re ' + bytes, from.port, from.address); });
+  guest.on('message', bytes => toGuest.push(bytes.toString()));
+  const until = async (rule, label) => {
+    for (let count = 0; count < 400; count++) {
+      if (rule()) return;
+      await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    throw new Error('no ' + label);
+  };
+  const road = await lan.helpers.openRoad(host.address().port, 1500);
+  t.after(() => road.close());
+  const say = text => guest.send(text, road.port, '127.0.0.1');
+  say('a');
+  await until(() => toGuest.length === 1, 'first answer');
+  road.hold();
+  for (const text of ['b', 'c', 'd']) {
+    say(text);
+    await until(() => toHost.at(-1) === text, 'message to the host while the road is held');
+  }
+  await new Promise(resolve => setTimeout(resolve, 50));
+  assert.deepEqual(toGuest, ['re a'], 'nothing reaches the guest');
+  assert(road.release() >= 50);
+  await until(() => toGuest.length === 4, 'held answers');
+  assert.deepEqual(toGuest, ['re a', 're b', 're c', 're d']);
+  assert.equal(road.release(), 0, 'a second release does nothing');
+  const slow = await lan.helpers.openRoad(host.address().port, 10);
+  t.after(() => slow.close());
+  slow.hold();
+  await new Promise(resolve => setTimeout(resolve, 40));
+  assert.throws(() => slow.release(), /CAMPAIGN_ROAD held for \d+ ms/);
 });

@@ -451,27 +451,67 @@ The limits are 240,000 ms for map, portal, victory, defeat and expanded, and 420
 - **Names on the map.** Only a player name may end in an ellipsis, and only at 240 px.
 - **Samples.** The self-tests use draws and rows that the real game recorded without a window (`campaign-window/draws.json` and `rows.json`). The pictures in them are painted by the test, because a game without a window has none.
 
+## Window group `campaign.lan`
+
+A host and one guest, each in an owned window of 1280 × 720, side by side on one desktop. The guest joins by address. **These rows have not run in a window yet**, like those for one player. Run the group with `node src/godot-game/tools/game-tests/check.cjs --group campaign.lan`. The driver is `src/godot-game/tests/scenarios/campaign-lan.cjs`.
+
+**One keyboard and one mouse for two windows.** A player gets the focus right before each of his own actions, and the driver waits until his draw says so. No step needs the focus in both windows. Steps of the clock, hits of a fixture and pictures need no focus. Where the order of two players matters, the second one presses only after a draw of the first one shows the result.
+
+| ID and order | Mode and clock | Checks | Actions | Expected result |
+| --- | --- | --- | --- | --- |
+| `campaign.lan.night`, 1 | `camp-siege`, `short`, ends at about 1,541,000 | AC-20, AC-50, AC-52, AC-53, AC-56 | Both stand at −2 u, then go to the two walls. The host opens the map with M. The guest gets the focus and walks to 77 u. The host gets the focus back and closes the map with M. The host buys 24 warriors. Both look at the clock at 575 s and stay five seconds at the left wall. The host hits the left portals as in the night for one player. Both stand 3 u in front of the left wall from 1,525 to 1,541 s in real time | Tokens at one place stand 24 px apart, each with a tick at its true place. The roster names both players and leaves the notice slot and the prompt free. The map of the host stays open without the focus and shows the portal that the guest finds. Both screens show the same zombies at one host time, at least three, and the moon at one place. The frame times of both windows are recorded and judged against no limit |
+| `campaign.lan.rally`, 2 | `camp-siege`, `short` | AC-38, AC-43, AC-53, AC-56 | The guest takes money, finds the first left portal and comes to the left rally. The host makes eight warriors ready and comes too. The guest sends. When a member is outside the border the host recalls. When the squad is home, the relay holds what the host sends: the host presses E, and when his own draw shows the squad, the guest presses E at his old offer. The guest walks away and comes back | Only the player who sends pays 25, and a recall is free. Both prompts show the same squad and the same number on the way home. The late guest reads in his prompt why no squad goes, in at most two lines, and pays nothing. After he comes back the old words are gone |
+| `campaign.lan.outcomes`, 3 | `camp-last-portal`, `short` | AC-46, AC-48, AC-49, AC-53, AC-56 | The host destroys the last portal while both stand at one place. The guest opens and closes the camp window under his card, dies by the club of the stand-in and clicks Respawn. The host dies the same way, opens and closes the map and clicks Continue while he watches, then respawns. The stand-in shoots the main building down. The guest clicks Main menu | The card shows on both screens for one host time and with one day. The guest has a note and no Continue. The card stands beside the card of a player who watches, and 8 px below the transfer notice. After the map the button of the spectator has the focus again. Continue closes both cards. Both screens show one defeat with the earlier victory. Only the host has New run. Main menu takes only the guest away and asks nothing |
+
+### Pictures of two players
+
+| Picture | What must be seen in it |
+| --- | --- |
+| `campaign-lan-together`, `-apart` (both players) | Two tokens side by side with their ticks, then each at its place. The roster at the top left |
+| `campaign-lan-map` (both) | The open map of the host with the token of the guest at his portal |
+| `campaign-lan-night-crowd` (both) | At least three zombies in the dark and the moon, at the same places on both screens |
+| `campaign-lan-rally-ready`, `-out`, `-returning` (both) | The same offer, squad and number on both screens |
+| `campaign-lan-rally-refused`, `-back` (guest) | The refusal inside the prompt, and the prompt without it |
+| `campaign-lan-victory` (both) | The card with the name labels behind it. The guest has only Main menu and a note |
+| `campaign-lan-camp` (guest) | The camp window under the card, tabs and Close free |
+| `campaign-lan-watching` (guest, then host), `-watching-map` (host) | The card beside the card of the spectator, and the map over the world |
+| `campaign-lan-transfer` (guest) | The transfer notice above the card |
+| `campaign-lan-defeat` (both) | The same defeat; New run only on the host |
+
+### Rules for two players
+
+- **The figures of a guest are late.** A guest plays the figures back on his own clock. When the clock of the host jumps by a fixture step, the old delay stays for about 17 s. In a real game the clock never jumps, so no player sees this. Each draw record has the host time of its figures (`campaign.Crowd.Elapsed`), and a picture waits until it is at most 600 ms behind the newest state. Moments that need both players begin 20 s of real time earlier.
+- **A squad at an old offer.** Whether a guest presses at an old offer would depend on the speed of the network. So the guest joins over a relay on this PC (`openRoad`). It can hold what the host sends for at most 6 s, and what the guest sends always arrives. The host owns the state, so his offer is never old. For this reason the host wins the race and the guest loses it.
+- **Refused input.** A key goes only to an offer that the draw of this player shows as usable. When it is another one the row stops with `CAMPAIGN_CONTEST`, and no key is sent.
+- **Hidden facts.** Each draw of the guest goes through the same check as in the older LAN rows: it holds no fact that only the host may know.
+
+### Rows for four players
+
+`campaign.lan.night.four-player`, `campaign.lan.rally.four-player` and `campaign.lan.outcomes.four-player` are planned for owner 11 (U-11, U-22). They use the same bodies with three guests. Nobody runs them in this phase. A row without `.four-player` never opens more than two windows; a test of the catalog checks this.
+
+## Checks of the interface
+
 ### From rendered check to row
 
-Each of the 13 rendered checks and 3 backstops of [08-UI-SPEC.md](08-UI-SPEC.md) belongs to a window row or to a test class. "Planned" names the plan that still writes the row.
+Each of the 13 rendered checks and 3 backstops of [08-UI-SPEC.md](08-UI-SPEC.md) belongs to a window row or to a test class. No entry is open.
 
 | Check of 08-UI-SPEC | Window row | How it is judged |
 | --- | --- | --- |
 | 1 strip readable, also under the damage tint | `campaign.solo.map`; tint in `campaign.solo.defeat` | geometry by judge, picture looked at |
-| 2 height of the roster with its 24 px font | `campaign.lan.night` (planned: 08-39) | measured, needs more than one player |
+| 2 height of the roster with its 24 px font | `campaign.lan.night` | judges `rosterFits` and `rosterBottom`; the measured lower edge is in the evidence as `roster` |
 | 3 prompt on the ground, with loot and work cues, 120 px form | `campaign.solo.rally` | judge `uncovered`, picture |
 | 4 night readable | `campaign.solo.night` | picture |
 | 5 sun and moon near the edges, sun rim | `campaign.solo.map` (sun), `campaign.solo.night` (moon) | position from `Sky`, picture |
 | 6 parallax without a gap at both map ends | `campaign.solo.victory`, after Continue | picture at both ends |
 | 7 real widths of bold and Display text | `campaign.solo.map`, `campaign.solo.victory`, `campaign.solo.defeat` | judge `textFits` |
-| 8 card above inventory, camp window, site panel and map, with a bag window under it; name labels; spectator card; transfer notice | `campaign.solo.victory`; labels, spectator card and transfer notice in `campaign.lan.outcomes` (planned: 08-39) | judge `cardAbove`, pictures |
+| 8 card above inventory, camp window, site panel and map, with a bag window under it; name labels; spectator card; transfer notice | `campaign.solo.victory`; labels, spectator card and transfer notice in `campaign.lan.outcomes` | judges `cardAbove`, `cardBesideSpectator`, `cardBelowNotice`, pictures |
 | 9 aim cross and pointer, no attack from a click, no move from a drag | `campaign.solo.victory` | item and stamina values, picture |
 | 10 damage looks and the full destruction clip | `campaign.solo.portal` | stage values, one picture per stage |
-| 11 longest normal texts: blocked Send with each reason, rejection, last 30 s of daylight | `campaign.solo.rally` (reasons), `campaign.lan.rally` (rejection in the prompt; planned: 08-39), `campaign.solo.night` (clock) | judge `textFits` |
+| 11 longest normal texts: blocked Send with each reason, rejection, last 30 s of daylight | `campaign.solo.rally` (reasons), `campaign.lan.rally` (rejection in the prompt), `campaign.solo.night` (clock) | judges `textFits`, `refusedInPrompt` |
 | 12 wall and tower side by side on both maps | `campaign.solo.map` | marker distance, picture |
 | 13 expanded catalog on every new surface | `campaign.solo.expanded` | judges `textFits`, `uncovered`, `reachable` |
 | Backstop: HUD, strip, prompt and card cover nothing | every campaign window row | judge `uncovered` on every picture |
-| Backstop: four tokens in 24 px steps | two tokens in `campaign.lan.night` (planned: 08-39); four by `MapViewTests` (08-28); four windows planned for Phase 11 (U-22) | tick and step values, picture |
+| Backstop: four tokens in 24 px steps | two tokens in `campaign.lan.night`; four by `MapViewTests`; four windows are planned for owner 11 (U-22) | tick and step values, picture |
 | Backstop: complete expanded catalog | `campaign.solo.expanded` | as check 13 |
 
-A rejection that arrives after the player walked away shows in the notice slot. A driver cannot place it reliably between press and answer. `RallyPromptTests` proves the rule. `campaign.solo.expanded` works out the most room that the longest of these texts can need at the slot width of 580 px: at most 8 lines, which end at y 280.
+A rejection that arrives after the player walked away shows in the notice slot. `RallyPromptTests` proves the rule. `campaign.solo.expanded` works out the most room that the longest of these texts can need at the slot width of 580 px: at most 8 lines, which end at y 280.

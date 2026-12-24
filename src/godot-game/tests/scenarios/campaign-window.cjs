@@ -122,7 +122,9 @@ const closers = /\/(?:Close|CloseCamp|CloseSite|CloseInventory|CampTab_[^/]+|Scr
 const [laneName, LaneNameWidth] = [/^CampaignMap\/Body\/Picture\/Player_\d+$/, 240];
 function uncovered(draw) {
   const shown = visible(draw);
-  if (!draw?.input?.hud || !shown.length) return 'the draw has no HUD record or no controls';
+  if (!draw?.input?.hud && !draw?.input?.spectator?.Visible || !shown.length) {
+    return 'the draw has no HUD record or no controls';
+  }
   const mine = shown.filter(entry => surfaces.test(entry.path));
   const rootOf = name => mine.find(entry => entry.path === name);
   const name = shown.find(entry => laneName.test(entry.path) && entry.clipped !== false
@@ -373,6 +375,33 @@ function markersOf(draw, picture, map) {
       if (![-1, 0, 1].some(shift => parts.every(dots => shows(dots, shift)))) {
         return name + ' does not show ' + mark.id + ' at ' + mark.x.toFixed(1);
       }
+    }
+  }
+  return null;
+}
+
+// Several players on the strip: each token is looked for along the whole strip, by the colour of its player on its plate.
+// Tokens that would overlap stand 24 px apart in the order of the player numbers, and a tick shows each true place.
+// `players` are those of the record (`playersOf`).
+function tokensSpread(draw, picture, players) {
+  if (!(players?.length >= 2)) return 'the record has ' + (players?.length ?? 0) + ' players';
+  const strip = found(draw, paths.strip);
+  if (!strip) return 'the strip has no rectangle in the record';
+  const {left, right, top} = edges(strip);
+  const shows = (dots, shift) => dots.filter(([x, y, colour, other]) => other
+    || alike(picture.at(x + shift, y), colour)).length / dots.length >= MarkShare;
+  for (const place of tokenPlaces(players, left, right)) {
+    const {box, dots, shape} = tokenMark(place, Math.round(top) + TokenHeight / 2);
+    const shifts = Array.from({length: Math.floor(right - left) - TokenWidth}, (_, index) => left + index - box.left)
+      .filter(shift => shows(shape, shift) && shows(dots, shift));
+    if (!shifts.length) return 'the strip shows no token of ' + place.id;
+    const nearest = shifts.reduce((best, shift) => Math.abs(shift) < Math.abs(best) ? shift : best);
+    if (Math.abs(nearest) > 1) {
+      return 'the token of ' + place.id + ' stands at ' + (place.x + nearest) + ' and not at ' + place.x;
+    }
+    const tick = area(boxOf(Math.round(place.tick) - 1, Math.round(top), 2, 3), Cream);
+    if (![-1, 0, 1].some(shift => shows(tick, shift))) {
+      return 'no tick shows the place of ' + place.id + ' at ' + place.tick.toFixed(1);
     }
   }
   return null;
@@ -722,9 +751,11 @@ async function enter(state, peer, mode) {
 // anything. `rule` gives true or null for a good draw, and else false or a violation, which the error names.
 async function shot(state, peer, label, rule, minimumFrame = 0) {
   let why = null;
+  await present(peer, label + ' with figures of the present');
   try {
     return await solo.shot(state, peer, label, (row, draw) => {
-      const verdict = uncovered(draw) ?? rule(row, draw);
+      const late = behind(draw);
+      const verdict = late > PresentMs ? 'its figures are ' + late + ' ms behind' : uncovered(draw) ?? rule(row, draw);
       why = typeof verdict === 'string' ? verdict : verdict === false ? 'its state' : null;
       return why === null;
     }, minimumFrame);
@@ -733,6 +764,18 @@ async function shot(state, peer, label, rule, minimumFrame = 0) {
     throw error;
   }
 }
+
+// A guest plays the states back on his own clock. When the row moves the host time in steps, his figures stay behind for
+// about 1,000 pictures, so what he draws is then not what his record says. The host always draws the newest state.
+const [PresentMs, PresentLimitMs] = [600, 60_000];
+const behind = draw => {
+  if (!draw.input.survivors?.Brief) return Infinity;
+  const {now} = reading.of(draw.input);
+  const shown = draw.input.campaign?.Crowd?.Elapsed;
+  return Number.isFinite(now) && Number.isFinite(shown) ? now - shown : Infinity;
+};
+const present = (peer, label = 'figures of the present') => after(peer, (row, draw) => behind(draw) <= PresentMs, label, 0,
+  PresentLimitMs);
 
 const picturePixels = (state, {image}) => eye.pixels(path.join(state.directory, image.path), image);
 
@@ -753,8 +796,8 @@ const windowIo = {
 // ---------------------------------------------------------------------------------------------------------------
 // Physical input.
 
-const after = (peer, rule, label, before = run.last(peer).drawFrame) => run.after(peer, draw => rule(draw.input, draw),
-  label, before);
+const after = (peer, rule, label, before = run.last(peer).drawFrame, ...limit) => run.after(peer,
+  draw => rule(draw.input, draw), label, before, ...limit);
 const settled = (peer, count, label) => {
   const {drawFrame} = run.last(peer);
   return run.after(peer, draw => draw.drawFrame >= drawFrame + count, label);
@@ -794,8 +837,10 @@ async function walk(state, peer, x, label, options = {}) {
     while (!arrived()) {
       if (reading(peer).now - from.now > limitMs) throw new Error('CAMPAIGN_WALK ' + label + ' stopped at ' + place());
       const size = Math.min(near, Math.floor((Math.abs(x - place()) - SubunitsPerUnit) / WalkSpeed));
-      if (size >= 100) await pass(state, host, size, 'walk');
-      else await settled(peer, 1, label);
+      if (size >= 100) {
+        const {now} = reading.of(await pass(state, host, size, 'walk'));
+        if (host !== peer) await after(peer, row => reading.of(row).now >= now, label + ' on a guest', 0);
+      } else await settled(peer, 1, label);
     }
   } finally { await run.press(state, peer, code, false); }
   await seen(state, peer, row => row.direction === 0, label + ' stopped');
@@ -876,7 +921,8 @@ async function buyWarriors(state, peer, count, roles = null) {
   }
 }
 
-// Buys until the rally counts this many ready warriors. Limit, error name and numbers are those of `readySide`.
+// Buys until the rally counts this many ready warriors. The survivor of a player counts for none. Limit, error name and
+// numbers are those of `readySide`.
 const ReadyLimitMs = 300_000;
 async function readyWarriors(state, peer, rally, count) {
   const from = reading(peer).now;
@@ -887,8 +933,10 @@ async function readyWarriors(state, peer, rally, count) {
     const {Ready, Stationed} = base.rallyOf(view.world, rally);
     if (Ready >= count) return {rally, ready: Ready, warriors: Warriors.length, at: view.now};
     if (view.now - from > ReadyLimitMs) throw new Error('CAMPAIGN_READY ' + Side + ' ' + Ready + ' of ' + count);
-    const wanted = Math.max(Warriors.length, 2 * count - (Side === 'Left' ? 1 : 0));
-    const target = wanted > Warriors.length ? wanted : Stationed < count && !Orders.length
+    const played = new Set(view.world.People.filter(entry => entry.ControllerSlot !== null).map(({Id}) => Id));
+    const full = count + Warriors.filter(entry => entry.Side === Side && played.has(entry.SurvivorId)).length;
+    const wanted = Math.max(Warriors.length, 2 * full - (Side === 'Left' ? 1 : 0));
+    const target = wanted > Warriors.length ? wanted : Stationed < full && !Orders.length
       && Math.abs(Stationed - (Warriors.length - Stationed)) <= 1 ? wanted + 1 : wanted;
     if (target > Warriors.length) await buyWarriors(state, peer, target);
     else await pass(state, peer, 1000, 'the side gets ready');
@@ -1111,9 +1159,9 @@ function above(draw, upper, lower) {
 }
 
 // The victory card over an open panel: it is drawn above it, its buttons take the mouse, and it leaves the tabs and the
-// Close button of the panel free.
-function cardAbove(draw, layer) {
-  const verdict = above(draw, paths.card, layer) ?? reachable(draw, [paths.cardContinue, paths.cardMenu]);
+// Close button of the panel free. The card of a guest has one button.
+function cardAbove(draw, layer, buttons = [paths.cardContinue, paths.cardMenu]) {
+  const verdict = above(draw, paths.card, layer) ?? reachable(draw, buttons);
   if (verdict) return verdict;
   const card = extent(found(draw, paths.card));
   const taken = visible(draw).find(entry => closers.test(entry.path) && extent(entry) && crossing(extent(entry), card));
@@ -1133,7 +1181,107 @@ const defeatTakesInput = judge({before: openShape, after: openShape}, ({before, 
   return later.Money !== before.Money || later.Request !== before.Request ? 'a request was sent' : null;
 });
 
+// ---------------------------------------------------------------------------------------------------------------
+// What only two players show.
+
+// The list of the players at the upper right: a head line and one row for each of them. It leaves the slot of the
+// notices and the place of the prompt free. Under a full screen it is transparent and the record still lists it.
+const [NoticeSlot, PromptPlace] = [{left: 24, top: 76, right: 604, bottom: 172}, {left: 320, top: 472, right: 960,
+  bottom: 640}];
+const rosterRows = draw => visible(draw).filter(({path: name, text}) => /^Roster\/(?:Header|Player\d)$/.test(name) && text);
+const rosterBottom = draw => Math.max(...rosterRows(draw).map(entry => extent(entry)?.bottom ?? Infinity));
+function rosterFits(draw, count) {
+  if (fullScreen(draw.input)) return 'a full screen lies over the roster';
+  const rows = rosterRows(draw);
+  const missing = ['Header', ...Array.from({length: count}, (_, index) => 'Player' + (index + 1))]
+    .find(name => !rows.some(entry => entry.path === 'Roster/' + name));
+  if (missing) return 'the roster has no ' + missing;
+  if (rows.length !== count + 1) return 'the roster has ' + (rows.length - 1) + ' rows for ' + count + ' players';
+  for (const [index, entry] of rows.entries()) {
+    if (entry.clipped !== false || !extent(entry)) return entry.path + ' is cut';
+    if (!within(extent(entry), Screen)) return entry.path + ' leaves the view';
+    if (rows.slice(index + 1).some(other => crossing(extent(entry), extent(other)))) return entry.path + ' crosses a row';
+    if (crossing(extent(entry), NoticeSlot)) return entry.path + ' lies in the slot of the notices';
+    if (crossing(extent(entry), PromptPlace)) return entry.path + ' lies in the place of the prompt';
+  }
+  return null;
+}
+
+// The map of a player stays open while another window has the focus. The rows are the draws from the open map in front
+// to the moment in which the window has its focus back.
+const mapKept = judge([{Draw: 'number', Focused: 'flag', Open: 'flag'}], rows => {
+  if (!rows[0].Focused || !rows.at(-1).Focused) return 'the draws do not begin and end with the focus';
+  const lost = rows.findIndex(row => !row.Focused);
+  if (lost < 0) return 'no draw without the focus';
+  const shut = rows.find(row => !row.Open);
+  if (shut) return 'the map is closed at ' + shut.Draw;
+  const back = rows.findIndex((row, index) => index > lost && row.Focused);
+  const again = rows.find((row, index) => index > back && !row.Focused);
+  return again ? 'the focus goes a second time at ' + again.Draw : null;
+});
+const mapRow = draw => ({Draw: draw.drawFrame, Focused: draw.focused, Open: draw.input.campaign?.Map?.Open === true
+  && !!found(draw, paths.map)});
+
+// A refused Send: the prompt says why in one or two lines, and the money stays. The draws begin before the key.
+function refusedInPrompt(draws, reason) {
+  if (!(draws?.length >= 2)) return 'the draws do not span the key';
+  const purse = money(draws[0].input);
+  if (!Number.isFinite(purse)) return 'the first draw has no money';
+  const wanted = copy('campaign.rally.send-failed', {reason: copy(reason)});
+  if (found(draws[0], paths.rallyMessage)?.text === wanted) return 'the message shows before the key';
+  const poorer = draws.find(draw => money(draw.input) !== purse);
+  if (poorer) return 'the money goes from ' + purse + ' to ' + money(poorer.input);
+  const told = draws.find(draw => found(draw, paths.rallyMessage)?.text === wanted);
+  if (!told) return 'no draw says "' + wanted + '"';
+  const {height, clipped} = found(told, paths.rallyMessage);
+  if (clipped !== false || Math.round(height / TextRow) > 2) return 'the message does not fit into two lines';
+  return textFits(told, [paths.rallyMessage, paths.rallyOffer]);
+}
+
+// The card of a guest: he reads that only the host can go on, and he can only leave.
+function guestCard(draw) {
+  if (!found(draw, paths.card)) return 'the card does not show';
+  if (found(draw, paths.cardContinue)) return 'the guest has a Continue button';
+  if (!visible(draw).some(entry => entry.path.startsWith(paths.cardText)
+    && entry.text === copy('campaign.victory.guest-note'))) return 'the card has no note for the guest';
+  return textFits(draw, [paths.cardTitle, paths.cardText]) ?? reachable(draw, [paths.cardMenu]);
+}
+
+// The card and the card of a player who watches stand side by side.
+const [SpectatorCard, TransferNotice] = ['SpectatorCard', 'ControlTransferred'];
+function cardBesideSpectator(draw) {
+  const card = found(draw, paths.card);
+  if (!card) return 'the card does not show';
+  const parts = visible(draw).filter(entry => entry.path.startsWith(SpectatorCard + '/') && extent(entry));
+  if (!parts.length) return 'the card of the spectator does not show';
+  const hit = parts.find(entry => crossing(edges(entry), edges(card)));
+  return hit ? 'the card covers ' + hit.path : textFits(draw, [paths.cardTitle, paths.cardText]);
+}
+
+// While the notice of a new survivor shows, the card begins 8 px below it.
+const [CardTop, Clearance] = [160, 8];
+function cardBelowNotice(draw) {
+  const [card, notice] = [found(draw, paths.card), found(draw, TransferNotice)];
+  if (!card) return 'the card does not show';
+  if (!notice) return 'the draw has no transfer notice';
+  const wanted = Math.max(CardTop, Math.ceil(edges(notice).bottom) + Clearance);
+  const {top} = edges(card);
+  return Math.abs(top - wanted) <= 1 ? null : 'the card begins at y ' + top + ' and not at y ' + wanted;
+}
+
+// The map of a spectator gives the focus back to the button of his card that had it.
+const spectatorChoice = draw => visible(draw).find(entry => entry.focused && entry.path.startsWith(SpectatorCard + '/'))
+  ?.path ?? null;
+function spectatorFocus(before, later) {
+  const [had, has] = [before, later].map(spectatorChoice);
+  if (!had) return 'no button of the spectator had the focus';
+  if (found(later, paths.map)) return 'the map still shows';
+  return has === had ? null : 'the focus went from ' + had + ' to ' + has;
+}
+
 module.exports = {
+  behind, present, PresentMs, tokensSpread, playersOf, tokenPlaces, tokenMark, rosterFits, rosterBottom, mapKept,
+  mapRow, refusedInPrompt, guestCard, cardBesideSpectator, cardBelowNotice, spectatorChoice, spectatorFocus,
   middle, above, reachable, cardAbove, openFacts, defeatTakesInput, paths, sources, eye, windowIo, MapKey,
   SubunitsPerUnit, Strip, Band, visible, found, extent, fullScreen, surface, survivorOf, pixelsOf, mapX, uncovered,
   textFits, markersOf, stripMarks, mapMarks, sideBySide, skyOf, skyRow, clickedOnly, ownFacts, promptState,

@@ -751,8 +751,12 @@ test('CampaignCatalog_HeadlessRows_MatchDriversAndContract', () => {
 
 // The rows with a window: the same page, no phaseEnd, and one owned viewport for each run group.
 const campaignRendered = {
-  'campaign.solo': ['src/godot-game/tests/scenarios/campaign-solo.cjs', ['solo']],
+  'campaign.solo': ['src/godot-game/tests/scenarios/campaign-solo.cjs', ['solo'], ['campaign', 'rendered',
+    'solo-rendered', 'inspection']],
+  'campaign.lan': ['src/godot-game/tests/scenarios/campaign-lan.cjs', ['host', 'guest-1'], ['campaign', 'rendered', 'lan',
+    'solo-rendered', 'inspection']],
 };
+const fourPlayer = '.four-player';
 const campaignRenderedContract = {
   'solo.map': [1, ['WORLD-01', 'WORLD-03'], ['A-17']],
   'solo.night': [2, ['WORLD-03', 'ZOMB-04'], ['A-02']],
@@ -761,6 +765,9 @@ const campaignRenderedContract = {
   'solo.victory': [5, ['RUN-06'], ['A-08']],
   'solo.defeat': [6, ['RUN-05', 'RUN-07'], ['A-07', 'A-09']],
   'solo.expanded': [7, ['ARMY-02', 'RUN-05', 'RUN-06'], ['A-08']],
+  'lan.night': [1, ['ZOMB-04'], ['A-02']],
+  'lan.rally': [2, ['ARMY-02', 'ARMY-03'], ['A-37']],
+  'lan.outcomes': [3, ['RUN-07'], ['A-08', 'A-09']],
 };
 
 test('CampaignCatalog_RenderedRows_MatchDriversAndContract', () => {
@@ -768,16 +775,16 @@ test('CampaignCatalog_RenderedRows_MatchDriversAndContract', () => {
   const {groupLimit} = require('./scenario-group.cjs');
   const owned = [...catalog.requirementOwners].filter(([, owner]) => owner === 8).map(([id]) => id);
   const page = fs.readFileSync(path.join(root, campaignProcedure), 'utf8');
-  const rendered = campaign(catalog).filter(row => row.tags.includes('rendered'));
+  const rendered = campaign(catalog).filter(row => row.tags.includes('rendered') && row.status === 'required');
   assert.deepEqual(ids(rendered).sort(), Object.keys(campaignRenderedContract).map(name => 'campaign.' + name).sort());
-  for (const [group, [file, roles]] of Object.entries(campaignRendered)) {
+  for (const [group, [file, roles, tags]] of Object.entries(campaignRendered)) {
     const driver = require(path.join(root, file));
     const rows = select(catalog, {mode: 'group', value: group}).selected;
-    assert.deepEqual(ids(rows), Object.keys(driver.cases), group);
+    assert.deepEqual(ids(rows), Object.keys(driver.cases).filter(id => !id.endsWith(fourPlayer)), group);
     for (const row of rows) {
       assert.deepEqual([row.owner, row.status, row.adapter, row.group, row.tier, row.needsGameWindow, row.importance,
         row.phaseEnd], [8, 'required', 'scenario', group, 3, true, 'High', undefined], row.id);
-      assert.deepEqual(row.tags, ['campaign', 'rendered', 'solo-rendered', 'inspection'], row.id);
+      assert.deepEqual(row.tags, tags, row.id);
       assert.deepEqual([row.procedure, row.driver, row.roles], [campaignProcedure, file, roles], row.id);
       assert(row.freshProcessReason?.length > 20 && row.rationale?.length > 20, row.id);
       assert(row.requirements.length > 0 && row.requirements.every(id => owned.includes(id)), row.id);
@@ -793,8 +800,36 @@ test('CampaignCatalog_RenderedRows_MatchDriversAndContract', () => {
   }
 });
 
-// The table on the scenario page gives each rendered check of the UI contract to a window row or to a test class. A row
-// that is not written yet names its plan: "planned: 08-39".
+const campaignLan = (catalog, status) => catalog.cases.filter(row => row.group === 'campaign.lan' && row.status === status);
+
+test('CampaignCatalog_RenderedLan_HostAndOneGuestOnly', () => {
+  const catalog = loadCatalog(root);
+  const required = campaignLan(catalog, 'required');
+  assert.deepEqual(ids(required), ['night', 'rally', 'outcomes'].map(name => 'campaign.lan.' + name));
+  for (const row of required) {
+    assert.deepEqual([row.roles, row.runGroup, row.variantOf], [['host', 'guest-1'], 'campaign.lan', undefined], row.id);
+  }
+  const phaseEnd = ids(select(catalog, {mode: 'phase-end', value: 8, changes: []}).selected);
+  assert(ids(required).every(id => phaseEnd.includes(id)), 'the phase end runs them');
+});
+
+test('CampaignCatalog_FourPlayerVariants_StayPlannedForPhaseEleven', () => {
+  const catalog = loadCatalog(root);
+  const variants = campaignLan(catalog, 'planned');
+  assert.deepEqual(ids(variants), ids(campaignLan(catalog, 'required')).map(id => id + fourPlayer));
+  for (const row of variants) {
+    assert.deepEqual([row.owner, row.runGroup, row.variantOf, row.tier, row.phaseEnd], [11, 'campaign.lan' + fourPlayer,
+      row.id.slice(0, -fourPlayer.length), 3, undefined], row.id);
+    assert.deepEqual(row.roles, ['host', 'guest-1', 'guest-2', 'guest-3'], row.id);
+    for (const word of ['Phase 11', '06-CONTEXT D-49', 'U-11', 'U-22']) assert(row.rationale.includes(word), row.id);
+    assert.throws(() => select(catalog, {mode: 'case', value: row.id}), /SELECTION_PLANNED/);
+    for (const query of [{mode: 'full'}, {mode: 'phase-end', value: 8, changes: ['src/godot-game/core/']}]) {
+      assert(!ids(select(catalog, query).selected).includes(row.id), row.id + ' ' + query.mode);
+    }
+  }
+});
+
+// The table on the scenario page gives each rendered check of the UI contract to a window row or to a test class.
 const checkNames = [...Array.from({length: 13}, (_, index) => String(index + 1)), 'Backstop', 'Backstop', 'Backstop'];
 function checkTable(page, rows, classes) {
   const [, section = ''] = page.split('### From rendered check to row');
@@ -803,18 +838,18 @@ function checkTable(page, rows, classes) {
   if (names.join() !== checkNames.join()) return 'the table lists the checks ' + names.join();
   for (const line of lines) {
     const [, check, places] = line.split('|').map(cell => cell.trim());
-    const named = [...places.matchAll(/`(campaign\.[a-z.-]+|[A-Z]\w+Tests)`(?: \(([^)]*)\))?/g)]
-      .map(([, name, note = '']) => ({name, planned: /planned: \d\d-\d\d/.test(note)}));
+    if (/planned: \d\d-\d\d/.test(places)) return check + ' is still open';
+    const named = [...places.matchAll(/`(campaign\.[a-z.-]+|[A-Z]\w+Tests)`/g)].map(([, name]) => name);
     if (!named.length && places !== 'every campaign window row') return check + ' has no row';
-    const wrong = named.find(({name, planned}) => planned === (rows.includes(name) || classes.includes(name)));
-    if (wrong) return check + (wrong.planned ? ' still plans ' : ' names no existing ') + wrong.name;
+    const wrong = named.find(name => !rows.includes(name) && !classes.includes(name));
+    if (wrong) return check + ' names no existing ' + wrong;
   }
   return null;
 }
 
 test('CampaignChecks_EachRenderedCheck_HasARow', () => {
   const page = fs.readFileSync(path.join(root, campaignProcedure), 'utf8');
-  const rows = ids(campaign(loadCatalog(root)).filter(row => row.tags.includes('rendered')));
+  const rows = ids(campaign(loadCatalog(root)).filter(row => row.tags.includes('rendered') && row.status === 'required'));
   const classes = fs.readdirSync(path.join(root, 'src/godot-game/tests/verification'))
     .filter(name => name.endsWith('Tests.cs')).map(name => name.slice(0, -3));
   assert.equal(checkTable(page, rows, classes), null);
@@ -824,7 +859,8 @@ test('CampaignChecks_EachRenderedCheck_HasARow', () => {
   assert.match(checkTable(page, rows.filter(id => id !== 'campaign.solo.portal'), classes),
     /names no existing campaign\.solo\.portal/);
   assert.match(checkTable(page, rows, classes.filter(name => name !== 'MapViewTests')), /names no existing MapViewTests/);
-  assert.match(checkTable(page, [...rows, 'campaign.lan.night'], classes), /still plans campaign\.lan\.night/);
+  assert.match(checkTable(page.replace('| `campaign.lan.night` |', '| `campaign.lan.night` (planned: 08-39) |'), rows, classes),
+    /is still open/);
 });
 
 test('CampaignCatalog_Requirements_CoverAllNineteen', () => {

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "groups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.packaged", "nightly.certification", "release.environments", "camp.headless", "camp.solo", "camp.lan", "campaign.headless", "campaign.solo"],
-  "runGroups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.lan.four-player", "survivors.packaged", "nightly.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "camp.headless", "camp.headless.lan", "camp.solo", "camp.lan", "camp.lan.four-player", "campaign.headless", "campaign.headless.lan", "campaign.solo", "campaign.solo.expanded"],
+  "groups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.packaged", "nightly.certification", "release.environments", "camp.headless", "camp.solo", "camp.lan", "campaign.headless", "campaign.solo", "campaign.lan"],
+  "runGroups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.lan.four-player", "survivors.packaged", "nightly.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "camp.headless", "camp.headless.lan", "camp.solo", "camp.lan", "camp.lan.four-player", "campaign.headless", "campaign.headless.lan", "campaign.solo", "campaign.solo.expanded", "campaign.lan", "campaign.lan.four-player"],
   "cases": [
     {
       "id": "survivors.solo.world",
@@ -2838,6 +2838,313 @@
         "ordinary process terminal records"
       ],
       "freshProcessReason": "The game reads its texts once at start, so the expanded texts need a process of their own."
+    },
+    {
+      "id": "campaign.lan.night",
+      "adapter": "scenario",
+      "group": "campaign.lan",
+      "runGroup": "campaign.lan",
+      "order": 1,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Watch one night at the wall on two screens with tokens, roster and an open map",
+      "requirements": [
+        "ZOMB-04"
+      ],
+      "sourceIds": [
+        "A-02"
+      ],
+      "importance": "High",
+      "rationale": "Tokens that hide each other, a map that closes when another window is in front, or a night that differs between two screens would mislead a team, and no test without a window shows it.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-lan.cjs",
+      "setup": "Host the camp-siege fixture and join one guest by address.",
+      "actions": [
+        "Both stand at one place at the main building, then walk apart to the two walls.",
+        "The host opens the map with M; the guest gets the focus and walks to 77 u; the host gets the focus back and closes the map with M.",
+        "The host buys 24 warriors; both look at the clock at 575 s and stay five seconds at the left wall.",
+        "The host hits the portals of the second day at the times of the scenario page; both stand at the left wall from 1,525 s to 1,541 s in real time."
+      ],
+      "expected": "Tokens at one place stand 24 px apart with a tick at each true place; the roster shows every player and leaves the notice slot and the prompt free; the map of the host stays open without the focus and shows the portal that the guest finds; both screens show the warning, the same zombies at one host time and the moon at one place; the frame times of both windows are recorded and judged against no limit; no guest draw holds a hidden fact.",
+      "reset": "Return the guests, then the host to their menus through the in-run menu or by Main menu of an end screen, with the same processes, profiles and port. Quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same two native windows, isolated profiles and port."
+    },
+    {
+      "id": "campaign.lan.rally",
+      "adapter": "scenario",
+      "group": "campaign.lan",
+      "runGroup": "campaign.lan",
+      "order": 2,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Send, refuse and recall one squad from two screens",
+      "requirements": [
+        "ARMY-02",
+        "ARMY-03"
+      ],
+      "sourceIds": [
+        "A-37"
+      ],
+      "importance": "High",
+      "rationale": "Two squads for one side, a charged loser, or a refusal that nobody can read would waste the money and the warriors of a team.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-lan.cjs",
+      "setup": "Host the camp-siege fixture and join one guest by address over a local relay that can hold what the host sends.",
+      "actions": [
+        "The guest takes money, finds the first left portal and comes to the left rally; the host makes eight warriors ready and comes too.",
+        "The guest presses E; when a member is outside the border the host presses E for the recall.",
+        "When the squad is home, the relay holds the messages of the host: the host presses E, and after its draws show the squad the guest presses E at its old offer.",
+        "The guest walks away and comes back."
+      ],
+      "expected": "Both prompts show the offer for 25, then the squad with a free recall, then the same number on the way home; only the player who sends pays; the late guest reads in his prompt why no squad goes, in at most two lines, and pays nothing; after he comes back the old words are gone; no guest draw holds a hidden fact.",
+      "reset": "Return the guests, then the host to their menus through the in-run menu or by Main menu of an end screen, with the same processes, profiles and port. Quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same two native windows, isolated profiles and port."
+    },
+    {
+      "id": "campaign.lan.outcomes",
+      "adapter": "scenario",
+      "group": "campaign.lan",
+      "runGroup": "campaign.lan",
+      "order": 3,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Win, watch, continue and lose together on two screens",
+      "requirements": [
+        "RUN-07"
+      ],
+      "sourceIds": [
+        "A-08",
+        "A-09"
+      ],
+      "importance": "High",
+      "rationale": "A guest who can continue for everybody, a card that covers the way back into play, or two screens with different ends would break the end of a shared run.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-lan.cjs",
+      "setup": "Host the camp-last-portal fixture and join one guest by address.",
+      "actions": [
+        "The host destroys the last portal while both stand at one place.",
+        "The guest opens and closes the camp window under his card, dies by the club of the stand-in and clicks Respawn.",
+        "The host dies the same way, opens and closes the map with M and clicks Continue as a spectator, then respawns.",
+        "The stand-in destroys the main building; the guest clicks Main menu."
+      ],
+      "expected": "The card shows on both screens for one host time and with one day; the guest has a note and no Continue; tabs and Close of the camp window stay free; the card stands beside the card of a spectator and 8 px below the transfer notice; the button of the spectator has the focus again after the map; Continue closes both cards; both screens show one defeat with the earlier victory; New run stands only on the host; Main menu takes only the guest away and asks nothing.",
+      "reset": "Return the guests, then the host to their menus through the in-run menu or by Main menu of an end screen, with the same processes, profiles and port. Quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same two native windows, isolated profiles and port."
+    },
+    {
+      "id": "campaign.lan.night.four-player",
+      "adapter": "scenario",
+      "group": "campaign.lan",
+      "runGroup": "campaign.lan.four-player",
+      "order": 1,
+      "owner": 11,
+      "status": "planned",
+      "variantOf": "campaign.lan.night",
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Watch one night at the wall on two screens with tokens, roster and an open map",
+      "requirements": [
+        "ZOMB-04"
+      ],
+      "sourceIds": [
+        "A-02"
+      ],
+      "importance": "High",
+      "rationale": "The four-player rendered form of this case needs a host and three guests. Four windows on one desktop are the work of Phase 11 (06-CONTEXT D-49, U-11, U-22).",
+      "tags": [
+        "campaign",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-lan.cjs",
+      "setup": "Host the camp-siege fixture and join three guests by address.",
+      "actions": [
+        "All four stand at one place, then the host goes to the left wall and the guests to the right one; the host keeps the map open while each guest in turn has the focus; all four watch the night at the left wall."
+      ],
+      "expected": "Tokens at one place stand 24 px apart with a tick at each true place; the roster shows every player and leaves the notice slot and the prompt free; the map of the host stays open without the focus and shows the portal that the guest finds; both screens show the warning, the same zombies at one host time and the moon at one place; the frame times of both windows are recorded and judged against no limit; no guest draw holds a hidden fact.",
+      "reset": "Return the guests, then the host to their menus through the in-run menu or by Main menu of an end screen, with the same processes, profiles and port. Quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port."
+    },
+    {
+      "id": "campaign.lan.rally.four-player",
+      "adapter": "scenario",
+      "group": "campaign.lan",
+      "runGroup": "campaign.lan.four-player",
+      "order": 2,
+      "owner": 11,
+      "status": "planned",
+      "variantOf": "campaign.lan.rally",
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Send, refuse and recall one squad from two screens",
+      "requirements": [
+        "ARMY-02",
+        "ARMY-03"
+      ],
+      "sourceIds": [
+        "A-37"
+      ],
+      "importance": "High",
+      "rationale": "The four-player rendered form of this case needs a host and three guests. Four windows on one desktop are the work of Phase 11 (06-CONTEXT D-49, U-11, U-22).",
+      "tags": [
+        "campaign",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-lan.cjs",
+      "setup": "Host the camp-siege fixture and join three guests by address over a local relay that can hold what the host sends.",
+      "actions": [
+        "The same steps by the host and guest-1; guest-2 and guest-3 watch."
+      ],
+      "expected": "Both prompts show the offer for 25, then the squad with a free recall, then the same number on the way home; only the player who sends pays; the late guest reads in his prompt why no squad goes, in at most two lines, and pays nothing; after he comes back the old words are gone; no guest draw holds a hidden fact.",
+      "reset": "Return the guests, then the host to their menus through the in-run menu or by Main menu of an end screen, with the same processes, profiles and port. Quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port."
+    },
+    {
+      "id": "campaign.lan.outcomes.four-player",
+      "adapter": "scenario",
+      "group": "campaign.lan",
+      "runGroup": "campaign.lan.four-player",
+      "order": 3,
+      "owner": 11,
+      "status": "planned",
+      "variantOf": "campaign.lan.outcomes",
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Win, watch, continue and lose together on two screens",
+      "requirements": [
+        "RUN-07"
+      ],
+      "sourceIds": [
+        "A-08",
+        "A-09"
+      ],
+      "importance": "High",
+      "rationale": "The four-player rendered form of this case needs a host and three guests. Four windows on one desktop are the work of Phase 11 (06-CONTEXT D-49, U-11, U-22).",
+      "tags": [
+        "campaign",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-lan.cjs",
+      "setup": "Host the camp-last-portal fixture and join three guests by address.",
+      "actions": [
+        "The same steps; guest-1 is the guest who dies and leaves, guest-2 and guest-3 watch."
+      ],
+      "expected": "The card shows on both screens for one host time and with one day; the guest has a note and no Continue; tabs and Close of the camp window stay free; the card stands beside the card of a spectator and 8 px below the transfer notice; the button of the spectator has the focus again after the map; Continue closes both cards; both screens show one defeat with the earlier victory; New run stands only on the host; Main menu takes only the guest away and asks nothing.",
+      "reset": "Return the guests, then the host to their menus through the in-run menu or by Main menu of an end screen, with the same processes, profiles and port. Quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "convergence records",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port."
     },
     {
       "id": "camp.solo.window",
