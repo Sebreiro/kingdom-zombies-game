@@ -1,0 +1,224 @@
+{
+  "id": "buildings",
+  "version": 1,
+  "sites": [
+    {
+      "id": "left.barracks.1",
+      "kind": "barracks",
+      "side": "left",
+      "x": -6.7,
+      "interactionRadius": 3
+    },
+    {
+      "id": "right.workshop.1",
+      "kind": "workshop",
+      "side": "right",
+      "x": 6.6,
+      "interactionRadius": 3
+    },
+    {
+      "id": "right.sawmill.1",
+      "kind": "sawmill",
+      "side": "right",
+      "x": 13.1,
+      "interactionRadius": 3
+    }
+  ],
+  "tiers": [
+    {
+      "structureId": "barracks-1",
+      "kind": "barracks",
+      "tier": 1,
+      "maximumHealth": 300,
+      "price": 60,
+      "workerSeconds": 40,
+      "rebuildPrice": 60,
+      "rebuildWorkerSeconds": 40,
+      "fullValuation": 60,
+      "repairFee": 30,
+      "requiredCompletedMainTier": 1,
+      "previousTier": null,
+      "places": 10
+    },
+    {
+      "structureId": "barracks-2",
+      "kind": "barracks",
+      "tier": 2,
+      "maximumHealth": 450,
+      "price": 120,
+      "workerSeconds": 60,
+      "rebuildPrice": 120,
+      "rebuildWorkerSeconds": 60,
+      "fullValuation": 120,
+      "repairFee": 60,
+      "requiredCompletedMainTier": 2,
+      "previousTier": "barracks-1",
+      "places": 20
+    },
+    {
+      "structureId": "barracks-3",
+      "kind": "barracks",
+      "tier": 3,
+      "maximumHealth": 600,
+      "price": 200,
+      "workerSeconds": 80,
+      "rebuildPrice": 200,
+      "rebuildWorkerSeconds": 80,
+      "fullValuation": 200,
+      "repairFee": 100,
+      "requiredCompletedMainTier": 3,
+      "previousTier": "barracks-2",
+      "places": 30
+    },
+    {
+      "structureId": "sawmill-1",
+      "kind": "sawmill",
+      "tier": 1,
+      "maximumHealth": 250,
+      "price": 50,
+      "workerSeconds": 40,
+      "rebuildPrice": 50,
+      "rebuildWorkerSeconds": 40,
+      "fullValuation": 50,
+      "repairFee": 25,
+      "requiredCompletedMainTier": 1,
+      "previousTier": null,
+      "workers": 2,
+      "woodStore": 20
+    },
+    {
+      "structureId": "sawmill-2",
+      "kind": "sawmill",
+      "tier": 2,
+      "maximumHealth": 375,
+      "price": 100,
+      "workerSeconds": 60,
+      "rebuildPrice": 100,
+      "rebuildWorkerSeconds": 60,
+      "fullValuation": 100,
+      "repairFee": 50,
+      "requiredCompletedMainTier": 2,
+      "previousTier": "sawmill-1",
+      "workers": 4,
+      "woodStore": 40
+    },
+    {
+      "structureId": "sawmill-3",
+      "kind": "sawmill",
+      "tier": 3,
+      "maximumHealth": 500,
+      "price": 160,
+      "workerSeconds": 80,
+      "rebuildPrice": 160,
+      "rebuildWorkerSeconds": 80,
+      "fullValuation": 160,
+      "repairFee": 80,
+      "requiredCompletedMainTier": 3,
+      "previousTier": "sawmill-2",
+      "workers": 6,
+      "woodStore": 60
+    },
+    {
+      "structureId": "workshop-1",
+      "kind": "workshop",
+      "tier": 1,
+      "maximumHealth": 300,
+      "price": 80,
+      "workerSeconds": 50,
+      "rebuildPrice": 80,
+      "rebuildWorkerSeconds": 50,
+      "fullValuation": 80,
+      "repairFee": 40,
+      "requiredCompletedMainTier": 1,
+      "previousTier": null,
+      "workers": 1,
+      "woodStore": 10,
+      "productStore": 8
+    }
+  ],
+  "sawmill": {
+    "secondsPerWood": 30,
+    "carryPerTrip": 5
+  },
+  "workshop": {
+    "queueLimit": 8,
+    "woodPerTrip": 5,
+    "recipes": [
+      {
+        "product": "IT-26",
+        "quantity": 1,
+        "wood": 3,
+        "seconds": 60
+      },
+      {
+        "product": "IT-25",
+        "quantity": 1,
+        "wood": 2,
+        "seconds": 40
+      },
+      {
+        "product": "IT-07",
+        "quantity": 1,
+        "wood": 3,
+        "seconds": 60
+      },
+      {
+        "product": "IT-02",
+        "quantity": 10,
+        "wood": 1,
+        "seconds": 30
+      },
+      {
+        "product": "IT-04",
+        "quantity": 1,
+        "wood": 2,
+        "seconds": 40
+      }
+    ]
+  },
+  "alarm": {
+    "calmSeconds": 20,
+    "threatRangeUnits": 30,
+    "borrowMelee": [
+      "IT-04"
+    ],
+    "borrowBow": "IT-07",
+    "borrowedArrows": 20
+  },
+  "foraging": {
+    "searchSeconds": 20,
+    "minimumUnits": 4,
+    "maximumUnits": 14,
+    "nothingWeight": 3,
+    "finds": [
+      {
+        "item": "IT-28",
+        "minimum": 1,
+        "maximum": 3,
+        "weight": 4
+      },
+      {
+        "item": "IT-02",
+        "minimum": 1,
+        "maximum": 4,
+        "weight": 2
+      },
+      {
+        "item": "IT-29",
+        "minimum": 1,
+        "maximum": 2,
+        "weight": 2
+      },
+      {
+        "item": "IT-27",
+        "minimum": 1,
+        "maximum": 2,
+        "weight": 3
+      }
+    ]
+  },
+  "presentation": {
+    "sawCycleMilliseconds": 800,
+    "workshopSoundMilliseconds": 1600
+  }
+}
