@@ -22,6 +22,7 @@ These programs prepare, inspect and test KingdomZombies. They are game-specific,
 | [character-audio](character-audio/docs/README.md) | Generate every character sound, the music and the outdoor beds from code and seeds, and the document that lists them; `--check` proves the game holds the current output |
 | [character-rig](character-rig/docs/README.md) | Generate the skeletal rigs of the eight humanoid bodies (vector sheets, rig scenes, clips, animation tree) and the content documents that deliver them; `--check` proves the game holds the current output |
 | [interface-art](interface-art/docs/README.md) | Generate the sheet with the rust and blood shapes of the in-game interface style; `--check` proves the game holds the current output |
+| [building-art](building-art/docs/README.md) | Generate the sheet and the pack with the pictures of the barracks, the sawmill and the workshop; `--check` proves the game holds the current output |
 | [verification/asset-bindings.cjs](verification/asset-bindings.cjs) | Regenerate and check the delivery fixture catalog, the guide rows of the delivery packs and the pack index from the current bytes |
 | [verification/rebind-gates.cjs](verification/rebind-gates.cjs) | Fail-closed gates for a repository-wide move: unchanged history, no new machine paths, legacy-literal residue, case lists, tools tests, roots, the strict build, bindings and the docs group |
 | [verification/linux-vm/start-vm.cjs](verification/linux-vm/start-vm.cjs) | Launcher for the owned Linux VM in the shared `.local/tools/linux-vm/` |

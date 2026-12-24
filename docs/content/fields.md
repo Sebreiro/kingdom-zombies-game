@@ -6608,6 +6608,50 @@ Source SHA256: `4c2c08f4475505b5d5e9dbd991a06930b28fd20538548ececf281020dec567b7
 | `/acceptance/owner` | string | "04-32/04-33" |
 | `/acceptance/completedObligations` | array | complete children below |
 
+### src/godot-game/content/packs/camp-buildings.json
+
+Source SHA256: `ee20629a84633aa0638690ae9560434375824e275370280fe634d96b2f85e227`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.
+
+| Field shape | Type | Default/example and allowed representation |
+| --- | --- | --- |
+| `` | object | complete children below |
+| `/schemaVersion` | number | 1 |
+| `/id` | string | "camp-buildings" |
+| `/version` | number | 1 |
+| `/kind` | string | "vector-camp-buildings" |
+| `/generator` | string | "src/godot-game/tools/building-art/generate.cjs" |
+| `/pixelsPerUnit` | number | 16 |
+| `/atlas` | object | complete children below |
+| `/atlas/path` | string | "assets/buildings/camp-buildings.svg" |
+| `/atlas/width` | number | 512 |
+| `/atlas/height` | number | 334 |
+| `/atlas/sha256` | string | "361c5cec17283c94e0379015524ae6482cf8c05272167c6a59eb274bd50c8d30" |
+| `/tiers` | array | complete children below |
+| `/tiers/*` | object | complete children below |
+| `/tiers/*/id` | string | "barracks-1" |
+| `/tiers/*/kind` | string | "barracks" |
+| `/tiers/*/tier` | number | 1 |
+| `/tiers/*/states` | object | complete children below |
+| `/tiers/*/states/intact` | string | "barracks-1" |
+| `/tiers/*/states/damage-light` | string | "barracks-1-damage-light" |
+| `/tiers/*/states/damage-heavy` | string | "barracks-1-damage-heavy" |
+| `/tiers/*/states/destroyed` | string | "barracks-1-destroyed" |
+| `/tiers/*/frame` | string | "barracks-1-frame" |
+| `/tiers/*/damagedFrame` | string | "barracks-1-frame-damaged" |
+| `/tiers/*/working` | array | complete children below |
+| `/tiers/*/working/*` | string | "sawmill-1-working-0" |
+| `/markers` | array | complete children below |
+| `/markers/*` | object | complete children below |
+| `/markers/*/kind` | string | "barracks" |
+| `/markers/*/part` | string | "site-barracks" |
+| `/parts` | array | complete children below |
+| `/parts/*` | object | complete children below |
+| `/parts/*/key` | string | "barracks-1" |
+| `/parts/*/atlasRect` | array | complete children below |
+| `/parts/*/atlasRect/*` | number | 2 |
+| `/parts/*/anchor` | array | complete children below |
+| `/parts/*/anchor/*` | number | 26 |
+
 ### src/godot-game/content/packs/common.json
 
 Source SHA256: `96a6328ef771e2418358d5bfd9d31ee1f2b34c5c785e6985884887827c0289c5`. Root field dependencies: stable IDs, packaged project paths and current content version; no network/donor dependency.

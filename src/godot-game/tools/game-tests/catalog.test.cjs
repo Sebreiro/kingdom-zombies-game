@@ -577,7 +577,9 @@ test('CampCatalog_Impact_SelectsOnlyCampRows', () => {
     'src/godot-game/game/assets/ui/camp/', 'src/godot-game/tools/interface-art/',
     'src/godot-game/game/content/config/', 'src/godot-game/game/content/text/',
     'src/godot-game/game/content/packs/text-data.json', 'src/godot-game/tests/scenarios/',
-    'src/godot-game/tools/lan-checks/', campProcedure]);
+    'src/godot-game/tools/lan-checks/', campProcedure, 'src/godot-game/tools/building-art/',
+    'src/godot-game/game/assets/buildings/camp-buildings.svg',
+    'src/godot-game/game/content/packs/camp-buildings.json']);
 });
 
 // Every run screen draws the generated rust and blood sheet, so the sheet and its generator reach the inventory, the
@@ -589,6 +591,16 @@ test('InterfaceArt_Change_SelectsTheRunScreens', () => {
     for (const id of ['survivors.solo.inventory', 'camp.solo.window', 'gameplay-checks.rendered.world']) {
       assert(chosen.includes(id), file + ' ' + id);
     }
+  }
+});
+
+// The camp world draws the generated building sheet, so the sheet, its pack and its generator reach the camp cases.
+test('BuildingArt_Change_SelectsTheCampCases', () => {
+  const catalog = loadCatalog(root);
+  for (const file of ['game/assets/buildings/camp-buildings.svg', 'game/content/packs/camp-buildings.json',
+    'tools/building-art/generate.cjs']) {
+    const chosen = ids(select(catalog, {mode: 'phase-end', value: 8, changes: ['src/godot-game/' + file]}).selected);
+    assert(chosen.includes('camp.solo.window'), file + ' camp.solo.window');
   }
 });
 

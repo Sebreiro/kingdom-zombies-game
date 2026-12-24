@@ -389,6 +389,7 @@ internal static class CompletedIndexReader
             "content/packs/bodies-b.json" => "bodies-b",
             "content/packs/bodies-c.json" => "bodies-c",
             "content/packs/camp-access.json" => "camp-access",
+            "content/packs/camp-buildings.json" => "camp-buildings",
             "content/packs/common.json" => "common",
             "content/packs/compatibility.json" => "compatibility",
             "content/packs/corpses-wildlife.json" => "corpses-wildlife",
