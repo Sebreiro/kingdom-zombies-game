@@ -1,15 +1,29 @@
 using System;
 using System.Linq;
+using KingdomZombies.Core.Camp.Clock;
 using KingdomZombies.Core.Camp.Definitions;
+using KingdomZombies.Core.Camp.People;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Camp.Works;
 
 /// <summary>
-/// The rules of a workshop bench (specification 17.9, Workshop) and its check at a restore. Every number comes from
-/// buildings.json. There is no chance and no clock of the machine in it.
+/// The rules of a workshop bench (specification 17.9, Workshop), its pass in the works slot and its check at a
+/// restore. Every number comes from buildings.json.
+/// <para>
+/// The master at the bench gives the daylight time of the step as work to the first product of the queue. When the
+/// work reaches the time of the recipe, the wood is used up and the product joins the finished ones. The count is
+/// exact: there is no chance and no clock of the machine in it, so the same inputs give the same products at the
+/// same times. Nothing is made at night.
+/// </para>
+/// <para>
+/// A workshop that does not stand loses its bench at the next step: the wood, the queue, the work and the finished
+/// products.
+/// </para>
 /// </summary>
 internal static class BenchWork
 {
@@ -40,6 +54,43 @@ internal static class BenchWork
     }
 
     /// <summary>
+    /// Is true exactly while the product in work gets work: it is day, the workshop stands, the first product can be
+    /// worked on and a master is at the bench.
+    /// </summary>
+    internal static bool Working(RunPublication root, CampStructure structure)
+    {
+        ArgumentNullException.ThrowIfNull(argument: root);
+        ArgumentNullException.ThrowIfNull(argument: structure);
+        return !root.Camp.Clock.Night
+                && CampBuildingSites.Capacity(world: root.World, definitions: root.Definitions, structure: structure)
+                        is { } level
+                && Workable(definitions: root.Definitions, bench: WorkshopBench.Of(state: root.Camp.Works,
+                        siteId: structure.Id), capacity: level)
+                && Masters(world: root.World, definitions: root.Definitions, population: root.Population,
+                        people: root.Camp.People, structure: structure) > 0;
+    }
+
+    /// <summary>
+    /// Runs the pass once in a step. It runs before the people slot, so it reads the records that the last step
+    /// wrote. The same bundle comes back when no bench changes.
+    /// </summary>
+    internal static CampBundle Advance(CampBundle candidate, CampInterval interval)
+    {
+        ArgumentNullException.ThrowIfNull(argument: candidate);
+        ArgumentNullException.ThrowIfNull(argument: interval);
+        decimal daylight = RunCampClock.Daylight(state: candidate.Camp.Clock, interval: interval);
+        CampWorksState works = candidate.Camp.Works;
+        foreach (WorkshopBench bench in candidate.Camp.Works.Benches)
+        {
+            works = WorkshopBench.Put(state: works, bench: Worked(candidate: candidate,
+                    definitions: interval.Definitions, bench: bench, daylight: daylight));
+        }
+
+        RunCamp camp = candidate.Camp.WithWorks(works: works);
+        return ReferenceEquals(objA: camp, objB: candidate.Camp) ? candidate : candidate.WithCamp(camp: camp);
+    }
+
+    /// <summary>
     /// Refuses restored benches that the game never writes (<c>WORKSHOP_BENCH</c>): site ids that do not ascend
     /// strictly in ordinal order or that name no workshop record, and a bench that breaks its own rules
     /// (<see cref="Sound"/>). While the workshop stands, its wood and its finished recipes must fit its stores. A
@@ -64,6 +115,57 @@ internal static class BenchWork
                     problem: "WORKSHOP_BENCH");
             previous = bench.SiteId;
         }
+    }
+
+    /// <summary>
+    /// Gives the bench of one workshop after the step: an empty one when the workshop does not stand. The masters at
+    /// the bench are counted up to the workers of the level. Time that is left after a finished product goes on into
+    /// the next one only while that one can be worked on, so one long step and many short ones make the same.
+    /// </summary>
+    private static WorkshopBench Worked(CampBundle candidate, RunDefinitions definitions, WorkshopBench bench,
+            decimal daylight)
+    {
+        if (RunCampSites.Find(state: candidate.Camp.Sites, id: bench.SiteId) is not { } workshop
+                || CampBuildingSites.Capacity(world: candidate.World, definitions: definitions, structure: workshop)
+                        is not { } level)
+        {
+            return new WorkshopBench(siteId: bench.SiteId, wood: 0, queue: [], work: 0, products: []);
+        }
+
+        decimal time = daylight <= 0 ? 0 : daylight * Math.Min(val1: level.Workers, val2: Masters(
+                world: candidate.World, definitions: definitions, population: candidate.Population,
+                people: candidate.Camp.People, structure: workshop));
+        while (time > 0 && Workable(definitions: definitions, bench: bench, capacity: level)
+                && Recipe(definitions: definitions, productId: bench.Queue[0]) is { } recipe)
+        {
+            decimal need = recipe.Milliseconds - bench.Work;
+            if (time < need)
+            {
+                return bench.Advanced(work: bench.Work + time);
+            }
+
+            time -= need;
+            bench = bench.Finished(recipe: recipe);
+        }
+
+        return bench;
+    }
+
+    /// <summary>
+    /// Counts the masters at the bench of the workshop: living survivors whose job crafts, that no player controls,
+    /// with a Crafting record at stage 2 that names the workshop, and that stand in reach of it.
+    /// </summary>
+    private static int Masters(RunWorld world, RunDefinitions definitions, RunPopulation population,
+            CampPeopleState people, CampStructure structure)
+    {
+        return population.Ordinary().Count(predicate: survivor => people.ActivityOf(survivorId: survivor.Id)
+                is { Kind: CampActivityKind.Crafting, Stage: 2 } activity
+                && StringComparer.Ordinal.Equals(x: activity.TargetId, y: structure.Id)
+                && !population.Leased(survivorId: survivor.Id)
+                && definitions.Camp.Jobs.TryGetRole(id: survivor.Role, role: out JobRole? role)
+                && role.Work.Contains(item: JobWork.Craft, equalityComparer: StringComparer.Ordinal)
+                && RunCampSites.InReach(world: world, definitions: definitions, survivor: survivor,
+                        structure: structure));
     }
 
     /// <summary>

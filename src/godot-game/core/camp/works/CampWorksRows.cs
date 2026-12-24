@@ -123,7 +123,7 @@ internal static class CampWorksRows
         {
             Workers = CampJobLimits.Workers(root: root, kind: SiteKind.Workshop),
             WorkerLimit = level?.Workers ?? 0,
-            Working = false,
+            Working = BenchWork.Working(root: root, structure: structure),
             Wood = bench.Wood,
             WoodLimit = level?.WoodStore ?? 0,
             Queue = bench.Queue,
