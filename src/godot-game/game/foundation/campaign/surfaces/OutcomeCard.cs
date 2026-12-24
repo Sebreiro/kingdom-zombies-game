@@ -87,7 +87,6 @@ internal sealed class OutcomeCard : IDisposable
         Report = new OutcomeReport();
     }
 
-    private const int Layer = 56;
     private const int TitleSize = 24;
 
     /// <summary>How much of the steel covers what lies below.</summary>
@@ -111,7 +110,7 @@ internal sealed class OutcomeCard : IDisposable
                 frame: new InventoryModelRect(x: 424, y: 160, width: 432, height: 192), opacity: Opacity,
                 theme: _art.Theme);
         panel.Theme = _art.Theme;
-        panel.ZIndex = Layer;
+        panel.ZIndex = OutcomeLayout.CardLayer;
         return panel;
     }
 

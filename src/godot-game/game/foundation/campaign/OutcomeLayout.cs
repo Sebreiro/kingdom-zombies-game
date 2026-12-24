@@ -12,6 +12,9 @@ namespace KingdomZombies.Foundation.Campaign;
 /// </summary>
 internal sealed record OutcomeLayout
 {
+    /// <summary>The draw layer of the card: over every panel, under the in-run menu and the defeat screen.</summary>
+    internal const int CardLayer = 56;
+
     /// <summary>The height of one line of text below the title.</summary>
     internal const int TextLine = 24;
 

@@ -324,7 +324,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         _layer = new Control
         {
             Name = "InventoryWorkspace",
-            ZIndex = 50,
+            ZIndex = InventoryLayers.Workspace,
             MouseFilter = Control.MouseFilterEnum.Stop,
             Theme = _art.Theme,
             TextureFilter = CanvasItem.TextureFilterEnum.Linear,

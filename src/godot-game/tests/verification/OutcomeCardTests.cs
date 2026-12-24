@@ -53,6 +53,17 @@ public sealed class OutcomeCardTests
         Shown(coordinator: solo).ShouldBe(expected: new OutcomeView());
     }
 
+    /// <summary>
+    /// The card takes every click on it, so an item menu that is open below it must not be drawn over it. The menu
+    /// still lies over the bag windows.
+    /// </summary>
+    [Fact]
+    public void Card_OpenItemMenu_LiesOverIt()
+    {
+        InventoryLayers.ItemMenu.ShouldBeGreaterThan(expected: InventoryLayers.BagWindow);
+        (InventoryLayers.Workspace + InventoryLayers.ItemMenu).ShouldBeLessThan(expected: OutcomeLayout.CardLayer);
+    }
+
     /// <summary>Everybody reads the same victory. Only a guest has no Continue, and its note says why.</summary>
     [Fact]
     public void Card_EachRole_HasItsButtonsAndNote()
