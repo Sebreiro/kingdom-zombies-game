@@ -2,7 +2,8 @@
 'use strict';
 
 // Generates the character rigs: one SVG sheet and one rig scene per humanoid body, the flying and the stuck arrow, the
-// inventory icons of the items, and the content documents that deliver them (body packs, item fits, clip library, bow).
+// inventory icons of the items, and the content documents that deliver them (body packs, item fits, clip library, bow,
+// and the item pack of the items that have no pixel atlas).
 //
 //   node generate.cjs --write            write the generated files into the game
 //   node generate.cjs --check            fail if a generated file differs from the tool's output

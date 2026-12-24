@@ -31,6 +31,7 @@ The output is deterministic: the same tool gives the same bytes. After `--write`
 | `game/content/packs/bodies-a.json`, `bodies-b.json`, `bodies-c.json` | The bodies: scene and sheet with hashes, height, strides, step phases, bones, layers |
 | `game/content/animation/fits-a.json` | Which rig layers show each item; the icon sheet and each item's place on it |
 | `game/content/animation/locomotion-melee.json`, `bow.json` | Clip list, tree inputs, strike styles, contact times, bow timing |
+| `game/content/packs/items-25-29.json` | The item pack of the items 25 to 29: their names, text keys and footprints, and the place of each icon on the icon sheet. It is bound by the hash of the sheet |
 
 ## Tool layout
 
@@ -58,6 +59,8 @@ The output is deterministic: the same tool gives the same bytes. After `--write`
 
 `fits-a.json` lists every item of `items.json` under `icons` with its icon key (`appearance.canonicalIcon`) and its rectangle on the sheet. The rectangle has the shape of the item's inventory footprint. The inventory, the quick slots and the camp food page read it. The older pixel atlases in `assets/equipment` stay for the inspection hub.
 
+The items 25 to 29 have no pixel atlas. Their pack `items-25-29.json` names the icon sheet as its atlas, with the width and height of the sheet, because a vector sheet has no pixel size of its own.
+
 ## Rig contract
 
 The game ([RigActor](../../../game/foundation/rig/RigActor.cs), [RigMotion](../../../game/foundation/rig/RigMotion.cs)) depends on these names. A hand-made rig that keeps them works without a code change.
@@ -74,7 +77,7 @@ Rig (Node2D)             origin at the feet, facing right; the game mirrors it f
 
 - **Size.** 128 rig pixels per world unit; the game scales the rig down. The root carries the numbers of the [metadata table](#metadata).
 - **Hands.** The logical right hand is the near arm (`Front`), the left hand the far arm (`Back`), on either facing.
-- **Equipment layers.** A layer with metadata `slot` and `item` starts hidden. The game shows the layers of what the actor wears or holds. Slots: `headwear`, `face`, `torso`, `legs`, `armor`, `gloves`, `boots`, `backpack`, `backpack-front`, `belt`, `left`, `right`, `left-arrow`, `right-arrow` (the nocked arrow), `tool` (`hammer`, `axe`), `crown` and `expression` (`blink`, `strain`, `pain`). The crown layer is named `Crown`.
+- **Equipment layers.** A layer with metadata `slot` and `item` starts hidden. The game shows the layers of what the actor wears or holds. Slots: `headwear`, `face`, `torso`, `legs`, `armor`, `gloves`, `boots`, `backpack`, `backpack-front`, `belt`, `left`, `right`, `left-arrow`, `right-arrow` (the nocked arrow), `tool` (`hammer`, `axe`), `crown` and `expression` (`blink`, `strain`, `pain`). The crown layer is named `Crown`. The hammer (IT-25) and the axe (IT-26) are also held items: in the slots `left` and `right` they use the drawings of the work tools.
 - **Pack in front.** `backpack-front` draws the pack in front of the body, with its mouth behind the near arm and its flap before it. The game shows it instead of `backpack` from `bag_front[0]` seconds of `bag_open`, through `bag_search`, until `bag_front[1]` seconds of `bag_close`. At both moments the pack passes the near side of the body.
 - **Expressions.** An `expression` layer covers the drawn face: `strain` (open mouth) for exhaustion, `pain` for a hit, `blink` for a tenth of a second now and then. Show at most one.
 - **Seeks.** The game positions every clip that shows by a seek value from the game clock. One case plays by time: the locomotion state that fades out plays on for the 0.1 seconds of its cross-fade. A body that has fallen and lies still is not animated any more.
