@@ -64,21 +64,31 @@ internal sealed class CampTrials
         return answer;
     }
 
+    /// <summary>The key of the stash among the owners. No survivor has an empty id.</summary>
+    private const string StashOwner = "";
+
     private readonly Dictionary<(string survivorId, string question), Answer> _answers = [];
+    private RunInventory? _sorted;
+    private ILookup<string, InventoryItem> _owners = Array.Empty<InventoryItem>().ToLookup(
+            keySelector: _ => StashOwner, comparer: StringComparer.Ordinal);
 
     /// <summary>
-    /// Lists what the survivor carries and what lies in the stash, at any depth, in the order of the inventory. It
-    /// passes over the inventory once.
+    /// Lists what the survivor carries and what lies in the stash, at any depth, in the order of the inventory. An
+    /// inventory is sorted by its owners once, for all survivors that ask about it.
     /// </summary>
-    private static ImmutableArray<InventoryItem> Things(RunInventory inventory, string survivorId)
+    private ImmutableArray<InventoryItem> Things(RunInventory inventory, string survivorId)
     {
-        var items = inventory.Items.ToDictionary(keySelector: item => item.Id);
-        return [.. inventory.Items.Where(predicate: item => Root(items: items, item: item) switch
+        if (!ReferenceEquals(objA: _sorted, objB: inventory))
         {
-            StashCell => true,
-            Equipment held => StringComparer.Ordinal.Equals(x: held.SurvivorId, y: survivorId),
-            _ => false,
-        })];
+            var items = inventory.Items.ToDictionary(keySelector: item => item.Id);
+            _owners = inventory.Items.Select(selector: item => (item, root: Root(items: items, item: item)))
+                    .Where(predicate: row => row.root is StashCell or Equipment)
+                    .ToLookup(keySelector: row => row.root is Equipment held ? held.SurvivorId : StashOwner,
+                            elementSelector: row => row.item, comparer: StringComparer.Ordinal);
+            _sorted = inventory;
+        }
+
+        return [.. _owners[key: survivorId], .. _owners[key: StashOwner]];
     }
 
     /// <summary>Gets the outermost location of an item. In a valid inventory no container holds itself.</summary>
