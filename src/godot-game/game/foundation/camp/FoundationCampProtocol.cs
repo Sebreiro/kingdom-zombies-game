@@ -42,7 +42,8 @@ internal static class FoundationCampProtocol
         "camp-recruit", "camp-role", "camp-sell", "camp-build", "camp-upgrade", "camp-repair", "camp-rebuild",
         "camp-clear",
     ];
-    internal static ImmutableArray<string> SiteKinds { get; } = ["Main", "Wall", "Tower", "Clearing"];
+    internal static ImmutableArray<string> SiteKinds { get; } =
+            ["Main", "Wall", "Tower", "Clearing", "Barracks", "Sawmill", "Workshop"];
     internal static ImmutableArray<string> Sides { get; } = ["Left", "Right", "Center"];
     internal static ImmutableArray<string> SiteStates { get; } = ["Unbuilt", "Frame", "Completed", "Destroyed"];
     internal static ImmutableArray<string> OrderKinds { get; } =

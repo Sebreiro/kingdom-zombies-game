@@ -100,7 +100,7 @@ internal static class SessionOpening
         {
             SiteMap map = definitions.Camp.Sites;
             camp = camp.WithTerritory(territory: RunCampTerritory.Authored(map: map, destroyedPortals: destroyed))
-                    .WithSites(sites: RunCampSites.Authored(map: map));
+                    .WithSites(sites: RunCampSites.Authored(map: map, buildings: definitions.Camp.Buildings));
             (CampSitesState sites, world) = RunCampSites.SeedMain(state: camp.Sites, world: world,
                     definitions: definitions);
             camp = camp.WithSites(sites: sites);
