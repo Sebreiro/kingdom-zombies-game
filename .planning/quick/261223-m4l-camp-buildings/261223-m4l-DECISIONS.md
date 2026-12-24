@@ -265,3 +265,19 @@ Run: `/gsd-quick --full`, started 2026-12-23. On 2026-12-24 the creator wrote: "
 - **Options:** as planned, or as below.
 - **Chosen:** Minus and plus act on the press, not on the release, because on a half-visible row the list scrolls at the press and the click would be lost. The refusal reads "The job of {name} cannot be changed now." A lumberjack or master that is stopped for lack of room or by a closed way reads so in the list. The requirement line of the old tab and its five text rows are removed.
 - **Follow-up:** none.
+
+## U-34: A closed job row shows its reason; its price is in the details (changes U-15)
+- **Step:** execution 23b
+- **Kind:** design
+- **Question or problem:** U-15 says a job row always shows its price. As built, a job row whose building is missing shows the reason in that place ("No working {structure}. Build or rebuild one first.") and the price in the row's details.
+- **Options:** squeeze both into the row, or keep the row as built.
+- **Chosen:** The row stays as built. A job that cannot be taken now needs its reason more than its price, and the row has no room for both at 40 people and 8 jobs. The price is still one step away, in the details. Open job rows always show their price.
+- **Follow-up:** none.
+
+## U-35: Numbers after the specification sync
+- **Step:** execution 23b
+- **Kind:** design
+- **Question or problem:** The config changes of U-21 and U-23 needed real numbers.
+- **Options:** none.
+- **Chosen:** One wood takes 60 seconds; a full crew fills its store to about 90% by the evening, so the store sizes 20 / 40 / 60 stay. One gatherer foraging a whole day brings about 3.3 wood, 6.7 potatoes, 4.4 arrows and 3.4 metal scraps with no wall, a little less behind the first wall and about half behind the second. The additions to section 11.2 stand in section 17.9, because 11.2 is pinned by hash.
+- **Follow-up:** none.
