@@ -859,3 +859,36 @@ test('Difficulty_PlayersOrLivingZombies_Violates', () => {
   refuses(rules.difficulty, sample => { sample.stage.after.shift(); }, /^zombie-1 is gone after the stage change$/);
   refuses(rules.difficulty, sample => { sample.stage.to = 0; }, /^the stage went from 0 to 0$/);
 });
+
+test('CampaignHeadless_Budget_SumsSelectedCaseAllowances', () => {
+  const {maximumBudgetMs} = require('../../tools/game-tests/scenario-group.cjs');
+  const {budgetMs, caseAllowanceMs: allowances, sessionAllowanceMs, resetAllowanceMs} = headless;
+  const ids = Object.keys(headless.cases);
+  assert.deepEqual(Object.keys(allowances), ids);
+  for (const id of ids) assert(allowances[id] >= 60_000 && allowances[id] % 10_000 === 0, id);
+  const whole = ids.reduce((total, id) => total + allowances[id] + resetAllowanceMs, sessionAllowanceMs);
+  assert.equal(budgetMs(ids), whole);
+  assert.equal(budgetMs(ids.slice(0, 1)), sessionAllowanceMs + allowances[ids[0]] + resetAllowanceMs);
+  assert(whole < maximumBudgetMs, 'the group stays below the cap of 60 minutes');
+  assert.throws(() => budgetMs([]), /HEADLESS_BUDGET_SELECTION/);
+  assert.throws(() => budgetMs(['campaign.headless.unknown']), /HEADLESS_BUDGET_CASE/);
+  const page = fs.readFileSync(path.join(repository,
+    '.planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md'), 'utf8');
+  for (const id of ids) {
+    const row = page.split('\n').find(line => line.startsWith('| `' + id + '` |'));
+    const [slowest, allowance] = row?.match(/\d+(?:\.\d+)?(?= s\b)/g)?.map(Number) ?? [];
+    assert.equal(allowance * 1000, allowances[id], id + ' names its allowance');
+    assert(allowances[id] >= slowest * 1000 * 1.4, id + ' has room above ' + slowest + ' s');
+  }
+});
+
+test('CampaignDrivers_Waits_AreBoundedByState', () => {
+  const timers = code => /require\([^)]*timers/.test(code)
+    || /\b(?:setTimeout|setInterval|setImmediate|sleep|delay)\s*\(|\bAtomics\s*\.\s*wait/
+      .test(code.replace(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g, "''"));
+  assert(campaignDrivers().includes('campaign-headless.cjs'));
+  for (const name of campaignDrivers()) assert(!timers(codeOf(name)), name + ' waits without a state');
+  assert(timers('await new Promise(done => setTimeout(done, 50));'), 'the check finds a timer');
+  assert(timers("const {scheduler} = require('node:timers/promises');"), 'the check finds the timer module');
+  assert(!timers("throw new Error('setTimeout(');"), 'a text is no call');
+});

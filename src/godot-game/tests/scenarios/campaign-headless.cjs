@@ -20,11 +20,12 @@ const {nextStep, step, advance, sample, enter, campAction, withdraw, hold, toMai
 
 const sessionAllowanceMs = 60_000;
 const resetAllowanceMs = 20_000;
+// 1.4 times the slowest measured pass, rounded up to 10 s, at least 60 s. The scenario page holds the measured seconds.
 const caseAllowanceMs = {
-  'campaign.headless.nights': 900_000,
-  'campaign.headless.sources': 900_000,
-  'campaign.headless.defenders': 240_000,
-  'campaign.headless.retaliation': 240_000,
+  'campaign.headless.nights': 170_000,
+  'campaign.headless.sources': 110_000,
+  'campaign.headless.defenders': 60_000,
+  'campaign.headless.retaliation': 60_000,
 };
 
 const SubunitsPerUnit = 1000;
@@ -949,7 +950,8 @@ function firstStage(content) {
     WindowMs: content.progression.regular.releaseSeconds * 1000};
 }
 
-// A shambler of the second portal needs about 100 s to the place where the warriors meet it, one of the first about 40 s.
+// A shambler of the second portal needs about 100 s to the place where the warriors meet it, one of the
+// first about 40 s.
 const CrowdLeadMs = 70_000;
 
 async function nights(state) {
@@ -984,8 +986,8 @@ async function nights(state) {
   assert(morning.Wildlife.some(entry => !wild.includes(entry.Id)), 'the dawn brings wildlife');
   assert(morning.Wildlife.length <= content.run.livingWildlifeCap, 'wildlife stays below its limit');
 
-  // One zombie each 15 s dies by arrows before it meets anybody. So the defenders of the second portals come at the same
-  // time as the first zombies of the night, and the archers have more than one target.
+  // One zombie each 15 s dies by arrows before it meets anybody. So the defenders of the second portals come at the
+  // same time as the first zombies of the night, and the archers have more than one target.
   const N = dawnOf(2) + Day;
   await fightTo(state, peer, N - CrowdLeadMs, [...edges, N - CrowdLeadMs]);
   for (const id of ['left.portal.2', 'right.portal.2']) {

@@ -114,6 +114,19 @@ One solo process runs the rows in their order. Every row starts a fresh run from
 | Free moments of `right.portal.1` | T0 + 60,000 for the defense, T0 + 70,000 for the retaliation |
 | Last check | T0 + 130,500, after the last spawn at T0 + 120,000 |
 
+### Measured seconds
+
+Real time of one row on the development machine, without the start of the process. An allowance is at least 1.4 times the slowest pass, rounded up to 10 s, and never below 60 s. The driver checks its limits against this table.
+
+| Row | Slowest measured pass | Allowance |
+| --- | --- | --- |
+| `campaign.headless.nights` | 116.8 s | 170 s |
+| `campaign.headless.sources` | 74.8 s | 110 s |
+| `campaign.headless.defenders` | 15.1 s | 60 s |
+| `campaign.headless.retaliation` | 24.8 s | 60 s |
+
+The whole group has 60 s for the session, 20 s for each reset and these allowances, so 540 s. The runner allows at most 60 minutes.
+
 ### What only a pure test proves
 
 - A real hit that takes no health: `PortalDefenseTests`. The fixture refuses a damage of 0, so the row shows only that a refused hit changes nothing.
