@@ -119,6 +119,7 @@ const closers = /\/(?:Close|CloseCamp|CloseSite|CloseInventory|CampTab_[^/]+|Scr
 // No campaign surface covers what a player needs beside it: in play the HUD with its action row, and with a full screen
 // the top and the bottom row. The open map may cover the world, and the victory card may cover the middle of a panel
 // but no button that closes it and no tab. The defeat screen covers everything, so only its own controls are judged.
+const InheritedRows = 112;
 const [laneName, LaneNameWidth] = [/^CampaignMap\/Body\/Picture\/Player_\d+$/, 240];
 function uncovered(draw) {
   const shown = visible(draw);
@@ -149,8 +150,11 @@ function uncovered(draw) {
   const kept = shown.filter(entry => delivered.test(entry.path) && extent(entry)
     && !(full && /^(?:Hint$|Roster\/)/.test(entry.path)));
   for (const root of mine.filter(entry => !entry.path.includes('/'))) {
+    // The contract lets the open map cover the rows of the roster that reach below y 112.
+    const beside = root.path !== paths.map ? kept : kept.filter(entry => !(/^Roster\//.test(entry.path)
+      && extent(entry).bottom > InheritedRows));
     const others = root.path === paths.card ? [...kept, ...shown.filter(entry => closers.test(entry.path))]
-      : [...kept, ...mine.filter(entry => entry !== root && !entry.path.includes('/') && entry.path !== paths.card)];
+      : [...beside, ...mine.filter(entry => entry !== root && !entry.path.includes('/') && entry.path !== paths.card)];
     const hit = others.find(entry => crossing(edges(root), extent(entry) ?? edges(root)));
     if (hit) return root.path + ' covers ' + hit.path;
   }
@@ -539,6 +543,16 @@ const arrivesAtNight = zombies => zombies.filter(({Archetype}) => ['spitter', 'b
   .filter(zombie => zombie.Arrival >= NightWatchFrom).sort((a, b) => a.Arrival - b.Arrival);
 
 // The draws of a peer from a mark in their file on, one by one, because a long span does not fit into one text.
+// The sound of nightfall: a new one that no earlier night left in the list, and not before the night begins. `known` is
+// the list of a moment well before nightfall, because a slow PC can need more than a second for one step.
+const cueRow = draw => ({at: reading.of(draw.input).now, cues: draw.input.campCues ?? []});
+function nightSound(rows, known, nightAt) {
+  const heard = new Set(known);
+  const sounded = rows.find(({cues}) => cues.some(cue => /\.night$/.test(cue) && !heard.has(cue)));
+  if (!sounded) return 'no draw has a new sound of the night';
+  return sounded.at >= nightAt ? null : 'the night sounds at ' + sounded.at + ', before ' + nightAt;
+}
+
 const drawMark = peer => fs.statSync(path.join(peer.directory, 'draws.ndjson')).size;
 function drawsSince(peer, mark, reduce) {
   const ChunkBytes = 16 * 1024 * 1024;
@@ -748,14 +762,15 @@ async function enter(state, peer, mode) {
 }
 
 // The only pictures of the campaign rows: the settled view of the older driver on which no campaign surface covers
-// anything. `rule` gives true or null for a good draw, and else false or a violation, which the error names.
-async function shot(state, peer, label, rule, minimumFrame = 0) {
+// anything. `rule` gives true or null for a good draw, and else false or a violation, which the error names. A picture
+// in which only the interface counts can allow any `lagMs` of the figures.
+async function shot(state, peer, label, rule, minimumFrame = 0, lagMs = PresentMs) {
   let why = null;
-  await present(peer, label + ' with figures of the present');
+  if (lagMs === PresentMs) await present(peer, label + ' with figures of the present');
   try {
     return await solo.shot(state, peer, label, (row, draw) => {
       const late = behind(draw);
-      const verdict = late > PresentMs ? 'its figures are ' + late + ' ms behind' : uncovered(draw) ?? rule(row, draw);
+      const verdict = late > lagMs ? 'its figures are ' + late + ' ms behind' : uncovered(draw) ?? rule(row, draw);
       why = typeof verdict === 'string' ? verdict : verdict === false ? 'its state' : null;
       return why === null;
     }, minimumFrame);
@@ -766,16 +781,17 @@ async function shot(state, peer, label, rule, minimumFrame = 0) {
 }
 
 // A guest plays the states back on his own clock. When the row moves the host time in steps, his figures stay behind for
-// about 1,000 pictures, so what he draws is then not what his record says. The host always draws the newest state.
-const [PresentMs, PresentLimitMs] = [600, 60_000];
+// about 1,000 pictures, so what he draws is then not what his record says. The host always draws the newest state. The
+// wait asks for less than a picture allows, because the lag goes up and down by some pictures.
+const [PresentMs, SettledMs, PresentLimitMs] = [600, 300, 60_000];
 const behind = draw => {
   if (!draw.input.survivors?.Brief) return Infinity;
   const {now} = reading.of(draw.input);
   const shown = draw.input.campaign?.Crowd?.Elapsed;
   return Number.isFinite(now) && Number.isFinite(shown) ? now - shown : Infinity;
 };
-const present = (peer, label = 'figures of the present') => after(peer, (row, draw) => behind(draw) <= PresentMs, label, 0,
-  PresentLimitMs);
+const present = (peer, label = 'figures of the present') => after(peer, (row, draw) => behind(draw) <= SettledMs, label,
+  0, PresentLimitMs);
 
 const picturePixels = (state, {image}) => eye.pixels(path.join(state.directory, image.path), image);
 
@@ -1280,8 +1296,8 @@ function spectatorFocus(before, later) {
 }
 
 module.exports = {
-  behind, present, PresentMs, tokensSpread, playersOf, tokenPlaces, tokenMark, rosterFits, rosterBottom, mapKept,
-  mapRow, refusedInPrompt, guestCard, cardBesideSpectator, cardBelowNotice, spectatorChoice, spectatorFocus,
+  cueRow, nightSound, behind, present, PresentMs, SettledMs, tokensSpread, playersOf, tokenPlaces, tokenMark, rosterFits,
+  rosterBottom, mapKept, mapRow, refusedInPrompt, guestCard, cardBesideSpectator, cardBelowNotice, spectatorChoice, spectatorFocus,
   middle, above, reachable, cardAbove, openFacts, defeatTakesInput, paths, sources, eye, windowIo, MapKey,
   SubunitsPerUnit, Strip, Band, visible, found, extent, fullScreen, surface, survivorOf, pixelsOf, mapX, uncovered,
   textFits, markersOf, stripMarks, mapMarks, sideBySide, skyOf, skyRow, clickedOnly, ownFacts, promptState,

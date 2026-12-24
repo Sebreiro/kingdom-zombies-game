@@ -480,9 +480,10 @@ A host and one guest, each in an owned window of 1280 × 720, side by side on on
 
 ### Rules for two players
 
-- **The figures of a guest are late.** A guest plays the figures back on his own clock. When the clock of the host jumps by a fixture step, the old delay stays for about 17 s. In a real game the clock never jumps, so no player sees this. Each draw record has the host time of its figures (`campaign.Crowd.Elapsed`), and a picture waits until it is at most 600 ms behind the newest state. Moments that need both players begin 20 s of real time earlier.
+- **The figures of a guest are late.** A guest plays the figures back on his own clock. When the clock of the host jumps by a fixture step, the old delay stays for about 17 s. In a real game the clock never jumps, so no player sees this. Each draw record has the host time of its figures (`campaign.Crowd.Elapsed`), and the row waits until it is at most 300 ms behind the newest state. A picture then allows 600 ms. The two pictures after the held relay show the prompt only, so they allow any delay. Moments that need both players begin 20 s of real time earlier.
 - **A squad at an old offer.** Whether a guest presses at an old offer would depend on the speed of the network. So the guest joins over a relay on this PC (`openRoad`). It can hold what the host sends for at most 6 s, and what the guest sends always arrives. The host owns the state, so his offer is never old. For this reason the host wins the race and the guest loses it.
 - **Refused input.** A key goes only to an offer that the draw of this player shows as usable. When it is another one the row stops with `CAMPAIGN_CONTEST`, and no key is sent.
+- **Map and roster.** With four players the fourth name reaches y 124, and the open map begins at y 112. The interface contract allows this, so `uncovered` does too, but only for the rows below y 112.
 - **Hidden facts.** Each draw of the guest goes through the same check as in the older LAN rows: it holds no fact that only the host may know.
 
 ### Rows for four players

@@ -196,13 +196,13 @@ async function night(state, id) {
     const {at} = await portalHit(state, host, target, 1);
     hits.push({id: target, at: requireTime(at, when, when + HitLateMs, 'the hit on ' + target)});
   }
+  const heard = new Map(peers.map(peer => [peer, {mark: drawMark(peer), known: run.last(peer).input.campCues ?? []}]));
   await forward(state, NightAt - 1000, edges);
-  const heard = new Map(peers.map(peer => [peer, new Set(run.last(peer).input.campCues ?? [])]));
   const cues = Object.fromEntries(await everyone(state, async peer => {
     const dark = await after(peer, row => reading.of(row).now >= NightAt + 500, 'nightfall', 0);
-    const fresh = (dark.input.campCues ?? []).filter(cue => !heard.get(peer).has(cue));
-    assert(fresh.some(cue => /\.night$/.test(cue)), 'the night sounds its warning for ' + peer.role);
-    return [peer.role, fresh];
+    const {mark: from, known: old} = heard.get(peer);
+    requireRule('nightSound ' + peer.role, window.nightSound(drawsSince(peer, from, window.cueRow), old, NightAt));
+    return [peer.role, (dark.input.campCues ?? []).filter(cue => !old.includes(cue))];
   }));
   await atWall(BeforeWall, 'the place before the wall');
   await approach(state, CrowdFrom, edges);
@@ -387,8 +387,9 @@ async function oneSquad(state, id, start, {host, guests: [guest], first, identit
 
   // Both see the offer, the host is first, and the guest reads why his squad does not go.
   const {won, lost, mark} = await contestedSend(state, host, guest, road);
+  // The held messages leave the figures of the guest behind for longer than the word shows. Only the prompt counts here.
   const refused = await shot(state, guest, 'campaign-lan-rally-refused', (row, draw) => promptOf(shown =>
-    shown.State === 'Out' && !!found(draw, paths.rallyMessage))(row, draw));
+    shown.State === 'Out' && !!found(draw, paths.rallyMessage))(row, draw), 0, Infinity);
   const toldAt = refused.draw.input.nowMilliseconds;
   requireRule('refusedInPrompt', window.refusedInPrompt(drawsSince(guest, mark, draw => draw), SquadOut));
   assert.deepEqual([purse(guest), purse(host)], [before.guest - sent.offer.Price, before.host - won.offer.Price],
@@ -402,7 +403,7 @@ async function oneSquad(state, id, start, {host, guests: [guest], first, identit
   const awayMs = again.input.nowMilliseconds - toldAt;
   assert(!found(again, paths.rallyMessage) && awayMs < RefusalMs, 'the old word is gone after ' + awayMs + ' ms');
   const back = await shot(state, guest, 'campaign-lan-rally-back', (row, draw) => promptOf(shown => shown.State === 'Out'
-    && !found(draw, paths.rallyMessage))(row, draw), newest(guest));
+    && !found(draw, paths.rallyMessage))(row, draw), newest(guest), Infinity);
   const pictures = [...offers, ...out, ...returning, refused, back];
   return finish(state, id, start, {first: first.drawFrame, identity, squad, sent, order, recalled, returning:
     returning.map(({draw}) => draw.input.campaign.Rally), same, won, lost, price: price(),

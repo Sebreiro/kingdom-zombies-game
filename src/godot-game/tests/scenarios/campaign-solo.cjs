@@ -291,11 +291,11 @@ async function mutedNight(state, peer, start, content, first) {
   await walk(state, peer, -4000, 'the fire');
 
   const {hits, arrivals} = await nightWaves(state, peer, content, edges);
+  const [heardFrom, known] = [drawMark(peer), run.last(peer).input.campCues ?? []];
   await fightTo(state, peer, NightAt - 1000, edges);
-  const known = new Set(run.last(peer).input.campCues ?? []);
   const dark = await after(peer, row => reading.of(row).now >= NightAt + 500, 'nightfall', 0);
-  const cues = (dark.input.campCues ?? []).filter(cue => !known.has(cue));
-  assert(cues.some(cue => /\.night$/.test(cue)), 'the night sounds its warning');
+  const cues = (dark.input.campCues ?? []).filter(cue => !known.includes(cue));
+  requireRule('nightSound', window.nightSound(drawsSince(peer, heardFrom, window.cueRow), known, NightAt));
   await behind(BeforeWall);
   await fightTo(state, peer, CrowdFrom, edges);
   const {pictures, saved, open, watch} = nightWatch(state, peer, content);

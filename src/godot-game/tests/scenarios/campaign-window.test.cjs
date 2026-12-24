@@ -91,7 +91,7 @@ test('MapNumbers_Judge_AreThoseOfTheView', () => {
 });
 
 test('Uncovered_CoveredControl_IsAViolation', async t => {
-  for (const name of ['play', 'strip', 'map', 'camp']) {
+  for (const name of ['play', 'strip', 'map', 'camp', 'lanFourMap']) {
     await t.test('the recorded draw ' + name, () => assert.equal(uncovered(recorded[name]), null));
   }
   assert(recorded.camp.input.campWindow.Open && !window.found(recorded.camp, paths.strip));
@@ -104,6 +104,10 @@ test('Uncovered_CoveredControl_IsAViolation', async t => {
       draw.controls = draw.controls.filter(entry => entry.path !== paths.strip);
     }), /strip is missing/],
     'the map over the clock': [changed('map', (draw, at) => move(at(paths.map), 0, -70)), /CampaignMap covers RunHud/],
+    'the map over the second row of four players': [changed('lanFourMap', (draw, at) => move(at(paths.map), 0, -70)),
+      /CampaignMap covers Roster\/Player/],
+    'the victory card over the roster': [changed('lanGuestCard', (draw, at) => move(at(paths.card), 200, -120)),
+      /OutcomeCard covers Roster/],
     'the map over the strip': [changed('map', (draw, at) => move(at(paths.map), 0, 65)), /covers/],
     'a map without its rectangle': [changed('map', draw => {
       draw.controls = draw.controls.filter(entry => entry.path !== paths.map);
@@ -667,6 +671,7 @@ test('Shot_FiguresOfThePast_AreNoPicture', () => {
     {Elapsed}}}});
   assert.equal(window.behind(draw(4950)), 50);
   assert(window.behind(draw(4000)) > window.PresentMs);
+  assert(window.SettledMs < window.PresentMs, 'the wait leaves room for some late pictures');
   assert.equal(window.behind(draw(undefined)), Infinity, 'a record without the time of the figures');
   assert.equal(window.behind({input: {survivors: null}}), Infinity, 'a record without a run');
 });
@@ -1045,4 +1050,16 @@ test('OpenRoad_WhileHeld_KeepsTheOrder', async t => {
   slow.hold();
   await new Promise(resolve => setTimeout(resolve, 40));
   assert.throws(() => slow.release(), /CAMPAIGN_ROAD held for \d+ ms/);
+});
+
+test('NightSound_OldEarlyOrMissing_IsAViolation', () => {
+  const [old, dawn, fresh] = ['71:Nightfall:warning.assault.night', '72:Dawn:warning.assault.day',
+    '73:Nightfall:warning.assault.night'];
+  const row = (at, ...cues) => ({at, cues: [old, dawn, ...cues]});
+  const judge = (...rows) => window.nightSound(rows, [old, dawn], 1_500_000);
+  assert.equal(judge(row(1_499_227), row(1_500_011, fresh)), null);
+  assert.match(judge(row(1_499_227), row(1_500_011)), /no draw has a new sound/);
+  assert.match(judge(row(1_499_990, fresh), row(1_500_011, fresh)), /sounds at 1499990, before 1500000/);
+  assert.match(judge(row(1_500_011, '74:Dawn:warning.assault.day')), /no draw has a new sound/);
+  assert.match(judge(), /no draw has a new sound/);
 });
