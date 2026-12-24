@@ -545,3 +545,19 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** leave it; guards also go for a zombie that hit a structure of their side in the last 5 s
 - **Chosen:** Leave it. Section 7.4 gives 15 u as the distance at which a warrior goes for a zombie, and section 8.1 gives the towers 20, 24 and 28 u. A tower stands 4 u behind its wall, so each tier reaches a spitter there, and the player can shoot it too (four shots in the real game). Spitters come in regular waves from day 4 on.
 - **Follow-up:** balance remark for the creator: without a tower or a player a wall falls to a single spitter
+
+## U-69: Two more actions for test builds
+- **Step:** execute (08-37)
+- **Kind:** planning
+- **Question or problem:** The LAN scenarios must show that the host refuses a guest who asks to damage a portal, but the game did not send such a request from a guest at all. And the buttons of the victory card and the defeat screen take only the mouse, while a game without a window writes no places for a pointer.
+- **Options:** prove both only in unit tests; add two actions that exist only in test builds
+- **Chosen:** The two actions. A guest can send `fixture-portal-attack`, which the host always refuses, and `click-control` makes a real press of the left button in the middle of a named control. Both stand in `_testOnly` of `CampaignFixtureTests`, and a real release build has neither name.
+- **Follow-up:** none
+
+## U-70: Marks of the own camp are not hidden places
+- **Step:** execute (08-37)
+- **Kind:** planning
+- **Question or problem:** The judge for hidden places compares each mark on the map with the explored ground. In the scenario mode `camp-siege` border, tower and wall of the camp can stand outside of it, because the mode builds them at once.
+- **Options:** explore the ground around them in the mode; leave the own camp out of the judge
+- **Chosen:** Leave the own camp out. The rule of the specification is about unexplored portals and live enemies. In a normal run the players know the ground of their own camp.
+- **Follow-up:** none
