@@ -384,11 +384,19 @@ GSD_PROHIB_SUBJECT=src/godot-game/tests/scenarios/campaign-prohibitions/rally-ch
 
 One player in one owned window of 1280 × 720. Every key and every click is a physical one. **These rows have not run in a window yet.** They run for the first time after the review of the phase. Until then their steps were tried in a real game without a window, where nothing is painted and the input is sent to the game itself.
 
-Run the group with `node src/godot-game/tools/game-tests/check.cjs --group campaign.solo`. It opens windows and takes the mouse and the keyboard, so nobody can use the PC meanwhile. The driver is `src/godot-game/tests/scenarios/campaign-solo.cjs`. The control names, the judges and the physical helpers are in `campaign-window.cjs` beside it.
+Run the group with `node src/godot-game/tools/game-tests/check.cjs --group campaign.solo`. It starts two processes: the first six rows share one, and `campaign.solo.expanded` has its own run group, because the game reads its texts only once at start. The run opens windows and takes the mouse and the keyboard, so nobody can use the PC meanwhile. The driver is `src/godot-game/tests/scenarios/campaign-solo.cjs`. The control names, the judges and the physical helpers are in `campaign-window.cjs` beside it.
+
+With `KZ_CAMPAIGN_FAST_FRAMES=1` the private copy of the game draws up to 240 pictures per second and does not wait for the screen. Use it only to measure frame times at a high rate.
 
 | ID and order | Mode and clock | Checks | Actions | Expected result |
 | --- | --- | --- | --- | --- |
 | `campaign.solo.map`, 1 | `camp-siege`, `short`, ends at about 560,000 | AC-50, AC-52, AC-53, AC-56 | Look at the HUD for three seconds. Put food into quick slot 1. Walk to 77 u and press M. With the open map hold D for 500 ms, click beside it, press 1 and E. Press Escape, M and M. Step to 60, 300 and 560 s | The clock text does not change from second to second. The strip and the map show every marker of the record at `640 + 1.9 × u`, and only `right.portal.1` has a name. Wall and tower stand apart. The four inputs change nothing. Escape and M close the map and nothing else. The sun never goes back and stands near the right edge at 560 s |
+| `campaign.solo.night`, 2 | `camp-siege`, `short`, ends before 1,690,000 | AC-06, AC-20, AC-52, AC-53, AC-56 | Mute the master sound. Look at the blocked offer of the left rally. Buy 30 warriors and 6 workers. Build the right tower, and bring the main building, both walls and that tower to the third tier. Look at the clock at 575 s. Hit the portals (see Times). Stand behind the wall from 1,500 to 1,525 s in real time. Go to the next spitter and the next bloater for the effects that are missing | Three warnings can be read without sound: the clock before the night, the clock in the night, and the reason of a blocked action. The fourth one, the red edge of a hit, is in the defeat row. At least three zombies stand in the first night picture. Spit, splash, burst and stain each show once in the view. Frame times and the pace of the legs are recorded and judged against no limit |
+| `campaign.solo.portal`, 3 | `camp`, `short`, ends at about 155,000 | AC-24, AC-26, AC-53, AC-56 | Take bow, arrows and club. Buy 8 warriors. Look at `right.portal.1` from 4 u and shoot one arrow from 20 u. Go home, take the club into the hand and wait until the defenders are dead. Strike the portal once. Lower its health to 75, 40 and 20 percent and to nothing. Stay for the clip and walk through the gap | The arrow takes 22 and the club 18, and no notice shows. The look fits the health at each step. One picture for each 200 ms of the clip of 7,571 ms. The fall has one sound and no text. The map shows a ruin. The way is free |
+| `campaign.solo.rally`, 4 | `camp-siege`, `short` | AC-37, AC-38, AC-43, AC-52, AC-53, AC-56 | Make seven warriors ready. Drop food at the left rally and start work on the left wall. Read the prompt without a known portal, with seven ready and without money. Then press E in the open inventory, send with E, press E again at once, and recall with E when a member has left the camp. At last press E at the main building | Every line says what the record says and fits. The prompt covers neither the food nor the cue of the work. E does nothing in the inventory. One squad goes for 25 money. The recall takes no key for one second. E opens the camp window only at the main building |
+| `campaign.solo.victory`, 5 | `camp-last-portal`, `short` | AC-46, AC-52, AC-53, AC-56 | Destroy the last portal. Walk, jump and shoot beside the card. Click on it, press on it and release beside it, and drag the backpack onto it. Open a bag window, the camp window, the map and the site panel under it, then the in-run menu, and the question of Main menu. Press Continue and walk to −318 u and 318 u | The texts of the card fit. The three mouse checks change nothing. The card lies over each panel and leaves tabs and Close free. The in-run menu lies over the card, and Escape goes back to it. Continue changes neither place nor money, and time goes on. The background has no gap at the ends |
+| `campaign.solo.defeat`, 6 | `camp-last-portal`, `short` | AC-44, AC-47, AC-53, AC-56 | Go to −24 u, where one arrow of the ranged stand-in hits the player. Win and press Continue. Shoot the main building down with the ranged stand-in, and open the in-run menu while the last arrow flies. Click New run in the first 500 ms. Press E, I, M, Escape and 1 to 4. Click New run | The strip can be read under the red edge of the hit. The defeat closes the in-run menu. The screen names day 1, the main building and the victory on day 1. The early click does nothing. No key opens anything or sends a request. The new run has day 1, the first supplies and people, a whole main building and no known portal. Main menu of this screen is shown by `campaign.solo.expanded` |
+| `campaign.solo.expanded`, 7 | `camp-last-portal`, `short`, with the expanded text catalog | AC-53, AC-56 | Look at the HUD. Walk to 77 u, open the map, and page down with a click on its scroll bar. Read the prompt at the right rally. Win, and look at the card alone and over the inventory. Lose the camp and leave with Main menu | Every text is whole, lies inside its panel and crosses no other one. Nothing covers the HUD. Every button can be pressed. In the inventory the clock stands between y 646 and 718. Main menu asks nothing |
 
 ### Pictures
 
@@ -400,9 +408,44 @@ A picture is taken only when the older rules of a settled view hold and no campa
 | `campaign-map-strip` | The strip with camp, portal, walls, tower, borders and the token of the player |
 | `campaign-map-open` | The large map with its names, legend and note. Wall and tower side by side on both maps |
 | `campaign-map-sun-60`, `-300`, `-560` | The sun low in the morning, high at noon and near the right edge in the evening, with its whole rim |
+| `campaign-night-blocked` | The prompt with a blocked Send and its reason in the warning colour |
+| `campaign-night-warning` | "Night is close" on the clock plate before it is dark |
+| `campaign-night-crowd` | At least three zombies in the dark in front of the wall, readable against the ground. The moon |
+| `campaign-night-spit`, `-splash`, `-burst`, `-stain` | The effect of the acid at its place |
+| `campaign-portal-intact`, `-damaged`, `-badly`, `-last`, `-ruin` | The look of the portal at its health |
+| `campaign-portal-clip` (about 37) | The fall of the portal without a jump between two pictures |
+| `campaign-portal-beyond` | The player behind the ruin |
+| `campaign-rally-no-target`, `-not-ready`, `-no-money`, `-ready`, `-out`, `-recall`, `-returning` | The prompt at the bottom. In the first one also the food and the cue of the work on the ground |
+| `campaign-rally-camp` | The camp window that E opened at the main building |
+| `campaign-victory-card` | The card over the world with its two buttons |
+| `campaign-victory-bag`, `-camp`, `-map`, `-site` | The card over the open panel. Nothing of the panel is drawn over it |
+| `campaign-victory-menu`, `-leave` | The in-run menu over the card, and its question |
+| `campaign-victory-end-left`, `-end-right` | The background at both ends of the map without a gap |
+| `campaign-defeat-tint` | The red edge of a hit. The strip can be read under it |
+| `campaign-defeat`, `campaign-defeat-new-run` | The defeat screen, and the first view of the new run |
+| `campaign-expanded-play`, `-map`, `-map-note`, `-prompt`, `-card`, `-inventory`, `-defeat` | The long texts on each surface |
+
+### Times of the window rows
+
+The limits are 240,000 ms for map, portal, victory, defeat and expanded, and 420,000 ms for night and rally. Each group adds 120,000 ms for the session and 20,000 ms for each reset. The first run in a window gives the real times.
+
+**`campaign.solo.night`.** The zombies of a wave are the same in every run. A hit counts up to 3,500 ms late, and its zombies are ready 2,000 ms after it.
+
+| Hit | Spawns | Arrival at the wall in seconds. For a spitter: 16 u before it |
+| --- | --- | --- |
+| `left.portal.3` at 1,310,000 | 1,312,784 to 1,322,083 | Shamblers 1,484 to 1,491, spitter 1,516, armored 1,518, brute 1,578 |
+| `left.portal.3` at 1,340,500 | 1,343,417 to 1,352,717 | Shamblers 1,515 to 1,522, archers 1,531 to 1,533, armored 1,542 to 1,549, spitters 1,544 to 1,553 |
+| `right.portal.3` at 1,340,500 | 1,343,417 to 1,352,717 | Shamblers 1,515 to 1,517, archers 1,529 to 1,536, spitters 1,548, bloater 1,602 |
+| `left.portal.2` at 1,400,000 | 1,403,000 to 1,412,009 | Shamblers 1,515 to 1,523, spitter 1,537, brutes 1,571 |
+| `left.portal.1` at 1,460,000 | 1,462,703 to 1,470,743 | Runner 1,495, shamblers 1,514 to 1,522 |
+
+- While a spitter or a bloater that arrives in the night is missing, the row hits `left.portal.3` and `right.portal.3` again at 1,371,000 and 1,401,500. When none comes it stops with `CAMPAIGN_NIGHT_KIND_MISSING`.
+- A bloater of a hit at 1,240,000 would arrive before the night. So the hits begin at 1,310,000.
+- The archers of the right tower kill the bloater about 19 u before the wall. So the player stands 5 u in front of the wall for that picture.
 
 ### Rules for a picture
 
 - **Markers.** They are drawn and are no controls. `markersOf` looks for each one in the picture of the same draw, one pixel to the left or right is allowed. Where two of them overlap only the upper one counts.
 - **Order.** Each control in a draw record has `z` and `layer`: what lies above what.
-- **Samples.** The self-tests use draws that the real game recorded without a window (`campaign-window/draws.json`). The pictures in them are painted by the test, because a game without a window has none.
+- **Names on the map.** Only a player name may end in an ellipsis, and only at 240 px.
+- **Samples.** The self-tests use draws and rows that the real game recorded without a window (`campaign-window/draws.json` and `rows.json`). The pictures in them are painted by the test, because a game without a window has none.

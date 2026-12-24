@@ -83,8 +83,9 @@ function copy(id, values = {}) {
 // before the current epoch's camp scope arrives (UIC-04).
 const pendingCopy = new Set(['Opening inventory…', 'Opening stash page…', copy('camp.pending.opening')]);
 // Every observed run text (FoundationDrawObserver): the HUD, workspace, spectator card, transfer notice, camp window,
-// site panel and camp world cue layers, the world help and each roster row.
-const textLayers = new RegExp('^(?:(?:RunHud|InventoryWorkspace|SpectatorCard|ControlTransferred|CampWindow|SitePanel'
+// site panel, camp world cue and campaign layers, the world help and each roster row. Only a player name on the map may
+// be cut; campaign-window.cjs judges its width.
+const textLayers = new RegExp('^(?!CampaignMap/Body/Picture/Player_\\d+$)(?:(?:RunHud|InventoryWorkspace|SpectatorCard|ControlTransferred|CampWindow|SitePanel'
   + '|CampCues|MapStrip|CampaignMap|RallyPanel|OutcomeCard|DefeatScreen)(?:/|$)|Hint$|Roster/[^/]+$)');
 // FoundationInventoryWorkspace.PointerMove starts a drag once the pointer is this far from the press.
 const dragStart = 4;

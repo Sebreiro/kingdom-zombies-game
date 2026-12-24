@@ -10,10 +10,11 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 const run = require('./survivors-rendered.cjs');
 const {helpers: solo} = require('./camp-solo.cjs');
-const {helpers: base} = require('./campaign-headless.cjs');
-const {pieces: {judge, maybeEmpty}} = require('./campaign-prohibitions.cjs');
+const {helpers: base, aimHeight} = require('./campaign-headless.cjs');
+const {helpers: {money, person, unassigned, recruitPrice, rolePrice, siteX, tierOf}} = require('./camp-headless.cjs');
+const {pieces: {judge, lacks, maybeEmpty}} = require('./campaign-prohibitions.cjs');
 
-const {key} = run;
+const {key, copy} = run;
 const {edges} = solo;
 const {reading, seen, pass, surfaceOf} = base;
 const repository = path.resolve(__dirname, '../../../..');
@@ -116,20 +117,25 @@ const delivered = /^(?:RunHud|Roster|ControlTransferred|SpectatorCard)\/|^(?:Hin
 const closers = /\/(?:Close|CloseCamp|CloseSite|CloseInventory|CampTab_[^/]+|ScreenTitle)$/;
 
 // No campaign surface covers what a player needs beside it: in play the HUD with its action row, and with a full screen
-// the top and the bottom row. The open map may cover the world, and the victory card may cover the middle of a panel but no
-// button that closes it and no tab. The defeat screen covers everything, so only its own controls are judged.
+// the top and the bottom row. The open map may cover the world, and the victory card may cover the middle of a panel
+// but no button that closes it and no tab. The defeat screen covers everything, so only its own controls are judged.
+const [laneName, LaneNameWidth] = [/^CampaignMap\/Body\/Picture\/Player_\d+$/, 240];
 function uncovered(draw) {
   const shown = visible(draw);
   if (!draw?.input?.hud || !shown.length) return 'the draw has no HUD record or no controls';
   const mine = shown.filter(entry => surfaces.test(entry.path));
   const rootOf = name => mine.find(entry => entry.path === name);
+  const name = shown.find(entry => laneName.test(entry.path) && entry.clipped !== false
+    && Math.round(extent(entry) ? extent(entry).right - extent(entry).left : 0) !== LaneNameWidth);
+  if (name) return name.path + ' is cut before 240 px';
   const lost = mine.find(entry => !rootOf(layerOf(entry.path)));
   if (lost) return lost.path + ' shows without the rectangle of its surface';
   if (rootOf(paths.defeat)) {
     if (rootOf(paths.strip)) return 'the strip shows under the defeat screen';
     const surface = found(draw, paths.defeatSurface);
-    if (!surface) return 'the defeat screen has no surface';
-    const out = mine.find(entry => /^DefeatScreen\/(?!Surface)/.test(entry.path) && extent(entry)
+    if (!surface || !extent(surface)) return 'the defeat screen has no surface';
+    if (!within(edges(surface), Screen)) return 'the surface of the defeat screen leaves the screen';
+    const out = mine.find(entry => entry.path.startsWith(paths.defeat + '/') && entry !== surface && extent(entry)
       && !within(extent(entry), edges(surface)));
     return out ? out.path + ' lies outside its surface' : null;
   }
@@ -161,8 +167,8 @@ function textFits(draw, names) {
     if (!entry.text) return entry.path + ' has no text';
     if (entry.clipped !== false || !extent(entry)) return entry.path + ' is cut';
     const layer = layerOf(entry.path);
-    const panel = layer === paths.defeat ? found(draw, paths.defeatSurface) : surfaces.test(entry.path)
-      ? found(draw, layer) : null;
+    const panel = !surfaces.test(entry.path) ? null
+      : found(draw, layer === paths.defeat ? paths.defeatSurface : layer);
     if (surfaces.test(entry.path) && !panel) return entry.path + ' has no panel';
     if (!within(extent(entry), panel ? edges(panel) : Screen)) return entry.path + ' leaves its panel';
   }
@@ -401,7 +407,305 @@ const skyRow = row => {
 };
 
 // ---------------------------------------------------------------------------------------------------------------
+// The prompt and the portals.
+
+const portalName = id => {
+  const [side, , number] = id.split('.');
+  return copy('campaign.portal.name', {number: Number(number), side: copy('camp.side.' + side)});
+};
+const reasonValues = (rally, money) => ({
+  'campaign.rally.blocked.none': {needed: rally.Needed},
+  'campaign.rally.blocked.ready': {count: rally.Ready, needed: rally.Needed},
+  'camp.money.need': {price: rally.Price, money},
+}[rally.Reason] ?? {});
+
+// The offers that fit a state of the prompt. The first one takes the key, the others wait or are blocked.
+function offersOf(rally) {
+  if (rally.State === 'Out') return ['recall', 'recall-wait', 'recalling'].map(id => copy('campaign.rally.' + id));
+  if (rally.State === 'Returning') return [copy('campaign.rally.returning', {count: rally.OnTheWay})];
+  const blocked = copy('campaign.rally.send-blocked', {price: rally.Price});
+  return rally.Reason ? [blocked] : [copy('campaign.rally.send', {price: rally.Price}), blocked,
+    copy('campaign.rally.sending')];
+}
+const rallyShape = {Id: 'text', State: 'text', Stationed: 'number', Ready: 'number', Needed: 'number', Melee: 'number',
+  Archers: 'number', Unarmed: 'number', Out: 'number', OnTheWay: 'number', Price: 'number'};
+
+// The lines of the prompt say what the record says, in the words of the text catalog.
+function promptState(draw, rally) {
+  const missing = lacks(rally, rallyShape, 'the rally');
+  if (missing) return missing;
+  const {Id, State, Target, Next, Reason} = rally;
+  if (!['None', 'Out', 'Returning'].includes(State)) return 'the state ' + State + ' is unknown';
+  const lines = {
+    [paths.rallyName]: copy('campaign.rally.name', {side: copy('camp.side.' + Id.split('.')[0])}),
+    [paths.rallyPortal]: State === 'Out' && Target ? copy('campaign.rally.target', {portal: portalName(Target)})
+      : Next ? copy('campaign.rally.next', {portal: portalName(Next)}) : copy('campaign.rally.next-none'),
+    [paths.rallyCounts]: copy('campaign.rally.counts', {stationed: rally.Stationed, count: rally.Ready}),
+    [paths.rallySquad]: State === 'Out' ? copy('campaign.rally.out', {count: rally.Out})
+      : copy('campaign.rally.squad' + (rally.Unarmed ? '-unarmed' : ''), {melee: rally.Melee, archers: rally.Archers,
+        ...rally.Unarmed ? {unarmed: rally.Unarmed} : {}}),
+    [paths.rallyReason]: Reason ? copy(Reason, reasonValues(rally, money(draw.input))) : null,
+  };
+  for (const [name, wanted] of Object.entries(lines)) {
+    const shown = found(draw, name)?.text ?? null;
+    if (shown !== wanted) return name + ' says "' + shown + '" and not "' + wanted + '"';
+  }
+  const offer = found(draw, paths.rallyOffer)?.text ?? null;
+  return offersOf(rally).includes(offer) ? null : 'the offer "' + offer + '" does not fit the state ' + State;
+}
+// Whether the offer that shows takes the key E now.
+const takesKey = draw => {
+  const {Rally: rally} = draw.input.campaign;
+  return !!rally && !rally.Reason && rally.State !== 'Returning' && found(draw, paths.rallyOffer)?.text
+    === offersOf(rally)[0];
+};
+
+// PortalStage: from 75 percent of the health on a portal is damaged, from 40 percent on badly. A destroyed one plays
+// its clip for 7,571 ms and is a ruin then.
+const DestructionMs = 7571;
+function stageLook(draw, id) {
+  const {now, world} = reading.of(draw.input);
+  const portal = world?.Portals?.find(entry => entry.Id === id);
+  const shown = draw.input.campaign?.Portal?.find(entry => entry.Id === id)?.Stage;
+  if (!portal || !Number.isFinite(portal.Health) || !(portal.Maximum > 0)) return 'the record has no health of ' + id;
+  if (!shown) return 'the view shows no ' + id;
+  const share = portal.Health / portal.Maximum;
+  const wanted = portal.DestroyedAt !== null && portal.DestroyedAt !== undefined
+    ? now - portal.DestroyedAt < DestructionMs ? 'Destroying' : 'Ruin'
+    : share <= 0.4 ? 'BadlyDamaged' : share <= 0.75 ? 'Damaged' : 'Intact';
+  return shown === wanted ? null : id + ' looks ' + shown + ' and not ' + wanted + ' at ' + (share * 100).toFixed(0)
+    + ' percent';
+}
+
+// Around the destruction `at` there is the effect of the portal and one sound of it, and nothing tells the player more:
+// no notice, no banner and no warning of the HUD. The rows begin before the destruction, so what was said before it is
+// known.
+const quietRowShape = {Elapsed: 'number', cues: maybeEmpty('text'), notices: maybeEmpty('text'),
+  hud: maybeEmpty('text'),
+  stage: 'text'};
+const quietDestruction = judge({at: 'number', rows: [quietRowShape]}, ({at, rows}) => {
+  const [before, later] = [rows.filter(row => row.Elapsed < at), rows.filter(row => row.Elapsed > at)];
+  if (!before.length || !later.length) return 'the rows do not span the destruction at ' + at;
+  if (later.at(-1).Elapsed < at + DestructionMs) return 'the rows end before the clip';
+  const known = new Set(before.flatMap(row => [...row.notices, ...row.hud]));
+  for (const row of later) {
+    const text = [...row.notices, ...row.hud].find(entry => !known.has(entry));
+    if (text) return '"' + text + '" shows at ' + row.Elapsed;
+  }
+  const stages = later.map(row => row.stage).filter((stage, index, list) => stage !== list[index - 1]);
+  if (stages.join() !== 'Destroying,Ruin') return 'the portal shows ' + stages.join();
+  const sounds = new Set(later.flatMap(row => row.cues).filter(cue => !before.some(row => row.cues.includes(cue)))
+    .filter(cue => /portal/.test(cue)));
+  return sounds.size === 1 && /:portal\.destroy\.permanent-destruction$/.test([...sounds][0]) ? null
+    : 'the sounds of the portal are ' + ([...sounds].join() || 'none');
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The night.
+
+const NightWatchFrom = 1_503_000;
+// The spitters and bloaters that reach the left or right wall in the night: `Way` is what they walk from their portal.
+const arrivesAtNight = zombies => zombies.filter(({Archetype}) => ['spitter', 'bloater'].includes(Archetype))
+  .map(zombie => ({...zombie, Arrival: Math.round(zombie.At + zombie.Way / zombie.Speed * 1000)}))
+  .filter(zombie => zombie.Arrival >= NightWatchFrom).sort((a, b) => a.Arrival - b.Arrival);
+
+// The draws of a peer from a mark in their file on, one by one, because a long span does not fit into one text.
+const drawMark = peer => fs.statSync(path.join(peer.directory, 'draws.ndjson')).size;
+function drawsSince(peer, mark, reduce) {
+  const ChunkBytes = 16 * 1024 * 1024;
+  const file = path.join(peer.directory, 'draws.ndjson');
+  const [descriptor, size] = [fs.openSync(file, 'r'), fs.statSync(file).size];
+  const rows = [];
+  let carry = Buffer.alloc(0);
+  try {
+    for (let at = mark; at < size;) {
+      const chunk = Buffer.alloc(Math.min(ChunkBytes, size - at));
+      at += fs.readSync(descriptor, chunk, 0, chunk.length, at);
+      carry = Buffer.concat([carry, chunk]);
+      const end = carry.lastIndexOf(10) + 1;
+      for (const line of carry.toString('utf8', 0, end).split('\n')) {
+        if (!line.startsWith('{') || !line.endsWith('}')) continue;
+        const row = reduce(JSON.parse(line));
+        if (row !== undefined) rows.push(row);
+      }
+      carry = carry.subarray(end);
+    }
+  } finally { fs.closeSync(descriptor); }
+  return rows;
+}
+
+// The view of the world camera is 32 u wide, and `cameraX` counts 16 pixels for each unit.
+const inView = (draw, x) => Math.abs((x - (reading.of(draw.input).world?.OriginX ?? 0)) * 16 / SubunitsPerUnit
+  - draw.cameraX) < 256;
+function zombiesInView(draw) {
+  const {world} = reading.of(draw.input);
+  return Object.fromEntries((world?.Hostiles ?? []).flatMap(({Ids, X}) => Ids.map((id, index) => [id, X[index] * 10]))
+    .filter(([, x]) => inView(draw, x)));
+}
+
+// Whether an effect of the acid shows in the view: the view reports it, and its place in the record lies inside. The
+// lengths are those of EffectLedger, and a public body does not say that it was a bloater, so the audit names them.
+const [SplashMs, BurstMs] = [240, 600];
+function effectShows(draw, kind, bloaters = new Set(), stainMs = 0) {
+  const {now, world} = reading.of(draw.input);
+  const {Effect} = draw.input.campaign;
+  if (!world || !(Effect?.[kind] > 0)) return false;
+  if (kind === 'Spits') return world.Spits.some(({X}) => inView(draw, X));
+  if (kind === 'Splashes') {
+    return world.Impacts.some(({Type, X, At}) => Type === 'Spit' && now - At < SplashMs && inView(draw, X));
+  }
+  const lasts = kind === 'Bursts' ? BurstMs : stainMs;
+  return world.Bodies.some(({Ids, X, Died}) => Ids.some((id, index) => bloaters.has(id) && now - Died[index] < lasts
+    && inView(draw, X[index] * 10)));
+}
+
+// What the two measurements need of one draw.
+const drawRow = draw => ({drawFrame: draw.drawFrame, us: Number(draw.drawMicroseconds), at: reading.of(draw.input).now,
+  zombies: zombiesInView(draw), crowd: draw.input.campaign?.Crowd ?? null});
+
+const LeastPictures = 120;
+function spanOf(draws, from, to) {
+  const rows = draws.filter(row => row.at >= from && row.at <= to);
+  if (rows.length < LeastPictures) throw new Error('CAMPAIGN_FRAMES ' + rows.length + ' of ' + LeastPictures);
+  for (const [index, row] of rows.entries()) {
+    if (!Number.isFinite(row.us)) throw new Error('CAMPAIGN_FRAMES no time at ' + row.drawFrame);
+    if (index && row.drawFrame !== rows[index - 1].drawFrame + 1) {
+      throw new Error('CAMPAIGN_FRAMES gap before ' + row.drawFrame);
+    }
+  }
+  return rows;
+}
+const pairs = (rows, skip) => rows.slice(1).map((row, index) => [rows[index], row])
+  .filter(([, row]) => !skip.has(row.drawFrame));
+
+// The span of this length between two times whose draws showed the most zombies, in steps of one second.
+function busiestSpan(draws, from, to, length) {
+  let best = null;
+  for (let start = from; start + length <= to; start += 1000) {
+    const rows = draws.filter(row => row.at >= start && row.at <= start + length);
+    const zombies = rows.reduce((sum, row) => sum + Object.keys(row.zombies).length, 0) / Math.max(1, rows.length);
+    if (!best || zombies > best.zombies) best = {zombies, span: [start, start + length]};
+  }
+  if (!best) throw new Error('CAMPAIGN_FRAMES no span of ' + length);
+  return best.span;
+}
+
+// How long the pictures of a span took. It judges no speed. `skip` names draws whose time belongs to a saved picture.
+function frameTimes(draws, from, to, skip = new Set()) {
+  const rows = spanOf(draws, from, to);
+  const times = pairs(rows, skip).map(([before, row]) => (row.us - before.us) / 1000).sort((a, b) => a - b);
+  if (!times.length) throw new Error('CAMPAIGN_FRAMES every picture is skipped');
+  const share = part => times[Math.min(times.length - 1, Math.floor(times.length * part))];
+  const crowd = row => Object.keys(row.zombies).length;
+  const most = rows.reduce((best, row) => crowd(row) > crowd(best) ? row : best);
+  return {from, to, count: times.length, skipped: rows.length - 1 - times.length, medianMs: share(0.5),
+    p95Ms: share(0.95), slowestMs: times.at(-1), zombies: Object.keys(most.zombies).length, crowd: most.crowd};
+}
+
+// How much faster the legs of the walking zombies turn than their way needs. Below 0.2 u/s and above 14 u/s RigGait
+// turns them as for 1.2 u/s. A zombie whose place stays the same for 100 ms stands. It judges no limit.
+const [LegsSlowest, LegsFastest, LegsBlocked, StandsMs] = [0.2, 14, 1.2, 100];
+function legPace(draws, from, to) {
+  const rows = spanOf(draws, from, to);
+  const speeds = new Map();
+  let [walked, still] = [0, 0];
+  for (const id of new Set(rows.flatMap(row => Object.keys(row.zombies)))) {
+    const seen = rows.filter(row => id in row.zombies);
+    let rest = [];
+    let [turned, way, time] = [0, 0, 0];
+    const take = steps => {
+      for (const {move, seconds} of steps) {
+        const speed = move / seconds;
+        way += move;
+        time += seconds;
+        turned += speed < LegsSlowest || speed > LegsFastest ? LegsBlocked * seconds : move;
+        walked++;
+        if (!move) still++;
+      }
+    };
+    for (const [index, row] of seen.entries()) {
+      const before = seen[index - 1];
+      if (!before || row.drawFrame !== before.drawFrame + 1) { rest = []; continue; }
+      const step = {move: Math.abs(row.zombies[id] - before.zombies[id]) / SubunitsPerUnit,
+        seconds: (row.us - before.us) / 1_000_000};
+      if (!step.move) { rest.push(step); continue; }
+      if (rest.reduce((sum, {seconds}) => sum + seconds, 0) * 1000 < StandsMs) take(rest);
+      rest = [];
+      take([step]);
+    }
+    if (!way) continue;
+    const speed = (way / time).toFixed(1);
+    const sum = speeds.get(speed) ?? {zombies: 0, turned: 0, way: 0};
+    speeds.set(speed, {zombies: sum.zombies + 1, turned: sum.turned + turned, way: sum.way + way});
+  }
+  if (!speeds.size) throw new Error('CAMPAIGN_FRAMES no zombie walks in the view');
+  return {from, to, picturesPerSecond: (rows.length - 1) / ((rows.at(-1).us - rows[0].us) / 1_000_000),
+    withoutStep: still / walked, pace: Object.fromEntries([...speeds].sort(([a], [b]) => a - b)
+      .map(([speed, sum]) => [speed, {zombies: sum.zombies, turnedByWay: sum.turned / sum.way}]))};
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Entering, pictures and leaving.
+
+// With KZ_CAMPAIGN_FAST_FRAMES=1 the private copy of the game draws up to 240 pictures per second and does not wait for
+// the screen. This serves the measurement at a high rate only.
+const fastFrames = () => process.env.KZ_CAMPAIGN_FAST_FRAMES === '1';
+const FastSettings = '\n[display]\n\nwindow/vsync/vsync_mode=0\n\n[application]\n\nrun/max_fps=240\n';
+function prepareFrames({project, directory}) {
+  if (!fastFrames()) return null;
+  const file = path.resolve(project, 'project.godot');
+  if (!file.startsWith(path.resolve(directory) + path.sep)) {
+    throw new Error('CAMPAIGN_FAST_FRAMES outside the run ' + file);
+  }
+  fs.appendFileSync(file, FastSettings);
+  return file;
+}
+
+// The long texts in the place of the English ones. The game reads its texts once, so the process needs them before it
+// starts. Only the private copy of the run gets them.
+function expandedText(english, expanded) {
+  const ids = catalog => catalog.rows.map(({id}) => id);
+  const [wanted, given] = [ids(english), new Set(ids(expanded))];
+  const missing = wanted.find(id => !given.has(id)) ?? [...given].find(id => !wanted.includes(id));
+  if (missing) throw new Error('CAMPAIGN_EXPANDED_TEXT only one file has ' + missing);
+  return {...english, rows: expanded.rows};
+}
+const readTexts = name => JSON.parse(fs.readFileSync(path.join(gameRoot, 'content/text', name), 'utf8')
+  .replace(/^\uFEFF/, ''));
+const expandedRows = () => readTexts('expanded.json').rows;
+function prepareExpanded({project, directory}) {
+  const file = path.resolve(project, 'content/text/en.json');
+  if (!file.startsWith(path.resolve(directory) + path.sep)) {
+    throw new Error('CAMPAIGN_EXPANDED_TEXT outside the run ' + file);
+  }
+  const texts = expandedText(readTexts('en.json'), readTexts('expanded.json'));
+  fs.writeFileSync(file, JSON.stringify(texts, null, 2) + '\n');
+  return file;
+}
+
+// The longest rejection that the expanded catalog can put into the notice slot.
+function longestRejection() {
+  const text = new Map(expandedRows().map(row => [row.id, row.text]));
+  const reasons = [...text.keys()].filter(id => id.startsWith('campaign.rally.blocked.') || id === 'camp.money.need');
+  const filled = reasons.map(id => text.get(id).replace(/\{[a-z]+\}/gi, '25').replace(/\.$/, ''));
+  const longest = filled.reduce((most, next) => next.length > most.length ? next : most);
+  return text.get('campaign.rally.send-failed').replaceAll('{reason}', longest);
+}
+
+// The most room that a rejection needs in the notice slot, which starts at (24, 76), is 580 px wide and grows downward.
+// The reason in the prompt has the same font and its lines are at most as wide as its label, so its characters are at
+// most this wide. The notice must end above the action row.
+function noticeBox(draw, text) {
+  const reason = found(draw, paths.rallyReason);
+  if (!reason?.text || !text || !extent(reason) || !(reason.height >= TextRow)) {
+    return {violation: 'the prompt shows no reason to measure'};
+  }
+  const width = reason.width * Math.round(reason.height / TextRow) / reason.text.length;
+  const lines = Math.ceil(width * text.length / 580);
+  const bottom = 76 + 12 + lines * TextRow;
+  return {characters: text.length, lines, bottom, violation: bottom > 640 ? 'the notice reaches y ' + bottom : null};
+}
+const TextRow = 24;
 
 // Starts a run by the button of the menu. The audit file of the process holds older runs too, so the rows of this one
 // begin behind them.
@@ -516,6 +820,224 @@ async function foodInSlot(state, peer) {
   return stack.Id;
 }
 
+// Opens the camp window on a tab, with at least this much carried money. The player walks to the main building first.
+const {campContent, sitePanels} = solo;
+async function campTab(state, peer, tab, amount = 0) {
+  const row = () => run.last(peer).input;
+  if (row().campWindow?.Open !== true) {
+    if (row().campWindow?.AtMainBuilding !== true) {
+      await walk(state, peer, survivorOf(row()).X > 0 ? 500 : -500, 'the main building',
+        {done: view => view.row.campWindow?.AtMainBuilding === true});
+    }
+    await solo.openCamp(state, peer);
+  }
+  await solo.topUp(state, peer, amount, tab);
+  if (row().campWindow.Tab !== tab) await solo.selectTab(state, peer, tab);
+}
+
+// One recruit by the button of the tab People. Returns his ID.
+async function recruit(state, peer) {
+  const known = new Set(unassigned(run.last(peer).input).map(entry => entry.Id));
+  const clicked = await solo.activate(state, peer, campContent + 'RecruitButton');
+  const added = row => unassigned(row).find(entry => !known.has(entry.Id) && entry.AtMainBuilding);
+  return added((await run.committed(peer, row => !!added(row), 'a recruit at the fire', clicked)).input).Id;
+}
+
+// Warriors by physical clicks in the camp window, until `count` of them have their weapons. The limit and the error
+// name are those of the headless rows. A purchase takes real time, which is host time too.
+const DefendersLimitMs = 180_000;
+async function buyWarriors(state, peer, count, roles = null) {
+  const content = base.campaignContent(state.root);
+  const from = reading(peer).now;
+  const audit = await base.freshAudit(state, peer);
+  const missing = count - audit.Warriors.length;
+  const wanted = roles ?? base.nextRoles(reading(peer), audit.Warriors, Math.max(0, missing));
+  const limited = ready => {
+    if (reading(peer).now - from > DefendersLimitMs) throw new Error('CAMPAIGN_DEFENDERS ' + ready + ' of ' + count);
+  };
+  const price = recruitPrice(content) + Math.max(0, ...wanted.map(role => rolePrice(content, role)));
+  if (missing > 0) await campTab(state, peer, 'People', missing * price);
+  for (let index = 0; index < missing; index++) {
+    limited(audit.Warriors.length + index);
+    const id = unassigned(run.last(peer).input).find(entry => entry.AtMainBuilding && entry.Activity === 'Idle')?.Id
+      ?? await recruit(state, peer);
+    await solo.selectRow(state, peer, id);
+    const clicked = await solo.activate(state, peer, campContent + 'Detail/DetailBody/Job_' + wanted[index]);
+    await run.committed(peer, row => person(row, id)?.Role === wanted[index], id + ' is a ' + wanted[index], clicked);
+  }
+  if (missing > 0) await solo.closeCamp(state, peer);
+  for (;;) {
+    const names = (await base.freshAudit(state, peer)).Warriors.map(entry => entry.SurvivorId);
+    const view = reading(peer);
+    const ready = names.filter(id => base.armed(view, id, content));
+    if (names.length >= count && ready.length === names.length) return {warriors: names, at: view.now};
+    limited(ready.length);
+    await pass(state, peer, 1000, 'defenders get their weapons');
+  }
+}
+
+// Buys until the rally counts this many ready warriors. Limit, error name and numbers are those of `readySide`.
+const ReadyLimitMs = 300_000;
+async function readyWarriors(state, peer, rally, count) {
+  const from = reading(peer).now;
+  const Side = rally.startsWith('left') ? 'Left' : 'Right';
+  for (;;) {
+    const {Warriors, Orders} = await base.freshAudit(state, peer);
+    const view = reading(peer);
+    const {Ready, Stationed} = base.rallyOf(view.world, rally);
+    if (Ready >= count) return {rally, ready: Ready, warriors: Warriors.length, at: view.now};
+    if (view.now - from > ReadyLimitMs) throw new Error('CAMPAIGN_READY ' + Side + ' ' + Ready + ' of ' + count);
+    const wanted = Math.max(Warriors.length, 2 * count - (Side === 'Left' ? 1 : 0));
+    const target = wanted > Warriors.length ? wanted : Stationed < count && !Orders.length
+      && Math.abs(Stationed - (Warriors.length - Stationed)) <= 1 ? wanted + 1 : wanted;
+    if (target > Warriors.length) await buyWarriors(state, peer, target);
+    else await pass(state, peer, 1000, 'the side gets ready');
+  }
+}
+
+// Survivors without a job, who do the works.
+async function buyWorkers(state, peer, count) {
+  const content = base.campaignContent(state.root);
+  await campTab(state, peer, 'People', count * recruitPrice(content));
+  while (unassigned(run.last(peer).input).length < count) await recruit(state, peer);
+  await solo.closeCamp(state, peer);
+}
+
+// One paid order: at the main building in the camp window, where the player also takes the money for what he orders
+// next, else at the site itself.
+async function orderWork(state, peer, id, kind, tier, next = 0) {
+  const content = base.campaignContent(state.root);
+  const {price} = tierOf(content, id.includes('.') ? id.split('.')[1] + '-' + tier : id + '-' + tier);
+  if (id === 'main') await campTab(state, peer, 'Main', price + next);
+  else {
+    const X = siteX(content, id);
+    // A rally point stands beside each first tower, and the nearer place gets the key E. So the player stands behind a
+    // wall and in front of a tower.
+    await walk(state, peer, X + (id.includes('tower') ? 1 : -1) * Math.sign(X) * SubunitsPerUnit, id);
+    await solo.openSite(state, peer, id);
+  }
+  const before = run.last(peer);
+  const clicked = await solo.activate(state, peer, id === 'main' ? campContent + 'MainOrder_' + kind
+    : sitePanels + 'SiteBody/SiteColumn/Order_' + kind);
+  const done = await run.committed(peer, row => money(row) === money(before.input) - price, 'the order of ' + id,
+    clicked);
+  if (id === 'main') await solo.closeCamp(state, peer);
+  else {
+    await run.tap(state, peer, key.escape);
+    await run.committed(peer, row => !row.campWindow?.Site, 'Escape closes the panel of ' + id, done.drawFrame);
+  }
+  return {Id: id, Kind: kind, at: reading.of(done.input).now, charged: price};
+}
+
+// One item of the open stash, into an equipment slot or, without one, into the carried storage. Returns its ID.
+const slotNode = slot => run.named('equipment_' + slot);
+const carriedRows = row => Object.entries(row.survivors.Views).filter(([scope]) => scope === 'own'
+  || scope.startsWith('own.')).flatMap(([, view]) => view.Rows);
+async function takeItem(state, peer, definition, slot = null) {
+  const page = await solo.stashPage(state, peer, entry => entry.DefinitionId === definition, definition);
+  const stack = run.external(page.input).Rows.find(entry => entry.DefinitionId === definition);
+  if (slot) {
+    await solo.dragItem(state, peer, await run.control(peer, run.within('/NearbyStorage/', 'Item_' + stack.Id)),
+      await run.control(peer, slotNode(slot)));
+    await run.committed(peer, row => inSlot(row, slot)?.Id === stack.Id, definition + ' in the slot ' + slot,
+      page.drawFrame);
+  } else {
+    await solo.quickWithdraw(state, peer, stack, row => carriedRows(row).some(entry => entry.Id === stack.Id),
+      definition + ' out of the stash');
+  }
+  return stack.Id;
+}
+const inSlot = (row, slot) => run.own(row)?.Rows.find(({Location}) => Location.Kind === 'equipment'
+  && Location.Slot === slot) ?? null;
+
+// Puts carried money into the stash until less than `below` is left. The player stands at the main building.
+async function depositMoney(state, peer, below) {
+  await solo.openCamp(state, peer);
+  if (run.last(peer).input.campWindow.Tab !== 'Stash') await solo.selectTab(state, peer, 'Stash');
+  while (money(run.last(peer).input) >= below) {
+    const before = run.last(peer);
+    const {Id, Quantity} = carriedRows(before.input).find(entry => entry.DefinitionId === 'IT-01');
+    await run.press(state, peer, key.control, true);
+    try { await run.choose(state, peer, run.within('/CarriedStorage/', 'Item_' + Id)); }
+    finally { await run.press(state, peer, key.control, false); }
+    await run.committed(peer, row => money(row) === money(before.input) - Quantity, 'the money goes into the stash',
+      before.drawFrame);
+  }
+  await solo.closeCamp(state, peer);
+}
+
+// Empties a slot by the item menu: the item falls to the ground.
+async function dropFrom(state, peer, slot) {
+  const {Id} = inSlot(run.last(peer).input, slot);
+  await run.choose(state, peer, slotNode(slot), 'right');
+  await run.choose(state, peer, run.title('Drop'));
+  await run.committed(peer, row => !inSlot(row, slot), 'the slot ' + slot + ' is empty');
+  return Id;
+}
+async function openInventory(state, peer) {
+  await run.tap(state, peer, key.inventory);
+  return run.committed(peer, row => row.inventoryOpen && !!run.own(row), 'the inventory opens');
+}
+async function closeInventory(state, peer) {
+  await run.choose(state, peer, run.named('CloseInventory'));
+  return run.committed(peer, row => !row.inventoryOpen, 'the inventory closes');
+}
+
+// The place of a full shot at something `height` above the ground at `x`. The arrow follows the direction from the
+// shoulder, so the pointer may lie nearer than the target: this scale keeps it inside the view up to 32 u.
+const [ReleasePixel, ReleaseHeight, PointerScale] = [476, 1.6, 16];
+function aimPoint(state, peer, x, height, scale = PointerScale) {
+  const {combat} = base.campaignContent(state.root);
+  const away = (x - reading(peer).brief.Survivor.X) / SubunitsPerUnit;
+  return {x: 640 + away * scale,
+    y: ReleasePixel - (aimHeight(Math.abs(away), height, combat) - ReleaseHeight) * scale};
+}
+
+// One arrow of the player: the button goes down, the bow draws to its end and the button goes up. Returns the receipt.
+async function shoot(state, peer, x, height) {
+  const point = aimPoint(state, peer, x, height);
+  const mine = row => run.actor(row);
+  const sequence = run.last(peer).input.runAction?.sequence ?? 0;
+  await run.pointer(state, peer, point);
+  await run.pointer(state, peer, point, 'left', true);
+  try {
+    await after(peer, row => mine(row)?.DrawUntil && reading.of(row).now >= mine(row).DrawUntil, 'the full draw');
+  } finally { await run.pointer(state, peer, point, 'left', false); }
+  const shot = await run.committed(peer, row => row.runAction?.kind === 'attack' && row.runAction.sequence > sequence,
+    'the arrow leaves');
+  assert.equal(shot.input.runAction.status, 'Accepted', 'the arrow');
+  return reading.of(shot.input).now;
+}
+
+// Turns the sound off or on as a player does, on the page Sound of the in-run menu.
+async function muteSound(state, peer, wanted) {
+  const menu = () => run.last(peer).input.runMenu;
+  const reach = async (code, rule, label) => {
+    const before = run.last(peer).drawFrame;
+    await run.tap(state, peer, code);
+    await after(peer, row => rule(row.runMenu), label, before);
+  };
+  const Enter = 13, Down = 40;
+  const to = async (page, name) => {
+    for (let count = 0; menu().Focused !== name; count++) {
+      if (count > 12) throw new Error('CAMPAIGN_MENU ' + page + ' has no ' + name);
+      const {Focused} = menu();
+      await reach(Down, now => now.Focused !== Focused, 'Down leaves ' + Focused);
+    }
+  };
+  await reach(key.escape, now => now.Open && now.Page === 'Main', 'Escape opens the in-run menu');
+  await to('Main', 'Sound');
+  await reach(Enter, now => now.Page === 'Sound', 'the page Sound');
+  if (menu().Muted !== wanted) {
+    await to('Sound', 'Mute');
+    await reach(Enter, now => now.Muted === wanted, 'the sound is ' + (wanted ? 'off' : 'on'));
+  }
+  while (menu().Open) {
+    const {Page} = menu();
+    await reach(key.escape, now => !now.Open || now.Page !== Page, 'Escape leaves the page ' + Page);
+  }
+}
+
 // What a player owns and does in one record: his place, his fight, his stamina and every item he carries.
 function ownFacts(row) {
   const own = reading.of(row).world?.Actors.find(actor => actor.Id === survivorOf(row)?.Id) ?? null;
@@ -535,8 +1057,89 @@ const clickedOnly = judge({before: factShape, after: factShape}, ({before, after
   return later.Request === before.Request ? null : 'a request was sent';
 });
 
+// What lies over what. The picture follows `z` and then the place among the children of the root, the mouse follows
+// that place alone.
+const drawsOver = (upper, lower) => upper.z > lower.z || upper.z === lower.z && upper.layer > lower.layer;
+const middle = entry => ({x: (extent(entry).left + extent(entry).right) / 2,
+  y: (extent(entry).top + extent(entry).bottom) / 2});
+const holds = (entry, {x, y}) => {
+  const box = extent(entry);
+  return !!box && x > box.left && x < box.right && y > box.top && y < box.bottom;
+};
+const incomplete = entry => ['z', 'layer'].find(name => !Number.isFinite(entry[name]));
+
+// The control that covers the middle of a button, or null. A child belongs to its button, and the damage tint takes no
+// mouse.
+function coveredBy(draw, button) {
+  const point = middle(button);
+  return visible(draw).find(entry => entry !== button && !entry.path.startsWith(button.path + '/')
+    && layerOf(entry.path) !== paths.tint && layerOf(entry.path) !== layerOf(button.path) && holds(entry, point)
+    && (drawsOver(entry, button) || entry.layer > button.layer)) ?? null;
+}
+
+// Every listed button can be pressed: it shows, works, lies inside the view and nothing lies over its middle.
+function reachable(draw, names) {
+  if (!names.length) return 'no button is asked for';
+  for (const {name, entries} of named(draw, names)) {
+    if (!entries.length) return name + ' does not show';
+    for (const entry of entries) {
+      const unknown = incomplete(entry);
+      if (unknown) return entry.path + ' has no ' + unknown;
+      if (entry.disabled) return entry.path + ' is disabled';
+      if (!extent(entry) || !within(extent(entry), Screen)) return entry.path + ' leaves the view';
+      const cover = coveredBy(draw, entry);
+      if (cover) return cover.path + ' lies over ' + entry.path;
+    }
+  }
+  return null;
+}
+
+// One surface lies over another one: they cross, and every crossing part of the lower one is drawn first. A name means
+// the control and everything inside it.
+function above(draw, upper, lower) {
+  const parts = name => visible(draw).filter(entry => (entry.path === name || entry.path.startsWith(name + '/'))
+    && extent(entry));
+  const [over, under] = [parts(upper), parts(lower)];
+  if (!over.length) return upper + ' does not show';
+  const pairs = over.flatMap(top => under.filter(entry => crossing(extent(entry), extent(top)))
+    .map(entry => [top, entry]));
+  if (!pairs.length) return 'no part of ' + lower + ' lies under ' + upper;
+  const unknown = pairs.flat().find(incomplete);
+  if (unknown) return unknown.path + ' has no ' + incomplete(unknown);
+  const wrong = pairs.find(([top, entry]) => !drawsOver(top, entry));
+  return wrong ? wrong[1].path + ' is drawn over ' + wrong[0].path : null;
+}
+
+// The victory card over an open panel: it is drawn above it, its buttons take the mouse, and it leaves the tabs and the
+// Close button of the panel free.
+function cardAbove(draw, layer) {
+  const verdict = above(draw, paths.card, layer) ?? reachable(draw, [paths.cardContinue, paths.cardMenu]);
+  if (verdict) return verdict;
+  const card = extent(found(draw, paths.card));
+  const taken = visible(draw).find(entry => closers.test(entry.path) && extent(entry) && crossing(extent(entry), card));
+  return taken ? 'the card covers ' + taken.path : null;
+}
+
+// While the defeat screen shows no key opens or changes anything.
+const openFacts = row => ({Screen: row.campaign?.Outcome?.Screen === true, Inventory: row.inventoryOpen === true,
+  Camp: row.campWindow?.Open === true, Site: row.campWindow?.Site ?? 'none', Map: row.campaign?.Map?.Open === true,
+  Menu: row.runMenu?.Open === true, Money: money(row) ?? 0, Request: row.runAction?.sequence ?? 0});
+const openShape = {Screen: 'flag', Inventory: 'flag', Camp: 'flag', Site: 'text', Map: 'flag',
+  Menu: 'flag', Money: 'number', Request: 'number'};
+const defeatTakesInput = judge({before: openShape, after: openShape}, ({before, after: later}) => {
+  const open = ['Inventory', 'Camp', 'Map', 'Menu'].find(name => later[name]);
+  if (open || later.Site !== 'none') return (open ?? 'Site') + ' is open';
+  if (!before.Screen || !later.Screen) return 'the defeat screen does not show';
+  return later.Money !== before.Money || later.Request !== before.Request ? 'a request was sent' : null;
+});
+
 module.exports = {
-  paths, sources, eye, windowIo, MapKey, Strip, Band, visible, found, extent, fullScreen, surface, survivorOf,
-  pixelsOf, mapX, uncovered, textFits, markersOf, stripMarks, mapMarks, sideBySide, skyOf, skyRow, clickedOnly,
-  ownFacts, enter, shot, picturePixels, after, settled, holdFor, walk, foodInSlot,
+  middle, above, reachable, cardAbove, openFacts, defeatTakesInput, paths, sources, eye, windowIo, MapKey,
+  SubunitsPerUnit, Strip, Band, visible, found, extent, fullScreen, surface, survivorOf, pixelsOf, mapX, uncovered,
+  textFits, markersOf, stripMarks, mapMarks, sideBySide, skyOf, skyRow, clickedOnly, ownFacts, promptState,
+  takesKey, offersOf, stageLook, quietDestruction, arrivesAtNight, busiestSpan, frameTimes, legPace, drawMark,
+  drawsSince, drawRow, inView, zombiesInView, effectShows, fastFrames, prepareFrames, expandedText, prepareExpanded,
+  longestRejection, noticeBox, enter, shot, picturePixels, after, settled, holdFor, walk, foodInSlot, campTab,
+  buyWarriors, readyWarriors, buyWorkers, depositMoney, orderWork, takeItem, carriedRows, inSlot, dropFrom,
+  slotNode, openInventory, closeInventory, aimPoint, shoot, muteSound,
 };

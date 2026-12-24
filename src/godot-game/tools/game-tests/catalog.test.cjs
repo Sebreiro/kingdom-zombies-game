@@ -755,6 +755,12 @@ const campaignRendered = {
 };
 const campaignRenderedContract = {
   'solo.map': [1, ['WORLD-01', 'WORLD-03'], ['A-17']],
+  'solo.night': [2, ['WORLD-03', 'ZOMB-04'], ['A-02']],
+  'solo.portal': [3, ['ZOMB-07'], ['A-34']],
+  'solo.rally': [4, ['ARMY-02', 'ARMY-03'], ['A-37']],
+  'solo.victory': [5, ['RUN-06'], ['A-08']],
+  'solo.defeat': [6, ['RUN-05', 'RUN-07'], ['A-07', 'A-09']],
+  'solo.expanded': [7, ['ARMY-02', 'RUN-05', 'RUN-06'], ['A-08']],
 };
 
 test('CampaignCatalog_RenderedRows_MatchDriversAndContract', () => {

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "groups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.packaged", "nightly.certification", "release.environments", "camp.headless", "camp.solo", "camp.lan", "campaign.headless", "campaign.solo"],
-  "runGroups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.lan.four-player", "survivors.packaged", "nightly.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "camp.headless", "camp.headless.lan", "camp.solo", "camp.lan", "camp.lan.four-player", "campaign.headless", "campaign.headless.lan", "campaign.solo"],
+  "runGroups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.lan.four-player", "survivors.packaged", "nightly.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "camp.headless", "camp.headless.lan", "camp.solo", "camp.lan", "camp.lan.four-player", "campaign.headless", "campaign.headless.lan", "campaign.solo", "campaign.solo.expanded"],
   "cases": [
     {
       "id": "survivors.solo.world",
@@ -2550,6 +2550,294 @@
         "ordinary process terminal records"
       ],
       "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "campaign.solo.night",
+      "adapter": "scenario",
+      "group": "campaign.solo",
+      "runGroup": "campaign.solo",
+      "order": 2,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Live through a night at the wall with every warning readable and the frame times recorded",
+      "requirements": [
+        "WORLD-03",
+        "ZOMB-04"
+      ],
+      "sourceIds": [
+        "A-02"
+      ],
+      "importance": "High",
+      "rationale": "A dark night, an effect of the acid that nobody can see, a warning that is only a sound, or many zombies that stop the pictures would make the night unplayable, and no test without a window shows it.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-solo.cjs",
+      "setup": "Start the fixture camp-siege, and mute the master sound with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Look at the blocked offer of the rally point; buy 30 warriors and 6 workers, build the right tower and bring the main building, both walls and that tower to the third tier.",
+        "Step to 575 s and look at the clock; stay five seconds at the wall.",
+        "Hit the portals of the second day at the times of the scenario page, then stand behind the wall from 1,500 s to 1,525 s in real time.",
+        "Go to the arrivals of the next spitter and the next bloater for the effects that are still missing."
+      ],
+      "expected": "The clock before the night, the clock in the night and the reason of a blocked action can be read without sound; at least three zombies stand in the view of the first night picture; the spit, its splash, the burst and the stain of a bloater each show once; the frame times of the evening and of the fullest ten seconds of the night and the pace of the legs are recorded and judged against no limit; the row ends before 1,690 s.",
+      "reset": "Close the map, leave through the in-run menu or by Main menu of the defeat screen in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "campaign.solo.portal",
+      "adapter": "scenario",
+      "group": "campaign.solo",
+      "runGroup": "campaign.solo",
+      "order": 3,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Damage a portal until it falls and walk through the gap",
+      "requirements": [
+        "ZOMB-07"
+      ],
+      "sourceIds": [
+        "A-34"
+      ],
+      "importance": "High",
+      "rationale": "A portal that looks whole while it falls, a clip that jumps, or a notice that tells about the destruction breaks the only thing the player sees of the campaign goal.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-solo.cjs",
+      "setup": "Start the fixture camp with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Take a bow, arrows and a club from the stash, buy 8 warriors, look at the portal and shoot one arrow at it from 20 u.",
+        "Go home, take the club into the hand, wait until the defenders are dead, and strike the portal once.",
+        "Lower its health to 75, 40 and 20 percent and to nothing, and stay for the whole clip.",
+        "Walk through the gap."
+      ],
+      "expected": "The arrow and the blow take their damage without a notice; the look is intact, damaged, badly damaged, falling and ruin at its health; one picture for each 200 ms of the clip of 7,571 ms; the fall has one sound and no text; the map shows a ruin; the way is free.",
+      "reset": "Close the map, leave through the in-run menu or by Main menu of the defeat screen in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "campaign.solo.rally",
+      "adapter": "scenario",
+      "group": "campaign.solo",
+      "runGroup": "campaign.solo",
+      "order": 4,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Read every state of the rally prompt and send and recall a squad with E",
+      "requirements": [
+        "ARMY-02",
+        "ARMY-03"
+      ],
+      "sourceIds": [
+        "A-37"
+      ],
+      "importance": "High",
+      "rationale": "A prompt that names another reason, covers the loot on the ground, takes a second key press as a recall or hides the price spends the money of the player for nothing.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-solo.cjs",
+      "setup": "Start the fixture camp-siege with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Make seven warriors ready, drop food at the left rally and start work on the left wall.",
+        "Read the prompt without a known portal, with seven ready warriors and without money.",
+        "With everything ready press E in the open inventory, then send the squad with E and press E again at once.",
+        "When a member has left the camp press E again, wait for the way home, and press E at the main building."
+      ],
+      "expected": "Every line of the prompt says what the record says and fits; the prompt covers neither the item nor the cue of the work; E does nothing in the inventory; one squad goes for 25 money; the recall takes no key for one second; the squad comes back; E opens the camp window only at the main building.",
+      "reset": "Close the map, leave through the in-run menu or by Main menu of the defeat screen in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "campaign.solo.victory",
+      "adapter": "scenario",
+      "group": "campaign.solo",
+      "runGroup": "campaign.solo",
+      "order": 5,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Win with the card on the screen, play beside it, and go on after Continue",
+      "requirements": [
+        "RUN-06"
+      ],
+      "sourceIds": [
+        "A-08"
+      ],
+      "importance": "High",
+      "rationale": "A card that attacks through a click, moves an item, hides the way out of a panel or changes the run on Continue spoils the moment of the victory.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-solo.cjs",
+      "setup": "Start the fixture camp-last-portal with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Destroy the last portal; walk, jump and shoot beside the card.",
+        "Click on the card, press on it and release beside it, and drag the backpack onto it.",
+        "Open the bag window, the camp window, the map and the site panel under the card, then the in-run menu and the question of Main menu, and go back with Escape.",
+        "Press Continue and walk to both ends of the map."
+      ],
+      "expected": "The texts of the card fit; play goes on; the three mouse checks change nothing; the card lies over each panel and leaves its tabs and its Close button free; the in-run menu lies over the card; Escape goes back to the card; Continue changes neither place nor money nor time; the background has no gap at both ends.",
+      "reset": "Close the map, leave through the in-run menu or by Main menu of the defeat screen in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "campaign.solo.defeat",
+      "adapter": "scenario",
+      "group": "campaign.solo",
+      "runGroup": "campaign.solo",
+      "order": 6,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Lose the camp after a victory and start a new run from the defeat screen",
+      "requirements": [
+        "RUN-05",
+        "RUN-07"
+      ],
+      "sourceIds": [
+        "A-07",
+        "A-09"
+      ],
+      "importance": "High",
+      "rationale": "A defeat screen that a held key or an attack click dismisses, that lets a panel open, or that starts a run with old supplies loses the result or the next run.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-solo.cjs",
+      "setup": "Start the fixture camp-last-portal with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Go to -24 u and look at the red edge of the hit of one arrow.",
+        "Win, press Continue and shoot the main building down with the ranged stand-in; open the in-run menu while the last arrow flies.",
+        "Click New run in the first 500 ms.",
+        "Press E, I, M, Escape and 1 to 4, then click New run."
+      ],
+      "expected": "The strip can be read under the red edge; the defeat closes the in-run menu; the screen names day 1, the main building and the victory of day 1; the early click does nothing; no key opens anything or sends a request; New run starts day 1 with the supplies, the people and the full main building of the first run and without a known portal.",
+      "reset": "Close the map, leave through the in-run menu or by Main menu of the defeat screen in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport separate from the LAN peers."
+    },
+    {
+      "id": "campaign.solo.expanded",
+      "adapter": "scenario",
+      "group": "campaign.solo",
+      "runGroup": "campaign.solo.expanded",
+      "order": 7,
+      "owner": 8,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Read every campaign surface with the expanded texts",
+      "requirements": [
+        "ARMY-02",
+        "RUN-05",
+        "RUN-06"
+      ],
+      "sourceIds": [
+        "A-08"
+      ],
+      "importance": "High",
+      "rationale": "A translation with longer texts must not cut a warning, cover a button or push one out of the view.",
+      "tags": [
+        "campaign",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/campaign-solo.cjs",
+      "setup": "Start the fixture camp-last-portal in a private copy of the game with the expanded text catalog with ordinary Start in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Look at the HUD; walk to 77 u, open the map and page down to its note.",
+        "Read the prompt at the right rally with its reason.",
+        "Win and look at the card alone and over the inventory.",
+        "Lose the camp and leave with Main menu of the defeat screen."
+      ],
+      "expected": "On each surface every text is whole, lies inside its panel and crosses no other one; nothing covers the HUD; every button can be pressed; the clock stands between y 646 and 718 in the inventory; the longest rejection ends above the action row; Main menu asks nothing.",
+      "reset": "Close the map, leave through the in-run menu or by Main menu of the defeat screen in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The game reads its texts once at start, so the expanded texts need a process of their own."
     },
     {
       "id": "camp.solo.window",

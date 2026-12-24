@@ -23,6 +23,7 @@ const gameRoot = path.join(repository, 'src/godot-game/game');
 const soloFile = path.join(__dirname, 'campaign-solo.cjs');
 const windowFile = path.join(__dirname, 'campaign-window.cjs');
 const recorded = JSON.parse(fs.readFileSync(path.join(__dirname, 'campaign-window/draws.json'), 'utf8'));
+const spans = JSON.parse(fs.readFileSync(path.join(__dirname, 'campaign-window/rows.json'), 'utf8'));
 const {paths, sources, uncovered, textFits, markersOf, sideBySide, skyOf, clickedOnly} = window;
 
 // A copy of a recorded draw with one change, so each bad sample differs from a real one in one thing.
@@ -295,6 +296,364 @@ test('SettledView_CampaignSurface_IsJudged', async t => {
         false, 'a button outside its panel');
     });
   }
+  // The contract lets only a player name on the map end in an ellipsis. `uncovered` judges its width.
+  const name = path => ({width: 1280, height: 720, input: {}, controls: [{...entry('CampaignMap'), path,
+    clipped: true}]});
+  assert.equal(rendered.settledView(name('CampaignMap/Body/Picture/Player_1')), true);
+  assert.equal(rendered.settledView(name('CampaignMap/Body/Picture/Player_1/More')), false);
+  const cut = width => changed('map', draw => {
+    const label = draw.controls.find(entry => /\/Player_1$/.test(entry.path));
+    Object.assign(label, {clipped: true, drawn: {...label.drawn, right: label.drawn.left + width}});
+  });
+  assert.equal(uncovered(cut(240)), null);
+  assert.match(uncovered(cut(120)), /Player_1 is cut before 240 px/);
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The prompt, the portals and the night.
+
+test('PromptState_LineThatTheRecordDoesNotSay_IsAViolation', async t => {
+  const judge = draw => window.promptState(draw, draw.input.campaign.Rally);
+  assert.equal(judge(recorded.prompt), null);
+  assert.equal(window.takesKey(recorded.prompt), false, 'a blocked offer takes no key');
+  const bad = {
+    'another portal': [(draw, at) => { at(paths.rallyPortal).text += ' x'; }, /RallyPortal says/],
+    'no reason line': [(draw, at) => { at(paths.rallyReason).text = null; }, /RallyReason says "null"/],
+    'an offer with the key': [(draw, at) => { at(paths.rallyOffer).text = 'E: ' + at(paths.rallyOffer).text; },
+      /does not fit the state None/],
+    'one more ready warrior': [draw => { draw.input.campaign.Rally.Ready++; }, /RallyCounts says/],
+    'no state': [draw => { delete draw.input.campaign.Rally.State; }, /State is missing/],
+    'a new state': [draw => { draw.input.campaign.Rally.State = 'Lost'; }, /Lost is unknown/],
+    'an empty view': [draw => { draw.controls = []; }, /RallyName says "null"/],
+  };
+  for (const [label, [change, reason]] of Object.entries(bad)) {
+    await t.test(label, () => assert.match(judge(changed('prompt', change)), reason));
+  }
+  assert.match(window.promptState(recorded.prompt, null), /the rally is missing/);
+  const free = changed('prompt', (draw, at) => {
+    draw.input.campaign.Rally.Reason = null;
+    draw.controls = draw.controls.filter(entry => entry.path !== paths.rallyReason);
+    at(paths.rallyOffer).text = 'E: ' + at(paths.rallyOffer).text;
+  });
+  assert.deepEqual([judge(free), window.takesKey(free)], [null, true]);
+});
+
+test('StageLook_LookThatDoesNotFitTheHealth_IsAViolation', () => {
+  const id = 'right.portal.1';
+  const stages = {portalIntact: 'Intact', portalDamaged: 'Damaged', portalBadly: 'BadlyDamaged',
+    portalClip: 'Destroying', portalRuin: 'Ruin'};
+  for (const [name, stage] of Object.entries(stages)) {
+    assert.equal(recorded[name].input.campaign.Portal[0].Stage, stage);
+    assert.equal(window.stageLook(recorded[name], id), null, name);
+    const other = changed(name, draw => { draw.input.campaign.Portal[0].Stage = stage === 'Ruin' ? 'Intact' : 'Ruin'; });
+    assert.match(window.stageLook(other, id), new RegExp('and not ' + stage), name);
+  }
+  const portal = draw => draw.input.survivors.World.Portals[0];
+  assert.match(window.stageLook(changed('portalIntact', draw => { portal(draw).Health = null; }), id), /no health/);
+  assert.match(window.stageLook(changed('portalIntact', draw => { draw.input.survivors.World = null; }), id),
+    /no health/);
+  assert.match(window.stageLook(changed('portalIntact', draw => { draw.input.campaign.Portal = []; }), id),
+    /shows no/);
+  const late = changed('portalClip', draw => {
+    draw.input.survivors.Brief.Elapsed = portal(draw).DestroyedAt + 7571;
+  });
+  assert.match(window.stageLook(late, id), /looks Destroying and not Ruin/);
+});
+
+test('QuietDestruction_AnyWordOrSecondSound_IsAViolation', () => {
+  const quiet = change => {
+    const sample = structuredClone(spans.silence);
+    change?.(sample.rows, sample);
+    return window.quietDestruction(sample);
+  };
+  assert.equal(quiet(), null);
+  assert.match(quiet(rows => { rows[4].notices.push('A portal fell'); }), /"A portal fell" shows/);
+  assert.match(quiet(rows => { rows[4].hud.push('warning'); }), /"warning" shows/);
+  assert.match(quiet(rows => { rows[4].cues.push('9:Campaign:portal.hit.other'); }), /sounds of the portal/);
+  assert.match(quiet(rows => { for (const row of rows) row.cues = []; }), /sounds of the portal are none/);
+  assert.match(quiet(rows => { rows.splice(8); }), /end before the clip/);
+  assert.match(quiet(rows => { rows.shift(); }), /do not span/);
+  assert.match(quiet(rows => { rows.at(-1).stage = 'Intact'; }), /Destroying,Ruin,Intact/);
+  assert.match(quiet(rows => { rows.splice(0); }), /rows is empty/);
+  assert.match(quiet(rows => { delete rows[3].notices; }), /notices is missing/);
+});
+
+test('ArrivesAtNight_HitTooEarly_IsNotListed', () => {
+  // The first bloater of the right side as it was recorded, and the same one after an earlier hit.
+  const bloater = {Id: 'zombie-000018', Archetype: 'bloater', SourceId: 'right.portal.3', At: 1_344_617, Speed: 1,
+    Way: 255.933};
+  const early = {...bloater, Id: 'early', At: 1_240_000};
+  const spitter = {Id: 'zombie-000051', Archetype: 'spitter', SourceId: 'left.portal.2', At: 1_410_905, Speed: 1.2,
+    Way: 149.8752};
+  const runner = {...bloater, Id: 'runner', Archetype: 'runner'};
+  assert.deepEqual(window.arrivesAtNight([bloater, runner, early, spitter]).map(({Id, Arrival}) => [Id, Arrival]),
+    [['zombie-000051', 1_535_801], ['zombie-000018', 1_600_550]]);
+  assert.deepEqual(window.arrivesAtNight([]), []);
+});
+
+test('EffectShows_EffectOutsideTheView_IsNotShown', () => {
+  const bloaters = new Set(['zombie-000018']);
+  const samples = {nightSpit: 'Spits', nightSplash: 'Splashes', nightBurst: 'Bursts', nightStain: 'Stains'};
+  const shows = (draw, kind, known = bloaters) => window.effectShows(draw, kind, known, 20_000);
+  for (const [name, kind] of Object.entries(samples)) {
+    assert.equal(shows(recorded[name], kind), true, name);
+    assert.equal(shows(changed(name, draw => { draw.cameraX += 1000; }), kind), false, name + ' beside the view');
+    assert.equal(shows(changed(name, draw => { draw.input.campaign.Effect[kind] = 0; }), kind), false, name);
+    assert.equal(shows(changed(name, draw => { draw.input.survivors.World = null; }), kind), false, name);
+    if (name !== 'nightSpit') {
+      assert.equal(shows(changed(name, draw => { draw.input.survivors.Brief.Elapsed += 21_000; }), kind), false,
+        name + ' is over');
+    }
+  }
+  assert.equal(shows(recorded.nightBurst, 'Bursts', new Set()), false, 'another body is no bloater');
+});
+
+const [NightFrom, NightTo] = [1_518_000, 1_521_000];
+test('FrameTimes_SpanWithAGap_IsRefused', () => {
+  const measured = window.frameTimes(spans.night, NightFrom, NightTo);
+  assert.deepEqual([measured.count, measured.skipped, measured.zombies], [spans.night.length - 1, 0, 1]);
+  assert(measured.medianMs > 10 && measured.medianMs < 25 && measured.p95Ms >= measured.medianMs);
+  assert(measured.crowd.Built > 0);
+  const [first] = spans.night;
+  const skipped = window.frameTimes(spans.night, NightFrom, NightTo, new Set([first.drawFrame + 3]));
+  assert.deepEqual([skipped.count, skipped.skipped], [spans.night.length - 2, 1]);
+  const refused = (rows, reason) => assert.throws(() => window.frameTimes(rows, NightFrom, NightTo), reason);
+  refused(spans.night.slice(0, 100), /CAMPAIGN_FRAMES 100 of 120/);
+  refused([], /CAMPAIGN_FRAMES 0 of 120/);
+  refused(spans.night.filter((row, index) => index !== 5), /gap before/);
+  refused(spans.night.map((row, index) => index === 5 ? {...row, us: Number.NaN} : row), /no time at/);
+  assert.throws(() => window.frameTimes(spans.night, NightFrom, NightTo,
+    new Set(spans.night.map(row => row.drawFrame))), /every picture is skipped/);
+});
+
+test('LegPace_ZombieThatStepsEverySecondPicture_IsMeasured', () => {
+  const real = window.legPace(spans.night, NightFrom, NightTo);
+  assert.deepEqual([real.withoutStep, Object.keys(real.pace)], [0, ['1.3']]);
+  assert(Math.abs(real.picturesPerSecond - 60) < 2);
+  // Drawn at 120 pictures per second from 60 places: half of the pictures repeat the place, and the legs turn as for
+  // 1.2 u/s there.
+  const twice = Array.from({length: 240}, (_, index) => ({drawFrame: index, us: index * 1_000_000 / 120, at: index * 8,
+    zombies: {a: Math.floor(index / 2) * 20}, crowd: null}));
+  const fast = window.legPace(twice, 0, 2000);
+  assert(Math.abs(fast.withoutStep - 0.5) < 0.01);
+  assert(fast.pace['1.2'].turnedByWay > 1.4, 'the legs turn faster than the way');
+  const still = twice.map(row => ({...row, zombies: {a: 5}}));
+  assert.throws(() => window.legPace(still, 0, 2000), /no zombie walks/);
+  assert.throws(() => window.legPace(twice.map(row => ({...row, zombies: {}})), 0, 2000), /no zombie walks/);
+});
+
+test('BusiestSpan_CrowdInTheMiddle_IsFound', () => {
+  const rows = Array.from({length: 100}, (_, index) => ({at: index * 100,
+    zombies: index >= 40 && index < 60 ? {a: 1, b: 2} : {}}));
+  assert.deepEqual(window.busiestSpan(rows, 0, 9000, 2000), [4000, 6000]);
+  assert.throws(() => window.busiestSpan(rows, 0, 1000, 2000), /no span of 2000/);
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// What lies over what, and the end of a run.
+
+test('Above_LowerPartInFront_IsAViolation', () => {
+  const card = draw => window.cardAbove(draw, 'InventoryWorkspace');
+  assert.equal(card(recorded.cardCamp), null);
+  assert.equal(window.above(recorded.menuCard, 'RunMenu', paths.card), null);
+  assert.match(window.above(recorded.menuCard, paths.card, 'RunMenu'), /is drawn over/, 'the other way round');
+  const inside = entry => entry.path.startsWith('InventoryWorkspace/');
+  assert.match(card(changed('cardCamp', draw => { for (const entry of draw.controls.filter(inside)) entry.z = 70; })),
+    /is drawn over OutcomeCard/, 'the old layer of the item menu');
+  assert.match(card(changed('cardCamp', draw => { draw.controls = draw.controls.filter(entry => !inside(entry)); })),
+    /no part of InventoryWorkspace/);
+  assert.match(card(changed('cardCamp', draw => { draw.controls = []; })), /OutcomeCard does not show/);
+  assert.match(card(changed('cardCamp', (draw, at) => { delete at(paths.card).z; })), /OutcomeCard has no z/);
+  assert.match(card(changed('cardCamp', (draw, at) => {
+    const close = draw.controls.find(entry => /\/CloseCamp$/.test(entry.path));
+    const box = window.extent(at(paths.card));
+    const own = window.extent(close);
+    move(close, box.left - own.left, box.bottom - own.bottom - 60);
+  })), /the card covers|lies over/);
+});
+
+test('Reachable_HiddenButton_IsAViolation', () => {
+  const buttons = [paths.cardContinue, paths.cardMenu];
+  const reach = change => window.reachable(changed('card', change), buttons);
+  assert.equal(window.reachable(recorded.card, buttons), null);
+  assert.match(reach((draw, at) => { move(at(paths.cardMenu), 0, 500); }), /leaves the view/);
+  assert.match(reach((draw, at) => { at(paths.cardMenu).disabled = true; }), /is disabled/);
+  assert.match(reach(draw => { draw.controls = []; }), /does not show/);
+  assert.match(reach((draw, at) => { delete at(paths.cardMenu).layer; }), /has no layer/);
+  // The mouse goes by the place in the tree, so a later control takes the click also when it is drawn below.
+  assert.match(reach((draw, at) => {
+    draw.controls.push({...at(paths.cardMenu), path: 'SitePanel/Wide', z: 10, layer: 99});
+  }), /SitePanel\/Wide lies over/);
+  assert.match(window.reachable(recorded.card, []), /no button is asked for/);
+});
+
+test('DefeatScreen_PartOutsideItsSurface_IsAViolation', () => {
+  const texts = [paths.defeatTitle, paths.defeatText];
+  assert.deepEqual([uncovered(recorded.longDefeat), textFits(recorded.longDefeat, texts)], [null, null]);
+  assert.match(uncovered(changed('longDefeat', (draw, at) => { move(at(paths.defeatMenu), 0, 90); })),
+    /MainMenu lies outside its surface/);
+  assert.match(uncovered(changed('longDefeat', draw => {
+    draw.controls = draw.controls.filter(entry => entry.path !== paths.defeatSurface);
+  })), /has no surface/);
+  assert.match(textFits(changed('longDefeat', (draw, at) => { move(at(paths.defeatTitle), 400, 0); }), texts),
+    /leaves its panel/);
+});
+
+test('DefeatTakesInput_OpenedPanelOrRequest_IsAViolation', () => {
+  const facts = {Screen: true, Inventory: false, Camp: false, Site: 'none', Map: false, Menu: false, Money: 0,
+    Request: 7};
+  const judge = (change = {}) => window.defeatTakesInput({before: facts, after: {...facts, ...change}});
+  assert.equal(judge(), null);
+  for (const name of ['Inventory', 'Camp', 'Map', 'Menu']) assert.match(judge({[name]: true}), new RegExp(name));
+  assert.match(judge({Site: 'main'}), /Site is open/);
+  assert.match(judge({Screen: false}), /does not show/);
+  assert.match(judge({Request: 8}), /a request was sent/);
+  assert.match(judge({Money: 1}), /a request was sent/);
+  assert.match(judge({Menu: undefined}), /Menu is missing/);
+  assert.match(window.defeatTakesInput({before: facts, after: null}), /after is missing/);
+  assert.deepEqual(Object.keys(window.openFacts({...recorded.card.input, survivors: {Views: {}}})),
+    Object.keys(facts), 'the facts come from the record');
+});
+
+test('NoticeBox_LongestRejection_EndsAboveTheActionRow', () => {
+  const longest = window.longestRejection();
+  assert.match(longest, /^Squad not sent: .*25.*No money was spent\.$/);
+  const box = window.noticeBox(recorded.longPrompt, longest);
+  assert.equal(box.violation, null);
+  assert(box.lines > 1 && box.characters === longest.length);
+  assert.match(window.noticeBox(recorded.longPrompt, longest.repeat(4)).violation, /the notice reaches y/);
+  assert.match(window.noticeBox(changed('longPrompt', draw => { draw.controls = []; }), longest).violation, /no reason/);
+  assert.match(window.noticeBox(recorded.longPrompt, '').violation, /no reason/);
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// What a run changes in its private copy of the game, and the ways out of a run.
+
+function privateCopy(t) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-campaign-window-'));
+  t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
+  const project = path.join(directory, 'game');
+  fs.mkdirSync(path.join(project, 'content/text'), {recursive: true});
+  fs.writeFileSync(path.join(project, 'project.godot'), 'first\n');
+  return {project, directory};
+}
+
+test('PrepareFrames_BothModes_StayInTheRunFolder', t => {
+  const before = process.env.KZ_CAMPAIGN_FAST_FRAMES;
+  t.after(() => {
+    if (before === undefined) delete process.env.KZ_CAMPAIGN_FAST_FRAMES;
+    else process.env.KZ_CAMPAIGN_FAST_FRAMES = before;
+  });
+  const place = privateCopy(t);
+  const settings = () => fs.readFileSync(path.join(place.project, 'project.godot'), 'utf8');
+  delete process.env.KZ_CAMPAIGN_FAST_FRAMES;
+  assert.deepEqual([window.prepareFrames(place), settings()], [null, 'first\n'], 'the normal mode changes nothing');
+  process.env.KZ_CAMPAIGN_FAST_FRAMES = '1';
+  assert.equal(window.prepareFrames(place), path.join(place.project, 'project.godot'));
+  assert.match(settings(), /^first\n[\s\S]*vsync_mode=0[\s\S]*run\/max_fps=240/);
+  assert.throws(() => window.prepareFrames({...place, project: gameRoot}), /CAMPAIGN_FAST_FRAMES outside/);
+});
+
+test('ExpandedText_MissingRow_IsRefused', t => {
+  const english = {id: 'TXT-01', locale: 'en', rows: [{id: 'a', text: 'A'}, {id: 'b', text: 'B'}]};
+  const long = {id: 'TXT-02', testReplacementOnly: true, rows: [{id: 'a', text: 'A long'}, {id: 'b', text: 'B long'}]};
+  assert.deepEqual(window.expandedText(english, long), {id: 'TXT-01', locale: 'en', rows: long.rows});
+  assert.throws(() => window.expandedText(english, {...long, rows: long.rows.slice(1)}), /only one file has a/);
+  assert.throws(() => window.expandedText({...english, rows: english.rows.slice(1)}, long), /only one file has a/);
+
+  const place = privateCopy(t);
+  const file = window.prepareExpanded(place);
+  assert.equal(file, path.join(place.project, 'content', 'text', 'en.json'));
+  const written = JSON.parse(fs.readFileSync(file, 'utf8'));
+  assert.equal(written.locale, 'en');
+  assert(written.rows.every(row => row.text === undefined || row.text.includes('Extended inspection label')
+    || row.plural), 'every text is a long one');
+  assert.throws(() => window.prepareExpanded({...place, project: gameRoot}), /CAMPAIGN_EXPANDED_TEXT outside/);
+});
+
+test('Preparation_ExpandedRowWithOthers_IsRefused', t => {
+  const {preparation} = driver.helpers;
+  const place = privateCopy(t);
+  const file = path.join(place.project, 'content/text/en.json');
+  preparation(['campaign.solo.map', 'campaign.solo.night'])(place);
+  assert.equal(fs.existsSync(file), false, 'the other rows read the English texts');
+  preparation(['campaign.solo.expanded'])(place);
+  assert.equal(fs.existsSync(file), true);
+  assert.throws(() => preparation(['campaign.solo.map', 'campaign.solo.expanded']), /runs alone/);
+});
+
+// The older window drivers share `open`. Without the new argument it does the same steps as before.
+test('RenderedOpen_Preparation_RunsBeforeTheLaunch', async t => {
+  const place = privateCopy(t);
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform');
+  Object.defineProperty(process, 'platform', {...platform, value: 'win32'});
+  t.after(() => Object.defineProperty(process, 'platform', platform));
+  const built = 'src/godot-game/game/.godot/mono/temp/bin/Debug';
+  for (const folder of [path.join(place.directory, built), path.join(place.project, '.godot/mono/temp/bin/Debug')]) {
+    fs.mkdirSync(folder, {recursive: true});
+    for (const name of ['KingdomZombies.dll', 'KingdomZombies.Core.dll']) fs.writeFileSync(path.join(folder, name), name);
+  }
+  const open = async (...more) => {
+    const calls = [];
+    const headless = require('./survivors-headless.cjs');
+    const shared = require('../../tools/lan-checks/rendered.cjs');
+    const {open: opened} = loadWith(path.join(__dirname, 'survivors-rendered.cjs'), {
+      './survivors-headless.cjs': {...headless, helpers: {...headless.helpers,
+        open: async () => { calls.push('open'); return {...place, root: place.directory, peers: []}; },
+        launch: async (state, role) => { calls.push('launch ' + role); }}},
+      '../../tools/lan-checks/rendered.cjs': {...shared, until: async () => { calls.push('draws'); },
+        driver: () => ({start: async () => { calls.push('input'); }})}});
+    await opened({}, ['host', 'guest'], ...more.map(act => state => { calls.push('prepare'); return act(state); }));
+    return calls;
+  };
+  const steps = ['launch host', 'launch guest', 'draws', 'input'];
+  assert.deepEqual(await open(), ['open', ...steps]);
+  let given = null;
+  assert.deepEqual(await open(state => { given = state.project; }), ['open', 'prepare', ...steps]);
+  assert.equal(given, place.project, 'it gets the private copy of the game');
+});
+
+// The window helpers as a stub that only changes the surface which the record shows.
+function windowExits(surface) {
+  const rows = {
+    menu: {ready: false, survivors: null},
+    play: {ready: true, survivors: {}},
+    'run menu': {ready: true, survivors: {}, runMenu: {Open: true}},
+    map: {ready: true, survivors: {}, campaign: {Map: {Open: true}, Outcome: {}}},
+    card: {ready: true, survivors: {}, campaign: {Map: {Open: false}, Outcome: {Card: true}}},
+    screen: {ready: true, survivors: {}, campaign: {Map: {Open: false}, Outcome: {Screen: true}}},
+  };
+  const calls = [];
+  const shown = {now: surface};
+  const {windowIo} = loadWith(windowFile, {'./survivors-rendered.cjs': {...rendered,
+    last: () => ({input: rows[shown.now]}),
+    focus: async () => { calls.push('focus'); },
+    tap: async (state, peer, code) => { calls.push('key ' + code); shown.now = 'play'; },
+    choose: async (state, peer, selector) => {
+      assert.equal(selector({path: paths.defeatMenu}), true);
+      calls.push('click');
+      shown.now = 'menu';
+    },
+    menu: async () => { calls.push('leave'); shown.now = 'menu'; }}});
+  return {calls, shown, windowIo};
+}
+
+test('WindowReset_EachSurface_ReachesTheMenu', async () => {
+  const {resetRun, closeCampaign} = require('./campaign-headless.cjs').helpers;
+  const ways = {card: ['leave'], map: ['focus', 'key ' + rendered.key.escape, 'leave'], 'run menu': ['leave'],
+    screen: ['focus', 'click'], play: ['leave'], menu: []};
+  const peers = [{role: 'solo', exit: null, error: null}];
+  for (const [surface, expected] of Object.entries(ways)) {
+    const exits = windowExits(surface);
+    await resetRun({peers}, peers, exits.windowIo);
+    assert.deepEqual([exits.shown.now, exits.calls], ['menu', expected], surface);
+  }
+  const last = windowExits('screen');
+  const closed = [];
+  await closeCampaign({peers}, last.windowIo, async () => { closed.push(last.shown.now); });
+  assert.deepEqual(closed, ['menu'], 'a last row that ends on the defeat screen');
+  assert.match(driver.close.toString(), /closeCampaign\(state, windowIo, run\.close\)/);
+  assert.match(driver.reset.toString(), /resetRun\(state, state\.peers, windowIo\)/);
 });
 
 // ---------------------------------------------------------------------------------------------------------------
