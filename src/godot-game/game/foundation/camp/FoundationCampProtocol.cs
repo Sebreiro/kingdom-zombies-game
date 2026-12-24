@@ -67,6 +67,7 @@ internal static class FoundationCampProtocol
         "SurvivorGone", "InsufficientMoney", "FiresideFull", "PopulationLimit", "NotAtMainBuilding", "Controlled",
         "StaleQuote", "InvalidQuantity", "TierRequired", "TreesBlock", "PortalBlocks", "OrderInProgress",
         "FullHealth", "HighestTier", "Destroyed", "NotEligible",
+        "JobFull",
     ];
 
     internal static bool IsCollection(string name)

@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using System.IO;
 using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Content;
+using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Camp.Sites;
 
@@ -74,6 +75,30 @@ internal static class CampBuildingSites
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Gets the room of the completed, living level of one building record, or null. The completed tier of a record
+    /// is 0 while its first frame or a rebuild frame stands and after a destruction, so such a building gives no
+    /// room. During an upgrade the completed tier is still the old level and its Defense row stays living, so the old
+    /// level gives its room until the upgrade is done. A record whose Defense row is missing or dead gives none.
+    /// Main, a wall, a tower and a clearing have no level in buildings.json and give none.
+    /// </summary>
+    internal static BuildingCapacity? Capacity(RunWorld world, RunDefinitions definitions, CampStructure structure)
+    {
+        ArgumentNullException.ThrowIfNull(argument: world);
+        ArgumentNullException.ThrowIfNull(argument: definitions);
+        ArgumentNullException.ThrowIfNull(argument: structure);
+        BuildingSettings buildings = definitions.Camp.Buildings;
+        if (structure.CompletedTier < 1 || RunCampSites.KindOf(kind: structure.Kind) is not { } kind
+                || Tier(buildings: buildings, kind: kind, tier: structure.CompletedTier) is not { } level
+                || RunCampSites.DefenseOf(world: world, id: structure.Id) is not { Living: true })
+        {
+            return null;
+        }
+
+        return buildings.Capacities.TryGetValue(key: level.Id, value: out BuildingCapacity? capacity)
+                ? capacity : null;
     }
 
     /// <summary>

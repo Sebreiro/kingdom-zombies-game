@@ -201,7 +201,10 @@ internal static class CampEconomyActions
                 role: role, counts: RunCampPeople.Counts(root: current));
     }
 
-    /// <summary>Reports Controlled, NotAtMainBuilding or the free current job for one ordinary target.</summary>
+    /// <summary>
+    /// Reports Controlled, NotAtMainBuilding, the free current job or a full job for one ordinary target, in this
+    /// order. A job that belongs to a building is full by <see cref="CampJobLimits.Vacancy"/>.
+    /// </summary>
     private static CampActionStatus TargetStatus(RunPublication root, RunSurvivor target,
             JobRole role)
     {
@@ -216,7 +219,7 @@ internal static class CampEconomyActions
         }
 
         return StringComparer.Ordinal.Equals(x: target.Role, y: role.Id)
-                ? CampActionStatus.NotEligible : CampActionStatus.Accepted;
+                ? CampActionStatus.NotEligible : CampJobLimits.Vacancy(root: root, role: role);
     }
 
     /// <summary>A voluntary unassignment needs a free fireside place; any other job change is allowed.</summary>
