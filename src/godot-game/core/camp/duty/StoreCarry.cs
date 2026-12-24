@@ -94,8 +94,8 @@ internal static class StoreCarry
     /// <summary>
     /// Gives the haul return record: the survivor walks to the stash with the cargo as a hauler does. Afterwards
     /// <see cref="HaulDuty"/> owns the record by day and <see cref="ShelterDuty"/> at night, for every job. The
-    /// product load of the workshop calls it. The wood of the sawmill does not: its record must be one that a player
-    /// can tell from a loot haul.
+    /// product load of the workshop and the walk that makes room call it. The wood of the sawmill does not: its record
+    /// must be one that a player can tell from a loot haul.
     /// </summary>
     internal static CampPolicyOutcome Deliver(CampBundle bundle, CampActivity activity, ImmutableArray<long> cargo)
     {
@@ -137,6 +137,25 @@ internal static class StoreCarry
     }
 
     /// <summary>
+    /// Tries to place exactly this amount in the carried storage, topping up only stacks of the cargo; null when it
+    /// does not fit. A stack count or an item id that is too large to count does not fit either.
+    /// </summary>
+    internal static RunInventory? Fitting(CampBundle bundle, RunDefinitions definitions, string survivorId,
+            string definitionId, int quantity, ImmutableArray<long> cargo)
+    {
+        try
+        {
+            return RunStash.PlaceNewCarried(inventory: bundle.Inventory, definitions: definitions,
+                    population: bundle.Population, survivorId: survivorId, definitionId: definitionId,
+                    quantity: quantity, topUp: cargo);
+        }
+        catch (OverflowException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Makes one finished recipe real: its whole quantity in the pack, else a single item in a free hand, the first
     /// free one of <see cref="RunCombatRefill.Hands"/>. Gives the inventory and the cargo with the new ids; null when
     /// it does not fit as a whole.
@@ -158,25 +177,6 @@ internal static class StoreCarry
                         definitionId: finished.ProductId))
                 .FirstOrDefault(predicate: equipped => equipped is not null);
         return held is null ? null : (held, cargo.Add(item: bundle.Inventory.NextItemId));
-    }
-
-    /// <summary>
-    /// Tries to place exactly this amount; null when it does not fit. A stack count or an item id that is too large
-    /// to count does not fit either.
-    /// </summary>
-    private static RunInventory? Fitting(CampBundle bundle, RunDefinitions definitions, string survivorId,
-            string definitionId, int quantity, ImmutableArray<long> cargo)
-    {
-        try
-        {
-            return RunStash.PlaceNewCarried(inventory: bundle.Inventory, definitions: definitions,
-                    population: bundle.Population, survivorId: survivorId, definitionId: definitionId,
-                    quantity: quantity, topUp: cargo);
-        }
-        catch (OverflowException)
-        {
-            return null;
-        }
     }
 
     /// <summary>Gives the outcome that walks to the stash with this record.</summary>

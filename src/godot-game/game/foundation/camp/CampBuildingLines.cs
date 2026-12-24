@@ -23,7 +23,8 @@ internal static class CampBuildingLines
         "camp.barracks.gives", "camp.barracks.day", "camp.barracks.night", "camp.barracks.night-empty",
         "camp.barracks.alarm", "camp.sawmill.about", "camp.sawmill.gives", "camp.sawmill.working",
         "camp.sawmill.none", "camp.sawmill.night", "camp.sawmill.alarm", "camp.sawmill.full", "camp.sawmill.no-axe",
-        "camp.sawmill.away", "camp.sawmill.lost", "camp.workshop.about", "camp.workshop.gives", "camp.workshop.lost",
+        "camp.sawmill.no-room", "camp.sawmill.away", "camp.sawmill.lost", "camp.workshop.about",
+        "camp.workshop.gives", "camp.workshop.lost",
     ];
 
     /// <summary>
@@ -126,7 +127,8 @@ internal static class CampBuildingLines
 
     /// <summary>
     /// Gets the first line that is true, from what the player must change to what passes by itself. The store is full
-    /// is asked before the axe, because then no axe would help.
+    /// is asked before the axe, because then no axe would help. What stops every lumberjack is asked before the full
+    /// store, because then the wood does not go to the stash in the evening.
     /// </summary>
     private static string Sawmill(CampOrderContext context, CampWorksRow works, bool night)
     {
@@ -148,6 +150,11 @@ internal static class CampBuildingLines
         if (works.Working is true)
         {
             return "camp.sawmill.working";
+        }
+
+        if (CampWaitLines.Stopped(waiting: works.Waiting, room: "camp.sawmill.no-room") is { } stopped)
+        {
+            return stopped;
         }
 
         if (works is { Wood: { } wood, WoodLimit: > 0 and { } limit } && wood >= limit)

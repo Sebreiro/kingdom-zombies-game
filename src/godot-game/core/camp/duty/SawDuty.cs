@@ -24,7 +24,9 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// In the evening, and at no other time, the lumberjacks bring the wood of the store to the stash. Each trip takes
 /// what fits into the pockets, at most the amount of one trip. The wood leaves the store in the same bundle that
 /// puts it as real items into the pockets. The way to the stash is a Delivering record. For a job that saws only
-/// this duty writes one, and only for wood of the store, so a player can tell it from a loot haul.
+/// this duty writes one, and only for wood of the store, so a player can tell it from a loot haul. A lumberjack that
+/// cannot take the wood makes room first (<see cref="PackRoom"/>). Only when nothing helps, it waits at the sawmill at
+/// stage 2, and <see cref="WorksWait"/> tells the player.
 /// </para>
 /// <para>
 /// It decides the Idle, Sawing and Delivering records of a job that saws. A lumberjack whose axe is gone, because a
@@ -36,6 +38,12 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// </summary>
 internal static class SawDuty
 {
+    /// <summary>
+    /// The stage of a lumberjack that has no room for the wood and cannot make any. It stands at the sawmill and is
+    /// not inside: only stage 1 goes in.
+    /// </summary>
+    internal const int NoRoomStage = 2;
+
     /// <summary>
     /// Decides the lumberjack; null keeps the record for the hooks after it, so a lumberjack that has nothing to saw
     /// hauls. A step of no length decides nothing.
@@ -82,7 +90,7 @@ internal static class SawDuty
     }
 
     /// <summary>Is true when the work list of the survivor's job has the work of the sawmill.</summary>
-    private static bool Saws(RunDefinitions definitions, RunSurvivor survivor)
+    internal static bool Saws(RunDefinitions definitions, RunSurvivor survivor)
     {
         return definitions.Camp.Jobs.TryGetRole(id: survivor.Role, role: out JobRole? role)
                 && role.Work.Contains(item: JobWork.SawWood, equalityComparer: StringComparer.Ordinal);
@@ -221,13 +229,13 @@ internal static class SawDuty
 
         /// <summary>
         /// Gives the Sawing record: stage 1 and no walk when the lumberjack stands in reach of the sawmill, else
-        /// stage 0 and the walk to it, one unit inside its reach.
+        /// stage 0 and the walk to it, one unit inside its reach. A given stage takes the place of both.
         /// </summary>
-        private CampPolicyOutcome Entry(CampActivity activity, CampStructure sawmill)
+        private CampPolicyOutcome Entry(CampActivity activity, CampStructure sawmill, int? stage = null)
         {
             bool arrived = InReach(sawmill: sawmill);
             return new CampPolicyOutcome(candidate: _bundle, activity: Record(activity: activity,
-                    kind: CampActivityKind.Sawing, targetId: sawmill.Id, stage: arrived ? 1 : 0,
+                    kind: CampActivityKind.Sawing, targetId: sawmill.Id, stage: stage ?? (arrived ? 1 : 0),
                     cargo: activity.Cargo), targetX: arrived ? null : sawmill.X, reachSubunits: arrived ? 0
                             : RunCampSites.ReachSubunits(definitions: _definitions, world: _bundle.World,
                                     structure: sawmill) - RunWorld.SubunitsPerUnit);
@@ -242,7 +250,8 @@ internal static class SawDuty
         /// <summary>
         /// Gives the next part of a trip for wood: in reach of the sawmill the load, else the walk to it. The load
         /// puts the wood into the pockets, takes the same amount out of the store and sends the lumberjack to the
-        /// stash. Null when it carries goods, when the store has no wood and when no wood fits into its pockets.
+        /// stash. The load is tried before the walk: when no wood fits, the lumberjack makes room, and without room
+        /// to make it waits at the sawmill. Null when it carries goods and when the store has no wood.
         /// </summary>
         private CampPolicyOutcome? Load(CampActivity activity, CampStructure sawmill)
         {
@@ -253,13 +262,19 @@ internal static class SawDuty
                 return null;
             }
 
-            (RunInventory inventory, ImmutableArray<long> cargo, int placed) = StoreCarry.Place(bundle: _bundle,
-                    definitions: _definitions, survivorId: _survivor.Id, definitionId: ItemDefinition.WoodId,
-                    quantity: Math.Min(val1: _definitions.Camp.Buildings.SawCarryPerTrip, val2: wood),
-                    cargo: activity.Cargo);
+            (RunInventory inventory, ImmutableArray<long> cargo, int placed) Loaded(CampBundle bundle)
+            {
+                return StoreCarry.Place(bundle: bundle, definitions: _definitions, survivorId: _survivor.Id,
+                        definitionId: ItemDefinition.WoodId, quantity: Math.Min(
+                                val1: _definitions.Camp.Buildings.SawCarryPerTrip, val2: wood), cargo: []);
+            }
+
+            (RunInventory inventory, ImmutableArray<long> cargo, int placed) = Loaded(bundle: _bundle);
             if (placed == 0)
             {
-                return null;
+                return PackRoom.Make(bundle: _bundle, definitions: _definitions, survivor: _survivor,
+                        activity: activity, fits: freed => Loaded(bundle: _bundle.WithInventory(inventory: freed))
+                                .placed > 0) ?? Entry(activity: activity, sawmill: sawmill, stage: NoRoomStage);
             }
 
             if (!InReach(sawmill: sawmill))

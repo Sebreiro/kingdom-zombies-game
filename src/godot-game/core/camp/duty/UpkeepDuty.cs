@@ -26,9 +26,9 @@ internal static class UpkeepDuty
     /// TargetId the meal item ID, no target x), also while it waits for the cooldown between bites; a hungry
     /// survivor without carried food outside danger walks to stash food (RestockingFood), a meal trip (Stage 1)
     /// when it waits at the fire (<see cref="Waits"/>, D-26) and a reserve trip (Stage 0) otherwise, but no trip
-    /// when the night shelter goes first (<see cref="ShelterDuty.StashClosed"/>) and none for food that its full pack
-    /// cannot take (<see cref="StashMeal"/>): it goes on with its work, which can make room; an Eating survivor that
-    /// is fed or out of food becomes Idle; otherwise null keeps the current activity.
+    /// when the night shelter goes first (<see cref="ShelterDuty.StashClosed"/>). For food that its full pack cannot
+    /// take it makes room first (<see cref="StashMeal.Room"/>), and when nothing helps it goes on with its work; an
+    /// Eating survivor that is fed or out of food becomes Idle; otherwise null keeps the current activity.
     /// </summary>
     internal static CampPolicyOutcome? NecessaryFood(CampPolicyContext context,
             RunSurvivor survivor, CampActivity activity)
@@ -49,18 +49,22 @@ internal static class UpkeepDuty
         }
 
         if (hungry && !RunCampSafety.Threatened(world: bundle.World, survivor: survivor)
-                && !ShelterDuty.StashClosed(context: context, survivor: survivor)
-                && StashMeal.Fits(inventory: bundle.Inventory, definitions: definitions,
-                        population: bundle.Population, survivorId: survivor.Id,
-                        cargo: RunCampSupplies.Cargo(activity: activity)))
+                && !ShelterDuty.StashClosed(context: context, survivor: survivor))
         {
+            if (!StashMeal.Fits(inventory: bundle.Inventory, definitions: definitions,
+                    population: bundle.Population, survivorId: survivor.Id,
+                    cargo: RunCampSupplies.Cargo(activity: activity)))
+            {
+                return StashMeal.Room(context: context, survivor: survivor, activity: activity)
+                        ?? Fed(bundle: bundle, activity: activity);
+            }
+
             return Trip(bundle: bundle, activity: activity, kind: CampActivityKind.RestockingFood,
                     stage: activity.Kind == CampActivityKind.RestockingFood ? activity.Stage
                             : Waits(definitions: definitions, survivor: survivor, activity: activity) ? 1 : 0);
         }
 
-        return activity.Kind == CampActivityKind.Eating ? Become(bundle: bundle, activity: activity,
-                kind: CampActivityKind.Idle, targetId: null) : null;
+        return Fed(bundle: bundle, activity: activity);
     }
 
     /// <summary>
@@ -406,6 +410,13 @@ internal static class UpkeepDuty
     {
         return activity is { Kind: CampActivityKind.RestockingFood } && (activity.Stage == 1
                 || StringComparer.Ordinal.Equals(x: survivor.Role, y: definitions.InitialRole));
+    }
+
+    /// <summary>Ends an Eating record that has no meal; null keeps every other record.</summary>
+    private static CampPolicyOutcome? Fed(CampBundle bundle, CampActivity activity)
+    {
+        return activity.Kind == CampActivityKind.Eating ? Become(bundle: bundle, activity: activity,
+                kind: CampActivityKind.Idle, targetId: null) : null;
     }
 
     private static CampPolicyOutcome Collect(CampBundle bundle, CampActivity activity, bool here,

@@ -28,7 +28,8 @@ internal static class CampWorksProtocol
     ];
 
     /// <summary>
-    /// Gets the words for what stops the master of a workshop: no room for the goods, a zombie near, no free way.
+    /// Gets the words for what stops the people of a sawmill or a workshop: no room for the goods, a zombie near, no
+    /// free way.
     /// </summary>
     internal static ImmutableArray<string> Waitings { get; } = ["Room", "Danger", "Route"];
 

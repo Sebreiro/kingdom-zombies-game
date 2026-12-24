@@ -57,7 +57,8 @@ internal sealed record CampWorksRow
     internal int? StashWood { get; init; }
 
     /// <summary>
-    /// Gets what stops the master, one of <see cref="CampWorksProtocol.Waitings"/>, or null (workshop).
+    /// Gets what stops the lumberjacks or the master, one of <see cref="CampWorksProtocol.Waitings"/>, or null
+    /// (sawmill, workshop).
     /// </summary>
     internal string? Waiting { get; init; }
 }

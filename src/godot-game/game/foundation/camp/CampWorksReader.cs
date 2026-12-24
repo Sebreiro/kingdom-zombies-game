@@ -65,7 +65,7 @@ internal static class CampWorksReader
             {
                 ["Main"] = ["Inside", "Places", "Alarm"],
                 ["Barracks"] = ["Inside", "Places"],
-                ["Sawmill"] = ["Inside", "Workers", "WorkerLimit", "Working", "Wood", "WoodLimit"],
+                ["Sawmill"] = ["Inside", "Workers", "WorkerLimit", "Working", "Wood", "WoodLimit", "Waiting"],
                 ["Workshop"] = ["Workers", "WorkerLimit", "Working", "Wood", "WoodLimit", "Queue", "Products",
                     "Progress", "StashWood", "Waiting"],
             }.ToFrozenDictionary(comparer: StringComparer.Ordinal);

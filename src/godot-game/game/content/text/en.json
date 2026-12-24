@@ -2660,6 +2660,17 @@
       ]
     },
     {
+      "id": "camp.sawmill.no-room",
+      "text": "A lumberjack has no room for the wood. Put clothes with pockets or a backpack in the stash.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.sawmill.none",
       "text": "No lumberjack. Give a survivor this job in the People tab.",
       "placeholders": {},

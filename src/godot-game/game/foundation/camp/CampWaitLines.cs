@@ -27,15 +27,15 @@ internal static class CampWaitLines
     }
 
     /// <summary>
-    /// Gets the text row for the word that stops the master of a workshop, or null without a word. Danger and a blocked
-    /// way read like the wait of a paid order.
+    /// Gets the text row for the word that stops the people of a sawmill or a workshop, or null without a word. Each
+    /// building gives its own row for no room. Danger and a blocked way read like the wait of a paid order.
     /// </summary>
-    internal static string? Master(string? waiting)
+    internal static string? Stopped(string? waiting, string room)
     {
         return waiting switch
         {
             null => null,
-            "Room" => "camp.workshop.no-room",
+            "Room" => room,
             "Danger" => "camp.wait.danger",
             "Route" => "camp.wait.route",
             _ => throw Reader.Fail(code: CampWorksReader.RowCode, detail: "Waiting"),

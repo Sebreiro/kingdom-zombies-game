@@ -79,6 +79,7 @@ const BUILDINGS_COPY={
  'camp.sawmill.alarm':'Alarm. The lumberjacks defend the camp.',
  'camp.sawmill.full':'The store is full. The wood goes to the stash in the evening.',
  'camp.sawmill.no-axe':'A lumberjack waits for an axe. Put one in the stash; the workshop makes axes.',
+ 'camp.sawmill.no-room':'A lumberjack has no room for the wood. Put clothes with pockets or a backpack in the stash.',
  'camp.sawmill.away':'No lumberjack is inside. They are on their way or carry wood to the stash.',
  'camp.sawmill.lost':'The wood in its store was lost.',
  'camp.workshop.about':'The workshop master makes tools and weapons from wood. You choose what to make.',

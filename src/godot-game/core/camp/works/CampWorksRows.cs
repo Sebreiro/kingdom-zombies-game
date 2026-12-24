@@ -92,8 +92,9 @@ internal static class CampWorksRows
 
     /// <summary>
     /// Gives the row of a sawmill: the people inside it, the survivors with a job of the sawmill and their limit,
-    /// whether it works at this moment, the wood in its store and the size of the store. Each member is set on every
-    /// row: a sawmill that does not stand has the limits and the wood 0 and does not work. It has no places.
+    /// whether it works at this moment, the wood in its store, the size of the store, and what stops its lumberjacks
+    /// (<see cref="WorksWait"/>). Each member but the last is set on every row: a sawmill that does not stand has the
+    /// limits and the wood 0 and does not work. It has no places.
     /// </summary>
     private static WorksRow Sawmill(RunPublication root, CampStructure structure)
     {
@@ -107,6 +108,7 @@ internal static class CampWorksRows
             Working = CampSawmill.Working(root: root, structure: structure),
             Wood = level is null ? 0 : CampSawmill.Wood(state: root.Camp.Works, id: structure.Id),
             WoodLimit = level?.WoodStore ?? 0,
+            Waiting = WorksWait.Of(root: root, structure: structure),
         };
     }
 
@@ -114,7 +116,7 @@ internal static class CampWorksRows
     /// Gives the row of a workshop: the survivors with its job and their limit, whether the product in work gets work
     /// at this moment, the wood on the bench and its limit, the queue with the product in work first, the finished
     /// products in items, how much of the product in work is done, the wood in the stash as the master counts it, and
-    /// what stops the master (<see cref="BenchWait"/>). Each member but the last is set on every row: a workshop that
+    /// what stops the master (<see cref="WorksWait"/>). Each member but the last is set on every row: a workshop that
     /// does not stand has the limits 0 and an empty bench, and the wood in the stash is what it is. Nobody goes inside
     /// it and it has no places.
     /// </summary>
@@ -138,7 +140,7 @@ internal static class CampWorksRows
                     .Select(selector: group => (group.Key, group.Sum(selector: product => product.Quantity)))],
             Progress = BenchWork.Progress(definitions: root.Definitions, bench: bench),
             StashWood = RunStash.StashQuantity(inventory: root.Inventory, definitionId: ItemDefinition.WoodId),
-            Waiting = BenchWait.Of(root: root, structure: structure),
+            Waiting = WorksWait.Of(root: root, structure: structure),
         };
     }
 }

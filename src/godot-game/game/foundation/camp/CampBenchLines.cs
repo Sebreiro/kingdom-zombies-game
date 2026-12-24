@@ -119,7 +119,8 @@ internal static class CampBenchLines
                 return "camp.site.controlled";
             }
 
-            string? stopped = CampWaitLines.Master(waiting: _works.Waiting);
+            string? stopped = CampWaitLines.Stopped(waiting: _works.Waiting,
+                    room: "camp.workshop.no-room");
             if (_works.Queue.IsEmpty)
             {
                 return _works.Products.IsEmpty ? "camp.workshop.empty"

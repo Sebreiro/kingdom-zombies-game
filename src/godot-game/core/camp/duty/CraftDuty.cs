@@ -21,8 +21,9 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// the place at the bench, and stage 3 the same place for a master that has no room for the goods it must take.
 /// <see cref="BenchWork"/> counts the work of a master at the bench.
 /// <para>
-/// A master that cannot take wood, products or a meal makes room first (<see cref="CraftRoom"/>). Only when nothing
-/// helps, it waits at stage 3, and <see cref="BenchWait"/> tells the player.
+/// A master that cannot take wood or products makes room first (<see cref="PackRoom"/>). Only when nothing helps, it
+/// waits at stage 3, and <see cref="WorksWait"/> tells the player. The room for a meal is made by the food rule of
+/// every job (<see cref="StashMeal.Room"/>), before this duty.
 /// </para>
 /// <para>
 /// The wood travels as real items in the cargo of the record. It leaves the inventory in the same bundle that puts
@@ -154,22 +155,17 @@ internal static class CraftDuty
         }
 
         /// <summary>
-        /// Decides a master without goods: first the room for a meal, then the finished products, when they are due and
-        /// at least one of them fits, then the way for wood when the first product of the queue lacks it and wood can
-        /// be had, else the place at the bench, where the master works or waits. The products are due in the evening
-        /// and as soon as the product store is full, so that the work never waits for the evening. The load is tried
-        /// before the walk to the bench, so nobody walks for products that it cannot carry; when none fits, the master
-        /// makes room (<see cref="CraftRoom"/>). When there is no room to make, it goes on with its work, and without
-        /// work it waits at the stage for no room.
+        /// Decides a master without goods: first the finished products, when they are due and at least one of them
+        /// fits, then the way for wood when the first product of the queue lacks it and wood can be had, else the
+        /// place at the bench, where the master works or waits. The products are due in the evening and as soon as
+        /// the product store is full, so that the work never waits for the evening. The load is tried before the walk
+        /// to the bench, so nobody walks for products that it cannot carry; when none fits, the master makes room
+        /// (<see cref="PackRoom"/>). When there is no room to make, it goes on with its work, and without work it
+        /// waits at the stage for no room.
         /// </summary>
         private CampPolicyOutcome Serve(CampBundle bundle, CampActivity activity, CampStructure workshop,
                 BuildingCapacity level)
         {
-            if (Unfed(bundle: bundle) && Room(bundle: bundle, activity: activity, fits: Fed) is { } meal)
-            {
-                return meal;
-            }
-
             var bench = WorkshopBench.Of(state: bundle.Camp.Works, siteId: workshop.Id);
             int place = BenchStage;
             if (!bench.Products.IsEmpty && (bench.Products.Length >= level.ProductStore
@@ -212,7 +208,7 @@ internal static class CraftDuty
         /// Gives the next part of a trip for wood: at the stash the load and the way back, else the walk to the
         /// stash. A load is the amount of one trip, or less when the store of the bench, the stash or the pack holds
         /// less. It is tried before the walk, so nobody walks for wood that it cannot carry: when no wood fits, the
-        /// master makes room (<see cref="CraftRoom"/>), and without room to make it waits at the bench. Null when the
+        /// master makes room (<see cref="PackRoom"/>), and without room to make it waits at the bench. Null when the
         /// first product needs no wood, when the store is full and when the stash has no wood. Wood that the survivor
         /// carries for itself never goes to the bench; when room is made, it can go to the stash.
         /// </summary>
@@ -269,27 +265,8 @@ internal static class CraftDuty
         /// <summary>Gives the walk that makes room for what must fit, or null when nothing helps.</summary>
         private CampPolicyOutcome? Room(CampBundle bundle, CampActivity activity, Func<RunInventory, bool> fits)
         {
-            return CraftRoom.Make(bundle: bundle, definitions: _definitions, survivor: _survivor, activity: activity,
+            return PackRoom.Make(bundle: bundle, definitions: _definitions, survivor: _survivor, activity: activity,
                     fits: fits);
-        }
-
-        /// <summary>
-        /// Is true for a hungry master without food whose pack has no room for the food of the stash: the walk for a
-        /// meal (<see cref="UpkeepDuty.NecessaryFood"/>) does not start then.
-        /// </summary>
-        private bool Unfed(CampBundle bundle)
-        {
-            return RunCampSupplies.Hungry(survivor: _survivor, definitions: _definitions)
-                    && !Fed(inventory: bundle.Inventory)
-                    && RunCampSupplies.StashFood(inventory: bundle.Inventory, definitions: _definitions) > 0
-                    && !StashMeal.Fits(inventory: bundle.Inventory, definitions: _definitions,
-                            population: bundle.Population, survivorId: _survivor.Id, cargo: []);
-        }
-
-        private bool Fed(RunInventory inventory)
-        {
-            return RunCampSupplies.MealItem(inventory: inventory, definitions: _definitions,
-                    survivorId: _survivor.Id, cargo: []) is not null;
         }
 
         /// <summary>Is true in reach of the workshop at a spot where work is permitted now.</summary>
