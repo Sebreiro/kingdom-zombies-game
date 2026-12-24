@@ -41,13 +41,39 @@ const COPY={
  ,'game.day':'Day {day}','game.player':'Player {player}','game.item-cost':'{item}: {cost} crowns','game.target':'Target: {target}',
  'category.characters':'Characters','category.items':'Items','category.world':'Buildings/world','category.ui':'UI','category.data':'Data/text','category.audio':'Audio'
 };
+// Quick task 261223-m4l: the text of the camp buildings, the three new jobs and the job list of the People tab.
+// The six rows that the task rewords stay in CAMP_COPY below and are edited there; BUILDINGS_REWORDED names them.
+const BUILDINGS_SOURCE={file:'.planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md',path:'Implementation Decisions'};
+const BUILDINGS_TYPES={wood:'integer',stock:'integer'};
+const BUILDINGS_REWORDED=['camp.people.population','camp.people.recruit-blocked.population','camp.people.recruit-note','camp.wait.worker','camp.success.order','camp.explain.clearing'];
+const BUILDINGS_COPY={
+ 'camp.role.worker':'Worker','camp.role.lumberjack':'Lumberjack','camp.role.workshop-master':'Workshop master','camp.people.requirement.hammer':'Needs a usable hammer',
+ 'camp.people.requirement.axe':'Needs a usable axe','camp.people.requirement-item.hammer':'a usable hammer','camp.people.requirement-item.axe':'a usable axe','camp.activity.sleeping':'Sleeping inside',
+ 'camp.activity.sawing':'Sawing wood','camp.activity.crafting':'Working in the workshop','camp.activity.foraging':'Searching the ground','camp.activity.alarm':'Defending the camp',
+ 'camp.activity.carrying-wood':'Carrying wood','camp.structure.barracks':'Barracks','camp.structure.sawmill':'Sawmill','camp.structure.workshop':'Workshop','camp.site.places':'Places {places}',
+ 'camp.site.inside':'People inside {count}','camp.site.lumberjacks':'Lumberjacks {workers} / {maxWorkers}','camp.site.store':'Wood {count} / {limit}','camp.bell.ring':'Ring the bell',
+ 'camp.bell.active':'Alarm. Everyone who is not a guard defends the camp.','camp.bell.ended':'The alarm is over.','camp.workshop.queue':'Queue {count} / {limit}',
+ 'camp.workshop.add':'Make {count} × {name} · {wood} wood','camp.workshop.queue-full':'The queue is full.','camp.workshop.no-wood':'Waiting for wood from the stash.',
+ 'camp.workshop.no-master':'No workshop master. Give a survivor this job in the People tab.','camp.workshop.product':'Ready: {count} × {name}','camp.people.unemployed':'Unemployed',
+ 'camp.people.players':'Players','camp.people.job-count':'{role} · {count}','camp.people.job-count-limit':'{role} · {count} / {limit}','camp.people.job-note':'{price} money',
+ 'camp.people.job-note.tool':'{price} money · Needs {requirement} · {stock} in the stash',
+ 'camp.people.job-note.wait':'{price} money · Needs {requirement} · None in the stash: the survivor will wait for one.',
+ 'camp.people.unemployed-note':'People without a job wait at the fireside and haul loot.','camp.people.players-note':'Survivors that players control. Their jobs cannot be changed.',
+ 'camp.people.plus-blocked.building':'This job needs its building. Build it first.','camp.people.plus-blocked.full':'This job is full.','camp.people.plus-blocked.nobody':'Nobody is unemployed.',
+ 'camp.people.plus-blocked.money':'This job costs {price} money; you carry {money}.','camp.people.job-plus':'Give this job to one unemployed survivor',
+ 'camp.people.job-minus':'Make one survivor of this job unemployed','camp.people.list-empty':'Nobody has this job.','camp.people.person-controlled':'{role} · Controlled by P{slot}',
+};
+function buildingRows(rows){const taken=new Set(rows.map(x=>x.id)),camp=new Set(['integer','nonnegative-number','text','countdown']);
+ for(const [id,text]of Object.entries(BUILDINGS_COPY)){need(!taken.has(id),'TEXT_BUILDINGS_ID',id);const types=Object.fromEntries(placeholders(text).map(x=>[x,BUILDINGS_TYPES[x]??TYPES[x]]));
+  need(Object.values(types).every(x=>camp.has(x)),'TEXT_BUILDINGS_PLACEHOLDER',id);rows.push({id,text,placeholders:types,sources:[BUILDINGS_SOURCE]});}
+ for(const id of BUILDINGS_REWORDED){const row=rows.find(x=>x.id===id);need(row,'TEXT_BUILDINGS_REWORDED',id);row.sources.push(BUILDINGS_SOURCE);}}
 const CAMP_COPY={
  'camp.tab.stash':'Stash','camp.tab.people':'People','camp.tab.food':'Food sales','camp.tab.main':'Main building','camp.close':'Close camp','camp.site.close':'Close site',
  'camp.pending.opening':'Opening camp…','camp.pending.recruiting':'Recruiting…','camp.pending.job':'Changing job…','camp.pending.selling':'Selling…','camp.pending.order':'Placing order…',
- 'camp.people.recruit':'Buy recruit · {price} money','camp.people.fireside':'Fireside {count} / {limit}','camp.people.population':'Population {population} / {cap}','camp.people.money':'Your money {money}',
- 'camp.people.recruit-note':'Recruits arrive unassigned with a shirt, trousers and boots.',
+ 'camp.people.recruit':'Buy recruit · {price} money','camp.people.fireside':'Fireside {count} / {limit}','camp.people.population':'People {population} / {places} places','camp.people.money':'Your money {money}',
+ 'camp.people.recruit-note':'Recruits arrive unemployed with a shirt, trousers and boots.',
  'camp.people.recruit-blocked.fireside':'Fireside full ({count} / {limit}). Complete a main building upgrade or give a survivor a job to free a place.',
- 'camp.people.recruit-blocked.population':'Camp population limit reached ({population} / {cap}).',
+ 'camp.people.recruit-blocked.population':'No free place ({population} / {places}). Upgrade the main building or build a barracks.',
  'camp.people.recruit-blocked.money':'Need {price} carried money; you carry {money}. Withdraw money from the stash first.',
  'camp.people.job-blocked.away':'{name} must return to the main building to change jobs.',
  'camp.people.job-blocked.controlled':'Controlled by P{slot}. Player-controlled survivors cannot change jobs.',
@@ -87,8 +113,8 @@ const CAMP_COPY={
  'camp.explain.upgrade':'Tier {old} stays active until the upgrade finishes. Completion restores full health.',
  'camp.explain.repair':'Fixed fee, paid once. Workers repair to full health, including new damage, at no extra charge.',
  'camp.explain.rebuild':'Rebuilds directly at tier {tier}. No border or archers until finished.',
- 'camp.explain.clearing':'Opens the building sites behind these trees. No wood is produced; food plants stay.',
- 'camp.wait.worker':'Waiting for an unassigned worker.','camp.wait.danger':'Paused: danger nearby.','camp.wait.night':'Paused for the night.','camp.wait.route':'Paused: no safe route.',
+ 'camp.explain.clearing':'Opens the building sites behind these trees. Clearing gives no wood; food plants stay.',
+ 'camp.wait.worker':'Waiting for a worker.','camp.wait.danger':'Paused: danger nearby.','camp.wait.night':'Paused for the night.','camp.wait.route':'Paused: no safe route.',
  'camp.blocked.main-tier':'Requires a completed main building at tier {tier}.','camp.blocked.trees':'Trees block this site. Clear them first.',
  'camp.blocked.portal':'Unreachable: an active portal blocks the route.','camp.blocked.order':'A paid order is already in progress here.','camp.blocked.full-health':'Already at full health.',
  'camp.blocked.highest-tier':'Highest tier reached.','camp.blocked.destroyed':'Destroyed. Rebuild it first.','camp.work.none':'No paid work order.',
@@ -99,7 +125,7 @@ const CAMP_COPY={
  'camp.cue.danger':'Danger','camp.cue.nightfall':'Nightfall',
  'camp.clock.day':'Day {day} · Night in {remaining}','camp.clock.night':'Day {day} · Dawn in {remaining}','camp.hint.main':'Main building in reach (E).','camp.hint.site':'{site} in reach (E).',
  'camp.hud.close-camp-first':'Close the camp first (I).','camp.hud.close-site-first':'Close the site first (I).',
- 'camp.success.recruit':'{name} joined the camp.','camp.success.job':'{name}: job set to {role}.','camp.success.order':'Order placed. Unassigned workers start when it is safe.',
+ 'camp.success.recruit':'{name} joined the camp.','camp.success.job':'{name}: job set to {role}.','camp.success.order':'Order placed. Workers start when it is safe.',
  'camp.success.tier':'{structure} tier {tier} complete. Full health restored.','camp.success.repair':'Repair complete. Full health.',
  'camp.error.not-completed':'{action} not completed: {reason}. No money was spent.','camp.error.destroyed':'Destroyed. The paid order ended without a refund.',
  'camp.error.unavailable':'Camp unavailable. Reopen it to try again.','camp.action.recruit':'Recruitment','camp.action.job':'Job change','camp.action.order':'Order',
@@ -119,6 +145,7 @@ function catalogRows(){const rows=Object.entries(COPY).map(([id,text])=>({id,tex
  const items=document(ROOT,BASE+'content/config/items.json').definitions,roster=foundation.roster(fs.readFileSync(inside(ROOT,'specs/0.1/initial-spec.md'),'utf8'));
  for(const item of items)for(const key of ['name','description'])rows.push({id:item[key+'Key'],text:key==='name'?item.name:roster.find(x=>x.id===item.id).purpose,placeholders:{},sources:[{file:BASE+'content/config/items.json',path:'/definitions/'+items.indexOf(item)+'/'+key+'Key'},{file:'specs/0.1/initial-spec.md',path:'5.3/'+item.id}]});
  for(const [i,tier]of document(ROOT,BASE+'content/config/structures.json').tiers.entries())rows.push({id:'structure.'+tier.structureId+'.name',text:tier.appearance,placeholders:{},sources:[{file:BASE+'content/config/structures.json',path:'/tiers/'+i+'/appearance'}]});
+ buildingRows(rows);
  for(const row of rows){if(row.id.startsWith('count.')){row.plural={zero:row.text,one:row.text.replace(/results|items|players|days|seconds/g,x=>x.slice(0,-1)),other:row.text};}else if(row.id.startsWith('camp.')&&Object.hasOwn(row.placeholders,'count')){row.plural={zero:row.text,one:row.text,other:row.text};}}
  const bindings=document(ROOT,BASE+'content/config/local-preferences.json').bindings;for(const b of bindings)rows.push({id:'binding.'+b.action,text:'{binding} — '+b.action.replaceAll('-',' '),placeholders:{binding:'current-binding'},bindingRef:b.action,sources:[{file:BASE+'content/config/local-preferences.json',path:'/bindings/'+bindings.indexOf(b)}]});
  return rows.sort((a,b)=>a.id<b.id?-1:1);}

@@ -21,6 +21,20 @@ internal sealed class FoundationCampCopy
     internal const string CatalogPath = "content/text/en.json";
     internal static readonly ImmutableArray<string> RequiredIds =
     [
+        // Quick task 261223-m4l: camp buildings, three jobs and the job list of the People tab.
+        "camp.activity.alarm", "camp.activity.carrying-wood", "camp.activity.crafting", "camp.activity.foraging",
+        "camp.activity.sawing", "camp.activity.sleeping", "camp.bell.active", "camp.bell.ended", "camp.bell.ring",
+        "camp.people.job-count", "camp.people.job-count-limit", "camp.people.job-minus", "camp.people.job-note",
+        "camp.people.job-note.tool", "camp.people.job-note.wait", "camp.people.job-plus", "camp.people.list-empty",
+        "camp.people.person-controlled", "camp.people.players", "camp.people.players-note",
+        "camp.people.plus-blocked.building", "camp.people.plus-blocked.full", "camp.people.plus-blocked.money",
+        "camp.people.plus-blocked.nobody", "camp.people.requirement-item.axe", "camp.people.requirement-item.hammer",
+        "camp.people.requirement.axe", "camp.people.requirement.hammer", "camp.people.unemployed",
+        "camp.people.unemployed-note", "camp.role.lumberjack", "camp.role.worker", "camp.role.workshop-master",
+        "camp.site.inside", "camp.site.lumberjacks", "camp.site.places", "camp.site.store", "camp.structure.barracks",
+        "camp.structure.sawmill", "camp.structure.workshop", "camp.workshop.add", "camp.workshop.no-master",
+        "camp.workshop.no-wood", "camp.workshop.product", "camp.workshop.queue", "camp.workshop.queue-full",
+        "item.IT-28.name",
         "camp.access.main", "camp.access.site", "camp.access.survivor", "camp.action.job", "camp.action.order",
         "camp.action.recruit", "camp.activity.building", "camp.activity.clearing", "camp.activity.collecting-equipment",
         "camp.activity.defending", "camp.activity.delivering", "camp.activity.depositing", "camp.activity.eating",

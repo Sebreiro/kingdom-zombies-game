@@ -211,7 +211,7 @@ internal sealed class FoundationCampRoster
             FiresideOver = scope.Fireside > scope.FiresideLimit,
             Population = copy.Format(id: "camp.people.population",
                     arguments: [CampCopyArgument.Integer(name: "population", value: scope.Population),
-                        CampCopyArgument.Integer(name: "cap", value: scope.PopulationCap)]),
+                        CampCopyArgument.Integer(name: "places", value: scope.PopulationCap)]),
             Money = copy.Format(id: "camp.people.money", arguments: [CampCopyArgument.Integer(name: "money",
                     value: scope.Money)]),
             Reason = Wording.Join(result, status) ?? status,

@@ -427,6 +427,17 @@
       ]
     },
     {
+      "id": "camp.activity.alarm",
+      "text": "Defending the camp",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.activity.building",
       "text": "Building {site}",
       "placeholders": {
@@ -436,6 +447,17 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.carrying-wood",
+      "text": "Carrying wood",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -458,6 +480,17 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.crafting",
+      "text": "Working in the workshop",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -513,6 +546,17 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.foraging",
+      "text": "Searching the ground",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -633,6 +677,28 @@
       ]
     },
     {
+      "id": "camp.activity.sawing",
+      "text": "Sawing wood",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.sleeping",
+      "text": "Sleeping inside",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.activity.waiting-equipment",
       "text": "Waiting for equipment",
       "placeholders": {},
@@ -640,6 +706,39 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.bell.active",
+      "text": "Alarm. Everyone who is not a guard defends the camp.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.bell.ended",
+      "text": "The alarm is over.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.bell.ring",
+      "text": "Ring the bell",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -887,12 +986,16 @@
     },
     {
       "id": "camp.explain.clearing",
-      "text": "Opens the building sites behind these trees. No wood is produced; food plants stay.",
+      "text": "Opens the building sites behind these trees. Clearing gives no wood; food plants stay.",
       "placeholders": {},
       "sources": [
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -1676,6 +1779,45 @@
       }
     },
     {
+      "id": "camp.people.job-count",
+      "text": "{role} · {count}",
+      "placeholders": {
+        "count": "integer",
+        "role": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ],
+      "plural": {
+        "zero": "{role} · {count}",
+        "one": "{role} · {count}",
+        "other": "{role} · {count}"
+      }
+    },
+    {
+      "id": "camp.people.job-count-limit",
+      "text": "{role} · {count} / {limit}",
+      "placeholders": {
+        "count": "integer",
+        "limit": "integer",
+        "role": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ],
+      "plural": {
+        "zero": "{role} · {count} / {limit}",
+        "one": "{role} · {count} / {limit}",
+        "other": "{role} · {count} / {limit}"
+      }
+    },
+    {
       "id": "camp.people.job-current",
       "text": "{role} · Current job",
       "placeholders": {
@@ -1685,6 +1827,81 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.job-minus",
+      "text": "Make one survivor of this job unemployed",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.job-note",
+      "text": "{price} money",
+      "placeholders": {
+        "price": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.job-note.tool",
+      "text": "{price} money · Needs {requirement} · {stock} in the stash",
+      "placeholders": {
+        "price": "integer",
+        "requirement": "text",
+        "stock": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.job-note.wait",
+      "text": "{price} money · Needs {requirement} · None in the stash: the survivor will wait for one.",
+      "placeholders": {
+        "price": "integer",
+        "requirement": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.job-plus",
+      "text": "Give this job to one unemployed survivor",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.list-empty",
+      "text": "Nobody has this job.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -1716,16 +1933,103 @@
       ]
     },
     {
-      "id": "camp.people.population",
-      "text": "Population {population} / {cap}",
+      "id": "camp.people.person-controlled",
+      "text": "{role} · Controlled by P{slot}",
       "placeholders": {
-        "cap": "integer",
+        "role": "text",
+        "slot": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.players",
+      "text": "Players",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.players-note",
+      "text": "Survivors that players control. Their jobs cannot be changed.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.plus-blocked.building",
+      "text": "This job needs its building. Build it first.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.plus-blocked.full",
+      "text": "This job is full.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.plus-blocked.money",
+      "text": "This job costs {price} money; you carry {money}.",
+      "placeholders": {
+        "money": "integer",
+        "price": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.plus-blocked.nobody",
+      "text": "Nobody is unemployed.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.population",
+      "text": "People {population} / {places} places",
+      "placeholders": {
+        "places": "integer",
         "population": "integer"
       },
       "sources": [
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -1777,26 +2081,45 @@
     },
     {
       "id": "camp.people.recruit-blocked.population",
-      "text": "Camp population limit reached ({population} / {cap}).",
+      "text": "No free place ({population} / {places}). Upgrade the main building or build a barracks.",
       "placeholders": {
-        "cap": "integer",
+        "places": "integer",
         "population": "integer"
       },
       "sources": [
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
     {
       "id": "camp.people.recruit-note",
-      "text": "Recruits arrive unassigned with a shirt, trousers and boots.",
+      "text": "Recruits arrive unemployed with a shirt, trousers and boots.",
       "placeholders": {},
       "sources": [
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.requirement-item.axe",
+      "text": "a usable axe",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -1816,6 +2139,17 @@
       ]
     },
     {
+      "id": "camp.people.requirement-item.hammer",
+      "text": "a usable hammer",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.people.requirement-item.melee",
       "text": "a usable one-handed melee weapon",
       "placeholders": {},
@@ -1831,6 +2165,17 @@
       ]
     },
     {
+      "id": "camp.people.requirement.axe",
+      "text": "Needs a usable axe",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.people.requirement.bow",
       "text": "Needs a usable bow and arrows",
       "placeholders": {},
@@ -1838,6 +2183,17 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.requirement.hammer",
+      "text": "Needs a usable hammer",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -1890,6 +2246,28 @@
       ]
     },
     {
+      "id": "camp.people.unemployed",
+      "text": "Unemployed",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.unemployed-note",
+      "text": "People without a job wait at the fireside and haul loot.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.people.waiting-detail",
       "text": "Waiting for equipment: {requirement} in the stash.",
       "placeholders": {
@@ -1929,6 +2307,17 @@
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
           "path": "/definitions/roles/2/label"
+        }
+      ]
+    },
+    {
+      "id": "camp.role.lumberjack",
+      "text": "Lumberjack",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -1974,6 +2363,28 @@
         {
           "file": "src/godot-game/content/ui/camp-panels.json",
           "path": "/definitions/roles/4/label"
+        }
+      ]
+    },
+    {
+      "id": "camp.role.worker",
+      "text": "Worker",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.role.workshop-master",
+      "text": "Workshop master",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -2081,6 +2492,38 @@
       ]
     },
     {
+      "id": "camp.site.inside",
+      "text": "People inside {count}",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ],
+      "plural": {
+        "zero": "People inside {count}",
+        "one": "People inside {count}",
+        "other": "People inside {count}"
+      }
+    },
+    {
+      "id": "camp.site.lumberjacks",
+      "text": "Lumberjacks {workers} / {maxWorkers}",
+      "placeholders": {
+        "maxWorkers": "integer",
+        "workers": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.site.name",
       "text": "{structure} {number} ({side})",
       "placeholders": {
@@ -2096,6 +2539,19 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-CONTEXT.md",
           "path": "Planning discretion"
+        }
+      ]
+    },
+    {
+      "id": "camp.site.places",
+      "text": "Places {places}",
+      "placeholders": {
+        "places": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -2126,6 +2582,25 @@
       ]
     },
     {
+      "id": "camp.site.store",
+      "text": "Wood {count} / {limit}",
+      "placeholders": {
+        "count": "integer",
+        "limit": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ],
+      "plural": {
+        "zero": "Wood {count} / {limit}",
+        "one": "Wood {count} / {limit}",
+        "other": "Wood {count} / {limit}"
+      }
+    },
+    {
       "id": "camp.site.workers",
       "text": "Workers {workers} / {maxWorkers}",
       "placeholders": {
@@ -2136,6 +2611,17 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.structure.barracks",
+      "text": "Barracks",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -2162,6 +2648,17 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.structure.sawmill",
+      "text": "Sawmill",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -2196,6 +2693,17 @@
       ]
     },
     {
+      "id": "camp.structure.workshop",
+      "text": "Workshop",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.success.job",
       "text": "{name}: job set to {role}.",
       "placeholders": {
@@ -2211,12 +2719,16 @@
     },
     {
       "id": "camp.success.order",
-      "text": "Order placed. Unassigned workers start when it is safe.",
+      "text": "Order placed. Workers start when it is safe.",
       "placeholders": {},
       "sources": [
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -2358,12 +2870,16 @@
     },
     {
       "id": "camp.wait.worker",
-      "text": "Waiting for an unassigned worker.",
+      "text": "Waiting for a worker.",
       "placeholders": {},
       "sources": [
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -2458,6 +2974,97 @@
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.add",
+      "text": "Make {count} × {name} · {wood} wood",
+      "placeholders": {
+        "count": "integer",
+        "name": "text",
+        "wood": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ],
+      "plural": {
+        "zero": "Make {count} × {name} · {wood} wood",
+        "one": "Make {count} × {name} · {wood} wood",
+        "other": "Make {count} × {name} · {wood} wood"
+      }
+    },
+    {
+      "id": "camp.workshop.no-master",
+      "text": "No workshop master. Give a survivor this job in the People tab.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.no-wood",
+      "text": "Waiting for wood from the stash.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.workshop.product",
+      "text": "Ready: {count} × {name}",
+      "placeholders": {
+        "count": "integer",
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ],
+      "plural": {
+        "zero": "Ready: {count} × {name}",
+        "one": "Ready: {count} × {name}",
+        "other": "Ready: {count} × {name}"
+      }
+    },
+    {
+      "id": "camp.workshop.queue",
+      "text": "Queue {count} / {limit}",
+      "placeholders": {
+        "count": "integer",
+        "limit": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ],
+      "plural": {
+        "zero": "Queue {count} / {limit}",
+        "one": "Queue {count} / {limit}",
+        "other": "Queue {count} / {limit}"
+      }
+    },
+    {
+      "id": "camp.workshop.queue-full",
+      "text": "The queue is full.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },

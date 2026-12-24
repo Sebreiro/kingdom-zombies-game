@@ -127,7 +127,7 @@ internal static class CampRosterWording
                     "camp.people.recruit-blocked.fireside"),
             "PopulationLimit" => (copy.Format(id: "camp.people.recruit-blocked.population", arguments:
                     [CampCopyArgument.Integer(name: "population", value: scope.Population),
-                        CampCopyArgument.Integer(name: "cap", value: scope.PopulationCap)]),
+                        CampCopyArgument.Integer(name: "places", value: scope.PopulationCap)]),
                     "camp.people.recruit-blocked.population"),
             "InsufficientMoney" => (copy.Format(id: "camp.people.recruit-blocked.money", arguments:
                     [CampCopyArgument.Integer(name: "price", value: scope.Recruit.price),
