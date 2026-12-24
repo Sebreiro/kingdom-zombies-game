@@ -8,12 +8,22 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 const {GAME, GAP, IMPORT, PACK, PACK_ID, PIXELS_PER_UNIT, SHEET, outputs} = require('./generate.cjs');
+const {P} = require('./lib/pieces.cjs');
+const {neighbours} = require('./lib/preview.cjs');
+const {SAWMILLS, WORKING_FRAMES, stroke} = require('./lib/sawmill.cjs');
 
 const STATES = ['intact', 'damage-light', 'damage-heavy', 'destroyed'];
 const SHEET_BUDGET = 700000;
 // The widest picture of each kind in sheet pixels (16 per world unit): 4.0 u for the barracks and the workshop,
 // 3.5 u for the sawmill.
-const WIDEST = {barracks: 64, sawmill: 56, workshop: 64};
+const WIDEST = {barracks: 64, sawmill: 58, workshop: 64};
+// The count of working frames of a sawmill, and the least way of its saw between top and bottom in sheet pixels.
+const FRAMES = 8;
+const LEAST_STROKE = 10;
+// A level picture must be painted with at least this many colours, so that it does not look flat beside the main
+// building.
+const LEAST_COLOURS = 30;
+const DARK = [P.inside, P.outline];
 const HIGHEST = 72;
 const RUIN_HIGHEST = 24;
 // The free ground around the three sites in world units, measured from the pack rectangles of main-buildings.json,
@@ -141,14 +151,15 @@ test('the pack holds every level of buildings.json in every state, the markers a
       [tier.id, tier.id + '-damage-light', tier.id + '-damage-heavy', tier.id + '-destroyed']);
     assert.deepEqual([tier.frame, tier.damagedFrame], [tier.id + '-frame', tier.id + '-frame-damaged']);
     assert.deepEqual(tier.working, tier.kind === 'sawmill'
-      ? [0, 1, 2, 3].map((index) => tier.id + '-working-' + index) : []);
+      ? Array.from({length: FRAMES}, (_, index) => tier.id + '-working-' + index) : []);
     [...Object.values(tier.states), tier.frame, tier.damagedFrame, ...tier.working].forEach((key) => named.add(key));
   }
   assert.deepEqual(pack.markers, [...new Set(buildings.tiers.map((tier) => tier.kind))]
     .map((kind) => ({kind, part: 'site-' + kind})));
   pack.markers.forEach((marker) => named.add(marker.part));
   assert.deepEqual([...named].sort(), [...parts.keys()].sort(), 'every named key is a part and every part is named');
-  assert.equal(parts.size, 57);
+  assert.equal(WORKING_FRAMES, FRAMES);
+  assert.equal(parts.size, 69);
 });
 
 test('the pictures keep their sizes: width limits, growth by level, low ruins, the anchor at the ground middle', () => {
@@ -171,7 +182,7 @@ test('the pictures keep their sizes: width limits, growth by level, low ruins, t
   for (const marker of pack.markers) {
     const part = parts.get(marker.part), [, , wide, tall] = part.atlasRect;
     assert.equal(wide, parts.get(marker.kind + '-1').atlasRect[2], marker.part + ' is as wide as level 1');
-    assert.ok(tall >= 10 && tall <= 12, marker.part + ' is ' + tall + ' high');
+    assert.ok(tall >= 14 && tall <= 20, marker.part + ' is ' + tall + ' high');
     assert.deepEqual(part.anchor, [wide / 2, tall]);
   }
 });
@@ -198,6 +209,49 @@ test('a working frame fills the saw bay, and damage leaves the bay alone', () =>
       frames.slice(index + 1).forEach((other) => assert.ok(!same(frame, other), tier.id + ' frames differ'));
     });
   }
+});
+
+test('the saw moves far enough to be seen, and one pass through the working frames is a loop', () => {
+  for (const tier of pack.tiers.filter((row) => row.working.length > 0)) {
+    const frames = tier.working.map((key) => pixels(key));
+    // The top bar of the saw frame: the highest row under the head beam where the eleven pixels around the blade
+    // have one colour that is not the dark of the bay.
+    const cut = SAWMILLS[tier.tier - 1].bay.w - 8;
+    const bar = (frame) => frame.findIndex((row, index) => index > 0 && !DARK.includes(row[cut - 5])
+      && row.slice(cut - 5, cut + 6).every((colour) => colour === row[cut - 5]));
+    const places = frames.map(bar);
+    assert.ok(places.every((place) => place > 0), tier.id + ' shows the bar of its saw in every frame: ' + places);
+    const way = Math.max(...places) - Math.min(...places);
+    assert.equal(way, stroke(tier.tier), tier.id + ' saw travels ' + way);
+    assert.ok(way >= LEAST_STROKE, tier.id + ' saw travels ' + way + ' pixels');
+    assert.equal(places[0], Math.min(...places), tier.id + ' frame 0 is the top of the stroke');
+    assert.equal(places[FRAMES / 2], Math.max(...places), tier.id + ' the middle frame is the bottom of the stroke');
+    // Down and up are mirror halves, so the pass ends where it began: no jump from the last frame to the first.
+    for (let index = 1; index < FRAMES / 2; index++) assert.equal(places[index], places[FRAMES - index], tier.id);
+    for (let index = 0; index < FRAMES; index++) {
+      const step = Math.abs(places[(index + 1) % FRAMES] - places[index]);
+      assert.ok(step <= Math.ceil(way / 2), tier.id + ' frame ' + index + ' jumps ' + step);
+    }
+    // More than the saw moves: the dust and the drive wheel change from frame to frame left of the saw.
+    const wheel = (frame) => JSON.stringify(frame.slice(2, 14).map((row) => row.slice(0, 12)));
+    assert.ok(new Set(frames.map(wheel)).size === FRAMES, tier.id + ' drive wheel stands differently in every frame');
+  }
+});
+
+test('a level picture is painted with many shades', () => {
+  for (const tier of pack.tiers) {
+    const colours = new Set(pixels(tier.id).flat().filter((colour) => colour !== null));
+    assert.ok(colours.size >= LEAST_COLOURS, tier.id + ' has ' + colours.size + ' colours');
+  }
+});
+
+test('the camp line page reads the real neighbours from their packs', () => {
+  const list = neighbours(GAME);
+  for (const sheet of ['main', 'defenses', 'world']) {
+    assert.ok(list.some((item) => item.sheet === sheet), 'a neighbour from the sheet ' + sheet);
+  }
+  assert.ok(list.every((item) => item.box.length === 4 && Number.isFinite(item.x) && Number.isFinite(item.y)));
+  assert.deepEqual(list.map((item) => item.z), list.map((item) => item.z).sort((one, other) => one - other));
 });
 
 test('every picture stands on the ground, and the six pictures of a level differ', () => {

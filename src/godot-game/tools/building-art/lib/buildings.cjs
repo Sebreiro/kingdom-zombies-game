@@ -1,7 +1,7 @@
 'use strict';
 
-// The drawings: one function per kind that draws a level, the saw bay of the sawmill with its working frames, the
-// site markers, and the list of all parts. The ground line is the bottom row of every picture, and the site x is
+// The drawings of the barracks and the workshop, the site markers, and the list of all parts (the sawmill with its
+// saw bay is drawn in sawmill.cjs). The ground line is the bottom row of every picture, and the site x is
 // the middle of the picture.
 //
 // The barracks stands left of the main building, so its door is on its right side. The workshop and the sawmill
@@ -9,89 +9,91 @@
 
 const {Canvas, numbers} = require('./canvas.cjs');
 const {
-  METAL_ROOF, P, ROOF, SIGN, boardStack, bricks, door, lantern, logPile, logs, pane, planks, roof, sign, stamp, stones,
+  P, RAMPS, beam, bricks, bunks, door, eaveShadow, glowOn, groundShadow, lantern, logEnds, logs, pane, planks, post,
+  roof, shade, sign, signSize, stamp, stones,
 } = require('./pieces.cjs');
+const {SAWMILLS, WORKING_FRAMES, sawBay, sawmill} = require('./sawmill.cjs');
 const {damagedFrame, frame, heavyDamage, lightDamage, ruin} = require('./states.cjs');
 
+const W = RAMPS.wood, S = RAMPS.stone, M = RAMPS.metal, F = RAMPS.fresh;
 const LEVELS = {barracks: 3, sawmill: 3, workshop: 1};
-const WORKING_FRAMES = 4;
-const MARKER_HEIGHT = 12;
 
 const box = (x, y, w, h) => ({x, y, w, h});
 
-// Empties every pixel above the roof line and, outside the body, below the roof.
-function trim(canvas, top, eave, left, right) {
-  for (let x = 0; x < canvas.width; x++) {
-    canvas.clear(x, 0, 1, top(x));
-    if (x < left || x > right) canvas.clear(x, eave(x) + 1, 1, canvas.height);
-  }
-}
-
-// A post of the given width: bright at its left, dark at its right.
-function post(canvas, x, y, width, height) {
-  canvas.rect(x, y, width, height, P.woodLight);
-  canvas.rect(x, y, 1, height, P.woodBright);
-  canvas.rect(x + width - 1, y, 1, height, P.woodShade);
-}
-
-// The barracks: a log cabin where people sleep. Level 1 is low with one shuttered window. Level 2 is wider, with two
-// windows, a stone footing, a chimney and a lantern. Level 3 has a second floor and metal on the door and the ridge.
+// The barracks: a log cabin where people sleep. A wide opening shows a bunk bed with pillows and blankets, and a
+// board with a bed stands over the door. Level 1 is low. Level 2 is wider, with a stone footing, a chimney and a
+// lantern. Level 3 has a second floor of planks and metal on the door and the ridge.
 function barracks(level) {
   const random = numbers(0xba77ac00 + level);
-  const [width, height] = [[52, 40], [60, 48], [64, 60]][level - 1];
+  const width = [52, 60, 64][level - 1], [signWide, signTall] = signSize('barracks');
+  const roofTop = level === 3 ? 4 : signTall - 2, thick = [8, 10, 11][level - 1], foot = level >= 2 ? 5 : 0;
+  const wallTop = roofTop + thick, wallHeight = [32, 29, 40][level - 1], height = wallTop + wallHeight + foot;
   const canvas = new Canvas(width, height);
-  const stack = level >= 2 ? 4 : 0, thick = [8, 10, 11][level - 1], foot = level >= 2 ? 5 : 0;
-  const top = (x) => stack + Math.max(0, 3 - x, 3 - (width - 1 - x));
-  const eave = () => stack + thick - 1;
-  const wallTop = stack + thick, wallHeight = height - wallTop - foot;
-  const doorBox = box(width - 22, height - [30, 32, 31][level - 1], 13, [30, 32, 31][level - 1]);
-  const floor = level === 3 ? doorBox.y - 2 : null;
+  const top = (x) => roofTop + Math.max(0, 3 - x, 3 - (width - 1 - x));
+  const eave = () => wallTop - 1;
+  const doorTall = [30, 32, 31][level - 1], doorBox = box(width - 22, height - doorTall, 13, doorTall);
+  const floor = level === 3 ? doorBox.y - 2 : null, logTop = floor === null ? wallTop : floor + 2;
 
-  logs(canvas, random, 3, wallTop, width - 6, wallHeight);
+  logs(canvas, random, 6, logTop, width - 12, wallTop + wallHeight - logTop);
+  for (const x of [2, width - 6]) logEnds(canvas, x, logTop, wallTop + wallHeight - logTop);
   if (floor !== null) {
-    planks(canvas, random, 3, wallTop, width - 6, floor - wallTop);
-    canvas.rect(2, floor, width - 4, 1, P.woodBright);
-    canvas.rect(2, floor + 1, width - 4, 1, P.woodShade);
+    planks(canvas, random, 4, wallTop, width - 8, floor - wallTop);
+    for (const x of [3, width - 6]) post(canvas, random, x, wallTop, 3, floor - wallTop);
+    beam(canvas, 2, floor - 1, width - 4);
   }
-  canvas.rect(3, wallTop, width - 6, 1, P.woodShade);
-  post(canvas, 3, wallTop, 4, wallHeight);
-  post(canvas, width - 7, wallTop, 4, wallHeight);
-  if (foot > 0) stones(canvas, random, 2, height - foot, width - 4, foot);
-  roof(canvas, 0, width - 1, top, eave);
+  groundShadow(canvas, 2, wallTop + wallHeight, width - 4);
+  if (foot > 0) stones(canvas, random, 1, height - foot, width - 2, foot);
+  const signBox = box(doorBox.x - 2, level === 3 ? wallTop - 2 : 0, signWide, signTall);
+  if (level < 3) sign(canvas, signBox.x, signBox.y, 'barracks');
+  roof(canvas, 0, width - 1, top, eave, S, (width - 1) / 2);
+  eaveShadow(canvas, 2, width - 3, eave);
   if (level === 3) {
-    canvas.rect(3, stack, width - 6, 3, P.metal);
-    canvas.rect(3, stack + 1, width - 6, 1, P.metalLight);
-    for (let rivet = 6; rivet < width - 6; rivet += 8) canvas.set(rivet, stack + 2, P.metalDark);
-    for (const x of [3, width - 7]) {
-      for (const y of [wallTop + 4, floor + 6, height - foot - 6]) canvas.rect(x, y, 4, 2, P.metal);
+    canvas.rect(3, roofTop, width - 6, 3, M[4]);
+    canvas.rect(3, roofTop + 1, width - 6, 1, M[6]);
+    for (let rivet = 6; rivet < width - 6; rivet += 8) canvas.set(rivet, roofTop + 2, M[1]);
+    for (const x of [2, width - 6]) {
+      for (const y of [wallTop + 4, floor + 8, height - foot - 7]) {
+        canvas.rect(x, y, 4, 3, M[4]);
+        canvas.rect(x, y, 4, 1, M[6]);
+        canvas.set(x + 1, y + 1, M[1]);
+      }
     }
   }
-  const stackBox = box(8, 0, 8, stack + 4);
-  if (stack > 0) {
-    canvas.rect(stackBox.x + 1, 2, 6, stack + 2, P.roof);
-    canvas.rect(stackBox.x + 1, 4, 6, 1, P.roofDark);
-    canvas.rect(stackBox.x + 4, 2, 1, 2, P.roofDark);
-    canvas.rect(stackBox.x, 0, 8, 2, P.roofLight);
+  const stackBox = box(8, roofTop - 4, 8, 8);
+  if (level >= 2) {
+    canvas.rect(stackBox.x + 1, roofTop - 2, 6, 6, S[4]);
+    canvas.rect(stackBox.x + 1, roofTop - 2, 1, 6, S[6]);
+    canvas.rect(stackBox.x + 6, roofTop - 2, 1, 6, S[2]);
+    canvas.rect(stackBox.x + 1, roofTop + 1, 6, 1, S[1]);
+    canvas.rect(stackBox.x + 4, roofTop - 2, 1, 3, S[2]);
+    canvas.rect(stackBox.x, roofTop - 4, 8, 2, S[6]);
+    canvas.rect(stackBox.x, roofTop - 4, 8, 1, S[7]);
   }
 
   const windows = [], avoid = [doorBox];
-  const window = (x, y, w, h, shutters) => {
-    pane(canvas, x, y, w, h, shutters);
-    windows.push(box(x, y, w, h));
-    avoid.push(shutters ? box(x - 5, y - 1, w + 10, h + 3) : box(x - 2, y - 1, w + 4, h + 3));
+  const opening = (x, y, w, h) => {
+    bunks(canvas, x, y, w, h);
+    avoid.push(box(x - 3, y - 4, w + 6, h + 8));
   };
-  if (level === 1) window(15, 17, 8, 8, true);
-  if (level === 2) [9, 23].forEach((x) => window(x, 23, 8, 8, false));
+  const glass = (x, y, w, h) => {
+    pane(canvas, x, y, w, h);
+    windows.push(box(x, y, w, h));
+    avoid.push(box(x - 3, y - 4, w + 6, h + 8));
+  };
+  if (level === 1) opening(9, wallTop + 7, 16, 13);
+  if (level === 2) opening(8, wallTop + 6, 18, 13);
   if (level === 3) {
-    [10, 25].forEach((x) => window(x, 36, 8, 8, false));
-    [11, 26].forEach((x) => window(x, wallTop + 3, 6, 6, false));
+    opening(8, floor + 7, 18, 13);
+    [9, 20].forEach((x) => glass(x, wallTop + 3, 5, 6));
   }
   door(canvas, doorBox.x, doorBox.y, doorBox.w, doorBox.h, level === 3);
-  const signBox = box(doorBox.x + 1, level === 3 ? wallTop + 2 : doorBox.y - SIGN[1] - 1, SIGN[0], SIGN[1]);
-  sign(canvas, signBox.x, signBox.y, 'barracks');
-  avoid.push(signBox);
+  if (level === 3) {
+    sign(canvas, signBox.x, signBox.y, 'barracks');
+    avoid.push(signBox);
+  }
   if (level >= 2) {
-    const lamp = box(doorBox.x - 5, doorBox.y + 5, 3, 5);
+    const lamp = box(doorBox.x - 7, doorBox.y + 4, 5, 8);
+    glowOn(canvas, lamp.x + 2, lamp.y + 4, 6);
     lantern(canvas, lamp.x, lamp.y);
     avoid.push(lamp);
   }
@@ -101,131 +103,10 @@ function barracks(level) {
     canvas,
     facts: {
       kind: 'barracks', width, height, top, eave, windows, avoid, keep: null, floors: floor === null ? [] : [floor],
-      walls: [{...box(7, wallTop + 1, width - 14, wallHeight - 2), grain: 'h'}],
-      roofAvoid: [...(stack > 0 ? [stackBox] : []), signBox], posts: [3, Math.round(width / 2) - 6, width - 7],
-      ladder: 12, fallen: 1, stumps: [4, width - 12], signAt: doorBox.x, lean: 9, ruin: [16, 20, 24][level - 1],
-      breaks: 3 + level, holes: 2 + (level > 1 ? 1 : 0), rubble: foot > 0 ? [P.roof, P.roofLight] : [],
-    },
-  };
-}
-
-// The sizes of the sawmill by level: the picture, the saw bay, the left edge of the body and the travel of the saw.
-const SAWMILLS = [
-  {size: [48, 40], body: 1, bay: box(4, 14, 20, 26), step: 3},
-  {size: [54, 46], body: 1, bay: box(4, 18, 22, 28), step: 4},
-  {size: [56, 56], body: 5, bay: box(8, 24, 24, 32), step: 5},
-];
-
-// The dust of each working frame as [across, down] from the place where the blade meets the top of the log.
-const DUST = [
-  [[-1, -1], [2, -2]],
-  [[-1, -1], [2, -1], [3, -3], [-3, -2], [-2, -4], [4, -1], [1, 9], [-1, 10]],
-  [[-2, -1], [2, -1], [3, -2], [-3, -3], [4, -4], [-4, -1], [5, -2], [-1, -5], [2, 9], [-2, 10], [3, 11], [-3, 12],
-    [1, 12], [0, 10]],
-  [[-2, 10], [3, 11], [-4, 12], [2, 12], [-1, 11], [4, 12], [5, 10]],
-];
-
-// The saw bay with its left top corner at (left, top): the dark shed, the bench with the log, the guides and the
-// frame saw. `phase` is null for the saw at rest, or the number of the working frame: the blade at the top with the
-// first dust, in the middle, at the bottom with the most dust and a higher dust pile, and on its way up.
-function sawBay(canvas, left, top, level, phase) {
-  const {bay, step} = SAWMILLS[level - 1], metal = level === 3;
-  const floor = top + bay.h - 1, bench = top + bay.h - 9, logTall = metal ? 7 : 6, logTop = bench - logTall;
-  const cut = left + Math.floor(bay.w / 2) + 1;
-  const at = phase === null ? 0 : [0, 1, 2, 1][phase];
-  const sashTop = top + 2 + step * at, sashTall = bay.h - 4 - step * 2;
-  const guide = metal ? P.metal : P.woodDark, bar = metal ? P.metalLight : P.fresh;
-
-  canvas.rect(left, top, bay.w, bay.h, P.inside);
-  canvas.rect(left, floor, bay.w, 1, P.roofDark);
-  canvas.rect(cut - 3, floor - 1, 7, 1, P.fresh);
-  if (phase !== null && phase >= 2) canvas.rect(cut - 2, floor - 2, 5, 1, P.freshLight);
-  canvas.rect(cut - 6, top, 13, 1, guide);
-  for (const x of [cut - 6, cut + 6]) canvas.rect(x, top, 1, bench - top, guide);
-  for (const x of [left + 2, left + bay.w - 4]) canvas.rect(x, bench + 2, 2, 6, P.woodDark);
-  canvas.rect(left + 1, bench, bay.w - 2, 1, P.woodBright);
-  canvas.rect(left + 1, bench + 1, bay.w - 2, 1, P.woodDark);
-  canvas.rect(left + 2, logTop, bay.w - 4, logTall, P.wood);
-  canvas.rect(left + 2, logTop, bay.w - 4, 1, P.woodBright);
-  canvas.rect(left + 2, logTop + logTall - 1, bay.w - 4, 1, P.woodShade);
-  canvas.rect(left + 2, logTop, 2, logTall, P.fresh);
-  canvas.rect(left + 2, logTop + 2, 1, logTall - 4, P.freshDark);
-  for (const x of [left + 2, left + bay.w - 3]) {
-    canvas.set(x, logTop, P.inside);
-    canvas.set(x, logTop + logTall - 1, P.inside);
-  }
-  for (let mark = left + 7; mark < left + bay.w - 4; mark += 5) canvas.rect(mark, logTop + 3, 2, 1, P.woodDark);
-  canvas.rect(cut - 4, sashTop, 9, 2, bar);
-  canvas.rect(cut - 4, sashTop + sashTall, 9, 1, bar);
-  for (const x of [cut - 4, cut + 4]) canvas.rect(x, sashTop, 1, sashTall, bar);
-  for (let y = sashTop + 2; y < sashTop + sashTall; y++) {
-    canvas.set(cut, y, P.metalLight);
-    canvas.set(cut + 1, y, (y - sashTop) % 2 === 0 ? P.glass : P.metal);
-  }
-  if (phase !== null) {
-    DUST[phase].forEach(([across, down], index) =>
-      canvas.set(cut + across, logTop + down, index % 2 === 0 ? P.freshLight : P.fresh));
-  }
-}
-
-// The sawmill: an open shed with the saw bay on its left side and a plank wall with stacked boards on its right.
-// Level 1 has a lean-to roof. Level 2 has a gable roof, a loft vent and a log pile. Level 3 has a metal roof, a
-// metal saw frame and a hoist beam with a hook.
-function sawmill(level) {
-  const random = numbers(0x5a77a100 + level);
-  const {size: [width, height], body, bay} = SAWMILLS[level - 1];
-  const canvas = new Canvas(width, height);
-  const thick = level === 3 ? 6 : 5, right = width - 2, peak = (body + right) / 2;
-  const top = level === 1 ? (x) => Math.round(x * 6 / (width - 1))
-    : (x) => Math.round(Math.abs(x - peak) * (level === 3 ? 7 : 6) / (peak - body + 1));
-  const eave = (x) => top(x) + thick - 1;
-  const middle = bay.x + bay.w, wall = box(middle + 3, 0, right - 3 - middle - 3 + 1, height);
-
-  planks(canvas, random, body, 0, right - body + 1, height);
-  roof(canvas, body - 1, width - 1, top, eave, level === 3 ? METAL_ROOF : ROOF);
-  trim(canvas, top, eave, body, right);
-  for (let x = body; x <= right; x++) canvas.set(x, eave(x) + 1, P.woodShade);
-  canvas.rect(bay.x - 1, bay.y - 2, bay.w + 2, 1, P.woodBright);
-  canvas.rect(bay.x - 1, bay.y - 1, bay.w + 2, 1, P.woodShade);
-  for (const x of [body, middle, right - 2]) post(canvas, x, eave(x) + 2, 3, height - eave(x) - 2);
-  if (level >= 2) {
-    const vent = Math.round(peak) - 2;
-    canvas.rect(vent, eave(vent) + 3, 5, 5, P.outline);
-    for (let slat = 0; slat < 3; slat++) canvas.rect(vent + 1, eave(vent) + 4 + slat, 3, 1, slat === 1 ? P.woodDark : P.inside);
-  }
-  const avoid = [];
-  const signBox = box(wall.x + 2, bay.y + 1, SIGN[0], SIGN[1]);
-  sign(canvas, signBox.x, signBox.y, 'sawmill');
-  avoid.push(signBox);
-  const boards = box(wall.x + 1, height - 2 - level * 2, level === 1 ? 14 : 9, level * 2 + 2);
-  boardStack(canvas, boards.x, height - 2, boards.w, level + 1);
-  avoid.push(box(boards.x - 1, height - 4 - level * 2, boards.w + 2, level * 2 + 4));
-  if (level >= 2) {
-    const pile = box(wall.x + wall.w - 9, height - 9, 9, 9);
-    logPile(canvas, pile.x, height, 2);
-    avoid.push(pile);
-  }
-  if (level === 3) {
-    canvas.rect(0, bay.y - 8, body + 1, 4, P.woodBright);
-    canvas.rect(0, bay.y - 6, body + 1, 1, P.woodDark);
-    for (const x of [body, middle, right - 2]) canvas.rect(x, bay.y + 6, 3, 2, P.metal);
-  }
-  // The thin things that an outline pass would swallow, and the bay, are drawn after it.
-  const finish = (picture) => {
-    if (level === 3) stamp(picture, 0, bay.y - 4, ['..D', '..L', '..D', '..L', '..D', 'D.D', 'D.D', '.D.']);
-    sawBay(picture, bay.x, bay.y, level, null);
-  };
-  canvas.rim(P.outline);
-  finish(canvas);
-
-  const free = box(wall.x, bay.y, wall.w, height - bay.y);
-  return {
-    canvas,
-    facts: {
-      kind: 'sawmill', width, height, top, eave, windows: [], avoid, keep: bay, floors: [], finish,
-      walls: [{...free, grain: 'v'}], roofAvoid: [box(0, 0, middle + 4, height)], posts: [body, middle, right - 2],
-      ladder: wall.x + 4, fallen: 1, stumps: [body + 1, right - 6], signAt: wall.x, lean: wall.x + 1,
-      ruin: [16, 20, 24][level - 1], breaks: 2 + level, holes: 1 + (level > 1 ? 1 : 0), rubble: [P.fresh, P.freshMid],
+      walls: [{...box(7, logTop + 1, width - 14, wallTop + wallHeight - logTop - 2), grain: 'h'}],
+      roofAvoid: [...(level >= 2 ? [stackBox] : []), signBox], posts: [3, Math.round(width / 2) - 6, width - 7],
+      ladder: 12, fallen: 1, stumps: [4, width - 12], signAt: doorBox.x - 2, lean: doorBox.x + 1,
+      ruin: [16, 20, 24][level - 1], breaks: 3 + level, holes: 2 + (level > 1 ? 1 : 0), rubble: foot > 0 ? [S[3], S[6]] : [],
     },
   };
 }
@@ -242,73 +123,114 @@ function workshop() {
   const chimney = box(42, 0, 12, height);
 
   planks(canvas, random, split, 0, width - 2 - split, height);
-  for (let x = 4; x < split; x++) canvas.rect(x, 0, 1, height, (x - 4) % 4 === 0 ? P.inside : P.woodShade);
-  roof(canvas, 0, width - 1, top, eave);
-  trim(canvas, top, eave, 1, width - 3);
-  canvas.rect(split, roofEave + 1, width - 2 - split, 1, P.woodShade);
-  post(canvas, 1, eave(1) + 1, 3, height - eave(1) - 1);
-  post(canvas, split, roofEave + 1, 3, height - roofEave - 1);
-  post(canvas, width - 5, roofEave + 1, 3, height - roofEave - 1);
+  groundShadow(canvas, split, height, width - 2 - split);
+  for (let x = 4; x < split; x++) canvas.rect(x, 0, 1, height, (x - 4) % 5 === 0 ? P.inside : W[1]);
+  roof(canvas, 0, width - 1, top, eave, S, split);
+  for (let x = 0; x < width; x++) {
+    canvas.clear(x, 0, 1, top(x));
+    if (x < 1 || x > width - 3) canvas.clear(x, eave(x) + 1, 1, height);
+  }
+  eaveShadow(canvas, 1, width - 3, eave);
+  post(canvas, random, 1, eave(1) + 1, 3, height - eave(1) - 1);
+  post(canvas, random, split, roofEave + 1, 3, height - roofEave - 1);
+  post(canvas, random, width - 5, roofEave + 1, 3, height - roofEave - 1);
+  for (const x of [split, width - 5]) shade(canvas, x, roofEave + 1, 3, 2, -2);
 
-  bricks(canvas, chimney.x, 3, chimney.w, height - 3);
-  canvas.rect(chimney.x - 1, 0, chimney.w + 2, 3, P.roofLight);
-  canvas.rect(chimney.x - 1, 2, chimney.w + 2, 1, P.roofDark);
+  bricks(canvas, random, chimney.x, 3, chimney.w, height - 3);
+  shade(canvas, chimney.x, 3, 1, height - 3, 1);
+  shade(canvas, chimney.x + chimney.w - 2, 3, 2, height - 3, -1);
+  shade(canvas, chimney.x, roofEave + 1, chimney.w, 2, -1);
+  canvas.rect(chimney.x - 1, 0, chimney.w + 2, 3, S[5]);
+  canvas.rect(chimney.x - 1, 0, chimney.w + 2, 1, S[7]);
+  canvas.rect(chimney.x - 1, 2, chimney.w + 2, 1, S[2]);
+  glowOn(canvas, chimney.x + 6, height - 8, 9);
   stamp(canvas, chimney.x + 2, height - 14, [
-    '..####..', '.#iiii#.', '#iiiiii#', '#iiiiii#', '#iiiiii#', '#iigiii#', '#igegii#', '#geeegi#', '#eegeeg#',
-    '#gegege#', '########',
+    '..####..', '.#iiii#.', '#iiiiii#', '#iiiiii#', '#iiEEii#', '#iEeeEi#', '#EegGeE#', '#egGGge#', '#eGGGGe#',
+    '#gGgGgg#', '########',
   ]);
-  canvas.rect(chimney.x, height - 3, chimney.w, 3, P.roof);
-  canvas.rect(chimney.x, height - 3, chimney.w, 1, P.roofLight);
+  canvas.rect(chimney.x, height - 3, chimney.w, 3, S[3]);
+  canvas.rect(chimney.x, height - 3, chimney.w, 1, S[6]);
+  canvas.rect(chimney.x, height - 1, chimney.w, 1, S[1]);
 
-  const signBox = box(split + 5, roofEave + 4, SIGN[0], SIGN[1]);
+  const [signWide, signTall] = signSize('workshop');
+  const signBox = box(split + 3, roofEave + 3, signWide, signTall);
   sign(canvas, signBox.x, signBox.y, 'workshop');
   const anvil = box(split + 4, height - 13, 13, 13);
   stamp(canvas, anvil.x, anvil.y, [
-    '.###########.', '#LLLLLLLLLLL#', '.##MMMMMMMM#.', '...##MMM###..', '....#DDD#....', '...#MMMMM#...',
-    '..#DDDDDDD#..', '..#########..', '...#bbbbb#...', '...#wdwdw#...', '...#wwwww#...', '...#wdwdw#...',
-    '...#wwwww#...',
+    '.###########.', '#HHLLLLLLLLL#', '.##MMMMMMMM#.', '...##MMD###..', '....#MDD#....', '...#LMMMD#...',
+    '..#MMMMDDD#..', '..#########..', '...#blblb#...', '...#wdwdw#...', '...#wwwww#...', '...#wdwdw#...',
+    '...#sssss#...',
   ]);
 
-  stamp(canvas, 6, 30, [
-    '################', '#dddddddddddddd#', '#dLLLddLLLLdLdL#', '#ddbdddLdLddLLd#', '#ddbdddbbdddLdL#',
-    '#ddbddddddddbdb#', '#dddddddddddddd#', '################',
+  stamp(canvas, 6, 29, [
+    '################', '#ssssssssssssss#', '#sooosHHHssssbs#', '#osssoLMLssssbs#', '#osssosbsssMLbs#',
+    '#osssosbsssHLbs#', '#sooossbssssMbs#', '#ssssssssssssss#', '################',
   ]);
-  canvas.rect(4, 40, split - 4, 1, P.woodBright);
-  canvas.rect(4, 41, split - 4, 1, P.woodDark);
-  canvas.rect(4, 42, split - 4, 1, P.outline);
-  for (const x of [5, split - 4]) post(canvas, x, 43, 3, height - 43);
-  canvas.rect(8, 46, split - 12, 1, P.woodDark);
-  canvas.rect(7, 39, 9, 1, P.freshLight);
-  stamp(canvas, 17, 36, ['.LL.', 'LMML', 'MDDM', '#MM#']);
-  stamp(canvas, 9, 44, ['######', '#lblb#', '#lblb#', '#lblb#', '#lblb#', '######']);
+  canvas.rect(4, 40, split - 4, 1, W[10]);
+  canvas.rect(4, 41, split - 4, 1, W[7]);
+  canvas.rect(4, 42, split - 4, 1, W[3]);
+  canvas.rect(4, 43, split - 4, 1, P.outline);
+  for (const x of [5, split - 4]) post(canvas, random, x, 44, 3, height - 44);
+  canvas.rect(8, 47, split - 12, 1, W[4]);
+  canvas.rect(7, 39, 9, 1, F[5]);
+  canvas.rect(7, 38, 7, 1, F[4]);
+  stamp(canvas, 17, 36, ['.HL.', 'LMMM', 'MDDM', '#MM#']);
   canvas.rim(P.outline);
+
+  // The ruin keeps the stump of the chimney with a broken top.
+  const relic = (heap, tall) => {
+    const stump = tall - 5;
+    heap.rect(chimney.x - 1, tall - stump - 1, chimney.w + 2, stump + 1, P.outline);
+    bricks(heap, numbers(0x3077c6), chimney.x, tall - stump, chimney.w, stump);
+    heap.clear(chimney.x - 1, tall - stump - 1, 5, 4);
+    heap.rect(chimney.x - 1, tall - stump + 2, 5, 1, P.outline);
+    heap.rect(chimney.x + 3, tall - stump - 1, 1, 4, P.outline);
+    heap.clear(chimney.x + chimney.w - 2, tall - stump - 1, 3, 2);
+    heap.rect(chimney.x + chimney.w - 2, tall - stump, 3, 1, P.outline);
+  };
 
   return {
     canvas,
     facts: {
       kind: 'workshop', width, height, top, eave, windows: [], avoid: [signBox, anvil], keep: null, floors: [],
-      walls: [{...box(split + 3, roofEave + 2, chimney.x - split - 3, height - roofEave - 4), grain: 'v'}],
+      walls: [{...box(split + 3, roofEave + 2, chimney.x - split - 3, height - roofEave - 4), grain: 'v'},
+        {...box(chimney.x, 4, chimney.w, height - 20), grain: 'h'}],
       roofAvoid: [box(0, 0, split + 2, height), box(chimney.x - 2, 0, width, height)],
-      posts: [1, split, width - 5], ladder: split + 8, fallen: 1, stumps: [3, split + 1], signAt: split + 6,
-      lean: split + 4, ruin: 22, breaks: 5, holes: 2, rubble: [P.brick, P.brickDark, P.roof],
+      posts: [1, split, width - 5], ladder: split + 8, fallen: 1, stumps: [3, split + 1], signAt: split + 1,
+      lean: 8, relic, ruin: 22, breaks: 5, holes: 2, rubble: [RAMPS.brick[3], RAMPS.brick[1], S[3]],
     },
   };
 }
 
-// The marker of an unbuilt site: a plot as wide as level 1 of the kind, with corner stakes, a rope and a sign post
-// with the sign of the kind.
+// The marker of an unbuilt site: a plot as wide as level 1 of the kind, with corner stakes that carry a red rag, a
+// rope and a post with the sign board of the kind.
 function marker(kind, width) {
-  const canvas = new Canvas(width, MARKER_HEIGHT), middle = Math.floor(width / 2);
-  canvas.rect(3, MARKER_HEIGHT - 1, width - 6, 1, P.woodShade);
-  for (const x of [8, width - 11]) canvas.rect(x, 7, 3, 5, P.freshMid);
-  for (const x of [1, width - 4]) canvas.rect(x, 5, 3, 7, P.freshLight);
-  canvas.rect(middle - 2, SIGN[1], 3, MARKER_HEIGHT - SIGN[1], P.fresh);
+  const [signWide, signTall] = signSize(kind), height = signTall + 6;
+  const canvas = new Canvas(width, height), middle = Math.floor(width / 2);
+  canvas.rect(3, height - 1, width - 6, 1, W[2]);
+  for (let x = 6; x < width - 8; x += 7) canvas.rect(x, height - 1, 3, 1, W[4]);
+  for (const x of [9, width - 12]) {
+    canvas.rect(x, height - 6, 3, 6, F[2]);
+    canvas.rect(x, height - 6, 1, 6, F[4]);
+  }
+  for (const x of [1, width - 4]) {
+    canvas.rect(x, height - 10, 3, 10, F[4]);
+    canvas.rect(x, height - 10, 1, 10, F[6]);
+    canvas.rect(x + 2, height - 10, 1, 10, F[1]);
+  }
+  canvas.rect(middle - 1, signTall - 1, 3, height - signTall + 1, F[3]);
+  canvas.rect(middle - 1, signTall - 1, 1, height - signTall + 1, F[5]);
   canvas.rim(P.outline);
   for (let x = 4; x < width - 4; x++) {
     const sag = x > width / 4 && x < width * 3 / 4 ? 1 : 0;
-    if (canvas.get(x, 7 + sag) === null || x < 8 || x > width - 9) canvas.set(x, 7 + sag, P.rope);
+    if (canvas.get(x, height - 6 + sag) === null) canvas.set(x, height - 6 + sag, x % 3 === 0 ? P.ropeDark : P.rope);
   }
-  sign(canvas, middle - 6, 0, kind);
+  for (const x of [0, width - 4]) {
+    canvas.rect(x + 1, height - 11, 3, 3, RAMPS.red[1]);
+    canvas.rect(x + 1, height - 11, 3, 1, RAMPS.red[2]);
+    canvas.set(x + 3, height - 9, RAMPS.red[0]);
+  }
+  sign(canvas, middle - Math.floor(signWide / 2), 0, kind);
   return canvas;
 }
 
@@ -374,4 +296,4 @@ function build() {
   };
 }
 
-module.exports = {LEVELS, MARKER_HEIGHT, SAWMILLS, WORKING_FRAMES, build};
+module.exports = {LEVELS, SAWMILLS, WORKING_FRAMES, build};

@@ -8,8 +8,8 @@
   "atlas": {
     "path": "assets/buildings/camp-buildings.svg",
     "width": 512,
-    "height": 334,
-    "sha256": "361c5cec17283c94e0379015524ae6482cf8c05272167c6a59eb274bd50c8d30"
+    "height": 420,
+    "sha256": "57a61b6bf06e935dbe770478422737f540386aedbd3d7fbb16011df6ae456b83"
   },
   "tiers": [
     {
@@ -70,7 +70,11 @@
         "sawmill-1-working-0",
         "sawmill-1-working-1",
         "sawmill-1-working-2",
-        "sawmill-1-working-3"
+        "sawmill-1-working-3",
+        "sawmill-1-working-4",
+        "sawmill-1-working-5",
+        "sawmill-1-working-6",
+        "sawmill-1-working-7"
       ]
     },
     {
@@ -89,7 +93,11 @@
         "sawmill-2-working-0",
         "sawmill-2-working-1",
         "sawmill-2-working-2",
-        "sawmill-2-working-3"
+        "sawmill-2-working-3",
+        "sawmill-2-working-4",
+        "sawmill-2-working-5",
+        "sawmill-2-working-6",
+        "sawmill-2-working-7"
       ]
     },
     {
@@ -108,7 +116,11 @@
         "sawmill-3-working-0",
         "sawmill-3-working-1",
         "sawmill-3-working-2",
-        "sawmill-3-working-3"
+        "sawmill-3-working-3",
+        "sawmill-3-working-4",
+        "sawmill-3-working-5",
+        "sawmill-3-working-6",
+        "sawmill-3-working-7"
       ]
     },
     {
@@ -147,11 +159,11 @@
         2,
         2,
         52,
-        40
+        50
       ],
       "anchor": [
         26,
-        40
+        50
       ]
     },
     {
@@ -160,11 +172,11 @@
         56,
         2,
         52,
-        40
+        50
       ],
       "anchor": [
         26,
-        40
+        50
       ]
     },
     {
@@ -173,11 +185,11 @@
         110,
         2,
         52,
-        40
+        50
       ],
       "anchor": [
         26,
-        40
+        50
       ]
     },
     {
@@ -199,11 +211,11 @@
         218,
         2,
         52,
-        40
+        50
       ],
       "anchor": [
         26,
-        40
+        50
       ]
     },
     {
@@ -212,11 +224,11 @@
         272,
         2,
         52,
-        40
+        50
       ],
       "anchor": [
         26,
-        40
+        50
       ]
     },
     {
@@ -225,11 +237,11 @@
         326,
         2,
         60,
-        48
+        54
       ],
       "anchor": [
         30,
-        48
+        54
       ]
     },
     {
@@ -238,11 +250,11 @@
         388,
         2,
         60,
-        48
+        54
       ],
       "anchor": [
         30,
-        48
+        54
       ]
     },
     {
@@ -251,18 +263,18 @@
         450,
         2,
         60,
-        48
+        54
       ],
       "anchor": [
         30,
-        48
+        54
       ]
     },
     {
       "key": "barracks-2-destroyed",
       "atlasRect": [
         2,
-        52,
+        58,
         60,
         20
       ],
@@ -275,33 +287,33 @@
       "key": "barracks-2-frame",
       "atlasRect": [
         64,
-        52,
+        58,
         60,
-        48
+        54
       ],
       "anchor": [
         30,
-        48
+        54
       ]
     },
     {
       "key": "barracks-2-frame-damaged",
       "atlasRect": [
         126,
-        52,
+        58,
         60,
-        48
+        54
       ],
       "anchor": [
         30,
-        48
+        54
       ]
     },
     {
       "key": "barracks-3",
       "atlasRect": [
         188,
-        52,
+        58,
         64,
         60
       ],
@@ -314,7 +326,7 @@
       "key": "barracks-3-damage-light",
       "atlasRect": [
         254,
-        52,
+        58,
         64,
         60
       ],
@@ -327,7 +339,7 @@
       "key": "barracks-3-damage-heavy",
       "atlasRect": [
         320,
-        52,
+        58,
         64,
         60
       ],
@@ -340,7 +352,7 @@
       "key": "barracks-3-destroyed",
       "atlasRect": [
         386,
-        52,
+        58,
         64,
         24
       ],
@@ -353,7 +365,7 @@
       "key": "barracks-3-frame",
       "atlasRect": [
         2,
-        114,
+        120,
         64,
         60
       ],
@@ -366,7 +378,7 @@
       "key": "barracks-3-frame-damaged",
       "atlasRect": [
         68,
-        114,
+        120,
         64,
         60
       ],
@@ -379,423 +391,579 @@
       "key": "site-barracks",
       "atlasRect": [
         134,
-        114,
+        120,
         52,
-        12
+        18
       ],
       "anchor": [
         26,
-        12
+        18
       ]
     },
     {
       "key": "sawmill-1",
       "atlasRect": [
         188,
-        114,
-        48,
+        120,
+        54,
         40
       ],
       "anchor": [
-        24,
+        27,
         40
       ]
     },
     {
       "key": "sawmill-1-damage-light",
       "atlasRect": [
-        238,
-        114,
-        48,
+        244,
+        120,
+        54,
         40
       ],
       "anchor": [
-        24,
+        27,
         40
       ]
     },
     {
       "key": "sawmill-1-damage-heavy",
       "atlasRect": [
-        288,
-        114,
-        48,
+        300,
+        120,
+        54,
         40
       ],
       "anchor": [
-        24,
+        27,
         40
       ]
     },
     {
       "key": "sawmill-1-destroyed",
       "atlasRect": [
-        338,
-        114,
-        48,
+        356,
+        120,
+        54,
         16
       ],
       "anchor": [
-        24,
+        27,
         16
       ]
     },
     {
       "key": "sawmill-1-frame",
       "atlasRect": [
-        388,
-        114,
-        48,
+        412,
+        120,
+        54,
         40
       ],
       "anchor": [
-        24,
+        27,
         40
       ]
     },
     {
       "key": "sawmill-1-frame-damaged",
       "atlasRect": [
-        438,
-        114,
-        48,
+        2,
+        182,
+        54,
         40
       ],
       "anchor": [
-        24,
+        27,
         40
       ]
     },
     {
       "key": "sawmill-1-working-0",
       "atlasRect": [
-        488,
-        114,
-        20,
-        26
+        58,
+        182,
+        26,
+        30
       ],
       "anchor": [
-        20,
-        26
+        23,
+        30
       ]
     },
     {
       "key": "sawmill-1-working-1",
       "atlasRect": [
-        2,
-        176,
-        20,
-        26
+        86,
+        182,
+        26,
+        30
       ],
       "anchor": [
-        20,
-        26
+        23,
+        30
       ]
     },
     {
       "key": "sawmill-1-working-2",
       "atlasRect": [
-        24,
-        176,
-        20,
-        26
+        114,
+        182,
+        26,
+        30
       ],
       "anchor": [
-        20,
-        26
+        23,
+        30
       ]
     },
     {
       "key": "sawmill-1-working-3",
       "atlasRect": [
-        46,
-        176,
-        20,
-        26
+        142,
+        182,
+        26,
+        30
       ],
       "anchor": [
-        20,
-        26
+        23,
+        30
+      ]
+    },
+    {
+      "key": "sawmill-1-working-4",
+      "atlasRect": [
+        170,
+        182,
+        26,
+        30
+      ],
+      "anchor": [
+        23,
+        30
+      ]
+    },
+    {
+      "key": "sawmill-1-working-5",
+      "atlasRect": [
+        198,
+        182,
+        26,
+        30
+      ],
+      "anchor": [
+        23,
+        30
+      ]
+    },
+    {
+      "key": "sawmill-1-working-6",
+      "atlasRect": [
+        226,
+        182,
+        26,
+        30
+      ],
+      "anchor": [
+        23,
+        30
+      ]
+    },
+    {
+      "key": "sawmill-1-working-7",
+      "atlasRect": [
+        254,
+        182,
+        26,
+        30
+      ],
+      "anchor": [
+        23,
+        30
       ]
     },
     {
       "key": "sawmill-2",
       "atlasRect": [
-        68,
-        176,
-        54,
+        282,
+        182,
+        58,
         46
       ],
       "anchor": [
-        27,
+        29,
         46
       ]
     },
     {
       "key": "sawmill-2-damage-light",
       "atlasRect": [
-        124,
-        176,
-        54,
+        342,
+        182,
+        58,
         46
       ],
       "anchor": [
-        27,
+        29,
         46
       ]
     },
     {
       "key": "sawmill-2-damage-heavy",
       "atlasRect": [
-        180,
-        176,
-        54,
+        402,
+        182,
+        58,
         46
       ],
       "anchor": [
-        27,
+        29,
         46
       ]
     },
     {
       "key": "sawmill-2-destroyed",
       "atlasRect": [
-        236,
-        176,
-        54,
+        2,
+        230,
+        58,
         20
       ],
       "anchor": [
-        27,
+        29,
         20
       ]
     },
     {
       "key": "sawmill-2-frame",
       "atlasRect": [
-        292,
-        176,
-        54,
+        62,
+        230,
+        58,
         46
       ],
       "anchor": [
-        27,
+        29,
         46
       ]
     },
     {
       "key": "sawmill-2-frame-damaged",
       "atlasRect": [
-        348,
-        176,
-        54,
+        122,
+        230,
+        58,
         46
       ],
       "anchor": [
-        27,
+        29,
         46
       ]
     },
     {
       "key": "sawmill-2-working-0",
       "atlasRect": [
-        404,
-        176,
-        22,
-        28
+        182,
+        230,
+        28,
+        32
       ],
       "anchor": [
-        23,
-        28
+        25,
+        32
       ]
     },
     {
       "key": "sawmill-2-working-1",
       "atlasRect": [
-        428,
-        176,
-        22,
-        28
+        212,
+        230,
+        28,
+        32
       ],
       "anchor": [
-        23,
-        28
+        25,
+        32
       ]
     },
     {
       "key": "sawmill-2-working-2",
       "atlasRect": [
-        452,
-        176,
-        22,
-        28
+        242,
+        230,
+        28,
+        32
       ],
       "anchor": [
-        23,
-        28
+        25,
+        32
       ]
     },
     {
       "key": "sawmill-2-working-3",
       "atlasRect": [
-        476,
-        176,
-        22,
-        28
+        272,
+        230,
+        28,
+        32
       ],
       "anchor": [
-        23,
-        28
+        25,
+        32
+      ]
+    },
+    {
+      "key": "sawmill-2-working-4",
+      "atlasRect": [
+        302,
+        230,
+        28,
+        32
+      ],
+      "anchor": [
+        25,
+        32
+      ]
+    },
+    {
+      "key": "sawmill-2-working-5",
+      "atlasRect": [
+        332,
+        230,
+        28,
+        32
+      ],
+      "anchor": [
+        25,
+        32
+      ]
+    },
+    {
+      "key": "sawmill-2-working-6",
+      "atlasRect": [
+        362,
+        230,
+        28,
+        32
+      ],
+      "anchor": [
+        25,
+        32
+      ]
+    },
+    {
+      "key": "sawmill-2-working-7",
+      "atlasRect": [
+        392,
+        230,
+        28,
+        32
+      ],
+      "anchor": [
+        25,
+        32
       ]
     },
     {
       "key": "sawmill-3",
       "atlasRect": [
-        2,
-        224,
-        56,
+        422,
+        230,
+        58,
         56
       ],
       "anchor": [
-        28,
+        29,
         56
       ]
     },
     {
       "key": "sawmill-3-damage-light",
       "atlasRect": [
-        60,
-        224,
-        56,
+        2,
+        288,
+        58,
         56
       ],
       "anchor": [
-        28,
+        29,
         56
       ]
     },
     {
       "key": "sawmill-3-damage-heavy",
       "atlasRect": [
-        118,
-        224,
-        56,
+        62,
+        288,
+        58,
         56
       ],
       "anchor": [
-        28,
+        29,
         56
       ]
     },
     {
       "key": "sawmill-3-destroyed",
       "atlasRect": [
-        176,
-        224,
-        56,
+        122,
+        288,
+        58,
         24
       ],
       "anchor": [
-        28,
+        29,
         24
       ]
     },
     {
       "key": "sawmill-3-frame",
       "atlasRect": [
-        234,
-        224,
-        56,
+        182,
+        288,
+        58,
         56
       ],
       "anchor": [
-        28,
+        29,
         56
       ]
     },
     {
       "key": "sawmill-3-frame-damaged",
       "atlasRect": [
-        292,
-        224,
-        56,
+        242,
+        288,
+        58,
         56
       ],
       "anchor": [
-        28,
+        29,
         56
       ]
     },
     {
       "key": "sawmill-3-working-0",
       "atlasRect": [
-        350,
-        224,
-        24,
-        32
+        302,
+        288,
+        28,
+        34
       ],
       "anchor": [
-        20,
-        32
+        23,
+        34
       ]
     },
     {
       "key": "sawmill-3-working-1",
       "atlasRect": [
-        376,
-        224,
-        24,
-        32
+        332,
+        288,
+        28,
+        34
       ],
       "anchor": [
-        20,
-        32
+        23,
+        34
       ]
     },
     {
       "key": "sawmill-3-working-2",
       "atlasRect": [
-        402,
-        224,
-        24,
-        32
+        362,
+        288,
+        28,
+        34
       ],
       "anchor": [
-        20,
-        32
+        23,
+        34
       ]
     },
     {
       "key": "sawmill-3-working-3",
       "atlasRect": [
-        428,
-        224,
-        24,
-        32
+        392,
+        288,
+        28,
+        34
       ],
       "anchor": [
-        20,
-        32
+        23,
+        34
+      ]
+    },
+    {
+      "key": "sawmill-3-working-4",
+      "atlasRect": [
+        422,
+        288,
+        28,
+        34
+      ],
+      "anchor": [
+        23,
+        34
+      ]
+    },
+    {
+      "key": "sawmill-3-working-5",
+      "atlasRect": [
+        452,
+        288,
+        28,
+        34
+      ],
+      "anchor": [
+        23,
+        34
+      ]
+    },
+    {
+      "key": "sawmill-3-working-6",
+      "atlasRect": [
+        482,
+        288,
+        28,
+        34
+      ],
+      "anchor": [
+        23,
+        34
+      ]
+    },
+    {
+      "key": "sawmill-3-working-7",
+      "atlasRect": [
+        2,
+        346,
+        28,
+        34
+      ],
+      "anchor": [
+        23,
+        34
       ]
     },
     {
       "key": "site-sawmill",
       "atlasRect": [
-        454,
-        224,
-        48,
-        12
+        32,
+        346,
+        54,
+        16
       ],
       "anchor": [
-        24,
-        12
+        27,
+        16
       ]
     },
     {
       "key": "workshop-1",
       "atlasRect": [
-        2,
-        282,
+        88,
+        346,
         60,
         50
       ],
@@ -807,8 +975,8 @@
     {
       "key": "workshop-1-damage-light",
       "atlasRect": [
-        64,
-        282,
+        150,
+        346,
         60,
         50
       ],
@@ -820,8 +988,8 @@
     {
       "key": "workshop-1-damage-heavy",
       "atlasRect": [
-        126,
-        282,
+        212,
+        346,
         60,
         50
       ],
@@ -833,8 +1001,8 @@
     {
       "key": "workshop-1-destroyed",
       "atlasRect": [
-        188,
-        282,
+        274,
+        346,
         60,
         22
       ],
@@ -846,8 +1014,8 @@
     {
       "key": "workshop-1-frame",
       "atlasRect": [
-        250,
-        282,
+        336,
+        346,
         60,
         50
       ],
@@ -859,8 +1027,8 @@
     {
       "key": "workshop-1-frame-damaged",
       "atlasRect": [
-        312,
-        282,
+        398,
+        346,
         60,
         50
       ],
@@ -872,14 +1040,14 @@
     {
       "key": "site-workshop",
       "atlasRect": [
-        374,
-        282,
+        2,
+        398,
         60,
-        12
+        20
       ],
       "anchor": [
         30,
-        12
+        20
       ]
     }
   ]

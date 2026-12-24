@@ -7,10 +7,11 @@
 // walls (boxes that may break, with the grain 'h' for logs and 'v' for planks); avoid (boxes that damage leaves
 // alone: doors, windows, signs, props); keep (a box that no state may change: the saw bay); roofAvoid (boxes of the
 // roof that stay whole); windows (the glass boxes); posts (the x of each frame post); floors (the y of each floor
-// beam); lean (the x of the post that leans under heavy damage); ruin (the height of the ruin); kind.
+// beam); lean (the x of the post that leans under heavy damage); ruin (the height of the ruin); relic (draws what
+// the ruin keeps of the building: the drive wheel of the sawmill, the chimney stump of the workshop); kind.
 
 const {Canvas} = require('./canvas.cjs');
-const {P, SIGN, sign} = require('./pieces.cjs');
+const {P, sign, signSize} = require('./pieces.cjs');
 
 const grown = (box, by) => ({x: box.x - by, y: box.y - by, w: box.w + by * 2, h: box.h + by * 2});
 const meets = (one, other) => one.x < other.x + other.w && other.x < one.x + one.w
@@ -71,6 +72,15 @@ function lightDamage(canvas, facts, random) {
     const box = {x, y, w: 3, h: 2};
     if (facts.eave(x) - y < 3 || !clear(box, facts.roofAvoid, 1)) continue;
     canvas.rect(x, y + random.whole(0, facts.eave(x) - y - 3), 3, 2, P.outline);
+  }
+  // The marks of claws: three short slanted cuts beside each other.
+  const claws = place(facts, random, [...taken, ...breaks], () => [8, 7]);
+  if (claws) {
+    for (const across of [0, 3, 6]) {
+      canvas.line(claws.x + across + 1, claws.y, claws.x + across, claws.y + 6, P.outline);
+      canvas.set(claws.x + across + 2, claws.y + 1, P.woodShade);
+    }
+    breaks.push(claws);
   }
   if (facts.windows.length > 0) crack(canvas, facts.windows[0]);
   fallenBoards(canvas, facts, random, 2);
@@ -163,10 +173,12 @@ function ruin(facts, random) {
     canvas.clear(x, height - tall, 1, 2);
     canvas.clear(x + 3, height - tall, 1, 1);
   }
-  const boardX = Math.min(Math.max(facts.signAt, 1), width - SIGN[0] - 1);
+  const [signWide, signTall] = signSize(facts.kind);
+  const boardX = Math.min(Math.max(facts.signAt, 1), width - signWide - 1);
   canvas.rim(P.outline);
-  sign(canvas, boardX, height - SIGN[1] - 1, facts.kind);
-  canvas.rect(boardX, height - 1, SIGN[0], 1, P.outline);
+  if (facts.relic) facts.relic(canvas, height);
+  sign(canvas, boardX, height - signTall - 1, facts.kind);
+  canvas.rect(boardX, height - 1, signWide, 1, P.outline);
   for (let stick = 0; stick < 4; stick++) {
     const x = random.whole(4, width - 8), y = height - profile[x];
     canvas.line(x, y, x + random.pick([-3, 3]), y - random.whole(2, 4), P.woodDark);
