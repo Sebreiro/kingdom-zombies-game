@@ -529,3 +529,19 @@ Run: `/gsd-autonomous --only 8`, started 2026-12-22. Rule: docs/workflow/unatten
 - **Options:** make the judge accept a zombie that dies on its way; a camp without archers and nothing else; bring more zombies at the same time
 - **Chosen:** The judge stays as it is. The row buys only melee warriors and hits both second portals 70 s before the night, so their defenders arrive together with the first zombies of the night. Only the regular waves are judged. After that the arrival was seen on both sides in 4 of 4 runs.
 - **Follow-up:** balance remark for the creator: the first real nights are easy for a camp with archers. This follows the numbers of the specification, so nothing was changed
+
+## U-67: Warriors do not carry loot while their side is attacked
+- **Step:** execute (after 08-35)
+- **Kind:** bug
+- **Question or problem:** In a headless siege by day nearly all 24 warriors of both sides went to corpses on the left, 60 to 90 u away, while twelve zombies came from the right. Nobody stood at the right wall, and the main building fell. `HaulDuty` lets a warrior at its post start a trip by day when no zombie is within 15 u. Section 7.3 of the specification says "Warriors defend or follow their current assault order before hauling". Before this phase no zombies came by day, so nobody saw it.
+- **Options:** leave it and only build stronger camps in the scenarios; stop trips as soon as a wave is ready or released; stop them while an attacking zombie is on the warrior's side
+- **Chosen:** The last one, in its own commit before 08-36. A warrior starts no trip while a living zombie in Attack stands on explored ground on its side. A warrior on a trip without cargo goes back to its post then, and one with cargo brings it to the stash first. A waiting wave or a zombie on unexplored ground does not count: warriors that stop their work would else warn the player of silent defenders and of a retaliation (D-03, D-08), and would show hidden zombies. Workers, gatherers and hunters stay as they are.
+- **Follow-up:** own commits before 08-36; digests with zombies by day may change
+
+## U-68: Warriors still do not go for a spitter in front of the wall
+- **Step:** execute (after 08-35)
+- **Kind:** design
+- **Question or problem:** A spitter hits a wall from 16 u. A guard stands 3 u inside the wall and goes only for a zombie within 15 u, so no warrior goes for that spitter. One stood there for 150 s in a headless run. A wall of tier 1 falls to one spitter in about a minute, one of tier 3 in about nine.
+- **Options:** leave it; guards also go for a zombie that hit a structure of their side in the last 5 s
+- **Chosen:** Leave it. Section 7.4 gives 15 u as the distance at which a warrior goes for a zombie, and section 8.1 gives the towers 20, 24 and 28 u. A tower stands 4 u behind its wall, so each tier reaches a spitter there, and the player can shoot it too (four shots in the real game). Spitters come in regular waves from day 4 on.
+- **Follow-up:** balance remark for the creator: without a tower or a player a wall falls to a single spitter
