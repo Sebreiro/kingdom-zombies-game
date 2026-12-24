@@ -42,6 +42,25 @@ internal static class CampWaitLines
         };
     }
 
+    /// <summary>
+    /// Gets the text row for a person of a sawmill or a workshop that cannot go on, or null. The host sets the word of
+    /// a building only when every free person of its job is stopped, so the record of the person tells its own cause:
+    /// one at its work has no room for the goods, and one that stands idle may not walk there or to the stash.
+    /// </summary>
+    internal static string? Stuck(JsonElement world, CampRosterPerson person, string? site)
+    {
+        if (site is null || person.Activity is not ("Sawing" or "Crafting" or "Idle"))
+        {
+            return null;
+        }
+
+        bool idle = Reader.Same(left: person.Activity, right: "Idle");
+        return CampWorksReader.Read(world: world, items: null).Any(predicate: row => row.Waiting is not null
+                && (idle ? Reader.Same(left: row.Kind, right: site)
+                        : Reader.Same(left: row.Id, right: person.TargetId)))
+                ? idle ? "camp.activity.no-way" : "camp.activity.no-room" : null;
+    }
+
     /// <summary>Gets the people that hold one of the jobs and that no player controls.</summary>
     internal static ImmutableArray<CampRosterPerson> Holders(JsonElement world, Func<CampRosterRole, bool> job)
     {

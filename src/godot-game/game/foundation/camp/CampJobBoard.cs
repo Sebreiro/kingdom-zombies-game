@@ -318,9 +318,12 @@ internal sealed record CampJobBoard
     /// </summary>
     private static (string id, string text) FullLine(Job job)
     {
-        string id = job.Role.Site is not null && job.Limit is null or 0 ? "camp.people.plus-blocked.building"
-                : "camp.people.plus-blocked.full";
-        return (id, job.Camp.Context.Copy.Text(id: id));
+        FoundationCampCopy copy = job.Camp.Context.Copy;
+        bool missing = job.Role.Site is not null && job.Limit is null or 0;
+        return ("camp.people.plus-blocked." + (missing ? "building" : "full"), missing ? copy.Format(
+                id: "camp.people.plus-blocked.building", arguments: [CampCopyArgument.Label(name: "structure",
+                        value: Wording.Structure(copy: copy, kind: job.Role.Site))])
+                : copy.Text(id: "camp.people.plus-blocked.full"));
     }
 
     /// <summary>Words the second line of a person: the job and the player, or the activity.</summary>

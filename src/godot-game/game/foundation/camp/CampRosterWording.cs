@@ -52,9 +52,10 @@ internal static class CampRosterWording
     /// <summary>
     /// Gets a survivor's current activity text: the controller for a player-controlled survivor, the carry line of
     /// its job (<see cref="CampRosterRole.Carry"/> for goods of the job itself) while its record brings goods to the
-    /// stash, otherwise the camp.activity row of its committed kind with its food, site or post. An unresolvable
-    /// target fails closed (CAMP_ROSTER_TARGET). Fleeing, Defending and Retreating keep the committed interruption
-    /// visible (D-17). During the alarm of the bell a Defending survivor defends the camp, like the ones that muster.
+    /// stash, the line of <see cref="CampWaitLines.Stuck"/> while it stands at its work and cannot go on, otherwise
+    /// the camp.activity row of its committed kind with its food, site or post. An unresolvable target fails closed
+    /// (CAMP_ROSTER_TARGET). Fleeing, Defending and Retreating keep the committed interruption visible (D-17). During
+    /// the alarm of the bell a Defending survivor defends the camp, like the ones that muster.
     /// </summary>
     internal static string Activity(FoundationCampCopy copy, CampRosterPerson person, JsonElement world)
     {
@@ -69,6 +70,11 @@ internal static class CampRosterWording
         if (job?.CarryLine(activity: person.Activity, target: person.TargetId) is { } carry)
         {
             return copy.Text(id: carry);
+        }
+
+        if (CampWaitLines.Stuck(world: world, person: person, site: job?.Site) is { } stuck)
+        {
+            return copy.Text(id: stuck);
         }
 
         return person.Activity switch
@@ -98,20 +104,12 @@ internal static class CampRosterWording
         CampRosterSite site = sites.FirstOrDefault(predicate: item => Reader.Same(left: item.Id, right: siteId))
                 ?? throw Reader.Fail(code: "CAMP_ROSTER_TARGET", detail: siteId);
         bool several = sites.Count(predicate: item => Reader.Same(left: item.Kind, right: site.Kind)) > 1;
-        (string structure, bool numbered) = site.Kind switch
-        {
-            "Main" => ("camp.structure.main", false),
-            "Wall" => ("camp.structure.wall", true),
-            "Tower" => ("camp.structure.tower", true),
-            "Clearing" => ("camp.structure.clearing", true),
-            "Barracks" => ("camp.structure.barracks", several),
-            "Sawmill" => ("camp.structure.sawmill", several),
-            "Workshop" => ("camp.structure.workshop", several),
-            _ => ("camp.cue.building", false),
-        };
+        string structure = Structure(copy: copy, kind: site.Kind);
+        bool numbered = site.Kind is "Wall" or "Tower" or "Clearing"
+                || several && site.Kind is "Barracks" or "Sawmill" or "Workshop";
         if (!numbered)
         {
-            return copy.Text(id: structure);
+            return structure;
         }
 
         string side = site.Side switch
@@ -124,8 +122,24 @@ internal static class CampRosterWording
                 && Reader.Same(left: item.Side, right: site.Side)).OrderBy(keySelector: item => Math.Abs(value: item.X))
                 .ThenBy(keySelector: item => item.Id, comparer: StringComparer.Ordinal).ToList().IndexOf(item: site);
         return copy.Format(id: "camp.site.name", arguments: [CampCopyArgument.Label(name: "structure",
-                value: copy.Text(id: structure)), CampCopyArgument.Integer(name: "number", value: number),
+                value: structure), CampCopyArgument.Integer(name: "number", value: number),
             CampCopyArgument.Label(name: "side", value: copy.Text(id: side))]);
+    }
+
+    /// <summary>Names a kind of building. A missing kind and a kind without words read as a building.</summary>
+    internal static string Structure(FoundationCampCopy copy, string? kind)
+    {
+        return copy.Text(id: kind switch
+        {
+            "Main" => "camp.structure.main",
+            "Wall" => "camp.structure.wall",
+            "Tower" => "camp.structure.tower",
+            "Clearing" => "camp.structure.clearing",
+            "Barracks" => "camp.structure.barracks",
+            "Sawmill" => "camp.structure.sawmill",
+            "Workshop" => "camp.structure.workshop",
+            _ => "camp.cue.building",
+        });
     }
 
     internal static string RoleName(FoundationCampCopy copy, string role)
@@ -203,7 +217,7 @@ internal static class CampRosterWording
     }
 
     /// <summary>
-    /// Gives a job reason for a host status about one survivor, or null for Accepted and the current job. A full job
+    /// Gives a job reason for a host status about one survivor, or null for Accepted. A full job
     /// and a job whose building does not stand have one status and read as a full job here;
     /// <see cref="CampJobBoard"/> tells them apart. A survivor that no player controls any more has no player to name.
     /// </summary>
@@ -213,7 +227,9 @@ internal static class CampRosterWording
         FoundationCampCopy copy = context.Copy;
         return status switch
         {
-            "Accepted" or "NotEligible" => null,
+            "Accepted" => null,
+            "NotEligible" => copy.Format(id: "camp.people.job-refused",
+                    arguments: [CampCopyArgument.Label(name: "name", value: label)]),
             "Controlled" when person.ControllerSlot is { } slot => copy.Format(
                     id: "camp.people.job-blocked.controlled",
                     arguments: [CampCopyArgument.Integer(name: "slot", value: slot)]),

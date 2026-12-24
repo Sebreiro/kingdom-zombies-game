@@ -76,7 +76,7 @@ internal sealed class FoundationCampRoster
         "camp.people.plus-blocked.nobody", "camp.people.plus-blocked.money", "camp.people.job-plus",
         "camp.people.job-minus", "camp.people.list-empty", "camp.people.person-controlled", "camp.people.job-changed",
         "camp.people.pick-hint.plus", "camp.people.pick.plus", "camp.people.pick-hint.minus",
-        "camp.people.pick.minus",
+        "camp.people.pick.minus", "camp.people.job-refused", "camp.activity.no-room", "camp.activity.no-way",
     ];
 
     /// <summary>Gets the ID of the selected row of the job list: a job, or the row of the players.</summary>

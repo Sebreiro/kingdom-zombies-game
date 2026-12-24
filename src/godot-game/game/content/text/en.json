@@ -452,7 +452,7 @@
     },
     {
       "id": "camp.activity.carrying-wood",
-      "text": "Carrying wood",
+      "text": "Carrying wood to the stash",
       "placeholders": {},
       "sources": [
         {
@@ -485,7 +485,7 @@
     },
     {
       "id": "camp.activity.crafting",
-      "text": "Working in the workshop",
+      "text": "Working at the workshop",
       "placeholders": {},
       "sources": [
         {
@@ -507,12 +507,16 @@
     },
     {
       "id": "camp.activity.delivering",
-      "text": "Delivering food",
+      "text": "Carrying goods to the stash",
       "placeholders": {},
       "sources": [
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
           "path": "Copywriting Contract"
+        },
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -620,6 +624,28 @@
       ]
     },
     {
+      "id": "camp.activity.no-room",
+      "text": "Waiting: no room for the goods",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.activity.no-way",
+      "text": "Waiting until the way is clear",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.activity.repairing",
       "text": "Repairing {site}",
       "placeholders": {
@@ -678,7 +704,7 @@
     },
     {
       "id": "camp.activity.sawing",
-      "text": "Sawing wood",
+      "text": "Working at the sawmill",
       "placeholders": {},
       "sources": [
         {
@@ -689,7 +715,7 @@
     },
     {
       "id": "camp.activity.sleeping",
-      "text": "Sleeping inside",
+      "text": "Sheltering for the night",
       "placeholders": {},
       "sources": [
         {
@@ -1770,148 +1796,6 @@
       ]
     },
     {
-      "id": "camp.people.empty.body",
-      "text": "Select a survivor to see their job, activity and job prices.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
-      "id": "camp.people.empty.heading",
-      "text": "No survivor selected.",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
-      "id": "camp.people.fireside",
-      "text": "Fireside {count} / {limit}",
-      "placeholders": {
-        "count": "integer",
-        "limit": "integer"
-      },
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ],
-      "plural": {
-        "zero": "Fireside {count} / {limit}",
-        "one": "Fireside {count} / {limit}",
-        "other": "Fireside {count} / {limit}"
-      }
-    },
-    {
-      "id": "camp.people.group-heading",
-      "text": "{group} · {count}",
-      "placeholders": {
-        "count": "integer",
-        "group": "text"
-      },
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ],
-      "plural": {
-        "zero": "{group} · {count}",
-        "one": "{group} · {count}",
-        "other": "{group} · {count}"
-      }
-    },
-    {
-      "id": "camp.people.group.controlled",
-      "text": "Controlled by players",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
-      "id": "camp.people.group.gatherer",
-      "text": "Gatherers",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
-      "id": "camp.people.group.hunter",
-      "text": "Hunters",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
-      "id": "camp.people.group.melee-warrior",
-      "text": "Melee warriors",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
-      "id": "camp.people.group.warrior-archer",
-      "text": "Warrior archers",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
-      "id": "camp.people.job",
-      "text": "{role} · {price} money",
-      "placeholders": {
-        "price": "integer",
-        "role": "text"
-      },
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
-      "id": "camp.people.job-blocked.away",
-      "text": "{name} must return to the main building to change jobs.",
-      "placeholders": {
-        "name": "text"
-      },
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
       "id": "camp.people.job-blocked.controlled",
       "text": "Controlled by P{slot}. Player-controlled survivors cannot change jobs.",
       "placeholders": {
@@ -1923,26 +1807,6 @@
           "path": "Copywriting Contract"
         }
       ]
-    },
-    {
-      "id": "camp.people.job-blocked.fireside",
-      "text": "Fireside full ({count} / {limit}). Unassigning {name} would exceed the fireside places.",
-      "placeholders": {
-        "count": "integer",
-        "limit": "integer",
-        "name": "text"
-      },
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ],
-      "plural": {
-        "zero": "Fireside full ({count} / {limit}). Unassigning {name} would exceed the fireside places.",
-        "one": "Fireside full ({count} / {limit}). Unassigning {name} would exceed the fireside places.",
-        "other": "Fireside full ({count} / {limit}). Unassigning {name} would exceed the fireside places."
-      }
     },
     {
       "id": "camp.people.job-changed",
@@ -1997,19 +1861,6 @@
       }
     },
     {
-      "id": "camp.people.job-current",
-      "text": "{role} · Current job",
-      "placeholders": {
-        "role": "text"
-      },
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
       "id": "camp.people.job-minus",
       "text": "Make one survivor of this job unemployed",
       "placeholders": {},
@@ -2050,7 +1901,7 @@
     },
     {
       "id": "camp.people.job-note.wait",
-      "text": "{price} money · Needs {requirement} · None in the stash: the survivor will wait for one.",
+      "text": "{price} money · Needs {requirement} · None in the stash: will wait",
       "placeholders": {
         "price": "integer",
         "requirement": "text"
@@ -2074,8 +1925,32 @@
       ]
     },
     {
+      "id": "camp.people.job-refused",
+      "text": "The job of {name} cannot be changed now.",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.people.list-empty",
       "text": "Nobody has this job.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.minus-symbol",
+      "text": "−",
       "placeholders": {},
       "sources": [
         {
@@ -2126,6 +2001,54 @@
       ]
     },
     {
+      "id": "camp.people.pick-hint.minus",
+      "text": "Select who leaves this job next.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.pick-hint.plus",
+      "text": "Select who gets the next job.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.pick.minus",
+      "text": "{name} leaves this job next.",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.pick.plus",
+      "text": "{name} gets the next job.",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
       "id": "camp.people.players",
       "text": "Players",
       "placeholders": {},
@@ -2149,8 +2072,10 @@
     },
     {
       "id": "camp.people.plus-blocked.building",
-      "text": "This job needs its building. Build it first.",
-      "placeholders": {},
+      "text": "No working {structure}. Build or rebuild one first.",
+      "placeholders": {
+        "structure": "text"
+      },
       "sources": [
         {
           "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
@@ -2171,7 +2096,7 @@
     },
     {
       "id": "camp.people.plus-blocked.money",
-      "text": "This job costs {price} money; you carry {money}.",
+      "text": "This job costs {price} money; you carry {money}. Withdraw money from the stash first.",
       "placeholders": {
         "money": "integer",
         "price": "integer"
@@ -2186,6 +2111,17 @@
     {
       "id": "camp.people.plus-blocked.nobody",
       "text": "Nobody is unemployed.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
+        }
+      ]
+    },
+    {
+      "id": "camp.people.plus-symbol",
+      "text": "+",
       "placeholders": {},
       "sources": [
         {
@@ -2226,25 +2162,6 @@
       ]
     },
     {
-      "id": "camp.people.recruit-blocked.fireside",
-      "text": "Fireside full ({count} / {limit}). Complete a main building upgrade or give a survivor a job to free a place.",
-      "placeholders": {
-        "count": "integer",
-        "limit": "integer"
-      },
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ],
-      "plural": {
-        "zero": "Fireside full ({count} / {limit}). Complete a main building upgrade or give a survivor a job to free a place.",
-        "one": "Fireside full ({count} / {limit}). Complete a main building upgrade or give a survivor a job to free a place.",
-        "other": "Fireside full ({count} / {limit}). Complete a main building upgrade or give a survivor a job to free a place."
-      }
-    },
-    {
       "id": "camp.people.recruit-blocked.money",
       "text": "Need {price} carried money; you carry {money}. Withdraw money from the stash first.",
       "placeholders": {
@@ -2260,7 +2177,7 @@
     },
     {
       "id": "camp.people.recruit-blocked.population",
-      "text": "No free place ({population} / {places}). Upgrade the main building or build a barracks.",
+      "text": "No free place ({population} / {places}). Upgrade the main building, or build, rebuild or upgrade a barracks.",
       "placeholders": {
         "places": "integer",
         "population": "integer"
@@ -2344,87 +2261,6 @@
       ]
     },
     {
-      "id": "camp.people.requirement.axe",
-      "text": "Needs a usable axe",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
-          "path": "Implementation Decisions"
-        }
-      ]
-    },
-    {
-      "id": "camp.people.requirement.bow",
-      "text": "Needs a usable bow and arrows",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
-      "id": "camp.people.requirement.hammer",
-      "text": "Needs a usable hammer",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
-          "path": "Implementation Decisions"
-        }
-      ]
-    },
-    {
-      "id": "camp.people.requirement.melee",
-      "text": "Needs a usable one-handed melee weapon",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
-      "id": "camp.people.requirement.none",
-      "text": "No tool required",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
-      "id": "camp.people.status.away",
-      "text": "Job: {role} · Away",
-      "placeholders": {
-        "role": "text"
-      },
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
-      "id": "camp.people.status.home",
-      "text": "Job: {role} · At the main building",
-      "placeholders": {
-        "role": "text"
-      },
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
       "id": "camp.people.unemployed",
       "text": "Unemployed",
       "placeholders": {},
@@ -2437,25 +2273,12 @@
     },
     {
       "id": "camp.people.unemployed-note",
-      "text": "People without a job wait at the fireside and haul loot.",
+      "text": "By day, people without a job haul loot or wait at the fireside.",
       "placeholders": {},
       "sources": [
         {
           "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
           "path": "Implementation Decisions"
-        }
-      ]
-    },
-    {
-      "id": "camp.people.waiting-detail",
-      "text": "Waiting for equipment: {requirement} in the stash.",
-      "placeholders": {
-        "requirement": "text"
-      },
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
         }
       ]
     },
@@ -2517,7 +2340,7 @@
     },
     {
       "id": "camp.role.unassigned",
-      "text": "Unassigned",
+      "text": "Unemployed",
       "placeholders": {},
       "sources": [
         {
@@ -2525,8 +2348,8 @@
           "path": "Copywriting Contract"
         },
         {
-          "file": "src/godot-game/content/ui/camp-panels.json",
-          "path": "/definitions/roles/0/label"
+          "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
+          "path": "Implementation Decisions"
         }
       ]
     },
@@ -2765,19 +2588,6 @@
         {
           "file": ".planning/quick/261223-m4l-camp-buildings/261223-m4l-CONTEXT.md",
           "path": "Implementation Decisions"
-        }
-      ]
-    },
-    {
-      "id": "camp.site.fireside",
-      "text": "Fireside places {places}",
-      "placeholders": {
-        "places": "integer"
-      },
-      "sources": [
-        {
-          "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
-          "path": "Copywriting Contract"
         }
       ]
     },
@@ -6083,6 +5893,17 @@
         {
           "file": "src/godot-game/content/ui/legacy-stash-targets.json",
           "path": "/samples/18/name"
+        }
+      ]
+    },
+    {
+      "id": "source.14d33bd014e6b4e7c359",
+      "text": "Unassigned",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": "src/godot-game/content/ui/camp-panels.json",
+          "path": "/definitions/roles/0/label"
         }
       ]
     },
