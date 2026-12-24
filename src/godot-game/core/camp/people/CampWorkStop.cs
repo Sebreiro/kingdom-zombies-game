@@ -32,8 +32,8 @@ namespace KingdomZombies.Core.Camp.People;
 /// The night shelter: the walk to a building (a Sheltering record at stage 0) ends at a job change, whatever the
 /// new job is, so that the goods and the old gear go to the stash before sleep. The sleep (stage 1) never ends
 /// here. The shelter duty owns a Sheltering record: a sleeper with a new job that is no guard job sleeps on, and a
-/// sleeper with a new guard job is no longer held and gets an Idle record at the next step. The inside rule of the
-/// buildings then puts it outside at the publication of that step.
+/// sleeper with a new guard job is no longer held and gets an Idle record at the next step. A guard is never inside,
+/// so the inside rule of the buildings puts it outside at the publication of the job change already.
 /// </para>
 /// <para>
 /// The bell: a Mustering record is a kept kind that belongs to AlarmDuty, like a Defending record to the safety

@@ -25,8 +25,9 @@ internal static class UpkeepDuty
     /// Decides the necessary-food override (DT-07): a hungry survivor carrying food eats where it stands (Eating,
     /// TargetId the meal item ID, no target x), also while it waits for the cooldown between bites; a hungry
     /// survivor without carried food outside danger walks to stash food (RestockingFood), a meal trip (Stage 1)
-    /// when it waits at the fire (<see cref="Waits"/>, D-26) and a reserve trip (Stage 0) otherwise; an Eating
-    /// survivor that is fed or out of food becomes Idle; otherwise null keeps the current activity.
+    /// when it waits at the fire (<see cref="Waits"/>, D-26) and a reserve trip (Stage 0) otherwise, but no trip
+    /// when the night shelter goes first (<see cref="ShelterDuty.StashClosed"/>); an Eating survivor that is fed or
+    /// out of food becomes Idle; otherwise null keeps the current activity.
     /// </summary>
     internal static CampPolicyOutcome? NecessaryFood(CampPolicyContext context,
             RunSurvivor survivor, CampActivity activity)
@@ -47,7 +48,8 @@ internal static class UpkeepDuty
         }
 
         if (hungry && !RunCampSafety.Threatened(world: bundle.World, survivor: survivor)
-                && RunCampSupplies.StashFood(inventory: bundle.Inventory, definitions: definitions) > 0)
+                && RunCampSupplies.StashFood(inventory: bundle.Inventory, definitions: definitions) > 0
+                && !ShelterDuty.StashClosed(context: context, survivor: survivor))
         {
             return Trip(bundle: bundle, activity: activity, kind: CampActivityKind.RestockingFood,
                     stage: activity.Kind == CampActivityKind.RestockingFood ? activity.Stage
@@ -64,7 +66,8 @@ internal static class UpkeepDuty
     /// hunger, with stash food, where a D-26 meal trip counts hunger only; arrows below the role's target, with
     /// stash arrows) and otherwise becomes Idle; a bow-role survivor outside
     /// danger that carries a usable bow but no arrows starts a RestockingArrows trip when the stash has arrows (a
-    /// missing bow stays with 07-14's Roles and the Equipment hook); otherwise null.
+    /// missing bow stays with 07-14's Roles and the Equipment hook); otherwise null. When the night shelter goes
+    /// first (<see cref="ShelterDuty.StashClosed"/>), no trip starts or goes on: null, and the shelter duty decides.
     /// </summary>
     internal static CampPolicyOutcome? EssentialRestocking(CampPolicyContext context,
             RunSurvivor survivor, CampActivity activity)
@@ -74,6 +77,11 @@ internal static class UpkeepDuty
         ArgumentNullException.ThrowIfNull(argument: activity);
         CampBundle bundle = context.Candidate;
         RunDefinitions definitions = context.Interval.Definitions;
+        if (ShelterDuty.StashClosed(context: context, survivor: survivor))
+        {
+            return null;
+        }
+
         if (activity.Kind is CampActivityKind.RestockingFood
                 or CampActivityKind.RestockingArrows)
         {

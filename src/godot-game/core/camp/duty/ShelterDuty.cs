@@ -51,9 +51,10 @@ internal static class ShelterDuty
     /// and after a change to a guard job. At night, for every other job: a marked job change that still owes the
     /// stash goes first through the role duty (null), unless the stash has just refused the rest; carried goods are
     /// walked to the stash and put down there; all other running work ends; then the survivor walks to the building
-    /// that <see cref="CampShelter.Choose"/> gives, with what the stash refused, and stays at it. With no standing
-    /// building it waits where it is. At night it gives null in the one case named above, so no duty of a job
-    /// starts work.
+    /// that <see cref="CampShelter.Choose"/> gives, with what the stash refused, and stays at it. When the way to the
+    /// stash is closed (<see cref="StashClosed"/>), nobody waits outside for it: the survivor goes to the building
+    /// with the goods or the gear and brings them to the stash at dawn. With no standing building it waits where it
+    /// is. At night it gives null in the one case named above, so no duty of a job starts work.
     /// </summary>
     internal static CampPolicyOutcome? Decide(CampPolicyContext context, RunSurvivor survivor, CampActivity activity)
     {
@@ -71,7 +72,7 @@ internal static class ShelterDuty
             return Bed(bundle: bundle, definitions: definitions, survivor: survivor, activity: activity);
         }
 
-        if (OwesFirst(bundle: bundle, definitions: definitions, survivor: survivor, activity: activity))
+        if (OwesFirst(context: context, survivor: survivor, activity: activity))
         {
             return null;
         }
@@ -80,6 +81,7 @@ internal static class ShelterDuty
         (bundle, CampActivity left) = RunCampPolicy.Deposit(candidate: bundle, definitions: definitions,
                 activity: activity);
         return left.Cargo.IsEmpty || RunCampSupplies.AtStash(world: bundle.World, survivor: survivor)
+                || StashClosed(context: context, survivor: survivor)
                 ? Bed(bundle: bundle, definitions: definitions, survivor: survivor, activity: left)
                 : Record(bundle: bundle, activity: left, kind: CampActivityKind.Hauling, targetId: RunWorld.StashId,
                         stage: 1, targetX: RunCampSupplies.StashX(world: bundle.World),
@@ -87,19 +89,36 @@ internal static class ShelterDuty
     }
 
     /// <summary>
+    /// Is true at night for a survivor that shelters, is not at the stash and may not walk there now, because a
+    /// hostile or a barrier is on the way. No trip to the stash starts or goes on then, for goods, gear, food or
+    /// arrows: the walk would be refused on every step and the survivor would stand outside.
+    /// </summary>
+    internal static bool StashClosed(CampPolicyContext context, RunSurvivor survivor)
+    {
+        RunWorld world = context.Candidate.World;
+        return context.Night
+                && RunCampSafety.IsCivilian(definitions: context.Interval.Definitions, role: survivor.Role)
+                && !RunCampSupplies.AtStash(world: world, survivor: survivor)
+                && RunCampSafety.Permit(camp: context.Candidate.Camp, world: world,
+                        fromX: RunCampSafety.ContactX(world: world, survivor: survivor),
+                        toX: RunCampSupplies.StashX(world: world)) is not null;
+    }
+
+    /// <summary>
     /// Is true when the unchanged job change flow goes first: the survivor is marked and still owes the stash
     /// goods or old gear. It is false for a Depositing record at the stash: the role duty tried the deposit in the
     /// last action phase and the stash refused the rest, so the survivor goes to shelter with it and the role duty
-    /// goes on at dawn.
+    /// goes on at dawn. It is false too when the way to the stash is closed; the mark stays until dawn.
     /// </summary>
-    private static bool OwesFirst(CampBundle bundle, RunDefinitions definitions, RunSurvivor survivor,
-            CampActivity activity)
+    private static bool OwesFirst(CampPolicyContext context, RunSurvivor survivor, CampActivity activity)
     {
+        CampBundle bundle = context.Candidate;
         return RunCampPeople.Changing(state: bundle.Camp.People, survivorId: survivor.Id)
-                && RoleDuty.Owes(inventory: bundle.Inventory, definitions: definitions, survivor: survivor,
-                        activity: activity)
+                && RoleDuty.Owes(inventory: bundle.Inventory, definitions: context.Interval.Definitions,
+                        survivor: survivor, activity: activity)
                 && !(activity.Kind == CampActivityKind.Depositing
-                        && RunCampSupplies.AtStash(world: bundle.World, survivor: survivor));
+                        && RunCampSupplies.AtStash(world: bundle.World, survivor: survivor))
+                && !StashClosed(context: context, survivor: survivor);
     }
 
     /// <summary>
