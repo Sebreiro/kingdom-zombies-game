@@ -120,25 +120,34 @@ async function mapCase(state) {
 
 // The defenders of a portal answer a hit at most every 30,000 ms, and real time runs too, so hits on one portal are
 // 30,500 ms apart. The zombies of a wave are the same in every run: the first waves of the left portal bring
-// spitters, the first one of the right portal a bloater. The hits on the nearer portals bring the crowd that arrives
-// together with the slow zombies. The others come only while a kind is missing.
+// spitters, the first one of the right portal a bloater. The three first hits on the left side are timed so that their
+// shamblers come to the wall together, 38 to 47 s after nightfall. Before nightfall warriors go out for loot and meet a
+// crowd far from the wall, once here and once there, so a crowd of the evening is never the same. At nightfall the
+// first of these zombies is still 80 u away. The spare hits come only while a kind is missing.
 const [NightAt, WarnAt, NightEnd] = [1_500_000, 575_000, 1_690_000];
 const nightHits = [
-  {at: 1_310_000, id: 'left.portal.3'},
-  {at: 1_340_500, id: 'left.portal.3'},
-  {at: 1_340_500, id: 'right.portal.3', spare: true},
-  {at: 1_371_000, id: 'left.portal.3', spare: true},
-  {at: 1_371_000, id: 'right.portal.3', spare: true},
-  {at: 1_400_000, id: 'left.portal.2'},
-  {at: 1_401_500, id: 'left.portal.3', spare: true},
-  {at: 1_401_500, id: 'right.portal.3', spare: true},
-  {at: 1_460_000, id: 'left.portal.1'},
+  {at: 1_366_000, id: 'left.portal.3'},
+  {at: 1_366_000, id: 'right.portal.3', spare: true},
+  {at: 1_396_500, id: 'left.portal.3', spare: true},
+  {at: 1_396_500, id: 'right.portal.3', spare: true},
+  {at: 1_426_000, id: 'left.portal.2'},
+  {at: 1_427_000, id: 'left.portal.3', spare: true},
+  {at: 1_427_000, id: 'right.portal.3', spare: true},
+  {at: 1_486_000, id: 'left.portal.1'},
 ];
+const LeaveSpittersAt = 1_585_000;
+// The real time in which the crowd walks through the view.
+const [CrowdFrom, CrowdUntil] = [1_525_000, 1_541_000];
 const HitLateMs = 3500;
-// Fifteen on each side. The stash holds twelve bows and eighteen clubs, so nobody more would get a weapon.
-const [NightWarriors, NightClubs] = [24, 6];
+// Nine more archers: nobody more would get a bow. No more warriors with clubs, because those who live through the crowd
+// walk up to 75 u out and kill the spitters there, far outside the view.
+const [NightWarriors, NightArchers] = [15, 9];
 // From here the view reaches 8 u beyond the wall, and a spitter in front of it cannot reach the player.
 const BehindWall = 4000;
+// The bows behind the wall kill the walking zombies 9 to 11 u in front of it. From behind the wall the view ends just
+// there. So for the crowd the player stands in front of the wall, where the view reaches 19 u beyond it. The spitters
+// come later.
+const BeforeWall = -3000;
 const [WallFace, SpitterReach] = [26_000, 16_000];
 const nightKinds = ['spitter', 'bloater'];
 
@@ -215,7 +224,6 @@ async function nightWaves(state, peer, content, edges) {
     const {at: hitAt} = await portalHit(state, peer, id, 1);
     hits.push({id, at: requireTime(hitAt, when, when + HitLateMs, 'the hit on ' + id)});
   }
-  await fightTo(state, peer, NightAt - 27_000, edges);
   if (missing().length) throw new Error('CAMPAIGN_NIGHT_KIND_MISSING ' + missing().join());
   return {hits, arrivals};
 }
@@ -264,14 +272,13 @@ async function mutedNight(state, peer, start, content, first) {
   const edges = clockEdges(content, NightEnd);
   const now = () => reading(peer).now;
   const refused = await refusedAction(state, peer);
-  await buyWarriors(state, peer, NightWarriors);
-  const camped = await buyWarriors(state, peer, NightWarriors + NightClubs, Array(NightClubs).fill('melee-warrior'));
+  const camped = await buyWarriors(state, peer, NightWarriors, Array(NightArchers).fill('warrior-archer'));
   const works = await strongWalls(state, peer);
   let side = 'left';
   const wall = () => siteOf(reading(peer).world, side + '.wall.1').X;
   const behind = way => walk(state, peer, wall() + (side === 'left' ? way : -way),
     way + ' behind the ' + side + ' wall');
-  await behind(BehindWall);
+  await behind(BeforeWall);
   await fightTo(state, peer, WarnAt, edges);
   const warned = await eveningClock(state, peer);
 
@@ -284,32 +291,47 @@ async function mutedNight(state, peer, start, content, first) {
   await walk(state, peer, -4000, 'the fire');
 
   const {hits, arrivals} = await nightWaves(state, peer, content, edges);
-  side = arrivals()[0].SourceId.split('.')[0];
-  await behind(BehindWall);
   await fightTo(state, peer, NightAt - 1000, edges);
   const known = new Set(run.last(peer).input.campCues ?? []);
+  const dark = await after(peer, row => reading.of(row).now >= NightAt + 500, 'nightfall', 0);
+  const cues = (dark.input.campCues ?? []).filter(cue => !known.has(cue));
+  assert(cues.some(cue => /\.night$/.test(cue)), 'the night sounds its warning');
+  await behind(BeforeWall);
+  await fightTo(state, peer, CrowdFrom, edges);
   const {pictures, saved, open, watch} = nightWatch(state, peer, content);
   const nightMark = drawMark(peer);
-  const RealUntil = NightAt + 25_000;
-  await watch(RealUntil);
-  const watched = await after(peer, row => reading.of(row).now >= RealUntil, 'the first 25 seconds of the night');
+  await watch(CrowdUntil);
+  await after(peer, row => reading.of(row).now >= CrowdUntil, 'the crowd at the wall', 0);
   if (!pictures.crowd) throw new Error('CAMPAIGN_VIEW_EMPTY');
-  const cues = (watched.input.campCues ?? []).filter(cue => !known.has(cue));
-  assert(cues.some(cue => /\.night$/.test(cue)), 'the night sounds its warning');
   const nightDraws = drawsSince(peer, nightMark, drawRow);
-  const span = busiestSpan(nightDraws, NightAt, RealUntil, 10_000);
+  const span = busiestSpan(nightDraws, CrowdFrom, CrowdUntil, 10_000);
   const crowded = frameTimes(nightDraws, ...span, saved);
   const legs = legPace(nightDraws, ...span);
 
-  // Then the later arrivals that can bring a missing effect, each at its wall.
+  // Two spitters of this side come after the crowd and spit over the wall. After that there is time for the way to the
+  // bloater at the other wall.
+  await behind(BehindWall);
+  await watch(LeaveSpittersAt, () => ['spit', 'splash'].filter(name => open().includes(name)));
+
+  // Then the later arrivals that can bring a missing effect, each at its wall, those on the side of the bloater first,
+  // so the player walks once. A fight on the way can make a spitter late. So when nobody else comes, the player goes
+  // back to one that stands at a wall and spits.
   const brings = {spitter: ['spit', 'splash'], bloater: ['burst', 'stain']};
   const tried = new Set();
+  const useful = ({Id, Archetype}) => !tried.has(Id) && brings[Archetype].some(name => open().includes(name));
   for (;;) {
-    const next = arrivals().find(({Id, Archetype, Arrival}) => !tried.has(Id) && Arrival > now() + 3000
-      && brings[Archetype].some(name => open().includes(name)));
+    const coming = arrivals().filter(zombie => useful(zombie) && zombie.Arrival > now() + 3000);
+    const sideOf = zombie => zombie?.SourceId.split('.')[0];
+    const last = sideOf(coming.find(({Archetype}) => Archetype === 'bloater'));
+    let next = coming.find(zombie => sideOf(zombie) === last) ?? coming[0];
+    if (!next) {
+      tried.clear();
+      next = arrivals().find(zombie => useful(zombie) && zombie.Archetype === 'spitter');
+      if (next) next.Arrival = now() + 10_000;
+    }
     if (!next || next.Arrival > NightEnd - 20_000) break;
     tried.add(next.Id);
-    const [other] = next.SourceId.split('.');
+    const other = sideOf(next);
     if (other !== side) {
       side = other;
       await walk(state, peer, 0, 'the fire');
@@ -909,5 +931,6 @@ module.exports = {
     [expandedId]: expandedCase,
   }),
   helpers: {...window, openMap, closeMap, requireMarkers, caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs,
-    preparation, shootMain},
+    preparation, shootMain, rallyTexts, cardTexts, cardOf, win, dismiss, eveningClock, nightHits,
+    nightTimes: {NightAt, WarnAt, CrowdFrom, CrowdUntil, HitLateMs, BeforeWall, BehindWall}, PictureLate},
 };

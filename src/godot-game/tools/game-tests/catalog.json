@@ -2580,10 +2580,10 @@
       "driver": "src/godot-game/tests/scenarios/campaign-solo.cjs",
       "setup": "Start the fixture camp-siege, and mute the master sound with ordinary Start in the owned 1280 by 720 solo window.",
       "actions": [
-        "Look at the blocked offer of the rally point; buy 30 warriors and 6 workers, build the right tower and bring the main building, both walls and that tower to the third tier.",
+        "Look at the blocked offer of the rally point; buy 9 archers and 6 workers, build the right tower and bring the main building, both walls and that tower to the third tier.",
         "Step to 575 s and look at the clock; stay five seconds at the wall.",
-        "Hit the portals of the second day at the times of the scenario page, then stand behind the wall from 1,500 s to 1,525 s in real time.",
-        "Go to the arrivals of the next spitter and the next bloater for the effects that are still missing."
+        "Hit the portals of the second day at the times of the scenario page, then stand 3 u in front of the left wall from 1,525 s to 1,541 s in real time.",
+        "Stay 4 u behind the left wall for the spitters, then go to the right wall for the bloater."
       ],
       "expected": "The clock before the night, the clock in the night and the reason of a blocked action can be read without sound; at least three zombies stand in the view of the first night picture; the spit, its splash, the burst and the stain of a bloater each show once; the frame times of the evening and of the fullest ten seconds of the night and the pace of the legs are recorded and judged against no limit; the row ends before 1,690 s.",
       "reset": "Close the map, leave through the in-run menu or by Main menu of the defeat screen in the same owned viewport. Quit normally after the group.",
