@@ -239,7 +239,7 @@ public sealed class CampSafetyTests
     {
         FoundationSession session = Seated();
         _ = SeedWorker(session: session, x: 98_500);
-        Threat(session: session, id: "hostile-1", x: 97_800, health: 8, facing: 1);
+        Threat(session: session, id: "hostile-1", x: 97_800, health: 14, facing: 1);
         session.Step(elapsedMilliseconds: 1000);
         RunPublication root = Root(session: session);
         CampActivity defending = root.Camp.People.ActivityOf(survivorId: Worker).ShouldNotBeNull();
@@ -249,7 +249,7 @@ public sealed class CampSafetyTests
         DamageHit hit = root.Combat.FatalHits.Single();
         hit.SourceId.ShouldBe(expected: Worker);
         hit.TargetId.ShouldBe(expected: "hostile-1");
-        hit.Damage.ShouldBe(expected: 8);
+        hit.Damage.ShouldBe(expected: 14, customMessage: "the hammer in its hand");
         Find(root: root, id: "hostile-1").Health.ShouldBe(expected: 0);
         LootDeath death = root.Loot.Deaths["hostile-1"];
         root.World.Anchors.ShouldContain(elementPredicate: anchor => Same(left: anchor.Id, right: death.CorpseId));
@@ -306,9 +306,12 @@ public sealed class CampSafetyTests
                 .ShouldBe(expected: CampActivityKind.Fleeing);
     }
 
-    /// <summary>At nightfall an exterior civilian retreats with one event; an interior gatherer keeps on.</summary>
+    /// <summary>
+    /// At nightfall an exterior civilian retreats with one event and then brings its goods to the stash; an interior
+    /// gatherer stops its work without an event and walks to the main building.
+    /// </summary>
     [Fact]
-    public void Nightfall_ExteriorCivilian_RetreatsWhileInteriorTaskContinues()
+    public void Nightfall_ExteriorCivilian_RetreatsWhileTheInteriorOneGoesToShelter()
     {
         FoundationSession session = Seated();
         (long cargo, _) = SeedWorker(session: session, x: 30_000, kind: CampActivityKind.Gathering,
@@ -325,18 +328,20 @@ public sealed class CampSafetyTests
         people.Reservations.ShouldBeEmpty();
         Intent(session: session, id: Worker).ShouldBe(expected: -1);
         ExpectInterruptions(session: session, kind: "InterruptedNightfall", at: 600_000, subjects: [Worker]);
-        people.ActivityOf(survivorId: "survivor-03").ShouldNotBeNull().Kind
-                .ShouldBe(expected: CampActivityKind.Gathering);
+        CampActivity sheltering = people.ActivityOf(survivorId: "survivor-03").ShouldNotBeNull();
+        (sheltering.Kind, sheltering.TargetId, sheltering.Reason).ShouldBe(expected: (CampActivityKind.Sheltering,
+                RunCampSites.MainId, null));
         WalkHome(session: session, limit: 12_000);
         CampActivity ended = Root(session: session).Camp.People.ActivityOf(survivorId: Worker)
                 .ShouldNotBeNull();
-        ended.Kind.ShouldBe(expected: CampActivityKind.Idle);
-        ended.Reason.ShouldBeNull();
+        (ended.Kind, ended.TargetId, ended.Stage, ended.Reason).ShouldBe(expected: (CampActivityKind.Hauling,
+                RunWorld.StashId, 1, null));
+        ended.Cargo.ShouldBe(expected: [cargo]);
     }
 
     /// <summary>
-    /// At night a stand-in inside the borders still makes an interior civilian flee. The civilian is an idle gatherer
-    /// in a barren camp, which stays at its −8 u start (an idle unassigned NPC walks to the fire, D-25).
+    /// At night a stand-in inside the borders still makes a civilian flee that is on the way to its shelter. In safety
+    /// again it waits where it is, because the way to the main building is closed.
     /// </summary>
     [Fact]
     public void Nightfall_Breach_InteriorCivilianStillFlees()
@@ -348,6 +353,8 @@ public sealed class CampSafetyTests
         AtFire(session: session);
         StepTo(session: session, elapsed: 601_000);
         Root(session: session).Camp.Clock.Night.ShouldBeTrue();
+        (Activity(session: session).Kind, Activity(session: session).Stage).ShouldBe(
+                expected: (CampActivityKind.Sheltering, 0));
         Threat(session: session, id: "hostile-1", x: 2000);
         RunCampSafety.Escape(world: Root(session: session).World, x: -8000)
                 .ShouldBe(expected: new SafetyFlight(direction: -1, destination: -10_001));
@@ -357,11 +364,35 @@ public sealed class CampSafetyTests
         fleeing.Kind.ShouldBe(expected: CampActivityKind.Fleeing);
         fleeing.Reason.ShouldBe(expected: CampInterruption.Danger);
         Intent(session: session, id: Worker).ShouldBe(expected: -1);
+        Position(session: session, id: Worker).ShouldBe(expected: -5000, customMessage: "one Step toward its bed");
+        session.Step(elapsedMilliseconds: 1000);
         session.Step(elapsedMilliseconds: 1000);
         Position(session: session, id: Worker).ShouldBe(expected: -11_000);
         Root(session: session).Camp.People.ActivityOf(survivorId: Worker).ShouldNotBeNull().Kind
                 .ShouldBe(expected: CampActivityKind.Idle);
         RunCampSafety.Interior(world: Root(session: session).World, x: -11_000).ShouldBeTrue();
+    }
+
+    /// <summary>A civilian that sleeps inside the main building ignores a stand-in at the door until dawn.</summary>
+    [Fact]
+    public void Nightfall_Breach_SleeperInsideStaysInside()
+    {
+        FoundationSession session = Seated();
+        StepTo(session: session, elapsed: 601_000);
+        CampActivity asleep = Activity(session: session);
+        (asleep.Kind, asleep.TargetId, asleep.Stage).ShouldBe(expected: (CampActivityKind.Sheltering,
+                RunCampSites.MainId, 1));
+        Find(root: Root(session: session), id: Worker).InsideId.ShouldBe(expected: RunCampSites.MainId);
+        Threat(session: session, id: "hostile-1", x: 2000);
+        for (int step = 0; step < 3; step++)
+        {
+            session.Step(elapsedMilliseconds: 1000);
+            Activity(session: session).ShouldBe(expected: asleep);
+            Find(root: Root(session: session), id: Worker).InsideId.ShouldBe(expected: RunCampSites.MainId);
+            Position(session: session, id: Worker).ShouldBe(expected: FireX);
+        }
+
+        ExpectInterruptions(session: session, kind: "InterruptedDanger", at: 0, subjects: []);
     }
 
     /// <summary>
@@ -438,11 +469,11 @@ public sealed class CampSafetyTests
         Activity(session: near).Reason.ShouldBe(expected: CampInterruption.Danger);
         ExpectInterruptions(session: near, kind: "InterruptedDanger",
                 at: Root(session: near).ElapsedMilliseconds, subjects: [Worker]);
-        FoundationSession far = Gatherer(threat: 42_001, role: Inert);
+        FoundationSession far = Steady(threat: 62_001);
         CampPeopleState kept = Root(session: far).Camp.People;
         far.Step(elapsedMilliseconds: 1000);
         Root(session: far).Camp.People.ShouldBeSameAs(expected: kept);
-        Position(session: far, id: Worker).ShouldBe(expected: 30_000);
+        Position(session: far, id: Worker).ShouldBe(expected: 50_000);
         RunPublication root = Root(session: far);
         RunWorld spot = root.World.WithHostiles(hostiles: [new WorldHostile(id: "spot",
                 contact: new WorldPoint(x: 42_000, y: 0))]);
@@ -450,7 +481,7 @@ public sealed class CampSafetyTests
                 .ShouldBe(expected: SiteWaiting.Danger);
         RunCampSafety.Permit(camp: root.Camp, world: spot, fromX: 0, toX: 29_999).ShouldBeNull();
         StepTo(session: far, elapsed: 599_999);
-        Activity(session: far).Kind.ShouldBe(expected: CampActivityKind.Gathering);
+        Activity(session: far).Kind.ShouldBe(expected: CampActivityKind.Clearing);
         far.Step(elapsedMilliseconds: 1);
         Activity(session: far).Kind.ShouldBe(expected: CampActivityKind.Retreating);
         Activity(session: far).Reason.ShouldBe(expected: CampInterruption.Nightfall);
@@ -461,7 +492,10 @@ public sealed class CampSafetyTests
         FaceStop(root: root, from: -99_000, direction: -1, expected: -99_000);
     }
 
-    /// <summary>E083: neighbours split at the 12 u limit, the spot, the face, the border and the rest rule.</summary>
+    /// <summary>
+    /// E083: neighbours split at the 12 u limit, the spot, the face, the border and the rest rule. At nightfall the one
+    /// on the border is inside the camp and brings its goods to the stash; the one a subunit outside retreats.
+    /// </summary>
     [Fact]
     public void Phase07_E083_NeighboursSplitAtTheirOwnLimits()
     {
@@ -483,7 +517,8 @@ public sealed class CampSafetyTests
         RunCampSafety.Permit(camp: root.Camp, world: open, fromX: 98_000, toX: 99_001).ShouldBeNull();
         FoundationSession border = Gatherer(threat: null, x: 12_000, neighbour: 12_001);
         StepTo(session: border, elapsed: 600_000);
-        Activity(session: border).Kind.ShouldBe(expected: CampActivityKind.Gathering);
+        (Activity(session: border).Kind, Activity(session: border).TargetId).ShouldBe(
+                expected: (CampActivityKind.Hauling, RunWorld.StashId));
         Activity(session: border, id: "survivor-03").Kind.ShouldBe(expected: CampActivityKind.Retreating);
         RunCampSafety.Permit(camp: Root(session: Camp()).Camp, world: world, fromX: 0, toX: 30_000).ShouldBeNull();
         world.SafeGroundRest(x: 30_000).ShouldBeFalse();
@@ -493,7 +528,7 @@ public sealed class CampSafetyTests
     [Fact]
     public void Phase07_E084_EmptyThreatsCargoAndPortalsStayValid()
     {
-        FoundationSession quiet = Gatherer(threat: null, role: Inert);
+        FoundationSession quiet = Steady(threat: null);
         RunCamp camp = Root(session: quiet).Camp;
         for (int step = 0; step < 3; step++)
         {
@@ -551,9 +586,9 @@ public sealed class CampSafetyTests
         Activity(session: blocked).Kind.ShouldBe(expected: CampActivityKind.Defending);
         Find(root: Root(session: blocked), id: Worker).StrikeAt.ShouldBe(
                 expected: Root(session: blocked).ElapsedMilliseconds);
-        FoundationSession dusk = Gatherer(threat: null, role: Inert);
+        FoundationSession dusk = Steady(threat: null);
         StepTo(session: dusk, elapsed: 599_000);
-        Threat(session: dusk, id: "hostile-1", x: 40_000);
+        Threat(session: dusk, id: "hostile-1", x: 60_000);
         dusk.Step(elapsedMilliseconds: 1000);
         Activity(session: dusk).Kind.ShouldBe(expected: CampActivityKind.Fleeing);
         ExpectInterruptions(session: dusk, kind: "InterruptedDanger", at: 600_000, subjects: [Worker]);
@@ -730,9 +765,6 @@ public sealed class CampSafetyTests
     internal const string Owner = "survivor-01";
     internal const string Worker = "survivor-02";
 
-    /// <summary>A civilian role without gather-food work, which leaves a seeded Gathering record unchanged.</summary>
-    internal const string Inert = "unassigned";
-
     /// <summary>Where an opening survivor's D-25 walk ends: −2 u, inside the 4 u stash reach.</summary>
     internal const decimal FireX = -2000;
 
@@ -818,8 +850,10 @@ public sealed class CampSafetyTests
     }
 
     /// <summary>
-    /// Seeds a worker at x with an activity, one carried cargo item and a stash reservation; the seeded activity row
-    /// replaces any row the survivor already has (for example an upkeep record from the opening Step).
+    /// Seeds a survivor at x with an activity, one carried cargo item and a stash reservation; the seeded activity row
+    /// replaces any row the survivor already has (for example an upkeep record from the opening Step). A record is
+    /// kept only by a survivor whose job owns it, so a clearing survivor is a worker with a hammer
+    /// (<see cref="CampCrew.Hire"/>) and every other kind takes the given role.
     /// </summary>
     internal static (long cargo, long reserved) SeedWorker(FoundationSession session, decimal x, bool order = false,
             bool step = true, string id = Worker, CampActivityKind kind = CampActivityKind.Clearing,
@@ -832,10 +866,16 @@ public sealed class CampSafetyTests
 
         long cargo = session.Inventory.CarriedBy(survivorId: id).Min(selector: item => item.Id);
         long reserved = StashItem(session: session);
+        string worker = session.Definitions.Camp.Jobs.Work.WorkerRole;
+        role ??= kind == CampActivityKind.Clearing ? worker : null;
         Seed(session: session, edit: root =>
         {
             Move(root: root, id: id, x: x);
-            if (role is not null)
+            if (Same(left: role, right: worker))
+            {
+                CampCrew.Hire(root: root, ids: id);
+            }
+            else if (role is not null)
             {
                 Survivor(root: root, id: id)["Role"] = role;
             }
@@ -960,12 +1000,36 @@ public sealed class CampSafetyTests
     }
 
     /// <summary>
-    /// Starts an authored camp with a gathering worker and, optionally, a stand-in and a neighbour. A worker seeded
-    /// with <see cref="Inert"/> is a civilian whose DT-07 work list has no gather-food, so its seeded Gathering record
-    /// stays put for the safety witnesses instead of following 07-16's real gathering.
+    /// Starts an authored camp with a worker at +50 u in the middle of a clearing order far too large to finish in a
+    /// day, and optionally a stand-in. Its record is the one the dispatcher keeps, so without danger and by day nothing
+    /// about this civilian changes.
+    /// </summary>
+    internal static FoundationSession Steady(long? threat)
+    {
+        FoundationSession session = Camp();
+        session.Step(elapsedMilliseconds: 1000);
+        AtFire(session: session);
+        _ = SeedWorker(session: session, x: 50_000, order: true, step: false);
+        Seed(session: session, edit: root =>
+        {
+            Activities(root: root).Single(predicate: row => Same(left: row.ShouldNotBeNull()["SurvivorId"]
+                    .ShouldNotBeNull().GetValue<string>(), right: Worker)).ShouldNotBeNull()["Stage"] = 1;
+            Clearing(root: root, id: "right.clearing.1")["Order"].ShouldNotBeNull()["WorkTotal"] = 100_000;
+        });
+        if (threat is { } hostile)
+        {
+            Threat(session: session, id: "hostile-1", x: hostile);
+        }
+
+        return session;
+    }
+
+    /// <summary>
+    /// Starts an authored camp with a gatherer at x that has a Gathering record and one item of cargo and, optionally,
+    /// a stand-in and a neighbour of the same job.
     /// </summary>
     internal static FoundationSession Gatherer(long? threat, decimal x = 30_000, decimal? neighbour = null,
-            bool neighbourReservation = false, string role = "gatherer")
+            bool neighbourReservation = false)
     {
         FoundationSession session = Camp();
         session.Step(elapsedMilliseconds: 1000);
@@ -973,7 +1037,7 @@ public sealed class CampSafetyTests
                 ? SurvivorsInventoryTests.Seed(session: session, definitionId: "IT-09", quantity: 2).Id : 0;
         AtFire(session: session);
         _ = SeedWorker(session: session, x: x, step: false, kind: CampActivityKind.Gathering,
-                role: role);
+                role: "gatherer");
         Seed(session: session, edit: root =>
         {
             if (neighbour is { } other)
@@ -1025,7 +1089,7 @@ public sealed class CampSafetyTests
         session.Step(elapsedMilliseconds: 1000);
         Seed(session: session, edit: root =>
         {
-            foreach (int ordinal in Enumerable.Range(start: 2, count: 7))
+            foreach (int ordinal in Enumerable.Range(start: 2, count: 5))
             {
                 Survivor(root: root, id: RunPopulation.SurvivorId(ordinal: ordinal))["Role"] = "melee-warrior";
             }

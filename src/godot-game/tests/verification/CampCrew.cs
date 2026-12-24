@@ -4,8 +4,10 @@ using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
 using Shouldly;
 
 namespace KingdomZombies.Verification.Tests;
@@ -55,6 +57,64 @@ internal static class CampCrew
     }
 
     /// <summary>
+    /// The same inside a snapshot edit, for a test that seeds a work record: the survivors get the worker job and a
+    /// hammer of the stash in a free hand. A survivor that holds a hammer already keeps it. The record, the place and
+    /// the walk of the survivor stay as they are.
+    /// </summary>
+    internal static void Hire(JsonObject root, params string[] ids)
+    {
+        RunDefinitions definitions = RunDefinitions.Default;
+        string hammer = Hammer(definitions: definitions);
+        JsonObject[] items = [.. root["Inventory"].ShouldNotBeNull()["Items"].ShouldNotBeNull().AsArray()
+                .Select(selector: row => row.ShouldNotBeNull().AsObject())];
+        foreach (string id in ids)
+        {
+            CampSafetyTests.Survivor(root: root, id: id)["Role"] = definitions.Camp.Jobs.Work.WorkerRole;
+            string[] held = [.. RunCombatRefill.Hands.Where(predicate: slot => items.Any(predicate: item =>
+                    Holds(item: item, survivorId: id, slot: slot)))];
+            if (items.Any(predicate: item => Is(item: item, definition: hammer) && held.Any(predicate: slot =>
+                    Holds(item: item, survivorId: id, slot: slot))))
+            {
+                continue;
+            }
+
+            JsonObject tool = items.FirstOrDefault(predicate: item => Is(item: item, definition: hammer)
+                    && Kind(item: item) == (int)SnapshotLocationKind.Stash)
+                    .ShouldNotBeNull(customMessage: "the stash has no " + hammer);
+            tool["Location"] = new JsonObject
+            {
+                ["Kind"] = (int)SnapshotLocationKind.Equipment,
+                ["TargetId"] = id,
+                ["Slot"] = RunCombatRefill.Hands.Except(second: held, comparer: StringComparer.Ordinal).First(),
+                ["GridId"] = null,
+                ["X"] = null,
+                ["Y"] = null,
+                ["Rotated"] = null,
+                ["Footprint"] = null,
+            };
+        }
+    }
+
+    /// <summary>Breaks the hammer that the survivor holds: its condition becomes 0 and it stays in the hand.</summary>
+    internal static void Break(JsonObject root, string id)
+    {
+        RunDefinitions definitions = RunDefinitions.Default;
+        JsonObject hammer = root["Inventory"].ShouldNotBeNull()["Items"].ShouldNotBeNull().AsArray()
+                .Select(selector: row => row.ShouldNotBeNull().AsObject())
+                .Single(predicate: item => Is(item: item, definition: Hammer(definitions: definitions))
+                        && RunCombatRefill.Hands.Any(predicate: slot => Holds(item: item, survivorId: id, slot: slot)));
+        hammer["Condition"] = 0;
+    }
+
+    /// <summary>Gets the tool of the worker job.</summary>
+    internal static string Hammer(RunDefinitions definitions)
+    {
+        JobSettings jobs = definitions.Camp.Jobs;
+        jobs.TryGetRole(id: jobs.Work.WorkerRole, role: out JobRole? worker).ShouldBeTrue();
+        return worker.ShouldNotBeNull().RequiredItems.Single();
+    }
+
+    /// <summary>
     /// Moves the first such item of the stash into a free hand and returns its id. A survivor that has a usable one
     /// keeps it and gets no second one.
     /// </summary>
@@ -97,6 +157,26 @@ internal static class CampCrew
                     health: health, maximum: health);
         });
         return site.Id;
+    }
+
+    private static int Kind(JsonObject item)
+    {
+        return item["Location"].ShouldNotBeNull()["Kind"].ShouldNotBeNull().GetValue<int>();
+    }
+
+    private static bool Is(JsonObject item, string definition)
+    {
+        return StringComparer.Ordinal.Equals(x: item["DefinitionId"].ShouldNotBeNull().GetValue<string>(),
+                y: definition);
+    }
+
+    private static bool Holds(JsonObject item, string survivorId, string slot)
+    {
+        return Kind(item: item) == (int)SnapshotLocationKind.Equipment
+                && StringComparer.Ordinal.Equals(x: item["Location"].ShouldNotBeNull()["TargetId"]?.GetValue<string>(),
+                        y: survivorId)
+                && StringComparer.Ordinal.Equals(x: item["Location"].ShouldNotBeNull()["Slot"]?.GetValue<string>(),
+                        y: slot);
     }
 
     private static bool Is(InventoryItem row, string item)
