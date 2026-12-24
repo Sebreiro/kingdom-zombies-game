@@ -23,7 +23,11 @@ const caseModule = name => tools + 'asset-pipeline/cases/' + name + '.cjs';
 const liveAssetInputs = {
   'animation.cjs': [...characterInputs, 'src/godot-game/game/inspection/InspectionRoot.cs'],
   'bow-work.cjs': [...characterInputs, caseModule('animation'), gameContent + 'animation/bow.json'],
-  'ui-camp.cjs': [gameContent + 'packs/ui-camp.json', gameContent + 'packs/ui-map-warnings.json'],
+  // The hub draws the real People tab, so a change of the tab, its texts or its numbers runs the layout case.
+  'ui-camp.cjs': [gameContent + 'packs/ui-camp.json', gameContent + 'packs/ui-map-warnings.json',
+    'src/godot-game/game/inspection/CampLayouts.cs', 'src/godot-game/game/inspection/camp/',
+    'src/godot-game/game/foundation/camp/', 'src/godot-game/game/foundation/style/', gameContent + 'text/en.json',
+    gameContent + 'config/jobs.json', gameContent + 'config/buildings.json'],
   'ui-inventory.cjs': [gameContent + 'packs/ui-inventory.json', gameContent + 'packs/ui-legacy-stash.json'],
   'corpses.cjs': [...characterInputs, caseModule('animation'), 'src/godot-game/core/population/AppearanceState.cs',
     'src/godot-game/game/inspection/CorpsePreview.cs', 'src/godot-game/game/inspection/CrowdPreview.cs',
