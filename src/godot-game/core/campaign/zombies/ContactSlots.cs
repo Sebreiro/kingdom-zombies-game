@@ -18,10 +18,10 @@ internal static class ContactSlots
 {
     /// <summary>
     /// Pairs zombies with living people and structures in the reach of their hands, at most one target for each, and
-    /// gives the pairs in ordinal zombie ID order. The target of the zombie's record comes first, then the shorter
-    /// way, the lower zombie ID, a person before a structure and the lower target ID. A zombie that cools down keeps
-    /// its place, because the limits count the bodies in contact. A retreating zombie strikes people, and of the
-    /// structures only the wall in its way.
+    /// gives the pairs in ordinal zombie ID order. A zombie that cools down from a strike comes first and so keeps its
+    /// place, because the limits count everybody who strikes at the same time. Then come the target of the zombie's
+    /// record, the shorter way, the lower zombie ID, a person before a structure and the lower target ID. A retreating
+    /// zombie strikes people, and of the structures only the wall in its way.
     /// </summary>
     internal static ImmutableArray<(string zombieId, string targetId)> Grant(RunPublication root)
     {
@@ -68,9 +68,12 @@ internal static class ContactSlots
             }
 
             (decimal x, decimal y) place = RunCombat.Contact(world: root.World, survivor: body);
+            bool struck = body.StrikeAt is not null && body.StrikeAim is null
+                    && RunCombat.CoolingDown(current: root, attacker: body);
             foreach ((string id, decimal square) in people.Within(place: place, reach: reach))
             {
-                contacts.Add(item: new Contact(record: record, targetId: id, person: true, square: square));
+                contacts.Add(item: new Contact(record: record, struck: struck, targetId: id, person: true,
+                        square: square));
             }
 
             foreach (ZombieGoal structure in structures)
@@ -79,8 +82,8 @@ internal static class ContactSlots
                 if (Math.Abs(value: way) <= reach && (record.Mode == ZombieMode.Attack
                         || StringComparer.Ordinal.Equals(x: structure.Id, y: record.TargetId)))
                 {
-                    contacts.Add(item: new Contact(record: record, targetId: structure.Id, person: false,
-                            square: way * way));
+                    contacts.Add(item: new Contact(record: record, struck: struck, targetId: structure.Id,
+                            person: false, square: way * way));
                 }
             }
         }
@@ -90,7 +93,8 @@ internal static class ContactSlots
 
     private static int Compare(Contact left, Contact right)
     {
-        int order = right.Own.CompareTo(value: left.Own);
+        int order = right.Struck.CompareTo(value: left.Struck);
+        order = order != 0 ? order : right.Own.CompareTo(value: left.Own);
         order = order != 0 ? order : left.Square.CompareTo(value: right.Square);
         order = order != 0 ? order : StringComparer.Ordinal.Compare(x: left.ZombieId, y: right.ZombieId);
         order = order != 0 ? order : right.Person.CompareTo(value: left.Person);
@@ -101,8 +105,9 @@ internal static class ContactSlots
     [StructLayout(layoutKind: LayoutKind.Auto)]
     private readonly record struct Contact
     {
-        internal Contact(ZombieRecord record, string targetId, bool person, decimal square)
+        internal Contact(ZombieRecord record, bool struck, string targetId, bool person, decimal square)
         {
+            Struck = struck;
             ZombieId = record.Id;
             TargetId = targetId;
             Own = StringComparer.Ordinal.Equals(x: record.TargetId, y: targetId);
@@ -112,6 +117,9 @@ internal static class ContactSlots
 
         internal string ZombieId { get; }
         internal string TargetId { get; }
+
+        /// <summary>Is true while the last strike of the zombie keeps it from the next one.</summary>
+        internal bool Struck { get; }
 
         /// <summary>Is true for the target that the zombie chose.</summary>
         internal bool Own { get; }

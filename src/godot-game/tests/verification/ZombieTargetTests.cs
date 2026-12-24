@@ -817,6 +817,39 @@ public sealed class ZombieTargetTests
         Health(session: session, id: Wall(side: 1)).ShouldBe(expected: 250 - 7 * 8);
     }
 
+    /// <summary>
+    /// A zombie that struck keeps its place until it can strike again. A nearer one that arrives in that time waits, so
+    /// no more zombies than the limit ever strike a wall or a person within one interval. Then the nearest go first.
+    /// </summary>
+    [Theory]
+    [InlineData(true, 6)]
+    [InlineData(false, 3)]
+    public void Slot_OfACoolingZombie_IsNotTaken(bool wall, int limit)
+    {
+        FoundationSession session = Field(person: wall ? -30_000 : 27_000);
+        string[] zombies = Group(session: session, count: limit, at: 28_100);
+        if (wall)
+        {
+            Build(session: session, defenses: [Built(side: 1)]);
+        }
+
+        session.Step(elapsedMilliseconds: 100);
+        Strikes(session: session, ids: zombies).ShouldAllBe(elementPredicate: count => count == 1);
+        string nearer = Group(session: session, count: 1, at: 28_050)[0];
+        for (int step = 1; step <= 11; step++)
+        {
+            session.Step(elapsedMilliseconds: 100);
+            Strikes(session: session, ids: [nearer]).ShouldBe(expected: [0], customMessage: "step " + step.ToString(
+                    provider: CultureInfo.InvariantCulture));
+        }
+
+        session.Step(elapsedMilliseconds: 100);
+        Strikes(session: session, ids: [nearer]).ShouldBe(expected: [1]);
+        Strikes(session: session, ids: zombies).Sum().ShouldBe(expected: 2 * limit - 1);
+        session.Step(elapsedMilliseconds: 1100);
+        Strikes(session: session, ids: [.. zombies, nearer]).Sum().ShouldBe(expected: 2 * limit);
+    }
+
     /// <summary>The fourth zombie at a person strikes the wall that is also in its reach.</summary>
     [Fact]
     public void Slot_FullTarget_LeavesTheOthersFree()
