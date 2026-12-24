@@ -39,10 +39,17 @@ internal sealed class CampArtCatalog
     internal required CampArtModel Model { get; init; }
 
     /// <summary>
+    /// Gets or sets the pictures of the barracks, the sawmill and the workshop with the two times of the presentation
+    /// block of buildings.json, or null in a catalog that was built without the pack camp-buildings.
+    /// </summary>
+    internal CampBuildingArt? Buildings { get; set; }
+
+    /// <summary>
     /// Chooses the part a Sites row draws (B-11): a site marker while Unbuilt, the target tier's frame or its
     /// damaged frame below newFrameMaxHealthFraction, the tier part by health fraction with the scaffold during an
     /// Upgrade or Repair, the ruin or defeated part of the reported tier, and the marker for a Destroyed Tier 0. A
     /// wall or tower on the left side is mirrored in every state, so it looks away from the camp like the right one.
+    /// A barracks, a sawmill or a workshop draws the part that <see cref="Buildings"/> chooses.
     /// </summary>
     internal CampArtPart? Structure(CampCueSite site)
     {
@@ -65,7 +72,7 @@ internal sealed class CampArtCatalog
 
         if (site.Kind is not ("Wall" or "Tower"))
         {
-            return null;
+            return Buildings?.Structure(site: site);
         }
 
         string kind = site.Kind.ToLowerInvariant();
