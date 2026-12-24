@@ -33,7 +33,8 @@ internal static class CampBellLines
     /// <summary>
     /// Builds the bell from the world, the action rows of the camp scope, the request in flight and the last result of
     /// the tab. An accepted ring counts as an alarm until its notice ends, because the world can show the flag a
-    /// moment later. A ring that the alarm of another player overtook is no failure: the alarm is on.
+    /// moment later. A ring that came while the alarm was on is accepted too
+    /// (<see cref="CampWindowOutcome.Accepted"/>).
     /// </summary>
     internal static CampBellView Build(FoundationCampCopy copy, JsonElement? world,
             ImmutableArray<CampOrderOffer>? rows, CampWindowSubmission? inFlight, CampWindowOutcome? result)
@@ -53,7 +54,7 @@ internal static class CampBellLines
 
         string? refusal = answer?.Status switch
         {
-            null or "AlarmActive" => null,
+            null => null,
             "OutOfReach" => "camp.access.main",
             _ => "camp.error.unavailable",
         };
