@@ -8,8 +8,8 @@ using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
-using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
+using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Campaign.Army;
 
@@ -116,24 +116,29 @@ internal static class SideAllocation
     }
 
     /// <summary>
-    /// Gets the distance in subunits at which a warrior answers a hostile: the firing range with a usable bow and
-    /// arrows, the engagement range with everything else.
+    /// Gets the distance in subunits at which a survivor answers a hostile. For a warrior it is the firing range with
+    /// a usable bow and arrows, and the engagement range with everything else. For a civilian it is the danger range.
     /// </summary>
-    internal static long Reach(RunDefinitions definitions, RunInventory inventory, RunSurvivor survivor)
+    internal static long Reach(RunDefinitions definitions, CampBundle bundle, RunSurvivor survivor)
     {
+        if (RunCampSafety.IsCivilian(definitions: definitions, role: survivor.Role))
+        {
+            return bundle.World.Settings.DangerUnits * RunWorld.SubunitsPerUnit;
+        }
+
         AssaultSettings assault = definitions.Campaign.Assault;
-        return RoleDuty.StrikeReach(inventory: inventory, definitions: definitions, survivor: survivor) is null
-                && RunCombatRefill.Ready(inventory: inventory, definitions: definitions, survivorId: survivor.Id)
+        return RoleDuty.StrikeReach(inventory: bundle.Inventory, definitions: definitions, survivor: survivor) is null
+                && RunCombatRefill.Ready(inventory: bundle.Inventory, definitions: definitions, survivorId: survivor.Id)
                 ? assault.ArcherFiring : assault.ThreatEngagement;
     }
 
     /// <summary>
-    /// Gets the nearest hostile when it is within the reach of the warrior, the border included. Most warriors have
+    /// Gets the nearest hostile when it is within the reach of the survivor, the border included. Most of them have
     /// nobody near, so a check of the ground distance comes before the search for the nearest one.
     /// </summary>
     internal static RunSurvivor? Threat(RunDefinitions definitions, CampBundle bundle, RunSurvivor survivor)
     {
-        decimal reach = Reach(definitions: definitions, inventory: bundle.Inventory, survivor: survivor);
+        decimal reach = Reach(definitions: definitions, bundle: bundle, survivor: survivor);
         if (!bundle.Population.Survivors.Any(predicate: target => target.Hostile && target.Health > 0 && Math.Abs(
                 value: target.PositionSubunitsExact - survivor.PositionSubunitsExact) <= reach)
                 || RunCampPolicy.NearestHostile(bundle: bundle, survivor: survivor) is not { } hostile)

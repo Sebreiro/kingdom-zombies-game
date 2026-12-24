@@ -19,8 +19,8 @@ internal static class CampActionPhase
 {
     /// <summary>
     /// Runs the post-tick action phase over one candidate root (C-03): each Defending survivor turns in place toward
-    /// the nearest living hostile and strikes with its real equipment or fists through RunCombat.Prepare, then the
-    /// duty actions run in order; nothing publishes, and an unauthored territory acts on nothing.
+    /// the nearest living hostile in its reach and strikes with its real equipment or fists through RunCombat.Prepare,
+    /// then the duty actions run in order; nothing publishes, and an unauthored territory acts on nothing.
     /// </summary>
     internal static CampBundle Act(RunPublication root, CampInterval interval)
     {
@@ -51,15 +51,18 @@ internal static class CampActionPhase
     }
 
     /// <summary>
-    /// Turns one defender toward the nearest living hostile and strikes. The aim is the middle of the target body,
-    /// 1 u above its feet contact, so an arrow released from 1.6 u flies close to level. A melee strike ignores it.
+    /// Turns one defender toward the nearest living hostile that it answers (<see cref="SideAllocation.Threat"/>) and
+    /// strikes. Its first target may have died in the same step, and the next one may be too far away. The aim is the
+    /// middle of the target body, 1 u above its feet contact, so an arrow released from 1.6 u flies close to level. A
+    /// melee strike ignores it.
     /// </summary>
     private static RunPublication Strike(RunPublication frame, string survivorId)
     {
         RunSurvivor? attacker = frame.Population.Survivors.FirstOrDefault(predicate: row =>
                 row.Health > 0 && StringComparer.Ordinal.Equals(x: row.Id, y: survivorId));
         CampBundle bundle = Of(root: frame);
-        if (attacker is null || NearestHostile(bundle: bundle, survivor: attacker) is not { } target)
+        if (attacker is null || SideAllocation.Threat(definitions: frame.Definitions, bundle: bundle,
+                survivor: attacker) is not { } target)
         {
             return frame;
         }

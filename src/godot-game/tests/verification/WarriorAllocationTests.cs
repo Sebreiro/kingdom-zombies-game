@@ -348,6 +348,38 @@ public sealed class WarriorAllocationTests
     }
 
     /// <summary>
+    /// Somebody else kills the target of a survivor in the same step. The survivor then strikes at the next hostile
+    /// only when it answers that one: an archer up to 16 u, a melee warrior up to 15 u and a cornered civilian up to
+    /// 12 u away. Otherwise it keeps its arrow and its stamina and does not turn.
+    /// </summary>
+    [Theory]
+    [InlineData("bow", 16_000, true)]
+    [InlineData("bow", 16_001, false)]
+    [InlineData("melee", 15_000, true)]
+    [InlineData("melee", 15_001, false)]
+    [InlineData("civilian", 12_000, true)]
+    [InlineData("civilian", 12_001, false)]
+    public void Strike_TargetDiedInTheStep_HitsOnlyWithinReach(string kind, int distance, bool strikes)
+    {
+        FoundationSession session = CampRolesTests.Camp();
+        Armed(session: session, kind: kind);
+        Warriors(session: session, places: [(Second, (int)CampRolesTests.RightRefuge - 2000)]);
+        CampReservesTests.Place(session: session, survivorId: Third, x: CampRolesTests.RightRefuge);
+        CampSafetyTests.Threat(session: session, id: "hostile-1", x: CampRolesTests.RightRefuge - 1000, health: 1);
+        CampSafetyTests.Threat(session: session, id: "hostile-2", x: CampRolesTests.RightRefuge + distance);
+        CampOrderTests.Seed(session: session, edit: root =>
+                CampSafetyTests.Survivor(root: root, id: Third)["Facing"] = -1);
+        session.Step(elapsedMilliseconds: 16);
+        CampSafetyTests.Find(root: Root(session: session), id: "hostile-1").Health.ShouldBe(expected: 0);
+        CampRolesTests.Activity(session: session, id: Third).Kind.ShouldBe(expected: CampActivityKind.Defending);
+        CampRolesTests.Activity(session: session, id: Third).TargetId.ShouldBe(expected: "hostile-1");
+        RunSurvivor survivor = CampSafetyTests.Find(root: Root(session: session), id: Third);
+        (survivor.StrikeAt is not null, survivor.Facing).ShouldBe(expected: strikes ? (true, 1) : (false, -1));
+        Root(session: session).Combat.LastArrowId.ShouldBe(expected: strikes && CampSafetyTests.Same(left: kind,
+                right: "bow") ? 1 : 0);
+    }
+
+    /// <summary>
     /// Writes the stored sides, in ID order, and an order of the left side when a member is given.
     /// </summary>
     internal static void Rows(FoundationSession session, (string id, SiteSide side)[] sides, string? member = null)
