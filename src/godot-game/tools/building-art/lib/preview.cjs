@@ -21,6 +21,14 @@ const UNIT = 16;
 const FREE = [[-8.83, -4.61], [4.35, 8.83], [11.17, 15]];
 // The world pixels that the game draws for one art pixel of an old sheet, and the factors of CampArtScale.cs.
 const AUTHORED = 2, HALL = 0.5, PROP = 0.35, BUSH = 0.625;
+// The label of the people inside (CampInsideLabel.cs) in screen pixels: its size, the gap under it, and the height over
+// the ground where the name of a player begins. No label stands lower than that.
+const INSIDE = {width: 160, height: 28, gap: 8, name: 152};
+// The archers of a main building of level 3 stand on a watch platform this far from its middle (CampArtCatalog.cs).
+const PLATFORM = 11;
+// The rally banner of the zombie campaign: its layer and the left top corner of its pole and its cloth from the foot
+// of the pole, in authored pixels.
+const RALLY = {z: 1, 'banner-pole': [-19, -68], 'banner-0': [-19, -66]};
 const SHEETS = {
   main: ['assets/buildings/main-tiers.png', 1024, 512], defenses: ['assets/buildings/defenses.png', 1024, 512],
   world: ['assets/world/environment.png', 2048, 1024],
@@ -108,23 +116,35 @@ function workingPage(parts, tiers) {
 }
 
 // The real pictures that stand on the camp ground beside the three sites, read from their packs and from
-// world/map.json without the engine: the main building of level 2 with its crates, fire and chest, the towers of
-// level 3, and every authored node in front of the ground (plants with their first stock layer, rally poles, the
-// dressing rocks). Each entry has its sheet, its rectangle, its left top corner in world pixels (the ground is y 0),
-// its scale and its z. The game draws structures at z 0 and the authored nodes at their own z, so a plant is drawn
-// over a building. The dressing rocks are in the map, but the game does not draw them today: they are shown pale.
-function neighbours(game) {
+// world/map.json without the engine: the main building with its crates, fire and chest, the watch platforms of level 3,
+// the towers of level 3, the plants with their stock, and the rally banners at their place in a camp without a wall.
+// Each entry has its sheet, its rectangle, its left top corner in world pixels (the ground is y 0), its scale and its z.
+// The game draws the main building, the platforms, the walls and the towers at z 0 and a plant at the z of its nodes.
+// The banners come with the zombie campaign. The dressing rocks of the map are left out: the game does not draw them.
+function neighbours(game, level = 3) {
   const read = (name) => JSON.parse(fs.readFileSync(path.join(game, name), 'utf8'));
   const main = read('content/packs/main-buildings.json'), defenses = read('content/packs/defenses.json');
   const world = read('content/packs/world.json'), map = read('content/world/map.json');
   const rect = (pack, key) => pack.parts.find((part) => part.key === key).atlasRect;
   const list = [];
-  const tier = main.tiers.find((row) => row.tier === 2), source = tier.sourceComposition;
+  const tier = main.tiers.find((row) => row.tier === level), source = tier.sourceComposition;
   const centre = rect(main, tier.states.intact)[2] / 2;
-  for (const [key, left, factor] of [[source.facade, source.position[0], HALL], ['boxes', source.boxes[0], PROP],
+  const crates = source.boxes ? [['boxes', source.boxes[0], PROP]] : [];
+  for (const [key, left, factor] of [[source.facade, source.position[0], source.boxes ? HALL : PROP], ...crates,
     ['fire', source.fire[0], PROP], ['chest-closed', source.chest[0], PROP]]) {
     const box = rect(main, key), scale = AUTHORED * factor;
     list.push({sheet: 'main', box, x: left + box[2] / 2 - centre - box[2] * scale / 2, y: -box[3] * scale, scale, z: 0});
+  }
+  for (const side of level === 3 ? [-1, 1] : []) {
+    const box = rect(defenses, 'tower-1');
+    list.unshift({sheet: 'defenses', box, x: side * PLATFORM * UNIT - box[2], y: -box[3] * AUTHORED, scale: AUTHORED,
+      z: 0, mirrored: side < 0});
+  }
+  for (const rally of map.rallies) {
+    for (const key of ['banner-pole', 'banner-0']) {
+      list.push({sheet: 'world', box: rect(world, key), x: (rally.fallbackBorder + rally.offsetInward) * UNIT
+        + RALLY[key][0] * AUTHORED, y: RALLY[key][1] * AUTHORED, scale: AUTHORED, z: RALLY.z});
+    }
   }
   for (const tower of map.towers.filter((row) => Math.abs(row.x) < 30)) {
     const box = rect(defenses, 'tower-3');
@@ -132,7 +152,7 @@ function neighbours(game) {
   }
   const nodes = new Map(map.native.nodes.map((node) => [node.id, node]));
   for (const node of map.native.nodes) {
-    if (node.z <= 0 || ['ground', 'tree-mark', 'contact-shadow'].includes(node.part) || /stock\.[1-9]/.test(node.id)) {
+    if (!/\.(berry|fruit)\.\d+\.(base|stock\.\d+)$/.test(node.id)) {
       continue;
     }
     const box = rect(world, node.part), berry = node.part.startsWith('berry-');
@@ -141,7 +161,7 @@ function neighbours(game) {
     const factor = berry ? BUSH : 1;
     list.push({
       sheet: 'world', box, x: middle + (node.position[0] * AUTHORED - middle) * factor,
-      y: node.position[1] * AUTHORED * factor, scale: AUTHORED * factor, z: node.z, pale: node.part === 'rocks',
+      y: node.position[1] * AUTHORED * factor, scale: AUTHORED * factor, z: node.z,
     });
   }
   return list.filter((item) => item.x + item.box[2] * item.scale > -17 * UNIT && item.x < 17 * UNIT)
@@ -149,7 +169,8 @@ function neighbours(game) {
 }
 
 // The camp line from -16 u to +16 u at a scale: the neighbours and one level of each building at its site x, in
-// the draw order of the game. `left` is the screen x of -16 u and `ground` the screen y of the ground line.
+// the draw order of the game: the buildings stand on the layer 4 (CampWorldLayer.cs), in front of every neighbour and
+// behind every character. `left` is the screen x of -16 u and `ground` the screen y of the ground line.
 function campLine(parts, tiers, game, scale, left, ground, widest) {
   const address = (name) => 'file:///' + path.join(game, name).replace(/\\/g, '/');
   const sites = JSON.parse(fs.readFileSync(path.join(game, 'content/config/buildings.json'), 'utf8')).sites;
@@ -160,43 +181,52 @@ function campLine(parts, tiers, game, scale, left, ground, widest) {
   const old = (item) => {
     const [file, wide, tall] = SHEETS[item.sheet], [x, y, width, height] = item.box;
     body.push('<svg x="' + at(item.x) + '" y="' + (ground + item.y * scale) + '" width="' + width * item.scale * scale
-      + '" height="' + height * item.scale * scale + '" viewBox="' + [x, y, width, height].join(' ') + '"'
-      + (item.pale ? ' opacity="0.45"' : '') + '><image href="' + address(file) + '" width="' + wide + '" height="'
+      + '" height="' + height * item.scale * scale + '" viewBox="' + [x, y, width, height].join(' ') + '"><image'
+      + (item.mirrored ? ' transform="translate(' + (2 * x + width) + ' 0) scale(-1 1)"' : '') + ' href="' + address(file) + '" width="' + wide + '" height="'
       + tall + '" style="image-rendering:pixelated"/></svg>');
   };
-  const all = neighbours(game);
-  all.filter((item) => item.z <= 0).forEach(old);
+  neighbours(game, widest ? 3 : 1).forEach(old);
   for (const site of sites) {
     const levels = tiers.filter((tier) => tier.kind === site.kind);
     const part = parts.get((widest ? levels.at(-1) : levels[0]).id);
     body.push(drawn(part.canvas, at(site.x * UNIT - part.anchor[0]), ground - part.anchor[1] * scale, scale));
   }
-  all.filter((item) => item.z > 0).forEach(old);
   return body.join('') + '</svg>';
 }
 
-// The ground from -16 u to +16 u with the real neighbours, the widest level of each building, the edges of the free
-// ground as lines and a box of 2 u for a survivor.
-function lineupPage(parts, tiers, game) {
+// The ground from -16 u to +16 u with the real neighbours, one level of each building, the edges of the free ground as
+// lines, a box of 2 u for a survivor and the label of the people inside. The scale is the zoom of the game, so a label
+// has its real size against the pictures.
+function lineupPage(parts, tiers, game, name, widest) {
   const scale = 2.5, left = 110, ground = 760, pixel = scale * UNIT;
   const at = (units) => Math.round(left + (units + 16) * pixel);
-  const body = [open(...PAGE), campLine(parts, tiers, game, scale, left, ground, true)];
+  const body = [open(...PAGE), campLine(parts, tiers, game, scale, left, ground, widest)];
+  const inside = (x, height, count) => {
+    const top = ground - Math.max(height * scale, INSIDE.name) - INSIDE.gap - INSIDE.height;
+    body.push('<rect x="' + (at(x) - INSIDE.width / 2) + '" y="' + top + '" width="' + INSIDE.width + '" height="'
+      + INSIDE.height + '" fill="#191613"/><text x="' + at(x) + '" y="' + (top + 20) + '" text-anchor="middle"'
+      + ' font-family="Open Sans, Segoe UI, sans-serif" font-size="16" fill="#E6DCC8">People inside ' + count + '</text>');
+  };
   for (const edge of FREE.flat()) {
-    body.push('<rect x="' + at(edge) + '" y="' + (ground - 200) + '" width="1" height="220" fill="#c22"/>',
-      label(at(edge) - 12, ground - 206, String(edge)));
+    body.push('<rect x="' + at(edge) + '" y="' + ground + '" width="1" height="20" fill="#c22"/>',
+      label(at(edge) - 12, ground + 32, String(edge)));
   }
   const sites = JSON.parse(fs.readFileSync(path.join(game, 'content/config/buildings.json'), 'utf8')).sites;
   for (const site of sites) {
-    const widest = parts.get(tiers.filter((tier) => tier.kind === site.kind).at(-1).id);
-    body.push(label(at(site.x) - 40, ground + 36, widest.key + ' at ' + site.x));
+    const levels = tiers.filter((tier) => tier.kind === site.kind);
+    const part = parts.get(levels.at(widest ? -1 : 0).id);
+    body.push(label(at(site.x) - 40, ground + 52, part.key + ' at ' + site.x));
     const person = site.kind === 'barracks' ? site.x + 0.9 : site.x - 0.4;
     body.push('<rect x="' + at(person - 0.4) + '" y="' + (ground - 2 * pixel) + '" width="' + 0.8 * pixel
       + '" height="' + 2 * pixel + '" fill="none" stroke="#fff" stroke-width="1"/>');
+    if (site.kind !== 'workshop') inside(site.x, part.canvas.height, site.kind === 'barracks' ? 12 : 2);
   }
-  body.push(label(left, 20, 'ground from -16 u to +16 u with the real pictures of the neighbours in the draw order of'
-    + ' the game; red lines: edges of the free ground; white boxes: a survivor of 2 u; the pale rocks are in the map'
-    + ' but the game does not draw them'), '</svg>\n');
-  return new Map([['lineup.svg', body.join('')]]);
+  inside(0, Math.max(...neighbours(game, widest ? 3 : 1).filter((item) => item.sheet === 'main')
+    .map((item) => item.box[3] * item.scale)), 5);
+  body.push(label(left, 20, 'ground from -16 u to +16 u at the zoom of the game, with the real pictures of the neighbours in'
+    + ' the draw order of the game; red marks: edges of the free ground; white boxes: a survivor of 2 u;'), label(left, 36,
+    'the rally banners come with the zombie campaign and stand here in a camp without a wall'), '</svg>\n');
+  return new Map([[name, body.join('')]]);
 }
 
 // The pictures at the size of the game, where one sheet pixel is one screen pixel: the camp line with level 1 and
@@ -282,7 +312,8 @@ function pages(built, game) {
   const parts = new Map(built.parts.map((part) => [part.key, part]));
   return new Map([
     ...built.markers.flatMap((marker) => [...kindPage(marker.kind, parts)]),
-    ...workingPage(parts, built.tiers), ...lineupPage(parts, built.tiers, game), ...familyPage(parts, game),
+    ...workingPage(parts, built.tiers), ...lineupPage(parts, built.tiers, game, 'lineup.svg', true),
+    ...lineupPage(parts, built.tiers, game, 'lineup-1.svg', false), ...familyPage(parts, game),
     ...gamePage(parts, built.tiers, game),
   ]);
 }

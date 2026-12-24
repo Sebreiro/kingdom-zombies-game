@@ -254,6 +254,14 @@ test('the camp line page reads the real neighbours from their packs', () => {
   assert.deepEqual(list.map((item) => item.z), list.map((item) => item.z).sort((one, other) => one - other));
 });
 
+test('every neighbour of the camp line stands behind the layer of the three buildings', () => {
+  const source = fs.readFileSync(path.join(GAME, 'foundation/camp/cues/CampWorldLayer.cs'), 'utf8');
+  const buildings = Number(/int Buildings = (\d+);/.exec(source)[1]);
+  for (const level of [1, 2, 3]) {
+    assert.ok(neighbours(GAME, level).every((item) => item.z < buildings), 'main building of level ' + level);
+  }
+});
+
 test('every picture stands on the ground, and the six pictures of a level differ', () => {
   for (const key of parts.keys()) {
     assert.ok(pixels(key).at(-1).some((colour) => colour !== null), key + ' has filled pixels in its bottom row');
